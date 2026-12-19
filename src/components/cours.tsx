@@ -1008,8 +1008,8 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
   const [avec, setAvec] = useState<string[]>(() => (partage?.avec ?? []).filter((id) => proches.some((m) => m.id === id)))
   const choix: { k: ModePartage; titre: string; texte: string; Icone: typeof Lock }[] = [
     { k: 'prive', titre: 'Moi uniquement', texte: 'Ton emploi du temps reste privé', Icone: Lock },
-    { k: 'selection', titre: 'Certaines personnes', texte: 'Celles que tu choisis dans la maison', Icone: Users },
-    { k: 'famille', titre: 'Toute la maison', texte: 'Tout le monde dans la maison, et les personnes qui la rejoindront', Icone: House },
+    { k: 'selection', titre: 'Certaines personnes', texte: 'Choisis les proches qui pourront le consulter', Icone: Users },
+    { k: 'famille', titre: 'Toute la maison', texte: 'Les membres actuels et futurs de la maison', Icone: House },
   ]
   const personne = mode === 'selection' && avec.length === 0
   return (
@@ -1067,7 +1067,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
               })}
             </div>
           ) : (
-            <p className="rounded-2xl bg-fond px-3.5 py-3 text-sous text-brume">Personne d’autre n’a encore NIDOO dans la maison.</p>
+            <p className="rounded-2xl bg-fond px-3.5 py-3 text-sous text-brume">Invite un proche dans ta maison pour partager ton emploi du temps.</p>
           )}
         </div>
       )}
@@ -1277,7 +1277,7 @@ export function DemanderCours({ eleve }: { eleve: Member }) {
     if (fait || envoi) return
     tap()
     setEnvoi(true)
-    const mot = estEnfant(eleve) ? 'Tu me montres ton emploi du temps dans NIDOO ? Comme ça, je saurai quoi mettre dans le sac 🎒' : 'Tu me montres ton emploi du temps dans NIDOO ? Comme ça, on s’organise plus facilement 🗓️'
+    const mot = estEnfant(eleve) ? 'Tu me montres ton emploi du temps dans Nidoo ? Comme ça, je saurai quoi mettre dans le sac 🎒' : 'Tu me montres ton emploi du temps dans Nidoo ? Comme ça, on s’organise plus facilement 🗓️'
     const ok = await run((a) => a.sendThought(state.family.id, state.me.id, eleve.id, 'mot', mot), 'Demandé')
     setEnvoi(false)
     if (!ok) return
@@ -1364,10 +1364,10 @@ async function garder(api: ReturnType<typeof useHome>['api'], state: ReturnType<
 }
 
 const ERREURS_PHOTO: Record<string, string> = {
-  'pas-emploi': 'On n’arrive pas à lire d’emploi du temps sur cette photo. Essaie de plus près, bien à plat et sans reflet.',
-  limite: 'Beaucoup de photos lues en peu de temps : réessaie dans une heure.',
-  photo: 'Cette image ne s’ouvre pas. Essaie une autre photo.',
-  indisponible: 'La lecture des photos est indisponible pour l’instant. Réessaie plus tard, ou ajoute les cours à la main.',
+  'pas-emploi': 'Aucun emploi du temps détecté. Reprends la photo de plus près, bien à plat et sans reflet.',
+  limite: 'Limite d’import atteinte. Réessaie dans une heure.',
+  photo: 'Impossible de lire cette image. Essaie une autre photo.',
+  indisponible: 'Import de photos indisponible. Réessaie plus tard ou ajoute les cours manuellement.',
 }
 
 function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: () => void; onRetour: () => void }) {
@@ -1634,7 +1634,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
         </span>
       </button>
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />
-      <p className="mt-3 text-note text-pale">Le lien reste sur le serveur de NIDOO : il n’est montré à personne, même dans la famille.</p>
+      <p className="mt-3 text-note text-pale">Nidoo conserve le lien sur son serveur. Tes proches ne le voient pas.</p>
       <div className="mt-4">
         <Btn kind="teinte" onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
       </div>

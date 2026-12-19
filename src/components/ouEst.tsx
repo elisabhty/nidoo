@@ -405,7 +405,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
     setDemandes((d) => [...d, m.id])
     let ids: string[] = []
     const ok = await run(async (a) => {
-      ids = await a.sendThoughts(state.family.id, state.me.id, [m.id], 'mot', 'Tu veux bien partager ta position dans NIDOO ? Seulement si tu en as envie 💜')
+      ids = await a.sendThoughts(state.family.id, state.me.id, [m.id], 'mot', 'Tu veux bien partager ta position dans Nidoo ? Seulement si tu en as envie 💜')
     })
     if (!ok) return setDemandes((d) => d.filter((x) => x !== m.id))
     scenesDejaVues(ids)
@@ -473,9 +473,9 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             {auto === 'refusee' && (
               <p className="mt-2 text-note font-semibold text-peche-fonce">
                 {NATIF_IOS ? (
-                  <a href="app-settings:" className="underline">NIDOO n’a pas accès à ta position : ouvre les Réglages</a>
+                  <a href="app-settings:" className="underline">Autorise la localisation dans les réglages de ton iPhone.</a>
                 ) : (
-                  'Ton navigateur refuse de donner ta position.'
+                  'Autorise la localisation dans les réglages de ton navigateur.'
                 )}
               </p>
             )}
@@ -488,7 +488,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             {!reglable && <p className="mt-2 text-note text-brume">Le partage reste actif jusqu’à ce que tu l’arrêtes.</p>}
             <Btn className="mt-3" onClick={commencer} disabled={occupe || (reglable && duree == null)} neutreDesactive>
               {/* l'épingle sautille tant qu'on cherche la position */}
-              <MapPin size={18} strokeWidth={2.4} className={occupe ? 'epingle-cherche' : ''} /> {occupe ? 'Je cherche ta position…' : 'Activer le partage'}
+              <MapPin size={18} strokeWidth={2.4} className={occupe ? 'epingle-cherche' : ''} /> {occupe ? 'Localisation en cours…' : 'Activer le partage'}
             </Btn>
             {erreur && auto !== 'refusee' && (
               <p key={erreur.n} role="alert" className="secoue mt-2.5 px-1 text-center text-note font-semibold text-peche-fonce">{erreur.texte}</p>

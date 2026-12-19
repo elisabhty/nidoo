@@ -583,7 +583,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
           {editable && <div className="-mx-4 -mb-4 mt-3.5 flex border-t border-trait">
             <GesteEnvie icone={Pencil} label="Modifier" disabled={busy} onClick={() => { tap(); setEditing(w) }} />
             {/* dans le Fil, quand on veut (Elisa, 17 déc.) : la bulle du Fil */}
-            <GesteEnvie icone={MessageCircleHeart} label="Partager" aria={`Partager ${w.title} dans le Fil`} disabled={busy} onClick={() => { tap(); setAPartager(envieAPartager(w, owner, me)) }} />
+            <GesteEnvie icone={MessageCircleHeart} label="Partager" aria={`Partager ${w.title} dans le fil`} disabled={busy} onClick={() => { tap(); setAPartager(envieAPartager(w, owner, me)) }} />
             {/* un paquet et une phrase, pas une coche : c'est un geste à faire, pas un état (Elisa, 15 déc.) */}
             <GesteEnvie icone={Gift} label="C’est reçu" aria={perso ? `J’ai reçu ${w.title}` : `${w.title} : c’est reçu`} disabled={busy} onClick={(e) => void basculerRecu(w, e.currentTarget)} />
           </div>}
@@ -703,7 +703,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
           const pourQui = state.members.find((m) => m.id === wish.owner_id) ?? owner
           if (pourQui.id !== owner.id) setOwnerId(pourQui.id)
           // (la feuille est déjà fermée : la publication part derrière)
-          if (partager) void publierEnvie(api, fid, me, { ...envieAPartager(wish, pourQui, me), mot }).then(() => toast('Dans la wishlist, et dans le Fil'), () => toast('Ajouté, mais pas pu le publier dans le Fil', 'err'))
+          if (partager) void publierEnvie(api, fid, me, { ...envieAPartager(wish, pourQui, me), mot }).then(() => toast('Envie ajoutée à la wishlist et partagée dans le fil'), () => toast('Envie enregistrée. Le partage dans le fil a échoué.', 'err'))
           else toast(pourQui.id === me ? 'Envie ajoutée' : 'Envie ajoutée pour ' + pourQui.display_name)
         }
       }
@@ -788,8 +788,8 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
         success()
         // pas de bandeau : des étoiles là où on a touché « Ajouter » (Elisa, 12 déc.)
         const pourQui = wish.owner_id === state.me.id ? null : state.members.find((m) => m.id === wish.owner_id)
-        const partagee = partager && await publierEnvie(api, fid, state.me.id, { ...envieAPartager(wish, pourQui ?? state.me, state.me.id), mot }).then(() => true, () => (toast('Ajouté, mais pas pu le publier dans le Fil', 'err'), false))
-        if (partagee) toast('Dans la wishlist, et dans le Fil')
+        const partagee = partager && await publierEnvie(api, fid, state.me.id, { ...envieAPartager(wish, pourQui ?? state.me, state.me.id), mot }).then(() => true, () => (toast('Envie enregistrée. Le partage dans le fil a échoué.', 'err'), false))
+        if (partagee) toast('Envie ajoutée à la wishlist et partagée dans le fil')
         else if (!partager) toast(pourQui ? `Ajouté pour ${pourQui.display_name} · ${labelOccasion(wish.occasion)}` : 'Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
         onAjoute(wish.title, wish.occasion)
       } catch (e) {
@@ -806,7 +806,7 @@ async function garderListe(api: { ecrireListeEnvie: (fid: string, owner: string,
   if (wish.occasion.startsWith('autre:')) await api.ecrireListeEnvie(fid, wish.owner_id, wish.occasion, { masquee: false }).catch(() => undefined)
 }
 
-function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, listes, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; listes?: ListeEnvie[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; /** `partager` : et dans le Fil, avec ce message */ onSave: (wish: NouvelleEnvie, partager: boolean, mot: string) => void }) {
+function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, listes, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; listes?: ListeEnvie[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; /** `partager` : et dans le fil, avec ce message */ onSave: (wish: NouvelleEnvie, partager: boolean, mot: string) => void }) {
   // « Pour qui ? » (Elisa, 14 déc. : « mettre l'icône de la personne… un enfant sans téléphone, pouvoir le choisir ») :
   // soi, ou un proche sans téléphone de la maison (la même règle que pour remplir sa liste). Une envie déjà créée aussi
   // change de personne et de liste (Elisa, 16 déc. : « on peut pas modifier Pour ni Noël »).
@@ -902,8 +902,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
         setPrixTouche(false)
         ajouterRemplis(['le prix'])
         success()
-        setPrixDit({ texte: r.marchand ? `Vu chez ${r.marchand} : vérifie-le.` : 'Trouvé sur internet : vérifie-le.', ok: true })
-      } else setPrixDit({ texte: 'Pas de prix fiable trouvé pour ce nom.', ok: false })
+        setPrixDit({ texte: r.marchand ? `Prix trouvé chez ${r.marchand}. Pense à le vérifier.` : 'Prix trouvé en ligne. Pense à le vérifier.', ok: true })
+      } else setPrixDit({ texte: 'Aucun prix fiable trouvé. Tu peux saisir le prix toi-même.', ok: false })
     } catch (e) {
       const raison = e instanceof Error ? e.message : ''
       setPrixDit({ texte: raison === 'limite' ? 'Trop de recherches pour l’instant. Réessaie dans un moment.' : 'La recherche n’a pas abouti. Réessaie plus tard.', ok: false })
@@ -984,9 +984,9 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       if (fichier?.apercu && !actuel.current.photo && choixPhoto.current === photoAuDepart) { setPhoto(fichier.apercu); faits.push('la photo') }
       ajouterRemplis(faits)
       if (lu.titre || prix) feter(true)
-      setStatutImport(lu.titre || prix ? 'Vérifie les informations du cadeau.' : 'Complète le nom du cadeau à la main.')
+      setStatutImport(lu.titre || prix ? 'Vérifie les informations du cadeau.' : 'Saisis le nom du cadeau.')
     } catch (e) {
-      setStatutImport(SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] ?? 'Lecture impossible. Tu peux saisir ton idée à la main.')
+      setStatutImport(SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] ?? 'Impossible de lire ce fichier. Tu peux saisir les informations du cadeau.')
     } finally { setImportation(false) }
   }
   // Le code-barres d'un article scanné en boutique (Elisa, 14 déc.) : son nom, son prix et sa photo se posent dans la
@@ -1002,7 +1002,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
     const photoAuDepart = choixPhoto.current
     try {
       const a = await api.chercherArticle(code)
-      if (!a) { setStatutImport(`Article non reconnu (code ${code}). Écris son nom à la main.`); return }
+      if (!a) { setStatutImport(`Code ${code} non reconnu. Saisis le nom du cadeau.`); return }
       const faits: string[] = []
       // l'article reconnu remplace ce qu'on avait écrit, comme pour un lien
       setTitle(a.nom.slice(0, 100)); faits.push('le nom')
@@ -1017,7 +1017,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       if (faits.length) feter(true)
     } catch (e) {
       const raison = e instanceof Error ? e.message : ''
-      setStatutImport(raison === 'limite' ? 'Trop de recherches pour l’instant. Réessaie dans un moment.' : 'La recherche n’a pas abouti. Écris le nom du cadeau à la main.')
+      setStatutImport(raison === 'limite' ? 'Trop de recherches pour l’instant. Réessaie dans un moment.' : 'Aucun résultat. Saisis le nom du cadeau.')
     } finally { setImportation(false); setRechercheCode(false) }
   }
   const photoFile = async (file?: File) => {
@@ -1030,12 +1030,12 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
   }
   const chargerPhotoUrl = async () => {
     const source = lienEnvie(urlPhoto)
-    if (!source) { setError('Indique une adresse d’image valide.'); return }
+    if (!source) { setError('Vérifie le lien de l’image.'); return }
     choixPhoto.current++
     setLoadingPhoto(true); setError('')
     try {
       const ph = await photoDuLien(source)
-      if (!ph) { setError('Cette image ne se laisse pas charger. Essaie une photo enregistrée sur ton téléphone.'); return }
+      if (!ph) { setError('Impossible de charger cette image. Essaie une photo de ton téléphone.'); return }
       setPhoto(ph); setPhotoBroken(false); setUrlPhoto(''); setUrlPhotoOuverte(false); setOptionsPhoto(false)
     } finally { setLoadingPhoto(false) }
   }
@@ -1145,7 +1145,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       setStatutImport('Rien à coller pour l’instant : copie d’abord le lien du cadeau.')
     } catch {
       // le presse-papiers refusé : on colle à la main, dans le champ du nom
-      setStatutImport('Colle le lien dans le champ du nom.')
+      setStatutImport('Colle le lien dans « Nom du cadeau ».')
       titleInput.current?.focus()
     }
   }
@@ -1184,7 +1184,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
         </button>
       </div>
       {/* le secret tient : on ne dit pas si quelqu'un l'avait réservé, seulement ce qui se passe dans ce cas */}
-      {initial && pour !== initial.owner_id && avecCompte.length > 0 && <p role="status" className="anim-fondu px-1 text-note text-brume">Si quelqu’un l’avait réservé, il devra le refaire.</p>}
+      {initial && pour !== initial.owner_id && avecCompte.length > 0 && <p role="status" className="anim-fondu px-1 text-note text-brume">Si ce cadeau était réservé, sa réservation sera annulée.</p>}
       {ouvert === 'pour' && <div className="anim-fondu">
         <div role="radiogroup" aria-label="Pour qui ?" className="no-bar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
           {personnes.map((m) => {
@@ -1279,7 +1279,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
         {optionsPhoto && <div className="anim-fondu mt-2 rounded-2xl bg-carte px-3 shadow-carte">
           <div className="flex flex-wrap items-center justify-between gap-x-3 text-note font-semibold text-teinte-fonce">
             <button type="button" disabled={occupe} onClick={() => input.current?.click()} className="presse min-h-11">{photoValide ? 'Changer la photo' : 'Choisir une photo'}</button>
-            <button type="button" disabled={occupe} aria-expanded={urlPhotoOuverte} onClick={() => setUrlPhotoOuverte((v) => !v)} className="presse min-h-11">Depuis une URL</button>
+            <button type="button" disabled={occupe} aria-expanded={urlPhotoOuverte} onClick={() => setUrlPhotoOuverte((v) => !v)} className="presse min-h-11">À partir d’un lien</button>
             {photo && <button type="button" aria-label="Retirer la photo" disabled={occupe} className="presse min-h-11 text-[#A53F65]" onClick={() => {
               choixPhoto.current++
               setPhoto(null)
@@ -1288,9 +1288,9 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
             }}>Retirer</button>}
           </div>
           {urlPhotoOuverte && <div className="flex items-center gap-2 border-t border-trait py-1">
-            <input enterKeyHint="go" aria-label="URL de l’image" value={urlPhoto} onChange={(e) => setUrlPhoto(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000}
+            <input enterKeyHint="go" aria-label="Lien de l’image" value={urlPhoto} onChange={(e) => setUrlPhoto(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!occupe) void chargerPhotoUrl() } }}
-              placeholder="URL de l’image" className="min-h-12 min-w-0 flex-1 bg-transparent text-corps" />
+              placeholder="Lien de l’image" className="min-h-12 min-w-0 flex-1 bg-transparent text-corps" />
             <button type="button" disabled={occupe || !lienEnvie(urlPhoto)} onClick={() => void chargerPhotoUrl()} className="presse min-h-11 shrink-0 rounded-xl bg-teinte-doux px-3 text-note font-bold text-teinte-fonce disabled:opacity-50">Valider</button>
           </div>}
         </div>}
@@ -1354,7 +1354,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
           {remplis.length ? <><span className={`grid size-[18px] shrink-0 place-items-center rounded-full bg-vert-doux ${trouve ? 'coche-trouvee' : ''}`}><Check size={12} strokeWidth={3.4} aria-hidden="true"/></span><span className={trouve ? 'pret-arrive' : ''}>Champs remplis · {dire(['le nom', 'le prix', 'la photo'].filter((x) => remplis.includes(x)).map((x) => x.replace(/^(le|la) /, '')))}</span></> : 'Lecture du lien…'}
           {lecture && <span className="ml-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent opacity-70 motion-safe:animate-spin" aria-hidden="true"/>}
         </p>}
-        {echec && <p role="status" className="mt-1 px-1 text-note text-brume">Impossible de remplir ce lien. Tu peux renseigner le cadeau à la main.</p>}
+        {echec && <p role="status" className="mt-1 px-1 text-note text-brume">Impossible de récupérer les informations de ce lien. Tu peux décrire le cadeau toi-même.</p>}
         {duplicate && <p role="status" className="mt-1 rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>}
       {/* la même bascule que pour un resto ou une sortie (Elisa, 17 déc.) ; après coup, c'est « Partager » sur la carte */}

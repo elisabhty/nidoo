@@ -31,20 +31,20 @@ type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'souci'; s: Souci } | { k
 
 const MOTS: Record<Souci, string> = {
   lien: 'Ce lien ne semble pas valide.',
-  page: 'Ce lien ne se laisse pas lire. Colle plutôt le texte de la recette.',
-  'pas-assez': 'La vidéo ne donne pas la recette par écrit. Colle-la ici : sa description, ou ce que tu as noté en la regardant.',
-  photo: 'Je ne trouve pas toute la recette : il me faut les ingrédients et les étapes. Ajoute l’autre page, ou reprends la photo de plus près.',
-  document: 'Ce fichier ne se lit pas. Essaie avec une photo de la recette.',
-  gros: 'C’est trop lourd (7 Mo au plus). Des photos des pages marchent aussi.',
-  limite: 'Beaucoup de recettes d’un coup : réessaie dans un moment.',
-  indisponible: 'La lecture des recettes fait une pause : réessaie dans un moment.',
-  reseau: 'Pas de réseau : réessaie dans un instant.',
+  page: 'Impossible de lire ce lien. Colle le texte de la recette ici.',
+  'pas-assez': 'La recette est incomplète. Colle la description de la vidéo ou tes notes ici.',
+  photo: 'La photo doit montrer les ingrédients et les étapes. Ajoute la page manquante ou reprends la photo de plus près.',
+  document: 'Impossible de lire ce fichier. Essaie avec une photo de la recette.',
+  gros: 'Ce fichier dépasse 7 Mo. Essaie avec des photos des pages.',
+  limite: 'Limite d’import atteinte. Réessaie plus tard.',
+  indisponible: 'L’import des recettes est indisponible pour le moment. Réessaie plus tard.',
+  reseau: 'Vérifie ta connexion et réessaie.',
 }
 const souciDe = (e: unknown): Souci => {
   const m = e instanceof Error ? e.message : String(e)
   return (['lien', 'page', 'pas-assez', 'document', 'gros', 'limite', 'indisponible'] as const).find((k) => k === m) ?? 'reseau'
 }
-const ATTENTE = ['J’ouvre la recette…', 'Je lis les ingrédients…', 'J’écris les étapes, avec leurs minuteurs…', 'Presque prête…']
+const ATTENTE = ['Ouverture de la recette…', 'Lecture des ingrédients…', 'Préparation des étapes et des minuteurs…', 'Presque prête…']
 const GENRES: { key: RecetteEcrite['cat']; label: string }[] = [
   { key: 'quotidien', label: 'Du quotidien' },
   { key: 'weekend', label: 'Du week-end' },

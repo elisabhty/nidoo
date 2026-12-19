@@ -642,7 +642,7 @@ const ilYa = (t: number) => {
 /** Les demandes d'ajout (une recette choisie sur la Maison) déjà servies. */
 const ajoutsFaits = new WeakSet<DemandeOrganiser>()
 
-/** La base connaît-elle l'accès des tâches (20261211130000_taches_acces.sql) ? Sinon, « Qui la voit ? » ne s'affiche
+/** La base connaît-elle l'accès des tâches (20261211130000_taches_acces.sql) ? Sinon, « Qui peut voir cette tâche ? » ne s'affiche
  *  pas : toutes les tâches restent à toute la maison. */
 let accesConnu: boolean | undefined
 function useAccesTaches(api: Backend, items: ListItem[]): boolean {
@@ -774,7 +774,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const aVenir = tache && peutLier ? evenementsAVenir(state.events.filter(familial)) : []
   // Un choix conservé ne doit jamais devenir invisible si le proche ou l'événement disparaît.
   const destinataires = qui.filter((id) => members.some((m) => m.id === id))
-  const destinataire = destinataires[0] ?? null
   const evenementChoisi = aVenir.some(({ e }) => e.id === pourEvt) ? pourEvt : null
   useEffect(() => {
     if (destinataires.length !== qui.length) setQui(destinataires)
@@ -1774,7 +1773,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-[#2E7D73] shadow-carte" aria-hidden="true"><Link2 size={21} strokeWidth={2.3} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-sous font-bold text-encre">Lire ce lien</span>
-              <span className="block text-note text-[#2B6B63]">Je trouve les ingrédients de la recette ou de la vidéo</span>
+              <span className="block text-note text-[#2B6B63]">Recherche des ingrédients de la recette ou de la vidéo…</span>
             </span>
             <ChevronRight size={18} className="shrink-0 text-[#2B6B63]" />
           </button>
@@ -1841,7 +1840,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                     <ChevronRight size={17} className="shrink-0 text-peche-fonce" />
                   </button>
                 )}
-                {!tuiles.length && !ideeRepas && <p className="px-1 py-2 text-note text-brume">Tes suggestions apparaîtront ici à mesure que tu utilises la liste.</p>}
+                {!tuiles.length && !ideeRepas && <p className="px-1 py-2 text-note text-brume">Tes suggestions apparaîtront ici au fil de tes achats.</p>}
               </div>
               </Volet>
             </div>
@@ -1853,8 +1852,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <ChoixQui qui={destinataires} onChange={setQui} members={members} moi={me.id} onPointerDown={garderLeClavier} />
             {accesOk && (
               <>
-                <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui la voit ?</p>
-                <ChoixAcces acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataire} onPointerDown={garderLeClavier} />
+                <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui peut voir cette tâche ?</p>
+                <ChoixAcces acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataires} onPointerDown={garderLeClavier} />
               </>
             )}
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
@@ -1990,7 +1989,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           </div>
         )
       })()}
-      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche pour toi ou toute la famille.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
+      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche pour toi ou pour toute la maison.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
       {/* courses : par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
       {!tache &&
         rayons.map(({ r, items: dans }) => {
@@ -2185,19 +2184,19 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <Sheet title={i.title} onClose={() => setQuiConcerne(null)}
               footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> Modifier</Btn>}>
               <div className="space-y-3 px-4 pb-4">
-                {/* confiée à personne et pas à toute la maison (une tâche privée) : « Qui la voit » dit tout */}
+                {/* confiée à personne et pas à toute la maison (une tâche privée) : « Qui peut voir cette tâche ? » dit tout */}
                 {(pour.length > 0 || acces === 'famille') && (
                   <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Pour qui">
                     <h3 className="pt-1 text-note font-bold text-brume">Pour qui</h3>
                     {pour.length ? <ul>{pour.map(personne)}</ul> : maison}
                   </section>
                 )}
-                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Qui la voit">
+                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Qui peut voir cette tâche ?">
                   <h3 className="flex items-center gap-1.5 pt-1 text-note font-bold text-brume">
-                    {acces !== 'famille' && <Lock size={13} strokeWidth={2.5} className="text-pale" aria-hidden="true" />} Qui la voit
+                    {acces !== 'famille' && <Lock size={13} strokeWidth={2.5} className="text-pale" aria-hidden="true" />} Qui peut voir cette tâche ?
                   </h3>
                   {acces === 'famille' ? maison : <ul>{voient.map(personne)}</ul>}
-                  {acces !== 'famille' && voient.length === 1 && voient[0].id === me.id && <p className="pb-1.5 text-note text-brume">Privée : toi seulement.</p>}
+                  {acces !== 'famille' && voient.length === 1 && voient[0].id === me.id && <p className="pb-1.5 text-note text-brume">Cette tâche est visible uniquement par toi.</p>}
                 </section>
                 {i.echeance && (
                   <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Date limite">
@@ -2247,7 +2246,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               {auteurSeul && (
                 <p className="flex items-start gap-2 rounded-2xl bg-carte px-3.5 py-3 text-sous text-brume">
                   <Lock size={15} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{auteurTache ? `${auteurTache.display_name} a écrit cette tâche` : 'Cette tâche n’est pas à toute la maison'} : tu peux la cocher, ou la prendre pour toi.</span>
+                  <span>{auteurTache ? `${auteurTache.display_name} a créé cette tâche.` : 'Cette tâche a été partagée avec certaines personnes.'} Tu peux la cocher ou t’en charger.</span>
                 </p>
               )}
               <label className="block text-sous font-bold">Titre de la tâche
@@ -2259,8 +2258,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               </div>
               {accesOk && peutReglerAcces(tacheEnEdition, me.id) && (
                 <div>
-                  <p className="mb-2 text-note font-bold text-brume">Qui la voit ?</p>
-                  <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editQui[0] ?? null} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
+                  <p className="mb-2 text-note font-bold text-brume">Qui peut voir cette tâche ?</p>
+                  <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editQui} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
                 </div>
               )}
               {!auteurSeul && (
@@ -2341,7 +2340,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   <div className="flex flex-col items-center px-6 pt-10 text-center">
                     <img src="./art/stickers/panda-bravo.webp" alt="" className="anim-pop h-28 w-28 object-contain" />
                     <p className="mt-3 font-rond text-titre2">Bravo, les courses sont faites</p>
-                    <p className="mt-1 text-sous text-brume">Vide le panier pour repartir d’une liste propre.</p>
+                    <p className="mt-1 text-sous text-brume">Termine tes courses pour retirer les articles cochés de la liste.</p>
                   </div>
                 )}
                 {done.length > 0 && (
@@ -2365,7 +2364,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               {!todo.length && done.length > 0 && (
                 <div className="px-4 pt-2" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
                   <Btn onClick={() => { retirerAnime(done.map((d) => d.id)); setEnMagasin(false) }}>
-                    <Check size={18} strokeWidth={3} /> Vider le panier et terminer
+                    <Check size={18} strokeWidth={3} /> Terminer les courses
                   </Btn>
                 </div>
               )}
@@ -2408,7 +2407,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   })}
                 </div>
               ) : (
-                <p className="px-4 py-10 text-center text-sous text-brume">Rien pour l’instant : ce que tu ajoutes à la liste s’affichera ici.</p>
+                <p className="px-4 py-10 text-center text-sous text-brume">Les articles ajoutés à ta liste apparaîtront ici.</p>
               )}
             </Sheet>
           )

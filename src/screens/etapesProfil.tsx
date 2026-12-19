@@ -14,7 +14,7 @@ export function Prenom({ nom, nommer, continuer, invitation }: { nom: string; no
   const net = nom.trim()
   return (
     <>
-      <Titre sous={invitation ?? 'Ce nom signera tes messages, tes photos et tes humeurs.'}>Comment ta famille t’appelle ?</Titre>
+      <Titre sous={invitation ?? 'Tes proches verront ce nom sur tes messages, tes photos et tes humeurs.'}>Comment ta famille t’appelle ?</Titre>
       <div className="pc-scene"><Mochi dit={net ? `Enchanté, ${net} !` : 'Coucou, moi c’est Mochi ! Et toi ?'} /></div>
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (net) { champ.current?.blur(); continuer() } }}>
         <input ref={champ} id="ob-prenom" className="pc-champ" aria-label="Ton prénom ou ton surnom" autoComplete="nickname" autoCorrect="off" autoCapitalize="words" spellCheck={false}
@@ -132,7 +132,7 @@ export function Anniversaire({ date, changer, avecAnnee, clavier, mots, sous, al
   const annees = useMemo(() => Array.from({ length: 121 }, (_, i) => ({ v: an - i, texte: String(an - i) })), [an])
   return (
     <>
-      <Titre sous={avecAnnee ? 'Seuls le jour et le mois vont dans l’agenda de la famille.' : 'Le jour et le mois suffisent : il rejoint l’agenda de la famille.'}>C’est quand, ton anniversaire ?</Titre>
+      <Titre sous={avecAnnee ? 'Seuls le jour et le mois apparaîtront dans l’agenda de la maison.' : 'Le jour et le mois suffisent pour ajouter ton anniversaire à l’agenda.'}>C’est quand, ton anniversaire ?</Titre>
       <div className="pc-scene"><Mochi image="mochi-gateau" dit={mots} sous={sous} taille={250} bougeAvec={sous} /></div>
       {alerte && <p role="alert" className="pc-alerte">{alerte}</p>}
       {clavier ? (

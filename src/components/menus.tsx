@@ -236,7 +236,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const pasEncore = () => {
     if (cuisine.connue) return false
     choc()
-    toast('Je n’ai pas encore pu lire vos allergies. Réessaie dans un instant.', 'err')
+    toast('Impossible de vérifier les allergies de la maison. Réessaie dans un instant.', 'err')
     return true
   }
   // des plats posés avant qu'une allergie soit notée : on le dit, et on choisit par quoi les remplacer (Elisa, 17 déc.)

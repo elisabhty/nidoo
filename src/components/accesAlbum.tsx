@@ -78,7 +78,7 @@ export function QuiVoitAlbum({ folder, onClose }: { folder: Folder; onClose: () 
     onClose()
   }
   return (
-    <Sheet title="Qui voit l’album ?" onClose={onClose} footer={<Btn onClick={enregistrer} disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</Btn>}>
+    <Sheet title="Qui peut voir cet album ?" onClose={onClose} footer={<Btn onClick={enregistrer} disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</Btn>}>
       <ChoixAcces album grand acces={acces} onChange={setAcces} members={members} moi={me.id} pour={null} disabled={envoi} />
       <p className="mt-3 px-1 text-note text-brume">{ditAcces(acces)}</p>
       {perdent.length > 0 && <p className="mt-2 px-1 text-note font-semibold text-peche-fonce">{perdent.length === 1 ? `${perdent[0]} y a mis des souvenirs et ne les verra plus.` : `${perdent.slice(0, -1).join(', ')} et ${perdent[perdent.length - 1]} y ont mis des souvenirs et ne les verront plus.`}</p>}
@@ -90,5 +90,5 @@ export function QuiVoitAlbum({ folder, onClose }: { folder: Folder; onClose: () 
 /** Ce que le choix veut dire, sous les trois boutons. */
 export const ditAcces = (a: Acces) =>
   a.visibilite === 'famille' ? 'Toute la maison le voit et peut y ajouter des souvenirs.'
-    : a.visibilite === 'prive' || !a.visible_par.length ? 'Personne d’autre ne le voit, ni son nom ni ses photos.'
+    : a.visibilite === 'prive' || !a.visible_par.length ? 'Le nom et le contenu de cet album restent privés.'
     : 'Ces personnes le voient et peuvent y ajouter des souvenirs. Les autres ne le voient pas, ni son nom ni ses photos.'

@@ -52,7 +52,7 @@ test('où en est mon partage, en une ligne (« Ma position »)', () => {
   assert.deepEqual(etatPartage(il(14 * 60), { natif: true, autorisation: 'active' }, t), { actif: true, frais: false, texte: 'Dernière position il y a 14 h' })
   assert.equal(etatPartage({ updated_at: new Date(2026, 11, 1, 8, 30).toISOString(), jusqua: null }, {}, t).texte, 'Dernière position hier à 08:30')
   // l'accès retiré dans les Réglages de l'iPhone : dit avant tout le reste
-  assert.deepEqual(etatPartage(il(4), { natif: true, autorisation: 'refusee' }, t), { actif: true, frais: false, texte: 'NIDOO n’a plus accès à ta position' })
+  assert.deepEqual(etatPartage(il(4), { natif: true, autorisation: 'refusee' }, t), { actif: true, frais: false, texte: 'Nidoo n’a plus accès à ta position' })
   // (sur le web, « refusée » ne dit rien du partage en cours : la position reste celle qu'on a donnée)
   assert.equal(etatPartage(il(4), { natif: false, autorisation: 'refusee' }, t).texte, 'Actif')
 })

@@ -88,7 +88,7 @@ export function etatPartage(
 ): { actif: boolean; frais: boolean; texte: string } {
   if (!moi) return { actif: false, frais: false, texte: 'Désactivé' }
   // l'iPhone ne donne plus la position (retirée dans ses Réglages) : mes proches voient la dernière, qui vieillit
-  if (o.natif && o.autorisation === 'refusee') return { actif: true, frais: false, texte: 'NIDOO n’a plus accès à ta position' }
+  if (o.natif && o.autorisation === 'refusee') return { actif: true, frais: false, texte: 'Nidoo n’a plus accès à ta position' }
   if (ancienne(moi, maintenant)) return { actif: true, frais: false, texte: `Dernière position ${ilYA(moi.updated_at, maintenant)}` }
   if (moi.jusqua) return { actif: true, frais: true, texte: `Actif ${texteJusqua(moi)}` }
   if (o.natif && o.autorisation === 'toujours') return { actif: true, frais: true, texte: 'Actif, même appli fermée' }

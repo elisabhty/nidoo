@@ -162,5 +162,5 @@ export function decompteBiscuit(maintenant = new Date()) {
 }
 
 export function messageBiscuit(billet: Billet, prenom?: string) {
-  return `🥠 Biscuit du jour NIDOO${prenom ? ` (${prenom})` : ''} · ${billet.motCle}\n« ${billet.texte} »`
+  return `🥠 Biscuit du jour Nidoo${prenom ? ` (${prenom})` : ''} · ${billet.motCle}\n« ${billet.texte} »`
 }

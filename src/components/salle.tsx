@@ -114,13 +114,13 @@ export function SalleEtat({ partie, nom, joueurs, presents }: { partie: string; 
   const tousPrevenus = aPrevenir.every(prevenu)
   const noms = absents.map((id) => nomDe(state.members, id))
   // tout le monde est là : les points verts des joueurs le disent déjà, la ligne laisse sa place au plateau (12 déc.)
-  if (!absents.length) return <span className="sr-only" aria-live="polite">Tout le monde est là : vous jouez en direct</span>
+  if (!absents.length) return <span className="sr-only" aria-live="polite">Tout le monde est là !</span>
   return (
     <div className="salle-etat" data-complete={!absents.length} aria-live="polite">
       <span className="salle-point" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">
         {!absents.length
-          ? 'Tout le monde est là : vous jouez en direct'
+          ? 'Tout le monde est là !'
           : absents.length === 1
             ? `${noms[0]} n’est pas encore là`
             : absents.length === 2
@@ -130,7 +130,7 @@ export function SalleEtat({ partie, nom, joueurs, presents }: { partie: string; 
       {aPrevenir.length > 0 && (
         <button type="button" className="salle-prevenir presse" disabled={tousPrevenus} onClick={() => void prevenir(aPrevenir.filter((id) => !prevenu(id)))}>
           {tousPrevenus ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : <Send size={13} strokeWidth={2.6} aria-hidden="true" />}
-          {tousPrevenus ? (aPrevenir.length > 1 ? 'Prévenus' : 'Prévenu') : 'Prévenir'}
+          {tousPrevenus ? 'Envoyé' : 'Relancer'}
         </button>
       )}
     </div>

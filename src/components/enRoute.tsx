@@ -156,7 +156,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
             </div>
           </>
         ) : (
-          <p className="mt-2 text-note text-brume">Personne d’autre n’a encore NIDOO sur son téléphone.</p>
+          <p className="mt-2 text-note text-brume">Invite un proche dans ta maison pour pouvoir le prévenir.</p>
         )}
       </section>
 

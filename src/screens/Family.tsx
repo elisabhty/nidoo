@@ -360,7 +360,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         <button type="button" onClick={() => (tap(), setSheet('plus'))} className="presse ligne-glisse mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-groupe bg-carte p-3 text-left shadow-carte">
           <span className="vignette flex shrink-0"><Art name="picto-couronne" size={40} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-corps font-bold">NIDOO Famille+</span>
+            <span className="block text-corps font-bold">Nidoo Famille+</span>
             <span className="block text-note text-brume">Jusqu’à 15 membres et plus de possibilités</span>
           </span>
           <span className="flex h-9 shrink-0 items-center rounded-full bg-teinte px-3.5 text-sous font-bold text-white">{family.plan === 'free' ? 'Découvrir' : 'Voir'}</span>
@@ -402,7 +402,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
           <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Partager un lien vers Nidoo" onClick={() => setSheet('partagerLien')} />
           <MiseAJourRow />
-          <Row icon={<Info size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="À propos de NIDOO" onClick={() => setSheet('apropos')} last />
+          <Row icon={<Info size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="À propos de Nidoo" onClick={() => setSheet('apropos')} last />
         </GroupeReglages>
         {api.mode === 'local' && (
           <div className="mx-4 mb-3 mt-5 rounded-[16px] bg-peche-doux px-4 py-3">
@@ -492,7 +492,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         <Sheet title="Famille+" onClose={() => setSheet(null)}>
           <div className="flex flex-col items-center text-center">
             <Art name="picto-couronne" size={84} />
-            <p className="mt-2 font-rond text-titre1">NIDOO Famille+</p>
+            <p className="mt-2 font-rond text-titre1">Nidoo Famille+</p>
             <p className="mt-1 max-w-[280px] text-sous text-brume">Une personne s’abonne, toute la maison en profite.</p>
           </div>
           <div className="groupe mt-4">
@@ -604,7 +604,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           {souciCompte ? (
             <p key={souciCompte.n} role="alert" className="secoue mt-2.5 px-1 text-note font-semibold text-peche-fonce">{souciCompte.texte}</p>
           ) : (
-            <p className="mt-2.5 px-1 text-note text-brume">Chaque fois, NIDOO te demande de confirmer.</p>
+            <p className="mt-2.5 px-1 text-note text-brume">Nidoo te demandera de confirmer ton choix.</p>
           )}
         </Sheet>
       )}
@@ -617,7 +617,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
             </p>
           ) : (
             <p className="text-center text-sous text-brume">
-              {linked ? `Ton compte est rattaché à ${linked}.` : 'Ajoute ton e-mail pour retrouver ta maison si tu changes de téléphone. Tu recevras un lien de confirmation.'}
+              {linked ? `Ton compte est associé à ${linked}.` : 'Ajoute ton adresse e-mail pour retrouver ton compte si tu changes de téléphone. Tu recevras un lien de confirmation.'}
             </p>
           )}
           <input enterKeyHint="done" className="champ mt-4 bg-carte!" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => (setEmail(e.target.value), setSouciCompte(null), lienEnvoye === 'fait' && setLienEnvoye('non'))} />
@@ -800,7 +800,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                     onClick={(e) => {
                       const bouton = e.currentTarget
                       setSouci(null)
-                      void copier(family.invite_code, bouton).then((ok) => { if (!ok) dire('Impossible de copier le code : recopie-le à la main.') })
+                      void copier(family.invite_code, bouton).then((ok) => { if (!ok) dire('Copie impossible. Note le code pour le transmettre.') })
                     }}
                     aria-label={codeCopie ? 'Code copié' : 'Copier le code'}
                     // copié : le bouton se remplit de violet, la coche se pose (la relecture du 6 déc. : « Copié ✓ » sur place)
@@ -1090,7 +1090,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
             {e === 'oui' ? 'Les notifications sont activées' : e === 'non' ? 'Les notifications sont coupées' : e === 'a-demander' ? 'Les notifications ne sont pas encore activées' : 'Dans l’appli iPhone'}
           </p>
           <p className="mt-0.5 text-note text-brume">
-            {e === 'non' ? 'Elles se rallument dans les Réglages de l’iPhone, à NIDOO.' : e === 'web' ? 'Les notifications arrivent dans l’appli NIDOO de l’iPhone.' : 'Tu peux les couper à tout moment dans les Réglages de l’iPhone.'}
+            {e === 'non' ? 'Tu peux réactiver les notifications dans les réglages de Nidoo sur ton iPhone.' : e === 'web' ? 'Tu recevras les notifications dans l’app Nidoo sur iPhone.' : 'Tu peux les couper à tout moment dans les Réglages de l’iPhone.'}
           </p>
           {e === 'non' && (
             <a href="app-settings:" onClick={() => tap()} className="presse mt-2.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir les Réglages</a>
@@ -1111,7 +1111,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-      <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Ce que NIDOO t’envoie</h3>
+      <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Ce que Nidoo t’envoie</h3>
       <div className="groupe shadow-carte">
         {ce.map((c, i) => (
           <div key={c.titre} className={`flex items-center gap-3 px-4 py-3 ${i < ce.length - 1 ? 'border-b border-trait' : ''}`}>
@@ -1174,7 +1174,7 @@ function RappelsEvenementsSheet({ onClose }: { onClose: () => void }) {
   ]
   return (
     <Sheet title="Rappels d’événements" onClose={onClose}>
-      <p className="mb-3 px-1 text-sous text-brume">Le rappel proposé quand tu crées un événement. Tu le changes toujours dans sa fiche. Il sonne sur ce téléphone, rien que pour toi.</p>
+      <p className="mb-3 px-1 text-sous text-brume">Ce rappel est proposé pour chaque nouvel événement. Tu peux le modifier dans la fiche de l’événement. Il sonne uniquement sur ton téléphone.</p>
       <div className="groupe shadow-carte" role="radiogroup" aria-label="Rappel proposé">
         {choix.map((c, i) => (
           <button
@@ -1262,7 +1262,7 @@ function AProposSheet({ onClose }: { onClose: () => void }) {
   const touchers = useRef(0)
   const DIRE: Record<string, string> = {
     'à jour': 'C’est la dernière version.',
-    prête: 'Nouvelle version téléchargée : elle s’installe.',
+    prête: 'Installation de la mise à jour…',
     'appli à mettre à jour': 'La nouvelle version demande une appli plus récente (TestFlight).',
     'vérification ratée': 'Impossible de joindre le site pour l’instant.',
     'hors ligne': 'Pas de réseau pour l’instant.',
@@ -1282,10 +1282,10 @@ function AProposSheet({ onClose }: { onClose: () => void }) {
     setDev(oui)
   }
   return (
-    <Sheet title="À propos de NIDOO" onClose={onClose}>
+    <Sheet title="À propos de Nidoo" onClose={onClose}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
         <img src="./icon-512.png" alt="" width={72} height={72} className="h-[72px] w-[72px] rounded-[18px] shadow-carte" draggable={false} />
-        <p className="mt-3 font-rond text-titre2">NIDOO</p>
+        <p className="mt-3 font-rond text-titre2">Nidoo</p>
         <button type="button" onClick={basculerDev} className="mt-0.5 min-h-8 px-3 text-sous text-brume">Version {VERSION_APPLI}</button>
         <p className="mt-1 text-note text-brume">Sans publicité, sans revente de données</p>
       </div>
@@ -1327,7 +1327,7 @@ function AProposSheet({ onClose }: { onClose: () => void }) {
 function VersionNidoo() {
   return (
     <div className="mt-6 pb-2 text-center text-legende text-brume">
-      <p>NIDOO · Sans publicité, sans revente de données</p>
+      <p>Nidoo · Sans publicité, sans revente de données</p>
       <p className="mt-1">Version {VERSION_APPLI}</p>
     </div>
   )

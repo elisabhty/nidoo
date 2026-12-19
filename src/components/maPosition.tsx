@@ -137,7 +137,7 @@ export function MaPosition({ moi, natif, auto, arriere: voulu, arrivee = false, 
               {/* (un trait d'union qui ne coupe pas : jamais « plan » seul à la ligne) */}
               <span className="block text-corps font-semibold">{refusee ? 'Accès à ta position' : 'Partage en arrière\u2011plan'}</span>
               {/* ce que fait l'interrupteur (où il en est, la première ligne le dit déjà) */}
-              <span className="block text-note text-brume">{refusee ? 'Refusé dans les Réglages de l’iPhone' : 'Même quand NIDOO est fermé'}</span>
+              <span className="block text-note text-brume">{refusee ? 'Refusé dans les Réglages de l’iPhone' : 'Même quand Nidoo est fermé'}</span>
             </span>
             {!refusee && <Switch on={enArriere} label="Partage en arrière-plan" onChange={onArriere} />}
             {refusee && (
@@ -210,7 +210,7 @@ export function PartageSheet({ moi: maPosition, ici, reglable, nbEndroits, endro
         <Tuile taille={64} className={`anim-pop transition-colors duration-300 ${arret ? TEINTES.eteint : TEINTES.vert}`}>
           <LocateFixed size={30} strokeWidth={2.2} />
         </Tuile>
-        <p className="mt-2.5 text-corps font-semibold" role="status">{arret ? 'Tes proches ne te voient plus' : 'Tes proches te voient sur la carte'}</p>
+        <p className="mt-2.5 text-corps font-semibold" role="status">{arret ? 'Ta position n’est plus partagée' : 'Tes proches voient ta position sur la carte'}</p>
         {/* (pas d'adresse ici : elle est sur la carte, sous ma tête — Elisa, 30 nov.) */}
         <p className={`mt-0.5 flex max-w-full items-center justify-center gap-1 text-note text-brume transition-opacity duration-200 ${arret ? 'opacity-0' : ''}`}>
           {ici && <IconeEndroit nom={ici.nom} size={14} />}
@@ -261,12 +261,12 @@ export function PartageSheet({ moi: maPosition, ici, reglable, nbEndroits, endro
               titre={'Bien arrivé\u00a0!'}
               detail={
                 moi.approx
-                  ? 'Pas avec une position approximative.'
+                  ? 'Cette option nécessite une position précise.'
                   : !nbEndroits
                     ? 'Ajoute d’abord un de nos lieux (École, Travail…).'
                     : !endroitsPartages
                       ? 'Quand nos lieux seront partagés avec toute la famille.'
-                      : 'Un petit mot à tes proches quand tu arrives à un de nos lieux.'
+                      : 'Préviens tes proches quand tu arrives dans un lieu enregistré.'
               }
               on={!!moi.prevenir && !moi.approx}
               actif={!moi.approx && nbEndroits > 0 && endroitsPartages}
@@ -284,8 +284,8 @@ export function PartageSheet({ moi: maPosition, ici, reglable, nbEndroits, endro
  *  dans la base, lisible par sa famille seulement, effacée dès qu'on arrête (supabase/migrations/…_positions.sql). */
 export function ConfidentialiteSheet({ reglable, endroitsPartages, onClose }: { reglable: boolean; endroitsPartages: boolean; onClose: () => void }) {
   const points: { icone: ReactNode; teinte: string; titre: string; detail: string }[] = [
-    { icone: <Users size={18} strokeWidth={2.4} />, teinte: TEINTES.bleu, titre: 'Seule ta famille te voit', detail: 'Les proches de ta maison NIDOO, et personne d’autre.' },
-    { icone: <History size={18} strokeWidth={2.4} />, teinte: TEINTES.miel, titre: 'Ta dernière position, jamais ton trajet', detail: 'Chaque nouvelle position remplace la précédente : NIDOO ne garde aucun historique.' },
+    { icone: <Users size={18} strokeWidth={2.4} />, teinte: TEINTES.bleu, titre: 'Qui peut voir ta position ?', detail: 'Uniquement les membres de ta maison Nidoo.' },
+    { icone: <History size={18} strokeWidth={2.4} />, teinte: TEINTES.miel, titre: 'Ta dernière position, jamais ton trajet', detail: 'Chaque nouvelle position remplace la précédente. Nidoo ne conserve pas ton historique.' },
     { icone: <Eye size={18} strokeWidth={2.4} />, teinte: TEINTES.vert, titre: 'Ce que voient tes proches', detail: 'Où tu es, depuis quand, et si ta batterie est presque vide.' },
     ...(reglable ? [{ icone: <EyeOff size={18} strokeWidth={2.4} />, teinte: TEINTES.ardoise, titre: 'Pour un temps, ou approximative', detail: 'Une heure, ce soir ou toujours ; précise, ou à 1 km près.' }] : []),
     { icone: <Power size={18} strokeWidth={2.4} />, teinte: TEINTES.corail, titre: 'Tu arrêtes quand tu veux', detail: 'Ta position disparaît de la carte tout de suite.' },

@@ -400,7 +400,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
               </p>
             ) : (
               <p role="status" className={`py-3 text-note text-brume text-pretty ${dansEnvie ? 'pl-7' : 'px-4'}`}>
-                {indisponible ? 'Pas de réseau pour chercher. Tu peux l’écrire à la main.' : 'Rien trouvé. Vérifie le nom de la rue, ou ajoute la ville.'}
+                {indisponible ? 'Recherche indisponible. Tu peux saisir l’adresse toi-même.' : 'Aucun résultat. Vérifie le nom de la rue ou précise la ville.'}
               </p>
             ))}
             {suggestions.length > 0 && <p className={`border-t border-trait py-1.5 text-mini text-brume ${dansEnvie ? 'px-2' : 'px-4'}`}>

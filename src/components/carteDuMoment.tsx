@@ -215,7 +215,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
     if (WIDGETS && !vu('widgets'))
       cartes.push({
         k: 'widgets',
-        titre: 'NIDOO sur ton écran d’accueil',
+        titre: 'Nidoo sur ton écran d’accueil',
         texte: 'Un bisou, les prochaines dates, la liste : sans ouvrir l’appli.',
         visuel: <Pastille Icon={LayoutGrid} />,
         cta: { label: 'Voir comment', go: () => (ranger('widgets'), onAction({ k: 'widgets' })) },

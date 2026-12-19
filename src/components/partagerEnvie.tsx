@@ -99,7 +99,7 @@ export function PartagerEnvieSheet({ envie, onClose }: { envie: EnvieAPartager; 
       await publierEnvie(api, state.family.id, state.me.id, { ...envie, mot })
       success()
       petille(carte.current)
-      toast('C’est dans le Fil')
+      toast('Partagé dans le fil')
       void reload().catch(() => undefined)
       window.setTimeout(onClose, 380)
     } catch (e) {
@@ -110,11 +110,11 @@ export function PartagerEnvieSheet({ envie, onClose }: { envie: EnvieAPartager; 
   const e: EnvieFil = { genre: envie.genre, titre: envie.titre, adresse: envie.adresse ?? '', detail: envie.detail ?? '', mot: mot.trim() }
   return (
     <AuDessus>
-      <Sheet title="Partager dans le Fil" onClose={onClose} footer={<ValiderEnvie form={formId} disabled={busy}>{busy ? 'Publication…' : 'Publier'}</ValiderEnvie>}>
+      <Sheet title="Partager dans le fil" onClose={onClose} footer={<ValiderEnvie form={formId} disabled={busy}>{busy ? 'Publication…' : 'Publier'}</ValiderEnvie>}>
         <form id={formId} className="-mb-5 space-y-3.5 pt-1" onSubmit={(ev) => { ev.preventDefault(); void publier() }}>
           <div ref={carte}><CarteEnvieFil e={e} photo={envie.photo} apercu /></div>
           <MessageFil className="rounded-2xl bg-carte px-3.5 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40" message={mot} onMessage={setMot} disabled={busy} />
-          <p className="px-1 text-note text-brume">{deja ? `Déjà dans le Fil, ${ago(deja.created_at)}.` : 'Toute la maison le verra.'}</p>
+          <p className="px-1 text-note text-brume">{deja ? `Déjà dans le fil · ${ago(deja.created_at)}.` : 'Toute la maison verra cette publication.'}</p>
         </form>
       </Sheet>
     </AuDessus>

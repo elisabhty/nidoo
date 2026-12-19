@@ -73,7 +73,7 @@ export function SecretReservations({ seul, ouvrir }: { seul: boolean; ouvrir: ()
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><UserRoundPlus size={20} strokeWidth={2.2} /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-sous font-bold">Invite tes proches</span>
-        <span className="block text-note text-brume">Ils réserveront tes cadeaux en secret.</span>
+        <span className="block text-note text-brume">Tes proches pourront réserver tes cadeaux sans gâcher la surprise.</span>
       </span>
       <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
     </button>
@@ -104,9 +104,9 @@ export function CommentReserver({ vignette, titre, seul, proche, onClose }: { vi
     if ((await shareInvite(state.family.name, f.invite_code, state.me.display_name)) === 'copie') toast('Invitation copiée')
   }
   const etapes = [
-    { icone: <Eye size={19} strokeWidth={2.3} />, titre: 'Tes proches ouvrent ta liste', texte: 'Dans Wishlist, en touchant ton portrait.' },
-    { icone: <Gift size={19} strokeWidth={2.3} />, titre: 'Chacun réserve un cadeau', texte: 'Seul ou à plusieurs. Les autres voient qui s’en occupe.' },
-    { icone: <LockKeyhole size={19} strokeWidth={2.3} />, titre: 'Toi, tu ne vois rien', texte: 'La surprise est gardée jusqu’au bout.' },
+    { icone: <Eye size={19} strokeWidth={2.3} />, titre: 'Tes proches ouvrent ta liste', texte: 'Il leur suffit de toucher ton portrait dans la Wishlist.' },
+    { icone: <Gift size={19} strokeWidth={2.3} />, titre: 'Chacun réserve un cadeau', texte: 'Tes proches peuvent offrir un cadeau à plusieurs et voir qui s’en occupe.' },
+    { icone: <LockKeyhole size={19} strokeWidth={2.3} />, titre: 'La surprise reste entière 🤫', texte: 'Tu ne vois pas qui a réservé tes cadeaux.' },
   ]
   return (
     <Sheet title="Comment ça marche ?" onClose={onClose} footer={seul && voitLeCode(state.me) ? <Btn onClick={() => void inviter()}><UserRoundPlus size={18} strokeWidth={2.4} aria-hidden="true" /> Inviter mes proches</Btn> : undefined}>

@@ -39,3 +39,11 @@ export function aussiPour(a: Acces, pour: string | null, moi: string): string | 
   if (a.visibilite === 'famille' || !pour || pour === moi) return null
   return a.visibilite === 'selection' && a.visible_par.includes(pour) ? null : pour
 }
+
+/** Dans le sélecteur, nommer aussi les personnes qui ont accès par attribution. */
+export function indicationsAccesTache(acces: Acces, members: { id: string; display_name: string }[], moi: string, pour: string[]) {
+  const affectes = members.filter(m => m.id !== moi && pour.includes(m.id))
+  const aussi = affectes.filter(m => aussiPour(acces, m.id, moi)).map(m => m.display_name)
+  const prive = !affectes.length ? 'Moi uniquement' : affectes.length === 1 ? `Moi et ${affectes[0].display_name}` : `Moi et ${affectes.length} proches`
+  return { prive, aussi }
+}

@@ -458,7 +458,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                   {idees.length > 1 && <button type="button" data-haptique="choix" onClick={() => idee(1)} aria-label="Une autre idée" className={`${FLECHE} -mr-1`}><ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" /></button>}
                 </div>
               ) : (
-                <p className="flex min-h-[98px] items-center text-sous text-brume">{passe ? (jour === aujourdHui ? 'Rien n’était prévu à ce repas.' : 'Rien n’était prévu ce jour-là.') : connue ? 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.' : 'Je n’ai pas encore pu lire vos allergies : pas d’idée pour l’instant.'}</p>
+                <p className="flex min-h-[98px] items-center text-sous text-brume">{passe ? (jour === aujourdHui ? 'Rien n’était prévu à ce repas.' : 'Rien n’était prévu ce jour-là.') : connue ? 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.' : 'Les suggestions sont en pause tant que Nidoo ne peut pas vérifier les allergies de la maison.'}</p>
               )}
               {ligneAutre && (
                 <button type="button" onClick={() => (select(), montrer({ jour, repas: autre }))} className="presse mt-2 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-teinte-doux/45 pl-3 pr-2.5 text-left text-note">

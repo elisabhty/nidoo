@@ -31,9 +31,9 @@ export function BarreLien({ texte, action, onClick, className = '', icone: Icone
 }
 
 const SOUCIS: Record<string, string> = {
-  lien: 'Ce lien ne s’ouvre pas. Vérifie-le, ou crée l’événement à la main.',
-  page: 'Cette page ne se laisse pas lire. Crée l’événement à la main, c’est rapide.',
-  limite: 'Beaucoup de liens lus aujourd’hui : crée l’événement à la main, ça marche aussi.',
+  lien: 'Impossible d’ouvrir ce lien. Vérifie l’adresse ou crée l’événement manuellement.',
+  page: 'Impossible de récupérer les informations de ce lien.',
+  limite: 'Limite d’import atteinte pour aujourd’hui. Tu peux créer l’événement manuellement.',
 }
 
 /** Le samedi qui vient, à une heure donnée : quand le lien ne dit pas la date. */
@@ -76,10 +76,10 @@ export function evenementDepuisLien(l: EvenementLu, familyId: string): FamEvent 
 type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: Quoi } | { e: 'souci'; texte: string } | { e: 'vide' }
 type Quoi = 'lien' | 'photo' | 'pdf' | 'texte'
 const LIT: Record<Quoi, string> = {
-  lien: 'Je regarde le lien… je cherche la date, l’heure et le lieu.',
-  photo: 'Je regarde la photo… je cherche la date, l’heure et le lieu.',
-  pdf: 'Je lis le document… je cherche la date, l’heure et le lieu.',
-  texte: 'Je lis le texte… je cherche la date, l’heure et le lieu.',
+  lien: 'Recherche de la date, de l’heure et du lieu…',
+  photo: 'Analyse de la photo…',
+  pdf: 'Lecture du document…',
+  texte: 'Recherche des informations dans le texte…',
 }
 
 /**
@@ -111,7 +111,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   const rate = (n: number, e: unknown, quoi: Quoi) => {
     if (n !== tour.current || !vivant.current) return
     const m = e instanceof Error ? e.message : ''
-    setLecture({ e: 'souci', texte: (quoi === 'lien' ? SOUCIS[m] : SOUCIS_DOCUMENT[m]) ?? 'Je n’ai pas pu le lire : crée l’événement à la main, c’est rapide.' })
+    setLecture({ e: 'souci', texte: (quoi === 'lien' ? SOUCIS[m] : SOUCIS_DOCUMENT[m]) ?? 'Impossible de lire ces informations. Tu peux créer l’événement manuellement.' })
   }
   const lireLien = async (l: string, piece: BilletALier | null = null) => {
     const n = ++tour.current
@@ -253,16 +253,16 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
           <div role="status" className="anim-fondu rounded-groupe bg-doux p-3">
             <div className="flex items-center gap-3">
               <Art name="humeur-bof" size={46} className="shrink-0" />
-              <p className="text-sous font-semibold text-encre/80">{lecture.e === 'vide' ? 'Je n’ai pas trouvé d’événement là‑dedans : pas de date, pas de lieu.' : lecture.texte}</p>
+              <p className="text-sous font-semibold text-encre/80">{lecture.e === 'vide' ? 'Aucun événement détecté.' : lecture.texte}</p>
             </div>
-            {billet.current && <p className="mt-2 text-note text-brume">Si tu crées l’événement à la main, le fichier restera joint.</p>}
-            {/* (sur un petit écran : l'un sous l'autre, « Créer à la main » en premier) */}
+            {billet.current && <p className="mt-2 text-note text-brume">Le fichier restera joint si tu crées l’événement manuellement.</p>}
+            {/* (sur un petit écran : l'un sous l'autre, « Créer manuellement » en premier) */}
             <div className="mt-3 flex gap-2 max-[359px]:flex-col-reverse">
               <button type="button" onClick={reessayer} className="presse flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-sous font-semibold text-teinte-fonce shadow-carte">
                 <RotateCcw size={16} strokeWidth={2.4} aria-hidden="true" /> Réessayer
               </button>
               <button type="button" onClick={aLaMain} className="presse flex min-h-11 flex-[1.5] items-center justify-center gap-1.5 rounded-full bg-teinte px-3 text-sous font-bold text-white">
-                <CalendarCheck size={17} aria-hidden="true" /> Créer à la main
+                <CalendarCheck size={17} aria-hidden="true" /> Créer manuellement
               </button>
             </div>
           </div>

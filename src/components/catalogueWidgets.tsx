@@ -98,7 +98,7 @@ function ApercuPotager() {
   const titre = geste === 'ferme' ? family.stars >= palier ? `Prêt à ouvrir${N}!` : 'Notre potager'
     : geste === 'recolter' ? `${info?.name} prêt${info?.key === 'tournesol' ? '' : info?.key === 'salade' || info?.key === 'citrouille' ? 'e' : 'es'}${N}!`
       : geste === 'semer' ? 'Rien de planté' : geste === 'arroser' ? `Elles ont soif${N}!` : tous ? `Pousse ×2${N}!` : `C’est arrosé${N}!`
-  const detail = geste === 'ferme' ? family.stars >= palier ? 'Ouvrez-le dans NIDOO.' : `Il s’ouvre à ${palier} étoiles.`
+  const detail = geste === 'ferme' ? family.stars >= palier ? 'Ouvre-le dans Nidoo.' : `Il s’ouvre à ${palier} étoiles.`
     : geste === 'recolter' ? `+${info?.reward} étoiles pour la maison.` : geste === 'semer' ? 'Touche pour choisir tes graines.'
       : geste === 'arroser' ? famille >= 2 ? `Tous ensemble${N}: ça pousse ×2.` : 'Un arrosage, et tout pousse.'
         : famille < 2 ? `Ça a poussé. À demain${N}!` : tous ? 'Toute la famille a arrosé.' : `Encore ${famille - arroseurs.length} pour la pousse ×2.`

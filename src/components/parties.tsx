@@ -173,7 +173,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
           voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (tour ? 'Choisis Mochi ou un proche' : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Ouvrir la salle'}
+          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (tour ? 'Choisis Mochi ou un proche' : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
         </Btn>
         )
       }
@@ -240,7 +240,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
             </div>
           </fieldset>
           <p className="mt-3 text-center text-note font-semibold" aria-live="polite">{quiDeNous(couple ? 2 : nbJoueurs)} {theme.cartes[0]} ?</p>
-          <p className="mt-1 text-center text-note text-brume">{QDN_MANCHES} questions par partie. {couple ? 'Vous votez à deux. Les résultats sont visibles par la maison.' : 'Chacun vote en secret, puis on découvre les choix.'}</p>
+          <p className="mt-1 text-center text-note text-brume">{QDN_MANCHES} questions par partie. {couple ? 'Vous votez à deux. Tous les membres de la maison peuvent voir les résultats.' : 'Chacun vote en secret, puis on découvre les choix.'}</p>
         </>
       )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}

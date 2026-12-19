@@ -664,7 +664,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
             <span className="anim-bat mx-auto flex w-fit"><Avatar m={autre} size={76} /></span>
             <p className="mt-4 font-rond text-titre2">{sansReponse ? `${autre.display_name} ne répond pas` : hote ? `On attend ${autre.display_name}…` : `${autre.display_name} prépare la partie…`}</p>
-            <p className="mt-1 text-sous text-brume">{sansReponse ? 'Vous pourrez réessayer plus tard, quand vous serez là en même temps.' : hote ? 'L’invitation s’affiche dans NIDOO sur son téléphone. La partie démarre dès qu’il ou elle arrive.' : 'Tu porteras devant, à droite. Ça commence dans un instant.'}</p>
+            <p className="mt-1 text-sous text-brume">{sansReponse ? 'Vous pourrez réessayer plus tard, quand vous serez là en même temps.' : hote ? 'L’invitation s’affiche dans Nidoo sur son téléphone. La partie démarre dès qu’il ou elle arrive.' : 'Tu porteras devant, à droite. Ça commence dans un instant.'}</p>
             <Btn kind="gris" className="mt-5" onClick={onClose}>{sansReponse ? 'Fermer' : 'Annuler'}</Btn>
           </div>
         </div>

@@ -5,12 +5,13 @@ import type { PointerEvent } from 'react'
 import { House, Lock, Users } from 'lucide-react'
 import { Avatar } from './ui'
 import { select } from '../lib/haptic'
-import { aussiPour, type Acces, type AccesTache } from '../lib/accesTaches'
+import { listeDeNoms } from '../lib/cours'
+import { indicationsAccesTache, type Acces, type AccesTache } from '../lib/accesTaches'
 import type { Member } from '../lib/types'
 
 const OPTIONS: { k: AccesTache; label: string; Icone: typeof Lock }[] = [
   { k: 'famille', label: 'Toute la maison', Icone: House },
-  { k: 'prive', label: 'Rien que moi', Icone: Lock },
+  { k: 'prive', label: 'Moi uniquement', Icone: Lock },
   { k: 'selection', label: 'Certaines personnes', Icone: Users },
 ]
 
@@ -19,8 +20,8 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   onChange: (a: Acces) => void
   members: Member[]
   moi: string
-  /** à qui elle est confiée : cette personne la voit toujours */
-  pour: string | null
+  /** Toutes les personnes à qui la tâche est confiée la voient toujours. */
+  pour: string[] | null
   grand?: boolean
   /** pour un album (« qui le voit ») ; sinon une tâche */
   album?: boolean
@@ -32,13 +33,12 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   const proches = members.filter((m) => m.id !== moi && m.user_id)
   const puce = (on: boolean) =>
     `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
-  const aussi = aussiPour(acces, pour, moi)
-  const nomAussi = members.find((m) => m.id === aussi)?.display_name
+  const { prive, aussi } = indicationsAccesTache(acces, members, moi, pour ?? [])
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
     <>
       {/* les trois choix en entier, à la ligne s'il le faut : « Certaines personnes » était coupé au bord (Elisa, 14 déc.) */}
-      <div role="radiogroup" aria-label={evenement ? 'Qui peut voir cet événement' : album ? 'Qui le voit' : 'Qui la voit'} className={`flex flex-wrap gap-1.5 ${bord}`}>
+      <div role="radiogroup" aria-label={evenement ? 'Qui peut voir cet événement' : album ? 'Qui peut voir cet album' : 'Qui peut voir cette tâche'} className={`flex flex-wrap gap-1.5 ${bord}`}>
         {OPTIONS.map(({ k, label, Icone }) => (
           <button
             key={k}
@@ -52,9 +52,10 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
               select()
               onChange({ ...acces, visibilite: k })
             }}
-            className={`${puce(acces.visibilite === k)} px-3`}
+            className={`${puce(acces.visibilite === k)} max-w-full px-3`}
           >
-            <Icone size={15} strokeWidth={2.4} aria-hidden="true" /> {evenement && k === 'prive' ? 'Moi uniquement' : label}
+            <Icone size={15} className="shrink-0" strokeWidth={2.4} aria-hidden="true" />
+            <span className="truncate">{k === 'prive' && pour ? prive : label}</span>
           </button>
         ))}
       </div>
@@ -79,13 +80,17 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
             })}
           </div>
         ) : (
-          <p className="mt-1.5 px-1 text-note text-brume">Personne d’autre n’a encore NIDOO dans la maison.</p>
+          <p className="mt-1.5 px-1 text-note text-brume">Invite un proche à rejoindre ta maison pour activer le partage.</p>
         )
       )}
       {acces.visibilite === 'selection' && proches.length > 0 && !acces.visible_par.some((id) => proches.some((m) => m.id === id)) && (
-        <p className="mt-1 px-1 text-note text-brume">{album || evenement ? 'Choisis qui le voit (sinon, il reste privé).' : 'Choisis qui la voit (sinon, elle reste privée).'}</p>
+        <p className="mt-1 px-1 text-note text-brume">{evenement ? 'Choisis les personnes qui pourront voir cet événement. Sans sélection, il reste privé.' : album ? 'Choisis les personnes qui pourront voir cet album. Sans sélection, il reste privé.' : 'Choisis les personnes qui pourront aussi voir cette tâche.'}</p>
       )}
-      {nomAussi && <p className="mt-1 px-1 text-note text-brume">{nomAussi} la verra aussi : elle lui est confiée.</p>}
+      {aussi.length > 0 && (
+        <p className="mt-1 wrap-anywhere px-1 text-note text-brume">
+          En confiant cette tâche à {listeDeNoms(aussi)}, tu {aussi.length === 1 ? 'lui' : 'leur'} donnes aussi accès.
+        </p>
+      )}
     </>
   )
 }

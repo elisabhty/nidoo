@@ -21,8 +21,8 @@ export class PositionErreur extends Error {
 /** Le texte à montrer quand la position n'a pas pu être lue. */
 export function messagePosition(e: unknown): string {
   const r = e instanceof PositionErreur ? e.raison : /REFUS|DENIED|denied/i.test(String((e as Error)?.message ?? e)) ? 'refusee' : 'indisponible'
-  if (r === 'refusee') return NATIF_IOS ? 'NIDOO n’a pas accès à ta position : Réglages › NIDOO › Position.' : 'Ton navigateur refuse de donner ta position.'
-  if (r === 'delai') return 'Ta position met trop de temps à arriver. Réessaie dehors ou près d’une fenêtre.'
+  if (r === 'refusee') return NATIF_IOS ? 'Autorise la localisation dans les réglages de Nidoo sur ton iPhone.' : 'Autorise la localisation dans les réglages de ton navigateur.'
+  if (r === 'delai') return 'La localisation prend trop de temps. Réessaie dehors ou près d’une fenêtre.'
   return 'Impossible de trouver ta position pour le moment.'
 }
 

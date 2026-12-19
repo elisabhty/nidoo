@@ -44,7 +44,7 @@ export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void
         {[
           'Reste appuyé sur un coin vide de ton écran d’accueil.',
           'Touche « Modifier », puis « Ajouter un widget ».',
-          accueil ? 'Cherche Nidoo et choisis ton widget, par exemple « Notre photo » ou « Sondage ».' : 'Cherche NIDOO, choisis un widget et sa taille.',
+          accueil ? 'Cherche Nidoo et choisis ton widget, par exemple « Notre photo » ou « Sondage ».' : 'Cherche Nidoo, choisis un widget et sa taille.',
           accueil ? 'Choisis sa taille, puis touche « Ajouter le widget ».' : 'Pour changer de proche ou de liste : reste appuyé sur le widget, puis « Modifier le widget ».',
         ].map((t, i) => (
           <li key={i} className="flex items-start gap-3 rounded-groupe bg-carte p-3 shadow-carte">
@@ -54,7 +54,7 @@ export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void
         ))}
       </ol>
       <p className="mt-4 text-center text-note text-brume">
-        {accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi. Sur la carte, chacun choisit de partager sa position.' : 'Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute NIDOO sous l’heure.'}
+        {accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi. Sur la carte, chacun choisit de partager sa position.' : 'Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute Nidoo sous l’heure.'}
       </p>
     </Sheet>
   )

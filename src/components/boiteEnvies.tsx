@@ -438,7 +438,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
             <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Planifier
           </button>
           {/* dans le Fil, quand on veut (Elisa, 17 déc.) */}
-          <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le Fil`} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
+          <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le fil`} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
             <Share2 size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Partager
           </button>
           {/* une case à cocher, en neutre (Elisa, 14 déc. : « le testé en vert, on dirait qu'on a déjà testé le resto ») */}
@@ -560,12 +560,12 @@ function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieL
         const photo = blobDeDataUrl(lieu.photo)
         const body = texteVerdict({ verdict: v.cle, genre: lieu.genre, titre: lieu.titre, adresse: lieu.adresse, avis: mot, lien: lienEnvie(lieu.lien) })
         dansLeFil = await api.postMoment(state.family.id, state.me.id, { body, ...(photo ? { blob: photo } : {}) })
-          .then(() => true, () => (toast('Gardé, mais pas pu le raconter dans le Fil', 'err'), false))
+          .then(() => true, () => (toast('Avis enregistré. Le partage dans le fil a échoué.', 'err'), false))
       }
       success()
       if (el) petille(el)
       // l'adresse passe dans « Déjà testés » sous les yeux : un mot seulement quand l'avis part ailleurs (le Fil)
-      if (dansLeFil) toast('Ton avis est dans le Fil')
+      if (dansLeFil) toast('Avis partagé dans le fil')
       // (la base note elle-même qui l'a testé : c'est moi)
       onFini({ ...patch, ...(patch.fait_at ? { fait_par: state.me.id } : {}) })
     } catch (e) {
@@ -601,7 +601,7 @@ function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieL
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() } }} />
             </label>
             <BasculeEnvie active={partager} onChange={setPartager}>
-              <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
+              <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le fil
             </BasculeEnvie>
           </DetailsEnvie>
         </form>
@@ -738,15 +738,15 @@ const LIT_COURT: Record<QuoiLu, string> = {
   texte: 'Lecture du texte…',
 }
 const LIT_ENVIE: Record<QuoiLu, string> = {
-  lien: 'Je regarde le lien… je cherche le nom et l’adresse.',
-  photo: 'Je regarde la photo… je cherche le nom, l’adresse ou le prix.',
-  pdf: 'Je lis le document… je cherche le nom, l’adresse ou le prix.',
-  texte: 'Je lis le texte… je cherche le nom, l’adresse ou le prix.',
+  lien: 'Recherche du nom et de l’adresse…',
+  photo: 'Analyse de la photo…',
+  pdf: 'Lecture du document…',
+  texte: 'Recherche du nom, de l’adresse et du prix…',
 }
 const SOUCIS: Record<string, string> = {
-  lien: 'Ce lien ne s’ouvre pas. Vérifie-le, ou écris à la main.',
-  limite: 'Beaucoup de liens lus aujourd’hui : remplis à la main, ça marche aussi.',
-  carte: 'Je n’ai pas trouvé de lieu dans ce lien. Écris son nom, je chercherai l’adresse.',
+  lien: 'Impossible d’ouvrir ce lien. Vérifie l’adresse ou saisis les informations manuellement.',
+  limite: 'Limite d’import atteinte pour aujourd’hui. Tu peux saisir les informations manuellement.',
+  carte: 'Aucun lieu détecté. Saisis son nom pour rechercher l’adresse.',
 }
 type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean }
 
@@ -839,7 +839,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     } catch (e) {
       if (n !== tour.current || !vivant.current) return
       const m = e instanceof Error ? e.message : ''
-      setLecture({ e: 'souci', texte: SOUCIS[m] ?? 'Je n’ai pas pu lire ce lien : remplis à la main, c’est rapide.' })
+      setLecture({ e: 'souci', texte: SOUCIS[m] ?? 'Impossible de lire ce lien. Tu peux saisir les informations manuellement.' })
     }
   }
   /** Ce qui a été lu (un lien, une photo, un PDF, un texte) remplit le formulaire ; une photo devient celle de l'envie. */
@@ -879,7 +879,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     } catch (e) {
       if (n !== tour.current || !vivant.current) return
       const m = e instanceof Error ? e.message : ''
-      setLecture({ e: 'souci', texte: SOUCIS_DOCUMENT[m] ?? 'Je n’ai pas pu le lire : remplis à la main, c’est rapide.' })
+      setLecture({ e: 'souci', texte: SOUCIS_DOCUMENT[m] ?? 'Import impossible. Tu peux saisir les informations manuellement.' })
     }
   }
   const fichier = async (f: File) => {
@@ -895,7 +895,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     } catch (e) {
       if (n !== tour.current || !vivant.current) return
       const m = e instanceof Error ? e.message : ''
-      setLecture({ e: 'souci', texte: SOUCIS_DOCUMENT[m] ?? 'Je n’ai pas pu lire ce fichier : remplis à la main, c’est rapide.' })
+      setLecture({ e: 'souci', texte: SOUCIS_DOCUMENT[m] ?? 'Impossible de lire ce fichier. Tu peux saisir les informations manuellement.' })
     }
   }
   const qr = (t: string) => {
@@ -981,7 +981,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           if ((await ajouterLieu(lieux, r.genre, r.titre.trim(), r.adresse.trim(), p, photo, lien)) !== 'deja') n++
         }
         success()
-        toast(n > 1 ? `${n} adresses ajoutées` : n === 1 ? 'Adresse ajoutée' : 'Déjà toutes dans vos envies')
+        toast(n > 1 ? `${n} adresses ajoutées` : n === 1 ? 'Adresse ajoutée' : 'Ces adresses sont déjà dans vos envies')
         onGarde(choisis[0].genre, choisis[0].titre)
       } catch (e) {
         toast(errorText(e), 'err')
@@ -1001,15 +1001,21 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       const lieux = await api.enviesLieux(fid).catch(() => [] as EnvieLieu[])
       const r = await ajouterLieu(lieux, univers, t, a, p, photo, lien)
       // dans le Fil : ce qu'on a envie de tester, ses photos, le lien
-      let dansLeFil = false
-      if (publier && r !== 'deja') {
-        const blobs = await Promise.all(photos.slice(0, 10).map((f) => compressImage(f, 1600, 0.82)))
-        dansLeFil = await publierEnvie(api, fid, moi, { genre: univers, titre: t, adresse: p?.adresse || a, mot: message, lien, photo }, blobs)
-          .then(() => true, () => (toast('Ajouté, mais pas pu le publier dans le Fil', 'err'), false))
-      }
-      success()
       const ou = univers === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'
-      toast(r === 'aussi' ? `Déjà dans ${ou} : ton envie est comptée 🔥` : r === 'deja' ? `Déjà dans ${ou}` : dansLeFil ? `Dans ${ou}, et dans le Fil` : `Dans ${ou}`)
+      // L’adresse est déjà enregistrée, même si la préparation des photos ou la publication échoue.
+      if (publier && r !== 'deja') {
+        try {
+          const blobs = await Promise.all(photos.slice(0, 10).map((f) => compressImage(f, 1600, 0.82)))
+          await publierEnvie(api, fid, moi, { genre: univers, titre: t, adresse: p?.adresse || a, mot: message, lien, photo }, blobs)
+          success()
+          toast(r === 'aussi' ? 'Envie comptée et partagée dans le fil' : 'Adresse enregistrée et partagée dans le fil')
+        } catch {
+          toast('Adresse enregistrée. Le partage dans le fil a échoué.', 'err')
+        }
+      } else {
+        success()
+        toast(r === 'aussi' ? `Déjà dans ${ou}. Ton envie est comptée 🔥` : r === 'deja' ? `Déjà dans ${ou}` : `Dans ${ou}`)
+      }
       onGarde(univers, titre.trim())
     } catch (e) {
       toast(errorText(e), 'err')

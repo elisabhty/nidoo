@@ -39,7 +39,7 @@ export default function Waiting() {
   const steps = [
     { label: 'Code vérifié', etat: 'fait' },
     { label: 'Demande envoyée', etat: 'fait' },
-    { label: refused ? 'Demande refusée' : 'En attente de l’accord de la famille', etat: refused ? 'refus' : 'attente' },
+    { label: refused ? 'Demande refusée' : 'Validation par un responsable', etat: refused ? 'refus' : 'attente' },
   ]
   return (
     <Parcours etape={refused ? 'refus' : 'attente'} pas={9} part={null}
@@ -48,14 +48,14 @@ export default function Waiting() {
         : { label: checking ? 'Vérification…' : 'Actualiser', ok: !checking && !busy, icone: null, go: () => void check(), second: { label: busy ? 'Un instant…' : 'Annuler ma demande', off: busy || checking, go: () => void drop() } }}>
       <Titre sous={refused
         ? `« ${familyLabel(r.family_name)} » n’a pas accepté ta demande. Si c’est une erreur, parles-en à la personne qui t’a invité.`
-        : `Un responsable de « ${familyLabel(r.family_name)} » va t’ouvrir la porte.`}>
-        {refused ? 'Demande non acceptée' : 'On t’attend presque !'}
+        : `Un responsable de « ${familyLabel(r.family_name)} » doit encore la valider.`}>
+        {refused ? 'Demande refusée' : 'Ta demande a bien été envoyée 💜'}
       </Titre>
       <div className="pc-scene"><IleNid type={r.house_type}>{!refused && <MochiALaCle />}</IleNid></div>
       <ol className="pc-etapes">
         {steps.map((s) => <li key={s.label} data-etat={s.etat}><i>{s.etat === 'fait' ? <Check /> : s.etat === 'refus' ? <X /> : <Clock />}</i>{s.label}</li>)}
       </ol>
-      <p className="pc-note" role="status">{refused ? '' : checked ? 'Toujours en attente de validation.' : `Envoyée ${ago(r.created_at)}. Cette page se met à jour toute seule.`}</p>
+      <p className="pc-note" role="status">{refused ? '' : checked ? 'Ta demande est toujours en attente.' : `Envoyée ${ago(r.created_at)}. Cette page s’actualise automatiquement.`}</p>
     </Parcours>
   )
 }

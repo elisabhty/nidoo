@@ -1,5 +1,5 @@
 // Les jeux de soirée en direct (Elisa, 10 déc. : ses maquettes « T’avoues ou pas ? », « Classe-moi ça ! »,
-// « Donne les rôles », « Grave à combien ? », et « Temps réel »). Chacun joue sur son téléphone, dans le salon de la
+// « Donne les rôles », « C’est grave ou pas ? », et « Temps réel »). Chacun joue sur son téléphone, dans le salon de la
 // famille pour ce jeu ; la base garde les réponses cachées jusqu'à la révélation
 // (supabase/migrations/20261210020000_soirees_direct.sql). Version famille : pas d'ambiance « Spicy » ni de
 // « Red flags » amoureux, et les pourcentages sont ceux de la famille, pas des chiffres inventés.

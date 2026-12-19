@@ -1102,7 +1102,7 @@ export function LiveInvites() {
             <Avatar m={from} size={84} />
           </span>
           <p className="mt-4 font-rond text-titre2">{from.display_name} t’attend pour jouer</p>
-          <p className="mt-1 text-sous text-brume">« {inv.salle.nom} » : {from.display_name} est dans la salle. Rejoins la partie, vous jouez en direct.</p>
+          <p className="mt-1 text-sous text-brume">{from.display_name} t’invite à jouer à « {inv.salle.nom} » en direct.</p>
           <Btn className="mt-5" onClick={() => { setSalle(id); setInv(null) }}>
             <UsersRound size={18} strokeWidth={2.4} /> Rejoindre la partie
           </Btn>

@@ -84,10 +84,10 @@ const convient = (k: string, c: Combien) => {
 // les rubriques de la page : par façon de jouer
 const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['chifoumi', 'tour', 'porte'] },
-  { titre: 'À deux', aide: 'Avec un proche, en direct dans la même salle.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin', 'moitie'] },
+  { titre: 'À deux', aide: 'Joue en direct avec un proche.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin', 'moitie'] },
   // « Qui de nous ? » rejoint la soirée, à côté de « Le plus susceptible » ; la rubrique « En famille » n'a plus de jeu
   // (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
-  { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, dans le salon de la famille : tout se révèle en même temps.', jeux: jeuxDirect.flatMap((j) => (j.id === 'probable' ? [j.id, 'quidenous'] : [j.id])) },
+  { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: jeuxDirect.flatMap((j) => (j.id === 'probable' ? [j.id, 'quidenous'] : [j.id])) },
 ]
 // la règle en une phrase, en lançant une partie
 const REGLES: Record<GameKind, string> = {
@@ -495,7 +495,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       tall={memory}
       footer={
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : !who ? 'Choisis un proche' : memory && picks.length < MEMORY_MIN ? `Encore ${MEMORY_MIN - picks.length} photo${MEMORY_MIN - picks.length > 1 ? 's' : ''}` : `Ouvrir la salle avec ${players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
+          {busy ? 'Un instant…' : !who ? 'Choisis un proche' : memory && picks.length < MEMORY_MIN ? `Encore ${MEMORY_MIN - picks.length} photo${MEMORY_MIN - picks.length > 1 ? 's' : ''}` : `Jouer avec ${players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
         </Btn>
       }
     >
@@ -706,7 +706,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         {playing && g.status === 'en_cours' && <SalleEtat partie={g.id} nom={GAMES[g.kind].name} joueurs={[g.p1, g.p2]} presents={presents} />}
         <LigneSous>
           {g.status === 'en_cours' && playing && !myTurn
-            ? autreLa ? `${nomAutre} réfléchit…` : `${nomAutre} jouera en arrivant dans la salle.`
+            ? autreLa ? `${nomAutre} réfléchit…` : `${nomAutre} jouera dès son arrivée.`
             : g.status === 'fini' && g.winner && !(g.state as GridState).abandon
               ? g.winner === me.id
                 ? 'Bravo ! +2 étoiles pour la maison'
@@ -735,7 +735,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
             <div className="salle-attente" role="status">
               <span className="salle-attente-points" aria-hidden="true"><i /><i /><i /></span>
               <p className="font-rond text-titre3">On attend {nomAutre}</p>
-              <p className="text-note">Dès que {nomAutre} entre dans la salle, la partie commence en direct.</p>
+              <p className="text-note">La partie commence dès que {nomAutre} te rejoint.</p>
               <button type="button" className="presse mt-1 min-h-11 px-3 text-note font-bold underline underline-offset-2" onClick={() => { tap(); setSansAttendre(true) }}>
                 Jouer mon coup sans attendre
               </button>

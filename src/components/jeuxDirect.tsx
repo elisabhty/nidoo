@@ -17,7 +17,7 @@ import {
 import { CompteurEtoiles } from './stars'
 
 // Les jeux de soirée en direct (Elisa, 10 déc. : ses maquettes « T’avoues ou pas ? », « Classe-moi ça ! »,
-// « Donne les rôles », « Grave à combien ? », et « Temps réel ») : chacun répond sur son téléphone, on voit qui a
+// « Donne les rôles », « C’est grave ou pas ? », et « Temps réel ») : chacun répond sur son téléphone, on voit qui a
 // répondu, et tout le monde découvre les réponses en même temps. Un jeu = une tuile, comme les autres (pas de barre
 // pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec le Panda à la place de la mascotte.
 
@@ -28,7 +28,7 @@ export const jeuxDirect = [
   { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui l’a déjà fait ?' },
   { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Garde le pire pour la fin.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'Qui les classe comme toi ?' },
   { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
-  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'Grave à combien ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'GRAVE À', bas: 'COMBIEN ? 🌡️', sous: 'Donne ta note et compare avec les autres.' },
+  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
   { id: 'ecrit', couleurs: { '--s0': '#f97316', '--s1': '#fa8434', '--s2': '#e3620b', '--accent': '#1e3a8a' }, name: 'Qui l’a écrit ?', hint: 'Devine qui a écrit quoi.', art: 'stickers/lettre', haut: 'QUI L’A', bas: 'ÉCRIT ? ✍️', sous: 'Sauras-tu reconnaître leur style ?' },
   { id: 'verites', couleurs: { '--s0': '#dc2626', '--s1': '#e43a3a', '--s2': '#c41e1e', '--accent': '#581c87' }, name: 'Deux vérités, un mensonge', hint: 'Trouve le mensonge.', art: 'stickers/emo-coquin', haut: 'DEUX VÉRITÉS', bas: 'UN MENSONGE 🤥', sous: 'À toi de repérer le bluff !' },
   { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#0f766e' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'Réponds comme la vedette du tour.' },
@@ -94,7 +94,7 @@ function Salon({ jeu }: { jeu: Def }) {
         arreter = api.suivreSoiree?.(v.id, () => void lire())
         minuteur = window.setInterval(() => void lire(), 12000)
       })
-      .catch(() => setErreur('Impossible d’ouvrir le salon. Vérifie ta connexion.'))
+      .catch(() => setErreur('Impossible de rejoindre la partie. Vérifie ta connexion.'))
     return () => {
       fini = true
       arreter?.()
@@ -112,7 +112,9 @@ function Salon({ jeu }: { jeu: Def }) {
       appliquer(await rpc(fid, jeu.id, action, c.id, c.manche, valeur, partenaireDemo))
       setErreur('')
     } catch {
-      setErreur('Ça n’est pas passé. Réessaie.')
+      setErreur(action === 'repondre' ? 'Impossible d’enregistrer ta réponse. Réessaie.'
+        : action === 'reveler' ? 'Impossible d’afficher les résultats. Réessaie.'
+          : 'Impossible de passer à la suite. Réessaie.')
     } finally {
       verrou.current = false
     }
@@ -159,7 +161,7 @@ function Salon({ jeu }: { jeu: Def }) {
   const inviterUnePersonne = async () => {
     const i = await choisir({
       title: 'Qui veux-tu inviter ?',
-      message: 'Une seule personne recevra ton invitation. La maison peut rejoindre le salon.',
+      message: 'Seule cette personne recevra l’invitation. Les autres membres de la maison pourront aussi rejoindre la partie.',
       actions: aPrevenir.map((id) => ({ label: nomDe(gens.get(id), moi.id) })),
     })
     const cible = aPrevenir[i]
@@ -194,17 +196,17 @@ function Salon({ jeu }: { jeu: Def }) {
   const attendus = s ? joueurs.filter((j) => !s.ont_repondu.includes(j)) : []
   const peutForcer = !!s && attendus.length > 0 && !(deux && etape === 1 && s.ont_repondu.length < 2)
 
-  let bulle: ReactNode = 'J’ouvre le salon…'
+  let bulle: ReactNode = 'Préparation de la partie…'
   if (erreur) bulle = erreur
-  else if (!rpc) bulle = 'Ce jeu se joue en direct : il faut être connecté à la famille.'
+  else if (!rpc) bulle = 'Connecte-toi à ta maison pour jouer en direct.'
   else if (s && couple && seul && deux && (phase === 'jeu' || phase === 'attente')) {
     bulle = invitationEnCours
-      ? (phase === 'attente' ? 'Ta réponse est prête. On attend ton partenaire de jeu.' : 'Tu peux déjà répondre en attendant ton partenaire de jeu.')
-      : 'Il faut être deux pour cette manche. Invite la personne de ton choix.'
+      ? (phase === 'attente' ? 'Réponse envoyée ! On attend ton partenaire de jeu.' : 'En attendant, prépare ta réponse !')
+      : 'Cette manche se joue à deux. Invite un proche !'
   }
-  else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Préviens la famille pour jouer ensemble !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
-  else if (s && phase === 'jeu') bulle = seul && deux ? 'Ce jeu se joue à deux au moins : préviens la famille !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
-  else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Il faut au moins une autre réponse : préviens la famille.' : 'Un instant…'
+  else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Invite tes proches à jouer !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
+  else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
+  else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Un instant…'
   else if (s && phase === 'attente') bulle = `${etape === 2 ? 'Vote envoyé' : 'Réponse envoyée'} ! On attend ${attendus.map((j) => nomDe(gens.get(j), moi.id)).join(', ') || 'les autres'}…`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : jeu.id === 'ecrit' ? 'Qui a écrit quoi ? Fie-toi au style de chacun !' : 'Une seule phrase est fausse pour chacun. À toi de la trouver !'
   else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'ecrit' || jeu.id === 'verites' || jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens) : verdictBulle(jeu.id, s, moi.id, gens)
@@ -229,7 +231,7 @@ function Salon({ jeu }: { jeu: Def }) {
             {couple && (
               <span className="soiree-petit shrink-0 rounded-2xl bg-[#FCE7F3] px-1.5 py-1 text-center text-[11px] font-extrabold leading-tight text-[#111]">
                 💞 Couple
-                {EN_LIGNE && <span className="block text-[10px] font-bold">Salon familial</span>}
+                {EN_LIGNE && <span className="block text-[10px] font-bold">Partie familiale</span>}
               </span>
             )}
             <span className="flex-1" />
@@ -239,7 +241,7 @@ function Salon({ jeu }: { jeu: Def }) {
         )}
 
         {/* qui est dans le salon : un ✓ sur ceux qui ont répondu */}
-        <div className="mt-2.5 flex w-full flex-wrap items-center justify-center gap-1.5" aria-label="Le salon" aria-live="polite">
+        <div className="mt-2.5 flex w-full flex-wrap items-center justify-center gap-1.5" aria-label="Joueurs de la partie" aria-live="polite">
           {(duoDemo ? [moi.id] : joueurs).map((j) => {
             const m = gens.get(j)
             const enJeu = phase !== 'reglages' && phase !== 'charge'
@@ -261,7 +263,7 @@ function Salon({ jeu }: { jeu: Def }) {
           })}
           {absents.length > 0 && !duoDemo && (!couple || seul) && (
             <button type="button" disabled={couple ? invitationEnCours : !aPrevenir.length} onClick={() => couple ? void inviterUnePersonne() : void prevenir(aPrevenir)} className="soiree-petit flex min-h-8 items-center rounded-full bg-white px-3 text-[12px] font-extrabold text-[#111] disabled:opacity-70">
-              {couple ? (invitationEnCours ? '✓ Invitation envoyée' : '+ Inviter une personne') : aPrevenir.length ? '+ Prévenir la famille' : '✓ Famille prévenue'}
+              {couple ? (invitationEnCours ? '✓ Invitation envoyée' : '+ Inviter une personne') : aPrevenir.length ? '+ Inviter la famille' : '✓ Invitations envoyées'}
             </button>
           )}
         </div>
@@ -276,7 +278,7 @@ function Salon({ jeu }: { jeu: Def }) {
             </span>
           )}
           {!s ? (
-            <div className="soiree-grande flex min-h-[160px] items-center justify-center rounded-3xl bg-[#FEF9EE] text-sous font-extrabold text-neutral-500">{erreur || 'Connexion au salon…'}</div>
+            <div className="soiree-grande flex min-h-[160px] items-center justify-center rounded-3xl bg-[#FEF9EE] text-sous font-extrabold text-neutral-500">{erreur || 'Connexion à la partie…'}</div>
           ) : phase === 'reglages' ? (
             <div className="soiree-grande soiree-entre -mt-3 rounded-3xl bg-[#FEF9EE] px-3.5 pb-4 pt-3.5">
               {ambiances.length > 1 && (
@@ -312,7 +314,7 @@ function Salon({ jeu }: { jeu: Def }) {
                       )
                     })}
                   </div>
-                  <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">{duoDemo ? 'Choisis ton partenaire de démo à la prochaine étape.' : couple ? 'La maison peut rejoindre le salon et voir les résultats.' : 'Tirage au sort sans doublon.'}</p>
+                  <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">{duoDemo ? 'Choisis ton partenaire de démo à la prochaine étape.' : couple ? 'Tous les membres de la maison peuvent rejoindre la partie et voir les résultats.' : 'Tirage au sort sans doublon.'}</p>
                 </>
               ) : (
                 <p className={`text-center text-[12.5px] font-bold text-neutral-600 ${ambiances.length > 1 ? 'mt-3.5' : ''}`}>Au programme : {dispo} {unite[jeu.id]}, au hasard.</p>
@@ -394,7 +396,7 @@ function Salon({ jeu }: { jeu: Def }) {
 
 const RUBAN: Record<JeuDirect, string> = { avoues: '🫣 T’avoues ou pas ?', classe: '', roles: '👑 Attribue les 3 rôles', grave: '🌡️ Note de 0 à 10', ecrit: '✍️ Réponds en secret', verites: '🤥 Écris en secret', connait: '⭐ Réponds en secret', probable: '🫵 Vote en secret', trio: '💖 Garde · 🔁 Échange · 🚫 Zappe', dilemme: '🤔 Choisis en secret' }
 const RUBAN_VOTE: Record<JeuDirect, string> = { avoues: '', classe: '', roles: '', grave: '', ecrit: '🕵️ Qui a écrit quoi ?', verites: '🤥 Démasque les mensonges', connait: '👆 La vedette valide', probable: '', trio: '', dilemme: '' }
-const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la famille', classe: '🏆 Le classement de la famille', roles: '👑 Verdict en direct', grave: '🌡️ Moyenne du salon', ecrit: '✍️ Les auteurs démasqués', verites: '🤥 Verdict du salon', connait: '⭐ Verdict complicité', probable: '🫵 Le verdict de la famille', trio: '💖 Les choix de la famille', dilemme: '🤔 La famille a choisi' }
+const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la famille', classe: '🏆 Le classement de la famille', roles: '👑 Verdict en direct', grave: '🌡️ Moyenne du groupe', ecrit: '✍️ Les auteurs démasqués', verites: '🤥 Les mensonges révélés', connait: '⭐ Verdict complicité', probable: '🫵 Le verdict de la famille', trio: '💖 Les choix de la famille', dilemme: '🤔 La famille a choisi' }
 const SUIVANT: Record<JeuDirect, string> = { avoues: 'Question suivante', classe: 'Manche suivante', roles: 'Scénario suivant', grave: 'Situation suivante', ecrit: 'Question suivante', verites: 'Manche suivante', connait: 'Question suivante', probable: 'Question suivante', trio: 'Trio suivant', dilemme: 'Dilemme suivant' }
 const CONSIGNE: Record<JeuDirect, string> = {
   avoues: 'Sois honnête ! «\u00A0J’avoue\u00A0» ou «\u00A0Jamais\u00A0» : personne ne voit ta réponse avant la fin.',
@@ -412,7 +414,7 @@ const CONSIGNE: Record<JeuDirect, string> = {
 function Question({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
   if (jeu === 'classe') return null
   if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} verdict={verdict} />
-  const texte = jeu === 'grave' ? `${c.q} Grave à combien ?` : c.q
+  const texte = jeu === 'grave' ? `${c.q} C’est grave ou pas ?` : c.q
   return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texte}</p>
 }
 

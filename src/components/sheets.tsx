@@ -1408,7 +1408,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         ) : (
           <div className="border-t border-trait">
             <button type="button" onClick={() => deplier('qui')} aria-expanded={ouvert === 'qui'} className={`${ligne} presse-ligne w-full text-left`}>
-              <span className="flex items-center gap-3"><Users size={19} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Participants</span>
+              <span className="flex items-center gap-3"><Users size={19} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Qui participe ?</span>
               <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
                 <span key={quiResume} className="anim-entre truncate">{quiResume}</span>
                 <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${ouvert === 'qui' ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -1417,17 +1417,19 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             <Volet ouvert={ouvert === 'qui'} deborde={16} guider="contenu">
               <div className="pb-2"><WhoPicker value={participants} onChange={ids => setWho(ids.length || familial(acces) ? ids : [state.me.id])}
                 famille={touteLaMaison}
-                onFamille={() => setWho(familial(acces) ? [] : state.members.map(m => m.id))} /></div>
+                onFamille={() => setWho(familial(acces) ? [] : state.members.map(m => m.id))} />
+                <p className="mt-1 text-note text-brume">Ajouter un participant ne lui donne pas automatiquement accès à l’événement.</p>
+              </div>
             </Volet>
           </div>
         )}
         <div className="border-t border-trait">
           {event ? (
-            <p className={`${ligne} text-sous text-brume`}><span>Visibilité</span><span className="min-w-0 wrap-anywhere text-right">{audience}</span></p>
+            <p className="py-2 text-sous text-brume">Qui peut voir cet événement ?<span className="block wrap-anywhere font-semibold">{audience}</span></p>
           ) : (
-            <OptionEvt icone={familial(acces) ? Eye : Lock} label="Visibilité" valeur={audience} ouvert={ouvert === 'acces'} onToggle={() => deplier('acces')}>
+            <OptionEvt icone={familial(acces) ? Eye : Lock} label="Qui peut voir cet événement ?" valeur={audience} valeurDessous ouvert={ouvert === 'acces'} onToggle={() => deplier('acces')}>
               <ChoixAcces evenement grand acces={choixAcces} onChange={setChoixAcces} members={state.members} moi={state.me.id} pour={null} />
-              <p className="mt-1 text-note text-brume">Ce choix reste fixe, pièces jointes et préparatifs compris. Participer ne donne pas accès.</p>
+              <p className="mt-1 text-note text-brume">Ce choix s’applique aussi aux fichiers et aux préparatifs. Tu ne pourras plus le modifier après la création.</p>
             </OptionEvt>
           )}
         </div>
@@ -1522,7 +1524,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </OptionEvt>
           )}
           {/* plusieurs rappels au choix (Elisa, 3 déc.) : on en coche autant qu'on veut ; « Aucun » les retire */}
-          <OptionEvt icone={Bell} label={rappels.length > 1 ? 'Rappels' : 'Rappel'} valeur={resumeRappels(rappels, birthday || journee)} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')} alerte={rappels.length && notifCoupees ? 'Les notifications de NIDOO sont coupées : autorise-les dans les Réglages de l’iPhone pour recevoir ce rappel.' : undefined}>
+          <OptionEvt icone={Bell} label={rappels.length > 1 ? 'Rappels' : 'Rappel'} valeur={resumeRappels(rappels, birthday || journee)} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')} alerte={rappels.length && notifCoupees ? 'Pour recevoir ce rappel, active les notifications de Nidoo dans les réglages de ton iPhone.' : undefined}>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappels">
               <button type="button" aria-pressed={!rappels.length} onClick={() => (select(), setRappels([]))} className={puce(!rappels.length)}>Aucun</button>
               {(birthday || journee ? RAPPELS_JOURNEE : RAPPELS_HEURE).map((r) => {
@@ -1636,13 +1638,18 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 }
 
 /** Une option de la fiche « Nouvel événement », repliée : son nom et un « + » ; remplie, ce qu'on a choisi. */
-function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte }: { icone: typeof CalendarDays; label: string; valeur: string; ouvert: boolean; onToggle: () => void; children: React.ReactNode; alerte?: string }) {
+function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte, valeurDessous }: { icone: typeof CalendarDays; label: string; valeur: string; valeurDessous?: boolean; ouvert: boolean; onToggle: () => void; children: React.ReactNode; alerte?: string }) {
   return (
     <div data-remonter>
       <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
         <I size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
-        <span className="flex-1">{label}</span>
-        {valeur && !ouvert ? (
+        <span className={valeurDessous ? 'min-w-0 flex-1 py-2' : 'flex-1'}>
+          {label}
+          {valeurDessous && !ouvert && <span className="block wrap-anywhere text-sous font-semibold text-teinte-fonce">{valeur}</span>}
+        </span>
+        {valeurDessous && !ouvert ? (
+          <ChevronRight size={16} className="shrink-0 text-brume" aria-hidden="true" />
+        ) : valeur && !ouvert ? (
           <span key={valeur} className="anim-entre max-w-[52%] truncate text-sous font-semibold text-teinte-fonce">{valeur}</span>
         ) : (
           <Plus size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-200 ${ouvert ? 'rotate-45' : ''}`} aria-hidden="true" />
@@ -1726,7 +1733,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
     const r = await suivreRendezVous(ev, state.members, state.me.id, state.endroits)
     if (r === 'lancee') return success()
     setVoulu(null)
-    toast(r === 'refusee' ? 'Les activités en direct sont coupées pour NIDOO : Réglages › NIDOO › Activités en direct.' : 'Impossible de l’afficher sur l’écran verrouillé pour le moment.', 'err')
+    toast(r === 'refusee' ? 'Active les activités en direct dans les réglages de Nidoo sur ton iPhone.' : 'Impossible de l’afficher sur l’écran verrouillé pour le moment.', 'err')
   }
   const author = state.members.find((m) => m.id === ev.created_by)
   // seule la personne qui l'a ajouté peut le modifier ou le supprimer (Elisa, 21 novembre) ;
@@ -2083,7 +2090,7 @@ function PreparationEvenement({ ev, taches }: { ev: FamEvent; taches: ListItem[]
       window.clearTimeout(rangement.current)
       if (ok) {
         const toutFini = fait && taches.every((t) => t.id === tache.id || t.done)
-        setRetour(toutFini ? 'Tout est prêt' : fait ? `${tache.title} est terminé` : `${tache.title} est de nouveau à faire`)
+        setRetour(toutFini ? 'Tout est prêt' : fait ? `Tâche terminée · ${tache.title}` : `À faire · ${tache.title}`)
         if (fait) success()
         if (toutFini) {
           // la coche de « Tout est prêt » vient d'apparaître : les confettis en partent, puis la carte se range

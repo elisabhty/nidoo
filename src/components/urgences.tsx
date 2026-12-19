@@ -712,7 +712,7 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
           </div>
           <AutresNumeros />
           {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne), « 24 h/24 » jamais coupé */}
-          <p className="mt-4 px-3 pb-2 text-center text-note leading-relaxed text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. NIDOO ne les remplace pas.</p>
+          <p className="mt-4 px-3 pb-2 text-center text-note leading-relaxed text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. Nidoo ne les remplace pas.</p>
         </>
       )}
     </FeuilleContacts>
@@ -758,7 +758,7 @@ function ProchesAAjouter({ contacts, setContacts }: { contacts: ContactUrgence[]
   }
   return (
     <section className="mt-5" aria-labelledby="proches-a-ajouter">
-      <h3 id="proches-a-ajouter" className="mb-2 px-1 font-rond text-titre3">Tes proches dans NIDOO</h3>
+      <h3 id="proches-a-ajouter" className="mb-2 px-1 font-rond text-titre3">Tes proches dans Nidoo</h3>
       <div className="cascade groupe shadow-carte">
         {proches.map((m, i) => {
           const fait = ajoutes.includes(m.id)
@@ -782,7 +782,7 @@ function ProchesAAjouter({ contacts, setContacts }: { contacts: ContactUrgence[]
           )
         })}
       </div>
-      <p className="mt-1.5 px-1 text-note text-brume">{plein ? 'Cinq contacts au plus : retires-en un pour en ajouter un autre.' : `Avec le numéro qu’ils ont donné dans NIDOO.${contacts.length ? '' : ' Le premier ajouté devient ton contact principal.'}`}</p>
+      <p className="mt-1.5 px-1 text-note text-brume">{plein ? 'Tu as déjà cinq contacts. Retire un contact pour en ajouter un autre.' : `Avec le numéro qu’ils ont donné dans Nidoo.${contacts.length ? '' : ' Le premier ajouté devient ton contact principal.'}`}</p>
     </section>
   )
 }

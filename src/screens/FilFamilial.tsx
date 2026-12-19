@@ -171,7 +171,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     tap()
     if (brouillons.length === 1) return setCompose({ brouillon: brouillons[0] })
     const liste = brouillons.slice(0, 8)
-    const i = await choisir({ title: 'Tes brouillons', message: 'Gardés sur ce téléphone, vus par toi seul.', actions: liste.map((b) => ({ label: `${apercuBrouillon(b)} · ${ago(new Date(b.at).toISOString())}` })) })
+    const i = await choisir({ title: 'Tes brouillons', message: 'Tes brouillons restent sur cet appareil. Ils sont visibles uniquement par toi.', actions: liste.map((b) => ({ label: `${apercuBrouillon(b)} · ${ago(new Date(b.at).toISOString())}` })) })
     if (i >= 0 && liste[i]) setCompose({ brouillon: liste[i] })
   }
   // depuis : ouvert depuis une nouvelle publication, qui attend dessous (fermer le sondage y ramène)
@@ -938,7 +938,7 @@ function Publication({
     // les albums où elle n'est pas encore
     const albums = folders.filter((f) => !f.parent_id && !folderItems.some((x) => x.folder_id === f.id && x.source_moment_id === mo.id))
     if (!folders.some((f) => !f.parent_id)) return onNouvelAlbum()
-    const i = await choisir({ title: mo.video_url ? 'Garder la vidéo dans un album' : toutesPhotos.length > 1 ? `Garder les ${toutesPhotos.length} photos dans un album` : 'Garder la photo dans un album', message: gardee ? 'Elle est déjà gardée dans un album.' : undefined, actions: [...albums.map((f) => ({ label: f.name })), { label: 'Nouvel album' }] })
+    const i = await choisir({ title: mo.video_url ? 'Garder la vidéo dans un album' : toutesPhotos.length > 1 ? `Garder les ${toutesPhotos.length} photos dans un album` : 'Garder la photo dans un album', message: gardee ? 'Elle est déjà dans un album.' : undefined, actions: [...albums.map((f) => ({ label: f.name })), { label: 'Nouvel album' }] })
     if (i === albums.length) return onNouvelAlbum()
     const album = albums[i]
     if (!album || !gardable) return
@@ -959,7 +959,7 @@ function Publication({
   const options = async () => {
     tap()
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
-      ...(gardable ? [{ label: gardee ? 'Garder dans un autre album' : 'Garder dans un album', go: () => void garder() }] : []),
+      ...(gardable ? [{ label: gardee ? 'Ajouter à un autre album' : 'Ajouter à un album', go: () => void garder() }] : []),
       ...(mo.body && !sondage && !voilee ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => (tap(), montrer('Texte copié'))).catch(() => undefined) }] : []),
       ...(peutSupprimer(mo.member_id, me, state.family) ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
         // plus de corbeille (Elisa, 19 déc.) : c'est pour de bon, la fenêtre le dit simplement

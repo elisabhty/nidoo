@@ -786,7 +786,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       {step === 'widget' && <WidgetAccueil maman={cadragePortrait(SOUVENIRS[0].photo, SOUVENIRS[0].portrait)} aide={widgetsAide} fermerAide={() => setWidgetsAide(false)} />}
 
       {step === 'nid' && <>
-        <Titre sous="Choisis un décor pour ta famille.">Quel sera ton nid ?</Titre>
+        <Titre sous="Dans quel décor aimerais-tu retrouver tes proches ?">Choisis ta maison</Titre>
         <div className="pc-scene pc-scene-nom">
           <IleNid type={houseType} choisir={setHouseType}><MochiALaCle /></IleNid>
           <NomDecor type={houseType} />
@@ -818,7 +818,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       {step === 'figurine' && <>
         {persoPret && !enLecture
           ? <Titre key="la" sous="Tu pourras le changer quand tu veux.">{prenom ? `Te voilà, ${prenom} !` : 'Te voilà !'}</Titre>
-          : <Titre key="photo" sous="Une photo où l’on voit bien ton visage. Elle n’est pas gardée.">Ton personnage</Titre>}
+          : <Titre key="photo" sous="Choisis une photo où ton visage est bien visible. Nidoo ne la conserve pas.">Ton personnage</Titre>}
         <div className="pc-scene" aria-live="polite">
           {enLecture ? (
             <div className="grid justify-items-center gap-5">
@@ -941,7 +941,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       </>}
 
       {step === 'maison' && <>
-        <Titre sous="Vous pourrez le changer plus tard.">Comment s’appelle votre nid ?</Titre>
+        <Titre sous="Tu pourras changer ce nom plus tard.">Comment s’appelle ta maison ?</Titre>
         {/* la maison telle qu'elle sera : le décor choisi (on peut encore en changer), le compagnon qui arrive, et son nom
             sur la plaque, à mesure qu'on l'écrit */}
         <div className="pc-scene"><IleNid type={houseType} choisir={setHouseType}>
@@ -966,19 +966,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       </>}
 
       {step === 'connexion' && <>
-        <Titre sous={rejoint ? 'Un responsable de la maison devra accepter ta demande.' : 'Touche une ligne pour la changer.'}>{rejoint && preview ? familyLabel(preview.name) : 'C’est bien ça ?'}</Titre>
+        <Titre sous={rejoint ? 'Un responsable de la maison doit valider ta demande.' : 'Touche une information pour la modifier.'}>{rejoint && preview ? familyLabel(preview.name) : 'Tout est bon pour toi ?'}</Titre>
         <div className="pc-scene"><IleNid type={maPlace}>
           <Habitant avatar={avatar} />
           {!rejoint && <CompagnonIci espece={compagnon} nom={nomCompagnon} />}
         </IleNid></div>
         <div className="pc-carte pc-bilan">
           {([
-            { etape: 'prenom', titre: 'Ton nom', valeur: prenom },
+            { etape: 'prenom', titre: 'Prénom ou surnom', valeur: prenom },
             { etape: 'anniv', titre: 'Anniversaire', valeur: `${ne.jour === 1 ? '1er' : ne.jour} ${MOIS[(ne.mois || 1) - 1]}` },
             { etape: 'figurine', titre: 'Personnage', valeur: <Avatar m={{ avatar, color }} size={34} ring /> },
             ...(!rejoint ? [
               { etape: 'compagnon', titre: 'Compagnon', valeur: nomCompagnon },
-              { etape: 'maison', titre: 'Votre nid', valeur: family.trim() },
+              { etape: 'maison', titre: 'Maison', valeur: family.trim() },
             ] as const : []),
           ] as const).map(({ etape, titre, valeur }) => (
             <button key={etape} type="button" disabled={busy} onClick={() => corriger(etape)} aria-label={`Modifier · ${titre}${typeof valeur === 'string' ? ' · ' + valeur : ''}`}>
@@ -988,7 +988,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </button>
           ))}
         </div>
-        <p className="pc-note"><LockKeyhole size={15} strokeWidth={2.2} aria-hidden="true" />{AVEC_ANNEE ? 'Ton accès est lié à cet appareil et à ce navigateur.' : 'Ton accès est lié à cet iPhone.'}</p>
+        <p className="pc-note"><LockKeyhole size={15} strokeWidth={2.2} aria-hidden="true" />{api.mode === 'supabase'
+          ? 'Pour accéder à ta maison sur un autre appareil, ajoute ensuite ton e-mail dans « Sauvegarder mon compte ».'
+          : 'En mode démo, tes données restent sur cet appareil.'}</p>
       </>}
 
       {page === 'construction' && <>
@@ -1003,7 +1005,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       {step === 'humeur' && <Humeur prenom={prenom} avatar={avatar} humeur={humeur} choisir={setHumeur} attente={busy} />}
 
       {step === 'invite' && created && <>
-        <Titre sous={created.code ? 'Envoie le lien, ou donne ce code à tes proches.' : 'Tu retrouveras ton invitation dans « Notre famille ».'}>Invite ta famille</Titre>
+        <Titre sous={created.code ? 'Envoie le lien ou le code à tes proches.' : 'Tu retrouveras ton invitation dans « Notre famille ».'}>Invite ta famille</Titre>
         <div className="pc-scene"><div className="pc-envoi"><i className="pc-halo" /><img className="relative" src="./art/accueil/invitation.webp" alt="" draggable={false} /></div></div>
         {created.code && <>
           <button type="button" onClick={(e) => void copier(created.code, e.currentTarget)} className="pc-ticket" aria-label={copie ? 'Code copié' : `Copier le code ${created.code}`}>
@@ -1012,7 +1014,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             {copie ? <Check strokeWidth={3} className="anim-pop" aria-hidden="true" /> : <Copy aria-hidden="true" />}
             <span className="sr-only" role="status">{copie ? 'Code copié' : ''}</span>
           </button>
-          <p className="pc-note">Tu valideras chaque demande. {T.invite.code_validite}</p>
+          <p className="pc-note">Tu pourras accepter ou refuser chaque demande. {T.invite.code_validite}</p>
         </>}
       </>}
     </Parcours>

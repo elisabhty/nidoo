@@ -14,14 +14,14 @@ export function inviteLink(code: string, de?: string): string {
 export async function shareInvite(familyName: string, code: string, de?: string): Promise<'partage' | 'copie' | 'annule'> {
   const url = inviteLink(code, de)
   // un message tout prêt, chaleureux, qu'on envoie d'un geste par WhatsApp ou SMS (réunion UX du 29 novembre)
-  const text = `Coucou ! Je t’ai fait une place dans notre maison « ${familyLabel(familyName)} » sur NIDOO 🏡 Touche le lien pour nous rejoindre (ton code : ${code}).`
+  const text = `Coucou ! Je t’invite à rejoindre notre maison « ${familyLabel(familyName)} » sur Nidoo 🏡 Ouvre le lien ou utilise le code ${code} pour envoyer ta demande.`
   try {
     if (Capacitor.isNativePlatform()) {
-      await Share.share({ title: 'NIDOO', text, url })
+      await Share.share({ title: 'Nidoo', text, url })
       return 'partage'
     }
     if (navigator.share) {
-      await navigator.share({ title: 'NIDOO', text, url })
+      await navigator.share({ title: 'Nidoo', text, url })
       return 'partage'
     }
   } catch {

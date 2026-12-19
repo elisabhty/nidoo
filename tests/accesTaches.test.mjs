@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { loadTs } from './loadTs.mjs'
 
-const { tacheVisible, peutModifierTache, peutReglerAcces, accesDit, aussiPour, accesDe } = await loadTs('src/lib/accesTaches.ts')
+const { tacheVisible, peutModifierTache, peutReglerAcces, accesDit, aussiPour, indicationsAccesTache, accesDe } = await loadTs('src/lib/accesTaches.ts')
 
 test('une tâche : toute la maison, privée, ou partagée avec certains ; la personne à qui on la confie la voit', () => {
   const t = (o) => ({ created_by: 'moi', assigned_to: null, ...o })
@@ -100,4 +100,20 @@ test('la démo : les tâches privées des autres n’arrivent pas ; une tâche p
   } finally {
     await rm(dossier, { recursive: true, force: true })
   }
+})
+
+test('maison de six : le sélecteur indique aussi les accès liés aux personnes désignées', () => {
+  const ids = ['Moi', 'Léa', 'Tom', 'Jo', 'Max', 'Anne']
+  const membres = ids.map(id => ({ id, display_name: id }))
+  const prive = { visibilite: 'prive', visible_par: [] }
+  const indications = (acces, pour) => indicationsAccesTache(acces, membres, 'Moi', pour)
+  assert.deepEqual(indications(prive, ['Moi']), { prive: 'Moi uniquement', aussi: [] })
+  assert.deepEqual(indications(prive, ['Moi', 'Tom']), { prive: 'Moi et Tom', aussi: ['Tom'] })
+  assert.deepEqual(indications(prive, ids), { prive: 'Moi et 5 proches', aussi: ids.slice(1) })
+  const acces = { visibilite: 'selection', visible_par: ['Léa', 'Jo'] }
+  const pour = ['Léa', 'Tom', 'Max']
+  assert.deepEqual(indications(acces, pour).aussi, ['Tom', 'Max'])
+  const tache = { ...acces, created_by: 'Moi', assigned_to: pour[0], aussi_a: pour.slice(1) }
+  assert.deepEqual(ids.filter(id => tacheVisible(tache, id)), ['Moi', 'Léa', 'Tom', 'Jo', 'Max'])
+  assert.deepEqual(indications({ visibilite: 'famille', visible_par: [] }, pour).aussi, [])
 })

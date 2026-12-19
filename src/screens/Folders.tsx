@@ -336,7 +336,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
 
   const menu = async () => {
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
-      ...(admin ? [{ label: 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }, ...(peutRelier ? [{ label: folder.event_id ? 'Changer d’événement' : 'Lier à un événement', go: () => setSheet({ k: 'evenement' }) }] : []), ...(prives ? [{ label: 'Qui le voit', go: () => setSheet({ k: 'acces' }) }] : [])] : []),
+      ...(admin ? [{ label: 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }, ...(peutRelier ? [{ label: folder.event_id ? 'Changer d’événement' : 'Lier à un événement', go: () => setSheet({ k: 'evenement' }) }] : []), ...(prives ? [{ label: 'Qui peut voir cet album ?', go: () => setSheet({ k: 'acces' }) }] : [])] : []),
       // toute la maison voit un album ordinaire : le quitter ne changerait rien (depuis le 28 nov.)
       ...(peutQuitterAlbum(root, me.id) ? [{ label: 'Quitter l’album', destructive: true, go: leave }] : []),
       ...(admin ? [{ label: 'Supprimer l’album', destructive: true, go: remove }] : []),
@@ -709,7 +709,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
   const supprimable = !!note && peutSupprimer(note.author_id, state.me, state.family)
   // un album réservé : ceux qui le voient, pas toute la famille (15 déc.)
   const rienQueToi = folder.reserve && quiVoitAlbum(folder, state.folderMembers, state.members, state.me.id) === 'Rien que toi'
-  const lecteurs = folder.reserve ? `Ceux qui voient l’album ${note ? 'peuvent' : 'pourront'}` : `Toute la famille ${note ? 'peut' : 'pourra'}`
+  const lecteurs = folder.reserve ? 'Les personnes qui ont accès à cet album peuvent lire cette note.' : 'Toute la maison peut lire cette note.'
 
   const save = async () => {
     if (busy || !modifiable || (!title.trim() && !body.trim())) return
@@ -724,7 +724,6 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
       onClose()
     }
   }
-  const auteur = by ? (by.id === state.me.id ? 'toi' : by.display_name) : 'la personne qui l’a écrite'
   const titreChamp = useFocusPose<HTMLInputElement>(!note)
 
   return (
@@ -761,7 +760,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
         </p>
       )}
       <p className="px-2 pt-1 text-note text-brume">
-        {rienQueToi ? 'L’album est privé : il n’y a que toi qui la vois.' : note ? `${lecteurs} la lire ; il n’y a que ${auteur} qui ${auteur === 'toi' ? 'peux' : 'peut'} la modifier.` : `${lecteurs} la lire ; il n’y a que toi qui pourras la modifier.`}
+        {rienQueToi ? 'Cette note reste dans ton album privé.' : `${lecteurs} Seule la personne qui l’a écrite peut la modifier.`}
       </p>
       {supprimable && (
         <Btn
@@ -863,7 +862,7 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
       </div>
       {prives && (
         <div className="mt-5">
-          <p className="mb-1 px-1 text-sous font-bold">Qui le voit ?</p>
+          <p className="mb-1 px-1 text-sous font-bold">Qui peut voir cet album ?</p>
           <ChoixAcces album grand acces={acces} onChange={setAcces} members={members} moi={me.id} pour={null} disabled={busy} />
           <p className="mt-2 px-1 text-note text-brume">{ditAcces(acces)}</p>
         </div>

@@ -82,7 +82,7 @@ export function PartagerFil({ active, onChange, message, onMessage, disabled }: 
   return (
     <>
       <BasculeEnvie active={active} onChange={onChange}>
-        <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
+        <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le fil
       </BasculeEnvie>
       {active && <div ref={champ} className="anim-fondu border-t border-trait"><MessageFil message={message} onMessage={onMessage} disabled={disabled} /></div>}
     </>
@@ -94,7 +94,7 @@ export function MessageFil({ message, onMessage, disabled, className = '' }: { m
   return (
     <label className={`flex min-h-12 items-center gap-2.5 text-brume focus-within:text-teinte ${className}`}>
       <MessageSquareText size={18} className="shrink-0" aria-hidden="true" />
-      <input value={message} onChange={(e) => onMessage(e.target.value)} maxLength={200} enterKeyHint="done" disabled={disabled} aria-label="Message dans le Fil" placeholder="Ajouter un message"
+      <input value={message} onChange={(e) => onMessage(e.target.value)} maxLength={200} enterKeyHint="done" disabled={disabled} aria-label="Message dans le fil" placeholder="Ajouter un message"
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() } }}
         className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
     </label>

@@ -144,11 +144,11 @@ export function articlesPourCourses(l: Pick<LectureLien, 'articles'>): Article[]
 /** Ce qu'on dit quand ça n'a pas marché. */
 export const MOTS_SOUCI: Record<SouciLien, string> = {
   lien: 'Ce lien ne semble pas valide.',
-  page: 'Ce site ne se laisse pas lire. Essaie un autre lien, ou ajoute les articles à la main.',
-  rien: 'Je n’ai trouvé ni ingrédients ni produit sur cette page.',
-  limite: 'Beaucoup de liens d’un coup : réessaie dans un moment.',
-  reseau: 'Pas de réseau : réessaie dans un instant.',
-  connexion: 'Pas de réseau : réessaie dans un instant.',
+  page: 'Impossible de lire cette page. Essaie un autre lien ou ajoute les articles manuellement.',
+  rien: 'Aucun ingrédient ni produit détecté sur cette page.',
+  limite: 'Limite d’import atteinte. Réessaie plus tard.',
+  reseau: 'Vérifie ta connexion et réessaie.',
+  connexion: 'Vérifie ta connexion et réessaie.',
 }
 export const souciDe = (e: unknown): SouciLien => {
   const m = e instanceof Error ? e.message : String(e)
