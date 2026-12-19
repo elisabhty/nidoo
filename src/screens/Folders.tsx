@@ -23,6 +23,7 @@ import { choc, select, success, tap } from '../lib/haptic'
 import { apresFeuille, enGlissant } from '../lib/mouvement'
 import { retirerConfirme } from '../lib/retirer'
 import { reprendre, retirerPlusTard, retraits, useRetraits } from '../lib/repentirs'
+import { useGlisserPourFermer } from '../lib/glisserFermer'
 import { useHome } from '../lib/store'
 import { peutModifier, peutSupprimer, peutGererAlbum } from '../lib/droits'
 import type { FamilyState, Folder, FolderItem } from '../lib/types'
@@ -590,27 +591,45 @@ function Bloc({ title, action, children }: { title: string; action?: ReactNode; 
 
 // ═════════════════════════ Visionneuse ═════════════════════════
 
+/** Une photo de l'album en grand. On passe de l'une à l'autre en glissant, comme dans Photos (Elisa, 19 déc. : « quand
+ *  on passe de droite à gauche, pas fluide ») : les photos sont posées côte à côte sur un rail qui défile sous le doigt
+ *  et s'arrête net sur chacune. Avant, seule la photo touchée suivait le doigt, puis la suivante apparaissait d'un coup
+ *  au milieu. Tirer vers le bas la ferme, comme une photo en grand du fil. */
 function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: number; folder: Folder; onClose: () => void }) {
   const { retirerVite } = useRetirer()
   const { state } = useHome()
   const [i, setI] = useState(start)
-  const [dx, setDx] = useState(0)
-  // tirer vers le bas : elle se ferme, comme une photo en grand du fil (Elisa, 1er déc.)
-  const [dy, setDy] = useState(0)
-  const from = useRef<number | null>(null)
-  const fromY = useRef(0)
-  const sens = useRef<'h' | 'v' | null>(null)
-  const idx = Math.min(i, photos.length - 1)
+  const rail = useRef<HTMLDivElement>(null)
+  const g = useGlisserPourFermer(onClose)
+  const idx = Math.max(0, Math.min(i, photos.length - 1))
   const p = photos[idx]
+  // aller à une photo (flèches, clavier) : le rail y glisse
+  const aller = (k: number) => {
+    const r = rail.current
+    if (!r) return
+    const n = Math.max(0, Math.min(photos.length - 1, k))
+    r.scrollTo({ left: n * r.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  // on ouvre sur la photo touchée, sans glisser jusqu'à elle
+  useLayoutEffect(() => {
+    const r = rail.current
+    if (r) r.scrollLeft = start * r.clientWidth
+  }, [start])
+  // une photo retirée : on reste où l'on est (la suivante prend sa place), sans dépasser la dernière
+  useLayoutEffect(() => {
+    const r = rail.current
+    if (!r || !r.clientWidth) return
+    setI(Math.min(photos.length - 1, Math.round(r.scrollLeft / r.clientWidth)))
+  }, [photos.length])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowLeft') setI((n) => Math.max(0, n - 1))
-      if (e.key === 'ArrowRight') setI((n) => Math.min(photos.length - 1, n + 1))
+      if (e.key === 'ArrowLeft') aller(idx - 1)
+      if (e.key === 'ArrowRight') aller(idx + 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, photos.length])
+  })
   if (!p) return null
   const by = state.members.find((m) => m.id === p.author_id)
   const mine = p.author_id === state.me.id
@@ -630,40 +649,10 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
   }
 
   return (
-    <div
-      className="anim-fondu absolute inset-0 z-50 flex flex-col text-white"
-      style={{ backgroundColor: `rgba(0, 0, 0, ${Math.max(0.3, 1 - dy / 420)})`, touchAction: 'none' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Photo"
-      onPointerDown={(e) => {
-        from.current = e.clientX
-        fromY.current = e.clientY
-        sens.current = null
-      }}
-      onPointerMove={(e) => {
-        if (from.current === null) return
-        const vx = e.clientX - from.current
-        const vy = e.clientY - fromY.current
-        if (!sens.current) {
-          if (Math.abs(vx) < 10 && Math.abs(vy) < 10) return
-          sens.current = vy > 0 && Math.abs(vy) > Math.abs(vx) ? 'v' : 'h'
-        }
-        if (sens.current === 'v') setDy(Math.max(0, vy))
-        else setDx(vx)
-      }}
-      onPointerUp={() => {
-        if (sens.current === 'v' && dy > 110) onClose()
-        if (dx < -60) setI((n) => Math.min(photos.length - 1, n + 1))
-        if (dx > 60) setI((n) => Math.max(0, n - 1))
-        from.current = null
-        sens.current = null
-        setDx(0)
-        setDy(0)
-      }}
-      onPointerCancel={() => ((from.current = null), (sens.current = null), setDx(0), setDy(0))}
-    >
-      <div className="flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
+    <div className="anim-fondu absolute inset-0 z-50 flex flex-col text-white" role="dialog" aria-modal="true" aria-label={photos.length > 1 ? `Photo ${idx + 1} sur ${photos.length}` : 'Photo'} {...g.gestes}>
+      <div className="absolute inset-0 bg-black" style={g.fond} aria-hidden="true" />
+      {/* (en tirant vers le bas, les boutons pâlissent avec le fond : il ne reste que la photo) */}
+      <div className="relative flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)', ...g.fond }}>
         {retirable ? (
           <button onClick={actions} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Options de la photo">
             <Ellipsis size={20} />
@@ -671,24 +660,41 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
         ) : (
           <span className="w-11" />
         )}
-        <span className="text-sous font-semibold text-white/80">{idx + 1} sur {photos.length}</span>
+        <span className="text-sous font-semibold tabular-nums text-white/80">{idx + 1} sur {photos.length}</span>
         <button onClick={onClose} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Fermer">
           <X size={20} strokeWidth={2.6} />
         </button>
       </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        {p.image_url && (
-          <img
-            key={p.id}
-            src={p.image_url}
-            alt={p.body ?? ''}
-            draggable={false}
-            className="anim-fondu absolute inset-0 h-full w-full select-none object-contain"
-            style={{ transform: `translate(${dx}px, ${dy}px) scale(${Math.max(0.86, 1 - dy / 1600)})`, transition: from.current === null ? 'transform 0.25s var(--ressort)' : 'none' }}
-          />
-        )}
+      <div
+        ref={rail}
+        className="no-bar relative flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        style={{ touchAction: 'pan-x', ...g.contenu }}
+        onScroll={(e) => {
+          const r = e.currentTarget
+          const n = Math.round(r.scrollLeft / Math.max(1, r.clientWidth))
+          if (n !== idx) setI(n)
+        }}
+      >
+        {photos.map((x, k) => (
+          // sa légende glisse avec elle : la photo garde sa taille d'une page à l'autre (rien ne saute en route)
+          <div key={x.id} className="flex h-full w-full shrink-0 snap-center snap-always flex-col">
+            <div className="relative min-h-0 flex-1">
+              {x.image_url && (
+                <img
+                  src={x.image_url}
+                  alt={x.body ?? ''}
+                  draggable={false}
+                  loading={Math.abs(k - start) <= 1 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full select-none object-contain"
+                />
+              )}
+            </div>
+            {x.body && <p className="line-clamp-6 shrink-0 px-5 pt-4 text-corps text-white/90">{x.body}</p>}
+          </div>
+        ))}
       </div>
-      <div className="flex items-center gap-3 px-5 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 18px)' }}>
+      <div className="relative flex items-center gap-3 px-5 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 18px)', ...g.fond }}>
         {by && <Avatar m={by} size={36} />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sous font-semibold">{mine ? 'Toi' : (by?.display_name ?? 'Ancien membre')}</p>
@@ -696,16 +702,15 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
         </div>
         {photos.length > 1 && (
           <div className="flex gap-1">
-            <button disabled={idx === 0} onClick={() => setI(idx - 1)} className="presse flex h-10 w-10 items-center justify-center rounded-full bg-white/15 disabled:opacity-30" aria-label="Photo précédente">
+            <button disabled={idx === 0} onClick={() => aller(idx - 1)} className="presse flex h-10 w-10 items-center justify-center rounded-full bg-white/15 disabled:opacity-30" aria-label="Photo précédente">
               <ChevronLeft size={20} />
             </button>
-            <button disabled={idx === photos.length - 1} onClick={() => setI(idx + 1)} className="presse flex h-10 w-10 items-center justify-center rounded-full bg-white/15 disabled:opacity-30" aria-label="Photo suivante">
+            <button disabled={idx === photos.length - 1} onClick={() => aller(idx + 1)} className="presse flex h-10 w-10 items-center justify-center rounded-full bg-white/15 disabled:opacity-30" aria-label="Photo suivante">
               <ChevronRight size={20} />
             </button>
           </div>
         )}
       </div>
-      {p.body && <p className="px-5 pb-4 text-corps text-white/90">{p.body}</p>}
     </div>
   )
 }
