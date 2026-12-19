@@ -29,7 +29,7 @@ import { enfantsDe } from './components/cours'
 import { lireInstallation, preparerInstallation, reprendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
 import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
-import { suivreProchain } from './lib/direct'
+import { suivreLesChangements, suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
 import Family from './screens/Family'
@@ -287,7 +287,8 @@ export default function App() {
   useEffect(() => {
     if (!state || !NATIF_IOS) return
     const voir = () => {
-      if (document.visibilityState === 'visible') void suivreProchain(state.events, state.members, state.me.id, state.endroits)
+      // d'abord : un rendez-vous déjà à l'écran qui a changé d'heure, de nom, de lieu (ou supprimé) ; puis le prochain
+      if (document.visibilityState === 'visible') void suivreLesChangements(state.events, state.members, state.me.id, state.endroits).then(() => suivreProchain(state.events, state.members, state.me.id, state.endroits))
     }
     voir()
     document.addEventListener('visibilitychange', voir)

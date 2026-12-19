@@ -4,12 +4,13 @@
 // concerne commence dans moins de deux heures (Réglages : « Rendez-vous sur l'écran verrouillé »).
 // Sur le web et en démo, rien de tout ceci n'existe : les boutons ne s'affichent pas.
 import { titreCalendrier } from './calendrier'
-import { avecQui, cleFois, prochainASuivre, suivable } from './directRegles'
+import { avecQui, cleFois, HEURES_MAX, prochainASuivre, suivable } from './directRegles'
 import { endroitNomme, nomDuLieu } from './endroits'
 import { lieuCourt } from './lieuEvenement'
 import { pont } from './pont'
 import { useSyncExternalStore } from 'react'
 import type { Endroit, FamEvent, Member } from './types'
+import { nextOccurrence } from './util'
 
 const CLE_AUTO = 'nidoo.direct.auto'
 const CLE_VUS = 'nidoo.direct.vus'
@@ -95,6 +96,7 @@ export async function suivreRendezVous(e: FamEvent, members: Member[], moi: stri
       ...(avecQui(e, members, moi) ? { avec: avecQui(e, members, moi)! } : {}),
     })
     if (r.etat === 'lancee') {
+      envoyes.set(e.id, signature(e, at))
       noterVu(cleFois(e.id, at))
       poser([...suivis.filter((x) => x !== e.id), e.id])
     }
@@ -116,6 +118,48 @@ export async function retirerRendezVous(e?: FamEvent) {
     await pont.activiteFin(e ? { id: e.id } : {})
   } catch {
     /* rien à retirer */
+  }
+}
+
+// Un rendez-vous suivi qui change : l'île suit (Elisa, 19 déc. : « on l'a pas mis à jour dans l'île », après avoir
+// avancé l'heure de la sortie). À chaque changement de l'agenda (le sien ou celui d'un proche, arrivé en direct), on
+// renvoie à l'iPhone ce que montre le compte à rebours : l'heure, le nom, le lieu, avec qui. Un rendez-vous supprimé,
+// passé « toute la journée » ou repoussé à plus de 8 heures, lui, quitte l'écran.
+const envoyes = new Map<string, string>()
+const signature = (e: FamEvent, at: Date) => [at.getTime(), titreCalendrier(e), e.lieu ?? '', (e.members ?? []).join(',')].join('|')
+
+async function retirerParId(id: string) {
+  poser(suivis.filter((x) => x !== id))
+  try {
+    await pont?.activiteFin({ id })
+  } catch {
+    /* déjà partie */
+  }
+}
+
+export async function suivreLesChangements(events: FamEvent[], members: Member[], moi: string, endroits: readonly Endroit[] = []) {
+  if (!pont) return
+  const { ids } = await etatDirect()
+  for (const id of ids) {
+    const e = events.find((x) => x.id === id)
+    if (!e) {
+      envoyes.delete(id)
+      await retirerParId(id)
+      continue
+    }
+    const debut = nextOccurrence(e, false)
+    if (e.all_day || debut.getTime() - Date.now() > HEURES_MAX * 3_600_000) {
+      envoyes.delete(id)
+      await retirerParId(id)
+      continue
+    }
+    const at = suivable(e)
+    // l'heure est là (ou dans moins d'une minute) : on laisse « C'est l'heure » faire
+    if (!at) continue
+    const sig = signature(e, at)
+    if (envoyes.get(id) === sig) continue
+    envoyes.set(id, sig)
+    await suivreRendezVous(e, members, moi, endroits)
   }
 }
 
