@@ -157,9 +157,14 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                   <button type="button" onClick={() => (tap(), tourner(l.k))} aria-label={`${l.titre} : remettre la carte de face`} className="absolute inset-0 rounded-[inherit]" />
                   {l.k === 'question' ? (
                     <Verso action="Tout lire" onAction={() => onOpen('question')}>
-                      <span className="flex min-h-0 flex-1 flex-col justify-center gap-1 text-left">
+                      {/* le prénom au-dessus de sa réponse, plus collés sur la même ligne (Elisa, 19 déc. : « Toi Nbsjs ») */}
+                      {/* deux réponses : une ligne chacune (tout tient dans la carte) ; une seule : jusqu'à trois lignes */}
+                      <span className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 overflow-hidden text-left">
                         {reponses.slice(0, 2).map((a) => (
-                          <span key={a.id} className="line-clamp-2 text-[12px] leading-[1.25] [overflow-wrap:anywhere]"><b className="font-extrabold">{prenom(a.member_id)}</b> {a.answer?.trim() || 'a mis une photo'}</span>
+                          <span key={a.id} className="block min-w-0">
+                            <b className="block truncate text-[10.5px] font-extrabold uppercase leading-[1.3] tracking-[0.04em] opacity-60">{prenom(a.member_id)}</b>
+                            <span className={`block text-[12.5px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${reponses.length > 1 ? 'truncate' : 'line-clamp-3'}`}>{a.answer?.trim() || 'A mis une photo'}</span>
+                          </span>
                         ))}
                       </span>
                     </Verso>
