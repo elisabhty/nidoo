@@ -1082,6 +1082,20 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 .game-room .bataille-plateau { max-width: min(360px, calc(var(--libre) - 357px)); }
 .game-room .annee-photo { max-height: clamp(150px, calc(var(--libre) - 500px), 320px); }
 .game-room .ardoise-feuille { max-width: calc((var(--libre) - 435px) * 1.333); }
+/* moitié-moitié : la feuille est en hauteur (sa moitié et une bande cachée) : elle tient dans l'écran, sans devenir minuscule */
+.game-room .ardoise-feuille.ardoise-moitie { max-width: clamp(190px, calc((var(--libre) - 470px) * 0.747), 330px); }
+/* la révélation : les deux moitiés glissent l'une vers l'autre et se recollent */
+.moitie-entre-g { animation: moitieG 0.75s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
+.moitie-entre-d { animation: moitieD 0.75s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
+.moitie-entre-ligne { animation: moitieLigne 0.9s ease-out both; }
+@keyframes moitieG { from { transform: translateX(-140px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes moitieD { from { transform: translateX(140px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes moitieLigne { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
+/* le temps qui reste : une barre qui se vide, orange puis rouge à la fin */
+.moitie-temps { height: 8px; border-radius: 999px; background: rgba(43, 37, 64, 0.1); overflow: hidden; }
+.moitie-temps > i { display: block; height: 100%; border-radius: inherit; background: var(--game-accent, #7A5AE0); transform-origin: left; transition: background-color 0.3s; }
+.moitie-temps[data-fin='true'] > i { background: #E5484D; }
+@media (prefers-reduced-motion: reduce) { .moitie-entre-g, .moitie-entre-d, .moitie-entre-ligne { animation: none; } }
 .bataille-onglet { border: 2px solid #111; background: #fff; color: #111; }
 .bataille-onglet-on { border: 2px solid #111; background: #fde047; color: #111; box-shadow: 1px 2px 0 #111; }
 @media (max-width: 360px) {

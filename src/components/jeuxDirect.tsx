@@ -154,6 +154,7 @@ function Salon({ jeu }: { jeu: Def }) {
   const [longueur, setLongueur] = useState<number>(10)
   const ambReglee = ambChoix ?? (amb && ambiances.some((a) => a.cle === amb) ? amb : ambiances[0].cle)
   const dispo = manches(jeu.id, ambReglee).length
+  const choixLongueur = [...new Set(LONGUEURS.map((n) => Math.min(n, dispo)))]
   const lancer = (a: string, n: number) => { select(); void agir('suivante', avecVedette(demarrer(jeu.id, a, n), true)) }
   const reglages = () => { tap(); void agir('suivante', avecVedette(prochaine(jeu.id, null, s?.contenu.amb))) }
 
@@ -257,20 +258,27 @@ function Salon({ jeu }: { jeu: Def }) {
                   </div>
                 </>
               )}
-              <p className={`mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600 ${ambiances.length > 1 ? 'mt-3.5' : ''}`}>Combien de {unite[jeu.id]} ?</p>
-              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={`Nombre de ${unite[jeu.id]}`}>
-                {LONGUEURS.map((n) => {
-                  const nn = Math.min(n, dispo)
-                  const pris = Math.min(longueur, dispo) === nn
-                  return (
-                    <button key={n} type="button" role="radio" aria-checked={pris} disabled={n > dispo && LONGUEURS.some((x) => x < n && x >= dispo)} onClick={() => { select(); setLongueur(n) }}
-                      className="soiree-carte rounded-2xl py-2.5 font-rond text-[22px] font-extrabold text-[#111] disabled:opacity-40" style={{ background: pris ? '#FDE047' : '#fff' }}>
-                      {nn}
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">Tirées au hasard, sans doublon.</p>
+              {/* les longueurs possibles, sans doublon : une ambiance de 10 questions ne propose plus « 10 · 10 · 10 » (dont deux
+                  grisés) ; une seule longueur possible, on la dit simplement (revue des jeux, 19 déc.) */}
+              {choixLongueur.length > 1 ? (
+                <>
+                  <p className={`mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600 ${ambiances.length > 1 ? 'mt-3.5' : ''}`}>Combien de {unite[jeu.id]} ?</p>
+                  <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${choixLongueur.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label={`Nombre de ${unite[jeu.id]}`}>
+                    {choixLongueur.map((nn) => {
+                      const pris = Math.min(longueur, dispo) === nn
+                      return (
+                        <button key={nn} type="button" role="radio" aria-checked={pris} onClick={() => { select(); setLongueur(nn) }}
+                          className="soiree-carte rounded-2xl py-2.5 font-rond text-[22px] font-extrabold text-[#111]" style={{ background: pris ? '#FDE047' : '#fff' }}>
+                          {nn}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">Au hasard, sans doublon.</p>
+                </>
+              ) : (
+                <p className={`text-center text-[12.5px] font-bold text-neutral-600 ${ambiances.length > 1 ? 'mt-3.5' : ''}`}>Au programme : {dispo} {unite[jeu.id]}, au hasard.</p>
+              )}
               <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="soiree-bouton mt-3 w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">C’est parti !</button>
             </div>
           ) : phase === 'jeu' ? (
@@ -397,9 +405,9 @@ function JouerGrave({ c, repondre }: { c: ContenuDirect; repondre: (v: number) =
           <span className="flex items-baseline gap-1"><span className="font-rond text-[40px] font-extrabold leading-none text-[#111]">{n}</span><span className="font-rond text-sous font-bold text-neutral-600">/ 10</span></span>
         </div>
         <input type="range" min={0} max={10} step={1} value={n} onChange={(e) => choisir(Number(e.target.value))} aria-label="Ta note, de 0 à 10" className="soiree-curseur mb-3" />
-        <div className="grid grid-cols-11 gap-1">
+        <div className="grid grid-cols-11 gap-1 max-[360px]:gap-0.5">
           {Array.from({ length: 11 }, (_, k) => (
-            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`rounded-lg border-2 border-[#111] py-1.5 font-rond text-[12px] font-extrabold ${k === n ? 'bg-(--accent) text-white' : 'bg-white text-[#111]'}`}>{k}</button>
+            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`min-w-0 whitespace-nowrap rounded-lg border-2 border-[#111] px-0 py-1.5 font-rond text-[12px] font-extrabold tracking-[-0.04em] max-[360px]:text-[10.5px] ${k === n ? 'bg-(--accent) text-white' : 'bg-white text-[#111]'}`}>{k}</button>
           ))}
         </div>
       </div>
@@ -466,9 +474,9 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
                 const ici = valides[r] === j
                 const ailleurs = !ici && distincts && valides.includes(j)
                 return (
-                  <button key={j} type="button" aria-pressed={ici} onClick={() => donner(r, j)} className={`flex min-h-9 min-w-0 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-1 text-[11.5px] font-extrabold ${ici ? 'border-[#111] bg-(--accent) text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
+                  <button key={j} type="button" aria-pressed={ici} onClick={() => donner(r, j)} className={`flex min-h-9 min-w-0 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-1 text-[11.5px] font-extrabold max-[360px]:flex-col max-[360px]:gap-0 max-[360px]:px-0.5 max-[360px]:py-1 max-[360px]:text-[10.5px] ${ici ? 'border-[#111] bg-(--accent) text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
                     {gens.get(j) ? <Avatar m={gens.get(j)!} size={22} /> : null}
-                    <span className="min-w-0 truncate">{nomDe(gens.get(j), moi).split(' ')[0]}</span>
+                    <span className="min-w-0 max-w-full truncate">{nomDe(gens.get(j), moi).split(' ')[0]}</span>
                   </button>
                 )
               })}

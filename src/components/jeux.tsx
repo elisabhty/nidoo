@@ -64,6 +64,7 @@ const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : 
 const JOUEURS: Record<string, Joueurs> = {
   chifoumi: { solo: true, min: 2, max: 2 }, tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
   puissance4: { min: 2, max: 2 }, morpion: { min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { min: 2, max: 2 }, dessin: { min: 2, max: 2 },
+  moitie: { min: 2, max: 2 },
   quidenous: { min: 2, max: 8 }, telephone: { min: 3, max: 8 },
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
 }
@@ -83,7 +84,7 @@ const convient = (k: string, c: Combien) => {
 // les rubriques de la page : par façon de jouer
 const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['chifoumi', 'tour', 'porte'] },
-  { titre: 'À deux', aide: 'Avec un proche, en direct dans la même salle.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin'] },
+  { titre: 'À deux', aide: 'Avec un proche, en direct dans la même salle.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin', 'moitie'] },
   { titre: 'En famille', aide: 'Jusqu’à 8 joueurs, chacun sur son téléphone, dans la même salle.', jeux: ['quidenous', 'telephone'] },
   { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, dans le salon de la famille : tout se révèle en même temps.', jeux: jeuxDirect.map((j) => j.id) },
 ]
@@ -281,6 +282,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
       name={meta(k).name}
       hint={meta(k).hint}
       joueurs={JOUEURS[k]}
+      badge={k === 'moitie' ? 'Nouveau' : undefined}
       enCours={enCoursPar[k] ?? 0}
       onClick={() => {
         tap()
@@ -687,10 +689,11 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
       // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
       trailing={<><CompteurEtoiles jeu />{g.status === 'en_cours' && playing ? (
-        <button type="button" className="jeu-barre-bouton px-3.5" onClick={async () => {
+        // un drapeau (la question suit, en toutes lettres) : le nom du jeu tient dans la barre (« Puissanc… », 19 déc.)
+        <button type="button" aria-label="Abandonner la partie" className="jeu-barre-bouton w-10 justify-center" onClick={async () => {
           tap()
           if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> })) await run((a) => a.quitGame(g.id))
-        }}>Abandonner</button>
+        }}><Flag size={18} strokeWidth={2.6} /></button>
       ) : null}</>}>
       <style>{CSS}</style>
       <GamePresentation kind={g.kind}>

@@ -8,6 +8,8 @@ import {
   ANNEE_PHOTOS,
   attendus,
   BN,
+  coteMoitie,
+  MOITIE_SECONDES,
   PANDA,
   PARTIES,
   PHRASES_DEMO,
@@ -21,6 +23,7 @@ import {
   type BatailleState,
   type Dessin,
   type DessinState,
+  type MoitieState,
   type PartieKind,
   type QdnQuestion,
   type QdnRonde,
@@ -35,7 +38,7 @@ import { codeValable, voitLeCode } from '../lib/invitation'
 import { useHome } from '../lib/store'
 import type { Member, Partie } from '../lib/types'
 import { errorText } from '../lib/util'
-import { Ardoise, DessinVue } from './ardoise'
+import { Ardoise, DessinVue, MoitiesVue } from './ardoise'
 import { souvenirsDeTous } from '../lib/accesAlbums'
 import { TourJeu } from './tourJeu'
 import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
@@ -65,6 +68,7 @@ export function statutPartie(p: Partie, members: Member[], me: string) {
     if (p.kind === 'quidenous') return `Terminée · ${(p.state as QdnState).accords} fois tous d’accord`
     if (p.kind === 'dessin') return `Terminée · ${(p.state as DessinState).trouves} dessins trouvés sur ${(p.state as DessinState).n}`
     if (p.kind === 'telephone') return 'L’album est prêt !'
+    if (p.kind === 'moitie') return 'Les dessins sont recollés !'
     if (p.kind === 'tour') {
       const t = p.state as TourState
       return t.perdant === me ? 'Patatras ! Tu as fait tomber la tour' : `Patatras ! ${nom(members, t.perdant, me)} a fait tomber la tour`
@@ -77,6 +81,7 @@ export function statutPartie(p: Partie, members: Member[], me: string) {
   if (p.kind === 'tour' && p.turn) return `Au tour de ${nom(members, p.turn, me)}`
   if (PARTIES[p.kind].max === 2 && p.turn && p.turn !== me) return `Au tour de ${nom(members, p.turn, me)}`
   const att = attendus(p).filter((x) => x !== me)
+  if (p.kind === 'moitie' && att.length === 1) return `${nom(members, att[0], me)} dessine sa moitié`
   if (att.length > 1) return `${att.length} joueurs doivent jouer`
   return att.length ? `Au tour de ${nom(members, att[0], me)}` : 'En cours'
 }
@@ -267,6 +272,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         </>
       )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}
+      {kind === 'moitie' && <p className="mt-5 text-center text-note text-brume">Trois dessins, à deux. Pour chacun, l’un dessine la moitié gauche, l’autre la droite, sans voir celle de l’autre : 25 secondes chacun. Puis on recolle les deux moitiés.</p>}
       {kind === 'dessin' && <p className="mt-5 text-center text-note text-brume">Quatre manches : l’un dessine un mot, l’autre a trois essais pour le deviner, puis on échange.</p>}
       {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">Chacun son tour, on reçoit une forme en feutrine : on la glisse, on la tourne, on la lâche sur la tour. Celui qui fait tomber une pièce a perdu. Ça se joue à deux : avec un proche, ou avec Mochi, qui joue son tour dès que tu ouvres la partie.</p>}
       {kind === 'bataille' && <p className="mt-5 text-center text-note text-brume">Chacun place ses 4 bateaux (au hasard, on peut mélanger), puis on tire chacun son tour. Le premier qui coule toute la flotte gagne.</p>}
@@ -437,7 +443,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     <Page title={PARTIES[p.kind].name} back="Jeux" onClose={onClose} scrollKey={p.id} compact jeu soleil={soleilDe(p.kind)}
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
       // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
-      trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" className="jeu-barre-bouton px-3.5" onClick={() => void arreter()}>{deux ? 'Abandonner' : 'Sortir'}</button> : null}</>}>
+      trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" aria-label={deux ? 'Abandonner la partie' : 'Sortir de la partie'} className="jeu-barre-bouton w-10 justify-center" onClick={() => void arreter()}>{deux ? <Flag size={18} strokeWidth={2.6} /> : <LogOut size={18} strokeWidth={2.6} />}</button> : null}</>}>
       <style>{CSS}</style>
       <GamePresentation kind={p.kind}>
         <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 ? <ReactionsJeu session={p.id} /> : undefined} />
@@ -454,7 +460,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
               ? gagne ? (p.kind === 'tour' ? 'A tenu bon' : 'Victoire') : abandon ? 'Partie arrêtée' : 'Bien joué'
               : x === me.id
                 ? doit ? 'À toi' : 'A joué'
-                : enSalle && !la ? 'Pas encore là' : doit ? 'Réfléchit…' : 'A joué'
+                : enSalle && !la ? 'Pas encore là' : doit ? (p.kind === 'moitie' ? 'Dessine…' : 'Réfléchit…') : 'A joué'
             return (
               <div key={x} className="game-player" data-active={doit} data-fini={fini} data-winner={gagne} data-la={enSalle ? la : undefined}>
                 <span className="salle-avatar game-player-avatar">
@@ -479,6 +485,9 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
         {playing && enCours && <SalleEtat partie={p.id} nom={PARTIES[p.kind].name} joueurs={p.players} presents={presents} />}
         {p.status === 'fini' && p.kind === 'tour' && !(p.state as { abandon?: boolean }).abandon && (
           <LigneSous>{(p.state as TourState).perdant === me.id ? 'Les autres ont tenu bon : une étoile chacun pour la maison' : 'Tu as tenu bon : +1 étoile pour la maison'}</LigneSous>
+        )}
+        {p.status === 'fini' && p.kind === 'moitie' && !(p.state as { abandon?: boolean }).abandon && (
+          <LigneSous>Trois dessins à quatre mains : +1 étoile chacun pour la maison</LigneSous>
         )}
         {p.status === 'fini' && p.kind !== 'tour' && p.winner && !(p.state as { abandon?: boolean }).abandon && (
           <LigneSous>{p.winner === me.id ? 'Bravo ! +2 étoiles pour la maison' : 'Bien joué ! La maison gagne quand même 2 étoiles'}</LigneSous>
@@ -510,6 +519,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           {p.kind === 'annee' && <DevineAnnee p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
           {p.kind === 'telephone' && <Telephone p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
           {p.kind === 'tour' && <TourJeu p={p} me={me.id} members={members} busy={busy} act={act} />}
+          {p.kind === 'moitie' && <Moitie p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
         </div>
 
         <div className="game-actions">
@@ -667,7 +677,7 @@ function Carte({ m, me, face = true, on = false, dim = false, small = false, gra
       {face && m ? (
         <>
           <Avatar m={m} size={small ? 42 : grand ? 84 : 64} />
-          <span className={`w-full text-center font-semibold ${small ? 'line-clamp-2 wrap-break-word text-[13px] leading-[1.15]' : 'truncate text-sous'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
+          <span className={`w-full text-center font-semibold ${small ? 'line-clamp-2 wrap-break-word text-[clamp(10.5px,3.4vw,13px)] leading-[1.15]' : 'truncate text-sous'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
         </>
       ) : (
         <span className="font-rond text-[40px] font-bold text-white/90">?</span>
@@ -1307,6 +1317,153 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
       ) : (
         p.status === 'en_cours' && <p className="mt-6 text-center text-sous text-brume">Les carnets passent de main en main… L’album s’ouvre quand chacun a joué dans tous les carnets.</p>
       )}
+    </div>
+  )
+}
+
+// ───────── Moitié-moitié ─────────
+// (Elisa, 19 déc., d'après halfandhalf.art) Trois sujets. Pour chacun, l'un dessine la moitié gauche, l'autre la
+// droite, chacun sur son téléphone, sans voir celle de l'autre, en 25 secondes. Dès que les deux moitiés d'un dessin
+// sont faites, elles glissent l'une vers l'autre et se recollent.
+
+function Moitie({ p, sec, me, members = [], act, dire }: Props) {
+  const s = p.state as MoitieState
+  const side = p.players.indexOf(me)
+  const autre = nom(members, p.players.find((x) => x !== me), me)
+  const n = s.sujets.length
+  const k = side >= 0 ? s.faits[side] : n
+  const aDessiner = p.status === 'en_cours' && side >= 0 && k < n
+  const cote = aDessiner ? coteMoitie(k, side) : 0
+  const [d, setD] = useState<Dessin>([])
+  const dRef = useRef(d)
+  dRef.current = d
+  const [phase, setPhase] = useState<'pret' | 'dessin' | 'envoi'>('pret')
+  const [debut, setDebut] = useState<number | null>(null)
+  const [maintenant, setMaintenant] = useState(() => Date.now())
+  // un nouveau sujet : la feuille repart blanche, le chrono attend « C'est parti »
+  useEffect(() => {
+    setD([])
+    setPhase('pret')
+    setDebut(null)
+  }, [k])
+  const reste = debut === null ? MOITIE_SECONDES : Math.max(0, MOITIE_SECONDES - (maintenant - debut) / 1000)
+  useEffect(() => {
+    if (debut === null) return
+    const t = window.setInterval(() => setMaintenant(Date.now()), 100)
+    return () => window.clearInterval(t)
+  }, [debut])
+  const envoyer = async () => {
+    if (!dRef.current.length) return
+    setPhase('envoi')
+    const r = await act({ t: 'moitie', k, d: dRef.current })
+    // refusé (pas de réseau…) : on garde le dessin, on peut renvoyer, sans chrono
+    if (!r) {
+      setDebut(null)
+      setPhase('dessin')
+    }
+  }
+  const bloc = useRef<HTMLDivElement>(null)
+  const commencer = (parLaFeuille = false) => {
+    if (!parLaFeuille) tap()
+    setDebut(Date.now())
+    setMaintenant(Date.now())
+    setPhase('dessin')
+    // sur un petit écran, la feuille, le chrono et « J'ai fini » remontent ensemble dans l'écran (pas si l'on dessine déjà)
+    const el = bloc.current
+    if (!parLaFeuille && el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }
+  // les trois dernières secondes : un petit toc à chacune ; à zéro, la moitié part toute seule
+  const seconde = Math.ceil(reste)
+  const derniere = useRef(seconde)
+  useEffect(() => {
+    if (phase !== 'dessin' || debut === null) return
+    if (seconde !== derniere.current && seconde <= 3 && seconde > 0) tap()
+    derniere.current = seconde
+    if (reste > 0) return
+    if (dRef.current.length) void envoyer()
+    else {
+      dire?.(`Encore ${MOITIE_SECONDES} secondes : un trait au moins !`)
+      setDebut(Date.now())
+      setMaintenant(Date.now())
+    }
+  }, [seconde, reste, phase, debut]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // un dessin vient d'être recollé : ses moitiés glissent l'une vers l'autre
+  const vus = useRef(s.reveles.length)
+  const [recolle, setRecolle] = useState<number | null>(null)
+  useEffect(() => {
+    if (s.reveles.length <= vus.current) return
+    vus.current = s.reveles.length
+    setRecolle(s.reveles.length - 1)
+    success()
+    jouer('etoiles', 0.5)
+  }, [s.reveles.length])
+
+  const quiDessine = (i: number, c: 0 | 1) => nom(members, p.players[c === 0 ? i % 2 : 1 - (i % 2)], me)
+  const miennes = new Map((sec.moities ?? []).map((m) => [m.k, m.d]))
+  const cartes = s.sujets.map((sujet, i) => {
+    const r = s.reveles[i]
+    const mienne = miennes.get(i)
+    if (!r && !mienne) return null
+    const c = coteMoitie(i, Math.max(0, side))
+    return (
+      <div key={i} className="groupe p-3 shadow-carte">
+        <p className="text-note font-semibold text-brume">
+          Dessin {i + 1} · <span className="text-encre">{sujet}</span>
+        </p>
+        <MoitiesVue g={r ? r.g : c === 0 ? (mienne ?? null) : null} d={r ? r.d : c === 1 ? (mienne ?? null) : null} entree={recolle === i} className="mt-2 ring-1 ring-black/5" />
+        {r ? (
+          <p className="mt-1.5 flex justify-between gap-2 px-1 text-note text-brume">
+            <span className="truncate">← {quiDessine(i, 0)}</span>
+            <span className="truncate">{quiDessine(i, 1)} →</span>
+          </p>
+        ) : (
+          <p className="mt-1.5 px-1 text-center text-note text-brume">{autre} n’a pas encore dessiné sa moitié</p>
+        )}
+      </div>
+    )
+  })
+
+  return (
+    <div className="flex flex-col gap-4">
+      {aDessiner && (
+        <div ref={bloc} className="scroll-mb-4">
+          <p className="text-center text-note font-semibold text-brume">Dessin {k + 1} sur {n}</p>
+          <p className="mt-0.5 text-center font-rond text-titre2 leading-tight">Dessine {s.sujets[k]}</p>
+          <p className="mx-auto mt-1.5 flex max-w-[300px] items-center justify-center gap-2 text-center text-note text-brume">
+            {/* la feuille en deux, sa moitié en couleur */}
+            <span aria-hidden="true" className="flex h-5 w-7 shrink-0 overflow-hidden rounded-[5px] ring-1 ring-[#7A5AE0]/40">
+              <i className={`block w-1/2 ${cote === 0 ? 'bg-teinte' : 'bg-[#EFEBF8]'}`} />
+              <i className={`block w-1/2 ${cote === 1 ? 'bg-teinte' : 'bg-[#EFEBF8]'}`} />
+            </span>
+            <span>
+              <b className="text-encre">Ta moitié : la {cote === 0 ? 'gauche' : 'droite'}.</b> {autre} fait l’autre, sans voir la tienne.
+            </span>
+          </p>
+          <div className="mt-3">
+            {/* on peut aussi commencer en posant le doigt sur la feuille : le chrono part avec le premier trait */}
+            <Ardoise value={d} onChange={setD} moitie={cote} bloque={phase === 'envoi'} onPremierTrait={phase === 'pret' ? () => commencer(true) : undefined} />
+          </div>
+          {/* le chrono : toujours à sa place (rien ne saute quand il démarre) */}
+          <div className="mt-2.5 flex items-center gap-2.5" aria-hidden={debut === null}>
+            <div className="moitie-temps flex-1" data-fin={reste <= 5}>
+              <i style={{ transform: `scaleX(${reste / MOITIE_SECONDES})` }} />
+            </div>
+            <span className={`w-9 text-right text-sous font-bold tabular-nums ${reste <= 5 && debut !== null ? 'text-rouge' : 'text-encre'}`} role="timer" aria-live="off">{seconde} s</span>
+          </div>
+          {phase === 'pret' ? (
+            <Btn className="mt-3" onClick={() => commencer()}>C’est parti !</Btn>
+          ) : (
+            <Btn className="mt-3" disabled={phase === 'envoi' || !d.length} onClick={() => (tap(), void envoyer())}>
+              {phase === 'envoi' ? 'Envoi…' : 'J’ai fini'}
+            </Btn>
+          )}
+        </div>
+      )}
+      {!aDessiner && p.status === 'en_cours' && side >= 0 && (
+        <p className="text-center text-sous text-brume">Tes {n} moitiés sont envoyées ! {autre} dessine les siennes : chaque dessin se recolle dès que vos deux moitiés sont prêtes.</p>
+      )}
+      {cartes}
     </div>
   )
 }

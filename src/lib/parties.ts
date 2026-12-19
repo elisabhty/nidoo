@@ -3,7 +3,7 @@
 // Les règles sont vérifiées par la base (supabase/migrations/0019_jeux_famille.sql) ; ce fichier les reprend
 // pour le mode démo, où les proches fictifs jouent aussi.
 
-export type PartieKind = 'bataille' | 'quidenous' | 'dessin' | 'annee' | 'telephone' | 'tour'
+export type PartieKind = 'bataille' | 'quidenous' | 'dessin' | 'annee' | 'telephone' | 'tour' | 'moitie'
 
 /** Un trait de dessin sur une feuille de 1000 × 750 : couleur, épaisseur, points [x, y, x, y…]. */
 export type Trait = { c: number; w: number; p: number[] }
@@ -42,7 +42,12 @@ export const PANDA = '00000000-0000-4000-8000-00000000da7a'
 /** La tour : les pièces posées (forme, centre, angle, qui l'a posée) et la forme du prochain (tirée par la base). */
 export type PieceTour = { k: number; x: number; y: number; a: number; par: string }
 export type TourState = Fin & { pieces: PieceTour[]; prochaine: number; dernier?: string; tombe?: boolean; perdant?: string }
-export type PartieState = BatailleState | QdnState | DessinState | AnneeState | TelState | TourState
+/** Moitié-moitié (Elisa, 19 déc., d'après halfandhalf.art) : trois sujets ; pour chacun, l'un dessine la moitié gauche,
+ *  l'autre la droite, sans voir celle de l'autre. faits : combien de moitiés chacun a dessinées ; reveles : les dessins
+ *  dont les deux moitiés sont faites, recollées (g : la gauche, d : la droite). */
+export type MoitieRevele = { g: Dessin; d: Dessin }
+export type MoitieState = Fin & { sujets: string[]; faits: [number, number]; reveles: MoitieRevele[] }
+export type PartieState = BatailleState | QdnState | DessinState | AnneeState | TelState | TourState | MoitieState
 
 /** Ce que chacun est seul à voir (public.secret_partie). */
 export type Secret = {
@@ -52,6 +57,8 @@ export type Secret = {
   annees?: number[]
   mes?: number[] | null
   etapes?: { k: number; j: number; avant: string | Dessin | null }[]
+  /** moitié-moitié : mes moitiés déjà dessinées, en attendant celle de l'autre */
+  moities?: { k: number; d: Dessin }[]
 }
 
 export const PARTIES: Record<PartieKind, { name: string; hint: string; art: string; min: number; max: number }> = {
@@ -62,7 +69,25 @@ export const PARTIES: Record<PartieKind, { name: string; hint: string; art: stri
   telephone: { name: 'Téléphone', hint: 'Phrase, dessin…', art: 'jeu-telephone', min: 3, max: 8 },
   // à deux, toujours (Elisa, 29 nov. : « la tour max 2 joueurs ») : avec un proche, ou avec le panda
   tour: { name: 'La tour', hint: 'Ne tremble pas', art: 'jeu-tour', min: 2, max: 2 },
+  moitie: { name: 'Moitié-moitié', hint: 'Chacun sa moitié', art: 'jeu-moitie', min: 2, max: 2 },
 }
+
+/** Moitié-moitié : la moitié de la feuille que dessine le joueur (side : 0 pour celui qui a lancé, 1 pour l'autre) au
+ *  dessin k. On alterne : au premier, celui qui a lancé prend la gauche. */
+export const coteMoitie = (k: number, side: number): 0 | 1 => ((k + side) % 2 === 0 ? 0 : 1)
+export const MOITIE_SECONDES = 25
+/** La ligne du milieu : chaque moitié reste de son côté (la base accepte 20 de plus, pour l'épaisseur du trait). */
+export const MILIEU = FEUILLE_W / 2
+/** Les sujets (la base a la même liste : private.sujets_moitie) : des choses drôles à couper en deux. */
+export const SUJETS_MOITIE = [
+  'une sirène', 'un dinosaure', 'un robot', 'une licorne', 'un chat astronaute', 'un bonhomme de neige', 'une fusée',
+  'un chevalier', 'un monstre', 'un super-héros', 'un dragon', 'un pirate', 'une reine', 'un extraterrestre',
+  'un éléphant', 'une girafe', 'un hibou', 'un camion de pompiers', 'un château', 'un clown', 'une voiture de course',
+  'un sapin de Noël', 'un gâteau d’anniversaire', 'une sorcière', 'un lapin', 'un cowboy', 'une pieuvre', 'un papillon',
+  'un panda roux', 'un cactus', 'une baleine', 'un magicien', 'une fée', 'un ours en pyjama', 'une vache', 'un pingouin',
+  'une citrouille', 'un roi', 'un hamburger', 'un vampire', 'un escargot', 'une maison hantée', 'un footballeur',
+  'une danseuse', 'un crocodile', 'un mouton', 'un hérisson', 'un bateau pirate', 'une tortue', 'un lion',
+]
 
 export const ANNEE_MIN = 1850
 export const ANNEE_PHOTOS = 5
@@ -219,6 +244,10 @@ export function aMoi(p: { kind: PartieKind; players: string[]; turn: string | nu
       return (p.state as TelState).avance.some((j, k) => j < n && p.players[(k + j) % n] === me)
     case 'tour':
       return p.turn === me
+    case 'moitie': {
+      const s = p.state as MoitieState
+      return s.faits[side] < s.sujets.length
+    }
   }
 }
 
@@ -242,6 +271,10 @@ export function attendus(p: { kind: PartieKind; players: string[]; turn: string 
     }
     case 'tour':
       return p.turn ? [p.turn] : []
+    case 'moitie': {
+      const s = p.state as MoitieState
+      return p.players.filter((_, i) => s.faits[i] < s.sujets.length)
+    }
   }
 }
 

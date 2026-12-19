@@ -17,6 +17,10 @@ import {
   type Dessin,
   type DessinState,
   type Etape,
+  coteMoitie,
+  MILIEU,
+  SUJETS_MOITIE,
+  type MoitieState,
   type MotLigne,
   type PartieKind,
   type QdnState,
@@ -40,6 +44,8 @@ export type Cache = {
   annees?: number[]
   reponses?: Record<string, number[]>
   carnets?: Etape[][]
+  /** moitié-moitié : pour chaque sujet, la moitié gauche et la droite (null tant qu'elle n'est pas dessinée) */
+  moities?: (Dessin | null)[][]
 }
 export type MotDemo = { jour: string; mots: Record<string, string[]> }
 type Fam = { family: { id: string; stars: number }; members: Member[]; parties?: Partie[]; caches?: Record<string, Cache>; motDemo?: MotDemo }
@@ -50,6 +56,11 @@ const hasard = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const mauvais = ['un chien', 'une voiture', 'un ballon', 'une tortue', 'un robot', 'une étoile', 'une pomme']
 const now = () => new Date().toISOString()
 const ok = (d: unknown): d is Dessin => Array.isArray(d) && d.length >= 1 && d.length <= 400 && JSON.stringify(d).length < 90000
+/** Une moitié reste de son côté de la ligne (comme private.moitie_ok) : 20 de marge pour l'épaisseur du trait. */
+const moitieOk = (d: unknown, cote: 0 | 1): d is Dessin =>
+  ok(d) && d.every((t) => Array.isArray(t?.p) && t.p.length >= 2 && t.p.every((v, i) => typeof v === 'number' && (i % 2 || (cote === 0 ? v <= MILIEU + 20 : v >= MILIEU - 20))))
+/** Le dessin d'un proche fictif, ramené dans une moitié de la feuille. */
+const dansLaMoitie = (d: Dessin, cote: 0 | 1): Dessin => d.map((t) => ({ ...t, w: Math.max(6, Math.round(t.w * 0.8)), p: t.p.map((v, i) => (i % 2 ? v : Math.round(v / 2 + cote * MILIEU))) }))
 
 /** Un mot pas encore passé dans la partie (comme private.mot_nouveau) ; s'il n'en reste plus, n'importe lequel sauf l'actuel. */
 function motNeuf(liste: readonly string[], c: Cache) {
@@ -67,7 +78,7 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     for (const x of others) if (x && !pl.includes(x)) pl.push(x)
     if (pl.some((x) => !(kind === 'tour' && x === PANDA) && !f.members.find((m) => m.id === x && m.user_id))) throw new Error('ADVERSAIRE_INCONNU')
     const n = pl.length
-    if ((['bataille', 'dessin'].includes(kind) && n !== 2) || (['quidenous', 'annee'].includes(kind) && (n < 2 || n > 8)) || (kind === 'telephone' && (n < 3 || n > 8)) || (kind === 'tour' && n !== 2)) throw new Error('JOUEURS')
+    if ((['bataille', 'dessin', 'moitie'].includes(kind) && n !== 2) || (['quidenous', 'annee'].includes(kind) && (n < 2 || n > 8)) || (kind === 'telephone' && (n < 3 || n > 8)) || (kind === 'tour' && n !== 2)) throw new Error('JOUEURS')
     let state: Partie['state']
     let cache: Cache = {}
     let turn: string | null = null
@@ -87,6 +98,10 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     } else if (kind === 'tour') {
       state = { pieces: [], prochaine: Math.floor(Math.random() * FORMES.length) }
       turn = me
+    } else if (kind === 'moitie') {
+      const sujets = [...SUJETS_MOITIE].sort(() => Math.random() - 0.5).slice(0, 3)
+      state = { sujets, faits: [0, 0], reveles: [] }
+      cache = { moities: sujets.map(() => [null, null]) }
     } else if (kind === 'annee') {
       const annees = setup.annees as number[]
       const an = new Date().getFullYear()
@@ -309,6 +324,28 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
       return { revele: false }
     }
 
+    if (p.kind === 'moitie') {
+      const s = p.state as MoitieState
+      const k = s.faits[side - 1]
+      if (t !== 'moitie') throw new Error('COUP_INTERDIT')
+      if (k >= s.sujets.length || (a.k !== undefined && Number(a.k) !== k)) throw new Error('DEJA_FAIT')
+      const cote = coteMoitie(k, side - 1)
+      if (!moitieOk(a.d, cote)) throw new Error('DESSIN_VIDE')
+      const m = (c.moities ??= s.sujets.map(() => [null, null]))
+      m[k] = m[k].map((x, i) => (i === cote ? (a.d as Dessin) : x))
+      const faits: [number, number] = side === 1 ? [k + 1, s.faits[1]] : [s.faits[0], k + 1]
+      const autre = faits[2 - side]
+      const revele = autre > k
+      s.faits = faits
+      if (revele) s.reveles = [...s.reveles, { g: m[k][0]!, d: m[k][1]! }]
+      if (faits.every((x) => x >= s.sujets.length)) {
+        finir(p)
+        for (const x of p.players) award(f, x, 'moitie', 1, 5)
+        return { fini: true, revele }
+      }
+      return { fini: false, revele }
+    }
+
     // le téléphone dessiné
     const s = p.state as TelState
     const k = Number(a.k)
@@ -349,6 +386,15 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
         return side === 1 ? { annees: c.annees } : { mes: c.reponses?.[who] ?? null }
       case 'tour':
         return {}
+      case 'moitie': {
+        // mes moitiés pas encore recollées
+        const s = p.state as MoitieState
+        const moities = Array.from({ length: Math.max(0, s.faits[side - 1] - s.reveles.length) }, (_, x) => s.reveles.length + x).flatMap((k) => {
+          const d = c.moities?.[k]?.[coteMoitie(k, side - 1)]
+          return d ? [{ k, d }] : []
+        })
+        return { moities }
+      }
       case 'telephone': {
         if (p.status !== 'en_cours') return {}
         const s = p.state as TelState
@@ -450,6 +496,13 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
         const piece = { k: s.prochaine, x: vise + (Math.random() - 0.5) * 24, y: hauteurDeDepart(m.sommet()), a: Math.random() < 0.85 ? 0 : (Math.round(Math.random() * 3) * Math.PI) / 2 }
         const r = lacher(s.pieces, piece)
         return { t: 'pose', k: s.prochaine, tas: r.pieces.map((q) => [q.x, q.y, q.a]), tombe: r.tombe }
+      }
+      case 'moitie': {
+        // le proche dessine ses moitiés, l'une après l'autre
+        const s = p.state as MoitieState
+        const k = s.faits[side - 1]
+        if (k >= s.sujets.length) return null
+        return { t: 'moitie', k, d: dansLaMoitie(DESSINS_DEMO[hasard(Object.keys(DESSINS_DEMO))], coteMoitie(k, side - 1)) }
       }
       case 'telephone': {
         const s = p.state as TelState
