@@ -2,13 +2,14 @@
 // jour, les quatre petits soins, puis son univers. Il n'est jamais malade et ne fait jamais de reproche (Elisa, 3 déc. :
 // « par affection, et non par culpabilité ») ; la nuit, il dort, et un câlin le réveille le temps d'un câlin.
 import { Check, ChevronRight } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { anniversaireAdoption, ilDort } from '../lib/compagnonDates'
 import { BROSSAGE_RECOMPENSE, LOVE, petStage, SHOP, shopItem } from '../lib/data'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonCompagnon } from '../lib/sons'
 import { useHome } from '../lib/store'
+import { tirer, type Categorie, type Contexte, type Mot } from '../lib/petitsMots'
 import type { Member, Pet } from '../lib/types'
 import { dayPhase, isToday, todayKey } from '../lib/util'
 import { CareIcon, HandIcon, pettedToday, useCare, usePet } from './care'
@@ -20,14 +21,9 @@ import { Art, Avatar, Nombre } from './ui'
 import { Gain } from './gains'
 
 const STADES = ['bebe', 'jeune', 'adulte']
-type Mot = { emoji: string; texte: string }
-/** Ce qu'il dit quand on s'occupe de lui (une phrase différente à chaque fois). */
-const MERCIS: Record<Exclude<Effect['kind'], 'repas'>, Mot[]> = {
-  caresse: [{ emoji: '🥰', texte: 'Encore un câlin, s’il te plaît\u202F!' }, { emoji: '💜', texte: 'Qu’on est bien, dans tes bras.' }, { emoji: '🥰', texte: 'Juste là, derrière l’oreille…' }],
-  friandise: [{ emoji: '😋', texte: 'Trop bon\u202F! Il en reste\u202F?' }, { emoji: '😋', texte: 'Miam, une friandise rien que pour moi\u202F!' }],
-  jeu: [{ emoji: '🎉', texte: 'Youpi\u202F! Lance encore\u202F!' }, { emoji: '🎉', texte: 'On recommence\u202F?' }],
-  brosse: [{ emoji: '✨', texte: 'Je suis tout doux, regarde\u202F!' }, { emoji: '✨', texte: 'Hihi, ça chatouille\u202F!' }],
-}
+/** Comment va la personne qui le regarde (son humeur du jour) : il partage sa joie, ou il la réconforte. */
+const HUMEURS_DOUCES = ['bof', 'fatigue', 'malade', 'stresse', 'agace', 'triste', 'chagrin', 'nostalgique']
+const HUMEURS_GAIES = ['heureux', 'fete', 'motive', 'serein']
 
 export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | null; ouvrir: (r: Rayon | null) => void }) {
   const { state, api, run, reload } = useHome()
@@ -59,16 +55,23 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
   const toys = SHOP.filter((i) => i.key.startsWith('jeu:') && owned.includes(i.key))
   const treats = stock.friandises ?? 0
 
-  // ce qu'il dit : un merci quelques secondes après un soin, sinon comment il va
+  // Ce qu'il dit (src/lib/petitsMots.ts, les 192 petits mots d'Elisa adaptés à chaque compagnon) : un petit mot
+  // quelques secondes après un soin, sinon une phrase qui va au moment — choisie en arrivant sur sa page, et qui ne
+  // change pas tant que rien ne change (rien qui saute).
+  const contexte = (x: Partial<Contexte> = {}): Contexte => ({
+    espece: pet.species, nom: pet.name, coin: pet.bed, jouets: toys.map((t) => t.key), heure: new Date().getHours(),
+    placardVide: family.food <= 0, adulte: stage.key === 'adulte', ...x,
+  })
   const [merci, setMerci] = useState<Mot | null>(null)
   useEffect(() => {
     if (!merci) return
     const t = window.setTimeout(() => setMerci(null), 4600)
     return () => window.clearTimeout(t)
   }, [merci])
-  const dire = (k: keyof typeof MERCIS) => {
-    const l = MERCIS[k].filter((m) => m.texte !== merci?.texte)
-    setMerci(l[Math.floor(Math.random() * l.length)])
+  /** après un soin : son petit mot ; s'il rapporte une étoile, une fois sur deux, le petit mot des étoiles */
+  const dire = (k: Categorie, o: { etoile?: boolean; jouet?: string } = {}) => {
+    const cat: Categorie = k === 'caresse' && ilDort() ? 'nuit' : o.etoile && Math.random() < 0.5 ? 'etoiles' : k
+    setMerci(tirer(cat, contexte({ jouet: o.jouet ?? null }), { sauf: mot.texte }))
   }
   // il grandit d'un stade : une petite fête
   const [lastStage, setLastStage] = useState(stage.key)
@@ -78,16 +81,48 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
       success()
       jouer('etoiles')
       confettis()
-      setMerci({ emoji: '🎉', texte: `J’ai grandi : me voilà ${stage.label.toLowerCase()}\u202F!` })
+      setMerci(tirer('grandir', contexte()))
     }
     setLastStage(stage.key)
-  }, [stage.key, lastStage, stage.label])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage.key, lastStage])
+  // une nouvelle tenue, un nouveau coin : il en parle en revenant de la boutique
+  const avantBoutique = useRef<{ outfit: string | null; bed: string | null } | null>(null)
+  useEffect(() => {
+    if (rayon) {
+      avantBoutique.current ??= { outfit: pet.outfit, bed: pet.bed }
+      return
+    }
+    const avant = avantBoutique.current
+    avantBoutique.current = null
+    if (!avant) return
+    if (pet.bed && pet.bed !== avant.bed) setMerci(tirer('nid', contexte({ quoi: 'coin' })))
+    else if (pet.outfit && pet.outfit !== avant.outfit) setMerci(tirer('nid', contexte({ quoi: 'look' })))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rayon])
+  const retour = useRetour()
   const humeur: Humeur = dort ? 'endormi' : repas ? 'comble' : family.food > 0 ? 'impatient' : 'affame'
-  const mot: Mot = merci
-    ?? (dort ? { emoji: '🌙', texte: `${pet.name} dort… chut\u202F!` }
-      : repas ? { emoji: '😋', texte: `Miam, c’était délicieux\u202F!${nourriPar ? ` Merci ${nourriPar.display_name}\u202F!` : ''}` }
-        : family.food > 0 ? { emoji: '🥣', texte: 'Ma gamelle est prête, j’ai hâte\u202F!' }
-          : { emoji: '🐾', texte: 'J’ai le ventre qui gargouille…' })
+  // le moment, dans l'ordre : il dort ; on n'a pas le moral (il réconforte) ; le premier bonjour du matin ; il a faim ;
+  // il vient de manger ; on revient après une absence ; on est d'humeur joyeuse ; le soir, en famille ; personne n'a
+  // encore joué avec lui ; plusieurs se sont occupés de lui ; sinon, il est content
+  const heure = new Date().getHours()
+  const humeurDuJour = me.mood && me.mood_at && isToday(me.mood_at) ? me.mood : null
+  const repasRecent = !!repas && Date.now() - new Date(repas.created_at).getTime() < 2 * 3600 * 1000
+  const personneNaJoue = !['caresse', 'jeu', 'brossage'].some((r) => aujourdHui(r).length)
+  const moment: Categorie = dort ? 'nuit'
+    : humeurDuJour && HUMEURS_DOUCES.includes(humeurDuJour) ? 'tristesse'
+      : retour.matin ? 'reveil'
+        : !repas ? 'faim'
+          : repasRecent ? 'apresRepas'
+            : retour.absent ? 'retrouvailles'
+              : humeurDuJour && HUMEURS_GAIES.includes(humeurDuJour) ? 'joie'
+                : heure >= 17 ? 'famille'
+                  : personneNaJoue ? 'ennui'
+                    : soigneurs.length > 1 ? 'famille' : 'joie'
+  const auRepos = useMemo(() => tirer(moment, contexte()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [moment, family.food <= 0, pet.species, pet.name, pet.bed])
+  const mot: Mot = merci ?? auRepos
 
   // on voit toujours l'effet de son geste : s'il est passé sous la barre, la page remonte jusqu'à lui
   const place = useRef<HTMLDivElement>(null)
@@ -119,7 +154,7 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
   const caress = async () => {
     tap()
     jouer(sonCompagnon(pet.species))
-    dire('caresse')
+    dire('caresse', { etoile: !petted })
     const id = effet({ kind: 'caresse', love: 0, stars: 0 })
     const n = await stroke('compagnon')
     if (n) gagne(id, LOVE.pet, n)
@@ -137,7 +172,7 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
     tap()
     jouer('jouet')
     window.setTimeout(() => jouer(sonCompagnon(pet.species), 0.8), 700)
-    dire('jeu')
+    dire('jeu', { etoile: !played, jouet: toy })
     const id = effet({ kind: 'jeu', love: 0, stars: 0, toy })
     try {
       const n = await api.playPet(family.id, toy)
@@ -151,7 +186,7 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
   const brosser = async () => {
     tap()
     window.setTimeout(() => jouer(sonCompagnon(pet.species), 0.8), 700)
-    dire('brosse')
+    dire('brosse', { etoile: BROSSAGE_RECOMPENSE && !brosse })
     setBrosse()
     const id = effet({ kind: 'brosse', love: 0, stars: 0 })
     try {
@@ -324,6 +359,32 @@ function useBrosseDuJour(gagne: boolean): [boolean, () => void] {
       /* sans conséquence */
     }
   }]
+}
+
+/** En arrivant sur sa page : est-ce le premier passage de la matinée (6 h – 10 h, sur ce téléphone) ? Revient-on
+ *  après quatre heures sans l'avoir vu ? (Lu une fois, à l'arrivée.) */
+function useRetour(): { matin: boolean; absent: boolean } {
+  const [r] = useState(() => {
+    const maintenant = Date.now(), h = new Date().getHours(), jour = new Date().toDateString()
+    let vu = 0, salue = ''
+    try {
+      vu = Number(localStorage.getItem('nidoo.compagnon.vu')) || 0
+      salue = localStorage.getItem('nidoo.compagnon.matin') ?? ''
+      localStorage.setItem('nidoo.compagnon.vu', String(maintenant))
+    } catch {
+      /* sans conséquence */
+    }
+    return { matin: h >= 6 && h < 10 && salue !== jour, absent: vu > 0 && maintenant - vu >= 4 * 3600 * 1000 }
+  })
+  useEffect(() => {
+    if (!r.matin) return
+    try {
+      localStorage.setItem('nidoo.compagnon.matin', new Date().toDateString())
+    } catch {
+      /* sans conséquence */
+    }
+  }, [r.matin])
+  return r
 }
 
 /** Il fait nuit dehors, comme dans la Maison (le vrai soleil, src/lib/soleil.ts) : revu toutes les 30 secondes. */
