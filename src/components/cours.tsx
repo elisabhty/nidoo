@@ -181,12 +181,14 @@ export type HorairesAgenda = ReturnType<typeof useHorairesAgenda>
 export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; className?: string }) {
   const { state } = useHome()
   const [ouvert, setOuvert] = useState(false)
+  // les lignes touchées depuis l'ouverture : leur coche bondit (pas celles déjà cochées, à l'ouverture)
+  const [touches, setTouches] = useState<string[]>([])
   if (!h.membres.length) return null
   const actif = h.actifs.length > 0
   const noms = h.actifs.map((m) => (m.id === state.me.id ? 'le mien' : m.display_name))
   return (
     <div className={`flex ${className}`}>
-      <button type="button" onClick={() => (tap(), setOuvert(true))} aria-haspopup="dialog"
+      <button type="button" onClick={() => (tap(), setTouches([]), setOuvert(true))} aria-haspopup="dialog"
         className={`presse flex min-h-9 max-w-full items-center gap-1.5 rounded-full text-note font-semibold text-teinte-fonce ${actif ? 'bg-teinte-doux py-1 pl-1 pr-3' : 'bg-carte px-3 shadow-carte'}`}>
         {actif
           ? <span className="flex shrink-0 -space-x-2" aria-hidden="true">{h.actifs.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-teinte-doux"><Avatar m={m} size={24} /></span>)}</span>
@@ -199,12 +201,14 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
           <div className="groupe bg-fond" role="group" aria-label="Les emplois du temps à afficher">
             {h.membres.map((m, i) => {
               const on = h.actifs.includes(m)
+              const touche = touches.includes(m.id)
               return (
-                <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => h.basculer(m.id)} className={`presse-ligne flex min-h-[58px] w-full items-center gap-3 px-3.5 text-left ${i < h.membres.length - 1 ? 'border-b border-trait' : ''}`}>
-                  <Avatar m={m} size={36} />
+                <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => { select(); setTouches((t) => (t.includes(m.id) ? t : [...t, m.id])); h.basculer(m.id) }} className={`presse-ligne flex min-h-[58px] w-full items-center gap-3 px-3.5 text-left ${i < h.membres.length - 1 ? 'border-b border-trait' : ''}`}>
+                  {/* cochée, la tête fait un petit salut ; la coche se remplit d'un bond */}
+                  <span key={touche ? `a-${on}` : 'a-repos'} className={`shrink-0 ${touche && on ? 'saut' : ''}`}><Avatar m={m} size={36} /></span>
                   <span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.id === state.me.id ? 'Le mien' : m.display_name}</span>
-                  <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.25)]'}`}>
-                    {on && <Check size={14} strokeWidth={3.2} />}
+                  <span key={touche ? `c-${on}` : 'c-repos'} aria-hidden="true" className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full transition-[background-color,box-shadow] duration-200 ${on ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_2px_#CFCBDA]'} ${touche ? (on ? 'coche-saut' : 'coche-retire') : ''}`}>
+                    {on && <Check size={15} strokeWidth={3.2} />}
                   </span>
                 </button>
               )

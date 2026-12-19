@@ -130,6 +130,8 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   const attendus = liste ? liste.length : combienParEvenement?.fid === state.family.id ? (combienParEvenement.n.get(eventId) ?? 0) : 0
   const [vu, setVu] = useState<Billet | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  // ceux qu'on vient d'ajouter : ils arrivent d'un petit rebond (Elisa, 19 déc. : « pas de micro-interaction »)
+  const [arrives, setArrives] = useState<string[]>([])
   const champ = useRef<HTMLInputElement>(null)
   const vivant = useRef(true)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
@@ -143,10 +145,11 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     try {
       const b = await api.ajouterBillet(state.family.id, state.me.id, eventId, await billetDuFichier(f))
       if (!vivant.current) return
+      setArrives((a) => [...a, b.id])
       setListe((l) => [...(l ?? []), b])
       signalerBillets()
       success()
-      toast('Billet gardé avec l’événement')
+      toast('Gardé avec l’événement')
     } catch (e) {
       toast(errorText(e), 'err')
     } finally {
@@ -207,17 +210,17 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
       <>
         <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse groupe mt-3 flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left disabled:opacity-60">
           <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-          <span className="min-w-0 flex-1 text-corps">{envoi ? 'Envoi du billet…' : 'Ajouter un billet'}</span>
+          <span className="min-w-0 flex-1 text-corps">{envoi ? 'Envoi…' : 'Ajouter un billet ou un fichier'}</span>
           <Plus size={19} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         </button>
         {fichier}
       </>
     )
   return (
-    <section className="groupe mt-3 p-3.5" aria-label="Billets">
+    <section className={`groupe mt-3 p-3.5 ${arrives.length && liste?.length === arrives.length ? 'anim-entre' : ''}`} aria-label="Billets et fichiers">
       <div className="flex items-center gap-2">
         <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{attendus > 1 ? `Billets · ${attendus}` : 'Billet'}</h3>
+        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{attendus > 1 ? `Billets et fichiers · ${attendus}` : 'Billet ou fichier'}</h3>
       </div>
       {/* rangés en grille, trois par ligne : tous visibles, aucun coupé au bord (Elisa, 18 déc. : « optimiser la mise des
           fichiers, car c'est coupé » ; avant, une rangée qu'on faisait glisser, coupée au bord de la carte) */}
@@ -225,7 +228,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
         {/* le temps de les lire : leurs places, à leur taille */}
         {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className="block aspect-square w-full animate-pulse rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none" />)}
         {(liste ?? []).map((b) => (
-          <div key={b.id} data-retire={`billet:${b.id}`} className="relative min-w-0">
+          <div key={b.id} data-retire={`billet:${b.id}`} className={`relative min-w-0 ${arrives.includes(b.id) ? 'anim-pop' : ''}`}>
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
             {b.type !== 'application/pdf' && b.url ? (
               // la photo du billet en entier, comme un aperçu de Fichiers sur iPhone (Elisa, 13 déc. : « version Apple ») :

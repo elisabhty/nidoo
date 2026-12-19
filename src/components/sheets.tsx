@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { AlignLeft, Bell, Ticket, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { AlignLeft, Bell, FileText, Paperclip, Ticket, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { ChoixQui, SigneTache } from './choixQui'
 import { accesDe } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
@@ -31,7 +31,7 @@ import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { BilletALier, EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
-import { BilletsEvenement } from './billets'
+import { BilletsEvenement, billetDuFichier } from './billets'
 import { LiensEvenement } from './liensEvenement'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
@@ -1038,9 +1038,24 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
  *  `prep0` : ses choses à préparer, reprises dans « À préparer ». */
 export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null }) {
-  // le billet importé (une photo, un PDF) : gardé avec l'événement une fois créé
+  // le billet importé (une photo, un PDF), ou un fichier joint ici (« Fichier », Elisa, 19 déc.) : gardé avec l'événement
+  // une fois enregistré
   const [billet, setBillet] = useState<BilletALier | null>(billet0)
-  const { state, run, api } = useHome()
+  const [billetJoint, setBilletJoint] = useState(false)
+  const { state, run, api, toast } = useHome()
+  const champFichier = useRef<HTMLInputElement>(null)
+  const joindre = async (f: File | undefined) => {
+    if (!f) return
+    try {
+      const b = await billetDuFichier(f)
+      success()
+      setBillet(b)
+      setBilletJoint(true)
+    } catch (err) {
+      warn()
+      toast(errorText(err), 'err')
+    }
+  }
   // ce qui remplit la fiche : l'événement qu'on modifie, ou celui qu'on duplique
   const base = event ?? modele
   const [title, setTitle] = useState(base?.title ?? titre0)
@@ -1231,7 +1246,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       if (id && !event && peutPreparer && prep.length) {
         for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id))
       }
-      if (id && !event && billet) {
+      if (id && billet) {
         const b = billet
         await run((a) => a.ajouterBillet(state.family.id, state.me.id, id, b).then(() => undefined))
         window.dispatchEvent(new Event('nidoo-billets'))
@@ -1512,18 +1527,30 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </div>
             <p className="mt-2 px-0.5 text-note text-brume">Autant que tu veux. Sur ce téléphone, rien que pour toi.</p>
           </OptionEvt>
-          {!event && billet && (
-            <div className="flex min-h-[56px] items-center gap-3 py-1.5">
+          {billet ? (
+            // posé d'un petit rebond, avec la vignette de la photo ou l'icône du PDF
+            <div className="anim-pop flex min-h-[56px] items-center gap-3 py-1.5">
               {billet.apercu ? (
                 <img src={billet.apercu} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-trait" />
               ) : (
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teinte-doux text-teinte-fonce"><Ticket size={20} aria-hidden="true" /></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teinte-doux text-teinte-fonce">{billetJoint ? <FileText size={20} aria-hidden="true" /> : <Ticket size={20} aria-hidden="true" />}</span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block text-corps">Billet joint</span>
-                <span className="block text-note text-brume">Gardé avec l’événement, pour le jour J</span>
+                <span className="block truncate text-corps">{billetJoint ? (billet.nom || 'Fichier joint') : 'Billet joint'}</span>
+                <span className="block text-note text-brume">{billetJoint ? 'Gardé avec l’événement' : 'Gardé avec l’événement, pour le jour J'}</span>
               </span>
-              <button type="button" onClick={() => (tap(), setBillet(null))} aria-label="Ne pas garder le billet" className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-brume"><X size={17} strokeWidth={2.6} /></button>
+              <button type="button" onClick={() => (tap(), setBillet(null), setBilletJoint(false))} aria-label={billetJoint ? 'Retirer le fichier' : 'Ne pas garder le billet'} className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-brume"><X size={17} strokeWidth={2.6} /></button>
+            </div>
+          ) : (
+            // un fichier (une convocation, une invitation, un billet en PDF ou en photo) : la photothèque, l'appareil ou
+            // les fichiers de l'iPhone s'ouvrent tout de suite
+            <div data-remonter>
+              <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
+                <Paperclip size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
+                <span className="flex-1">Fichier</span>
+                <Plus size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
+              </button>
+              <input ref={champFichier} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void joindre(f) }} />
             </div>
           )}
           {!event && peutPreparer && (
