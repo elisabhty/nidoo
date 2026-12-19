@@ -22,6 +22,7 @@ import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } 
 import { CarteOrganiser } from './CarteOrganiser'
 import { ScanQr } from './scanQr'
 import { nouvelEleve, PetitSheet } from './petit'
+import { conflitsHoraires } from '../lib/conflitsAgenda'
 import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
@@ -70,25 +71,28 @@ export function membresCours(members: Member[], moi: Member): Member[] {
 const estEnfant = (m: Member) => enfantsDe([m]).length > 0
 /** Les vacances scolaires mettent l'école en pause, pas une formation ni la fac : un adulte n'en a pas ici. */
 const AUCUNES_VACANCES: Vacances[] = []
-const vacancesPour = (m: Member | undefined, v: Vacances[]) => (m && !estEnfant(m) ? AUCUNES_VACANCES : v)
+export const vacancesPour = (m: Member | undefined, v: Vacances[]) => (m && !estEnfant(m) ? AUCUNES_VACANCES : v)
 
 // Ce que l'en-tête d'Organiser dit du lien avec l'école (maquette d'Elisa, 14 déc. : « Sync calendrier actif ») : le
 // dernier état lu par useCours, sans rien recharger de plus. Un fichier .ics importé ne compte pas (il ne se relit pas).
 export type LienScolaire = { nom: string; ok: boolean } | null
 let lienScolaire: LienScolaire = null
+let lecteurLien = ''
 const ecoutesLien = new Set<() => void>()
-function retenirLien(d: DonneesCours) {
+function retenirLien(lecteur: string, d: DonneesCours) {
   const lies = d.enfants.filter((e) => e.ical_nom && !e.ical_fichier)
   const suivant: LienScolaire = lies.length ? { nom: lies[0].ical_nom!, ok: lies.every((e) => !e.ical_erreur) } : null
-  if (suivant?.nom === lienScolaire?.nom && suivant?.ok === lienScolaire?.ok) return
+  if (lecteurLien === lecteur && suivant?.nom === lienScolaire?.nom && suivant?.ok === lienScolaire?.ok) return
+  lecteurLien = lecteur
   lienScolaire = suivant
   for (const f of ecoutesLien) f()
 }
-export const useLienScolaire = () => useSyncExternalStore((f) => (ecoutesLien.add(f), () => void ecoutesLien.delete(f)), () => lienScolaire)
+export const useLienScolaire = (lecteur: string) => useSyncExternalStore((f) => (ecoutesLien.add(f), () => void ecoutesLien.delete(f)), () => lecteurLien === lecteur ? lienScolaire : null)
 
 /** Les plannings de la maison : relus toutes les 20 s et au retour dans l'appli ; Pronote relu s'il date de plus de 2 h. */
-export function useCours() {
+export function useCours(lectureSeule = false) {
   const { state, api } = useHome()
+  const lecteur = state.me.id
   const fid = state.family.id
   const [donnees, setDonnees] = useState<DonneesCours | null>(null)
   const [erreur, setErreur] = useState(false)
@@ -100,12 +104,13 @@ export function useCours() {
     try {
       const d = await api.cours(fid)
       if (v !== req.current) return
-      const liste = glisserProchaine ? document.querySelector<HTMLElement>('[data-liste-cours]') : null
-      glisserProchaine = false
+      const liste = !lectureSeule && glisserProchaine ? document.querySelector<HTMLElement>('[data-liste-cours]') : null
+      if (!lectureSeule) glisserProchaine = false
       if (liste) enGlissant(liste, () => setDonnees(d))
       else setDonnees(d)
-      retenirLien(d)
+      retenirLien(lecteur, d)
       setErreur(false)
+      if (lectureSeule) return
       // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs) ; un
       // fichier .ics importé ne se relit pas
       for (const e of d.enfants) {
@@ -115,9 +120,13 @@ export function useCours() {
         void api.synchroniserCours(fid, e.member_id).then(() => recharger(), () => recharger())
       }
     } catch {
-      if (v === req.current) setErreur(true)
+      if (v === req.current) {
+        setErreur(true)
+        setDonnees(null)
+        retenirLien(lecteur, { cours: [], enfants: [], seances: [], prets: [], zone: null })
+      }
     }
-  }, [api, fid])
+  }, [api, fid, lecteur, lectureSeule])
   useEffect(() => {
     void recharger()
     const t = window.setInterval(() => { if (!document.hidden) void recharger() }, 20000)
@@ -807,8 +816,16 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
 /** Les avatars d'« Emplois du temps » : un cercle et un prénom (« Moi » pour soi), le choisi cerclé de violet ; ⊕ au bout
  *  ajoute un enfant sans compte. La rangée glisse quand la famille est grande. */
 function RangeeMembres({ membres, choisi, moi, onChoisir, onAjouter }: { membres: Member[]; choisi: string; moi: string; onChoisir: (id: string) => void; onAjouter: () => void }) {
+  const rangee = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const parent = rangee.current
+    const actif = parent?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!parent || !actif) return
+    const x = actif.getBoundingClientRect().left - parent.getBoundingClientRect().left
+    if (x < 0 || x + actif.offsetWidth > parent.clientWidth) parent.scrollLeft += x - (parent.clientWidth - actif.offsetWidth) / 2
+  }, [choisi])
   return (
-    <div role="group" aria-label="De qui voir l’emploi du temps" className="no-bar mb-3 flex gap-1 overflow-x-auto px-3 pb-1 pt-0.5">
+    <div ref={rangee} role="group" aria-label="De qui voir l’emploi du temps"  className="no-bar mb-3 flex gap-1 overflow-x-auto px-3 pb-1 pt-0.5">
       {membres.map((m) => {
         const on = m.id === choisi
         return (
@@ -990,7 +1007,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
   const [mode, setMode] = useState<ModePartage>(partage?.mode ?? 'prive')
   const [avec, setAvec] = useState<string[]>(() => (partage?.avec ?? []).filter((id) => proches.some((m) => m.id === id)))
   const choix: { k: ModePartage; titre: string; texte: string; Icone: typeof Lock }[] = [
-    { k: 'prive', titre: 'Privé', texte: 'Rien que toi', Icone: Lock },
+    { k: 'prive', titre: 'Moi uniquement', texte: 'Ton emploi du temps reste privé', Icone: Lock },
     { k: 'selection', titre: 'Certaines personnes', texte: 'Celles que tu choisis dans la maison', Icone: Users },
     { k: 'famille', titre: 'Toute la maison', texte: 'Tout le monde dans la maison, et les personnes qui la rejoindront', Icone: House },
   ]
@@ -1319,15 +1336,31 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
   )
 }
 
-/** Ajoute des cours ; « remplacer » retire d'abord ceux de l'enfant qui se chevauchent avec les nouveaux. */
-async function garder(api: ReturnType<typeof useHome>['api'], fid: string, enfantId: string, nouveaux: CoursNouveau[], remplacer: boolean) {
-  if (remplacer) {
-    const d = await api.cours(fid)
-    const vieux = d.cours.filter((c) => c.member_id === enfantId && nouveaux.some((n) => chevauche(c, n))).map((c) => c.id)
-    await api.retirerCours(fid, vieux)
-  }
+async function verifierHoraires(state: ReturnType<typeof useHome>['state'], membre: Member, nouveaux: CoursNouveau[], donnees: DonneesCours, ignorer: string[], date?: Date, remplacer = false) {
+  const vacances = donnees.zone && estEnfant(membre) ? await vacancesDeLaZone(donnees.zone) : []
+  const conflit = conflitsHoraires({ membre, moi: state.me.id, nouveaux, donnees, events: state.events, vacances, ignorer, date })
+  const retrait = remplacer && ignorer.length > 0
+  if (!conflit && !retrait) return true
+  const info = retrait ? (ignorer.length === 1 ? 'Un créneau existant sera remplacé.' : `${ignorer.length} créneaux existants seront remplacés.`) : ''
+  warn()
+  return confirmer({
+    title: conflit?.titre ?? 'Remplacer les horaires qui se chevauchent ?',
+    message: [...(conflit?.details ?? []), info].filter(Boolean).join('\n'),
+    confirm: retrait ? 'Remplacer' : 'Enregistrer quand même',
+    destructive: retrait,
+  })
+}
+
+/** Ne retirer que les créneaux du membre concerné, après confirmation et ajout réussi. */
+async function garder(api: ReturnType<typeof useHome>['api'], state: ReturnType<typeof useHome>['state'], membre: Member, nouveaux: CoursNouveau[], remplacer: boolean) {
+  const fid = state.family.id
+  const d = await api.cours(fid)
+  const vieux = remplacer ? d.cours.filter(c => c.member_id === membre.id && nouveaux.some(n => chevauche(c, n))).map(c => c.id) : []
+  if (!await verifierHoraires(state, membre, nouveaux, d, vieux, undefined, remplacer)) return false
   await api.ajouterCours(fid, nouveaux)
+  if (vieux.length) await api.retirerCours(fid, vieux)
   signalerCours()
+  return true
 }
 
 const ERREURS_PHOTO: Record<string, string> = {
@@ -1365,7 +1398,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
   const valider = async () => {
     setEnCours(true)
     try {
-      await garder(api, state.family.id, enfant.id, depuisLecture(gardes, enfant.id), remplacer)
+      if (!await garder(api, state, enfant, depuisLecture(gardes, enfant.id), remplacer)) return
       success()
       toast(`${gardes.length} ${estEnfant(enfant) ? 'cours rangés' : 'créneaux rangés'} pour ${enfant.id === state.me.id ? 'toi' : enfant.display_name}`)
       onClose()
@@ -1625,7 +1658,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
   const creer = async () => {
     setEnCours(true)
     try {
-      await garder(api, state.family.id, enfant.id, nouveaux, true)
+      if (!await garder(api, state, enfant, nouveaux, true)) return
       success()
       toast(`La semaine de ${enfant.display_name} est prête`)
       onClose()
@@ -1705,7 +1738,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
     if (manque) return
     setEnCours(true)
     try {
-      await garder(api, state.family.id, membre.id, nouveaux, true)
+      if (!await garder(api, state, membre, nouveaux, true)) return
       success()
       toast(estMoi ? 'Ta semaine est prête' : `La semaine de ${membre.display_name} est prête`)
       onClose()
@@ -1803,6 +1836,8 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
     }
     setEnCours(true)
     try {
+      const d = await api.cours(state.family.id)
+      if (!await verifierHoraires(state, enfant, [{ ...c, member_id: enfant.id }], d, depart ? [depart.id] : [], seulementCeJour ? ceJour?.date : undefined)) return
       if (depart && ceJour && seulementCeJour) {
         // ce qui change par rapport aux autres semaines (le reste : comme d'habitude)
         const autre = <T,>(v: T, d: T) => (JSON.stringify(v) === JSON.stringify(d) ? null : v)

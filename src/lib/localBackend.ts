@@ -1,3 +1,5 @@
+import { accesCreation, evenementVisible, preparatifAutorise } from './accesAgenda'
+import { peutModifierEvenement } from './droits'
 import { apresGeste, enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
@@ -19,7 +21,7 @@ import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { enCours } from './positions'
-import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
@@ -613,6 +615,12 @@ export function createLocalBackend(): Backend {
   const rangerAcces = (f: Raw, a: Acces, auteur: string | null): Acces => {
     if (a.visibilite === 'selection' && a.visible_par.some((id) => !f.members.some((m) => m.id === id))) throw new Error('Ce proche n’est plus dans la maison.')
     return { visibilite: a.visibilite, visible_par: a.visibilite === 'selection' ? [...new Set(a.visible_par)].filter((id) => id !== auteur) : [] }
+  }
+  const visible = (f: Raw, id: string) => f.events.find(e => e.id === id && evenementVisible(e, myId(f)))
+  const verifierPreparation = (f: Raw, t: Pick<ListItem, 'event_id' | 'created_by' | 'visibilite' | 'visible_par' | 'assigned_to' | 'aussi_a'>) => {
+    if (!t.event_id) return
+    const e = visible(f, t.event_id)
+    if (!e || !preparatifAutorise(e, t)) throw new Error('ACCES_PREPARATIFS')
   }
   const famOfMember = (memberId: string) => {
     const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === memberId))
@@ -1617,6 +1625,8 @@ export function createLocalBackend(): Backend {
         weekly: { counts: weeklyCounts(f), claimed: f.weeklyClaims?.[weekKey()] ?? null },
         weeklyClaims: undefined,
         answers: f.answers.filter((a) => a.day === day).map((a) => ({ ...a, photo_url: a.photo_path ?? null })),
+        events: f.events.filter(e => evenementVisible(e, me.id)),
+        coursDemo: undefined,
         // les tâches privées des autres, ou partagées sans moi, n'arrivent pas
         items: f.items.filter((i) => tacheVisible(i, me.id)),
         cares: f.cares.filter((c) => c.day >= daysAgoKey(6)),
@@ -2018,29 +2028,38 @@ export function createLocalBackend(): Backend {
     async addEvent(fid, memberId, e) {
       const f = fam(fid)
       const id = uid()
-      f.events.push({ id, family_id: fid, created_by: memberId, ...e, members: f.members.filter((m) => e.members?.includes(m.id)).map((m) => m.id) })
+      if (memberId !== myId(f)) throw new Error('AUTEUR_SEUL')
+      const a = rangerAcces(f, accesCreation({ visibilite: e.visibilite ?? 'famille', visible_par: e.visible_par ?? [] }, memberId), memberId)
+      f.events.push({ ...e, id, family_id: fid, created_by: memberId, ...a, members: f.members.filter((m) => e.members?.includes(m.id)).map((m) => m.id) })
       save()
       return id
     },
     // la démo : les billets restent en mémoire, le temps de la visite
-    async billets(_fid, eventId) {
+    async billets(fid, eventId) {
+      if (!visible(fam(fid), eventId)) return []
       return billetsDemo.filter((b) => b.event_id === eventId)
     },
-    async billetsDeLaMaison() {
-      return billetsDemo.map((b) => ({ event_id: b.event_id, type: b.type }))
+    async billetsDeLaMaison(fid) {
+      return billetsDemo.filter(b => visible(fam(fid), b.event_id)).map((b) => ({ event_id: b.event_id, type: b.type }))
     },
-    async ajouterBillet(_fid, memberId, eventId, f) {
+    async ajouterBillet(fid, memberId, eventId, f) {
+      if (!visible(fam(fid), eventId) || myId(fam(fid)) !== memberId) throw new Error('AUTEUR_SEUL')
+      if (billetsDemo.filter(b => b.event_id === eventId).length >= 12) throw new Error('LIMITE_BILLETS')
       const b: Billet = { id: uid(), event_id: eventId, chemin: `${eventId}/${uid()}`, type: f.type, nom: f.nom, ajoute_par: memberId, created_at: new Date().toISOString(), url: URL.createObjectURL(f.blob) }
       billetsDemo.push(b)
       return b
     },
-    async retirerBillet(_fid, b) {
-      const i = billetsDemo.findIndex((x) => x.id === b.id)
+    async retirerBillet(fid, b) {
+      const f = fam(fid)
+      const e = visible(f, b.event_id)
+      if (!e) return
+      const i = billetsDemo.findIndex(x => x.id === b.id && x.event_id === e.id && (x.ajoute_par === myId(f) || e.created_by === myId(f)))
       if (i >= 0) billetsDemo.splice(i, 1)
     },
     async updateEvent(id, patch) {
       for (const f of Object.values(db.families)) {
         const e = f.events.find((x) => x.id === id)
+        if (e && !peutModifierEvenement(e, f.members, { id: myId(f) })) throw new Error('AUTEUR_SEUL')
         if (e && patch.title !== undefined) e.title = patch.title.trim()
         if (e && patch.kind !== undefined) e.kind = patch.kind
         if (e && patch.sticker !== undefined) e.sticker = patch.sticker
@@ -2059,7 +2078,11 @@ export function createLocalBackend(): Backend {
     },
     async deleteEvent(id) {
       for (const f of Object.values(db.families)) {
+        const ev = f.events.find(e => e.id === id)
+        if (!ev) continue
+        if (!peutModifierEvenement(ev, f.members, { id: myId(f) })) throw new Error('AUTEUR_SEUL')
         f.events = f.events.filter((e) => e.id !== id)
+        for (const t of f.items) if (t.event_id === id) t.event_id = null
         // son album et sa wishlist restent, sans événement (on delete set null)
         for (const d of f.folders) if (d.event_id === id) d.event_id = null
         for (const l of f.envies?.listes ?? []) if (l.event_id === id) l.event_id = null
@@ -2069,17 +2092,22 @@ export function createLocalBackend(): Backend {
     async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance) {
       const f = fam(fid)
       const a = kind === 'tache' && acces ? rangerAcces(f, acces, memberId) : { visibilite: 'famille' as const, visible_par: [] }
-      f.items.push({
+      const item: ListItem = {
         echeance: kind === 'tache' ? echeance ?? null : null,
         id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null,
         ...(() => { const ids = assignedTo == null ? [] : typeof assignedTo === 'string' ? [assignedTo] : [...new Set(assignedTo)]; return { assigned_to: ids[0] ?? null, aussi_a: ids.slice(1) } })(), created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
-      })
+      }
+      verifierPreparation(f, item)
+      f.items.push(item)
       save()
     },
     async linkItem(id, eventId) {
       for (const f of Object.values(db.families)) {
         const it = f.items.find((x) => x.id === id)
-        if (it) it.event_id = eventId
+        if (it) {
+          verifierPreparation(f, { ...it, event_id: eventId })
+          it.event_id = eventId
+        }
       }
       save()
     },
@@ -2110,6 +2138,7 @@ export function createLocalBackend(): Backend {
         // l'échéance d'une tâche privée ou partagée : son auteur seulement (comme la base, private.tache_echeance)
         if (patch.echeance !== undefined && patch.echeance !== (it.echeance ?? null) && accesDe(it) !== 'famille' && it.created_by !== moi) throw new Error('Seule la personne qui a écrit cette tâche en change l’échéance.')
         const { visibilite, visible_par, ...reste } = patch
+        verifierPreparation(f, { ...it, ...patch })
         Object.assign(it, reste, { title: patch.title.trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})
         save()
         return

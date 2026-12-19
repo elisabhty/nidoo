@@ -1,4 +1,6 @@
 // Ce qui relie le calendrier de l'iPhone à l'agenda de la famille (lib/agendaTelephone.ts), sans le téléphone : testé à part.
+import type { Acces } from './accesTaches'
+import { familial } from './accesAgenda'
 import type { FamEvent, NewEvent, Repete } from './types'
 
 /** Un rendez-vous lu dans le calendrier de l'iPhone. `cle` : le même d'une lecture à l'autre (une fois précise, pour
@@ -28,6 +30,21 @@ export function versEvenement(r: RendezVousLu): NewEvent {
     yearly: repete === 'annee', weekly: repete === 'semaine', repete,
     ends_on: dernier > jourLocal(r.debut) ? dernier : null, lieu: r.lieu?.trim().slice(0, 200) || null,
   }
+}
+
+/** Un rendez-vous importé ne doit pas écraser celui d'un proche ni être associé à une
+ *  date plus largement partagée. Les dates déjà suivies gardent leur accès d'origine. */
+export function datesSynchronisables(events: FamEvent[], suivis: Record<string, Suivi>, moi: string, acces: Acces) {
+  const connus = new Set(Object.values(suivis).map(s => s.id))
+  return events.filter(e => e.created_by === moi && (connus.has(e.id) || (
+    (e.visibilite ?? 'famille') === acces.visibilite &&
+    (e.visible_par ?? []).length === acces.visible_par.length &&
+    acces.visible_par.every(id => e.visible_par?.includes(id))
+  )))
+}
+
+export function nouvelImport(r: RendezVousLu, moi: string, acces: Acces): NewEvent {
+  return { ...versEvenement(r), ...acces, ...(familial(acces) ? {} : { members: [moi] }) }
 }
 
 /** Ce qu'il y a à faire pour que Nidoo suive le calendrier : à ajouter, à changer, à retirer. */

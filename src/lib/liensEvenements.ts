@@ -1,3 +1,4 @@
+import { familial } from './accesAgenda'
 import { occasionPersonnalisee, labelOccasion } from './envies'
 import { quandCourt } from './quandEvenement'
 import type { FamEvent, Folder, Member } from './types'
@@ -57,7 +58,7 @@ export function evenementsPourAlbum(events: FamEvent[], album: Pick<Folder, 'nam
   jour.setHours(0, 0, 0, 0)
   const nom = plat(album.name).trim()
   const tous = events
-    .filter((e) => aDesPhotos(e) || e.id === album.event_id)
+    .filter((e) => familial(e) && (aDesPhotos(e) || e.id === album.event_id))
     .map((e) => ({ e, at: nextOccurrence(e, false, jour) }))
     .map((x) => ({ ...x, passe: !repeteDe(x.e) && finDe(x.e, x.at) < jour }))
   const proche = ({ e }: { e: FamEvent }) => nom.length > 2 && (plat(e.title).includes(nom) || (plat(e.title).length > 2 && nom.includes(plat(e.title))))

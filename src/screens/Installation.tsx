@@ -378,7 +378,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const [faits, setFaits] = useState<{ tache?: string; envie?: string; evenement?: string; agenda?: string }>(() => ({
     tache: state.items.find((x) => x.kind === 'tache' && x.created_by === moi.id)?.title,
     evenement: state.events.find((x) => x.created_by === moi.id && x.kind !== 'anniversaire')?.title,
-    agenda: lireSync(fid) ? 'Il suit tes calendriers' : undefined,
+    agenda: lireSync(fid, moi.id) ? 'Il suit tes calendriers' : undefined,
   }))
   const nbEvenements = useRef(state.events.length)
   useEffect(() => {

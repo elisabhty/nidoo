@@ -14,7 +14,7 @@ const OPTIONS: { k: AccesTache; label: string; Icone: typeof Lock }[] = [
   { k: 'selection', label: 'Certaines personnes', Icone: Users },
 ]
 
-export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, disabled = false, album = false, onPointerDown }: {
+export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, disabled = false, album = false, evenement = false, onPointerDown }: {
   acces: Acces
   onChange: (a: Acces) => void
   members: Member[]
@@ -24,6 +24,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   grand?: boolean
   /** pour un album (« qui le voit ») ; sinon une tâche */
   album?: boolean
+  evenement?: boolean
   disabled?: boolean
   onPointerDown?: (e: PointerEvent) => void
 }) {
@@ -37,7 +38,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   return (
     <>
       {/* les trois choix en entier, à la ligne s'il le faut : « Certaines personnes » était coupé au bord (Elisa, 14 déc.) */}
-      <div role="radiogroup" aria-label={album ? 'Qui le voit' : 'Qui la voit'} className={`flex flex-wrap gap-1.5 ${bord}`}>
+      <div role="radiogroup" aria-label={evenement ? 'Qui peut voir cet événement' : album ? 'Qui le voit' : 'Qui la voit'} className={`flex flex-wrap gap-1.5 ${bord}`}>
         {OPTIONS.map(({ k, label, Icone }) => (
           <button
             key={k}
@@ -53,13 +54,13 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
             }}
             className={`${puce(acces.visibilite === k)} px-3`}
           >
-            <Icone size={15} strokeWidth={2.4} aria-hidden="true" /> {label}
+            <Icone size={15} strokeWidth={2.4} aria-hidden="true" /> {evenement && k === 'prive' ? 'Moi uniquement' : label}
           </button>
         ))}
       </div>
       {acces.visibilite === 'selection' && (
         proches.length ? (
-          <div role="group" aria-label="Avec qui" className={`no-bar anim-pop mt-1.5 flex gap-1.5 overflow-x-auto ${bord}`}>
+          <div role="group" aria-label="Avec qui" className={`no-bar anim-pop mt-1.5 flex gap-1.5 ${evenement ? 'flex-wrap' : 'overflow-x-auto'} ${bord}`}>
             {proches.map((m) => {
               const on = acces.visible_par.includes(m.id)
               return (
@@ -70,9 +71,9 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
                   disabled={disabled}
                   onPointerDown={onPointerDown}
                   onClick={() => (select(), onChange({ ...acces, visible_par: on ? acces.visible_par.filter((x) => x !== m.id) : [...acces.visible_par, m.id] }))}
-                  className={`${puce(on)} pl-1 pr-3`}
+                  className={`${puce(on)} max-w-full pl-1 pr-3`}
                 >
-                  <Avatar m={m} size={28} /> {m.display_name}
+                  <Avatar m={m} size={28} /> <span className="truncate">{m.display_name}</span>
                 </button>
               )
             })}
@@ -82,7 +83,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
         )
       )}
       {acces.visibilite === 'selection' && proches.length > 0 && !acces.visible_par.some((id) => proches.some((m) => m.id === id)) && (
-        <p className="mt-1 px-1 text-note text-brume">{album ? 'Choisis qui le voit (sinon, il reste privé).' : 'Choisis qui la voit (sinon, elle reste privée).'}</p>
+        <p className="mt-1 px-1 text-note text-brume">{album || evenement ? 'Choisis qui le voit (sinon, il reste privé).' : 'Choisis qui la voit (sinon, elle reste privée).'}</p>
       )}
       {nomAussi && <p className="mt-1 px-1 text-note text-brume">{nomAussi} la verra aussi : elle lui est confiée.</p>}
     </>

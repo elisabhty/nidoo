@@ -1,3 +1,4 @@
+import { familial } from './accesAgenda'
 import type { Backend, FamEvent, Member } from './types'
 import { joursAvantDate, libelleCompteAReboursAnniversaire } from './util'
 
@@ -29,7 +30,7 @@ const plat = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 
 /** L'anniversaire d'un membre déjà dans l'agenda (lié à lui, ou à son prénom). */
 export const anniversaireDe = (m: Pick<Member, 'id' | 'display_name'>, events: FamEvent[]) =>
-  events.find((e) => e.kind === 'anniversaire' && (((e.members ?? []).length === 1 && e.members![0] === m.id) || plat(e.title) === plat(m.display_name)))
+  events.find((e) => familial(e) && e.kind === 'anniversaire' && (((e.members ?? []).length === 1 && e.members![0] === m.id) || plat(e.title) === plat(m.display_name)))
 
 /** Les anniversaires à venir, rangés par jour civil (le même calcul que le badge), puis par prénom.
  *  On conserve l’occurrence affichée par l’agenda, y compris celle du 29 février. */

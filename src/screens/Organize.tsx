@@ -1,3 +1,4 @@
+import { familial } from '../lib/accesAgenda'
 import { ChoixQui, SigneTache, Tetes } from '../components/choixQui'
 import { ChoixEcheance, Echeance, echeanceDite, jourEcheance } from '../components/choixEcheance'
 import { BarreLien, EvenementDepuisLienSheet } from '../components/lienAgenda'
@@ -91,6 +92,11 @@ function melange(couleur: string, vers: string, part: number) {
   return `rgb(${a.map((x, i) => Math.round(x * part + b[i] * (1 - part))).join(' ')})`
 }
 const ENCRE = '#201b2e'
+
+function AccesDate({ e }: { e: FamEvent }) {
+  if (familial(e)) return null
+  return <span className="mr-1 inline-flex align-middle text-teinte-fonce" role="img" aria-label={e.visibilite === 'prive' ? 'Moi uniquement' : 'Partage limité'}><Lock size={14} strokeWidth={2.4} aria-hidden="true" /></span>
+}
 
 /** Une ligne de l'agenda : la toucher ouvre la fiche, mais le lieu et les liens dedans se touchent aussi (Elisa, 17 déc.).
  *  Un bouton n'en contient pas un autre : celui de la ligne est posé dessous, et le contenu laisse passer le doigt sauf
@@ -196,9 +202,12 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                     <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>} className={`min-h-[60px] gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''}`} />
                   ) : (
                   <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
-                    <span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>
+                    <span data-reste="image" className="flex shrink-0 flex-col items-center gap-1">
+                      <EventIcon event={e} size={28} />
+                      {!!e.members?.length && <MemberStack ids={e.members} size={20} max={2} />}
+                    </span>
                     <span className="min-w-0 flex-1">
-                      <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
+                      <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps"><AccesDate e={e} />{titreCalendrier(e)}</span>
                       <span id={`jour-${k}-${e.id}-q`} aria-hidden="true" className="block wrap-break-word text-note text-brume">
                         {/* un anniversaire dure toujours toute la journée : dans combien de jours, à la place */}
                         {(e.kind === 'anniversaire' && libelleCompteAReboursAnniversaire(at)) || (e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at))}
@@ -208,7 +217,6 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                       <LieuEvt ev={e} endroits={state.endroits} />
                       {liens.length > 0 && <span className="mt-1.5 flex w-fit max-w-full flex-wrap gap-1.5">{liens.map((l) => <PuceLien key={l.url} lien={l} />)}</span>}
                     </span>
-                    {!!e.members?.length && <MemberStack ids={e.members} size={24} max={3} />}
                   </LigneEvt>
                   )}
                   </Repli>
@@ -763,7 +771,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const peutLier = useLienTaches(api, state.items)
   const accesOk = useAccesTaches(api, state.items)
   const accesEnvoye: Acces = { visibilite: acces.visibilite, visible_par: acces.visibilite === 'selection' ? acces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] }
-  const aVenir = tache && peutLier ? evenementsAVenir(state.events) : []
+  const aVenir = tache && peutLier ? evenementsAVenir(state.events.filter(familial)) : []
   // Un choix conservé ne doit jamais devenir invisible si le proche ou l'événement disparaît.
   const destinataires = qui.filter((id) => members.some((m) => m.id === id))
   const destinataire = destinataires[0] ?? null
@@ -2491,7 +2499,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   // sa wishlist et son album, reliés à l'événement (Elisa, 15 déc.) : leurs pastilles, à côté du billet
   const { listes: listesLiees } = useLiensEvenements(seg === 'agenda')
   const [billetVu, setBilletVu] = useState<Ouvert | null>(null)
-  const lienEcole = useLienScolaire()
+  const lienEcole = useLienScolaire(state.me.id)
   const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
@@ -2718,7 +2726,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                           const cadeaux = !!fete && dans >= 0 && dans <= 60
                           const billets = billetsMaison.get(e.id)
                           // la wishlist à ouvrir d'ici : celle de l'anniversaire, celle de Noël, ou celles faites pour cet événement
-                          const wishlists = cadeaux ? [{ membre: fete!.id, occasion: 'anniversaire' }]
+                          const wishlists = !familial(e) ? [] : cadeaux ? [{ membre: fete!.id, occasion: 'anniversaire' }]
                             : dans >= 0 && dans <= 60 && estNoel(e) ? [{ membre: state.me.id, occasion: 'noel' }]
                             : listesLiees.filter((l) => l.event_id === e.id && state.members.some((m) => m.id === l.owner_id)).map((l) => ({ membre: l.owner_id, occasion: l.cle }))
                           const album = state.folders.find((f) => f.event_id === e.id)
@@ -2750,7 +2758,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                               <span className={`flex w-[44px] shrink-0 ${k > 0 ? '' : 'mt-3'}`}>{date}</span>
                               <span className={`flex min-w-0 flex-1 items-start gap-2.5 pr-3.5 pt-3 ${puces ? 'pb-2' : 'pb-3'} ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
-                                  <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
+                                  <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty"><AccesDate e={e} />{titreCalendrier(e)}</span>
                                   {/* (avec l'île : à l'étroit, elle passe seule à la ligne, l'heure reste entière) */}
                                   <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 text-note ${enDirect.includes(e.id) ? 'flex flex-wrap items-center gap-x-1.5' : 'block'} ${today ? 'font-semibold text-encre' : 'text-brume'}`}>
                                     {/* la date entière, pour VoiceOver : la ligne dit « Dans 25 jours » */}

@@ -1,9 +1,13 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { AlignLeft, Bell, FileText, Paperclip, Ticket, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { Lock, Eye, AlignLeft, Bell, FileText, Paperclip, Ticket, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { ChoixQui, SigneTache } from './choixQui'
-import { accesDe } from '../lib/accesTaches'
+import { accesDe, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
-import { listeDeNoms } from '../lib/cours'
+import { listeDeNoms, creneauxDuJour, vacancesDu } from '../lib/cours'
+import { useCours, vacancesPour } from './cours'
+import { ChoixAcces } from './choixAcces'
+import { accesAgenda, accesCreation, familial, libelleAcces } from '../lib/accesAgenda'
+import { conflitsAgenda } from '../lib/conflitsAgenda'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
@@ -38,7 +42,7 @@ import { MAX_STICKERS } from '../lib/stickers'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
 import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
-import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
+import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, repeteDe, REPETITIONS, rythme, todayKey } from '../lib/util'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
 import { etatDirect, retirerRendezVous, suivreRendezVous, useEtatDirect } from '../lib/direct'
@@ -1067,7 +1071,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const kindChoisi = useRef(!!base)
   const [busy,setBusy] = useState(false)
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
-  const [ouvert, setOuvert] = useState<null | 'qui' | 'rep' | 'lieu' | 'visio' | 'rappel' | 'prep' | 'notes'>(null)
+  const [ouvert, setOuvert] = useState<null | 'qui' | 'acces' | 'rep' | 'lieu' | 'visio' | 'rappel' | 'prep' | 'notes'>(null)
   const [choixIcone, setChoixIcone] = useState(false)
   const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)))
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
@@ -1120,6 +1124,11 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const lieu = composerLieu(lieuS) ?? ''
   const [who, setWho] = useState<string[]>(base?.members ?? qui0)
   const birthday = kind === 'anniversaire'
+  const [choixAcces, setChoixAcces] = useState<Acces>(() => base ? accesAgenda(base, state.me.id) : { visibilite: 'famille', visible_par: [] })
+  const acces = useMemo(() => accesCreation(choixAcces, state.me.id), [choixAcces, state.me.id])
+  // Une liste vide signifie « toute la maison ». Ne pas bloquer six agendas pour une date privée.
+  const participants = useMemo(() => who.length || birthday || familial(acces) ? who : [state.me.id, ...acces.visible_par],
+    [who, birthday, acces, state.me.id])
   // le calendrier de l'appli (plus celui de l'iPhone) : pour le jour, ou pour la fin
   const [calendrier, setCalendrier] = useState<null | 'date' | 'fin'>(null)
   const nom = useRef<HTMLTextAreaElement>(null)
@@ -1170,35 +1179,20 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     setTime(h)
   }
 
-  // un rendez-vous à la même heure pour la même personne (Elisa, 21 novembre : « signaler les conflits dans les rdv,
-  // si c'est la même personne ») : seulement entre rendez-vous, à moins d'une heure d'écart
+  const { donnees, vacances, erreur: erreurHoraires } = useCours(true)
+  const avecHeure = !birthday && !journee && !!time && !!date
+  const verification = avecHeure && !donnees && !erreurHoraires
   const conflit = useMemo(() => {
-    if (kind !== 'rdv' || journee || !time || !date) return null
+    if (!avecHeure) return null
     const debut = new Date(`${date}T${time}`)
     if (Number.isNaN(debut.getTime())) return null
-    const tous = state.members.map((m) => m.id)
-    const miens = who.length ? who : tous
-    for (const e of state.events) {
-      if (e.kind !== 'rdv' || e.all_day || e.id === event?.id) continue
-      const quand = occursOn(e, debut)
-      if (!quand || Math.abs(quand.getTime() - debut.getTime()) >= 60 * 60000) continue
-      const siens = e.members?.length ? e.members : tous
-      const communs = miens.filter((id) => siens.includes(id))
-      if (communs.length) return { e, quand, communs }
-    }
-    return null
-  }, [kind, journee, time, date, who, state.events, state.members, event?.id])
-  const sujetConflit = (communs: string[]) => {
-    const noms = communs.map((id) => (id === state.me.id ? null : state.members.find((m) => m.id === id)?.display_name)).filter((x): x is string => !!x)
-    const moi = communs.includes(state.me.id)
-    if (communs.length === state.members.length && communs.length > 1) return { qui: 'Vous avez', pour: 'pour toute la famille' }
-    if (moi && !noms.length) return { qui: 'Tu as', pour: '' }
-    if (moi) return { qui: 'Vous avez', pour: `pour toi et ${noms.join(', ')}` }
-    return { qui: `${noms.join(' et ')} ${noms.length > 1 ? 'ont' : 'a'}`, pour: '' }
-  }
+    const concernes = state.members.filter(m => !participants.length || participants.includes(m.id))
+    return conflitsAgenda({ debut, participants, kind, id: event?.id, repete: rep }, state.events, state.members, state.me.id,
+      jour => !donnees ? [] : concernes.flatMap(m => vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour)))
+  }, [avecHeure, time, date, participants, kind, event?.id, rep, state.events, state.members, state.me.id, donnees, vacances])
 
   const save = async () => {
-    if (busy || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
+    if (busy || verification || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
     // un texte dans « Visio » qui n'est pas un lien : on le montre plutôt que de le perdre
     if (visioTexte.trim() && !visio) {
       warn()
@@ -1206,14 +1200,11 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       return
     }
     if (conflit) {
-      // Elisa, 21 novembre : « pas choisissez une autre heure, mais décalez le rendez-vous ou ajoutez-le quand même »
-      const { qui } = sujetConflit(conflit.communs)
-      const jour = conflit.quand.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
       warn()
       const i = await choisir({
-        title: `${qui} déjà un rendez-vous le ${jour} à ${timeLabel(conflit.quand)}`,
-        message: `« ${conflit.e.title} »${conflit.e.lieu ? ` · ${lieuCourt(conflit.e.lieu)}` : ''}. Êtes-vous sûr de vouloir ajouter « ${title.trim()} » à ${heure(time)} ?`,
-        actions: [{ label: 'Décaler le rendez-vous' }, { label: event ? 'Enregistrer quand même' : 'Ajouter quand même' }],
+        title: conflit.titre,
+        message: conflit.details.join('\n'),
+        actions: [{ label: 'Changer l’heure' }, { label: event ? 'Enregistrer quand même' : 'Ajouter quand même' }],
       })
       if (i !== 1) {
         // décaler : on revient sur les heures, qui font signe
@@ -1230,7 +1221,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     if (Number.isNaN(starts.getTime())) return
     const ends_on = !birthday && allDay && fin > date ? fin : null
     const r: Repete | null = birthday ? 'annee' : rep
-    const champs = { sticker, title: title.trim(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: who }
+    const champs = { sticker, title: title.trim(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: participants, ...(!event ? acces : {}) }
     setBusy(true)
     let nouveau: string | void = undefined
     const ok = await run(
@@ -1244,7 +1235,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       const id = event?.id ?? nouveau
       // les choses à préparer, liées au nouvel événement
       if (id && !event && peutPreparer && prep.length) {
-        for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id))
+        for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id, acces))
       }
       if (id && billet) {
         const b = billet
@@ -1324,7 +1315,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const ligne = 'flex min-h-[44px] items-center justify-between gap-3 text-corps'
   // qui est concerné, en un mot (la rangée de têtes se déplie)
   const nomDe = (id: string) => (id === state.me.id ? 'Moi' : state.members.find((m) => m.id === id)?.display_name ?? '')
-  const quiResume = !who.length ? 'Toute la maison' : who.length <= 2 ? who.map(nomDe).join(' et ') : `${who.length} personnes`
+  const touteLaMaison = !participants.length || participants.length === state.members.length && participants.length > 1
+  const quiResume = touteLaMaison ? (state.members.length === 1 ? 'Moi' : `Tous (${state.members.length})`)
+    : participants.length <= 2 ? participants.map(nomDe).join(' et ') : `${participants.length} personnes`
+  const audience = libelleAcces(acces, nomDe)
   const ajouterPrep = () => {
     const t = prepTexte.trim().slice(0, 80)
     if (!t) return
@@ -1337,7 +1331,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     <Sheet title={event ? 'Modifier l’événement' : 'Nouvel événement'} tall cacherBasAuClavier onClose={() => {if(!busy) onClose()}} footer={
       // une fenêtre ouverte par-dessus (l'icône, le calendrier) : pas de « Ajouter à l'agenda » qui reste à l'écran
       choixIcone || calendrier ? undefined :
-      <Btn onClick={save} disabled={busy} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date ? 'la date' : ko ? 'la date de fin' : null} onManque={montrerManque}>
+      <Btn onClick={save} disabled={busy || verification} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date ? 'la date' : ko ? 'la date de fin' : null} onManque={montrerManque}>
         {!busy && <Check size={19} strokeWidth={3} />}
         {busy ? 'Enregistrement…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
@@ -1422,10 +1416,22 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               </span>
             </button>
             <Volet ouvert={ouvert === 'qui'} deborde={16} guider="contenu">
-              <div className="pb-2"><WhoPicker value={who} onChange={setWho} /></div>
+              <div className="pb-2"><WhoPicker value={participants} onChange={ids => setWho(ids.length || familial(acces) ? ids : [state.me.id])}
+                famille={touteLaMaison}
+                onFamille={() => setWho(familial(acces) ? [] : state.members.map(m => m.id))} /></div>
             </Volet>
           </div>
         )}
+        <div className="border-t border-trait">
+          {event ? (
+            <p className={`${ligne} text-sous text-brume`}><span>Visibilité</span><span className="min-w-0 wrap-anywhere text-right">{audience}</span></p>
+          ) : (
+            <OptionEvt icone={familial(acces) ? Eye : Lock} label="Visibilité" valeur={audience} ouvert={ouvert === 'acces'} onToggle={() => deplier('acces')}>
+              <ChoixAcces evenement grand acces={choixAcces} onChange={setChoixAcces} members={state.members} moi={state.me.id} pour={null} />
+              <p className="mt-1 text-note text-brume">Ce choix reste fixe, billets et préparatifs compris. Participer ne donne pas accès.</p>
+            </OptionEvt>
+          )}
+        </div>
         {birthday && avecAnniv.length > 0 && (
           <p className="-mt-1 mb-2 flex items-start gap-1.5 px-0.5 text-note text-brume">
             <Cake size={14} className="mt-0.5 shrink-0 text-teinte" />
@@ -1482,11 +1488,15 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </>
           )}
           {ko && <p role="alert" className="mt-2 px-0.5 text-note text-rouge">La fin doit être le même jour ou après le début.</p>}
+          {verification && <p role="status" className="mt-2 text-note text-brume">Vérification des horaires…</p>}
+          {avecHeure && erreurHoraires && <p role="status" className="mt-2 text-note text-peche-fonce">Emplois du temps indisponibles. Seuls les événements visibles ont été vérifiés.</p>}
           {conflit && (
-            <div key={conflit.e.id + time} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5">
+            <div key={conflit.jour.getTime()} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5">
               <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" />
-              <p className="text-note text-encre">
-                <span className="font-bold">{sujetConflit(conflit.communs).qui} déjà un rendez-vous à {timeLabel(conflit.quand)}</span> : « {conflit.e.title} ». Décalez le rendez-vous ou ajoutez-le quand même.
+              <p className="min-w-0 wrap-anywhere text-note text-encre">
+                <span className="block font-bold">{conflit.titre}</span>
+                {conflit.details.slice(0, 3).map((texte, i) => <span key={i} className="block wrap-anywhere">{texte}</span>)}
+                {conflit.details.length > 3 && <span>+ {conflit.details.length - 3} {conflit.details.length === 4 ? 'autre conflit' : 'autres conflits'}</span>}
               </p>
             </div>
           )}
@@ -1721,7 +1731,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   }
   const author = state.members.find((m) => m.id === ev.created_by)
   // seule la personne qui l'a ajouté peut le modifier ou le supprimer (Elisa, 21 novembre) ;
-  // un événement dont l'auteur n'est plus dans la maison reste modifiable par tous
+  // un événement familial dont l'auteur n'est plus dans la maison reste modifiable par tous
   // et son propre anniversaire, même ajouté par un proche : c'est le sien (Elisa, 29 nov. : « avec l'accord du membre »)
   const peutModifier = peutModifierEvenement(ev, state.members, state.me)
   const fin = finDe(ev, at)
@@ -1734,7 +1744,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const soon = diff < 0 ? fin < d0 ? 'Passé' : 'En ce moment' : birthday ? libelleCompteAReboursAnniversaire(at, d0) : diff === 0 ? 'Aujourd’hui' : diff === 1 ? 'Demain' : diff <= 60 ? `Dans ${diff} jours` : null
   if (modif && peutModifier) return <EventSheet event={ev} onClose={() => setModif(false)} />
   // « Dupliquer » : la même fiche, à enregistrer comme un nouvel événement (avec ses choses à préparer)
-  if (copie) return <EventSheet modele={ev} prep0={taches.map((t) => t.title)} onClose={() => setCopie(false)} />
+  if (copie) return <EventSheet modele={ev} prep0={taches.filter(familial).map((t) => t.title)} onClose={() => setCopie(false)} />
   const concernes = (ev.members ?? []).length ? state.members.filter((m) => ev.members!.includes(m.id)) : []
   const noms = concernes.map((m) => (m.id === state.me.id ? 'toi' : m.display_name))
   const qui = !concernes.length ? 'Toute la maison' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
@@ -1799,8 +1809,8 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const notes = lireNotes(ev.description)
   const actions = [
     // « Mon calendrier » (Elisa, 3 déc.) : celui du téléphone, pas l'agenda de NIDOO
-    <ActionEvt key="cal" icone={CalendarPlus} label="Mon calendrier" onClick={calendrier} />,
-    <ActionEvt key="partage" icone={Share} label="Partager" onClick={() => void partager()} />,
+    familial(ev) ? <ActionEvt key="cal" icone={CalendarPlus} label="Mon calendrier" onClick={calendrier} /> : null,
+    familial(ev) ? <ActionEvt key="partage" icone={Share} label="Partager" onClick={() => void partager()} /> : null,
     peutModifier ? <ActionEvt key="modif" icone={PenLine} label="Modifier" onClick={() => setModif(true)} /> : null,
   ].filter(Boolean)
   // « ··· » (Elisa, 3 déc.) : la suppression n'est plus un gros bouton rouge en bas, elle attend dans ce menu
@@ -1808,7 +1818,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
     tap()
     const choix: { label: string; destructive?: boolean; go: () => void }[] = [
       ...(peutModifier ? [{ label: 'Modifier', go: () => setModif(true) }] : []),
-      { label: 'Dupliquer', go: () => setCopie(true) },
+      ...(familial(ev) || peutModifier ? [{ label: 'Dupliquer', go: () => setCopie(true) }] : []),
       ...(peutModifier ? [{ label: 'Supprimer l’événement', destructive: true, go: () => void supprimer() }] : []),
     ]
     const i = await choisir({ title: titreCalendrier(ev), actions: choix.map(({ label, destructive }) => ({ label, destructive })) })
@@ -1833,12 +1843,17 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             </div>
           )}
           <h3 className="wrap-break-word font-rond text-titre2 leading-tight">{titreCalendrier(ev)}</h3>
+          {!familial(ev) && (
+            <p className="mt-1 flex items-center gap-1 wrap-anywhere text-note text-teinte-fonce">
+              <Lock size={14} className="shrink-0" aria-hidden="true" /> {libelleAcces(accesAgenda(ev, state.me.id), id => state.members.find(m => m.id === id)?.display_name)}
+            </p>
+          )}
           <p className="mt-1 text-sous text-encre/80">{quand}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end self-stretch">
-          <button type="button" onClick={() => void options()} aria-label="Plus d’options" className="presse -mr-1.5 -mt-1.5 grid h-10 w-10 place-items-center rounded-full text-teinte-fonce">
+          {(familial(ev) || peutModifier) && <button type="button" onClick={() => void options()} aria-label="Plus d’options" className="presse -mr-1.5 -mt-1.5 grid h-10 w-10 place-items-center rounded-full text-teinte-fonce">
             <Ellipsis size={21} aria-hidden="true" />
-          </button>
+          </button>}
           <span className="fiche-rendez-vous-art relative" aria-hidden="true">
             {fete ? (
               <>
@@ -1953,14 +1968,14 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         })}
       </div>
       {/* le billet, gardé avec l'événement, à montrer le jour J (Elisa, 12 déc.) */}
-      <BilletsEvenement eventId={ev.id} createur={ev.created_by} />
+      <BilletsEvenement key={`${state.me.id}:${ev.id}`} eventId={ev.id} createur={ev.created_by} />
       {/* sa wishlist et son album (Elisa, 15 déc.) */}
-      <LiensEvenement ev={ev} fete={fete} passe={fin < d0} onPartir={onClose} />
-      {peutLier && <PreparationEvenement evenement={ev.id} taches={taches} />}
+      {familial(ev) && <LiensEvenement ev={ev} fete={fete} passe={fin < d0} onPartir={onClose} />}
+      {peutLier && <PreparationEvenement ev={ev} taches={taches} />}
       {/* les trois actions dans une seule carte (avant : trois cartes) */}
-      <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
+      {actions.length > 0 && <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
         {actions}
-      </div>
+      </div>}
 
       {/* qui l'a ajouté : en bas, en petit (Elisa, 3 déc.) */}
       {author && (
@@ -1979,9 +1994,11 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
  *  pour ajouter n'est plus là en permanence : « + Ajouter une tâche » l'ouvre.
  *  Elisa, 9 déc. : la dernière tâche cochée, des confettis jaillissent de « Tout est prêt ✓ » et la carte se range
  *  toute seule ; repliée, une seconde carte dépasse dessous, comme une pile. */
-function PreparationEvenement({ evenement, taches }: { evenement: string; taches: ListItem[] }) {
+function PreparationEvenement({ ev, taches }: { ev: FamEvent; taches: ListItem[] }) {
   const { state, run } = useHome()
   const { family, me, members } = state
+  const evenement = ev.id
+  const acces = accesAgenda(ev, me.id)
   const [ouvert, setOuvert] = useState(false)
   const [saisie, setSaisie] = useState(false)
   const [titre, setTitre] = useState('')
@@ -2037,7 +2054,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
     enAjout.current = true
     setAjout(true)
     try {
-      if (await run((a) => a.addItem(family.id, me.id, 'tache', texte, qui.filter((id) => members.some((m) => m.id === id)), evenement))) {
+      if (await run((a) => a.addItem(family.id, me.id, 'tache', texte, qui.filter((id) => members.some((m) => m.id === id)), evenement, acces))) {
         setTitre('')
         setRetour(`${texte} a été ajoutée aux préparatifs`)
         success()
@@ -2129,7 +2146,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
             const faitPar = membre(tache.done_by)
             const detail = tache.done
               ? faitPar?.id === me.id ? 'Terminée par toi' : faitPar ? `Terminée par ${faitPar.display_name}` : 'Terminée'
-              : confiee.length ? `Pour ${listeDeNoms(confiee.map(nom))}` : 'Pour toute la maison'
+              : confiee.length ? `Pour ${listeDeNoms(confiee.map(nom))}` : familial(tache) ? 'Pour toute la maison' : libelleAcces(accesAgenda(tache, me.id), id => membre(id)?.display_name)
             return (
               <button
                 key={tache.id}
@@ -2171,8 +2188,10 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                   <Plus size={20} strokeWidth={2.8} aria-hidden="true" />
                 </button>
               </div>
-              <p className="mb-1 mt-2.5 px-0.5 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-              <ChoixQui qui={qui} onChange={(ids) => (setQui(ids), champ.current?.focus({ preventScroll: true }))} members={members} moi={me.id} disabled={ajout} onPointerDown={(e) => e.preventDefault()} />
+              {familial(ev) ? <>
+                <p className="mb-1 mt-2.5 px-0.5 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
+                <ChoixQui qui={qui} onChange={(ids) => (setQui(ids), champ.current?.focus({ preventScroll: true }))} members={members} moi={me.id} disabled={ajout} onPointerDown={(e) => e.preventDefault()} />
+              </> : <p className="mt-2 text-note text-brume">Visible par les mêmes personnes que l’événement.</p>}
               <div className="mt-1.5 flex justify-end">
                 <button type="button" onClick={() => (tap(), setSaisie(false), setTitre(''), setQui([]))} className="presse min-h-11 shrink-0 px-2 text-sous font-semibold text-brume">
                   Terminé

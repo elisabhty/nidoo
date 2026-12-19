@@ -1,6 +1,7 @@
 // L'activité en direct « prochain rendez-vous » (Elisa, 25 novembre : « l'île dynamique, l'activité de l'écran ») :
 // les règles, sans rien de natif (testées à part). Le reste : src/lib/direct.ts et ios/App/App/NidooPlugin.swift.
 import type { FamEvent, Member } from './types'
+import { familial } from './accesAgenda'
 import { nextOccurrence } from './util'
 
 /** iOS garde une activité en direct 8 heures au plus : on ne la propose que pour un rendez-vous dans la journée. */
@@ -34,7 +35,7 @@ export const meConcerne = (e: Pick<FamEvent, 'members'>, moi: string) => !(e.mem
 export function prochainASuivre<E extends FamEvent>(events: E[], moi: string, deja: string[], maintenant = new Date()): { e: E; at: Date } | null {
   let mieux: { e: E; at: Date } | null = null
   for (const e of events) {
-    if (e.kind === 'anniversaire' || !meConcerne(e, moi)) continue
+    if (!familial(e) || e.kind === 'anniversaire' || !meConcerne(e, moi)) continue
     const at = suivable(e, maintenant)
     if (!at || at.getTime() - maintenant.getTime() > HEURES_AUTO * 3_600_000) continue
     if (deja.includes(cleFois(e.id, at))) continue

@@ -1,3 +1,4 @@
+import { familial } from './accesAgenda'
 // Qui peut faire quoi (Elisa, 29 nov.) : tout le monde lit ; ce qu'on a écrit ou publié, on est seul à le modifier ;
 // le supprimer, c'est soi, ou la personne qui a créé la maison (elle veille sur toute la famille).
 import type { Family, Member, FamEvent, Folder } from './types'
@@ -14,8 +15,8 @@ export const peutModifier = (auteurId: string | null | undefined, me: Pick<Membe
 
 /** Les droits de la fiche événement, partagés avec le raccourci d'édition. */
 export const peutModifierEvenement = (event: FamEvent, members: readonly Member[], me: Pick<Member, 'id'>) =>
-  !members.some(m => m.id === event.created_by) || event.created_by === me.id ||
-  (event.kind === 'anniversaire' && event.members?.length === 1 && event.members[0] === me.id)
+  event.created_by === me.id || (familial(event) && (!members.some(m => m.id === event.created_by) ||
+  (event.kind === 'anniversaire' && event.members?.length === 1 && event.members[0] === me.id)))
 
 /** Les mêmes droits que dans la fiche d'un album. */
 export const peutGererAlbum = (folder: Folder, folders: readonly Folder[], me: Pick<Member, 'id'>) => {

@@ -387,7 +387,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           <NotificationsRow onClick={() => setSheet('notifications')} />
           <RappelRow />
           <RappelsEvenementsRow onClick={() => setSheet('rappels')} />
-          {agendaPossible() && <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" value={lireSync(state.family.id) ? 'Activé' : undefined} onClick={() => setSheet('agenda')} />}
+          {agendaPossible() && <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" value={lireSync(state.family.id, state.me.id) ? 'Activé' : undefined} onClick={() => setSheet('agenda')} />}
           <DirectRow />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets" hint="Ta famille sur l’écran d’accueil" onClick={() => setSheet('widgets')} />}
         </GroupeReglages>

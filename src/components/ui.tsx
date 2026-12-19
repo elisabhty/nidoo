@@ -1222,7 +1222,7 @@ export function ActionSheetHost() {
             </span>
           )}
           <p id="confirmation-titre" className="font-rond text-[19px] font-bold leading-6">{ask.title}</p>
-          {ask.message && <p id="confirmation-texte" className="mt-1 text-note text-brume">{ask.message}</p>}
+          {ask.message && <p id="confirmation-texte" className="mt-1 max-h-[34dvh] overflow-y-auto whitespace-pre-line wrap-anywhere text-note text-brume">{ask.message}</p>}
           <button
             data-haptique={conf.destructive ? 'alerte' : undefined}
             onClick={() => done(0)}
@@ -1245,8 +1245,8 @@ export function ActionSheetHost() {
         <div className="verre overflow-hidden rounded-[26px] bg-white/85">
           {(ask.title || ask.message) && (
             <div className="border-b border-trait px-5 py-3.5 text-center">
-              {ask.title && <p className="text-note font-semibold text-brume">{ask.title}</p>}
-              {ask.message && <p className="mt-0.5 text-note text-brume">{ask.message}</p>}
+              {ask.title && <p className="wrap-anywhere text-note font-semibold text-brume">{ask.title}</p>}
+              {ask.message && <p className="mt-0.5 max-h-[34dvh] overflow-y-auto whitespace-pre-line wrap-anywhere text-note text-brume">{ask.message}</p>}
             </div>
           )}
           {ask.actions.map((a, i) => (

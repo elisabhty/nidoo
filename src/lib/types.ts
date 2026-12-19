@@ -241,6 +241,8 @@ export type Thought = {
 }
 
 export type FamEvent = {
+  visibilite?: AccesTache
+  visible_par?: string[]
   id: string
   family_id: string
   title: string
@@ -453,7 +455,7 @@ export type AdventDoor = { year: number; day: number; opened_by: string | null; 
 
 export type Circle = { family: Family; me: Member }
 
-export type NewEvent = { sticker?: string | null; title: string; kind: EventKind; starts_at: string; all_day: boolean; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; lieu?: string | null; visio?: string | null; description?: string | null; members?: string[] }
+export type NewEvent = Partial<Acces> & { sticker?: string | null; title: string; kind: EventKind; starts_at: string; all_day: boolean; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; lieu?: string | null; visio?: string | null; description?: string | null; members?: string[] }
 
 /** Les notifications des proches, sur l'iPhone : quand on me confie une tâche, quand on me répond. */
 export type ReglagesNotifications = { taches: boolean; reponses: boolean }

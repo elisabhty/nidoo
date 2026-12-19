@@ -1,6 +1,6 @@
 // Les billets d'un événement (Elisa, 12 déc. : « garder le billet dans l'événement ») : la photo, la capture ou le PDF
 // du billet, gardé avec l'événement. Le jour J, on ouvre la fiche, on touche le billet : il s'affiche en grand sur fond
-// blanc (le QR code se scanne mieux), ou le PDF s'ouvre. Tout le monde dans la maison les voit et peut en ajouter.
+// blanc (le QR code se scanne mieux), ou le PDF s'ouvre. Seules les personnes qui voient la date peuvent les lire et en ajouter.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { FileText, Plus, Ticket, Trash2, X } from 'lucide-react'
@@ -61,13 +61,14 @@ const signalerBillets = () => window.dispatchEvent(new Event(EVT_BILLETS))
 // ouvert (le temps que leurs adresses signées restent bonnes), et combien en a chaque événement (lu par l'agenda).
 const billetsVus = new Map<string, { l: Billet[]; le: number }>()
 const FRAIS_MS = 40 * 60_000
-let combienParEvenement: { fid: string; n: Map<string, number> } | null = null
+let combienParEvenement: { fid: string; moi: string; n: Map<string, number> } | null = null
 
 /** Les événements qui ont un billet (maquette d'Elisa, 14 déc. : « Voir QR » sur la carte) : combien, et si c'est une
  *  seule photo (elle s'ouvre alors en grand d'un toucher). Relu quand un billet est ajouté ou retiré, et au retour. */
 export function useBilletsMaison(actif: boolean): Map<string, { n: number; photo: boolean }> {
   const { state, api } = useHome()
   const fid = state.family.id
+  const moi = state.me.id
   const [lignes, setLignes] = useState<{ event_id: string; type: string }[]>([])
   useEffect(() => {
     if (!actif) return
@@ -75,7 +76,7 @@ export function useBilletsMaison(actif: boolean): Map<string, { n: number; photo
     const lire = () => void api.billetsDeLaMaison(fid).then((l) => {
       const n = new Map<string, number>()
       for (const x of l) n.set(x.event_id, (n.get(x.event_id) ?? 0) + 1)
-      combienParEvenement = { fid, n }
+      combienParEvenement = { fid, moi, n }
       if (vivant) setLignes(l)
     }, () => undefined)
     const retour = () => { if (!document.hidden) lire() }
@@ -83,7 +84,7 @@ export function useBilletsMaison(actif: boolean): Map<string, { n: number; photo
     window.addEventListener(EVT_BILLETS, lire)
     document.addEventListener('visibilitychange', retour)
     return () => { vivant = false; window.removeEventListener(EVT_BILLETS, lire); document.removeEventListener('visibilitychange', retour) }
-  }, [api, fid, actif])
+  }, [api, fid, moi, actif])
   return useMemo(() => {
     const m = new Map<string, { n: number; photo: boolean }>()
     for (const l of lignes) {
@@ -119,15 +120,16 @@ export function BilletDirect({ eventId, onClose, onFiche }: { eventId: string; o
 /** Dans la fiche de l'événement : ses billets, et « Ajouter un billet ». */
 export function BilletsEvenement({ eventId, createur }: { eventId: string; createur: string | null }) {
   const { state, api, toast } = useHome()
+  const cle = `${state.me.id}:${eventId}`
   const [liste, setListe] = useState<Billet[] | null>(() => {
-    const vu = billetsVus.get(eventId)
+    const vu = billetsVus.get(cle)
     return vu && Date.now() - vu.le < FRAIS_MS ? vu.l : null
   })
   useEffect(() => {
-    if (liste) billetsVus.set(eventId, { l: liste, le: Date.now() })
-  }, [eventId, liste])
+    if (liste) billetsVus.set(cle, { l: liste, le: Date.now() })
+  }, [cle, liste])
   // pas encore lus : combien on en attend (0 si on ne sait pas : la ligne « Ajouter un billet », le cas le plus courant)
-  const attendus = liste ? liste.length : combienParEvenement?.fid === state.family.id ? (combienParEvenement.n.get(eventId) ?? 0) : 0
+  const attendus = liste ? liste.length : combienParEvenement?.fid === state.family.id && combienParEvenement.moi === state.me.id ? (combienParEvenement.n.get(eventId) ?? 0) : 0
   const [vu, setVu] = useState<Billet | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // ceux qu'on vient d'ajouter : ils arrivent d'un petit rebond (Elisa, 19 déc. : « pas de micro-interaction »)

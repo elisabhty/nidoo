@@ -6,30 +6,34 @@
 //
 // Ce qu'on a supprimé ou changé dans Nidoo reste comme on l'a laissé, tant que l'original ne bouge pas.
 import { pont, pontSait } from './pont'
-import { comparer, trace, versEvenement, type Suivi } from './agendaRegles'
+import type { Acces } from './accesTaches'
+import { accesCreation } from './accesAgenda'
+import { comparer, datesSynchronisables, nouvelImport, trace, versEvenement, type Suivi } from './agendaRegles'
 import type { Backend } from './types'
 
 export type Calendrier = { id: string; nom: string; compte: string; couleur: string }
-type Garde = { calendriers: string[]; suivis: Record<string, Suivi>; lu: number }
+type Garde = { acces: Acces; calendriers: string[]; suivis: Record<string, Suivi>; lu: number }
 
 /** Jusqu'où on regarde : trois mois (un rendez-vous plus lointain arrive quand il approche). */
 const JOURS = 92
 
 // ───────── Sur ce téléphone ─────────
 
-const cle = (fid: string) => `nidoo.agenda.telephone.${fid}`
-export function lireSync(fid: string): Garde | null {
+const cle = (fid: string, moi: string) => `nidoo.agenda.telephone.${fid}.${moi}`
+const ancienneCle = (fid: string) => `nidoo.agenda.telephone.${fid}`
+export function lireSync(fid: string, moi: string): Garde | null {
   try {
-    const v = JSON.parse(localStorage.getItem(cle(fid)) ?? 'null') as Garde | null
-    return v && Array.isArray(v.calendriers) && v.calendriers.length ? { calendriers: v.calendriers, suivis: v.suivis ?? {}, lu: v.lu ?? 0 } : null
+    const v = JSON.parse(localStorage.getItem(cle(fid, moi)) ?? localStorage.getItem(ancienneCle(fid)) ?? 'null') as Garde | null
+    return v && Array.isArray(v.calendriers) && v.calendriers.length ? { acces: v.acces ?? { visibilite: 'famille', visible_par: [] }, calendriers: v.calendriers, suivis: v.suivis ?? {}, lu: v.lu ?? 0 } : null
   } catch {
     return null
   }
 }
-function garder(fid: string, g: Garde | null) {
+function garder(fid: string, moi: string, g: Garde | null) {
   try {
-    if (g) localStorage.setItem(cle(fid), JSON.stringify(g))
-    else localStorage.removeItem(cle(fid))
+    if (g) localStorage.setItem(cle(fid, moi), JSON.stringify(g))
+    else localStorage.removeItem(cle(fid, moi))
+    localStorage.removeItem(ancienneCle(fid))
   } catch {
     /* tant pis */
   }
@@ -45,34 +49,40 @@ export async function mesCalendriers(): Promise<{ refuse: boolean; liste: Calend
 }
 
 /** Ne plus suivre : ce qui est déjà dans l'agenda de la famille y reste. */
-export const arreterSync = (fid: string) => garder(fid, null)
+export const arreterSync = (fid: string, moi: string) => garder(fid, moi, null)
 
 let file: Promise<unknown> = Promise.resolve()
 /** Lire les calendriers choisis et mettre l'agenda à jour. Rend combien de rendez-vous sont arrivés. Une lecture à la
  *  fois : celle de l'ouverture et celle qu'on demande ne se croisent pas (tout arriverait en double). */
-export function synchroniser(api: Backend, fid: string, moi: string, calendriers?: string[]): Promise<{ ajoutes: number; change: boolean }> {
-  const suite = file.then(() => lireEtRanger(api, fid, moi, calendriers))
+export function synchroniser(api: Backend, fid: string, moi: string, calendriers?: string[], choixAcces?: Acces): Promise<{ ajoutes: number; change: boolean }> {
+  const suite = file.then(() => lireEtRanger(api, fid, moi, calendriers, choixAcces))
   file = suite.catch(() => undefined)
   return suite
 }
 
-async function lireEtRanger(api: Backend, fid: string, moi: string, calendriers?: string[]) {
+async function lireEtRanger(api: Backend, fid: string, moi: string, calendriers?: string[], choixAcces?: Acces) {
   const rien = { ajoutes: 0, change: false }
-  const g = lireSync(fid) ?? (calendriers ? { calendriers, suivis: {}, lu: 0 } : null)
+  const g = lireSync(fid, moi) ?? (calendriers && choixAcces ? { calendriers, suivis: {}, lu: 0, acces: choixAcces } : null)
   if (!pont || !g) return rien
+  const acces = accesCreation(choixAcces ?? g.acces, moi)
   const choix = calendriers ?? g.calendriers
   const { evenements } = await pont.agendaEvenements({ ids: choix, jours: JOURS })
   // un calendrier soudain vide (compte en cours de reconnexion) ne vide pas l'agenda de la famille
-  if (!evenements.length && Object.keys(g.suivis).length) return rien
+  if (!evenements.length && Object.keys(g.suivis).length) {
+    if (calendriers) garder(fid, moi, { ...g, calendriers: choix, acces })
+    return rien
+  }
   // l'agenda tel qu'il est vraiment, pas celui de l'écran : un événement ajouté à l'instant y manquerait, et passerait
   // pour supprimé
-  const { events } = await api.load(fid)
+  const etat = await api.load(fid)
+  if (etat.me.id !== moi) return rien
+  const events = datesSynchronisables(etat.events, g.suivis, moi, acces)
   const { ajouter, changer, retirer, suite } = comparer(evenements, g.suivis, events)
   const suivis: Record<string, Suivi> = { ...g.suivis, ...suite }
   // gardé au fur et à mesure : coupé en route (réseau, appli fermée), rien n'est ajouté deux fois
-  const noter = (lu = g.lu) => garder(fid, { calendriers: choix, suivis, lu })
+  const noter = (lu = g.lu) => garder(fid, moi, { acces, calendriers: choix, suivis, lu })
   for (const r of ajouter) {
-    const id = await api.addEvent(fid, moi, versEvenement(r))
+    const id = await api.addEvent(fid, moi, nouvelImport(r, moi, acces))
     suivis[r.cle] = { id: id || null, trace: trace(r) }
     noter()
   }

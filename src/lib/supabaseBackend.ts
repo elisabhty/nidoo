@@ -1,3 +1,4 @@
+import { evenementVisible } from './accesAgenda'
 import { folderAsset } from './folderMedia'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
@@ -955,7 +956,7 @@ export function createSupabaseBackend(): Backend {
         reactions: (check(reactions) ?? []) as Reaction[],
         thoughts: (check(thoughts) ?? []) as Thought[],
         drawings: dessins.filter((d) => traits.has(d.id)).map((d) => ({ ...d, data: traits.get(d.id)! })),
-        events: (check(events) ?? []) as FamEvent[],
+        events: ((check(events) ?? []) as FamEvent[]).filter(e => evenementVisible(e, me.id)),
         items: (check(items) ?? []) as ListItem[],
         answers: reponses,
         ...(coeursEnBase ? { reponsesVivantes: true } : {}),

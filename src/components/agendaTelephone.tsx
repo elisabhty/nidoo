@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { agendaPossible, arreterSync, lireSync, mesCalendriers, synchroniser, type Calendrier } from '../lib/agendaTelephone'
 import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
+import type { Acces } from '../lib/accesTaches'
+import { ChoixAcces } from './choixAcces'
 import { Btn, Sheet } from './ui'
 
 /** Rien à l'écran : les calendriers suivis sont relus à l'ouverture et au retour dans l'appli (toutes les 10 min au plus). */
@@ -16,7 +18,7 @@ export function SuiviAgenda() {
   useEffect(() => {
     if (!agendaPossible()) return
     const relire = async () => {
-      const g = lireSync(fid)
+      const g = lireSync(fid, vu.current.me.id)
       if (!g || document.visibilityState !== 'visible' || Date.now() - g.lu < 10 * 60000 || vu.current.family.id !== fid) return
       try {
         if ((await synchroniser(api, fid, vu.current.me.id)).change) await reload()
@@ -40,8 +42,9 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
   const fid = state.family.id
   const [etat, setEtat] = useState<Etat>('lecture')
   const [liste, setListe] = useState<Calendrier[]>([])
-  const [choix, setChoix] = useState<string[]>(() => lireSync(fid)?.calendriers ?? [])
-  const [suivi] = useState(() => !!lireSync(fid))
+  const [acces, setAcces] = useState<Acces>(() => lireSync(fid, state.me.id)?.acces ?? { visibilite: 'prive', visible_par: [] })
+  const [choix, setChoix] = useState<string[]>(() => lireSync(fid, state.me.id)?.calendriers ?? [])
+  const [suivi] = useState(() => !!lireSync(fid, state.me.id))
   const [arrives, setArrives] = useState(0)
   const [erreur, setErreur] = useState(false)
   const lire = useCallback(() => {
@@ -58,7 +61,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
     setErreur(false)
     setEtat('envoi')
     try {
-      const r = await synchroniser(api, fid, state.me.id, choix)
+      const r = await synchroniser(api, fid, state.me.id, choix, acces)
       await reload()
       setArrives(r.ajoutes)
       setEtat('fait')
@@ -89,7 +92,14 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
         </>
       ) : (
         <>
-          <p className="text-sous text-brume">Coche les calendriers à suivre : toute la famille verra leurs rendez-vous des trois prochains mois. S’ils bougent dans ton calendrier, ils bougent ici.</p>
+          <p className="text-sous text-brume">Coche les calendriers à suivre pour les trois prochains mois. Les changements sur ton iPhone se répercutent ici.</p>
+          {!!liste.length && (
+            <section className="mt-4">
+              <h3 className="text-sous font-semibold">Qui verra les nouveaux rendez-vous ?</h3>
+              <ChoixAcces evenement grand acces={acces} onChange={setAcces} members={state.members} moi={state.me.id} pour={null} disabled={etat !== 'choix'} />
+              <p className="mt-1 text-note text-brume">Les rendez-vous déjà importés gardent leur visibilité.</p>
+            </section>
+          )}
           {etat === 'lecture' && <p className="py-8 text-center text-sous text-brume" role="status">Lecture de tes calendriers…</p>}
           {comptes.map((compte) => (
             <section key={compte} className="mt-4" aria-label={compte}>
@@ -120,7 +130,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
           )}
           {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">La synchronisation s’est arrêtée en route. Réessaie : rien ne sera ajouté en double.</p>}
           {suivi && etat === 'choix' && (
-            <button type="button" onClick={() => (tap(), arreterSync(fid), onClose())} className="presse mt-3 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">Ne plus synchroniser</button>
+            <button type="button" onClick={() => (tap(), arreterSync(fid, state.me.id), onClose())} className="presse mt-3 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">Ne plus synchroniser</button>
           )}
         </>
       )}
