@@ -28,7 +28,8 @@ import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
-import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, Btn, choisir, Etoiles, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
+import { StarsSheet } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -2608,6 +2609,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const { state, run } = useHome()
   const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
   const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
+  const [etoiles, setEtoiles] = useState(false)
   const [seg, setSeg] = useState<Seg>('agenda')
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
@@ -2713,7 +2715,13 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
 
   return (
     <>
-      <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[68px]' : undefined} trailing={raccourciAjout &&
+      {/* les étoiles de la maison, en haut à droite comme sur l'accueil : on en gagne ici (Elisa, 19 déc.) — et celles
+          qu'on gagne en cochant une tâche volent jusqu'à elles (src/lib/envol.ts) */}
+      <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[128px] max-[359px]:hidden' : 'inset-x-[128px] max-[359px]:left-5 max-[359px]:text-left'} trailing={<>
+        <button type="button" onClick={() => (tap(), setEtoiles(true))} className="presse cible flex min-h-11 items-center gap-1 rounded-full px-1 font-bold tabular-nums" aria-label={`${state.family.stars} étoiles. Comment en gagner`}>
+          <Etoiles n={state.family.stars} />
+        </button>
+        {raccourciAjout &&
         <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter un cours' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
           else if (seg === 'agenda') setAdding({})
@@ -2722,8 +2730,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             champ?.closest('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
             champ?.focus()
           }
-        }}><Plus size={21} strokeWidth={2.4} /></Rond>
-      }>
+        }}><Plus size={21} strokeWidth={2.4} /></Rond>}
+      </>}>
         {/* sous le titre (maquette d'Elisa, 14 déc.) : ce qui arrive, et l'école quand Pronote est branché */}
         <p className="-mt-2 mb-3 flex items-center gap-1.5 px-5 text-note text-brume">
           {lienEcole && <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${lienEcole.ok ? 'bg-vert' : 'bg-peche'}`} aria-hidden="true" />}
@@ -3014,6 +3022,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           </div>
         ))}
       </Screen>
+      {etoiles && <StarsSheet onClose={() => setEtoiles(false)} />}
       {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} mode0={ajoutCours.mode} onClose={() => setAjoutCours(null)} />}
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
       {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setIdEvenementEnEdition(null)} />}
