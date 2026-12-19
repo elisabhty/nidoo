@@ -72,6 +72,11 @@ export const PARTIES: Record<PartieKind, { name: string; hint: string; art: stri
   moitie: { name: 'Moitié-moitié', hint: 'Chacun sa moitié', art: 'jeu-moitie', min: 2, max: 2 },
 }
 
+/** Les jeux retirés de « Jouer ensemble » : « Devine l'année », puis le téléphone dessiné (Elisa, 19 déc. : « ça sert à
+ *  rien comme jeu »). Leurs anciennes parties ne s'affichent plus nulle part (ni dans les listes, ni dans « à toi »). */
+export const PARTIES_RETIREES: readonly PartieKind[] = ['annee', 'telephone']
+export const partieVisible = (p: { kind: PartieKind }) => !PARTIES_RETIREES.includes(p.kind)
+
 /** Moitié-moitié : la moitié de la feuille que dessine le joueur (side : 0 pour celui qui a lancé, 1 pour l'autre) au
  *  dessin k. On alterne : au premier, celui qui a lancé prend la gauche. */
 export const coteMoitie = (k: number, side: number): 0 | 1 => ((k + side) % 2 === 0 ? 0 : 1)

@@ -14,7 +14,7 @@ import { photosDe, type FamilyState, type Game, type Member, type Partie } from 
 import { PortePage, PorteTuile } from './porte'
 import { inviterDansSalle, SalleEtat, useSalle } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
-import { aMoi, PANDA, PARTIES, type PartieKind } from '../lib/parties'
+import { aMoi, PANDA, PARTIES, partieVisible, type PartieKind } from '../lib/parties'
 import { MotCarte, MotPage } from './motmystere'
 import { NewPartie, PartieView, statutPartie } from './parties'
 import { ago, errorText } from '../lib/util'
@@ -33,7 +33,7 @@ const color = (side: number) => (side === 1 ? P1 : P2)
 /** Les parties où c'est à moi de jouer. */
 export const myTurns = (state: FamilyState): (Game | Partie)[] => [
   ...state.games.filter((g) => g.status === 'en_cours' && g.turn === state.me.id),
-  ...state.parties.filter((p) => p.kind !== 'annee' && aMoi(p, state.me.id)),
+  ...state.parties.filter((p) => partieVisible(p) && aMoi(p, state.me.id)),
 ]
 
 const nameOf = (members: Member[], id: string | null, me: string) => (id === PANDA ? 'Mochi' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
@@ -57,7 +57,7 @@ function statusLine(g: Game, members: Member[], me: string) {
 // ───────── La page des jeux ─────────
 
 type Item = { t: 'g'; g: Game } | { t: 'p'; p: Partie }
-// (« Devine l'année » a été retiré : ses anciennes parties ne s'affichent plus.)
+// (« Devine l'année » et le téléphone dessiné ont été retirés : leurs anciennes parties ne s'affichent plus, PARTIES_RETIREES.)
 const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : PARTIES[k as PartieKind])
 // À combien on joue chaque jeu (Elisa, 12 déc. : « mettre quand on peut jouer solo, à 2, à 3 dans un badge »).
 // Solo : avec Mochi. La tour est un duel (Elisa, 29 nov.) : elle était rangée « En famille ».
@@ -65,7 +65,7 @@ const JOUEURS: Record<string, Joueurs> = {
   chifoumi: { solo: true, min: 2, max: 2 }, tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
   puissance4: { min: 2, max: 2 }, morpion: { min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   moitie: { min: 2, max: 2 },
-  quidenous: { min: 2, max: 8 }, telephone: { min: 3, max: 8 },
+  quidenous: { min: 2, max: 8, tel: 'chacun' },
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
 }
 // sur la tuile, un nom qui tient en deux lignes
@@ -85,8 +85,9 @@ const convient = (k: string, c: Combien) => {
 const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['chifoumi', 'tour', 'porte'] },
   { titre: 'À deux', aide: 'Avec un proche, en direct dans la même salle.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin', 'moitie'] },
-  { titre: 'En famille', aide: 'Jusqu’à 8 joueurs, chacun sur son téléphone, dans la même salle.', jeux: ['quidenous', 'telephone'] },
-  { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, dans le salon de la famille : tout se révèle en même temps.', jeux: jeuxDirect.map((j) => j.id) },
+  // « Qui de nous ? » rejoint la soirée, à côté de « Le plus susceptible » ; la rubrique « En famille » n'a plus de jeu
+  // (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
+  { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, dans le salon de la famille : tout se révèle en même temps.', jeux: jeuxDirect.flatMap((j) => (j.id === 'probable' ? [j.id, 'quidenous'] : [j.id])) },
 ]
 // la règle en une phrase, en lançant une partie
 const REGLES: Record<GameKind, string> = {
@@ -161,7 +162,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const [chifoumi, setChifoumi] = useState<string | false>(start?.startsWith('chifoumi') ? (start.split(':')[1] ?? '') : false)
   const [porte, setPorte] = useState(start === 'porte')
   const [combien, setCombien] = useState<Combien>('tous')
-  const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter((p) => p.kind !== 'annee').map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
+  const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter(partieVisible).map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
     (b.t === 'g' ? b.g.updated_at : b.p.updated_at).localeCompare(a.t === 'g' ? a.g.updated_at : a.p.updated_at),
   )
   const joue = (x: Item) => (x.t === 'g' ? [x.g.p1, x.g.p2].includes(me.id) : x.p.players.includes(me.id))
@@ -923,7 +924,7 @@ function Memory({ st, photos, attente, canPlay, onPlay, members }: { st: MemoryS
 export function JeuxCard({ onOpen }: { onOpen: () => void }) {
   const { state } = useHome()
   const turns = myTurns(state)
-  const live = state.games.filter((g) => g.status === 'en_cours' && [g.p1, g.p2].includes(state.me.id)).length + state.parties.filter((p) => p.status === 'en_cours' && p.players.includes(state.me.id)).length
+  const live = state.games.filter((g) => g.status === 'en_cours' && [g.p1, g.p2].includes(state.me.id)).length + state.parties.filter((p) => partieVisible(p) && p.status === 'en_cours' && p.players.includes(state.me.id)).length
   return (
     <button
       onClick={() => {
