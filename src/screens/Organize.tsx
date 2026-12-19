@@ -7,7 +7,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Timer, Trash2, Users, X } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Timer, Trash2, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -2494,7 +2494,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   }
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [lienAgenda, setLienAgenda] = useState(false)
-  // les billets gardés avec les événements (la pastille « Billet » des cartes), et celui qu'on regarde en grand
+  // les pièces jointes des événements, et l’image ouverte en grand
   const billetsMaison = useBilletsMaison(seg === 'agenda')
   // sa wishlist et son album, reliés à l'événement (Elisa, 15 déc.) : leurs pastilles, à côté du billet
   const { listes: listesLiees } = useLiensEvenements(seg === 'agenda')
@@ -2651,9 +2651,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
               {filtreAnniv && <X size={15} strokeWidth={2.6} aria-hidden="true" />}
             </button>
             {!agendaVide && !filtreAnniv && (
-              <button type="button" aria-haspopup="dialog" onClick={() => { tap(); setLienAgenda(true) }}
+              <button type="button" aria-haspopup="dialog" aria-label="Importer un événement" onClick={() => { tap(); setLienAgenda(true) }}
                 className="presse flex min-h-11 items-center gap-1.5 px-2 text-note font-semibold text-teinte-fonce">
-                <Ticket size={16} aria-hidden="true" /> Importer un billet
+                <Paperclip size={16} aria-hidden="true" /> Importer
               </button>
             )}
           </div>
@@ -2685,7 +2685,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                 </Btn>
               </CarteOrganiser>
               <button type="button" onClick={() => (tap(), setLienAgenda(true))} className="presse mx-auto mt-2 flex min-h-11 items-center justify-center gap-2 px-4 text-sous font-semibold text-teinte-fonce">
-                <Paperclip size={17} className="shrink-0" aria-hidden="true" /> Importer un billet ou une réservation
+                <Paperclip size={17} className="shrink-0" aria-hidden="true" /> Importer un événement
               </button>
             </div>
           ) : (
@@ -2724,7 +2724,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                           // l'anniversaire d'un proche de la maison : sa tête, et ses idées cadeaux quand il approche
                           const fete = e.kind === 'anniversaire' ? state.members.find((m) => anniversaireDe(m, [e])) : undefined
                           const cadeaux = !!fete && dans >= 0 && dans <= 60
-                          const billets = billetsMaison.get(e.id)
+                          const pieces = billetsMaison?.get(e.id)
+                          const IconePiece = pieces?.format === 'image' ? ImageIcon : pieces?.format === 'pdf' ? FileText : Paperclip
                           // la wishlist à ouvrir d'ici : celle de l'anniversaire, celle de Noël, ou celles faites pour cet événement
                           const wishlists = !familial(e) ? [] : cadeaux ? [{ membre: fete!.id, occasion: 'anniversaire' }]
                             : dans >= 0 && dans <= 60 && estNoel(e) ? [{ membre: state.me.id, occasion: 'noel' }]
@@ -2734,7 +2735,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                           const route = routeEvenement(e, state.endroits)
                           // le lien Google Maps est déjà derrière le lieu : pas de pastille en plus
                           const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !route).slice(0, 2)
-                          const puces = wishlists.length > 0 || !!billets || !!album || liens.length > 0
+                          const puces = wishlists.length > 0 || !!pieces || !!album || liens.length > 0
                           // le jour une seule fois : les suivants du même jour se rangent dessous
                           const date = k > 0 ? (
                             <span className="w-[44px] shrink-0" aria-hidden="true" />
@@ -2814,9 +2815,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {w.membre === state.me.id ? 'Ma wishlist' : fete ? 'Idées cadeaux' : `Wishlist de ${state.members.find((m) => m.id === w.membre)?.display_name}`}
                                   </button>
                                 ))}
-                                {billets && (
-                                  <button type="button" onClick={() => (tap(), billets.n === 1 && billets.photo ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
-                                    <Ticket size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {billets.n > 1 ? `${billets.n} billets` : 'Billet'}
+                                {pieces && (
+                                  <button type="button" onClick={() => (tap(), pieces.format === 'image' ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
+                                    <IconePiece size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {pieces.libelle}
                                   </button>
                                 )}
                                 {album && (

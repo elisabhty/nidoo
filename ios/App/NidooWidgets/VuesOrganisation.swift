@@ -520,7 +520,7 @@ enum Rdv {
     /// L'heure venue : ce que propose l'île (son mot et son icône), à la place de « C'est l'heure ».
     static func apres(_ a: String?) -> (texte: String, icone: String)? {
         switch a ?? "" {
-        case "billet": return ("Ton billet", "ticket.fill")
+        case "billet": return ("Fichiers", "paperclip")
         case "visio": return ("Rejoindre", "video.fill")
         case "route": return ("Y aller", "location.fill")
         default: return nil
@@ -535,7 +535,7 @@ enum Rdv {
     }
 }
 
-/// Le temps qu'il reste : iOS le fait défiler tout seul. L'heure venue : « Ton billet », « Rejoindre », « Y aller »
+/// Le temps qu'il reste : iOS le fait défiler tout seul. L'heure venue : « Fichiers », « Rejoindre », « Y aller »
 /// (un toucher y mène), sinon « C'est l'heure ».
 /// (Un texte qui compte prend toute la largeur qu'on lui laisse : on lui donne juste celle de ses chiffres.)
 struct RdvCompte: View {

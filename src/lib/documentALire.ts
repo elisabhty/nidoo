@@ -54,7 +54,7 @@ export async function preparerDocument(f: File, cote = 1600): Promise<DocumentPr
 /** Ce qu'on dit quand un document n'a pas pu être lu. */
 export const SOUCIS_DOCUMENT: Record<string, string> = {
   document: 'Ce fichier ne se lit pas. Essaie une photo ou une capture d’écran.',
-  gros: 'Ce PDF est trop lourd (7 Mo au plus). Une capture d’écran du billet marche aussi.',
+  gros: 'Ce PDF est trop lourd (7 Mo au plus). Essaie une capture d’écran.',
   limite: 'Beaucoup de lectures aujourd’hui : remplis à la main, ça marche aussi.',
   indisponible: 'La lecture ne répond pas pour l’instant. Réessaie dans un moment, ou remplis à la main.',
 }

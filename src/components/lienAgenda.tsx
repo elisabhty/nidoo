@@ -94,9 +94,8 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   const [lecture, setLecture] = useState<Lecture>({ e: 'rien' })
   const [lu, setLu] = useState<EvenementLu | null>(null)
   const [apercu, setApercu] = useState<{ image: string | null; nom: string } | null>(null)
-  // la photo ou le PDF donné : il suivra l'événement, comme billet à montrer le jour J
+  // Une photo ou un PDF peut rester joint, même si on complète la date à la main.
   const billet = useRef<BilletALier | null>(null)
-  const fromFichier = useRef(false)
   const vivant = useRef(true)
   const tour = useRef(0)
   // d'où venait la dernière lecture : « Réessayer » rouvre le QR code s'il venait de là
@@ -114,12 +113,12 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
     const m = e instanceof Error ? e.message : ''
     setLecture({ e: 'souci', texte: (quoi === 'lien' ? SOUCIS[m] : SOUCIS_DOCUMENT[m]) ?? 'Je n’ai pas pu le lire : crée l’événement à la main, c’est rapide.' })
   }
-  const lireLien = async (l: string) => {
+  const lireLien = async (l: string, piece: BilletALier | null = null) => {
     const n = ++tour.current
     setUrl(l)
     setApercu(null)
-    if (!fromFichier.current) billet.current = null
-    fromFichier.current = false
+    billet.current = piece
+    setLu(null)
     setLecture({ e: 'lecture', quoi: 'lien' })
     try {
       // un lieu de Google Maps ou de Plans : pas de date, mais le nom et l'adresse (la page, elle, est vide)
@@ -143,28 +142,34 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   }
   /** Ce qui est collé ou tapé : un lien s'il y en a un, sinon le texte (un e-mail de confirmation). */
   const lire = (brut: string) => {
+    billet.current = null
+    setLu(null)
     const t = brut.trim()
     const l = lienDans(t) ?? lienEnvie(t)
     if (l && (t.length < 300 || !/\s/.test(t))) return void lireLien(l)
     if (t.length >= 8) {
       setApercu(null)
-      billet.current = null
       return void lireDocument({ texte: t }, 'texte')
     }
     setLecture({ e: 'souci', texte: SOUCIS.lien })
   }
   const fichier = async (f: File) => {
     const n = ++tour.current
+    billet.current = null
+    setLu(null)
+    setUrl('')
     setLecture({ e: 'lecture', quoi: /pdf/i.test(f.type) ? 'pdf' : 'photo' })
     try {
-      const [d, b] = await Promise.all([preparerDocument(f), billetDuFichier(f).catch(() => null)])
+      // L'analyse peut échouer alors que le fichier peut tout de même être joint.
+      const [lectureDoc, piece] = await Promise.allSettled([preparerDocument(f), billetDuFichier(f)])
       if (n !== tour.current || !vivant.current) return
+      billet.current = piece.status === 'fulfilled' ? piece.value : null
+      if (lectureDoc.status === 'rejected') throw lectureDoc.reason
+      const d = lectureDoc.value
       setApercu({ image: d.apercu, nom: d.nom })
-      billet.current = b
-      fromFichier.current = true
       // un QR code qui mène à une page (l'affiche d'un concert) : la page en dit plus que la photo
       const l = d.qr ? lienEnvie(lienDuCode(d.qr)) : ''
-      if (l) return void lireLien(l)
+      if (l) return void lireLien(l, billet.current)
       void lireDocument(d.doc, d.pdf ? 'pdf' : 'photo')
     } catch (e) {
       rate(n, e, 'photo')
@@ -172,6 +177,8 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   }
   const qr = (t: string) => {
     setParQr(true)
+    setLu(null)
+    setUrl('')
     const l = lienEnvie(lienDuCode(t))
     billet.current = null
     if (l) return void lireLien(l)
@@ -196,6 +203,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   const reessayer = () => {
     tap()
     tour.current++
+    setLu(null)
     setApercu(null)
     billet.current = null
     setLecture({ e: 'rien' })
@@ -203,16 +211,16 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
 
   return createPortal(
     <Sheet title="Importer un événement" onClose={onClose}>
-      <form className="space-y-4 px-4 pb-5" onSubmit={(e) => (e.preventDefault(), lire(url))}>
-        <p className="text-sous text-brume">Un billet, un concert, une réservation : colle son lien, ou donne-moi une photo, le PDF ou le QR code. Je remplis l’événement.</p>
+      <form className="space-y-4 pb-3" onSubmit={(e) => (e.preventDefault(), lire(url))}>
+        <p className="text-sous text-brume">Nidoo cherche la date, l’heure et le lieu. Tu pourras les vérifier avant d’ajouter l’événement.</p>
         <div className="flex gap-2">
-          <label htmlFor="evt-lien" className="sr-only">Lien du billet</label>
+          <label htmlFor="evt-lien" className="sr-only">Lien ou texte de l’événement</label>
           <input enterKeyHint="go"
             id="evt-lien"
             className="champ min-w-0 flex-1"
             autoComplete="off"
             autoCapitalize="none"
-            placeholder="Le lien du billet"
+            placeholder="Lien ou texte"
             value={url}
             disabled={lit}
             onChange={(e) => setUrl(e.target.value)}
@@ -229,7 +237,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
             </button>
           )}
         </div>
-        {!lit && !rate_ && <SourcesDocument scan0={parQr} onFichier={(f) => (setParQr(false), void fichier(f))} onQr={qr} consigneQr="Vise le QR code du billet ou de l’affiche." />}
+        {!lit && !rate_ && <SourcesDocument scan0={parQr} onFichier={(f) => (setParQr(false), void fichier(f))} onQr={qr} consigneQr="Cadre le QR code pour lire les informations de l’événement." />}
         {lit && (
           <div role="status" className="anim-fondu flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
             {apercu?.image ? (
@@ -247,6 +255,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
               <Art name="humeur-bof" size={46} className="shrink-0" />
               <p className="text-sous font-semibold text-encre/80">{lecture.e === 'vide' ? 'Je n’ai pas trouvé d’événement là‑dedans : pas de date, pas de lieu.' : lecture.texte}</p>
             </div>
+            {billet.current && <p className="mt-2 text-note text-brume">Si tu crées l’événement à la main, le fichier restera joint.</p>}
             {/* (sur un petit écran : l'un sous l'autre, « Créer à la main » en premier) */}
             <div className="mt-3 flex gap-2 max-[359px]:flex-col-reverse">
               <button type="button" onClick={reessayer} className="presse flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-sous font-semibold text-teinte-fonce shadow-carte">

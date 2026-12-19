@@ -236,7 +236,7 @@ export const uid = () =>
 
 const ERRORS: Record<string, string> = {
   ACCES_PREPARATIFS: 'Seules les personnes qui voient cet événement peuvent voir ses préparatifs.',
-  LIMITE_BILLETS: 'Cet événement a déjà 12 billets.',
+  LIMITE_BILLETS: 'Cet événement a déjà 12 pièces jointes.',
   AUTEUR_SEUL: 'Seule la personne qui l’a ajouté peut le changer.',
   CORBEILLE_REFUSEE: 'Seuls son auteur et la personne qui a créé la maison peuvent le supprimer.',
   NOTE_PAS_A_TOI: 'Seule la personne qui a écrit cette note peut la modifier.',

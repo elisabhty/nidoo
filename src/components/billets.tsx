@@ -1,9 +1,9 @@
-// Les billets d'un événement (Elisa, 12 déc. : « garder le billet dans l'événement ») : la photo, la capture ou le PDF
-// du billet, gardé avec l'événement. Le jour J, on ouvre la fiche, on touche le billet : il s'affiche en grand sur fond
-// blanc (le QR code se scanne mieux), ou le PDF s'ouvre. Seules les personnes qui voient la date peuvent les lire et en ajouter.
-import { useEffect, useMemo, useRef, useState } from 'react'
+// Pièces jointes de l'agenda. Le nom interne « billet » reste compatible avec les fichiers
+// déjà enregistrés, les règles de partage et les raccourcis des iPhone.
+import { useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { FileText, Plus, Ticket, Trash2, X } from 'lucide-react'
+import { FileText, Plus, Paperclip, Trash2, X } from 'lucide-react'
+import { nomPiece, piecesParEvenement } from '../lib/piecesAgenda'
 import { confirmer } from './ui'
 import { useHome } from '../lib/store'
 import { compressImage, errorText } from '../lib/util'
@@ -13,7 +13,7 @@ import { apresFeuille } from '../lib/mouvement'
 
 /** Un fichier choisi devient un billet à envoyer : une photo réduite à 2000 px (le QR code reste net), un PDF tel quel. */
 export async function billetDuFichier(f: File): Promise<BilletALier> {
-  const nom = (f.name || 'Billet').replace(/\.[a-z0-9]+$/i, '').slice(0, 120)
+  const nom = (f.name || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 120)
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
     if (f.size > 8_000_000) throw new Error('Ce PDF est trop lourd (8 Mo au plus).')
     return { blob: f, type: 'application/pdf', nom, apercu: null }
@@ -22,7 +22,7 @@ export async function billetDuFichier(f: File): Promise<BilletALier> {
   return { blob, type: 'image/jpeg', nom, apercu: URL.createObjectURL(blob) }
 }
 
-/** Le billet en grand, sur fond blanc, pour le montrer à l'entrée. */
+/** Une image en grand sur fond blanc, y compris les captures de QR codes. */
 function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: () => void; onRetirer?: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -30,27 +30,20 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Billet" className="anim-fondu fixed inset-0 z-[80] flex flex-col bg-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
+    <div role="dialog" aria-modal="true" aria-label={nomPiece(billet)} className="anim-fondu fixed inset-0 z-[80] flex flex-col bg-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
       <div className="flex items-center justify-between px-4 py-2">
         <button type="button" onClick={() => (tap(), onClose())} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-doux" aria-label="Fermer"><X size={22} /></button>
-        <p className="min-w-0 flex-1 truncate px-3 text-center text-sous font-semibold text-brume">Monte la luminosité</p>
+        <p className="min-w-0 flex-1 truncate px-3 text-center text-sous font-semibold text-brume">{nomPiece(billet)}</p>
         {onRetirer ? (
-          <button type="button" onClick={() => (tap(), onRetirer())} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-doux text-rouge" aria-label="Retirer ce billet"><Trash2 size={20} /></button>
+          <button type="button" onClick={() => (tap(), onRetirer())} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-doux text-rouge" aria-label="Retirer cette pièce jointe"><Trash2 size={20} /></button>
         ) : <span className="w-11" />}
       </div>
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
-        {billet.url ? <img src={billet.url} alt={billet.nom || 'Billet'} className="max-h-full max-w-full object-contain" /> : <p className="text-brume">Ce billet ne se charge pas.</p>}
+        {billet.url ? <img src={billet.url} alt={nomPiece(billet)} className="max-h-full max-w-full object-contain" /> : <p className="text-brume">Impossible d’ouvrir cette pièce jointe.</p>}
       </div>
     </div>,
     document.body,
   )
-}
-
-/** Le nom d'un fichier, lisible sur sa vignette : sans son extension, ses « _ » (et « %20 ») en espaces.
- *  « CV_Elisa_Blanchart_DQA.pdf » → « CV Elisa Blanchart DQA ». */
-export function nomLisible(nom: string | null | undefined): string {
-  const n = (nom || '').replace(/\.(pdf|jpe?g|png|heic|webp)$/i, '').replace(/%20/g, ' ').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim()
-  return n || 'PDF'
 }
 
 const EVT_BILLETS = 'nidoo-billets'
@@ -61,42 +54,35 @@ const signalerBillets = () => window.dispatchEvent(new Event(EVT_BILLETS))
 // ouvert (le temps que leurs adresses signées restent bonnes), et combien en a chaque événement (lu par l'agenda).
 const billetsVus = new Map<string, { l: Billet[]; le: number }>()
 const FRAIS_MS = 40 * 60_000
-let combienParEvenement: { fid: string; moi: string; n: Map<string, number> } | null = null
+let dernieresPieces: { moi: string; pieces: ReturnType<typeof piecesParEvenement> } | null = null
 
-/** Les événements qui ont un billet (maquette d'Elisa, 14 déc. : « Voir QR » sur la carte) : combien, et si c'est une
- *  seule photo (elle s'ouvre alors en grand d'un toucher). Relu quand un billet est ajouté ou retiré, et au retour. */
-export function useBilletsMaison(actif: boolean): Map<string, { n: number; photo: boolean }> {
+/** Un seul résumé pour les cartes et pour la grille de la fiche. */
+export function useBilletsMaison(actif: boolean) {
   const { state, api } = useHome()
   const fid = state.family.id
   const moi = state.me.id
-  const [lignes, setLignes] = useState<{ event_id: string; type: string }[]>([])
+  const [resume, setResume] = useState<typeof dernieresPieces>(null)
   useEffect(() => {
     if (!actif) return
     let vivant = true
-    const lire = () => void api.billetsDeLaMaison(fid).then((l) => {
-      const n = new Map<string, number>()
-      for (const x of l) n.set(x.event_id, (n.get(x.event_id) ?? 0) + 1)
-      combienParEvenement = { fid, moi, n }
-      if (vivant) setLignes(l)
-    }, () => undefined)
+    let demande = 0
+    const lire = async () => {
+      const n = ++demande
+      const lignes = await api.billetsDeLaMaison(fid).catch(() => null)
+      if (!vivant || n !== demande || !lignes) return
+      dernieresPieces = { moi, pieces: piecesParEvenement(lignes) }
+      setResume(dernieresPieces)
+    }
     const retour = () => { if (!document.hidden) lire() }
     lire()
     window.addEventListener(EVT_BILLETS, lire)
     document.addEventListener('visibilitychange', retour)
     return () => { vivant = false; window.removeEventListener(EVT_BILLETS, lire); document.removeEventListener('visibilitychange', retour) }
   }, [api, fid, moi, actif])
-  return useMemo(() => {
-    const m = new Map<string, { n: number; photo: boolean }>()
-    for (const l of lignes) {
-      const x = m.get(l.event_id)
-      m.set(l.event_id, { n: (x?.n ?? 0) + 1, photo: !x && l.type !== 'application/pdf' })
-    }
-    return m
-  }, [lignes])
+  return resume?.moi === moi ? resume.pieces : undefined
 }
 
-/** Depuis la carte de l'agenda : le billet en grand tout de suite (une seule photo). Sinon (un PDF, plusieurs billets,
- *  ou la photo ne se charge pas) : la fiche de l'événement, où ils sont tous. */
+/** Une image seule s'ouvre en grand. Pour les autres formats, on retrouve la grille dans la fiche. */
 export function BilletDirect({ eventId, onClose, onFiche }: { eventId: string; onClose: () => void; onFiche: () => void }) {
   const { state, api } = useHome()
   const [billet, setBillet] = useState<Billet | null>(null)
@@ -107,7 +93,7 @@ export function BilletDirect({ eventId, onClose, onFiche }: { eventId: string; o
     api.billets(state.family.id, eventId).then(
       (l) => {
         if (!vivant) return
-        if (l.length === 1 && l[0].type !== 'application/pdf' && l[0].url) setBillet(l[0])
+        if (l.length === 1 && l[0].type.startsWith('image/') && l[0].url) setBillet(l[0])
         else fiche.current()
       },
       () => vivant && fiche.current(),
@@ -117,7 +103,7 @@ export function BilletDirect({ eventId, onClose, onFiche }: { eventId: string; o
   return billet ? <VoirBillet billet={billet} onClose={onClose} /> : null
 }
 
-/** Dans la fiche de l'événement : ses billets, et « Ajouter un billet ». */
+/** Les pièces jointes de la fiche événement. */
 export function BilletsEvenement({ eventId, createur }: { eventId: string; createur: string | null }) {
   const { state, api, toast } = useHome()
   const cle = `${state.me.id}:${eventId}`
@@ -129,7 +115,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     if (liste) billetsVus.set(cle, { l: liste, le: Date.now() })
   }, [cle, liste])
   // pas encore lus : combien on en attend (0 si on ne sait pas : la ligne « Ajouter un billet », le cas le plus courant)
-  const attendus = liste ? liste.length : combienParEvenement?.fid === state.family.id && combienParEvenement.moi === state.me.id ? (combienParEvenement.n.get(eventId) ?? 0) : 0
+  const attendus = liste ? liste.length : dernieresPieces?.moi === state.me.id ? (dernieresPieces.pieces.get(eventId)?.nombre ?? 0) : 0
   const [vu, setVu] = useState<Billet | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // ceux qu'on vient d'ajouter : ils arrivent d'un petit rebond (Elisa, 19 déc. : « pas de micro-interaction »)
@@ -162,7 +148,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     tap()
     if (b.type === 'application/pdf') {
       if (b.url) window.open(b.url, '_blank', 'noopener')
-      else toast('Ce billet ne se charge pas', 'err')
+      else toast('Impossible d’ouvrir cette pièce jointe', 'err')
     } else setVu(b)
   }
   const peutRetirer = (b: Billet) => b.ajoute_par === state.me.id || createur === state.me.id
@@ -172,7 +158,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   // avec elles) ; le compte « Billets · n » suit. Si l'envoi échoue, il revient à sa place.
   const grille = useRef<HTMLDivElement>(null)
   const retirer = async (b: Billet) => {
-    const ok = await confirmer({ title: 'Retirer ce billet ?', message: 'Il ne sera plus gardé avec l’événement, pour personne.', confirm: 'Retirer', destructive: true })
+    const ok = await confirmer({ title: 'Retirer cette pièce jointe ?', message: 'Elle sera retirée de l’événement pour toutes les personnes qui y ont accès.', confirm: 'Retirer', destructive: true })
     if (!ok) return
     choc()
     setVu(null)
@@ -211,18 +197,18 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     return (
       <>
         <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse groupe mt-3 flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left disabled:opacity-60">
-          <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-          <span className="min-w-0 flex-1 text-corps">{envoi ? 'Envoi…' : 'Ajouter un billet ou un fichier'}</span>
+          <Paperclip size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          <span className="min-w-0 flex-1 text-corps">{envoi ? 'Envoi…' : 'Ajouter une pièce jointe'}</span>
           <Plus size={19} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         </button>
         {fichier}
       </>
     )
   return (
-    <section className={`groupe mt-3 p-3.5 ${arrives.length && liste?.length === arrives.length ? 'anim-entre' : ''}`} aria-label="Billets et fichiers">
+    <section className={`groupe mt-3 p-3.5 ${arrives.length && liste?.length === arrives.length ? 'anim-entre' : ''}`} aria-label="Pièces jointes">
       <div className="flex items-center gap-2">
-        <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{attendus > 1 ? `Billets et fichiers · ${attendus}` : 'Billet ou fichier'}</h3>
+        <Paperclip size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{attendus > 1 ? `Pièces jointes · ${attendus}` : 'Pièce jointe'}</h3>
       </div>
       {/* rangés en grille, trois par ligne : tous visibles, aucun coupé au bord (Elisa, 18 déc. : « optimiser la mise des
           fichiers, car c'est coupé » ; avant, une rangée qu'on faisait glisser, coupée au bord de la carte) */}
@@ -231,7 +217,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
         {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className="block aspect-square w-full animate-pulse rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none" />)}
         {(liste ?? []).map((b) => (
           <div key={b.id} data-retire={`billet:${b.id}`} className={`relative min-w-0 ${arrives.includes(b.id) ? 'anim-pop' : ''}`}>
-          <button type="button" onClick={() => ouvrir(b)} className="presse relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
+          <button type="button" onClick={() => ouvrir(b)} className="presse relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${nomPiece(b)}`}>
             {b.type !== 'application/pdf' && b.url ? (
               // la photo du billet en entier, comme un aperçu de Fichiers sur iPhone (Elisa, 13 déc. : « version Apple ») :
               // posée au milieu de la vignette, à son format, coins arrondis, fin contour et petite ombre
@@ -243,7 +229,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
                 <FileText size={26} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
                 {/* le nom, lisible : ses « _ » deviennent des espaces, il passe à la ligne entre les mots (plus « Résiliation
                     con / trat ») ; un mot trop long pour la vignette se coupe quand même, sans en sortir */}
-                <span className="line-clamp-2 w-full px-2 text-center text-[11.5px] font-semibold leading-tight [overflow-wrap:anywhere]">{nomLisible(b.nom)}</span>
+                <span className="line-clamp-2 w-full px-2 text-center text-[11.5px] font-semibold leading-tight [overflow-wrap:anywhere]">{nomPiece(b)}</span>
               </>
             )}
           </button>

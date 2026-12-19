@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { Lock, Eye, AlignLeft, Bell, FileText, Paperclip, Ticket, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { Lock, Eye, AlignLeft, Bell, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { ChoixQui, SigneTache } from './choixQui'
 import { accesDe, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
@@ -35,6 +35,7 @@ import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { BilletALier, EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
+import { nomPiece } from '../lib/piecesAgenda'
 import { BilletsEvenement, billetDuFichier } from './billets'
 import { LiensEvenement } from './liensEvenement'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
@@ -1045,7 +1046,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   // le billet importé (une photo, un PDF), ou un fichier joint ici (« Fichier », Elisa, 19 déc.) : gardé avec l'événement
   // une fois enregistré
   const [billet, setBillet] = useState<BilletALier | null>(billet0)
-  const [billetJoint, setBilletJoint] = useState(false)
   const { state, run, api, toast } = useHome()
   const champFichier = useRef<HTMLInputElement>(null)
   const joindre = async (f: File | undefined) => {
@@ -1054,7 +1054,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       const b = await billetDuFichier(f)
       success()
       setBillet(b)
-      setBilletJoint(true)
     } catch (err) {
       warn()
       toast(errorText(err), 'err')
@@ -1428,7 +1427,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           ) : (
             <OptionEvt icone={familial(acces) ? Eye : Lock} label="Visibilité" valeur={audience} ouvert={ouvert === 'acces'} onToggle={() => deplier('acces')}>
               <ChoixAcces evenement grand acces={choixAcces} onChange={setChoixAcces} members={state.members} moi={state.me.id} pour={null} />
-              <p className="mt-1 text-note text-brume">Ce choix reste fixe, billets et préparatifs compris. Participer ne donne pas accès.</p>
+              <p className="mt-1 text-note text-brume">Ce choix reste fixe, pièces jointes et préparatifs compris. Participer ne donne pas accès.</p>
             </OptionEvt>
           )}
         </div>
@@ -1543,13 +1542,13 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               {billet.apercu ? (
                 <img src={billet.apercu} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-trait" />
               ) : (
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teinte-doux text-teinte-fonce">{billetJoint ? <FileText size={20} aria-hidden="true" /> : <Ticket size={20} aria-hidden="true" />}</span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teinte-doux text-teinte-fonce"><FileText size={20} aria-hidden="true" /></span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-corps">{billetJoint ? (billet.nom || 'Fichier joint') : 'Billet joint'}</span>
-                <span className="block text-note text-brume">{billetJoint ? 'Gardé avec l’événement' : 'Gardé avec l’événement, pour le jour J'}</span>
+                <span className="block truncate text-corps">{nomPiece(billet)}</span>
+                <span className="block text-note text-brume">Pièce jointe à l’événement</span>
               </span>
-              <button type="button" onClick={() => (tap(), setBillet(null), setBilletJoint(false))} aria-label={billetJoint ? 'Retirer le fichier' : 'Ne pas garder le billet'} className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-brume"><X size={17} strokeWidth={2.6} /></button>
+              <button type="button" onClick={() => (tap(), setBillet(null))} aria-label="Retirer la pièce jointe" className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-brume"><X size={17} strokeWidth={2.6} /></button>
             </div>
           ) : (
             // un fichier (une convocation, une invitation, un billet en PDF ou en photo) : la photothèque, l'appareil ou
@@ -1557,7 +1556,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             <div data-remonter>
               <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
                 <Paperclip size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
-                <span className="flex-1">Fichier</span>
+                <span className="flex-1">Pièce jointe</span>
                 <Plus size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
               </button>
               <input ref={champFichier} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void joindre(f) }} />

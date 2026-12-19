@@ -20,8 +20,8 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
     if (f) onFichier(f)
   }
   const tuiles = [
-    { k: 'photo', Icone: Images, label: compact ? 'Photo' : 'Photo, capture', onClick: () => photo.current?.click() },
-    { k: 'pdf', Icone: FileText, label: compact ? 'PDF' : 'PDF, document', onClick: () => pdf.current?.click() },
+    { k: 'photo', Icone: Images, label: compact ? 'Photo' : 'Photo ou capture', onClick: () => photo.current?.click() },
+    { k: 'pdf', Icone: FileText, label: compact ? 'PDF' : 'Fichier PDF', onClick: () => pdf.current?.click() },
     { k: 'qr', Icone: compact && scan ? X : QrCode, label: compact && scan ? 'Fermer' : 'QR code', onClick: () => setScan(!scan) },
   ]
   return (
@@ -41,7 +41,7 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
         ))}
       </div>
       <input ref={photo} type="file" accept="image/*" className="hidden" onChange={choisi} />
-      <input ref={pdf} type="file" accept="application/pdf,image/*" className="hidden" onChange={choisi} />
+      <input ref={pdf} type="file" accept={compact ? 'application/pdf,image/*' : 'application/pdf'} className="hidden" onChange={choisi} />
       {scan && !disabled && (
         <div className={`anim-fondu relative mt-3 ${compact ? 'pb-3' : ''}`}>
           {!compact && <button type="button" onClick={() => (tap(), setScan(false))} aria-label="Fermer l’appareil photo" className="presse absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white">
