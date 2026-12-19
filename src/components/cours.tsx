@@ -1,5 +1,5 @@
 // Les plannings scolaires dans Organiser (Elisa, 10 déc. : sa maquette « Organiser · Plannings scolaires ») :
-// - la vue « 🎒 Cours » de l'agenda : l'emploi du temps de chaque enfant, jour par jour ou toute la semaine, semaines A
+// - la vue « Emplois du temps » de l'agenda (autrefois « 🎒 Cours ») : l'emploi du temps de chaque enfant, jour par jour ou toute la semaine, semaines A
 //   et B, vacances de la zone, cours annulés lus dans Pronote ;
 // - dans « À venir », une carte par enfant : son prochain jour de classe, et ce qu'il faut glisser dans le sac (coché
 //   par n'importe qui de la maison, vu par tous) ;
@@ -11,8 +11,13 @@
 // (« Qui voit mon emploi du temps ? ») ; les autres le lisent et cochent le sac, sans rien modifier. Celui d'un enfant
 // sans téléphone reste à toute la maison. Les règles sont dans la base (20261211120000_cours_partage.sql) : ici, on
 // n'affiche que ce qu'elle laisse voir, et on cache ce qu'elle refuserait.
+// « Emplois du temps » (Elisa, 19 déc.) : un espace pour toute la famille, plus seulement l'école. En haut, les avatars
+// (Moi d'abord, puis chacun, et ⊕ pour un enfant sans compte) ; jamais « es-tu parent, étudiant ou enfant ? » : la
+// personne choisie et ses droits de partage disent ce qu'on voit et ce qu'on change. Un enfant qui a plus tard son
+// téléphone garde le même emploi du temps, rien n'est ressaisi. Dans l'agenda, « Afficher les emplois du temps » glisse
+// les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Baby, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
+import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { CarteOrganiser } from './CarteOrganiser'
 import { ScanQr } from './scanQr'
@@ -41,14 +46,20 @@ export function enfantsDe(members: Member[]): Member[] {
   return members.filter((m) => ['fille', 'garcon'].includes(persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g))
 }
 
-/** Ceux qui ont un emploi du temps (Elisa, 17 déc. : « est-ce que c'est un étudiant ? quelqu'un en reconversion ? ») :
- *  les enfants de la maison, moi si j'ai dit que j'étudie ou que je me forme, et tout adulte dont on voit déjà des cours. */
-export function elevesDe(members: Member[], moi: Member, donnees?: DonneesCours | null): Member[] {
+/** Ceux qui vont en classe (les cartes « L'école » d'« À venir », avec le sac à préparer) : les enfants de la maison, et
+ *  moi si j'ai dit que j'étudie ou que je me forme. Des horaires de travail n'y ont pas leur carte. */
+export function elevesDe(members: Member[], moi: Member): Member[] {
   const enfants = enfantsDe(members)
   const enCours = jeSuisEnCours(lireJournees(moi.id))
-  const autres = members.filter((m) => !enfants.includes(m) && ((m.id === moi.id && enCours) || (!!donnees && (aDesCours(donnees, m.id) || donnees.enfants.some((e) => e.member_id === m.id && e.ical_nom)))))
-  // moi d'abord : c'est mon emploi du temps que je viens voir
-  return [...autres.filter((m) => m.id === moi.id), ...enfants, ...autres.filter((m) => m.id !== moi.id)]
+  return [...(enCours && !enfants.some((m) => m.id === moi.id) ? [moi] : []), ...enfants]
+}
+
+/** Toute la famille, dans l'ordre des avatars d'« Emplois du temps » : moi d'abord (c'est le mien que je viens voir), puis
+ *  les enfants, puis les autres. */
+export function membresCours(members: Member[], moi: Member): Member[] {
+  const enfants = enfantsDe(members).filter((m) => m.id !== moi.id)
+  const moiIci = members.find((m) => m.id === moi.id) ?? moi
+  return [moiIci, ...enfants, ...members.filter((m) => m.id !== moi.id && !enfants.includes(m))]
 }
 const estEnfant = (m: Member) => enfantsDe([m]).length > 0
 /** Les vacances scolaires mettent l'école en pause, pas une formation ni la fac : un adulte n'en a pas ici. */
@@ -116,6 +127,102 @@ export function useCours() {
   return { donnees, setDonnees, erreur, recharger, vacances }
 }
 
+// ───────── Dans l'agenda : « Afficher les emplois du temps » ─────────
+
+const cleHoraires = (fid: string) => `nidoo.agenda.horaires.${fid}`
+export type HoraireAgenda = { m: Member; c: Creneau }
+
+/** Les emplois du temps qu'on a choisi de voir dans l'agenda (Elisa, 19 déc. : éteint au départ ; une maman regarde si
+ *  elle est libre avant de prendre rendez-vous chez le dentiste pour son fils). Le choix reste sur ce téléphone. Un cours
+ *  annulé n'y est pas : ce temps-là est libre. */
+export function useHorairesAgenda() {
+  const { state } = useHome()
+  const fid = state.family.id
+  const { donnees, vacances } = useCours()
+  const [choisis, setChoisis] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(cleHoraires(fid)) ?? '[]') as unknown
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const membres = useMemo(() => (donnees ? membresCours(state.members, state.me).filter((m) => aDesCours(donnees, m.id)) : []), [donnees, state.members, state.me])
+  const actifs = membres.filter((m) => choisis.includes(m.id))
+  const basculer = (id: string) => {
+    select()
+    const l = choisis.includes(id) ? choisis.filter((x) => x !== id) : [...choisis, id]
+    setChoisis(l)
+    try {
+      localStorage.setItem(cleHoraires(fid), JSON.stringify(l))
+    } catch {
+      /* il vaut pour cette fois */
+    }
+  }
+  const du = (jour: Date): HoraireAgenda[] =>
+    !donnees ? [] : actifs
+      .flatMap((m) => (vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour).filter((c) => !c.annule).map((c) => ({ m, c }))))
+      .sort((a, b) => a.c.debut.localeCompare(b.c.debut))
+  return { membres, actifs, basculer, du }
+}
+export type HorairesAgenda = ReturnType<typeof useHorairesAgenda>
+
+/** Au-dessus des jours (Semaine, Mois) : « Afficher les emplois du temps », et sa feuille où l'on coche le mien, celui de
+ *  Lucas, d'Emma… Rien tant que personne n'a d'emploi du temps. */
+export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; className?: string }) {
+  const { state } = useHome()
+  const [ouvert, setOuvert] = useState(false)
+  if (!h.membres.length) return null
+  const actif = h.actifs.length > 0
+  const noms = h.actifs.map((m) => (m.id === state.me.id ? 'le mien' : m.display_name))
+  return (
+    <div className={`flex ${className}`}>
+      <button type="button" onClick={() => (tap(), setOuvert(true))} aria-haspopup="dialog"
+        className={`presse flex min-h-9 max-w-full items-center gap-1.5 rounded-full text-note font-semibold text-teinte-fonce ${actif ? 'bg-teinte-doux py-1 pl-1 pr-3' : 'bg-carte px-3 shadow-carte'}`}>
+        {actif
+          ? <span className="flex shrink-0 -space-x-2" aria-hidden="true">{h.actifs.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-teinte-doux"><Avatar m={m} size={24} /></span>)}</span>
+          : <CalendarClock size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
+        <span className="min-w-0 truncate">{actif ? `Emplois du temps : ${listeDeNoms(noms)}` : 'Afficher les emplois du temps'}</span>
+      </button>
+      {ouvert && (
+        <Sheet title="Afficher les emplois du temps" onClose={() => setOuvert(false)}>
+          <p className="mb-3 text-sous text-brume text-pretty">Leurs horaires se glissent entre les rendez-vous : on voit d’un coup d’œil qui est libre.</p>
+          <div className="groupe bg-fond" role="group" aria-label="Les emplois du temps à afficher">
+            {h.membres.map((m, i) => {
+              const on = h.actifs.includes(m)
+              return (
+                <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => h.basculer(m.id)} className={`presse-ligne flex min-h-[58px] w-full items-center gap-3 px-3.5 text-left ${i < h.membres.length - 1 ? 'border-b border-trait' : ''}`}>
+                  <Avatar m={m} size={36} />
+                  <span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.id === state.me.id ? 'Le mien' : m.display_name}</span>
+                  <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.25)]'}`}>
+                    {on && <Check size={14} strokeWidth={3.2} />}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+/** Un créneau d'emploi du temps dans une journée de l'agenda : la tête de la personne, le créneau et ses heures, plus
+ *  discret qu'un rendez-vous. Le toucher ouvre son emploi du temps. */
+export function LigneHoraire({ h, moi, onVoir, className = '' }: { h: HoraireAgenda; moi: string; onVoir?: () => void; className?: string }) {
+  const qui = h.m.id === moi ? 'Moi' : h.m.display_name
+  return (
+    <button type="button" onClick={() => (tap(), onVoir?.())} className={`presse-ligne flex min-h-[52px] w-full items-center gap-2.5 py-2 pr-2 text-left ${className}`}
+      aria-label={`${h.c.titre}, ${qui === 'Moi' ? 'mon emploi du temps' : `emploi du temps de ${qui}`}, de ${heureDite(h.c.debut)} à ${heureDite(h.c.fin)}`}>
+      <span className="shrink-0 opacity-90"><Avatar m={h.m} size={30} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block wrap-break-word text-sous text-encre/85">{h.c.titre}</span>
+        <span className="block text-note text-brume">{heureDite(h.c.debut)} – {heureDite(h.c.fin)} · {qui}</span>
+      </span>
+    </button>
+  )
+}
+
 export const aDesCours = (d: DonneesCours, id: string) => d.cours.some((c) => c.member_id === id) || d.seances.some((s) => s.member_id === id)
 
 // ───────── Une matière : son emoji, sa couleur ─────────
@@ -179,7 +286,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
   const [ouvert, setOuvert] = useState<string | null>(null)
   if (!donnees) return null
   const maintenant = new Date()
-  const cartes = elevesDe(state.members, state.me, donnees)
+  const cartes = elevesDe(state.members, state.me)
     .filter((m) => aDesCours(donnees, m.id))
     .map((m) => ({ m, j: prochainJourDecole(donnees, m.id, maintenant, vacancesPour(m, vacances)) }))
     // seulement les jours de classe tout proches (pas pendant les vacances)
@@ -272,7 +379,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
   )
 }
 
-// ───────── La vue « 🎒 Cours » ─────────
+// ───────── La vue « Emplois du temps » ─────────
 
 const cleEnfant = (fid: string) => `nidoo.cours.enfant.${fid}`
 
@@ -283,8 +390,8 @@ type PropsVue = {
   onRaccourci?: (visible: boolean) => void
 }
 
-/** La vue, et la feuille « Ajouter un enfant » de l'écran vide, posée à part : quand le petit arrive, l'écran change
- *  sous elle, et elle finit de se refermer au lieu de disparaître d'un coup. */
+/** La vue, et la feuille « Ajouter un enfant » du ⊕, posée à part : quand le petit arrive, l'écran change sous elle, et
+ *  elle finit de se refermer au lieu de disparaître d'un coup. */
 export function VueCours(props: PropsVue) {
   const [petit, setPetit] = useState(false)
   return (
@@ -300,7 +407,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const fid = state.family.id
   const { donnees, setDonnees, erreur, recharger, vacances: vacancesEcole } = useCours()
   const { estPret, cocher } = usePrets(donnees, setDonnees)
-  const enfants = elevesDe(state.members, state.me, donnees)
+  const enfants = membresCours(state.members, state.me)
   const [choisi, setChoisi] = useState<string | null>(() => {
     try {
       return enfant0 ?? localStorage.getItem(cleEnfant(fid))
@@ -308,7 +415,16 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
       return enfant0 ?? null
     }
   })
-  useEffect(() => { if (enfant0) setChoisi(enfant0) }, [enfant0])
+  // tant que personne n'a d'emploi du temps et qu'on n'a choisi personne : « À chacun son rythme »
+  const [touche, setTouche] = useState(() => !!choisi)
+  useEffect(() => { if (enfant0) (setChoisi(enfant0), setTouche(true)) }, [enfant0])
+  // un enfant qu'on vient d'ajouter avec le ⊕ : c'est le sien qu'on remplit
+  const connus = useRef(new Set(state.members.map((m) => m.id)))
+  useEffect(() => {
+    const nouveau = state.members.find((m) => !connus.current.has(m.id) && !m.user_id)
+    for (const m of state.members) connus.current.add(m.id)
+    if (nouveau) (setChoisi(nouveau.id), setTouche(true))
+  }, [state.members])
   const enfant = enfants.find((m) => m.id === choisi) ?? enfants[0]
   const vacances = vacancesPour(enfant, vacancesEcole)
   // le + d'Organiser ajoute pour l'enfant affiché
@@ -356,6 +472,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
 
   const choisirEnfant = (id: string) => {
     select()
+    setTouche(true)
     setChoisi(id)
     try {
       localStorage.setItem(cleEnfant(fid), id)
@@ -364,22 +481,18 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     }
   }
 
-  if (!enfants.length) {
+  const rangee = <RangeeMembres membres={enfants} choisi={enfant.id} moi={state.me.id} onChoisir={choisirEnfant} onAjouter={() => (tap(), onPetit())} />
+  if (!donnees) {
     return (
-      <CarteOrganiser entete={{
-        scene: 'cours',
-        titre: 'On prépare la semaine ?',
-        description: 'Ajoute un enfant pour remplir son emploi du temps. S’il a son propre téléphone, invite-le à gérer ses cours.',
-      }}>
-        <Btn className="mx-auto max-w-sm" onClick={() => (tap(), onPetit())}><Plus size={18} aria-hidden="true" /> Ajouter un enfant</Btn>
-      </CarteOrganiser>
+      <div className="pb-4">
+        {rangee}
+        <p className="mx-5 py-8 text-center text-sous text-brume">{erreur ? 'Pas de réseau pour l’instant.' : 'Un instant…'}</p>
+      </div>
     )
   }
-  if (!donnees) {
-    return <p className="mx-5 py-8 text-center text-sous text-brume">{erreur ? 'Pas de réseau pour l’instant.' : 'Un instant…'}</p>
-  }
 
-  const e = enfant!
+  const e = enfant
+  const personne = !enfants.some((m) => aDesCours(donnees, m.id))
   // le mien (il est à moi), celui d'un enfant sans téléphone (à la maison), ou celui qu'un élève me montre (lecture)
   const estMoi = e.id === state.me.id
   const modifiable = peutModifierCours(e, state.me)
@@ -481,33 +594,27 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
 
   return (
     <div className="pb-4">
-      {/* les enfants */}
-      {enfants.length > 1 && (
-        <div role="group" aria-label="Choisir l’enfant" className="no-bar mb-3 flex gap-2 overflow-x-auto px-4 py-1">
-          {enfants.map((m) => (
-            <button key={m.id} type="button" onClick={() => choisirEnfant(m.id)} aria-pressed={m.id === e.id} className={`presse flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sous font-semibold transition-colors ${m.id === e.id ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}>
-              <Avatar m={m} size={32} /> {m.display_name}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* toute la famille : moi d'abord, puis chacun, et ⊕ pour un enfant sans compte */}
+      {rangee}
 
       {vide && !modifiable ? (
-        // l'emploi du temps d'un élève qui a son compte : vide, ou pas montré (on ne dit pas lequel des deux)
-        <CarteOrganiser entete={{
-          scene: 'cours',
+        // l'emploi du temps de quelqu'un qui a son compte : vide, ou pas montré (on ne dit pas lequel des deux)
+        <CarteOrganiser key={e.id} entete={{
+          scene: estEnfant(e) ? 'cours' : 'agenda',
           titre: `L’emploi du temps de ${e.display_name}`,
-          description: `${e.display_name} choisit avec qui partager ses cours. Tu les verras ici dès que tu y auras accès.`,
+          description: `${e.display_name} choisit avec qui partager son emploi du temps. Tu le verras ici dès que tu y auras accès.`,
         }}>
           <div className="mx-auto max-w-sm"><DemanderCours key={e.id} eleve={e} /></div>
         </CarteOrganiser>
       ) : vide ? (
-        <CarteOrganiser entete={{
-          scene: 'cours',
-          titre: estMoi ? 'Ton emploi du temps' : `L’emploi du temps de ${e.display_name}`,
-          description: estMoi
-            ? 'Tes cours sont privés par défaut. Tu choisis avec qui partager ton emploi du temps.'
-            : 'Ajoute les cours pour que chacun sache quoi mettre dans le cartable.',
+        <CarteOrganiser key={personne && !touche ? 'tous' : e.id} entete={{
+          // le cartable pour un enfant ; le calendrier pour un adulte, et pour toute la famille
+          scene: estEnfant(e) && (touche || !personne) ? 'cours' : 'agenda',
+          ...(personne && !touche
+            ? { titre: 'À chacun son rythme', description: 'Ajoute ton emploi du temps ou celui d’un proche pour mieux vous organiser en famille.' }
+            : estMoi
+              ? { titre: 'Mon emploi du temps', description: 'Cours, travail, formation ou activités… Organise ta semaine à ton rythme.' }
+              : { titre: `L’emploi du temps de ${e.display_name}`, description: 'Retrouve ses horaires de la semaine pour faciliter l’organisation du quotidien.' }),
           compact: true,
         }}>
           {/* les quatre façons, tout de suite : pas de bouton qui ouvre un menu */}
@@ -660,7 +767,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
           {/* le + d'Organiser fait la même chose : ici, un rappel discret au bout de la journée (pour qui peut modifier) */}
           {modifiable && <div className="mx-4 mt-4 flex justify-center">
             <button type="button" onClick={() => (tap(), onAjouter(e.id))} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-semibold text-teinte-fonce">
-              <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Compléter l’emploi du temps
+              <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> {estMoi ? 'Compléter mon emploi du temps' : 'Compléter l’emploi du temps'}
             </button>
           </div>}
         </>
@@ -668,6 +775,34 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
       {zoneOuverte && <ZoneSheet zone={donnees.zone} onChoisir={(z) => void changerZone(z)} onClose={() => setZoneOuverte(false)} />}
       {partageOuvert && <PartageSheet partage={donnees.partage ?? null} onGarder={(p) => void reglerPartage(p)} onClose={() => setPartageOuvert(false)} />}
       {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} modifiable={modifiable} estMoi={estMoi} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
+    </div>
+  )
+}
+
+/** Les avatars d'« Emplois du temps » : un cercle et un prénom (« Moi » pour soi), le choisi cerclé de violet ; ⊕ au bout
+ *  ajoute un enfant sans compte. La rangée glisse quand la famille est grande. */
+function RangeeMembres({ membres, choisi, moi, onChoisir, onAjouter }: { membres: Member[]; choisi: string; moi: string; onChoisir: (id: string) => void; onAjouter: () => void }) {
+  return (
+    <div role="group" aria-label="De qui voir l’emploi du temps" className="no-bar mb-3 flex gap-1 overflow-x-auto px-3 pb-1 pt-0.5">
+      {membres.map((m) => {
+        const on = m.id === choisi
+        return (
+          <button key={m.id} type="button" onClick={() => !on && onChoisir(m.id)} aria-pressed={on} aria-label={m.id === moi ? 'Mon emploi du temps' : `L’emploi du temps de ${m.display_name}`}
+            className="presse flex w-[66px] shrink-0 flex-col items-center gap-1 rounded-[16px] pb-0.5 pt-1">
+            <span className={`grid h-[54px] w-[54px] place-items-center rounded-full transition-shadow duration-200 ${on ? 'shadow-[0_0_0_2.5px_var(--color-teinte)]' : ''}`}>
+              <Avatar m={m} size={48} />
+            </span>
+            <span aria-hidden="true" className={`w-full truncate text-center text-note leading-tight ${on ? 'font-bold text-teinte-fonce' : 'font-medium text-brume'}`}>{m.id === moi ? 'Moi' : m.display_name}</span>
+          </button>
+        )
+      })}
+      <button type="button" onClick={onAjouter} aria-label="Ajouter un enfant sans compte" className="presse flex w-[66px] shrink-0 flex-col items-center gap-1 rounded-[16px] pb-0.5 pt-1">
+        <span className="grid h-[54px] w-[54px] place-items-center">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={22} strokeWidth={2.6} aria-hidden="true" /></span>
+        </span>
+        <span className="w-full truncate text-center text-note font-semibold leading-tight text-teinte-fonce" aria-hidden="true">Ajouter</span>
+      </button>
+      <span className="w-1 shrink-0" aria-hidden="true" />
     </div>
   )
 }
@@ -939,7 +1074,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
   const c = creneau
   const a = apparence(c.titre)
   if (edition && c.cours && modifiable) {
-    return <FormulaireCours titreFeuille="Modifier le cours" enfant={enfant} depart={c.cours} onClose={onClose} onRetour={() => setEdition(false)} />
+    return <FormulaireCours titreFeuille={estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'} enfant={enfant} depart={c.cours} onClose={onClose} onRetour={() => setEdition(false)} />
   }
   const retirer = async () => {
     if (!c.cours) return
@@ -972,7 +1107,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
       )}
       {c.preparatifs.length > 0 && !c.annule && (
         <div className="mt-4">
-          <p className="mb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume">À glisser dans le sac</p>
+          <p className="mb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume">{estEnfant(enfant) ? 'À glisser dans le sac' : 'À ne pas oublier'}</p>
           <div className="flex flex-wrap gap-1.5">
             {c.preparatifs.map((p) => <PucePret key={p} libelle={p} pret={estPret(p)} onChange={(v) => cocher(p, v)} />)}
           </div>
@@ -986,9 +1121,9 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
         </p>
       ) : c.cours ? (
         <div className="mt-5 flex flex-col gap-2">
-          <Btn kind="teinte" onClick={() => (tap(), setEdition(true))}><PenLine size={17} strokeWidth={2.4} /> Modifier le cours</Btn>
+          <Btn kind="teinte" onClick={() => (tap(), setEdition(true))}><PenLine size={17} strokeWidth={2.4} /> {estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'}</Btn>
           <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center justify-center gap-1.5 text-sous font-semibold text-rouge">
-            <Trash2 size={16} strokeWidth={2.4} aria-hidden="true" /> Retirer ce cours
+            <Trash2 size={16} strokeWidth={2.4} aria-hidden="true" /> {estEnfant(enfant) ? 'Retirer ce cours' : 'Retirer ce créneau'}
           </button>
         </div>
       ) : (
@@ -1002,24 +1137,19 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
   )
 }
 
-// ───────── Ajouter : photo, Pronote, journée type, un cours ─────────
+// ───────── Ajouter : une photo, un calendrier, une semaine type, un créneau ─────────
 
 export type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
 
+// les mots d'Elisa (19 déc.) : les mêmes quatre façons pour tout le monde, l'école comme le travail
 const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: string; titre: string; texte: string }[] = [
-  { k: 'photo', icone: '📸', titre: 'Prendre en photo', texte: 'La feuille de la rentrée, ou une capture d’écran de Pronote' },
-  { k: 'lien', icone: '🔗', titre: 'Relier Pronote ou ÉcoleDirecte', texte: 'Les cours déplacés ou annulés suivent tout seuls' },
-  { k: 'type', icone: '🏫', titre: 'Une journée type', texte: 'Pour l’école primaire : classe, cantine, garderie' },
-  { k: 'cours', icone: '✏️', titre: 'Un cours ou une activité', texte: 'Un créneau à la fois' },
+  { k: 'photo', icone: '📸', titre: 'Importer une photo', texte: 'À partir d’une photo ou d’une capture d’écran.' },
+  { k: 'lien', icone: '🔗', titre: 'Synchroniser un emploi du temps', texte: 'Depuis Pronote, ÉcoleDirecte ou un calendrier compatible.' },
+  { k: 'type', icone: '🗓️', titre: 'Créer une semaine type', texte: 'Pour les horaires qui se répètent chaque semaine.' },
+  { k: 'cours', icone: '✏️', titre: 'Ajouter un créneau', texte: 'Un cours, une activité ou un horaire de travail.' },
 ]
-
-/** Études, formation, reconversion : le lien vient de l'école ou du centre (ADE, Hyperplanning, Celcat…), et pas de journée
- *  type d'école primaire. */
-const OPTIONS_ADULTE: typeof OPTIONS_AJOUT = [
-  { k: 'photo', icone: '📸', titre: 'Prendre en photo', texte: 'La feuille de ta formation, ou une capture d’écran' },
-  { k: 'lien', icone: '🔗', titre: 'Relier mon emploi du temps', texte: 'Le lien iCal de ton école ou de ton centre : il se met à jour tout seul' },
-  { k: 'cours', icone: '✏️', titre: 'Un cours ou une séance', texte: 'Un créneau à la fois' },
-]
+/** Un adulte n'a pas Pronote : le calendrier de son école, de sa formation ou de son travail (ADE, Hyperplanning…). */
+const OPTIONS_ADULTE: typeof OPTIONS_AJOUT = OPTIONS_AJOUT.map((o) => (o.k === 'lien' ? { ...o, texte: 'Depuis le calendrier de ton école, de ta formation ou de ton travail.' } : o))
 
 /** Les quatre façons de remplir un emploi du temps : dans la feuille du +, et tout de suite sur l'écran vide. */
 function OptionsAjout({ onChoisir, adulte = false }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void; adulte?: boolean }) {
@@ -1042,7 +1172,7 @@ function OptionsAjout({ onChoisir, adulte = false }: { onChoisir: (k: Exclude<Mo
 
 const cleDemande = (eleve: string) => `nidoo.cours.demande.${eleve}`
 
-/** Un élève qui a son compte tient son emploi du temps : on ne le remplit pas à sa place, on le lui demande (un mot,
+/** Quelqu'un qui a son compte tient son emploi du temps : on ne le remplit pas à sa place, on le lui demande (un mot,
  *  qu'il reçoit comme une attention). Une fois par jour, pour ne pas le harceler. */
 export function DemanderCours({ eleve }: { eleve: Member }) {
   const { state, run } = useHome()
@@ -1058,7 +1188,8 @@ export function DemanderCours({ eleve }: { eleve: Member }) {
     if (fait || envoi) return
     tap()
     setEnvoi(true)
-    const ok = await run((a) => a.sendThought(state.family.id, state.me.id, eleve.id, 'mot', 'Tu me montres ton emploi du temps dans NIDOO ? Comme ça, je saurai quoi mettre dans le sac 🎒'), 'Demandé')
+    const mot = estEnfant(eleve) ? 'Tu me montres ton emploi du temps dans NIDOO ? Comme ça, je saurai quoi mettre dans le sac 🎒' : 'Tu me montres ton emploi du temps dans NIDOO ? Comme ça, on s’organise plus facilement 🗓️'
+    const ok = await run((a) => a.sendThought(state.family.id, state.me.id, eleve.id, 'mot', mot), 'Demandé')
     setEnvoi(false)
     if (!ok) return
     success()
@@ -1079,35 +1210,24 @@ export function DemanderCours({ eleve }: { eleve: Member }) {
 
 export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?: string | null; mode0?: Mode; onClose: () => void }) {
   const { state } = useHome()
-  const eleves = elevesDe(state.members, state.me)
+  // ceux que je peux remplir : le mien, et ceux de la famille qui n'ont pas de compte (qui a son compte remplit le sien)
+  const enfants = membresCours(state.members, state.me).filter((m) => peutModifierCours(m, state.me))
   const demande = state.members.find((m) => m.id === enfant0)
-  const tous = demande && !eleves.includes(demande) ? [demande, ...eleves] : eleves
-  // seulement ceux que je peux remplir : le mien, et ceux des enfants sans téléphone (un élève qui a son compte remplit le sien)
-  const enfants = tous.filter((m) => peutModifierCours(m, state.me))
   const [enfantId, setEnfantId] = useState(enfant0 ?? enfants[0]?.id ?? null)
   const enfant = enfants.find((m) => m.id === enfantId) ?? enfants[0]
   const [mode, setMode] = useState<Mode>(mode0)
-  const [petit, setPetit] = useState(false)
-  if (petit) return <PetitSheet depart={nouvelEleve()} onClose={onClose} />
-  if (!enfant) {
+  if (demande && !peutModifierCours(demande, state.me)) {
     return (
       <Sheet title="Emploi du temps" onClose={onClose}>
-        <p className="text-sous text-brume text-pretty">
-          {tous.length
-            ? `${listeDeNoms(tous.map((m) => m.display_name))} ${tous.length > 1 ? 'remplissent leur' : 'remplit son'} emploi du temps depuis ${tous.length > 1 ? 'leur' : 'son'} téléphone, et ${tous.length > 1 ? 'choisissent' : 'choisit'} qui le voit.`
-            : 'L’emploi du temps d’un enfant se range ici. Un petit sans téléphone : c’est toi qui le remplis.'}
-        </p>
-        <div className="mt-4 flex flex-col gap-2">
-          {tous.map((m) => <DemanderCours key={m.id} eleve={m} />)}
-          <Btn kind={tous.length ? 'blanc' : 'plein'} onClick={() => (tap(), setPetit(true))}><Baby size={18} strokeWidth={2.4} aria-hidden="true" /> Ajouter un enfant</Btn>
-        </div>
+        <p className="text-sous text-brume text-pretty">{demande.display_name} remplit son emploi du temps depuis son téléphone, et choisit qui le voit.</p>
+        <div className="mt-4"><DemanderCours eleve={demande} /></div>
       </Sheet>
     )
   }
   if (mode === 'photo') return <AjoutPhoto enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
   if (mode === 'lien') return <AjoutLien enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
-  if (mode === 'type') return <AjoutJourneeType enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
-  if (mode === 'cours') return <FormulaireCours titreFeuille="Un cours" enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
+  if (mode === 'type') return estEnfant(enfant) ? <AjoutJourneeType enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} /> : <SemaineType membre={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
+  if (mode === 'cours') return <FormulaireCours titreFeuille="Ajouter un créneau" enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
   return (
     <Sheet title="Emploi du temps" onClose={onClose}>
       {enfants.length > 1 && (
@@ -1116,7 +1236,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
           <div className="no-bar -mx-1 mb-4 flex gap-2 overflow-x-auto px-1 py-1">
             {enfants.map((m) => (
               <button key={m.id} type="button" onClick={() => (select(), setEnfantId(m.id))} aria-pressed={m.id === enfant.id} className={`presse flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sous font-semibold ${m.id === enfant.id ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-fond text-encre'}`}>
-                <Avatar m={m} size={32} /> {m.display_name}
+                <Avatar m={m} size={32} /> {m.id === state.me.id ? 'Moi' : m.display_name}
               </button>
             ))}
           </div>
@@ -1175,7 +1295,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
     try {
       await garder(api, state.family.id, enfant.id, depuisLecture(gardes, enfant.id), remplacer)
       success()
-      toast(`${gardes.length} cours rangés pour ${enfant.display_name}`)
+      toast(`${gardes.length} ${estEnfant(enfant) ? 'cours rangés' : 'créneaux rangés'} pour ${enfant.id === state.me.id ? 'toi' : enfant.display_name}`)
       onClose()
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')
@@ -1225,17 +1345,19 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
     )
   }
   return (
-    <Sheet title="Prendre en photo" onClose={onClose} retour={onRetour}>
+    <Sheet title="Importer une photo" onClose={onClose} retour={onRetour}>
       <div className="flex flex-col items-center text-center">
         <Art name="picto-photo" size={84} className={lit ? 'animate-pulse' : 'anim-pop'} />
         <p className="mt-3 max-w-[320px] text-sous text-brume text-pretty">
-          {lit ? `On lit l’emploi du temps de ${enfant.display_name}…` : 'La feuille de la rentrée, le carnet, ou une capture d’écran de Pronote : bien à plat, toute la semaine dans la photo.'}
+          {lit ? (enfant.id === state.me.id ? 'On lit ton emploi du temps…' : `On lit l’emploi du temps de ${enfant.display_name}…`)
+            : estEnfant(enfant) ? 'La feuille de la rentrée, le carnet, ou une capture d’écran de Pronote : bien à plat, toute la semaine dans la photo.'
+            : 'Ton planning de travail, de cours ou de formation, ou une capture d’écran : bien à plat, toute la semaine dans la photo.'}
         </p>
         {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
         <div className="mt-5 w-full">
           <Btn onClick={() => (tap(), champ.current?.click())} disabled={lit}><Camera size={18} strokeWidth={2.4} /> {lit ? 'Lecture…' : erreur ? 'Une autre photo' : 'Choisir la photo'}</Btn>
         </div>
-        <p className="mt-3 text-note text-pale">La photo n’est pas gardée : elle sert seulement à lire les cours.</p>
+        <p className="mt-3 text-note text-pale">La photo n’est pas gardée : elle sert seulement à lire les horaires.</p>
         <input ref={champ} type="file" accept="image/*" hidden onChange={(e) => (void lire(e.target.files?.[0]), (e.target.value = ''))} />
       </div>
     </Sheet>
@@ -1373,10 +1495,10 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
     )
   }
   return (
-    <Sheet title={adulte ? 'Relier mon emploi du temps' : 'Relier Pronote'} onClose={onClose} retour={onRetour}>
+    <Sheet title="Synchroniser un emploi du temps" onClose={onClose} retour={onRetour}>
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
         {(adulte ? [
-          ['Dans ton espace en ligne', 'cherche « Exporter en iCal », « Synchroniser » ou « S’abonner au calendrier » (Hyperplanning, ADE, Ypareo…).'],
+          ['Dans ton espace en ligne', 'cherche « Exporter en iCal », « Synchroniser » ou « S’abonner au calendrier » (Hyperplanning, ADE, Ypareo, Outlook…).'],
           ['Ici', 'copie l’adresse, puis colle-la. Les séances déplacées ou annulées suivent toutes seules.'],
         ] : [
           // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation, sur ordinateur et sur le site mobile) : l'export
@@ -1443,8 +1565,8 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
   }
   const ligne = 'flex min-h-[52px] items-center gap-3 px-3.5 py-2'
   return (
-    <Sheet title="Une journée type" onClose={onClose} retour={onRetour} footer={<Btn onClick={() => void creer()} disabled={enCours}>{enCours ? 'Un instant…' : 'Créer la semaine'}</Btn>}>
-      <p className="mb-3 text-sous text-brume">La même journée du lundi au vendredi ; tu pourras changer un jour ensuite.</p>
+    <Sheet title="Créer une semaine type" onClose={onClose} retour={onRetour} footer={<Btn onClick={() => void creer()} disabled={enCours}>{enCours ? 'Un instant…' : 'Créer la semaine'}</Btn>}>
+      <p className="mb-3 text-sous text-brume">La même journée d’école du lundi au vendredi ; tu pourras changer un jour ensuite.</p>
       <div className="groupe mb-3 bg-fond">
         <label className={`${ligne} border-b border-trait`}>
           <span className="min-w-0 flex-1 text-corps">Entrée en classe</span>
@@ -1481,6 +1603,93 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
   )
 }
 
+/** Une semaine type pour tout le monde (Elisa, 19 déc. : « pour les horaires qui se répètent chaque semaine ») : quoi,
+ *  quels jours, de quelle heure à quelle heure, et la pause du midi si on veut. L'école d'un enfant garde la sienne
+ *  (classe, cantine, garderie : AjoutJourneeType). */
+function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: () => void; onRetour: () => void }) {
+  const { state, api, toast } = useHome()
+  const estMoi = membre.id === state.me.id
+  // le nom qui va de soi, d'après mes journées (on peut le changer)
+  const [titre, setTitre] = useState(() => {
+    const j = estMoi ? lireJournees(membre.id) : []
+    return j.includes('travail') ? 'Travail' : j.includes('reconversion') ? 'Formation' : j.includes('etudes') ? 'Cours' : ''
+  })
+  const [jours, setJours] = useState<number[]>([1, 2, 3, 4, 5])
+  const [debut, setDebut] = useState('09:00')
+  const [fin, setFin] = useState('17:30')
+  const [pause, setPause] = useState(false)
+  const [pauseDebut, setPauseDebut] = useState('12:30')
+  const [pauseFin, setPauseFin] = useState('13:30')
+  const [enCours, setEnCours] = useState(false)
+  // une pause qui ne tient pas dans la journée est ignorée (le créneau reste entier)
+  const coupe = pause && pauseDebut > debut && pauseFin > pauseDebut && pauseFin < fin
+  const nouveaux = useMemo<CoursNouveau[]>(() => {
+    const base = { member_id: membre.id, titre: titre.trim().slice(0, 60), salle: null, semaine: 'toutes' as const, preparatifs: [] }
+    const morceaux: [string, string][] = coupe ? [[debut, pauseDebut], [pauseFin, fin]] : [[debut, fin]]
+    return [...jours].sort((a, b) => a - b).flatMap((jour) => morceaux.map(([d, f]) => ({ ...base, jour, debut: d, fin: f })))
+  }, [titre, jours, debut, fin, coupe, pauseDebut, pauseFin, membre.id])
+  const manque = !titre.trim() ? 'ce que c’est (Travail, Cours…)' : !jours.length ? 'au moins un jour' : fin <= debut ? 'une heure de fin après le début' : null
+  const creer = async () => {
+    if (manque) return
+    setEnCours(true)
+    try {
+      await garder(api, state.family.id, membre.id, nouveaux, true)
+      success()
+      toast(estMoi ? 'Ta semaine est prête' : `La semaine de ${membre.display_name} est prête`)
+      onClose()
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    } finally {
+      setEnCours(false)
+    }
+  }
+  const ligne = 'flex min-h-[52px] items-center gap-3 px-3.5 py-2'
+  const heure = 'rounded-[10px] bg-carte px-2.5 py-1.5 text-corps shadow-carte'
+  return (
+    <Sheet title="Créer une semaine type" onClose={onClose} retour={onRetour} cacherBasAuClavier footer={<Btn onClick={() => void creer()} manque={manque} disabled={enCours}>{enCours ? 'Un instant…' : 'Créer la semaine'}</Btn>}>
+      <p className="mb-3 text-sous text-brume">Les mêmes horaires chaque semaine ; tu pourras changer un jour ensuite.</p>
+      <label className="mb-3.5 block text-sous font-semibold">C’est quoi ?
+        <input enterKeyHint="done" className="champ mt-1" value={titre} maxLength={60} placeholder="Ex. Travail, Cours, Formation" onChange={(e) => setTitre(e.target.value)} />
+      </label>
+      <p className="mb-1.5 text-sous font-semibold">Quels jours ?</p>
+      <div className="mb-3.5 grid grid-cols-6 gap-1.5" role="group" aria-label="Quels jours">
+        {JOURS_COURTS.map((j, i) => {
+          const on = jours.includes(i + 1)
+          return (
+            <button key={j} type="button" aria-pressed={on} aria-label={JOURS[i]} onClick={() => (select(), setJours(on ? jours.filter((x) => x !== i + 1) : [...jours, i + 1]))} className={`presse min-h-10 rounded-[12px] text-note font-semibold transition-colors ${on ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>{j}</button>
+          )
+        })}
+      </div>
+      <div className="groupe mb-3 bg-fond">
+        <label className={`${ligne} border-b border-trait`}>
+          <span className="min-w-0 flex-1 text-corps">Début</span>
+          <input type="time" className={heure} value={debut} onChange={(e) => e.target.value && setDebut(e.target.value)} />
+        </label>
+        <label className={ligne}>
+          <span className="min-w-0 flex-1 text-corps">Fin</span>
+          <input type="time" className={heure} value={fin} onChange={(e) => e.target.value && setFin(e.target.value)} />
+        </label>
+      </div>
+      <div className="groupe bg-fond">
+        <div className={ligne}>
+          <span className="min-w-0 flex-1 text-corps">Une pause le midi</span>
+          <Switch on={pause} onChange={setPause} label="Une pause le midi" />
+        </div>
+        <Volet ouvert={pause}>
+          <label className={`${ligne} border-t border-trait`}>
+            <span className="min-w-0 flex-1 text-corps">Début de la pause</span>
+            <input type="time" className={heure} value={pauseDebut} onChange={(e) => e.target.value && setPauseDebut(e.target.value)} />
+          </label>
+          <label className={`${ligne} border-t border-trait`}>
+            <span className="min-w-0 flex-1 text-corps">Fin de la pause</span>
+            <input type="time" className={heure} value={pauseFin} onChange={(e) => e.target.value && setPauseFin(e.target.value)} />
+          </label>
+        </Volet>
+      </div>
+    </Sheet>
+  )
+}
+
 function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { titreFeuille: string; enfant: Member; depart?: Cours; onClose: () => void; onRetour: () => void }) {
   const { state, api, toast } = useHome()
   const [titre, setTitre] = useState(depart?.titre ?? '')
@@ -1500,7 +1709,9 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
     setPreparatifs([...preparatifs, t])
     setAjoutPrep('')
   }
-  const manque = !titre.trim() ? 'le nom du cours' : fin <= debut ? 'une heure de fin après le début' : null
+  // un adulte : un créneau (cours, travail, activité) et ce qu'il ne faut pas oublier, plutôt que le sac
+  const ecole = estEnfant(enfant)
+  const manque = !titre.trim() ? (ecole ? 'le nom du cours' : 'le nom du créneau') : fin <= debut ? 'une heure de fin après le début' : null
   const valider = async () => {
     if (manque) return
     setEnCours(true)
@@ -1510,7 +1721,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
       else await api.ajouterCours(state.family.id, [{ ...c, member_id: enfant.id }])
       success()
       signalerCours()
-      toast(depart ? 'Cours modifié' : `${c.titre} ajouté pour ${enfant.display_name}`)
+      toast(depart ? (ecole ? 'Cours modifié' : 'Créneau modifié') : `${c.titre} ajouté pour ${enfant.id === state.me.id ? 'toi' : enfant.display_name}`)
       onClose()
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')
@@ -1521,8 +1732,8 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
   return (
     <Sheet title={titreFeuille} onClose={onClose} retour={onRetour} cacherBasAuClavier footer={<Btn onClick={() => void valider()} manque={manque} disabled={enCours}>{depart ? 'Enregistrer' : 'Ajouter'}</Btn>}>
       <div className="flex flex-col gap-3.5">
-        <label className="block text-sous font-semibold">Cours ou activité
-          <input enterKeyHint="done" className="champ mt-1" value={titre} maxLength={60} placeholder="Ex. Piscine, Anglais, Danse" onChange={(e) => setTitre(e.target.value)} />
+        <label className="block text-sous font-semibold">{ecole ? 'Cours ou activité' : 'Cours, travail ou activité'}
+          <input enterKeyHint="done" className="champ mt-1" value={titre} maxLength={60} placeholder={ecole ? 'Ex. Piscine, Anglais, Danse' : 'Ex. Travail, Anglais, Yoga'} onChange={(e) => setTitre(e.target.value)} />
         </label>
         <div>
           <p className="mb-1.5 text-sous font-semibold">Le jour</p>
@@ -1544,7 +1755,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
           <Segments value={semaine} onChange={setSemaine} options={[{ key: 'toutes', label: 'Toutes' }, { key: 'A', label: 'Semaine A' }, { key: 'B', label: 'Semaine B' }]} />
         </div>
         <div>
-          <p className="mb-1.5 text-sous font-semibold">À glisser dans le sac</p>
+          <p className="mb-1.5 text-sous font-semibold">{ecole ? 'À glisser dans le sac' : 'À ne pas oublier'}</p>
           <div className="flex flex-wrap gap-1.5">
             {preparatifs.map((p) => (
               <button key={p} type="button" onClick={() => (select(), setPreparatifs(preparatifs.filter((x) => x !== p)))} aria-label={`Retirer ${p}`} className="presse flex min-h-9 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
@@ -1557,7 +1768,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
           </div>
           {preparatifs.length < 6 && (
             <form className="mt-2 flex gap-2" onSubmit={(e) => (e.preventDefault(), ajouterPrep(ajoutPrep))}>
-              <input enterKeyHint="done" className="champ min-w-0 flex-1" value={ajoutPrep} maxLength={40} placeholder="Ex. Flûte, cahier de chant" onChange={(e) => setAjoutPrep(e.target.value)} />
+              <input enterKeyHint="done" className="champ min-w-0 flex-1" value={ajoutPrep} maxLength={40} placeholder={ecole ? 'Ex. Flûte, cahier de chant' : 'Ex. Badge, ordinateur'} onChange={(e) => setAjoutPrep(e.target.value)} />
               <button type="submit" disabled={!ajoutPrep.trim()} className="presse min-h-[48px] shrink-0 rounded-[14px] bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce disabled:opacity-50">Ajouter</button>
             </form>
           )}

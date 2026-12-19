@@ -22,6 +22,17 @@ test('qui remplit l’emploi du temps dépend de l’âge', () => {
   assert.equal(I.jeSuisEnCours(['travail', 'reconversion']), true)
   assert.equal(I.jeSuisEnCours(['college']), true)
   assert.equal(I.jeSuisEnCours([]), false)
+  assert.equal(I.jeSuisEnCours(['enfants', 'maison']), false)
+})
+
+test('« Chacun son rythme » propose ce qui sert, d’après les journées', () => {
+  assert.equal(I.monEmploiDuTemps(['travail']).titre, 'Mes horaires de travail')
+  assert.equal(I.monEmploiDuTemps(['etudes']).titre, 'Mon emploi du temps')
+  assert.equal(I.monEmploiDuTemps(['reconversion']).titre, 'Mon emploi du temps')
+  assert.equal(I.monEmploiDuTemps(['travail', 'etudes']).titre, 'Mes horaires et mes cours')
+  assert.equal(I.monEmploiDuTemps(['travail', 'enfants']).titre, 'Mes horaires de travail')
+  // à la retraite, à la maison, ou seulement les enfants : rien pour moi
+  for (const j of [['retraite'], ['maison'], ['maison', 'enfants'], []]) assert.equal(I.monEmploiDuTemps(j), null, j.join('+'))
 })
 
 test('seules les pages utiles se montrent', () => {

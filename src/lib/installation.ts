@@ -9,10 +9,16 @@
 //   • maternelle, primaire : le parent, avec une journée type (pas de Pronote à cet âge) ;
 //   • collège, lycée : lui-même, quand il arrive avec son téléphone ; le parent, s'il n'en a pas (Pronote, photo) ;
 //   • un adulte en études ou en formation : lui-même.
+//
+// Les journées (Elisa, 19 déc.) : « Je m'occupe d'un ou plusieurs enfants » dit qui tient les horaires des enfants ;
+// l'écran d'après (« Chacun son rythme ») propose seulement ce qui sert : mes horaires de travail, mes cours, ceux de mes
+// enfants. À la retraite, ou à la maison sans enfant, on passe. Pas un mot de Pronote ici : les façons d'importer
+// viennent après « + Ajouter ».
 
 export type Niveau = 'bebe' | 'maternelle' | 'primaire' | 'college' | 'lycee'
-/** Ce qui remplit mes journées (plusieurs réponses possibles : on peut travailler et étudier). */
-export type Journee = 'travail' | 'etudes' | 'reconversion' | 'maison' | 'retraite' | 'primaire' | 'college' | 'lycee'
+/** Ce qui remplit mes journées (plusieurs réponses possibles : on peut travailler et étudier). « reconversion » : « Je suis
+ *  en formation » (le nom est resté, pour les réponses déjà gardées) ; « enfants » : je m'occupe d'un ou plusieurs enfants. */
+export type Journee = 'travail' | 'etudes' | 'reconversion' | 'maison' | 'retraite' | 'enfants' | 'primaire' | 'college' | 'lycee'
 export type Role = 'cree' | 'rejoint'
 export type Page = 'famille' | 'moi' | 'plannings' | 'allergies' | 'gouts' | 'notifs' | 'position' | 'contacts' | 'debut'
 
@@ -47,8 +53,17 @@ export const telephoneParDefaut = (n: Niveau) => n === 'college' || n === 'lycee
 export const aUnPlanning = (n: Niveau | undefined) => n !== 'bebe'
 /** Par où commencer : une journée type avant le collège, Pronote ou une photo ensuite. */
 export const modeDeDepart = (n: Niveau | undefined): 'type' | 'menu' => (n === 'maternelle' || n === 'primaire' ? 'type' : 'menu')
-/** Mes journées appellent un emploi du temps (le mien) : école, études, formation. */
-export const jeSuisEnCours = (j: readonly Journee[]) => j.some((x) => x !== 'travail' && x !== 'maison' && x !== 'retraite')
+/** Mes journées appellent un emploi du temps de cours (le mien) : école, études, formation. */
+export const jeSuisEnCours = (j: readonly Journee[]) => j.some((x) => ['etudes', 'reconversion', 'primaire', 'college', 'lycee'].includes(x))
+/** Ce que l'écran « Chacun son rythme » me propose pour moi : mes horaires de travail, mes cours, les deux, ou rien. */
+export function monEmploiDuTemps(j: readonly Journee[]): { titre: string; detail: string } | null {
+  const travail = j.includes('travail')
+  const cours = jeSuisEnCours(j)
+  if (travail && cours) return { titre: 'Mes horaires et mes cours', detail: 'Travail, études, formation…' }
+  if (travail) return { titre: 'Mes horaires de travail', detail: 'Tes jours et tes heures de travail' }
+  if (cours) return { titre: 'Mon emploi du temps', detail: 'Cours, études, formation…' }
+  return null
+}
 
 /** Les pages, dans l'ordre. Elles ne se montrent que si elles ont quelque chose à demander. */
 export function pagesDe(o: { role: Role; enfant: boolean; plannings: boolean; cuisineFaite: boolean; notifsFaites: boolean }): Page[] {
@@ -171,7 +186,8 @@ export function finirInstallation(fid: string) {
   }
 }
 
-/** Mes journées, gardées après l'installation : l'onglet « Cours » s'ouvre aussi à un adulte qui étudie. */
+/** Mes journées, gardées après l'installation : la semaine type propose « Travail » ou « Cours », et les cartes « L'école »
+ *  d'« À venir » comptent un adulte qui étudie. */
 export function lireJournees(membre: string): Journee[] {
   try {
     const v = JSON.parse(localStorage.getItem(cleJournees(membre)) ?? '[]') as unknown

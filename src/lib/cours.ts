@@ -1,5 +1,5 @@
 // Les plannings scolaires (Elisa, 10 déc. : sa maquette « Organiser · Plannings scolaires ») : l'emploi du temps de
-// chaque enfant, qu'on retrouve dans l'agenda (« 🎒 Cours ») et dans « À venir » (sa journée, ce qu'il faut glisser
+// chaque enfant, qu'on retrouve dans l'agenda (« Emplois du temps ») et dans « À venir » (sa journée, ce qu'il faut glisser
 // dans le sac). Ici, rien que le calcul : les semaines A et B, la journée d'un enfant (les cours de la semaine et les
 // séances lues dans Pronote, cours annulés compris), son résumé, l'emoji et la couleur d'une matière.
 // Sans notification (Elisa, 10 déc.) : un cours annulé se voit dans l'appli, rien n'est envoyé.
@@ -160,6 +160,9 @@ const MATIERES: [RegExp, string, Couleur][] = [
   [/badminton/, '🏸', 'vert'],
   [/\beps\b|sport|gym|education physique|athletisme|\bhand|basket|foot|judo|escalade/, '👟', 'vert'],
   [/danse/, '🩰', 'corail'],
+  // les horaires d'un adulte (Elisa, 19 déc. : l'emploi du temps n'est plus seulement celui de l'école)
+  [/travail|bureau|boulot|reunion/, '💼', 'bleu'],
+  [/formation|alternance/, '🎓', 'violet'],
   [/cantine|dejeuner|repas|refectoire/, '🍽️', 'miel'],
   [/garderie|periscolaire|etude|accueil/, '🧩', 'bleu'],
   [/math|calcul|geometrie/, '📐', 'violet'],
