@@ -1,6 +1,6 @@
 import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
 import { ReactionsJeu } from './reactionsJeu'
-import { Check, Crown, Flag, ImagePlus, Lightbulb, LogOut, RotateCcw, X } from 'lucide-react'
+import { Check, Crown, Flag, ImagePlus, Lightbulb, LogOut, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import {
@@ -13,8 +13,6 @@ import {
   PANDA,
   PARTIES,
   PHRASES_DEMO,
-  nettoyerQuestion,
-  QDN_PERSO_MAX,
   questionsAuHasard,
   QUESTIONS_QDN,
   quiDeNous,
@@ -102,16 +100,6 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const annee = kind === 'annee'
-  // Qui de nous : ses propres questions, trois au plus (Elisa, 29 nov.), mêlées aux nôtres
-  const [persos, setPersos] = useState<string[]>([])
-  const [saisie, setSaisie] = useState('')
-  const ajouterQuestion = () => {
-    const q = nettoyerQuestion(saisie)
-    if (q.length < 3 || persos.length >= QDN_PERSO_MAX) return
-    select()
-    setPersos((l) => (l.some((x) => x.toLowerCase() === q.toLowerCase()) ? l : [...l, q]))
-    setSaisie('')
-  }
   const family = useMemo(() => {
     const urls = [...state.moments.filter(m => !m.hors_fil || !!m.challenge).map((m) => m.image_url), ...souvenirsDeTous(state.folderItems, state.folders).map((i) => i.image_url), ...state.answers.map((a) => a.photo_url)].filter((u): u is string => !!u)
     return [...new Set(urls)].slice(0, 24)
@@ -141,16 +129,9 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         blobs = await Promise.all(picks.map(async (p) => p.blob ?? (await (await fetch(p.url)).blob())))
         setup = { annees: picks.map((p) => p.annee) }
       }
-      if (kind === 'quidenous') setup = { q: [...persos, ...questionsAuHasard().slice(0, Math.max(3, 8 - persos.length))] }
-      let id: string
-      try {
-        id = await api.startPartie(state.family.id, kind, who, setup, blobs)
-      } catch (e) {
-        // une base qui ne connaît pas encore les questions écrites : la partie part avec les nôtres
-        if (!(kind === 'quidenous' && persos.length && /COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e)))) throw e
-        id = await api.startPartie(state.family.id, kind, who, { q: questionsAuHasard() }, blobs)
-        toast('Vos questions arrivent avec la prochaine mise à jour : la partie démarre avec les nôtres.', 'info')
-      }
+      // plus de questions écrites par la famille dans les jeux (Elisa, 19 déc.) : rien que les nôtres
+      if (kind === 'quidenous') setup = { q: questionsAuHasard() }
+      const id = await api.startPartie(state.family.id, kind, who, setup, blobs)
       // les autres reçoivent tout de suite l'invitation à rejoindre la salle
       inviterDansSalle(api, state.family.id, me.id, who, id, meta.name)
       await reload()
@@ -177,7 +158,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
     <Sheet
       title={meta.name}
       onClose={onClose}
-      tall={annee || kind === 'quidenous'}
+      tall={annee}
       footer={
         pasAssez ? (
           // inviter : pour les responsables, les seuls à voir le code de la maison
@@ -236,39 +217,6 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
       {kind === 'quidenous' && (
         <>
           <p className="mt-5 text-center text-note text-brume">{QUESTIONS_QDN.length > 0 && `${quiDeNous(nbJoueurs)} ${QUESTIONS_QDN[0]} ?`} Huit questions, chacun retourne en secret la carte de quelqu’un, puis on découvre les choix.</p>
-          {/* ses propres questions (trois au plus), qui passent en premier */}
-          <p className="mt-5 text-sous font-semibold">
-            Tes questions <span className="font-normal text-brume">· facultatif, {QDN_PERSO_MAX} au plus</span>
-          </p>
-          {persos.map((q, i) => (
-            <div key={q} className="anim-entre mt-2 flex items-center gap-2 rounded-[16px] bg-carte py-2 pl-3.5 pr-1.5 shadow-carte">
-              <span className="min-w-0 flex-1 text-sous">
-                <span className="text-brume">{quiDeNous(nbJoueurs)} </span>
-                <span className="font-semibold">{q}</span> ?
-              </span>
-              <button type="button" onClick={() => (tap(), setPersos((l) => l.filter((_, k) => k !== i)))} aria-label={`Retirer « ${q} »`} className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-remplissage text-brume">
-                <X size={16} strokeWidth={2.6} />
-              </button>
-            </div>
-          ))}
-          {persos.length < QDN_PERSO_MAX && (
-            <form
-              className="mt-2 flex items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                ajouterQuestion()
-              }}
-            >
-              <label className="flex min-h-12 min-w-0 flex-1 items-center rounded-full bg-carte pl-4 pr-3 shadow-carte focus-within:ring-2 focus-within:ring-teinte/30">
-                <span className="shrink-0 text-sous text-brume">{quiDeNous(nbJoueurs)}</span>
-                <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="chante le plus faux" maxLength={90} enterKeyHint="done" aria-label="Ta question" className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-corps outline-hidden placeholder:text-pale" />
-                <span className="shrink-0 text-sous text-brume">?</span>
-              </label>
-              <button type="submit" onPointerDown={(e) => e.preventDefault()} disabled={nettoyerQuestion(saisie).length < 3} className="presse ios-primary h-12 shrink-0 rounded-full px-4 text-sous font-semibold text-white disabled:opacity-40">
-                Ajouter
-              </button>
-            </form>
-          )}
         </>
       )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Check, Plus, RotateCcw } from 'lucide-react'
+import { Check, RotateCcw } from 'lucide-react'
 import {
-  AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, RANGS, chaos, dansLaPartie, demarrer, manches, prochaine, suivanteDansPartie, thermo, titreClasse, unite,
+  AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, RANGS, chaos, demarrer, manches, prochaine, suivanteDansPartie, thermo, unite,
   type ActionDirect, type ContenuDirect, type JeuDirect, type ReponseDirect, type SalonDirect,
 } from '../lib/soireesDirect'
 import { useHome } from '../lib/store'
 import { select, success, tap } from '../lib/haptic'
 import type { Member } from '../lib/types'
-import { Avatar, Page, Sheet } from './ui'
+import { Avatar, Page } from './ui'
 import { usePrevenir } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
 import { JEUX_FAMILLE, JouerDilemme, JouerProbable, JouerTrio, QuestionFamille, VerdictDilemme, VerdictProbable, VerdictTrio, bulleFamille } from './jeuxDirectFamille'
@@ -58,7 +58,6 @@ function Salon({ jeu }: { jeu: Def }) {
   const gens = useMemo(() => new Map([state.me, ...state.members].map((m) => [m.id, m])), [state.me, state.members])
   const [s, setS] = useState<SalonDirect | null>(null)
   const [erreur, setErreur] = useState('')
-  const [creer, setCreer] = useState(false)
   const ref = useRef<SalonDirect | null>(null)
   const verrou = useRef(false)
   // « Qui l'a écrit ? » : ma réponse, pour reconnaître ma carte au moment de voter
@@ -199,7 +198,6 @@ function Salon({ jeu }: { jeu: Def }) {
             <span className="soiree-cadre -rotate-1 whitespace-nowrap rounded-lg bg-(--accent) px-2.5 py-1 font-rond text-[14px] font-extrabold text-white">{Math.min(k + 1, total)} / {total}</span>
             <span className="flex-1" />
             {jeu.id === 'connait' && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#111] disabled:opacity-60" aria-label="Changer de vedette">⭐ Vedette</button>}
-            <button type="button" disabled={!s} onClick={() => { tap(); setCreer(true) }} className="soiree-petit flex h-10 items-center gap-1 whitespace-nowrap rounded-full bg-white px-3 text-[12.5px] font-extrabold text-[#111]"><Plus size={14} strokeWidth={3} aria-hidden="true" /> Créer</button>
             <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} clair />
           </div>
         )}
@@ -352,7 +350,6 @@ function Salon({ jeu }: { jeu: Def }) {
           ))}
         </div>
       </div>
-      {creer && s && <Creer jeu={jeu.id} amb={amb} onClose={() => setCreer(false)} lancer={(c) => { setCreer(false); void agir('suivante', avecVedette(dansLaPartie(c, s.contenu))) }} />}
     </section>
   )
 }
@@ -678,37 +675,4 @@ function verdictBulle(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Map<str
     return max > 0 && n.get(moi) === max
   }).length
   return gagnes ? `La famille t’a donné ${gagnes} rôle${gagnes > 1 ? 's' : ''} sur 3. Tu assumes ?` : 'Les votes sont révélés ! Regarde qui a hérité de chaque rôle.'
-}
-
-// ───────────── Créer sa propre manche ─────────────
-function Creer({ jeu, amb, onClose, lancer }: { jeu: JeuDirect; amb?: string; onClose: () => void; lancer: (c: ContenuDirect) => void }) {
-  const [q, setQ] = useState(jeu === 'avoues' ? 'As-tu déjà ' : '')
-  const [trois, setTrois] = useState(['', '', ''])
-  const avecQ = jeu !== 'classe' && jeu !== 'trio' && jeu !== 'dilemme'
-  const nb = jeu === 'dilemme' ? 2 : jeu === 'classe' || jeu === 'roles' || jeu === 'trio' ? 3 : 0
-  const avecTrois = nb > 0
-  const max = jeu === 'roles' ? 50 : jeu === 'trio' ? 60 : 100
-  const ok = (!avecQ || q.trim().length >= (jeu === 'verites' ? 3 : 8)) && (!avecTrois || trois.slice(0, nb).every((t) => t.trim().length >= 2))
-  const titre = { avoues: 'Nouvelle question', classe: 'Nouvelle manche', roles: 'Nouveau scénario', grave: 'Nouvelle situation', ecrit: 'Nouvelle question', verites: 'Nouveau thème', connait: 'Nouvelle question', probable: 'Nouvelle question', trio: 'Nouveau trio', dilemme: 'Nouveau dilemme' }[jeu]
-  const envoyer = () => {
-    if (!ok) return
-    const t = trois.slice(0, nb).map((x) => x.trim())
-    lancer(jeu === 'trio' || jeu === 'dilemme' ? { items: t, amb } : jeu === 'classe' ? { titre: titreClasse(amb), items: t, amb } : jeu === 'roles' ? { q: q.trim(), roles: t, amb } : { q: q.trim(), amb })
-  }
-  return (
-    <Sheet title={titre} onClose={onClose}>
-      <form data-ok className="space-y-3 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); envoyer() }}>
-        <p className="text-sous text-brume">Elle s’affiche tout de suite sur le téléphone de chacun.</p>
-        {avecQ && (
-          <textarea enterKeyHint={avecTrois ? 'next' : 'done'} className="champ min-h-[88px] w-full resize-none" maxLength={160} value={q} onChange={(e) => setQ(e.target.value)} aria-label={jeu === 'roles' ? 'La situation' : 'La question'}
-            placeholder={jeu === 'roles' ? 'Vous ouvrez un restaurant. Qui cuisine, qui sert, qui goûte tout ?' : jeu === 'grave' ? 'Quelqu’un finit le chocolat sans prévenir.' : jeu === 'ecrit' ? 'Ton achat le plus inutile en 4 mots ?' : jeu === 'verites' ? 'Nos pires bourdes à l’école' : jeu === 'connait' ? 'Ma destination de rêve ?' : jeu === 'probable' ? '… finir le gâteau en cachette ?' : 'As-tu déjà…'} />
-        )}
-        {avecTrois && trois.slice(0, nb).map((t, i) => (
-          <input enterKeyHint={i < nb - 1 ? 'next' : 'done'} key={i} className="champ w-full" maxLength={max} value={t} onChange={(e) => setTrois(trois.map((x, k) => (k === i ? e.target.value : x)))}
-            aria-label={jeu === 'roles' ? `Rôle ${i + 1}` : jeu === 'dilemme' ? `Choix ${i + 1}` : jeu === 'trio' ? `Chose ${i + 1}` : `Situation ${i + 1}`} placeholder={jeu === 'roles' ? ['🧑‍🍳 Cuisine', '🍽️ Sert les plats', '😋 Goûte tout'][i] : jeu === 'dilemme' ? ['Vivre sans téléphone un mois', 'Vivre sans dessert un an'][i] : jeu === 'trio' ? ['Les crêpes', 'Les gaufres', 'Les beignets'][i] : `Situation ${i + 1}…`} />
-        ))}
-        <button type="submit" disabled={!ok} className="presse min-h-12 w-full rounded-full bg-teinte text-sous font-bold text-white disabled:opacity-40">Jouer celle-là</button>
-      </form>
-    </Sheet>
-  )
 }
