@@ -1578,9 +1578,9 @@ export function createLocalBackend(): Backend {
         const d = f.folders.find((x) => x.id === id)
         return !d?.reserve || d.owner_id === me.id || f.folderMembers.some((x) => x.folder_id === id && x.member_id === me.id)
       } }
-      // la corbeille : ce que j'ai supprimé il y a moins de 30 jours (au-delà, c'est effacé)
-      const TRENTE = 30 * 86400000
-      const perime = (x: { deleted_at?: string | null }) => !!x.deleted_at && Date.now() - Date.parse(x.deleted_at) > TRENTE
+      // plus de corbeille (Elisa, 19 déc. : « il n'y aura pas les trucs de 30 jours conservés ») : ce qui y était encore
+      // part pour de bon
+      const perime = (x: { deleted_at?: string | null }) => !!x.deleted_at
       if ([...f.moments, ...f.folders, ...f.folderItems].some(perime)) {
         const albums = new Set(f.folders.filter(perime).map((d) => d.id))
         f.moments = f.moments.filter((m) => !perime(m))
@@ -1648,7 +1648,7 @@ export function createLocalBackend(): Backend {
         defiHorsFil: true,
         reponsesVivantes: true,
         modifiables: true,
-        corbeille: true,
+        corbeille: false,
         endroits: f.endroits ?? [],
         endroitsPartages: true,
         numerosPartages: true,

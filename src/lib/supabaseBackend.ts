@@ -56,7 +56,6 @@ const viseEnBase = () => colonneEnBase('vise')
 const fichiersDe = (m: Moment) => [m.image_path, m.audio_path, m.video_path, m.poster_path, ...(m.photos ?? [])].filter((x): x is string => !!x)
 // …et pour la corbeille de 30 jours (supabase/migrations/20261127230000_corbeille.sql)
 const corbeilleEnBase = () => colonneEnBase('deleted_at')
-const TRENTE_JOURS = 30 * 86400000
 
 function check<T>(r: { data: T; error: { message: string } | null }): T {
   if (r.error) throw new Error(r.error.message)
@@ -879,11 +878,13 @@ export function createSupabaseBackend(): Backend {
         for (const g of parties) if (isMemory(g.state)) g.photos = g.state.paths.map((p) => byPath.get(p) ?? null)
         for (const p of groupes) if (p.kind === 'annee') p.photos = (p.state as AnneeState).photos.map((x) => byPath.get(x) ?? null)
       }
-      // La corbeille : ce que j'ai supprimé (la base ne montre la corbeille qu'à la personne qui l'a remplie) ; un
-      // album supprimé emporte ses souvenirs avec lui. Passé 30 jours, on l'efface pour de bon, sans attendre la nuit.
-      const corbeille = await corbeilleEnBase()
+      // Plus de corbeille (Elisa, 19 déc. : « il n'y aura pas les trucs de 30 jours conservés ») : supprimer efface tout de
+      // suite. Ce qui était encore à la corbeille (la base ne la montre qu'à la personne qui l'a remplie) part pour de
+      // bon, sans attendre 30 jours ; un album supprimé emporte ses souvenirs avec lui.
+      const corbeille = false
+      const enBase = await corbeilleEnBase()
       const jete = (x: { deleted_at?: string | null }) => !!x.deleted_at
-      const perime = (x: { deleted_at?: string | null }) => !!x.deleted_at && Date.now() - Date.parse(x.deleted_at) > TRENTE_JOURS
+      const perime = jete
       const albumsVivants = new Set(dossiers.filter((d) => !jete(d) && !dossiers.some((r) => r.id === d.root_id && jete(r))).map((d) => d.id))
       // un album à la corbeille : ce qu'il contient encore (ses photos, vidéos et notes partent avec lui)
       const contenuDe = (id: string) => {
@@ -891,7 +892,7 @@ export function createSupabaseBackend(): Backend {
         return { photos: l.filter((i) => i.kind === 'photo').length, videos: l.filter((i) => i.kind === 'video').length, notes: l.filter((i) => i.kind === 'note' || i.kind === 'dessin').length }
       }
       const jetes = { moments: moms.filter((m) => jete(m) && !perime(m)), folders: dossiers.filter((d) => jete(d) && !perime(d)).map((d) => ({ ...d, contenu: contenuDe(d.id) })), folderItems: contenus.filter((i) => jete(i) && !perime(i)) }
-      if (corbeille) {
+      if (enBase) {
         const vieux = { moments: moms.filter(perime), folders: dossiers.filter(perime), folderItems: contenus.filter(perime) }
         if (vieux.moments.length || vieux.folders.length || vieux.folderItems.length)
           void (async () => {

@@ -38,7 +38,6 @@ import { CarteEnvieFil } from '../components/partagerEnvie'
 import { lireEnvieFil } from '../lib/envieFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
 import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
-import { Corbeille } from './Corbeille'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { peutSupprimer } from '../lib/droits'
 import { devinerUnivers, UNIVERS } from '../lib/envies'
@@ -50,14 +49,14 @@ import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } fr
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
 
-type Vue = { k: 'fil' } | { k: 'albums' } | { k: 'corbeille' } | { k: 'album'; id: string; depuis: 'fil' | 'albums' | 'evenement' }
+type Vue = { k: 'fil' } | { k: 'albums' } | { k: 'album'; id: string; depuis: 'fil' | 'albums' | 'evenement' }
 type RaccourciFil = { id: string; onClose: () => void; onFil: () => void }
 
 export default function FilFamilial({ raccourci, retour }: { raccourci?: RaccourciFil; /** un album ouvert depuis son événement : où ramène son bouton */ retour?: Retour }) {
   const { state } = useHome()
   const [vue, setVue] = useState<Vue>({ k: 'fil' })
   const album = vue.k === 'album' && state.folders.some((f) => f.id === vue.id) ? vue : null
-  const liste = vue.k === 'albums' || vue.k === 'corbeille' || album?.depuis === 'albums'
+  const liste = vue.k === 'albums' || album?.depuis === 'albums'
   const ouvrirAlbum = (id: string) => {
     setVue({ k: 'album', id, depuis: 'fil' })
     raccourci?.onFil()
@@ -93,11 +92,10 @@ export default function FilFamilial({ raccourci, retour }: { raccourci?: Raccour
         <Fil onAlbum={ouvrirAlbum} onAlbums={() => setVue({ k: 'albums' })} raccourci={vueRaccourci} />
       </div>
       {liste && (
-        <div className="h-full" hidden={!!raccourci || !!album || vue.k === 'corbeille'}>
-          <AlbumsListe onOpen={(id) => setVue({ k: 'album', id, depuis: 'albums' })} onBack={() => setVue({ k: 'fil' })} onCorbeille={() => setVue({ k: 'corbeille' })} />
+        <div className="h-full" hidden={!!raccourci || !!album}>
+          <AlbumsListe onOpen={(id) => setVue({ k: 'album', id, depuis: 'albums' })} onBack={() => setVue({ k: 'fil' })} />
         </div>
       )}
-      {vue.k === 'corbeille' && <div className="h-full" hidden={!!raccourci}><Corbeille onBack={() => setVue({ k: 'albums' })} /></div>}
       {album && <div className="h-full" hidden={!!raccourci}><FolderView key={album.id} id={album.id} retour={versEvenement ? nomDuRetour(versEvenement) : album.depuis === 'albums' ? 'Albums' : 'Le fil'} onBack={quitterAlbum} /></div>}
     </>
   )
@@ -960,17 +958,12 @@ function Publication({
       ...(gardable ? [{ label: gardee ? 'Garder dans un autre album' : 'Garder dans un album', go: () => void garder() }] : []),
       ...(mo.body && !sondage && !voilee ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => (tap(), montrer('Texte copié'))).catch(() => undefined) }] : []),
       ...(peutSupprimer(mo.member_id, me, state.family) ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
-        const corbeille = !!state.corbeille
-        const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}.${corbeille ? ' Tu pourras la restaurer pendant 30 jours : Albums › Suppressions récentes.' : ''}`
-        if (!(await confirmer({ title: 'Supprimer cette publication ?', message, confirm: 'Supprimer', destructive: true }))) return
+        // plus de corbeille (Elisa, 19 déc.) : c'est pour de bon, la fenêtre le dit simplement
+        const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}. Elle ne pourra pas être récupérée.`
+        if (!(await confirmer({ title: 'Supprimer cette publication ?', message, confirm: 'Supprimer', destructive: true }))) return
         choc()
-        if (!corbeille) return void retirerConfirme(`publication:${mo.id}`, () => run((api) => api.deleteMoment(mo)))
-        // à la corbeille : elle se replie dans le fil (Elisa, 17 déc. : « c'est brutal »), et m'attend dans « Suppressions récentes »
-        void retirerConfirme(`publication:${mo.id}`, () => run(
-          (api) => api.jeter('moments', mo.id),
-          undefined,
-          (st: FamilyState) => ({ ...st, moments: st.moments.filter((m) => m.id !== mo.id), jetes: { moments: [{ ...mo, deleted_at: new Date().toISOString(), deleted_by: st.me.id }, ...(st.jetes?.moments ?? [])], folders: st.jetes?.folders ?? [], folderItems: st.jetes?.folderItems ?? [] } }),
-        ))
+        // elle se replie dans le fil (Elisa, 17 déc. : « c'est brutal »)
+        void retirerConfirme(`publication:${mo.id}`, () => run((api) => api.deleteMoment(mo)))
       } }] : []),
     ]
     const i = await choisir({ actions })

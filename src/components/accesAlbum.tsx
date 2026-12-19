@@ -10,7 +10,7 @@ import { Btn, Sheet } from './ui'
 
 /** Sous la couverture d'un album : qui le voit. La personne qui le gère le change d'ici ; les autres ne la voient que sur
  *  un album réservé (toute la maison voit les autres, rien à dire). */
-export function PastilleAcces({ folder, gere, changer }: { folder: Folder; gere: boolean; changer: () => void }) {
+export function PastilleAcces({ folder, gere, changer, compact = false }: { folder: Folder; gere: boolean; changer: () => void; /** à côté de l'événement : « Toute la maison » se dit par sa seule maison */ compact?: boolean }) {
   const { state } = useHome()
   const { me, members, folderMembers } = state
   if (!gere && !folder.reserve) return null
@@ -20,6 +20,13 @@ export function PastilleAcces({ folder, gere, changer }: { folder: Folder; gere:
   const dedans = <><Icone size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 truncate">{texte}</span></>
   const classe = `flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-note font-semibold ${folder.reserve ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`
   if (!gere) return <span className={classe}>{dedans}</span>
+  // l'album de toute la maison, sur la même ligne que son événement (Elisa, 19 déc. : plus de pastilles empilées) : la
+  // maison et sa flèche ; un album réservé garde ses mots, c'est ce qu'il faut voir
+  if (compact && visibilite === 'famille') return (
+    <button type="button" onClick={() => (tap(), changer())} aria-label={`Qui voit l’album : ${texte}. Changer`} className="presse cible flex min-h-9 shrink-0 items-center gap-0.5 rounded-full bg-carte pl-2.5 pr-2 text-encre shadow-carte">
+      <House size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /><ChevronDown size={14} strokeWidth={2.6} className="shrink-0 opacity-70" aria-hidden="true" />
+    </button>
+  )
   return (
     <button type="button" onClick={() => (tap(), changer())} aria-label={`Qui voit l’album : ${texte}. Changer`} className={`presse cible ${classe}`}>
       {dedans} <ChevronDown size={14} strokeWidth={2.6} className="-mr-0.5 shrink-0 opacity-70" aria-hidden="true" />

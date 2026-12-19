@@ -35,10 +35,9 @@ import { Ago, ago, compressImage, errorText } from '../lib/util'
 
 // ═════════════════════════ Tous les albums ═════════════════════════
 
-export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: string) => void; onBack: () => void; onCorbeille?: () => void }) {
+export function AlbumsListe({ onOpen, onBack }: { onOpen: (id: string) => void; onBack: () => void }) {
   const { state, api } = useHome()
   const prives = useAlbumsPrives(api, state.folders)
-  const nbJetes = (state.jetes?.moments.length ?? 0) + (state.jetes?.folderItems.length ?? 0) + (state.jetes?.folders.length ?? 0)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const [idAlbumARenommer, setIdAlbumARenommer] = useState<string | null>(null)
@@ -89,21 +88,6 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
           </>
         )}
 
-        {/* comme dans Photos sur l'iPhone : ce qu'on a supprimé, gardé 30 jours */}
-        {state.corbeille && onCorbeille && (
-          <button onClick={() => { tap(); onCorbeille() }} className="presse ligne-glisse mx-4 mt-6 flex min-h-[60px] w-[calc(100%-2rem)] items-center gap-3 rounded-groupe bg-carte px-4 py-2.5 text-left shadow-carte">
-            <span className="vignette flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
-              <Trash2 size={19} strokeWidth={2.3} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-corps font-semibold">Suppressions récentes</span>
-              {/* sur une ligne (« Conservés 30 jours, puis définitivement effacés » passait sur deux) */}
-              <span className="block text-note text-brume">Gardés 30 jours, puis effacés</span>
-            </span>
-            {nbJetes > 0 && <span className="text-sous font-semibold tabular-nums text-brume">{nbJetes}</span>}
-            <ChevronRight size={18} strokeWidth={2.4} className="fleche shrink-0 text-pale" />
-          </button>
-        )}
       </Screen>
       {albumARenommer && peutGererAlbum(albumARenommer, state.folders, state.me) && <RenameSheet folder={albumARenommer} onClose={() => setIdAlbumARenommer(null)} />}
       {creating && <NewFolderSheet onClose={() => setCreating(false)} onCreated={onOpen} />}
@@ -155,25 +139,11 @@ type Open =
 /** La couverture d'un album : entre la carte de la liste et le haut de l'album. */
 export const RATIO_COUVERTURE = 16 / 10
 
-const IL_RESTE = ' Tu pourras le restaurer pendant 30 jours : Albums › Suppressions récentes.'
-
-/** Retirer un souvenir d'un album : à la corbeille quand la base la connaît (30 jours pour le remettre), sinon effacé. */
+/** Retirer un souvenir d'un album : effacé pour de bon (plus de corbeille de 30 jours, Elisa, 19 déc.). */
 function useRetirer() {
-  const { state, run } = useHome()
-  const corbeille = !!state.corbeille
+  const { run } = useHome()
   // pas de bannière (la relecture du 6 déc.) : le souvenir quitte la liste sous les yeux, ça suffit à le dire
-  const jeter = (item: FolderItem) =>
-    corbeille
-      ? run(
-          (api) => api.jeter('folder_items', item.id),
-          undefined,
-          (st: FamilyState) => ({
-            ...st,
-            folderItems: st.folderItems.filter((x) => x.id !== item.id),
-            jetes: { moments: st.jetes?.moments ?? [], folders: st.jetes?.folders ?? [], folderItems: [{ ...item, deleted_at: new Date().toISOString(), deleted_by: st.me.id }, ...(st.jetes?.folderItems ?? [])] },
-          }),
-        )
-      : run((api) => api.deleteFolderItem(item))
+  const jeter = (item: FolderItem) => run((api) => api.deleteFolderItem(item))
   // l'écran revient, puis le souvenir s'en va sous les yeux (Elisa, 17 déc. : « c'est brutal ») : une note se replie, les
   // photos d'après glissent pour prendre la place de la sienne
   const retirer = async (item: FolderItem) => {
@@ -186,8 +156,7 @@ function useRetirer() {
   }
   // retirer d'un toucher (Elisa, 19 déc. : « ne mets pas de corbeille, supprime tout de suite quand on clique sur
   // retirer ») : plus de fenêtre à confirmer. La photo s'efface sur place, les autres glissent prendre sa place, et
-  // « Annuler » (avec son petit chrono) la rend pendant 5 secondes. Elle n'est retirée pour de bon qu'ensuite (et part
-  // alors dans « Suppressions récentes », comme avant).
+  // « Annuler » (avec son petit chrono) la rend pendant 5 secondes. Elle n'est effacée qu'ensuite, pour de bon.
   // plusieurs coup sur coup : un seul bandeau (« 3 photos ») et un seul « Annuler » qui les rend toutes, son chrono
   // repart à chaque nouvelle
   const retirerVite = (item: FolderItem, depuis?: Element | null) => {
@@ -216,7 +185,7 @@ function useRetirer() {
       })
     })
   }
-  return { retirer, retirerVite, apres: corbeille ? IL_RESTE : '' }
+  return { retirer, retirerVite }
 }
 
 /** Les derniers souvenirs retirés coup sur coup (un seul bandeau pour eux). */
@@ -339,26 +308,14 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   }
 
   const remove = async () => {
-    const corbeille = !!state.corbeille
     const ok = await confirmer({
-      title: `Supprimer « ${folder.name} » ?`,
-      message: corbeille ? 'Cet album et tout son contenu disparaissent pour tous les membres. Tu pourras le restaurer pendant 30 jours : Albums › Suppressions récentes.' : 'Cet album et tout son contenu seront supprimés pour tous les membres.',
+      title: `Supprimer « ${folder.name} » ?`,
+      message: 'Cet album et tout ce qu’il contient disparaissent pour tous les membres. Ils ne pourront pas être récupérés.',
       confirm: 'Supprimer l’album',
       destructive: true,
     })
     if (!ok) return
-    const fait = corbeille
-      ? await run(
-          (api) => api.jeter('folders', folder.id),
-          undefined,
-          (st: FamilyState) => ({
-            ...st,
-            folders: st.folders.filter((d) => d.id !== folder.id && d.root_id !== folder.id),
-            folderItems: st.folderItems.filter((x) => x.root_id !== folder.id),
-            jetes: { moments: st.jetes?.moments ?? [], folderItems: st.jetes?.folderItems ?? [], folders: [{ ...folder, deleted_at: new Date().toISOString(), deleted_by: st.me.id }, ...(st.jetes?.folders ?? [])] },
-          }),
-        )
-      : await run((api) => api.deleteFolder(folder))
+    const fait = await run((api) => api.deleteFolder(folder))
     if (fait) onBack()
   }
 
@@ -399,6 +356,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const showPhotos = filter === 'tout' || filter === 'photos'
   const showNotes = filter === 'tout' || filter === 'notes'
   const hasResults = (showPhotos && visiblePhotos.length > 0) || (showNotes && visibleNotes.length > 0) || visibleMedia.length > 0
+  const nbSouvenirs = photos.length + notes.length + media.length
   // les filtres : « Tout », puis seulement les sortes de souvenirs que le dossier contient (et celui qu'on regarde).
   // Pas de « Vocaux » : on ne peut plus en ajouter (27 nov.) ; ceux d'avant restent dans « Tout », « À écouter »
   const filtres = ([
@@ -486,15 +444,18 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           </div>
 
           <div data-glisse-racine="" className="relative -mt-7 rounded-t-[28px] bg-fond pb-4 pt-3">
+            {/* l'événement et qui voit l'album : une seule ligne, jamais deux (Elisa, 19 déc. : un nom d'événement long faisait
+                passer la pastille à la ligne, et tout ce qui suit sautait). Le nom se raccourcit, la date reste. */}
             {(peutRelier || prives) && (
-              <div className="flex flex-wrap gap-2 px-4 pt-1 empty:hidden">
-                {prives && <PastilleAcces folder={folder} gere={admin} changer={() => setSheet({ k: 'acces' })} />}
-                {peutRelier && <EvenementDeLAlbum folder={folder} gere={admin} choisir={() => setSheet({ k: 'evenement' })} />}
+              <div className="flex items-center gap-2 px-4 pt-1 empty:hidden">
+                {peutRelier && <EvenementDeLAlbum folder={folder} gere={admin} choisir={() => setSheet({ k: 'evenement' })} className="min-w-0" />}
+                {prives && <PastilleAcces folder={folder} gere={admin} changer={() => setSheet({ k: 'acces' })} compact={peutRelier} />}
               </div>
             )}
 
             {!empty && <>
-              <div data-glisse="album-recherche" className="mx-4 mt-4"><SearchField value={query} onChange={setQuery} placeholder="Rechercher dans cet album" /></div>
+              {/* chercher : quand l'album a de quoi s'y perdre (pour trois photos, le champ encombrait) */}
+              {(nbSouvenirs >= 9 || !!query) && <div data-glisse="album-recherche" className="mt-4"><SearchField value={query} onChange={setQuery} placeholder="Rechercher dans cet album" /></div>}
               {/* les filtres : seulement ce que le dossier contient (le nombre est dit sous son nom, en haut), et
                   aucun s'il n'y a qu'une sorte de souvenirs */}
               {(filtres.length > 2 || filter !== 'tout') && (
@@ -727,7 +688,7 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
 // ═════════════════════════ Feuilles ═════════════════════════
 
 function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: FolderItem; onClose: () => void; onSaved: () => void }) {
-  const { retirer, apres } = useRetirer()
+  const { retirer } = useRetirer()
   const { state, run } = useHome()
   const [title, setTitle] = useState(note?.title ?? '')
   const [body, setBody] = useState(note?.body ?? '')
@@ -799,7 +760,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
           className="mt-2 [&>button]:text-rouge!"
           onClick={async () => {
             const sienne = note!.author_id === state.me.id
-            if (!(await confirmer({ title: 'Supprimer cette note ?', message: (sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`) + apres.replace('le restaurer', 'la restaurer'), confirm: 'Supprimer', destructive: true }))) return
+            if (!(await confirmer({ title: 'Supprimer cette note ?', message: sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`, confirm: 'Supprimer', destructive: true }))) return
             onClose()
             void retirer(note!)
           }}

@@ -13,15 +13,21 @@ import { SearchField, Sheet } from './ui'
 export function PastilleEvenement({ ev, titre = true, delai = '', className = '' }: { ev: FamEvent; /** faux : sa date seule (son nom est déjà écrit) */ titre?: boolean; /** « dans 4 jours », après la date */ delai?: string; className?: string }) {
   const [ouvert, setOuvert] = useState(false)
   const quand = dateDeLEvenement(ev)
+  // à côté de son nom, la date sans le jour de la semaine (« 23 déc. ») : c'est le nom qu'on veut lire en entier
+  const quandCourt = quand.replace(/^\p{Lu}\p{Ll}+ (?=\d)/u, '')
   return (
     <>
       <button type="button" onClick={() => (tap(), setOuvert(true))} aria-label={`${titreCalendrier(ev)}, ${quand}${delai ? `, ${delai}` : ''}. Voir l’événement`} className={`presse cible flex min-h-9 max-w-full items-center gap-2 rounded-full bg-carte py-1 pl-2 pr-2.5 text-left text-note shadow-carte ${className}`}>
-        <EventIcon event={ev} size={20} className="shrink-0" />
-        <span className="min-w-0 truncate">
-          {titre && <span className="font-semibold">{titreCalendrier(ev)}</span>}
-          {/* son nom et son délai, ou sa date et son délai : les trois ne tiennent pas sur une ligne */}
-          {titre ? <span className="text-brume"> · {delai || quand}</span> : <span className="font-semibold">{quand}</span>}
-          {!titre && delai && <span className="text-brume"> · {delai}</span>}
+        {/* un autre événement : son contenu passe en fondu, sur la même ligne (Elisa, 19 déc. : rien ne saute) */}
+        <span key={ev.id} className="anim-fondu flex min-w-0 items-center gap-2">
+          <EventIcon event={ev} size={20} className="shrink-0" />
+          {/* toujours sur une ligne : un nom long se raccourcit, la date reste entière */}
+          <span className="flex min-w-0 items-baseline whitespace-nowrap">
+            {titre && <span className="min-w-0 truncate font-semibold">{titreCalendrier(ev)}</span>}
+            {/* son nom et son délai, ou sa date et son délai : les trois ne tiennent pas sur une ligne */}
+            {titre ? <span className="shrink-0 whitespace-pre text-brume"> · {delai || quandCourt}</span> : <span className="min-w-0 truncate font-semibold">{quand}</span>}
+            {!titre && delai && <span className="shrink-0 whitespace-pre text-brume"> · {delai}</span>}
+          </span>
         </span>
         <ChevronRight size={15} className="-ml-1 shrink-0 text-pale" aria-hidden="true" />
       </button>
@@ -31,14 +37,14 @@ export function PastilleEvenement({ ev, titre = true, delai = '', className = ''
 }
 
 /** Sous la couverture d'un album : l'événement dont il est l'album, ou « Lier à un événement » pour qui le gère. */
-export function EvenementDeLAlbum({ folder, gere, choisir }: { folder: Folder; gere: boolean; choisir: () => void }) {
+export function EvenementDeLAlbum({ folder, gere, choisir, className = '' }: { folder: Folder; gere: boolean; choisir: () => void; className?: string }) {
   const { state } = useHome()
   const ev = folder.event_id ? state.events.find((e) => e.id === folder.event_id) : undefined
-  if (ev) return <PastilleEvenement ev={ev} titre={titreCalendrier(ev).trim().slice(0, 40).trim() !== folder.name} />
+  if (ev) return <PastilleEvenement ev={ev} titre={titreCalendrier(ev).trim().slice(0, 40).trim() !== folder.name} className={className} />
   if (!gere) return null
   return (
-    <button type="button" onClick={() => (tap(), choisir())} className="presse cible flex min-h-9 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
-      <CalendarDays size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Lier à un événement
+    <button type="button" onClick={() => (tap(), choisir())} className={`presse cible anim-fondu flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce ${className}`}>
+      <CalendarDays size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 truncate">Lier à un événement</span>
     </button>
   )
 }
