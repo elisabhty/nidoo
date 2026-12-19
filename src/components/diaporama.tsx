@@ -948,6 +948,9 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
         playsInline
         controls={pour === 'tele'}
         x-webkit-airplay="allow"
+        // sa place, réservée dès l'ouverture : la feuille ne bouge plus quand la vidéo arrive (pas d'affiche : elle
+        // montrerait le titre déjà arrivé, et la vidéo repartirait sans lui en démarrant)
+        style={{ aspectRatio: `${p.v.largeur} / ${p.v.hauteur}` }}
         className={pour === 'tele' ? 'block max-h-[34vh] w-full rounded-[16px] bg-black object-contain' : 'hidden'}
       />
       {pour === 'tele' ? (

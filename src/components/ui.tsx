@@ -846,8 +846,9 @@ export function Toasts() {
       {/* VoiceOver entend toujours la réussite */}
       {toasts.filter(enEtoiles).map((t) => <span key={t.id} className="sr-only">{t.text}</span>)}
       {retires.map((r) => (
-        <div key={r.cle} className="anim-hud verre flex min-h-[48px] max-w-full items-center gap-3 rounded-full py-1 pl-4 pr-1 text-sous font-semibold text-brume">
-          <span className="min-w-0 truncate"><span className="trait-tire">{r.bandeau}</span></span>
+        // « Annuler » seul, sans le nom barré à côté (Elisa, 19 déc. : « le "une photo" ne me plaît pas ») ; VoiceOver
+        // dit toujours ce qui a été retiré
+        <div key={r.cle} className="anim-hud verre flex items-center rounded-full p-1">
           <BoutonAnnuler key={r.n} dit={`Retiré : ${r.bandeau}`} duree={r.duree} onClick={() => void reprendre(r.cle)} className="pointer-events-auto" />
         </div>
       ))}

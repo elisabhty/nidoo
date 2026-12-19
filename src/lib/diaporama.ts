@@ -634,15 +634,19 @@ async function avecWebCodecs(d: Diaporama, ctx: CanvasRenderingContext2D, toile:
 
 async function enLaJouant(d: Diaporama, ctx: CanvasRenderingContext2D, toile: HTMLCanvasElement, r: Ressources, total: number, duree: number, son: AudioBuffer | null, debit: number, onProgres: (p: number) => void, signal?: AbortSignal) {
   if (typeof MediaRecorder === 'undefined' || !('captureStream' in toile)) throw new Error('VIDEO_IMPOSSIBLE')
+  // la toile garde encore l'affiche (le titre déjà arrivé) : la première image enregistrée la montrait, puis la vidéo
+  // repartait au début, titre absent (Elisa, 19 déc. : « ça saute un peu au début de la vidéo »). On pose d'abord la
+  // toute première image.
+  dessiner(ctx, d, 0, r, duree)
   const flux = toile.captureStream(30)
   let ac: AudioContext | null = null
+  let musique: AudioBufferSourceNode | null = null
   if (son) {
     ac = new AudioContext()
     const dest = ac.createMediaStreamDestination()
-    const s = ac.createBufferSource()
-    s.buffer = son
-    s.connect(dest)
-    s.start()
+    musique = ac.createBufferSource()
+    musique.buffer = son
+    musique.connect(dest)
     dest.stream.getAudioTracks().forEach((t) => flux.addTrack(t))
   }
   const type = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) ?? ''
@@ -650,11 +654,20 @@ async function enLaJouant(d: Diaporama, ctx: CanvasRenderingContext2D, toile: HT
   const morceaux: Blob[] = []
   rec.ondataavailable = (e) => e.data.size && morceaux.push(e.data)
   const fini = new Promise<void>((res) => (rec.onstop = () => res()))
+  // l'enregistreur met un instant à démarrer : on attend qu'il tourne, et la première image reste encore un court
+  // instant (ce qui arrive avant n'est pas enregistré) ; la musique part en même temps que les images
+  const demarre = new Promise<void>((res) => {
+    rec.onstart = () => res()
+    setTimeout(res, 600)
+  })
   rec.start(500)
-  const t0 = performance.now()
+  await demarre
+  const ATTENTE = 0.2
+  const t0 = performance.now() + ATTENTE * 1000
+  if (ac && musique) musique.start(ac.currentTime + ATTENTE)
   await new Promise<void>((res) => {
     const image = () => {
-      const t = (performance.now() - t0) / 1000
+      const t = Math.max(0, (performance.now() - t0) / 1000)
       if (signal?.aborted || t >= total) return res()
       dessiner(ctx, d, t, r, duree)
       onProgres(Math.min(0.97, t / total))
