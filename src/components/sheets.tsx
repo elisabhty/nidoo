@@ -1828,6 +1828,25 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         </div>
       </div>
 
+      {/* sur l'écran verrouillé (Elisa, 19 déc. : « plus haut ») : juste sous l'événement, avec son « Aujourd'hui ».
+          C'est le geste du jour même, il ne reste pas caché sous les billets et l'album. S'il arrive après coup
+          (le premier état lu de l'iPhone), il se déplie en douceur au lieu de pousser la fiche d'un coup. */}
+      {/* (un peu de marge autour de la carte, rendue en dessous : son ombre n'est pas coupée par le volet) */}
+      <Volet ouvert={bientot && !!direct?.possible} deborde={2} className={bientot && direct?.possible ? '-mb-1.5' : ''}>
+        <div className="pb-1.5">
+        <div className="mt-3 flex items-center gap-3 rounded-groupe bg-carte py-2.5 pl-3.5 pr-3 shadow-carte">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#241B4D] text-[#CFC1FF]">
+            <Timer size={20} strokeWidth={2.3} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-appel font-semibold">Sur l’écran verrouillé</span>
+            <span className="block text-note text-brume">Le compte à rebours, aussi dans l’île dynamique</span>
+          </span>
+          <Switch on={!!direct?.suivi} label="Suivre ce rendez-vous sur l’écran verrouillé" onChange={(v) => void basculerDirect(v)} />
+        </div>
+        </div>
+      </Volet>
+
       <div className="groupe mt-3">
         {visio && (
           <button type="button" onClick={() => (tap(), ouvrirAdresse(visio))} className="presse-ligne block w-full text-left">
@@ -1919,18 +1938,6 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
         {actions}
       </div>
-      {bientot && direct?.possible && (
-        <div className="anim-entre mt-3 flex items-center gap-3 rounded-groupe bg-carte py-2.5 pl-3.5 pr-3 shadow-carte">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#241B4D] text-[#CFC1FF]">
-            <Timer size={20} strokeWidth={2.3} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-appel font-semibold">Sur l’écran verrouillé</span>
-            <span className="block text-note text-brume">Le compte à rebours, aussi dans l’île dynamique</span>
-          </span>
-          <Switch on={direct.suivi} label="Suivre ce rendez-vous sur l’écran verrouillé" onChange={(v) => void basculerDirect(v)} />
-        </div>
-      )}
 
       {/* qui l'a ajouté : en bas, en petit (Elisa, 3 déc.) */}
       {author && (
