@@ -1673,19 +1673,23 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   // l'activité en direct (appli iPhone) : ce rendez-vous sur l'écran verrouillé et dans l'île dynamique,
   // proposé quand il commence dans la journée (iOS la garde 8 heures au plus)
   const bientot = !!suivable(ev)
+  // l'heure passée, une activité encore à l'écran (« Ton billet », « Rejoindre », « Y aller ») garde son interrupteur :
+  // on peut l'enlever d'ici (Elisa, 19 déc. : l'interrupteur disparaissait pile à l'heure)
+  const affichee = !!etatDirectConnu()?.ids.includes(ev.id)
+  const montrer = bientot || affichee
   // (le dernier état connu d'abord : rien n'arrive après coup sous « À préparer »)
   const [direct, setDirect] = useState<{ possible: boolean; suivi: boolean } | null>(() => {
-    const d = bientot ? etatDirectConnu() : null
+    const d = montrer ? etatDirectConnu() : null
     return d && { possible: d.possible, suivi: d.ids.includes(ev.id) }
   })
   useEffect(() => {
-    if (!bientot) return
+    if (!montrer) return
     let fini = false
     void etatDirect().then((d) => !fini && setDirect({ possible: d.possible, suivi: d.ids.includes(ev.id) }))
     return () => {
       fini = true
     }
-  }, [bientot, ev.id])
+  }, [montrer, ev.id])
   const basculerDirect = async (oui: boolean) => {
     if (!oui) {
       setDirect((d) => d && { ...d, suivi: false })
@@ -1832,7 +1836,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           C'est le geste du jour même, il ne reste pas caché sous les billets et l'album. S'il arrive après coup
           (le premier état lu de l'iPhone), il se déplie en douceur au lieu de pousser la fiche d'un coup. */}
       {/* (un peu de marge autour de la carte, rendue en dessous : son ombre n'est pas coupée par le volet) */}
-      <Volet ouvert={bientot && !!direct?.possible} deborde={2} className={bientot && direct?.possible ? '-mb-1.5' : ''}>
+      <Volet ouvert={(bientot || !!direct?.suivi) && !!direct?.possible} deborde={2} className={(bientot || direct?.suivi) && direct?.possible ? '-mb-1.5' : ''}>
         <div className="pb-1.5">
         <div className="mt-3 flex items-center gap-3 rounded-groupe bg-carte py-2.5 pl-3.5 pr-3 shadow-carte">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#241B4D] text-[#CFC1FF]">
@@ -1840,7 +1844,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-appel font-semibold">Sur l’écran verrouillé</span>
-            <span className="block text-note text-brume">Le compte à rebours, aussi dans l’île dynamique</span>
+            <span className="block text-note text-brume">{bientot ? 'Le compte à rebours, aussi dans l’île dynamique' : 'C’est l’heure : le raccourci est sur l’écran verrouillé'}</span>
           </span>
           <Switch on={!!direct?.suivi} label="Suivre ce rendez-vous sur l’écran verrouillé" onChange={(v) => void basculerDirect(v)} />
         </div>

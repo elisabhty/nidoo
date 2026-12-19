@@ -171,12 +171,26 @@
 }
 
 @utility presse-ligne {
-  /* le toucher d'une ligne : un voile gris très clair, comme dans les réglages de l'iPhone (Elisa, 19 déc. : « un peu
-     gris très clair » ; avant, un voile violet, qui se confondait avec les cartes lavande ; et pas le gros gris du
-     21 novembre) */
-  transition: background-color 0.22s ease;
-  &:active {
-    background-color: rgba(60, 56, 82, 0.06);
+  /* le toucher d'une ligne : une sélection arrondie, d'un gris très, très clair, posée à l'intérieur de ce qu'on touche
+     (Elisa, 19 déc. : « un gris beaucoup plus clair », et la bande grise qui s'arrêtait avant le bord de la carte, avec
+     un « espace », « ça fait pas beau » : maintenant elle ne touche jamais les bords, ses coins sont ronds). Avant : un
+     voile violet, qui se confondait avec les cartes lavande, puis une bande grise à angles droits. */
+  isolation: isolate;
+  &:where(:not(.absolute, .fixed, .sticky)) {
+    position: relative;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 3px 4px;
+    z-index: -1;
+    border-radius: 12px;
+    background-color: transparent;
+    transition: background-color 0.22s ease;
+    pointer-events: none;
+  }
+  &:active::before {
+    background-color: rgba(60, 56, 82, 0.04);
     transition-duration: 0s;
   }
 }
@@ -2126,6 +2140,17 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* ───── Revenir chaque jour (Elisa, 5 déc., 20 h 50 : « c'est froid, c'est blanc… mets le panda, fais une animation avec
    la mascotte, comme les niveaux de Requête ») : le fond violet de l'accueil, Panda qui tient la flamme du jour, les
    flammes de la semaine, le bouton jaune. ───── */
+/* le ciel des écrans de Panda (la victoire, la flamme du jour) : il était porté par .ob, parti avec l'ancien accueil le
+   17 déc. ; sans lui, Panda dansait sur la page, texte blanc sur blanc (Elisa, 19 déc. : « on ne voit rien du tout »).
+   Les couleurs du ciel de l'accueil d'aujourd'hui (components/parcours.css). */
+.ob {
+  color: #fff;
+  background:
+    radial-gradient(75% 42% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 70%),
+    radial-gradient(60% 30% at 50% 108%, rgba(141, 92, 240, 0.35), transparent 70%),
+    linear-gradient(180deg, #793ae3 0%, #5b30bd 40%, #3c2690 76%, #2e1b7b 100%);
+}
+.ob button:focus-visible, .ob a:focus-visible { outline-color: #FFC94D; }
 .serie-ecran { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; color: #fff; text-align: center; overflow-x: hidden; overflow-y: auto;
   padding: calc(var(--sat) + 18px) 22px calc(var(--sab) + 20px); animation: fondu 0.3s ease both; }
 .serie-ecran-in { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 390px; margin: 0 auto; }
