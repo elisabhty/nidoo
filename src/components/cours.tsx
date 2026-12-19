@@ -27,7 +27,7 @@ import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { retirerConfirme } from '../lib/retirer'
-import { enGlissant, passerContenu } from '../lib/mouvement'
+import { apresFeuille, enGlissant, passerContenu } from '../lib/mouvement'
 import { photoEnJpeg } from '../lib/photoPersonnage'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import {
@@ -133,7 +133,7 @@ export function useCours() {
     void vacancesDeLaZone(zone).then((l) => vivant && setVacances(l))
     return () => { vivant = false }
   }, [zone])
-  return { donnees, setDonnees, erreur, recharger, vacances }
+  return { donnees, setDonnees, erreur, recharger, vacances, setVacances }
 }
 
 // ───────── Dans l'agenda : « Afficher les emplois du temps » ─────────
@@ -417,7 +417,7 @@ export function VueCours(props: PropsVue) {
 function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: PropsVue & { onPetit: () => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
-  const { donnees, setDonnees, erreur, recharger, vacances: vacancesEcole } = useCours()
+  const { donnees, setDonnees, erreur, recharger, vacances: vacancesEcole, setVacances } = useCours()
   const { estPret, cocher } = usePrets(donnees, setDonnees)
   const enfants = membresCours(state.members, state.me)
   const [choisi, setChoisi] = useState<string | null>(() => {
@@ -534,7 +534,13 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const changerZone = async (z: Zone) => {
     setZoneOuverte(false)
     if (z === donnees.zone) return
-    setDonnees({ ...donnees, zone: z })
+    // les vacances de la nouvelle zone d'abord, puis tout change d'un coup, la feuille rangée, en glissant (Elisa,
+    // 19 déc. : « il y a un saut quand on choisit la zone »)
+    const [liste] = await Promise.all([vacancesDeLaZone(z).catch(() => null), apresFeuille()])
+    enGlissant(document.querySelector<HTMLElement>('[data-corps-cours]'), () => {
+      setDonnees((d) => (d ? { ...d, zone: z } : d))
+      if (liste) setVacances(liste)
+    })
     try {
       await api.reglerZone(fid, z)
     } catch {
@@ -605,7 +611,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const creneauxDe = (d: Date) => (vacancesDu(d, vacances) ? [] : creneauxDuJour(donnees, e.id, d))
 
   return (
-    <div className="pb-4">
+    <div data-corps-cours="" className="pb-4">
       {/* toute la famille : moi d'abord, puis chacun, et ⊕ pour un enfant sans compte */}
       {rangee}
 
@@ -636,7 +642,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
         <>
           {/* une seule ligne (la relecture du 11 déc. : cinq étages avant le premier cours, c'était trop sur un iPhone) :
               ‹ Cette semaine › · la zone, réglée une fois · jour par jour ou toute la semaine */}
-          <div className="mx-4 mb-3 flex items-center gap-1">
+          <div data-glisse="nav" className="mx-4 mb-3 flex items-center gap-1">
             <button type="button" aria-label="Semaine précédente" onClick={() => changerSemaine(-1)} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronLeft size={18} strokeWidth={2.6} /></button>
             <button
               type="button"
@@ -657,7 +663,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
           </div>
           {/* toujours quelque chose : « Compléter » pour qui peut modifier, « Partagé par … » sinon */}
           {(
-          <div className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
+          <div data-glisse="reglages" className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
             {/* compléter, en haut avec les réglages de cet emploi du temps (Elisa, 19 déc. : « en bas ça fait bizarre ») ;
                 le + d'Organiser fait la même chose */}
             {modifiable && (
@@ -701,7 +707,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
                 {`${etat.ical_nom} · fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`}
               </button>
             ) : etat?.ical_nom ? (
-              <button type="button" onClick={() => void relire()} disabled={relit} className={`presse flex min-h-8 items-center gap-1 rounded-full px-3 text-note font-semibold ${etat.ical_erreur ? 'bg-peche-doux text-peche-fonce' : 'bg-vert-doux text-vert-fonce'}`}>
+              <button type="button" onClick={() => void relire()} disabled={relit} className={`presse flex min-h-8 items-center gap-1 rounded-full px-3 text-note font-semibold ${etat.ical_erreur ? 'bg-peche-doux text-peche-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>
                 <RefreshCw size={13} strokeWidth={2.6} className={relit ? 'animate-spin' : ''} aria-hidden="true" />
                 {etat.ical_erreur ? `${etat.ical_nom} ne répond plus` : `${etat.ical_nom} · ${depuisQuand(etat.ical_sync)}`}
               </button>
@@ -710,7 +716,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
           )}
 
           {vac && (
-            <div className="mx-4 mb-3 flex items-center gap-3 rounded-groupe bg-creme px-3.5 py-3">
+            <div data-glisse="vacances" className="mx-4 mb-3 flex items-center gap-3 rounded-groupe bg-creme px-3.5 py-3">
               <Art name="picto-vacances" size={40} />
               <p className="min-w-0 flex-1 text-sous">
                 <span className="block font-semibold">{vac.nom}</span>
@@ -723,7 +729,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
             <>
               {/* aujourd'hui : un point sous la date (le jour choisi, lui, est en violet) ; un jour sans école est seulement
                   cerclé, on voit dès lundi que mercredi est libre */}
-              <div role="tablist" aria-label="Jours de la semaine" className="mx-4 mb-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${jours}, minmax(0, 1fr))` }}>
+              <div data-glisse="jours" role="tablist" aria-label="Jours de la semaine" className="mx-4 mb-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${jours}, minmax(0, 1fr))` }}>
                 {dates.map((d, i) => {
                   const actif = i + 1 === jourActif
                   const auj = isoJour(d) === isoJour(maintenant)
@@ -752,6 +758,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
               {/* la journée glisse d'un jour à l'autre sous le doigt (comme le mois de l'agenda) */}
               <div
                 key={isoJour(date)}
+                data-glisse="journee"
                 className={sens === 'g' ? 'anim-glisse-g' : sens === 'd' ? 'anim-glisse-d' : ''}
                 onTouchStart={(ev) => {
                   const t = ev.touches[0]

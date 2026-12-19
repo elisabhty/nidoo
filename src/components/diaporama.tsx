@@ -2,8 +2,8 @@
 // regarde en plein écran, et d'un geste on l'envoie sur la télé, on le partage, on le garde dans l'album ou on le
 // publie dans le fil. Le dessin et la vidéo sont dans src/lib/diaporama.ts.
 import {
-  Airplay, ArrowLeft, ArrowRight, Ban, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Monitor, Music, Pause, PartyPopper, Play,
-  Plus, Send, Settings2, Share2, Smartphone, Smile, Snowflake, Sparkles, Star, Trash2, Tv, Type, X, FolderDown, RotateCcw,
+  Airplay, ArrowLeft, ArrowRight, Ban, Bike, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Images, Monitor, Moon, Music, Pause, PartyPopper, Play,
+  Plus, Send, Settings2, Share2, Smartphone, Smile, Snowflake, Sparkles, Star, Sun, Trash2, Tv, Type, VolumeX, X, FolderDown, RotateCcw,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -16,7 +16,7 @@ import { VIDEO_FIL_MAX_S } from '../lib/video'
 import {
   chargerMusique, chargerRessources, musiquesDispo, COULEURS, dessiner, DUREES, dureeTotale, EFFETS, enVideo, FIN, FORMATS, garderDiaporama, INTRO,
   instant, lireDiaporama, MAX_PHOTOS, MUSIQUES, nouveauDiaporama, ratioDe, STICKERS_DIAPO, TRANSITIONS, volumeA,
-  type Diapo, type Diaporama, type Effet, type Ressources, type StyleTexte, type Video,
+  type Diapo, type Diaporama, type Effet, type Musique, type Ressources, type StyleTexte, type Video,
 } from '../lib/diaporama'
 import { Cadrage } from './cadrage'
 import { Btn, Segments, Sheet } from './ui'
@@ -532,6 +532,9 @@ function Carte({ actif, onClick, children, label }: { actif: boolean; onClick: (
   )
 }
 
+/** L'image de chaque ambiance, dans le sélecteur. */
+const ICONES_MUSIQUE: Record<Musique, typeof Music> = { doux: Moon, joyeux: Sun, fete: PartyPopper, souvenirs: Images, balade: Bike }
+
 function FeuilleReglages({ d, onChange, onClose, onRegarder }: { d: Diaporama; onChange: (p: Partial<Diaporama>) => void; onClose: () => void; onRegarder: () => void }) {
   // écouter une musique avant de la choisir
   const [ecoute, setEcoute] = useState<string | null>(null)
@@ -562,24 +565,38 @@ function FeuilleReglages({ d, onChange, onClose, onRegarder }: { d: Diaporama; o
       <p className="mb-5 text-sous text-brume">Fais revivre vos plus beaux souvenirs.</p>
       <Titre><label htmlFor="titre-diaporama">Titre du diaporama <span className="font-normal text-brume">(facultatif)</span></label></Titre>
       <input id="titre-diaporama" value={d.titre} maxLength={50} onChange={(e) => onChange({ titre: e.target.value })} enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} placeholder="Ex. : Nos vacances en famille" className="champ" />
+      {/* un sélecteur, comme les transitions (Elisa, 19 déc.) : toucher une ambiance la choisit et la fait entendre ;
+          la toucher encore l'arrête ou la relance */}
       <Titre>Ambiance musicale</Titre>
-      <div className="overflow-hidden rounded-[18px] bg-carte shadow-carte" role="radiogroup" aria-label="Ambiance musicale">
-        {[...proposees, null].map((m, k) => {
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiance musicale">
+        {[...proposees, null].map((m) => {
           const actif = (m?.cle ?? null) === d.musique
+          const joue = !!m && ecoute === m.src
+          const Icone = m ? ICONES_MUSIQUE[m.cle] : VolumeX
           return (
-            <div key={m?.cle ?? 'aucune'} className={`flex items-center gap-2 pl-3 pr-1.5 ${k ? 'border-t border-ligne' : ''}`}>
-              <button role="radio" aria-checked={actif} onClick={() => { select(); onChange({ musique: m?.cle ?? null }) }} className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] transition-colors duration-200 ${actif ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte'}`}>
-                  {actif ? <Check size={17} strokeWidth={3} /> : <Music size={17} strokeWidth={2.2} />}
-                </span>
-                <span className={`truncate text-corps ${actif ? 'font-semibold' : ''}`}>{m?.nom ?? 'Sans musique'}</span>
-              </button>
-              {m && (
-                <button onClick={() => { tap(); ecouter(m.src) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte" aria-label={ecoute === m.src ? `Arrêter ${m.nom}` : `Écouter ${m.nom}`}>
-                  {ecoute === m.src ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
-                </button>
-              )}
-            </div>
+            <button
+              key={m?.cle ?? 'aucune'}
+              data-garde-clavier
+              role="radio"
+              aria-checked={actif}
+              aria-label={m ? `${m.nom}${joue ? ', en écoute : toucher pour arrêter' : actif ? ' : toucher pour écouter' : ''}` : 'Sans musique'}
+              onClick={() => {
+                select()
+                if (!m) {
+                  audio.current?.pause()
+                  setEcoute(null)
+                  return onChange({ musique: null })
+                }
+                if (!actif) onChange({ musique: m.cle })
+                ecouter(m.src)
+              }}
+              className={`presse relative flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-1.5 py-2.5 transition-colors duration-200 ${actif ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#6840CC]' : 'bg-carte text-encre shadow-carte'}`}
+            >
+              <span className={`flex h-9 w-9 items-center justify-center rounded-[11px] transition-colors duration-200 ${actif ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte'}`}>
+                {joue ? <span className="musique-barres" aria-hidden="true"><span /><span /><span /></span> : <Icone size={18} strokeWidth={2.2} />}
+              </span>
+              <span className={`max-w-full text-center text-sous leading-tight ${actif ? 'font-semibold' : 'font-medium'}`}>{m?.nom ?? 'Sans musique'}</span>
+            </button>
           )
         })}
       </div>

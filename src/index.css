@@ -3093,3 +3093,11 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes installation-avis { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
 @keyframes question-suite { from { opacity: 0; transform: translateX(22px); } }
 @keyframes question-retour { from { opacity: 0; transform: translateX(-22px); } }
+
+/* la musique qu'on écoute dans le sélecteur du diaporama : trois petites barres qui dansent */
+.musique-barres { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.musique-barres > span { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: bottom; animation: musiqueBarre 0.9s ease-in-out infinite; }
+.musique-barres > span:nth-child(2) { animation-delay: -0.3s; }
+.musique-barres > span:nth-child(3) { animation-delay: -0.6s; }
+@keyframes musiqueBarre { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .musique-barres > span { animation: none; transform: scaleY(0.7); } }
