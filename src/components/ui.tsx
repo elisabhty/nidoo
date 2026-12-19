@@ -210,6 +210,16 @@ function verrouillerDerriere(dialogue: HTMLElement) {
   }
 }
 
+/** Rendre le focus à ce qui l'avait avant une fenêtre, sauf si une autre vient de le prendre : « Renommer », choisi
+ *  dans un menu, ouvre sa feuille et pose le curseur dans son champ ; le menu qui se refermait juste après le lui
+ *  reprenait (Elisa, 19 déc. : le curseur). */
+function rendreFocus(avant: HTMLElement | null, cadre?: HTMLElement | null) {
+  if (!avant?.isConnected) return
+  const actif = document.activeElement
+  if (actif && actif !== document.body && !cadre?.contains(actif)) return
+  avant.focus({ preventScroll: true })
+}
+
 function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () => void) {
   const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null
   const frame = requestAnimationFrame(() => {
@@ -240,7 +250,7 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
   return () => {
     cancelAnimationFrame(frame)
     window.removeEventListener('keydown', touche)
-    if (avant?.isConnected) avant.focus({ preventScroll: true })
+    rendreFocus(avant, dialogue)
   }
 }
 
@@ -1041,7 +1051,18 @@ let push: ((a: Ask) => void) | null = null
 export function useFocusPose<T extends HTMLElement>(actif = true) {
   const ref = useRef<T>(null)
   useEffect(() => {
-    if (actif) ref.current?.focus({ preventScroll: true })
+    if (!actif) return
+    // une feuille se pose d'abord (elle regarde où elle sera), puis montre son contenu : le champ peut ne pas être
+    // encore là. On l'attend quelques images, au lieu de laisser la feuille sans curseur.
+    let images = 0
+    let f = 0
+    const poser = () => {
+      const el = ref.current
+      if (el?.isConnected) return void el.focus({ preventScroll: true })
+      if (++images < 20) f = requestAnimationFrame(poser)
+    }
+    poser()
+    return () => cancelAnimationFrame(f)
   }, [actif])
   return ref
 }
@@ -1136,7 +1157,8 @@ export function ActionSheetHost() {
       else if(!e.shiftKey && document.activeElement === last) {e.preventDefault(); first?.focus()}
     }
     window.addEventListener('keydown',onKey)
-    return () => {cancelAnimationFrame(frame);window.removeEventListener('keydown',onKey);fichierAttendu.current?.();if(previous?.isConnected)previous.focus({preventScroll:true})}
+    const cadre = dialog.current
+    return () => {cancelAnimationFrame(frame);window.removeEventListener('keydown',onKey);fichierAttendu.current?.();rendreFocus(previous, cadre)}
   }, [ask])
   if (!ask) return null
   const done = (i: number) => {

@@ -9,12 +9,14 @@ import { installerAuLancement } from './lib/majDistance'
 import { appliquerConfort } from './lib/confort'
 import { installerHaptiques } from './lib/haptic'
 import { suivreLaBandeDuHaut } from './lib/bandeDuHaut'
+import { installerCurseurAuBout } from './lib/curseur'
 
 surveillerMiseAJour()
 preparerClavier()
 appliquerConfort()
 installerHaptiques()
 suivreLaBandeDuHaut()
+installerCurseurAuBout()
 
 let affichee = false
 const afficher = () => {
