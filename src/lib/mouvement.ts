@@ -176,6 +176,24 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void) {
 //  • replier : ce qu'on a confirmé (une publication, un billet…) se replie là où il était, avant de partir pour de bon.
 
 /** La feuille est redescendue, l'écran est revenu : on peut voir bouger ce qu'il y a dessous. */
+/** Un élément qui vient d'arriver dans une liste (une note qu'on vient d'écrire) se déplie à sa place : ce qui est
+ *  dessous descend en douceur au lieu de sauter. Une seule fois par élément. */
+const deplies = new WeakSet<Element>()
+export function deplier(el: HTMLElement | null) {
+  if (!el || deplies.has(el)) return
+  deplies.add(el)
+  if (calme() || document.hidden) return
+  const h = el.offsetHeight
+  if (!h) return
+  const bas = getComputedStyle(el).marginBottom
+  const avant = el.style.overflow
+  el.style.overflow = 'hidden'
+  const a = el.animate([{ height: '0px', marginBottom: '0px', opacity: 0 }, { height: `${h}px`, marginBottom: bas, opacity: 1 }], { duration: 420, easing: COURBE, id: NOM })
+  const fin = () => void (el.style.overflow = avant)
+  a.onfinish = fin
+  a.oncancel = fin
+}
+
 export const APRES_FEUILLE = 360
 export const apresFeuille = () => new Promise<void>((ok) => window.setTimeout(ok, calme() ? 0 : APRES_FEUILLE))
 

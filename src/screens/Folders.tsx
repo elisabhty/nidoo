@@ -20,7 +20,7 @@ import { DessinSurPapier } from '../components/dessinPapier'
 import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
 import { choc, select, success, tap } from '../lib/haptic'
-import { apresFeuille, enGlissant } from '../lib/mouvement'
+import { apresFeuille, deplier, enGlissant } from '../lib/mouvement'
 import { retirerConfirme } from '../lib/retirer'
 import { reprendre, retirerPlusTard, retraits, useRetraits } from '../lib/repentirs'
 import { useGlisserPourFermer } from '../lib/glisserFermer'
@@ -353,6 +353,12 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const visiblePhotos = photos.filter(p => matches(p.body))
   const visibleMedia = media.filter(m => (filter === 'tout' || filter === m.kind) && matches(m.title,m.body))
   const visibleNotes = notes.filter(n => matches(n.title, n.body))
+  // une note qui arrive (on vient de l'écrire ou de la dessiner) se déplie à sa place, et les vidéos dessous descendent
+  // en douceur au lieu de sauter (Elisa, 19 déc.) ; celles déjà là à l'ouverture de l'album, non
+  const notesVues = useRef<Map<string, number> | null>(null)
+  if (!notesVues.current) notesVues.current = new Map(notes.map((n) => [n.id, 0]))
+  for (const n of notes) if (!notesVues.current.has(n.id)) notesVues.current.set(n.id, Date.now())
+  const noteArrivee = (id: string) => Date.now() - (notesVues.current?.get(id) ?? 0) < 1500
   const showPhotos = filter === 'tout' || filter === 'photos'
   const showNotes = filter === 'tout' || filter === 'notes'
   const hasResults = (showPhotos && visiblePhotos.length > 0) || (showNotes && visibleNotes.length > 0) || visibleMedia.length > 0
@@ -489,7 +495,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             {showNotes && visibleNotes.length > 0 && <Bloc title="Notes">
               <ProgressiveList key={filter + id + 'notes'} items={visibleNotes} size={5}>{(pageNotes) => <div className="cascade space-y-2 px-4">{pageNotes.map(n => {
                 const by = members.find(m => m.id === n.author_id)
-                return <button key={n.id} data-retire={`souvenir:${n.id}`} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse ligne-glisse flex w-full items-start gap-3 rounded-groupe bg-carte p-4 text-left shadow-carte">
+                return <button key={n.id} ref={noteArrivee(n.id) ? deplier : undefined} data-retire={`souvenir:${n.id}`} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse ligne-glisse flex w-full items-start gap-3 rounded-groupe bg-carte p-4 text-left shadow-carte">
                   {/* une note dessinée : son dessin seul, posé sur le même papier crème qu'une note écrite */}
                   <span className="vignette flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-[#FFF5D7] text-[#AD7A13]">{n.kind === 'dessin' && n.image_url ? <DessinSurPapier src={n.image_url} className="h-full w-full" fond="bg-[#FFF5D7]" marge="p-1" /> : <NotebookPen size={20} />}</span>
                   <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-corps font-semibold">{n.title || (n.kind === 'dessin' ? 'Note dessinée' : 'Note sans titre')}</span><span className="mt-1 line-clamp-2 block whitespace-pre-line text-sous text-brume">{n.body}</span><span className="mt-2 flex items-center gap-1.5 text-note text-brume">{by && <Avatar m={by} size={18} />}<span className="truncate">{by?.display_name ?? 'Un proche'} · {ago(n.updated_at)}</span></span></span>
@@ -521,9 +527,12 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
       {editor && <PhotoEditeur file={editor.file} initialDrawing={editor.kind === 'dessin'} initialCaption="" title={editor.kind === 'dessin' ? 'Une note dessinée' : 'Décorer la photo'} confirmLabel="Enregistrer dans l’album" onClose={() => setEditor(null)} onSend={async (blob, caption) => {
         const ok = await run(api => api.addFolderItem(folder,me.id,{kind:'dessin',blob,title:caption || 'Note dessinée'}))
         if (!ok) throw new Error('Ton image n’a pas été enregistrée. Réessaie.')
-        setQuery(''); setFilter(editor.kind === 'dessin' ? 'notes' : 'photos'); setEditor(null)
+        // sur « Tout », on y reste : la note apparaît à sa place, rien d'autre ne bouge (Elisa, 19 déc. : « les vidéos
+        // sautent quand on ajoute une note écrite ou dessinée »)
+        const vers = editor.kind === 'dessin' ? 'notes' : 'photos'
+        setQuery(''); if (filter !== 'tout' && filter !== vers) setFilter(vers); setEditor(null)
       }} />}
-      {sheet?.k === 'note' && <NoteSheet folder={folder} note={sheet.note} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('notes') }} />}
+      {sheet?.k === 'note' && <NoteSheet folder={folder} note={sheet.note} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); if (filter !== 'tout' && filter !== 'notes') setFilter('notes') }} />}
       {sheet?.k === 'renommer' && <RenameSheet folder={folder} onClose={() => setSheet(null)} />}
       {sheet?.k === 'couverture' && <CoverPicker folder={folder} onChoix={(url) => { setSheet(null); setACadrer(url) }} onClose={() => setSheet(null)} />}
       {aCadrer && (

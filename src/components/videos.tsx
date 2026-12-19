@@ -493,6 +493,31 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
 /** Une seule vidéo joue à la fois dans le fil : celle qu'on lance arrête les autres. */
 const UNE_SEULE = 'nidoo-video-joue'
 
+/** La forme de chaque vidéo déjà vue (largeur / hauteur), gardée sur le téléphone : revenue à l'écran (un autre onglet
+ *  de l'album, une note ajoutée), sa boîte a tout de suite la bonne taille, au lieu de partir en 4/3 puis de changer de
+ *  hauteur et de pousser ce qui est dessous (Elisa, 19 déc. : « les vidéos sautent »). */
+const CLE_FORMES = 'nidoo.videos.formes'
+const formes: Map<string, number> = (() => {
+  try {
+    const brut = JSON.parse(localStorage.getItem(CLE_FORMES) ?? '[]') as [string, number][]
+    return new Map(Array.isArray(brut) ? brut.filter(([k, r]) => typeof k === 'string' && r > 0.2 && r < 5) : [])
+  } catch {
+    return new Map()
+  }
+})()
+function retenirForme(id: string, r: number) {
+  if (formes.get(id) === r) return
+  formes.delete(id)
+  formes.set(id, r)
+  // les 300 dernières suffisent
+  while (formes.size > 300) formes.delete(formes.keys().next().value as string)
+  try {
+    localStorage.setItem(CLE_FORMES, JSON.stringify([...formes]))
+  } catch {
+    /* stockage plein ou refusé : elle restera en mémoire */
+  }
+}
+
 /** Les petits ronds clairs posés sur la vidéo (son, agrandir) : 44 points à toucher, un rond de 36 à voir. */
 function RondVideo({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
   return (
@@ -525,7 +550,7 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
   const [t, setT] = useState(0)
   const [total, setTotal] = useState(duree)
   const [muet, setMuet] = useState(false)
-  const [ratio, setRatio] = useState<number | null>(null)
+  const [ratio, setRatio] = useState<number | null>(() => formes.get(id) ?? null)
   const [enGrand, setEnGrand] = useState(false)
   // arrivée à la fin : « revoir » au milieu (Elisa, 30 nov.)
   const [finie, setFinie] = useState(false)
@@ -585,7 +610,10 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
           muted={muet}
           onLoadedMetadata={(e) => {
             const v = e.currentTarget
-            if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight)
+            if (v.videoWidth && v.videoHeight) {
+              setRatio(v.videoWidth / v.videoHeight)
+              retenirForme(id, v.videoWidth / v.videoHeight)
+            }
             if (Number.isFinite(v.duration) && v.duration > 0) setTotal(v.duration)
           }}
           onPlay={() => (setJoue(true), setFinie(false))}
