@@ -21,7 +21,9 @@
     <style>
       html, body { margin: 0; height: 100%; background: #f8f7fc; }
       .demarrage { position: fixed; inset: 0; display: grid; place-items: center; background: #f8f7fc; }
-      .app-frame .demarrage { position: absolute; }
+      .app-frame .demarrage { position: absolute; z-index: 200; }
+      .demarrage-part { pointer-events: none; animation: demarrage-part 0.42s ease both; }
+      @keyframes demarrage-part { to { opacity: 0; } }
       .demarrage > div { display: grid; justify-items: center; gap: 30px; margin-top: -6vh; }
       .demarrage svg { display: block; width: min(44vw, 172px); height: auto; overflow: visible; }
       #demarrage svg { animation: demarrage-logo 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

@@ -79,9 +79,9 @@ function premiereOuverture() {
 /** Le temps du chargement : un vrai écran de chargement (Elisa, 14 déc. : « il faut mettre vraiment un écran de
  *  chargement », à la place de l'image du film). Le même que celui d'avant le chargement, dans index.html (ses classes
  *  et ses animations y sont) : le mot « nidoo », son cœur qui bat, trois points. L'un remplace l'autre sans à-coup. */
-function Demarrage() {
+function Demarrage({ part = false }: { part?: boolean }) {
   return (
-    <div className="demarrage" role="status" aria-label="Nidoo se charge">
+    <div className={`demarrage ${part ? 'demarrage-part' : ''}`} role="status" aria-label="Nidoo se charge" aria-hidden={part || undefined}>
       <div>
         <svg viewBox="0 0 428 160" role="img" aria-label="Nidoo">
           <g stroke="#6840cc" fill="none" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round">
@@ -106,6 +106,11 @@ function Demarrage() {
  *  page, pour ne pas passer en éclair ; l'image du film se charge pendant ce temps. Le film part ensuite aussitôt
  *  (les 2 s d'attente d'Elisa, 14 déc., se passent maintenant ici, plus sur l'image arrêtée de la vidéo). */
 const CHARGEMENT_MIN = 1700
+/** Chez soi : l'écran « nidoo » reste au moins ce temps-là depuis l'ouverture, puis s'efface en fondu par-dessus
+ *  l'accueil déjà dessiné (Elisa, 19 déc. : « elle arrive et elle part trop vite, ça fait comme un flash » ; même quand
+ *  tout est déjà chargé). */
+const DEMARRAGE_MIN = 1300
+const DEMARRAGE_FONDU = 420
 
 function Splash({ children }: { children?: React.ReactNode }) {
   return (
@@ -135,6 +140,22 @@ export default function App() {
     return () => window.clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const accueil = status === 'ready' && !state && !requests.length
+  // l'écran « nidoo » ne disparaît plus d'un coup : il tient DEMARRAGE_MIN depuis l'ouverture, puis s'efface en fondu
+  const chargeEncore = status === 'loading' || (accueil && avantFilm)
+  const [demarrage, setDemarrage] = useState<'la' | 'part' | null>('la')
+  useEffect(() => {
+    if (chargeEncore) return setDemarrage('la')
+    // la première ouverture a déjà attendu (CHARGEMENT_MIN) et son film prend le relais : on ne le fait pas attendre
+    if (premiereOuverture() || status === 'error') return setDemarrage(null)
+    const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let t2 = 0
+    const t1 = window.setTimeout(() => {
+      if (calme) return setDemarrage(null)
+      setDemarrage('part')
+      t2 = window.setTimeout(() => setDemarrage(null), DEMARRAGE_FONDU)
+    }, Math.max(0, DEMARRAGE_MIN - performance.now()))
+    return () => (window.clearTimeout(t1), window.clearTimeout(t2))
+  }, [chargeEncore, status])
   // l'écran de chargement de la première ouverture est dans le ciel de l'accueil (index.html) : plus une fois chez soi
   const chezSoi = status === 'ready' && !!state
   useEffect(() => { if (chezSoi) delete document.documentElement.dataset.premiere }, [chezSoi])
@@ -503,7 +524,7 @@ export default function App() {
   return (
     <div className="app-clavier flex items-center justify-center" style={{ height: 'var(--app-height, 100%)', transform: decale ? 'translateY(var(--app-top, 0px))' : undefined }} data-keyboard={keyboard || undefined}>
       <div className={`app-frame relative h-full w-full overflow-hidden bg-fond sm:h-[min(880px,96vh)] sm:max-w-[410px] sm:rounded-[48px] sm:shadow-[0_40px_100px_-30px_rgba(29,26,43,0.45)] ${status === 'ready' && state ? 'nidoo-interieur' : ''}`} style={{maxHeight:'100%'}}>
-        {(status === 'loading' || (accueil && avantFilm)) && <Demarrage />}
+        {(chargeEncore || demarrage) && status !== 'error' && <Demarrage part={!chargeEncore && demarrage === 'part'} />}
         {status === 'error' && (
           <Splash>
             <p className="mt-6 font-rond text-titre2">Connexion impossible</p>
