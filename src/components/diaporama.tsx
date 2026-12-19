@@ -315,13 +315,15 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
 
       {mode ? (
         <div className="anim-fondu flex min-h-0 flex-1 flex-col px-4 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-0.5 flex items-center gap-2">
             <p className="min-w-0 flex-1 truncate font-rond text-titre3">{mode === 'texte' ? 'Texte sur la photo' : mode === 'sticker' ? 'Un sticker' : 'Un effet'}</p>
             <button onClick={() => { tap(); setMode(null) }} className="presse flex h-11 items-center gap-1 rounded-full bg-teinte px-4 text-sous font-bold text-white">
               <Check size={16} strokeWidth={3} /> OK
             </button>
           </div>
-          <div className="no-bar min-h-0 flex-1 overflow-y-auto pb-2">
+          {/* la zone qui défile déborde jusqu'aux bords de l'écran, avec un peu d'air en haut : le contour du champ, l'ombre
+              des cases et l'anneau de la couleur choisie ne sont plus rognés (Elisa, 19 déc.) */}
+          <div className="no-bar -mx-4 min-h-0 flex-1 overflow-y-auto px-4 pb-2 pt-1.5">
             {mode === 'texte' && <PanneauTexte diapo={diapo} onChange={changer} onFini={() => setMode(null)} />}
             {mode === 'sticker' && <PanneauSticker diapo={diapo} onChange={changer} onFini={() => setMode(null)} />}
             {mode === 'effet' && <PanneauEffet diapo={diapo} onChange={changer} />}
