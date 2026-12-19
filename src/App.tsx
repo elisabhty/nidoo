@@ -41,6 +41,7 @@ import DecouvrirNid from './screens/DecouvrirNid'
 import { nidADecouvrir, nidDecouvert } from './lib/nid'
 import Organize from './screens/Organize'
 import Waiting from './screens/Waiting'
+import { useEnvols } from './components/envols'
 import Wishlist from './screens/Wishlist'
 
 const GUIDE = 'nidoo.guide.vu'
@@ -120,6 +121,8 @@ export default function App() {
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
   const { status, error, state, retry, requests, api, reload } = useStore()
+  // les étoiles et les cœurs gagnés s'envolent jusqu'à leur compteur (src/lib/envol.ts)
+  useEnvols(state?.family.id, state?.family.stars, state?.pet?.species, state?.pet?.love)
   // les adresses qu'on tape se cherchent d'abord près de chez nous (Elisa, 17 déc. : « il retrouve pas les adresses »)
   useEffect(() => chercherAutour(repereDe(state)), [state?.positions, state?.endroits, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // la première ouverture : l'écran de chargement se pose un instant avant le film (voir CHARGEMENT_MIN)

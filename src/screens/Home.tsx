@@ -519,7 +519,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 {lieuxMaison.map(({ k, label, icon, etat, attend, action, game }) => (
                   <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`univers-carte maison-lieu-${k} presse ${active && !sheet && !lieux.isOpen && attend ? 'maison-lieu-attend' : ''}`} aria-label={`${action ?? label}. ${lirePictos(etat)}`}>
                     <span className="flex items-start justify-between">
-                      <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
+                      <span className="maison-lieu-image" aria-hidden="true" data-cible={k === 'compagnon' ? 'amour' : undefined}>{icon}</span>
                       <ChevronRight size={17} strokeWidth={2.4} className="maison-ligne-fleche mt-1 text-brume/70" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">

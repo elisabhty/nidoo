@@ -6,6 +6,7 @@ import { arriveLe } from '../lib/compagnonDates'
 import type { Pet } from '../lib/types'
 import { CareIcon, HandIcon } from './care'
 import { PetFigure } from './pet'
+import { useCompteur } from './envols'
 import { Art, Nombre } from './ui'
 
 export type Effect = { id: number; kind: 'repas' | 'caresse' | 'friandise' | 'jeu' | 'brosse'; love: number; stars: number; toy?: string }
@@ -127,9 +128,12 @@ export type Humeur = keyof typeof HUMEURS
 
 /** Sa fiche, posée sur la prairie : qui il est, son humeur, et l'amour qui le fait grandir. */
 export function FicheCompagnon({ pet, humeur }: { pet: Pet; humeur: Humeur }) {
+  // les cœurs gagnés volent jusqu'ici (src/lib/envol.ts) : l'amour attend leur arrivée pour monter, et la barre avec lui
+  const { vu: amour, saut } = useCompteur(pet.love, 'amour')
   const stade = petStage(pet.love)
-  const suite = nextStage(pet.love)
-  const progression = suite ? Math.max(0, Math.min(100, Math.round(((pet.love - stade.min) / (suite.min - stade.min)) * 100))) : 100
+  const suite = nextStage(amour)
+  const debut = petStage(amour)
+  const progression = suite ? Math.max(0, Math.min(100, Math.round(((amour - debut.min) / (suite.min - debut.min)) * 100))) : 100
   const h = HUMEURS[humeur]
   const depuis = arriveLe(pet.adopted_at)
   return (
@@ -147,9 +151,9 @@ export function FicheCompagnon({ pet, humeur }: { pet: Pet; humeur: Humeur }) {
       <div className="mt-3 rounded-[18px] bg-doux px-3.5 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-note text-brume">
           <span className="flex items-center gap-1 font-bold text-[#C2437A]">
-            <Art name="picto-coeur" size={17} /> <span><Nombre n={pet.love} /> d’amour</span>
+            <span key={saut} data-cible="amour" className={saut ? 'etoile-saute inline-flex' : 'inline-flex'}><Art name="picto-coeur" size={17} /></span> <span><Nombre n={amour} /> d’amour</span>
           </span>
-          <span className="text-mini">{suite ? <>encore <span className="whitespace-nowrap"><Nombre n={suite.min - pet.love} />{'\u00A0'}<Art name="picto-coeur" size={13} alt="cœurs" className="picto-texte inline-block" /></span> pour devenir {suite.label.toLowerCase()}</> : 'tout l’amour du monde'}</span>
+          <span className="text-mini">{suite ? <>encore <span className="whitespace-nowrap"><Nombre n={suite.min - amour} />{'\u00A0'}<Art name="picto-coeur" size={13} alt="cœurs" className="picto-texte inline-block" /></span> pour devenir {suite.label.toLowerCase()}</> : 'tout l’amour du monde'}</span>
         </div>
         <div role="progressbar" aria-label="Croissance du compagnon" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progression} className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#FBE0EA]">
           <div className="h-full min-w-2.5 rounded-full transition-[width] duration-700 ease-ressort" style={{ width: `${progression}%`, background: 'linear-gradient(90deg, #E5608F, #F59AB8)' }} />

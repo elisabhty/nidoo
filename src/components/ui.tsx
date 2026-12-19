@@ -15,6 +15,7 @@ import { Character } from './Character'
 import { ouvrirChoixPhoto, photothequeDirecte } from '../lib/phototheque'
 import { Smiley } from './Smiley'
 import { BoutonAnnuler } from './gestes'
+import { useCompteur } from './envols'
 import { reprendre, useRetraits } from '../lib/repentirs'
 
 /** Illustration 3D de la bibliothèque NIDOO (public/art). */
@@ -965,29 +966,11 @@ export function Segments<T extends string>({ value, onChange: choisir, options, 
 /** Les étoiles de la famille : quand le nombre change, il se compte sous les yeux et l'étoile saute (Elisa, 2 déc. :
  *  « les micro-interactions »). Au premier affichage, rien ne bouge. */
 export function Etoiles({ n, taille = 23 }: { n: number; taille?: number }) {
-  const [vu, setVu] = useState(n)
-  const [saut, setSaut] = useState(0)
-  const depuis = useRef(n)
-  useEffect(() => {
-    const a = depuis.current
-    if (a === n) return
-    depuis.current = n
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setVu(n)
-    setSaut((s) => s + 1)
-    const t0 = performance.now()
-    const duree = Math.min(900, 280 + Math.abs(n - a) * 70)
-    let f = 0
-    const pas = (t: number) => {
-      const k = Math.min(1, (t - t0) / duree)
-      setVu(Math.round(a + (n - a) * (1 - (1 - k) ** 3)))
-      if (k < 1) f = requestAnimationFrame(pas)
-    }
-    f = requestAnimationFrame(pas)
-    return () => cancelAnimationFrame(f)
-  }, [n])
+  // les étoiles gagnées volent jusqu'ici (src/lib/envol.ts) : le nombre attend leur arrivée pour monter
+  const { vu, saut } = useCompteur(n, 'etoiles')
   return (
     <>
-      <span key={saut} className={saut ? 'etoile-saute inline-flex' : 'inline-flex'}>
+      <span key={saut} data-cible="etoiles" className={saut ? 'etoile-saute inline-flex' : 'inline-flex'}>
         <Art name="picto-etoile" size={taille} />
       </span>{' '}
       <span className="tabular-nums">{vu}</span>
