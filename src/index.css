@@ -3101,8 +3101,3 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .musique-barres > span:nth-child(3) { animation-delay: -0.6s; }
 @keyframes musiqueBarre { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .musique-barres > span { animation: none; transform: scaleY(0.7); } }
-
-/* « À venir » : le jour touché dans le ruban, retrouvé dans la liste, s'éclaire un instant d'un contour violet */
-@keyframes jourTrouve { 0% { box-shadow: var(--shadow-carte), 0 0 0 0 rgba(112, 80, 213, 0); } 18% { box-shadow: var(--shadow-carte), 0 0 0 3px rgba(112, 80, 213, 0.55); } 100% { box-shadow: var(--shadow-carte), 0 0 0 3px rgba(112, 80, 213, 0); } }
-.jour-trouve.jour-trouve { animation: jourTrouve 1.6s ease-out; }
-@media (prefers-reduced-motion: reduce) { .jour-trouve.jour-trouve { animation: none; } }

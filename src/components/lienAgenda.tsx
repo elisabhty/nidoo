@@ -4,9 +4,9 @@
 //
 // Dans l'agenda : un billet, un concert, une expo, une réservation → l'événement pré-rempli (son nom, sa date, son heure,
 // son lieu), qu'on vérifie dans la fiche « Nouvel événement » avant de l'ajouter.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarCheck, Camera, ClipboardPaste, FileText, Link, Paperclip, QrCode, RotateCcw, Sparkles, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ClipboardPaste, Link, RotateCcw, Sparkles, type LucideIcon } from 'lucide-react'
 import { Art, Btn, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { lienEnvie } from '../lib/envies'
@@ -27,66 +27,6 @@ export function BarreLien({ texte, action, onClick, className = '', icone: Icone
         <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" /> {action}
       </span>
     </button>
-  )
-}
-
-/** Ce avec quoi « Importer un événement » s'ouvre déjà : une photo ou un PDF choisi sur la carte de l'agenda, ce qu'on
- *  vient de coller, ou l'appareil photo sur le QR code. */
-export type DepartImport = { fichier?: File | null; texte?: string; scan?: boolean }
-
-/**
- * La carte d'import de l'agenda (maquette d'Elisa, 14 déc., sans le bouton « Démo IA ») : en haut, le lien (toucher la
- * ligne ouvre la feuille, « Coller » lit le presse-papiers) ; dessous, les trois autres façons de donner un billet. La
- * feuille s'ouvre tout de suite, derrière le menu de l'iPhone (« Photothèque, Prendre une photo… »), qui ne flotte
- * donc plus seul au milieu de l'écran ; le fichier choisi y arrive ensuite et se lit sans autre toucher.
- */
-export function CarteImportBillet({ onOuvrir, className = '' }: { onOuvrir: (d: DepartImport) => void; className?: string }) {
-  const { toast } = useHome()
-  const photo = useRef<HTMLInputElement>(null)
-  const pdf = useRef<HTMLInputElement>(null)
-  const choisi = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (f) onOuvrir({ fichier: f })
-  }
-  const coller = async () => {
-    tap()
-    try {
-      const t = (await navigator.clipboard.readText()).trim()
-      if (t) onOuvrir({ texte: t })
-      else (onOuvrir({}), toast('Rien à coller pour l’instant', 'info'))
-    } catch {
-      // le presse-papiers refusé : la feuille, où l'on colle dans le champ
-      onOuvrir({})
-    }
-  }
-  const puces: { k: string; Icone: LucideIcon; label: ReactNode; onClick: () => void }[] = [
-    // le champ lui-même, pas la photothèque seule : un billet en papier ou une affiche se prend aussi en photo
-    { k: 'photo', Icone: Camera, label: 'Photo', onClick: () => (onOuvrir({}), photo.current?.click()) },
-    { k: 'pdf', Icone: FileText, label: 'PDF', onClick: () => (onOuvrir({}), pdf.current?.click()) },
-    { k: 'qr', Icone: QrCode, label: <span>QR<span className="max-[350px]:hidden"> code</span></span>, onClick: () => onOuvrir({ scan: true }) },
-  ]
-  return (
-    <div className={`groupe shadow-carte ${className}`}>
-      <div className="flex min-h-[52px] items-center gap-1 pl-3.5 pr-2">
-        <button type="button" onClick={() => (tap(), onOuvrir({}))} className="presse-ligne -ml-1.5 flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl pl-1.5 text-left">
-          <Paperclip size={18} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-sous text-brume">Le lien d’un billet</span>
-        </button>
-        <button type="button" onClick={() => void coller()} className="presse flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
-          <ClipboardPaste size={14} strokeWidth={2.4} aria-hidden="true" /> Coller
-        </button>
-      </div>
-      <div className="flex gap-2 border-t border-trait px-2.5 py-2">
-        {puces.map(({ k, Icone, label, onClick }) => (
-          <button key={k} type="button" onClick={() => (tap(), onClick())} className="presse flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-fond px-1 text-note font-semibold text-teinte-fonce">
-            <Icone size={15} strokeWidth={2.3} className="shrink-0" aria-hidden="true" /> {label}
-          </button>
-        ))}
-      </div>
-      <input ref={photo} type="file" accept="image/*" className="hidden" onChange={choisi} />
-      <input ref={pdf} type="file" accept="application/pdf" className="hidden" onChange={choisi} />
-    </div>
   )
 }
 
@@ -148,7 +88,7 @@ const LIT: Record<Quoi, string> = {
  * code. Nidoo le lit, puis la fiche « Nouvel événement » s'ouvre déjà remplie. Rien d'un événement : on le dit, et on
  * peut le créer quand même.
  */
-export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: () => void; onLu: (modele: FamEvent, billet: BilletALier | null) => void; depart?: DepartImport }) {
+export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => void; onLu: (modele: FamEvent, billet: BilletALier | null) => void }) {
   const { state, api, toast } = useHome()
   const [url, setUrl] = useState('')
   const [lecture, setLecture] = useState<Lecture>({ e: 'rien' })
@@ -247,20 +187,6 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
       toast('Colle dans le champ', 'info')
     }
   }
-  // ce qui a été donné sur la carte de l'agenda (une photo, un PDF, ce qu'on vient de coller) : lu dès l'arrivée
-  const parti = useRef<File | string | null>(null)
-  const fichier0 = depart?.fichier ?? null
-  const texte0 = depart?.texte ?? ''
-  useEffect(() => {
-    if (fichier0 && parti.current !== fichier0) {
-      parti.current = fichier0
-      void fichier(fichier0)
-    } else if (!fichier0 && texte0 && parti.current !== texte0) {
-      parti.current = texte0
-      setUrl(texte0.length > 200 ? `${texte0.slice(0, 200)}…` : texte0)
-      lire(texte0)
-    }
-  }, [fichier0, texte0]) // eslint-disable-line react-hooks/exhaustive-deps
   const aLaMain = () => onLu(lu ? evenementDepuisLien(lu, state.family.id) : evenementDepuisLien({ genre: 'sortie', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: lienEnvie(url.trim()) ?? '', site: '' }, state.family.id), billet.current)
   const lit = lecture.e === 'lecture'
   // rien trouvé (ou pas pu lire) : la réponse prend la place de la lecture, au même endroit, avec de quoi repartir ; les
@@ -303,7 +229,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
             </button>
           )}
         </div>
-        {!lit && !rate_ && <SourcesDocument scan0={!!depart?.scan || parQr} onFichier={(f) => (setParQr(false), void fichier(f))} onQr={qr} consigneQr="Vise le QR code du billet ou de l’affiche." />}
+        {!lit && !rate_ && <SourcesDocument scan0={parQr} onFichier={(f) => (setParQr(false), void fichier(f))} onQr={qr} consigneQr="Vise le QR code du billet ou de l’affiche." />}
         {lit && (
           <div role="status" className="anim-fondu flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
             {apercu?.image ? (

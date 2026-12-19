@@ -189,15 +189,15 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
   return (
     <div className={`flex ${className}`}>
       <button type="button" onClick={() => (tap(), setTouches([]), setOuvert(true))} aria-haspopup="dialog"
-        className={`presse flex min-h-9 max-w-full items-center gap-1.5 rounded-full text-note font-semibold text-teinte-fonce ${actif ? 'bg-teinte-doux py-1 pl-1 pr-3' : 'bg-carte px-3 shadow-carte'}`}>
+        className={`presse flex min-h-11 max-w-full items-center gap-1.5 rounded-full text-note font-semibold text-teinte-fonce ${actif ? 'bg-teinte-doux py-1 pl-1 pr-3' : 'bg-carte px-3 shadow-carte'}`}>
         {actif
           ? <span className="flex shrink-0 -space-x-2" aria-hidden="true">{h.actifs.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-teinte-doux"><Avatar m={m} size={24} /></span>)}</span>
           : <CalendarClock size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 truncate">{actif ? `Emplois du temps : ${listeDeNoms(noms)}` : 'Afficher les emplois du temps'}</span>
+        <span className="min-w-0 truncate">{actif ? `Horaires : ${listeDeNoms(noms)}` : 'Inclure des horaires'}</span>
       </button>
       {ouvert && (
-        <Sheet title="Afficher les emplois du temps" onClose={() => setOuvert(false)}>
-          <p className="mb-3 text-sous text-brume text-pretty">Leurs horaires se glissent entre les rendez-vous : on voit d’un coup d’œil qui est libre.</p>
+        <Sheet title="Horaires à inclure" onClose={() => setOuvert(false)}>
+          <p className="mb-3 text-sous text-brume text-pretty">Choisis les personnes dont tu veux voir les horaires entre les rendez-vous du calendrier.</p>
           <div className="groupe bg-fond" role="group" aria-label="Les emplois du temps à afficher">
             {h.membres.map((m, i) => {
               const on = h.actifs.includes(m)
