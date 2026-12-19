@@ -7,6 +7,7 @@ import { useHome } from '../lib/store'
 import { errorText, todayKey } from '../lib/util'
 import { Avatar, Page } from './ui'
 import { VictoirePanda } from './victoire'
+import { CompteurEtoiles } from './stars'
 
 // Le mot mystère du jour : le même mot de 5 lettres pour toute la famille, 6 essais.
 // Chacun voit ses lettres ; de la famille, on ne voit que les couleurs (pour ne rien dévoiler).
@@ -146,7 +147,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const tuile = (largeur - 4 * ECART) / 5
 
   return (
-    <Page title="Mot mystère" onClose={onClose}>
+    // les étoiles de la maison en haut à droite : les 2 du mot trouvé y volent depuis « Valider » (Elisa, 19 déc.)
+    <Page title="Mot mystère" onClose={onClose} trailing={<CompteurEtoiles />}>
       {fete && (
         <VictoirePanda
           prenom={state.me.display_name.split(' ')[0]}
@@ -244,32 +246,35 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR['0'] }} /> absente</span>
       </div>
 
+      {/* chacun par sa tête (Elisa, 19 déc.) : ses essais en pastille sur son avatar, la coche verte pour qui l'a trouvé ;
+          moi d'abord. Jamais les lettres. */}
       <p className="entete mt-6">La famille aujourd’hui</p>
-      <div className="groupe mx-4 mb-6 shadow-carte">
-        {autres.length === 0 && <p className="p-4 text-note text-brume">Invite des proches pour jouer au même mot.</p>}
-        {autres.map((m, i) => {
-          const l = state.mot.find((x) => x.member_id === m.id)
-          return (
-            <div key={m.id} className={`flex items-center gap-3 px-3.5 py-2.5 ${i < autres.length - 1 ? 'border-b border-trait' : ''}`}>
-              <Avatar m={m} size={36} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sous font-semibold">{m.display_name}</span>
-                <span className="block text-note text-brume">{!l ? 'Pas encore joué' : l.trouve ? `Trouvé en ${l.motifs.length}` : l.motifs.length >= MOT_ESSAIS ? 'Pas trouvé' : `${l.motifs.length} essai${l.motifs.length > 1 ? 's' : ''}…`}</span>
-              </span>
-              {l && (
-                <span className="grid gap-[2px]">
-                  {l.motifs.map((mo, k) => (
-                    <span key={k} className="flex gap-[2px]">
-                      {[...mo].map((c, j) => (
-                        <span key={j} className="block h-[7px] w-[7px] rounded-[2px]" style={{ background: COULEUR[c] }} />
-                      ))}
+      <div className="groupe mx-4 mb-6 px-1.5 pb-3 pt-3.5 shadow-carte">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(70px,1fr))] gap-y-3">
+          {[state.me, ...autres].map((m) => {
+            const l = state.mot.find((x) => x.member_id === m.id)
+            const n = l?.motifs.length ?? 0
+            const trouve = !!l?.trouve
+            const rate = !trouve && n >= MOT_ESSAIS
+            const qui = m.id === state.me.id ? 'Moi' : m.display_name.split(' ')[0]
+            const etat = !n ? 'Pas encore joué' : trouve ? `Trouvé en ${n} essai${n > 1 ? 's' : ''}` : rate ? 'Pas trouvé' : `${n} essai${n > 1 ? 's' : ''} sur ${MOT_ESSAIS}`
+            return (
+              <li key={m.id} className="flex min-w-0 flex-col items-center gap-1 text-center" aria-label={`${qui} : ${etat}`}>
+                <span className={`relative transition-opacity duration-300 ${n ? '' : 'opacity-45'}`} aria-hidden="true">
+                  <Avatar m={m} size={46} />
+                  {n > 0 && (
+                    <span key={`${n}-${trouve}`} className={`anim-pop absolute -bottom-1 -right-2 flex h-[22px] min-w-[22px] items-center justify-center gap-px rounded-full px-1.5 text-mini font-extrabold tabular-nums ring-2 ring-carte ${trouve ? 'bg-vert text-white' : rate ? 'bg-[#DEDAE8] text-encre/65' : 'bg-teinte text-white'}`}>
+                      {trouve && <Check size={12} strokeWidth={3.6} />}{n}
                     </span>
-                  ))}
+                  )}
                 </span>
-              )}
-            </div>
-          )
-        })}
+                <span className="w-full truncate px-0.5 text-note font-semibold" aria-hidden="true">{qui}</span>
+                <span className={`-mt-1 w-full truncate px-0.5 text-mini ${trouve ? 'font-bold text-vert-fonce' : 'text-brume'}`} aria-hidden="true">{!n ? 'Pas encore' : trouve ? 'Trouvé' : rate ? 'Pas trouvé' : 'En cours'}</span>
+              </li>
+            )
+          })}
+        </ul>
+        {autres.length === 0 && <p className="px-2.5 pt-3 text-note text-brume">Invite des proches pour jouer au même mot.</p>}
       </div>
     </Page>
   )

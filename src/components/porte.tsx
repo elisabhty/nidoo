@@ -19,6 +19,7 @@ import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
 import { Avatar, Btn, Confettis, Page } from './ui'
+import { CompteurEtoiles } from './stars'
 
 // ───────── Les records : sur le compte (la base), avec une copie sur l'appareil ─────────
 // La copie sert tout de suite (les niveaux ouverts, les étoiles affichées) et quand le réseau manque ;
@@ -802,7 +803,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <Page title="À deux, on porte !" onClose={onClose}>
+      <Page title="À deux, on porte !" onClose={onClose} trailing={<CompteurEtoiles />}>
         <div className="mx-4 flex items-center gap-3 overflow-hidden rounded-[24px] px-4 py-3.5 shadow-carte" style={{ background: 'linear-gradient(160deg, #EFE9FF 0%, #FFF1E6 100%)' }}>
           <img src="./art/jeu-porte.webp" alt="" className="h-[84px] w-[84px] shrink-0 object-contain" />
           <p className="text-sous">

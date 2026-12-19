@@ -14,6 +14,7 @@ import { JEUX_FAMILLE, JouerDilemme, JouerProbable, JouerTrio, QuestionFamille, 
 import {
   JouerConnait, JouerEcrit, JouerVerites, ValiderConnait, VerdictConnait, VerdictEcrit, VerdictVerites, VoterEcrit, VoterVerites, bulleDeux,
 } from './jeuxDirectDeux'
+import { CompteurEtoiles } from './stars'
 
 // Les jeux de soirée en direct (Elisa, 10 déc. : ses maquettes « T’avoues ou pas ? », « Classe-moi ça ! »,
 // « Donne les rôles », « Grave à combien ? », et « Temps réel ») : chacun répond sur son téléphone, on voit qui a
@@ -39,7 +40,7 @@ const TITRE_COURT: Partial<Record<JeuDirect, string>> = { probable: 'Le plus sus
 
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
   return (
-    <Page title={TITRE_COURT[jeu.id] ?? jeu.name} back="Jeux" onClose={fermer} compact jeu soleil={[jeu.couleurs['--s0'], jeu.couleurs['--s1'], jeu.couleurs['--s2']]}>
+    <Page title={TITRE_COURT[jeu.id] ?? jeu.name} back="Jeux" onClose={fermer} compact jeu soleil={[jeu.couleurs['--s0'], jeu.couleurs['--s1'], jeu.couleurs['--s2']]} trailing={<CompteurEtoiles jeu />}>
       <div className="flex grow flex-col">
         <Salon jeu={jeu} />
       </div>

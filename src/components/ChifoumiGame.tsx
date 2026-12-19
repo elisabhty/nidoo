@@ -7,6 +7,7 @@ import type { Member } from '../lib/types'
 import { Avatar, Page, Sheet } from './ui'
 import { SOLEILS } from './gamePresentation'
 import { inviterDansSalle, SalleEtat, useSalle } from './salle'
+import { CompteurEtoiles } from './stars'
 
 const mochi = './art/stickers/panda-fete.webp'
 // Seul avec Mochi, ou à deux en direct dans une salle (Elisa, 12 déc.) : choisir un proche le prévient tout de suite,
@@ -22,7 +23,7 @@ export function ChifoumiGame({ onClose, avec }: { onClose: () => void; avec?: st
     setId(qui)
     if (qui) inviterDansSalle(api, state.family.id, state.me.id, [qui], `chifoumi:${state.me.id}`, 'Chifoumi')
   }
-  return <Page title="Chifoumi" back="Jeux" onClose={onClose} compact jeu soleil={SOLEILS.chifoumi} trailing={<button aria-label="Règles du Chifoumi" className="jeu-barre-bouton w-10 justify-center" onClick={() => montrer(true)}><Info size={19} strokeWidth={2.6} /></button>}>
+  return <Page title="Chifoumi" back="Jeux" onClose={onClose} compact jeu soleil={SOLEILS.chifoumi} trailing={<><CompteurEtoiles jeu /><button aria-label="Règles du Chifoumi" className="jeu-barre-bouton w-10 justify-center" onClick={() => montrer(true)}><Info size={19} strokeWidth={2.6} /></button></>}>
     {/* le style BD des jeux de soirée (Elisa, 10 déc. : « fais le reste des jeux dans la même DA ») */}
     <div className="mx-auto flex w-full max-w-lg grow flex-col justify-evenly gap-3 px-4 pb-1 pt-2">
       {proches.length > 0 && <div role="group" aria-label="Avec qui ?">

@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { DECOS, STAR_REASONS } from '../lib/data'
+import { tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { CareIcon, HandIcon } from './care'
 import { DoodleIcon } from './drawing'
 import { Ago } from '../lib/util'
-import { Art, Avatar, Btn, Sheet, Nombre } from './ui'
+import { Art, Avatar, Btn, Etoiles, Sheet, Nombre } from './ui'
 import { Flamme } from './serie'
 
 const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] = [
@@ -25,6 +26,23 @@ const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] 
   { icon: <Art name="jeu-balle" size={36} />, label: 'Jouer avec le compagnon, le brosser', stars: 1, limit: 'chacun une fois par jour, pour chaque soin' },
   { icon: <Art name="carotte" size={38} />, label: 'Récolter au potager', stars: 8, limit: 'de 8 à 22 selon la plante' },
 ]
+
+/** Les étoiles de la maison, en haut à droite de chaque écran où l'on en gagne (Elisa, 19 déc. : « à chaque fois qu'il y
+ *  a des étoiles à gagner, il y aura le compteur et l'animation vers le compteur ») : celles qu'on gagne y volent depuis
+ *  le bouton touché (src/lib/envol.ts). Un toucher dit comment en gagner. `jeu` : la pastille BD des pages de jeu. */
+export function CompteurEtoiles({ jeu = false }: { jeu?: boolean }) {
+  const { state } = useHome()
+  const [ouvert, setOuvert] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => (tap(), setOuvert(true))} aria-label={`${state.family.stars} étoiles. Comment en gagner`}
+        className={jeu ? 'jeu-barre-bouton shrink-0 gap-1 pl-2 pr-3' : 'presse cible flex h-10 shrink-0 items-center gap-1 rounded-full bg-carte pl-2 pr-3 text-appel font-bold tabular-nums shadow-carte'}>
+        <Etoiles n={state.family.stars} taille={jeu ? 21 : 23} />
+      </button>
+      {ouvert && <StarsSheet onClose={() => setOuvert(false)} />}
+    </>
+  )
+}
 
 /** Le système d'étoiles, expliqué simplement. */
 export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDecorate?: () => void }) {

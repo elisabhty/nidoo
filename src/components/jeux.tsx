@@ -21,6 +21,7 @@ import { ago, errorText } from '../lib/util'
 import { EMOJIS, stickerImgUrl } from '../lib/stickers'
 import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
+import { CompteurEtoiles } from './stars'
 
 // Jouer ensemble : Puissance 4, morpion et memory photos, avec un proche de la famille.
 // Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
@@ -294,7 +295,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   return (
     <>
       {!partieOuverteDepuisMaison && (
-        <Page title="Jouer ensemble" onClose={onClose}>
+        <Page title="Jouer ensemble" onClose={onClose} trailing={<CompteurEtoiles />}>
           {/* Panda accueille : les tours qui t'attendent (on y va d'un toucher), ou une tour avec lui */}
           <div className="mx-4 mb-4 flex items-center gap-3 rounded-[22px] bg-[linear-gradient(135deg,#FFF5EC,#F4EEFF)] py-2.5 pl-2.5 pr-3 shadow-carte">
             <img src={aJouer.length ? './art/stickers/panda-motive.webp' : './art/stickers/panda-heureux.webp'} alt="" className="h-12 w-12 shrink-0 object-contain" />
@@ -684,12 +685,13 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   return (
     <Page title={GAMES[g.kind].name} back="Jeux" onClose={onClose} scrollKey={g.id} compact jeu soleil={soleilDe(g.kind)}
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
-      trailing={g.status === 'en_cours' && playing ? (
+      // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
+      trailing={<><CompteurEtoiles jeu />{g.status === 'en_cours' && playing ? (
         <button type="button" className="jeu-barre-bouton px-3.5" onClick={async () => {
           tap()
           if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> })) await run((a) => a.quitGame(g.id))
         }}>Abandonner</button>
-      ) : undefined}>
+      ) : null}</>}>
       <style>{CSS}</style>
       <GamePresentation kind={g.kind}>
         <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} extra={playing ? <ReactionsJeu session={g.id} /> : undefined} />

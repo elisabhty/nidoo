@@ -41,6 +41,7 @@ import { TourJeu } from './tourJeu'
 import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
 import { inviterDansSalle, SalleEtat, useSalle } from './salle'
+import { CompteurEtoiles } from './stars'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
 // Chaque partie a sa salle (salle.tsx) : on joue en même temps, on voit qui est là, on prévient d'un toucher
@@ -435,7 +436,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   return (
     <Page title={PARTIES[p.kind].name} back="Jeux" onClose={onClose} scrollKey={p.id} compact jeu soleil={soleilDe(p.kind)}
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
-      trailing={p.status === 'en_cours' && playing ? <button type="button" className="jeu-barre-bouton px-3.5" onClick={() => void arreter()}>{deux ? 'Abandonner' : 'Sortir'}</button> : undefined}>
+      // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
+      trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" className="jeu-barre-bouton px-3.5" onClick={() => void arreter()}>{deux ? 'Abandonner' : 'Sortir'}</button> : null}</>}>
       <style>{CSS}</style>
       <GamePresentation kind={p.kind}>
         <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 ? <ReactionsJeu session={p.id} /> : undefined} />

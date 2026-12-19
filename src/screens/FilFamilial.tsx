@@ -46,6 +46,7 @@ import { useDemandeAlbum } from '../lib/demandes'
 import { accesAlbum } from '../lib/accesAlbums'
 import { MarqueReserve } from '../components/accesAlbum'
 import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
+import { CompteurEtoiles } from '../components/stars'
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
 
@@ -370,7 +371,10 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     <Screen
       principal
       title="Le fil"
-      trailing={
+      barreClasse="inset-x-[150px] max-[359px]:hidden"
+      // les étoiles de la maison : écrire dans le fil en rapporte, elles y volent (Elisa, 19 déc.)
+      trailing={<>
+        <CompteurEtoiles />
         <div ref={rechercheBouton}>
           <Rond label="Rechercher dans le fil" onClick={() => {
             tap()
@@ -379,7 +383,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             racine.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
           }}><Search size={20} /></Rond>
         </div>
-      }
+      </>}
     >
       <div ref={racine}>
         <input
