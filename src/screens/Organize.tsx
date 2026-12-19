@@ -203,9 +203,10 @@ const ENCRE = '#201b2e'
 
 /**
  * Le ruban de la semaine en haut d'« À venir » (maquette d'Elisa, 14 déc. : « ruban semaine interactif ») : les sept
- * jours de cette semaine, un point par événement (la couleur de sa catégorie). On touche un jour : sa journée s'ouvre
- * dessous (ce qui est prévu, et « + » pour ajouter ce jour-là) ; on le retouche, elle se referme. Un jour passé où il
- * ne s'est rien passé ne mène nulle part, comme dans la vue Semaine.
+ * jours de cette semaine, un point par événement (la couleur de sa catégorie). On touche un jour qui a quelque chose de
+ * prévu et qui est dans la liste dessous : on y va, sa carte s'éclaire. Sinon (un jour vide, un jour passé), sa journée
+ * s'ouvre dessous (ce qui s'est passé, et « + » pour ajouter ce jour-là) ; on le retouche, elle se referme. Un jour passé
+ * où il ne s'est rien passé ne mène nulle part, comme dans la vue Semaine.
  */
 function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void }) {
   const { state } = useHome()
@@ -244,6 +245,18 @@ function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (
                 onClick={() => {
                   if (efface) return
                   select()
+                  // un jour déjà dans la liste dessous (aujourd'hui, ou plus tard, avec ce qui est prévu) : on y va et sa carte
+                  // s'éclaire, au lieu de le répéter sous le ruban (Elisa, 19 déc. : « ça fait comme un doublon »)
+                  const carte = byDay[i].length ? document.querySelector<HTMLElement>(`[data-jour-avenir="${k}"]`) : null
+                  if (carte) {
+                    setChoisi(null)
+                    const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+                    carte.scrollIntoView({ behavior: calme ? 'auto' : 'smooth', block: 'center' })
+                    carte.classList.remove('jour-trouve')
+                    void carte.offsetWidth
+                    carte.classList.add('jour-trouve')
+                    return
+                  }
                   setChoisi(pris ? null : k)
                 }}
                 className={`flex flex-col items-center gap-1 rounded-[14px] py-1.5 transition-colors ${efface ? '' : 'presse'} ${pris ? 'bg-teinte-doux' : ''}`}
@@ -2913,7 +2926,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                       return (
                       <Repli key={jourDe(jour[0].at)} ferme={jourParti && !moisParti}>
                       <div className="pb-2.5">
-                      <div className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
+                      <div data-jour-avenir={todayKey(jour[0].at)} className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
                         {jour.map(({ e, at }, i) => {
                           const k = i <= tete ? 0 : i
                           const retrait = retraits.get(cleEvenement(e.id))
