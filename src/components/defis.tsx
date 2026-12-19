@@ -156,7 +156,19 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                   {/* partout ailleurs que sur son bouton, un toucher remet la carte de face */}
                   <button type="button" onClick={() => (tap(), tourner(l.k))} aria-label={`${l.titre} : remettre la carte de face`} className="absolute inset-0 rounded-[inherit]" />
                   {l.k === 'question' ? (
-                    <Verso action="Tout lire" onAction={() => onOpen('question')}>
+                    // plus de deux réponses : les têtes des autres (trois au plus, puis « +2 »), à côté de « Tout lire »
+                    <Verso action="Tout lire" onAction={() => onOpen('question')} label={reponses.length > 2 ? `Lire les ${reponses.length} réponses` : undefined}
+                      extra={reponses.length > 2 ? (
+                        <>
+                          <span className="flex -space-x-1.5">
+                            {reponses.slice(2, 5).map((a) => {
+                              const m = state.members.find((x) => x.id === a.member_id)
+                              return m ? <span key={a.id} className="rounded-full ring-2 ring-white/90"><Avatar m={m} size={18} /></span> : null
+                            })}
+                          </span>
+                          {reponses.length > 5 && <span className="ml-0.5 text-[11px] font-extrabold opacity-80">+{reponses.length - 5}</span>}
+                        </>
+                      ) : undefined}>
                       {/* le prénom au-dessus de sa réponse, plus collés sur la même ligne (Elisa, 19 déc. : « Toi Nbsjs ») */}
                       {/* deux réponses : une ligne chacune (tout tient dans la carte) ; une seule : jusqu'à trois lignes */}
                       <span className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 overflow-hidden text-left">
@@ -195,13 +207,16 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
 /** Le dos d'une carte : ce que ça a donné, et ce qui ouvre le détail. Il a l'air de son recto (Elisa, 18 déc. : « la carte
  *  mot mystère » détonnait, toute blanche avec un gros bouton) : sa couleur, son texte en haut et en bas, et son geste en
  *  petit sous le titre, comme « Retourner ». */
-function Verso({ action, onAction, children }: { action: string; onAction: () => void; children: ReactNode }) {
+function Verso({ action, onAction, children, extra, label }: { action: string; onAction: () => void; children: ReactNode; extra?: ReactNode; label?: string }) {
   return (
     <>
       <span className="pointer-events-none relative flex min-h-0 flex-1 flex-col">{children}</span>
-      <button type="button" onClick={() => (tap(), onAction())} className="rituel-action presse relative">
-        {action}<ChevronRight size={13} strokeWidth={3} className="shrink-0" aria-hidden="true" />
-      </button>
+      <span className="relative flex min-w-0 items-center justify-between gap-1">
+        <button type="button" onClick={() => (tap(), onAction())} aria-label={label} className="rituel-action presse relative">
+          {action}<ChevronRight size={13} strokeWidth={3} className="shrink-0" aria-hidden="true" />
+        </button>
+        {extra && <span className="pointer-events-none flex shrink-0 items-center" aria-hidden="true">{extra}</span>}
+      </span>
     </>
   )
 }
