@@ -3,7 +3,7 @@ import { ProgressiveList } from '../components/listNavigation'
 import {
   Check, Crop, ChevronLeft, ChevronRight, Ellipsis, FolderPlus, ImagePlus, Lock, Mic, Minus, NotebookPen, Plus, Video, Trash2, UsersRound, X,
 } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PhotoEditeur } from '../components/photoEditeur'
 import { LecteurVideo } from '../components/videos'
 import { BoutonDiaporama } from '../components/diaporama'
@@ -22,6 +22,7 @@ import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib
 import { choc, select, success, tap } from '../lib/haptic'
 import { apresFeuille, enGlissant } from '../lib/mouvement'
 import { retirerConfirme } from '../lib/retirer'
+import { reprendre, retirerPlusTard, retraits, useRetraits } from '../lib/repentirs'
 import { useHome } from '../lib/store'
 import { peutModifier, peutSupprimer, peutGererAlbum } from '../lib/droits'
 import type { FamilyState, Folder, FolderItem } from '../lib/types'
@@ -181,13 +182,92 @@ function useRetirer() {
     enGlissant(document.querySelector<HTMLElement>('[data-photos-album]'), () => { fait = jeter(item) })
     return fait
   }
-  return { retirer, apres: corbeille ? IL_RESTE : '' }
+  // retirer d'un toucher (Elisa, 19 déc. : « ne mets pas de corbeille, supprime tout de suite quand on clique sur
+  // retirer ») : plus de fenêtre à confirmer. La photo s'efface sur place, les autres glissent prendre sa place, et
+  // « Annuler » (avec son petit chrono) la rend pendant 5 secondes. Elle n'est retirée pour de bon qu'ensuite (et part
+  // alors dans « Suppressions récentes », comme avant).
+  // plusieurs coup sur coup : un seul bandeau (« 3 photos ») et un seul « Annuler » qui les rend toutes, son chrono
+  // repart à chaque nouvelle
+  const retirerVite = (item: FolderItem, depuis?: Element | null) => {
+    choc()
+    // tout l'album suit : la dernière photo partie, son bloc s'efface et les notes remontent en glissant
+    const racine = () => (depuis?.isConnected ? depuis.closest<HTMLElement>('[data-glisse-racine]') : null) ?? document.querySelector<HTMLElement>('[data-glisse-racine]')
+    const avant = lotSouvenirs && retraits().get(lotSouvenirs.cle)?.phase === 'attend' ? lotSouvenirs : null
+    const items = [...(avant?.items ?? []), item]
+    const lot = { cle: `souvenir:${items.map((x) => x.id).join(',')}`, items, fondu: false }
+    enGlissant(racine(), () => {
+      if (avant) {
+        avant.fondu = true
+        reprendre(avant.cle)
+      }
+      lotSouvenirs = lot
+      retirerPlusTard({
+        cle: lot.cle,
+        faire: async () => {
+          for (const x of items) await jeter(x)
+        },
+        bandeau: items.length === 1 ? nomSouvenir(item) : items.every((x) => x.kind === 'photo') ? `${items.length} photos` : `${items.length} souvenirs`,
+        // « Annuler » : elles reviennent à leur place, les autres se poussent en glissant
+        annule: () => {
+          if (!lot.fondu) enGlissant(racine(), () => undefined)
+        },
+      })
+    })
+  }
+  return { retirer, retirerVite, apres: corbeille ? IL_RESTE : '' }
+}
+
+/** Les derniers souvenirs retirés coup sur coup (un seul bandeau pour eux). */
+let lotSouvenirs: { cle: string; items: FolderItem[]; fondu: boolean } | null = null
+
+/** Le nom d'un souvenir dans le bandeau « Annuler ». */
+const nomSouvenir = (item: FolderItem) =>
+  item.kind === 'photo' ? 'Une photo' : item.title || (item.kind === 'video' ? 'Un souvenir vidéo' : item.kind === 'audio' ? 'Un souvenir vocal' : 'Une note')
+
+/** La place d'une photo dans la grille, la même avant et après son envoi : une photo du fil gardée dans l'album s'y
+ *  montre tout de suite (« envoi-… ») puis devient la vraie copie, sans que sa case se recrée (plus de flash). */
+function clesDesTuiles(photos: FolderItem[]) {
+  const cles = new Map<string, string>()
+  const groupes = new Map<string, FolderItem[]>()
+  for (const p of photos) {
+    if (!p.source_moment_id) continue
+    const g = groupes.get(p.source_moment_id)
+    if (g) g.push(p)
+    else groupes.set(p.source_moment_id, [p])
+  }
+  for (const [source, g] of groupes) {
+    g.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+    g.forEach((p, k) => cles.set(p.id, `fil:${source}:${k}`))
+  }
+  return cles
+}
+
+/** Une image qui change d'adresse (la copie qui remplace l'aperçu, un lien renouvelé) : l'ancienne reste affichée
+ *  jusqu'à ce que la nouvelle soit prête. Jamais de case vide entre les deux. */
+function ImageSansTrou({ src, className }: { src?: string | null; className?: string }) {
+  const [vue, setVue] = useState(src ?? null)
+  useEffect(() => {
+    if (!src || src === vue) return
+    if (!vue) return void setVue(src)
+    let fini = false
+    const img = new Image()
+    img.src = src
+    void img.decode().catch(() => undefined).then(() => { if (!fini) setVue(src) })
+    return () => { fini = true }
+  }, [src, vue])
+  return vue ? <img src={vue} alt="" loading="lazy" className={className} /> : null
 }
 
 export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBack: () => void; retour?: string }) {
-  const { retirer, apres } = useRetirer()
+  const { retirerVite } = useRetirer()
   const { state, run, toast, api } = useHome()
-  const { me, members, folders, folderItems } = state
+  const { me, members, folders } = state
+  // ce qu'on vient de retirer (« Annuler » le rend) n'est déjà plus là
+  const enRetrait = useRetraits()
+  const folderItems = useMemo(() => {
+    const partis = new Set([...enRetrait.keys()].filter((k) => k.startsWith('souvenir:')).flatMap((k) => k.slice(9).split(',')))
+    return partis.size ? state.folderItems.filter((i) => !partis.has(i.id)) : state.folderItems
+  }, [state.folderItems, enRetrait])
   const folder = folders.find((f) => f.id === id)!
   const root = folders.find((f) => f.id === folder.root_id) ?? folder
   const admin = peutGererAlbum(folder, folders, me)
@@ -197,7 +277,10 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const prives = useAlbumsPrives(api, folders)
   const stats = folderStats(folders, folderItems, folder)
 
-  const own = folderItems.filter((i) => i.folder_id === id)
+  // pendant qu'on ajoute (la feuille est ouverte), l'album garde ce qu'il montrait : les nouveautés y arrivent une fois
+  // la feuille redescendue, en glissant (Elisa, 19 déc. : « l'ajout un peu brutal, pas fluide »)
+  const [gel, setGel] = useState<Set<string> | null>(null)
+  const own = folderItems.filter((i) => i.folder_id === id && (!gel || gel.has(i.id)))
   const photos = own.filter((i) => i.kind === 'photo').sort((a, b) => b.created_at.localeCompare(a.created_at))
   const notes = own.filter((i) => i.kind === 'note' || i.kind === 'dessin').sort((a, b) => b.updated_at.localeCompare(a.updated_at))
 
@@ -224,11 +307,27 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
       setEditor({file:new File([blob],'souvenir.jpg',{type:blob.type}),kind:'dessin'})
     } catch (e) { toast(errorText(e),'err') } finally { setPreparing(false) }
   }
-  const removeItem = async (item: FolderItem) => {
-    const image = item.kind === 'photo'
-    if (!(await confirmer({ title: image ? 'Retirer cette photo de l’album ?' : 'Retirer ce souvenir de l’album ?', message: (image ? 'La photo et son message restent dans le fil familial. Seule la copie de cet album est retirée.' : 'Il sera retiré pour toute la famille.') + apres, confirm:'Retirer de l’album',destructive:true }))) return
-    await retirer(item)
-  }
+  const ajout = sheet?.k === 'photos' || sheet?.k === 'media'
+  const ajoute = useRef(false)
+  // la feuille d'ajout s'ouvre : on fige ce que montre l'album
+  useLayoutEffect(() => {
+    if (ajout) {
+      ajoute.current = false
+      setGel(new Set(state.folderItems.filter((i) => i.folder_id === id).map((i) => i.id)))
+    }
+  }, [ajout])
+  // elle s'est refermée : ce qui a été ajouté arrive, une fois l'écran revenu
+  useEffect(() => {
+    if (ajout || !gel) return
+    if (!ajoute.current) return void setGel(null)
+    let fini = false
+    void apresFeuille().then(() => {
+      if (fini) return
+      enGlissant(document.querySelector<HTMLElement>('[data-glisse-racine]'), () => setGel(null))
+    })
+    return () => { fini = true }
+  }, [ajout, gel])
+  const tuiles = useMemo(() => clesDesTuiles(photos), [photos])
   const add = async () => {
     const i = await choisir({ title:`Ajouter dans « ${folder.name} »`, actions:[{label:'Ajouter des photos'},{label:'Note écrite'},{label:'Note dessinée'},{label:'Vidéo souvenir'}] })
     if (i === 0) setSheet({k:'photos'})
@@ -376,7 +475,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             </div>
           </div>
 
-          <div className="relative -mt-5 rounded-t-[28px] bg-fond pb-4 pt-3">
+          <div data-glisse-racine="" className="relative -mt-5 rounded-t-[28px] bg-fond pb-4 pt-3">
             {(peutRelier || prives) && (
               <div className="flex flex-wrap gap-2 px-4 pt-1 empty:hidden">
                 {prives && <PastilleAcces folder={folder} gere={admin} changer={() => setSheet({ k: 'acces' })} />}
@@ -385,11 +484,11 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             )}
 
             {!empty && <>
-              <div className="mx-4 mt-4"><SearchField value={query} onChange={setQuery} placeholder="Rechercher dans cet album" /></div>
+              <div data-glisse="album-recherche" className="mx-4 mt-4"><SearchField value={query} onChange={setQuery} placeholder="Rechercher dans cet album" /></div>
               {/* les filtres : seulement ce que le dossier contient (le nombre est dit sous son nom, en haut), et
                   aucun s'il n'y a qu'une sorte de souvenirs */}
               {(filtres.length > 2 || filter !== 'tout') && (
-                <div className="no-bar mt-3 flex gap-1 overflow-x-auto px-4 pb-1" role="group" aria-label="Afficher le contenu">
+                <div data-glisse="album-filtres" className="no-bar mt-3 flex gap-1 overflow-x-auto px-4 pb-1" role="group" aria-label="Afficher le contenu">
                   {filtres.map(t => <button key={t.key} onClick={e => { tap(); setFilter(t.key); e.currentTarget.scrollIntoView({inline:'nearest',block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}) }} aria-pressed={filter === t.key} className={`presse flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-note font-semibold ${filter === t.key ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}>{t.label}</button>)}
                 </div>
               )}
@@ -397,7 +496,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
 
             {preparing && <p role="status" className="mx-4 mt-3 rounded-[14px] bg-teinte-doux p-3 text-sous text-teinte-fonce">Préparation de l’image…</p>}
 
-            {!hasResults && (q || filter !== 'photos') && <div className="px-5 py-7 text-center">
+            {!hasResults && (q || filter !== 'photos') && <div data-glisse="album-vide" className="px-5 py-7 text-center">
               <Art name={filter === 'notes' ? 'picto-missions' : 'picto-photo'} size={64} className="mx-auto" />
               <h2 className="mt-3 font-rond text-titre2">{q ? 'Aucun résultat' : filter === 'notes' ? 'Ta première note' : filter === 'audio' ? 'Une histoire à écouter' : filter === 'video' ? 'Un moment à regarder' : filter === 'photos' ? 'Vos photos auront leur place ici' : 'Vos souvenirs commencent ici'}</h2>
               <p className="mx-auto mt-2 max-w-[290px] text-sous text-brume">{q ? 'Essaie un autre mot ou retrouve tout le contenu de l’album.' : 'Photos du téléphone ou du fil, notes écrites ou dessinées, vidéos : garde ici ce qui compte.'}</p>
@@ -408,9 +507,9 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             {showPhotos && (visiblePhotos.length > 0 || (filter === 'photos' && !q)) && <Bloc title="Photos" action={<BoutonDiaporama folder={folder} photos={photos} />}>
               {!visiblePhotos.length && <p className="-mt-1 mb-3 px-5 text-note text-brume">Ajoute des photos depuis ton téléphone ou le fil familial.</p>}
               <ProgressiveList key={filter + id + 'photos'} items={visiblePhotos} size={12}>{(pagePhotos) => <div data-photos-album="" className="cascade mx-4 grid grid-cols-3 gap-2">
-                {pagePhotos.map(p => <div key={p.id} data-glisse={p.id} className={`relative aspect-square overflow-hidden rounded-[16px] bg-remplissage transition-opacity ${p.id.startsWith('envoi-') ? 'opacity-70' : ''}`}>
-                  <button onClick={() => setViewer(photos.indexOf(p))} className="absolute inset-0 h-full w-full" aria-label={p.body ?? 'Ouvrir la photo'}>{p.image_url && <img src={p.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />}</button>
-                  {peutSupprimer(p.author_id, me, state.family) && !p.id.startsWith('envoi-') && <button onClick={() => void removeItem(p)} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Retirer cette photo de l’album"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><Minus size={17} /></span></button>}
+                {pagePhotos.map(p => <div key={tuiles.get(p.id) ?? p.id} data-glisse={tuiles.get(p.id) ?? p.id} className={`relative aspect-square overflow-hidden rounded-[16px] bg-remplissage transition-opacity duration-300 ${p.id.startsWith('envoi-') ? 'opacity-70' : ''}`}>
+                  <button onClick={() => setViewer(photos.indexOf(p))} className="absolute inset-0 h-full w-full" aria-label={p.body ?? 'Ouvrir la photo'}><ImageSansTrou src={p.image_url} className="h-full w-full object-cover" /></button>
+                  {peutSupprimer(p.author_id, me, state.family) && !p.id.startsWith('envoi-') && <button onClick={(e) => retirerVite(p, e.currentTarget)} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Retirer cette photo de l’album"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><Minus size={17} /></span></button>}
                 </div>)}
                 {!q && !visiblePhotos.length && <button onClick={() => setSheet({k:'photos'})} className="presse flex aspect-square flex-col items-center justify-center gap-2 rounded-[16px] border-2 border-dashed border-teinte/30 bg-teinte-doux text-teinte-fonce" aria-label="Ajouter des photos"><Plus size={28} /><span className="text-note font-semibold">Ajouter</span></button>}
               </div>}</ProgressiveList>
@@ -428,8 +527,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
               })}</div>}</ProgressiveList>
             </Bloc>}
             {(['audio','video'] as const).map(kind => { const entries = visibleMedia.filter(m => m.kind === kind); return entries.length > 0 && <Bloc key={kind} title={kind === 'audio' ? 'À écouter' : 'Vidéos'}>
-              <ProgressiveList key={filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="cascade space-y-3 px-4">{pageMedia.map(m => <div key={m.id} data-retire={`souvenir:${m.id}`} className="rounded-groupe bg-carte p-4 shadow-carte">
-                <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{peutSupprimer(m.author_id, me, state.family) && !m.id.startsWith('envoi-') && <button onClick={() => void removeItem(m)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
+              <ProgressiveList key={filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="cascade space-y-3 px-4">{pageMedia.map(m => <div key={m.id} data-glisse={m.id} data-retire={`souvenir:${m.id}`} className="rounded-groupe bg-carte p-4 shadow-carte">
+                <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{peutSupprimer(m.author_id, me, state.family) && !m.id.startsWith('envoi-') && <button onClick={(e) => retirerVite(m, e.currentTarget)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
                 {m.media_url ? m.kind === 'audio' ? <audio src={m.media_url} controls preload="metadata" className="w-full" /> : <div className="overflow-hidden rounded-[14px]"><LecteurVideo id={m.id} url={m.media_url} poster={null} /></div> : <p className="text-sous text-brume">Ce souvenir ne peut pas être chargé. Réessaie dans un instant.</p>}
                 <p className="mt-2 text-note text-brume">Ajouté par {members.find(member => member.id === m.author_id)?.display_name ?? 'un proche'} · {ago(m.created_at)}</p>
               </div>)}</div>}</ProgressiveList>
@@ -446,8 +545,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
       {drawingViewer && <PhotoViewer photos={[drawingViewer]} start={0} folder={folder} onClose={() => setDrawingViewer(null)} />}
       {sheet?.k === 'acces' && <QuiVoitAlbum folder={folder} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <ChoixEvenement folder={folder} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'photos' && <PhotosDuFil folder={folder} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('photos') }} />}
-      {sheet?.k === 'media' && <SouvenirMedia folder={folder} kind={sheet.kind} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); if (sheet.k === 'media') setFilter(sheet.kind) }} />}
+      {sheet?.k === 'photos' && <PhotosDuFil folder={folder} onClose={() => setSheet(null)} onSaved={() => { ajoute.current = true; setQuery(''); if (filter !== 'tout' && filter !== 'photos') setFilter('photos') }} />}
+      {sheet?.k === 'media' && <SouvenirMedia folder={folder} kind={sheet.kind} onClose={() => setSheet(null)} onSaved={() => { ajoute.current = true; setQuery(''); if (sheet.k === 'media' && filter !== 'tout' && filter !== sheet.kind) setFilter(sheet.kind) }} />}
       {editor && <PhotoEditeur file={editor.file} initialDrawing={editor.kind === 'dessin'} initialCaption="" title={editor.kind === 'dessin' ? 'Une note dessinée' : 'Décorer la photo'} confirmLabel="Enregistrer dans l’album" onClose={() => setEditor(null)} onSend={async (blob, caption) => {
         const ok = await run(api => api.addFolderItem(folder,me.id,{kind:'dessin',blob,title:caption || 'Note dessinée'}))
         if (!ok) throw new Error('Ton image n’a pas été enregistrée. Réessaie.')
@@ -479,7 +578,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
 /** Une partie du dossier (Photos, Notes…) : son titre seul, le nombre est déjà sous le nom de l’album. */
 function Bloc({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mt-6">
+    <section data-glisse={`bloc-${title}`} className="mt-6">
       <div className="mb-2.5 flex items-center gap-2 px-5">
         <h3 className="min-w-0 flex-1 font-rond text-titre3">{title}</h3>
         {action}
@@ -492,7 +591,7 @@ function Bloc({ title, action, children }: { title: string; action?: ReactNode; 
 // ═════════════════════════ Visionneuse ═════════════════════════
 
 function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: number; folder: Folder; onClose: () => void }) {
-  const { retirer, apres } = useRetirer()
+  const { retirerVite } = useRetirer()
   const { state } = useHome()
   const [i, setI] = useState(start)
   const [dx, setDx] = useState(0)
@@ -523,9 +622,10 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
     if (!list.length) return
     const k = await choisir({ actions: list })
     const label = list[k]?.label
-    if (label === 'Retirer de l’album' && (await confirmer({ title: 'Retirer ce souvenir de l’album ?', message: 'Le fil familial reste inchangé.' + apres, confirm: 'Retirer de l’album', destructive: true }))) {
+    // le choix dans le menu suffit : plus de deuxième question (« Annuler », en haut, la rend)
+    if (label === 'Retirer de l’album') {
       if (photos.length === 1) onClose()
-      await retirer(p)
+      retirerVite(p)
     }
   }
 
