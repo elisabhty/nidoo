@@ -9,7 +9,7 @@
 // et lunettes sont dessinés par-dessus (voir Character).
 
 import { lookOf, type Look } from './look'
-import { persoOf, type Perso } from './persos'
+import { DEBUT_MANCHE, persoOf, type Perso } from './persos'
 import { CORPS } from './corps'
 import { PEAUX, type Peau } from './peaux'
 import { VISAGES } from './visages'
@@ -25,6 +25,30 @@ import { lab2rgb, rgb2lab, teindreCheveux } from './teinture'
 export const Z_HAUT = 1, Z_BAS = 2, Z_JAMBES = 3, Z_CHAUSSURES = 4
 /** L'habit d'origine auquel appartient un pixel, d'après le bleu du masque (0 : aucun). */
 export const zoneHabit = (bleu: number) => (bleu > 40 || bleu < 5 ? 0 : bleu < 15 ? Z_HAUT : bleu < 25 ? Z_BAS : bleu < 35 ? Z_JAMBES : Z_CHAUSSURES)
+
+/** Le masque de fi7 attribue la partie claire de sa main droite à sa robe.
+ * Garder toute la main dans la zone peau, y compris si on remplace le bas. */
+function masqueTenue(ctx: CanvasRenderingContext2D, mask: HTMLImageElement, id: string, w: number, h: number) {
+  ctx.drawImage(mask, 0, 0, w, h)
+  if (id === 'fi7') {
+    ctx.save()
+    ctx.scale(w / 300, h / 440)
+    ctx.fillStyle = '#ff0000'
+    ctx.beginPath()
+    ctx.moveTo(216, 266)
+    ctx.lineTo(236, 266)
+    ctx.lineTo(236, 299)
+    ctx.quadraticCurveTo(232, 308, 221, 310)
+    ctx.quadraticCurveTo(212, 310, 212, 290)
+    ctx.closePath()
+    ctx.fill()
+    // À gauche, la pointe rose sous les doigts appartient à la jupe.
+    ctx.fillStyle = 'rgb(0, 0, 20)'
+    ctx.fillRect(74, 310, 10, 5)
+    ctx.restore()
+  }
+  return ctx.getImageData(0, 0, w, h).data
+}
 
 /** Autour de ce qu'on vient de retirer (`retire`), le fin liseré à demi transparent du contour — qui n'est dans aucune
  *  zone du masque — s'en va aussi : sinon l'ancien habit laisserait son fantôme autour du nouveau.
@@ -403,8 +427,7 @@ export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains |
     cv.width = W
     cv.height = H
     const ctx = cv.getContext('2d', { willReadFrequently: true })!
-    ctx.drawImage(mask, 0, 0, W, H)
-    const m = ctx.getImageData(0, 0, W, H).data
+    const m = masqueTenue(ctx, mask, p.id, W, H)
     // l'opacité de ce qui repasse devant, adoucie d'un pixel (les masques ont des bords nets)
     const a = new Float32Array(W * H)
     const y0 = cut * H, fondu = 0.018 * H
@@ -510,8 +533,7 @@ export function renderJambes(p: Perso, src: string, ourlet: number | null, haut?
     cv.width = W
     cv.height = H
     const ctx = cv.getContext('2d', { willReadFrequently: true })!
-    ctx.drawImage(mask, 0, 0, W, H)
-    const m = ctx.getImageData(0, 0, W, H).data
+    const m = masqueTenue(ctx, mask, p.id, W, H)
     ctx.clearRect(0, 0, W, H)
     ctx.drawImage(im, 0, 0)
     const img = ctx.getImageData(0, 0, W, H)
@@ -600,7 +622,46 @@ export function renderJambes(p: Perso, src: string, ourlet: number | null, haut?
  *  - `etendue` : on garde tout ce qui est entre ses bords sur chaque ligne (l'encolure creuse d'un pull garde le cou) ;
  *  - `forme` : on garde seulement ce qu'il couvre (deux chaussures, et rien entre elles).
  *  `jambes` : les trous laissés (un pantalon raccourci au-dessus de chaussures plus basses) montrent des jambes nues. */
-export type PieceHabit = { art: string; l: number; t: number; w: number; h: number; flip?: boolean }
+export type PieceHabit = { art: string; l: number; t: number; w: number; h: number; flip?: boolean; manches?: [number, number] }
+
+/** Le dessin et le masque de détourage doivent suivre exactement la même couture.
+ * On garde l'encolure et l'ourlet intacts. Sur les côtés, la manche se raccourcit
+ * progressivement à partir de l'épaule, sans découper le poignet tricoté. */
+const ajustements = new Map<string, Promise<string>>()
+export function cleManches(q?: PieceHabit) {
+  if (!q?.manches || Math.min(...q.manches) > 0.985) return null
+  return q.art + ':' + q.manches.join(',')
+}
+export function ajusterManches(q: PieceHabit): Promise<string> {
+  const src = './art/persos/' + q.art + '.webp'
+  const cle = cleManches(q)
+  if (!cle || !q.manches) return Promise.resolve(src)
+  const hit = ajustements.get(cle)
+  if (hit) return hit
+  const [g, d] = q.manches
+  const job = load(src).then((im) => {
+    const cv = document.createElement('canvas')
+    const w = im.naturalWidth, h = im.naturalHeight
+    cv.width = w
+    cv.height = h
+    const ctx = cv.getContext('2d')!
+    const epaule = Math.round(h * DEBUT_MANCHE)
+    ctx.drawImage(im, 0, 0, w, epaule, 0, 0, w, epaule)
+    for (let x = 0; x < w; x++) {
+      const cote = Math.min(x, w - x - 1) / w
+      const u = Math.max(0, Math.min(1, (0.25 - cote) / 0.085))
+      const perte = (1 - (x < w / 2 ? g : d)) * u * u * (3 - 2 * u)
+      ctx.drawImage(im, x, epaule, 1, h - epaule, x, epaule, 1, (h - epaule) * (1 - perte))
+    }
+    return cv.toDataURL('image/png')
+  }).catch(() => {
+    ajustements.delete(cle)
+    return src
+  })
+  if (ajustements.size >= 24) ajustements.delete(ajustements.keys().next().value!)
+  ajustements.set(cle, job)
+  return job
+}
 export type Remplacement = { pieces: PieceHabit[]; y0: number; y1: number; regle: 'etendue' | 'forme'; jambes?: boolean; zones?: number[] }
 const sans = new Map<string, Promise<string>>()
 const sansFait = new Map<string, string>()
@@ -619,8 +680,7 @@ export function renderSans(p: Perso, src: string, r: Remplacement): Promise<stri
     cv.width = W
     cv.height = H
     const ctx = cv.getContext('2d', { willReadFrequently: true })!
-    ctx.drawImage(mask, 0, 0, W, H)
-    const m = ctx.getImageData(0, 0, W, H).data
+    const m = masqueTenue(ctx, mask, p.id, W, H)
     ctx.clearRect(0, 0, W, H)
     for (const q of r.pieces) {
       const hab = imgs[arts.indexOf(q.art)]
@@ -711,7 +771,7 @@ export function renderSans(p: Perso, src: string, r: Remplacement): Promise<stri
 export type Enfile = { piece: PieceHabit; mode: 'peau' | 'garde'; menton: number; buste?: [number, number]; poignets?: number }
 const enfile = new Map<string, Promise<string>>()
 const enfileFait = new Map<string, string>()
-const cleEnfile = (src: string, e: Enfile) => `${src}|${e.mode}|${e.menton.toFixed(3)}|${e.buste?.map((v) => v.toFixed(3)).join(',') ?? ''},${e.poignets?.toFixed(3) ?? ''}|${e.piece.art},${e.piece.l.toFixed(4)},${e.piece.t.toFixed(4)},${e.piece.w.toFixed(4)},${e.piece.h.toFixed(4)}`
+const cleEnfile = (src: string, e: Enfile) => `${src}|${e.mode}|${e.menton.toFixed(3)}|${e.buste?.map((v) => v.toFixed(3)).join(',') ?? ''},${e.poignets?.toFixed(3) ?? ''}|${e.piece.art},${e.piece.l.toFixed(4)},${e.piece.t.toFixed(4)},${e.piece.w.toFixed(4)},${e.piece.h.toFixed(4)}|${cleManches(e.piece) ?? ''}`
 export const enfilePret = (src: string, e: Enfile) => enfileFait.get(cleEnfile(src, e))
 export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> {
   const key = cleEnfile(src, e)
@@ -719,14 +779,13 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
   if (hit) return hit
   const job = (async () => {
     const q = e.piece
-    const [im, mask, hab] = await Promise.all([load(src), load(`./art/persos/${p.id}-m.webp`), load(`./art/persos/${q.art}.webp`)])
+    const [im, mask, hab] = await Promise.all([load(src), load(`./art/persos/${p.id}-m.webp`), ajusterManches(q).then(load)])
     const W = im.naturalWidth, H = im.naturalHeight
     const cv = document.createElement('canvas')
     cv.width = W
     cv.height = H
     const ctx = cv.getContext('2d', { willReadFrequently: true })!
-    ctx.drawImage(mask, 0, 0, W, H)
-    const m = ctx.getImageData(0, 0, W, H).data
+    const m = masqueTenue(ctx, mask, p.id, W, H)
     ctx.clearRect(0, 0, W, H)
     ctx.drawImage(hab, q.l * W, q.t * H, q.w * W, q.h * H)
     const n = ctx.getImageData(0, 0, W, H).data
@@ -1380,8 +1439,7 @@ export function renderHautSeul(p: Perso, src: string, bas?: number | null): Prom
     cv.width = W
     cv.height = H
     const ctx = cv.getContext('2d', { willReadFrequently: true })!
-    ctx.drawImage(mask, 0, 0, W, H)
-    const m = ctx.getImageData(0, 0, W, H).data
+    const m = masqueTenue(ctx, mask, p.id, W, H)
     ctx.clearRect(0, 0, W, H)
     ctx.drawImage(im, 0, 0)
     const img = ctx.getImageData(0, 0, W, H)

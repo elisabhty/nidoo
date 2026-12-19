@@ -26,7 +26,7 @@ export type Boite = { l: number; t: number; w: number; h: number }
 export const animal = (species: string): Animal => ANIMAUX[species] ?? ANIMAUX.chat
 
 /** Le bas de son visage : son menton, sous lequel passe ce qu'il porte au cou. */
-export const menton = (a: Animal) => a.ey + a.d * 0.6
+export const menton = (a: Animal) => a.menton
 
 /** Où va l'objet lui-même (pas son image, qui a de la marge autour). */
 export function boiteHabit(outfit: string, species: string): Boite | null {
@@ -37,12 +37,12 @@ export function boiteHabit(outfit: string, species: string): Boite | null {
   switch (outfit) {
     case 'habit:noeud': {
       // un petit nœud, juste sous le menton
-      const w = a.d * 0.95, h = w * forme
+      const w = Math.min(a.d * 0.92, (a.pieds - cou) / forme), h = w * forme
       return { l: a.ex - w / 2, t: cou - h * 0.2, w, h }
     }
     case 'habit:bandana': {
       // noué autour du cou : son nœud glissé sous le menton, sa pointe sur la poitrine
-      const w = a.d * 1.5, h = w * forme
+      const w = Math.min(a.d * 1.43, (a.pieds - cou) * 1.32 / forme), h = w * forme
       return { l: a.ex - w / 2, t: cou - h * 0.3, w, h }
     }
     case 'habit:bonnet': {
@@ -58,7 +58,7 @@ export function boiteHabit(outfit: string, species: string): Boite | null {
       // devant) ; le buste du pull (les sept dixièmes de sa largeur, voir BUSTE_DU_PULL) couvre juste son corps, et
       // le pull (sans manches : son tricot en fait le tour) est découpé à la forme de ce corps
       const w = Math.max(0.5, Math.min(0.9, a.cw / 0.68))
-      const t = cou - a.d * 0.3
+      const t = cou - (a.pieds - cou) * 0.27
       return { l: a.xc - w / 2, t, w, h: a.pieds - t }
     }
     default:
@@ -84,12 +84,31 @@ export function depasse(outfit: string | null | undefined, species: string): num
 /** Le contour de sa tête (tout ce qui est au-dessus de la mâchoire), pour la redessiner devant ce qu'il porte au cou :
  *  les points d'un polygone, en fractions de l'image. */
 export function contourTete(a: Animal): [number, number][] {
-  const cy = a.ey + a.d * 0.05, ry = menton(a) - cy, rx = a.d * 1.42
+  const cy = a.ey + a.d * 0.05, ry = menton(a) - cy, rx = a.joue
   const pts: [number, number][] = [[0, 0], [1, 0], [1, cy]]
   for (let k = 0; k <= 20; k++) {
     const t = (Math.PI * k) / 20
-    pts.push([a.ex + rx * Math.cos(t), cy + ry * Math.sin(t)])
+    const x = rx * Math.cos(t)
+    pts.push([a.ex + x, Math.min(menton(a), cy + ry * Math.sin(t) + x * a.pente)])
   }
   pts.push([0, cy])
   return pts
+}
+
+/** Arrondir les côtés du pull au-dessus des pattes sans couper son ourlet
+ * ni la broderie. Les oiseaux ont déjà leurs manches le long des ailes. */
+export function contourPull(a: Animal): string | undefined {
+  if (a.manches) return undefined
+  const pts: string[] = []
+  // Le renard a la queue collée au flanc gauche. Suivre le buste à cet endroit.
+  const renard = a === ANIMAUX.renard
+  const rx = a.cw * (renard ? 0.44 : 0.53), ry = (a.pieds - a.menton) * 0.58
+  for (let k = 0; k <= 32; k++) {
+    const t = Math.PI * k / 32
+    const x = a.xc + rx * Math.cos(t)
+    const y = a.pieds - ry * (1 - Math.sin(t)) + 0.01
+    pts.push(`${100 * x}% ${100 * y}%`)
+  }
+  if (renard) pts.push('36% 63%', '39% 54%')
+  return 'polygon(100% 0, ' + pts.join(', ') + ', 0 0)'
 }

@@ -30,7 +30,7 @@ for pid, c in sorted(corps.items()):
     for side in (-1, 1):
         zone = np.zeros_like(peau)
         xs = np.arange(W)
-        cote = (xs - bx * W) * side > bw * 0.16 * W
+        cote = (xs - bx * W) * side > bw * 0.245 * W
         zone[y0:y1, :] = peau[y0:y1, :] & cote[None, :]
         lab, n = ndimage.label(zone)
         if not n:
@@ -45,17 +45,24 @@ for pid, c in sorted(corps.items()):
         main = (ys > bas - 0.03 * H)
         larg = xx[main].max() - xx[main].min() + 1
         poignet = max(ys.min(), bas - larg * 1.05)
-        pres = np.abs(ys - poignet) < 3
+        # Au bord de la manche il ne reste parfois qu’un coin de peau. Centrer
+        # la manche sur la paume juste en dessous, sans suivre le pouce.
+        pres = (ys >= poignet + 2) & (ys <= poignet + 8)
+        if not pres.any():
+            pres = np.abs(ys - poignet) < 3
         res.append((xx[pres].mean() / W, poignet / H, larg / W))
     if None in res:
         res = [r or ((bx + s * bw * 0.42), hy - 0.03, bw * 0.16) for r, s in zip(res, (-1, 1))]
     (lx, ly, lw), (rx, ry, rw) = res
+    # Le masque de fi7 ne contient que le pouce droit (vitiligo).
+    if pid == 'fi7':
+        lx, ly, rx, ry, lw, rw = 78/W, 284/H, 222/W, 284/H, 22/W, 22/W
     lignes.append(f"  {pid}: [{lx:.4f}, {ly:.4f}, {rx:.4f}, {ry:.4f}, {(lw + rw) / 2:.4f}],")
 
 (RACINE / 'src/lib/mains.ts').write_text(
     "// Les poignets de chaque figurine (fractions de la toile 300x440), calculés par scripts/mains_personnages.py :\n"
     "// x et y du poignet gauche (à gauche de l'image), puis de la droite, et la largeur d'une main.\n"
-    "// Ils servent à poser la montre de la boutique.\n\n"
+    "// Ils servent à centrer les manches et la montre.\n\n"
     "export const MAINS: Record<string, [number, number, number, number, number]> = {\n" + "\n".join(lignes) + "\n}\n"
 )
 print(len(lignes), 'figurines'); print('\n'.join(lignes[:4]))

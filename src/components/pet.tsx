@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, type CSSProperties } from 'react'
 import { attenteGeste, gesteSuivant, MOUVEMENTS, type Geste } from '../lib/gestes'
-import { animal, boiteHabit, boiteImage, contourTete, depasse, OBJET, pullSansManches, type Boite } from '../lib/habitsAnimaux'
+import { animal, boiteHabit, boiteImage, contourPull, contourTete, depasse, OBJET, pullSansManches, type Boite } from '../lib/habitsAnimaux'
 import { PAUPIERES } from '../lib/paupieres'
 import type { Pet } from '../lib/types'
 
@@ -141,7 +141,7 @@ export function PetFigure({ pet, className = '', style, filter, yeux = 'ouverts'
         {habit && !surLaTete && (
           <>
             {outfit === 'habit:pull' ? (
-              <span className="absolute inset-0 block" style={{ WebkitMaskImage: masque, maskImage: masque, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' }}>
+              <span className="absolute inset-0 block" style={{ clipPath: contourPull(animal(pet.species)), WebkitMaskImage: masque, maskImage: masque, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' }}>
                 {habit}
               </span>
             ) : (

@@ -114,3 +114,25 @@ test('un haut de la boutique couvre l’ourlet du haut d’origine (sauf tunique
     }
   }
 })
+
+test('les deux manches arrivent sur les poignets même avec une tunique ou une grenouillère', async () => {
+  const { MAINS } = await loadTs('src/lib/mains.ts')
+  const { HABITS, DEBUT_MANCHE } = await loadTs('src/lib/persos.ts')
+  const { cleManches } = await loadTs('src/lib/personnalise.ts')
+  // Centres des paumes relevés sur les images, en pixels dans la toile 300 × 440.
+  for (const [id, g, d] of [['f15', 90, 210], ['fi5', 86, 213], ['fi7', 78, 222], ['b1', 76, 224]]) {
+    assert.ok(Math.abs(MAINS[id][0] * 300 - g) < 3 && Math.abs(MAINS[id][2] * 300 - d) < 3, id)
+  }
+  for (const p of PERSOS) {
+    const [gx, gy, dx, dy] = MAINS[p.id]
+    for (const [nom, habit] of Object.entries(HABITS)) {
+      const [q] = accPieces(p, nom)
+      for (const [i, x, y, bord] of [[0, gx, gy, habit.gx], [1, dx, dy, habit.dx]]) {
+        const facteur = cleManches(q) ? q.manches[i] : 1
+        const fin = q.t + q.h * (DEBUT_MANCHE + (habit.my - DEBUT_MANCHE) * facteur)
+        assert.ok(Math.abs(q.l + q.w * bord - x) < 0.001, p.id + ' ' + nom)
+        assert.ok(fin >= y && fin <= y + 0.021, p.id + ' ' + nom + ' côté ' + i)
+      }
+    }
+  }
+})

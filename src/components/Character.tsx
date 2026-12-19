@@ -2,7 +2,7 @@ import { VISAGE_PROCHE } from '../lib/data'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { ACCESSORIES, echelleCarrure, encodeLook, EYES, HAIR_COLORS, HAIRSTYLES, porteA, SKINS, TOPS, type Look } from '../lib/look'
 import { COULEURS_MONTURE, FORMES_LUNETTES, LUNETTES_IMG } from '../lib/lunettes'
-import { cachedSrc, dessusPret, enfilePret, hautSeulPret, jambesPret, labHex, peauOf, persoImg, pixelKey, renderDessus, renderEnfile, renderHautSeul, renderJambes, renderPerso, renderSans, sansPret, skinLab, Z_BAS, Z_CHAUSSURES, Z_JAMBES, type Cou, type Enfile, type HautNu, type Mains, type Remplacement } from '../lib/personnalise'
+import { ajusterManches, cleManches, cachedSrc, dessusPret, enfilePret, hautSeulPret, jambesPret, labHex, peauOf, persoImg, pixelKey, renderDessus, renderEnfile, renderHautSeul, renderJambes, renderPerso, renderSans, sansPret, skinLab, Z_BAS, Z_CHAUSSURES, Z_JAMBES, type Cou, type Enfile, type HautNu, type Mains, type Remplacement } from '../lib/personnalise'
 import { TENUES } from '../lib/tenues'
 import { CORPS } from '../lib/corps'
 import { accPieces, accPlace, accTop, CH, CW, HABITS, headCut, menton, persoOf, PIECE_AR, type AccPiece, type Perso } from '../lib/persos'
@@ -167,10 +167,14 @@ function sousVeste(pc: Boite, v: Boite & { art: string }): string {
   return `polygon(${X(ep.g[0][0])} -20%, ${ep.g.map(pt).join(', ')}, ${X(0.25)} 120%, ${X(0.75)} 120%, ${[...ep.d].reverse().map(pt).join(', ')}, ${X(ep.d[0][0])} -20%)`
 }
 
-function Piece({ pc, sous }: { pc: { art: string; l: number; t: number; w: number; h: number; flip?: boolean }; sous?: Boite & { art: string } }) {
+function useManches(p: Perso, q?: AccPiece) {
+  return useCalcul(p.id, cleManches(q), () => undefined, () => ajusterManches(q!), '')
+}
+
+function Piece({ pc, sous, image }: { image?: string; pc: { art: string; l: number; t: number; w: number; h: number; flip?: boolean }; sous?: Boite & { art: string } }) {
   return (
     <img
-      src={`./art/persos/${pc.art}.webp`}
+      src={image || `./art/persos/${pc.art}.webp`}
       alt=""
       draggable={false}
       className="absolute max-w-none select-none"
@@ -425,6 +429,8 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
   const plCou = cou ? accPlace(p, cou) : null
   const pc = (a: string) => (a ? accPieces(p, a) ?? [] : [])
   const pHaut = pc(haut), pRobe = pc(robe), pVeste = pc(veste), pBas = pc(bas), pPieds = pc(pieds), pOreilles = pc(oreilles), pPoignet = pc(poignet)
+  const imageHaut = useManches(p, pHaut[0])
+  const imageVeste = useManches(p, pVeste[0])
   // une robe, une jupe ou un short : sous l'ourlet, des jambes nues jusqu'aux chaussures ; la robe enlève aussi le haut
   const jambesNues = robe ? pRobe[0] : bas === 'jupe' || bas === 'short' ? pBas[0] : null
   const ourlet = jambesNues ? jambesNues.t + jambesNues.h : null
@@ -436,7 +442,10 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
   // (Avant : la tunique cachait la jupe presque entière ; puis, « rentrée », elle était coupée d'un trait droit, avec
   // une encoche de chaque côté de la ceinture — Elisa, 18 déc. : « refais une passe ».)
   const tenue = TENUES[p.id]
-  const tunique = !!bas && !robe && !!pBas[0] && (tenue?.g === 1 || ((bas === 'jupe' || bas === 'short') && (tenue?.oh ?? 0) > pBas[0].t + pBas[0].h * 0.5))
+  // La silhouette de la tunique ne doit pas non plus dépasser du jean
+  // quand un nouveau haut remplace toute la tenue d'origine.
+  const ensemble = bas === 'jean' && !!pHaut[0] && (tenue?.g === 2 || (tenue?.oh ?? 0) > pHaut[0].t + pHaut[0].h)
+  const tunique = !!bas && !robe && !!pBas[0] && (ensemble || tenue?.g === 1 || ((bas === 'jupe' || bas === 'short') && (tenue?.oh ?? 0) > pBas[0].t + pBas[0].h * 0.5))
   // sous un haut de la boutique, elle est coupée plus haut, sous la ceinture du bas : on ne la voit plus
   const coupe = !tunique || !pBas[0] ? 0 : haut ? pBas[0].t + 0.015 : Math.min(Math.max((mn ? Math.max(mn[1], mn[3]) : pBas[0].t) + 0.012, pBas[0].t + 0.03), pBas[0].t + pBas[0].h * 0.5)
   const hautNu = useMemo<HautNu | null>(
@@ -469,9 +478,13 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
   // le visage, la barbe et les cheveux repassent devant ce qui se porte sur le corps ; sans veste, les mains aussi
   const corpsHabille = !!(haut || robe || veste || bas || cou)
   const mains = useMemo(
-    // une veste « portée » laisse sortir les mains au bout de ses manches ; les anciennes vestes (à plat) les cachaient
-    () => ((veste && !vestePose) || !corps || !(haut || robe || bas || veste) ? null : { cx: corps[5], demi: corps[6] * 0.34, ...(haut || veste ? { depuis: corps[7] - 0.09 } : {}) }),
-    [veste, vestePose, haut, robe, bas, corps],
+    () => {
+      if ((veste && !vestePose) || !corps || !(haut || robe || bas || veste)) return null
+      // Les avant-bras restent derrière les manches. Les doigts passent devant le pantalon.
+      const depuis = mn && (hautPose || vestePose) ? Math.max(mn[1], mn[3]) + 0.02 : corps[7] - 0.09
+      return { cx: corps[5], demi: corps[6] * 0.34, ...(haut || veste ? { depuis } : {}) }
+    },
+    [veste, vestePose, haut, hautPose, robe, bas, corps, mn],
   )
   // devant un col ouvert (chemise, gilet, veste), le cou reste visible : le dos du col passe derrière lui
   const colOuvert = (vestePose && !!veste) || (hautPose && COLS_OUVERTS.includes(haut))
@@ -525,7 +538,7 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
       <>
         {!sous && ombre(a, ps, (ps[0].art.startsWith('hab-') ? HABITS[a]?.ar : PIECE_AR[a]) ?? 1, ps[0].art)}
         {ps.map((q, i) => (
-          <Piece key={i} pc={q} sous={sous} />
+          <Piece key={i} pc={q} sous={sous} image={ps === pHaut ? imageHaut : ps === pVeste ? imageVeste : undefined} />
         ))}
       </>
     ) : null

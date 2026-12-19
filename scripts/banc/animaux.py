@@ -18,7 +18,18 @@ ART = RACINE / 'public/art'
 ESPECES = ['chat', 'chien', 'lapin', 'renard', 'panda', 'koala', 'pingouin', 'hibou']
 N = 400
 yy, xx = np.mgrid[0:N, 0:N]
-# où commencent les pattes arrière (le pull s'arrête là) : les oiseaux ont de petites pattes tout en bas
+# Menton, demi-largeur de la tête, pente de la mâchoire. Mesurés sur les portraits de face.
+MACHOIRE = {
+    'chat': (0.606, 0.26, -0.033),
+    'chien': (0.58, 0.28, -0.04),
+    'lapin': (0.698, 0.241, -0.037),
+    'renard': (0.625, 0.295, -0.033),
+    'panda': (0.616, 0.32, 0),
+    'koala': (0.618, 0.3, 0),
+    'pingouin': (0.54, 0.3, 0),
+    'hibou': (0.58, 0.346, 0),
+}
+# Hauteur de référence utilisée pour mesurer la largeur et préparer le masque.
 PIEDS = {'pingouin': 0.875, 'hibou': 0.885}
 # ceux qui ont des ailes le long du corps : les manches du pull tombent dessus (les autres, assis de face, n'ont pas de
 # bras à y glisser : leur pull est sans manches)
@@ -132,7 +143,7 @@ if __name__ == '__main__':
             dr.ellipse([q[0] - 4, q[1] - 4, q[0] + 4, q[1] + 4], fill=(255, 0, 0))
         dr.text((4, 2), e, fill=(0, 0, 0))
         tuiles.append(T.resize((240, 240), Image.LANCZOS))
-        lignes.append(f"  {e}: {{ ex: {a['ex'] / N:.3f}, ey: {a['ey'] / N:.3f}, d: {a['d'] / N:.3f}, crane: {a['crane'] / N:.3f}, tw: {a['tw'] / N:.3f}, xc: {a['xc'] / N:.3f}, cw: {a['cw'] / N:.3f}, pieds: {a['pieds'] / N:.3f}, manches: {'true' if e in MANCHES else 'false'} }},")
+        lignes.append(f"  {e}: {{ ex: {a['ex'] / N:.3f}, ey: {a['ey'] / N:.3f}, d: {a['d'] / N:.3f}, crane: {a['crane'] / N:.3f}, tw: {a['tw'] / N:.3f}, xc: {a['xc'] / N:.3f}, cw: {a['cw'] / N:.3f}, pieds: {a['pieds'] / N:.3f}, menton: {MACHOIRE[e][0]}, joue: {MACHOIRE[e][1]}, pente: {MACHOIRE[e][2]}, manches: {'true' if e in MANCHES else 'false'} }},")
         print(lignes[-1])
         if ecrire:
             # le masque du corps : blanc, opaque là où le pull peut se voir ; bord adouci, et jamais plus que l'animal
@@ -151,9 +162,10 @@ if __name__ == '__main__':
 // de son image carrée — le milieu de ses yeux (ex, ey) et leur écart (d), le haut de son crâne sans les oreilles
 // (crane), la largeur de sa tête à hauteur du front (tw), le milieu de son corps sous la tête (xc) et sa largeur (cw),
 // où commencent ses pattes arrière (pieds), et s'il a des ailes où tombent les manches d'un pull (manches).
+// Le bas du menton, le rayon horizontal de la joue et la pente de la mâchoire sont relevés sur chaque portrait.
 // Tout ce qu'il porte se pose d'après eux (lib/habitsAnimaux.ts, components/pet.tsx).
 
-export type Animal = { ex: number; ey: number; d: number; crane: number; tw: number; xc: number; cw: number; pieds: number; manches: boolean }
+export type Animal = { ex: number; ey: number; d: number; crane: number; tw: number; xc: number; cw: number; pieds: number; menton: number; joue: number; pente: number; manches: boolean }
 
 export const ANIMAUX: Record<string, Animal> = {
 ''' + '\n'.join(lignes) + '\n}\n', encoding='utf-8')

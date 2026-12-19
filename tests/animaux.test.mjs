@@ -82,3 +82,23 @@ test('la tête redessinée devant s’arrête au menton', () => {
     assert.ok(Math.abs(bas - menton(a)) < 1e-9, `${e} : la tête redessinée ne s'arrête pas au menton`)
   }
 })
+
+test('la mâchoire protège la bouche et le pull dégage les pattes', async () => {
+  const { contourPull } = await loadTs('src/lib/habitsAnimaux.ts')
+  // Bas de la bouche relevé sur les portraits ramenés à 280 px.
+  const bouche = { panda: 154, chat: 150, chien: 151, lapin: 178, renard: 162, koala: 159, hibou: 141, pingouin: 132 }
+  for (const e of ESPECES) {
+    const a = ANIMAUX[e]
+    const contour = contourTete(a)
+    for (const [x, y] of contour.filter(([x]) => Math.abs(x - a.ex) < a.d * 0.25)) {
+      assert.ok(y * 280 > bouche[e], e + ' à ' + x)
+    }
+    const clip = contourPull(a)
+    if (a.manches) assert.equal(clip, undefined)
+    else {
+      assert.ok(clip.startsWith('polygon('))
+      assert.ok(!clip.includes('NaN'))
+      assert.ok(a.menton < a.pieds)
+    }
+  }
+})

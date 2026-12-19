@@ -237,7 +237,7 @@ export const accessoryOf = (look: Look) => ACCESSORIES[look.v ?? 0] ?? ''
 /** Les vêtements de la boutique faits de plusieurs pièces (une boucle à chaque oreille, une chaussure à chaque pied)
  *  ou étirés sur le corps (le manteau) : chaque pièce a sa boîte (fractions de la toile) et peut être retournée.
  *  Les repères du corps viennent de scripts/corps_personnages.py (src/lib/corps.ts). */
-export type AccPiece = { art: string; l: number; t: number; w: number; h: number; flip: boolean }
+export type AccPiece = { art: string; l: number; t: number; w: number; h: number; flip: boolean; manches?: [number, number] }
 export const PIECE_AR: Record<string, number> = {
   boucle: 159 / 107, manteau: 298 / 300, botte: 255 / 150, basket: 234 / 150,
   fourrure: 384 / 481, trench: 464 / 478, blazer: 414 / 476, robe: 476 / 343, jupe: 404 / 474, short: 402 / 472,
@@ -278,6 +278,8 @@ export const HABITS: Record<string, { ar: number; gx: number; dx: number; my: nu
   blazer: { ar: 508 / 550, gx: 73.5 / 550, dx: 473 / 550, my: 422 / 508, ny: 7 / 508, cy: 228 / 508 },
 }
 
+export const DEBUT_MANCHE = 0.24
+
 /** Un haut ou une veste posé sur la figurine : les manches arrivent aux poignets, le col sous le menton. */
 function habitPose(p: Perso, acc: string): AccPiece | null {
   const g = HABITS[acc]
@@ -288,7 +290,7 @@ function habitPose(p: Perso, acc: string): AccPiece | null {
   const w = (rx - lx) / (g.dx - g.gx)
   // le haut du col : juste sous le menton (un col roulé monte un peu plus), le bas des manches : sur les poignets
   const col = menton(p) - (acc === 'colroule' ? 0.016 : VESTES.includes(acc) ? 0.012 : 0.006)
-  const bas = (ly + ry) / 2 + 0.012
+  const bas = Math.max(ly, ry) + 0.014
   let h = (bas - col) / (g.my - g.ny)
   // l'ourlet d'un haut descend au moins jusqu'à celui du haut d'origine de la figurine : plus court, l'ancien dépassait
   // dessous ou laissait un jour aux hanches (les « encoches blanches » de la cabine d'essayage). Un haut d'origine
@@ -298,7 +300,13 @@ function habitPose(p: Perso, acc: string): AccPiece | null {
     const manque = tn.oh + 0.008 - (col - g.ny * h + h)
     if (manque > 0 && manque <= 0.09) h += manque / (1 - g.ny)
   }
-  return { art: `hab-${acc}`, l: lx - g.gx * w, t: col - g.ny * h, w, h, flip: false }
+  const t = col - g.ny * h
+  // La longueur du buste peut changer sans déplacer les poignets. Chaque manche
+  // garde son propre point d'arrivée, mesuré depuis le haut de l'image.
+  const epaule = t + DEBUT_MANCHE * h
+  const echelle = (y: number) => Math.min(1, (y + 0.014 - epaule) / ((g.my - DEBUT_MANCHE) * h))
+  const manches: [number, number] = [echelle(ly), echelle(ry)]
+  return { art: `hab-${acc}`, l: lx - g.gx * w, t, w, h, flip: false, manches }
 }
 
 /** D'un bord à l'autre de ses pieds (fraction de la toile) : la largeur de ses jambes. */
