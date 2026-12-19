@@ -11,6 +11,7 @@ import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { Folder, FolderItem } from '../lib/types'
 import { errorText } from '../lib/util'
+import { pont, pontSait } from '../lib/pont'
 import { VIDEO_FIL_MAX_S } from '../lib/video'
 import {
   chargerMusique, chargerRessources, musiquesDispo, COULEURS, dessiner, DUREES, dureeTotale, EFFETS, enVideo, FIN, FORMATS, garderDiaporama, INTRO,
@@ -925,6 +926,8 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
   // une télé AirPlay est-elle là (même Wi-Fi) ? et la vidéo y joue-t-elle déjà ?
   const [teles, setTeles] = useState<'?' | 'oui' | 'non'>('?')
   const [surTele, setSurTele] = useState(false)
+  // le lecteur de l'iPhone se prépare (la vidéo téléchargée puis réécrite : une ou deux secondes)
+  const [ouvre, setOuvre] = useState(false)
   useEffect(() => {
     const v = video.current
     if (!v || pour !== 'tele') return
@@ -960,10 +963,20 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
             <Etape n={2} titre="Lance la vidéo">
               <Btn
                 className="mt-2"
-                onClick={() => {
-                  // la vidéo dans le lecteur d'iOS, en plein écran : son bouton AirPlay envoie la vidéo elle-même (l'image
-                  // et le son), là où le choix depuis la page n'envoyait que le son
+                disabled={ouvre}
+                onClick={async () => {
                   const v = video.current
+                  // l'appli iPhone : le lecteur d'Apple, celui des applis vidéo (Elisa, 19 déc. : avec celui de la page, la
+                  // télé Samsung n'a jamais reçu la vidéo)
+                  if (lien && pont && pontSait('lecteurTele')) {
+                    v?.pause()
+                    setOuvre(true)
+                    const ok = await pont.lecteurTele({ url: lien, titre }).then(() => true, () => false)
+                    setOuvre(false)
+                    if (ok) return
+                  }
+                  // ailleurs (ou une appli d'avant) : la vidéo dans le lecteur plein écran de la page ; son bouton AirPlay
+                  // envoie la vidéo elle-même (l'image et le son), là où le choix depuis la page n'envoyait que le son
                   if (!v) return
                   v.disableRemotePlayback = false
                   void v.play().catch(() => undefined)
@@ -971,7 +984,7 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
                   else v.webkitShowPlaybackTargetPicker?.()
                 }}
               >
-                <Tv size={18} /> Choisir la télé
+                <Tv size={18} /> {ouvre ? 'Préparation…' : 'Choisir la télé'}
               </Btn>
             </Etape>
             <Etape n={3} titre="Choisis ta télé">

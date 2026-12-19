@@ -7,6 +7,7 @@ import { DoodleIcon } from './drawing'
 import { Ago } from '../lib/util'
 import { Art, Avatar, Btn, Etoiles, Sheet, Nombre } from './ui'
 import { Flamme } from './serie'
+import { surEcran } from './surEcran'
 
 const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] = [
   { icon: <Flamme size={30} />, label: 'Passer à la maison', stars: 1, limit: 'une fois par jour · +2 dès 3 jours de suite, +3 dès 7' },
@@ -39,7 +40,9 @@ export function CompteurEtoiles({ jeu = false }: { jeu?: boolean }) {
         className={jeu ? 'jeu-barre-bouton shrink-0 gap-1 pl-2 pr-3' : 'presse cible flex h-10 shrink-0 items-center gap-1 rounded-full bg-carte pl-2 pr-3 text-appel font-bold tabular-nums shadow-carte'}>
         <Etoiles n={state.family.stars} taille={jeu ? 21 : 23} />
       </button>
-      {ouvert && <StarsSheet onClose={() => setOuvert(false)} />}
+      {/* sur tout l'écran : posée dans la barre du haut (en `absolute`, floutée), la feuille y restait enfermée, et on ne
+          voyait que son titre, le fil passant au travers (Elisa, 19 déc.) */}
+      {ouvert && surEcran(<StarsSheet onClose={() => setOuvert(false)} />)}
     </>
   )
 }
