@@ -41,7 +41,7 @@ import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
 import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
-import { etatDirect, etatDirectConnu, retirerRendezVous, suivreRendezVous } from '../lib/direct'
+import { etatDirect, retirerRendezVous, suivreRendezVous, useEtatDirect } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
@@ -1673,32 +1673,23 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   // l'activité en direct (appli iPhone) : ce rendez-vous sur l'écran verrouillé et dans l'île dynamique,
   // proposé quand il commence dans la journée (iOS la garde 8 heures au plus)
   const bientot = !!suivable(ev)
-  // l'heure passée, une activité encore à l'écran (« Ton billet », « Rejoindre », « Y aller ») garde son interrupteur :
-  // on peut l'enlever d'ici (Elisa, 19 déc. : l'interrupteur disparaissait pile à l'heure)
-  const affichee = !!etatDirectConnu()?.ids.includes(ev.id)
-  const montrer = bientot || affichee
-  // (le dernier état connu d'abord : rien n'arrive après coup sous « À préparer »)
-  const [direct, setDirect] = useState<{ possible: boolean; suivi: boolean } | null>(() => {
-    const d = montrer ? etatDirectConnu() : null
-    return d && { possible: d.possible, suivi: d.ids.includes(ev.id) }
-  })
-  useEffect(() => {
-    if (!montrer) return
-    let fini = false
-    void etatDirect().then((d) => !fini && setDirect({ possible: d.possible, suivi: d.ids.includes(ev.id) }))
-    return () => {
-      fini = true
-    }
-  }, [montrer, ev.id])
+  // l'état de l'iPhone, tenu à jour d'où qu'il change (Elisa, 19 déc. : « quand on modifie, des fois, le toggle part ») :
+  // la fiche ne garde plus sa propre copie, lue une fois à l'ouverture, qu'une modification de l'événement laissait
+  // en arrière ; et une lecture qui échoue ne retire plus l'interrupteur (src/lib/direct.ts)
+  const etat = useEtatDirect()
+  // relu à l'ouverture, et après chaque modification de l'heure
+  useEffect(() => void etatDirect(), [ev.id, ev.starts_at, ev.all_day])
+  // ce qu'on vient de choisir, le temps que l'iPhone réponde
+  const [voulu, setVoulu] = useState<boolean | null>(null)
+  const surIPhone = etat.ids.includes(ev.id)
+  useEffect(() => { if (voulu !== null && surIPhone === voulu) setVoulu(null) }, [surIPhone, voulu])
+  const direct = { possible: etat.possible, suivi: voulu ?? surIPhone }
   const basculerDirect = async (oui: boolean) => {
-    if (!oui) {
-      setDirect((d) => d && { ...d, suivi: false })
-      return void retirerRendezVous(ev)
-    }
-    setDirect((d) => d && { ...d, suivi: true })
+    setVoulu(oui)
+    if (!oui) return void retirerRendezVous(ev)
     const r = await suivreRendezVous(ev, state.members, state.me.id, state.endroits)
     if (r === 'lancee') return success()
-    setDirect((d) => d && { ...d, suivi: false })
+    setVoulu(null)
     toast(r === 'refusee' ? 'Les activités en direct sont coupées pour NIDOO : Réglages › NIDOO › Activités en direct.' : 'Impossible de l’afficher sur l’écran verrouillé pour le moment.', 'err')
   }
   const author = state.members.find((m) => m.id === ev.created_by)
@@ -1836,7 +1827,8 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           C'est le geste du jour même, il ne reste pas caché sous les billets et l'album. S'il arrive après coup
           (le premier état lu de l'iPhone), il se déplie en douceur au lieu de pousser la fiche d'un coup. */}
       {/* (un peu de marge autour de la carte, rendue en dessous : son ombre n'est pas coupée par le volet) */}
-      <Volet ouvert={(bientot || !!direct?.suivi) && !!direct?.possible} deborde={2} className={(bientot || direct?.suivi) && direct?.possible ? '-mb-1.5' : ''}>
+      {/* l'heure passée, une activité encore à l'écran (« Ton billet », « Rejoindre », « Y aller ») garde son interrupteur */}
+      <Volet ouvert={(bientot || direct.suivi) && direct.possible} deborde={2} className={(bientot || direct.suivi) && direct.possible ? '-mb-1.5' : ''}>
         <div className="pb-1.5">
         <div className="mt-3 flex items-center gap-3 rounded-groupe bg-carte py-2.5 pl-3.5 pr-3 shadow-carte">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#241B4D] text-[#CFC1FF]">
@@ -1846,7 +1838,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             <span className="block text-appel font-semibold">Sur l’écran verrouillé</span>
             <span className="block text-note text-brume">{bientot ? 'Le compte à rebours, aussi dans l’île dynamique' : 'C’est l’heure : le raccourci est sur l’écran verrouillé'}</span>
           </span>
-          <Switch on={!!direct?.suivi} label="Suivre ce rendez-vous sur l’écran verrouillé" onChange={(v) => void basculerDirect(v)} />
+          <Switch on={direct.suivi} label="Suivre ce rendez-vous sur l’écran verrouillé" onChange={(v) => void basculerDirect(v)} />
         </div>
         </div>
       </Volet>

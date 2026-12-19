@@ -26,9 +26,12 @@ export async function etatDirect(): Promise<EtatDirect> {
     const r = await pont.activites()
     dernierEtat = { possible: !!r.possible, ids: r.ids ?? [] }
   } catch {
-    dernierEtat = { possible: false, ids: [] } // une appli installée avant cette nouveauté
+    // une lecture qui échoue (l'iPhone occupé à remettre l'activité à jour, juste après une modification) ne change
+    // rien : l'interrupteur ne disparaît plus pour autant (Elisa, 19 déc.). Jamais lu : une appli d'avant cette nouveauté.
+    dernierEtat = dernierEtat ?? { possible: false, ids: [] }
   }
-  poser(dernierEtat.ids)
+  permis = dernierEtat.possible
+  poser(dernierEtat.ids, true)
   return dernierEtat
 }
 
@@ -36,10 +39,16 @@ export async function etatDirect(): Promise<EtatDirect> {
 // petite île (Elisa, 19 déc.). Relu à l'ouverture et à chaque retour dans l'appli : il a pu finir, ou être balayé.
 const AUCUN: string[] = []
 let suivis = AUCUN
+// permises sur cet iPhone (le dernier état lu), et l'état entier qu'une fiche écoute : toujours à jour, d'où qu'il change
+let permis = false
+const VIDE: EtatDirect = { possible: false, ids: AUCUN }
+let instant = VIDE
 const ecoutes = new Set<() => void>()
-function poser(ids: string[]) {
-  if (ids.length === suivis.length && ids.every((x) => suivis.includes(x))) return
-  suivis = ids.length ? [...ids] : AUCUN
+function poser(ids: string[], relu = false) {
+  const memes = ids.length === suivis.length && ids.every((x) => suivis.includes(x))
+  if (memes && (!relu || instant.possible === permis)) return
+  if (!memes) suivis = ids.length ? [...ids] : AUCUN
+  instant = { possible: permis, ids: suivis }
   ecoutes.forEach((f) => f())
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => !document.hidden && ecoutes.size && void etatDirect())
@@ -50,6 +59,8 @@ const ecouter = (f: () => void) => {
 }
 /** Les identifiants des rendez-vous suivis en direct en ce moment (aucun sur le web). */
 export const useSuivisDirect = () => useSyncExternalStore(ecouter, () => suivis, () => AUCUN)
+/** L'état entier (permises, et lesquelles sont à l'écran), tenu à jour : la fiche d'un événement s'y branche. */
+export const useEtatDirect = () => useSyncExternalStore(ecouter, () => instant, () => VIDE)
 
 /** Le dernier état lu : la fiche d'un événement s'ouvre avec (sans attendre l'iPhone, son interrupteur est déjà là). */
 let dernierEtat: EtatDirect | null = null
