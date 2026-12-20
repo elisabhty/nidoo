@@ -391,6 +391,13 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
     private var attentes: [(Result<CLLocation, Error>) -> Void] = []
     private var apresAutorisation: [() -> Void] = []
     private var minuterie: Timer?
+    /// La meilleure position reçue pendant qu'on attend une position précise (rendue si rien de mieux n'arrive).
+    private var meilleure: CLLocation?
+    /// Assez précise pour la carte : une position récente, à moins de 65 m près (Elisa, 20 déc. : « cette position
+    /// est plus cohérente que celle de la carte »).
+    private func precise(_ l: CLLocation) -> Bool {
+        l.horizontalAccuracy >= 0 && l.horizontalAccuracy <= 65 && abs(l.timestamp.timeIntervalSinceNow) < 15
+    }
 
     /// Suivre en arrière-plan : réglé par l'appli, gardé dans le groupe (l'appli peut être relancée sans son écran).
     var suivre: Bool {
@@ -462,25 +469,44 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
     }
 
     /// Une seule position, tout de suite (20 s au plus).
+    /// Une position précise : iOS donne parfois d'abord sa dernière position connue, ou celle, approximative (antennes),
+    /// du suivi des grands déplacements ; on attend une position récente et précise (15 s au plus), sinon la meilleure
+    /// reçue entre-temps.
     func maintenant(_ fini: @escaping (Result<CLLocation, Error>) -> Void) {
         attentes.append(fini)
-        gestionnaire.requestLocation()
+        gestionnaire.desiredAccuracy = kCLLocationAccuracyBest
+        gestionnaire.startUpdatingLocation()
         minuterie?.invalidate()
-        minuterie = Timer.scheduledTimer(withTimeInterval: 20, repeats: false) { [weak self] _ in
+        minuterie = Timer.scheduledTimer(withTimeInterval: 15, repeats: false) { [weak self] _ in
             guard let self, !self.attentes.isEmpty else { return }
-            let a = self.attentes
-            self.attentes = []
-            a.forEach { $0(.failure(Erreur.delai)) }
+            if let l = self.meilleure, abs(l.timestamp.timeIntervalSinceNow) < 120 { self.rendre(.success(l)) } else { self.rendre(.failure(Erreur.delai)) }
         }
+    }
+
+    /// La réponse à ceux qui attendaient ; le GPS s'arrête (le suivi des grands déplacements, lui, continue).
+    private func rendre(_ r: Result<CLLocation, Error>) {
+        minuterie?.invalidate()
+        gestionnaire.stopUpdatingLocation()
+        gestionnaire.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        meilleure = nil
+        let a = attentes
+        attentes = []
+        a.forEach { $0(r) }
     }
 
     func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let l = locations.last else { return }
         if !attentes.isEmpty {
-            minuterie?.invalidate()
-            let a = attentes
-            attentes = []
-            a.forEach { $0(.success(l)) }
+            if precise(l) { return rendre(.success(l)) }
+            // pas encore assez précise : on la garde si c'est la meilleure, et on attend la suivante
+            if l.horizontalAccuracy >= 0, abs(l.timestamp.timeIntervalSinceNow) < 120,
+               meilleure == nil || l.horizontalAccuracy < meilleure!.horizontalAccuracy { meilleure = l }
+        } else if l.horizontalAccuracy > 100, UIApplication.shared.applicationState == .active {
+            // appli ouverte, un grand déplacement signalé par les antennes (à quelques centaines de mètres près) : on
+            // affine d'abord (appli fermée, iOS ne rallume pas le GPS : la position part telle quelle)
+            maintenant { [weak self] r in
+                if case .success(let p) = r { self?.envoyer(p) } else { self?.envoyer(l) }
+            }
         } else {
             // un déplacement important, appli ouverte ou non
             envoyer(l)
@@ -489,10 +515,9 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
         guard !attentes.isEmpty else { return }
-        minuterie?.invalidate()
-        let a = attentes
-        attentes = []
-        a.forEach { $0(.failure(Erreur.indisponible)) }
+        // « pas encore » (kCLErrorLocationUnknown) : le GPS cherche toujours, on laisse faire la minuterie
+        if (error as? CLError)?.code == .locationUnknown { return }
+        rendre(.failure(Erreur.indisponible))
     }
 
     /// Appli ouverte : une position fraîche si la dernière envoyée a plus de deux minutes.

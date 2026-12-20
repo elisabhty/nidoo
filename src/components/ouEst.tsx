@@ -173,19 +173,23 @@ function useReprendreSuivi(jePartage: boolean) {
 /** Le partage en arrière-plan coupé : l'iPhone ne suit plus mes déplacements, ni appli fermée ni appli ouverte (le
  *  pont de l'appli fait les deux ensemble). Appli ouverte, c'est donc la page qui envoie une position fraîche : à
  *  l'ouverture et à chaque retour dans l'appli, si la dernière a plus de deux minutes. Rien ne s'affiche (pas de
- *  message d'erreur à chaque retour) : au pire, la carte montre la position d'avant, avec son heure. */
+ *  message d'erreur à chaque retour) : au pire, la carte montre la position d'avant, avec son heure. Suivi en route, une
+ *  position imprécise (à plus de 100 m près) se refait de la même façon. */
 export function SuiviPosition() {
   const { state, api, reload } = useHome()
   const moi = state.positions.find((p) => p.member_id === state.me.id && enCours(p))
   const fid = state.family.id
-  const vu = useRef({ partage: !!moi, le: moi?.updated_at })
-  vu.current = { partage: !!moi, le: moi?.updated_at }
+  // à plus de 100 m près (une position des antennes, gardée par le suivi en arrière-plan), elle se refait aussi
+  // (Elisa, 20 déc. : la position des urgences, lue à l'instant, était plus juste que celle de la carte)
+  const imprecise = !!moi && !moi.approx && (moi.precision_m ?? 0) > 100
+  const vu = useRef({ partage: !!moi, le: moi?.updated_at, imprecise })
+  vu.current = { partage: !!moi, le: moi?.updated_at, imprecise }
   useEffect(() => {
     if (!NATIF_IOS || api.mode === 'local') return
     let enCoursEnvoi = false
     const envoyer = async () => {
-      const { partage, le } = vu.current
-      if (!partage || arrierePlanVoulu() || document.visibilityState !== 'visible' || enCoursEnvoi) return
+      const { partage, le, imprecise } = vu.current
+      if (!partage || (arrierePlanVoulu() && !imprecise) || document.visibilityState !== 'visible' || enCoursEnvoi) return
       if (le && Date.now() - new Date(le).getTime() < 2 * 60000) return
       enCoursEnvoi = true
       try {
