@@ -441,12 +441,12 @@ struct VueMur: View {
                 // une ou deux cartes seulement : la famille prend la place (têtes plus grandes) au lieu de flotter
                 // entre deux grands vides (20 déc.)
                 let aise = liste.count <= 2
-                let tete: CGFloat = gens.count <= 3 ? (aise ? 62 : 54) : gens.count <= 5 ? (aise ? 54 : 46) : (aise ? 46 : 40)
+                let tete: CGFloat = gens.count <= 3 ? (aise ? 64 : 54) : gens.count <= 5 ? (aise ? 60 : 46) : (aise ? 50 : 40)
                 HStack(alignment: .top, spacing: 2) {
                     ForEach(gens) { m in
                         VStack(spacing: Esp.xs) {
                             Pastille(m: m, taille: tete)
-                            Text(m.id == etat.moi ? "Moi" : m.n).font(rond(tete >= 54 ? 12 : 10.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
+                            Text(m.id == etat.moi ? "Moi" : m.n).font(rond(tete >= 54 ? 12.5 : 10.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         .frame(maxWidth: gens.count <= 3 ? 96 : .infinity)
                     }
