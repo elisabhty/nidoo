@@ -12,12 +12,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import type { Go } from '../App'
 import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
 import { isoJour, plusJours } from '../lib/cours'
-import { agesDe, avertissement, conflitsDe, personnesDe, useCuisine } from '../lib/cuisine'
+import { agesDe, avertissement, conflitsDe, useCuisine } from '../lib/cuisine'
 import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import {
-  bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, enOrdre, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, principalDe, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
+  estBebe, portionsDe, portionsRemplacement, nombreAuRepas, nbPortions, nomBebe, bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, enOrdre, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, principalDe, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
   useMenus, type Creneau, type EtatJour, type Menu, type Repas, type Service,
 } from '../lib/menus'
 import { recolteDans } from '../lib/potager'
@@ -137,9 +137,10 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const n = choix.repas === cleRepas ? choix.n : 0
   const r = plat ? recetteDe(plat) : idees.length ? idees[((n % idees.length) + idees.length) % idees.length] : null
   const idee = (pas: 1 | -1) => (setSens(pas), setChoix({ repas: cleRepas, n: n + pas }))
-  const nom = plat ? nomDe(plat) : r?.nom ?? ''
+  const bebe = plat && estBebe(plat)
+  const nom = plat ? (bebe ? nomBebe(plat) : nomDe(plat)) : r?.nom ?? ''
   const alerte = plat && r ? avertissement(conflitsDe(r, prefs)) : null
-  const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
+  const personnes = nombreAuRepas(plats, { jour, repas }, ages)
   // l'autre repas du jour : le midi quand il est prévu ; le soir, tant qu'il est devant nous, quand on regarde le midi
   const autre: Repas = repas === 'soir' ? 'midi' : 'soir'
   const platsAutre = platsDu(menus, jour, autre)
@@ -200,7 +201,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const poser = (c: Creneau, quoi: { recette: string | null; titre: string | null; portions?: number | null }) => {
     success()
     agi.current = Date.now()
-    return cote(c.jour).poser([{ ...c, recette: quoi.recette, titre: quoi.titre, ordre: ordreAu(c), portions: quoi.portions ?? null, batch: false }], state.me.id)
+    return cote(c.jour).poser([{ ...c, recette: quoi.recette, titre: quoi.titre, ordre: ordreAu(c), portions: quoi.portions ?? (estBebe(quoi) ? 1 : null), batch: false }], state.me.id)
   }
   const ici = { jour, repas }
   /** Un plat pour le repas qu'on regarde : il arrive sur la carte, et « Annuler » le reprend. */
@@ -222,7 +223,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     setChoisi(ici)
     const s = cote(p.jour)
     s.retirer([p.id])
-    const [id] = s.poser([{ ...copieDe(p), recette: x.id, titre: null, batch: p.batch && seGarde(x), pret: false, conservation: null }], state.me.id)
+    const [id] = s.poser([{ ...copieDe(p), recette: x.id, titre: null, portions: portionsRemplacement(p, x), batch: p.batch && seGarde(x), pret: false, conservation: null }], state.me.id)
     recoit(jour, true)
     proposer(`${nomDe(p)} remplacé par ${x.nom}`, () => (s.retirer([id]), void s.poser([copieDe(p)], p.added_by ?? state.me.id), recoit(p.jour, true)))
   }
@@ -262,7 +263,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   }
 
   // « À faire » / « Fait » : pour toute la famille, et pour tous les plats du repas
-  const aCuisiner = plats.filter((m) => m.recette)
+  const aCuisiner = plats.filter((m) => bebe ? m === plat : m.recette && !estBebe(m))
   const fait = aCuisiner.length > 0 && aCuisiner.every((m) => m.pret)
   const cocher = (bouton: Element) => {
     agi.current = Date.now()
@@ -278,7 +279,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
 
   // les convives du plat prévu : le chiffre suit le doigt, l'enregistrement part quand on a fini de toucher
   const [convives, setConvives] = useState<{ id: string; n: number } | null>(null)
-  const combien = plat ? (convives?.id === plat.id ? convives.n : plat.portions ?? personnes) : personnes
+  const combien = plat ? (convives?.id === plat.id ? convives.n : portionsDe(plat, personnes)) : personnes
   const aGarder = useRef<(() => void) | null>(null)
   useEffect(() => {
     if (!convives || !plat || convives.id !== plat.id) return
@@ -286,7 +287,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
       aGarder.current = null
       window.clearTimeout(t)
       setConvives(null)
-      if (convives.n === (plat.portions ?? personnes)) return
+      if (convives.n === portionsDe(plat, personnes)) return
       agi.current = Date.now()
       cote(plat.jour).changer(plat.id, { portions: convives.n })
     }
@@ -314,7 +315,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   }
 
   // les courses de ce plat, d'après la liste de la famille
-  const lignes = useMemo(() => (plat && r ? coursesDeLaSemaine([{ ...plat, portions: combien }], ages) : []), [plat, r, combien, ages])
+  const lignes = useMemo(() => (plat && r ? coursesDeLaSemaine([{ ...plat, portions: combien }], ages, menus) : []), [plat, r, combien, ages, menus])
   const courses = state.items.filter((i) => i.kind === 'course')
   const dansLaListe = (x: string) => courses.some((i) => !i.done && memeArticle(lireArticle(i.title).nom, x))
   // (un article coché il y a longtemps ne compte plus : il a été mangé)
@@ -335,7 +336,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     montrer({ jour: j, repas: j === prochain.jour ? prochain.repas : repasAMontrer(menus, j) })
   }
   // les restes : ceux de ce plat, pour après lui ; et, pour un repas vide, ceux du repas d'avant
-  const gardable = plat?.recette ? plat : undefined
+  const gardable = plat?.recette && !bebe ? plat : undefined
   const restes = gardable && creneauxRestes(gardable, maintenant).some((c) => c.jour <= suivante.jours[6]) && !restesPrevus(menus, gardable) ? gardable : null
   const aFinir = plat || passe ? null : resteAFinir(menus, { jour, repas })
   const ICONE = { size: 17, strokeWidth: 2.3 }
@@ -371,10 +372,11 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
 
   const duPotager = !plat && r ? recolteDans(r.ingredients.map((i) => i.nom), state.recoltes ?? {}) : null
   // ce qui va avec, en deux mots : « + entrée et dessert » (le pain et le fromage ne se disent que s'il n'y a qu'eux)
-  const autres = new Set(enOrdre(plats).filter((x) => x.m !== plat).map((x) => x.service))
+  const autres = new Set(enOrdre(plats).filter((x) => x.m !== plat && !estBebe(x.m)).map((x) => x.service))
   const dits = (l: [Service, string][]) => l.filter(([s]) => autres.has(s)).map(([, mot]) => mot).join(' et ')
   const enPlus = dits([['entree', 'entrée'], ['dessert', 'dessert']]) || dits([['plat', 'un autre plat'], ['avec', 'accompagnement'], ['fromage', 'fromage']])
-  const details = [detailsDe(r), enPlus && `+ ${enPlus}`].filter(Boolean).join(' · ')
+  const petits = plats.filter(estBebe)
+  const details = [bebe ? 'Pour bébé' : detailsDe(r), !bebe && petits.length ? '+ repas bébé' : enPlus && `+ ${enPlus}`].filter(Boolean).join(' · ')
   const apercu = plat && quantites === plat.id ? lignes.filter((l) => l.besoin && !l.placard).slice(0, 2).map((l) => `${l.nom} ${l.besoin.replace(/ /g, '\u00a0')}`).join(' · ') : ''
   const ouvrir = () => (r ? (tap(), setOuverte({ r, pour: plat ? combien : undefined })) : maSemaine())
   const entree = sens > 0 ? 'anim-glisse-g' : sens < 0 ? 'anim-glisse-d' : ''
@@ -472,10 +474,10 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
             {rate && <p role="alert" className="secoue mt-2 flex items-center gap-1.5 text-note font-bold text-[#C0392B]"><TriangleAlert size={15} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Pas enregistré. Réessaie.</p>}
             <div className="pile-pied">
               {plat && !erreur ? (
-                <div role="group" aria-label="Les convives" className="flex min-h-11 items-center gap-0.5">
-                  <button type="button" onClick={() => regler(-1)} aria-label="Un convive de moins" className="presse cible grid h-8 w-8 place-items-center rounded-full bg-neutre text-encre"><Minus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
-                  <span className="min-w-[74px] max-[379px]:min-w-[66px] text-center text-note font-bold tabular-nums" aria-live="polite"><Nombre n={combien} /> convive{combien > 1 ? 's' : ''}</span>
-                  <button type="button" onClick={() => regler(1)} aria-label="Un convive de plus" className="presse cible grid h-8 w-8 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
+                <div role="group" aria-label={bebe ? "Portions pour bébé" : "Les convives"} className="flex min-h-11 items-center gap-0.5">
+                  <button type="button" onClick={() => regler(-1)} aria-label={bebe ? "Une portion bébé de moins" : "Un convive de moins"} className="presse cible grid h-8 w-8 place-items-center rounded-full bg-neutre text-encre"><Minus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
+                  <span className="min-w-[74px] max-[379px]:min-w-[66px] text-center text-note font-bold tabular-nums" aria-live="polite"><Nombre n={combien} /> {bebe ? 'portion' : 'convive'}{combien > 1 ? 's' : ''}</span>
+                  <button type="button" onClick={() => regler(1)} aria-label={bebe ? "Une portion bébé de plus" : "Un convive de plus"} className="presse cible grid h-8 w-8 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
                 </div>
               ) : r && !erreur ? (
                 <button type="button" onClick={(e) => mettreAuMenu(r, e.currentTarget)} aria-label={`Mettre ${nom} au menu ${quand}`} className="presse flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-teinte px-3.5 text-note font-bold text-white">
@@ -530,7 +532,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
           />
         )}
         {feuille?.k === 'ajouter' && (
-          <AjouterRepasSheet titre={`Ajouter au ${repas === 'midi' ? 'déjeuner' : 'dîner'}`} quand={quand} idee={r} restes={aFinir ? titreRestes(aFinir) : undefined} onClose={fermer}
+          <AjouterRepasSheet onAvec={(x) => (fermer(), mettreAuMenu(x))} titre={`Ajouter au ${repas === 'midi' ? 'déjeuner' : 'dîner'}`} quand={quand} idee={r} restes={aFinir ? titreRestes(aFinir) : undefined} onClose={fermer}
             onEcrire={(t) => (fermer(), poserIci({ recette: null, titre: t }, t))}
             onRecettes={() => setFeuille({ k: 'recettes', remplace: null })}
             onIdee={() => (fermer(), r && mettreAuMenu(r))} />
@@ -545,7 +547,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
             }} />
         )}
         {feuille?.k === 'courses' && (
-          <CoursesSheet titre="Les courses du plat" aide={`${nom}, pour ${combien}. Décoche ce que tu as déjà.`} menus={[{ ...feuille.plat, portions: combien }]} ages={ages} deja={dansLaListe} onClose={fermer}
+          <CoursesSheet titre="Les courses du plat" planning={menus} aide={`${nom}, pour ${bebe ? nbPortions(combien) : combien}. Décoche ce que tu as déjà.`} menus={[{ ...feuille.plat, portions: combien }]} ages={ages} deja={dansLaListe} onClose={fermer}
             onAjouter={(articles) => {
               success()
               noterCoursesEnvoyees(fid, feuille.plat.id)

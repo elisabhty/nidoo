@@ -7,7 +7,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { isoJour, plusJours } from '../lib/cours'
 import { choc, select } from '../lib/haptic'
-import { creneauEnClair, creneauxRestes, dateDe, emojiDuMot, JOURS, joursOuPoser, platsDu, principalDe, recetteDe, repasPasse, serviceDe, type Creneau, type Menu, type Repas } from '../lib/menus'
+import { estBebe, creneauEnClair, creneauxRestes, dateDe, emojiDuMot, JOURS, joursOuPoser, platsDu, principalDe, recetteDe, repasPasse, serviceDe, type Creneau, type Menu, type Repas } from '../lib/menus'
 import { Vignette } from './menus'
 import { nomDe } from './repasMaison'
 import { surEcran } from './surEcran'
@@ -83,7 +83,7 @@ export function DeplacerSheet({ lot, restes = false, menus, maintenant, lue, onC
   const possibles = restes ? creneauxRestes(m, maintenant) : []
   const jours = restes ? [...new Set(possibles.map((c) => c.jour))] : joursOuPoser(m.jour, maintenant)
   const ouvert = (c: Creneau) => (restes ? possibles.some((x) => cleDe(x) === cleDe(c)) : !repasPasse(c, maintenant))
-  const echange = !restes && !repasPasse(m, maintenant) && lot.some((x) => serviceDe(x) === 'plat') && jours.some((jour) => REPAS.some((repas) => ouvert({ jour, repas }) && cleDe({ jour, repas }) !== cleDe(m) && platsDu(menus, jour, repas).length))
+  const echange = !restes && !repasPasse(m, maintenant) && lot.some((x) => !estBebe(x) && serviceDe(x) === 'plat') && jours.some((jour) => REPAS.some((repas) => ouvert({ jour, repas }) && cleDe({ jour, repas }) !== cleDe(m) && platsDu(menus, jour, repas).some((x) => !estBebe(x) && serviceDe(x) === 'plat')))
   return (
     <Sheet title={restes ? 'Garder les restes' : 'Déplacer'} onClose={onClose}>
       <div className="mb-4 mt-1 flex items-center gap-3">
@@ -228,7 +228,7 @@ export function PlatSouleve({ glisse, menus, maintenant, jours, lue }: { glisse:
   const { m, cible, dessus, haut } = glisse
   // elle tient dans la moitié de l'écran : sur un petit iPhone, les premiers jours seulement (« Déplacer » les montre tous)
   const lignes = Math.max(3, Math.min(jours.length, Math.floor((window.innerHeight / 2 - 84) / 48)))
-  const enFace = cible && !repasPasse(m, maintenant) && serviceDe(m) === 'plat' ? platsDu(menus, cible.jour, cible.repas).find((x) => serviceDe(x) === 'plat') : undefined
+  const enFace = cible && !repasPasse(m, maintenant) && !estBebe(m) && serviceDe(m) === 'plat' ? platsDu(menus, cible.jour, cible.repas).find((x) => !estBebe(x) && serviceDe(x) === 'plat') : undefined
   return surEcran(
     <>
       <div className="anim-fondu pointer-events-none absolute inset-0 z-[78] bg-[#201b2e]/20" aria-hidden="true" />

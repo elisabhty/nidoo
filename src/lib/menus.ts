@@ -23,7 +23,7 @@ export type Menu = {
   recette: string | null
   titre: string | null
   ordre: number
-  /** pour combien de personnes (sinon toute la maison) */
+  /** Convives du plat familial, ou portions du plat bébé. Par défaut, la famille ou une portion bébé. */
   portions: number | null
   /** cuisiné à l'avance, pendant la session de batch cooking */
   batch: boolean
@@ -238,7 +238,9 @@ export const platsDu = (menus: Menu[], jour: string, repas: Repas) => menus.filt
 /** Pour combien de personnes est un repas : le nombre choisi pour ses plats (sinon toute la maison) ; null quand ils ne
  *  sont pas tous pour le même nombre (chacun dit alors le sien). */
 export function couvertsDu(plats: Menu[], personnes: number): number | null {
-  const n = new Set(plats.map((m) => m.portions ?? personnes))
+  const famille = plats.filter((m) => !estBebe(m))
+  if (plats.length && !famille.length) return null
+  const n = new Set(famille.map((m) => m.portions ?? personnes))
   return n.size > 1 ? null : [...n][0] ?? personnes
 }
 /** Où en est une journée (le point sous le jour) : rien de prévu, des repas prévus, ou tout est cuisiné (un simple mot,
@@ -246,12 +248,38 @@ export function couvertsDu(plats: Menu[], personnes: number): number | null {
 export type EtatJour = 'vide' | 'prevu' | 'fait'
 export function etatDuJour(menus: Menu[], jour: string): EtatJour {
   const l = menus.filter((m) => m.jour === jour)
-  const plats = l.filter((m) => m.recette)
+  const plats = l.filter((m) => m.recette || estBebe(m))
   return !l.length ? 'vide' : plats.length && plats.every((m) => m.pret) ? 'fait' : 'prevu'
 }
 /** Le repas qu'on montre en touchant un jour : le dîner, sauf s'il n'y a qu'un déjeuner de prévu. */
 export const repasAMontrer = (menus: Menu[], jour: string): Repas => (!platsDu(menus, jour, 'soir').length && platsDu(menus, jour, 'midi').length ? 'midi' : 'soir')
 export const recetteDe = (m: Menu): Recette | null => (m.recette ? trouverRecette(m.recette) ?? null : null)
+// Une recette garde sa catégorie. Pour un plat écrit à la main, le libellé reste
+// lisible sur les anciens téléphones comme dans les exports.
+export const PREFIXE_BEBE = 'Pour bébé · '
+export const estBebe = (m: Pick<Menu, 'titre' | 'recette'>) =>
+  m.recette ? trouverRecette(m.recette)?.cat === 'bebe' : !!m.titre?.startsWith(PREFIXE_BEBE)
+export const nomBebe = (m: Menu) => recetteDe(m)?.nom ?? m.titre?.slice(PREFIXE_BEBE.length) ?? ''
+export const portionsDe = (m: Menu, personnes: number) => m.portions ?? (estBebe(m) ? 1 : personnes)
+export const nbPortions = (n: number) => n + (n === 1 ? ' portion' : ' portions')
+export const pourLaFamille = (m: Menu) => !estBebe(m)
+export function portionsRemplacement(m: Menu, r: Recette) {
+  if (r.cat === 'bebe') return estBebe(m) ? portionsDe(m, 1) : 1
+  return estBebe(m) ? null : m.portions
+}
+
+// Une purée et une compote au même repas correspondent à un seul tout-petit.
+// Les convives réglés à la main restent prioritaires. Aucune déduction sur les
+// adultes ni sur les autres repas, même en cas de déplacement du plat.
+export function agesAuRepas(menus: Menu[], c: Creneau, ages: number[]) {
+  const i = ages.indexOf(3)
+  if (i < 0 || !menus.some((m) => m.jour === c.jour && m.repas === c.repas && estBebe(m))) return ages
+  return ages.filter((_, j) => i !== j)
+}
+export function nombreAuRepas(menus: Menu[], c: Creneau, ages: number[]) {
+  return Math.max(1, agesAuRepas(menus, c, ages).length)
+}
+
 
 // ───────── L'ordre d'un repas ─────────
 // Elisa, 17 déc., devant un dîner où « Fromage » précédait « Salade verte » et où les yaourts n'étaient pas avec le dessert :
@@ -274,6 +302,8 @@ export function serviceDe(m: Menu): Service {
 }
 /** Le plat du repas, celui qu'on montre en grand : une recette, sinon ce qu'on a écrit, sinon ce qu'il y a. */
 export const principalDe = (plats: Menu[]): Menu | undefined => {
+  const famille = plats.filter(pourLaFamille)
+  if (famille.length) plats = famille
   const l = plats.filter((m) => serviceDe(m) === 'plat')
   return l.find((m) => m.recette) ?? l[0] ?? plats[0]
 }
@@ -331,6 +361,7 @@ export const pourEnfants = (r: Recette) => douxPourEnfants(r) && (minutesDe(r) ?
 const RE_SE_GARDE = /(curry|chili|mijot|bourguignon|blanquette|tajine|couscous|daube|gratin|lasagne|hachis|soupe|veloute|dahl|dal|ragout|boulette|cannelloni|mafe|yassa|colombo|navarin|potee|parmentier|moussaka|bolognaise|tarte|quiche|cake)/
 export function seGarde(r: Recette): boolean {
   if (proteineDe(r) === 'poisson') return false
+  if (r.cat === 'bebe') return /^(puree|compote)/.test(cle(r.nom))
   if (RE_SE_GARDE.test(cle(r.nom))) return true
   const p = preparationDe(r.id)
   if (!p) return false
@@ -379,6 +410,7 @@ export type Bilan = {
   minutes: number
 }
 export function bilanDe(menus: Menu[], personnes: number): Bilan {
+  menus = menus.filter(pourLaFamille)
   const rs = menus.map((m) => ({ m, r: recetteDe(m) })).filter((x): x is { m: Menu; r: Recette } => !!x.r && x.r.cat !== 'dessert' && x.r.cat !== 'entree')
   const reps = rs.map((x) => ({ ...x, rep: reperesSurs(x.r) }))
   const avecKcal = reps.filter((x) => x.rep)
@@ -416,6 +448,7 @@ export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
  */
 export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Math.random): Proposition[] {
   const maintenant = new Date()
+  deja = deja.filter(pourLaFamille)
   const mois = maintenant.getMonth() + 1
   // des enfants à table : d'office, rien de piquant ni de cru ; un tout-petit : pas de fruits à coque entiers non plus
   const enfants = d.prefs ? d.prefs.enfants + d.prefs.petits > 0 : false
@@ -590,7 +623,7 @@ export function joursOuPoser(jour: string, d: Date): string[] {
   return joursDe(isoJour(lundiDuPlat) > isoJour(ouvert) ? lundiDuPlat : ouvert)
 }
 const apres = (a: Creneau, b: Creneau) => a.jour > b.jour || (a.jour === b.jour && a.repas === 'soir' && b.repas === 'midi')
-const estPlat = (m: Menu) => serviceDe(m) === 'plat'
+const estPlat = (m: Menu) => !estBebe(m) && serviceDe(m) === 'plat'
 
 /** Un plat change de repas : ce qui bouge, et où. `lot` : un plat, ou tout un repas (l'entrée et le dessert suivent).
  *  Le repas est déjà pris : les deux plats s'échangent, sauf si celui d'où l'on vient est passé (on n'envoie rien dans le
@@ -604,7 +637,9 @@ export function trajets(menus: Menu[], lot: Menu[], vers: Creneau, d: Date): Tra
   const la = platsDu(menus, vers.jour, vers.repas).filter((x) => !pris(x))
   const echange = !repasPasse(de, d) && lot.some(estPlat) && la.some(estPlat)
   // tout le repas contre tout le repas ; un plat sorti de son repas, contre le plat d'en face
-  const partent = !echange ? [] : ici.every(pris) ? la : la.filter(estPlat).slice(0, 1)
+  const partent = !echange ? [] : ici.filter(pourLaFamille).every(pris)
+    ? la.filter((m) => !estBebe(m) || lot.some(estBebe))
+    : la.filter(estPlat).slice(0, 1)
   const apresEux = (l: Menu[]) => Math.max(-1, ...l.map((x) => x.ordre)) + 1
   const oLa = apresEux(la.filter((x) => !partent.includes(x)))
   const oIci = apresEux(ici.filter((x) => !pris(x)))
@@ -690,9 +725,9 @@ export type SessionBatch = {
   enCuisine: number
   /** du début à la fin */
   total: number
-  /** les repas à mettre au congélateur (au-delà de 3 jours au frais) */
+  /** les repas à congeler, selon le plat, la date et le choix de la famille */
   congeler: Menu[]
-  /** le dernier jour où un plat de la session se mange encore sorti du frigo */
+  /** limite utilisée pour les plats familiaux, hors bébé */
   limite: string
 }
 /** Le plan du dimanche : d'abord ce qui cuit longtemps (on le lance et on passe au suivant), puis le reste ; ce qui
@@ -707,7 +742,7 @@ export function sessionBatch(menus: Menu[], personnes: number, jourSession: stri
     const p = r ? preparationDe(r.id) : null
     if (!r) continue
     const t = p ? tempsDe(p) : { actif: 30, passif: 0, genre: null }
-    etapes.push({ recette: r, portions: repas.reduce((s, m) => s + (m.portions ?? personnes), 0), repas: repas.sort((a, b) => a.jour.localeCompare(b.jour)), actif: t.actif, passif: t.passif, genre: t.genre })
+    etapes.push({ recette: r, portions: repas.reduce((s, m) => s + portionsDe(m, personnes), 0), repas: repas.sort((a, b) => a.jour.localeCompare(b.jour)), actif: t.actif, passif: t.passif, genre: t.genre })
   }
   etapes.sort((a, b) => b.passif - a.passif || b.actif - a.actif)
   // en cuisine : on enchaîne les préparations ; une cuisson longue continue pendant qu'on prépare la suite
@@ -718,7 +753,7 @@ export function sessionBatch(menus: Menu[], personnes: number, jourSession: stri
     fin = Math.max(fin, horloge + e.passif)
   }
   const limite = isoJour(plusJours(dateDe(jourSession), 3))
-  return { etapes, enCuisine: horloge, total: Math.max(fin, horloge), congeler: batch.filter((m) => (m.conservation ? m.conservation === 'congelateur' : m.jour > limite)), limite }
+  return { etapes, enCuisine: horloge, total: Math.max(fin, horloge), congeler: batch.filter((m) => (m.conservation ? m.conservation === 'congelateur' : m.jour > (estBebe(m) ? jourSession : limite))), limite }
 }
 
 // ───────── Les courses de la semaine ─────────
@@ -764,14 +799,15 @@ function enBase(qty: number, unit: Unite): Base {
 }
 /** Tous les ingrédients des plats de la semaine, additionnés (3 recettes avec des oignons : une seule ligne), puis
  *  arrondis aux formats du magasin, comme pour une recette seule. */
-export function coursesDeLaSemaine(menus: Menu[], ages: number[]): Ligne[] {
-  const famille = portionsFamille(ages)
+export function coursesDeLaSemaine(menus: Menu[], ages: number[], planning = menus): Ligne[] {
+  const precis = new Set<string>()
   const total = new Map<string, { ing: Ingredient; n: number; unit?: Unite; nom: string }>()
   for (const m of menus) {
     const r = recetteDe(m)
     if (!r || r.cat === 'liste') continue
-    const personnes = m.portions ?? famille.personnes
-    const parts = r.parts ? Math.max(1, Math.ceil((personnes - 1) / r.parts)) : Math.max(1, (personnes * famille.parts) / famille.personnes)
+    const famille = portionsFamille(agesAuRepas(planning, m, ages))
+    const personnes = portionsDe(m, famille.personnes)
+    const parts = r.cat === 'bebe' ? personnes / (r.parts ?? 4) : r.parts ? Math.max(1, Math.ceil((personnes - 1) / r.parts)) : Math.max(1, (personnes * famille.parts) / famille.personnes)
     for (const i of r.ingredients) {
       const k = cle(i.nom)
       if (i.qty === undefined || !i.unit) {
@@ -780,6 +816,7 @@ export function coursesDeLaSemaine(menus: Menu[], ages: number[]): Ligne[] {
       }
       const b = enBase(i.qty * (r.parts ? parts : i.parTete ? personnes : parts), i.unit)
       const cleU = `${k}|${b.unit}`
+      if (r.cat === 'bebe') precis.add(cleU)
       const x = total.get(cleU)
       if (x) x.n += b.n
       else total.set(cleU, { ing: i, n: b.n, unit: b.unit, nom: i.nom })
@@ -798,7 +835,7 @@ export function coursesDeLaSemaine(menus: Menu[], ages: number[]): Ligne[] {
     }
   }
   const avecQte = new Set([...total.entries()].filter(([, x]) => x.unit).map(([k]) => k.split('|')[0]))
-  return [...total.entries()].filter(([k, x]) => x.unit || !avecQte.has(k)).map(([, x]) =>
-    x.unit ? ligneDe({ nom: x.nom, qty: x.n, unit: x.unit, placard: x.ing.placard, base: x.ing.base, parTete: false }, 1, 1) : ligneDe(x.ing, 1, 1),
+  return [...total.entries()].filter(([k, x]) => x.unit || !avecQte.has(k)).map(([k, x]) =>
+    x.unit ? ligneDe({ nom: x.nom, qty: x.n, unit: x.unit, placard: x.ing.placard, base: x.ing.base, parTete: false }, 1, 1, precis.has(k)) : ligneDe(x.ing, 1, 1),
   )
 }

@@ -222,12 +222,14 @@ export function cuilleres(n: number, unit: 'cas' | 'cac'): string {
   const a = Math.max(0.5, Math.round(n * 2) / 2)
   return `${nb(a)} ${a >= 2 ? 'cuillères' : 'cuillère'} à ${unit === 'cas' ? 'soupe' : 'café'}`
 }
-function texteBesoin(n: number, dim: string, unit: Unite): string {
+function texteBesoin(n: number, dim: string, unit: Unite, exact = false): string {
   if (dim === 'g') return n >= 1000 ? `${nb(n / 1000)} kg` : `${Math.round(n)} g`
   if (dim === 'cl') return n >= 100 ? `${nb(n / 100)} L` : `${nb(Math.round(n * 10) / 10)} cl`
   if (dim === 'tranche') return pluriel(Math.ceil(n), 'tranche')
   if (dim === 'gousse') return pluriel(Math.ceil(n), 'gousse')
   const mot = unit === 'rouleau' ? ['rouleau', 'rouleaux'] : unit === 'boule' ? ['boule', 'boules'] : unit === 'pot' ? ['pot', 'pots'] : unit === 'botte' ? ['botte', 'bottes'] : ['pièce', 'pièces']
+  // Une préparation pour bébé peut demander un quart d'œuf ou un huitième de légume.
+  if (exact) return `${String(Math.round(n * 1000) / 1000).replace('.', ',')} ${n >= 2 ? mot[1] : mot[0]}`
   const arrondi = Math.ceil(n * 2) / 2
   return `${fraction(arrondi)} ${arrondi >= 2 ? mot[1] : mot[0]}`
 }
@@ -250,12 +252,12 @@ function barquettes(g: number, tailles: number[]): number {
 }
 
 /** Un ingrédient, pour tant de parts d'adulte (et tant de convives pour ce qui se sert à la pièce). */
-export function ligneDe(ing: Ingredient, parts: number, convives: number): Ligne {
+export function ligneDe(ing: Ingredient, parts: number, convives: number, exact = false): Ligne {
   const f = fiche(ing.nom)
   if (ing.qty === undefined || !ing.unit) return { nom: ing.nom, besoin: '', qte: '', achat: '', coche: !ing.placard, placard: !!ing.placard }
   const brut = versBase(ing.qty * (ing.parTete ? convives : parts), ing.unit)
   // en cuillères, ça se dit en cuillères (Elisa, 5 déc. : « Graines de chia — 2 cl », non : « 4 cuillères à café »)
-  const besoin = ing.unit === 'cas' || ing.unit === 'cac' ? cuilleres(ing.qty * (ing.parTete ? convives : parts), ing.unit) : texteBesoin(brut.n, brut.dim, ing.unit)
+  const besoin = ing.unit === 'cas' || ing.unit === 'cac' ? cuilleres(ing.qty * (ing.parTete ? convives : parts), ing.unit) : texteBesoin(brut.n, brut.dim, ing.unit, exact)
   // les produits de placard : sans quantité (on vérifie qu'il en reste)
   if (ing.placard) return { nom: ing.nom, besoin, qte: '', achat: '', coche: false, placard: true }
   // un peu de beurre, de lait, un ou deux œufs : on en a sûrement
@@ -370,6 +372,11 @@ export const qteAcote = (l: Ligne): string => (auNombre(l.nom, 1) ? l.besoin.rep
 
 /** Toute la recette pour tant de personnes ; `ratio` : parts d'adulte par personne (les enfants mangent moins). */
 export function lignesDe(r: Recette, personnes: number, ratio = 1): { lignes: Ligne[]; plats: number | null } {
+  if (r.cat === 'bebe') {
+    // Les quantités du catalogue sont celles d'une préparation entière.
+    const facteur = personnes / (r.parts ?? 4)
+    return { lignes: r.ingredients.map((i) => ligneDe(i, facteur, facteur, true)), plats: facteur }
+  }
   if (r.parts) {
     // un gâteau, une quiche : des plats entiers (chaque convive, enfant compris, compte pour une part)
     // (un convive de plus que les parts : un seul plat quand même, 7 pour une quiche de 6)

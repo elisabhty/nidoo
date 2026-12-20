@@ -911,7 +911,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
     if (el && boite) boite.scrollTop += el.getBoundingClientRect().top - boite.getBoundingClientRect().top - Math.max(0, (boite.clientHeight - el.offsetHeight) / 2)
   }, [onglet])
   const ENTOURE = 'shadow-[0_0_0_2px_#6840CC]'
-  const pour = personnes ? `Pour ${personnes} ${recette.cat === 'bebe' ? 'portions' : `personne${personnes > 1 ? 's' : ''}`}` : ''
+  const pour = personnes ? `Pour ${personnes} ${recette.cat === 'bebe' ? (personnes === 1 ? 'portion' : 'portions') : `personne${personnes > 1 ? 's' : ''}`}` : ''
   return (
     <Sheet title="Toute la recette" onClose={onClose} tall>
       {/* les deux onglets restent en haut de la feuille quand on fait défiler une longue recette */}
@@ -1334,7 +1334,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               // la mise en place : tout ce qu'il faut, aux quantités de la recette
               <div>
                 <p className="font-rond text-[28px] font-bold leading-tight">Avant de commencer</p>
-                <p className="mb-5 mt-1 text-sous text-brume">Prépare tes ingrédients{personnes ? ` · pour ${personnes} ${recette.cat === 'bebe' ? 'portions' : `personne${personnes > 1 ? 's' : ''}`}` : ''}.</p>
+                <p className="mb-5 mt-1 text-sous text-brume">Prépare tes ingrédients{personnes ? ` · pour ${personnes} ${recette.cat === 'bebe' ? (personnes === 1 ? 'portion' : 'portions') : `personne${personnes > 1 ? 's' : ''}`}` : ''}.</p>
                 <ASortir lignes={lignes} sortis={sortis} basculer={basculerSorti} />
                 <p className="mt-3 px-1 text-note text-brume">
                   <b key={sortis.length} className="anim-pop inline-block font-bold text-encre">{sortis.length}</b> sur {lignes.length} prêts
@@ -1833,10 +1833,10 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
   const [invites, setInvites] = useState(() => (pour ? Math.max(0, pour - convives.length) : 0))
   const presents = convives.filter((c) => !absents.includes(c.m.id))
   const portions = portionsFamille([...presents.map((c) => c.age), ...Array(invites).fill(0)])
-  // pour bébé (purées, petits plats) : on choisit combien de préparations de 4 portions, pas qui mange
+  // Depuis le planning, ouvrir exactement les portions prévues. Hors planning, garder la recette complète.
   const pourBebe = recette.cat === 'bebe'
-  const [preparations, setPreparations] = useState(1)
-  const personnes = pourBebe ? preparations * (recette.parts ?? 4) : portions.personnes
+  const [preparations, setPreparations] = useState(pour ?? recette.parts ?? 4)
+  const personnes = pourBebe ? preparations : portions.personnes
   const ratio = pourBebe ? 1 : portions.parts / portions.personnes
   const { lignes, plats } = lignesDe(recette, personnes, ratio)
   const [bascules, setBascules] = useState<Record<string, boolean>>({})
@@ -2144,7 +2144,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       ) : (
       <>
       {pourBebe ? (
-        // pour bébé : combien de préparations, et les repères de Santé publique France en deux lignes
+        // pour bébé : combien de portions, et les repères de Santé publique France en deux lignes
         <div className="mt-4 rounded-groupe bg-carte p-3.5 shadow-carte">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E4F0FD] text-[#2F6FB5]">
@@ -2152,16 +2152,16 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sous font-bold">
-                <span key={preparations} className="anim-pop inline-block">{preparations * (recette.parts ?? 4)}</span> portions
+                <span key={preparations} className="anim-pop inline-block">{preparations}</span> portion{preparations > 1 ? 's' : ''}
               </p>
               {/* Santé publique France (« Pas à pas ») : 24 h au plus au réfrigérateur, 2 mois au plus au congélateur */}
               <p className="text-note text-brume">Au frais 24h maximum, ou 2 mois au congélateur.</p>
             </div>
-            <span className="flex h-[44px] shrink-0 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label="Préparations">
+            <span className="flex h-[44px] shrink-0 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label="Portions pour bébé">
               <button type="button" onClick={() => (select(), setPreparations((n) => Math.max(1, n - 1)))} disabled={preparations <= 1} aria-label="Moins de portions" className="presse flex h-10 w-9 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30">
                 <Minus size={15} strokeWidth={3} />
               </button>
-              <button type="button" onClick={() => (select(), setPreparations((n) => Math.min(4, n + 1)))} disabled={preparations >= 4} aria-label="Plus de portions" className="presse flex h-10 w-9 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)] disabled:opacity-30">
+              <button type="button" onClick={() => (select(), setPreparations((n) => Math.min(30, n + 1)))} disabled={preparations >= 30} aria-label="Plus de portions" className="presse flex h-10 w-9 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)] disabled:opacity-30">
                 <Plus size={15} strokeWidth={3} />
               </button>
             </span>

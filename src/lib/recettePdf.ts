@@ -121,7 +121,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   y += (titre.length - 1) * 9.6 + 6.5
   const pays = recette.pays[0] && PAYS[recette.pays[0]] ? PAYS[recette.pays[0]].label : null
   const genre = recette.cat === 'bebe' ? 'Pour bébé' : CATEGORIES.find((c) => c.key === recette.cat)?.label
-  const pour = recette.parts ? `${recette.parts} parts` : `Pour ${o.personnes} personne${o.personnes > 1 ? 's' : ''}`
+  const pour = recette.cat === 'bebe' ? `${o.personnes} portion${o.personnes > 1 ? 's' : ''}` : recette.parts ? `${recette.parts} parts` : `Pour ${o.personnes} personne${o.personnes > 1 ? 's' : ''}`
   police('Nunito', 10, BRUME)
   doc.text([pays, genre, pour].filter(Boolean).join('  ·  '), MARGE, y)
   y += 7
@@ -196,7 +196,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   yg += 5
   yd += 7
   police('Nunito', 8.2, BRUME)
-  doc.text(recette.parts ? `pour ${recette.parts} parts` : `pour ${o.personnes} personne${o.personnes > 1 ? 's' : ''}`, gx, yg)
+  doc.text(recette.cat === 'bebe' ? `pour ${pour}` : recette.parts ? `pour ${recette.parts} parts` : `pour ${o.personnes} personne${o.personnes > 1 ? 's' : ''}`, gx, yg)
   yg += 6.5
 
   const aAcheter = o.lignes.filter((l) => !l.placard)
