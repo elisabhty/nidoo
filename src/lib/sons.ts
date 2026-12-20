@@ -12,16 +12,21 @@ export type Son =
 
 type Ctx = AudioContext
 let ctx: Ctx | null = null
+const fichiers = new Map<Son, Promise<ArrayBuffer | null>>()
 const buffers = new Map<Son, Promise<AudioBuffer | null>>()
 let lecteurs = 0
 
-// Le geste qui choisit ou ferme la télé ne doit pas réveiller en parallèle
-// le son des boutons. Le prochain geste hors du lecteur le rétablira.
-export function reserverAudioDiaporama() {
-  lecteurs++
+function fermerAudio() {
   const ancien = ctx
   ctx = null
   void ancien?.close().catch(() => undefined)
+}
+
+// L'éditeur et son lecteur partagent la réservation. Un toucher hors du diaporama
+// ne doit pas rouvrir l'audio si aucun son n'est demandé.
+export function reserverAudioDiaporama() {
+  lecteurs++
+  fermerAudio()
   return () => { lecteurs-- }
 }
 
@@ -34,6 +39,7 @@ export function sonsActives() {
 }
 
 export function activerSons(on: boolean) {
+  if (!on) fermerAudio()
   try {
     localStorage.setItem(PREF, on ? 'on' : 'off')
   } catch {
@@ -54,35 +60,31 @@ function audio(): Ctx | null {
   return ctx
 }
 
-// iOS ne laisse jouer un son qu'après un premier toucher : on réveille l'audio à ce moment-là.
-if (typeof window !== 'undefined') {
-  let ready = false
-  const wake = () => {
-    const c = audio()
-    if (c && c.state !== 'running') void c.resume().catch(() => undefined)
-    if (c && !ready) {
-      ready = true
-      precharger('geste-calin', 'geste-bisou', 'geste-coeur', 'geste-courage', 'geste-mot')
-    }
+// Garder les fichiers disponibles sans activer de sortie audio, même si on
+// prépare les sons d'une autre page pendant ou après la diffusion.
+function fichier(name: Son) {
+  let p = fichiers.get(name)
+  if (!p) {
+    p = fetch(`./sons/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => { fichiers.delete(name); return null })
+    fichiers.set(name, p)
   }
-  window.addEventListener('pointerdown', wake, { passive: true })
-  window.addEventListener('touchend', wake, { passive: true })
+  return p
 }
 
-function load(name: Son) {
+function load(name: Son, c: Ctx) {
   let p = buffers.get(name)
   if (!p) {
-    const c = audio()
-    p = !c
-      ? Promise.resolve(null)
-      : fetch(`./sons/${name}.mp3`)
-          .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-          .then((b) => new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(b, ok, ko)))
-          .catch(() => {
-            buffers.delete(name) // on réessaiera la prochaine fois
-            return null
-          })
+    p = fichier(name).then((b) => {
+      if (!b) return null
+      return new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(b.slice(0), ok, ko))
+    }).catch(() => null)
     buffers.set(name, p)
+    void p.then((buf) => {
+      if (!buf) buffers.delete(name)
+      else fichiers.delete(name)
+    })
   }
   return p
 }
@@ -90,23 +92,24 @@ function load(name: Son) {
 /** Prépare des sons à l'avance pour qu'ils partent sans délai. */
 export function precharger(...names: Son[]) {
   if (!sonsActives()) return
-  names.forEach((n) => void load(n))
+  names.forEach((n) => { if (!buffers.has(n)) void fichier(n) })
 }
 
 /** Joue un son (sans effet si les sons sont coupés ou si le navigateur ne sait pas). */
 const last = new Map<Son, number>()
 export function jouer(name: Son, volume = 0.9) {
-  if (!sonsActives()) return
+  if (lecteurs || !sonsActives()) return
   // plusieurs maisons à l'écran (aperçus des widgets…) : un seul son, pas un écho
   const now = Date.now()
   if (now - (last.get(name) ?? 0) < 300) return
   last.set(name, now)
   const c = audio()
   if (!c) return
-  void load(name).then((buf) => {
+  // Sur iPhone, demander la lecture dans le geste, avant d'attendre le fichier.
+  if (c.state !== 'running') void c.resume().catch(() => undefined)
+  void load(name, c).then((buf) => {
     if (!buf || c !== ctx) return
     try {
-      if (c.state !== 'running') void c.resume().catch(() => undefined)
       const src = c.createBufferSource()
       const gain = c.createGain()
       gain.gain.value = volume

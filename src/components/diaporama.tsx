@@ -85,6 +85,11 @@ type Feuille = null | 'reglages' | 'photos'
 type Mode = null | 'texte' | 'sticker' | 'effet'
 
 function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos: FolderItem[]; onClose: () => void }) {
+  useLayoutEffect(() => {
+    // Arrêter aussi une vidéo du fil ou de l'album restée en lecture derrière l'éditeur.
+    window.dispatchEvent(new CustomEvent('nidoo-video-joue', { detail: null }))
+    return reserverAudioDiaporama()
+  }, [])
   const [d, setD] = useState<Diaporama | null>(null)
   const [sel, setSel] = useState(0)
   const [feuille, setFeuille] = useState<Feuille>(null)
@@ -742,7 +747,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   const pause = () => {
     horloge.current = null
     setJoue(false)
-    couperSon()
+    libererSon()
   }
   const aller = (nt: number) => {
     const v = Math.max(0, Math.min(total, nt))
@@ -750,7 +755,6 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
     setT(v)
     if (joue) jouer(v)
   }
-  useLayoutEffect(reserverAudioDiaporama, [])
   // on démarre tout de suite (on vient de toucher « Regarder » : la musique a le droit de jouer)
   useEffect(() => {
     jouer(0)
@@ -805,7 +809,6 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       setPrepa(null)
       setPleinEcran(false)
       pause()
-      libererSon()
     }
     window.addEventListener('pagehide', quitter)
     return () => {
@@ -883,7 +886,6 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   }
   const ouvrirTele = () => {
     pause()
-    libererSon()
     setEchecTele(false)
     setPanneau('tele')
   }

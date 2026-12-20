@@ -106,3 +106,18 @@ test('un transfert annulé ne peut pas rouvrir le lecteur ou effacer une nouvell
   b.abort()
   assert.deepEqual(retirees, ['ancienne', 'nouvelle'])
 })
+
+test('annuler le choix puis rouvrir le diaporama ne redemande aucune télé', () => {
+  const avant = essai()
+  avant.choisir()
+  avant.v.cible(false)
+  avant.detacher()
+  const apres = essai()
+  avant.v.cible(true)
+  avant.choisir()
+  apres.v.cible(true)
+  apres.v.cible(false)
+  assert.deepEqual(avant.traces, ['choix', 'pause', 'vider'])
+  assert.deepEqual(apres.traces, [])
+  apres.detacher()
+})
