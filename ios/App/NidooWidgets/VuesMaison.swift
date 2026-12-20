@@ -63,7 +63,18 @@ struct Habitant: View {
     let hauteur: CGFloat
 
     var body: some View {
-        let dessin = VStack(spacing: -hauteur * 0.06) {
+        let bulle = hauteur * 0.3
+        // le personnage, posé en bas de sa case : rapetissé faute de place, il restait au milieu de sa case et semblait
+        // flotter au-dessus de l'herbe (Elisa, 20 déc.). Son humeur est accrochée au haut de son dessin : elle le suit.
+        let dessin = Group {
+            if let image = Pied.image(m) {
+                image.resizable().couleurs().scaledToFit()
+            } else {
+                Pastille(m: m, taille: hauteur * 0.55, humeur: false)
+            }
+        }
+        .shadow(color: .black.opacity(0.12), radius: 2, y: 2)
+        .overlay(alignment: .top) {
             ZStack {
                 if e.local.vientDEnvoyer(a: m.id, date: e.date) {
                     Art("geste-coeur")
@@ -73,18 +84,11 @@ struct Habitant: View {
                         .background(Circle().fill(Color.white).shadow(color: .black.opacity(0.12), radius: 2, y: 1))
                 }
             }
-            .frame(width: hauteur * 0.3, height: hauteur * 0.3)
-            Group {
-                if let image = Pied.image(m) {
-                    image.resizable().couleurs().scaledToFit()
-                } else {
-                    Pastille(m: m, taille: hauteur * 0.55, humeur: false)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                }
-            }
-            .frame(height: hauteur)
-            .shadow(color: .black.opacity(0.12), radius: 2, y: 2)
+            .frame(width: bulle, height: bulle)
+            .offset(y: -bulle * 0.8)
         }
+        .frame(height: hauteur, alignment: .bottom)
+        .padding(.top, bulle * 0.8)
         // soi-même, ou un proche sans téléphone (il ne verrait pas le « je pense à toi ») : juste sa silhouette
         if m.id == moi || !m.tel {
             dessin
@@ -185,11 +189,27 @@ struct VueMaison: View {
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
-            scene(etat, maison: 176, perso: 106, nombre: 6)
+            devant(etat, maison: 170, perso: 100)
             Spacer(minLength: 0)
             ligne(etat)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Le grand : toute la famille en rang devant la maison, les pieds dans l'herbe. De part et d'autre de la porte, six
+    /// personnages ne tenaient pas dans la largeur : iOS les rapetissait, et certains semblaient flotter (Elisa, 20 déc.).
+    /// Serrés juste ce qu'il faut pour tenir à six, sans que personne ne rapetisse plus que les autres.
+    private func devant(_ etat: Etat, maison: CGFloat, perso: CGFloat) -> some View {
+        let gens = Array(etat.membres.prefix(6))
+        let h = gens.count <= 4 ? perso : gens.count == 5 ? perso * 0.94 : perso * 0.88
+        return ZStack(alignment: .bottom) {
+            Art("maison-\(etat.famille.m)")
+                .frame(width: maison, height: maison)
+                .padding(.bottom, h * 0.62)
+            HStack(alignment: .bottom, spacing: -h * 0.2) {
+                ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h) }
+            }
+        }
     }
 
     /// En bas du grand widget : la dernière attention reçue, sinon la prochaine date, sinon un petit mot.

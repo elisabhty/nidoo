@@ -397,7 +397,8 @@ struct VueMur: View {
             // peu de monde, peu de cartes : tout grandit un peu et l'espace qui reste se répartit, au lieu d'un grand
             // vide au milieu (Elisa, 21 novembre : « problème d'espace »)
             let liste = Array(cartes(etat).prefix(4))
-            let gens = Array(etat.membres.prefix(5))
+            // jusqu'à six, comme « Ma famille » (avant, cinq : le sixième manquait)
+            let gens = Array(etat.membres.prefix(6))
             let large = liste.count <= 3
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
@@ -415,7 +416,7 @@ struct VueMur: View {
                 HStack(alignment: .top, spacing: 2) {
                     ForEach(gens) { m in
                         VStack(spacing: 3) {
-                            Pastille(m: m, taille: gens.count <= 3 ? 54 : 46)
+                            Pastille(m: m, taille: gens.count <= 3 ? 54 : gens.count <= 5 ? 46 : 40)
                             Text(m.id == etat.moi ? "Moi" : m.n).font(rond(gens.count <= 3 ? 12 : 10.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         .frame(maxWidth: gens.count <= 3 ? 96 : .infinity)

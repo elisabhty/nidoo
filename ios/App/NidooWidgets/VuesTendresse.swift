@@ -214,10 +214,14 @@ struct VueFamille: View {
     }
 
     private func moyen(_ etat: Etat) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        // toute la famille (Elisa, 20 déc. : « seulement cinq personnes, alors que nous sommes six ») : à six ou plus,
+        // les têtes rapetissent pour que chacun tienne sur la ligne
+        let gens = Array(etat.membres.prefix(8))
+        let taille: CGFloat = gens.count <= 5 ? 48 : gens.count == 6 ? 44 : gens.count == 7 ? 40 : 36
+        return VStack(alignment: .leading, spacing: 7) {
             entete(etat)
             HStack(alignment: .top, spacing: 2) {
-                ForEach(Array(etat.membres.prefix(5))) { m in personne(etat, m, taille: 48) }
+                ForEach(gens) { m in personne(etat, m, taille: taille) }
             }
             .frame(maxHeight: .infinity)
             pied(etat)

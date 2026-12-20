@@ -11,6 +11,7 @@ import { useHome } from '../lib/store'
 import type { Drawing } from '../lib/types'
 import { dayLabel, isToday, timeLabel } from '../lib/util'
 import { upcoming } from '../screens/Home'
+import { ApercuBisou, ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuMur, ApercuOuEst, ApercuPhoto, ApercuSondage, ApercuUrgences } from './apercusWidgets'
 import { DrawingWidget } from './drawing'
 import House from './House'
 import { WidgetsSheet } from './monPersonnage'
@@ -39,6 +40,16 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   if (w.kind === 'NidooMaison') return <Cadre taille="moyen">{maison(338 / 158)}</Cadre>
   if (w.kind === 'NidooAttentions') return <Cadre taille="moyen"><DrawingWidget compact onOpen={onOpen} onDraw={onDraw} /></Cadre>
   if (w.kind === 'NidooPotager') return <Cadre taille="moyen"><ApercuPotager /></Cadre>
+  // les neuf qui n'avaient qu'une icône (Elisa, 20 déc.) : dessinés comme sur l'iPhone, à leur taille la plus parlante
+  if (w.kind === 'NidooBisou') return <Cadre taille="petit"><ApercuBisou /></Cadre>
+  if (w.kind === 'NidooFamille') return <Cadre taille="moyen"><ApercuFamille /></Cadre>
+  if (w.kind === 'NidooPhoto') return <Cadre taille="moyen"><ApercuPhoto /></Cadre>
+  if (w.kind === 'NidooHumeur') return <Cadre taille="moyen"><ApercuHumeur /></Cadre>
+  if (w.kind === 'NidooOuEst') return <Cadre taille="moyen"><ApercuOuEst /></Cadre>
+  if (w.kind === 'NidooUrgences') return <Cadre taille="moyen"><ApercuUrgences /></Cadre>
+  if (w.kind === 'NidooSondage') return <Cadre taille="moyen"><ApercuSondage /></Cadre>
+  if (w.kind === 'NidooMur') return <Cadre taille="grand"><ApercuMur /></Cadre>
+  if (w.kind === 'NidooCompagnon') return <Cadre taille="petit"><ApercuCompagnon /></Cadre>
   if (w.kind === 'NidooDates') {
     const next = upcoming(state.events, 2)
     return (
