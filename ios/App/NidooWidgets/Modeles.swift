@@ -137,7 +137,7 @@ struct Etat: Codable {
         }
     }
 
-    /// « Notre photo » : la dernière photo que la famille a mise sur les widgets (l'image vient à part, voir PhotoWidget).
+    /// « Notre photo » : le souvenir du jour partagé sur les widgets (l'image vient à part, voir PhotoWidget).
     struct Photo: Codable, Identifiable {
         var id: String
         /// qui l'a prise, quand
@@ -146,6 +146,8 @@ struct Etat: Codable {
         /// le défi photo, la légende
         var d: String?
         var l: String?
+        /// Absent avec un ancien serveur ou un état sauvegardé avant les réactions.
+        var aime: Bool? = nil
     }
 
     var v: Int
@@ -415,6 +417,7 @@ enum Mots {
         case .serveur(let code):
             switch code {
             case "CLE_INCONNUE": return "Ouvre NIDOO pour rebrancher"
+            case "PHOTO_CHANGE": return "La photo a changé"
             case "PAS_TON_TOUR": return "Pas encore ton tour"
             case "COUP_INTERDIT", "COLONNE_PLEINE": return "Case déjà prise"
             case "PARTIE_FINIE": return "La partie est finie"
