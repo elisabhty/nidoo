@@ -144,6 +144,8 @@ struct Planche: View {
             ("moyen", .systemMedium, CGSize(width: 364, height: 170), Entree.exemple()),
             ("grand", .systemLarge, CGSize(width: 364, height: 382), Entree.exemple()),
             ("grand-discret", .systemLarge, CGSize(width: 364, height: 382), discret),
+            ("seul-petit", .systemSmall, CGSize(width: 170, height: 170), seul),
+            ("seul-moyen", .systemMedium, CGSize(width: 364, height: 170), seul),
         ]
         for (cle, f, taille, x) in tailles {
             c[cle] = await CarteProches.pour(x.etat, f: f, widget: taille)
@@ -289,12 +291,13 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueOu(e: avecCarte(e, "moyen"), f: .systemMedium) }
             Cadre(f: .systemLarge) { VueOu(e: avecCarte(e, "grand"), f: .systemLarge) }
         case 12:
-            // Où sont mes proches ? : « Je suis en route » envoyé ; sans carte (pas de réseau) ; personne d'autre
+            // Où sont mes proches ? : « Je suis en route » envoyé ; sans carte (pas de réseau) ; personne d'autre (ma position,
+            // sur la carte : Elisa, 20 déc.)
             Cadre(f: .systemMedium) { VueOu(e: avecCarte(envoye(a: "tous", k: "en_route"), "moyen"), f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueOu(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueOu(e: avecCarte(seul, "seul-moyen"), f: .systemMedium) }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueOu(e: e, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueOu(e: seul, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueOu(e: avecCarte(seul, "seul-petit"), f: .systemSmall) }
             }
         case 13:
             // Où sont mes proches ? : une position approximative (le halo), un partage pour une heure ; sans carte

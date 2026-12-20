@@ -295,13 +295,16 @@ struct VueOu: View {
         if let etat = e.etat {
             let gens = lignes(etat)
             let autres = gens.filter { $0.m.id != etat.moi }
+            // personne d'autre, mais je partage la mienne : ma position, sur la carte et en toutes lettres (Elisa, 20 déc.)
+            let seul = autres.isEmpty
+            let montres = seul ? gens.filter { $0.m.id == etat.moi } : autres
             Group {
-                if autres.isEmpty {
+                if montres.isEmpty {
                     vide
                 } else if let carte = e.carte {
-                    avecCarte(etat, autres: autres, tous: gens, carte: carte)
+                    avecCarte(etat, autres: montres, tous: gens, carte: carte, seul: seul)
                 } else {
-                    liste(etat, autres: autres, tous: gens)
+                    liste(etat, autres: montres, tous: gens, seul: seul)
                 }
             }
             .widgetURL(Partage.lien("ouest"))
@@ -319,14 +322,14 @@ struct VueOu: View {
     // ───────── Avec la carte ─────────
 
     @ViewBuilder
-    private func avecCarte(_ etat: Etat, autres: [ProchePlace], tous: [ProchePlace], carte: CarteRendue) -> some View {
-        let bouton = avecBouton(etat)
+    private func avecCarte(_ etat: Etat, autres: [ProchePlace], tous: [ProchePlace], carte: CarteRendue, seul: Bool = false) -> some View {
+        let bouton = avecBouton(etat) && !seul
         switch f {
         case .systemSmall:
             // en bas à droite : le logo de Plans, en bas à gauche, reste visible
             VStack(alignment: .trailing, spacing: 0) {
                 Spacer(minLength: 0)
-                etiquette
+                etiquette(seul ? "Ma position" : "Mes proches")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .bandeau(e)
@@ -337,6 +340,7 @@ struct VueOu: View {
                 VStack(alignment: .leading, spacing: 6) {
                     titre
                     ForEach(Array(autres.prefix(bouton ? 2 : 3))) { ligneCourte(etat, $0) }
+                    if seul { personneDAutre }
                     Spacer(minLength: 0)
                     if bouton { boutonEnRoute }
                 }
@@ -354,6 +358,7 @@ struct VueOu: View {
                 Color.clear.frame(height: max(carte.taille.height - marge + 4, 0))
                 titre
                 ForEach(Array(autres.prefix(bouton ? 3 : 4))) { ligne(etat, $0) }
+                if seul { personneDAutre }
                 Spacer(minLength: 0)
                 if bouton { boutonEnRoute }
             }
@@ -369,10 +374,10 @@ struct VueOu: View {
     }
 
     /// Sur le petit, en bas à droite de la carte.
-    private var etiquette: some View {
+    private func etiquette(_ texte: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "location.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(Color(hex: 0x2F7FD0))
-            Text("Mes proches").font(rond(11.5)).foregroundStyle(Theme.encre).lineLimit(1)
+            Text(texte).font(rond(11.5)).foregroundStyle(Theme.encre).lineLimit(1)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
@@ -381,14 +386,15 @@ struct VueOu: View {
 
     // ───────── Sans carte (pas de réseau pour elle) ─────────
 
-    private func liste(_ etat: Etat, autres: [ProchePlace], tous: [ProchePlace]) -> some View {
-        let bouton = avecBouton(etat)
+    private func liste(_ etat: Etat, autres: [ProchePlace], tous: [ProchePlace], seul: Bool = false) -> some View {
+        let bouton = avecBouton(etat) && !seul
         let combien = f == .systemSmall ? 2 : f == .systemMedium ? (bouton ? 2 : 3) : (bouton ? 5 : 6)
         return VStack(alignment: .leading, spacing: f == .systemSmall ? 6 : grand ? 11 : 6) {
             titre
             ForEach(Array(autres.prefix(combien))) { x in
                 if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
             }
+            if seul { personneDAutre }
             Spacer(minLength: 0)
             if bouton { boutonEnRoute }
         }
@@ -408,6 +414,12 @@ struct VueOu: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .bandeau(e)
         .fond(f) { Theme.azur }
+    }
+
+    /// Sous ma position, quand je suis seul à partager la mienne.
+    private var personneDAutre: some View {
+        Text(f == .systemSmall ? "Personne d’autre pour l’instant" : "Personne d’autre ne partage sa position pour l’instant.")
+            .font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(2).minimumScaleFactor(0.85)
     }
 
     private var titre: some View {
@@ -462,7 +474,7 @@ struct VueOu: View {
             Pastille(m: x.m, taille: 36, humeur: false)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Text(x.m.n).font(rond(14)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Text(x.m.id == etat.moi ? "Moi" : x.m.n).font(rond(14)).foregroundStyle(Theme.encre).lineLimit(1)
                     if let b = x.p.b, b <= 20 {
                         Image(systemName: "battery.25percent").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.rouge)
                     }
@@ -480,7 +492,7 @@ struct VueOu: View {
             Pastille(m: x.m, taille: f == .systemSmall ? 30 : 28, humeur: false)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 3) {
-                    Text(x.m.n).font(rond(12.5)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Text(x.m.id == etat.moi ? "Moi" : x.m.n).font(rond(12.5)).foregroundStyle(Theme.encre).lineLimit(1)
                     if let b = x.p.b, b <= 20 {
                         Image(systemName: "battery.25percent").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.rouge)
                     }

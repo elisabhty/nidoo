@@ -246,12 +246,13 @@ enum CarteProches {
         return CarteRendue(image: s.image, points: points, taille: taille, metresParPoint: ecart > 0.1 ? 0.01 * ky / ecart : parPoint)
     }
 
-    /// La carte du widget, dès que quelqu'un d'autre que moi partage sa position ; sans réseau, on n'attend pas plus
+    /// La carte du widget, dès qu'une position est partagée (la mienne comprise) ; sans réseau, on n'attend pas plus
     /// de 6 s (le widget montre alors la liste seule).
     static func pour(_ etat: Etat?, f: WidgetFamily, widget: CGSize, date: Date = Date()) async -> CarteRendue? {
         guard let etat, !f.surEcranVerrouille else { return nil }
         let ps = aMontrer(etat, date: date)
-        guard ps.contains(where: { $0.id != etat.moi }) else { return nil }
+        // la mienne seule suffit (Elisa, 20 déc. : « pas de position dans le widget » quand personne d'autre ne partage)
+        guard !ps.isEmpty else { return nil }
         let t = taille(f, widget: widget)
         return await withTaskGroup(of: CarteRendue?.self) { groupe in
             groupe.addTask { await fabriquer(ps, taille: t, f: f) }
