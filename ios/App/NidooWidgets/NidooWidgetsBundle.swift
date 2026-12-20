@@ -100,7 +100,7 @@ struct MaisonWidget: Widget {
         }
         .configurationDisplayName("Notre maison")
         .description("La maison de la famille et tout le monde devant, avec son humeur. Touche un proche : « je pense à toi ».")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
@@ -158,7 +158,7 @@ struct AFaireWidget: Widget {
         }
         .configurationDisplayName("À faire")
         .description("Les tâches ou les courses de la maison, à cocher sans ouvrir l’appli.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemMedium])
     }
 }
 
