@@ -91,13 +91,21 @@ function retenirLien(lecteur: string, d: DonneesCours) {
 export const useLienScolaire = (lecteur: string) => useSyncExternalStore((f) => (ecoutesLien.add(f), () => void ecoutesLien.delete(f)), () => lecteurLien === lecteur ? lienScolaire : null)
 
 /** Les plannings de la maison : relus toutes les 20 s et au retour dans l'appli ; Pronote relu s'il date de plus de 2 h. */
+const coursLus = new Map<string, DonneesCours>()
+const vacancesLues = new Map<string, Vacances[]>()
 export function useCours(lectureSeule = false) {
   const { state, api } = useHome()
   const lecteur = state.me.id
   const fid = state.family.id
-  const [donnees, setDonnees] = useState<DonneesCours | null>(null)
+  // ce qu'on a déjà lu : en revenant sur un onglet (le calendrier, l'agenda), tout est là tout de suite, au lieu d'arriver
+  // une fois relu et de pousser la page (Elisa, 21 déc. : « quand on passe d'onglet en onglet ça saute »)
+  const cle = `${fid}|${lecteur}`
+  const [donnees, setDonnees] = useState<DonneesCours | null>(() => coursLus.get(cle) ?? null)
   const [erreur, setErreur] = useState(false)
-  const [vacances, setVacances] = useState<Vacances[]>([])
+  const [vacances, setVacances] = useState<Vacances[]>(() => vacancesLues.get(coursLus.get(cle)?.zone ?? '') ?? [])
+  useEffect(() => {
+    if (donnees) coursLus.set(cle, donnees)
+  }, [cle, donnees])
   const req = useRef(0)
   const relus = useRef(new Set<string>())
   const recharger = useCallback(async () => {
@@ -122,12 +130,13 @@ export function useCours(lectureSeule = false) {
       }
     } catch {
       if (v === req.current) {
+        coursLus.delete(cle)
         setErreur(true)
         setDonnees(null)
         retenirLien(lecteur, { cours: [], enfants: [], seances: [], prets: [], zone: null })
       }
     }
-  }, [api, fid, lecteur, lectureSeule])
+  }, [api, fid, lecteur, lectureSeule, cle])
   useEffect(() => {
     void recharger()
     const t = window.setInterval(() => { if (!document.hidden) void recharger() }, 20000)
@@ -140,7 +149,12 @@ export function useCours(lectureSeule = false) {
   useEffect(() => {
     if (!zone) return setVacances([])
     let vivant = true
-    void vacancesDeLaZone(zone).then((l) => vivant && setVacances(l))
+    const deja = vacancesLues.get(zone)
+    if (deja) setVacances(deja)
+    void vacancesDeLaZone(zone).then((l) => {
+      vacancesLues.set(zone, l)
+      if (vivant) setVacances(l)
+    })
     return () => { vivant = false }
   }, [zone])
   return { donnees, setDonnees, erreur, recharger, vacances, setVacances }
@@ -208,6 +222,12 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
       {ouvert && (
         <Sheet title="Horaires à inclure" onClose={() => setOuvert(false)}>
           <p className="mb-3 text-sous text-brume text-pretty">Choisis les personnes dont tu veux voir les horaires entre les rendez-vous du calendrier.</p>
+          {/* la confidentialité, dite (Elisa, 21 déc.) : la base ne rend que les emplois du temps qu'on peut voir
+              (cours_visibles : le mien, ceux des enfants sans téléphone, ceux qu'on m'a montrés), et le choix reste ici */}
+          <p className="-mt-1 mb-3 flex gap-1.5 text-note text-brume text-pretty">
+            <Lock size={14} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />
+            <span>Seuls les emplois du temps que tu as le droit de voir sont proposés : le tien, ceux des enfants sans téléphone et ceux qu’on a partagés avec toi. Ce choix reste sur ton téléphone, il ne change rien pour les autres.</span>
+          </p>
           <div className="groupe bg-fond" role="group" aria-label="Les emplois du temps à afficher">
             {h.membres.map((m, i) => {
               const on = h.actifs.includes(m)

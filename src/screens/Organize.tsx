@@ -29,8 +29,8 @@ import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
-import { Art, AuDessus, Avatar, Btn, choisir, Etoiles, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
-import { StarsSheet } from '../components/stars'
+import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
+import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -449,7 +449,7 @@ function Ligne({ children, partant = false, range = false, entre = false, retire
  * parti d'un coup, et la liste remonte sans sauter. Il s'ouvre de même quand il arrive. Le bord n'est coupé que pendant
  * le mouvement : au repos, l'ombre de la carte reste entière.
  */
-function Pli({ ferme = false, entre = false, className = '', children }: { ferme?: boolean; entre?: boolean; className?: string; children: ReactNode }) {
+function Pli({ ferme = false, entre = false, coupe = false, className = '', children }: { ferme?: boolean; entre?: boolean; /** toujours coupé à son bord (son contenu garde de quoi montrer son ombre) : rien ne dépasse sous ce qui suit */ coupe?: boolean; className?: string; children: ReactNode }) {
   const [ouvert, setOuvert] = useState(!entre)
   const [bouge, setBouge] = useState(entre)
   useLayoutEffect(() => {
@@ -468,7 +468,7 @@ function Pli({ ferme = false, entre = false, className = '', children }: { ferme
       onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows') setBouge(false) }}
       className={`grid transition-[grid-template-rows,opacity,margin-top] duration-300 ease-ressort motion-reduce:transition-none ${plie ? 'mt-0! grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'} ${className}`}
     >
-      <div className={`min-h-0 min-w-0 ${plie || bouge ? 'overflow-hidden' : ''}`}>{children}</div>
+      <div className={`min-h-0 min-w-0 ${plie || bouge || coupe ? 'overflow-hidden' : ''}`}>{children}</div>
     </div>
   )
 }
@@ -1944,7 +1944,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         if (ouverts.length) derniersAnnulables.current = ouverts
         const montres = ouverts.length ? ouverts : derniersAnnulables.current
         return (
-          <Pli className="mt-1.5" ferme={!ouverts.length}>
+          // (toujours coupé : sur l'iPhone, la carte « Annuler » finissait cachée sous la tâche suivante, Elisa, 21 déc.)
+          <Pli className="mt-0.5" coupe ferme={!ouverts.length}>
+            <div className="py-1">
             <div className="groupe mx-4 divide-y divide-trait shadow-carte" aria-hidden={!ouverts.length || undefined}>
               {montres.map(([id, a]) => (
                 <div key={id} className="flex min-h-[52px] items-center gap-2 px-3.5">
@@ -1953,6 +1955,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   <BoutonAnnuler dit={`${a.titre} : terminée`} duree={REPENTIR} disabled={!ouverts.length} onPointerDown={garderLeClavier} onClick={a.annuler} className="-mr-1.5" />
                 </div>
               ))}
+            </div>
             </div>
           </Pli>
         )
@@ -2475,7 +2478,6 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const enDirect = useSuivisDirect()
   const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
   const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
-  const [etoiles, setEtoiles] = useState(false)
   const [seg, setSeg] = useState<Seg>('agenda')
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
@@ -2598,10 +2600,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
     <>
       {/* les étoiles de la maison, en haut à droite comme sur l'accueil : on en gagne ici (Elisa, 19 déc.) — et celles
           qu'on gagne en cochant une tâche volent jusqu'à elles (src/lib/envol.ts) */}
-      <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[128px] max-[359px]:hidden' : 'inset-x-[128px] max-[359px]:left-5 max-[359px]:text-left'} trailing={<>
-        <button type="button" onClick={() => (tap(), setEtoiles(true))} className="presse cible flex min-h-11 items-center gap-1 rounded-full px-1 font-bold tabular-nums" aria-label={`${state.family.stars} étoiles. Comment en gagner`}>
-          <Etoiles n={state.family.stars} />
-        </button>
+      <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[150px] max-[359px]:hidden' : 'inset-x-[150px] max-[359px]:hidden'} trailing={<>
+        {/* dans un rond blanc, comme sur les autres écrans (Elisa, 21 déc.) */}
+        <CompteurEtoiles />
         {raccourciAjout &&
         <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter à l’emploi du temps' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
@@ -2893,7 +2894,6 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           </div>
         ))}
       </Screen>
-      {etoiles && <StarsSheet onClose={() => setEtoiles(false)} />}
       {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} mode0={ajoutCours.mode} onClose={() => setAjoutCours(null)} />}
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
       {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setIdEvenementEnEdition(null)} />}

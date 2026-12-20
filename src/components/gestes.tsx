@@ -30,7 +30,7 @@ export function BoutonAnnuler({ dit, duree, onClick, className = '', disabled, o
       <span role="status" className="sr-only">{dit}</span>
       <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (tap(), onClick())} aria-label={`Annuler : ${dit}`} className={`geste-annuler presse flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-teinte-doux pl-2 pr-3 text-note font-bold text-teinte-fonce ${className}`} style={{ '--duree': `${duree}ms` } as CSSProperties}>
         <span className="relative grid h-6 w-6 place-items-center" aria-hidden="true">
-          <svg viewBox="0 0 24 24" className="absolute inset-0 h-full w-full -rotate-90"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2" /><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" pathLength={100} className="geste-anneau" /></svg>
+          <svg viewBox="0 0 24 24" className="absolute inset-0 h-full w-full -rotate-90"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2" /><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="geste-anneau" /></svg>
           <Undo2 size={12} strokeWidth={3} />
         </span>
         Annuler
