@@ -280,6 +280,8 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
 
   return (
     <>
+      {/* « Inclure des horaires » en haut, au-dessus du calendrier qu'il change (Elisa, 20 déc.) */}
+      <FiltreHoraires h={horaires} className="mx-4 mb-2.5" />
       <div className="groupe mx-4 px-2 shadow-carte">
         <div className="flex items-center justify-between pt-1.5">
           <button onClick={() => bouger(-1)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte" aria-label={semaine ? 'Semaine précédente' : 'Mois précédent'}>
@@ -369,8 +371,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
           )}
         </div>
       </div>
-      <FiltreHoraires h={horaires} className="mx-4 mt-2" />
-      <div key={`${semaine}-${choisi}`} className="anim-entre mt-2">
+      <div key={`${semaine}-${choisi}`} className="anim-entre mt-3">
         <JoursAgenda jours={jours} sansPasseVide={semaine} onOpen={onOpen} onAdd={onAdd} horaires={horaires.actifs.length ? horaires.du : undefined} onVoirHoraire={onVoirHoraire} />
       </div>
     </>
