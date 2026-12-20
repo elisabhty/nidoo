@@ -524,8 +524,8 @@ struct VueOu: View {
         }
     }
 
-    /// Les lignes sous (ou à côté de) la carte : n au plus ; au-delà, « +N autres » dessous, et une ligne de moins
-    /// seulement s'il n'y a pas la place pour les deux.
+    /// Les lignes sous (ou à côté de) la carte : n au plus ; au-delà, « +N autres » dessous s'il tient. Sinon les n
+    /// lignes seules (la carte montre déjà tout le monde) plutôt qu'une ligne de moins.
     @ViewBuilder
     private func rangees(_ etat: Etat, _ autres: [ProchePlace], _ n: Int) -> some View {
         if autres.count <= n {
@@ -533,6 +533,7 @@ struct VueOu: View {
         } else {
             ViewThatFits(in: .vertical) {
                 paquet(etat, autres, n, plus: true)
+                paquet(etat, autres, n, plus: false)
                 paquet(etat, autres, n - 1, plus: true)
             }
         }
