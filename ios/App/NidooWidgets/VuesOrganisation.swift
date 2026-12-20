@@ -267,7 +267,8 @@ struct VueAFaire: View {
         if let etat = e.etat {
             let choses = etat.choses(e.liste)
             // le petit (20 déc.) : les trois premières, à cocher comme dans les autres
-            let place = f == .systemLarge ? 10 : f == .systemSmall ? 3 : 4
+            // le petit : trois choses et « + 4 autres » tiennent (il en montrait deux, avec de la place en dessous)
+            let place = f == .systemLarge ? 10 : 4
             let trop = f != .systemMedium && choses.count > place
             VStack(alignment: .leading, spacing: f == .systemLarge ? 7 : 4) {
                 HStack(spacing: 6) {

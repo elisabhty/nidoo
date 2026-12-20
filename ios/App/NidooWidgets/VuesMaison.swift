@@ -159,10 +159,14 @@ struct VueMaison: View {
                 .padding(.vertical, 3)
                 .background(Capsule().fill(Color.white.opacity(0.9)))
             Spacer(minLength: 0)
+            // toute la famille, jusqu'à six : ils se serrent un peu plus à chaque proche (Elisa, 20 déc. : à six, on n'en
+            // voyait que trois)
+            let gens = Array(etat.membres.prefix(6))
+            let h: CGFloat = gens.count <= 3 ? 50 : gens.count == 4 ? 46 : gens.count == 5 ? 40 : 35
             ZStack(alignment: .bottom) {
                 Art("maison-\(etat.famille.m)").frame(width: 112, height: 112)
-                HStack(alignment: .bottom, spacing: -10) {
-                    ForEach(Array(etat.membres.prefix(3))) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: 50) }
+                HStack(alignment: .bottom, spacing: -h * 0.2) {
+                    ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h) }
                 }
                 .offset(y: 6)
             }
@@ -177,7 +181,10 @@ struct VueMaison: View {
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
-            scene(etat, maison: 112, perso: 66, nombre: 4)
+            // les six de part et d'autre de la porte (on n'en voyait que quatre), un peu plus petits pour tenir aussi sur
+            // un petit iPhone
+            let n = min(6, etat.membres.count)
+            scene(etat, maison: 112, perso: n <= 4 ? 66 : n == 5 ? 60 : 56, nombre: 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
