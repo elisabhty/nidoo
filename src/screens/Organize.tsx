@@ -2806,7 +2806,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     titre) ; sans personne, l'image seule sur un rond à sa couleur */}
                                 {fete || e.members?.length ? (
                                   <span className="relative mb-1 mr-1 flex shrink-0 items-center">
-                                    {fete ? <Avatar m={fete} size={40} /> : <MemberStack ids={e.members!} size={32} max={2} />}
+                                    {/* la même taille partout (Elisa, 20 déc. : « ça fait bizarre ») : une tête, comme l'image d'une
+                                        catégorie, en 40 ; deux têtes un peu plus petites, sur la même hauteur */}
+                                    {fete ? <Avatar m={fete} size={40} /> : <span className="flex h-10 items-center"><MemberStack ids={e.members!} size={e.members!.length > 1 ? 34 : 40} max={2} /></span>}
                                     <span className="absolute -bottom-1.5 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-carte shadow-[0_1px_3px_rgba(29,26,43,0.2)]">
                                       <EventIcon event={e} size={15} />
                                     </span>

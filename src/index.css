@@ -462,6 +462,12 @@
 .vue-avance { animation: vue-avance 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .vue-recule { animation: vue-recule 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .anim-pop { animation: pop 0.4s var(--ressort) both; }
+/* un enfant tout juste ajouté arrive dans la rangée d'« Emplois du temps » (Elisa, 20 déc.) */
+.membre-arrive { animation: membreArrive 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.membre-arrive::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; box-shadow: 0 0 0 2.5px var(--color-teinte); animation: membreOnde 1s 0.15s ease-out both; pointer-events: none; }
+@keyframes membreArrive { 0% { transform: scale(0.3); opacity: 0; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes membreOnde { 0% { transform: scale(0.9); opacity: 0.9; } 100% { transform: scale(1.55); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .membre-arrive, .membre-arrive::after { animation: none; } }
 /* les micro-interactions (Elisa, 4 déc.) : un nombre qui change, des cœurs qui jaillissent, un essayage qui rebondit,
    une ligne qui s'éclaire en se cochant */
 @keyframes chiffreMonte { 0% { transform: translateY(70%) scale(0.8); opacity: 0; } 60% { transform: translateY(-8%) scale(1.12); opacity: 1; } 100% { transform: none; opacity: 1; } }

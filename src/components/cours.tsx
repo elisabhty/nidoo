@@ -27,6 +27,7 @@ import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { choc, select, success, tap, warn } from '../lib/haptic'
+import { petille } from '../lib/fete'
 import { retirerConfirme } from '../lib/retirer'
 import { apresFeuille, enGlissant, passerContenu } from '../lib/mouvement'
 import { photoEnJpeg } from '../lib/photoPersonnage'
@@ -448,8 +449,15 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   useEffect(() => {
     const nouveau = state.members.find((m) => !connus.current.has(m.id) && !m.user_id)
     for (const m of state.members) connus.current.add(m.id)
-    if (nouveau) (setChoisi(nouveau.id), setTouche(true))
+    if (nouveau) (setChoisi(nouveau.id), setTouche(true), setArrive(nouveau.id))
   }, [state.members])
+  // sa tête arrive dans la rangée (la rangée change de place quand l'écran change : l'arrivée est gardée ici)
+  const [arrive, setArrive] = useState<string | null>(null)
+  useEffect(() => {
+    if (!arrive) return
+    const t = window.setTimeout(() => setArrive(null), 4500)
+    return () => window.clearTimeout(t)
+  }, [arrive])
   const enfant = enfants.find((m) => m.id === choisi) ?? enfants[0]
   const vacances = vacancesPour(enfant, vacancesEcole)
   // le + d'Organiser ajoute pour l'enfant affiché
@@ -506,7 +514,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     }
   }
 
-  const rangee = <RangeeMembres membres={enfants} choisi={enfant.id} moi={state.me.id} onChoisir={choisirEnfant} onAjouter={() => (tap(), onPetit())} />
+  const rangee = <RangeeMembres membres={enfants} choisi={enfant.id} moi={state.me.id} arrive={arrive} onChoisir={choisirEnfant} onAjouter={() => (tap(), onPetit())} />
   if (!donnees) {
     return (
       <div className="pb-4">
@@ -815,8 +823,29 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
 
 /** Les avatars d'« Emplois du temps » : un cercle et un prénom (« Moi » pour soi), le choisi cerclé de violet ; ⊕ au bout
  *  ajoute un enfant sans compte. La rangée glisse quand la famille est grande. */
-function RangeeMembres({ membres, choisi, moi, onChoisir, onAjouter }: { membres: Member[]; choisi: string; moi: string; onChoisir: (id: string) => void; onAjouter: () => void }) {
+function RangeeMembres({ membres, choisi, moi, arrive: arrivant = null, onChoisir, onAjouter }: { membres: Member[]; choisi: string; moi: string; arrive?: string | null; onChoisir: (id: string) => void; onAjouter: () => void }) {
   const rangee = useRef<HTMLDivElement>(null)
+  // un enfant tout juste ajouté arrive dans la rangée (Elisa, 20 déc. : « micro interaction à l'ajout d'un enfant ») :
+  // sa tête pousse avec un rebond, un cercle violet s'élargit autour, quelques étincelles ; les autres ne bougent pas
+  const [arrive, setArrive] = useState<string | null>(null)
+  useEffect(() => {
+    const nouveau = arrivant ? membres.find((m) => m.id === arrivant) : undefined
+    if (!nouveau) return
+    // la feuille « Ajouter un enfant » redescend d'abord : l'arrivée se joue quand on peut la voir (3 s au plus)
+    const minuteurs: number[] = []
+    const debut = Date.now()
+    const jouer = () => {
+      if (document.querySelector('[role="dialog"]') && Date.now() - debut < 3000) return void minuteurs.push(window.setTimeout(jouer, 120))
+      setArrive(nouveau.id)
+      const el = rangee.current?.querySelector<HTMLElement>(`[data-membre="${nouveau.id}"]`)
+      minuteurs.push(window.setTimeout(() => petille(el), 260))
+      minuteurs.push(window.setTimeout(() => setArrive((x) => (x === nouveau.id ? null : x)), 1600))
+    }
+    jouer()
+    return () => minuteurs.forEach((t) => window.clearTimeout(t))
+    // (une fois par arrivée)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivant])
   useEffect(() => {
     const parent = rangee.current
     const actif = parent?.querySelector<HTMLElement>('[aria-pressed="true"]')
@@ -831,10 +860,10 @@ function RangeeMembres({ membres, choisi, moi, onChoisir, onAjouter }: { membres
         return (
           <button key={m.id} type="button" onClick={() => !on && onChoisir(m.id)} aria-pressed={on} aria-label={m.id === moi ? 'Mon emploi du temps' : `L’emploi du temps de ${m.display_name}`}
             className="presse flex w-[66px] shrink-0 flex-col items-center gap-1 rounded-[16px] pb-0.5 pt-1">
-            <span className={`grid h-[54px] w-[54px] place-items-center rounded-full transition-shadow duration-200 ${on ? 'shadow-[0_0_0_2.5px_var(--color-teinte)]' : ''}`}>
+            <span data-membre={m.id} className={`relative grid h-[54px] w-[54px] place-items-center rounded-full transition-shadow duration-200 ${on ? 'shadow-[0_0_0_2.5px_var(--color-teinte)]' : ''} ${arrive === m.id ? 'membre-arrive' : ''}`}>
               <Avatar m={m} size={48} />
             </span>
-            <span aria-hidden="true" className={`w-full truncate text-center text-note leading-tight ${on ? 'font-bold text-teinte-fonce' : 'font-medium text-brume'}`}>{m.id === moi ? 'Moi' : m.display_name}</span>
+            <span aria-hidden="true" className={`w-full truncate text-center text-note leading-tight ${on ? 'font-bold text-teinte-fonce' : 'font-medium text-brume'} ${arrive === m.id ? 'anim-pop' : ''}`}>{m.id === moi ? 'Moi' : m.display_name}</span>
           </button>
         )
       })}
