@@ -31,7 +31,6 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   // (Elisa, 20 déc. : « un widget aussi courses / semaine des menus »)
   { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'] },
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment : vote d’un toucher. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
-  { kind: 'NidooMur', nom: 'Le mur de la famille', court: 'Toute la maison d’un coup d’œil', long: 'Toute la maison d’un coup d’œil : les proches, la dernière attention, la prochaine date, ce qu’il reste à faire.', art: 'picto-photo', tailles: ['grand'] },
   { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'Une friandise pour le compagnon de la famille. En moyen, il prend toute la place.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
   // (Elisa, 18 déc. : « un widget plante pour cet écran, comme celui du chien »)
   { kind: 'NidooPotager', nom: 'Notre potager', court: 'Arroser et récolter d’un toucher', long: 'Les trois carrés de la famille. Arrose d’un toucher, et récolte quand c’est mûr, même depuis l’écran verrouillé.', art: 'plant-pousse', tailles: ['petit', 'moyen'], verrouille: true },

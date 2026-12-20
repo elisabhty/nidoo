@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// Les widgets pour s'organiser : les prochaines dates, ce qu'il reste à faire, le sondage du moment, le mur de la famille.
+// Les widgets pour s'organiser : les prochaines dates, ce qu'il reste à faire, le sondage du moment, les repas de la semaine.
 
 /// Prochaines dates : le compte à rebours, sur l'écran d'accueil comme sur l'écran verrouillé.
 struct VueDates: View {
@@ -409,118 +409,6 @@ struct VueSondage: View {
             .frame(height: grand ? 36 : serre ? 23 : 26)
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// Le mur de la famille : toute la maison d'un coup d'œil.
-struct VueMur: View {
-    let e: Entree
-    let f: WidgetFamily
-
-    var body: some View {
-        if let etat = e.etat {
-            // peu de monde, peu de cartes : tout grandit un peu et l'espace qui reste se répartit, au lieu d'un grand
-            // vide au milieu (Elisa, 21 novembre : « problème d'espace »)
-            let liste = Array(cartes(etat).prefix(4))
-            // jusqu'à six, comme « Ma famille » (avant, cinq : le sixième manquait)
-            let gens = Array(etat.membres.prefix(6))
-            let large = liste.count <= 3
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    Art("maison-\(etat.famille.m)").frame(width: 58, height: 58)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(etat.famille.n).font(rond(19)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
-                        HStack(spacing: 4) {
-                            Art("picto-etoile").frame(width: 15, height: 15)
-                            Text("\(etat.famille.e) étoiles").font(rond(12.5, .semibold)).foregroundStyle(Theme.violetFonce)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                Spacer(minLength: 0)
-                // une ou deux cartes seulement : la famille prend la place (têtes plus grandes) au lieu de flotter
-                // entre deux grands vides (20 déc.)
-                let aise = liste.count <= 2
-                let tete: CGFloat = gens.count <= 3 ? (aise ? 64 : 54) : gens.count <= 5 ? (aise ? 60 : 46) : (aise ? 50 : 40)
-                HStack(alignment: .top, spacing: 2) {
-                    ForEach(gens) { m in
-                        VStack(spacing: Esp.xs) {
-                            Pastille(m: m, taille: tete)
-                            Text(m.id == etat.moi ? "Moi" : m.n).font(rond(tete >= 54 ? 12.5 : 10.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
-                        }
-                        .frame(maxWidth: gens.count <= 3 ? 96 : .infinity)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                Spacer(minLength: 0)
-                VStack(spacing: 8) {
-                    ForEach(liste) { c in
-                        Link(destination: Partage.lien(c.ou)) {
-                            carte(titre: c.titre, sous: c.sous, large: large) { Art(c.art) }
-                        }
-                    }
-                }
-            }
-            .fond(f) { Theme.lavande }
-            .widgetURL(Partage.lien("maison"))
-        } else {
-            VueVide(e: e, f: f, titre: "Le mur de la famille")
-        }
-    }
-
-    private struct Carte: Identifiable {
-        let id: String
-        let art: String
-        let titre: String
-        let sous: String
-        let ou: String
-    }
-
-    /// Ce qui compte en ce moment, le plus pressant d'abord.
-    private func cartes(_ etat: Etat) -> [Carte] {
-        var c: [Carte] = []
-        if let r = etat.recues.first, let de = etat.membre(r.de) {
-            c.append(Carte(id: "attention", art: "geste-\(r.k)", titre: "\(de.n) \(Mots.dit(r.k))", sous: Temps.ilYA(r.q, depuis: e.date), ou: "recus"))
-        }
-        if let p = etat.parties.first(where: { !$0.fini && $0.tour == etat.moi }) {
-            let nom = etat.membre(p.adversaire(de: etat.moi))?.n ?? "un proche"
-            c.append(Carte(id: "jeu", art: p.k == "morpion" ? "jeu-morpion" : "jeu-puissance4", titre: "À toi de jouer", sous: (p.k == "morpion" ? "Morpion" : "Puissance 4") + " contre \(nom)", ou: "maison"))
-        }
-        if let d = etat.dates.first {
-            c.append(Carte(id: "date", art: Mots.art(date: d.k), titre: d.t, sous: Temps.dansTexte(max(0, Temps.dans(d.j, depuis: e.date))) + " · " + Temps.jourCourt(d.j), ou: "organiser"))
-        }
-        let taches = etat.choses("taches")
-        if let premiere = taches.first {
-            c.append(Carte(id: "taches", art: "picto-missions", titre: taches.count == 1 ? "1 chose à faire" : "\(taches.count) choses à faire", sous: premiere.t, ou: "organiser"))
-        }
-        if let s = etat.sondage, s.moi == nil {
-            c.append(Carte(id: "sondage", art: "picto-bulle", titre: s.q?.isEmpty == false ? s.q! : "Un sondage t’attend", sous: "Donne ton avis", ou: "fil"))
-        }
-        let courses = etat.choses("courses")
-        if let premiere = courses.first {
-            c.append(Carte(id: "courses", art: "picto-courses", titre: courses.count == 1 ? "1 course à faire" : "\(courses.count) courses à faire", sous: premiere.t, ou: "organiser"))
-        }
-        if c.isEmpty {
-            c.append(Carte(id: "calme", art: "picto-etoile", titre: "Tout est calme à la maison", sous: "Envoie une attention à un proche", ou: "maison"))
-        }
-        return c
-    }
-
-    /// Une carte : elle s'étire (jusqu'à une hauteur raisonnable) pour occuper la place quand il y en a peu.
-    private func carte<Icone: View>(titre: String, sous: String, large: Bool, @ViewBuilder icone: () -> Icone) -> some View {
-        HStack(spacing: large ? 11 : 9) {
-            icone().frame(width: large ? 36 : 30, height: large ? 36 : 30)
-            VStack(alignment: .leading, spacing: large ? 1 : 0) {
-                Text(titre).font(rond(large ? 14.5 : 13, .bold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
-                Text(sous).font(rond(large ? 12 : 11, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: large ? 12 : 11, weight: .bold)).foregroundStyle(Theme.brume.opacity(0.6))
-        }
-        .padding(.horizontal, large ? 12 : 10)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: large ? 64 : 52)
-        .background(RoundedRectangle(cornerRadius: large ? 18 : 16, style: .continuous).fill(Color.white.opacity(0.88)))
     }
 }
 

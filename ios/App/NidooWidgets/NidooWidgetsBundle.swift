@@ -5,7 +5,8 @@ import WidgetKit
 // Les widgets de NIDOO. Chacun lit l'état de la maison avec la clé widget (voir Donnees.swift)
 // et ses boutons agissent sans ouvrir l'appli (voir Actions.swift).
 // (Les trois jeux, Morpion, Puissance 4 et Memory, sont partis le 17 déc., à la demande d'Elisa : moins de widgets dans
-// la galerie. Les parties se jouent dans l'appli ; « Le mur de la famille » dit toujours quand c'est à toi.)
+// la galerie ; les parties se jouent dans l'appli. « Le mur de la famille » est parti le 20 déc., à sa demande aussi :
+// « Ma famille » en grand montre déjà la famille et ce qu'il reste à faire.)
 
 @main
 struct LotNidoo: WidgetBundle {
@@ -76,7 +77,6 @@ struct Organisation: WidgetBundle {
         DatesWidget()
         AFaireWidget()
         SondageWidget()
-        MurWidget()
         SerieWidget()
         RepasWidget()
     }
@@ -183,17 +183,6 @@ struct SondageWidget: Widget {
         .configurationDisplayName("Sondage")
         .description("Le sondage du moment : vote d’un toucher.")
         .supportedFamilies([.systemMedium, .systemLarge])
-    }
-}
-
-struct MurWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooMur", provider: Fournisseur()) { e in
-            Selon { f in VueMur(e: e, f: f) }
-        }
-        .configurationDisplayName("Le mur de la famille")
-        .description("Toute la maison d’un coup d’œil : les proches, la dernière attention, la prochaine date, ce qu’il reste à faire.")
-        .supportedFamilies([.systemLarge])
     }
 }
 

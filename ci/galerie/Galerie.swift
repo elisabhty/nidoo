@@ -304,8 +304,9 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueAFaire(e: e, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueSondage(e: e, f: .systemMedium) }
         case 3:
-            Cadre(f: .systemLarge) { VueMur(e: e, f: .systemLarge) }
-            Cadre(f: .systemLarge) { VueMur(e: aDeux, f: .systemLarge) }
+            // Ma famille en grand, à cinq et à deux (le mur de la famille est parti le 20 déc.)
+            Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueFamille(e: aDeux, f: .systemLarge) }
         case 4:
             // (les trois jeux sont partis le 17 déc.) la liste des tâches, en grand
             Cadre(f: .systemMedium) { VueAFaire(e: e, f: .systemMedium) }
@@ -438,8 +439,8 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueSondage(e: six, f: .systemLarge) }
             Cadre(f: .systemMedium) { VueDates(e: six, f: .systemMedium) }
         case 26:
-            // Six : le mur, la photo, le potager en petit
-            Cadre(f: .systemLarge) { VueMur(e: six, f: .systemLarge) }
+            // À faire en grand avec 18 tâches (le mur de la famille est parti le 20 déc.), la photo, le potager en petit
+            Cadre(f: .systemLarge) { VueAFaire(e: dixHuit, f: .systemLarge) }
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VuePotager(e: six, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: six, f: .systemSmall) }
@@ -539,7 +540,7 @@ struct Planche: View {
             .background(RoundedRectangle(cornerRadius: 42, style: .continuous).fill(Color.black))
         default:
             Cadre(f: .systemMedium) { VueSondage(e: sixChoix, f: .systemMedium) }
-            Cadre(f: .systemLarge) { VueMur(e: toutCalme, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueFamille(e: toutCalme, f: .systemLarge) }
             Cadre(f: .systemMedium) { VueFamille(e: pasBranche, f: .systemMedium) }
         }
     }
