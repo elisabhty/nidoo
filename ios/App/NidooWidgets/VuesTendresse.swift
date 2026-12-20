@@ -511,14 +511,27 @@ struct VueOu: View {
         }
     }
 
-    /// Les lignes sous (ou à côté de) la carte : n au plus ; au-delà, la dernière place dit combien il en reste.
+    /// Les lignes sous (ou à côté de) la carte : n au plus ; au-delà, « +N autres » dessous, et une ligne de moins
+    /// seulement s'il n'y a pas la place pour les deux.
     @ViewBuilder
     private func rangees(_ etat: Etat, _ autres: [ProchePlace], _ n: Int) -> some View {
-        let trop = autres.count > n
-        ForEach(Array(autres.prefix(trop ? n - 1 : n))) { x in
-            if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
+        if autres.count <= n {
+            paquet(etat, autres, autres.count, plus: false)
+        } else {
+            ViewThatFits(in: .vertical) {
+                paquet(etat, autres, n, plus: true)
+                paquet(etat, autres, n - 1, plus: true)
+            }
         }
-        if trop { plus(autres.count - (n - 1)) }
+    }
+
+    private func paquet(_ etat: Etat, _ autres: [ProchePlace], _ k: Int, plus avecPlus: Bool) -> some View {
+        VStack(alignment: .leading, spacing: grand ? 7 : 6) {
+            ForEach(Array(autres.prefix(k))) { x in
+                if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
+            }
+            if avecPlus { plus(autres.count - k) }
+        }
     }
 
     /// « +9 autres », ou en grand « Voir les 9 autres dans NIDOO ».
@@ -701,8 +714,13 @@ struct CarteTetes: View {
                 }
             }
             if !carte.ailleurs.isEmpty {
-                resume
-                    .frame(width: carte.taille.width, height: carte.taille.height, alignment: .bottomTrailing)
+                // à droite du logo de Plans, qui doit rester visible en bas à gauche : sans les têtes s'il le faut
+                ViewThatFits(in: .horizontal) {
+                    resume(tetes: true)
+                    resume(tetes: false)
+                }
+                .frame(maxWidth: max(carte.taille.width - 66, 60), alignment: .trailing)
+                .frame(width: carte.taille.width, height: carte.taille.height, alignment: .bottomTrailing)
             }
         }
         .frame(width: carte.taille.width, height: carte.taille.height, alignment: .topLeading)
@@ -710,20 +728,21 @@ struct CarteTetes: View {
     }
 
     /// « +5 ailleurs / dans 4 villes », avec trois têtes.
-    private var resume: some View {
+    private func resume(tetes: Bool) -> some View {
         let loin = gens.filter { carte.ailleurs.contains($0.id) }
         return HStack(spacing: 6) {
-            PileTetes(gens: loin.map(\.m), moi: moi, taille: 20)
+            if tetes { PileTetes(gens: loin.map(\.m), moi: moi, taille: 20) }
             VStack(alignment: .leading, spacing: 0) {
                 Text("+\(carte.ailleurs.count) ailleurs").font(rond(11.5)).foregroundStyle(Theme.encre).lineLimit(1)
                 Text("dans \(carte.villesAilleurs) villes").font(rond(9.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
             }
             .fixedSize()
         }
-        .padding(.leading, 5)
+        .padding(.leading, tetes ? 5 : 9)
         .padding(.trailing, 9)
         .padding(.vertical, 4)
         .background(Capsule().fill(Color.white.opacity(0.95)).shadow(color: Theme.encre.opacity(0.15), radius: 3, y: 1))
+        .fixedSize()
         .padding(6)
     }
 }
@@ -791,7 +810,8 @@ struct MorceauTetes: View {
             var r = r
             let g = gabarit(r.gens.count)
             r.point.x = min(max(r.point.x, tete / 2 + 2), morceau.cadre.width - 4 - g.width + tete / 2)
-            r.point.y = max(r.point.y, g.height + 2)
+            // sous l'étiquette de la ville (collage), au-dessus du bas du morceau
+            r.point.y = min(max(r.point.y, g.height + (etiquette ? 26 : 2)), morceau.cadre.height - 4)
             return r
         }
     }
@@ -812,7 +832,7 @@ struct MorceauTetes: View {
             ForEach(lesReperes) { r in
                 repere(r)
             }
-            if etiquette { nomVille.frame(width: morceau.cadre.width, height: morceau.cadre.height, alignment: .bottomTrailing) }
+            if etiquette { nomVille.frame(width: morceau.cadre.width, height: morceau.cadre.height, alignment: .topLeading) }
         }
         .frame(width: morceau.cadre.width, height: morceau.cadre.height, alignment: .topLeading)
     }
@@ -841,7 +861,7 @@ struct MorceauTetes: View {
         .position(x: r.point.x - tete / 2 + g.width / 2, y: r.point.y - g.height / 2)
     }
 
-    /// En bas à droite d'un morceau (le logo de Plans reste visible à gauche) : la ville, et sa distance à la mienne.
+    /// En haut à gauche d'un morceau (le logo de Plans, en bas, reste visible) : la ville, et sa distance à la mienne.
     private var nomVille: some View {
         let ville = morceau.ville ?? "Ici"
         let court = ville.replacingOccurrences(of: "Saint-", with: "St-").replacingOccurrences(of: "Sainte-", with: "Ste-")

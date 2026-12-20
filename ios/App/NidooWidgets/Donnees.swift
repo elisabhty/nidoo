@@ -363,8 +363,8 @@ enum CarteProches {
             for (i, z) in zs.enumerated() {
                 let r = rects[i]
                 let t = tete(f, r.size, collage: true)
-                // sur un morceau : la place des têtes au-dessus, en bas l'étiquette de la ville (à droite) et le logo de Plans
-                let m: Marges = (Double(t) + 10, 24, Double(t) * 0.7 + 4)
+                // sur un morceau : en haut l'étiquette de la ville, puis la place des têtes ; en bas, le logo de Plans
+                let m: Marges = (Double(t) + 30, 16, Double(t) * 0.7 + 4)
                 groupe.addTask {
                     guard let pris = await instantane(z.positions, taille: r.size, marges: m) else { return (i, nil) }
                     let d = i == 0 ? nil : Int(km(premiere.centre, z.centre).rounded())
