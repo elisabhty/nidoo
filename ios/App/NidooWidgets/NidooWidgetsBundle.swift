@@ -197,14 +197,14 @@ struct CompagnonWidget: Widget {
     }
 }
 
-/// « Notre photo » : la dernière photo que la famille a mise sur les widgets (depuis le défi photo ou une photo surprise).
+/// « Notre photo » : le souvenir du jour choisi parmi les photos partagées (depuis le défi photo ou une photo surprise).
 struct PhotoWidgetFamille: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NidooPhoto", provider: FournisseurPhoto()) { e in
             Selon { f in VuePhoto(e: e, f: f) }
         }
         .configurationDisplayName("Notre photo")
-        .description("La dernière photo que la famille a mise sur les widgets, depuis le défi photo ou une photo surprise.")
+        .description("Un souvenir par jour parmi les photos partagées sur le widget. Touche le cœur pour réagir.")
         .supportedFamilies([.systemSmall, .systemLarge])
         .contentMarginsDisabled()
     }

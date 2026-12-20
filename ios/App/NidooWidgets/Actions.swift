@@ -8,9 +8,13 @@ import WidgetKit
 enum Action {
     /// Fait l'action sur le serveur ; `reussi` note ce qu'il faut montrer ensuite (« envoyé »…).
     static func faire(_ action: String, _ arguments: [String: Any] = [:], reussi: ((inout Local) -> Void)? = nil) async {
+        await envoyer("widget_agir", ["p_action": action, "p_args": arguments], reussi: reussi)
+    }
+
+    static func envoyer(_ fonction: String, _ corps: [String: Any], reussi: ((inout Local) -> Void)? = nil) async {
         var local = Memoire.local
         do {
-            let etat = try await API.appeler("widget_agir", ["p_action": action, "p_args": arguments])
+            let etat = try await API.appeler(fonction, corps)
             Memoire.garder(etat)
             local.erreur = nil
             local.erreurLe = nil
@@ -139,6 +143,26 @@ struct PageHumeur: AppIntent {
 }
 
 // ───────── Organiser ─────────
+
+/// Demander un état précis permet de rejouer le même toucher sans inverser le cœur.
+struct CoeurPhoto: AppIntent {
+    static var title: LocalizedStringResource = "Réagir à la photo"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Photo") var photo: String
+    @Parameter(title: "J’aime") var aimer: Bool
+
+    init() {}
+    init(photo: String, aimer: Bool) {
+        self.photo = photo
+        self.aimer = aimer
+    }
+
+    func perform() async throws -> some IntentResult {
+        await Action.envoyer("widget_photo_coeur", ["p_photo": photo, "p_aimer": aimer])
+        return .result()
+    }
+}
 
 struct CocherTache: AppIntent {
     static var title: LocalizedStringResource = "Cocher"

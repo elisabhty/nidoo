@@ -954,8 +954,7 @@ struct PointeRepere: Shape {
     }
 }
 
-/// « Notre photo » (Elisa, 12 déc. : « pouvoir partager dans le widget ») : la dernière photo que la famille a mise sur
-/// les widgets, en grand, avec qui l'a prise et quand. Toucher : le fil.
+/// Un tirage du jour parmi les photos destinées au widget.
 struct VuePhoto: View {
     let e: Entree
     let f: WidgetFamily
@@ -969,6 +968,7 @@ struct VuePhoto: View {
                     aucune
                 }
             }
+            .bandeau(e)
             .widgetURL(Partage.lien("fil"))
         } else {
             VueVide(e: e, f: f, titre: "Notre photo")
@@ -987,41 +987,61 @@ struct VuePhoto: View {
         .fond(f) { Theme.lavande }
     }
 
+    private var petit: Bool { f == .systemSmall }
+
     private func photo(_ p: Etat.Photo, etat: Etat) -> some View {
-        let qui = etat.membre(p.de)
-        let texte = p.d ?? p.l
-        return VStack(alignment: .leading, spacing: 0) {
-            Spacer(minLength: 0)
-            HStack(alignment: .center, spacing: 7) {
-                Pastille(m: qui, taille: f == .systemSmall ? 24 : 30, humeur: false)
+        let auteur = p.de == etat.moi ? "Toi" : (etat.membre(p.de)?.n ?? "La famille")
+        let texte = [p.l, p.d].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? "En famille"
+        let date = Temps.date(p.q)?.formatted(.dateTime.locale(Locale(identifier: "fr_FR")).day().month(.abbreviated).year())
+        return VStack(spacing: 0) {
+            GeometryReader { cadre in
+                image(p)
+                    .frame(width: cadre.size.width, height: cadre.size.height)
+                    .clipShape(RoundedRectangle(cornerRadius: petit ? 13 : 18, style: .continuous))
+                    .accessibilityLabel("Photo de \(auteur)")
+            }
+            HStack(spacing: petit ? 2 : 8) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(p.de == etat.moi ? "Toi" : (qui?.n ?? "La famille"))
-                        .font(rond(f == .systemSmall ? 12 : 13.5))
+                    Text(texte)
+                        .font(.custom("Noteworthy-Bold", fixedSize: petit ? 14 : 22))
+                        .lineLimit(petit ? 1 : 2)
+                        .minimumScaleFactor(0.82)
+                        .foregroundStyle(Color(hex: 0x432E49))
+                    Text([auteur, date].compactMap { $0 }.joined(separator: " · "))
+                        .font(rond(petit ? 10 : 12, .medium))
+                        .foregroundStyle(Color(hex: 0x705D70))
                         .lineLimit(1)
-                    Text((f == .systemSmall ? nil : texte) ?? Temps.ilYA(p.q, maintenant: e.date))
-                        .font(rond(f == .systemSmall ? 10 : 11, .medium))
-                        .opacity(0.9)
-                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
-                .foregroundStyle(.white)
-                Spacer(minLength: 0)
-                if f != .systemSmall {
-                    Text(Temps.ilYA(p.q, maintenant: e.date))
-                        .font(rond(10.5, .semibold))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let aime = p.aime, e.apercu || e.photo?.id == p.id {
+                    coeur(p.id, aime: aime)
                 }
             }
-            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+            .padding(.leading, petit ? 6 : 8)
+            .padding(.trailing, petit ? 0 : 6)
+            .frame(height: petit ? 46 : 84)
         }
-        // les marges d'iOS sont coupées pour que la photo aille jusqu'au bord : les nôtres, pour le texte
-        .padding(.horizontal, f == .systemSmall ? 11 : 14)
-        .padding(.bottom, f == .systemSmall ? 10 : 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        .fond(f) { image(p) }
+        .padding(.horizontal, petit ? 7 : 12)
+        .padding(.top, petit ? 7 : 12)
+        .fond(f) { Color(hex: 0xFFFAF1) }
     }
 
-    /// La photo en fond, avec un voile en bas pour lire qui l'a prise.
+    private func coeur(_ id: String, aime: Bool) -> some View {
+        Button(intent: CoeurPhoto(photo: id, aimer: !aime)) {
+            Image(systemName: aime ? "heart.fill" : "heart")
+                .font(.system(size: petit ? 18 : 23, weight: .semibold))
+                .foregroundStyle(Color(hex: aime ? 0xFFFFFF : 0xB52656))
+                .frame(width: petit ? 34 : 44, height: petit ? 34 : 44)
+                .background(Circle().fill(Color(hex: aime ? 0xD73565 : 0xFFE5EA)))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(aime ? "Retirer mon cœur" : "Envoyer un cœur")
+    }
+
     private func image(_ p: Etat.Photo) -> some View {
         ZStack {
             if let r = e.photo, r.id == p.id {
@@ -1039,7 +1059,6 @@ struct VuePhoto: View {
                     Image(systemName: "photo").font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.violet.opacity(0.6))
                 }
             }
-            LinearGradient(colors: [.clear, .clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
         }
     }
 }

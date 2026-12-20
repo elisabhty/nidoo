@@ -638,7 +638,7 @@ extension Etat {
             Position(id: "mamie", la: 45.8993, lo: 6.1244, p: 20, l: "Rue Sainte-Claire", v: "Annecy", b: 9, q: ilYA(130)),
             Position(id: "tom", la: 45.91, lo: 6.15, p: 1000, l: nil, v: "Annecy", b: 52, q: ilYA(25), a: true),
         ]
-        x.photo = Photo(id: "exemple", de: "noe", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil)
+        x.photo = Photo(id: "exemple", de: "noe", q: ilYA(40), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true)
         x.compagnon = Compagnon(e: "renard", n: "Cannelle", a: 58, tenue: nil, friandises: 2)
         return x
     }

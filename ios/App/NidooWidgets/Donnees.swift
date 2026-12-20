@@ -5,7 +5,7 @@ import ImageIO
 import UIKit
 import WidgetKit
 
-/// Le serveur, vu des widgets : deux fonctions de la base, appelées avec la clé widget (jamais avec la session du compte).
+/// Le serveur, vu des widgets : les fonctions de la base, appelées avec la clé widget (jamais avec la session du compte).
 enum API {
     enum Erreur: Error {
         case pasBranche
@@ -489,7 +489,7 @@ extension Etat {
                 Position(id: "moi", la: 45.9029, lo: 6.1269, p: 12, l: "Place de l’Hôtel de Ville", v: "Annecy", b: 71, q: ilYA(1)),
             ],
             en_route: true,
-            photo: Photo(id: "exemple", de: "lea", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil),
+            photo: Photo(id: "exemple", de: "lea", q: ilYA(40), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true),
             serie: Serie(n: 12, ajd: true),
             menus: [
                 Plat(id: "r1", j: jour(0), r: "midi", t: "Salade de lentilles", e: "🥗"),
@@ -525,7 +525,7 @@ enum PhotoWidget {
         guard let p = etat?.photo else { return nil }
         let f = fichier(p.id)
         if let ui = UIImage(contentsOfFile: f.path) { return PhotoRendue(id: p.id, image: ui) }
-        guard let data = await telecharger(), let reduite = reduire(data) else { return nil }
+        guard let data = await telecharger(id: p.id), let reduite = reduire(data) else { return nil }
         // une seule photo gardée : l'ancienne s'en va
         if let dedans = try? FileManager.default.contentsOfDirectory(at: Partage.dossier, includingPropertiesForKeys: nil) {
             for u in dedans where u.lastPathComponent.hasPrefix("photo-") { try? FileManager.default.removeItem(at: u) }
@@ -534,17 +534,20 @@ enum PhotoWidget {
         return PhotoRendue(id: p.id, image: reduite)
     }
 
-    private static func telecharger() async -> Data? {
+    private static func telecharger(id: String) async -> Data? {
         guard Partage.branche, let base = Partage.url, let apikey = Partage.apikey, let cle = Partage.cle,
               let url = URL(string: base + "/functions/v1/widget-photo")
         else { return nil }
         var requete = URLRequest(url: url, timeoutInterval: 15)
         requete.httpMethod = "POST"
+        requete.cachePolicy = .reloadIgnoringLocalCacheData
         requete.setValue("application/json", forHTTPHeaderField: "Content-Type")
         requete.setValue(apikey, forHTTPHeaderField: "apikey")
         requete.httpBody = try? JSONSerialization.data(withJSONObject: ["p_key": cle])
         guard let r = try? await URLSession.shared.data(for: requete),
-              let http = r.1 as? HTTPURLResponse, http.statusCode == 200, !r.0.isEmpty
+              let http = r.1 as? HTTPURLResponse, http.statusCode == 200,
+              // Un partage ou minuit peut séparer la lecture de l’état et celle de l’image.
+              http.value(forHTTPHeaderField: "x-photo") == id, !r.0.isEmpty
         else { return nil }
         return r.0
     }
@@ -583,7 +586,15 @@ struct FournisseurPhoto: TimelineProvider {
         Task {
             var e = await Source.entree()
             e.photo = await PhotoWidget.pour(e.etat)
-            completion(Source.chronologie(e))
+            // Le serveur choisit une nouvelle photo au changement de jour à Paris.
+            // Demander une actualisation à ce moment au lieu de redater l'ancienne photo.
+            var paris = Calendar(identifier: .gregorian)
+            paris.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
+            let suite = e.date.addingTimeInterval(15 * 60)
+            let minuit = paris.date(byAdding: .day, value: 1, to: paris.startOfDay(for: e.date)) ?? suite
+            let prochaine = min(suite, minuit.addingTimeInterval(2))
+            let entrees = Source.chronologie(e).entries.filter { $0.date < prochaine }
+            completion(Timeline(entries: entrees, policy: .after(prochaine)))
         }
     }
 }

@@ -476,7 +476,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                 <div className={`flex items-center gap-3 py-2 pl-3.5 pr-2.5 ${challenge && state.defiHorsFil ? 'border-t border-trait' : ''}`}>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sous font-semibold">Sur les widgets</span>
-                    <span className="block text-note text-brume">{surWidget ? 'Sur l’écran d’accueil de la famille' : 'Seulement dans l’appli'}</span>
+                    <span className="block text-note text-brume">{surWidget ? 'Cette photo pourra réapparaître comme souvenir du jour pour ta famille.' : 'Seulement dans l’appli'}</span>
                   </span>
                   <Switch on={surWidget} label="Mettre la photo sur les widgets de la famille" disabled={outilsBloques} onChange={choisirWidget} />
                 </div>
