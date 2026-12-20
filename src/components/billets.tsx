@@ -1,7 +1,8 @@
 // Pièces jointes de l'agenda. Le nom interne « billet » reste compatible avec les fichiers
 // déjà enregistrés, les règles de partage et les raccourcis des iPhone.
 import { useEffect, useRef, useState } from 'react'
-import { createPortal, flushSync } from 'react-dom'
+import { flushSync } from 'react-dom'
+import { surEcran } from './surEcran'
 import { FileText, Plus, Paperclip, Trash2, X } from 'lucide-react'
 import { nomPiece, piecesParEvenement } from '../lib/piecesAgenda'
 import { confirmer } from './ui'
@@ -29,8 +30,10 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={nomPiece(billet)} className="anim-fondu fixed inset-0 z-[80] flex flex-col bg-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
+  // dans le cadre de l'appli, sous la fenêtre « Retirer cette pièce jointe ? » (z-60) : posée sur la page à z-80, elle
+  // la cachait, et la corbeille semblait ne rien faire (Elisa, 20 déc.)
+  return surEcran(
+    <div role="dialog" aria-modal="true" aria-label={nomPiece(billet)} className="anim-fondu absolute inset-0 z-[55] flex flex-col bg-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
       <div className="flex items-center justify-between px-4 py-2">
         <button type="button" onClick={() => (tap(), onClose())} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-doux" aria-label="Fermer"><X size={22} /></button>
         <p className="min-w-0 flex-1 truncate px-3 text-center text-sous font-semibold text-brume">{nomPiece(billet)}</p>
@@ -42,7 +45,6 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
         {billet.url ? <img src={billet.url} alt={nomPiece(billet)} className="max-h-full max-w-full object-contain" /> : <p className="text-brume">Impossible d’ouvrir cette pièce jointe.</p>}
       </div>
     </div>,
-    document.body,
   )
 }
 
