@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { Check } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { coeurs, petille } from '../lib/fete'
+import { success } from '../lib/haptic'
+import { rebond } from '../lib/rebond'
 import { useHome } from '../lib/store'
 import { ProfilePicker } from './pickers'
 import { Btn, Sheet } from './ui'
@@ -10,27 +14,46 @@ export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onS
   const [name, setName] = useState(me.display_name)
   const [avatar, setAvatar] = useState(me.avatar)
   const [color, setColor] = useState(me.color)
+  // (Elisa, 20 déc. : « micro interaction à l'enregistrement ») le personnage fait un petit saut, des étincelles
+  // autour de lui, des cœurs partent du bouton « Enregistré » ; la feuille reste le temps de les voir, puis redescend
+  const [etape, setEtape] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
+  const bouton = useRef<HTMLDivElement>(null)
+  const apercu = useRef<HTMLDivElement>(null)
   return (
     <Sheet
       title="Mon personnage"
       onClose={onClose}
+      ferme={etape === 'ferme'}
       tall
       footer={
-        <Btn
-          manque={!name.trim() ? 'ton prénom' : null}
-          onManque={() => document.querySelector<HTMLInputElement>('[role=dialog] input')?.focus()}
-          onClick={async () => {
-            if (await run((a) => a.updateMember(me.id, { display_name: name.trim(), avatar, color }))) {
+        <div ref={bouton}>
+          <Btn
+            manque={!name.trim() ? 'ton prénom' : null}
+            onManque={() => document.querySelector<HTMLInputElement>('[role=dialog] input')?.focus()}
+            disabled={etape === 'envoi'}
+            onClick={async () => {
+              if (etape !== 'non') return
+              setEtape('envoi')
+              if (!(await run((a) => a.updateMember(me.id, { display_name: name.trim(), avatar, color })))) return setEtape('non')
+              success()
+              setEtape('fait')
+              const perso = apercu.current?.querySelector('img')
+              rebond(perso, 1.2)
+              petille(perso)
+              coeurs(bouton.current, 8)
               onSaved?.()
-              onClose()
-            }
-          }}
-        >
-          Enregistrer
-        </Btn>
+              window.setTimeout(() => setEtape('ferme'), 900)
+              window.setTimeout(onClose, 1250)
+            }}
+          >
+            {etape === 'fait' || etape === 'ferme' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Enregistré</> : 'Enregistrer'}
+          </Btn>
+        </div>
       }
     >
-      <ProfilePicker name={name} setName={setName} avatar={avatar} setAvatar={setAvatar} color={color} setColor={setColor} owned={state.owned} />
+      <div ref={apercu}>
+        <ProfilePicker name={name} setName={setName} avatar={avatar} setAvatar={setAvatar} color={color} setColor={setColor} owned={state.owned} />
+      </div>
     </Sheet>
   )
 }
