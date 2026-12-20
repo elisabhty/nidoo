@@ -15,7 +15,7 @@ for n in ['coeur', 'calin', 'courage', 'bisou', 'mot']:
     IMAGES[f'geste-{n}'] = (f'geste-{n}', 168)
 for n in ['heureux', 'serein', 'motive', 'fete', 'fatigue', 'stresse', 'nostalgique', 'triste']:
     IMAGES[f'humeur-{n}'] = (f'humeur-{n}', 168)
-for n in ['gateau', 'lieu', 'fete', 'agenda', 'courses', 'missions', 'etoile', 'cadeau', 'bulle']:
+for n in ['gateau', 'lieu', 'fete', 'agenda', 'courses', 'missions', 'etoile', 'cadeau', 'bulle', 'repas']:
     IMAGES[f'picto-{n}'] = (f'picto-{n}', 150)
 for n in ['maison', 'appartement', 'chalet']:
     IMAGES[f'maison-{n}'] = (f'maison-{n}', 420)

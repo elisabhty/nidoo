@@ -173,25 +173,65 @@ struct VueFamille: View {
                 }
             }
             pied(etat)
-            Spacer(minLength: 0)
-            VStack(spacing: 6) {
-                ForEach(Array(etat.recues.prefix(rangees.count > 1 ? 3 : 4))) { r in
-                    HStack(spacing: 8) {
-                        Pastille(m: etat.membre(r.de), taille: 28, humeur: false)
-                        Text("\(etat.membre(r.de)?.n ?? "Un proche") \(Mots.dit(r.k))")
-                            .font(rond(12.5, .semibold))
-                            .foregroundStyle(Theme.encre)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Spacer(minLength: 2)
-                        Art("geste-\(r.k)").frame(width: 20, height: 20)
+            // dessous, ce qu'il reste à faire et à acheter, à cocher d'ici (Elisa, 20 déc. : à la place des attentions) ;
+            // autant de lignes qu'il en tient, du petit iPhone au Pro Max, sans jamais dépasser
+            let choses = etat.choses("tout")
+            ViewThatFits(in: .vertical) {
+                liste(etat, choses, 6)
+                liste(etat, choses, 5)
+                liste(etat, choses, 4)
+                liste(etat, choses, 3)
+                liste(etat, choses, 2)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    /// Les n premières lignes ; s'il y en a plus, la dernière place dit combien il en reste.
+    private func liste(_ etat: Etat, _ choses: [Etat.Chose], _ n: Int) -> some View {
+        VStack(spacing: 6) {
+            if choses.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.seal.fill").font(.system(size: 17)).foregroundStyle(Theme.vert)
+                    Text("Rien à faire ni à acheter").font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
+            } else {
+                ForEach(Array(choses.prefix(choses.count > n ? n - 1 : n))) { c in chose(etat, c) }
+                if choses.count > n {
+                    Link(destination: Partage.lien("organiser")) {
+                        HStack(spacing: 3) {
+                            Text("Voir les \(choses.count - n + 1) autres dans NIDOO").font(rond(12, .semibold))
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        }
+                        .foregroundStyle(Theme.violet)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 4)
                     }
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
                 }
             }
         }
+    }
+
+    /// Une tâche ou une course : la case à cocher, qui s'en occupe, et de quoi il s'agit.
+    private func chose(_ etat: Etat, _ c: Etat.Chose) -> some View {
+        HStack(spacing: 8) {
+            Toggle(isOn: false, intent: CocherTache(id: c.id)) {
+                Text(c.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+            }
+            .toggleStyle(CaseACocher())
+            Spacer(minLength: 2)
+            if let p = etat.membre(c.p) {
+                Pastille(m: p, taille: 20, humeur: false)
+            }
+            Art(c.k == "course" ? "picto-courses" : "picto-missions").frame(width: 18, height: 18)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
     }
 }
 
@@ -229,21 +269,53 @@ struct VueHumeur: View {
         }
     }
 
-    /// Le petit (20 déc.) : quatre humeurs, deux par deux ; la mienne y est toujours (à la place de la dernière).
+    /// Le petit : quatre humeurs par page, deux par deux ; deux flèches montrent les autres (Elisa, 20 déc. : « pouvoir
+    /// voir tous les états »). On ouvre sur la page de la mienne.
     private func petit(_ mienne: String?) -> some View {
-        var quatre = ["heureux", "serein", "fatigue", "triste"]
-        if let mienne, !quatre.contains(mienne), Mots.humeurs.contains(where: { $0.cle == mienne }) { quatre[3] = mienne }
-        let choix = quatre.compactMap { k in Mots.humeurs.first(where: { $0.cle == k }) }
+        let toutes = Mots.humeurs
+        let parPage = 4
+        let pages = max(1, (toutes.count + parPage - 1) / parPage)
+        let laMienne = toutes.firstIndex(where: { $0.cle == mienne }).map { $0 / parPage } ?? 0
+        let page = min(max(e.local.pageHumeur ?? laMienne, 0), pages - 1)
+        let choix = Array(toutes[(page * parPage)..<min(toutes.count, (page + 1) * parPage)])
         return VStack(alignment: .leading, spacing: 5) {
-            Text("Ton humeur").font(rond(13)).foregroundStyle(Theme.encre)
-            ForEach(0..<2, id: \.self) { ligne in
-                HStack(spacing: 5) {
-                    ForEach(0..<2, id: \.self) { colonne in
-                        if ligne * 2 + colonne < choix.count { bouton(choix[ligne * 2 + colonne], choisie: mienne) }
+            HStack(spacing: 4) {
+                Text("Ton humeur").font(rond(13)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 2)
+                if pages > 1 {
+                    fleche("chevron.left", vers: (page - 1 + pages) % pages)
+                    fleche("chevron.right", vers: (page + 1) % pages)
+                }
+            }
+            VStack(spacing: 5) {
+                ForEach(0..<2, id: \.self) { ligne in
+                    HStack(spacing: 5) {
+                        ForEach(0..<2, id: \.self) { colonne in
+                            let i = ligne * 2 + colonne
+                            if i < choix.count {
+                                bouton(choix[i], choisie: mienne, petit: true)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                            }
+                        }
                     }
                 }
             }
+            // la page suivante arrive en glissant, comme si on faisait défiler
+            .id(page)
+            .transition(.push(from: .trailing))
         }
+    }
+
+    private func fleche(_ symbole: String, vers page: Int) -> some View {
+        Button(intent: PageHumeur(page: page)) {
+            Image(systemName: symbole)
+                .font(.system(size: 10, weight: .heavy))
+                .foregroundStyle(Theme.encre.opacity(0.72))
+                .frame(width: 22, height: 22)
+                .background(Circle().fill(Color.white.opacity(0.85)))
+        }
+        .buttonStyle(.plain)
     }
 
     /// Sur l'écran verrouillé (20 déc.) : mon humeur du jour, en symbole ; le toucher ouvre NIDOO pour la changer.
@@ -261,23 +333,41 @@ struct VueHumeur: View {
         }
     }
 
-    private func bouton(_ h: (cle: String, nom: String, couleur: UInt32), choisie: String?) -> some View {
+    /// Une humeur : son visage et son nom, qui tient toujours dans la case (de l'air de chaque côté ; « Coup de mou » touchait
+    /// le bord, Elisa, 20 déc.). Choisie : un contour et une coche verts, qui arrivent d'un petit rebond.
+    private func bouton(_ h: (cle: String, nom: String, couleur: UInt32), choisie: String?, petit: Bool = false) -> some View {
         let active = choisie == h.cle
         return Button(intent: ChoisirHumeur(h: h.cle)) {
             VStack(spacing: 1) {
-                Art("humeur-\(h.cle)").frame(height: 29)
-                Text(h.nom).font(rond(9.5, .bold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                Art("humeur-\(h.cle)").frame(height: petit ? 27 : 29)
+                Text(h.nom)
+                    .font(rond(petit ? 8.5 : 9.5, .bold))
+                    .foregroundStyle(Theme.encre)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 5)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(active ? Color(hex: h.couleur, opacite: 0.24) : Color.white.opacity(0.82))
+                    .fill(active ? Theme.vert.opacity(0.16) : Color.white.opacity(0.82))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .strokeBorder(Color(hex: h.couleur), lineWidth: active ? 2 : 0)
+                    .strokeBorder(Theme.vert, lineWidth: active ? 2 : 0)
             )
+            .overlay(alignment: .topTrailing) {
+                if active {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Theme.vert)
+                        .background(Circle().fill(Color.white).padding(1.5))
+                        .offset(x: 4, y: -4)
+                        .transition(.scale(scale: 0.2).combined(with: .opacity))
+                }
+            }
         }
         .buttonStyle(.plain)
     }

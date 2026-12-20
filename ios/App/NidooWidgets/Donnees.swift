@@ -361,7 +361,16 @@ extension Etat {
                 Potager.Carre(c: 1, p: "salade", g: 3, m: 4, r: 8),
                 Potager.Carre(c: 2, p: "tournesol", g: 3, m: 5, r: 10),
             ]),
-            serie: Serie(n: 12, ajd: true)
+            serie: Serie(n: 12, ajd: true),
+            menus: [
+                Plat(id: "r1", j: jour(0), r: "midi", t: "Salade de lentilles", e: "🥗"),
+                Plat(id: "r2", j: jour(0), r: "soir", t: "Pâtes bolognaise", e: "🍝"),
+                Plat(id: "r3", j: jour(1), r: "soir", t: "Gratin de courgettes", e: "🧀"),
+                Plat(id: "r4", j: jour(2), r: "midi", t: "Restes", e: nil),
+                Plat(id: "r5", j: jour(2), r: "soir", t: "Poulet curry", e: "🍛"),
+                Plat(id: "r6", j: jour(4), r: "soir", t: "Raclette", e: "🧀"),
+                Plat(id: "r7", j: jour(5), r: "midi", t: "Chez Mamie", e: nil),
+            ]
         )
     }
 }

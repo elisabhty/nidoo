@@ -196,6 +196,17 @@ struct Etat: Codable {
     var potager: Potager?
     /// absent des états gardés avant « Notre série » (écran verrouillé, 20 déc.)
     var serie: Serie?
+    /// absent des états gardés avant « Repas de la semaine » (20 déc.)
+    var menus: [Plat]?
+
+    /// Un plat de la semaine (menus) : le jour (AAAA-MM-JJ), midi ou soir, son nom et son émoji (une recette).
+    struct Plat: Codable, Identifiable {
+        var id: String
+        var j: String
+        var r: String
+        var t: String?
+        var e: String?
+    }
 
     /// Les jours de suite où j'ai gagné au moins une étoile (jusqu'à aujourd'hui, ou hier tant qu'aujourd'hui n'a pas
     /// compté), comme dans l'appli.
@@ -240,6 +251,8 @@ struct Local: Codable {
     var envoi: Envoi?
     var erreur: String?
     var erreurLe: Double?
+    /// « Mon humeur » en petit : la page d'humeurs affichée (quatre par page)
+    var pageHumeur: Int?
 
     /// Vient-on d'envoyer ce geste à ce proche ? (la confirmation reste quelques secondes)
     func vientDEnvoyer(a: String, k: String? = nil, date: Date) -> Bool {

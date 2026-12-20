@@ -97,7 +97,59 @@ struct Planche: View {
         Entree.exemple(Calendar.current.date(bySettingHour: heure, minute: 0, second: 0, of: Date()) ?? Date())
     }
     private var soir: Entree { vers(19) }
+
+    /// « Mon humeur » en petit, sur telle page, avec telle humeur choisie (20 déc.).
+    private func humeur(page: Int?, _ h: String?) -> Entree {
+        var x = Entree.exemple()
+        x.local.pageHumeur = page
+        if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].h = h }
+        return x
+    }
+
+    /// Repas de la semaine : rien de prévu.
+    private var sansMenus: Entree {
+        var x = Entree.exemple()
+        x.etat?.menus = []
+        return x
+    }
     private var nuit: Entree { vers(22) }
+
+    /// Le pire des cas (20 déc.) : midi et soir les sept jours, aux noms longs, et huit courses.
+    private var semainePleine: Entree {
+        var x = Entree.exemple()
+        let cal = Calendar.current
+        func jour(_ n: Int) -> String {
+            let c = cal.dateComponents([.year, .month, .day], from: cal.date(byAdding: .day, value: n, to: Date()) ?? Date())
+            return String(format: "%04d-%02d-%02d", c.year ?? 2026, c.month ?? 1, c.day ?? 1)
+        }
+        let noms = ["Poulet à la crème et aux champignons", "Escalope panée façon schnitzel", "Rôti de bœuf et pommes grenaille",
+                    "Pâtes bolognaise", "Gratin dauphinois", "Couscous poulet-merguez", "Bœuf bourguignon"]
+        x.etat?.menus = (0..<7).flatMap { n in
+            ["midi", "soir"].enumerated().map { i, r in
+                Etat.Plat(id: "p\(n)\(r)", j: jour(n), r: r, t: noms[(n + i * 3) % noms.count], e: "🍲")
+            }
+        }
+        let achats = ["Lait demi-écrémé", "Pain de mie complet", "Œufs plein air", "Beurre doux", "Tomates cerises",
+                      "Lessive", "Papier toilette", "Croquettes pour Cannelle"]
+        let gardees = (x.etat?.liste ?? []).filter { $0.k != "course" }
+        x.etat?.liste = gardees + achats.enumerated().map { i, t in Etat.Chose(id: "a\(i)", k: "course", t: t, p: nil) }
+        return x
+    }
+
+    /// Huit à la maison et dix-huit tâches : Ma famille en grand ne doit rien laisser dépasser.
+    private var huitEtDixHuit: Entree {
+        var x = dixHuit
+        if var m = x.etat?.membres, m.count < 8, let modele = m.last {
+            for i in m.count..<8 {
+                var autre = modele
+                autre.id = "en\(i)"
+                autre.n = ["Camille", "Jules", "Marie-Christine"][i % 3]
+                m.append(autre)
+            }
+            x.etat?.membres = m
+        }
+        return x
+    }
 
     private var pasBranche: Entree { Entree(date: Date(), etat: nil, branche: false) }
 
@@ -420,6 +472,38 @@ struct Planche: View {
         case 29:
             // 18 choses à faire : « Voir les 15 autres dans NIDOO » en moyen, « Voir les 9 autres » en grand
             Cadre(f: .systemMedium) { VueAFaire(e: dixHuit, f: .systemMedium) }
+        case 30:
+            // Mon humeur en petit (20 déc.) : la page de la mienne, l'autre page, « Coup de mou » choisi ; en moyen
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: nil, "heureux"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 1, "heureux"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: nil, "triste"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: nil, nil), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueHumeur(e: humeur(page: nil, "nostalgique"), f: .systemMedium) }
+        case 31:
+            // Repas de la semaine (20 déc.) : en moyen, en moyen sans rien de prévu, en grand
+            Cadre(f: .systemMedium) { VueRepas(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueRepas(e: sansMenus, f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueRepas(e: e, f: .systemLarge) }
+        case 33:
+            // Les pires cas (20 déc.) : semaine pleine et huit courses, en grand et sur le plus petit iPhone (329 × 345)
+            Cadre(f: .systemLarge) { VueRepas(e: semainePleine, f: .systemLarge) }
+            VueRepas(e: semainePleine, f: .systemLarge)
+                .frame(width: 329, height: 345)
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        case 34:
+            // Ma famille en grand avec huit personnes et dix-huit tâches, en grand et sur le plus petit iPhone
+            Cadre(f: .systemLarge) { VueFamille(e: huitEtDixHuit, f: .systemLarge) }
+            VueFamille(e: huitEtDixHuit, f: .systemLarge)
+                .frame(width: 329, height: 345)
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        case 32:
+            // Ma famille en grand : les tâches et les courses à la place des attentions (20 déc.), à cinq et à six
+            Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueFamille(e: six, f: .systemLarge) }
         case 11:
             // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
             VueRdvVerrou(genre: "rdv", s: rdv)

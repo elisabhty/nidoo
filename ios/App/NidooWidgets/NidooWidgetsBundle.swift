@@ -78,6 +78,19 @@ struct Organisation: WidgetBundle {
         SondageWidget()
         MurWidget()
         SerieWidget()
+        RepasWidget()
+    }
+}
+
+/// Repas de la semaine (Elisa, 20 déc.) : les menus des sept jours et les courses.
+struct RepasWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NidooRepas", provider: Fournisseur()) { e in
+            Selon { f in VueRepas(e: e, f: f) }
+        }
+        .configurationDisplayName("Repas de la semaine")
+        .description("Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.")
+        .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 
@@ -112,7 +125,7 @@ struct FamilleWidget: Widget {
             Selon { f in VueFamille(e: e, f: f) }
         }
         .configurationDisplayName("Ma famille")
-        .description("Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ».")
+        .description("Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ». En grand, ce qu’il reste à faire et à acheter.")
         .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
     }
 }
