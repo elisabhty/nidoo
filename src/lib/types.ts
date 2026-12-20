@@ -638,6 +638,9 @@ export interface Backend {
   /** rend l'identifiant du nouvel événement (pour y lier un rappel, une liste de préparation) */
   addEvent(familyId: string, memberId: string, e: NewEvent): Promise<string | void>
   updateEvent(id: string, patch: Partial<NewEvent>): Promise<void>
+  /** Changer qui voit un événement (son auteur) : les préparatifs suivent ; ceux qui ne peuvent pas suivre se détachent,
+   *  un album ou une liste de cadeaux liés à une date devenue restreinte ne le sont plus (regler_acces_evenement). */
+  reglerAccesEvenement(id: string, acces: Acces): Promise<{ preparatifs_detaches: number; liens_retires: number }>
   /** Les billets d'un événement, avec leur adresse (signée) pour les ouvrir. */
   billets(familyId: string, eventId: string): Promise<Billet[]>
   /** Quels événements ont un billet (et de quel type) : la pastille « Billet » des cartes de l'agenda. */

@@ -144,3 +144,39 @@ test('la démo : « Annuler » une tâche cochée rend son étoile ; recochée, 
     await rm(dossier, { recursive: true, force: true })
   }
 })
+
+test('la démo : l’auteur change qui voit un événement ; les préparatifs suivent ou se détachent (Elisa, 20 déc.)', async () => {
+  const dossier = await mkdtemp(join(tmpdir(), 'nidoo-acces-evt-'))
+  try {
+    await build({ entryPoints: ['src/lib/localBackend.ts'], outfile: join(dossier, 'b.mjs'), bundle: true, format: 'esm', platform: 'node', logLevel: 'silent' })
+    const { createLocalBackend } = await import(pathToFileURL(join(dossier, 'b.mjs')))
+    stock.clear()
+    const api = createLocalBackend()
+    await api.start()
+    const fid = await api.createFamily({ name: 'Test accès', houseType: 'maison', displayName: 'Moi', avatar: 'panda', color: 'lavande' })
+    let state = await api.load(fid)
+    const me = state.me.id
+    const papa = state.members.find((m) => m.display_name === 'Papa')
+    const id = await api.addEvent(fid, me, { title: 'Surprise', kind: 'evenement', starts_at: new Date(Date.now() + 864e5).toISOString(), all_day: true, yearly: false, visibilite: 'famille', visible_par: [] })
+    await api.addItem(fid, me, 'tache', 'Acheter les bougies', null, id)
+    const db = JSON.parse(stock.get('nidoo.demo.v2'))
+    db.families[fid].items.push({ id: 'de-papa', family_id: fid, kind: 'tache', title: 'Gonfler les ballons', done: false, done_by: null, assigned_to: papa.id, created_by: papa.id, created_at: new Date().toISOString(), visibilite: 'famille', visible_par: [], event_id: id })
+    stock.set('nidoo.demo.v2', JSON.stringify(db))
+    const api2 = createLocalBackend()
+    await api2.start()
+    let r = await api2.reglerAccesEvenement(id, { visibilite: 'prive', visible_par: [] })
+    assert.deepEqual(r, { preparatifs_detaches: 1, liens_retires: 0 })
+    state = await api2.load(fid)
+    assert.equal(state.events.find((e) => e.id === id).visibilite, 'prive')
+    assert.equal(state.items.find((i) => i.title === 'Acheter les bougies').visibilite, 'prive')
+    r = await api2.reglerAccesEvenement(id, { visibilite: 'selection', visible_par: [papa.id] })
+    state = await api2.load(fid)
+    const t = state.items.find((i) => i.title === 'Acheter les bougies')
+    assert.deepEqual([t.visibilite, t.visible_par], ['selection', [papa.id]])
+    await api2.reglerAccesEvenement(id, { visibilite: 'famille', visible_par: [] })
+    state = await api2.load(fid)
+    assert.equal(state.items.find((i) => i.title === 'Acheter les bougies').visibilite, 'famille')
+  } finally {
+    await rm(dossier, { recursive: true, force: true })
+  }
+})

@@ -1226,8 +1226,15 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     const ok = await run(
       // pas de notification : les confettis le disent déjà (Elisa, 21 novembre)
       async (api) => {
-        if (event) await api.updateEvent(event.id, champs)
-        else nouveau = await api.addEvent(state.family.id, state.me.id, champs)
+        if (event) {
+          // qui voit l'événement d'abord : les préparatifs, l'album, la liste de cadeaux se remettent d'accord
+          if (accesChange && peutReglerAcces) {
+            const r = await api.reglerAccesEvenement(event.id, acces)
+            const dit = [r.preparatifs_detaches ? `${r.preparatifs_detaches} préparatif${r.preparatifs_detaches > 1 ? 's' : ''} détaché${r.preparatifs_detaches > 1 ? 's' : ''}` : '', r.liens_retires ? `${r.liens_retires > 1 ? 'album et liste' : 'lien'} retiré${r.liens_retires > 1 ? 's' : ''}` : ''].filter(Boolean)
+            if (dit.length) toast(`Confidentialité changée · ${dit.join(' · ')}`)
+          }
+          await api.updateEvent(event.id, champs)
+        } else nouveau = await api.addEvent(state.family.id, state.me.id, champs)
       },
     )
     if (ok) {
@@ -1318,6 +1325,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const quiResume = touteLaMaison ? (state.members.length === 1 ? 'Moi' : `Tous (${state.members.length})`)
     : participants.length <= 2 ? participants.map(nomDe).join(' et ') : `${participants.length} personnes`
   const audience = libelleAcces(acces, nomDe)
+  // qui voit l'événement : à la création, ou ensuite par son auteur (Elisa, 20 déc. : « on ne peut plus changer la
+  // confidentialité de l'event ») ; une date de toute la maison sans auteur, par n'importe qui de la maison
+  const peutReglerAcces = !event || event.created_by === state.me.id || (!event.created_by && familial(event))
+  const accesAvant = event ? accesAgenda(event, state.me.id) : null
+  const accesChange = !!accesAvant && (accesAvant.visibilite !== acces.visibilite || [...accesAvant.visible_par].sort().join() !== [...acces.visible_par].sort().join())
+  const IconeAcces = familial(acces) ? House : acces.visibilite === 'prive' ? Lock : Users
   const ajouterPrep = () => {
     const t = prepTexte.trim().slice(0, 80)
     if (!t) return
@@ -1423,14 +1436,34 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </Volet>
           </div>
         )}
+        {/* qui voit l'événement : une ligne comme « Qui participe ? » (l'icône dit la règle : la maison, le cadenas, des
+            silhouettes) ; son auteur la déplie pour changer */}
         <div className="border-t border-trait">
-          {event ? (
-            <p className="py-2 text-sous text-brume">Qui peut voir cet événement ?<span className="block wrap-anywhere font-semibold">{audience}</span></p>
+          {peutReglerAcces ? (
+            <>
+              <button type="button" onClick={() => deplier('acces')} aria-expanded={ouvert === 'acces'} className={`${ligne} presse-ligne w-full text-left`}>
+                <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" /> Qui peut voir ?</span>
+                <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
+                  <span key={audience} className="anim-entre truncate">{audience}</span>
+                  <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${ouvert === 'acces' ? 'rotate-90' : ''}`} aria-hidden="true" />
+                </span>
+              </button>
+              <Volet ouvert={ouvert === 'acces'} deborde={16} guider="contenu">
+                <div className="pb-3 pt-0.5">
+                  <ChoixAcces evenement grand acces={choixAcces} onChange={setChoixAcces} members={state.members} moi={state.me.id} pour={null} />
+                  <p className="mt-1.5 text-note text-brume text-pretty">
+                    {accesChange && !familial(acces)
+                      ? 'Les fichiers et les préparatifs suivent. Un album ou une liste de cadeaux reste, mais n’est plus lié à l’événement.'
+                      : 'Ce choix s’applique aussi aux fichiers et aux préparatifs.'}
+                  </p>
+                </div>
+              </Volet>
+            </>
           ) : (
-            <OptionEvt icone={familial(acces) ? Eye : Lock} label="Qui peut voir cet événement ?" valeur={audience} valeurDessous ouvert={ouvert === 'acces'} onToggle={() => deplier('acces')}>
-              <ChoixAcces evenement grand acces={choixAcces} onChange={setChoixAcces} members={state.members} moi={state.me.id} pour={null} />
-              <p className="mt-1 text-note text-brume">Ce choix s’applique aussi aux fichiers et aux préparatifs. Tu ne pourras plus le modifier après la création.</p>
-            </OptionEvt>
+            <div className={ligne}>
+              <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" /> Qui peut voir ?</span>
+              <span className="min-w-0 truncate text-sous text-brume">{audience}</span>
+            </div>
           )}
         </div>
         {birthday && avecAnniv.length > 0 && (

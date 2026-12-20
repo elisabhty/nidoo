@@ -1556,6 +1556,12 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.from('evenement_billets').delete().eq('family_id', fid).eq('id', b.id)
       if (error) throw new Error(error.message)
     },
+    async reglerAccesEvenement(id, acces) {
+      const r = await sb.rpc('regler_acces_evenement', { p_event: id, p_visibilite: acces.visibilite, p_visible_par: acces.visible_par })
+      check(r)
+      const d = (r.data ?? {}) as { preparatifs_detaches?: number; liens_retires?: number }
+      return { preparatifs_detaches: d.preparatifs_detaches ?? 0, liens_retires: d.liens_retires ?? 0 }
+    },
     async updateEvent(id, patch) {
       const envoyer = (p: typeof patch) =>
         sb

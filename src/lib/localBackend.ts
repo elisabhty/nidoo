@@ -2073,6 +2073,43 @@ export function createLocalBackend(): Backend {
       const i = billetsDemo.findIndex(x => x.id === b.id && x.event_id === e.id && (x.ajoute_par === myId(f) || e.created_by === myId(f)))
       if (i >= 0) billetsDemo.splice(i, 1)
     },
+    async reglerAccesEvenement(id, acces) {
+      // comme regler_acces_evenement dans la base : l'auteur décide ; les préparatifs suivent ou se détachent
+      let detaches = 0
+      let liens = 0
+      for (const f of Object.values(db.families)) {
+        const e = f.events.find((x) => x.id === id)
+        if (!e) continue
+        const moi = myId(f)
+        if (!(e.created_by === moi || (!e.created_by && (e.visibilite ?? 'famille') === 'famille'))) throw new Error('AUTEUR_SEUL')
+        const auteur = e.created_by ?? moi
+        let vis = acces.visibilite
+        let par = vis === 'selection' ? [...new Set(acces.visible_par)].filter((x) => x !== auteur && f.members.some((m) => m.id === x)) : []
+        if (vis === 'selection' && !par.length) vis = 'prive'
+        e.visibilite = vis
+        e.visible_par = par
+        if (vis !== 'famille') {
+          e.created_by = auteur
+          for (const d of f.folders) if (d.event_id === id) (d.event_id = null), liens++
+        } else par = []
+        const permis = [auteur, ...par]
+        for (const t of f.items.filter((x) => x.event_id === id)) {
+          if (vis === 'famille') {
+            t.visibilite = 'famille'
+            t.visible_par = []
+          } else if ([t.created_by, t.assigned_to, ...(t.aussi_a ?? [])].every((x) => !x || permis.includes(x))) {
+            const reste = permis.filter((x) => x !== t.created_by)
+            t.visibilite = reste.length ? 'selection' : 'prive'
+            t.visible_par = reste
+          } else {
+            t.event_id = null
+            detaches++
+          }
+        }
+      }
+      save()
+      return { preparatifs_detaches: detaches, liens_retires: liens }
+    },
     async updateEvent(id, patch) {
       for (const f of Object.values(db.families)) {
         const e = f.events.find((x) => x.id === id)
