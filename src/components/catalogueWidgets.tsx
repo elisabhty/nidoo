@@ -11,7 +11,7 @@ import { useHome } from '../lib/store'
 import type { Drawing } from '../lib/types'
 import { dayLabel, isToday, timeLabel } from '../lib/util'
 import { upcoming } from '../screens/Home'
-import { ApercuBisou, ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuMur, ApercuOuEst, ApercuPhoto, ApercuSondage, ApercuUrgences } from './apercusWidgets'
+import { ApercuBisou, ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuMur, ApercuOuEst, ApercuPhoto, ApercuSondage, ApercuUrgences, ApercuVerrouille } from './apercusWidgets'
 import { DrawingWidget } from './drawing'
 import House from './House'
 import { WidgetsSheet } from './monPersonnage'
@@ -50,6 +50,7 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   if (w.kind === 'NidooSondage') return <Cadre taille="moyen"><ApercuSondage /></Cadre>
   if (w.kind === 'NidooMur') return <Cadre taille="grand"><ApercuMur /></Cadre>
   if (w.kind === 'NidooCompagnon') return <Cadre taille="petit"><ApercuCompagnon /></Cadre>
+  if (w.kind === 'NidooSerie') return <ApercuVerrouille kind={w.kind} />
   if (w.kind === 'NidooDates') {
     const next = upcoming(state.events, 2)
     return (
@@ -175,6 +176,13 @@ function WidgetSheet({ w, onDraw, onOpen, onClose }: { w: WidgetNidoo; onDraw: (
   return (
     <Sheet title={w.nom} onClose={onClose}>
       <Apercu w={w} onDraw={onDraw} onOpen={onOpen} />
+      {/* aussi sur l'écran verrouillé : à quoi il y ressemble, en blanc sur le fond d'écran */}
+      {w.verrouille && w.tailles.length > 0 && (
+        <>
+          <h3 className="mb-2 mt-5 px-1 text-sous font-semibold text-brume">Sur l’écran verrouillé</h3>
+          <ApercuVerrouille kind={w.kind} />
+        </>
+      )}
       <p className="mt-4 px-1 text-corps text-encre">{w.long}</p>
       <h3 className="mb-2 mt-5 px-1 text-sous font-semibold text-brume">Tailles disponibles</h3>
       <div className="flex flex-wrap gap-1.5 px-1">

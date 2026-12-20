@@ -80,6 +80,19 @@ struct Organisation: WidgetBundle {
         AFaireWidget()
         SondageWidget()
         MurWidget()
+        SerieWidget()
+    }
+}
+
+/// « Notre série » : rien que pour l'écran verrouillé (Elisa, 20 déc.).
+struct SerieWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NidooSerie", provider: Fournisseur()) { e in
+            Selon { f in VueSerie(e: e, f: f) }
+        }
+        .configurationDisplayName("Notre série")
+        .description("Tes jours de suite et les étoiles de la maison, sur l’écran verrouillé.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -123,7 +136,7 @@ struct FamilleWidget: Widget {
         }
         .configurationDisplayName("Ma famille")
         .description("Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ».")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -212,8 +225,8 @@ struct PotagerWidget: Widget {
             Selon { f in VuePotager(e: e, f: f) }
         }
         .configurationDisplayName("Notre potager")
-        .description("Les trois carrés de la famille. Arrose d’un toucher, et récolte quand c’est mûr.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("Les trois carrés de la famille. Arrose d’un toucher, et récolte quand c’est mûr. Aussi sur l’écran verrouillé.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 

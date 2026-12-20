@@ -157,13 +157,86 @@ struct VueFamille: View {
     var body: some View {
         if let etat = e.etat {
             Group {
-                if f == .systemLarge { grand(etat) } else { moyen(etat) }
+                switch f {
+                case .accessoryRectangular: humeurs(etat)
+                case .accessoryInline: Text(humeursEnLigne(etat))
+                case .systemLarge: grand(etat)
+                default: moyen(etat)
+                }
             }
             .bandeau(e)
             .fond(f) { Theme.lavande }
+            .widgetURL(f.surEcranVerrouille ? Partage.lien("maison") : nil)
         } else {
             VueVide(e: e, f: f, titre: "Ma famille")
         }
+    }
+
+    // ── sur l'écran verrouillé (Elisa, 20 déc.) : les humeurs de la famille ──
+
+    /// Ceux qui ont dit leur humeur aujourd'hui d'abord, moi en dernier.
+    private func parHumeur(_ etat: Etat) -> [Etat.Membre] {
+        etat.autres.filter { $0.h != nil } + etat.autres.filter { $0.h == nil } + (etat.moiMeme.map { [$0] } ?? [])
+    }
+
+    /// Une humeur en symbole : l'écran verrouillé dessine en blanc, les illustrations n'y passeraient pas.
+    static func symbole(_ h: String?) -> String? {
+        switch h {
+        case "heureux": return "sun.max.fill"
+        case "serein": return "leaf.fill"
+        case "motive": return "bolt.fill"
+        case "fete": return "party.popper.fill"
+        case "nostalgique": return "sparkles"
+        case "bof": return "minus.circle.fill"
+        case "fatigue": return "moon.zzz.fill"
+        case "malade": return "thermometer.medium"
+        case "stresse": return "tornado"
+        case "agace": return "cloud.bolt.fill"
+        case "triste": return "cloud.rain.fill"
+        case "chagrin": return "cloud.heavyrain.fill"
+        default: return nil
+        }
+    }
+
+    private func humeurs(_ etat: Etat) -> some View {
+        HStack(alignment: .top, spacing: 4) {
+            ForEach(Array(parHumeur(etat).prefix(4))) { m in
+                VStack(spacing: 1) {
+                    ZStack(alignment: .bottomTrailing) {
+                        ZStack {
+                            AccessoryWidgetBackground()
+                            if let image = Persos.image(m) {
+                                image.resizable().scaledToFill()
+                            } else {
+                                Text(String(m.n.prefix(1)).uppercased()).font(.system(size: 14, weight: .bold, design: .rounded))
+                            }
+                        }
+                        .frame(width: 30, height: 30)
+                        .clipShape(Circle())
+                        if let sym = Self.symbole(m.h) {
+                            Image(systemName: sym)
+                                .font(.system(size: 9, weight: .bold))
+                                .frame(width: 16, height: 16)
+                                .background(Circle().fill(.black.opacity(0.55)))
+                                .offset(x: 4, y: 3)
+                        }
+                    }
+                    Text(m.id == etat.moi ? "Moi" : m.n).font(.system(size: 10.5, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// « Léa : Au top · Papa : Fatigue »
+    private func humeursEnLigne(_ etat: Etat) -> String {
+        let dits = etat.autres.compactMap { m -> String? in
+            let autres = ["bof": "Bof", "malade": "Pas en forme", "agace": "Agacé", "chagrin": "Triste"]
+            guard let h = m.h, let nom = Mots.humeurs.first(where: { $0.cle == h })?.nom ?? autres[h] else { return nil }
+            return "\(m.n) : \(nom)"
+        }
+        return dits.isEmpty ? "Pas encore d’humeur aujourd’hui" : dits.prefix(2).joined(separator: " · ")
     }
 
     private func entete(_ etat: Etat) -> some View {

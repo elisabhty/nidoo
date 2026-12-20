@@ -72,7 +72,10 @@ struct VuePotager: View {
         if let etat = e.etat {
             Group {
                 if let p = etat.potager {
-                    if f == .systemMedium { moyen(p, etoiles: etat.famille.e) } else { petit(p, etoiles: etat.famille.e) }
+                    if f.surEcranVerrouille { verrouille(p, etoiles: etat.famille.e) }
+                    else if f == .systemMedium { moyen(p, etoiles: etat.famille.e) } else { petit(p, etoiles: etat.famille.e) }
+                } else if f.surEcranVerrouille {
+                    Label("Notre potager", systemImage: "leaf.fill")
                 } else {
                     // un état gardé d'avant ce widget : l'appli le renverra en s'ouvrant
                     VStack(spacing: 6) {
@@ -173,6 +176,73 @@ struct VuePotager: View {
                 }
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    // ── sur l'écran verrouillé (Elisa, 20 déc.) : le geste du jour d'un toucher, comme sur l'écran d'accueil ──
+
+    /// Ce que montre l'anneau : la pousse moyenne des carrés, ou les étoiles avant l'ouverture.
+    private func avancee(_ p: Etat.Potager, etoiles: Int) -> Double {
+        if !p.ouvert { return min(1, Double(etoiles) / Double(max(1, p.palier))) }
+        guard !p.carres.isEmpty else { return 0 }
+        return p.carres.map { min(1, Double($0.g) / Double(max(1, $0.m))) }.reduce(0, +) / Double(p.carres.count)
+    }
+
+    private func symbole(_ p: Etat.Potager) -> String {
+        switch geste(p) {
+        case .ferme: return "lock.fill"
+        case .semer: return "plus"
+        case .arroser: return "drop.fill"
+        case .arrose: return "checkmark"
+        case .recolter: return "star.fill"
+        }
+    }
+
+    /// Arroser ou récolter se fait d'un toucher, sans déverrouiller ; sinon, le toucher ouvre la page du potager.
+    @ViewBuilder
+    private func avecGeste<V: View>(_ p: Etat.Potager, @ViewBuilder _ contenu: () -> V) -> some View {
+        switch geste(p) {
+        case .arroser: Button(intent: ArroserPotager()) { contenu() }.buttonStyle(.plain)
+        case .recolter(let c): Button(intent: RecolterPotager(c: c.c)) { contenu() }.buttonStyle(.plain)
+        default: contenu()
+        }
+    }
+
+    @ViewBuilder
+    private func verrouille(_ p: Etat.Potager, etoiles: Int) -> some View {
+        switch f {
+        case .accessoryInline:
+            Label(titre(p, etoiles: etoiles), systemImage: symbole(p))
+        case .accessoryCircular:
+            avecGeste(p) {
+                Gauge(value: avancee(p, etoiles: etoiles)) {
+                    Image(systemName: symbole(p)).font(.system(size: 16, weight: .bold))
+                }
+                .gaugeStyle(.accessoryCircularCapacity)
+                .accessibilityLabel(titre(p, etoiles: etoiles))
+            }
+        default:
+            avecGeste(p) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(titre(p, etoiles: etoiles), systemImage: symbole(p))
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    if p.ouvert && !p.carres.isEmpty {
+                        // une jauge par carré, de la graine à la récolte
+                        HStack(spacing: 5) {
+                            ForEach(p.carres) { c in
+                                Gauge(value: min(1, Double(c.g) / Double(max(1, c.m)))) { EmptyView() }
+                                    .gaugeStyle(.accessoryLinearCapacity)
+                            }
+                        }
+                        Text(detail(p, etoiles: etoiles)).font(.caption).lineLimit(1).minimumScaleFactor(0.75)
+                    } else {
+                        Text(detail(p, etoiles: etoiles)).font(.caption).lineLimit(2).minimumScaleFactor(0.75)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 

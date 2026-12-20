@@ -194,6 +194,15 @@ struct Etat: Codable {
     var photo: Photo?
     /// absent des états gardés avant « Notre potager »
     var potager: Potager?
+    /// absent des états gardés avant « Notre série » (écran verrouillé, 20 déc.)
+    var serie: Serie?
+
+    /// Les jours de suite où j'ai gagné au moins une étoile (jusqu'à aujourd'hui, ou hier tant qu'aujourd'hui n'a pas
+    /// compté), comme dans l'appli.
+    struct Serie: Codable {
+        var n: Int
+        var ajd: Bool
+    }
 
     func membre(_ id: String?) -> Membre? {
         guard let id else { return nil }

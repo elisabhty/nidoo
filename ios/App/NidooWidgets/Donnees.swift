@@ -377,7 +377,8 @@ extension Etat {
                 Potager.Carre(c: 0, p: "carotte", g: 1, m: 4, r: 8),
                 Potager.Carre(c: 1, p: "salade", g: 3, m: 4, r: 8),
                 Potager.Carre(c: 2, p: "tournesol", g: 3, m: 5, r: 10),
-            ])
+            ]),
+            serie: Serie(n: 12, ajd: true)
         )
     }
 }
