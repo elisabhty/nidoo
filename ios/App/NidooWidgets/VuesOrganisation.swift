@@ -716,7 +716,9 @@ struct VueRepas: View {
                     ViewThatFits(in: .vertical) {
                         dessous(etat, plats, jours: 5, courses: 3)
                         dessous(etat, plats, jours: 5, courses: 2)
+                        dessous(etat, plats, jours: 4, courses: 3)
                         dessous(etat, plats, jours: 4, courses: 2)
+                        dessous(etat, plats, jours: 3, courses: 3)
                         dessous(etat, plats, jours: 3, courses: 2)
                         dessous(etat, plats, jours: 3, courses: 1)
                         dessous(etat, plats, jours: 2, courses: 1)
