@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync, readdirSync } from 'node:fs'
-import { recettesNidoo } from '../scripts/recettes_widget_sql.mjs'
+import { recettesNidoo, ligneSql } from '../scripts/recettes_widget_sql.mjs'
 
 // « Repas de la semaine » (Elisa, 20 déc.) : le widget nomme les plats d'après la base (private.recette_nidoo). Une recette
 // ajoutée à l'appli sans regénérer cette liste apparaîtrait sans nom dans le widget.
@@ -11,14 +11,21 @@ const derniere = () => {
   return readFileSync(`supabase/migrations/${f}`, 'utf8')
 }
 
-test('chaque recette de Nidoo a son nom et son émoji dans la base, comme dans l’appli', () => {
+test('chaque recette de Nidoo a son nom, son émoji et sa catégorie dans la base, comme dans l’appli', () => {
   const sql = derniere()
   const recettes = recettesNidoo()
-  assert.ok(recettes.length >= 150, `${recettes.length} recettes lues`)
-  for (const r of recettes) {
-    const ligne = `('${r.id}', '${r.nom.replace(/'/g, "''")}', ${r.emoji ? `'${r.emoji.replace(/'/g, "''")}'` : 'null'})`
-    assert.ok(sql.includes(ligne), `${r.id} ${r.nom} : relancer node scripts/recettes_widget_sql.mjs`)
-  }
+  // les deux catalogues de recettes.ts (LES_RECETTES) : le quotidien et les régimes, tout-petits compris
+  assert.ok(recettes.length >= 220, `${recettes.length} recettes lues`)
+  assert.ok(recettes.some((r) => r.cat === 'bebe'), 'les plats des tout-petits')
+  for (const r of recettes) assert.ok(sql.includes(ligneSql(r)), `${r.id} ${r.nom} : relancer node scripts/recettes_widget_sql.mjs`)
+})
+
+test('le widget laisse de côté les plats pour bébé, comme l’onglet Repas', () => {
+  const sql = readFileSync('supabase/migrations/20261220203000_widget_repas_bebe.sql', 'utf8')
+  const menus = readFileSync('src/lib/menus.ts', 'utf8')
+  const prefixe = menus.match(/PREFIXE_BEBE = '([^']+)'/)[1]
+  assert.ok(sql.includes(`like '${prefixe}%'`), 'le mot qui commence comme dans menus.ts')
+  assert.match(sql, /coalesce\(a\.cat, n\.cat, ''\) = 'bebe'/)
 })
 
 test('l’état des widgets garde tout ce qu’il disait déjà, et ajoute les menus', () => {
