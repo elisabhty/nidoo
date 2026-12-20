@@ -724,7 +724,7 @@ function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini }: { lieu: EnvieLi
     <AuDessus>
         <Sheet title={genre === 'resto' ? 'Modifier le resto' : 'Modifier la sortie'} onClose={onClose}
           footer={<ValiderEnvie form={formId} disabled={busy || !titre.trim()}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>}>
-          <form id={formId} className="-mb-5 space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5"
+          <form id={formId} data-ok className="-mb-5 space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5"
             onSubmit={(e) => { e.preventDefault(); if (titre.trim()) void faire(enregistrer, 'Modifié') }}>
             <ChoixEnvie titre="Catégorie" options={categoriesLieux} valeur={genre} choisir={setGenre} disabled={busy} />
             <ChampsLieu genre={genre} titre={titre} adresse={adresse} note={note} onTitre={setTitre}
@@ -1129,7 +1129,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
             <Link size={18} className="shrink-0" aria-hidden="true" />
             <input ref={champLien} id={formId + '-lien'} className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"
               aria-label={avecLien ? 'Lien ou texte' : 'Lien'} autoComplete="off" autoCorrect="off" autoCapitalize="none" inputMode={avecLien ? 'text' : 'url'}
-              enterKeyHint="go" placeholder={avecLien ? 'Lien TikTok, Insta, Maps…' : 'https://…'} value={url} readOnly={busy || lit}
+              enterKeyHint="done" placeholder={avecLien ? 'Lien TikTok, Insta, Maps…' : 'https://…'} value={url} readOnly={busy || lit}
               onChange={(e) => changerSource(e.target.value)}
               onBlur={(e) => {
                 if (aLire && lienEnvie(url) && e.relatedTarget?.matches('input')) void lire(url)
@@ -1137,7 +1137,10 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
               onKeyDown={(e) => {
                 if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
                 e.preventDefault()
+                // « OK » sur le clavier (Elisa, 20 déc. : « mettre valide sur le clavier pour retourner sur la fiche ») : un
+                // lien pas encore lu se lit, et le clavier se range dans tous les cas (avant, un lien déjà lu : rien)
                 if (aLire) lireChamp()
+                e.currentTarget.blur()
               }}
               onPaste={(e) => {
                 const t = e.clipboardData.getData('text').trim()
@@ -1190,7 +1193,8 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   return (
     <AuDessus>
       <Sheet title={titreFeuille || (multiple ? 'Choisir les adresses' : 'Nouvelle envie')} onClose={onClose} footer={action}>
-        <form id={formId} className={`space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5 ${action ? '-mb-5' : ''}`} noValidate onSubmit={(e) => {
+        {/* plusieurs choses à remplir (data-ok) : « OK » sur le clavier range le clavier, sans ajouter tout de suite */}
+        <form id={formId} data-ok className={`space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5 ${action ? '-mb-5' : ''}`} noValidate onSubmit={(e) => {
           e.preventDefault()
           if (busy || lit || proche || (!multiple && dejaMien)) return
           if (aLire) lireChamp()
