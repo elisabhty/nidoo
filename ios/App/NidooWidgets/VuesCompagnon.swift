@@ -10,7 +10,7 @@ struct VueCompagnon: View {
     var body: some View {
         if let etat = e.etat {
             Group {
-                if let c = etat.compagnon { compagnon(c) } else { aucun }
+                if let c = etat.compagnon { if f == .systemMedium { moyen(c, etat: etat) } else { compagnon(c) } } else { aucun }
             }
             .bandeau(e)
             .fond(f) { Theme.aurore }
@@ -28,6 +28,37 @@ struct VueCompagnon: View {
             Text("Adoptez-en un dans NIDOO").font(rond(10.5, .medium)).foregroundStyle(Theme.brume).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Le moyen (20 déc.) : le compagnon en grand, son amour, et la friandise d'un toucher.
+    private func moyen(_ c: Etat.Compagnon, etat: Etat) -> some View {
+        HStack(spacing: 14) {
+            Art("pet-\(c.e)").frame(width: 112, height: 112)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Notre compagnon").font(rond(11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
+                Text(c.n).font(rond(20)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 4) {
+                    Image(systemName: "heart.fill").font(.system(size: 12)).foregroundStyle(Theme.rose)
+                    Text("\(c.a) d’amour").font(rond(13)).foregroundStyle(Theme.rose).contentTransition(.numericText()).invalidatableContent()
+                }
+                Spacer(minLength: 0)
+                if c.friandises > 0 {
+                    Button(intent: DonnerFriandise()) {
+                        Pilule {
+                            HStack(spacing: 5) {
+                                Art("friandises").frame(width: 18, height: 20)
+                                Text("Une friandise").font(rond(13)).foregroundStyle(Theme.encre)
+                                Text("×\(c.friandises)").font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).contentTransition(.numericText()).invalidatableContent()
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text("Plus de friandises : passe à la boutique").font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
     }
 
     private func compagnon(_ c: Etat.Compagnon) -> some View {

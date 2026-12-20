@@ -13,7 +13,11 @@ struct VueBisou: View {
     var body: some View {
         if let etat = e.etat, let p = etat.proche(e.proche, avecTelephone: true) {
             Group {
-                if f == .accessoryCircular { cercle(p) } else { carre(etat, p) }
+                switch f {
+                case .accessoryCircular: cercle(p)
+                case .accessoryRectangular: rectangle(p)
+                default: carre(etat, p)
+                }
             }
             .fond(f) { Theme.degrade(proche: p) }
         } else {
@@ -53,6 +57,26 @@ struct VueBisou: View {
         .bandeau(e)
     }
 
+    /// Sur l'écran verrouillé, en rectangle (20 déc.) : à qui, et le bisou d'un toucher.
+    private func rectangle(_ p: Etat.Membre) -> some View {
+        let envoye = e.local.vientDEnvoyer(a: p.id, date: e.date)
+        return Button(intent: EnvoyerAttention(a: p.id, k: "bisou")) {
+            HStack(spacing: 8) {
+                ZStack {
+                    AccessoryWidgetBackground()
+                    Image(systemName: envoye ? "checkmark" : "heart.fill").font(.system(size: 18, weight: .bold))
+                }
+                .frame(width: 40, height: 40)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(envoye ? "Bisou envoyé" : "Un bisou").font(.headline).lineLimit(1)
+                    Text("à \(p.n)").font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     /// Sur l'écran verrouillé : le bisou d'un seul toucher.
     private func cercle(_ p: Etat.Membre) -> some View {
         let envoye = e.local.vientDEnvoyer(a: p.id, date: e.date)
@@ -80,9 +104,16 @@ struct VueAttentions: View {
     var body: some View {
         if let etat = e.etat {
             let cible = etat.proche(e.proche, avecTelephone: true)
-            HStack(spacing: 12) {
-                recue(etat)
-                if let cible { reponse(cible) }
+            Group {
+                switch f {
+                case .systemSmall: petit(etat)
+                case .accessoryRectangular, .accessoryInline: verrouille(etat)
+                default:
+                    HStack(spacing: 12) {
+                        recue(etat)
+                        if let cible { reponse(cible) }
+                    }
+                }
             }
             .bandeau(e)
             .fond(f) { Theme.aurore }
@@ -114,6 +145,58 @@ struct VueAttentions: View {
                 Text("Envoie la première !").font(rond(12, .medium)).foregroundStyle(Theme.brume)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Le petit (20 déc.) : la dernière attention reçue, et « Je pense à toi » en retour, d'un toucher.
+    @ViewBuilder
+    private func petit(_ etat: Etat) -> some View {
+        if let r = etat.recues.first, let de = etat.membre(r.de) {
+            let envoye = e.local.vientDEnvoyer(a: de.id, k: "coeur", date: e.date)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Pastille(m: de, taille: 40)
+                    Spacer(minLength: 0)
+                    Art("geste-\(r.k)").frame(width: 34, height: 34)
+                }
+                Spacer(minLength: 2)
+                Text(de.n).font(rond(14.5)).foregroundStyle(Theme.encre).lineLimit(1)
+                Text(Mots.dit(r.k)).font(rond(11.5, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.75)
+                if de.tel {
+                    Button(intent: EnvoyerAttention(a: de.id, k: "coeur")) {
+                        Pilule(teinte: envoye ? Theme.rose : .white) {
+                            HStack(spacing: 4) {
+                                Image(systemName: envoye ? "checkmark" : "heart.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(envoye ? .white : Theme.rose)
+                                Text(envoye ? "Envoyé" : "Moi aussi").font(rond(12.5)).foregroundStyle(envoye ? .white : Theme.encre)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 3)
+                } else {
+                    Text(Temps.ilYA(r.q, depuis: e.date)).font(rond(11, .semibold)).foregroundStyle(Theme.violetFonce)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            recue(etat)
+        }
+    }
+
+    /// Sur l'écran verrouillé (20 déc.) : qui a pensé à moi, et quand.
+    @ViewBuilder
+    private func verrouille(_ etat: Etat) -> some View {
+        let r = etat.recues.first
+        let de = r.flatMap { etat.membre($0.de) }
+        if f == .accessoryInline {
+            if let r, let de { Label("\(de.n) \(Mots.dit(r.k))", systemImage: "heart.fill") } else { Label("Pas encore d’attention", systemImage: "heart") }
+        } else {
+            VStack(alignment: .leading, spacing: 1) {
+                Label(de?.n ?? "Attentions", systemImage: "heart.fill").font(.headline).lineLimit(1)
+                Text(r.map { Mots.dit($0.k) } ?? "Pas encore d’attention").font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+                if let r { Text(Temps.ilYA(r.q, depuis: e.date)).font(.caption2).lineLimit(1) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -345,21 +428,61 @@ struct VueHumeur: View {
     var body: some View {
         if let etat = e.etat {
             let mienne = etat.moiMeme?.h
-            VStack(alignment: .leading, spacing: 6) {
-                // (sans « La famille le voit » à droite, Elisa, 17 déc. : l'humeur entourée dit déjà que c'est noté)
-                Text("Comment tu te sens ?").font(rond(14)).foregroundStyle(Theme.encre)
-                ForEach(0..<2, id: \.self) { ligne in
-                    HStack(spacing: 5) {
-                        ForEach(0..<4, id: \.self) { colonne in
-                            bouton(Mots.humeurs[ligne * 4 + colonne], choisie: mienne)
+            Group {
+                switch f {
+                case .accessoryCircular: cercle(mienne)
+                case .systemSmall: petit(mienne)
+                default:
+                    VStack(alignment: .leading, spacing: 6) {
+                        // (sans « La famille le voit » à droite, Elisa, 17 déc. : l'humeur entourée dit déjà que c'est noté)
+                        Text("Comment tu te sens ?").font(rond(14)).foregroundStyle(Theme.encre)
+                        ForEach(0..<2, id: \.self) { ligne in
+                            HStack(spacing: 5) {
+                                ForEach(0..<4, id: \.self) { colonne in
+                                    bouton(Mots.humeurs[ligne * 4 + colonne], choisie: mienne)
+                                }
+                            }
                         }
                     }
                 }
             }
             .bandeau(e)
             .fond(f) { Theme.miel }
+            .widgetURL(f == .accessoryCircular ? Partage.lien("maison") : nil)
         } else {
             VueVide(e: e, f: f, titre: "Mon humeur")
+        }
+    }
+
+    /// Le petit (20 déc.) : quatre humeurs, deux par deux ; la mienne y est toujours (à la place de la dernière).
+    private func petit(_ mienne: String?) -> some View {
+        var quatre = ["heureux", "serein", "fatigue", "triste"]
+        if let mienne, !quatre.contains(mienne), Mots.humeurs.contains(where: { $0.cle == mienne }) { quatre[3] = mienne }
+        let choix = quatre.compactMap { k in Mots.humeurs.first(where: { $0.cle == k }) }
+        return VStack(alignment: .leading, spacing: 5) {
+            Text("Ton humeur").font(rond(13)).foregroundStyle(Theme.encre)
+            ForEach(0..<2, id: \.self) { ligne in
+                HStack(spacing: 5) {
+                    ForEach(0..<2, id: \.self) { colonne in
+                        if ligne * 2 + colonne < choix.count { bouton(choix[ligne * 2 + colonne], choisie: mienne) }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Sur l'écran verrouillé (20 déc.) : mon humeur du jour, en symbole ; le toucher ouvre NIDOO pour la changer.
+    private func cercle(_ mienne: String?) -> some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Image(systemName: VueFamille.symbole(mienne) ?? "face.smiling").font(.system(size: 19, weight: .semibold))
+                Text(Mots.humeurs.first(where: { $0.cle == mienne })?.nom ?? "Humeur ?")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .padding(.horizontal, 5)
         }
     }
 

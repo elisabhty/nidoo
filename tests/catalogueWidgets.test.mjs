@@ -14,7 +14,7 @@ test('les 15 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l
 
 test('le filtre par taille', () => {
   assert.equal(widgetsDe('tous').length, 15)
-  assert.deepEqual(widgetsDe('petit').map((w) => w.nom), ['Notre maison', 'Bisou express', 'Notre photo', 'Où sont mes proches ?', 'Urgences', 'Prochaines dates', 'Notre compagnon', 'Notre potager'])
+  assert.deepEqual(widgetsDe('petit').map((w) => w.nom), ['Notre maison', 'Attentions', 'Bisou express', 'Notre photo', 'Mon humeur', 'Où sont mes proches ?', 'Urgences', 'Prochaines dates', 'À faire', 'Notre compagnon', 'Notre potager'])
   assert.ok(widgetsDe('grand').every((w) => w.tailles.includes('grand')))
   assert.equal(taillesTexte(CATALOGUE.find((w) => w.kind === 'NidooDates')), 'Petit · Moyen · Écran verrouillé')
 })

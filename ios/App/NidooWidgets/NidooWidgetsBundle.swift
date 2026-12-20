@@ -114,7 +114,7 @@ struct BisouWidget: Widget {
         }
         .configurationDisplayName("Bisou express")
         .description("Un bisou à ton proche préféré, d’un seul toucher. Marche aussi sur l’écran verrouillé.")
-        .supportedFamilies([.systemSmall, .accessoryCircular])
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
     }
 }
 
@@ -125,7 +125,7 @@ struct AttentionsWidget: Widget {
         }
         .configurationDisplayName("Attentions")
         .description("La dernière attention reçue, et quatre gestes pour répondre.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -159,7 +159,7 @@ struct HumeurWidget: Widget {
         }
         .configurationDisplayName("Mon humeur")
         .description("Dis à ta famille comment tu te sens, d’un toucher.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
 }
 
@@ -181,7 +181,7 @@ struct AFaireWidget: Widget {
         }
         .configurationDisplayName("À faire")
         .description("Les tâches ou les courses de la maison, à cocher sans ouvrir l’appli.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -192,7 +192,7 @@ struct SondageWidget: Widget {
         }
         .configurationDisplayName("Sondage")
         .description("Le sondage du moment : vote d’un toucher.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 
@@ -214,7 +214,7 @@ struct CompagnonWidget: Widget {
         }
         .configurationDisplayName("Notre compagnon")
         .description("Une friandise pour le compagnon de la famille.")
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 

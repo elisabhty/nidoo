@@ -447,6 +447,25 @@ export function ApercuVerrouille({ kind }: { kind: string }) {
     )
   }
   if (kind === 'NidooUrgences') return <Verrouille><Rond label="Urgences : qui appeler ?"><Siren size={26} strokeWidth={2.2} /></Rond></Verrouille>
+  if (kind === 'NidooAttentions') {
+    const r = [...state.thoughts].filter((t) => t.to_member === state.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+    const de = r && state.members.find((m) => m.id === r.from_member)
+    return (
+      <Verrouille>
+        <Rect>
+          <span className="flex items-center gap-1 truncate text-[15px] font-bold"><Heart size={13} fill="#fff" strokeWidth={0} /> {de?.display_name ?? 'Attentions'}</span>
+          <span className="truncate text-[12px] opacity-90">{r ? DIT[r.kind] ?? DIT.mot : 'Pas encore d’attention'}</span>
+          {r && <span className="truncate text-[11px] opacity-75">{ago(r.created_at)}</span>}
+        </Rect>
+      </Verrouille>
+    )
+  }
+  if (kind === 'NidooHumeur') {
+    const mienne = isToday(state.me.mood_at) ? state.me.mood : null
+    const Sym = SYMBOLE_HUMEUR[mienne ?? ''] ?? Sun
+    const nom = HUMEURS.find(([k]) => k === mienne)?.[1] ?? 'Humeur ?'
+    return <Verrouille><Rond label={`Mon humeur : ${nom}`}><span className="flex flex-col items-center gap-0.5 leading-none"><Sym size={20} strokeWidth={2.4} /><span className="max-w-[58px] truncate text-[9px] font-extrabold">{nom}</span></span></Rond></Verrouille>
+  }
   if (kind === 'NidooDates') {
     const d = upcoming(state.events, 1)[0]
     const jours = d ? Math.max(0, Math.round((new Date(d.at.getFullYear(), d.at.getMonth(), d.at.getDate()).getTime() - new Date(new Date().toDateString()).getTime()) / 864e5)) : null

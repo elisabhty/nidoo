@@ -1,0 +1,45 @@
+name: Vérifier l'appli iPhone
+
+# Compile l'appli et ses widgets, sans signature ni envoi : pour savoir que le code Swift est bon même quand TestFlight
+# ne peut pas signer (par exemple quand le compte Apple a atteint sa limite de certificats). Aucun secret n'est utilisé.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-ios
+  cancel-in-progress: true
+
+jobs:
+  compiler:
+    name: Compiler sans signer
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: L'appli web
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          npm run build
+          npx cap sync ios
+      - name: Compiler l'appli et les widgets
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build \
+            > compilation.log 2>&1 || { grep -E "error:|\*\* BUILD" compilation.log | sort -u | tail -40; exit 1; }
+          grep -E "\*\* BUILD" compilation.log | tail -1
+      - name: Le journal, en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compilation-ios
+          path: compilation.log
+          if-no-files-found: ignore

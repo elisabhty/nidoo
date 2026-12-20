@@ -266,8 +266,9 @@ struct VueAFaire: View {
     var body: some View {
         if let etat = e.etat {
             let choses = etat.choses(e.liste)
-            let place = f == .systemLarge ? 10 : 4
-            let trop = f == .systemLarge && choses.count > place
+            // le petit (20 déc.) : les trois premières, à cocher comme dans les autres
+            let place = f == .systemLarge ? 10 : f == .systemSmall ? 3 : 4
+            let trop = f != .systemMedium && choses.count > place
             VStack(alignment: .leading, spacing: f == .systemLarge ? 7 : 4) {
                 HStack(spacing: 6) {
                     Art(e.liste == "courses" ? "picto-courses" : "picto-missions").frame(width: 20, height: 20)
@@ -281,6 +282,7 @@ struct VueAFaire: View {
                             .padding(.vertical, 1.5)
                             .background(Capsule().fill(Theme.violet))
                             .contentTransition(.numericText())
+                            .invalidatableContent()
                     }
                 }
                 if choses.isEmpty {
@@ -292,7 +294,7 @@ struct VueAFaire: View {
                 } else {
                     ForEach(Array(choses.prefix(trop ? place - 1 : place))) { c in ligne(etat, c) }
                     if trop {
-                        Text("+ \(choses.count - place + 1) autres dans NIDOO").font(rond(11, .semibold)).foregroundStyle(Theme.brume)
+                        Text(f == .systemSmall ? "+ \(choses.count - place + 1) autres" : "+ \(choses.count - place + 1) autres dans NIDOO").font(rond(11, .semibold)).foregroundStyle(Theme.brume)
                     }
                     Spacer(minLength: 0)
                 }
@@ -308,11 +310,11 @@ struct VueAFaire: View {
     private func ligne(_ etat: Etat, _ c: Etat.Chose) -> some View {
         HStack(spacing: 6) {
             Toggle(isOn: false, intent: CocherTache(id: c.id)) {
-                Text(c.t).font(rond(13.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                Text(c.t).font(rond(f == .systemSmall ? 12.5 : 13.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
             }
             .toggleStyle(CaseACocher())
             Spacer(minLength: 0)
-            if let p = etat.membre(c.p) {
+            if f != .systemSmall, let p = etat.membre(c.p) {
                 Pastille(m: p, taille: 20, humeur: false)
             }
         }
@@ -347,14 +349,15 @@ struct VueSondage: View {
     }
 
     private func sondage(_ etat: Etat, _ s: Etat.Sondage) -> some View {
-        // jusqu'à 4 choix tiennent ; au-delà, les 3 premiers et un renvoi vers l'appli
-        let place = s.choix.count <= 4 ? s.choix.count : 3
-        let serre = s.choix.count >= 4
+        // jusqu'à 4 choix tiennent ; au-delà, les 3 premiers et un renvoi vers l'appli ; le grand (20 déc.) : jusqu'à 6
+        let grand = f == .systemLarge
+        let place = grand ? min(6, s.choix.count) : s.choix.count <= 4 ? s.choix.count : 3
+        let serre = !grand && s.choix.count >= 4
         let total = max(1, s.voix.reduce(0, +))
         return VStack(alignment: .leading, spacing: serre ? 3.5 : 5) {
             HStack(spacing: 7) {
-                Pastille(m: etat.membre(s.de), taille: serre ? 20 : 24, humeur: false)
-                Text(s.q?.isEmpty == false ? s.q! : "Sondage").font(rond(14)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+                Pastille(m: etat.membre(s.de), taille: grand ? 34 : serre ? 20 : 24, humeur: false)
+                Text(s.q?.isEmpty == false ? s.q! : "Sondage").font(rond(grand ? 17 : 14)).foregroundStyle(Theme.encre).lineLimit(grand ? 2 : 1).minimumScaleFactor(0.8)
             }
             ForEach(Array(s.choix.prefix(place).enumerated()), id: \.offset) { i, choix in
                 let voix = s.voix[sur: i] ?? 0
@@ -369,13 +372,13 @@ struct VueSondage: View {
                         }
                         HStack(spacing: 5) {
                             if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
-                            Text(choix).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                            Text(choix).font(rond(grand ? 14.5 : 12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
                             Spacer(minLength: 2)
-                            Text("\(voix)").font(rond(12.5)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText())
+                            Text("\(voix)").font(rond(grand ? 14.5 : 12.5)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText()).invalidatableContent()
                         }
-                        .padding(.horizontal, 9)
+                        .padding(.horizontal, grand ? 12 : 9)
                     }
-                    .frame(height: serre ? 22 : 26)
+                    .frame(height: grand ? 38 : serre ? 22 : 26)
                 }
                 .buttonStyle(.plain)
             }
@@ -383,6 +386,11 @@ struct VueSondage: View {
                 Text("+ \(s.choix.count - place) autres choix dans NIDOO").font(rond(10.5, .semibold)).foregroundStyle(Theme.brume)
             }
             Spacer(minLength: 0)
+            if grand {
+                let votes = s.voix.reduce(0, +)
+                Text(votes == 0 ? "Pas encore de vote : sois le premier" : votes == 1 ? "1 vote" : "\(votes) votes")
+                    .font(rond(12, .semibold)).foregroundStyle(Theme.brume)
+            }
         }
     }
 }
