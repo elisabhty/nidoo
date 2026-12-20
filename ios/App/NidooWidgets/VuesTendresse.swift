@@ -497,9 +497,22 @@ struct VueOu: View {
         .fond(f) { Theme.azur }
     }
 
+    @ViewBuilder
     private func lignesListe(_ etat: Etat, _ autres: [ProchePlace], _ n: Int) -> some View {
-        let trop = autres.count > n
-        let montres = Array(autres.prefix(trop ? n - 1 : n).enumerated())
+        // trop de monde : n lignes et « +N autres » dessous, une ligne de moins seulement si les deux ne tiennent pas
+        if autres.count <= n {
+            listeDe(etat, autres, autres.count)
+        } else {
+            ViewThatFits(in: .vertical) {
+                listeDe(etat, autres, n)
+                listeDe(etat, autres, n - 1)
+            }
+        }
+    }
+
+    private func listeDe(_ etat: Etat, _ autres: [ProchePlace], _ k: Int) -> some View {
+        let trop = autres.count > k
+        let montres = Array(autres.prefix(k).enumerated())
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(montres, id: \.element.id) { i, x in
                 Group {
@@ -507,7 +520,7 @@ struct VueOu: View {
                 }
                 .ecartDessous(i == montres.count - 1 && !trop, min: grand ? Esp.s : 6, max: grand ? Esp.l : Esp.m)
             }
-            if trop { plus(autres.count - montres.count) }
+            if trop { plus(autres.count - montres.count).padding(.top, Esp.xs) }
         }
     }
 

@@ -256,12 +256,9 @@ struct Planche: View {
             ("seul-petit", .systemSmall, CGSize(width: 170, height: 170), seul),
             ("seul-moyen", .systemMedium, CGSize(width: 364, height: 170), seul),
         ]
-        await withTaskGroup(of: (String, CarteRendue?).self) { groupe in
-            for (cle, f, taille, x) in tailles {
-                let etat = x.etat
-                groupe.addTask { (cle, await CarteProches.pour(etat, f: f, widget: taille)) }
-            }
-            for await (cle, carte) in groupe { c[cle] = carte }
+        // l'une après l'autre (le simulateur est lent : en même temps, les instantanés dépassent le délai)
+        for (cle, f, taille, x) in tailles {
+            c[cle] = await CarteProches.pour(x.etat, f: f, widget: taille)
         }
         cartes = c
     }

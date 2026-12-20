@@ -381,7 +381,7 @@ enum CarteProches {
     }
 
     /// La carte du widget, dès qu'une position est partagée (la mienne comprise) ; sans réseau, on n'attend pas plus
-    /// de 6 s (le widget montre alors la liste seule).
+    /// de 8 s (le widget montre alors la liste seule ; un collage demande jusqu'à quatre instantanés).
     static func pour(_ etat: Etat?, f: WidgetFamily, widget: CGSize, date: Date = Date()) async -> CarteRendue? {
         guard let etat, !f.surEcranVerrouille else { return nil }
         let ps = aMontrer(etat, date: date)
@@ -391,7 +391,7 @@ enum CarteProches {
         return await withTaskGroup(of: CarteRendue?.self) { groupe in
             groupe.addTask { await fabriquer(ps, moi: etat.moi, taille: t, f: f) }
             groupe.addTask {
-                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                try? await Task.sleep(nanoseconds: 8_000_000_000)
                 return nil
             }
             let premiere = await groupe.next() ?? nil
