@@ -4,11 +4,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { isMemory } from './jeux'
-import { compterRecoltes } from './potager'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
+import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
@@ -100,22 +99,6 @@ const versAssignesBase = (pour: string | readonly string[] | null | undefined) =
 const tableAbsente = (e: { code?: string; message: string }) => /PGRST205|42P01/.test(e.code ?? '') || /schema cache|does not exist/i.test(e.message)
 const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST204/.test(e.code ?? '') || /column .* does not exist/i.test(e.message)
 const fonctionAbsente = (e: { code?: string; message: string }) => /PGRST202|42883/.test(e.code ?? '') || /could not find the function/i.test(e.message)
-/** La base sait laisser chacun arroser le potager (migration 20261203233000_arrosage_famille) : null tant qu'on ne sait pas. */
-let arrosageEnBase: boolean | null = null
-let arrosageVuLe = 0
-/** Qui a arrosé aujourd'hui : la table garden_water si la base la connaît, sinon le seul arrosage du jour. */
-function arrosagesDuJour(r: { data: unknown; error: { code?: string; message: string } | null }, cares: HouseCare[]): { arroseurs: string[]; arrosageFamille: boolean } {
-  if (!r.error) {
-    arrosageEnBase = true
-    return { arroseurs: ((r.data ?? []) as { member_id: string }[]).map((x) => x.member_id), arrosageFamille: true }
-  }
-  if (tableAbsente(r.error)) {
-    if (r.error.message !== PAS_DEMANDE) arrosageVuLe = Date.now()
-    arrosageEnBase = false
-  }
-  const seul = cares.find((c) => c.item_key === 'potager' && c.day === todayKey())
-  return { arroseurs: seul?.member_id ? [seul.member_id] : [], arrosageFamille: false }
-}
 /** La base sait mettre des cœurs sur les réponses et laisser modifier la sienne (migration
  *  20261204090000_reponses_vivantes) : null tant qu'on ne sait pas ; on redemande toutes les quinze minutes. */
 let coeursEnBase: boolean | null = null
@@ -795,7 +778,7 @@ export function createSupabaseBackend(): Backend {
       )
       const since = new Date(Date.now() - 14 * 86400000).toISOString()
       const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString()
-      const [family, members, requests, weekly, moments, pollVotes, folders, folderMembers, folderItems, reactions, thoughts, drawings, events, items, answers, house, stars, cares, pets, plots, stock, owned, games, jeux2, motJour, flags, advent, positions, adresses, arrosages, recoltesQ] = await Promise.all([
+      const [family, members, requests, weekly, moments, pollVotes, folders, folderMembers, folderItems, reactions, thoughts, drawings, events, items, answers, house, stars, cares, pets, stock, owned, games, jeux2, motJour, flags, advent, positions, adresses] = await Promise.all([
         sb.from('families').select('*').eq('id', fid).single(),
         sb.from('members').select('*').eq('family_id', fid).order('joined_at'),
         // Lisibles seulement par les responsables (RLS) : vide pour les autres.
@@ -817,7 +800,6 @@ export function createSupabaseBackend(): Backend {
         sb.from('star_log').select('id, member_id, reason, amount, created_at').eq('family_id', fid).order('created_at', { ascending: false }).limit(30),
         sb.from('house_care').select('item_key, day, member_id, created_at').eq('family_id', fid).gte('day', daysAgoKey(6)),
         sb.from('pets').select('species, name, love, outfit, bed, adopted_at, collection').eq('family_id', fid),
-        sb.from('garden_plots').select('plot, plant, growth, planted_at').eq('family_id', fid).order('plot'),
         sb.from('family_stock').select('item_key, qty').eq('family_id', fid),
         sb.from('shop_items').select('item_key').eq('family_id', fid),
         sb.from('games').select('*').eq('family_id', fid).or(`status.eq.en_cours,updated_at.gt."${weekAgo}"`).order('updated_at', { ascending: false }).limit(40),
@@ -835,12 +817,6 @@ export function createSupabaseBackend(): Backend {
         endroitsEnBase === false && Date.now() - endroitsVusLe < 15 * 60000
           ? Promise.resolve({ data: null, error: { message: PAS_DEMANDE } })
           : sb.from('endroits').select(COLONNES_ENDROIT).eq('family_id', fid).order('created_at'),
-        // Le potager : qui a arrosé aujourd'hui (si la table manque, la base ne sait pas encore laisser chacun arroser),
-        // et toutes les récoltes de la maison (la collection)
-        arrosageEnBase === false && Date.now() - arrosageVuLe < 15 * 60000
-          ? Promise.resolve({ data: null, error: { code: 'PGRST205', message: PAS_DEMANDE } })
-          : sb.from('garden_water').select('member_id').eq('family_id', fid).eq('day', jourParis()),
-        sb.from('star_log').select('reason').eq('family_id', fid).like('reason', 'recolte:%').limit(2000),
       ])
       const lePet = ((check(pets) ?? []) as Pet[])[0]
       // son prénom, celui que la famille lui a donné
@@ -971,13 +947,10 @@ export function createSupabaseBackend(): Backend {
           ...(pet ? { compagnon: pet.adopted_at } : {}),
         },
         pet,
-        plots: (check(plots) ?? []) as Plot[],
         stock: Object.fromEntries(((check(stock) ?? []) as { item_key: string; qty: number }[]).map((x) => [x.item_key, x.qty])),
         owned: ((check(owned) ?? []) as { item_key: string }[]).map((x) => x.item_key),
         starLog: (check(stars) ?? []) as StarEntry[],
         cares: (check(cares) ?? []) as HouseCare[],
-        ...arrosagesDuJour(arrosages, (check(cares) ?? []) as HouseCare[]),
-        recoltes: compterRecoltes(((recoltesQ.data ?? []) as { reason: string }[]).map((x) => x.reason)),
         games: parties,
         parties: groupes,
         mot: (motJour.data ?? []) as MotLigne[],
@@ -1695,16 +1668,6 @@ export function createSupabaseBackend(): Backend {
       if (answer.photo_path) await sb.storage.from('moments').remove([answer.photo_path]).catch(() => undefined)
     },
     async care(fid, key) {
-      // le potager : chacun arrose à son tour (arroser_potager) ; sans la migration, un seul arrosage pour la maison
-      if (key === 'potager' && arrosageEnBase !== false) {
-        const r = await sb.rpc('arroser_potager', { p_family: fid })
-        if (!r.error) {
-          arrosageEnBase = true
-          return r.data as number
-        }
-        if (!fonctionAbsente(r.error)) throw new Error(r.error.message)
-        arrosageEnBase = false
-      }
       return check(await sb.rpc('care_item', { p_family: fid, p_key: key })) as number
     },
     async buyFood(fid) {
@@ -1732,18 +1695,6 @@ export function createSupabaseBackend(): Backend {
       const r = await sb.rpc('brush_pet', { p_family: fid })
       if (r.error && fonctionAbsente(r.error)) return 0
       return check(r) as number
-    },
-    async plant(fid, plot, plant) {
-      check(await sb.rpc('plant_seed', { p_family: fid, p_plot: plot, p_plant: plant }))
-    },
-    async fertilize(fid) {
-      check(await sb.rpc('fertilize', { p_family: fid }))
-    },
-    async harvest(fid, plot) {
-      return check(await sb.rpc('harvest', { p_family: fid, p_plot: plot })) as number
-    },
-    async utiliserRecolte(fid, plant) {
-      return check(await sb.rpc('utiliser_recolte', { p_family: fid, p_plant: plant })) as number
     },
     async openAdvent(fid, day) {
       check(await sb.rpc('open_advent_door', { p_family: fid, p_day: day }))

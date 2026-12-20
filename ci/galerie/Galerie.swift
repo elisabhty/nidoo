@@ -290,17 +290,6 @@ struct Planche: View {
         return x
     }
 
-    /// « Notre potager » : un autre jour, un autre geste.
-    private func potager(etoiles: Int? = nil, _ change: (inout Etat.Potager) -> Void) -> Entree {
-        var x = Entree.exemple()
-        if var p = x.etat?.potager {
-            change(&p)
-            x.etat?.potager = p
-        }
-        if let etoiles { x.etat?.famille.e = etoiles }
-        return x
-    }
-
     /// Prochaines dates, le jour même (Elisa, 18 déc.) : une réunion en visio dans une heure, puis un rendez-vous chez
     /// le dentiste cet après-midi ; ou l'inverse.
     private func aujourdhui(visioDabord: Bool) -> Entree {
@@ -424,25 +413,16 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Marie-Christine"), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: nil), f: .systemMedium) }
         case 15:
-            // Notre potager : à arroser, une récolte prête (en petit et en moyen), arrosé, fermé
+            // (le potager est parti le 20 déc.) le compagnon en petit et en moyen
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VuePotager(e: e, f: .systemSmall) }
-                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres[2].g = 5 }, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: e, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: six, f: .systemSmall) }
             }
-            Cadre(f: .systemMedium) { VuePotager(e: e, f: .systemMedium) }
-            Cadre(f: .systemMedium) { VuePotager(e: potager { $0.carres[2].g = 5 }, f: .systemMedium) }
-            HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.arrose = true; $0.arroseurs = 2 }, f: .systemSmall) }
-                Cadre(f: .systemSmall) { VuePotager(e: potager(etoiles: 9) { $0.ouvert = false; $0.carres = [] }, f: .systemSmall) }
-            }
+            Cadre(f: .systemMedium) { VueCompagnon(e: e, f: .systemMedium) }
         case 16:
-            // Notre potager : toute la famille a arrosé, fermé (en moyen), rien de planté, une erreur
-            Cadre(f: .systemMedium) { VuePotager(e: potager { $0.arrose = true; $0.arroseurs = 4 }, f: .systemMedium) }
-            Cadre(f: .systemMedium) { VuePotager(e: potager(etoiles: 9) { $0.ouvert = false; $0.carres = [] }, f: .systemMedium) }
-            HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres = [$0.carres[1]] }, f: .systemSmall) }
-                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres = [] }, f: .systemSmall) }
-            }
+            // (le potager est parti le 20 déc.) Mon humeur, À faire en moyen
+            Cadre(f: .systemMedium) { VueHumeur(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: e, f: .systemMedium) }
         case 17:
             // Prochaines dates, le jour même : « Rejoindre » (une visio), « Y aller » (une adresse)
             HStack(spacing: 24) {
@@ -469,10 +449,10 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueDates(e: six, f: .systemSmall) }
             }
         case 22:
-            // Six : Mon humeur et Attentions en moyen, Bisou et Compagnon
+            // Six : Mon humeur en moyen, Compagnon et Prochaines dates
             Cadre(f: .systemMedium) { VueHumeur(e: six, f: .systemMedium) }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VuePotager(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: six, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueCompagnon(e: six, f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueCompagnon(e: six, f: .systemMedium) }
@@ -497,15 +477,15 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueSondage(e: six, f: .systemLarge) }
             Cadre(f: .systemMedium) { VueDates(e: six, f: .systemMedium) }
         case 26:
-            // À faire en grand avec 18 tâches (le mur de la famille est parti le 20 déc.), la photo, le potager en petit
+            // À faire en grand avec 18 tâches (le mur de la famille est parti le 20 déc.), la photo, le compagnon en petit
             Cadre(f: .systemLarge) { VueAFaire(e: dixHuit, f: .systemLarge) }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VuePotager(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: six, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: six, f: .systemSmall) }
             }
         case 27:
-            // Six : le potager en moyen, la photo en grand, Urgences
-            Cadre(f: .systemMedium) { VuePotager(e: six, f: .systemMedium) }
+            // Six : le compagnon en moyen, la photo en grand, Urgences
+            Cadre(f: .systemMedium) { VueCompagnon(e: six, f: .systemMedium) }
             Cadre(f: .systemLarge) { VuePhoto(e: six, f: .systemLarge) }
             Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Mamie Jo"), f: .systemMedium) }
         case 28:
@@ -513,21 +493,16 @@ struct Planche: View {
             Text("9:41").font(.system(size: 76, weight: .semibold, design: .rounded)).foregroundStyle(.white)
             Cadre(f: .accessoryInline) { VueSerie(e: six, f: .accessoryInline) }
             Cadre(f: .accessoryInline) { VueFamille(e: six, f: .accessoryInline) }
-            Cadre(f: .accessoryInline) { VuePotager(e: six, f: .accessoryInline) }
             HStack(spacing: 14) {
                 Cadre(f: .accessoryCircular) { VueSerie(e: six, f: .accessoryCircular) }
                 Cadre(f: .accessoryCircular) { VueHumeur(e: six, f: .accessoryCircular) }
                 Cadre(f: .accessoryCircular) { VueDates(e: six, f: .accessoryCircular) }
-                Cadre(f: .accessoryCircular) { VuePotager(e: six, f: .accessoryCircular) }
             }
             HStack(spacing: 14) {
                 Cadre(f: .accessoryRectangular) { VueSerie(e: six, f: .accessoryRectangular) }
                 Cadre(f: .accessoryRectangular) { VueFamille(e: six, f: .accessoryRectangular) }
             }
-            HStack(spacing: 14) {
-                Cadre(f: .accessoryRectangular) { VuePotager(e: six, f: .accessoryRectangular) }
-                Cadre(f: .accessoryRectangular) { VueDates(e: six, f: .accessoryRectangular) }
-            }
+            Cadre(f: .accessoryRectangular) { VueDates(e: six, f: .accessoryRectangular) }
         case 29:
             // 18 choses à faire : « Voir les 15 autres dans NIDOO » en moyen, « Voir les 9 autres » en grand
             Cadre(f: .systemMedium) { VueAFaire(e: dixHuit, f: .systemMedium) }
@@ -665,11 +640,6 @@ extension Etat {
         ]
         x.photo = Photo(id: "exemple", de: "noe", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil)
         x.compagnon = Compagnon(e: "renard", n: "Cannelle", a: 58, tenue: nil, friandises: 2)
-        if var p = x.potager {
-            p.famille = 6
-            p.arroseurs = 3
-            x.potager = p
-        }
         return x
     }
 }

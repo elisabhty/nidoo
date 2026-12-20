@@ -1562,7 +1562,6 @@ html.grand-texte .rituel-pivot { min-height: 118px; }
 .univers-carte .maison-lieu-image { width: 54px; height: 54px; border-radius: 18px; background: var(--u-fond) !important; }
 .univers-etat { display: inline-block; max-width: 100%; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: var(--color-neutre); color: var(--color-brume); font-size: 12.5px; font-weight: 700; line-height: 1.3; }
 .maison-lieu-attend .univers-etat { background: var(--u-fond); color: var(--u-encre); }
-.univers-carte.maison-lieu-potager { --u-fond: #E3F1DF; --u-encre: var(--color-vert-fonce); }
 .univers-carte.maison-lieu-compagnon { --u-fond: #FFE9E1; --u-encre: #A8432A; }
 .univers-carte.maison-lieu-centre { --u-fond: #FFF3D6; --u-encre: #7A5200; }
 .compagnon-bulle { transform: translateX(-50%); animation: compagnonBulle 2.4s ease-in-out infinite; }
@@ -1803,109 +1802,6 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 /* les soins : des tuiles égales, deux par deux */
 .soins-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 html.grand-texte .soins-grille { grid-template-columns: 1fr; }
-/* ── Le potager, un petit jardin vivant (maquette d'Elisa, 15 déc.) ── */
-.jardin { --horizon: calc(var(--sat) + 146px); padding-top: calc(var(--sat) + 60px); min-height: calc(100% + 20px); margin-bottom: -20px; }
-/* la pelouse descend jusqu'en bas de l'écran, sous la barre de l'iPhone */
-.jardin-decor { bottom: calc(-8px - var(--sab)); }
-.jardin-haut { min-height: 74px; }
-.jardin-colline { left: -6%; right: -6%; top: calc(var(--horizon) - 22px); height: 90px; border-radius: 46% 54% 0 0 / 26px 34px 0 0; }
-.jardin-pelouse { left: -8%; right: -8%; top: calc(var(--horizon) + 4px); bottom: 0; border-radius: 50% 50% 0 0 / 16px 16px 0 0; }
-/* la barrière : deux lisses et leurs piquets */
-.jardin-barriere { top: calc(var(--horizon) - 18px); height: 38px; }
-.jardin-barriere > i { position: absolute; left: 0; right: 0; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #C69A70, #A97A50); }
-.jardin-barriere > i:nth-child(1) { top: 10px; }
-.jardin-barriere > i:nth-child(2) { top: 24px; }
-.jardin-barriere > b { position: absolute; top: 0; display: block; width: 10px; height: 38px; border-radius: 4px 4px 2px 2px; background: linear-gradient(90deg, #CDA27A, #A67850); box-shadow: 0 1px 2px rgba(70, 44, 20, 0.2); }
-/* la déco du jardin (Elisa, 20 déc. : « fleur + papillon et déco ») : l'arbre et le nichoir derrière la barrière, à
-   gauche ; le massif entre la carte du jour et les outils ; la nuit, tout s'assombrit, sauf la lanterne qui s'allume */
-.jardin-arbre { left: -6%; top: calc(var(--horizon) - 96px); width: 100px; }
-[data-nuit] .jardin-objet { filter: brightness(0.6) saturate(0.85); }
-.jardin-massif { flex: 1 0 58px; pointer-events: none; }
-.jardin-touffe { display: flex; align-items: flex-end; gap: 2px; }
-.jardin-balance { transform-origin: 50% 100%; animation: jardinBalance 4.2s ease-in-out infinite; }
-@keyframes jardinBalance { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
-.jardin-lanterne-allumee::before { content: ''; position: absolute; left: -34px; right: -34px; top: -26px; bottom: -6px; background: radial-gradient(circle at 50% 38%, rgba(255, 216, 140, 0.6), rgba(255, 216, 140, 0) 62%); }
-[data-nuit] .jardin-lanterne-allumee .jardin-objet { position: relative; filter: drop-shadow(0 0 6px rgba(255, 214, 130, 0.9)); }
-/* les papillons : trois trajets en boucle, et des ailes qui battent */
-.jardin-papillon { pointer-events: none; will-change: transform; }
-.jardin-vol-1 { animation: papillonVol1 14s ease-in-out infinite; }
-.jardin-vol-2 { animation: papillonVol2 17s ease-in-out infinite; }
-.jardin-vol-3 { animation: papillonVol3 12s ease-in-out infinite; }
-@keyframes papillonVol1 { 0%, 100% { transform: translate(0, 0) rotate(-8deg); } 22% { transform: translate(34px, -14px) rotate(10deg); } 48% { transform: translate(72px, 2px) rotate(-4deg); } 74% { transform: translate(38px, -22px) rotate(8deg); } }
-@keyframes papillonVol2 { 0%, 100% { transform: translate(0, 0) rotate(6deg); } 25% { transform: translate(-26px, -16px) rotate(-10deg); } 50% { transform: translate(-48px, 6px) rotate(4deg); } 75% { transform: translate(-18px, 14px) rotate(-6deg); } }
-@keyframes papillonVol3 { 0%, 100% { transform: translate(0, 0) rotate(-4deg); } 30% { transform: translate(40px, -18px) rotate(12deg); } 55% { transform: translate(86px, -4px) rotate(-6deg); } 80% { transform: translate(44px, 10px) rotate(6deg); } }
-.papillon-ailes { transform-box: view-box; transform-origin: 12px 12px; animation: papillonAiles 0.3s ease-in-out infinite alternate; }
-@keyframes papillonAiles { from { transform: scaleX(1); } to { transform: scaleX(0.32); } }
-@keyframes jardinSaute { 0%, 100% { transform: none; } 30% { transform: translateY(-14px) scale(0.95, 1.06); } 60% { transform: translateY(0) scale(1.06, 0.94); } }
-.jardin-saute { animation: jardinSaute 0.6s var(--ressort); transform-origin: 50% 100%; }
-/* un carré : un bac en bois, sa terre ; plus foncée une fois arrosée */
-/* les bacs : toute la largeur, et plus hauts sur un grand écran (Elisa, 18 déc. : « on peut élargir les bacs ? pour que ça
-   prenne plus de place » ; avant, 90 % de large en quinconce, et un grand vide sous l'objectif) */
-.jardin-bacs { gap: clamp(10px, 1.7vh, 16px); }
-.carre { position: relative; display: block; width: 100%; border-radius: 20px; padding: 8px; text-align: left; background: repeating-linear-gradient(180deg, rgba(60, 32, 10, 0) 0 13px, rgba(60, 32, 10, 0.16) 13px 14px), linear-gradient(180deg, #B98256 0%, #8A5A35 100%); box-shadow: inset 0 0 0 1.5px #CF9C70, 0 12px 20px -8px rgba(58, 36, 16, 0.5); }
-.carre:disabled { opacity: 1; }
-/* l'appui sur un carré (Elisa, 18 déc. : « au premier appui, un comportement bizarre, style flash ») : le bois reste
-   plein (à 80 %, la pelouse se voyait au travers) et s'enfonce à peine ; la nuit l'assombrit par un voile, plus par un
-   filtre (sur l'iPhone, un filtre qui se met à bouger au premier toucher fait clignoter le carré) ; et son calque est
-   prêt dès l'arrivée */
-.carre { will-change: transform; }
-.carre.presse:active { opacity: 1; transform: scale(0.98); }
-[data-nuit] .carre::after { content: ''; position: absolute; z-index: 3; inset: 0; border-radius: inherit; background: rgba(16, 10, 44, 0.15); pointer-events: none; }
-.carre-terre { position: relative; min-height: clamp(97px, 14.5vh, 128px); padding: 8px 10px; border-radius: 14px; background: #7A5233; box-shadow: inset 0 3px 8px rgba(30, 16, 6, 0.45); transition: background-color 0.8s ease; }
-.carre-terre[data-humide] { background-color: #472C19; }
-/* la terre sèche craquelle */
-.carre-terre:not([data-humide])::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0.22; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' fill='none' stroke='%232B190D' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M96 10l12 12-5 13M150 46l14 11 16-5M128 62l8 8M172 14l10 10'/%3E%3C/svg%3E") right center / 200px 80px no-repeat; }
-.carre-ferme { padding: 7px; overflow: hidden; }
-.carre-ferme .carre-terre { min-height: clamp(66px, 11.5vh, 100px); padding: 8px 64px 8px 10px; background-color: #55371F; }
-.carre-icone { width: 44px; height: 44px; }
-.carre-palier { font-size: var(--text-mini); }
-
-.carre-pancarte { display: inline-block; max-width: 100%; border-radius: 7px; padding: 2px 8px; background: #F8E8CE; box-shadow: inset 0 0 0 1px #D9B98D, 0 1px 2px rgba(30, 16, 6, 0.35); color: #54341A; font-family: var(--font-rond); font-size: 13.5px; font-weight: 700; line-height: 1.35; }
-.carre-ruban { position: absolute; z-index: 1; right: -28px; top: 14px; width: 120px; height: 15px; rotate: 45deg; background: linear-gradient(90deg, #F5B82E, #FFE08A); opacity: 0.92; }
-.carre-cadenas { position: absolute; z-index: 2; right: 16px; top: 50%; margin-top: -19px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(180deg, #FFFDF7, #FFF0C4); box-shadow: inset 0 0 0 1.5px #F5B82E, 0 3px 8px rgba(40, 22, 6, 0.4); color: #8F5F06; }
-@keyframes cadenasSecoue { 0%, 100% { transform: none; } 20% { transform: rotate(-14deg) scale(1.1); } 40% { transform: rotate(14deg) scale(1.1); } 60% { transform: rotate(-9deg) scale(1.05); } 80% { transform: rotate(9deg) scale(1.05); } }
-.cadenas-secoue { animation: cadenasSecoue 0.48s ease-in-out; }
-/* le rang : trois plants côte à côte, qui se chevauchent un peu */
-.carre-rang { display: flex; align-items: flex-end; height: 56px; margin-top: 4px; }
-.carre-rang > img { width: 56px; max-height: 64px; margin-right: -9px; object-fit: contain; object-position: 50% 100%; animation: plantSort 0.5s var(--ressort) backwards; transform-origin: 50% 100%; }
-.carre-rang[data-stade='jeune'] > img, .carre-rang[data-stade='mur'] > img { width: 64px; max-height: 72px; margin-right: -13px; }
-@keyframes plantSort { from { transform: scale(0.4); opacity: 0; } }
-.carre-mur { box-shadow: inset 0 0 0 1.5px #F2C66A, 0 0 0 3px rgba(248, 198, 74, 0.55), 0 12px 20px -8px rgba(58, 36, 16, 0.5); }
-.carre-mur .carre-rang { position: relative; isolation: isolate; }
-.carre-mur .carre-rang::before { content: ''; position: absolute; z-index: -1; inset: -6px -12px -8px -12px; background: radial-gradient(closest-side, rgba(255, 206, 92, 0.5), rgba(255, 206, 92, 0)); }
-.carre-mur .carre-rang > img { animation: plantSort 0.5s var(--ressort) backwards, mure 2.8s ease-in-out 0.8s infinite; }
-.carre-geste { border-radius: 999px; padding: 7px 11px; font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
-@media (min-height: 760px) {
-  .carre-icone { width: 58px; height: 58px; border-radius: 16px; }
-  .carre-icone > img { width: 50px !important; height: 50px !important; }
-  .carre-pancarte { padding: 3px 10px; font-size: 15px; }
-  .carre-palier { margin-top: 6px; font-size: 14px; }
-  .carre-cadenas { right: 20px; width: 44px; height: 44px; margin-top: -22px; }
-  .carre-cadenas > svg { width: 20px; height: 20px; }
-  .carre-ruban { top: 18px; right: -26px; width: 132px; height: 17px; }
-  .carre-rang { height: 66px; }
-  .carre-rang > img { width: 64px; max-height: 74px; margin-right: -10px; }
-  .carre-rang[data-stade='jeune'] > img, .carre-rang[data-stade='mur'] > img { width: 74px; max-height: 84px; margin-right: -15px; }
-  .carre-geste { padding: 8px 13px; font-size: 14px; }
-}/* l'arrosoir passe au-dessus du carré, se penche, et l'eau tombe */
-.carre-arrosoir { position: absolute; z-index: 20; left: 38%; top: -20px; pointer-events: none; animation: arrosoirPasse 1.5s ease-in-out both; }
-.carre-arrosoir > svg { display: block; }
-@keyframes arrosoirPasse { 0% { opacity: 0; transform: translate(-16px, -14px); } 18% { opacity: 1; transform: translate(0, 0) rotate(18deg); } 78% { opacity: 1; transform: translate(14px, 0) rotate(26deg); } 100% { opacity: 0; transform: translate(24px, -14px) rotate(0); } }
-.carre-arrosoir > i { position: absolute; top: 24px; width: 4px; height: 8px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; background: #7CC3F5; animation: goutteTombeBac 0.5s ease-in 2 both; }
-@keyframes goutteTombeBac { 0% { opacity: 0; translate: 0 -4px; } 25% { opacity: 1; } 100% { opacity: 0; translate: -10px 36px; } }
-/* la carte du jour, posée sur le jardin ; les outils, toujours sous le pouce */
-.jardin-carte { margin-top: 18px; }
-/* (le collant compte depuis la marge du bas de la page, sur iPhone comme ailleurs) */
-.jardin-outils { position: sticky; bottom: -20px; }
-/* ce que dit le compagnon : la bulle reste, seuls ses mots changent (elle ne disparaît plus à chaque phrase) */
-.bulle-mot { display: block; animation: bulleMot 0.32s ease-out both; }
-@keyframes bulleMot { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-/* la nuit, les fleurettes du pré deviennent des lucioles (avant : des points gris) */
-.jardin-luciole { width: 5px; height: 5px; border-radius: 50%; background: #FFF6C2; box-shadow: 0 0 6px 2px rgba(255, 226, 120, 0.55); animation: lucioleVole 5.5s ease-in-out infinite; }
-@keyframes lucioleVole { 0%, 100% { opacity: 0.35; transform: translate(0, 0); } 30% { opacity: 1; transform: translate(5px, -6px); } 60% { opacity: 0.6; transform: translate(-3px, -10px); } 80% { opacity: 0.95; transform: translate(-6px, -3px); } }
-@media (prefers-reduced-motion: reduce) { .jardin-papillon, .papillon-ailes, .jardin-balance, .jardin-saute, .cadenas-secoue, .bulle-mot, .jardin-luciole, .carre-rang > img, .carre-mur .carre-rang > img { animation: none; } .carre-arrosoir { display: none; } }
-@media (max-width: 359px) { .carre-geste { padding: 6px 8px; font-size: 12px; } .carre-rang > img { width: 46px; } .carre-rang[data-stade='jeune'] > img, .carre-rang[data-stade='mur'] > img { width: 52px; } }
-html.grand-texte .carre-terre { flex-wrap: wrap; }
 
 .boutiques-intro {
   display: flex;
@@ -2089,7 +1985,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .etoile-saute { animation: etoileSaute 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
 @media (prefers-reduced-motion: reduce) { .etoile-saute { animation: none; } }
 
-/* Les étoiles qu'il reste à gagner (adopter un compagnon) : la même barre que le potager, en doré. */
+/* Les étoiles qu'il reste à gagner (adopter un compagnon) : une barre dorée. */
 .etoiles-progression { appearance: none; accent-color: #E9A23B; border-radius: 8px; overflow: hidden; }
 .etoiles-progression::-webkit-progress-bar { background: #F6ECD6; }
 .etoiles-progression::-webkit-progress-value { background: #E9A23B; }
@@ -2304,13 +2200,11 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 }
 .maison-lieu-jeux:active .maison-lieu-image { transform: translateY(-4px) scale(1.12); }
 .maison-lieu-compagnon:active .maison-lieu-image { transform: rotate(8deg) scale(1.1); }
-.maison-lieu-potager:active .maison-lieu-image { transform: rotate(-6deg) scale(1.1); }
 .maison-lieu-centre:active .maison-lieu-image { transform: scale(1.14); }
 /* Les activités qui attendent vraiment : trois gestes espacés, sans mouvement en continu. */
 .maison-lieu-attend .maison-lieu-image > * { transform-origin: 50% 85%; }
 .maison-lieu-jeux.maison-lieu-attend .maison-lieu-image > * { animation: lieuJeux 7s ease-in-out 1s infinite; }
 .maison-lieu-compagnon.maison-lieu-attend .maison-lieu-image > * { animation: lieuCompagnon 8s ease-in-out 3s infinite; }
-.maison-lieu-potager.maison-lieu-attend .maison-lieu-image > * { animation: lieuPotager 9s ease-in-out 5s infinite; }
 .maison-lieu-attend:active .maison-lieu-image > * { animation: none; }
 @keyframes lieuJeux {
   0%, 82%, 100% { transform: none; }
@@ -2322,12 +2216,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   0%, 84%, 100% { transform: none; }
   90% { transform: rotate(8deg) scale(1.04); }
   95% { transform: rotate(-3deg); }
-}
-@keyframes lieuPotager {
-  0%, 80%, 100% { transform: none; }
-  86% { transform: rotate(-5deg); }
-  92% { transform: rotate(5deg); }
-  96% { transform: rotate(-2deg); }
 }
 @keyframes flammeVive { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.1) rotate(-3deg); } }
 .serie-semaine .ajd.fait svg { transform-origin: 50% 85%; animation: flammeVive 2.4s ease-in-out 1.4s infinite; }
@@ -2983,7 +2871,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 :where(.nidoo-sheet-scroll > :nth-child(4), .nidoo-sheet-scroll > div:only-child > :nth-child(4)) { animation-delay: 150ms; }
 :where(.nidoo-sheet-scroll > :nth-child(n+5), .nidoo-sheet-scroll > div:only-child > :nth-child(n+5)) { animation-delay: 200ms; }
 
-/* ── Micro-interactions (Elisa, 11 déc. : question du jour, défi photo, potager, compagnon, boutiques) ── */
+/* ── Micro-interactions (Elisa, 11 déc. : question du jour, défi photo, compagnon, boutiques) ── */
 
 /* La question du jour : une réponse sans photo devient une story (fond pastel, guillemet, mots qui arrivent) */
 .histoire-carte { background: var(--histoire, linear-gradient(150deg, #F6F2FF 0%, #ECE4FF 100%)); }
@@ -2998,13 +2886,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes flashAppareil { 0%, 86%, 100% { opacity: 0; scale: 0.4; } 89% { opacity: 1; scale: 1.15; } 94% { opacity: 0; scale: 1.5; } }
 .appareil-flash { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -18px 0 0 -10px; border-radius: 9999px; background: radial-gradient(circle, #FFFFFF 0%, rgba(255,255,255,0.85) 30%, rgba(255,255,255,0) 70%); pointer-events: none; animation: flashAppareil 4.6s ease-out 1.2s infinite; }
 
-/* Le potager : les parcelles arrivent, les barres se remplissent, ce qui est mûr sautille, « Récolter » brille */
-@keyframes barrePousse { from { scale: 0 1; } }
-.barre-pousse { transform-origin: 0 50%; animation: barrePousse 0.9s var(--ressort) 0.15s backwards; }
-@keyframes mure { 0%, 62%, 100% { translate: 0 0; rotate: 0deg; scale: 1; } 68% { translate: 0 1px; scale: 1.04 0.95; } 76% { translate: 0 -7%; rotate: -4deg; scale: 0.98 1.03; } 84% { translate: 0 0; rotate: 3deg; scale: 1.02 0.98; } 92% { rotate: -1deg; scale: 1; } }
-@keyframes brille { 0%, 72% { translate: -130% 0; } 100% { translate: 230% 0; } }
-.bouton-brille { position: relative; overflow: hidden; isolation: isolate; }
-.bouton-brille::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.55) 50%, transparent 100%); transform: skewX(-18deg); animation: brille 3.4s ease-in-out 0.8s infinite; pointer-events: none; z-index: -1; }
+/* l'achat fait monter le gain du bouton */
 @keyframes gainMonte { 0% { opacity: 0; translate: -50% 4px; scale: 0.7; } 18% { opacity: 1; scale: 1.08; } 30% { scale: 1; } 100% { opacity: 0; translate: -50% -46px; } }
 .gain-monte { position: absolute; left: 50%; bottom: 100%; white-space: nowrap; pointer-events: none; animation: gainMonte 1.15s ease-out both; }
 
@@ -3022,8 +2904,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .boutique-liste > :nth-child(6) { animation-delay: 225ms; } .boutique-liste > :nth-child(n+7) { animation-delay: 270ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .mot-arrive, .horloge-attend, .appareil-flash, .barre-pousse, .bouton-brille::after, .lune-respire, .etoile-filante, .boutique-liste > * { animation: none; }
-  .appareil-flash, .etoile-filante, .bouton-brille::after { display: none; }
+  .mot-arrive, .horloge-attend, .appareil-flash, .lune-respire, .etoile-filante, .boutique-liste > * { animation: none; }
+  .appareil-flash, .etoile-filante { display: none; }
   .gain-monte { animation-duration: 0.01s; }
 }
 

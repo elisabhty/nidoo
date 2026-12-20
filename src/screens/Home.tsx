@@ -28,7 +28,7 @@ import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
 import { PastilleSerie, SerieDuJour, SerieSheet, useSerie } from '../components/serie'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
-import { challengeOfDay, DECOS, MOODS, nextStage, petStage } from '../lib/data'
+import { challengeOfDay, MOODS, nextStage, petStage } from '../lib/data'
 import { demanderInviter, demanderOrganiser, useDemandeCompagnon } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
@@ -44,7 +44,6 @@ import { de, estAdulte, estBebe, NuitsSheet, prenomBebe, resumeNuits, useMainten
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
-import { plantOf } from '../lib/data'
 import type { Go } from '../App'
 import { SCENES_JOUEES } from '../lib/scenes'
 
@@ -247,8 +246,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     demanderOrganiser({ seg, tache, saisir })
     go('organiser', !tache)
   }
-  const lieux = useLieux({ versCourses: () => go('organiser') })
-  // les widgets « Notre compagnon » et « Notre potager » : leur page, à la place de ce qui était ouvert
+  const lieux = useLieux()
+  // le widget « Notre compagnon » : sa page, à la place de ce qui était ouvert
   useDemandeCompagnon((lieu) => {
     setSheet(null)
     lieux.closeAll()
@@ -257,34 +256,17 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === jour)
-  // chacun peut arroser (Elisa, 3 déc.) : « À arroser » tant que je ne l'ai pas fait ; sinon, le seul arrosage de la maison
   // un anniversaire aujourd'hui (de l'agenda, ou le mien) : la maison fait la fête (Elisa, 4 déc.)
   const fete = anniversaireAujourdhui(state.events, naissanceProfil())
-  const arrose = state.arrosageFamille && state.members.filter((m) => m.user_id).length >= 2
-    ? (state.arroseurs ?? []).includes(state.me.id)
-    : state.cares.some((c) => c.item_key === 'potager' && c.day === jour)
-  const potagerInstalle = houseItems.includes('potager')
-  const aSoif = potagerInstalle && !arrose && state.plots.filter((p) => p.growth < (plantOf(p.plant)?.ripe ?? 0)).length
-  const mures = state.plots.filter((p) => p.growth >= (plantOf(p.plant)?.ripe ?? 99)).length
   const stade = state.pet ? petStage(state.pet.love) : null
   const suite = state.pet ? nextStage(state.pet.love) : null
   // où en est chaque univers (maquette d'Elisa, 15 déc.) ; « attend » : il y a quelque chose à y faire
   const lieuxMaison: TuileLieu[] = [
     {
-      k: 'potager',
-      label: 'Potager',
-      icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={44} />,
-      etat: !potagerInstalle ? `S’ouvre à ${DECOS.find((d) => d.key === 'potager')!.cost} ★`
-        : mures ? mures > 1 ? `${mures} récoltes prêtes` : 'Récolte prête'
-          : aSoif ? aSoif > 1 ? `${aSoif} plants à arroser` : '1 plant à arroser'
-            : state.plots.length ? 'Arrosé aujourd’hui' : 'À semer',
-      attend: !!mures || !!aSoif,
-    },
-    {
       k: 'compagnon',
       label: state.pet?.name ?? 'Compagnon',
       icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} />,
-      // « À nourrir », comme « à arroser » pour le potager : une chose à faire, pas un reproche (Elisa, 3 déc.)
+      // « À nourrir » : une chose à faire, pas un reproche (Elisa, 3 déc.)
       etat: !state.pet || !stade ? 'À adopter' : !nourri ? 'À nourrir' : suite ? `${stade.label} · ${Math.floor(((state.pet.love - stade.min) / (suite.min - stade.min)) * 100)}${'\u00A0'}%` : stade.label,
       attend: !!state.pet && !nourri,
     },
@@ -434,7 +416,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 petted={petted}
                 onPet={petAnimal}
                 pet={state.pet}
-                plots={state.plots}
                 gold={state.owned.includes('gamelle:or')}
                 fete={fete}
                 ciels

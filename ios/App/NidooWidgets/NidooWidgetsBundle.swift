@@ -6,7 +6,8 @@ import WidgetKit
 // et ses boutons agissent sans ouvrir l'appli (voir Actions.swift).
 // (Les trois jeux, Morpion, Puissance 4 et Memory, sont partis le 17 déc., à la demande d'Elisa : moins de widgets dans
 // la galerie ; les parties se jouent dans l'appli. « Le mur de la famille » est parti le 20 déc., à sa demande aussi :
-// « Ma famille » en grand montre déjà la famille et ce qu'il reste à faire.)
+// « Ma famille » en grand montre déjà la famille et ce qu'il reste à faire. « Notre potager » est parti le même soir,
+// avec le potager de l'appli.)
 
 @main
 struct LotNidoo: WidgetBundle {
@@ -68,7 +69,6 @@ struct Tendresse: WidgetBundle {
         OuWidget()
         PhotoWidgetFamille()
         CompagnonWidget()
-        PotagerWidget()
     }
 }
 
@@ -194,18 +194,6 @@ struct CompagnonWidget: Widget {
         .configurationDisplayName("Notre compagnon")
         .description("Une friandise pour le compagnon de la famille.")
         .supportedFamilies([.systemSmall, .systemMedium])
-    }
-}
-
-/// « Notre potager » (Elisa, 18 déc. : « un widget plante comme celui du chien ») : les trois carrés, et le geste du jour.
-struct PotagerWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooPotager", provider: Fournisseur()) { e in
-            Selon { f in VuePotager(e: e, f: f) }
-        }
-        .configurationDisplayName("Notre potager")
-        .description("Les trois carrés de la famille. Arrose d’un toucher, et récolte quand c’est mûr. Aussi sur l’écran verrouillé.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 

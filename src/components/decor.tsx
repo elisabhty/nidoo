@@ -17,7 +17,7 @@ import { Art, Btn, confirmerAchat, Page, Sheet, montrerDans, Etoiles } from './u
 // on prévient qu'il faudra s'en occuper chaque jour, ensemble.
 
 const GROUPS: { title: string; hint?: string; keys: string[] }[] = [
-  { title: 'Animaux et plantes', hint: 'Ils vivent avec vous : il faut les nourrir ou les arroser chaque jour, en famille.', keys: ['compagnon', 'fleurs', 'potager', 'cabane'] },
+  { title: 'Animaux et plantes', hint: 'Ils vivent avec vous : il faut les nourrir ou les arroser chaque jour, en famille.', keys: ['compagnon', 'fleurs', 'cabane'] },
   { title: 'Le jardin', keys: ['boite', 'lanterne', 'arbre', 'balancoire', 'fontaine'] },
   { title: 'La maison et le ciel', keys: ['fumee', 'montgolfiere'] },
 ]
@@ -88,7 +88,6 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
             petted={pettedToday(state.starLog, state.me.id)}
             onPet={petAnimal}
             pet={state.pet}
-            plots={state.plots}
             gold={state.owned.includes('gamelle:or')}
           />
           {next && (
@@ -172,17 +171,7 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
                   <div key={key} className="groupe relative flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center shadow-carte">
                     <Art name={`deco-${key}`} size={58} className={!owned && !can ? 'opacity-55' : ''} />
                     <span className="mt-1.5 line-clamp-2 flex min-h-[32px] items-center text-legende font-medium">{d.name}</span>
-                    {owned && key === 'potager' ? (
-                      <button
-                        onClick={() => {
-                          tap()
-                          lieux.open({ k: 'potager' })
-                        }}
-                        className="presse mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-teinte-doux px-2.5 text-legende font-semibold text-teinte-fonce"
-                      >
-                        {state.plots.length ? 'Le voir' : 'Semer'}
-                      </button>
-                    ) : owned && c ? (
+                    {owned && c ? (
                       done ? (
                         <span className="mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-remplissage px-2.5 text-legende font-semibold text-brume">
                           <Check size={13} strokeWidth={3} /> {c.kind === 'nourrir' ? 'Nourri' : 'Arrosé'}

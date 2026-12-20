@@ -67,7 +67,6 @@ export const DECOS: Deco[] = [
   { key: 'arbre', name: 'Grand arbre', cost: 18 },
   { key: 'fumee', name: 'Feu de cheminée', cost: 20 },
   { key: 'balancoire', name: 'Balançoire', cost: 40 },
-  { key: 'potager', name: 'Petit potager', cost: 50 },
   { key: 'cabane', name: 'Cabane à oiseaux', cost: 70 },
   { key: 'fontaine', name: 'Fontaine', cost: 90 },
   { key: 'montgolfiere', name: 'Montgolfière', cost: 120 },
@@ -93,10 +92,6 @@ export const CARE: Record<string, Care> = {
     verb: 'Arroser les fleurs', need: 'Les fleurs ont soif', done: 'a arrosé les fleurs', stars: 1, kind: 'arroser', who: 'les fleurs', plural: true,
     adopt: 'Planter les fleurs ?', act: 'Planter', warn: 'Il faudra les arroser chaque jour, en famille : n’importe qui peut le faire, et ça rapporte 1 étoile à la maison.',
   },
-  potager: {
-    verb: 'Arroser le potager', need: 'Le potager a soif', done: 'a arrosé le potager', stars: 1, kind: 'arroser', who: 'le potager', plural: false,
-    adopt: 'Planter le potager ?', act: 'Planter', warn: 'Il faudra l’arroser chaque jour, en famille : n’importe qui peut le faire, et ça rapporte 1 étoile à la maison.',
-  },
 }
 
 /** Les croquettes : un stock commun au chat et aux oiseaux. */
@@ -117,9 +112,11 @@ export const STAR_REASONS: Record<string, string> = {
   caresse: 'a caressé un animal',
   jeu: 'a joué avec le compagnon',
   brossage: 'a brossé le compagnon',
-  'cuisine:salade': 'a cuisiné la salade du potager',
-  'cuisine:tomate': 'a cuisiné les tomates du potager',
-  'cuisine:citrouille': 'a cuisiné la citrouille du potager',
+  // (le potager est parti le 20 déc. : ses lignes d'avant restent dans le carnet, dites sans lui)
+  'cuisine:salade': 'a gagné des étoiles',
+  'cuisine:tomate': 'a gagné des étoiles',
+  'cuisine:citrouille': 'a gagné des étoiles',
+  'soin:potager': 'a arrosé le jardin',
   partie: 'a gagné une partie',
   tour: 'a tenu bon à la tour',
   porte: 'a porté sans rien casser',
@@ -129,7 +126,7 @@ export const STAR_REASONS: Record<string, string> = {
   album: 'a fini un téléphone dessiné',
   avent: 'a ouvert une case du calendrier de l’Avent',
   jour: 'a pris son étoile du jour',
-  ...Object.fromEntries(['carotte', 'salade', 'tournesol', 'tomate', 'fraise', 'citrouille'].map((k) => [`recolte:${k}`, 'a fait une récolte au potager'])),
+  ...Object.fromEntries(['carotte', 'salade', 'tournesol', 'tomate', 'fraise', 'citrouille'].map((k) => [`recolte:${k}`, 'a gagné des étoiles'])),
   ...Object.fromEntries(Object.entries(CARE).map(([k, c]) => [`soin:${k}`, c.done])),
 }
 
@@ -252,55 +249,13 @@ export const LOVE = { feed: 2, pet: 1, treat: 3, play: 2, brush: 1 }
 /** Le brossage (maquette d'Elisa, 15 déc.) rapporte +1 ★ et +1 ♥ par personne et par jour (brush_pet, dans la base). */
 export const BROSSAGE_RECOMPENSE = true
 
-// ───────── Le potager ─────────
-
-/** ripe : les crans de pousse jusqu'à la récolte (un par jour arrosé) ; reward : les étoiles de la récolte, pour toute la
- *  maison ; apres : les récoltes de la maison qu'il faut avoir faites pour pouvoir le semer (Elisa, 3 déc. : « plusieurs
- *  variétés de légumes à débloquer »). */
-export type PlantInfo = { key: string; name: string; ripe: number; reward: number; apres: number; /** son petit nom, sur le sachet (maquette d'Elisa, 15 déc.) */ surnom: string; /** ce qu'on en dit quand il est mûr */ mur: string; /** au panier : offert au compagnon, ou cuisiné (le tournesol donne seulement ses étoiles) */ pour: 'compagnon' | 'cuisine' | null }
-/** Combien d'arrosages avant la récolte, et ce qu'elle rapporte (les mêmes chiffres que la base). */
-export const PLANTS: PlantInfo[] = [
-  { key: 'carotte', name: 'Carottes', ripe: 4, reward: 8, apres: 0, surnom: 'Carottes croquantes', mur: 'Les carottes sont prêtes', pour: 'compagnon' },
-  { key: 'salade', name: 'Salade', ripe: 4, reward: 8, apres: 0, surnom: 'Salade croquante', mur: 'La salade est prête', pour: 'cuisine' },
-  { key: 'tournesol', name: 'Tournesol', ripe: 5, reward: 10, apres: 1, surnom: 'Tournesol géant', mur: 'Le tournesol est prêt', pour: null },
-  { key: 'tomate', name: 'Tomates', ripe: 6, reward: 13, apres: 3, surnom: 'Tomates cerises', mur: 'Les tomates sont prêtes', pour: 'cuisine' },
-  { key: 'fraise', name: 'Fraises', ripe: 7, reward: 17, apres: 5, surnom: 'Fraises des bois', mur: 'Les fraises sont prêtes', pour: 'compagnon' },
-  { key: 'citrouille', name: 'Citrouille', ripe: 9, reward: 22, apres: 8, surnom: 'Citrouille dodue', mur: 'La citrouille est prête', pour: 'cuisine' },
-]
-/** Le panier (maquette d'Elisa, 15 déc.) : offrir ou cuisiner ce qu'on a récolté (harvest et utiliser_recolte, dans la
- *  base : les mêmes chiffres). */
-export const PANIER_ACTIF = true
-export const GAIN_PANIER = { amour: 3, etoiles: 5 }
-export const plantOf = (k: string) => PLANTS.find((p) => p.key === k)
-export type PlantStage = 'graine' | 'pousse' | 'jeune' | 'mur'
-export function plantStage(plant: string, growth: number): PlantStage {
-  const ripe = plantOf(plant)?.ripe ?? 5
-  return growth <= 0 ? 'graine' : growth >= ripe ? 'mur' : growth < ripe / 2 ? 'pousse' : 'jeune'
-}
-export const plantArt = (plant: string, growth: number) => {
-  const st = plantStage(plant, growth)
-  return st === 'graine' ? 'plant-graine' : st === 'pousse' ? 'plant-pousse' : st === 'jeune' ? `${plant}-jeune` : plant
-}
-export const STAGE_LABEL: Record<PlantStage, string> = { graine: 'Graines semées', pousse: 'Petite pousse', jeune: 'Ça pousse', mur: 'Prêt à récolter' }
-
 // ───────── Le centre commercial ─────────
-
-const SEED_NAMES: Record<string, string> = {
-  carotte: 'Graines de carottes', salade: 'Graines de salade', tournesol: 'Graines de tournesol',
-  tomate: 'Graines de tomates', fraise: 'Plants de fraises', citrouille: 'Graines de citrouille',
-}
 
 export type Shop = 'superette' | 'animalerie' | 'boutique'
 export type ShopItem = { key: string; name: string; cost: number; art: string; shop: Shop; group: string; qty?: number; text?: string }
 /** Les mêmes prix que la base (private.shop_catalog). */
 export const SHOP: ShopItem[] = [
   { key: 'friandises', name: 'Friandises', cost: 8, qty: 5, art: 'shop-friandises', shop: 'superette', group: 'Pour le compagnon', text: '5 friandises · +3 ♥ chacune' },
-  { key: 'engrais', name: 'Engrais', cost: 6, qty: 1, art: 'shop-engrais', shop: 'superette', group: 'Pour le potager', text: 'Tout le potager pousse d’un cran' },
-  ...PLANTS.map((p) => ({
-    key: `graines:${p.key}`, name: SEED_NAMES[p.key],
-    cost: [4, 4, 5, 6, 8, 10][PLANTS.indexOf(p)], qty: 1, art: p.key, shop: 'superette' as Shop, group: 'Pour le potager',
-    text: `Prêt en ${p.ripe} arrosages · récolte +${p.reward} ★`,
-  })),
   { key: 'lit:coussin', name: 'Coussin moelleux', cost: 15, art: 'lit-coussin', shop: 'animalerie', group: 'Son coin', text: 'Un nuage moelleux dans l’herbe' },
   { key: 'lit:panier', name: 'Panier douillet', cost: 20, art: 'lit-panier', shop: 'animalerie', group: 'Son coin', text: 'Pour s’y pelotonner' },
   { key: 'lit:arbre', name: 'Arbre à grimper', cost: 35, art: 'lit-arbre', shop: 'animalerie', group: 'Son coin', text: 'Pour grimper et jouer' },

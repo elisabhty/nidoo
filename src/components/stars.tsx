@@ -22,10 +22,9 @@ const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] 
   { icon: <img src="./art/jeu-dessin.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Deviner un dessin', stars: 1, limit: 'jusqu’à 10 par jour' },
   { icon: <img src="./art/jeu-quidenous.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Être tous d’accord à Qui de nous ?', stars: 1, limit: 'jusqu’à 10 par jour' },
   { icon: <CareIcon k="chat" size={32} />, label: 'Nourrir le compagnon ou les oiseaux', stars: 3, limit: 'une fois par jour chacun · un repas de croquettes' },
-  { icon: <CareIcon k="fleurs" size={32} />, label: 'Arroser les fleurs ou le potager', stars: 1, limit: 'une fois par jour chacun, pour toute la famille' },
+  { icon: <CareIcon k="fleurs" size={32} />, label: 'Arroser les fleurs', stars: 1, limit: 'une fois par jour chacun, pour toute la famille' },
   { icon: <HandIcon size={32} />, label: 'Caresser le compagnon ou les oiseaux', stars: 1, limit: 'une fois par jour, pour chacun' },
   { icon: <Art name="jeu-balle" size={36} />, label: 'Jouer avec le compagnon, le brosser', stars: 1, limit: 'chacun une fois par jour, pour chaque soin' },
-  { icon: <Art name="carotte" size={38} />, label: 'Récolter au potager', stars: 8, limit: 'de 8 à 22 selon la plante' },
 ]
 
 /** Les étoiles de la maison, en haut à droite de chaque écran où l'on en gagne (Elisa, 19 déc. : « à chaque fois qu'il y
