@@ -5,13 +5,14 @@ import {
   Airplay, ArrowLeft, ArrowRight, Ban, Bike, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Images, Monitor, Moon, Music, Pause, PartyPopper, Play,
   Plus, Send, Settings2, Share2, Smartphone, Smile, Snowflake, Sparkles, Star, Sun, Trash2, Tv, Type, VolumeX, X, FolderDown, RotateCcw,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { select, success, tap } from '../lib/haptic'
+import { reserverAudioDiaporama } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Folder, FolderItem } from '../lib/types'
 import { errorText } from '../lib/util'
-import { pont, pontSait } from '../lib/pont'
+import { airPlayDisponible, connecterTele, reserverTele, type VideoAirPlay } from '../lib/lectureTele'
 import { VIDEO_FIL_MAX_S } from '../lib/video'
 import {
   chargerMusique, chargerRessources, musiquesDispo, COULEURS, dessiner, DUREES, dureeTotale, EFFETS, enVideo, FIN, FORMATS, garderDiaporama, INTRO,
@@ -149,7 +150,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   const glisse = useRef<null | 'sticker' | 'texte'>(null)
   useEffect(() => {
     const c = toile.current
-    if (!c || !d) return
+    if (!c || !d || lecture) return
     const ctx = c.getContext('2d')!
     const intro = d.titre.trim() ? INTRO : 0
     const debut = intro + sel * d.duree
@@ -162,7 +163,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
     }
     image()
     return () => cancelAnimationFrame(id)
-  }, [d, sel, fige, version, res])
+  }, [d, sel, fige, version, res, lecture])
 
   // faire glisser le sticker ou le texte sur la photo
   const pointer = (e: React.PointerEvent<HTMLCanvasElement>, phase: 'debut' | 'bouge' | 'fin') => {
@@ -544,14 +545,26 @@ function FeuilleReglages({ d, onChange, onClose, onRegarder }: { d: Diaporama; o
   }, [])
   const proposees = MUSIQUES.filter((m) => !dispo || dispo.has(m.cle))
   const audio = useRef<HTMLAudioElement | null>(null)
-  useEffect(() => () => audio.current?.pause(), [])
+  const arreterExtrait = () => {
+    const a = audio.current
+    if (!a) return
+    audio.current = null
+    a.onended = null
+    a.pause()
+    a.removeAttribute('src')
+    a.load()
+  }
+  useEffect(() => arreterExtrait, [])
   const ecouter = (src: string) => {
-    audio.current?.pause()
+    arreterExtrait()
     if (ecoute === src) return setEcoute(null)
-    const a = new Audio(src)
+    const a = new Audio()
+    a.disableRemotePlayback = true
+    a.setAttribute('x-webkit-airplay', 'deny')
+    a.src = src
     audio.current = a
     a.onended = () => setEcoute(null)
-    void a.play().then(() => setEcoute(src)).catch(() => setEcoute(null))
+    void a.play().then(() => { if (audio.current === a) setEcoute(src) }).catch(() => { if (audio.current === a) setEcoute(null) })
   }
   // un petit film de famille plutôt qu'un panneau de réglages (Elisa, 30 nov.) : des titres simples, des cartes
   // illustrées, et le bouton du bas le fait regarder tout de suite (c'est là qu'on le garde, le partage ou le publie)
@@ -667,12 +680,15 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   const total = dureeTotale(d)
   const [t, setT] = useState(0)
   const [joue, setJoue] = useState(false)
+  const [pleinEcran, setPleinEcran] = useState(false)
   const horloge = useRef<{ debut: number; t0: number } | null>(null)
   const son = useRef<{ ac: AudioContext; src: AudioBufferSourceNode | null; gain: GainNode } | null>(null)
+  const lectureSon = useRef(0)
   const tRef = useRef(0)
   const { w: W, h: H } = FORMATS[d.format]
 
   const couperSon = () => {
+    lectureSon.current++
     try {
       son.current?.src?.stop()
     } catch {
@@ -680,9 +696,16 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
     }
     if (son.current) son.current.src = null
   }
+  const libererSon = () => {
+    couperSon()
+    const ancien = son.current
+    son.current = null
+    void ancien?.ac.close().catch(() => undefined)
+  }
   const lancerSon = useCallback(async (depuis: number) => {
     couperSon()
     if (!d.musique) return
+    const tour = lectureSon.current
     const ac = son.current?.ac ?? new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
     if (!son.current) {
       const gain = ac.createGain()
@@ -690,8 +713,9 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       son.current = { ac, src: null, gain }
     }
     await ac.resume().catch(() => undefined)
+    if (tour !== lectureSon.current) return
     const buf = await chargerMusique(ac, d.musique)
-    if (!buf || !son.current) return
+    if (!buf || tour !== lectureSon.current || son.current?.ac !== ac) return
     const s = ac.createBufferSource()
     s.buffer = buf
     s.loop = true
@@ -709,9 +733,11 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   }, [d.musique, total]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const jouer = (depuis = tRef.current >= total - 0.05 ? 0 : tRef.current) => {
+    tRef.current = depuis
+    setT(depuis)
     horloge.current = { debut: performance.now(), t0: depuis }
     setJoue(true)
-    void lancerSon(depuis)
+    void lancerSon(depuis).catch(() => undefined)
   }
   const pause = () => {
     horloge.current = null
@@ -724,13 +750,11 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
     setT(v)
     if (joue) jouer(v)
   }
+  useLayoutEffect(reserverAudioDiaporama, [])
   // on démarre tout de suite (on vient de toucher « Regarder » : la musique a le droit de jouer)
   useEffect(() => {
     jouer(0)
-    return () => {
-      couperSon()
-      void son.current?.ac.close()
-    }
+    return libererSon
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -738,6 +762,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
     if (!c) return
     const ctx = c.getContext('2d')!
     let id = 0
+    let derniere = tRef.current
     const image = () => {
       const h = horloge.current
       if (h) {
@@ -746,17 +771,18 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
           tRef.current = total
           setT(total)
           pause()
+          setPleinEcran(false)
         } else {
           tRef.current = nt
-          if (Math.abs(nt - t) > 0.2) setT(nt)
+          if (Math.abs(nt - derniere) > 0.2) { derniere = nt; setT(nt) }
         }
       }
       dessiner(ctx, d, tRef.current, res)
-      id = requestAnimationFrame(image)
+      if (horloge.current) id = requestAnimationFrame(image)
     }
     image()
     return () => cancelAnimationFrame(id)
-  }, [d, res, total, joue]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d, res, total, joue, joue ? 0 : t]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const k = instant(d, t)
   const intro = d.titre.trim() ? INTRO : 0
@@ -764,35 +790,65 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
 
   // ── la vidéo : pour la télé, le partage, l'album, le fil ──
   const [prete, setPrete] = useState<Pret | null>(null)
-  const [prepa, setPrepa] = useState<{ p: number; pour: string } | null>(null)
+  const [prepa, setPrepa] = useState<{ p: number; pour: string; transfert?: boolean } | null>(null)
   const [panneau, setPanneau] = useState<null | 'tele' | 'partager'>(null)
   const [fait, setFait] = useState<{ album?: boolean; fil?: boolean }>({})
   const [erreur, setErreur] = useState<string | null>(null)
+  const [lien, setLien] = useState<string | null>(null)
+  const [echecTele, setEchecTele] = useState(false)
   const ctrl = useRef<AbortController | null>(null)
-  useEffect(() => () => {
-    ctrl.current?.abort()
-  }, [])
+  useLayoutEffect(() => {
+    const quitter = () => {
+      ctrl.current?.abort()
+      setLien(null)
+      setPanneau(null)
+      setPrepa(null)
+      setPleinEcran(false)
+      pause()
+      libererSon()
+    }
+    window.addEventListener('pagehide', quitter)
+    return () => {
+      window.removeEventListener('pagehide', quitter)
+      ctrl.current?.abort()
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => void (prete && URL.revokeObjectURL(prete.url)), [prete])
   // le fil garde 30 secondes : on y met une version plus rapide (le même diaporama, chaque photo un peu moins longtemps)
   const dureeFil = Math.max(1.6, Math.min(d.duree, (VIDEO_FIL_MAX_S - intro - FIN) / Math.max(1, d.diapos.length)))
   const filPossible = intro + d.diapos.length * 1.6 + FIN <= VIDEO_FIL_MAX_S
-  const preparer = async (duree: number, pour: string): Promise<Pret | null> => {
-    if (prete && prete.cle === duree) return prete
-    pause()
+  const annuler = () => {
     ctrl.current?.abort()
+    ctrl.current = null
+    setPrepa(null)
+  }
+  const commencer = () => {
+    annuler()
+    pause()
+    setErreur(null)
     const c = new AbortController()
     ctrl.current = c
+    return c.signal
+  }
+  const preparer = async (duree: number, pour: string, signal = commencer()): Promise<Pret | null> => {
+    if (prete && prete.cle === duree) return prete
     setPrepa({ p: 0, pour })
     try {
-      const v = await enVideo(d, (p) => !c.signal.aborted && setPrepa({ p, pour }), c.signal, duree)
+      const v = await enVideo(d, (p) => !signal.aborted && setPrepa({ p, pour }), signal, duree, res)
+      if (signal.aborted) return null
       const p = { cle: duree, v, url: URL.createObjectURL(v.blob) }
       setPrete(p)
       return p
     } catch (e) {
-      if (!c.signal.aborted) setErreur(errorText(e) === 'Une erreur est survenue.' ? 'La vidéo n’a pas pu se préparer sur ce téléphone.' : errorText(e))
+      if (!signal.aborted) {
+        const message = errorText(e)
+        setErreur(e instanceof Error && e.message === 'DIAPO_PHOTO_ABSENTE'
+          ? 'Une photo n’a pas pu être chargée. Vérifie ta connexion puis réessaie.'
+          : message === 'Petit souci, réessaie dans un instant.' ? 'Impossible de créer la vidéo. Essaie la recopie de l’écran dans « Sur la télé ».' : message)
+      }
       return null
     } finally {
-      setPrepa(null)
+      if (!signal.aborted) setPrepa(null)
     }
   }
   const garder = async () => {
@@ -820,28 +876,35 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       setErreur(errorText(e))
     }
   }
-  // pour la télé, la vidéo a besoin d'une vraie adresse (AirPlay n'envoie que le son d'une vidéo restée dans le
-  // téléphone) : on la met en ligne, le temps du diaporama ouvert, puis on la retire
-  const [tele, setTele] = useState<{ cle: number; url: string | null; hls: boolean; retirer?: () => Promise<void> } | null>(null)
-  const retirerTele = useRef<(() => Promise<void>) | undefined>(undefined)
-  useEffect(() => () => void retirerTele.current?.(), [])
-  const versLaTele = async () => {
-    const p = await preparer(d.duree, 'la télé')
-    if (!p) return
-    // le son de l'aperçu, même en pause, garde le téléphone « en train de jouer » : iOS enverrait alors ce son-là à la
-    // télé (la note de musique à l'écran) au lieu de la vidéo
-    void son.current?.ac.suspend().catch(() => undefined)
-    if (!tele || tele.cle !== p.cle) {
-      setPrepa({ p: 0.99, pour: 'la télé' })
-      // l'appli iPhone la joue dans le lecteur d'Apple : en flux HLS, ce que lisent les télés AirPlay (une Samsung
-      // restait à 0:00 avec la vidéo MP4, Elisa, 19 déc.)
-      const l = await api.lienTele(folder, p.v.blob, { hls: pontSait('lireSurTele') }).catch(() => null)
-      setPrepa(null)
-      void retirerTele.current?.()
-      retirerTele.current = l?.retirer
-      setTele({ cle: p.cle, url: l?.url ?? null, hls: !!l?.hls, retirer: l?.retirer })
-    }
+  const fermerTele = () => {
+    annuler()
+    setLien(null)
+    setPanneau(null)
+  }
+  const ouvrirTele = () => {
+    pause()
+    libererSon()
+    setEchecTele(false)
     setPanneau('tele')
+  }
+  const versLaTele = async () => {
+    const signal = commencer()
+    setPanneau(null)
+    const p = await preparer(d.duree, 'la télé', signal)
+    if (!p || signal.aborted) return
+    setPrepa({ p: 1, pour: 'la télé', transfert: true })
+    const hls = !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl')
+    const url = await reserverTele(signal, () => api.lienTele(folder, p.v.blob, { hls, signal })).catch(() => null)
+    if (signal.aborted) return
+    setPrepa(null)
+    setEchecTele(!url)
+    setLien(url)
+    setPanneau('tele')
+  }
+  const recopier = () => {
+    fermerTele()
+    setPleinEcran(true)
+    jouer(0)
   }
   const partager = async () => {
     if (await preparer(d.duree, 'le partage')) setPanneau('partager')
@@ -849,15 +912,18 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
 
   return createPortal(
     <div className="anim-fondu fixed inset-0 z-90 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={`Diaporama ${d.titre}`}>
-      <div className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
+      <div hidden={pleinEcran} className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
         <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Fermer">
           <X size={21} />
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-corps font-semibold">{d.titre.trim() || 'Diaporama'}</p>
         <span className="w-11" />
       </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 py-3" onClick={() => { tap(); if (joue) pause(); else jouer() }}>
-        <canvas ref={toile} width={W} height={H} className="max-h-full max-w-full rounded-[14px]" style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={k.titre ? 'Le titre du diaporama' : `Photo ${k.i + 1} sur ${d.diapos.length}`} />
+      <div className={pleinEcran ? 'absolute inset-0 z-10 flex items-center justify-center bg-black' : 'relative flex min-h-0 flex-1 items-center justify-center px-2 py-3'}
+        role="button" tabIndex={0} aria-label={pleinEcran ? 'Quitter le plein écran' : joue ? 'Suspendre le diaporama' : 'Lire le diaporama'}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || (pleinEcran && e.key === 'Escape')) { e.preventDefault(); e.currentTarget.click() } }}
+        onClick={() => { tap(); if (pleinEcran) { pause(); setPleinEcran(false) } else if (joue) pause(); else jouer() }}>
+        <canvas ref={toile} width={W} height={H} className={pleinEcran ? "h-full w-full object-contain" : "max-h-full max-w-full rounded-[14px]"} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={k.titre ? 'Le titre du diaporama' : `Photo ${k.i + 1} sur ${d.diapos.length}`} />
         {!joue && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
@@ -866,6 +932,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
           </span>
         )}
       </div>
+      {!pleinEcran && <>
       {/* où on en est, et d'une photo à l'autre */}
       <div className="flex items-center gap-2 px-4">
         <button onClick={() => { tap(); aller(k.titre ? 0 : debutDe(Math.max(0, k.i - (k.u < 1 ? 1 : 0)))) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10" aria-label="Photo précédente">
@@ -890,22 +957,25 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       </div>
       {/* les commandes rapides */}
       <div className="grid grid-cols-2 gap-2 px-4 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
-        <Rapide icone={<Tv size={18} />} nom="Sur la télé" onClick={() => void versLaTele()} />
+        <Rapide icone={<Tv size={18} />} nom="Sur la télé" onClick={ouvrirTele} />
         <Rapide icone={<Share2 size={18} />} nom="Partager" onClick={() => void partager()} />
         <Rapide icone={fait.album ? <Check size={18} /> : <FolderDown size={18} />} nom={fait.album ? 'Dans l’album' : 'Ajouter à l’album'} disabled={fait.album} onClick={() => void garder()} />
         <Rapide icone={fait.fil ? <Check size={18} /> : <Send size={18} />} nom={fait.fil ? 'Publié dans le fil' : filPossible ? 'Publier dans le fil' : `Fil : ${Math.floor((VIDEO_FIL_MAX_S - intro - FIN) / 1.6)} photos max`} disabled={fait.fil || !filPossible} onClick={() => void publier()} />
       </div>
 
+      </>}
       {prepa && (
         <div className="anim-fondu absolute inset-0 z-10 flex items-center justify-center bg-black/55 p-6" role="status" aria-live="polite">
           <div className="anim-pop w-full max-w-[290px] rounded-[24px] bg-carte px-5 pb-5 pt-4 text-center text-encre shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
             <img src="./art/stickers/panda-heureux.webp" alt="" className="anim-flotte mx-auto h-14 w-14 object-contain" />
-            <p className="mt-1 font-rond text-corps font-bold">On prépare la vidéo pour {prepa.pour}…</p>
+            <p className="mt-1 font-rond text-corps font-bold">{prepa.transfert ? 'Création du lien pour la télé…' : `On prépare la vidéo pour ${prepa.pour}…`}</p>
+            {prepa.transfert ? <span className="mx-auto mt-3 block h-6 w-6 animate-spin rounded-full border-[3px] border-teinte-doux border-t-teinte" aria-hidden="true" /> : <>
             <span className="mt-3 block h-2 overflow-hidden rounded-full bg-teinte-doux">
               <span className="block h-full rounded-full bg-teinte transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(prepa.p * 100))}%` }} />
             </span>
             <p className="mt-1.5 text-note tabular-nums text-brume">{Math.round(prepa.p * 100)} %</p>
-            <button onClick={() => { tap(); ctrl.current?.abort() }} className="presse mt-2 min-h-11 text-sous font-semibold text-teinte-fonce">Annuler</button>
+            </>}
+            <button onClick={() => { tap(); annuler() }} className="presse mt-2 min-h-11 text-sous font-semibold text-teinte-fonce">Annuler</button>
           </div>
         </div>
       )}
@@ -915,7 +985,12 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
           <button onClick={() => setErreur(null)} className="presse mt-1 min-h-11 text-sous font-semibold text-teinte-fonce">OK</button>
         </div>
       )}
-      {panneau && prete && <PanneauVideo pour={panneau} p={prete} lien={tele?.cle === prete.cle ? tele.url : null} hls={tele?.cle === prete.cle && tele.hls} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
+      {panneau === 'partager' && prete && <PartageVideo p={prete} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
+      {panneau === 'tele' && <Sheet title="Sur la télé" onClose={fermerTele}>
+        {lien && prete
+          ? <Diffusion url={lien} video={prete.v} fermer={fermerTele} echec={() => { annuler(); setLien(null); setEchecTele(true) }} />
+          : <ChoixTele echec={echecTele} preparer={() => void versLaTele()} recopier={recopier} />}
+      </Sheet>}
     </div>,
     document.body,
   )
@@ -930,131 +1005,93 @@ function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; n
   )
 }
 
-/** La vidéo est prête : un toucher choisit la télé (AirPlay) ou ouvre le partage d'iOS.
- *  La télé (Elisa, 11 déc. : « ça marche pas vraiment pour partager sur la télé ») : le choix d'AirPlay ne proposait
- *  que l'iPhone et le haut-parleur. La vidéo était cachée (iOS n'envoie pas à la télé une vidéo qu'on ne voit pas), et
- *  rien ne disait qu'aucune télé n'était trouvée (en 4G/5G, il n'y en a jamais). La vidéo est maintenant visible ; on
- *  rappelle qu'il faut le même Wi-Fi (sans parler de recopie de l'écran : Elisa, 11 déc.).
- *  Puis (« il n'y a que le son qui s'y joue, sans photo ») : la télé reçoit `lien`, la vidéo mise en ligne. */
-function PanneauVideo({ pour, p, lien, hls = false, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; lien: string | null; /** `lien` est un flux HLS, pour le lecteur de l'iPhone */ hls?: boolean; titre: string; onClose: () => void }) {
-  type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitEnterFullscreen?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
-  const video = useRef<VideoAirPlay>(null)
+function PartageVideo({ p, titre, onClose }: { p: Pret; titre: string; onClose: () => void }) {
   const fichier = useMemo(() => new File([p.v.blob], `diaporama-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'nidoo'}.${p.v.blob.type.includes('webm') ? 'webm' : 'mp4'}`, { type: p.v.blob.type }), [p, titre])
   const peutPartager = typeof navigator.canShare === 'function' && navigator.canShare({ files: [fichier] })
   const [info, setInfo] = useState<string | null>(null)
-  // une télé AirPlay est-elle là (même Wi-Fi) ? et la vidéo y joue-t-elle déjà ?
-  const [teles, setTeles] = useState<'?' | 'oui' | 'non'>('?')
-  const [surTele, setSurTele] = useState(false)
-  // le lecteur de l'iPhone s'ouvre
-  const [ouvre, setOuvre] = useState(false)
-  useEffect(() => {
-    const v = video.current
-    if (!v || pour !== 'tele') return
-    const dispo = (e: Event) => setTeles((e as Event & { availability?: string }).availability === 'available' ? 'oui' : 'non')
-    const sans = () => setSurTele(!!v.webkitCurrentPlaybackTargetIsWireless)
-    v.addEventListener('webkitplaybacktargetavailabilitychanged', dispo)
-    v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', sans)
-    return () => {
-      v.removeEventListener('webkitplaybacktargetavailabilitychanged', dispo)
-      v.removeEventListener('webkitcurrentplaybacktargetiswirelesschanged', sans)
-    }
-  }, [pour])
   return (
-    <Sheet title={pour === 'tele' ? 'Sur la télé' : 'Partager le diaporama'} onClose={onClose}>
-      <video
-        ref={video}
-        src={pour === 'tele' && lien && !hls ? lien : p.url}
-        playsInline
-        controls={pour === 'tele'}
-        x-webkit-airplay="allow"
-        // sa place, réservée dès l'ouverture : la feuille ne bouge plus quand la vidéo arrive (pas d'affiche : elle
-        // montrerait le titre déjà arrivé, et la vidéo repartirait sans lui en démarrant)
-        style={{ aspectRatio: `${p.v.largeur} / ${p.v.hauteur}` }}
-        className={pour === 'tele' ? 'block max-h-[34vh] w-full rounded-[16px] bg-black object-contain' : 'hidden'}
-      />
-      {pour === 'tele' ? (
-        <>
-          {surTele && <p className="mt-3 px-1 text-sous font-semibold text-[#1F8A5B]" role="status">C’est sur la télé ! Tu peux mettre en pause ou avancer d’ici.</p>}
-          {/* tout dans un seul bloc, étape par étape (Elisa, 11 déc.) */}
-          <ol className="mt-3 space-y-3 rounded-groupe bg-carte p-3.5 shadow-carte">
-            <Etape n={1} titre="Le même Wi-Fi">
-              <span className={teles === 'non' ? 'font-semibold text-teinte-fonce' : ''} role={teles === 'non' ? 'status' : undefined}>
-                {teles === 'non' ? 'Aucune télé trouvée. ' : ''}L’iPhone et la télé doivent être sur le même Wi-Fi (en 4G ou 5G, la télé n’apparaît pas).
-              </span>
-            </Etape>
-            <Etape n={2} titre="Lance la vidéo">
-              <Btn
-                className="mt-2"
-                disabled={ouvre}
-                onClick={async () => {
-                  const v = video.current
-                  // l'appli iPhone : le lecteur d'Apple, celui des applis vidéo (Elisa, 19 déc. : avec celui de la page, la
-                  // télé Samsung n'a jamais reçu la vidéo)
-                  if (lien && pont && pontSait('lireSurTele')) {
-                    v?.pause()
-                    setOuvre(true)
-                    const ok = await pont.lireSurTele({ url: lien, titre }).then(() => true, () => false)
-                    setOuvre(false)
-                    if (ok) return
-                  }
-                  // ailleurs (ou une appli d'avant) : la vidéo dans le lecteur plein écran de la page ; son bouton AirPlay
-                  // envoie la vidéo elle-même (l'image et le son), là où le choix depuis la page n'envoyait que le son
-                  if (!v) return
-                  v.disableRemotePlayback = false
-                  void v.play().catch(() => undefined)
-                  if (v.webkitEnterFullscreen) v.webkitEnterFullscreen()
-                  else v.webkitShowPlaybackTargetPicker?.()
-                }}
-              >
-                <Tv size={18} /> {ouvre ? 'Ouverture…' : 'Choisir la télé'}
-              </Btn>
-            </Etape>
-            <Etape n={3} titre="Choisis ta télé">
-              Touche l’icône AirPlay <Airplay size={16} strokeWidth={2.4} className="inline-block align-[-3px] text-encre" aria-label="AirPlay" /> sur la vidéo, puis ta télé (Apple TV ou télé compatible AirPlay).
-            </Etape>
-          </ol>
-          {peutPartager && (
-            <Btn kind="gris" className="mt-3" onClick={() => void navigator.share({ files: [fichier], title: titre }).catch(() => undefined)}>
-              <Share2 size={18} /> Envoyer la vidéo autrement
-            </Btn>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="px-1 text-sous text-brume">La vidéo est prête ({Math.round(p.v.duree)} s). Envoie-la par message, garde-la dans Photos ou envoie-la sur un autre appareil.</p>
-          <Btn
-            className="mt-4"
-            onClick={async () => {
-              if (peutPartager) {
-                await navigator.share({ files: [fichier], title: titre }).catch(() => undefined)
-                return
-              }
-              // sans partage (un ordinateur) : on la télécharge
-              const a = document.createElement('a')
-              a.href = p.url
-              a.download = fichier.name
-              a.click()
-              setInfo('La vidéo est dans tes téléchargements.')
-            }}
-          >
-            <Share2 size={18} /> {peutPartager ? 'Partager la vidéo' : 'Télécharger la vidéo'}
-          </Btn>
-          {info && <p className="mt-2 text-center text-note text-brume" role="status">{info}</p>}
-        </>
-      )}
+    <Sheet title="Partager le diaporama" onClose={onClose}>
+      <p className="px-1 text-sous text-brume">La vidéo est prête ({Math.round(p.v.duree)} s). Envoie-la par message, garde-la dans Photos ou envoie-la sur un autre appareil.</p>
+      <Btn
+        className="mt-4"
+        onClick={async () => {
+          if (peutPartager) {
+            await navigator.share({ files: [fichier], title: titre }).catch(() => undefined)
+            return
+          }
+          // sans partage (un ordinateur) : on la télécharge
+          const a = document.createElement('a')
+          a.href = p.url
+          a.download = fichier.name
+          a.click()
+          setInfo('La vidéo est dans tes téléchargements.')
+        }}
+      >
+        <Share2 size={18} /> {peutPartager ? 'Partager la vidéo' : 'Télécharger la vidéo'}
+      </Btn>
+      {info && <p className="mt-2 text-center text-note text-brume" role="status">{info}</p>}
     </Sheet>
   )
 }
 
-/** Une étape numérotée du bloc « Sur la télé ». */
-function Etape({ n, titre, children }: { n: number; titre: string; children: ReactNode }) {
+function ChoixTele({ echec, preparer, recopier }: { echec: boolean; preparer: () => void; recopier: () => void }) {
+  const { api } = useHome()
+  const disponible = api.mode !== 'local' && airPlayDisponible()
   return (
-    <li className="flex gap-3">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teinte text-note font-bold text-white" aria-hidden="true">{n}</span>
-      <div className="min-w-0 flex-1 pt-0.5">
-        <p className="text-sous font-bold">Étape {n} · {titre}</p>
-        <div className="mt-0.5 text-sous text-brume">{children}</div>
+    <div className="space-y-3">
+      {disponible && <div className="space-y-2 rounded-groupe bg-carte p-4 shadow-carte">
+        <p className="font-bold">AirPlay</p>
+        <p className="text-sous text-brume">Connecte les deux appareils au même Wi-Fi. Nidoo prépare un lien vidéo temporaire pour ta télé.</p>
+        {echec && <p role="alert" className="text-sous font-semibold">La vidéo n’a pas pu être diffusée. Tu peux réessayer ou utiliser la recopie d’écran.</p>}
+        <Btn onClick={preparer}><Airplay size={18} /> {echec ? 'Réessayer' : 'Préparer la vidéo'}</Btn>
+      </div>}
+      <div className="space-y-2 rounded-groupe bg-carte p-4 shadow-carte">
+        <p className="font-bold">Recopie de l’écran</p>
+        <p className="text-sous text-brume">Sur iPhone, ouvre le centre de contrôle, touche « Recopie de l’écran » et choisis ta télé. Reviens ici pour lancer le diaporama.</p>
+        <p className="text-sous text-brume">Tout l’écran sera visible sur la télé. Pour quitter, touche l’image puis arrête la recopie dans le centre de contrôle.</p>
+        <Btn kind={disponible ? 'gris' : 'plein'} onClick={recopier}><Monitor size={18} /> Lire en plein écran</Btn>
       </div>
-    </li>
+    </div>
+  )
+}
+
+function Diffusion({ url, video, fermer, echec }: { url: string; video: Video; fermer: () => void; echec: () => void }) {
+  const ref = useRef<VideoAirPlay>(null)
+  const session = useRef<ReturnType<typeof connecterTele> | null>(null)
+  const [connectee, connecter] = useState(false)
+  const [manuel, montrerLecture] = useState(false)
+  // Les rappels du parent changent à chaque rendu, sans que cela doive recréer le lecteur.
+  const actions = useRef({ fermer, echec })
+  actions.current = { fermer, echec }
+  useLayoutEffect(() => {
+    const v = ref.current!
+    const affiche = video.affiche ? URL.createObjectURL(video.affiche) : null
+    if (affiche) v.poster = affiche
+    const lecture = connecterTele(v, url, {
+      connectee: () => connecter(true),
+      finir: () => actions.current.fermer(),
+      erreur: () => actions.current.echec(),
+      lectureManuelle: () => montrerLecture(true),
+    })
+    session.current = lecture
+    return () => {
+      session.current = null
+      lecture.detacher()
+      if (affiche) URL.revokeObjectURL(affiche)
+    }
+  }, [url, video.affiche])
+  return (
+    <div className="space-y-3">
+      <video ref={ref} playsInline disablePictureInPicture controls={connectee} preload="metadata"
+        style={{ aspectRatio: video.largeur / video.hauteur }} className="block max-h-[34vh] w-full rounded-[16px] bg-black object-contain" />
+      {connectee ? <>
+        <p role="status" className="text-sous font-semibold">{manuel ? 'Touche Lecture sur la vidéo pour démarrer.' : 'Télé connectée'}</p>
+        <Btn onClick={fermer}>Arrêter la diffusion</Btn>
+      </> : <>
+        <p className="text-sous text-brume">La vidéo est prête. Choisis une télé AirPlay sur le même Wi-Fi.</p>
+        <Btn onClick={() => session.current?.choisir()}><Airplay size={18} /> Choisir la télé</Btn>
+        <Btn kind="gris" onClick={fermer}>Annuler</Btn>
+      </>}
+    </div>
   )
 }

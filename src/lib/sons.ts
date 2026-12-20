@@ -13,6 +13,17 @@ export type Son =
 type Ctx = AudioContext
 let ctx: Ctx | null = null
 const buffers = new Map<Son, Promise<AudioBuffer | null>>()
+let lecteurs = 0
+
+// Le geste qui choisit ou ferme la télé ne doit pas réveiller en parallèle
+// le son des boutons. Le prochain geste hors du lecteur le rétablira.
+export function reserverAudioDiaporama() {
+  lecteurs++
+  const ancien = ctx
+  ctx = null
+  void ancien?.close().catch(() => undefined)
+  return () => { lecteurs-- }
+}
 
 export function sonsActives() {
   try {
@@ -31,6 +42,7 @@ export function activerSons(on: boolean) {
 }
 
 function audio(): Ctx | null {
+  if (lecteurs) return null
   if (ctx) return ctx
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AC) return null
@@ -48,7 +60,7 @@ if (typeof window !== 'undefined') {
   const wake = () => {
     const c = audio()
     if (c && c.state !== 'running') void c.resume().catch(() => undefined)
-    if (!ready) {
+    if (c && !ready) {
       ready = true
       precharger('geste-calin', 'geste-bisou', 'geste-coeur', 'geste-courage', 'geste-mot')
     }
@@ -92,7 +104,7 @@ export function jouer(name: Son, volume = 0.9) {
   const c = audio()
   if (!c) return
   void load(name).then((buf) => {
-    if (!buf) return
+    if (!buf || c !== ctx) return
     try {
       if (c.state !== 'running') void c.resume().catch(() => undefined)
       const src = c.createBufferSource()

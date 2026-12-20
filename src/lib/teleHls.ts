@@ -73,9 +73,15 @@ export async function publierHls(fichiers: FichierHls[], stockage: StockageHls):
   const listes = autres.filter((f) => f.chemin.endsWith('.m3u8'))
   const morceaux = autres.filter((f) => !f.chemin.endsWith('.m3u8'))
   const texte = (f: FichierHls) => new TextDecoder().decode(f.donnees)
-  await Promise.all(morceaux.map((f) => stockage.poser(f.chemin, new Blob([f.donnees as Uint8Array<ArrayBuffer>], { type: f.type }), f.type)))
+  // Si une requête échoue, attendre les autres avant de supprimer les fichiers déjà arrivés.
+  const poser = async (groupe: FichierHls[], contenu: (f: FichierHls) => BlobPart) => {
+    const resultats = await Promise.allSettled(groupe.map(async (f) =>
+      stockage.poser(f.chemin, new Blob([contenu(f)], { type: f.type }), f.type)))
+    for (const r of resultats) if (r.status === 'rejected') throw r.reason
+  }
+  await poser(morceaux, (f) => f.donnees as Uint8Array<ArrayBuffer>)
   const adresses = await stockage.signer(morceaux.map((f) => f.chemin))
-  await Promise.all(listes.map((f) => stockage.poser(f.chemin, new Blob([relier(texte(f), adresses)], { type: f.type }), f.type)))
+  await poser(listes, (f) => relier(texte(f), adresses))
   for (const [c, u] of await stockage.signer(listes.map((f) => f.chemin))) adresses.set(c, u)
   await stockage.poser(principale.chemin, new Blob([relier(texte(principale), adresses)], { type: principale.type }), principale.type)
   const url = (await stockage.signer([principale.chemin])).get(principale.chemin)

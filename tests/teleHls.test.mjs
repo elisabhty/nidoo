@@ -25,3 +25,24 @@ test('relier : chaque fichier nommé reçoit son adresse signée, le reste ne bo
 test('relier : un fichier inconnu reste tel quel', () => {
   assert.equal(H.relier('#EXTM3U\nautre.ts\n', new Map()), '#EXTM3U\nautre.ts\n')
 })
+
+test('un transfert échoué attend le dernier morceau avant le nettoyage', async () => {
+  const fichiers = ['principal.m3u8', 'premier.ts', 'dernier.ts'].map(chemin => ({
+    chemin, type: 'application/octet-stream', donnees: new Uint8Array([0])
+  }))
+  const ordre = []
+  let finir
+  const transfert = H.publierHls(fichiers, {
+    async poser(chemin) {
+      if (chemin === 'premier.ts') throw new Error('échec envoi')
+      await new Promise((ok) => { finir = ok })
+      ordre.push(chemin)
+    },
+    signer: () => assert.fail(),
+  }).finally(() => ordre.push('nettoyage'))
+  const resultat = assert.rejects(transfert, /échec envoi/)
+  await new Promise((ok) => setImmediate(ok))
+  finir()
+  await resultat
+  assert.deepEqual(ordre, ['dernier.ts', 'nettoyage'])
+})

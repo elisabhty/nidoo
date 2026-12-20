@@ -167,18 +167,23 @@ export function createSupabaseBackend(): Backend {
   )
   // Le diaporama pour la télé, en flux HLS (src/lib/teleHls.ts). Tout s'appelle `nom-…` (« tele-… » : retiré avec le
   // reste au bout de 3 h s'il est resté).
-  const lienTeleHls = async (nom: string, blob: Blob) => {
+  const lienTeleHls = async (nom: string, blob: Blob, signal?: AbortSignal) => {
     const { enHls, publierHls } = await import('./teleHls')
     const fichiers = await enHls(blob)
     const poses: string[] = []
-    const retirer = async () => void (await sb.storage.from('dossiers').remove(poses).catch(() => undefined))
+    const retirer = async () => {
+      if (poses.length) await sb.storage.from('dossiers').remove(poses).catch(() => undefined)
+    }
     try {
       const url = await publierHls(fichiers, {
         poser: async (chemin, contenu, type) => {
-          check(await sb.storage.from('dossiers').upload(`${nom}-${chemin}`, contenu, { contentType: type, upsert: true }))
+          if (signal?.aborted) throw new Error('ANNULEE')
+          // Chemin unique par séance. Le dossier autorise la création, pas l'écrasement.
+          check(await sb.storage.from('dossiers').upload(`${nom}-${chemin}`, contenu, { contentType: type }))
           poses.push(`${nom}-${chemin}`)
         },
         signer: async (chemins) => {
+          if (signal?.aborted) throw new Error('ANNULEE')
           const { data, error } = await sb.storage.from('dossiers').createSignedUrls(chemins.map((c) => `${nom}-${c}`), 3 * 3600)
           const adresse = (c: string) => data?.find((d) => d.path === `${nom}-${c}`)?.signedUrl
           if (error || chemins.some((c) => !adresse(c))) throw new Error(error?.message ?? 'LIEN_TELE')
@@ -1434,17 +1439,23 @@ export function createSupabaseBackend(): Backend {
       const { data: vieilles } = await sb.storage.from('dossiers').list(folder.root_id, { search: 'tele-', limit: 100 })
       const perimees = (vieilles ?? []).filter((f) => f.name.startsWith('tele-') && Date.now() - Date.parse(f.created_at ?? '') > 3 * 3600000).map((f) => `${folder.root_id}/${f.name}`)
       if (perimees.length) await sb.storage.from('dossiers').remove(perimees).catch(() => undefined)
+      if (o?.signal?.aborted) return null
       if (o?.hls) {
-        const flux = await lienTeleHls(nom, blob).catch(() => null)
+        const flux = await lienTeleHls(nom, blob, o.signal).catch(() => null)
         if (flux) return { ...flux, hls: true }
       }
+      if (o?.signal?.aborted) return null
       check(await sb.storage.from('dossiers').upload(path, blob, { contentType: asset.mime }))
-      const { data, error } = await sb.storage.from('dossiers').createSignedUrl(path, 3 * 3600)
-      if (error || !data?.signedUrl) {
-        await sb.storage.from('dossiers').remove([path]).catch(() => undefined)
-        throw new Error(error?.message ?? 'LIEN_TELE')
+      const retirer = async () => void (await sb.storage.from('dossiers').remove([path]).catch(() => undefined))
+      try {
+        if (o?.signal?.aborted) throw new Error('ANNULEE')
+        const { data, error } = await sb.storage.from('dossiers').createSignedUrl(path, 3 * 3600)
+        if (error || !data?.signedUrl) throw new Error(error?.message ?? 'LIEN_TELE')
+        return { url: data.signedUrl, hls: false, retirer }
+      } catch (e) {
+        await retirer()
+        throw e
       }
-      return { url: data.signedUrl, hls: false, retirer: async () => void (await sb.storage.from('dossiers').remove([path]).catch(() => undefined)) }
     },
     async addFolderItem(folder, memberId, i) {
       let path: string | null = null

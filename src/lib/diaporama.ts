@@ -567,15 +567,20 @@ export type Video = { blob: Blob; duree: number; largeur: number; hauteur: numbe
 
 /** La vidéo du diaporama. Avec WebCodecs (iPhone récent), image par image, plus vite que la lecture ; sinon, on
  *  l'enregistre en la jouant. `duree` : secondes par photo (le fil veut une version plus courte). */
-export async function enVideo(d: Diaporama, onProgres: (p: number) => void, signal?: AbortSignal, duree = d.duree): Promise<Video> {
+export async function enVideo(d: Diaporama, onProgres: (p: number) => void, signal?: AbortSignal, duree = d.duree, apercu?: Ressources): Promise<Video> {
   const { w: W, h: H } = FORMATS[d.format]
-  const r = await chargerRessources(d)
+  // Réutiliser les photos décodées de l'aperçu. Deux jeux de 30 photos à pleine taille
+  // peuvent épuiser la mémoire du téléphone pendant la création du film.
+  const r = await chargerRessources(d, apercu)
+  if (signal?.aborted) throw new Error('ANNULEE')
+  if (d.diapos.some((x) => !r.images.has(x.url))) throw new Error('DIAPO_PHOTO_ABSENTE')
   const total = dureeTotale(d, duree)
   const toile = document.createElement('canvas')
   toile.width = W
   toile.height = H
   const ctx = toile.getContext('2d')!
   const son = d.musique ? await bandeSon(d.musique, total).catch(() => null) : null
+  if (signal?.aborted) throw new Error('ANNULEE')
   // l'affiche : le titre, une fois arrivé (sinon la première photo)
   dessiner(ctx, d, d.titre.trim() ? INTRO * 0.85 : Math.min(total, duree * 0.6), r, duree)
   const affiche = await new Promise<Blob | null>((res) => toile.toBlob(res, 'image/jpeg', 0.86))
@@ -591,6 +596,7 @@ export async function enVideo(d: Diaporama, onProgres: (p: number) => void, sign
   }
 }
 
+let encodeurAac: Promise<void> | undefined
 async function avecWebCodecs(d: Diaporama, ctx: CanvasRenderingContext2D, toile: HTMLCanvasElement, r: Ressources, total: number, duree: number, son: AudioBuffer | null, debit: number, onProgres: (p: number) => void, signal?: AbortSignal) {
   if (typeof VideoEncoder === 'undefined') throw new Error('WEBCODECS_ABSENT')
   const mb = await import('mediabunny')
@@ -598,8 +604,12 @@ async function avecWebCodecs(d: Diaporama, ctx: CanvasRenderingContext2D, toile:
   const H = toile.height
   const codec = (await mb.canEncodeVideo('avc', { width: W, height: H, bitrate: debit })) ? 'avc' : null
   if (!codec) throw new Error('ENCODEUR_ABSENT')
-  const audio = son && (await mb.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: son.sampleRate, bitrate: 128_000 }))
-  if (son && !audio) throw new Error('SON_ABSENT')
+  // Sans encodeur AAC, certains navigateurs produisent un MP4 VP9/Opus illisible par la télé.
+  if (son && !(await mb.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: son.sampleRate, bitrate: 128_000 }))) {
+    encodeurAac ??= import('@mediabunny/aac-encoder').then((m) => m.registerAacEncoder())
+    await encodeurAac
+  }
+  if (signal?.aborted) throw new Error('ANNULEE')
   const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() })
   const video = new mb.CanvasSource(toile, { codec, bitrate: debit, keyFrameInterval: 2 })
   output.addVideoTrack(video, { frameRate: 30 })
@@ -635,46 +645,68 @@ async function enLaJouant(d: Diaporama, ctx: CanvasRenderingContext2D, toile: HT
   const flux = toile.captureStream(30)
   let ac: AudioContext | null = null
   let musique: AudioBufferSourceNode | null = null
-  if (son) {
-    ac = new AudioContext()
-    const dest = ac.createMediaStreamDestination()
-    musique = ac.createBufferSource()
-    musique.buffer = son
-    musique.connect(dest)
-    dest.stream.getAudioTracks().forEach((t) => flux.addTrack(t))
-  }
-  const type = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) ?? ''
-  const rec = new MediaRecorder(flux, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: debit })
-  const morceaux: Blob[] = []
-  rec.ondataavailable = (e) => e.data.size && morceaux.push(e.data)
-  const fini = new Promise<void>((res) => (rec.onstop = () => res()))
-  // l'enregistreur met un instant à démarrer : on attend qu'il tourne, et la première image reste encore un court
-  // instant (ce qui arrive avant n'est pas enregistré) ; la musique part en même temps que les images
-  const demarre = new Promise<void>((res) => {
-    rec.onstart = () => res()
-    setTimeout(res, 600)
-  })
-  rec.start(500)
-  await demarre
-  const ATTENTE = 0.2
-  const t0 = performance.now() + ATTENTE * 1000
-  if (ac && musique) musique.start(ac.currentTime + ATTENTE)
-  await new Promise<void>((res) => {
-    const image = () => {
-      const t = Math.max(0, (performance.now() - t0) / 1000)
-      if (signal?.aborted || t >= total) return res()
-      dessiner(ctx, d, t, r, duree)
-      onProgres(Math.min(0.97, t / total))
-      requestAnimationFrame(image)
+  let rec: MediaRecorder | undefined
+  try {
+    if (son) {
+      ac = new AudioContext()
+      const dest = ac.createMediaStreamDestination()
+      musique = ac.createBufferSource()
+      musique.buffer = son
+      musique.connect(dest)
+      dest.stream.getAudioTracks().forEach((t) => flux.addTrack(t))
     }
-    image()
-  })
-  rec.stop()
-  await fini
-  void ac?.close()
-  if (signal?.aborted) throw new Error('ANNULEE')
-  onProgres(1)
-  return new Blob(morceaux, { type: (rec.mimeType || type || 'video/webm').split(';')[0] })
+    const type = ['video/mp4;codecs=avc1.42E01F' + (son ? ',mp4a.40.2' : ''), 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) ?? ''
+    const enregistreur = new MediaRecorder(flux, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: debit })
+    rec = enregistreur
+    const morceaux: Blob[] = []
+    enregistreur.ondataavailable = (e) => e.data.size && morceaux.push(e.data)
+    let echec = false
+    enregistreur.onerror = () => { echec = true }
+    const fini = new Promise<void>((res) => (enregistreur.onstop = () => res()))
+    const demarre = new Promise<void>((res) => {
+      enregistreur.onstart = () => res()
+      setTimeout(res, 600)
+    })
+    enregistreur.start(500)
+    await demarre
+    if (signal?.aborted) throw new Error('ANNULEE')
+    const attente = 0.2
+    const t0 = performance.now() + attente * 1000
+    if (ac && musique) musique.start(ac.currentTime + attente)
+    await new Promise<void>((res, rej) => {
+      let id = 0
+      const arreter = () => {
+        cancelAnimationFrame(id)
+        signal?.removeEventListener('abort', arreter)
+        res()
+      }
+      const image = () => {
+        const t = Math.max(0, (performance.now() - t0) / 1000)
+        if (signal?.aborted || echec || t >= total) return arreter()
+        try {
+          dessiner(ctx, d, t, r, duree)
+          onProgres(Math.min(0.97, t / total))
+          id = requestAnimationFrame(image)
+        } catch (e) {
+          signal?.removeEventListener('abort', arreter)
+          rej(e)
+        }
+      }
+      signal?.addEventListener('abort', arreter, { once: true })
+      image()
+    })
+    if (signal?.aborted) throw new Error('ANNULEE')
+    if (enregistreur.state !== 'inactive') enregistreur.stop()
+    await fini
+    if (echec || !morceaux.length) throw new Error('VIDEO_VIDE')
+    onProgres(1)
+    return new Blob(morceaux, { type: (enregistreur.mimeType || type || 'video/webm').split(';')[0] })
+  } finally {
+    if (rec && rec.state !== 'inactive') rec.stop()
+    flux.getTracks().forEach((t) => t.stop())
+    musique?.disconnect()
+    void ac?.close().catch(() => undefined)
+  }
 }
 
 // ───────────── le brouillon, gardé sur le téléphone ─────────────
