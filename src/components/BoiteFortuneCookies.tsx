@@ -314,7 +314,7 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
     return (
       <div className="biscuit-jeu" ref={zone}>
         <div className="biscuit-choix">
-          <img className="biscuit-panda" src="./art/jeu-biscuit-panda.webp" alt="" />
+          <img className="biscuit-panda" src="./art/jeu-biscuit-panda-ombre.webp" alt="" />
           <div className="biscuit-plateau">
             <h3 className="font-rond text-titre2 text-encre">Ton biscuit du jour</h3>
             <p className="mt-1 text-balance text-sous text-brume">Six biscuits, six messages. Lequel t’appelle&nbsp;?</p>
