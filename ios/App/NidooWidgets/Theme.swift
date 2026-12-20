@@ -53,6 +53,65 @@ func rond(_ taille: CGFloat, _ poids: Font.Weight = .bold) -> Font {
     .system(size: taille, weight: poids, design: .rounded)
 }
 
+/// Les espaces, les mêmes dans tous les widgets (Elisa, 20 déc. : « fais attention aux espaces, que ce soit joli ») :
+/// la marge du widget est celle d'iOS (16) ; dedans, les écarts reviennent toujours aux mêmes valeurs (4, 8, 12).
+enum Esp {
+    /// entre une icône et son texte, entre un titre et son sous-titre
+    static let xs: CGFloat = 4
+    /// entre l'en-tête et le contenu, entre deux lignes d'une liste
+    static let s: CGFloat = 8
+    /// entre deux blocs
+    static let m: CGFloat = 12
+    /// la marge du widget
+    static let l: CGFloat = 16
+}
+
+/// Les tailles de texte, les mêmes partout : une liste garde une seule taille (un nom trop long finit par « … »,
+/// il ne rapetisse pas tout seul au milieu des autres).
+enum Txt {
+    /// le titre d'un widget (« À faire », « Repas de la semaine », « Où sont mes proches ? »)
+    static func titre(_ f: WidgetFamily) -> Font { rond(f == .systemSmall ? 14 : 15) }
+    /// une ligne de liste (une tâche, une course, un plat)
+    static let ligne = rond(13, .semibold)
+    /// ce qui précise une ligne (« il y a 4 min », « Dans 5 jours »)
+    static let detail = rond(11.5, .medium)
+    /// « Voir les 7 autres dans NIDOO »
+    static let lien = rond(12, .semibold)
+}
+
+/// Un écart qui grandit avec la place libre, de `min` à `max` : les lignes se répartissent dans le widget au lieu de
+/// rester collées en haut avec un vide en bas ; au-delà du plafond, le reste de la place va sous le contenu.
+struct Ecart: View {
+    var min: CGFloat = Esp.xs
+    var max: CGFloat = Esp.m
+    var body: some View { Spacer(minLength: min).frame(maxHeight: max) }
+}
+
+/// « Voir les 7 autres dans NIDOO › », en violet (on touche), le même partout.
+struct VoirPlus: View {
+    let texte: String
+    let chemin: String
+    var body: some View {
+        Link(destination: Partage.lien(chemin)) {
+            HStack(spacing: 3) {
+                Text(texte).font(Txt.lien).lineLimit(1)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+            }
+            .foregroundStyle(Theme.violet)
+        }
+    }
+}
+
+extension View {
+    /// Des vues séparées par des écarts souples : utile pour `ForEach` (l'écart ne vient qu'entre deux lignes).
+    func ecartDessous(_ dernier: Bool, min: CGFloat = Esp.xs, max: CGFloat = Esp.m) -> some View {
+        VStack(spacing: 0) {
+            self
+            if !dernier { Ecart(min: min, max: max) }
+        }
+    }
+}
+
 /// Où l'on dessine : dans un vrai widget, ou dans la galerie d'aperçus (qui n'a ni marges ni fond de widget).
 enum Contexte {
     static var galerie = false

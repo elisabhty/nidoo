@@ -202,15 +202,9 @@ struct VueFamille: View {
             } else {
                 ForEach(Array(choses.prefix(choses.count > n ? n - 1 : n))) { c in chose(etat, c) }
                 if choses.count > n {
-                    Link(destination: Partage.lien("organiser")) {
-                        HStack(spacing: 3) {
-                            Text("Voir les \(choses.count - n + 1) autres dans NIDOO").font(rond(12, .semibold))
-                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
-                        }
-                        .foregroundStyle(Theme.violet)
+                    VoirPlus(texte: "Voir les \(choses.count - n + 1) autres dans NIDOO", chemin: "organiser")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 4)
-                    }
+                        .padding(.leading, Esp.xs)
                 }
             }
         }
@@ -220,7 +214,7 @@ struct VueFamille: View {
     private func chose(_ etat: Etat, _ c: Etat.Chose) -> some View {
         HStack(spacing: 8) {
             Toggle(isOn: false, intent: CocherTache(id: c.id)) {
-                Text(c.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                Text(c.t).font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
             }
             .toggleStyle(CaseACocher())
             Spacer(minLength: 2)
@@ -229,7 +223,7 @@ struct VueFamille: View {
             }
             Art(c.k == "course" ? "picto-courses" : "picto-missions").frame(width: 18, height: 18)
         }
-        .padding(.horizontal, 9)
+        .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
     }
@@ -248,11 +242,11 @@ struct VueHumeur: View {
                 case .accessoryCircular: cercle(mienne)
                 case .systemSmall: petit(mienne)
                 default:
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Esp.s) {
                         // (sans « La famille le voit » à droite, Elisa, 17 déc. : l'humeur entourée dit déjà que c'est noté)
-                        Text("Comment tu te sens ?").font(rond(14)).foregroundStyle(Theme.encre)
+                        Text("Comment tu te sens ?").font(Txt.titre(f)).foregroundStyle(Theme.encre)
                         ForEach(0..<2, id: \.self) { ligne in
-                            HStack(spacing: 5) {
+                            HStack(spacing: Esp.s) {
                                 ForEach(0..<4, id: \.self) { colonne in
                                     bouton(Mots.humeurs[ligne * 4 + colonne], choisie: mienne)
                                 }
@@ -278,18 +272,18 @@ struct VueHumeur: View {
         let laMienne = toutes.firstIndex(where: { $0.cle == mienne }).map { $0 / parPage } ?? 0
         let page = min(max(e.local.pageHumeur ?? laMienne, 0), pages - 1)
         let choix = Array(toutes[(page * parPage)..<min(toutes.count, (page + 1) * parPage)])
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 4) {
-                Text("Ton humeur").font(rond(13)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+        return VStack(alignment: .leading, spacing: Esp.s) {
+            HStack(spacing: Esp.xs) {
+                Text("Ton humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 2)
                 if pages > 1 {
                     fleche("chevron.left", vers: (page - 1 + pages) % pages)
                     fleche("chevron.right", vers: (page + 1) % pages)
                 }
             }
-            VStack(spacing: 5) {
+            VStack(spacing: 6) {
                 ForEach(0..<2, id: \.self) { ligne in
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
                         ForEach(0..<2, id: \.self) { colonne in
                             let i = ligne * 2 + colonne
                             if i < choix.count {
@@ -478,19 +472,40 @@ struct VueOu: View {
 
     private func liste(_ etat: Etat, autres: [ProchePlace], tous: [ProchePlace], seul: Bool = false) -> some View {
         let bouton = avecBouton(etat) && !seul
-        let combien = f == .systemSmall ? 2 : f == .systemMedium ? (bouton ? 2 : 3) : (bouton ? 5 : 6)
-        return VStack(alignment: .leading, spacing: f == .systemSmall ? 6 : grand ? 11 : 6) {
-            titre
-            ForEach(Array(autres.prefix(combien))) { x in
-                if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
+        // les lignes se répartissent dans la hauteur ; le petit en montre trois quand elles tiennent (20 déc. : avant,
+        // deux lignes en haut et un grand vide dessous)
+        return VStack(alignment: .leading, spacing: 0) {
+            titre.padding(.bottom, grand ? Esp.m : Esp.s)
+            switch f {
+            case .systemSmall:
+                ViewThatFits(in: .vertical) {
+                    lignesListe(etat, autres, 3)
+                    lignesListe(etat, autres, 2)
+                }
+            case .systemMedium:
+                lignesListe(etat, autres, bouton ? 2 : 3)
+            default:
+                lignesListe(etat, autres, bouton ? 5 : 6)
             }
-            if seul { personneDAutre }
+            if seul { personneDAutre.padding(.top, Esp.s) }
             Spacer(minLength: 0)
-            if bouton { boutonEnRoute }
+            if bouton { boutonEnRoute.padding(.top, Esp.s) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .bandeau(e)
         .fond(f) { Theme.azur }
+    }
+
+    private func lignesListe(_ etat: Etat, _ autres: [ProchePlace], _ n: Int) -> some View {
+        let montres = Array(autres.prefix(n).enumerated())
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(montres, id: \.element.id) { i, x in
+                Group {
+                    if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
+                }
+                .ecartDessous(i == montres.count - 1, min: grand ? Esp.s : 6, max: grand ? Esp.l : Esp.m)
+            }
+        }
     }
 
     private var vide: some View {
@@ -516,7 +531,7 @@ struct VueOu: View {
         HStack(spacing: 5) {
             Image(systemName: "location.fill").font(.system(size: grand ? 13 : 11, weight: .bold)).foregroundStyle(Color(hex: 0x2F7FD0))
             Text(f == .systemSmall ? "Mes proches" : "Où sont mes proches\u{00A0}?")
-                .font(rond(grand ? 16 : 14)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+                .font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 
@@ -571,7 +586,7 @@ struct VueOu: View {
                     Spacer(minLength: 2)
                     Text(quand(x.p)).font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                Text(x.p.libelle).font(rond(12, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.85)
+                Text(x.p.libelle).font(rond(12, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
             }
         }
     }
@@ -592,7 +607,7 @@ struct VueOu: View {
                     }
                 }
                 Text(f == .systemSmall && !x.p.approx ? (x.p.v ?? x.p.libelle) : x.p.libelle)
-                    .font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.85)
+                    .font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
             }
         }
     }
