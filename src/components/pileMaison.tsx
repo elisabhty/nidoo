@@ -5,6 +5,7 @@ import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utens
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { assignes, tachePourMoi } from '../lib/ajoutTache'
+import { accesDe } from '../lib/accesTaches'
 import { bravo, petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
 import { homeStories } from '../lib/homeStories'
@@ -16,6 +17,7 @@ import type { FamEvent, ListItem, Member } from '../lib/types'
 import { nextOccurrence } from '../lib/util'
 import { CeSoir } from './ceSoir'
 import { echeanceDite } from './choixEcheance'
+import { SigneTache } from './choixQui'
 import { BoutonAnnuler, LigneRetiree, Repli } from './gestes'
 import { Avatar, Nombre } from './ui'
 
@@ -200,7 +202,8 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
                     <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume' : ''}`}><span className={`trait-barre ${fait ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
                     {pour && !fait && <span className={`block text-note leading-snug ${pour.presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{pour.texte}</span>}
                   </span>
-                  {gens.length > 0 && !fait && <span className="flex shrink-0 -space-x-2" aria-hidden="true">{gens.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-white"><Avatar m={m} size={26} /></span>)}</span>}
+                  {/* la maison (toute la maison), les têtes, le cadenas d'une tâche privée : comme dans Organiser (Elisa, 20 déc.) */}
+                  {!fait && <SigneTache pour={gens} voient={[]} acces={accesDe(t)} taille={26} />}
                 </button>
                 {fait && <BoutonAnnuler dit={`${t.title} : fait`} duree={REPENTIR} onClick={() => annuler(t)} />}
               </div>

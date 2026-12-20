@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { Lock, Eye, AlignLeft, Bell, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { Lock, Eye, AlignLeft, Bell, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import { ChoixQui, SigneTache } from './choixQui'
 import { accesDe, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
@@ -976,7 +976,7 @@ export const WhoPicker = memo(function WhoPicker({ value, onChange, famille, onF
     <div className="no-bar -mx-4 flex gap-1 overflow-x-auto px-3 pb-0.5 pt-1" role="group" aria-label="Les personnes concernées">
       <Bulle on={all} nom="Toute la maison" onClick={() => (select(), onFamille ? onFamille() : onChange([]))}>
         <span className="flex h-full w-full items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
-          <Users size={22} strokeWidth={2.3} />
+          <House size={22} strokeWidth={2.3} />
         </span>
       </Bulle>
       {state.members.map((m) => {
@@ -1016,7 +1016,7 @@ export function WhoList({ ids }: { ids: string[] }) {
     return (
       <div className="groupe flex items-center gap-3 px-4 py-3">
         <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
-          <Users size={18} strokeWidth={2.4} />
+          <House size={18} strokeWidth={2.4} />
         </span>
         <p className="min-w-0 flex-1 text-corps">Toute la maison</p>
       </div>
@@ -1851,7 +1851,8 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           <h3 className="wrap-break-word font-rond text-titre2 leading-tight">{titreCalendrier(ev)}</h3>
           {!familial(ev) && (
             <p className="mt-1 flex items-center gap-1 wrap-anywhere text-note text-teinte-fonce">
-              <Lock size={14} className="shrink-0" aria-hidden="true" /> {libelleAcces(accesAgenda(ev, state.me.id), id => state.members.find(m => m.id === id)?.display_name)}
+              {/* le cadenas : moi seul ; partagé avec certaines personnes, leurs silhouettes (Elisa, 20 déc.) */}
+              {accesAgenda(ev, state.me.id).visibilite === 'prive' ? <Lock size={14} className="shrink-0" aria-hidden="true" /> : <Users size={14} className="shrink-0" aria-hidden="true" />} {libelleAcces(accesAgenda(ev, state.me.id), id => state.members.find(m => m.id === id)?.display_name)}
             </p>
           )}
           <p className="mt-1 text-sous text-encre/80">{quand}</p>
@@ -1940,7 +1941,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             </Info>
           </a>
         )}
-        <Info icone={<Users size={18} strokeWidth={2.3} />} dernier={!notes.morceaux.length && !notes.seuls.length}>
+        <Info icone={concernes.length ? <Users size={18} strokeWidth={2.3} /> : <House size={18} strokeWidth={2.3} />} dernier={!notes.morceaux.length && !notes.seuls.length}>
           <span className="flex items-center gap-2">
             {concernes.length > 0 && (
               <span className="flex shrink-0 -space-x-2">

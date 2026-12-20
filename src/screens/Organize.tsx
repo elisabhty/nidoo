@@ -1,5 +1,5 @@
-import { familial } from '../lib/accesAgenda'
-import { ChoixQui, SigneTache, Tetes } from '../components/choixQui'
+import { accesAgenda, familial } from '../lib/accesAgenda'
+import { ChoixQui, SigneTache } from '../components/choixQui'
 import { ChoixEcheance, Echeance, echeanceDite, jourEcheance } from '../components/choixEcheance'
 import { BarreLien, EvenementDepuisLienSheet } from '../components/lienAgenda'
 import { ActionModifier } from '../components/ActionModifier'
@@ -93,9 +93,21 @@ function melange(couleur: string, vers: string, part: number) {
 }
 const ENCRE = '#201b2e'
 
+/** Le cadenas d'un événement privé (moi seul le vois), devant son titre ; partagé avec certaines personnes : rien
+ *  (Elisa, 20 déc. : « toujours le cadenas quand il n'y a que moi qui peut voir, sinon rien »). */
 function AccesDate({ e }: { e: FamEvent }) {
-  if (familial(e)) return null
-  return <span className="mr-1 inline-flex align-middle text-teinte-fonce" role="img" aria-label={e.visibilite === 'prive' ? 'Moi uniquement' : 'Partage limité'}><Lock size={14} strokeWidth={2.4} aria-hidden="true" /></span>
+  const { state } = useHome()
+  if (familial(e) || accesAgenda(e, state.me.id).visibilite !== 'prive') return null
+  return <span className="mr-1 inline-flex align-middle text-teinte-fonce" role="img" aria-label="Moi uniquement"><Lock size={14} strokeWidth={2.4} aria-hidden="true" /></span>
+}
+
+/** Sous l'image d'un événement de toute la maison : la maison, comme pour les tâches (Elisa, 20 déc.). */
+function SigneMaison({ taille = 20 }: { taille?: number }) {
+  return (
+    <span className="grid shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" style={{ width: taille, height: taille }} role="img" aria-label="Toute la maison">
+      <House size={taille * 0.6} strokeWidth={2.4} aria-hidden="true" />
+    </span>
+  )
 }
 
 /** Une ligne de l'agenda : la toucher ouvre la fiche, mais le lieu et les liens dedans se touchent aussi (Elisa, 17 déc.).
@@ -204,7 +216,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
                     <span data-reste="image" className="flex shrink-0 flex-col items-center gap-1">
                       <EventIcon event={e} size={28} />
-                      {!!e.members?.length && <MemberStack ids={e.members} size={20} max={2} />}
+                      {e.members?.length ? <MemberStack ids={e.members} size={20} max={2} /> : familial(e) && <SigneMaison />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps"><AccesDate e={e} />{titreCalendrier(e)}</span>
@@ -2126,7 +2138,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         onModifier={() => ouvrirEditionTache(i)}
                       >
                         <span className="min-w-0 flex-1 text-corps text-pale line-through">{i.title}</span>
-                        <span className="opacity-70"><Tetes membres={pourQui} taille={26} /></span>
+                        <span className="opacity-70"><SigneTache pour={pourQui} voient={voientTache(i)} acces={accesDe(i)} taille={26} /></span>
                       </ZonesTache>
                       {editing && (
                         <button type="button" disabled={tachesOccupees.current.has(i.id) || partants.includes(i.id)} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>
@@ -2800,8 +2812,14 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     </span>
                                   </span>
                                 ) : (
-                                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: melange(cat.couleur, '#ffffff', 0.13) }}>
-                                    <EventIcon event={e} size={27} />
+                                  <span className="relative mb-1 mr-1 flex shrink-0">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: melange(cat.couleur, '#ffffff', 0.13) }}>
+                                      <EventIcon event={e} size={27} />
+                                    </span>
+                                    {/* toute la maison : la maison dans son coin (Elisa, 20 déc.) */}
+                                    {familial(e) && (
+                                      <span className="absolute -bottom-1.5 -right-1.5 rounded-full bg-carte p-[1px] shadow-[0_1px_3px_rgba(29,26,43,0.2)]"><SigneMaison taille={20} /></span>
+                                    )}
                                   </span>
                                 )}
                               </span>

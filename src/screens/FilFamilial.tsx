@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -2451,7 +2451,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-corps font-bold">{me.display_name}</p>
-              <p className="flex items-center gap-1 text-note text-brume"><UsersRound size={14} strokeWidth={2.2} aria-hidden="true" /> Toute la maison</p>
+              <p className="flex items-center gap-1 text-note text-brume"><House size={14} strokeWidth={2.2} aria-hidden="true" /> Toute la maison</p>
             </div>
           </div>
 

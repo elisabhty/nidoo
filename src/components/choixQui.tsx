@@ -27,17 +27,17 @@ export function Tetes({ membres, taille }: { membres: Member[]; taille: number }
 }
 
 /**
- * Le signe au bout d'une tâche (Elisa, 14 déc.) : un cadenas gris quand elle est privée (moi seul la vois), la maison
- * quand elle est à toute la maison, sinon les têtes des personnes concernées (« +2 » au-delà de trois). Les têtes sont
- * celles à qui elle est confiée ; à défaut, celles qui la voient. Un petit cadenas reste près des têtes quand toute la
- * maison ne la voit pas.
+ * Le signe au bout d'une tâche (Elisa, 14 et 20 déc.) : la maison quand elle est à toute la maison, sinon les têtes
+ * des personnes concernées (« +2 » au-delà de trois) ; et le cadenas, toujours, quand elle est privée (moi seul la
+ * vois). Partagée avec certaines personnes : rien de plus que leurs têtes. Les têtes sont celles à qui elle est
+ * confiée ; à défaut, celles qui la voient.
  */
 export function SigneTache({ pour, voient, acces, taille = 28 }: { pour: Member[]; voient: Member[]; acces: 'famille' | 'prive' | 'selection'; taille?: number }) {
   const tetes = pour.length ? pour : acces === 'selection' ? voient : []
   if (tetes.length)
     return (
       <span className="flex shrink-0 items-center gap-1">
-        {acces !== 'famille' && <Lock size={13} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />}
+        {acces === 'prive' && <Lock size={13} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />}
         <Tetes membres={tetes} taille={taille} />
       </span>
     )
