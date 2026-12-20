@@ -54,6 +54,12 @@ struct Planche: View {
 
     private var e: Entree { .exemple() }
 
+    /// Six à la maison, chacun dans un état différent (Elisa, 20 déc. : « s'il y a 6 personnes à des états différents »).
+    private var six: Entree { Entree(date: Date(), etat: .six, apercu: true) }
+    private func sixA(_ heure: Int) -> Entree {
+        Entree(date: Calendar.current.date(bySettingHour: heure, minute: 0, second: 0, of: Date()) ?? Date(), etat: .six, apercu: true)
+    }
+
     /// Juste après un envoi : la confirmation est encore visible.
     private func envoye(a: String, k: String) -> Entree {
         var x = Entree.exemple()
@@ -115,9 +121,13 @@ struct Planche: View {
     }
 
     private func chargerCartes() async {
-        guard [10, 12, 13].contains(page) else { return }
+        guard [10, 12, 13, 23].contains(page) else { return }
         var c: [String: CarteRendue] = [:]
-        let tailles: [(String, WidgetFamily, CGSize, Entree)] = [
+        let tailles: [(String, WidgetFamily, CGSize, Entree)] = page == 23 ? [
+            ("petit", .systemSmall, CGSize(width: 170, height: 170), six),
+            ("moyen", .systemMedium, CGSize(width: 364, height: 170), six),
+            ("grand", .systemLarge, CGSize(width: 364, height: 382), six),
+        ] : [
             ("petit", .systemSmall, CGSize(width: 170, height: 170), Entree.exemple()),
             ("moyen", .systemMedium, CGSize(width: 364, height: 170), Entree.exemple()),
             ("grand", .systemLarge, CGSize(width: 364, height: 382), Entree.exemple()),
@@ -197,7 +207,7 @@ struct Planche: View {
 
     var body: some View {
         ZStack {
-            if page == 7 {
+            if page == 7 || page == 28 {
                 LinearGradient(colors: [Color(hex: 0x2B2350), Color(hex: 0x6B4A8E), Color(hex: 0xD98CA6)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             } else {
                 LinearGradient(colors: [Color(hex: 0xC9B8F5), Color(hex: 0xF6C9D8), Color(hex: 0xFCE3C4)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
@@ -317,6 +327,90 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueDates(e: aujourdhui(visioDabord: true), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueDates(e: aujourdhui(visioDabord: false), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueDates(e: e, f: .systemMedium) }
+        case 20:
+            // Six à la maison : la maison le jour et le soir, en moyen, en grand
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: sixA(11), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: sixA(19), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueMaison(e: sixA(11), f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueMaison(e: sixA(11), f: .systemLarge) }
+        case 21:
+            // Six : Ma famille (moyen, grand), Mon humeur et Attentions en petit
+            Cadre(f: .systemMedium) { VueFamille(e: six, f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueFamille(e: six, f: .systemLarge) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueHumeur(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueAttentions(e: six, f: .systemSmall) }
+            }
+        case 22:
+            // Six : Mon humeur et Attentions en moyen, Bisou et Compagnon
+            Cadre(f: .systemMedium) { VueHumeur(e: six, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAttentions(e: six, f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBisou(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: six, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueCompagnon(e: six, f: .systemMedium) }
+        case 23:
+            // Six : Où sont mes proches ? (Noé ne partage pas, Tom à peu près, Papa pour une heure)
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueOu(e: avecCarte(six, "petit"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueOu(e: six, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueOu(e: avecCarte(six, "moyen"), f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueOu(e: avecCarte(six, "grand"), f: .systemLarge) }
+        case 24:
+            // Six : À faire (petit, moyen, grand), Prochaines dates en petit
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueAFaire(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: six, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueAFaire(e: six, f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueAFaire(e: six, f: .systemLarge) }
+        case 25:
+            // Six : le sondage à six choix (moyen, grand), Prochaines dates en moyen
+            Cadre(f: .systemMedium) { VueSondage(e: six, f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueSondage(e: six, f: .systemLarge) }
+            Cadre(f: .systemMedium) { VueDates(e: six, f: .systemMedium) }
+        case 26:
+            // Six : le mur, la photo, le potager en petit
+            Cadre(f: .systemLarge) { VueMur(e: six, f: .systemLarge) }
+            Cadre(f: .systemMedium) { VuePhoto(e: six, f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePotager(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: six, f: .systemSmall) }
+            }
+        case 27:
+            // Six : le potager en moyen, la photo en grand, Urgences
+            Cadre(f: .systemMedium) { VuePotager(e: six, f: .systemMedium) }
+            Cadre(f: .systemLarge) { VuePhoto(e: six, f: .systemLarge) }
+            Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Mamie Jo"), f: .systemMedium) }
+        case 28:
+            // Six : tout l'écran verrouillé
+            Text("9:41").font(.system(size: 76, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+            Cadre(f: .accessoryInline) { VueSerie(e: six, f: .accessoryInline) }
+            Cadre(f: .accessoryInline) { VueAttentions(e: six, f: .accessoryInline) }
+            Cadre(f: .accessoryInline) { VueFamille(e: six, f: .accessoryInline) }
+            Cadre(f: .accessoryInline) { VuePotager(e: six, f: .accessoryInline) }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryCircular) { VueSerie(e: six, f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueHumeur(e: six, f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueBisou(e: six, f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VuePotager(e: six, f: .accessoryCircular) }
+            }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VueSerie(e: six, f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueFamille(e: six, f: .accessoryRectangular) }
+            }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VueAttentions(e: six, f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueBisou(e: six, f: .accessoryRectangular) }
+            }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VuePotager(e: six, f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueDates(e: six, f: .accessoryRectangular) }
+            }
         case 11:
             // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
             VueRdvVerrou(genre: "rdv", s: rdv)
@@ -355,5 +449,61 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueMur(e: toutCalme, f: .systemLarge) }
             Cadre(f: .systemMedium) { VueAttentions(e: pasBranche, f: .systemMedium) }
         }
+    }
+}
+
+extension Etat {
+    /// Six à la maison, chacun dans un état différent : six humeurs (dont une pas encore donnée), des attentions de
+    /// plusieurs, une tâche chacun, un sondage à six choix et six votes, des positions de toutes sortes (Noé ne partage
+    /// pas, Tom à peu près, Papa pour une heure, Mamie Jo il y a deux heures avec peu de batterie).
+    static var six: Etat {
+        func ilYA(_ minutes: Double) -> String {
+            ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60))
+        }
+        var x = Etat.exemple
+        x.membres = [
+            Membre(id: "moi", n: "Moi", a: "exemple:ex-1", c: "lavande", h: "heureux", tel: true),
+            Membre(id: "mamie", n: "Mamie Jo", a: "exemple:ex-2", c: "rose", h: "nostalgique", tel: true),
+            Membre(id: "papa", n: "Papa", a: "exemple:ex-3", c: "ciel", h: "stresse", tel: true),
+            Membre(id: "lea", n: "Léa", a: "exemple:ex-4", c: "peche", h: "fete", tel: true),
+            Membre(id: "tom", n: "Tom", a: "exemple:ex-5", c: "mousse", h: "fatigue", tel: false),
+            Membre(id: "noe", n: "Noé", a: "exemple:ex-6", c: "soleil", h: nil, tel: true),
+        ]
+        x.recues = [
+            Recue(id: "r1", de: "noe", k: "coeur", m: nil, q: ilYA(3), vu: false),
+            Recue(id: "r2", de: "mamie", k: "bisou", m: nil, q: ilYA(18), vu: false),
+            Recue(id: "r3", de: "lea", k: "calin", m: nil, q: ilYA(95), vu: true),
+            Recue(id: "r4", de: "papa", k: "courage", m: nil, q: ilYA(60 * 5), vu: true),
+        ]
+        x.recues_jour = 4
+        x.liste = [
+            Chose(id: "t1", k: "tache", t: "Sortir les poubelles", p: "papa"),
+            Chose(id: "t2", k: "tache", t: "Ranger la chambre", p: "lea"),
+            Chose(id: "t3", k: "tache", t: "Appeler le plombier", p: "mamie"),
+            Chose(id: "t4", k: "tache", t: "Arroser les plantes", p: "tom"),
+            Chose(id: "t5", k: "tache", t: "Réserver le train", p: "moi"),
+            Chose(id: "t6", k: "tache", t: "Nourrir Cannelle", p: "noe"),
+            Chose(id: "t7", k: "tache", t: "Préparer le pique-nique de dimanche", p: nil),
+            Chose(id: "c1", k: "course", t: "Lait", p: nil),
+            Chose(id: "c2", k: "course", t: "Pain", p: nil),
+        ]
+        x.sondage = Sondage(id: "s6", q: "Ce soir, on mange quoi ?", de: "noe",
+                            choix: ["Pizza", "Raclette", "Crêpes", "Sushis", "Tacos", "Soupe"], voix: [1, 2, 1, 0, 1, 1], moi: 1)
+        x.positions = [
+            Position(id: "moi", la: 45.9029, lo: 6.1269, p: 12, l: "Place de l’Hôtel de Ville", v: "Annecy", b: 71, q: ilYA(1)),
+            Position(id: "lea", la: 45.9061, lo: 6.1453, p: 20, l: "École", v: nil, b: 18, q: ilYA(4)),
+            Position(id: "papa", la: 45.9135, lo: 6.13, p: 20, l: "Avenue de Brogny", v: "Annecy", b: 64, q: ilYA(12),
+                     j: ISO8601DateFormatter().string(from: Date().addingTimeInterval(3600))),
+            Position(id: "mamie", la: 45.8993, lo: 6.1244, p: 20, l: "Rue Sainte-Claire", v: "Annecy", b: 9, q: ilYA(130)),
+            Position(id: "tom", la: 45.91, lo: 6.15, p: 1000, l: nil, v: "Annecy", b: 52, q: ilYA(25), a: true),
+        ]
+        x.photo = Photo(id: "exemple", de: "noe", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil)
+        x.compagnon = Compagnon(e: "renard", n: "Cannelle", a: 58, tenue: nil, friandises: 2)
+        if var p = x.potager {
+            p.famille = 6
+            p.arroseurs = 3
+            x.potager = p
+        }
+        return x
     }
 }

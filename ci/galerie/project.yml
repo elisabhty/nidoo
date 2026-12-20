@@ -11,6 +11,7 @@ targets:
     platform: iOS
     sources:
       - path: Galerie.swift
+      - path: Galerie.xcassets
       - path: ../../ios/App/Partage
       - path: ../../ios/App/NidooWidgets
         excludes:
