@@ -270,10 +270,10 @@ struct VueAFaire: View {
             // violet (on touche) ; avant, le moyen s'arrêtait sans rien dire (Elisa, 20 déc.)
             let place = f == .systemLarge ? 10 : 4
             let trop = choses.count > place
-            VStack(alignment: .leading, spacing: f == .systemLarge ? 7 : 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Art(e.liste == "courses" ? "picto-courses" : "picto-missions").frame(width: 20, height: 20)
-                    Text(titre).font(rond(14.5)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Text(titre).font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1)
                     Spacer(minLength: 0)
                     if !choses.isEmpty {
                         Text("\(choses.count)")
@@ -286,22 +286,22 @@ struct VueAFaire: View {
                             .invalidatableContent()
                     }
                 }
+                .padding(.bottom, Esp.s)
                 if choses.isEmpty {
-                    VStack(spacing: 3) {
+                    VStack(spacing: Esp.xs) {
                         Image(systemName: "checkmark.seal.fill").font(.system(size: 30)).foregroundStyle(Theme.vert)
                         Text("Tout est fait !").font(rond(14)).foregroundStyle(Theme.encre)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    ForEach(Array(choses.prefix(trop ? place - 1 : place))) { c in ligne(etat, c) }
+                    // les lignes se répartissent dans la hauteur (4 à 12 points entre deux), au lieu d'un vide en bas
+                    let montrees = Array(choses.prefix(trop ? place - 1 : place))
+                    ForEach(Array(montrees.enumerated()), id: \.element.id) { i, c in
+                        ligne(etat, c).ecartDessous(i == montrees.count - 1 && !trop)
+                    }
                     if trop {
-                        Link(destination: Partage.lien(e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")) {
-                            HStack(spacing: 3) {
-                                Text("Voir les \(choses.count - place + 1) autres dans NIDOO").font(rond(12, .semibold))
-                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
-                            }
-                            .foregroundStyle(Theme.violet)
-                        }
+                        VoirPlus(texte: "Voir les \(choses.count - place + 1) autres dans NIDOO",
+                                 chemin: e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")
                     }
                     Spacer(minLength: 0)
                 }
@@ -317,7 +317,7 @@ struct VueAFaire: View {
     private func ligne(_ etat: Etat, _ c: Etat.Chose) -> some View {
         HStack(spacing: 6) {
             Toggle(isOn: false, intent: CocherTache(id: c.id)) {
-                Text(c.t).font(rond(13.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                Text(c.t).font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
             }
             .toggleStyle(CaseACocher())
             Spacer(minLength: 0)
@@ -356,49 +356,59 @@ struct VueSondage: View {
     }
 
     private func sondage(_ etat: Etat, _ s: Etat.Sondage) -> some View {
-        // jusqu'à 4 choix tiennent ; au-delà, les 3 premiers et un renvoi vers l'appli ; le grand (20 déc.) : jusqu'à 6
+        // jusqu'à 4 choix tiennent ; au-delà, les 3 premiers et un renvoi vers l'appli ; le grand (20 déc.) : jusqu'à 6,
+        // au-delà les 5 premiers et le renvoi (même sur le plus petit iPhone, rien ne dépasse)
         let grand = f == .systemLarge
-        let place = grand ? min(6, s.choix.count) : s.choix.count <= 4 ? s.choix.count : 3
+        let place = grand ? (s.choix.count <= 6 ? s.choix.count : 5) : s.choix.count <= 4 ? s.choix.count : 3
         let serre = !grand && s.choix.count >= 4
         let total = max(1, s.voix.reduce(0, +))
-        return VStack(alignment: .leading, spacing: serre ? 3.5 : 5) {
+        let montres = Array(s.choix.prefix(place).enumerated())
+        let plus = s.choix.count > place
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
                 Pastille(m: etat.membre(s.de), taille: grand ? 34 : serre ? 20 : 24, humeur: false)
                 Text(s.q?.isEmpty == false ? s.q! : "Sondage").font(rond(grand ? 17 : 14)).foregroundStyle(Theme.encre).lineLimit(grand ? 2 : 1).minimumScaleFactor(0.8)
             }
-            ForEach(Array(s.choix.prefix(place).enumerated()), id: \.offset) { i, choix in
-                let voix = s.voix[sur: i] ?? 0
-                let part = CGFloat(voix) / CGFloat(total)
-                Button(intent: Voter(id: s.id, c: i)) {
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.85))
-                        GeometryReader { g in
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .fill((s.moi == i ? Theme.violet : Theme.violet.opacity(0.45)).opacity(0.38))
-                                .frame(width: max(voix > 0 ? 22 : 0, g.size.width * part))
-                        }
-                        HStack(spacing: 5) {
-                            if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
-                            Text(choix).font(rond(grand ? 14.5 : 12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
-                            Spacer(minLength: 2)
-                            Text("\(voix)").font(rond(grand ? 14.5 : 12.5)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText()).invalidatableContent()
-                        }
-                        .padding(.horizontal, grand ? 12 : 9)
-                    }
-                    .frame(height: grand ? 38 : serre ? 22 : 26)
-                }
-                .buttonStyle(.plain)
+            .padding(.bottom, Esp.s)
+            // les choix se répartissent dans la hauteur (avant : serrés en haut, un vide en bas)
+            ForEach(montres, id: \.offset) { i, choix in
+                barre(s, i, choix, total: total, grand: grand, serre: serre)
+                    .ecartDessous(i == montres.count - 1 && !plus, min: serre ? 4 : 5, max: grand ? Esp.m : 10)
             }
-            if s.choix.count > place {
-                Text("+ \(s.choix.count - place) autres choix dans NIDOO").font(rond(10.5, .semibold)).foregroundStyle(Theme.brume)
+            if plus {
+                VoirPlus(texte: "Voir les \(s.choix.count - place) autres choix dans NIDOO", chemin: "fil")
             }
             Spacer(minLength: 0)
             if grand {
                 let votes = s.voix.reduce(0, +)
                 Text(votes == 0 ? "Pas encore de vote : sois le premier" : votes == 1 ? "1 vote" : "\(votes) votes")
-                    .font(rond(12, .semibold)).foregroundStyle(Theme.brume)
+                    .font(Txt.lien).foregroundStyle(Theme.brume)
             }
         }
+    }
+
+    private func barre(_ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool) -> some View {
+        let voix = s.voix[sur: i] ?? 0
+        let part = CGFloat(voix) / CGFloat(total)
+        return Button(intent: Voter(id: s.id, c: i)) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.85))
+                GeometryReader { g in
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill((s.moi == i ? Theme.violet : Theme.violet.opacity(0.45)).opacity(0.38))
+                        .frame(width: max(voix > 0 ? 22 : 0, g.size.width * part))
+                }
+                HStack(spacing: 5) {
+                    if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
+                    Text(choix).font(grand ? rond(14.5, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
+                    Spacer(minLength: 2)
+                    Text("\(voix)").font(grand ? rond(14.5) : rond(13)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText()).invalidatableContent()
+                }
+                .padding(.horizontal, grand ? 12 : 10)
+            }
+            .frame(height: grand ? 36 : serre ? 23 : 26)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -428,11 +438,15 @@ struct VueMur: View {
                     Spacer(minLength: 0)
                 }
                 Spacer(minLength: 0)
+                // une ou deux cartes seulement : la famille prend la place (têtes plus grandes) au lieu de flotter
+                // entre deux grands vides (20 déc.)
+                let aise = liste.count <= 2
+                let tete: CGFloat = gens.count <= 3 ? (aise ? 62 : 54) : gens.count <= 5 ? (aise ? 54 : 46) : (aise ? 46 : 40)
                 HStack(alignment: .top, spacing: 2) {
                     ForEach(gens) { m in
-                        VStack(spacing: 3) {
-                            Pastille(m: m, taille: gens.count <= 3 ? 54 : gens.count <= 5 ? 46 : 40)
-                            Text(m.id == etat.moi ? "Moi" : m.n).font(rond(gens.count <= 3 ? 12 : 10.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
+                        VStack(spacing: Esp.xs) {
+                            Pastille(m: m, taille: tete)
+                            Text(m.id == etat.moi ? "Moi" : m.n).font(rond(tete >= 54 ? 12 : 10.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         .frame(maxWidth: gens.count <= 3 ? 96 : .infinity)
                     }
@@ -705,7 +719,7 @@ struct VueRepas: View {
     var body: some View {
         if let etat = e.etat {
             let plats = aVenir(etat)
-            VStack(alignment: .leading, spacing: grand ? 9 : 6) {
+            VStack(alignment: .leading, spacing: Esp.s) {
                 entete(etat)
                 bande(plats)
                 if plats.isEmpty {
@@ -726,8 +740,14 @@ struct VueRepas: View {
                     }
                     .frame(maxHeight: .infinity, alignment: .top)
                 } else {
-                    prochains(plats)
-                    Spacer(minLength: 0)
+                    // les prochains repas dans une carte blanche qui occupe la place qui reste (comme en grand) :
+                    // autant de lignes qu'il en tient
+                    ViewThatFits(in: .vertical) {
+                        prochains(plats, 3)
+                        prochains(plats, 2)
+                        prochains(plats, 1)
+                    }
+                    .frame(maxHeight: .infinity)
                 }
             }
             .bandeau(e)
@@ -786,7 +806,7 @@ struct VueRepas: View {
         let n = etat.choses("courses").count
         return HStack(spacing: 6) {
             Art("picto-repas").frame(width: 22, height: 22)
-            Text("Repas de la semaine").font(rond(grand ? 15 : 14)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+            Text("Repas de la semaine").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 2)
             if n > 0 && !grand {
                 Link(destination: Partage.lien("courses")) {
@@ -828,8 +848,8 @@ struct VueRepas: View {
         }
     }
 
-    /// Le moyen : les deux prochains repas prévus.
-    private func prochains(_ plats: [Etat.Plat]) -> some View {
+    /// Le moyen : les n prochains repas prévus, dans une carte qui prend toute la hauteur libre.
+    private func prochains(_ plats: [Etat.Plat], _ n: Int) -> some View {
         let maintenant = Calendar.current.component(.hour, from: e.date)
         let auj = cleDe(e.date)
         // ce midi est passé à partir de 14 h
@@ -838,25 +858,29 @@ struct VueRepas: View {
         for p in restants {
             if let i = groupes.firstIndex(where: { $0.j == p.j && $0.r == p.r }) { groupes[i].plats.append(p) } else { groupes.append((p.j, p.r, [p])) }
         }
-        return VStack(alignment: .leading, spacing: 5) {
-            ForEach(Array(groupes.prefix(2).enumerated()), id: \.offset) { _, g in
-                ligne(moment(g.j, g.r), g.plats)
+        let montres = Array(groupes.prefix(n).enumerated())
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(montres, id: \.offset) { i, g in
+                ligne(moment(g.j, g.r), g.plats).ecartDessous(i == montres.count - 1, min: Esp.xs, max: Esp.s)
             }
         }
+        .padding(.horizontal, Esp.m)
+        .padding(.vertical, Esp.s)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
     }
 
     private func ligne(_ quand: String, _ plats: [Etat.Plat]) -> some View {
         HStack(spacing: 6) {
-            Text(quand).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).frame(width: 78, alignment: .leading)
+            Text(quand).font(Txt.detail).foregroundStyle(Theme.brume).lineLimit(1).frame(width: 82, alignment: .leading)
             if let emoji = plats.first?.e, !emoji.isEmpty { Text(emoji).font(.system(size: 14)) }
-            Text(plats.map(nom).joined(separator: " · ")).font(rond(13, .semibold)).foregroundStyle(Theme.encre)
-                .lineLimit(1).minimumScaleFactor(0.85)
+            Text(plats.map(nom).joined(separator: " · ")).font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
             Spacer(minLength: 0)
         }
     }
 
     private func dessous(_ etat: Etat, _ plats: [Etat.Plat], jours n: Int, courses k: Int) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: Esp.s) {
             semaine(plats, n)
             Spacer(minLength: 0)
             courses(etat, k)
@@ -866,29 +890,33 @@ struct VueRepas: View {
     /// Le grand : jour par jour (n jours au plus), le midi et le soir.
     private func semaine(_ plats: [Etat.Plat], _ n: Int) -> some View {
         let parJour = Dictionary(grouping: plats, by: \.j)
-        let lesJours = jours.map(cleDe).filter { parJour[$0] != nil }.prefix(n)
-        return VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(lesJours), id: \.self) { j in
-                HStack(alignment: .top, spacing: 8) {
-                    Text(etiquette(j)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).frame(width: 58, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 1) {
+        let lesJours = Array(jours.map(cleDe).filter { parJour[$0] != nil }.prefix(n))
+        // les jours s'écartent avec la place libre (6 à 12 points) : la carte grandit au lieu de laisser un trou dessous
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(lesJours.enumerated()), id: \.element) { i, j in
+                HStack(alignment: .top, spacing: Esp.s) {
+                    Text(etiquette(j)).font(Txt.detail).foregroundStyle(Theme.brume).lineLimit(1).frame(width: 58, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
                         ForEach(["midi", "soir"], id: \.self) { r in
                             let ps = (parJour[j] ?? []).filter { $0.r == r }
                             if !ps.isEmpty {
-                                HStack(spacing: 4) {
+                                HStack(spacing: Esp.xs) {
                                     Image(systemName: r == "midi" ? "sun.max.fill" : "moon.fill").font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(r == "midi" ? Theme.or : Theme.violet)
+                                        .frame(width: 12)
                                     Text(ps.map { [$0.e, nom($0)].compactMap { $0 }.joined(separator: " ") }.joined(separator: " · "))
-                                        .font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                                        .font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
                                 }
                             }
                         }
                     }
                     Spacer(minLength: 0)
                 }
+                .ecartDessous(i == lesJours.count - 1, min: 6, max: Esp.m)
             }
         }
-        .padding(10)
+        .padding(.horizontal, Esp.m)
+        .padding(.vertical, 10)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
     }
 
@@ -907,10 +935,10 @@ struct VueRepas: View {
     /// Le grand, en bas : les courses, à cocher d'ici (k lignes au plus ; à zéro, l'en-tête seul, qui mène aux courses).
     private func courses(_ etat: Etat, _ k: Int) -> some View {
         let liste = etat.choses("courses")
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 5) {
-                Art("picto-courses").frame(width: 17, height: 17)
-                Text("Courses").font(rond(13.5)).foregroundStyle(Theme.encre)
+        return VStack(alignment: .leading, spacing: Esp.xs) {
+            HStack(spacing: 6) {
+                Art("picto-courses").frame(width: 18, height: 18)
+                Text("Courses").font(rond(14)).foregroundStyle(Theme.encre)
                 if !liste.isEmpty {
                     Text("\(liste.count)").font(rond(11.5)).foregroundStyle(.white)
                         .padding(.horizontal, 6).padding(.vertical, 1)
@@ -919,23 +947,17 @@ struct VueRepas: View {
                 Spacer(minLength: 0)
             }
             if liste.isEmpty {
-                Text("Rien à acheter pour l’instant").font(rond(12, .medium)).foregroundStyle(Theme.brume)
+                Text("Rien à acheter pour l’instant").font(Txt.detail).foregroundStyle(Theme.brume)
             } else {
                 let montrees = liste.count > k ? max(k - 1, 0) : k
                 ForEach(Array(liste.prefix(montrees))) { c in
                     Toggle(isOn: false, intent: CocherTache(id: c.id)) {
-                        Text(c.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                        Text(c.t).font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
                     }
                     .toggleStyle(CaseACocher())
                 }
                 if liste.count > k && k > 0 {
-                    Link(destination: Partage.lien("courses")) {
-                        HStack(spacing: 3) {
-                            Text(montrees == 0 ? "Voir la liste dans NIDOO" : "Voir les \(liste.count - montrees) autres dans NIDOO").font(rond(12, .semibold))
-                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
-                        }
-                        .foregroundStyle(Theme.violet)
-                    }
+                    VoirPlus(texte: montrees == 0 ? "Voir la liste dans NIDOO" : "Voir les \(liste.count - montrees) autres dans NIDOO", chemin: "courses")
                 }
             }
         }
