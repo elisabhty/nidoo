@@ -1072,6 +1072,23 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
   const [ouvert, setOuvert] = useState<null | 'qui' | 'acces' | 'rep' | 'lieu' | 'visio' | 'rappel' | 'prep' | 'notes'>(null)
   const [choixIcone, setChoixIcone] = useState(false)
+  // une icône choisie : la fenêtre reste un instant (la case s'entoure, l'image rebondit, « Sélection » change), puis
+  // redescend (Elisa, 20 déc. : « rester un peu plus sans enlever direct la page ») ; une autre choisie entre-temps
+  // repart de zéro
+  const minuterieIcone = useRef<number | null>(null)
+  const annulerFermetureIcone = () => {
+    if (minuterieIcone.current != null) window.clearTimeout(minuterieIcone.current)
+    minuterieIcone.current = null
+  }
+  const fermerIconeBientot = () => {
+    annulerFermetureIcone()
+    minuterieIcone.current = window.setTimeout(() => {
+      minuterieIcone.current = null
+      setChoixIcone(false)
+      setOngletIcone('categories')
+    }, 750)
+  }
+  useEffect(() => annulerFermetureIcone, [])
   const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)))
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
   // les notifications coupées dans les Réglages de l'iPhone : un rappel ne pourrait pas arriver, on le dit sous « Rappel »
@@ -1625,14 +1642,14 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           La catégorie range l'événement (et donne son image) ; un sticker ne change que l'image : un gâteau ne fait
           pas d'un repas un anniversaire */}
       {choixIcone && (
-        <Sheet title="Choisir une icône" onClose={() => (setChoixIcone(false), setOngletIcone('categories'))}>
+        <Sheet title="Choisir une icône" onClose={() => (annulerFermetureIcone(), setChoixIcone(false), setOngletIcone('categories'))}>
           <Segments passage value={ongletIcone} onChange={(o) => setOngletIcone(o)} options={[{ key: 'categories', label: 'Catégories' }, { key: 'stickers', label: 'Stickers' }]} />
           {ongletIcone === 'categories' ? (
             <div key="cat" className="anim-entre mt-3 grid grid-cols-3 gap-2" role="group" aria-label="La catégorie">
               {CATEGORIES_PROPOSEES.map((k) => {
                 const on = kind === k.key
                 return (
-                  <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); kindChoisi.current = true; changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); window.setTimeout(() => (setChoixIcone(false), setOngletIcone('categories')), 260) }}
+                  <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); kindChoisi.current = true; changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); fermerIconeBientot() }}
                     className={`presse choix-pop flex h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[16px] px-1 text-sous font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#7050D5]' : 'bg-carte text-encre'}`}>
                     <span className={`flex transition-transform duration-200 ease-out motion-reduce:transition-none ${on ? '-translate-y-0.5 scale-110' : ''}`}>
                       <Art name={k.art} size={38} />
@@ -1644,7 +1661,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </div>
           ) : (
             <div key="stk" className="anim-entre mt-3">
-              <StickerTray start="fete" hauteurGrille={236} onClose={() => setOngletIcone('categories')} onPick={(key) => { setSticker(key); window.setTimeout(() => (setChoixIcone(false), setOngletIcone('categories')), 200) }} />
+              <StickerTray start="fete" hauteurGrille={236} onClose={() => setOngletIcone('categories')} onPick={(key) => { setSticker(key); fermerIconeBientot() }} />
             </div>
           )}
           <div className="mt-3 flex min-h-11 items-center justify-between gap-2 border-t border-trait px-0.5 pt-2">
