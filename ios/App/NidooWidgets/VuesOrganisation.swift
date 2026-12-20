@@ -711,9 +711,18 @@ struct VueRepas: View {
                 if plats.isEmpty {
                     rien
                 } else if grand {
-                    semaine(plats)
-                    Spacer(minLength: 0)
-                    courses(etat)
+                    // la semaine et les courses prennent ce qu'il y a de place : une semaine pleine (midi et soir
+                    // chaque jour) raccourcit d'abord les courses, puis le nombre de jours — rien ne sort du cadre
+                    ViewThatFits(in: .vertical) {
+                        dessous(etat, plats, jours: 5, courses: 3)
+                        dessous(etat, plats, jours: 5, courses: 2)
+                        dessous(etat, plats, jours: 4, courses: 2)
+                        dessous(etat, plats, jours: 3, courses: 2)
+                        dessous(etat, plats, jours: 3, courses: 1)
+                        dessous(etat, plats, jours: 2, courses: 1)
+                        dessous(etat, plats, jours: 2, courses: 0)
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
                 } else {
                     prochains(plats)
                     Spacer(minLength: 0)
@@ -844,10 +853,18 @@ struct VueRepas: View {
         }
     }
 
-    /// Le grand : jour par jour (cinq jours au plus), le midi et le soir.
-    private func semaine(_ plats: [Etat.Plat]) -> some View {
+    private func dessous(_ etat: Etat, _ plats: [Etat.Plat], jours n: Int, courses k: Int) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            semaine(plats, n)
+            Spacer(minLength: 0)
+            courses(etat, k)
+        }
+    }
+
+    /// Le grand : jour par jour (n jours au plus), le midi et le soir.
+    private func semaine(_ plats: [Etat.Plat], _ n: Int) -> some View {
         let parJour = Dictionary(grouping: plats, by: \.j)
-        let lesJours = jours.map(cleDe).filter { parJour[$0] != nil }.prefix(5)
+        let lesJours = jours.map(cleDe).filter { parJour[$0] != nil }.prefix(n)
         return VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(lesJours), id: \.self) { j in
                 HStack(alignment: .top, spacing: 8) {
@@ -885,8 +902,8 @@ struct VueRepas: View {
         return f.string(from: d).capitalized
     }
 
-    /// Le grand, en bas : les courses, à cocher d'ici.
-    private func courses(_ etat: Etat) -> some View {
+    /// Le grand, en bas : les courses, à cocher d'ici (k lignes au plus ; à zéro, l'en-tête seul, qui mène aux courses).
+    private func courses(_ etat: Etat, _ k: Int) -> some View {
         let liste = etat.choses("courses")
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
@@ -902,16 +919,17 @@ struct VueRepas: View {
             if liste.isEmpty {
                 Text("Rien à acheter pour l’instant").font(rond(12, .medium)).foregroundStyle(Theme.brume)
             } else {
-                ForEach(Array(liste.prefix(liste.count > 3 ? 2 : 3))) { c in
+                let montrees = liste.count > k ? max(k - 1, 0) : k
+                ForEach(Array(liste.prefix(montrees))) { c in
                     Toggle(isOn: false, intent: CocherTache(id: c.id)) {
                         Text(c.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
                     }
                     .toggleStyle(CaseACocher())
                 }
-                if liste.count > 3 {
+                if liste.count > k && k > 0 {
                     Link(destination: Partage.lien("courses")) {
                         HStack(spacing: 3) {
-                            Text("Voir les \(liste.count - 2) autres dans NIDOO").font(rond(12, .semibold))
+                            Text(montrees == 0 ? "Voir la liste dans NIDOO" : "Voir les \(liste.count - montrees) autres dans NIDOO").font(rond(12, .semibold))
                             Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                         }
                         .foregroundStyle(Theme.violet)

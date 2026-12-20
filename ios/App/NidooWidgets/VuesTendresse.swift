@@ -173,32 +173,43 @@ struct VueFamille: View {
                 }
             }
             pied(etat)
-            Spacer(minLength: 0)
-            // dessous, ce qu'il reste à faire et à acheter, à cocher d'ici (Elisa, 20 déc. : à la place des attentions)
+            // dessous, ce qu'il reste à faire et à acheter, à cocher d'ici (Elisa, 20 déc. : à la place des attentions) ;
+            // autant de lignes qu'il en tient, du petit iPhone au Pro Max, sans jamais dépasser
             let choses = etat.choses("tout")
-            let place = rangees.count > 1 ? 3 : 4
-            VStack(spacing: 6) {
-                if choses.isEmpty {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.seal.fill").font(.system(size: 17)).foregroundStyle(Theme.vert)
-                        Text("Rien à faire ni à acheter").font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
-                } else {
-                    ForEach(Array(choses.prefix(choses.count > place ? place - 1 : place))) { c in chose(etat, c) }
-                    if choses.count > place {
-                        Link(destination: Partage.lien("organiser")) {
-                            HStack(spacing: 3) {
-                                Text("Voir les \(choses.count - place + 1) autres dans NIDOO").font(rond(12, .semibold))
-                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
-                            }
-                            .foregroundStyle(Theme.violet)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.leading, 4)
+            ViewThatFits(in: .vertical) {
+                liste(etat, choses, 6)
+                liste(etat, choses, 5)
+                liste(etat, choses, 4)
+                liste(etat, choses, 3)
+                liste(etat, choses, 2)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    /// Les n premières lignes ; s'il y en a plus, la dernière place dit combien il en reste.
+    private func liste(_ etat: Etat, _ choses: [Etat.Chose], _ n: Int) -> some View {
+        VStack(spacing: 6) {
+            if choses.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.seal.fill").font(.system(size: 17)).foregroundStyle(Theme.vert)
+                    Text("Rien à faire ni à acheter").font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
+            } else {
+                ForEach(Array(choses.prefix(choses.count > n ? n - 1 : n))) { c in chose(etat, c) }
+                if choses.count > n {
+                    Link(destination: Partage.lien("organiser")) {
+                        HStack(spacing: 3) {
+                            Text("Voir les \(choses.count - n + 1) autres dans NIDOO").font(rond(12, .semibold))
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                         }
+                        .foregroundStyle(Theme.violet)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 4)
                     }
                 }
             }
@@ -330,17 +341,17 @@ struct VueHumeur: View {
             VStack(spacing: 1) {
                 Art("humeur-\(h.cle)").frame(height: petit ? 27 : 29)
                 Text(h.nom)
-                    .font(rond(petit ? 9 : 9.5, .bold))
+                    .font(rond(petit ? 8.5 : 9.5, .bold))
                     .foregroundStyle(Theme.encre)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 4)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 5)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(active ? Color(hex: h.couleur, opacite: 0.2) : Color.white.opacity(0.82))
+                    .fill(active ? Theme.vert.opacity(0.16) : Color.white.opacity(0.82))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
