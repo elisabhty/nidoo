@@ -26,38 +26,6 @@ enum Action {
 
 // ───────── Choisir, dans les réglages d'un widget ─────────
 
-struct ProcheEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Proche"
-    static var defaultQuery = ProcheQuery()
-
-    var id: String
-    var nom: String
-
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(nom)") }
-}
-
-struct ProcheQuery: EntityQuery {
-    private func tous() -> [ProcheEntity] {
-        guard Partage.branche, let etat = Memoire.etat() else { return [] }
-        // seulement les proches qui ont un téléphone : un bisou à quelqu'un sans téléphone, personne ne le voit
-        return etat.autres.filter { $0.tel }.map { ProcheEntity(id: $0.id, nom: $0.n) }
-    }
-
-    func entities(for identifiers: [String]) async throws -> [ProcheEntity] {
-        tous().filter { identifiers.contains($0.id) }
-    }
-
-    func suggestedEntities() async throws -> [ProcheEntity] { tous() }
-}
-
-struct ChoixProche: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "Choisir un proche"
-    static var description = IntentDescription("Le proche de ce widget. Sans choix : le dernier à avoir pensé à toi.")
-
-    @Parameter(title: "Proche")
-    var proche: ProcheEntity?
-}
-
 enum QuelleListe: String, AppEnum {
     case taches
     case courses

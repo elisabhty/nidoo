@@ -11,8 +11,7 @@ import { useHome } from '../lib/store'
 import type { Drawing } from '../lib/types'
 import { dayLabel, isToday, timeLabel } from '../lib/util'
 import { upcoming } from '../screens/Home'
-import { ApercuBisou, ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuMur, ApercuOuEst, ApercuPhoto, ApercuSondage, ApercuUrgences, ApercuVerrouille } from './apercusWidgets'
-import { DrawingWidget } from './drawing'
+import { ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuMur, ApercuOuEst, ApercuPhoto, ApercuSondage, ApercuUrgences, ApercuVerrouille } from './apercusWidgets'
 import House from './House'
 import { WidgetsSheet } from './monPersonnage'
 import { EventIcon } from './sheets'
@@ -38,10 +37,8 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
     <House type={family.house_type} items={state.houseItems} people={people} cares={state.cares} since={state.houseSince} pet={state.pet} plots={state.plots} gold={state.owned.includes('gamelle:or')} ratio={ratio} className="h-full" />
   )
   if (w.kind === 'NidooMaison') return <Cadre taille="moyen">{maison(338 / 158)}</Cadre>
-  if (w.kind === 'NidooAttentions') return <Cadre taille="moyen"><DrawingWidget compact onOpen={onOpen} onDraw={onDraw} /></Cadre>
   if (w.kind === 'NidooPotager') return <Cadre taille="moyen"><ApercuPotager /></Cadre>
   // les neuf qui n'avaient qu'une icône (Elisa, 20 déc.) : dessinés comme sur l'iPhone, à leur taille la plus parlante
-  if (w.kind === 'NidooBisou') return <Cadre taille="petit"><ApercuBisou /></Cadre>
   if (w.kind === 'NidooFamille') return <Cadre taille="moyen"><ApercuFamille /></Cadre>
   if (w.kind === 'NidooPhoto') return <Cadre taille="moyen"><ApercuPhoto /></Cadre>
   if (w.kind === 'NidooHumeur') return <Cadre taille="moyen"><ApercuHumeur /></Cadre>

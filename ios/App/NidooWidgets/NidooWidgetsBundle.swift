@@ -15,7 +15,6 @@ struct LotNidoo: WidgetBundle {
         Organisation().body
         RendezVousDirect()
         if #available(iOS 18.0, *) {
-            BisouControle()
             EnRouteControle()
         }
     }
@@ -63,8 +62,6 @@ struct RendezVousDirect: Widget {
 struct Tendresse: WidgetBundle {
     var body: some Widget {
         MaisonWidget()
-        BisouWidget()
-        AttentionsWidget()
         FamilleWidget()
         HumeurWidget()
         OuWidget()
@@ -107,27 +104,7 @@ struct MaisonWidget: Widget {
     }
 }
 
-struct BisouWidget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "NidooBisou", intent: ChoixProche.self, provider: FournisseurProche()) { e in
-            Selon { f in VueBisou(e: e, f: f) }
-        }
-        .configurationDisplayName("Bisou express")
-        .description("Un bisou à ton proche préféré, d’un seul toucher. Marche aussi sur l’écran verrouillé.")
-        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
-    }
-}
 
-struct AttentionsWidget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "NidooAttentions", intent: ChoixProche.self, provider: FournisseurProche()) { e in
-            Selon { f in VueAttentions(e: e, f: f) }
-        }
-        .configurationDisplayName("Attentions")
-        .description("La dernière attention reçue, et quatre gestes pour répondre.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
-    }
-}
 
 struct FamilleWidget: Widget {
     var body: some WidgetConfiguration {
@@ -181,7 +158,7 @@ struct AFaireWidget: Widget {
         }
         .configurationDisplayName("À faire")
         .description("Les tâches ou les courses de la maison, à cocher sans ouvrir l’appli.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 

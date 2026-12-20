@@ -54,6 +54,18 @@ struct Planche: View {
 
     private var e: Entree { .exemple() }
 
+    /// 18 tâches à faire (Elisa, 20 déc.)
+    private var dixHuit: Entree {
+        var x = six
+        let noms = ["Sortir les poubelles", "Ranger la chambre", "Appeler le plombier", "Arroser les plantes", "Réserver le train",
+                    "Nourrir Cannelle", "Vider le lave-vaisselle", "Plier le linge", "Payer la cantine", "Changer les draps",
+                    "Tondre la pelouse", "Rendre les livres", "Laver la voiture", "Faire les vitres", "Trier les jouets",
+                    "Racheter des ampoules", "Prendre rendez-vous chez le coiffeur", "Écrire à la maîtresse"]
+        let qui = ["papa", "lea", "mamie", "tom", "moi", "noe"]
+        x.etat?.liste = noms.enumerated().map { i, t in Etat.Chose(id: "t\(i)", k: "tache", t: t, p: qui[i % qui.count]) }
+        return x
+    }
+
     /// Six à la maison, chacun dans un état différent (Elisa, 20 déc. : « s'il y a 6 personnes à des états différents »).
     private var six: Entree { Entree(date: Date(), etat: .six, apercu: true) }
     private func sixA(_ heure: Int) -> Entree {
@@ -224,10 +236,9 @@ struct Planche: View {
         switch page {
         case 1:
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueBisou(e: e, f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueBisou(e: envoye(a: "mamie", k: "bisou"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: e, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: e, f: .systemSmall) }
             }
-            Cadre(f: .systemMedium) { VueAttentions(e: e, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueFamille(e: e, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueHumeur(e: e, f: .systemMedium) }
         case 2:
@@ -245,7 +256,7 @@ struct Planche: View {
             // (les trois jeux sont partis le 17 déc.) la liste des tâches, en grand
             Cadre(f: .systemLarge) { VueAFaire(e: e, f: .systemLarge) }
         case 5:
-            Cadre(f: .systemMedium) { VueAttentions(e: envoye(a: "mamie", k: "calin"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueFamille(e: envoye(a: "mamie", k: "coeur"), f: .systemMedium) }
         case 6:
             Cadre(f: .systemLarge) { VueAFaire(e: sansTache, f: .systemLarge) }
         case 9:
@@ -261,11 +272,11 @@ struct Planche: View {
             HStack(spacing: 14) {
                 Cadre(f: .accessoryRectangular) { VueDates(e: e, f: .accessoryRectangular) }
                 Cadre(f: .accessoryCircular) { VueDates(e: e, f: .accessoryCircular) }
-                Cadre(f: .accessoryCircular) { VueBisou(e: e, f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueHumeur(e: e, f: .accessoryCircular) }
             }
             Spacer().frame(height: 30)
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueBisou(e: pasBranche, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: pasBranche, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueCompagnon(e: erreur, f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueSondage(e: pasBranche, f: .systemMedium) }
@@ -341,14 +352,13 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueFamille(e: six, f: .systemLarge) }
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueHumeur(e: six, f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueAttentions(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: six, f: .systemSmall) }
             }
         case 22:
             // Six : Mon humeur et Attentions en moyen, Bisou et Compagnon
             Cadre(f: .systemMedium) { VueHumeur(e: six, f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueAttentions(e: six, f: .systemMedium) }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueBisou(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePotager(e: six, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueCompagnon(e: six, f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueCompagnon(e: six, f: .systemMedium) }
@@ -390,13 +400,12 @@ struct Planche: View {
             // Six : tout l'écran verrouillé
             Text("9:41").font(.system(size: 76, weight: .semibold, design: .rounded)).foregroundStyle(.white)
             Cadre(f: .accessoryInline) { VueSerie(e: six, f: .accessoryInline) }
-            Cadre(f: .accessoryInline) { VueAttentions(e: six, f: .accessoryInline) }
             Cadre(f: .accessoryInline) { VueFamille(e: six, f: .accessoryInline) }
             Cadre(f: .accessoryInline) { VuePotager(e: six, f: .accessoryInline) }
             HStack(spacing: 14) {
                 Cadre(f: .accessoryCircular) { VueSerie(e: six, f: .accessoryCircular) }
                 Cadre(f: .accessoryCircular) { VueHumeur(e: six, f: .accessoryCircular) }
-                Cadre(f: .accessoryCircular) { VueBisou(e: six, f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueDates(e: six, f: .accessoryCircular) }
                 Cadre(f: .accessoryCircular) { VuePotager(e: six, f: .accessoryCircular) }
             }
             HStack(spacing: 14) {
@@ -404,13 +413,13 @@ struct Planche: View {
                 Cadre(f: .accessoryRectangular) { VueFamille(e: six, f: .accessoryRectangular) }
             }
             HStack(spacing: 14) {
-                Cadre(f: .accessoryRectangular) { VueAttentions(e: six, f: .accessoryRectangular) }
-                Cadre(f: .accessoryRectangular) { VueBisou(e: six, f: .accessoryRectangular) }
-            }
-            HStack(spacing: 14) {
                 Cadre(f: .accessoryRectangular) { VuePotager(e: six, f: .accessoryRectangular) }
                 Cadre(f: .accessoryRectangular) { VueDates(e: six, f: .accessoryRectangular) }
             }
+        case 29:
+            // 18 choses à faire : « Voir les 15 autres dans NIDOO » en moyen, « Voir les 9 autres » en grand
+            Cadre(f: .systemMedium) { VueAFaire(e: dixHuit, f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueAFaire(e: dixHuit, f: .systemLarge) }
         case 11:
             // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
             VueRdvVerrou(genre: "rdv", s: rdv)
@@ -447,7 +456,7 @@ struct Planche: View {
         default:
             Cadre(f: .systemMedium) { VueSondage(e: sixChoix, f: .systemMedium) }
             Cadre(f: .systemLarge) { VueMur(e: toutCalme, f: .systemLarge) }
-            Cadre(f: .systemMedium) { VueAttentions(e: pasBranche, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueFamille(e: pasBranche, f: .systemMedium) }
         }
     }
 }

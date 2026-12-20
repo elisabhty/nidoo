@@ -1,7 +1,7 @@
 // Les aperçus des widgets dans « Mes widgets » (Elisa, 20 déc. : « 9 widgets sur 14 présentent uniquement une icône
 // en guise d'aperçu ») : chacun dessiné comme le vrai widget de l'iPhone (ios/App/NidooWidgets), avec la vraie famille.
 // Les mêmes mises en page, les mêmes fonds, les mêmes mots ; quand il n'y a rien à montrer, ce que le widget affiche.
-import { CalendarDays, Check, ChevronRight, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Droplet, Flame, Heart, Leaf, Lock, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Star, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Droplet, Flame, Leaf, Lock, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Star, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { COLORS, PLANTS, plantStage } from '../lib/data'
 import { lireContacts } from '../lib/contactsUrgence'
@@ -44,21 +44,6 @@ const Pastille = ({ m, taille, humeur = true }: { m: Member | undefined; taille:
 const Pilule = ({ children, fond = '#fff' }: { children: ReactNode; fond?: string }) => (
   <span className="flex w-full items-center justify-center gap-1.5 rounded-full py-[7px] shadow-[0_1.5px_3px_rgba(102,70,204,0.14)]" style={{ background: fond }}>{children}</span>
 )
-
-/** Bisou express (petit) : le proche préféré, un bouton. */
-export function ApercuBisou() {
-  const { state } = useHome()
-  const p = state.members.find((m) => m.id !== state.me.id && m.user_id) ?? state.members.find((m) => m.id !== state.me.id)
-  if (!p) return <Widget fond={FOND.aurore} className="grid place-items-center text-center text-[13px] font-bold">Invite un proche pour lui envoyer un bisou</Widget>
-  const c = COLORS[p.color] ?? COLORS.lavande
-  return (
-    <Widget fond={`linear-gradient(180deg, ${c.bg}, ${c.deep})`} className="flex flex-col items-center justify-center gap-[5px]">
-      <Pastille m={p} taille={60} />
-      <p className="max-w-full truncate text-[15px] font-bold">{p.display_name}</p>
-      <Pilule><Art name="geste-bisou" size={20} /><span className="text-[14px] font-bold">Bisou</span></Pilule>
-    </Widget>
-  )
-}
 
 /** Ma famille (moyen) : tout le monde, avec son humeur ; à six ou plus, les têtes rapetissent pour que chacun tienne. */
 export function ApercuFamille() {
@@ -438,28 +423,7 @@ export function ApercuVerrouille({ kind }: { kind: string }) {
       </Verrouille>
     )
   }
-  if (kind === 'NidooBisou') {
-    const p = state.members.find((m) => m.id !== state.me.id && m.user_id)
-    return (
-      <Verrouille>
-        <Rond label="Bisou"><span className="flex flex-col items-center leading-tight"><Heart size={15} fill="#fff" strokeWidth={0} /><span className="text-[9px] font-extrabold uppercase">Bisou</span><span className="max-w-[56px] truncate text-[10px] font-semibold">{p?.display_name ?? ''}</span></span></Rond>
-      </Verrouille>
-    )
-  }
   if (kind === 'NidooUrgences') return <Verrouille><Rond label="Urgences : qui appeler ?"><Siren size={26} strokeWidth={2.2} /></Rond></Verrouille>
-  if (kind === 'NidooAttentions') {
-    const r = [...state.thoughts].filter((t) => t.to_member === state.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-    const de = r && state.members.find((m) => m.id === r.from_member)
-    return (
-      <Verrouille>
-        <Rect>
-          <span className="flex items-center gap-1 truncate text-[15px] font-bold"><Heart size={13} fill="#fff" strokeWidth={0} /> {de?.display_name ?? 'Attentions'}</span>
-          <span className="truncate text-[12px] opacity-90">{r ? DIT[r.kind] ?? DIT.mot : 'Pas encore d’attention'}</span>
-          {r && <span className="truncate text-[11px] opacity-75">{ago(r.created_at)}</span>}
-        </Rect>
-      </Verrouille>
-    )
-  }
   if (kind === 'NidooHumeur') {
     const mienne = isToday(state.me.mood_at) ? state.me.mood : null
     const Sym = SYMBOLE_HUMEUR[mienne ?? ''] ?? Sun

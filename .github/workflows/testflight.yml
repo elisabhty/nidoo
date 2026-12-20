@@ -56,6 +56,13 @@ jobs:
           chmod 700 "$RUNNER_TEMP/cles"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/cles/AuthKey_${ASC_KEY_ID}.p8"
           chmod 600 "$RUNNER_TEMP/cles/AuthKey_${ASC_KEY_ID}.p8"
+      - name: Faire de la place parmi les certificats
+        # chaque envoi crée un certificat « Apple Development » (Created via API) ; à la limite du compte, la signature
+        # échoue. On révoque ceux-là seulement (voir scripts/certificats_api.py ; Elisa, 20 déc. : « Oui révoque »).
+        env:
+          ASC_KEY: ${{ runner.temp }}/cles/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: python3 scripts/certificats_api.py
       - name: Construire, signer, envoyer
         env:
           NIDOO_A_JOUR: '1'

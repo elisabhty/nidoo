@@ -144,24 +144,6 @@ struct Fournisseur: TimelineProvider {
     }
 }
 
-/// Les widgets où l'on choisit un proche.
-struct FournisseurProche: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> Entree { .exemple() }
-
-    func snapshot(for configuration: ChoixProche, in context: Context) async -> Entree {
-        if context.isPreview { return .exemple() }
-        var e = await Source.entree()
-        e.proche = configuration.proche?.id
-        return e
-    }
-
-    func timeline(for configuration: ChoixProche, in context: Context) async -> Timeline<Entree> {
-        var e = await Source.entree()
-        e.proche = configuration.proche?.id
-        return Source.chronologie(e)
-    }
-}
-
 /// « Où sont mes proches ? » : l'état de la maison, puis la carte à la taille du widget.
 struct FournisseurOu: TimelineProvider {
     func placeholder(in context: Context) -> Entree { .exemple() }

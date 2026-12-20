@@ -266,10 +266,10 @@ struct VueAFaire: View {
     var body: some View {
         if let etat = e.etat {
             let choses = etat.choses(e.liste)
-            // le petit (20 déc.) : les trois premières, à cocher comme dans les autres
-            // le petit : trois choses et « + 4 autres » tiennent (il en montrait deux, avec de la place en dessous)
+            // trop de choses (18 tâches, par exemple) : la place qu'il faut, puis « Voir les 15 autres dans NIDOO », en
+            // violet (on touche) ; avant, le moyen s'arrêtait sans rien dire (Elisa, 20 déc.)
             let place = f == .systemLarge ? 10 : 4
-            let trop = f != .systemMedium && choses.count > place
+            let trop = choses.count > place
             VStack(alignment: .leading, spacing: f == .systemLarge ? 7 : 4) {
                 HStack(spacing: 6) {
                     Art(e.liste == "courses" ? "picto-courses" : "picto-missions").frame(width: 20, height: 20)
@@ -295,7 +295,13 @@ struct VueAFaire: View {
                 } else {
                     ForEach(Array(choses.prefix(trop ? place - 1 : place))) { c in ligne(etat, c) }
                     if trop {
-                        Text(f == .systemSmall ? "+ \(choses.count - place + 1) autres" : "+ \(choses.count - place + 1) autres dans NIDOO").font(rond(11, .semibold)).foregroundStyle(Theme.brume)
+                        Link(destination: Partage.lien(e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")) {
+                            HStack(spacing: 3) {
+                                Text("Voir les \(choses.count - place + 1) autres dans NIDOO").font(rond(12, .semibold))
+                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                            }
+                            .foregroundStyle(Theme.violet)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -311,11 +317,11 @@ struct VueAFaire: View {
     private func ligne(_ etat: Etat, _ c: Etat.Chose) -> some View {
         HStack(spacing: 6) {
             Toggle(isOn: false, intent: CocherTache(id: c.id)) {
-                Text(c.t).font(rond(f == .systemSmall ? 12.5 : 13.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                Text(c.t).font(rond(13.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
             }
             .toggleStyle(CaseACocher())
             Spacer(minLength: 0)
-            if f != .systemSmall, let p = etat.membre(c.p) {
+            if let p = etat.membre(c.p) {
                 Pastille(m: p, taille: 20, humeur: false)
             }
         }
