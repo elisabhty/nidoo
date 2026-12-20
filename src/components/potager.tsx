@@ -17,7 +17,7 @@ import { useCare } from './care'
 import type { AchatCible } from './centre'
 import { StarsPill } from './compagnon'
 import { useNuit } from './compagnonVie'
-import { Arrosoir, Carre, CarnetIcon, CarreFerme, Fait, Jardin, Outil, PanierIcon } from './potagerJardin'
+import { Arrosoir, Carre, CarnetIcon, CarreFerme, Fait, Jardin, Massif, Outil, PanierIcon } from './potagerJardin'
 import { RecetteSheet, RecettesPage } from './recettes'
 import { StarsSheet } from './stars'
 import { Art, Avatar, Btn, confirmer, Nombre, Page, Sheet } from './ui'
@@ -189,7 +189,8 @@ export function PotagerPage({ onClose, onShop, versCourses }: { onClose: () => v
           )}
         </section>
 
-        <nav aria-label="Outils du jardinier" className="jardin-outils z-20 mx-4 mt-auto pt-3">
+        <Massif nuit={nuit} />
+        <nav aria-label="Outils du jardinier" className="jardin-outils z-20 mx-4 pt-3">
           <div className="grid grid-cols-4 gap-1 rounded-[26px] bg-white p-1.5 shadow-[0_0_0_1px_rgba(60,56,82,0.06),0_14px_30px_-10px_rgba(43,30,70,0.3)]">
             <Outil nom="Graines" fond="#E1F2E6" icone={<Art name="plant-pousse" size={34} />} onClick={() => ouvrir({ k: 'graines', carre: vide ?? null })} />
             <Outil nom="Arrosoir" fond="#E4F3FF" icone={<Arrosoir size={34} />} dit={aiArrose ? 'Déjà arrosé aujourd’hui' : 'Une étoile à gagner'}

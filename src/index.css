@@ -1810,8 +1810,26 @@ html.grand-texte .soins-grille { grid-template-columns: 1fr; }
 .jardin-barriere > i:nth-child(1) { top: 10px; }
 .jardin-barriere > i:nth-child(2) { top: 24px; }
 .jardin-barriere > b { position: absolute; top: 0; display: block; width: 10px; height: 38px; border-radius: 4px 4px 2px 2px; background: linear-gradient(90deg, #CDA27A, #A67850); box-shadow: 0 1px 2px rgba(70, 44, 20, 0.2); }
-@keyframes papillonDanse { 0%, 100% { transform: translate(0, 0) rotate(-6deg); } 25% { transform: translate(12px, -9px) rotate(10deg); } 50% { transform: translate(22px, -3px) rotate(-4deg); } 75% { transform: translate(10px, -12px) rotate(8deg); } }
-.jardin-papillon { animation: papillonDanse 7s ease-in-out infinite; }
+/* la déco du jardin (Elisa, 20 déc. : « fleur + papillon et déco ») : l'arbre et le nichoir derrière la barrière, à
+   gauche ; le massif entre la carte du jour et les outils ; la nuit, tout s'assombrit, sauf la lanterne qui s'allume */
+.jardin-arbre { left: -6%; top: calc(var(--horizon) - 96px); width: 100px; }
+[data-nuit] .jardin-objet { filter: brightness(0.6) saturate(0.85); }
+.jardin-massif { flex: 1 0 58px; pointer-events: none; }
+.jardin-touffe { display: flex; align-items: flex-end; gap: 2px; }
+.jardin-balance { transform-origin: 50% 100%; animation: jardinBalance 4.2s ease-in-out infinite; }
+@keyframes jardinBalance { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.jardin-lanterne-allumee::before { content: ''; position: absolute; left: -34px; right: -34px; top: -26px; bottom: -6px; background: radial-gradient(circle at 50% 38%, rgba(255, 216, 140, 0.6), rgba(255, 216, 140, 0) 62%); }
+[data-nuit] .jardin-lanterne-allumee .jardin-objet { position: relative; filter: drop-shadow(0 0 6px rgba(255, 214, 130, 0.9)); }
+/* les papillons : trois trajets en boucle, et des ailes qui battent */
+.jardin-papillon { pointer-events: none; will-change: transform; }
+.jardin-vol-1 { animation: papillonVol1 14s ease-in-out infinite; }
+.jardin-vol-2 { animation: papillonVol2 17s ease-in-out infinite; }
+.jardin-vol-3 { animation: papillonVol3 12s ease-in-out infinite; }
+@keyframes papillonVol1 { 0%, 100% { transform: translate(0, 0) rotate(-8deg); } 22% { transform: translate(34px, -14px) rotate(10deg); } 48% { transform: translate(72px, 2px) rotate(-4deg); } 74% { transform: translate(38px, -22px) rotate(8deg); } }
+@keyframes papillonVol2 { 0%, 100% { transform: translate(0, 0) rotate(6deg); } 25% { transform: translate(-26px, -16px) rotate(-10deg); } 50% { transform: translate(-48px, 6px) rotate(4deg); } 75% { transform: translate(-18px, 14px) rotate(-6deg); } }
+@keyframes papillonVol3 { 0%, 100% { transform: translate(0, 0) rotate(-4deg); } 30% { transform: translate(40px, -18px) rotate(12deg); } 55% { transform: translate(86px, -4px) rotate(-6deg); } 80% { transform: translate(44px, 10px) rotate(6deg); } }
+.papillon-ailes { transform-box: view-box; transform-origin: 12px 12px; animation: papillonAiles 0.3s ease-in-out infinite alternate; }
+@keyframes papillonAiles { from { transform: scaleX(1); } to { transform: scaleX(0.32); } }
 @keyframes jardinSaute { 0%, 100% { transform: none; } 30% { transform: translateY(-14px) scale(0.95, 1.06); } 60% { transform: translateY(0) scale(1.06, 0.94); } }
 .jardin-saute { animation: jardinSaute 0.6s var(--ressort); transform-origin: 50% 100%; }
 /* un carré : un bac en bois, sa terre ; plus foncée une fois arrosée */
@@ -1879,7 +1897,7 @@ html.grand-texte .soins-grille { grid-template-columns: 1fr; }
 /* la nuit, les fleurettes du pré deviennent des lucioles (avant : des points gris) */
 .jardin-luciole { width: 5px; height: 5px; border-radius: 50%; background: #FFF6C2; box-shadow: 0 0 6px 2px rgba(255, 226, 120, 0.55); animation: lucioleVole 5.5s ease-in-out infinite; }
 @keyframes lucioleVole { 0%, 100% { opacity: 0.35; transform: translate(0, 0); } 30% { opacity: 1; transform: translate(5px, -6px); } 60% { opacity: 0.6; transform: translate(-3px, -10px); } 80% { opacity: 0.95; transform: translate(-6px, -3px); } }
-@media (prefers-reduced-motion: reduce) { .jardin-papillon, .jardin-saute, .cadenas-secoue, .bulle-mot, .jardin-luciole, .carre-rang > img, .carre-mur .carre-rang > img { animation: none; } .carre-arrosoir { display: none; } }
+@media (prefers-reduced-motion: reduce) { .jardin-papillon, .papillon-ailes, .jardin-balance, .jardin-saute, .cadenas-secoue, .bulle-mot, .jardin-luciole, .carre-rang > img, .carre-mur .carre-rang > img { animation: none; } .carre-arrosoir { display: none; } }
 @media (max-width: 359px) { .carre-geste { padding: 6px 8px; font-size: 12px; } .carre-rang > img { width: 46px; } .carre-rang[data-stade='jeune'] > img, .carre-rang[data-stade='mur'] > img { width: 52px; } }
 html.grand-texte .carre-terre { flex-wrap: wrap; }
 

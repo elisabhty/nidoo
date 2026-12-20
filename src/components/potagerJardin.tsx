@@ -1,7 +1,7 @@
 // Le potager, un petit jardin vivant (maquette d'Elisa, 15 déc. : « édition cozy-game ») : le ciel, la barrière, le
 // compagnon qui commente, les trois carrés en bois ; posés devant, la carte du jour et les outils du jardinier.
 import { Check, Droplet, Lock, Plus, Sun } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { plantOf, plantStage } from '../lib/data'
 import { CARRES } from '../lib/potager'
 import type { Plot, Pet } from '../lib/types'
@@ -31,25 +31,81 @@ function Decor({ nuit, brume }: { nuit: boolean; /** pas encore ouvert : une bru
       )}
       {/* les collines, la barrière, la pelouse */}
       <span className="jardin-colline absolute block" style={{ background: nuit ? '#4F6E5E' : '#C9E7B9' }} />
+      {/* la déco du jardin (Elisa, 20 déc. : « fleur + papillon et déco ») : un arbre fruitier derrière la barrière, à gauche
+          (la bulle du compagnon est à droite) ; le nichoir est dans le massif, en bas */}
+      <img src="./art/deco-arbre.webp" alt="" draggable={false} className="jardin-objet jardin-arbre absolute" />
       <span className="jardin-barriere absolute inset-x-[-6px] block" style={nuit ? { filter: 'brightness(0.62)' } : undefined}><i /><i />{Array.from({ length: 10 }, (_, i) => <b key={i} style={{ left: `${i * 10.4 + 2}%` }} />)}</span>
       <span className="jardin-pelouse absolute block" style={{ background: nuit ? 'linear-gradient(180deg, #4C7A4F 0%, #335639 100%)' : 'linear-gradient(180deg, #BCE2A5 0%, #A3D188 55%, #8CBF70 100%)' }} />
-      {([[92, 0.33, '#FFF', '#F5B82E'], [4, 0.5, '#FFE3EC', '#E77BA0'], [95, 0.62, '#F1EAFF', '#6840CC'], [5, 0.76, '#FFF', '#F5B82E']] as const).map(([x, y, c, coeur], i) => nuit ? (
+      {/* des marguerites dans l'herbe, sur les bords, entre les carrés */}
+      {([[91, 0.3, '#FFF', '#F5B82E'], [2.5, 0.47, '#FFE3EC', '#E77BA0'], [93, 0.6, '#F1EAFF', '#8E6BE0'], [3, 0.74, '#FFF', '#F5B82E'], [92, 0.86, '#FFE3EC', '#E77BA0']] as const).map(([x, y, c, coeur], i) => nuit ? (
         <span key={i} className="jardin-luciole absolute block" style={{ left: `${x}%`, top: `calc(var(--horizon) + (100% - var(--horizon)) * ${y})`, animationDelay: `${i * -1.4}s` }} />
       ) : (
-        <span key={i} className="absolute block h-[8px] w-[8px] rounded-full" style={{ left: `${x}%`, top: `calc(var(--horizon) + (100% - var(--horizon)) * ${y})`, background: `radial-gradient(circle, ${coeur} 0 32%, ${c} 36%)` }} />
+        <Marguerite key={i} c={c} coeur={coeur} t={15} className="absolute" style={{ left: `${x}%`, top: `calc(var(--horizon) + (100% - var(--horizon)) * ${y})` }} />
       ))}
-      {!nuit && <><Papillon className="left-[8%] top-[calc(var(--sat)+104px)]" c="#F5B82E" d="#FAD06C" t={20} /><Papillon className="right-[27%] top-[calc(var(--sat)+112px)]" c="#E77BA0" d="#F9B3C8" t={16} retard={-3.2} /></>}
+      {/* dans le ciel, entre les boutons du haut et la bulle */}
+      {!nuit && <><Papillon className="left-[38%] top-[calc(var(--sat)+60px)]" c="#F5B82E" d="#FAD06C" t={24} /><Papillon className="right-[12%] top-[calc(var(--sat)+64px)]" c="#E77BA0" d="#F9B3C8" t={20} retard={-4.6} vol={2} /></>}
       {brume && !nuit && <span className="absolute inset-0 block" style={{ background: 'linear-gradient(180deg, rgba(255,246,214,0) var(--sat), rgba(255,246,214,0.5) calc(var(--sat) + 70px), rgba(255,248,230,0.34) 55%, rgba(255,248,230,0) 100%)' }} />}
     </span>
   )
 }
 
-const Papillon = ({ className, c, d, t, retard = 0 }: { className: string; c: string; d: string; t: number; retard?: number }) => (
-  <svg viewBox="0 0 24 24" width={t} height={t} className={`jardin-papillon absolute ${className}`} style={{ animationDelay: `${retard}s` }}>
-    <path d="M12 12C8 6 3 7 4 11C5 14 9 15 12 13Z" fill={c} />
-    <path d="M12 12C16 6 21 7 20 11C19 14 15 15 12 13Z" fill={d} />
+/** Un papillon : il vole en boucle (vol 1, 2 ou 3 : trois trajets) et bat des ailes. */
+const Papillon = ({ className, c, d, t, retard = 0, vol = 1 }: { className: string; c: string; d: string; t: number; retard?: number; vol?: 1 | 2 | 3 }) => (
+  <span className={`jardin-papillon jardin-vol-${vol} absolute block ${className}`} style={{ animationDelay: `${retard}s` }}>
+    <svg viewBox="0 0 24 24" width={t} height={t} className="block overflow-visible">
+      <g className="papillon-ailes" style={{ animationDelay: `${retard / 7}s` }}>
+        <path d="M12 11.5C9 4.5 2.5 4.5 3 9.5C3.4 12.6 8 13.4 12 12.4Z" fill={c} />
+        <path d="M12 11.5C15 4.5 21.5 4.5 21 9.5C20.6 12.6 16 13.4 12 12.4Z" fill={c} />
+        <path d="M12 12.6C9.5 13 6 14.5 6.6 17.6C7.2 20 10.4 18.6 12 14.2Z" fill={d} />
+        <path d="M12 12.6C14.5 13 18 14.5 17.4 17.6C16.8 20 13.6 18.6 12 14.2Z" fill={d} />
+        <circle cx="6.6" cy="8.6" r="1.3" fill="#fff" opacity="0.7" />
+        <circle cx="17.4" cy="8.6" r="1.3" fill="#fff" opacity="0.7" />
+      </g>
+      <rect x="11.2" y="8.2" width="1.6" height="9.6" rx="0.8" fill="#4A3B2A" />
+      <path d="M11.6 8.6C10.8 6.6 10 5.8 9 5.4M12.4 8.6C13.2 6.6 14 5.8 15 5.4" stroke="#4A3B2A" strokeWidth="0.8" strokeLinecap="round" fill="none" />
+    </svg>
+  </span>
+)
+
+/** Une marguerite : ses pétales, son cœur, un brin. */
+const Marguerite = ({ c, coeur, t, className = '', style }: { c: string; coeur: string; t: number; className?: string; style?: CSSProperties }) => (
+  <svg viewBox="0 0 24 24" width={t} height={t} className={className} style={style} aria-hidden="true">
+    {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="12" cy="6.6" rx="3.4" ry="5" fill={c} transform={`rotate(${a} 12 12)`} />)}
+    <circle cx="12" cy="12" r="3.6" fill={coeur} />
+    <circle cx="11" cy="11" r="1.1" fill="#fff" opacity="0.55" />
   </svg>
 )
+
+/** Une marguerite sur sa tige, une petite feuille au milieu. */
+const Tige = ({ c, coeur, t, h }: { c: string; coeur: string; t: number; h: number }) => (
+  <span className="flex flex-col items-center">
+    <Marguerite c={c} coeur={coeur} t={t} />
+    <span className="relative -mt-0.5 block w-[2.5px] rounded-full bg-[#5E9A47]" style={{ height: h }}>
+      <i className="absolute left-[1px] top-[40%] block h-[5px] w-[8px] rounded-[0_80%_0_80%] bg-[#6DA24F]" />
+    </span>
+  </span>
+)
+
+/** Le massif devant les outils : des tulipes, des tournesols, la lanterne et des marguerites, deux papillons au-dessus.
+ *  Il prend la place libre entre la carte du jour et les outils ; ses pieds se cachent derrière la barre des outils. */
+export function Massif({ nuit }: { nuit: boolean }) {
+  return (
+    <div data-nuit={nuit || undefined} className="jardin-massif relative z-10" aria-hidden="true">
+      <img src="./art/deco-fleurs.webp" alt="" draggable={false} className="jardin-objet absolute bottom-[-20px] left-[2%] w-[92px]" />
+      <img src="./art/deco-cabane.webp" alt="" draggable={false} className="jardin-objet absolute bottom-[-18px] left-[25%] w-[54px]" />
+      <span className={`absolute bottom-[-20px] left-[44%] block w-[38px] ${nuit ? 'jardin-lanterne-allumee' : ''}`}><img src="./art/deco-lanterne.webp" alt="" draggable={false} className="jardin-objet block w-full" /></span>
+      <span className="jardin-touffe jardin-balance absolute bottom-[-14px] left-[60%]" style={{ animationDelay: '-2.4s' }}><Tige c="#F1EAFF" coeur="#8E6BE0" t={17} h={18} /><Tige c="#FFFFFF" coeur="#F5B82E" t={21} h={28} /></span>
+      <img src="./art/tournesol.webp" alt="" draggable={false} className="jardin-objet jardin-balance absolute bottom-[-18px] right-[17%] w-[46px]" />
+      <img src="./art/tournesol.webp" alt="" draggable={false} className="jardin-objet jardin-balance absolute bottom-[-20px] right-[3%] w-[62px]" style={{ animationDelay: '-1.8s' }} />
+      {!nuit && (
+        <>
+          <Papillon className="bottom-[30px] left-[14%]" c="#8E6BE0" d="#C9B6F5" t={22} retard={-2} vol={3} />
+          <Papillon className="bottom-[36px] right-[28%]" c="#F5B82E" d="#FAD06C" t={20} retard={-6} vol={2} />
+        </>
+      )}
+    </div>
+  )
+}
 
 /** Le jardin : le compagnon et sa bulle, puis les carrés ; la pelouse continue sous la carte et les outils (suite). */
 export function Jardin({ pet, nuit, brume, dit, saute, onCompagnon, children, suite }: { pet: Pet | null | undefined; nuit: boolean; brume: boolean; dit: string; suite: ReactNode; /** change à chaque bonne nouvelle : il saute de joie */ saute: number; onCompagnon: () => void; children: ReactNode }) {
