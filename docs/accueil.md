@@ -2,9 +2,17 @@
 
 ## Film et affiche
 
-Le montage de `public/video/nidoo-intro.mp4` dure environ 13 secondes, en 720 × 1280, H.264 et AAC. L’affiche JPEG provient du même film. Le mot-symbole `public/art/accueil/nidoo.svg` et le slogan sont affichés par l’interface. La signature de fin arrive à 9,5 secondes. En cas de remontage, vérifier ce repère dans `src/screens/Bienvenue.tsx`.
+Le montage de `public/video/nidoo-intro.mp4` dure 16 secondes, en 720 × 1280 à 25 images/s. Le MP4 contient la vidéo H.264 et une seule piste AAC stéréo à 48 kHz avec la musique et les rires. L’affiche JPEG reprend la scène d’ouverture. L’interface affiche le mot-symbole `public/art/accueil/nidoo.svg` et le slogan. La signature de fin commence avec le câlin à 11,68 secondes. En cas de remontage, ajuster `DEBUT_CALIN` et la version de l’URL dans `src/screens/Bienvenue.tsx`.
 
-Les images de cottonbro studio ont été obtenues sous [licence Pexels](https://www.pexels.com/license/).
+Les images de la séquence originale de cottonbro studio et les trois nouveaux plans ont été obtenus sous [licence Pexels](https://www.pexels.com/license/).
+
+Les nouveaux plans apparaissent dans cet ordre.
+
+- À 2,92 s, [le papa et l’enfant sous la tente](https://www.pexels.com/video/parents-spending-time-with-child-7954043/).
+- À 5,88 s, [les grands-parents et leurs petits-enfants](https://www.pexels.com/video/8308600/).
+- À 8,80 s, [les amis autour du jeu de blocs](https://www.pexels.com/video/friends-playing-jenga-7424447/).
+
+Sources de la séquence originale de cottonbro studio
 
 - [Girl running around the house](https://www.pexels.com/video/girl-running-around-the-house-5998838/)
 - [Kids playing inside the house](https://www.pexels.com/video/kids-playing-inside-the-house-5998153/)

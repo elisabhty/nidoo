@@ -49,6 +49,16 @@
 .cinema-curseur::after { content:""; position:absolute; left:.04em; bottom:-.1em; width:.075em; height:1em; background:white; border-radius:2px }
 .cinema p { margin:12px auto clamp(20px,3.8cqh,32px) }
 .cinema .entree-outils svg { width:18px; height:18px }
+/* Laisser le grand logo se ranger avant d'élargir la commande de son. */
+.cinema[data-phase=debut] .cinema-son > span { display:none }
+.cinema:not([data-phase=debut]) .entree-outils .cinema-son {
+  display:flex; align-items:center; gap:6px; justify-self:end; width:max-content;
+  padding:0 12px; border-radius:22px; background:#271850ad;
+  font-size:12px; font-weight:800; white-space:nowrap;
+}
+@container entree (width < 380px) {
+  .cinema-son span span { display:none }
+}
 
 @container entree (height < 620px) {
   .cinema h1 { font-size:clamp(26px,min(9.2cqw,5.8cqh),40px) }

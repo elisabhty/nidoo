@@ -13,6 +13,9 @@ const mouvementReduit = () => window.matchMedia('(prefers-reduced-motion: reduce
 
 type Accueil = { rejoindre: () => void }
 
+// Retour sur le canapé à la fin du montage de 16 s.
+const DEBUT_CALIN = 11.68
+
 // Elisa, 14 déc. : « Ceux qui comptent, toujours près de vous », et dessous un verbe qui s'écrit, s'efface et laisse
 // la place au suivant (Organisez, Partagez, Profitez) devant « ensemble. », qui ne bouge pas. Le dernier reste.
 const SLOGAN = 'Ceux qui comptent,\ntoujours près de vous.'
@@ -101,6 +104,7 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
   const film = useRef<HTMLVideoElement>(null)
   const [lecture, lire] = useState(false)
   const [son, entendre] = useState(true)
+  const [sonBloque, indiquerBlocage] = useState(false)
   const enAttente = useRef(attendre > 0)
   const [attente, patienter] = useState(attendre > 0)
   const depart = useRef(0)
@@ -125,6 +129,8 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
       if (film.current !== v || !souhaite.current || document.hidden || !v.paused) return
       if (!v.muted) {
         v.muted = true
+        entendre(false)
+        indiquerBlocage(true)
         void v.play().catch(() => lire(false))
       }
     })
@@ -171,10 +177,12 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
     const v = film.current!
     tap()
     v.muted = !v.muted
+    entendre(!v.muted)
+    indiquerBlocage(false)
     if (!v.muted) {
-      souhaite.current = true
-      v.currentTime = 0
-      lancer()
+      // Rejouer le début avec le son une seule fois si la lecture automatique a été bloquée.
+      if (sonBloque) v.currentTime = 0
+      if (souhaite.current) lancer()
     }
   }
   const quitter = (suite: () => void) => {
@@ -187,7 +195,7 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
   return <main className="entree cinema" data-phase={phase} onClick={e => {
     if (!indisponible && film.current?.paused && !enRoute && !(e.target as Element).closest('button')) lecturePause()
   }}>
-    <video ref={film} className="cinema-film" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
+    <video ref={film} className="cinema-film" src="./video/nidoo-intro.mp4?v=ensemble-16" poster="./video/nidoo-intro.jpg"
       style={{ opacity: image && !indisponible ? 1 : 0 }} disablePictureInPicture disableRemotePlayback controls={false}
       muted={!son} playsInline loop preload={calme ? 'none' : 'auto'} aria-hidden="true"
       onCanPlay={() => { if (film.current?.paused) lancer() }}
@@ -196,7 +204,7 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
       onTimeUpdate={e => {
         const t = e.currentTarget.currentTime
         if (phase === 'fin' && t < 1.4) recommencer(n => n + 1)
-        placer(t < 1.4 ? 'debut' : t < 9.5 ? 'milieu' : 'fin')
+        placer(t < 1.4 ? 'debut' : t < DEBUT_CALIN ? 'milieu' : 'fin')
       }}/>
     <div className="cinema-voile" aria-hidden="true"/>
     <div className="entree-page">
@@ -205,8 +213,9 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
           {enRoute ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
         </button>}
         <img className={phase === 'debut' ? 'cinema-logo' : 'cinema-logo compact'} src="./art/accueil/nidoo.svg" alt="Nidoo"/>
-        {!indisponible && <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>
+        {!indisponible && <button type="button" className={sonBloque && !son ? 'cinema-son' : undefined} onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>
           {son ? <Volume2/> : <VolumeX/>}
+          {sonBloque && !son && <span>Activer<span> le son</span></span>}
         </button>}
       </header>
       <section className="entree-actions">
