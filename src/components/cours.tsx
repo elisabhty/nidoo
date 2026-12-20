@@ -1233,7 +1233,7 @@ export type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
 // les mots d'Elisa (19 déc.) : les mêmes quatre façons pour tout le monde, l'école comme le travail
 const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: string; titre: string; texte: string }[] = [
   { k: 'photo', icone: '📸', titre: 'Importer une photo', texte: 'À partir d’une photo ou d’une capture d’écran.' },
-  { k: 'lien', icone: '🔗', titre: 'Synchroniser un emploi du temps', texte: 'Depuis Pronote, ÉcoleDirecte ou un calendrier compatible.' },
+  { k: 'lien', icone: '🔗', titre: 'Synchroniser un emploi du temps', texte: 'Depuis PRONOTE, ÉcoleDirecte ou un calendrier compatible.' },
   { k: 'type', icone: '🗓️', titre: 'Créer une semaine type', texte: 'Pour les horaires qui se répètent chaque semaine.' },
   { k: 'cours', icone: '✏️', titre: 'Ajouter un créneau', texte: 'Un cours, une activité ou un horaire de travail.' },
 ]
@@ -1314,7 +1314,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
     )
   }
   if (mode === 'photo') return <AjoutPhoto enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
-  if (mode === 'lien') return <AjoutLien enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
+  if (mode === 'lien') return <AjoutLien enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} onCapture={() => setMode('photo')} />
   if (mode === 'type') return estEnfant(enfant) ? <AjoutJourneeType enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} /> : <SemaineType membre={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
   if (mode === 'cours') return <FormulaireCours titreFeuille="Ajouter un créneau" enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
   return (
@@ -1499,39 +1499,12 @@ function texteErreurFichier(e: unknown): string {
   )
 }
 
-/** Les outils d'emploi du temps les plus courants en France, du collège à la fac (Elisa, 20 déc. : « mettre en premier
- *  les plus connus ») ; chacun a son chemin jusqu'au lien iCal. */
-type Outil = 'pronote' | 'ecoledirecte' | 'ade' | 'hyperplanning' | 'celcat' | 'autre'
-const OUTILS: { k: Outil; nom: string; pour: string }[] = [
-  { k: 'pronote', nom: 'Pronote', pour: 'Collège, lycée' },
-  { k: 'ecoledirecte', nom: 'ÉcoleDirecte', pour: 'Collège, lycée' },
-  { k: 'ade', nom: 'ADE', pour: 'Fac' },
-  { k: 'hyperplanning', nom: 'Hyperplanning', pour: 'Fac, BTS' },
-  { k: 'celcat', nom: 'Celcat', pour: 'Fac' },
-  { k: 'autre', nom: 'Autre', pour: 'Ypareo, Outlook…' },
-]
+/** Les espaces à citer, selon qui (Elisa, 20 déc.) : PRONOTE d'abord, pour les familles ; à la fac, ADE et
+ *  Hyperplanning (qui devient PRONOTE Campus en 2026) ; en alternance, NetYParéo ; au travail, Outlook et Google Agenda. */
+const ESPACES_ENFANT = 'PRONOTE, ÉcoleDirecte, ENT…'
+const ESPACES_ADULTE = 'ADE, Hyperplanning, NetYParéo, Outlook, Google Agenda…'
 
-/** Le chemin jusqu'au lien, dans l'outil choisi (sans choix : où chercher, partout). */
-function etapesLien(outil: Outil | null, moi: boolean, enfant: string): [string, string][] {
-  const ici: [string, string] = ['Ici', 'copie l’adresse, puis colle-la. Les cours déplacés ou annulés suivent tout seuls.']
-  switch (outil) {
-    // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation, sur ordinateur et sur le site mobile) : l'export
-    // n'est plus dans l'emploi du temps ; un lien par enfant dans l'espace parents ; le QR code, sur ordinateur
-    case 'pronote': return [
-      ['Pronote', moi ? 'Mes données › Compte › « Export au format iCal ».' : `Informations personnelles (ou Mes données) › Compte › « Export au format iCal », puis ${enfant} dans « Données à récupérer ».`],
-      ['Ici', 'Pronote sur un ordinateur : scanne le QR code. Sur ce téléphone : « Copier l’adresse », puis colle-la. Les cours déplacés ou annulés suivent tout seuls.'],
-    ]
-    case 'ecoledirecte': return [['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda ».'], ici]
-    // les guides des universités (Grenoble, Poitiers…) : « Export Agenda… » en bas à gauche, puis « Générer URL »
-    case 'ade': return [['ADE', 'affiche ton emploi du temps, puis « Export Agenda… » en bas à gauche. Choisis les dates jusqu’à la fin de l’année, puis « Générer URL ».'], ici]
-    case 'hyperplanning': return [['Hyperplanning', 'Emploi du temps › l’icône « iCal » en haut à droite › « Export au format iCal ».'], ici]
-    case 'celcat': return [['Celcat', 'sur ton emploi du temps, le lien « ICS » ou « S’abonner » en haut à droite.'], ici]
-    case 'autre': return [['Dans ton espace en ligne', 'cherche « Exporter en iCal », « Synchroniser » ou « S’abonner au calendrier » (Ypareo, Outlook, Google Agenda…).'], ici]
-    default: return [['Dans ton espace en ligne', 'choisis ton outil ci-dessus, ou cherche « Exporter en iCal », « Synchroniser » ou « S’abonner au calendrier ».'], ici]
-  }
-}
-
-function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () => void; onRetour: () => void }) {
+function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; onClose: () => void; onRetour: () => void; onCapture: () => void }) {
   const { state, api, toast } = useHome()
   // l'élève relie le sien depuis son propre compte Pronote : pas d'enfant à choisir dans « Données à récupérer »
   const moi = enfant.id === state.me.id
@@ -1543,9 +1516,6 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
   const [erreur, setErreur] = useState<string | null>(null)
   const [relie, setRelie] = useState<{ nom: string; fichier: boolean } | null>(null)
   const [scan, setScan] = useState(false)
-  // un enfant : Pronote d'abord, le plus courant ; un adulte choisit (la fac, une formation, le travail)
-  const [outil, setOutil] = useState<Outil | null>(adulte ? null : 'pronote')
-  const nomOutil = OUTILS.find((o) => o.k === outil)?.nom
   const champFichier = useRef<HTMLInputElement>(null)
   useEffect(() => {
     void api.cours(state.family.id).then((d) => {
@@ -1635,45 +1605,58 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
     )
   }
   return (
-    <Sheet title="Synchroniser un emploi du temps" onClose={onClose} retour={onRetour}>
-      {/* en premier : les outils les plus courants, du collège à la fac ; on touche le sien, son chemin s'affiche */}
-      <p id="outil-titre" className="mb-1.5 text-note font-semibold text-brume">{moi ? 'Ton établissement utilise' : `L’établissement de ${enfant.display_name} utilise`}</p>
-      <div role="group" aria-labelledby="outil-titre" className="mb-4 grid grid-cols-2 gap-2">
-        {OUTILS.map((o) => {
-          const on = outil === o.k
-          return (
-            <button key={o.k} type="button" aria-pressed={on} onClick={() => (select(), setErreur(null), setOutil(o.k))}
-              className={`presse flex min-h-[52px] flex-col items-start justify-center rounded-[14px] px-3 py-1.5 text-left transition-[background-color,box-shadow] duration-150 ${on ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-fond'}`}>
-              <span className="text-sous font-semibold text-teinte-fonce">{o.nom}</span>
-              <span className="text-legende text-brume">{o.pour}</span>
-            </button>
-          )
-        })}
-      </div>
-      <ol key={outil ?? 'aucun'} className="anim-entre mb-4 flex flex-col gap-2.5 text-sous">
-        {etapesLien(outil, moi, enfant.display_name).map(([t, x], i) => (
-          <li key={t} className="flex gap-3">
+    <Sheet title={moi ? 'Synchroniser mon emploi du temps' : `Synchroniser l’emploi du temps de ${enfant.display_name}`} onClose={onClose} retour={onRetour}>
+      {/* trois étapes, les mêmes pour tous (Elisa, 20 déc. : « je simplifierais ainsi ») ; les espaces cités suivent qui */}
+      <ol className="mb-4 flex flex-col gap-2.5 text-sous">
+        {([
+          `Ouvre ton espace habituel (${adulte ? ESPACES_ADULTE : ESPACES_ENFANT}).`,
+          'Recherche «\u00a0Exporter\u00a0» ou «\u00a0Synchroniser mon calendrier\u00a0».',
+          'Copie le lien et colle-le ici.',
+        ]).map((x, i) => (
+          <li key={i} className="flex gap-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-note font-semibold text-teinte-fonce">{i + 1}</span>
-            <span className="min-w-0 flex-1"><span className="font-semibold">{t}</span> : {x}</span>
+            <span className="min-w-0 flex-1">
+              {x}
+              {/* PRONOTE 2026 : l'export n'est plus dans l'emploi du temps (vu sur la démo d'Index Éducation) */}
+              {i === 1 && !adulte && <span className="mt-0.5 block text-note text-brume">Sur PRONOTE : {moi ? 'Mes données' : 'Informations personnelles'} › Compte › « Export au format iCal »{moi ? '' : `, puis ${enfant.display_name}`}.</span>}
+            </span>
           </li>
         ))}
       </ol>
-      {outil === 'pronote' && <Btn onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours}><ScanQrCode size={18} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Scanner le QR code'}</Btn>}
-      <p className={`mb-1.5 text-note font-semibold text-brume ${outil === 'pronote' ? 'mt-4' : ''}`}>{outil === 'pronote' ? 'Ou colle l’adresse' : 'L’adresse du calendrier'}</p>
+      <p className="mb-1.5 text-note font-semibold text-brume">Lien du calendrier</p>
       <div className="flex items-center gap-2">
-        <input enterKeyHint="done" id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="webcal://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
+        <input enterKeyHint="done" id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
         <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse cible flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[14px] bg-teinte-doux text-teinte-fonce"><ClipboardPaste size={19} strokeWidth={2.4} /></button>
       </div>
       {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
-      {/* si le site de l'école refuse les serveurs : le fichier .ics, au même endroit dans Pronote ou ÉcoleDirecte */}
-      <button type="button" onClick={() => (tap(), champFichier.current?.click())} disabled={enCours} className="presse mt-2 flex min-h-[52px] w-full items-center gap-3 rounded-[14px] bg-fond px-3.5 py-2 text-left disabled:opacity-50">
-        <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sous font-semibold">Ou importer le fichier .ics</span>
-          <span className="block text-note text-brume">{nomOutil && outil !== 'autre' ? `Si le site refuse le lien : « Exporter », au même endroit dans ${nomOutil}. Il ne se relit pas tout seul.` : 'Si le site refuse le lien : télécharge le calendrier. Il ne se relit pas tout seul.'}</span>
-        </span>
-      </button>
+      <div className="groupe mt-3 bg-fond">
+        {/* si le site refuse les serveurs : le fichier .ics, téléchargé au même endroit */}
+        <button type="button" onClick={() => (tap(), champFichier.current?.click())} disabled={enCours} className={`presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2 text-left disabled:opacity-50 ${adulte ? '' : 'border-b border-trait'}`}>
+          <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sous font-semibold text-teinte-fonce">Importer un fichier .ics</span>
+            <span className="block text-note text-brume">Il ne se met pas à jour tout seul.</span>
+          </span>
+        </button>
+        {/* le QR code de PRONOTE, quand il est ouvert sur un ordinateur */}
+        {!adulte && (
+          <button type="button" onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours} className="presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2 text-left disabled:opacity-50">
+            <ScanQrCode size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sous font-semibold text-teinte-fonce">Scanner le QR code</span>
+              <span className="block text-note text-brume">PRONOTE ouvert sur un ordinateur.</span>
+            </span>
+          </button>
+        )}
+      </div>
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />
+      {/* pas d'export possible : la capture d'écran, plus simple pour les parents et les ados (Elisa, 20 déc.) */}
+      <div className="mt-4 rounded-2xl bg-teinte-doux/60 px-3.5 py-3">
+        <p className="text-sous text-encre text-pretty">Certains établissements ne permettent pas l’export de l’emploi du temps, notamment sur PRONOTE.</p>
+        <button type="button" onClick={() => (tap(), onCapture())} className="presse mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-carte px-4 text-sous font-semibold text-teinte-fonce shadow-carte">
+          <Camera size={17} strokeWidth={2.4} aria-hidden="true" /> Importer depuis une capture d’écran
+        </button>
+      </div>
       <p className="mt-3 text-note text-pale">Nidoo conserve le lien sur son serveur. Tes proches ne le voient pas.</p>
       <div className="mt-4">
         <Btn kind="teinte" onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
