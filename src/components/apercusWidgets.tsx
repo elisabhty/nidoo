@@ -1,7 +1,7 @@
 // Les aperçus des widgets dans « Mes widgets » (Elisa, 20 déc. : « 9 widgets sur 14 présentent uniquement une icône
 // en guise d'aperçu ») : chacun dessiné comme le vrai widget de l'iPhone (ios/App/NidooWidgets), avec la vraie famille.
 // Les mêmes mises en page, les mêmes fonds, les mêmes mots ; quand il n'y a rien à montrer, ce que le widget affiche.
-import { CalendarDays, Check, ChevronRight, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Droplet, Flame, Leaf, Lock, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Star, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Check, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Droplet, Flame, Leaf, Lock, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Star, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { COLORS, PLANTS, plantStage } from '../lib/data'
 import { lireContacts } from '../lib/contactsUrgence'
@@ -29,7 +29,6 @@ const HUMEURS = [
   ['heureux', 'Au top', '#F5B700'], ['serein', 'Zen', '#12A594'], ['motive', 'À fond', '#F76B15'], ['fete', 'En fête', '#D6409F'],
   ['fatigue', 'Fatigue', '#8E8AA6'], ['stresse', 'Stress', '#E5484D'], ['nostalgique', 'Nostalgie', '#6E56CF'], ['triste', 'Coup de mou', '#3E9BE9'],
 ] as const
-const DIT: Record<string, string> = { coeur: 'pense à toi', calin: 't’envoie un gros câlin', courage: 't’envoie du courage', bisou: 't’envoie des bisous', mot: 't’a écrit un petit mot' }
 
 /** Le fond et la marge d'un widget (16, comme iOS). */
 const Widget = ({ fond, children, className = '', style }: { fond: string; children: ReactNode; className?: string; style?: CSSProperties }) => (
@@ -243,57 +242,6 @@ export function ApercuSondage() {
         </span>
       ))}
       {choix.length > place && <p className="text-[10.5px] font-semibold" style={{ color: BRUME }}>+ {choix.length - place} autres choix dans NIDOO</p>}
-    </Widget>
-  )
-}
-
-/** Le mur de la famille (grand) : la maison, tout le monde, et ce qui compte en ce moment. */
-export function ApercuMur() {
-  const { state } = useHome()
-  const gens = state.members.slice(0, 6)
-  const taille = gens.length <= 3 ? 54 : gens.length <= 5 ? 46 : 40
-  const cartes: { art: string; titre: string; sous: string }[] = []
-  const recue = [...state.thoughts].filter((t) => t.to_member === state.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-  const de = recue && state.members.find((m) => m.id === recue.from_member)
-  if (recue && de) cartes.push({ art: `geste-${recue.kind}`, titre: `${de.display_name} ${DIT[recue.kind] ?? DIT.mot}`, sous: ago(recue.created_at) })
-  const date = upcoming(state.events, 1)[0]
-  if (date) cartes.push({ art: date.e.kind === 'anniversaire' ? 'picto-gateau' : date.e.kind === 'rdv' ? 'picto-lieu' : 'picto-fete', titre: date.e.title, sous: date.at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) })
-  const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
-  if (taches.length) cartes.push({ art: 'picto-missions', titre: taches.length === 1 ? '1 chose à faire' : `${taches.length} choses à faire`, sous: taches[0].title })
-  const courses = state.items.filter((i) => i.kind === 'course' && !i.done)
-  if (courses.length) cartes.push({ art: 'picto-courses', titre: courses.length === 1 ? '1 course à faire' : `${courses.length} courses à faire`, sous: courses[0].title })
-  if (!cartes.length) cartes.push({ art: 'picto-etoile', titre: 'Tout est calme à la maison', sous: 'Envoie une attention à un proche' })
-  const liste = cartes.slice(0, 4)
-  const large = liste.length <= 3
-  return (
-    <Widget fond={FOND.lavande} className="flex flex-col gap-2">
-      <div className="flex items-center gap-2.5">
-        <Art name={`maison-${state.family.house_type}`} size={large ? 58 : 50} />
-        <span className="min-w-0">
-          <span className="block truncate text-[19px] font-bold">{familyLabel(state.family.name)}</span>
-          <span className="flex items-center gap-1 text-[12.5px] font-semibold" style={{ color: VIOLET_FONCE }}><Art name="picto-etoile" size={15} /> {state.family.stars} étoiles</span>
-        </span>
-      </div>
-      <div className="flex flex-1 items-center justify-center gap-0.5">
-        {gens.map((m) => (
-          <span key={m.id} className="flex min-w-0 flex-1 flex-col items-center gap-[3px]" style={{ maxWidth: gens.length <= 3 ? 96 : undefined }}>
-            <Pastille m={m} taille={taille} />
-            <span className={`max-w-full truncate font-semibold ${gens.length <= 3 ? 'text-[12px]' : 'text-[10.5px]'}`}>{m.id === state.me.id ? 'Moi' : m.display_name}</span>
-          </span>
-        ))}
-      </div>
-      <div className={`flex flex-col ${large ? 'gap-2' : 'gap-1.5'}`}>
-        {liste.map((c) => (
-          <span key={c.titre} className={`flex items-center bg-white/90 ${large ? 'min-h-[52px] gap-[11px] rounded-[18px] px-3 py-1.5' : 'min-h-[40px] gap-[9px] rounded-[15px] px-2.5 py-1'}`}>
-            <Art name={c.art} size={large ? 34 : 28} />
-            <span className="min-w-0 flex-1">
-              <span className={`block truncate font-bold leading-tight ${large ? 'text-[14.5px]' : 'text-[13px]'}`}>{c.titre}</span>
-              <span className={`block truncate font-medium leading-tight first-letter:uppercase ${large ? 'text-[12px]' : 'text-[11px]'}`} style={{ color: BRUME }}>{c.sous}</span>
-            </span>
-            <ChevronRight size={large ? 14 : 13} strokeWidth={3} style={{ color: `${BRUME}99` }} />
-          </span>
-        ))}
-      </div>
     </Widget>
   )
 }

@@ -12,7 +12,7 @@ import { useHome } from '../lib/store'
 import type { Drawing } from '../lib/types'
 import { dayLabel, isToday, timeLabel } from '../lib/util'
 import { upcoming } from '../screens/Home'
-import { ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuMur, ApercuOuEst, ApercuPhoto, ApercuSondage, ApercuUrgences, ApercuVerrouille } from './apercusWidgets'
+import { ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuOuEst, ApercuPhoto, ApercuSondage, ApercuUrgences, ApercuVerrouille } from './apercusWidgets'
 import House from './House'
 import { WidgetsSheet } from './monPersonnage'
 import { EventIcon } from './sheets'
@@ -47,7 +47,6 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   if (w.kind === 'NidooOuEst') return <Cadre taille="moyen"><ApercuOuEst /></Cadre>
   if (w.kind === 'NidooUrgences') return <Cadre taille="moyen"><ApercuUrgences /></Cadre>
   if (w.kind === 'NidooSondage') return <Cadre taille="moyen"><ApercuSondage /></Cadre>
-  if (w.kind === 'NidooMur') return <Cadre taille="grand"><ApercuMur /></Cadre>
   if (w.kind === 'NidooCompagnon') return <Cadre taille="petit"><ApercuCompagnon /></Cadre>
   if (w.kind === 'NidooSerie') return <ApercuVerrouille kind={w.kind} />
   if (w.kind === 'NidooRepas') return <Cadre taille="moyen"><ApercuRepas /></Cadre>
