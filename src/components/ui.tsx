@@ -420,8 +420,26 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
  *  le même cadre, et non dans sa zone qui défile : sur iPhone, cette zone la coupait et la barre du haut de la
  *  première restait claire au-dessus du voile (Elisa, 4 déc. : « regarde la barre en haut »). */
 const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
+/** L'onglet d'où vient la feuille (et celles ouvertes par-dessus elle) : posée sur l'écran entier, elle se cache quand
+ *  cet onglet n'est plus à l'écran (un widget ou une notification mène ailleurs), comme quand elle était dedans. */
+const OngletDesFeuilles = createContext<Element | null>(null)
 
-type ProprietesFeuille = Omit<Parameters<typeof FeuilleIci>[0], 'hors'>
+/** Cet onglet est-il parti (caché, ou en train de s'effacer) ? */
+function useOngletParti(onglet: Element | null) {
+  const parti = (o: Element | null) => !!o && (o.hasAttribute('hidden') || o.classList.contains('onglet-part'))
+  const [p, setP] = useState(() => parti(onglet))
+  useEffect(() => {
+    if (!onglet) return
+    const voir = () => setP(parti(onglet))
+    voir()
+    const mo = new MutationObserver(voir)
+    mo.observe(onglet, { attributes: true, attributeFilter: ['hidden', 'class'] })
+    return () => mo.disconnect()
+  }, [onglet])
+  return p
+}
+
+type ProprietesFeuille = Omit<Parameters<typeof FeuilleIci>[0], 'hors' | 'onglet'>
 
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
 /** Dans le parcours d'arrivée (components/parcours.tsx), les feuilles gardent le ciel de la nuit : pas de page blanche qui
@@ -432,10 +450,13 @@ export function Sheet(props: ProprietesFeuille) {
   // dans une autre feuille, on se pose dans son cadre ; sinon on regarde d'abord où on serait posée (avant d'afficher
   // quoi que ce soit : rien ne bouge à l'écran)
   const dansUneFeuille = !!useContext(CadreDesFeuilles)
+  const ongletParent = useContext(OngletDesFeuilles)
   const ancre = useRef<HTMLSpanElement>(null)
   const [hors, setHors] = useState<HTMLElement | null | undefined>(dansUneFeuille ? null : undefined)
+  const [onglet, setOnglet] = useState<Element | null>(ongletParent)
   useLayoutEffect(() => {
     if (hors !== undefined) return
+    setOnglet(ancre.current?.closest('[data-tab]') ?? null)
     // ouverte depuis un onglet : posée sur l'écran entier, comme les visionneuses (surEcran), au-dessus de la barre des
     // onglets. Restée dans l'onglet, la barre passait devant elle sur iPhone et ses boutons ne répondaient plus (Elisa,
     // 20 déc. : « Modifier la liste », « Quelle liste ? », la fiche d'un événement, « Masquer la liste » sans réaction).
@@ -443,12 +464,14 @@ export function Sheet(props: ProprietesFeuille) {
     setHors(ecran ?? cadreHorsDefilement<HTMLElement>(ancre.current, getComputedStyle, document.body))
   }, [hors])
   if (hors === undefined) return <span ref={ancre} hidden />
-  return <FeuilleIci {...props} hors={hors} />
+  return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, aCote, hors }: {
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, aCote, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
-  hors: HTMLElement | null; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+  hors: HTMLElement | null
+  /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
+  onglet: Element | null; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
   /** Une étape dans la même feuille (Elisa, 3 déc. : « éviter les deux fenêtres superposées ») : la flèche, à gauche du
@@ -559,13 +582,15 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   }, [relais])
   const close = useRef(onClose)
   close.current = onClose
+  const cachee = useOngletParti(onglet)
   useEffect(() => {
+    if (cachee) return
     if (root.current && panel.current) {
       const liberer = verrouillerDerriere(root.current)
       const focus = encadrerFocus(root.current, panel.current, () => close.current())
       return () => { liberer(); focus() }
     }
-  }, [])
+  }, [cachee])
   // ouverte par-dessus une autre (« Choisir une icône » sur « Nouvel événement ») : celle de dessous recule un peu,
   // comme dans iOS, et revient quand on referme (la relecture du 6 déc.)
   useEffect(() => {
@@ -620,7 +645,9 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
     <div
       ref={root}
       data-nidoo-sheet=""
+      hidden={cachee || undefined}
       className={`absolute inset-0 z-40 flex flex-col justify-end ${ferme ? 'pointer-events-none' : ''}`}
+      style={cachee ? { display: 'none' } : undefined}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -681,7 +708,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       </div>
     </div>
   )
-  const dedans = <CadreDesFeuilles.Provider value={monCadre}>{feuille}</CadreDesFeuilles.Provider>
+  const dedans = <OngletDesFeuilles.Provider value={onglet}><CadreDesFeuilles.Provider value={monCadre}>{feuille}</CadreDesFeuilles.Provider></OngletDesFeuilles.Provider>
   return cadre.current ? createPortal(dedans, cadre.current) : dedans
 }
 

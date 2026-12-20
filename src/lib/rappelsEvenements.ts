@@ -80,7 +80,7 @@ export function planifierRappels(events: FamEvent[]): Promise<void> {
       return
     }
     await LocalNotifications.schedule({
-      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true } })),
+      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'agenda', evt: x.eventId } })),
     }).catch(() => undefined)
   }).catch(() => undefined)
   return enCours

@@ -2578,14 +2578,14 @@ html.kb-ouvert .nidoo-toasts, html.sans-onglets .nidoo-toasts,
 .app-frame:not(.nidoo-interieur) .nidoo-toasts,
 .app-frame:has(.nidoo-panes > :not([hidden]) [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts,
 .app-frame:has(> [role="alertdialog"]) .nidoo-toasts,
-.app-frame:has(> [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts {
+.app-frame:has(> [data-nidoo-sheet]:not(.fantome, [hidden])) .nidoo-toasts {
   top: calc(var(--sat) + 8px); bottom: auto;
 }
 html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hud,
 .app-frame:not(.nidoo-interieur) .nidoo-toasts .anim-hud,
 .app-frame:has(.nidoo-panes > :not([hidden]) [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts .anim-hud,
 .app-frame:has(> [role="alertdialog"]) .nidoo-toasts .anim-hud,
-.app-frame:has(> [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts .anim-hud { animation-name: hud; }
+.app-frame:has(> [data-nidoo-sheet]:not(.fantome, [hidden])) .nidoo-toasts .anim-hud { animation-name: hud; }
 /* Un message avec « Annuler » s'affiche en haut (maquette d'Elisa, 15 déc.) : en bas, il couvrait la carte qu'on vient de
    changer et son menu. */
 .app-frame .nidoo-toasts.en-haut { top: calc(var(--sat) + 8px); bottom: auto; }

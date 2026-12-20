@@ -5,6 +5,7 @@
 // (Quand l'appli passe derrière, le pont dit de lui-même aux widgets de se remettre à jour.)
 // En retour, un widget touché dit à l'appli où s'ouvrir (« organiser », « recus »…).
 import type { PluginListenerHandle } from '@capacitor/core'
+import { LocalNotifications } from '@capacitor/local-notifications'
 import { NATIF_IOS, pont } from './pont'
 import { createRoot } from 'react-dom/client'
 import { Character } from '../components/Character'
@@ -282,10 +283,38 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
       else ecoute = h
     })
     .catch(() => undefined)
+  // L'appli déjà ouverte, revenue au premier plan par un widget (Elisa, 20 déc. : « j'ai touché le widget carte, ensuite
+  // agenda : ça change pas d'onglet ») : l'iPhone garde l'endroit demandé jusqu'à ce qu'on le lise. Si l'annonce ne nous
+  // est pas parvenue, on le lit au retour (et un peu après : le lien arrive parfois juste après le retour).
+  const relire = () => void p.depart().then((d) => d?.chemin && aller(d.chemin)).catch(() => undefined)
+  let relecture = 0
+  const auRetour = () => {
+    if (document.visibilityState !== 'visible') return
+    relire()
+    window.clearTimeout(relecture)
+    relecture = window.setTimeout(relire, 800)
+  }
+  document.addEventListener('visibilitychange', auRetour)
+  // Les rappels touchés : un événement ouvre sa fiche, les tâches du jour ouvrent « À faire » (avant, l'appli s'ouvrait
+  // là où on l'avait laissée)
+  let rappels: PluginListenerHandle | null = null
+  void LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
+    const x = a.notification.extra as { ouvrir?: string; evt?: string } | undefined
+    if (x?.ouvrir === 'agenda') aller(x.evt ? `agenda/${x.evt}` : 'agenda')
+    else if (x?.ouvrir === 'afaire') aller('afaire')
+  })
+    .then((h) => {
+      if (fini) void h.remove()
+      else rappels = h
+    })
+    .catch(() => undefined)
   return () => {
     fini = true
     window.clearTimeout(menage)
+    window.clearTimeout(relecture)
+    document.removeEventListener('visibilitychange', auRetour)
     void ecoute?.remove()
+    void rappels?.remove()
   }
 }
 

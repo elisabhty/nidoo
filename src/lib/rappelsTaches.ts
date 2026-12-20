@@ -37,7 +37,7 @@ export function planifierRappelsTaches(items: readonly ListItem[], moi: string):
     const aPoser = rappelsTachesActifs() ? tachesARappeler(items, moi) : []
     if (!aPoser.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return
     await LocalNotifications.schedule({
-      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true } })),
+      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'afaire' } })),
     })
   }).catch(() => undefined)
   return enCours
