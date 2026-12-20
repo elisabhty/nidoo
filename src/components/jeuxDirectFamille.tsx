@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { Crown } from 'lucide-react'
 import { GESTES, CHOSES } from '../lib/jeuxSoiree'
-import type { ContenuDirect, JeuDirect, SalonDirect } from '../lib/soireesDirect'
+import { texteCarte, type ContenuDirect, type JeuDirect, type SalonDirect } from '../lib/soireesDirect'
 import { select, success } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar } from './ui'
@@ -32,7 +32,7 @@ const deQ = (q: string) => (/^[aeiouyàâéèêëîïôœùûh]/i.test(q.trim())
 
 export function QuestionFamille({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
   const texte = jeu === 'probable' ? `Qui est le plus susceptible ${deQ(c.q ?? '')}` : jeu === 'dilemme' ? 'Tu préfères…' : 'Garde, échange ou zappe ?'
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : jeu === 'dilemme' ? 'text-[22px]' : 'soiree-question'}`}>{texte}</p>
+  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : jeu === 'dilemme' ? 'text-[22px]' : 'soiree-question'}`}>{texteCarte(texte)}</p>
 }
 
 // ───────────── Qui est le plus susceptible de… ─────────────
@@ -102,7 +102,7 @@ function Chose({ nom, geste }: { nom: string; geste: number | null }) {
       <span className="min-w-0 flex-1">
         {g ? <span className="soiree-petit mb-1 inline-block rounded-full px-2.5 py-0.5 font-rond text-[11px] font-extrabold uppercase" style={{ background: g.couleur, color: g.cle === 'zappe' ? '#fff' : '#111' }}>{EMOJI_GESTE[geste! - 1]} {g.label}</span>
           : <span className="mb-1 inline-block rounded-full border border-neutral-400 bg-neutral-200/80 px-2 py-0.5 text-[10px] font-extrabold uppercase text-neutral-600">Touche pour choisir</span>}
-        <span className="block font-rond text-sous font-extrabold leading-snug text-[#111]">{nom}</span>
+        <span className="block font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(nom)}</span>
       </span>
     </>
   )
@@ -181,7 +181,7 @@ export function JouerDilemme({ c, repondre }: { c: ContenuDirect; repondre: (v: 
         {items.map((t, i) => (
           <div key={i} className="contents">
             {i === 1 && <span className="soiree-petit mx-auto -my-1 z-10 rounded-full bg-[#111] px-3 py-0.5 font-rond text-note font-extrabold text-[#FDE047]">OU</span>}
-            <button type="button" onClick={() => repondre(i)} className="soiree-bouton soiree-choix min-h-[76px] grow basis-0 rounded-2xl px-4 py-3 font-rond font-extrabold leading-snug text-[#111]" style={{ background: COTES[i].fond }}>{t}</button>
+            <button type="button" onClick={() => repondre(i)} className="soiree-bouton soiree-choix min-h-[76px] grow basis-0 rounded-2xl px-4 py-3 font-rond font-extrabold leading-snug text-[#111]" style={{ background: COTES[i].fond }}>{texteCarte(t)}</button>
           </div>
         ))}
       </div>
@@ -202,7 +202,7 @@ export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; 
           <div key={i} className="soiree-cadre relative overflow-hidden rounded-2xl bg-[#FEF9EE] p-3">
             <span className="soiree-barre absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: COTES[i].fond }} aria-hidden="true" />
             <span className="relative flex items-center justify-between gap-2">
-              <span className="min-w-0 font-rond text-note font-extrabold leading-snug text-[#111]">{t}</span>
+              <span className="min-w-0 font-rond text-note font-extrabold leading-snug text-[#111]">{texteCarte(t)}</span>
               <span className="shrink-0 font-rond text-[24px] font-extrabold leading-none text-[#111]">{pct}%</span>
             </span>
             <span className="relative mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] font-bold text-[#111]">

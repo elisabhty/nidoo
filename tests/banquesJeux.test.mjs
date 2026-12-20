@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadTs } from './loadTs.mjs'
 
-const { AMBIANCES_DIRECT, LONGUEURS, demarrer, manches, suivanteDansPartie, prochaine } = await loadTs('src/lib/soireesDirect.ts')
+const { AMBIANCES_DIRECT, LONGUEURS, demarrer, manches, suivanteDansPartie, prochaine, texteCarte } = await loadTs('src/lib/soireesDirect.ts')
 const { CHOSES } = await loadTs('src/lib/jeuxSoiree.ts')
 const { THEMES_QDN, QDN_MANCHES, texteQdn, questionsAuHasard, themeDeQuestion } = await loadTs('src/lib/parties.ts')
 const { tirerCartes } = await loadTs('src/lib/tirageJeux.ts')
@@ -140,4 +140,11 @@ test('Le thème Couple est distinct des sélections familiales, y compris au mom
   assert.equal(themeDeQuestion(149).cle, 'liens')
   assert.ok(questionsAuHasard().every((id) => themeDeQuestion(id) !== theme))
   assert.ok(questionsAuHasard(8, theme).every((id) => themeDeQuestion(id) === theme))
+})
+
+test('Les guillemets et la ponctuation restent attachés sur les petits écrans', () => {
+  assert.equal(texteCarte('dire « allez, un dernier » ?'), 'dire «\u00a0allez, un dernier\u00a0»\u00a0?')
+  assert.equal(texteCarte('Encore 1 % !'), 'Encore 1\u00a0%\u00a0!')
+  assert.equal(texteCarte('Avec 20 €'), 'Avec 20\u00a0€')
+  assert.equal(texteCarte(), '')
 })

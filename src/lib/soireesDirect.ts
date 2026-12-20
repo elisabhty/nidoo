@@ -11,6 +11,12 @@ import { tirerCartes } from './tirageJeux'
 
 // probable, trio, dilemme : les anciens jeux « sur un seul téléphone », passés en direct (Elisa, 12 déc.)
 export type JeuDirect = 'avoues' | 'classe' | 'roles' | 'grave' | 'ecrit' | 'verites' | 'connait' | 'probable' | 'trio' | 'dilemme'
+
+/** Garde la ponctuation avec le mot voisin à l’écran, sans changer les cartes envoyées. */
+export function texteCarte(texte = '') {
+  return texte.replace(/« /g, '«\u00a0').replace(/ ([?!»%€])/g, '\u00a0$1')
+}
+
 /** Les jeux en deux temps : on écrit en secret, puis on vote (ou la vedette valide). */
 export const DEUX_TEMPS: JeuDirect[] = ['ecrit', 'verites', 'connait']
 export type ActionDirect = 'entrer' | 'repondre' | 'reveler' | 'suivante' | 'quitter' | 'lire'

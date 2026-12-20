@@ -3084,7 +3084,10 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @media (prefers-reduced-motion: reduce) { .jeu-barre-bouton { transition: none; } }
 /* un petit iPhone, en pleine partie : le retour, les étoiles et « Abandonner » prennent la barre ; le nom du jeu (déjà sur
    le plateau) s'efface plutôt que de passer sous les étoiles (Elisa, 19 déc.) */
-@media (max-width: 374px) { .page-jeu-titre:has(+ div > button:nth-of-type(2)) { visibility: hidden; } }
+@media (max-width: 374px) {
+  .page-jeu-titre { white-space: normal; text-wrap: balance; line-height: 1.15; }
+  .page-jeu-titre:has(+ div > button:nth-of-type(2)) { visibility: hidden; }
+}
 
 /* Les questions de la cuisine : la suivante arrive de la droite, la précédente de la gauche */
 @media (prefers-reduced-motion: no-preference) {

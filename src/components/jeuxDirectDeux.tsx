@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import type { ContenuDirect, SalonDirect } from '../lib/soireesDirect'
+import { texteCarte, type ContenuDirect, type SalonDirect } from '../lib/soireesDirect'
 import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar } from './ui'
@@ -37,7 +37,7 @@ export function JouerEcrit({ c, repondre }: { c: ContenuDirect; repondre: (v: st
   const ok = t.trim().length > 0
   return (
     <form className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre(t.trim()) }}>
-      <p className="soiree-question mb-3 font-rond font-extrabold leading-snug text-[#111]">{c.q}</p>
+      <p className="soiree-question mb-3 font-rond font-extrabold leading-snug text-[#111]">{texteCarte(c.q)}</p>
       <div className="soiree-cadre mb-3.5 rounded-2xl bg-[#FEF9EE] p-3">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[11px] font-extrabold uppercase text-neutral-600">Ta réponse secrète</span>
@@ -60,7 +60,7 @@ export function JouerVerites({ c, repondre }: { c: ContenuDirect; repondre: (v: 
   ]
   return (
     <form data-ok className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre({ phrases: p.map((x) => x.trim()), mensonge: 2 }) }}>
-      <p className="mb-2.5 font-rond text-sous font-extrabold leading-snug text-[#111]">Thème : {c.q}</p>
+      <p className="mb-2.5 font-rond text-sous font-extrabold leading-snug text-[#111]">Thème : {texteCarte(c.q)}</p>
       <div className="mb-3.5 flex grow flex-col gap-2">
         {lignes.map((l, i) => (
           <label key={i} className="soiree-petit flex max-h-[124px] grow items-center gap-2 rounded-2xl bg-[#FEF9EE] p-2">
@@ -87,7 +87,7 @@ export function JouerConnait({ c, gens, moi, repondre }: { c: ContenuDirect; gen
         {vedette && <Avatar m={vedette} size={24} />}
         <span className="text-[11px] font-extrabold uppercase text-(--accent)">{jeSuis ? 'C’est toi la vedette !' : `Devine la réponse de ${nomDe(vedette, moi)} !`}</span>
       </span>
-      <p className="soiree-question mb-3 font-rond font-extrabold leading-snug text-[#111]">{c.q}</p>
+      <p className="soiree-question mb-3 font-rond font-extrabold leading-snug text-[#111]">{texteCarte(c.q)}</p>
       <div className="soiree-cadre mb-3.5 rounded-2xl bg-[#FEF9EE] p-3">
         <span className="mb-1.5 block text-[11px] font-extrabold uppercase text-neutral-600">{jeSuis ? 'Ta vraie réponse secrète' : `Ce que ${nomDe(vedette, moi)} va répondre`}</span>
         <input className={champ} maxLength={45} value={t} onChange={(e) => setT(e.target.value)} placeholder="En 1 à 4 mots…" aria-label="Ta réponse" enterKeyHint="send" />

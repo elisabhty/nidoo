@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, RotateCcw } from 'lucide-react'
 import {
-  AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, RANGS, chaos, demarrer, manches, prochaine, suivanteDansPartie, thermo, unite,
+  AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, RANGS, chaos, demarrer, manches, prochaine, suivanteDansPartie, texteCarte, thermo, unite,
   type ActionDirect, type ContenuDirect, type JeuDirect, type ReponseDirect, type SalonDirect,
 } from '../lib/soireesDirect'
 import { EN_LIGNE, useHome } from '../lib/store'
@@ -336,10 +336,10 @@ function Salon({ jeu }: { jeu: Def }) {
             </div>
           ) : phase === 'vote' ? (
             <div key={`v-${s.id}-${s.manche}`} className="soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8">
-              {jeu.id === 'ecrit' && <p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{s.contenu.q}</p>}
+              {jeu.id === 'ecrit' && <p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(s.contenu.q)}</p>}
               {jeu.id === 'ecrit' && <VoterEcrit s={s} gens={gens} moi={moi.id} monTexte={monTexte.current} repondre={repondre} />}
               {jeu.id === 'verites' && <VoterVerites s={s} gens={gens} moi={moi.id} repondre={repondre} />}
-              {jeu.id === 'connait' && <><p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{s.contenu.q}</p><ValiderConnait s={s} gens={gens} moi={moi.id} repondre={repondre} /></>}
+              {jeu.id === 'connait' && <><p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(s.contenu.q)}</p><ValiderConnait s={s} gens={gens} moi={moi.id} repondre={repondre} /></>}
             </div>
           ) : phase === 'attente' ? (
             // plus de bouton « Révéler » (Elisa, 12 déc.) : tout se dévoile seul quand chacun a répondu
@@ -415,7 +415,7 @@ function Question({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; 
   if (jeu === 'classe') return null
   if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} verdict={verdict} />
   const texte = jeu === 'grave' ? `${c.q} C’est grave ou pas ?` : c.q
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texte}</p>
+  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texteCarte(texte)}</p>
 }
 
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
@@ -480,7 +480,7 @@ function JouerClasse({ c, repondre }: { c: ContenuDirect; repondre: (v: number[]
           const b = r ? RANGS[r - 1] : null
           return (
             <button key={i} type="button" onClick={() => toucher(i)} aria-label={`${t}${b ? `, rang ${r} : ${b.label}` : ''}`} className={`soiree-carte flex min-h-[64px] w-full grow items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left ${r ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
-              <span className="min-w-0 flex-1 font-rond text-sous font-extrabold leading-snug text-[#111]">{t}</span>
+              <span className="min-w-0 flex-1 font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(t)}</span>
               {b ? <span className="soiree-sticker soiree-petit shrink-0 rounded-full px-2.5 py-1 text-center font-rond text-[11px] font-extrabold uppercase leading-tight text-[#111]" style={{ background: b.fond, '--rot': b.rot } as CSSProperties}>{r}<br />{b.label}</span>
                 : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[2.5px] border-dashed border-neutral-400 font-extrabold text-neutral-400" aria-hidden="true">?</span>}
             </button>
@@ -508,7 +508,7 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
       <div className="-mt-1 flex grow flex-col gap-2">
         {roles.map((role, r) => (
           <div key={r} className="soiree-cadre flex grow flex-col justify-center rounded-2xl bg-[#FEF9EE] px-2.5 py-2">
-            <p className="mb-1.5 font-rond text-sous font-extrabold text-[#111]">{role}</p>
+            <p className="mb-1.5 font-rond text-sous font-extrabold text-[#111]">{texteCarte(role)}</p>
             <div className={`grid gap-1 ${joueurs.length <= 4 ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(64px,1fr))]'}`}>
               {joueurs.map((j) => {
                 const ici = valides[r] === j
@@ -633,7 +633,7 @@ function VerdictClasse({ s, moi, gens }: PropsVerdict) {
           return (
             <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
               <span className="soiree-petit inline-block rounded-full px-2.5 py-0.5 font-rond text-[11px] font-extrabold uppercase text-[#111]" style={{ background: b.fond }}>{place + 1} · {b.label}</span>
-              <p className="mt-1 font-rond text-note font-extrabold leading-snug text-[#111]">{items[i]}</p>
+              <p className="mt-1 font-rond text-note font-extrabold leading-snug text-[#111]">{texteCarte(items[i])}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-neutral-700">
                 <span>moyenne {moyennes[i].toFixed(1).replace('.', ',')}</span>
                 {mien && <span className={mien[i] === place + 1 ? 'text-emerald-700' : 'text-(--accent)'}>toi : {mien[i]}{mien[i] === place + 1 ? ' ✓' : ''}</span>}
@@ -661,7 +661,7 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
         const elus = tri.filter(([, v]) => v.length === max).map(([k]) => k)
         return (
           <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
-            <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-(--accent)">{role}</p>
+            <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-(--accent)">{texteCarte(role)}</p>
             {max > 0 && (
               <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
                 <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><Visages ids={elus} gens={gens} /><span className="truncate font-rond text-sous font-extrabold text-[#111]">{elus.map((e) => nomDe(gens.get(e), moi)).join(' et ')}</span></span>
