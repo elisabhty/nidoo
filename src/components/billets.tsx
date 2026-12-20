@@ -25,6 +25,8 @@ export async function billetDuFichier(f: File): Promise<BilletALier> {
 
 /** Une image en grand sur fond blanc, y compris les captures de QR codes. */
 function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: () => void; onRetirer?: () => void }) {
+  // une image que l'iPhone ne sait pas lire (ou un lien expiré) : on le dit, plutôt qu'un écran blanc
+  const [illisible, setIllisible] = useState(false)
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
@@ -42,7 +44,7 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
         ) : <span className="w-11" />}
       </div>
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
-        {billet.url ? <img src={billet.url} alt={nomPiece(billet)} className="max-h-full max-w-full object-contain" /> : <p className="text-brume">Impossible d’ouvrir cette pièce jointe.</p>}
+        {billet.url && !illisible ? <img src={billet.url} alt={nomPiece(billet)} onError={() => setIllisible(true)} className="max-h-full max-w-full object-contain" /> : <p className="px-6 text-center text-brume">Impossible d’afficher cette pièce jointe.</p>}
       </div>
     </div>,
   )
@@ -122,6 +124,9 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   const [envoi, setEnvoi] = useState(false)
   // ceux qu'on vient d'ajouter : ils arrivent d'un petit rebond (Elisa, 19 déc. : « pas de micro-interaction »)
   const [arrives, setArrives] = useState<string[]>([])
+  // les images qui ne se chargent pas : leur vignette montre l'icône et le nom, au lieu d'une case vide qu'on ne
+  // reconnaît pas (Elisa, 20 déc. : « impossible de cliquer sur l'image », une case grise sans rien dedans)
+  const [illisibles, setIllisibles] = useState<string[]>([])
   const champ = useRef<HTMLInputElement>(null)
   const vivant = useRef(true)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
@@ -220,11 +225,11 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
         {(liste ?? []).map((b) => (
           <div key={b.id} data-retire={`billet:${b.id}`} className={`relative min-w-0 ${arrives.includes(b.id) ? 'anim-pop' : ''}`}>
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${nomPiece(b)}`}>
-            {b.type !== 'application/pdf' && b.url ? (
+            {b.type !== 'application/pdf' && b.url && !illisibles.includes(b.id) ? (
               // la photo du billet en entier, comme un aperçu de Fichiers sur iPhone (Elisa, 13 déc. : « version Apple ») :
               // posée au milieu de la vignette, à son format, coins arrondis, fin contour et petite ombre
               <span className="flex h-full w-full items-center justify-center p-2.5">
-                <img src={b.url} alt="" className="block h-auto max-h-full w-auto max-w-full rounded-[7px] bg-white shadow-[0_0_0_0.5px_rgba(29,26,43,0.14),0_3px_8px_-2px_rgba(29,26,43,0.28)]" />
+                <img src={b.url} alt="" onError={() => setIllisibles((l) => (l.includes(b.id) ? l : [...l, b.id]))} className="block h-auto max-h-full w-auto max-w-full rounded-[7px] bg-white shadow-[0_0_0_0.5px_rgba(29,26,43,0.14),0_3px_8px_-2px_rgba(29,26,43,0.28)]" />
               </span>
             ) : (
               <>

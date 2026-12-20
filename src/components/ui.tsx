@@ -435,7 +435,12 @@ export function Sheet(props: ProprietesFeuille) {
   const ancre = useRef<HTMLSpanElement>(null)
   const [hors, setHors] = useState<HTMLElement | null | undefined>(dansUneFeuille ? null : undefined)
   useLayoutEffect(() => {
-    if (hors === undefined) setHors(cadreHorsDefilement<HTMLElement>(ancre.current, getComputedStyle, document.body))
+    if (hors !== undefined) return
+    // ouverte depuis un onglet : posée sur l'écran entier, comme les visionneuses (surEcran), au-dessus de la barre des
+    // onglets. Restée dans l'onglet, la barre passait devant elle sur iPhone et ses boutons ne répondaient plus (Elisa,
+    // 20 déc. : « Modifier la liste », « Quelle liste ? », la fiche d'un événement, « Masquer la liste » sans réaction).
+    const ecran = ancre.current?.closest('.nidoo-panes')?.closest<HTMLElement>('.app-frame')
+    setHors(ecran ?? cadreHorsDefilement<HTMLElement>(ancre.current, getComputedStyle, document.body))
   }, [hors])
   if (hors === undefined) return <span ref={ancre} hidden />
   return <FeuilleIci {...props} hors={hors} />
