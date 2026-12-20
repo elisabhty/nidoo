@@ -3026,3 +3026,9 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .musique-barres > span:nth-child(3) { animation-delay: -0.6s; }
 @keyframes musiqueBarre { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .musique-barres > span { animation: none; transform: scaleY(0.7); } }
+
+/* La carte d'un resto ou d'une sortie, ouverte depuis la fiche d'un événement : un contour violet qui pulse deux fois
+   (Elisa, 20 déc.) */
+@keyframes carteMontree { 0%, 100% { outline-color: rgba(104, 64, 204, 0); } 35%, 65% { outline-color: rgba(104, 64, 204, 0.55); } }
+.carte-montree { outline: 3px solid rgba(104, 64, 204, 0); outline-offset: 2px; animation: carteMontree 1.2s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) { .carte-montree { animation: none; outline-color: rgba(104, 64, 204, 0.45); } }

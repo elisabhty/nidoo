@@ -1,12 +1,13 @@
-import { ChevronRight, Gift, Images, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { ChevronRight, Gift, Images, Plus, Ticket, Utensils } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { titreCalendrier } from '../lib/calendrier'
-import { demanderAlbum, demanderEnvies } from '../lib/demandes'
+import { demanderAlbum, demanderEnvies, demanderLieuEnvie } from '../lib/demandes'
 import { peutGererAlbum } from '../lib/droits'
-import { labelOccasion, listesDe } from '../lib/envies'
+import { labelOccasion, listesDe, listesMasquees, OCCASIONS_PROPOSEES, type EnvieLieu } from '../lib/envies'
 import { contentLine, folderStats } from '../lib/folders'
 import { success, tap } from '../lib/haptic'
-import { aDesCadeaux, aDesPhotos, aQuiLaListe, listeDOffice, listePourEvenement, memeListe } from '../lib/liensEvenements'
+import { aDesCadeaux, aDesPhotos, aQuiLaListe, aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement, listeDOffice, listePourEvenement, memeListe } from '../lib/liensEvenements'
+import { composerLieu } from '../lib/lieuEvenement'
 import { useHome } from '../lib/store'
 import type { FamEvent, Folder, Member } from '../lib/types'
 import { signalerLiens, useLiensEvenements } from '../lib/useLiensEvenements'
@@ -20,9 +21,19 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   const { state, api, run, toast } = useHome()
   const { me, members, family, folders } = state
   const { connu, listes } = useLiensEvenements()
-  const [occupe, setOccupe] = useState<'liste' | 'album' | null>(null)
+  const [occupe, setOccupe] = useState<'liste' | 'album' | 'lieu' | null>(null)
   const enCours = useRef(false)
   const [choix, setChoix] = useState(false)
+  // les restos et sorties de la wishlist (Elisa, 20 déc. : « on peut relier à un resto / sortie ») : lus à l'ouverture
+  // de la fiche, pour dire celui qui est relié ou proposer d'en relier un
+  const avecLieu = aUnLieuEnvie(ev)
+  const [lieux, setLieux] = useState<EnvieLieu[] | null>(null)
+  useEffect(() => {
+    if (!avecLieu) return
+    let vivant = true
+    api.enviesLieux(family.id).then((l) => { if (vivant) setLieux(l) }, () => undefined)
+    return () => { vivant = false }
+  }, [api, family.id, avecLieu])
 
   // « Anniversaire de Léa », « Mariage de Sofia » : le nom de l'album qu'on crée d'ici (40 caractères dans la base)
   const nomAlbum = titreCalendrier(ev).trim().slice(0, 40).trim()
@@ -46,7 +57,7 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
     onPartir()
     demanderAlbum(id)
   }
-  const seulAFaire = async (quoi: 'liste' | 'album', f: () => Promise<void>) => {
+  const seulAFaire = async (quoi: 'liste' | 'album' | 'lieu', f: () => Promise<void>) => {
     if (enCours.current) return
     enCours.current = true
     setOccupe(quoi)
@@ -64,12 +75,25 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
     if (!proprietaire) return
     tap()
     const neuve = listePourEvenement(ev)
-    const siennes = listesDe(await api.envies(family.id), proprietaire).filter((c) => c !== 'quotidien' && !listes.some((l) => l.owner_id === proprietaire && l.cle === c))
-    // une liste du même nom, faite avant ce lien : c'est elle
-    let cle = siennes.find((c) => memeListe(c, neuve)) ?? neuve
-    const autres = siennes.filter((c) => c !== cle).slice(0, 6)
+    // toutes ses listes (Elisa, 20 déc. : « pourquoi il n'y a que ça comme wishlist ») : Noël et Anniversaire (sauf
+    // masquées), Toute l'année et celles qu'on a créées ; une liste déjà reliée à un autre événement dit lequel, et la
+    // choisir la déplace ici
+    const envies = await api.envies(family.id)
+    const masquees = listesMasquees(envies, proprietaire)
+    const siennes = [...OCCASIONS_PROPOSEES.map((o) => o.key as string).filter((c) => !masquees.includes(c)), ...listesDe(envies, proprietaire)]
+    // une liste du même nom, faite avant ce lien et libre : c'est elle
+    const ailleurs = (c: string) => {
+      const lien = listes.find((l) => l.owner_id === proprietaire && l.cle === c && l.event_id && l.event_id !== ev.id)
+      return lien ? state.events.find((e) => e.id === lien.event_id) ?? null : null
+    }
+    let cle = siennes.find((c) => memeListe(c, neuve) && !ailleurs(c)) ?? neuve
+    const autres = siennes.filter((c) => c !== cle).slice(0, 8)
     if (autres.length) {
-      const i = await choisir({ title: `La wishlist de « ${ev.title} »`, actions: [{ label: cle === neuve ? 'Nouvelle wishlist' : `« ${labelOccasion(cle)} »` }, ...autres.map((c) => ({ label: `« ${labelOccasion(c)} »` }))] })
+      const nom = (c: string) => {
+        const e = ailleurs(c)
+        return `« ${labelOccasion(c)} »${e ? ` · reliée à ${titreCalendrier(e)}` : ''}`
+      }
+      const i = await choisir({ title: `La wishlist de « ${ev.title} »`, actions: [{ label: cle === neuve ? 'Nouvelle wishlist' : nom(cle) }, ...autres.map((c) => ({ label: nom(c) }))] })
       if (i < 0) return
       if (i > 0) cle = autres[i - 1]
     }
@@ -102,6 +126,50 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
     ouvrirAlbum(id)
   })
 
+  // ───── le resto ou la sortie ─────
+  const relie = lieux?.find((x) => x.event_id === ev.id) ?? null
+  const proposes = lieux && !relie && !passe ? lieuxPourEvenement(lieux, ev, state.events) : []
+  const genres = genresPourEvenement(ev)
+  const ouvrirLieuEnvie = (x: EnvieLieu) => {
+    tap()
+    onPartir()
+    demanderLieuEnvie({ genre: x.genre, id: x.id })
+  }
+  /** relié : la wishlist le dit (« Prévu … »), et l'événement prend son adresse s'il n'en a pas */
+  const relier = async (x: EnvieLieu) => {
+    for (const y of lieux ?? []) if (y.event_id === ev.id && y.id !== x.id) await api.modifierEnvieLieu(family.id, y.id, { event_id: null })
+    await api.modifierEnvieLieu(family.id, x.id, { event_id: ev.id })
+    setLieux((l) => l?.map((y) => (y.id === x.id ? { ...y, event_id: ev.id } : y.event_id === ev.id ? { ...y, event_id: null } : y)) ?? l)
+    window.dispatchEvent(new Event('nidoo-envies'))
+    const lieu = !ev.lieu?.trim() ? composerLieu({ nom: x.titre, adresse: x.adresse ?? '', complement: '' }) : null
+    if (lieu) await run((a) => a.updateEvent(ev.id, { lieu }), undefined, (st) => ({ ...st, events: st.events.map((e) => (e.id === ev.id ? { ...e, lieu } : e)) }))
+    success()
+  }
+  const nomLieu = (x: EnvieLieu) => `${x.genre === 'resto' ? '🍽️' : '🎟️'} ${x.titre}${x.fait_at ? ' · déjà testé' : ''}`
+  const choisirLieu = (titre: string, liste: EnvieLieu[]) => seulAFaire('lieu', async () => {
+    tap()
+    const i = await choisir({ title: titre, actions: liste.slice(0, 8).map((x) => ({ label: nomLieu(x) })) })
+    if (i < 0) return
+    await relier(liste[i])
+  })
+  const gererLieu = (x: EnvieLieu) => seulAFaire('lieu', async () => {
+    tap()
+    const autres = lieux ? lieuxPourEvenement(lieux, ev, state.events) : []
+    const actions = [{ label: 'Voir dans la wishlist' }, ...(autres.length ? [{ label: x.genre === 'resto' ? 'Changer de resto' : 'Changer de sortie' }] : []), { label: 'Ne plus relier', destructive: true }]
+    const i = await choisir({ title: x.titre, actions })
+    if (i < 0) return
+    const quoi = actions[i].label
+    if (quoi === 'Voir dans la wishlist') return ouvrirLieuEnvie(x)
+    if (quoi === 'Ne plus relier') {
+      await api.modifierEnvieLieu(family.id, x.id, { event_id: null })
+      setLieux((l) => l?.map((y) => (y.id === x.id ? { ...y, event_id: null } : y)) ?? l)
+      window.dispatchEvent(new Event('nidoo-envies'))
+      return
+    }
+    const j = await choisir({ title: x.genre === 'resto' ? 'Un autre resto' : 'Une autre sortie', actions: autres.slice(0, 8).map((y) => ({ label: nomLieu(y) })) })
+    if (j >= 0) await relier(autres[j])
+  })
+
   const lignes: { cle: string; art: React.ReactNode; titre: string; detail?: string; plus?: boolean; agir: () => void; occupe?: boolean }[] = []
   const cadeau = <Gift size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
   if (office) {
@@ -119,6 +187,13 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
     lignes.push({ cle: f.id, art: <MiniCouverture folder={f} cover={s.cover} />, titre: f.name === nomAlbum ? 'L’album' : f.name, detail: contentLine(s), agir: () => ouvrirAlbum(f.id) })
   }
   if (nouvelAlbum) lignes.push({ cle: 'album+', art: <Images size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: 'Ajouter un album', plus: true, agir: () => void ajouterAlbum(), occupe: occupe === 'album' })
+  if (relie) {
+    const I = relie.genre === 'resto' ? Utensils : Ticket
+    lignes.push({ cle: 'lieu', art: relie.photo ? <img src={relie.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" /> : <I size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: relie.titre, detail: relie.genre === 'resto' ? 'Le resto, dans la wishlist' : 'La sortie, dans la wishlist', agir: () => void gererLieu(relie), occupe: occupe === 'lieu' })
+  } else if (proposes.length) {
+    const titre = genres.length > 1 ? 'Relier un resto ou une sortie' : genres[0] === 'resto' ? 'Relier un resto de la wishlist' : 'Relier une sortie de la wishlist'
+    lignes.push({ cle: 'lieu+', art: genres[0] === 'lieu' ? <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <Utensils size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre, plus: true, agir: () => void choisirLieu(titre, proposes), occupe: occupe === 'lieu' })
+  }
   if (!lignes.length) return null
 
   return (

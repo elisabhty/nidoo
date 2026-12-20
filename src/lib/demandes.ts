@@ -270,3 +270,64 @@ export function useDemandeCompagnon(f: (lieu: LieuDemande) => void) {
     }
   }, [])
 }
+
+// ───────── Un événement ↔ un resto ou une sortie de la wishlist (Elisa, 20 déc.) ─────────
+
+const ecoutesVoirOrganiser = new Set<() => void>()
+/** Ouvrir la fiche d'un événement de l'agenda depuis un autre onglet (un resto prévu dans la wishlist) : l'onglet
+ *  Organiser prend la demande, l'appli change d'onglet. */
+export function allerALEvenement(id: string) {
+  demanderOrganiser({ seg: 'agenda', evt: id })
+  for (const f of ecoutesVoirOrganiser) f()
+}
+/** L'appli : aller sur l'onglet Organiser quand on y envoie une fiche d'événement. */
+export function useAllerALEvenementVue(f: () => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const voir = () => actuelle.current()
+    ecoutesVoirOrganiser.add(voir)
+    return () => {
+      ecoutesVoirOrganiser.delete(voir)
+    }
+  }, [])
+}
+
+export type DemandeLieuEnvie = { genre: 'resto' | 'lieu'; id: string }
+let lieuEnvieEnAttente: DemandeLieuEnvie | null = null
+const ecoutesLieuEnvie = new Set<() => void>()
+/** Ouvrir un resto ou une sortie de la wishlist depuis la fiche d'un événement. */
+export function demanderLieuEnvie(d: DemandeLieuEnvie) {
+  lieuEnvieEnAttente = d
+  for (const f of ecoutesLieuEnvie) f()
+}
+/** L'appli change d'onglet (la Wishlist prendra la demande en s'ouvrant). */
+export function useDemandeLieuEnvieVue(f: () => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const voir = () => actuelle.current()
+    ecoutesLieuEnvie.add(voir)
+    return () => {
+      ecoutesLieuEnvie.delete(voir)
+    }
+  }, [])
+}
+/** La Wishlist prend la demande : le bon onglet, puis la carte. */
+export function useDemandeLieuEnvie(f: (d: DemandeLieuEnvie) => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = () => {
+      const d = lieuEnvieEnAttente
+      if (!d) return
+      lieuEnvieEnAttente = null
+      actuelle.current(d)
+    }
+    prendre()
+    ecoutesLieuEnvie.add(prendre)
+    return () => {
+      ecoutesLieuEnvie.delete(prendre)
+    }
+  }, [])
+}

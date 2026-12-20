@@ -1042,7 +1042,7 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
 /** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
  *  `prep0` : ses choses à préparer, reprises dans « À préparer ». */
-export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null }) {
+export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null, onCree }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null; /** le nouvel événement est enregistré (un resto planifié depuis la wishlist s'y relie) */ onCree?: (id: string) => void }) {
   // le billet importé (une photo, un PDF), ou un fichier joint ici (« Fichier », Elisa, 19 déc.) : gardé avec l'événement
   // une fois enregistré
   const [billet, setBillet] = useState<BilletALier | null>(billet0)
@@ -1260,6 +1260,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       if (id && !event && peutPreparer && prep.length) {
         for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id, acces))
       }
+      if (id && !event) onCree?.(id)
       if (id && billet) {
         const b = billet
         await run((a) => a.ajouterBillet(state.family.id, state.me.id, id, b).then(() => undefined))

@@ -68,3 +68,50 @@ export function evenementsPourAlbum(events: FamEvent[], album: Pick<Folder, 'nam
     aVenir: tous.filter((x) => !x.passe && !proche(x)).sort((a, b) => a.at.getTime() - b.at.getTime()),
   }
 }
+
+// ───────── Un resto ou une sortie de la wishlist (Elisa, 20 déc. : « on peut relier à un resto / sortie ») ─────────
+// La colonne event_id d'envies_lieux (20261220234500_lieu_evenement.sql) garde l'événement où l'on y va.
+
+/** Un événement où l'on va quelque part : un repas, une sortie, une fête, une activité… Pas un rendez-vous, l'école ni
+ *  des vacances (on y va pour plusieurs jours, pas à une adresse). */
+export const aUnLieuEnvie = (e: Pick<FamEvent, 'kind'>) => !['rdv', 'ecole', 'vacances'].includes(e.kind)
+
+/** Ce qu'on propose de relier : les restos pour un repas, les sorties pour une sortie, les deux sinon. */
+export const genresPourEvenement = (e: Pick<FamEvent, 'kind'>): ('resto' | 'lieu')[] =>
+  e.kind === 'repas' ? ['resto'] : e.kind === 'sortie' ? ['lieu'] : ['resto', 'lieu']
+
+type LieuRelie = { id: string; genre: string; titre: string; event_id?: string | null; fait_at?: string | null; created_at: string }
+
+/** Les adresses à proposer pour un événement : celles de son genre pas encore testées (les plus récentes en tête), puis
+ *  les déjà testées ; pas celles déjà reliées à un autre événement à venir. */
+export function lieuxPourEvenement<T extends LieuRelie>(lieux: readonly T[], e: Pick<FamEvent, 'id' | 'kind'>, events: readonly FamEvent[], reference = new Date()): T[] {
+  const genres = genresPourEvenement(e) as string[]
+  const pris = (x: T) => !!x.event_id && x.event_id !== e.id && !!evenementAVenir(events.find((v) => v.id === x.event_id), reference)
+  const recents = (a: T, b: T) => b.created_at.localeCompare(a.created_at)
+  const bons = lieux.filter((x) => genres.includes(x.genre) && x.event_id !== e.id && !pris(x))
+  return [...bons.filter((x) => !x.fait_at).sort(recents), ...bons.filter((x) => x.fait_at).sort(recents)]
+}
+
+/** L'événement, s'il n'est pas encore passé (en cours compris) : sa prochaine fois. */
+export function evenementAVenir(e: FamEvent | undefined, reference = new Date()): Date | null {
+  if (!e) return null
+  const jour = new Date(reference)
+  jour.setHours(0, 0, 0, 0)
+  const at = nextOccurrence(e, false, jour)
+  return finDe(e, at) >= jour ? at : null
+}
+
+/** « Prévu sam. 27 déc. », « Prévu aujourd'hui », « Prévu demain » : sur la carte d'un resto relié à un événement à venir. */
+export function prevuLe(e: FamEvent | undefined, reference = new Date()): string | null {
+  const at = evenementAVenir(e, reference)
+  if (!at) return null
+  const jour = new Date(reference)
+  jour.setHours(0, 0, 0, 0)
+  const debut = new Date(at)
+  debut.setHours(0, 0, 0, 0)
+  const ecart = Math.round((debut.getTime() - jour.getTime()) / 86400000)
+  if (ecart <= 0) return 'Prévu aujourd’hui'
+  if (ecart === 1) return 'Prévu demain'
+  const j = at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', ...(at.getFullYear() !== jour.getFullYear() ? { year: 'numeric' } : {}) })
+  return `Prévu ${j}`
+}

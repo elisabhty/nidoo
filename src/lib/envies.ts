@@ -20,6 +20,8 @@ export type EnvieLieu = {
   lat?: number | null; lon?: number | null; verdict?: Verdict | null; avis?: string; aussi?: string[]
   /** qui l'a mis dans « Déjà testés » (noté par la base elle-même ; absent pour les plus anciens) */
   fait_par?: string | null
+  /** l'événement de l'agenda où on y va (Elisa, 20 déc.) */
+  event_id?: string | null
 }
 export type Verdict = 'pepite' | 'sympa' | 'bof'
 export type NouvelleEnvieLieu = Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'lien' | 'photo' | 'added_by' | 'moment_id'> & { lat?: number | null; lon?: number | null }

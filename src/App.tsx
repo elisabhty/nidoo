@@ -20,7 +20,7 @@ import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer } from './lib/mouvement'
-import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeOuEst } from './lib/demandes'
+import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeOuEst } from './lib/demandes'
 import { urgenceDuChemin } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
@@ -275,6 +275,9 @@ export default function App() {
   useDemandeOuEst(() => navigate('carte'))
   // « Sa wishlist » sur un anniversaire de l'agenda : l'onglet Wishlist, qui s'ouvre sur ce proche
   useDemandeEnviesVue(() => navigate('envies', true, 'pousse'))
+  // le resto ou la sortie d'un événement, depuis sa fiche : l'onglet Wishlist ; un resto prévu : la fiche de l'événement
+  useDemandeLieuEnvieVue(() => navigate('envies', true, 'pousse'))
+  useAllerALEvenementVue(() => navigate('organiser', true, 'pousse'))
   // l'album d'un événement, depuis sa fiche : l'onglet Fil, sur cet album
   useDemandeAlbumVue(() => { if (tab !== 'fil') navigate('fil', false, 'pousse') })
   const go = (g: Go, remonter = true) => {

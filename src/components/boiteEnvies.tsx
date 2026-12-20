@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
@@ -14,6 +14,8 @@ import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
 import { EventSheet } from './sheets'
 import { useHome } from '../lib/store'
+import { allerALEvenement, useDemandeLieuEnvie } from '../lib/demandes'
+import { prevuLe } from '../lib/liensEvenements'
 import { cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
 import type { FamEvent } from '../lib/types'
 import { ago, blobToDataUrl, compressImage, errorText } from '../lib/util'
@@ -83,8 +85,7 @@ export function BoiteEnvies() {
   })
   const [ajoutee, setAjoutee] = useState<{ occasion?: string }>()
   const onglets = useRef<HTMLDivElement>(null)
-  const choisirUnivers = (u: Univers) => {
-    tap()
+  const poserUnivers = (u: Univers) => {
     setUnivers(u)
     try {
       sessionStorage.setItem('nidoo-univers', u)
@@ -92,6 +93,16 @@ export function BoiteEnvies() {
       /* rien */
     }
   }
+  const choisirUnivers = (u: Univers) => {
+    tap()
+    poserUnivers(u)
+  }
+  // le resto ou la sortie d'un événement, touché dans sa fiche : son onglet, et sa carte sous les yeux
+  const [cible, setCible] = useState<{ id: string; n: number } | null>(null)
+  useDemandeLieuEnvie((d) => {
+    poserUnivers(d.genre)
+    setCible({ id: d.id, n: Date.now() })
+  })
   // « Garder une envie » l'a rangée dans un autre onglet : on y va (et sur la bonne liste, pour un cadeau)
   const rangee = (u: Univers, occasion?: string) => {
     if (u === 'cadeau') setAjoutee({ occasion })
@@ -111,8 +122,8 @@ export function BoiteEnvies() {
       <Volets<Univers> actif={univers} onglets={onglets} volets={[
         // « Sa wishlist » depuis l'agenda : la liste prend la demande, et l'onglet des cadeaux vient devant
         { cle: 'cadeau', contenu: (vue) => <ListesEnvies vue={vue} ajoutee={ajoutee} onDemande={() => setUnivers('cadeau')} /> },
-        { cle: 'resto', contenu: (vue) => <ListeLieux genre="resto" vue={vue} onGarde={rangee} /> },
-        { cle: 'lieu', contenu: (vue) => <ListeLieux genre="lieu" vue={vue} onGarde={rangee} /> },
+        { cle: 'resto', contenu: (vue) => <ListeLieux genre="resto" vue={vue} onGarde={rangee} cible={cible} /> },
+        { cle: 'lieu', contenu: (vue) => <ListeLieux genre="lieu" vue={vue} onGarde={rangee} cible={cible} /> },
       ]} />
     </div>
   )
@@ -181,7 +192,7 @@ function useEnviesLieux(racine: RefObject<HTMLElement>, vue: boolean) {
 
 type FiltreFaits = 'tout' | Verdict
 
-function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; onGarde: (u: Univers, occasion?: string) => void }) {
+function ListeLieux({ genre, vue, onGarde, cible }: { genre: GenreLieu; vue: boolean; onGarde: (u: Univers, occasion?: string) => void; /** la carte à montrer (depuis la fiche d'un événement) */ cible?: { id: string; n: number } | null }) {
   const racine = useRef<HTMLDivElement>(null)
   const { liste, setListe, erreur, recharger } = useEnviesLieux(racine, vue)
   const [ajout, setAjout] = useState(false)
@@ -219,6 +230,25 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
   useEffect(() => {
     if (toutFait) setFaitsOuverts(true)
   }, [toutFait])
+  // la carte demandée par la fiche d'un événement : « Déjà testés » s'ouvre s'il le faut, la carte vient au milieu de
+  // l'écran et s'entoure un instant (le passage d'onglet fini)
+  const montree = useRef(0)
+  useEffect(() => {
+    if (!cible || !liste || montree.current === cible.n) return
+    const x = liste.find((y) => y.id === cible.id && y.genre === genre)
+    if (!x) return
+    montree.current = cible.n
+    if (x.fait_at) { setFaitsOuverts(true); setFiltre('tout') }
+    window.setTimeout(() => {
+      const carte = racine.current?.querySelector<HTMLElement>(`[data-glisse="${x.id}"]`)
+      if (!carte) return
+      carte.scrollIntoView({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'smooth' })
+      carte.classList.remove('carte-montree')
+      void carte.offsetWidth
+      carte.classList.add('carte-montree')
+      window.setTimeout(() => carte.classList.remove('carte-montree'), 2600)
+    }, 450)
+  }, [cible, liste, genre])
   // les filtres par verdict, dès 3 adresses testées : seulement les verdicts qu'on a donnés
   const verdictsDonnes = VERDICTS.filter((v) => faits.some((x) => x.verdict === v.cle))
   const filtres = faits.length >= 3 && verdictsDonnes.length > 0
@@ -318,6 +348,17 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
   const lien = lienEnvie(x.lien)
   const video = !!lien && estVideo(lien)
   const fait = x.genre === 'resto' ? 'Testé' : 'Fait'
+  // planifié dans l'agenda (Elisa, 20 déc.) : « Prévu dim. 27 déc. » à la place de « Planifier », et la fiche de
+  // l'événement d'un toucher ; une fois passé (ou l'événement supprimé), « Planifier » revient
+  const prevu = x.event_id ? prevuLe(state.events.find((e) => e.id === x.event_id)) : null
+  const lierEvenement = async (id: string) => {
+    setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, event_id: id } : y)) ?? l)
+    try {
+      await api.modifierEnvieLieu(fid, x.id, { event_id: id })
+    } catch (e) {
+      toast(errorText(e), 'err')
+    }
+  }
 
   const aussi = async () => {
     select()
@@ -434,9 +475,15 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
           <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
             <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
           </button>
-          <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
-            <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Planifier
-          </button>
+          {prevu && x.event_id ? (
+            <button type="button" onClick={() => { tap(); allerALEvenement(x.event_id!) }} aria-label={`${prevu} : voir dans l’agenda`} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
+              <CalendarCheck size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> {prevu}
+            </button>
+          ) : (
+            <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
+              <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Planifier
+            </button>
+          )}
           {/* dans le Fil, quand on veut (Elisa, 17 déc.) */}
           <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le fil`} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
             <Share2 size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Partager
@@ -448,7 +495,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         </div>
       )}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
-      {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onClose={() => setPlanifier(false)} />, document.body)}
+      {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onCree={(id) => void lierEvenement(id)} onClose={() => setPlanifier(false)} />, document.body)}
       {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
       {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
         setVerdict(false)
@@ -460,6 +507,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
 
 /** « On mange où ? » : quand personne ne veut choisir, Nidoo tire au sort parmi les adresses pas encore testées. */
 function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
+  const { state, api, toast } = useHome()
   const [tirage, setTirage] = useState<EnvieLieu | null>(null)
   const [tourne, setTourne] = useState(false)
   const [planifier, setPlanifier] = useState(false)
@@ -522,7 +570,10 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
           )}
         </div>
       )}
-      {planifier && tirage && createPortal(<EventSheet modele={sortiePourAgenda(tirage)} kind={tirage.genre === 'resto' ? 'repas' : 'sortie'} onClose={() => setPlanifier(false)} />, document.body)}
+      {planifier && tirage && createPortal(<EventSheet modele={sortiePourAgenda(tirage)} kind={tirage.genre === 'resto' ? 'repas' : 'sortie'} onCree={(id) => {
+        // planifié depuis le tirage : relié à l'événement, la carte le dit (« Prévu … »)
+        api.modifierEnvieLieu(state.family.id, tirage.id, { event_id: id }).then(() => window.dispatchEvent(new Event('nidoo-envies')), (e) => toast(errorText(e), 'err'))
+      }} onClose={() => setPlanifier(false)} />, document.body)}
     </section>
   )
 }

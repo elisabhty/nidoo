@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Tag, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -882,35 +882,6 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
   const [echec, setEchec] = useState(false)
   const [remplis, setRemplis] = useState<string[]>(() => brouillon?.link && lienEnvie(brouillon.link) ? [brouillon.title && 'le nom', brouillon.price && 'le prix', brouillon.photo && 'la photo'].filter((x): x is string => !!x) : [])
   const ajouterRemplis = (x: string[]) => { if (x.length) setRemplis((r) => [...new Set([...r, ...x])]) }
-  // Le prix, cherché sur internet (Elisa, 14 déc. : « on peut chercher sur internet le prix ? ») : un bouton dans le
-  // champ, quand il est vide et qu'on connaît le nom du cadeau. Le prix trouvé se pose dans le champ (on peut le
-  // corriger), avec le site où il a été vu ; rien de trouvé : on le dit, sans rien inventer.
-  const [recherchePrix, setRecherchePrix] = useState(false)
-  const [prixDit, setPrixDit] = useState<{ texte: string; ok: boolean } | null>(null)
-  const chercherLePrix = async () => {
-    const nom = title.trim()
-    if (recherchePrix || nom.length < 3) return
-    tap()
-    setRecherchePrix(true)
-    setPrixDit(null)
-    setStatutImport('')
-    try {
-      const r = await api.chercherPrix(nom)
-      if (r) {
-        // (un prix tapé pendant la recherche reste celui de la personne)
-        setPrice((deja) => deja.trim() ? deja : formaterPrixEnvie(r.prix) ?? r.prix)
-        setPrixTouche(false)
-        ajouterRemplis(['le prix'])
-        success()
-        setPrixDit({ texte: r.marchand ? `Prix trouvé chez ${r.marchand}. Pense à le vérifier.` : 'Prix trouvé en ligne. Pense à le vérifier.', ok: true })
-      } else setPrixDit({ texte: 'Aucun prix fiable trouvé. Tu peux saisir le prix toi-même.', ok: false })
-    } catch (e) {
-      const raison = e instanceof Error ? e.message : ''
-      setPrixDit({ texte: raison === 'limite' ? 'Trop de recherches pour l’instant. Réessaie dans un moment.' : 'La recherche n’a pas abouti. Réessaie plus tard.', ok: false })
-    } finally {
-      setRecherchePrix(false)
-    }
-  }
   // « Il a trouvé » (Elisa, 14 déc. : « micro-interaction quand on ajoute le lien et qu'il trouve ») : pendant la
   // lecture, un reflet passe sur ce qui va se remplir ; à la fin, la coche se pose d'un petit rebond, des étoiles
   // partent de la photo trouvée (ou de la coche) et le téléphone répond. Une fois par lien lu.
@@ -980,7 +951,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       // ce qui a été lu remplace ce qu'on avait écrit, comme pour un lien ; la même petite fête aussi
       const faits: string[] = []
       if (lu.titre) { setTitle(lu.titre.slice(0, 100)); faits.push('le nom') }
-      if (prix) { setPrice(prix); setPrixTouche(false); setPrixDit(null); faits.push('le prix') }
+      if (prix) { setPrice(prix); setPrixTouche(false); faits.push('le prix') }
       if (fichier?.apercu && !actuel.current.photo && choixPhoto.current === photoAuDepart) { setPhoto(fichier.apercu); faits.push('la photo') }
       ajouterRemplis(faits)
       if (lu.titre || prix) feter(true)
@@ -1007,7 +978,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       // l'article reconnu remplace ce qu'on avait écrit, comme pour un lien
       setTitle(a.nom.slice(0, 100)); faits.push('le nom')
       const prix = a.prix ? formaterPrixEnvie(a.prix) : null
-      if (prix) { setPrice(prix); setPrixTouche(false); setPrixDit(null); faits.push('le prix') }
+      if (prix) { setPrice(prix); setPrixTouche(false); faits.push('le prix') }
       if (a.image && !actuel.current.photo && choixPhoto.current === photoAuDepart) {
         const ph = await photoDuLien(a.image)
         if (ph && !actuel.current.photo && choixPhoto.current === photoAuDepart) { setPhoto(ph); faits.push('la photo') }
@@ -1079,7 +1050,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
           if (p) {
             const avant = actuel.current.price
             if (avant.trim() && avant !== auto.current.price) tape.current.price = avant
-            auto.current.price = p; setPrice(p); setPrixTouche(false); setPrixDit(null); remplis.push('le prix')
+            auto.current.price = p; setPrice(p); setPrixTouche(false); remplis.push('le prix')
           }
           if (!actuel.current.photo && l.image && choixPhoto.current === photoAuDepart) {
             const ph = await photoDuLien(l.image)
@@ -1305,18 +1276,10 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
         <div className="flex items-stretch gap-2">
           <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-carte pl-3.5 pr-3 text-brume shadow-carte focus-within:text-teinte focus-within:ring-2 focus-within:ring-teinte/40">
             <Tag size={18} className="shrink-0" aria-hidden="true" />
-            <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false); setPrixDit(null) }}
-              onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder={!price.trim() && title.trim().length >= 3 ? 'Prix' : 'Prix indicatif'}
+            <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false) }}
+              onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder="Prix indicatif"
               aria-invalid={prixInvalide} aria-describedby={prixInvalide ? formId + '-prix' : undefined}
               className={`min-h-12 min-w-0 flex-1 rounded-xl bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${(lecture || rechercheCode) && !price.trim() ? 'champ-cherche' : remplis.includes('le prix') ? 'champ-rempli champ-rempli-2' : ''}`} />
-            {/* le prix manque et on connaît le nom : on peut le chercher sur internet */}
-            {!price.trim() && title.trim().length >= 3 && (
-              <button type="button" disabled={recherchePrix} onClick={(e) => (e.preventDefault(), void chercherLePrix())} aria-label="Chercher le prix sur internet" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-bold text-teinte-fonce disabled:opacity-70 max-[359px]:px-2.5">
-                {recherchePrix
-                  ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-teinte/30 border-t-teinte motion-reduce:animate-none" aria-hidden="true" /><span className="max-[359px]:hidden">Recherche…</span></>
-                  : <><Search size={14} strokeWidth={2.8} aria-hidden="true" /><span className="max-[359px]:hidden">Chercher</span></>}
-              </button>
-            )}
             {!price.includes('€') && <span className="text-corps font-semibold" aria-hidden="true">€</span>}
           </label>
           {/* le coup de cœur : un cœur à toucher, aligné sous la photo (le même que sur les cartes de la liste) */}
@@ -1327,7 +1290,6 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
           </button>
         </div>
         {favorite && <p className="pret-arrive mt-1.5 ml-auto w-fit text-note font-semibold text-[#B04B73]"><Art name="picto-coeur" size={14} className="picto-texte inline-block" /> Coup de cœur</p>}
-        {prixDit && <p role="status" className={`mt-1.5 px-1 text-note ${prixDit.ok ? 'text-[#1E7A4C]' : 'text-brume'}`}>{prixDit.texte}</p>}
         {prixInvalide && <p role="alert" id={formId + '-prix'} className="mt-1.5 px-1 text-note text-[#A53F65]">Indique un prix comme 35,90 € ou laisse ce champ vide.</p>}
       </div>
 

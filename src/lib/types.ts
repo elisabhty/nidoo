@@ -456,7 +456,7 @@ export interface Backend {
   /** Les restos à tester et les lieux à faire de la famille, le plus récent d'abord. */
   enviesLieux(familyId: string): Promise<EnvieLieu[]>
   ajouterEnvieLieu(familyId: string, e: NouvelleEnvieLieu): Promise<EnvieLieu>
-  modifierEnvieLieu(familyId: string, id: string, patch: Partial<Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'fait_at' | 'verdict' | 'avis' | 'lat' | 'lon'>>): Promise<void>
+  modifierEnvieLieu(familyId: string, id: string, patch: Partial<Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'fait_at' | 'verdict' | 'avis' | 'lat' | 'lon' | 'event_id'>>): Promise<void>
   /** « Moi aussi j'en ai envie » (ou plus) */
   envieLieuAussi(familyId: string, id: string, oui: boolean): Promise<void>
   retirerEnvieLieu(familyId: string, id: string): Promise<void>

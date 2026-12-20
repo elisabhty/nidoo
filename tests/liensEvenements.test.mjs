@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
-const { estNoel, aDesCadeaux, aDesPhotos, listeDOffice, listePourEvenement, memeListe, aQuiLaListe, dateDeLEvenement, evenementsPourAlbum } = await loadTs('src/lib/liensEvenements.ts')
+const { estNoel, aDesCadeaux, aDesPhotos, listeDOffice, listePourEvenement, memeListe, aQuiLaListe, dateDeLEvenement, evenementsPourAlbum, aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement, evenementAVenir, prevuLe } = await loadTs('src/lib/liensEvenements.ts')
 const evt = (title, kind, starts = '2026-12-19T12:00:00', x = {}) => ({ id: title, family_id: 'f', title, kind, starts_at: starts, all_day: true, yearly: false, created_by: null, members: [], ...x })
 
 test('Noël en famille ouvre la wishlist de Noël, pas le marché ni le spectacle (Elisa, 15 déc.)', () => {
@@ -54,4 +54,43 @@ test('les événements proposés pour un album : son nom d’abord, les derniers
   assert.deepEqual(r.passes.map((x) => x.e.title), ['Parc', 'Zoo'])
   assert.deepEqual(r.aVenir.map((x) => x.e.title), ['Week-end', 'Crémaillère', 'Elisa'])
   assert.equal(dateDeLEvenement(l[3], ref), 'Du 12 au 26 août')
+})
+
+test('un resto ou une sortie à relier : pas pour un rendez-vous, l’école ni des vacances ; restos pour un repas', () => {
+  assert.equal(aUnLieuEnvie({ kind: 'repas' }), true)
+  assert.equal(aUnLieuEnvie({ kind: 'anniversaire' }), true)
+  assert.equal(aUnLieuEnvie({ kind: 'rdv' }), false)
+  assert.equal(aUnLieuEnvie({ kind: 'ecole' }), false)
+  assert.equal(aUnLieuEnvie({ kind: 'vacances' }), false)
+  assert.deepEqual(genresPourEvenement({ kind: 'repas' }), ['resto'])
+  assert.deepEqual(genresPourEvenement({ kind: 'sortie' }), ['lieu'])
+  assert.deepEqual(genresPourEvenement({ kind: 'evenement' }), ['resto', 'lieu'])
+})
+
+test('les adresses proposées : du bon genre, à tester d’abord, pas celles prévues pour un autre événement à venir', () => {
+  const ref = new Date(2026, 11, 20, 18)
+  const diner = { ...evt('Dîner', 'repas', '2026-12-27T20:00:00'), id: 'diner' }
+  const passe = { ...evt('Avant', 'repas', '2026-11-02T20:00:00'), id: 'avant' }
+  const autre = { ...evt('Ciné', 'sortie', '2026-12-23T20:00:00'), id: 'cine' }
+  const l = [
+    { id: 'a', genre: 'resto', titre: 'Pho', created_at: '2026-12-01', fait_at: null },
+    { id: 'b', genre: 'resto', titre: 'Testé', created_at: '2026-12-10', fait_at: '2026-12-12' },
+    { id: 'c', genre: 'resto', titre: 'Récent', created_at: '2026-12-15', fait_at: null },
+    { id: 'd', genre: 'lieu', titre: 'Expo', created_at: '2026-12-15', fait_at: null },
+    { id: 'e', genre: 'resto', titre: 'Pris', created_at: '2026-12-16', fait_at: null, event_id: 'cine' },
+    { id: 'f', genre: 'resto', titre: 'Libéré', created_at: '2026-11-01', fait_at: null, event_id: 'avant' },
+    { id: 'g', genre: 'resto', titre: 'Déjà là', created_at: '2026-12-18', fait_at: null, event_id: 'diner' },
+  ]
+  assert.deepEqual(lieuxPourEvenement(l, diner, [diner, passe, autre], ref).map((x) => x.id), ['c', 'a', 'f', 'b'])
+})
+
+test('« Prévu … » : un événement à venir ou en cours ; rien une fois passé', () => {
+  const ref = new Date(2026, 11, 20, 18)
+  assert.equal(prevuLe(evt('Dîner', 'repas', '2026-12-20T20:00:00'), ref), 'Prévu aujourd’hui')
+  assert.equal(prevuLe(evt('Dîner', 'repas', '2026-12-21T12:00:00'), ref), 'Prévu demain')
+  assert.match(prevuLe(evt('Dîner', 'repas', '2026-12-27T20:00:00'), ref), /^Prévu dim\.? 27 déc\.?$/)
+  assert.match(prevuLe(evt('Brunch', 'repas', '2027-01-10T11:00:00'), ref), /2027/)
+  assert.equal(prevuLe(evt('Hier', 'repas', '2026-12-19T20:00:00'), ref), null)
+  assert.equal(prevuLe(undefined, ref), null)
+  assert.ok(evenementAVenir(evt('Week-end', 'sortie', '2026-12-19T10:00:00', { ends_on: '2026-12-21' }), ref))
 })
