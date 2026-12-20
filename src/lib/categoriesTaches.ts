@@ -1,0 +1,78 @@
+// Les catégories des tâches (Elisa, 21 déc. : « pour les tâches c'est possible de mettre des catégories ? Tâches
+// ménagères etc. » ; « oui celles-là + crée les miennes avec filtre »). Sept catégories proposées, que l'appli devine
+// d'après le nom de la tâche ; la maison en crée d'autres (table categories_taches, migration
+// 20261221001000_categories_taches.sql). Une tâche garde la clé de la sienne : « menage », ou « perso:<id> ».
+
+export type CategoriePerso = { id: string; family_id: string; nom: string; emoji: string; created_by: string | null; created_at: string }
+export type CategorieTache = { cle: string; nom: string; emoji: string; perso: boolean }
+
+export const CATEGORIES_TACHES: readonly CategorieTache[] = [
+  { cle: 'menage', nom: 'Ménage', emoji: '🧹', perso: false },
+  { cle: 'cuisine', nom: 'Cuisine', emoji: '🍳', perso: false },
+  { cle: 'enfants', nom: 'Enfants', emoji: '🧒', perso: false },
+  { cle: 'admin', nom: 'Administratif', emoji: '📄', perso: false },
+  { cle: 'achats', nom: 'Achats', emoji: '🛍️', perso: false },
+  { cle: 'bricolage', nom: 'Bricolage', emoji: '🔧', perso: false },
+  { cle: 'animaux', nom: 'Animaux', emoji: '🐾', perso: false },
+]
+
+/** Les images qu'on peut donner à une catégorie à soi. */
+export const EMOJIS_CATEGORIE = ['🏷️', '🧺', '🚗', '💊', '🎒', '📚', '💼', '🏋️', '🎁', '🌱', '🧾', '🧸', '🍼', '💻', '🎉', '✈️', '🏡', '🛒', '💡', '🎨', '⚽', '🎵', '🐶', '❤️']
+
+/** Au plus, pour une maison : la barre des filtres reste lisible. */
+export const MAX_CATEGORIES_PERSO = 20
+
+export const clePerso = (id: string) => `perso:${id}`
+
+/** Les proposées, puis celles de la maison (dans l'ordre où elles ont été créées). */
+export function toutesCategories(perso: readonly CategoriePerso[]): CategorieTache[] {
+  const miennes = [...perso].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => ({ cle: clePerso(c.id), nom: c.nom.trim(), emoji: c.emoji || '🏷️', perso: true }))
+  return [...CATEGORIES_TACHES, ...miennes]
+}
+
+/** La catégorie d'une tâche ; une catégorie retirée depuis (ou inconnue) : aucune. */
+export function categorieDe(cle: string | null | undefined, toutes: readonly CategorieTache[]): CategorieTache | null {
+  return cle ? toutes.find((c) => c.cle === cle) ?? null : null
+}
+
+const plat = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, ' ')
+
+// dans cet ordre : « Acheter des croquettes » est pour les animaux, « Ranger la cuisine » du ménage, « Acheter le
+// gâteau » un achat
+const MOTS: [string, string[]][] = [
+  ['animaux', ['chien', 'chiens', 'chat', 'chats', 'chaton', 'chiot', 'croquettes', 'patee', 'litiere', 'veto', 'veterinaire', 'aquarium', 'poisson rouge', 'lapin', 'hamster', 'cochon d inde', 'vermifuge', 'toilettage', 'promener le chien', 'sortir le chien']],
+  ['enfants', ['ecole', 'devoirs', 'creche', 'nounou', 'cartable', 'cantine', 'sortie scolaire', 'babysitter', 'baby sitter', 'baby sitting', 'doudou', 'couches', 'biberon', 'pediatre', 'reunion parents', 'colo', 'centre aere', 'bain des enfants', 'gouter des enfants', 'lire une histoire', 'carnet de liaison', 'fournitures scolaires']],
+  ['bricolage', ['reparer', 'bricoler', 'bricolage', 'visser', 'percer', 'monter le meuble', 'monter l etagere', 'peindre', 'peinture', 'ampoule', 'fuite', 'plombier', 'electricien', 'serrure', 'joint', 'etagere', 'tringle', 'cheville', 'perceuse', 'tondre', 'pelouse', 'haie']],
+  ['admin', ['impots', 'impot', 'payer', 'facture', 'factures', 'papiers', 'dossier', 'formulaire', 'caf', 'assurance', 'banque', 'mutuelle', 'secu', 'securite sociale', 'carte vitale', 'passeport', 'carte d identite', 'contrat', 'declaration', 'virement', 'rembourser', 'remboursement', 'resilier', 'abonnement', 'courrier', 'quittance', 'loyer', 'amende', 'permis', 'attestation', 'inscription', 'inscrire', 'prendre rendez vous', 'prendre rdv']],
+  ['menage', ['menage', 'aspirateur', 'aspirer', 'poussiere', 'serpillere', 'serpilliere', 'laver', 'lavage', 'lessive', 'linge', 'repasser', 'repassage', 'vaisselle', 'lave vaisselle', 'nettoyer', 'nettoyage', 'ranger', 'rangement', 'poubelle', 'poubelles', 'draps', 'salle de bain', 'toilettes', 'wc', 'vitres', 'balai', 'balayer', 'plier', 'etendre', 'desinfecter', 'detartrer', 'frotter']],
+  ['cuisine', ['cuisiner', 'cuisine', 'recette', 'preparer le repas', 'preparer le diner', 'repas', 'diner', 'dejeuner', 'petit dejeuner', 'gouter', 'cuire', 'four', 'mariner', 'batch', 'batch cooking', 'menu', 'menus', 'eplucher', 'pates', 'soupe', 'gateau maison', 'faire un gateau', 'patisserie', 'congeler', 'decongeler']],
+  ['achats', ['acheter', 'achat', 'commander', 'courses', 'amazon', 'cadeau', 'cadeaux', 'magasin', 'supermarche', 'pharmacie', 'colis', 'livraison', 'retourner le colis', 'recuperer le colis', 'drive']],
+]
+
+const enMots = (t: string) => ` ${plat(t).replace(/[^a-z0-9]+/g, ' ').trim()} `
+
+/** La catégorie que dit le nom d'une tâche (« Passer l'aspirateur » : Ménage), sinon null. Une catégorie de la maison
+ *  dont le nom est dans la tâche (« Jardin » pour « Arroser le jardin ») passe avant les proposées. */
+export function devinerCategorie(titre: string, perso: readonly CategoriePerso[] = []): string | null {
+  const t = enMots(titre)
+  if (t.trim().length < 3) return null
+  for (const c of perso) {
+    const n = enMots(c.nom).trim()
+    if (n.length >= 3 && t.includes(` ${n} `)) return clePerso(c.id)
+  }
+  for (const [cle, mots] of MOTS) if (mots.some((m) => t.includes(` ${m} `))) return cle
+  return null
+}
+
+/** Pour la barre des filtres : les catégories qui ont des tâches (dans l'ordre des catégories), et combien chacune. */
+export function categoriesUtilisees(cles: readonly (string | null | undefined)[], toutes: readonly CategorieTache[]): { c: CategorieTache; n: number }[] {
+  const compte = new Map<string, number>()
+  for (const k of cles) if (k) compte.set(k, (compte.get(k) ?? 0) + 1)
+  return toutes.filter((c) => compte.has(c.cle)).map((c) => ({ c, n: compte.get(c.cle)! }))
+}
+
+/** Un nom de catégorie propre : 24 caractères au plus, une majuscule au début. */
+export function nomCategorie(brut: string): string {
+  const t = brut.replace(/\s+/g, ' ').trim().slice(0, 24).trim()
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''
+}

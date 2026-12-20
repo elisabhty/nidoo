@@ -1,0 +1,248 @@
+// Les catégories des tâches, à l'écran (Elisa, 21 déc. : « oui celles-là + crée les miennes avec filtre ui ux ») : le
+// choix sous « Pour qui ? » (devinée d'après le nom, changée d'un toucher), la barre des filtres au-dessus de la liste,
+// et la feuille où la maison crée, renomme et retire les siennes.
+import { Pencil, Plus, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, type PointerEvent } from 'react'
+import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, nomCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
+import { choc, select, success, tap } from '../lib/haptic'
+import { useHome } from '../lib/store'
+import { errorText } from '../lib/util'
+import { Btn, confirmer, Sheet, useFocusPose } from './ui'
+
+// ce qu'on a déjà lu, par maison : la barre et les choix sont là tout de suite ; relu au plus toutes les 30 s
+const lues = new Map<string, { l: CategoriePerso[]; t: number }>()
+const EVT = 'nidoo-categories-taches'
+const poser = (fid: string, l: CategoriePerso[]) => {
+  lues.set(fid, { l, t: Date.now() })
+  window.dispatchEvent(new Event(EVT))
+}
+
+/** Les catégories de la maison (proposées et créées), tenues à jour entre les écrans. */
+export function useCategoriesTaches() {
+  const { state, api } = useHome()
+  const fid = state.family.id
+  const [perso, setPerso] = useState<CategoriePerso[]>(() => lues.get(fid)?.l ?? [])
+  useEffect(() => {
+    const suivre = () => setPerso(lues.get(fid)?.l ?? [])
+    suivre()
+    window.addEventListener(EVT, suivre)
+    const deja = lues.get(fid)
+    if (!deja || Date.now() - deja.t > 30000) void api.categoriesTaches(fid).then((l) => poser(fid, l), () => undefined)
+    return () => window.removeEventListener(EVT, suivre)
+  }, [api, fid])
+  const toutes = useMemo(() => toutesCategories(perso), [perso])
+  return { perso, toutes }
+}
+
+function useGererCategories() {
+  const { state, api, toast, reload } = useHome()
+  const fid = state.family.id
+  const liste = () => lues.get(fid)?.l ?? []
+  const creer = useCallback(async (nom: string, emoji: string): Promise<string | null> => {
+    try {
+      const c = await api.ajouterCategorieTache(fid, state.me.id, { nom, emoji })
+      poser(fid, [...liste().filter((x) => x.id !== c.id), c])
+      success()
+      return clePerso(c.id)
+    } catch (e) {
+      toast(errorText(e), 'err')
+      return null
+    }
+  }, [api, fid, state.me.id, toast]) // eslint-disable-line react-hooks/exhaustive-deps
+  const modifier = useCallback(async (id: string, nom: string, emoji: string) => {
+    try {
+      await api.modifierCategorieTache(fid, id, { nom, emoji })
+      poser(fid, liste().map((x) => (x.id === id ? { ...x, nom, emoji } : x)))
+      success()
+      return true
+    } catch (e) {
+      toast(errorText(e), 'err')
+      return false
+    }
+  }, [api, fid, toast]) // eslint-disable-line react-hooks/exhaustive-deps
+  const retirer = useCallback(async (c: CategoriePerso) => {
+    if (!(await confirmer({ title: `Retirer « ${c.nom} » ?`, message: 'Ses tâches restent, sans catégorie.', confirm: 'Retirer', destructive: true }))) return false
+    choc()
+    try {
+      await api.retirerCategorieTache(fid, c.id)
+      poser(fid, liste().filter((x) => x.id !== c.id))
+      // ses tâches n'ont plus de catégorie : la liste se relit
+      void reload().catch(() => undefined)
+      return true
+    } catch (e) {
+      toast(errorText(e), 'err')
+      return false
+    }
+  }, [api, fid, toast, reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { creer, modifier, retirer }
+}
+
+const puce = (on: boolean, grand: boolean) =>
+  `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
+
+/** « Catégorie » : aucune, une des proposées, une des nôtres, ou « Nouvelle ». `devinee` : la catégorie choisie toute
+ *  seule d'après le nom (une petite étincelle le dit, tant qu'on n'a pas choisi soi-même). */
+export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, grand = false, disabled = false, onPointerDown }: {
+  valeur: string | null; devinee?: boolean; onChange: (cle: string | null) => void; toutes: CategorieTache[]
+  grand?: boolean; disabled?: boolean; onPointerDown?: (e: PointerEvent) => void
+}) {
+  const [nouvelle, setNouvelle] = useState(false)
+  const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
+  return (
+    <>
+      <div className={`no-bar flex gap-1.5 overflow-x-auto ${bord}`} role="radiogroup" aria-label="Catégorie">
+        <button type="button" role="radio" aria-checked={!valeur} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} className={`${puce(!valeur, grand)} px-3`}>Aucune</button>
+        {toutes.map((c) => {
+          const on = valeur === c.cle
+          return (
+            <button key={c.cle} type="button" role="radio" aria-checked={on} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(c.cle))}
+              aria-label={on && devinee ? `${c.nom}, devinée d’après le nom` : c.nom} className={`${puce(on, grand)} pl-2.5 pr-3 ${on && devinee ? 'choix-pop' : ''}`}>
+              <span aria-hidden="true">{c.emoji}</span> {c.nom}
+              {on && devinee && <Sparkles size={13} strokeWidth={2.4} className="shrink-0 opacity-85" aria-hidden="true" />}
+            </button>
+          )
+        })}
+        <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (tap(), setNouvelle(true))} className={`${puce(false, grand)} border-[1.5px] border-dashed border-[#CFC4EC] bg-transparent! px-3 text-teinte-fonce`}>
+          <Plus size={15} strokeWidth={2.6} aria-hidden="true" /> Nouvelle
+        </button>
+      </div>
+      {nouvelle && <CategoriesSheet depart="nouvelle" onClose={() => setNouvelle(false)} onCree={(cle) => { onChange(cle); setNouvelle(false) }} />}
+    </>
+  )
+}
+
+/** Au-dessus de la liste : « Toutes », puis les catégories qui ont des tâches (avec leur nombre), et de quoi les gérer. */
+export function FiltreCategories({ utilisees, valeur, onChange, onPointerDown }: {
+  utilisees: { c: CategorieTache; n: number }[]; valeur: string | null; onChange: (cle: string | null) => void; onPointerDown?: (e: PointerEvent) => void
+}) {
+  const [gerer, setGerer] = useState(false)
+  return (
+    <>
+      <div className="no-bar -mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 py-1" role="radiogroup" aria-label="Filtrer par catégorie">
+        <button type="button" role="radio" aria-checked={!valeur} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))}
+          className={`presse flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors duration-200 ${!valeur ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>Toutes</button>
+        {utilisees.map(({ c, n }) => {
+          const on = valeur === c.cle
+          return (
+            <button key={c.cle} type="button" role="radio" aria-checked={on} onPointerDown={onPointerDown} onClick={() => (select(), onChange(on ? null : c.cle))} aria-label={`${c.nom}, ${n} tâche${n > 1 ? 's' : ''}`}
+              className={`presse flex min-h-9 shrink-0 items-center gap-1 rounded-full pl-2.5 pr-3 text-note font-bold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+              <span aria-hidden="true">{c.emoji}</span> {c.nom} <span className={`tabular-nums ${on ? 'text-white/75' : 'text-brume'}`}>{n}</span>
+            </button>
+          )
+        })}
+        <button type="button" onPointerDown={onPointerDown} onClick={() => (tap(), setGerer(true))} aria-label="Gérer les catégories" className="presse grid size-9 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce shadow-carte">
+          <SlidersHorizontal size={16} strokeWidth={2.4} aria-hidden="true" />
+        </button>
+      </div>
+      {gerer && <CategoriesSheet onClose={() => setGerer(false)} />}
+    </>
+  )
+}
+
+/** Les catégories : celles proposées, les nôtres (renommer, retirer), et en créer une. Une seule feuille, en deux étapes
+ *  (Elisa, 3 déc. : « éviter les deux fenêtres superposées »). `depart` : ouverte directement sur « Nouvelle catégorie ». */
+export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => void; onCree?: (cle: string) => void; depart?: 'nouvelle' }) {
+  const { perso } = useCategoriesTaches()
+  const { creer, modifier, retirer } = useGererCategories()
+  const [etape, setEtape] = useState<null | { id?: string }>(depart === 'nouvelle' ? {} : null)
+  const [nom, setNom] = useState('')
+  const [emoji, setEmoji] = useState(EMOJIS_CATEGORIE[0])
+  const [occupe, setOccupe] = useState(false)
+  const champ = useFocusPose<HTMLInputElement>(!!etape)
+  const plein = perso.length >= MAX_CATEGORIES_PERSO
+  const propre = nomCategorie(nom)
+  const deja = [...CATEGORIES_TACHES.map((c) => c.nom), ...perso.filter((c) => c.id !== etape?.id).map((c) => c.nom)].some((n) => n.toLowerCase() === propre.toLowerCase())
+  const ouvrir = (c?: CategoriePerso) => {
+    tap()
+    setNom(c?.nom ?? '')
+    setEmoji(c?.emoji ?? EMOJIS_CATEGORIE[0])
+    setEtape(c ? { id: c.id } : {})
+  }
+  const valider = async () => {
+    if (!propre || deja || occupe) return
+    setOccupe(true)
+    if (etape?.id) {
+      if (await modifier(etape.id, propre, emoji)) setEtape(null)
+    } else {
+      const cle = await creer(propre, emoji)
+      if (cle) {
+        if (onCree) onCree(cle)
+        else setEtape(null)
+      }
+    }
+    setOccupe(false)
+  }
+
+  if (etape)
+    return (
+      <Sheet title={etape.id ? 'Modifier la catégorie' : 'Nouvelle catégorie'} onClose={onClose} retour={depart === 'nouvelle' && !etape.id ? undefined : () => setEtape(null)}
+        footer={<Btn disabled={!propre || deja || occupe} onClick={() => void valider()}>{occupe ? 'Enregistrement…' : etape.id ? 'Enregistrer' : 'Créer la catégorie'}</Btn>}>
+        <form className="space-y-4 px-4 pb-4" onSubmit={(e) => { e.preventDefault(); void valider() }}>
+          {/* l'aperçu : la puce telle qu'elle sera dans la liste */}
+          <div className="flex justify-center pt-1" aria-hidden="true">
+            <span key={emoji} className="anim-pop flex min-h-11 items-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-bold text-white"><span>{emoji}</span> {propre || 'Ma catégorie'}</span>
+          </div>
+          <label className="block text-sous font-bold">Nom
+            <input ref={champ} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={24} enterKeyHint="done" placeholder="Ex. : Jardin, Voiture, Santé…" className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40" />
+          </label>
+          {deja && <p role="alert" className="-mt-2 px-0.5 text-note font-semibold text-peche-fonce">Cette catégorie existe déjà.</p>}
+          <div>
+            <p className="mb-2 text-sous font-bold">Image</p>
+            <div className="grid grid-cols-8 gap-1.5" role="radiogroup" aria-label="Image de la catégorie">
+              {EMOJIS_CATEGORIE.map((e) => (
+                <button key={e} type="button" role="radio" aria-checked={emoji === e} aria-label={e} onClick={() => (select(), setEmoji(e))}
+                  className={`presse grid aspect-square place-items-center rounded-xl text-[20px] transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte'}`}>{e}</button>
+              ))}
+            </div>
+          </div>
+        </form>
+      </Sheet>
+    )
+
+  return (
+    <Sheet title="Catégories" onClose={onClose}>
+      <div className="space-y-4 px-4 pb-4">
+        <section aria-label="Proposées">
+          <h3 className="mb-2 px-0.5 text-note font-bold text-brume">Proposées</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES_TACHES.map((c) => <span key={c.cle} className="flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-semibold text-encre shadow-carte"><span aria-hidden="true">{c.emoji}</span> {c.nom}</span>)}
+          </div>
+          <p className="mt-2 px-0.5 text-note text-brume">Nidoo les choisit tout seul d’après le nom de la tâche. Tu peux toujours en changer.</p>
+        </section>
+        <section aria-label="Les nôtres">
+          <h3 className="mb-2 px-0.5 text-note font-bold text-brume">Les nôtres</h3>
+          {perso.length > 0 && (
+            <ul className="groupe mb-2 divide-y divide-trait shadow-carte">
+              {[...perso].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => (
+                <li key={c.id} className="flex min-h-[52px] items-center gap-2.5 pl-3.5 pr-1.5">
+                  <span className="text-[20px]" aria-hidden="true">{c.emoji}</span>
+                  <span className="min-w-0 flex-1 truncate text-corps font-semibold">{c.nom}</span>
+                  <button type="button" onClick={() => ouvrir(c)} aria-label={`Modifier ${c.nom}`} className="presse grid size-10 place-items-center rounded-full text-teinte-fonce"><Pencil size={17} strokeWidth={2.3} /></button>
+                  <button type="button" onClick={() => void retirer(c)} aria-label={`Retirer ${c.nom}`} className="presse grid size-10 place-items-center rounded-full text-rouge"><Trash2 size={17} strokeWidth={2.3} /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {plein
+            ? <p className="px-0.5 text-note text-brume">{MAX_CATEGORIES_PERSO} catégories au plus : retires-en une pour en créer une autre.</p>
+            : (
+              <button type="button" onClick={() => ouvrir()} className="presse flex min-h-12 w-full items-center justify-center gap-2 rounded-groupe border-[1.5px] border-dashed border-[#CFC4EC] text-sous font-bold text-teinte-fonce">
+                <Plus size={17} strokeWidth={2.6} aria-hidden="true" /> Créer une catégorie
+              </button>
+            )}
+          {!perso.length && <p className="mt-2 px-0.5 text-note text-brume">Jardin, Voiture, Santé… Toute la maison les voit et peut les utiliser.</p>}
+        </section>
+      </div>
+    </Sheet>
+  )
+}
+
+/** La catégorie d'une tâche, sous son nom : son image et son nom, discrets. */
+export function EtiquetteCategorie({ c }: { c: CategorieTache }) {
+  return (
+    <span className="flex w-fit min-w-0 items-center gap-1 text-note font-semibold text-brume">
+      <span aria-hidden="true">{c.emoji}</span> <span className="truncate">{c.nom}</span>
+    </span>
+  )
+}
+

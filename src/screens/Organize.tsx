@@ -7,7 +7,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Timer, Trash2, Users, X } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -42,6 +42,8 @@ import { creerTimersListe } from '../lib/timersListe'
 import { PLI_MS, REPENTIR, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
+import { ChoixCategorie, EtiquetteCategorie, FiltreCategories, useCategoriesTaches } from '../components/categoriesTaches'
+import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
@@ -705,6 +707,11 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // pour les suivantes, comme « Pour qui ? »
   const [acces, setAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
   const [filtre, setFiltre] = useState('toutes')
+  // les catégories (Elisa, 21 déc.) : celle de la tâche qu'on écrit (devinée d'après son nom tant qu'on n'en choisit
+  // pas une : undefined), et le filtre au-dessus de la liste
+  const { perso: categoriesPerso, toutes: categories } = useCategoriesTaches()
+  const [categorieAjout, setCategorieAjout] = useState<string | null | undefined>(undefined)
+  const [categorieFiltre, setCategorieFiltre] = useState<string | null>(null)
   const [groupesReplies, setGroupesReplies] = useState<string[]>([])
   const [groupeGuide, setGroupeGuide] = useState<string | null>(null)
   const [tacheRevelee, setTacheRevelee] = useState<string | null>(null)
@@ -719,6 +726,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [editQui, setEditQui] = useState<string[]>([])
   const [editEvt, setEditEvt] = useState<string | null>(null)
   const [editEcheance, setEditEcheance] = useState<string | null>(null)
+  const [editCategorie, setEditCategorie] = useState<string | null>(null)
   const [editAcces, setEditAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
   const [editionEnCours, setEditionEnCours] = useState(false)
   const editionVerrou = useRef(false)
@@ -736,7 +744,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [rien, setRien] = useState(0)
   const rienFin = useRef(0)
   const tuilesAvant = useRef<string[]>([])
-  const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string; assigned_to?: string | null; aussi_a?: string[]; event_id?: string | null; visibilite?: AccesTache; visible_par?: string[] }>>({})
+  const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string; assigned_to?: string | null; aussi_a?: string[]; event_id?: string | null; visibilite?: AccesTache; visible_par?: string[]; categorie?: string | null }>>({})
   const champ = useRef<HTMLInputElement>(null)
   const ligneVisee = useRef<HTMLButtonElement>(null)
   const dernierRaccourci = useRef<DemandeOrganiser>()
@@ -824,7 +832,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       .map((i) => {
         const c = changes[i.id]
         if (!c) return i
-        return { ...i, ...(c.done !== undefined ? { done: c.done, done_by: c.done ? me.id : null } : {}), ...(c.titre ? { title: c.titre } : {}), ...(c.assigned_to !== undefined ? { assigned_to: c.assigned_to, aussi_a: c.aussi_a ?? [] } : {}), ...(c.event_id !== undefined ? { event_id: c.event_id } : {}), ...(c.visibilite !== undefined ? { visibilite: c.visibilite, visible_par: c.visible_par ?? [] } : {}) }
+        return { ...i, ...(c.done !== undefined ? { done: c.done, done_by: c.done ? me.id : null } : {}), ...(c.titre ? { title: c.titre } : {}), ...(c.assigned_to !== undefined ? { assigned_to: c.assigned_to, aussi_a: c.aussi_a ?? [] } : {}), ...(c.event_id !== undefined ? { event_id: c.event_id } : {}), ...(c.visibilite !== undefined ? { visibilite: c.visibilite, visible_par: c.visible_par ?? [] } : {}), ...(c.categorie !== undefined ? { categorie: c.categorie } : {}) }
       }),
     ...enAttente,
   ]
@@ -899,13 +907,18 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     return e ? nextOccurrence(e).getTime() : 0
   }
   const enCours = tache ? [...todoAvecRetires].sort((a, b) => quandEvt(a) - quandEvt(b) || (quandEvt(a) ? String(a.event_id).localeCompare(String(b.event_id)) : 0)) : todoAvecRetires
-  const choisies = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || tachePourMoi(i, me.id))
+  const choisiesSansCategorie = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || tachePourMoi(i, me.id))
+  // la barre des catégories : celles qui ont des tâches ici (celle qu'on regarde reste, même vide)
+  const categoriesIci = tache ? categoriesUtilisees(choisiesSansCategorie.filter((i) => !retraitDe(i)).map((i) => categorieTache(i.categorie, categories)?.cle), categories) : []
+  const categorieVue = tache && categorieFiltre ? categorieTache(categorieFiltre, categories) : null
+  if (categorieVue && !categoriesIci.some((x) => x.c.cle === categorieVue.cle)) categoriesIci.push({ c: categorieVue, n: 0 })
+  const choisies = categorieVue ? choisiesSansCategorie.filter((i) => i.categorie === categorieVue.cle) : choisiesSansCategorie
   // une longue liste de tâches : les six premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il
   // y en a trop ») — avant, des pages de cinq (« Page 1 sur 4 ») qu'il fallait tourner une à une
   // (la tâche ouverte depuis l'accueil se montre, même plus bas que les premières)
   const rangVise = raccourci?.tache && filtre === 'toutes' ? choisies.findIndex((i) => i.id === raccourci.tache) : -1
   const rangRevele = tacheRevelee && filtre !== 'terminees' ? choisies.findIndex(i => cleDe(i) === tacheRevelee || i.id === tacheRevelee) : -1
-  const suite = useListSuite(choisies, 6, 15, kind + filtre, Math.max(rangVise, rangRevele) + 1)
+  const suite = useListSuite(choisies, 6, 15, kind + filtre + (categorieVue?.cle ?? ''), Math.max(rangVise, rangRevele) + 1)
   const todoVisible = tache ? (filtre === 'terminees' ? [] : suite.visible) : todoAvecRetires
   const doneVisible = tache ? (filtre === 'terminees' ? suite.visible : []) : done
   useLayoutEffect(() => {
@@ -1104,7 +1117,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       const r = state.items.find((i) => i.id === id)
       if (c.parti) return !r
       if (!r) return true
-      return (c.done === undefined || r.done === c.done) && (!c.titre || r.title === c.titre) && (c.assigned_to === undefined || ((r.assigned_to ?? null) === c.assigned_to && String(r.aussi_a ?? []) === String(c.aussi_a ?? []))) && (c.event_id === undefined || (r.event_id ?? null) === c.event_id) && (c.visibilite === undefined || accesDe(r) === c.visibilite)
+      return (c.done === undefined || r.done === c.done) && (!c.titre || r.title === c.titre) && (c.assigned_to === undefined || ((r.assigned_to ?? null) === c.assigned_to && String(r.aussi_a ?? []) === String(c.aussi_a ?? []))) && (c.event_id === undefined || (r.event_id ?? null) === c.event_id) && (c.visibilite === undefined || accesDe(r) === c.visibilite) && (c.categorie === undefined || (r.categorie ?? null) === c.categorie)
     })
     if (!vus.length) return
     vus.forEach((id) => confirmes.current.delete(id))
@@ -1254,7 +1267,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const pourQuand = tache ? echeanceAjout : null
     if (pourQuand) setEcheanceAjout(null)
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
-    const tmp = { echeance: pourQuand, id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
+    // sa catégorie : celle qu'on a choisie, sinon celle que dit son nom (une idée touchée : celle que dit l'idée)
+    const categorie = tache ? (texte !== undefined || categorieAjout === undefined ? devinerCategorie(t, categoriesPerso) : categorieAjout) : null
+    if (tache && texte === undefined) setCategorieAjout(undefined)
+    // une catégorie regardée qui n'est pas la sienne : on revient à toutes, la nouvelle tâche se voit
+    if (tache && categorieFiltre && categorieFiltre !== categorie) setCategorieFiltre(null)
+    const tmp = { categorie, echeance: pourQuand, id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
     if (timers.vivant) nouvelles.current.add(tmp.id)
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
     timers.planifier(() => nouvelles.current.delete(tmp.id), 700)
@@ -1268,7 +1286,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     }
     const pour = tache ? destinataires : null
     void fond(
-      () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout, pourQuand),
+      () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout, pourQuand, categorie),
       () => {
         modifierAjouts((a) => a.filter((x) => x.id !== tmp.id))
         if (!texte) setTitle(brut)
@@ -1348,6 +1366,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     setEditQui(assignes(i))
     setEditEvt(i.event_id ?? null)
     setEditEcheance(i.echeance ?? null)
+    setEditCategorie(categorieTache(i.categorie, categories)?.cle ?? null)
     setEditAcces({ visibilite: accesDe(i), visible_par: i.visible_par ?? [] })
   }
   const enregistrerEditionTache = async () => {
@@ -1360,13 +1379,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     // une tâche privée ou partagée écrite par un autre : on la prend pour soi, sans la renommer ni la relier
     const auteurSeul = !peutModifierTache(i, me.id)
     const reglage = accesOk && peutReglerAcces(i, me.id) ? { visibilite: editAcces.visibilite, visible_par: editAcces.visibilite === 'selection' ? editAcces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] } : null
-    const patch = { title: auteurSeul ? i.title : titre, ...versAssignes(editQui), ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(!auteurSeul && editEcheance !== (i.echeance ?? null) ? { echeance: editEcheance } : {}), ...(reglage ?? {}) }
+    const patch = { title: auteurSeul ? i.title : titre, ...versAssignes(editQui), ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(!auteurSeul && editEcheance !== (i.echeance ?? null) ? { echeance: editEcheance } : {}), ...(!auteurSeul && editCategorie !== (i.categorie ?? null) ? { categorie: editCategorie } : {}), ...(reglage ?? {}) }
     if (!verrouillerTaches(tachesOccupees.current, [i.id])) return
     editionVerrou.current = true
     effacerAnnulation(i.id)
     setEditionEnCours(true)
     confirmes.current.delete(i.id)
-    setChanges(c => ({ ...c, [i.id]: { ...c[i.id], titre: patch.title, assigned_to: patch.assigned_to, aussi_a: patch.aussi_a, ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(reglage ?? {}) } }))
+    setChanges(c => ({ ...c, [i.id]: { ...c[i.id], titre: patch.title, assigned_to: patch.assigned_to, aussi_a: patch.aussi_a, ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...('categorie' in patch ? { categorie: patch.categorie } : {}), ...(reglage ?? {}) } }))
     let ok = false
     try {
       ok = await fond(() => api.updateTask(i.id, patch), () => oublier(i.id), () => oublierQuandVu(i.id))
@@ -1583,7 +1602,16 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   <span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{i.title}</span>
                 </span>
                 {/* son échéance, sous le nom : en pêche quand c'est aujourd'hui ou passé */}
-                {i.echeance && <Echeance iso={i.echeance} className="mt-0.5" />}
+                {/* sa catégorie (Elisa, 21 déc. ; pas quand on ne regarde que celle-là) et son échéance */}
+                {(() => {
+                  const cat = categorieVue ? null : categorieTache(i.categorie, categories)
+                  return (cat || i.echeance) && (
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                      {cat && <EtiquetteCategorie c={cat} />}
+                      {i.echeance && <Echeance iso={i.echeance} />}
+                    </span>
+                  )
+                })()}
               </span>
             </ZonesTache>
           ) : (
@@ -1862,13 +1890,16 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {tache && (
           <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceAjout || acces.visibilite !== 'famille'} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-            <ChoixQui qui={destinataires} onChange={setQui} members={members} moi={me.id} onPointerDown={garderLeClavier} />
+            <ChoixQui qui={destinataires} onChange={setQui} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
             {accesOk && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui peut voir cette tâche ?</p>
                 <ChoixAcces acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataires} onPointerDown={garderLeClavier} />
               </>
             )}
+            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Catégorie <span className="font-medium">· devinée d’après le nom, à changer d’un toucher</span></p>
+            <ChoixCategorie valeur={categorieAjout === undefined ? devinerCategorie(title, categoriesPerso) : categorieAjout} devinee={categorieAjout === undefined && !!devinerCategorie(title, categoriesPerso)}
+              onChange={setCategorieAjout} toutes={categories} onPointerDown={garderLeClavier} />
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
             <ChoixEcheance value={echeanceAjout} onChange={setEcheanceAjout} onPointerDown={garderLeClavier} />
             {aVenir.length > 0 && (
@@ -1919,8 +1950,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               ]}
             />
             </div>
+            {/* les catégories (Elisa, 21 déc. : « crée les miennes avec filtre ») : dès qu'une tâche en a une */}
+            {categoriesIci.length > 0 && (
+              <FiltreCategories utilisees={categoriesIci} valeur={categorieVue?.cle ?? null} onChange={(c) => { setTacheRevelee(null); setCategorieFiltre(c) }} onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }} />
+            )}
             <div className="mt-2 flex min-h-11 items-center justify-between pl-1">
-              <h2 className="text-note font-semibold text-brume">{filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Tâches en cours'}</h2>
+              <h2 className="text-note font-semibold text-brume">{categorieVue ? `${categorieVue.emoji} ${categorieVue.nom}` : filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Tâches en cours'}</h2>
               {editing ? (
                 <button onClick={() => (tap(), setEditing(false))} aria-pressed className="presse anim-pop flex min-h-9 items-center rounded-full bg-teinte px-3.5 text-sous font-bold text-white">
                   OK
@@ -2005,7 +2040,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           </div>
         )
       })()}
-      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche pour toi ou pour toute la maison.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
+      {tache && items.length > 0 && choisies.length === 0 && (categorieVue ? (
+        // une catégorie vide ici : on le dit, et on revient à toutes d'un toucher
+        <div role="status" className="anim-entre mx-5 flex flex-col items-center gap-1 py-6 text-center">
+          <p className="text-note text-brume">{filtre === 'terminees' ? `Aucune tâche « ${categorieVue.nom} » terminée.` : `Rien à faire dans « ${categorieVue.nom} ».`}</p>
+          <button type="button" onClick={() => (tap(), setCategorieFiltre(null))} className="presse min-h-11 px-3 text-note font-bold text-teinte-fonce">Voir toutes les tâches</button>
+        </div>
+      ) : <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche pour toi ou pour toute la maison.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>)}
       {/* courses : par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
       {!tache &&
         rayons.map(({ r, items: dans }) => {
@@ -2200,19 +2241,32 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <Sheet title={i.title} onClose={() => setQuiConcerne(null)}
               footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> Modifier</Btn>}>
               <div className="space-y-3 px-4 pb-4">
-                {/* confiée à personne et pas à toute la maison (une tâche privée) : « Qui peut voir cette tâche ? » dit tout */}
-                {(pour.length > 0 || acces === 'famille') && (
-                  <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Pour qui">
-                    <h3 className="pt-1 text-note font-bold text-brume">Pour qui</h3>
-                    {pour.length ? <ul>{pour.map(personne)}</ul> : maison}
-                  </section>
-                )}
+                {/* « Pour qui » toujours, d'accord avec qui la voit (Elisa, 21 déc. : « il prend pas la confidentialité et
+                    quand c'est toute la maison ») : confiée à quelqu'un, ses têtes ; sinon toute la maison quand toute la
+                    maison la voit, « Personne en particulier » sinon (comme dans le choix « Pour qui ? ») */}
+                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Pour qui">
+                  <h3 className="pt-1 text-note font-bold text-brume">Pour qui</h3>
+                  {pour.length ? <ul>{pour.map(personne)}</ul> : acces === 'famille' ? maison : (
+                    <p className="flex min-h-11 items-center gap-2.5 text-corps">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-doux text-brume"><UsersRound size={17} strokeWidth={2.4} aria-hidden="true" /></span>
+                      Personne en particulier
+                    </p>
+                  )}
+                </section>
                 <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Qui peut voir cette tâche ?">
                   <h3 className="flex items-center gap-1.5 pt-1 text-note font-bold text-brume">
-                    {acces !== 'famille' && <Lock size={13} strokeWidth={2.5} className="text-pale" aria-hidden="true" />} Qui peut voir cette tâche ?
+                    {acces === 'famille' ? <House size={13} strokeWidth={2.5} className="text-teinte" aria-hidden="true" /> : <Lock size={13} strokeWidth={2.5} className="text-pale" aria-hidden="true" />} Qui peut voir cette tâche ?
                   </h3>
                   {acces === 'famille' ? maison : <ul>{voient.map(personne)}</ul>}
-                  {acces !== 'famille' && voient.length === 1 && voient[0].id === me.id && <p className="pb-1.5 text-note text-brume">Cette tâche est visible uniquement par toi.</p>}
+                  <p className="pb-1.5 text-note text-brume">
+                    {acces === 'famille'
+                      ? 'Tout le monde dans la maison la voit et peut la cocher.'
+                      : voient.length === 1 && voient[0].id === me.id
+                        ? 'Cette tâche est visible uniquement par toi.'
+                        : acces === 'prive'
+                          ? 'Privée : seulement son auteur et les personnes à qui elle est confiée.'
+                          : 'Seulement ces personnes la voient.'}
+                  </p>
                 </section>
                 {i.echeance && (
                   <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Date limite">
@@ -2270,12 +2324,18 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               </label>
               <div>
                 <p className="mb-2 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-                <ChoixQui qui={editQui} onChange={setEditQui} members={pourQui} moi={me.id} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
+                <ChoixQui qui={editQui} onChange={setEditQui} members={pourQui} moi={me.id} grand disabled={editionEnCours} onPointerDown={garderLeClavier} restreinte={accesOk && (peutReglerAcces(tacheEnEdition, me.id) ? editAcces.visibilite : accesDe(tacheEnEdition)) !== 'famille'} />
               </div>
               {accesOk && peutReglerAcces(tacheEnEdition, me.id) && (
                 <div>
                   <p className="mb-2 text-note font-bold text-brume">Qui peut voir cette tâche ?</p>
                   <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editQui} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
+                </div>
+              )}
+              {!auteurSeul && (
+                <div>
+                  <p className="mb-2 text-note font-bold text-brume">Catégorie</p>
+                  <ChoixCategorie valeur={editCategorie} onChange={setEditCategorie} toutes={categories} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
                 </div>
               )}
               {!auteurSeul && (

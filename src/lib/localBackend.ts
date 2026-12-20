@@ -1,6 +1,7 @@
 import { accesCreation, evenementVisible, preparatifAutorise } from './accesAgenda'
 import { peutModifierEvenement } from './droits'
 import { apresGeste, enviesVisibles, type EnvieLieu, type Envies } from './envies'
+import type { CategoriePerso } from './categoriesTaches'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
@@ -27,7 +28,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -2108,12 +2109,12 @@ export function createLocalBackend(): Backend {
       }
       save()
     },
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance) {
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie) {
       const f = fam(fid)
       const a = kind === 'tache' && acces ? rangerAcces(f, acces, memberId) : { visibilite: 'famille' as const, visible_par: [] }
       const item: ListItem = {
         echeance: kind === 'tache' ? echeance ?? null : null,
-        id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null,
+        id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null, categorie: kind === 'tache' ? categorie ?? null : null,
         ...(() => { const ids = assignedTo == null ? [] : typeof assignedTo === 'string' ? [assignedTo] : [...new Set(assignedTo)]; return { assigned_to: ids[0] ?? null, aussi_a: ids.slice(1) } })(), created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
       }
       verifierPreparation(f, item)
@@ -2138,6 +2139,28 @@ export function createLocalBackend(): Backend {
     },
     async accesTaches() {
       return true
+    },
+    async categoriesTaches(fid) {
+      return [...(fam(fid).categoriesTaches ?? [])]
+    },
+    async ajouterCategorieTache(fid, memberId, c) {
+      const f = fam(fid)
+      const nouvelle: CategoriePerso = { id: uid(), family_id: fid, nom: c.nom.trim().slice(0, 24), emoji: c.emoji || '🏷️', created_by: memberId, created_at: new Date().toISOString() }
+      f.categoriesTaches = [...(f.categoriesTaches ?? []), nouvelle]
+      save()
+      return nouvelle
+    },
+    async modifierCategorieTache(fid, id, c) {
+      const f = fam(fid)
+      f.categoriesTaches = (f.categoriesTaches ?? []).map((x) => (x.id === id ? { ...x, nom: c.nom.trim().slice(0, 24), emoji: c.emoji || x.emoji } : x))
+      save()
+    },
+    async retirerCategorieTache(fid, id) {
+      const f = fam(fid)
+      f.categoriesTaches = (f.categoriesTaches ?? []).filter((x) => x.id !== id)
+      // comme la base : ses tâches restent, sans catégorie
+      for (const it of f.items) if (it.categorie === `perso:${id}`) it.categorie = null
+      save()
     },
     async updateTask(id, patch) {
       for (const f of Object.values(db.families)) {

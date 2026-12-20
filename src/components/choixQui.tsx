@@ -1,7 +1,7 @@
 // « Pour qui ? » d'une tâche : toute la maison, ou une ou plusieurs personnes (Elisa, 11 déc. : « pouvoir choisir
 // plusieurs personnes à assigner sur une tâche »), et leurs têtes sur la ligne. Dans Organiser et dans « À préparer ».
 import type { PointerEvent } from 'react'
-import { Check, House, Lock } from 'lucide-react'
+import { Check, House, Lock, UsersRound } from 'lucide-react'
 import { Avatar } from './ui'
 import { select } from '../lib/haptic'
 import { basculerDans } from '../lib/ajoutTache'
@@ -27,10 +27,12 @@ export function Tetes({ membres, taille }: { membres: Member[]; taille: number }
 }
 
 /**
- * Le signe au bout d'une tâche (Elisa, 14 et 20 déc.) : la maison quand elle est à toute la maison, sinon les têtes
+ * Le signe au bout d'une tâche (Elisa, 14, 20 et 21 déc.) : la maison quand elle est à toute la maison, sinon les têtes
  * des personnes concernées (« +2 » au-delà de trois) ; et le cadenas, toujours, quand elle est privée (moi seul la
  * vois). Partagée avec certaines personnes : rien de plus que leurs têtes. Les têtes sont celles à qui elle est
- * confiée ; à défaut, celles qui la voient.
+ * confiée ; à défaut, celles qui la voient. Confiée à quelqu'un mais vue par toute la maison : ses têtes, et la petite
+ * maison sur leur coin, comme sous l'image d'un événement (Elisa, 21 déc. : « souvent quand c'est toute la maison les
+ * tâches n'ont pas l'icône de la maison »).
  */
 export function SigneTache({ pour, voient, acces, taille = 28 }: { pour: Member[]; voient: Member[]; acces: 'famille' | 'prive' | 'selection'; taille?: number }) {
   const tetes = pour.length ? pour : acces === 'selection' ? voient : []
@@ -38,7 +40,14 @@ export function SigneTache({ pour, voient, acces, taille = 28 }: { pour: Member[
     return (
       <span className="flex shrink-0 items-center gap-1">
         {acces === 'prive' && <Lock size={13} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />}
-        <Tetes membres={tetes} taille={taille} />
+        <span className="relative flex shrink-0">
+          <Tetes membres={tetes} taille={taille} />
+          {acces === 'famille' && (
+            <span className="absolute -bottom-1 -right-1 z-10 grid place-items-center rounded-full bg-teinte-doux text-teinte-fonce ring-2 ring-carte" style={{ width: Math.round(taille * 0.58), height: Math.round(taille * 0.58) }} role="img" aria-label="Toute la maison la voit">
+              <House size={Math.round(taille * 0.36)} strokeWidth={2.6} aria-hidden="true" />
+            </span>
+          )}
+        </span>
       </span>
     )
   return acces === 'famille' ? (
@@ -54,7 +63,7 @@ export function SigneTache({ pour, voient, acces, taille = 28 }: { pour: Member[
 
 /** « Pour qui ? » : toute la maison, ou une ou plusieurs personnes (Elisa, 11 déc.) ; toucher une tête la coche ou la
  *  décoche, une petite coche le dit sur l'avatar. */
-export function ChoixQui({ qui, onChange, members, moi, grand = false, disabled = false, onPointerDown }: {
+export function ChoixQui({ qui, onChange, members, moi, grand = false, disabled = false, onPointerDown, restreinte = false }: {
   qui: string[]
   onChange: (ids: string[]) => void
   members: Member[]
@@ -62,13 +71,18 @@ export function ChoixQui({ qui, onChange, members, moi, grand = false, disabled 
   grand?: boolean
   disabled?: boolean
   onPointerDown?: (e: PointerEvent) => void
+  /** elle n'est pas vue par toute la maison (privée, ou partagée avec certains) : « Toute la maison » n'aurait pas de
+   *  sens, le choix vide dit « Personne en particulier » (Elisa, 21 déc. : « il prend pas la confidentialité ») */
+  restreinte?: boolean
 }) {
   const puce = (on: boolean) =>
     `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
   return (
     <div className={`no-bar flex gap-1.5 overflow-x-auto ${grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'}`} role="group" aria-label="Pour qui">
       <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange([]))} aria-pressed={!qui.length} className={`${puce(!qui.length)} px-3`}>
-        <House size={15} strokeWidth={2.4} aria-hidden="true" /> Toute la maison
+        {restreinte
+          ? <><UsersRound size={15} strokeWidth={2.4} aria-hidden="true" /> Personne en particulier</>
+          : <><House size={15} strokeWidth={2.4} aria-hidden="true" /> Toute la maison</>}
       </button>
       {members.map((m) => {
         const on = qui.includes(m.id)

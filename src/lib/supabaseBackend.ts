@@ -17,6 +17,7 @@ import type { ReglageNuits, Reveil } from './nuits'
 import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
+import type { CategoriePerso } from './categoriesTaches'
 import { hm, type Cours, type CoursEnfant, type CoursLu, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
@@ -1579,13 +1580,34 @@ export function createSupabaseBackend(): Backend {
       check(r)
     },
 
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance) {
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie) {
       check(await sb.from('list_items').insert({
         ...(echeance ? { echeance } : {}),
+        ...(categorie && kind === 'tache' ? { categorie } : {}),
         family_id: fid, created_by: memberId, kind, title: title.trim(), ...versAssignesBase(assignedTo), ...(eventId ? { event_id: eventId } : {}),
         // une tâche de toute la maison s'écrit comme avant (la base sans la migration 20261211130000 l'accepte)
         ...(acces && acces.visibilite !== 'famille' ? { visibilite: acces.visibilite, visible_par: acces.visible_par } : {}),
       }))
+    },
+    async categoriesTaches(fid) {
+      const { data, error } = await sb.from('categories_taches').select('id, family_id, nom, emoji, created_by, created_at').eq('family_id', fid).order('created_at')
+      // une base sans la migration 20261221001000 : seulement les catégories proposées
+      if (error) {
+        if (tableAbsente(error)) return []
+        throw new Error(error.message)
+      }
+      return (data ?? []) as CategoriePerso[]
+    },
+    async ajouterCategorieTache(fid, memberId, c) {
+      const { data, error } = await sb.from('categories_taches').insert({ family_id: fid, created_by: memberId, nom: c.nom.trim().slice(0, 24), emoji: c.emoji }).select('id, family_id, nom, emoji, created_by, created_at').single()
+      if (error) throw new Error(error.message)
+      return data as CategoriePerso
+    },
+    async modifierCategorieTache(fid, id, c) {
+      check(await sb.from('categories_taches').update({ nom: c.nom.trim().slice(0, 24), emoji: c.emoji }).eq('family_id', fid).eq('id', id))
+    },
+    async retirerCategorieTache(fid, id) {
+      check(await sb.from('categories_taches').delete().eq('family_id', fid).eq('id', id))
     },
     async updateTask(id, patch) {
       const r = await sb.from('list_items').update({ ...patch, title: patch.title.trim().slice(0, 80) }).eq('id', id).eq('kind', 'tache').select('id')
