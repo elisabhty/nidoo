@@ -430,11 +430,24 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
         let s = gestionnaire.authorizationStatus
         guard s == .authorizedAlways || s == .authorizedWhenInUse else { return }
         gestionnaire.startMonitoringSignificantLocationChanges()
+        // les visites (Elisa, 20 déc. : « c'est la mauvaise localisation ») : arrivé quelque part (la maison, l'école),
+        // iOS le dit, appli fermée comprise, avec une position bien plus juste que celle des antennes
+        if s == .authorizedAlways { gestionnaire.startMonitoringVisits() }
     }
 
     func arreter() {
         suivre = false
         gestionnaire.stopMonitoringSignificantLocationChanges()
+        gestionnaire.stopMonitoringVisits()
+    }
+
+    /// Une visite : on vient d'arriver quelque part et on y est encore (un départ, lui, est déjà dit par le suivi des
+    /// grands déplacements). Assez précise, elle remplace la position des antennes.
+    func locationManager(_ m: CLLocationManager, didVisit visit: CLVisit) {
+        guard visit.departureDate == .distantFuture, visit.horizontalAccuracy >= 0, visit.horizontalAccuracy <= 150 else { return }
+        let l = CLLocation(coordinate: visit.coordinate, altitude: 0, horizontalAccuracy: visit.horizontalAccuracy,
+                           verticalAccuracy: -1, timestamp: Date())
+        envoyer(l)
     }
 
     /// Demande l'autorisation si besoin. « Toujours » : iOS ne la propose qu'une fois ; ensuite on continue sans attendre.
@@ -465,19 +478,22 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         if m.authorizationStatus != .notDetermined { vider() }
-        if m.authorizationStatus == .denied { m.stopMonitoringSignificantLocationChanges() }
+        if m.authorizationStatus == .denied {
+            m.stopMonitoringSignificantLocationChanges()
+            m.stopMonitoringVisits()
+        }
     }
 
     /// Une seule position, tout de suite (20 s au plus).
     /// Une position précise : iOS donne parfois d'abord sa dernière position connue, ou celle, approximative (antennes),
     /// du suivi des grands déplacements ; on attend une position récente et précise (15 s au plus), sinon la meilleure
     /// reçue entre-temps.
-    func maintenant(_ fini: @escaping (Result<CLLocation, Error>) -> Void) {
+    func maintenant(delai: TimeInterval = 15, _ fini: @escaping (Result<CLLocation, Error>) -> Void) {
         attentes.append(fini)
         gestionnaire.desiredAccuracy = kCLLocationAccuracyBest
         gestionnaire.startUpdatingLocation()
         minuterie?.invalidate()
-        minuterie = Timer.scheduledTimer(withTimeInterval: 15, repeats: false) { [weak self] _ in
+        minuterie = Timer.scheduledTimer(withTimeInterval: delai, repeats: false) { [weak self] _ in
             guard let self, !self.attentes.isEmpty else { return }
             if let l = self.meilleure, abs(l.timestamp.timeIntervalSinceNow) < 120 { self.rendre(.success(l)) } else { self.rendre(.failure(Erreur.delai)) }
         }
@@ -506,6 +522,17 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
             // affine d'abord (appli fermée, iOS ne rallume pas le GPS : la position part telle quelle)
             maintenant { [weak self] r in
                 if case .success(let p) = r { self?.envoyer(p) } else { self?.envoyer(l) }
+            }
+        } else if l.horizontalAccuracy > 100, gestionnaire.authorizationStatus == .authorizedAlways {
+            // appli fermée, position des antennes : elle part tout de suite (la famille voit qu'on a bougé, et le widget
+            // la montre « ≈ la ville », pas une rue qui serait fausse) ; puis on tente d'affiner pendant le peu de temps
+            // qu'iOS laisse, et la position juste remplace l'autre si elle arrive
+            envoyer(l)
+            let tache = Tache()
+            tache.id = UIApplication.shared.beginBackgroundTask(withName: "position-affiner") { tache.finir() }
+            maintenant(delai: 8) { [weak self] r in
+                if case .success(let p) = r, p.horizontalAccuracy >= 0, p.horizontalAccuracy < l.horizontalAccuracy / 2 { self?.envoyer(p) }
+                tache.finir()
             }
         } else {
             // un déplacement important, appli ouverte ou non

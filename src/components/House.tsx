@@ -396,8 +396,9 @@ export default function House({
         {/* nourri, pas encore caressé aujourd'hui : une petite main invite à le faire */}
         {invite && !petting.length && !mine.length && (key === 'compagnon' ? (
           <button type="button" onClick={() => (touch(key), stroke(key))} aria-label={`Caresser ${c.who} : +1 étoile`}
-            className="cible compagnon-bulle pointer-events-auto absolute bottom-[96%] left-1/2 flex w-max items-center gap-1 whitespace-nowrap rounded-full bg-white py-[3px] pl-[5px] pr-[9px] text-[11.5px] font-extrabold text-[#A93764] shadow-[0_3px_10px_rgba(29,26,43,0.22)]">
-            <HandIcon size={18} /> Un câlin{'\u202F'}?
+            className="cible compagnon-bulle pointer-events-auto absolute bottom-[96%] left-1/2 flex rounded-full bg-white p-[4px] shadow-[0_3px_10px_rgba(29,26,43,0.22)]">
+            {/* juste la main, sans « Un câlin ? » écrit à côté (Elisa, 20 déc., comme pour « J'ai faim ! ») */}
+            <HandIcon size={20} />
           </button>
         ) : (
           <button

@@ -115,9 +115,17 @@ struct Etat: Codable {
 
         var approx: Bool { a == true }
 
+        /// À plus de 200 m près : une position des antennes (l'appli fermée, iOS ne rallume pas le GPS). Sa rue serait
+        /// fausse (Elisa, 20 déc. : « c'est la mauvaise localisation ») : on dit la ville, avec « ≈ », et un halo.
+        var imprecise: Bool { !approx && (p ?? 0) > 200 }
+        /// Approximative, qu'on l'ait voulu (la ville, à 1 km près) ou non (la mesure).
+        var floue: Bool { approx || imprecise }
+        /// Le rayon de son halo sur la carte, en mètres.
+        var rayonFlou: Double { approx ? max(Double(p ?? 0), 1000) : Double(p ?? 0) }
+
         /// « Rue Sainte-Claire, Annecy » ; sans rue : la ville ; approximative : « ≈ Annecy ».
         var libelle: String {
-            if approx { return "≈ " + (v ?? "Position approximative") }
+            if floue { return "≈ " + (v ?? "Position approximative") }
             if let l, let v, !l.localizedCaseInsensitiveContains(v) { return "\(l), \(v)" }
             return l ?? v ?? "Position partagée"
         }
