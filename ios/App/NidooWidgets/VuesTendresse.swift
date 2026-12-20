@@ -411,9 +411,10 @@ struct VueOu: View {
         switch f {
         case .systemSmall:
             // en bas à droite : le logo de Plans, en bas à gauche, reste visible
+            // sur un collage, chaque ville a déjà son nom ; à 5 villes ou plus, « +N ailleurs » prend la place
             VStack(alignment: .trailing, spacing: 0) {
                 Spacer(minLength: 0)
-                etiquette(seul ? "Ma position" : "Mes proches")
+                if !carte.collage && carte.ailleurs.isEmpty { etiquette(seul ? "Ma position" : "Mes proches") }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .bandeau(e)
@@ -423,7 +424,7 @@ struct VueOu: View {
                 Color.clear.frame(width: max(carte.taille.width - marge + 12, 0))
                 VStack(alignment: .leading, spacing: 6) {
                     titre
-                    ForEach(Array(autres.prefix(bouton ? 2 : 3))) { ligneCourte(etat, $0) }
+                    rangees(etat, autres, bouton ? 2 : 3)
                     if seul { personneDAutre }
                     Spacer(minLength: 0)
                     if bouton { boutonEnRoute }
@@ -441,7 +442,7 @@ struct VueOu: View {
             VStack(alignment: .leading, spacing: 7) {
                 Color.clear.frame(height: max(carte.taille.height - marge + 4, 0))
                 titre
-                ForEach(Array(autres.prefix(bouton ? 3 : 4))) { ligne(etat, $0) }
+                rangees(etat, autres, bouton ? 3 : 4)
                 if seul { personneDAutre }
                 Spacer(minLength: 0)
                 if bouton { boutonEnRoute }
@@ -497,15 +498,32 @@ struct VueOu: View {
     }
 
     private func lignesListe(_ etat: Etat, _ autres: [ProchePlace], _ n: Int) -> some View {
-        let montres = Array(autres.prefix(n).enumerated())
+        let trop = autres.count > n
+        let montres = Array(autres.prefix(trop ? n - 1 : n).enumerated())
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(montres, id: \.element.id) { i, x in
                 Group {
                     if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
                 }
-                .ecartDessous(i == montres.count - 1, min: grand ? Esp.s : 6, max: grand ? Esp.l : Esp.m)
+                .ecartDessous(i == montres.count - 1 && !trop, min: grand ? Esp.s : 6, max: grand ? Esp.l : Esp.m)
             }
+            if trop { plus(autres.count - montres.count) }
         }
+    }
+
+    /// Les lignes sous (ou à côté de) la carte : n au plus ; au-delà, la dernière place dit combien il en reste.
+    @ViewBuilder
+    private func rangees(_ etat: Etat, _ autres: [ProchePlace], _ n: Int) -> some View {
+        let trop = autres.count > n
+        ForEach(Array(autres.prefix(trop ? n - 1 : n))) { x in
+            if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
+        }
+        if trop { plus(autres.count - (n - 1)) }
+    }
+
+    /// « +9 autres », ou en grand « Voir les 9 autres dans NIDOO ».
+    private func plus(_ k: Int) -> some View {
+        VoirPlus(texte: grand ? "Voir les \(k) autres dans NIDOO" : "+\(k) autres", chemin: "ouest")
     }
 
     private var vide: some View {
@@ -560,10 +578,44 @@ struct VueOu: View {
 
     // ───────── Les lignes ─────────
 
-    /// Les autres d'abord (du plus récent au plus ancien), moi à la fin ; jamais un partage pour un temps déjà fini.
+    /// Les autres d'abord, moi à la fin ; jamais un partage pour un temps déjà fini. Parmi les autres (20 déc., comme
+    /// les maquettes) : ce qui vient de bouger (10 min), puis ceux d'une autre ville, puis ceux de la mienne, et les
+    /// positions de plus de 12 h en dernier ; à égalité, la plus récente d'abord.
     private func lignes(_ etat: Etat) -> [ProchePlace] {
-        let tous = (etat.positions ?? []).filter { !$0.finie(e.date) }.compactMap { p in etat.membre(p.id).map { ProchePlace(m: $0, p: p) } }
-        return tous.filter { $0.m.id != etat.moi } + tous.filter { $0.m.id == etat.moi }
+        let ps = (etat.positions ?? []).filter { !$0.finie(e.date) && etat.membre($0.id) != nil }
+        let zones = CarteProches.zones(ps, moi: etat.moi)
+        var ou: [String: (ville: String?, km: Int)] = [:]
+        if let ici = zones.first {
+            for z in zones.dropFirst() {
+                let d = Int(CarteProches.km(ici.centre, z.centre).rounded())
+                for p in z.positions { ou[p.id] = (z.ville, d) }
+            }
+        }
+        let tous = ps.compactMap { p in etat.membre(p.id).map { ProchePlace(m: $0, p: p, ville: ou[p.id]?.ville, km: ou[p.id]?.km) } }
+        func age(_ x: ProchePlace) -> Double { Temps.date(x.p.q).map { e.date.timeIntervalSince($0) } ?? .infinity }
+        func rang(_ x: ProchePlace) -> Int {
+            let a = age(x)
+            return a <= 600 ? 0 : a >= 12 * 3600 ? 3 : x.km != nil ? 1 : 2
+        }
+        let autres = tous.filter { $0.m.id != etat.moi }.sorted { (rang($0), age($0)) < (rang($1), age($1)) }
+        return autres + tous.filter { $0.m.id == etat.moi }
+    }
+
+    /// Où il est : sa rue (ou un de nos lieux) ; dans une autre ville, la ville et la distance (« Bordeaux · 500 km »),
+    /// la version la plus longue qui tient.
+    @ViewBuilder
+    private func ou(_ x: ProchePlace, court: Bool) -> some View {
+        if let km = x.km {
+            let d = CarteProches.texteKm(km)
+            let ville = x.ville ?? x.p.v ?? x.p.libelle
+            ViewThatFits(in: .horizontal) {
+                if !court { Text("\(x.p.libelle) · \(d)").lineLimit(1) }
+                Text("\(ville) · \(d)").lineLimit(1)
+                Text(ville).lineLimit(1)
+            }
+        } else {
+            Text(court && !x.p.floue ? (x.p.v ?? x.p.libelle) : x.p.libelle).lineLimit(1)
+        }
     }
 
     /// « il y a 4 min », « il y a 4 min · jusqu’à 18 h 30 »
@@ -586,7 +638,7 @@ struct VueOu: View {
                     Spacer(minLength: 2)
                     Text(quand(x.p)).font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                Text(x.p.libelle).font(rond(12, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
+                ou(x, court: false).font(rond(12, .medium)).foregroundStyle(Theme.brume)
             }
         }
     }
@@ -606,8 +658,7 @@ struct VueOu: View {
                         Text(Temps.ilYA(x.p.q, maintenant: e.date)).font(rond(10, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
                     }
                 }
-                Text(f == .systemSmall && !x.p.approx ? (x.p.v ?? x.p.libelle) : x.p.libelle)
-                    .font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
+                ou(x, court: f == .systemSmall).font(rond(11, .medium)).foregroundStyle(Theme.brume)
             }
         }
     }
@@ -617,66 +668,220 @@ struct VueOu: View {
 struct ProchePlace: Identifiable {
     let m: Etat.Membre
     let p: Etat.Position
+    /// dans une autre ville que la mienne : laquelle, et à combien de km
+    var ville: String? = nil
+    var km: Int? = nil
     var id: String { m.id }
 }
 
-/// L'instantané de Plans, et la tête de chacun là où il est (accrochée par sa pointe) : moi avec un liseré violet, une
-/// position approximative avec son halo, une position de plus de 12 h un peu pâle ; deux têtes au même endroit côte à côte.
+/// La carte : un ou plusieurs morceaux (le collage de 2 à 4 villes, séparés d'un trait blanc), chacun avec ses têtes ;
+/// 5 villes ou plus, « +N ailleurs » en bas à droite.
 struct CarteTetes: View {
     let carte: CarteRendue
     let gens: [ProchePlace]
     let moi: String
     var tete: CGFloat = 30
 
-    private struct Place: Identifiable {
-        let x: ProchePlace
-        let point: CGPoint
-        var id: String { x.id }
-    }
-
-    private var places: [Place] {
-        var faites: [Place] = []
-        let tries = gens.sorted { (carte.points[$0.id]?.y ?? 0) < (carte.points[$1.id]?.y ?? 0) }
-        for x in tries {
-            guard var pt = carte.points[x.id] else { continue }
-            while faites.contains(where: { abs($0.point.x - pt.x) < tete * 0.8 && abs($0.point.y - pt.y) < tete * 0.8 }) {
-                pt.x += tete * 0.75
-            }
-            faites.append(Place(x: x, point: pt))
-        }
-        return faites
-    }
-
     var body: some View {
-        let lesPlaces = places
         ZStack(alignment: .topLeading) {
-            Image(uiImage: carte.image)
-                .resizable()
-                .frame(width: carte.taille.width, height: carte.taille.height)
-            ForEach(lesPlaces.filter { $0.x.p.approx }) { pl in
-                Circle()
-                    .fill(Color(hex: 0x5AA3E0, opacite: 0.14))
-                    .overlay(Circle().strokeBorder(Color(hex: 0x5AA3E0, opacite: 0.4), lineWidth: 1))
-                    .frame(width: diametreHalo, height: diametreHalo)
-                    .position(pl.point)
+            ForEach(Array(carte.morceaux.enumerated()), id: \.offset) { i, mo in
+                MorceauTetes(morceau: mo, gens: gens.filter { mo.points[$0.id] != nil }, moi: moi,
+                             tete: carte.collage ? mo.tete : tete, etiquette: carte.collage, premier: i == 0)
+                    .frame(width: mo.cadre.width, height: mo.cadre.height)
+                    .clipped()
+                    .offset(x: mo.cadre.minX, y: mo.cadre.minY)
             }
-            ForEach(lesPlaces) { pl in
-                RepereTete(m: pl.x.m, moi: pl.x.m.id == moi, pale: Self.ancienne(pl.x.p), taille: tete)
-                    .position(x: pl.point.x, y: pl.point.y - (tete + 6) / 2)
+            // les coutures du collage
+            ForEach(Array(carte.morceaux.enumerated()), id: \.offset) { _, mo in
+                if mo.cadre.minX > 0 {
+                    Color.white.frame(width: 2, height: mo.cadre.height).offset(x: mo.cadre.minX - 1, y: mo.cadre.minY)
+                }
+                if mo.cadre.minY > 0 {
+                    Color.white.frame(width: mo.cadre.width, height: 2).offset(x: mo.cadre.minX, y: mo.cadre.minY - 1)
+                }
+            }
+            if !carte.ailleurs.isEmpty {
+                resume
+                    .frame(width: carte.taille.width, height: carte.taille.height, alignment: .bottomTrailing)
             }
         }
         .frame(width: carte.taille.width, height: carte.taille.height, alignment: .topLeading)
         .clipped()
     }
 
-    /// Le halo d'une position approximative : 1 km autour du point (ni trop petit, ni plus grand que la carte).
-    private var diametreHalo: CGFloat {
-        let metres = max(carte.metresParPoint, 0.1)
-        let d = CGFloat(2000 / metres)
-        let plafond = max(carte.taille.width, carte.taille.height) * 1.5
-        return min(max(d, tete * 1.6), plafond)
+    /// « +5 ailleurs / dans 4 villes », avec trois têtes.
+    private var resume: some View {
+        let loin = gens.filter { carte.ailleurs.contains($0.id) }
+        return HStack(spacing: 6) {
+            PileTetes(gens: loin.map(\.m), moi: moi, taille: 20)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("+\(carte.ailleurs.count) ailleurs").font(rond(11.5)).foregroundStyle(Theme.encre).lineLimit(1)
+                Text("dans \(carte.villesAilleurs) villes").font(rond(9.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
+            }
+            .fixedSize()
+        }
+        .padding(.leading, 5)
+        .padding(.trailing, 9)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(Color.white.opacity(0.95)).shadow(color: Theme.encre.opacity(0.15), radius: 3, y: 1))
+        .padding(6)
+    }
+}
+
+/// Jusqu'à trois têtes qui se chevauchent (la première devant).
+struct PileTetes: View {
+    let gens: [Etat.Membre]
+    let moi: String
+    let taille: CGFloat
+
+    var body: some View {
+        let vus = Array(gens.prefix(3))
+        ZStack(alignment: .leading) {
+            ForEach(Array(vus.enumerated().reversed()), id: \.offset) { i, m in
+                Pastille(m: m, taille: taille, humeur: false)
+                    .overlay(Circle().strokeBorder(m.id == moi ? Theme.violet : Color.white, lineWidth: 1.5))
+                    .offset(x: CGFloat(i) * taille * 0.58)
+            }
+        }
+        .frame(width: taille + CGFloat(max(vus.count - 1, 0)) * taille * 0.58, height: taille, alignment: .leading)
+    }
+}
+
+/// Un morceau de carte : l'instantané, le halo des positions approximatives, et un repère par endroit (deux têtes qui
+/// se toucheraient ne font qu'un repère : jusqu'à trois têtes et le nombre) ; sur un collage, le nom de la ville.
+struct MorceauTetes: View {
+    let morceau: CarteRendue.Morceau
+    let gens: [ProchePlace]
+    let moi: String
+    let tete: CGFloat
+    var etiquette = false
+    var premier = true
+
+    private struct Repere: Identifiable {
+        var gens: [ProchePlace]
+        var point: CGPoint
+        var id: String { gens[0].id }
     }
 
+    /// La largeur et la hauteur d'un repère de n têtes.
+    private func gabarit(_ n: Int) -> CGSize {
+        let v = CGFloat(min(n, 3))
+        return CGSize(width: tete + (v - 1) * 0.42 * tete + (n > 1 ? 8 : 0), height: tete + 6 + 3 * (v - 1) + (n > 1 ? 4 : 0))
+    }
+
+    private var reperes: [Repere] {
+        var faits: [Repere] = []
+        // moi d'abord, puis du haut vers le bas
+        let tries = gens.sorted {
+            ($0.id == moi ? 0 : 1, morceau.points[$0.id]?.y ?? 0) < ($1.id == moi ? 0 : 1, morceau.points[$1.id]?.y ?? 0)
+        }
+        for x in tries {
+            guard let pt = morceau.points[x.id] else { continue }
+            if let i = faits.firstIndex(where: { r in
+                let g = gabarit(r.gens.count)
+                return pt.x > r.point.x - tete * 0.9 && pt.x < r.point.x - tete / 2 + g.width + tete * 0.4 && abs(pt.y - r.point.y) < tete * 0.9
+            }) {
+                faits[i].gens.append(x)
+            } else {
+                faits.append(Repere(gens: [x], point: pt))
+            }
+        }
+        // un repère large ne sort pas à droite, ni en haut
+        return faits.map { r in
+            var r = r
+            let g = gabarit(r.gens.count)
+            r.point.x = min(max(r.point.x, tete / 2 + 2), morceau.cadre.width - 4 - g.width + tete / 2)
+            r.point.y = max(r.point.y, g.height + 2)
+            return r
+        }
+    }
+
+    var body: some View {
+        let lesReperes = reperes
+        ZStack(alignment: .topLeading) {
+            Image(uiImage: morceau.image)
+                .resizable()
+                .frame(width: morceau.cadre.width, height: morceau.cadre.height)
+            ForEach(gens.filter { $0.p.floue && morceau.points[$0.id] != nil }) { x in
+                Circle()
+                    .fill(Color(hex: 0x5AA3E0, opacite: 0.14))
+                    .overlay(Circle().strokeBorder(Color(hex: 0x5AA3E0, opacite: 0.4), lineWidth: 1))
+                    .frame(width: diametreHalo(x.p), height: diametreHalo(x.p))
+                    .position(morceau.points[x.id] ?? .zero)
+            }
+            ForEach(lesReperes) { r in
+                repere(r)
+            }
+            if etiquette { nomVille.frame(width: morceau.cadre.width, height: morceau.cadre.height, alignment: .bottomTrailing) }
+        }
+        .frame(width: morceau.cadre.width, height: morceau.cadre.height, alignment: .topLeading)
+    }
+
+    /// Le repère : jusqu'à trois têtes en éventail (moi devant), le nombre s'il y en a plusieurs ; sa pointe sur l'endroit.
+    private func repere(_ r: Repere) -> some View {
+        let g = gabarit(r.gens.count)
+        let vus = Array(r.gens.prefix(3))
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(vus.enumerated().reversed()), id: \.offset) { i, x in
+                RepereTete(m: x.m, moi: x.m.id == moi, pale: CarteTetes.ancienne(x.p), taille: tete)
+                    .offset(x: CGFloat(i) * 0.42 * tete, y: g.height - tete - 6 - CGFloat(i) * 3)
+            }
+            if r.gens.count > 1 {
+                Text("\(r.gens.count)")
+                    .font(rond(10.5, .heavy))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 17, minHeight: 17)
+                    .background(Capsule().fill(Theme.violetFonce))
+                    .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1.5))
+                    .frame(width: g.width, alignment: .topTrailing)
+            }
+        }
+        .frame(width: g.width, height: g.height, alignment: .topLeading)
+        .position(x: r.point.x - tete / 2 + g.width / 2, y: r.point.y - g.height / 2)
+    }
+
+    /// En bas à droite d'un morceau (le logo de Plans reste visible à gauche) : la ville, et sa distance à la mienne.
+    private var nomVille: some View {
+        let ville = morceau.ville ?? "Ici"
+        let court = ville.replacingOccurrences(of: "Saint-", with: "St-").replacingOccurrences(of: "Sainte-", with: "Ste-")
+        let loin = morceau.km.map { CarteProches.texteKm($0) }
+        return ViewThatFits(in: .horizontal) {
+            pastille(ville, loin)
+            pastille(court, loin)
+            pastille(court, nil)
+            pastille(String(court.split(separator: "-").first ?? Substring(court)), nil)
+        }
+        .padding(5)
+    }
+
+    private func pastille(_ ville: String, _ loin: String?) -> some View {
+        HStack(spacing: 4) {
+            if premier {
+                Image(systemName: "location.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(Color(hex: 0x2F7FD0))
+            }
+            Text(ville).font(rond(10.5)).foregroundStyle(Theme.encre).lineLimit(1)
+            if let loin {
+                Text(loin).font(rond(9.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
+            }
+        }
+        .fixedSize()
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(Color.white.opacity(0.92)).shadow(color: Theme.encre.opacity(0.15), radius: 2, y: 1))
+    }
+
+    /// Le halo d'une position approximative : 1 km autour du point si on l'a voulue ainsi, sinon sa précision mesurée
+    /// (ni trop petit, ni plus grand que la carte).
+    private func diametreHalo(_ p: Etat.Position) -> CGFloat {
+        let metres = max(morceau.metresParPoint, 0.1)
+        let d = CGFloat(2 * p.rayonFlou / metres)
+        let plafond = max(morceau.cadre.width, morceau.cadre.height) * 1.5
+        return min(max(d, tete * 1.6), plafond)
+    }
+}
+
+extension CarteTetes {
     /// Plus de 12 h : peut-être plus vraie.
     static func ancienne(_ p: Etat.Position) -> Bool {
         guard let d = Temps.date(p.q) else { return false }

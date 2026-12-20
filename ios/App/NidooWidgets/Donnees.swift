@@ -170,15 +170,31 @@ struct FournisseurOu: TimelineProvider {
     }
 }
 
-/// La carte d'un widget « Où sont mes proches ? » : un instantané de Plans, et l'endroit où tombe chacun dessus
-/// (les têtes se dessinent par-dessus, voir CarteTetes).
+/// La carte d'un widget « Où sont mes proches ? » : un ou plusieurs instantanés de Plans, et l'endroit où tombe chacun
+/// dessus (les têtes se dessinent par-dessus, voir CarteTetes).
+/// (Elisa, 20 déc. : « comment faire quand il y aura une personne à Bordeaux, une à Paris ») Une seule ville : une carte.
+/// De 2 à 4 villes : un collage, un morceau par ville, la mienne d'abord. 5 villes ou plus : la mienne, et « +N ailleurs ».
 struct CarteRendue: @unchecked Sendable {
-    var image: UIImage
-    /// où tombe chacun sur l'image, en points (l'origine en haut à gauche)
-    var points: [String: CGPoint]
+    struct Morceau: @unchecked Sendable {
+        var image: UIImage
+        /// où tombe chacun sur ce morceau, en points (l'origine en haut à gauche du morceau)
+        var points: [String: CGPoint]
+        /// sa place dans la carte
+        var cadre: CGRect
+        /// combien de mètres fait un point (le halo d'une position approximative)
+        var metresParPoint: Double
+        /// la taille des têtes sur ce morceau
+        var tete: CGFloat
+        /// la ville (le nom qui revient le plus dans ses positions) et, sauf pour la mienne, sa distance à la mienne
+        var ville: String?
+        var km: Int?
+    }
+    var morceaux: [Morceau]
     var taille: CGSize
-    /// combien de mètres fait un point de la carte (le halo d'une position approximative)
-    var metresParPoint: Double
+    /// 5 villes ou plus : ceux qui ne sont pas sur la carte, et dans combien de villes
+    var ailleurs: [String] = []
+    var villesAilleurs = 0
+    var collage: Bool { morceaux.count > 1 }
 }
 
 enum CarteProches {
@@ -191,9 +207,11 @@ enum CarteProches {
         }
     }
 
+    typealias Marges = (haut: Double, bas: Double, cote: Double)
+
     /// De la place autour des points : au-dessus pour les têtes (accrochées par leur pointe) ; dessous, le logo de Plans
     /// (en bas à gauche, il doit rester visible) et l'étiquette du petit ; et sur les côtés.
-    static func marges(_ f: WidgetFamily) -> (haut: Double, bas: Double, cote: Double) {
+    static func marges(_ f: WidgetFamily) -> Marges {
         f == .systemSmall ? (50, 40, 26) : (50, 30, 26)
     }
 
@@ -202,18 +220,97 @@ enum CarteProches {
         (etat.positions ?? []).filter { !$0.finie(date) && etat.membre($0.id) != nil }
     }
 
-    /// L'instantané de Plans qui montre tout le monde (au plus près : une rue, pas une maison).
-    static func fabriquer(_ positions: [Etat.Position], taille: CGSize, f: WidgetFamily) async -> CarteRendue? {
+    // ───────── Les villes ─────────
+
+    struct Zone {
+        var positions: [Etat.Position]
+        var ville: String?
+        var centre: CLLocationCoordinate2D
+    }
+
+    /// La distance entre deux points, en km.
+    static func km(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        let r = Double.pi / 180
+        let h = pow(sin((b.latitude - a.latitude) * r / 2), 2)
+            + cos(a.latitude * r) * cos(b.latitude * r) * pow(sin((b.longitude - a.longitude) * r / 2), 2)
+        return 2 * 6371 * asin(min(1, sqrt(h)))
+    }
+
+    /// « 500 km », « 12 km »
+    static func texteKm(_ d: Int) -> String {
+        let n = d >= 100 ? Int((Double(d) / 10).rounded()) * 10 : d
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.numberStyle = .decimal
+        return (f.string(from: NSNumber(value: n)) ?? "\(n)") + "\u{00A0}km"
+    }
+
+    /// Les villes : à plus de 30 km du premier d'un groupe, on est dans une autre. La mienne d'abord, puis les plus
+    /// peuplées ; chacune prend le nom qui revient le plus dans ses positions.
+    static func zones(_ ps: [Etat.Position], moi: String) -> [Zone] {
+        var zs: [Zone] = []
+        for p in ps.sorted(by: { ($0.id == moi ? 0 : 1, $0.id) < ($1.id == moi ? 0 : 1, $1.id) }) {
+            let c = CLLocationCoordinate2D(latitude: p.la, longitude: p.lo)
+            if let i = zs.firstIndex(where: { km($0.centre, c) < 30 }) {
+                zs[i].positions.append(p)
+            } else {
+                zs.append(Zone(positions: [p], ville: nil, centre: c))
+            }
+        }
+        for i in zs.indices {
+            let noms = Dictionary(grouping: zs[i].positions.compactMap(\.v), by: { $0 })
+            zs[i].ville = noms.max { ($0.value.count, $1.key) < ($1.value.count, $0.key) }?.key
+        }
+        guard let premiere = zs.first else { return [] }
+        let mienne = premiere.positions.contains { $0.id == moi }
+        let reste = (mienne ? Array(zs.dropFirst()) : zs).sorted { ($0.positions.count, $1.ville ?? "") > ($1.positions.count, $0.ville ?? "") }
+        return mienne ? [premiere] + reste : reste
+    }
+
+    /// Les morceaux du collage dans la carte : deux l'un sur l'autre (en colonnes sur le grand, plus large que haut),
+    /// trois (une en haut, deux en bas ; en colonnes sur le grand), quatre en carré.
+    static func cadres(_ n: Int, f: WidgetFamily, taille t: CGSize) -> [CGRect] {
+        let w = t.width, h = t.height
+        let dw = (w / 2).rounded(), dh = (h / 2).rounded()
+        switch n {
+        case ...1:
+            return [CGRect(origin: .zero, size: t)]
+        case 2:
+            return f == .systemLarge
+                ? [CGRect(x: 0, y: 0, width: dw, height: h), CGRect(x: dw, y: 0, width: w - dw, height: h)]
+                : [CGRect(x: 0, y: 0, width: w, height: dh), CGRect(x: 0, y: dh, width: w, height: h - dh)]
+        case 3:
+            if f == .systemLarge {
+                let c = (w / 3).rounded()
+                return [CGRect(x: 0, y: 0, width: c, height: h), CGRect(x: c, y: 0, width: c, height: h), CGRect(x: 2 * c, y: 0, width: w - 2 * c, height: h)]
+            }
+            return [CGRect(x: 0, y: 0, width: w, height: dh), CGRect(x: 0, y: dh, width: dw, height: h - dh), CGRect(x: dw, y: dh, width: w - dw, height: h - dh)]
+        default:
+            return [CGRect(x: 0, y: 0, width: dw, height: dh), CGRect(x: dw, y: 0, width: w - dw, height: dh),
+                    CGRect(x: 0, y: dh, width: dw, height: h - dh), CGRect(x: dw, y: dh, width: w - dw, height: h - dh)]
+        }
+    }
+
+    /// La taille des têtes sur un morceau.
+    static func tete(_ f: WidgetFamily, _ cadre: CGSize, collage: Bool) -> CGFloat {
+        guard collage else { return f == .systemLarge ? 36 : 30 }
+        if cadre.width >= 150 && cadre.height >= 150 { return 30 }
+        return cadre.width >= 150 || cadre.height >= 150 ? 26 : 22
+    }
+
+    // ───────── Les instantanés ─────────
+
+    /// L'instantané de Plans qui montre ces positions (au plus près : une rue, pas une maison).
+    static func instantane(_ positions: [Etat.Position], taille: CGSize, marges m: Marges) async -> (UIImage, [String: CGPoint], Double)? {
         guard !positions.isEmpty, taille.width > 40, taille.height > 40 else { return nil }
-        let m = marges(f)
         let latMoyenne = positions.map(\.la).reduce(0, +) / Double(positions.count)
         let ky = 111_195.0
         let kx = ky * max(cos(latMoyenne * .pi / 180), 0.05)
         let xs = positions.map { $0.lo * kx }
         let ys = positions.map { $0.la * ky }
         let x0 = xs.min() ?? 0, x1 = xs.max() ?? 0, y0 = ys.min() ?? 0, y1 = ys.max() ?? 0
-        let utileL = max(Double(taille.width) - 2 * m.cote, 30)
-        let utileH = max(Double(taille.height) - m.haut - m.bas, 30)
+        let utileL = max(Double(taille.width) - 2 * m.cote, 20)
+        let utileH = max(Double(taille.height) - m.haut - m.bas, 12)
         let parPoint = max((x1 - x0) / utileL, (y1 - y0) / utileH, 3)
         // plus de place en haut (les têtes) qu'en bas : le groupe descend un peu sous le milieu de la carte
         let decale = (m.haut - m.bas) / 2 * parPoint
@@ -230,20 +327,57 @@ enum CarteProches {
         o.showsBuildings = false
         o.traitCollection = UITraitCollection(userInterfaceStyle: .light)
         let outil = MKMapSnapshotter(options: o)
-        let instantane: MKMapSnapshotter.Snapshot? = await withCheckedContinuation { suite in
+        let pris: MKMapSnapshotter.Snapshot? = await withCheckedContinuation { suite in
             outil.start(with: .global(qos: .userInitiated)) { s, _ in
                 _ = outil
                 suite.resume(returning: s)
             }
         }
-        guard let s = instantane else { return nil }
+        guard let s = pris else { return nil }
         var points: [String: CGPoint] = [:]
         for p in positions { points[p.id] = s.point(for: CLLocationCoordinate2D(latitude: p.la, longitude: p.lo)) }
         // l'échelle vraie, mesurée sur l'image (Plans ajuste la région à sa façon)
         let a = s.point(for: centre)
         let b = s.point(for: CLLocationCoordinate2D(latitude: centre.latitude + 0.01, longitude: centre.longitude))
         let ecart = Double(abs(a.y - b.y))
-        return CarteRendue(image: s.image, points: points, taille: taille, metresParPoint: ecart > 0.1 ? 0.01 * ky / ecart : parPoint)
+        return (s.image, points, ecart > 0.1 ? 0.01 * ky / ecart : parPoint)
+    }
+
+    /// La carte d'un widget : une ville, le collage de 2 à 4 villes, ou ma ville et « +N ailleurs ».
+    static func fabriquer(_ positions: [Etat.Position], moi: String, taille: CGSize, f: WidgetFamily) async -> CarteRendue? {
+        let zs = zones(positions, moi: moi)
+        guard let premiere = zs.first else { return nil }
+        if zs.count == 1 || zs.count >= 5 {
+            let resume = zs.count >= 5
+            var m = marges(f)
+            // la carte du résumé garde de la place en bas pour « +N ailleurs »
+            if resume { m.bas += f == .systemSmall ? 14 : 30 }
+            guard let pris = await instantane(premiere.positions, taille: taille, marges: m) else { return nil }
+            let morceau = CarteRendue.Morceau(image: pris.0, points: pris.1, cadre: CGRect(origin: .zero, size: taille), metresParPoint: pris.2,
+                                              tete: tete(f, taille, collage: false), ville: premiere.ville, km: nil)
+            let ailleurs = resume ? zs.dropFirst().flatMap { $0.positions.map(\.id) } : []
+            return CarteRendue(morceaux: [morceau], taille: taille, ailleurs: ailleurs, villesAilleurs: resume ? zs.count - 1 : 0)
+        }
+        let rects = cadres(zs.count, f: f, taille: taille)
+        let morceaux: [CarteRendue.Morceau?] = await withTaskGroup(of: (Int, CarteRendue.Morceau?).self) { groupe in
+            for (i, z) in zs.enumerated() {
+                let r = rects[i]
+                let t = tete(f, r.size, collage: true)
+                // sur un morceau : la place des têtes au-dessus, en bas l'étiquette de la ville (à droite) et le logo de Plans
+                let m: Marges = (Double(t) + 10, 24, Double(t) * 0.7 + 4)
+                groupe.addTask {
+                    guard let pris = await instantane(z.positions, taille: r.size, marges: m) else { return (i, nil) }
+                    let d = i == 0 ? nil : Int(km(premiere.centre, z.centre).rounded())
+                    return (i, CarteRendue.Morceau(image: pris.0, points: pris.1, cadre: r, metresParPoint: pris.2, tete: t, ville: z.ville, km: d))
+                }
+            }
+            var faits = [CarteRendue.Morceau?](repeating: nil, count: zs.count)
+            for await (i, m) in groupe { faits[i] = m }
+            return faits
+        }
+        // un morceau qui manque (pas de réseau pour lui) : pas de carte du tout, la liste suffit
+        guard morceaux.allSatisfy({ $0 != nil }) else { return nil }
+        return CarteRendue(morceaux: morceaux.compactMap { $0 }, taille: taille)
     }
 
     /// La carte du widget, dès qu'une position est partagée (la mienne comprise) ; sans réseau, on n'attend pas plus
@@ -255,7 +389,7 @@ enum CarteProches {
         guard !ps.isEmpty else { return nil }
         let t = taille(f, widget: widget)
         return await withTaskGroup(of: CarteRendue?.self) { groupe in
-            groupe.addTask { await fabriquer(ps, taille: t, f: f) }
+            groupe.addTask { await fabriquer(ps, moi: etat.moi, taille: t, f: f) }
             groupe.addTask {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 return nil
