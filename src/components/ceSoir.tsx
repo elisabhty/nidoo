@@ -7,7 +7,7 @@
 // et un seul lien, « Ma semaine », mène à l'onglet « Repas ». Le titre suit l'heure (ce midi, ce soir, demain).
 // La recette et la liste des recettes s'ouvrent ici, sur la Maison ; les courses partent dans la liste et on y va, pour
 // les voir arriver.
-import { BookOpen, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, EllipsisVertical, Leaf, Minus, Moon, Plus, RefreshCw, Refrigerator, ShoppingBasket, Sparkles, Sprout, Sun, Trash2, TriangleAlert, Utensils } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, EllipsisVertical, Leaf, Minus, Moon, Plus, RefreshCw, Refrigerator, ShoppingBasket, Sparkles, Sun, Trash2, TriangleAlert, Utensils } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
@@ -20,7 +20,6 @@ import {
   estBebe, portionsDe, portionsRemplacement, nombreAuRepas, nbPortions, nomBebe, bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, enOrdre, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, principalDe, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
   useMenus, type Creneau, type EtatJour, type Menu, type Repas, type Service,
 } from '../lib/menus'
-import { recolteDans } from '../lib/potager'
 import { estDeSaison, type Recette } from '../lib/recettes'
 import { useHome } from '../lib/store'
 import { tomber, voler } from '../lib/mouvement'
@@ -370,7 +369,6 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     el.animate([{ height: `${a.h}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
   })
 
-  const duPotager = !plat && r ? recolteDans(r.ingredients.map((i) => i.nom), state.recoltes ?? {}) : null
   // ce qui va avec, en deux mots : « + entrée et dessert » (le pain et le fromage ne se disent que s'il n'y a qu'eux)
   const autres = new Set(enOrdre(plats).filter((x) => x.m !== plat && !estBebe(x.m)).map((x) => x.service))
   const dits = (l: [Service, string][]) => l.filter(([s]) => autres.has(s)).map(([, mot]) => mot).join(' et ')
@@ -446,9 +444,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                     <span key={r.id} className={n ? 'idee-visuel block' : 'block'}><Vignette r={r} taille={taille} grand /></span>
                     <span key={`t-${r.id}`} className={`${n ? `${entree} ` : ''}flex min-h-[98px] min-w-0 flex-1 flex-col items-start justify-center`}>
                       {/* une idée, pas encore un repas prévu : elle le dit */}
-                      {duPotager ? (
-                        <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Sprout size={13} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> {duPotager} du potager</span>
-                      ) : estDeSaison(r, dateDe(jour)) ? (
+                      {estDeSaison(r, dateDe(jour)) ? (
                         <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Leaf size={12} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Idée de saison</span>
                       ) : (
                         <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-teinte-doux px-2 py-0.5 text-mini font-bold text-teinte-fonce"><Sparkles size={12} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Une idée</span>

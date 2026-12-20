@@ -33,7 +33,6 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment : vote d’un toucher. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
   { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'Une friandise pour le compagnon de la famille. En moyen, il prend toute la place.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
   // (Elisa, 18 déc. : « un widget plante pour cet écran, comme celui du chien »)
-  { kind: 'NidooPotager', nom: 'Notre potager', court: 'Arroser et récolter d’un toucher', long: 'Les trois carrés de la famille. Arrose d’un toucher, et récolte quand c’est mûr, même depuis l’écran verrouillé.', art: 'plant-pousse', tailles: ['petit', 'moyen'], verrouille: true },
   // (Elisa, 20 déc. : des petits widgets pour l'écran verrouillé) : rien que là
   { kind: 'NidooSerie', nom: 'Notre série', court: 'Tes jours de suite, sur l’écran verrouillé', long: 'Tes jours de suite et les étoiles de la maison, sur l’écran verrouillé : en rond, en rectangle, ou sur la ligne au-dessus de l’heure.', art: 'picto-etoile', tailles: [], verrouille: true },
 ]

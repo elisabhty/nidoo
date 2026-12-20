@@ -490,11 +490,6 @@ extension Etat {
             ],
             en_route: true,
             photo: Photo(id: "exemple", de: "lea", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil),
-            potager: Potager(ouvert: true, palier: 50, arrose: false, arroseurs: 1, famille: 4, carres: [
-                Potager.Carre(c: 0, p: "carotte", g: 1, m: 4, r: 8),
-                Potager.Carre(c: 1, p: "salade", g: 3, m: 4, r: 8),
-                Potager.Carre(c: 2, p: "tournesol", g: 3, m: 5, r: 10),
-            ]),
             serie: Serie(n: 12, ajd: true),
             menus: [
                 Plat(id: "r1", j: jour(0), r: "midi", t: "Salade de lentilles", e: "🥗"),

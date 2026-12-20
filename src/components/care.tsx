@@ -8,7 +8,7 @@ import type { HouseCare, Pet, StarEntry } from '../lib/types'
 import { isToday, todayKey } from '../lib/util'
 
 // Les soins du jardin : une gamelle pour le chat, des graines pour les oiseaux,
-// un arrosoir pour les fleurs et le potager. Dessinés, pas d'emoji.
+// un arrosoir pour les fleurs. Dessinés, pas d'emoji.
 
 export function CareIcon({ k, size = 20 }: { k: string; size?: number | string }) {
   if (k === 'chat' || k === 'compagnon')

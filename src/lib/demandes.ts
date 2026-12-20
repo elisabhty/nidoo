@@ -246,8 +246,7 @@ export function useDemandeUrgences(f: (m: ModeUrgences) => void) {
 }
 
 // « Notre compagnon » (le widget, Elisa, 15 déc. : « ça n'emmène pas vers l'animal ») : la Maison s'ouvre sur sa page.
-// « Notre potager » (le widget, 18 déc.) : pareil, sur la page du potager.
-export type LieuDemande = 'compagnon' | 'potager'
+export type LieuDemande = 'compagnon'
 let lieuEnAttente: LieuDemande | null = null
 const ecoutesCompagnon = new Set<(l: LieuDemande) => void>()
 

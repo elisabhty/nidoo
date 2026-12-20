@@ -1,9 +1,9 @@
 // Les aperçus des widgets dans « Mes widgets » (Elisa, 20 déc. : « 9 widgets sur 14 présentent uniquement une icône
 // en guise d'aperçu ») : chacun dessiné comme le vrai widget de l'iPhone (ios/App/NidooWidgets), avec la vraie famille.
 // Les mêmes mises en page, les mêmes fonds, les mêmes mots ; quand il n'y a rien à montrer, ce que le widget affiche.
-import { CalendarDays, Check, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Droplet, Flame, Leaf, Lock, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Star, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Check, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Flame, Leaf, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Star, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { COLORS, PLANTS, plantStage } from '../lib/data'
+import { COLORS } from '../lib/data'
 import { lireContacts } from '../lib/contactsUrgence'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -322,27 +322,6 @@ export function ApercuVerrouille({ kind }: { kind: string }) {
           <span className="flex items-center gap-1 truncate text-[15px] font-bold"><Flame size={13} strokeWidth={2.8} fill={ajd ? '#fff' : 'none'} /> {n > 0 ? `${n} jour${n > 1 ? 's' : ''} de suite` : 'Pas encore de série'}</span>
           <span className="flex items-center gap-1 text-[12px] font-semibold opacity-90"><Star size={10} fill="#fff" strokeWidth={0} /> {state.family.stars} étoiles</span>
           <span className="truncate text-[12px] opacity-80">{ajd ? 'Aujourd’hui, c’est fait' : n > 0 ? 'Passe aujourd’hui pour la garder' : 'Passe à la maison pour commencer'}</span>
-        </Rect>
-      </Verrouille>
-    )
-  }
-  if (kind === 'NidooPotager') {
-    const ouvert = state.houseItems.includes('potager')
-    const arrose = (state.arroseurs ?? []).includes(state.me.id)
-    const mur = state.plots.find((p) => plantStage(p.plant, p.growth) === 'mur')
-    const avancee = (p: { plant: string; growth: number }) => Math.min(1, p.growth / (PLANTS.find((x) => x.key === p.plant)?.ripe ?? 1))
-    const moyenne = state.plots.length ? state.plots.reduce((a, p) => a + avancee(p), 0) / state.plots.length : 0
-    const Icone = !ouvert ? Lock : mur ? Star : !state.plots.length ? Plus : arrose ? Check : Droplet
-    const titre = !ouvert ? 'Notre potager' : mur ? 'Prêt à récolter' : !state.plots.length ? 'Rien de planté' : arrose ? 'C’est arrosé' : `Elles ont soif${N}!`
-    return (
-      <Verrouille>
-        <Rond label={titre}><Anneau v={ouvert ? moyenne : Math.min(1, state.family.stars / 50)}><Icone size={17} strokeWidth={2.8} fill={Icone === Droplet || Icone === Star ? '#fff' : 'none'} /></Anneau></Rond>
-        <Rect>
-          <span className="flex items-center gap-1 truncate text-[15px] font-bold"><Icone size={13} strokeWidth={2.8} fill={Icone === Droplet || Icone === Star ? '#fff' : 'none'} /> {titre}</span>
-          {ouvert && state.plots.length ? (
-            <span className="mt-1 flex gap-1.5">{state.plots.slice(0, 3).map((p) => <span key={p.plot} className="h-[5px] flex-1 overflow-hidden rounded-full bg-white/25"><span className="block h-full rounded-full bg-white" style={{ width: `${avancee(p) * 100}%` }} /></span>)}</span>
-          ) : null}
-          <span className="mt-0.5 truncate text-[12px] opacity-80">{!ouvert ? 'Il s’ouvre à 50 étoiles' : arrose || mur ? 'Touche pour le voir' : 'Touche pour arroser'}</span>
         </Rect>
       </Verrouille>
     )

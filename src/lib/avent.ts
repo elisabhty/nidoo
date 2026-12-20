@@ -9,7 +9,7 @@ import type { AdventDoor, AppFlag, FamilyState } from './types'
  */
 
 /** Ce qu'on peut faire depuis une case : un raccourci vers un endroit de l'appli. */
-export type AventAction = 'attention' | 'carte' | 'humeur' | 'souvenirs' | 'compagnon' | 'potager' | 'centre' | 'organiser'
+export type AventAction = 'attention' | 'carte' | 'humeur' | 'souvenirs' | 'compagnon' | 'centre' | 'organiser'
 
 export type Case = { titre: string; texte: string; action?: { k: AventAction; label: string } }
 
@@ -33,7 +33,7 @@ export const CASES: Case[] = [
   { titre: 'Un grand merci', texte: 'Dis merci à quelqu’un de la famille pour une chose qu’il a faite pour toi cette année.', action: { k: 'attention', label: 'Dire merci' } },
   { titre: 'Une petite lumière', texte: 'La nuit tombe tôt : allume une bougie ou une guirlande, prends-la en photo et partage un peu de lumière.', action: { k: 'souvenirs', label: 'Partager une photo' } },
   { titre: 'Un jeu ensemble', texte: 'Proposez une partie de jeu de société ce week-end, autour de la table ou à distance. Qui est le plus mauvais perdant ?' },
-  { titre: 'Le potager d’hiver', texte: 'Passe au potager : même en hiver, ça pousse chez nous. Arrose, récolte, sème quelque chose de nouveau.', action: { k: 'potager', label: 'Aller au potager' } },
+  { titre: 'Une carte de vœux', texte: 'Écris quelques mots à quelqu’un de la famille qui vit loin : une petite carte suffit à le faire sourire.', action: { k: 'attention', label: 'Écrire une carte' } },
   { titre: 'Ton film de Noël', texte: 'Quel film de Noël faut-il regarder tous ensemble cette année ? Défends ton choix !' },
   { titre: 'Un appel surprise', texte: 'Appelle quelqu’un de la famille juste pour lui dire bonjour. Cinq minutes suffisent à faire une belle journée.' },
   { titre: 'Habillé pour l’hiver', texte: 'Un tour au centre commercial ? Un manteau, des bottes ou une écharpe pour ton personnage, avec les étoiles de la maison.', action: { k: 'centre', label: 'Aller au centre commercial' } },

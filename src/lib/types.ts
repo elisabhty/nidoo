@@ -309,8 +309,6 @@ export type HouseCare = { item_key: string; day: string; member_id: string | nul
 /** Le compagnon de la famille : il grandit avec l'amour qu'on lui donne. */
 export type PetSnapshot = { species: string; name: string; love: number; outfit: string | null; bed: string | null; adopted_at: string }
 export type Pet = PetSnapshot & { collection?: Record<string, PetSnapshot> }
-/** Une parcelle du potager : ce qui y pousse, et combien de fois elle a été arrosée. */
-export type Plot = { plot: number; plant: string; growth: number; planted_at: string }
 /** Une partie entre deux proches (p1 a invité et joue le premier). */
 export type Game = {
   id: string
@@ -382,19 +380,11 @@ export type FamilyState = {
   /** Date d'arrivée de chaque décoration (pour savoir depuis quand un animal n'a pas mangé). */
   houseSince: Record<string, string>
   pet: Pet | null
-  plots: Plot[]
-  /** Le placard : friandises, graines, engrais (combien il en reste). */
+  /** Le placard : les friandises (combien il en reste). */
   stock: Record<string, number>
   /** Ce que la famille a acheté et garde (coins, jeux, vêtements, accessoires). */
   owned: string[]
   starLog: StarEntry[]
-  /** Qui a arrosé le potager aujourd'hui : chacun peut arroser (migration 20261203233000_arrosage_famille) ; sans elle,
-   *  le seul arrosage du jour de la maison. */
-  arroseurs?: string[]
-  /** La base sait laisser chacun arroser (arroser_potager) ; sinon, un seul arrosage par jour pour la maison. */
-  arrosageFamille?: boolean
-  /** Les récoltes de la maison depuis toujours, par légume : la collection, et les variétés qui s'ouvrent. */
-  recoltes?: Record<string, number>
   /** Défi de la semaine : progression de toute la famille, et récompense déjà reçue. */
   weekly: WeeklyState
   /** Les parties en cours, et celles finies depuis moins d'une semaine. */
@@ -691,12 +681,6 @@ export interface Backend {
   playPet(familyId: string, toy: string): Promise<number>
   /** le brosser : les étoiles gagnées (0 si c'est déjà fait aujourd'hui, ou si la base ne connaît pas encore le brossage) */
   brushPet(familyId: string): Promise<number>
-  plant(familyId: string, plot: number, plant: string): Promise<void>
-  fertilize(familyId: string): Promise<void>
-  /** Récolter une parcelle mûre : renvoie les étoiles gagnées. */
-  harvest(familyId: string, plot: number): Promise<number>
-  /** offrir au compagnon ou cuisiner un légume du panier : les étoiles gagnées (0 quand il est offert) */
-  utiliserRecolte(familyId: string, plant: string): Promise<number>
   /** Ouvre une case du calendrier de l'Avent (pour toute la maison). */
   openAdvent(familyId: string, day: number): Promise<void>
   unlock(familyId: string, key: string): Promise<void>

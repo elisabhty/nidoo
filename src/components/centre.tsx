@@ -12,12 +12,12 @@ import { StarsSheet } from './stars'
 import { Art, Btn, confirmerAchat, Page, Segments, Nombre } from './ui'
 import { Pictos } from './gains'
 
-// Le centre commercial : la supérette (ce qui se mange et ce qui se sème), l'animalerie
+// Le centre commercial : la supérette (ce qui se mange), l'animalerie
 // (le coin, les jeux et les vêtements du compagnon) et la boutique (les accessoires de la famille).
 // Tout s'achète avec les étoiles gagnées ensemble.
 
 export type AchatCible = {
-  article: 'croquettes' | 'friandises' | 'engrais'
+  article: 'croquettes' | 'friandises'
   retour: string
 }
 
@@ -93,7 +93,7 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
     verrou.current = true
     setEnCours(true)
     try {
-      if (produit) await acheter(produit, achat.article === 'engrais' ? 'de l’engrais' : 'des friandises')
+      if (produit) await acheter(produit, 'des friandises')
       else await acheterCroquettes()
     } finally {
       verrou.current = false

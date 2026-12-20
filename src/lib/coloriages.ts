@@ -13,7 +13,7 @@ export const COLORIAGES: { key: string; label: string }[] = [
   { key: 'dino', label: 'Le bébé dino' },
   { key: 'fusee', label: 'La fusée' },
   { key: 'mer', label: 'Sous la mer' },
-  { key: 'jardin', label: 'Le potager' },
+  { key: 'jardin', label: 'Le jardin' },
   { key: 'ferme', label: 'La ferme' },
   { key: 'gateau', label: 'L’anniversaire' },
   { key: 'noel', label: 'Noël' },

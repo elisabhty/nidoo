@@ -5,8 +5,8 @@ import { fanions } from '../lib/feteMaison'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonCompagnon } from '../lib/sons'
 import { ilDort } from '../lib/compagnonDates'
-import { ANIMALS, CARE, moodOf, petStage, plantArt } from '../lib/data'
-import type { HouseCare, HouseType, Member, Pet, Plot } from '../lib/types'
+import { ANIMALS, CARE, moodOf, petStage } from '../lib/data'
+import type { HouseCare, HouseType, Member, Pet } from '../lib/types'
 import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { Character } from './Character'
@@ -58,7 +58,6 @@ const SPOTS: Record<string, Spot> = {
   fleurs: { left: 28, bottom: 7, w: 15, z: 7, anim: 'balance 4.5s ease-in-out 0.6s infinite' },
   compagnon: { left: 57, bottom: 3, w: 12, z: 9, anim: 'respire 3.4s ease-in-out infinite', roam: 'balade 16s ease-in-out 4s infinite' },
   fontaine: { left: 2, bottom: 1, w: 18, z: 8, anim: 'respire 2.2s ease-in-out infinite' },
-  potager: { left: 79, bottom: 0, w: 19, z: 9, anim: 'respire 5s ease-in-out 1s infinite' },
 }
 const ORDER = Object.keys(SPOTS)
 // Décorations qui ont une vraie boucle animée (bande de sprites deco-<clé>-anim.webp).
@@ -115,7 +114,7 @@ const LEAVES = ['#E8833A', '#D9572B', '#F2B33D', '#B5532A', '#E9A23B']
 const PETALS = ['#F9C4D5', '#FDE6EE', '#F4A9C2', '#FFFFFF']
 
 export default function House({
-  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false, fete = false, onInviter, ciels = false,
+  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, gold = false, fete = false, onInviter, ciels = false,
 }: {
   type: HouseType
   items: string[]
@@ -154,9 +153,8 @@ export default function House({
   petted?: boolean
   /** Caresser un animal nourri ; renvoie les étoiles gagnées. */
   onPet?: (key: string) => Promise<number>
-  /** Le compagnon de la famille (il grandit avec l'amour) et ce qui pousse au potager. */
+  /** Le compagnon de la famille (il grandit avec l'amour). */
   pet?: Pet | null
-  plots?: Plot[]
   /** La gamelle dorée du centre commercial, posée près de son coin. */
   gold?: boolean
   /** Un anniversaire aujourd'hui : des fanions sur le fil, des ballons de chaque côté, des confettis (Elisa, 4 déc.). */
@@ -293,20 +291,6 @@ export default function House({
             {key === 'compagnon' && pet ? (
               // il cligne des yeux, et dort la nuit (Elisa, 3 déc.), aux mêmes heures que sur sa page
               <PetFigure pet={pet} yeux={ilDort() ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} />
-            ) : key === 'potager' ? (
-              // le bac du potager, et ce qui pousse dans ses trois parcelles
-              <span className="relative block aspect-square w-full transition-[filter] duration-700" style={{ filter: look }}>
-                <img src="./art/potager-bac.webp" alt="" className="absolute inset-0 block h-full w-full" />
-                {plots.map((p) => (
-                  <img
-                    key={`${p.plot}${p.plant}${p.growth}`}
-                    src={`./art/${plantArt(p.plant, p.growth)}.webp`}
-                    alt=""
-                    className="absolute block w-[40%]"
-                    style={{ left: `${[30, 50, 70][p.plot] - 20}%`, bottom: '32%', zIndex: p.plot === 1 ? 1 : 2, animation: 'pop 0.5s var(--ressort) both, balance 5s ease-in-out 0.5s infinite', transformOrigin: '50% 100%' }}
-                  />
-                ))}
-              </span>
             ) : ANIM[key] ? (
               <span className="block aspect-square w-full overflow-hidden transition-[filter] duration-700" style={{ filter: look }}>
                 <img
