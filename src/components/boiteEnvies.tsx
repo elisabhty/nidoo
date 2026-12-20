@@ -351,14 +351,6 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
   // planifié dans l'agenda (Elisa, 20 déc.) : « Prévu dim. 27 déc. » à la place de « Planifier », et la fiche de
   // l'événement d'un toucher ; une fois passé (ou l'événement supprimé), « Planifier » revient
   const prevu = x.event_id ? prevuLe(state.events.find((e) => e.id === x.event_id)) : null
-  const lierEvenement = async (id: string) => {
-    setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, event_id: id } : y)) ?? l)
-    try {
-      await api.modifierEnvieLieu(fid, x.id, { event_id: id })
-    } catch (e) {
-      toast(errorText(e), 'err')
-    }
-  }
 
   const aussi = async () => {
     select()
@@ -495,7 +487,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         </div>
       )}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
-      {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onCree={(id) => void lierEvenement(id)} onClose={() => setPlanifier(false)} />, document.body)}
+      {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} envie0={x} onClose={() => setPlanifier(false)} />, document.body)}
       {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
       {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
         setVerdict(false)
@@ -507,7 +499,6 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
 
 /** « On mange où ? » : quand personne ne veut choisir, Nidoo tire au sort parmi les adresses pas encore testées. */
 function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
-  const { state, api, toast } = useHome()
   const [tirage, setTirage] = useState<EnvieLieu | null>(null)
   const [tourne, setTourne] = useState(false)
   const [planifier, setPlanifier] = useState(false)
@@ -570,10 +561,7 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
           )}
         </div>
       )}
-      {planifier && tirage && createPortal(<EventSheet modele={sortiePourAgenda(tirage)} kind={tirage.genre === 'resto' ? 'repas' : 'sortie'} onCree={(id) => {
-        // planifié depuis le tirage : relié à l'événement, la carte le dit (« Prévu … »)
-        api.modifierEnvieLieu(state.family.id, tirage.id, { event_id: id }).then(() => window.dispatchEvent(new Event('nidoo-envies')), (e) => toast(errorText(e), 'err'))
-      }} onClose={() => setPlanifier(false)} />, document.body)}
+      {planifier && tirage && createPortal(<EventSheet modele={sortiePourAgenda(tirage)} kind={tirage.genre === 'resto' ? 'repas' : 'sortie'} envie0={tirage} onClose={() => setPlanifier(false)} />, document.body)}
     </section>
   )
 }

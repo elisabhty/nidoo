@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { Lock, Eye, AlignLeft, Bell, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
+import { Lock, Eye, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import { ChoixQui, SigneTache } from './choixQui'
 import { accesDe, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
@@ -38,6 +38,9 @@ import type { BilletALier, EventKind, FamEvent, ListItem, Member, Repete, Sticke
 import { nomPiece } from '../lib/piecesAgenda'
 import { BilletsEvenement, billetDuFichier } from './billets'
 import { LiensEvenement } from './liensEvenement'
+import { ChampLieuEnvie } from './champLieuEnvie'
+import type { EnvieLieu } from '../lib/envies'
+import { aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement } from '../lib/liensEvenements'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
@@ -1042,7 +1045,7 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
 /** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
  *  `prep0` : ses choses à préparer, reprises dans « À préparer ». */
-export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null, onCree }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null; /** le nouvel événement est enregistré (un resto planifié depuis la wishlist s'y relie) */ onCree?: (id: string) => void }) {
+export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null, envie0 = null }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null; /** « Planifier » sur un resto ou une sortie de la wishlist : déjà choisi dans « Resto », relié à l'enregistrement */ envie0?: EnvieLieu | null }) {
   // le billet importé (une photo, un PDF), ou un fichier joint ici (« Fichier », Elisa, 19 déc.) : gardé avec l'événement
   // une fois enregistré
   const [billet, setBillet] = useState<BilletALier | null>(billet0)
@@ -1070,7 +1073,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const kindChoisi = useRef(!!base)
   const [busy,setBusy] = useState(false)
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
-  const [ouvert, setOuvert] = useState<null | 'qui' | 'acces' | 'rep' | 'lieu' | 'visio' | 'rappel' | 'prep' | 'notes'>(null)
+  const [ouvert, setOuvert] = useState<null | 'qui' | 'acces' | 'rep' | 'lieu' | 'envie' | 'visio' | 'rappel' | 'prep' | 'notes'>(null)
   const [choixIcone, setChoixIcone] = useState(false)
   // une icône choisie : la fenêtre reste un instant (la case s'entoure, l'image rebondit, « Sélection » change), puis
   // redescend (Elisa, 20 déc. : « rester un peu plus sans enlever direct la page ») ; une autre choisie entre-temps
@@ -1138,6 +1141,28 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   // le lieu en trois champs (nom, adresse, complément), gardé comme avant dans une seule colonne
   const [lieuS, setLieuS] = useState<LieuSaisi>(() => lireLieu(visioAvant ? visioAvant.reste : base?.lieu))
   const lieu = composerLieu(lieuS) ?? ''
+  // le resto ou la sortie de la wishlist où l'on va (Elisa, 20 déc. : « c'est là qu'on doit faire le lien ») : choisi
+  // ici, relié à l'enregistrement ; depuis « Planifier » sur sa carte, il est déjà choisi
+  const [lieuxEnvie, setLieuxEnvie] = useState<EnvieLieu[] | null>(null)
+  useEffect(() => {
+    let vivant = true
+    api.enviesLieux(state.family.id).then((l) => { if (vivant) setLieuxEnvie(l) }, () => undefined)
+    return () => { vivant = false }
+  }, [api, state.family.id])
+  /** celui qui est déjà relié dans la base (en modifiant un événement) */
+  const envieReliee = event ? lieuxEnvie?.find((x) => x.event_id === event.id) ?? null : null
+  const [envieChoisie, setEnvieChoisie] = useState<EnvieLieu | null | undefined>(undefined)
+  const envie = envieChoisie === undefined ? (event ? envieReliee : envie0) : envieChoisie
+  const lieuDeLEnvie = (x: EnvieLieu) => composerLieu({ nom: x.titre, adresse: x.adresse ?? '', complement: '' }) ?? ''
+  const choisirEnvie = (x: EnvieLieu | null) => {
+    select()
+    // le lieu suit le resto choisi, tant qu'on n'en a pas écrit un autre soi-même
+    const actuel = lieu.trim()
+    const suivait = !actuel || (!!envie && actuel === lieuDeLEnvie(envie))
+    setEnvieChoisie(x)
+    if (suivait) setLieuS(lireLieu(x ? lieuDeLEnvie(x) : ''))
+    window.setTimeout(() => setOuvert(null), 260)
+  }
   const [who, setWho] = useState<string[]>(base?.members ?? qui0)
   const birthday = kind === 'anniversaire'
   const [choixAcces, setChoixAcces] = useState<Acces>(() => base ? accesAgenda(base, state.me.id) : { visibilite: 'famille', visible_par: [] })
@@ -1207,6 +1232,15 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       jour => !donnees ? [] : concernes.flatMap(m => vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour)))
   }, [avecHeure, time, date, participants, kind, event?.id, rep, state.events, state.members, state.me.id, donnees, vacances])
 
+  // ce qu'on propose sous « Lieu » : celui qui est choisi, puis les restos (un repas) ou les sorties (une sortie) de la
+  // wishlist pas encore prévus ailleurs ; rien pour un rendez-vous, l'école ou des vacances
+  const genresEnvie = genresPourEvenement({ kind })
+  const envieProposees = !aUnLieuEnvie({ kind }) && !envie ? [] : [
+    ...(envie ? [envie] : []),
+    ...(aUnLieuEnvie({ kind }) && lieuxEnvie ? lieuxPourEvenement(lieuxEnvie, { id: event?.id ?? '', kind }, state.events).filter((x) => x.id !== envie?.id) : []),
+  ].slice(0, 8)
+  const labelEnvie = genresEnvie.length > 1 ? 'Resto ou sortie' : genresEnvie[0] === 'resto' ? 'Resto' : 'Sortie'
+
   const save = async () => {
     if (busy || verification || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
     // un texte dans « Visio » qui n'est pas un lien : on le montre plutôt que de le perdre
@@ -1260,7 +1294,17 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       if (id && !event && peutPreparer && prep.length) {
         for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id, acces))
       }
-      if (id && !event) onCree?.(id)
+      // le resto ou la sortie choisi : relié à l'événement (un autre qui l'était ne l'est plus) ; la wishlist se relit
+      const avant = event ? envieReliee : null
+      if (id && (envie?.id ?? null) !== (avant?.id ?? null)) {
+        try {
+          if (avant) await api.modifierEnvieLieu(state.family.id, avant.id, { event_id: null })
+          if (envie) await api.modifierEnvieLieu(state.family.id, envie.id, { event_id: id })
+          window.dispatchEvent(new Event('nidoo-envies'))
+        } catch (err) {
+          toast(errorText(err), 'err')
+        }
+      }
       if (id && billet) {
         const b = billet
         await run((a) => a.ajouterBillet(state.family.id, state.me.id, id, b).then(() => undefined))
@@ -1568,6 +1612,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           <OptionEvt icone={MapPin} label="Lieu" valeur={lieuCourt(lieu)} ouvert={ouvert === 'lieu'} onToggle={() => deplier('lieu')}>
             <ChampsLieu valeur={lieuS} onChange={setLieuS} endroits={state.endroits} deja={lieuxConnus} onValider={() => setOuvert(null)} placeholderNom={categorieDe(kind).lieu} />
           </OptionEvt>
+          {/* le resto ou la sortie de la wishlist (Elisa, 20 déc.) : sous le lieu, qu'il remplit */}
+          {envieProposees.length > 0 && (
+            <OptionEvt icone={genresEnvie.length === 1 && genresEnvie[0] === 'lieu' ? Ticket : Utensils} label={labelEnvie} valeur={envie?.titre ?? ''} ouvert={ouvert === 'envie'} onToggle={() => deplier('envie')}>
+              <ChampLieuEnvie lieux={envieProposees} choisi={envie} onChoisir={choisirEnvie} />
+            </OptionEvt>
+          )}
           {/* le lien d'une réunion (Elisa, 18 déc.) : à côté du lieu, pas à sa place (une réunion peut avoir les deux) */}
           {((!birthday && kind !== 'vacances') || visioTexte) && (
             <OptionEvt icone={Video} label="Visio" valeur={visio ? nomVisio(visio) : ''} ouvert={ouvert === 'visio'} onToggle={() => deplier('visio')}>

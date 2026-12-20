@@ -31,8 +31,12 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   useEffect(() => {
     if (!avecLieu) return
     let vivant = true
-    api.enviesLieux(family.id).then((l) => { if (vivant) setLieux(l) }, () => undefined)
-    return () => { vivant = false }
+    const lire = () => api.enviesLieux(family.id).then((l) => { if (vivant) setLieux(l) }, () => undefined)
+    void lire()
+    // relié ou changé depuis le formulaire « Modifier » : la ligne suit
+    const change = () => void lire()
+    window.addEventListener('nidoo-envies', change)
+    return () => { vivant = false; window.removeEventListener('nidoo-envies', change) }
   }, [api, family.id, avecLieu])
 
   // « Anniversaire de Léa », « Mariage de Sofia » : le nom de l'album qu'on crée d'ici (40 caractères dans la base)
