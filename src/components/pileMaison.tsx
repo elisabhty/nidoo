@@ -62,7 +62,13 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
     const a = avant.current
     avant.current = { vue, h }
     if (!c || !a || a.vue === vue || !a.h || !h || Math.abs(a.h - h) < 1 || calme() || !c.animate) return
-    c.animate([{ height: `${a.h}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    // (la coupe se pose et s'enlève à la main : dans l'animation, l'iPhone la gardait parfois après, et le bord des
+    // contenus était coupé)
+    c.style.overflow = 'clip'
+    const an = c.animate([{ height: `${a.h}px` }, { height: `${h}px` }], { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    const fin = () => { c.style.overflow = '' }
+    an.onfinish = fin
+    an.oncancel = fin
   })
 
   const onglets: { k: Onglet; nom: string; icone: ReactNode; n?: number }[] = [

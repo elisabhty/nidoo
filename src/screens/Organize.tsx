@@ -2682,8 +2682,12 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
         ) : seg === 'agenda' ? (
           <>
           {/* la journée de classe des enfants, et ce qu'il faut glisser dans le sac (maquette d'Elisa, 10 déc.) */}
-          {!filtreAnniv && avecEnfants && (
-            <CartesCoursAVenir onVoir={voirEmploiDuTemps} />
+          {/* gardée (cachée) pendant le filtre Anniversaires : en revenant à l'agenda, elle est déjà là, au lieu d'arriver
+              une fois les cours relus et de tout pousser vers le bas (Elisa, 20 déc. : « il y a un saut ») */}
+          {avecEnfants && (
+            <div hidden={filtreAnniv}>
+              <CartesCoursAVenir onVoir={voirEmploiDuTemps} />
+            </div>
           )}
           {agendaVide ? (
             <div className="pb-4">

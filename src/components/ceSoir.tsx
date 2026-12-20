@@ -387,9 +387,11 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   return (
     <>
       <h3 className="sr-only">{plat ? `Au menu ${quand}` : `${majuscule(quand)}, on mange quoi\u202F?`}</h3>
-      <div ref={tete} className="-mx-1 -mt-1 flex items-center gap-0.5">
+      {/* dans la carte, sans marge négative (Elisa, 20 déc. : « le lundi 21 est coupé » : sur l'iPhone, la carte coupait
+          ce qui dépassait de son bord intérieur) */}
+      <div ref={tete} className="flex items-center gap-0.5">
         <BandeJours recu={recu} enVol={enVol} semaines={[semaine.jours, suivante.jours]} menus={menus} jour={jour} aujourdHui={aujourdHui} onJour={toucherJour} />
-        <button type="button" disabled={!pret} onClick={(e) => (tap(), setOptions(e.currentTarget))} aria-haspopup="menu" aria-expanded={!!options} aria-label={`Options : ${plat ? nom : quand}`} className="presse -mr-1 grid h-11 w-8 shrink-0 place-items-center rounded-full text-brume disabled:opacity-35">
+        <button type="button" disabled={!pret} onClick={(e) => (tap(), setOptions(e.currentTarget))} aria-haspopup="menu" aria-expanded={!!options} aria-label={`Options : ${plat ? nom : quand}`} className="presse grid h-11 w-8 shrink-0 place-items-center rounded-full text-brume disabled:opacity-35">
           <EllipsisVertical size={20} strokeWidth={2.4} aria-hidden="true" />
         </button>
       </div>

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
@@ -18,8 +18,7 @@ import { allerALEvenement, useDemandeLieuEnvie } from '../lib/demandes'
 import { prevuLe } from '../lib/liensEvenements'
 import { cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
 import type { FamEvent } from '../lib/types'
-import { ago, blobToDataUrl, compressImage, errorText } from '../lib/util'
-import { ouvrirChoixPhoto } from '../lib/phototheque'
+import { ago, errorText } from '../lib/util'
 import { ouvrirLieu } from '../lib/plans'
 import { ficheDe } from '../lib/liensNotes'
 import { AdresseTouche } from './adresse'
@@ -795,15 +794,6 @@ type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean
  * d'un toucher. Une vidéo « top 3 » : les adresses repérées, cochées, ajoutées d'un coup. Déjà dans la liste (ajouté
  * par un proche) : pas de doublon, « Moi aussi » à la place.
  */
-/** Une photo à soi devient celle de la carte : réduite (la base en garde 220 000 caractères), sinon pas de photo. */
-async function photoCarte(f: Blob): Promise<string | null> {
-  for (const [max, q] of [[480, 0.7], [360, 0.6]] as const) {
-    const d = await blobToDataUrl(await compressImage(f, max, q)).catch(() => '')
-    if (d.startsWith('data:image/jpeg;base64,') && d.length <= 220000) return d
-  }
-  return null
-}
-
 export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string, occasion?: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
@@ -828,14 +818,10 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const [reperes, setReperes] = useState<Repere[]>([])
   const [recette, setRecette] = useState(false)
   const [busy, setBusy] = useState(false)
-  // des photos à soi (Elisa, 14 déc. : « pouvoir mettre des photos et une publication dans le Fil quand on ajoute ») : la
-  // première devient celle de la carte ; avec « Partager dans le Fil », elles partent toutes dans la publication
-  const [photos, setPhotos] = useState<File[]>([])
+  // « Partager dans le Fil » quand on ajoute (Elisa, 14 déc.) ; plus de photos à joindre pour un resto ou une sortie
+  // (Elisa, 20 déc. : « pas besoin ici ») : la photo de la carte vient du lien
   const [publier, setPublier] = useState(false)
   const [message, setMessage] = useState('')
-  const champPhotos = useRef<HTMLInputElement>(null)
-  const vignettes = useMemo(() => photos.map((f) => URL.createObjectURL(f)), [photos])
-  useEffect(() => () => vignettes.forEach((u) => URL.revokeObjectURL(u)), [vignettes])
   const vivant = useRef(true)
   const tour = useRef(0)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
@@ -1032,20 +1018,19 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     if (!univers || univers === 'cadeau' || !titre.trim()) return
     setBusy(true)
     try {
-      // la photo de la carte : la première des miennes, sinon celle du lien
-      const photo = photos.length ? await photoCarte(photos[0]) : await photoDuLien(image)
+      // la photo de la carte : celle du lien
+      const photo = await photoDuLien(image)
       const t = titre.trim()
       const a = adresse.trim()
       const p = pointChoisi ?? (point && point.pour === cherche(t, a, univers) ? point : await situerEnvie(t, a, univers, 4000))
       const lieux = await api.enviesLieux(fid).catch(() => [] as EnvieLieu[])
       const r = await ajouterLieu(lieux, univers, t, a, p, photo, lien)
-      // dans le Fil : ce qu'on a envie de tester, ses photos, le lien
+      // dans le Fil : ce qu'on a envie de tester, sa photo, le lien
       const ou = univers === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'
       // L’adresse est déjà enregistrée, même si la préparation des photos ou la publication échoue.
       if (publier && r !== 'deja') {
         try {
-          const blobs = await Promise.all(photos.slice(0, 10).map((f) => compressImage(f, 1600, 0.82)))
-          await publierEnvie(api, fid, moi, { genre: univers, titre: t, adresse: p?.adresse || a, mot: message, lien, photo }, blobs)
+          await publierEnvie(api, fid, moi, { genre: univers, titre: t, adresse: p?.adresse || a, mot: message, lien, photo })
           success()
           toast(r === 'aussi' ? 'Envie comptée et partagée dans le fil' : 'Adresse enregistrée et partagée dans le fil')
         } catch {
@@ -1205,31 +1190,10 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           {avecLien && blocLien}
           {choisir && <ChoixEnvie titre="Catégorie" options={categoriesEnvies} valeur={univers} choisir={setUnivers} disabled={busy || lit} />}
           {choisir && univers && (
-            <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={vignettes[0] ?? image} surCarte={!!surCarte} busy={busy} lecture={lit}
+            <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={image} surCarte={!!surCarte} busy={busy} lecture={lit}
               onTitre={(v) => { saisie.current.titre = v; setTitre(v) }}
               onAdresse={(v, p) => { saisie.current.adresse = v; setAdresse(v); setSelection(p ?? null); setPoint(null) }} onNote={setNote}
               enPlus={<>
-                {/* les photos : une ligne, comme la note ; les vignettes, et « + » pour en ajouter */}
-                <div className="flex min-h-12 items-center gap-2.5 border-t border-trait py-1.5 text-brume">
-                  <ImagePlus size={18} className="shrink-0" aria-hidden="true" />
-                  {photos.length === 0 ? (
-                    <button type="button" disabled={busy} onClick={() => { tap(); ouvrirChoixPhoto(champPhotos.current) }} className="presse min-h-10 min-w-0 flex-1 text-left text-corps text-pale">Ajouter des photos</button>
-                  ) : (
-                    <div className="no-bar -my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1">
-                      {vignettes.map((u, i) => (
-                        <span key={u} className="anim-pop relative shrink-0">
-                          <img src={u} alt="" className="size-12 rounded-[12px] object-cover" />
-                          <button type="button" disabled={busy} onClick={() => { tap(); setPhotos((l) => l.filter((_, j) => j !== i)) }} aria-label={`Retirer la photo ${i + 1}`} className="presse absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-encre/75 text-white"><X size={13} strokeWidth={3} /></button>
-                        </span>
-                      ))}
-                      {photos.length < 10 && (
-                        <button type="button" disabled={busy} onClick={() => { tap(); ouvrirChoixPhoto(champPhotos.current) }} aria-label="Ajouter d’autres photos" className="presse grid size-12 shrink-0 place-items-center rounded-[12px] border-[1.5px] border-dashed border-[#CFC4EC] text-teinte"><Plus size={18} strokeWidth={2.6} /></button>
-                      )}
-                    </div>
-                  )}
-                  <input ref={champPhotos} type="file" accept="image/*" multiple data-max={10 - photos.length} className="hidden"
-                    onChange={(e) => { const l = [...(e.target.files ?? [])].filter((f) => /^image\//.test(f.type)); e.target.value = ''; if (l.length) setPhotos((x) => [...x, ...l].slice(0, 10)) }} />
-                </div>
                 <PartagerFil active={publier} onChange={setPublier} message={message} onMessage={setMessage} disabled={busy} />
               </>} />
           )}
