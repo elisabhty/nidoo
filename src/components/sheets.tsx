@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { Lock, Eye, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
+import { Loader2, Lock, Eye, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import { ChoixQui, SigneTache } from './choixQui'
 import { accesDe, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
@@ -1222,7 +1222,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 
   const { donnees, vacances, erreur: erreurHoraires } = useCours(true)
   const avecHeure = !birthday && !journee && !!time && !!date
-  const verification = avecHeure && !donnees && !erreurHoraires
+  // les horaires de la maison pas encore lus quand on touche « Ajouter » : le bouton le dit et l'ajout part tout seul
+  // dès qu'ils sont là, ou au bout de 4 s sans eux (Elisa, 21 déc. : « rien ne se passe puis se passe ») ; avant, le
+  // bouton était grisé et le toucher ne faisait rien
+  const [attenteVerif, setAttenteVerif] = useState(false)
+  const [sansVerif, setSansVerif] = useState(false)
+  const verification = avecHeure && !donnees && !erreurHoraires && !sansVerif
   const conflit = useMemo(() => {
     if (!avecHeure) return null
     const debut = new Date(`${date}T${time}`)
@@ -1242,7 +1247,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const labelEnvie = genresEnvie.length > 1 ? 'Resto ou sortie' : genresEnvie[0] === 'resto' ? 'Resto' : 'Sortie'
 
   const save = async () => {
-    if (busy || verification || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
+    if (busy || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
+    if (verification) {
+      setAttenteVerif(true)
+      return
+    }
+    setAttenteVerif(false)
     // un texte dans « Visio » qui n'est pas un lien : on le montre plutôt que de le perdre
     if (visioTexte.trim() && !visio) {
       warn()
@@ -1327,6 +1337,18 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     }
   }
 
+  const saveRef = useRef(save)
+  saveRef.current = save
+  useEffect(() => {
+    if (!attenteVerif) return
+    if (!verification) {
+      void saveRef.current()
+      return
+    }
+    const t = window.setTimeout(() => setSansVerif(true), 4000)
+    return () => window.clearTimeout(t)
+  }, [attenteVerif, verification])
+
   // les raccourcis de date (Elisa, 3 déc.) : Aujourd'hui, Demain, Ce week-end, et « Autre » pour le calendrier ;
   // plus de Noël, Réveillon, Saint-Sylvestre (« une bonne idée saisonnière, mais ils encombrent le formulaire »)
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -1405,9 +1427,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     <Sheet title={event ? 'Modifier l’événement' : 'Nouvel événement'} tall cacherBasAuClavier onClose={() => {if(!busy) onClose()}} footer={
       // une fenêtre ouverte par-dessus (l'icône, le calendrier) : pas de « Ajouter à l'agenda » qui reste à l'écran
       choixIcone || calendrier ? undefined :
-      <Btn onClick={save} disabled={busy || verification} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date ? 'la date' : ko ? 'la date de fin' : null} onManque={montrerManque}>
-        {!busy && <Check size={19} strokeWidth={3} />}
-        {busy ? 'Enregistrement…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
+      <Btn onClick={save} disabled={busy || attenteVerif} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date ? 'la date' : ko ? 'la date de fin' : null} onManque={montrerManque}>
+        {busy || attenteVerif ? <Loader2 size={18} strokeWidth={2.6} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Check size={19} strokeWidth={3} />}
+        {busy ? 'Enregistrement…' : attenteVerif ? 'Je vérifie les horaires…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
     }>
       {/* tout dans une seule carte compacte (Elisa, 3 déc. : « trop de grandes cartes blanches, d'icônes, de fonds
