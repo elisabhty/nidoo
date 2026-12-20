@@ -131,21 +131,22 @@ struct Planche: View {
         }
         let achats = ["Lait demi-écrémé", "Pain de mie complet", "Œufs plein air", "Beurre doux", "Tomates cerises",
                       "Lessive", "Papier toilette", "Croquettes pour Cannelle"]
-        x.etat?.liste = (x.etat?.liste ?? []).filter { $0.k != "course" }
-            + achats.enumerated().map { i, t in Etat.Chose(id: "a\(i)", k: "course", t: t, p: nil) }
+        let gardees = (x.etat?.liste ?? []).filter { $0.k != "course" }
+        x.etat?.liste = gardees + achats.enumerated().map { i, t in Etat.Chose(id: "a\(i)", k: "course", t: t, p: nil) }
         return x
     }
 
     /// Huit à la maison et dix-huit tâches : Ma famille en grand ne doit rien laisser dépasser.
     private var huitEtDixHuit: Entree {
         var x = dixHuit
-        if let m = x.etat?.membres, m.count < 8, let modele = m.last {
+        if var m = x.etat?.membres, m.count < 8, let modele = m.last {
             for i in m.count..<8 {
                 var autre = modele
                 autre.id = "en\(i)"
                 autre.n = ["Camille", "Jules", "Marie-Christine"][i % 3]
-                x.etat?.membres.append(autre)
+                m.append(autre)
             }
+            x.etat?.membres = m
         }
         return x
     }
