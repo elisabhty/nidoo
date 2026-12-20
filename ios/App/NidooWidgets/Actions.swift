@@ -117,6 +117,27 @@ struct ChoisirHumeur: AppIntent {
     }
 }
 
+/// « Mon humeur » en petit : les autres humeurs (Elisa, 20 déc. : « pouvoir voir tous les états »). Un widget ne défile
+/// pas : deux flèches changent de page, sans réseau.
+struct PageHumeur: AppIntent {
+    static var title: LocalizedStringResource = "Autres humeurs"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Page")
+    var page: Int
+
+    init() {}
+    init(page: Int) { self.page = page }
+
+    func perform() async throws -> some IntentResult {
+        var local = Memoire.local
+        local.pageHumeur = page
+        Memoire.local = local
+        WidgetCenter.shared.reloadTimelines(ofKind: "NidooHumeur")
+        return .result()
+    }
+}
+
 // ───────── Organiser ─────────
 
 struct CocherTache: AppIntent {

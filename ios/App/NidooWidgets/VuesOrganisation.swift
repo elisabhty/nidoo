@@ -693,3 +693,239 @@ struct VueSerie: View {
         return Etat.Serie(n: s.ajd ? s.n : 0, ajd: false)
     }
 }
+
+/// Repas de la semaine (Elisa, 20 déc. : « un widget aussi courses / semaine des menus ») : la bande des sept jours,
+/// les prochains repas prévus et, en grand, toute la semaine et les courses à cocher. Toucher : l'onglet Repas.
+struct VueRepas: View {
+    let e: Entree
+    let f: WidgetFamily
+
+    private var grand: Bool { f == .systemLarge }
+
+    var body: some View {
+        if let etat = e.etat {
+            let plats = aVenir(etat)
+            VStack(alignment: .leading, spacing: grand ? 9 : 6) {
+                entete(etat)
+                bande(plats)
+                if plats.isEmpty {
+                    rien
+                } else if grand {
+                    semaine(plats)
+                    Spacer(minLength: 0)
+                    courses(etat)
+                } else {
+                    prochains(plats)
+                    Spacer(minLength: 0)
+                }
+            }
+            .bandeau(e)
+            .fond(f) { Theme.aurore }
+            .widgetURL(Partage.lien("repas"))
+        } else {
+            VueVide(e: e, f: f, titre: "Repas de la semaine")
+        }
+    }
+
+    // ───────── Les jours ─────────
+
+    private static let cle: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    /// Aujourd'hui et les six jours suivants.
+    private var jours: [Date] {
+        let cal = Calendar.current
+        let auj = cal.startOfDay(for: e.date)
+        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: auj) }
+    }
+
+    private func cleDe(_ d: Date) -> String { Self.cle.string(from: d) }
+
+    /// Les plats d'aujourd'hui à dans six jours, dans l'ordre (le midi avant le soir).
+    private func aVenir(_ etat: Etat) -> [Etat.Plat] {
+        let du = cleDe(jours.first ?? e.date)
+        let au = cleDe(jours.last ?? e.date)
+        return (etat.menus ?? [])
+            .filter { $0.j >= du && $0.j <= au }
+            .sorted { ($0.j, $0.r == "midi" ? 0 : 1) < ($1.j, $1.r == "midi" ? 0 : 1) }
+    }
+
+    /// « Ce midi », « Ce soir », « Demain midi », « Mer. soir »
+    private func moment(_ j: String, _ r: String) -> String {
+        let n = Temps.dans(j, depuis: e.date)
+        let quand = r == "midi" ? "midi" : "soir"
+        if n <= 0 { return r == "midi" ? "Ce midi" : "Ce soir" }
+        if n == 1 { return "Demain \(quand)" }
+        guard let d = Temps.jour(j) else { return quand }
+        let f = DateFormatter()
+        f.locale = Temps.fr
+        f.dateFormat = "EEE"
+        return "\(f.string(from: d).capitalized) \(quand)"
+    }
+
+    private func nom(_ p: Etat.Plat) -> String { p.t ?? "Un plat" }
+
+    // ───────── Les morceaux ─────────
+
+    private func entete(_ etat: Etat) -> some View {
+        let n = etat.choses("courses").count
+        return HStack(spacing: 6) {
+            Art("picto-repas").frame(width: 22, height: 22)
+            Text("Repas de la semaine").font(rond(grand ? 15 : 14)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 2)
+            if n > 0 && !grand {
+                Link(destination: Partage.lien("courses")) {
+                    HStack(spacing: 3) {
+                        Art("picto-courses").frame(width: 15, height: 15)
+                        Text("\(n)").font(rond(12)).foregroundStyle(Theme.encre)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2.5)
+                    .background(Capsule().fill(Color.white.opacity(0.85)))
+                }
+            }
+        }
+    }
+
+    /// La bande des sept jours (comme dans l'onglet Repas) : aujourd'hui en violet, un point sous les jours prévus.
+    private func bande(_ plats: [Etat.Plat]) -> some View {
+        let prevus = Set(plats.map(\.j))
+        let lettre = DateFormatter()
+        lettre.locale = Temps.fr
+        lettre.dateFormat = "EEEEE"
+        return HStack(spacing: 4) {
+            ForEach(Array(jours.enumerated()), id: \.offset) { i, d in
+                let auj = i == 0
+                VStack(spacing: 0) {
+                    Text(lettre.string(from: d).uppercased()).font(rond(9.5, .semibold))
+                        .foregroundStyle(auj ? Color.white.opacity(0.85) : Theme.brume)
+                    Text("\(Calendar.current.component(.day, from: d))").font(rond(grand ? 14 : 13))
+                        .foregroundStyle(auj ? Color.white : Theme.encre)
+                    Circle()
+                        .fill(prevus.contains(cleDe(d)) ? (auj ? Color.white : Theme.violet) : Color.clear)
+                        .frame(width: 4, height: 4)
+                        .padding(.top, 1)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(auj ? Theme.violet : Color.white.opacity(0.7)))
+            }
+        }
+    }
+
+    /// Le moyen : les deux prochains repas prévus.
+    private func prochains(_ plats: [Etat.Plat]) -> some View {
+        let maintenant = Calendar.current.component(.hour, from: e.date)
+        let auj = cleDe(e.date)
+        // ce midi est passé à partir de 14 h
+        let restants = plats.filter { !($0.j == auj && $0.r == "midi" && maintenant >= 14) }
+        var groupes: [(j: String, r: String, plats: [Etat.Plat])] = []
+        for p in restants {
+            if let i = groupes.firstIndex(where: { $0.j == p.j && $0.r == p.r }) { groupes[i].plats.append(p) } else { groupes.append((p.j, p.r, [p])) }
+        }
+        return VStack(alignment: .leading, spacing: 5) {
+            ForEach(Array(groupes.prefix(2).enumerated()), id: \.offset) { _, g in
+                ligne(moment(g.j, g.r), g.plats)
+            }
+        }
+    }
+
+    private func ligne(_ quand: String, _ plats: [Etat.Plat]) -> some View {
+        HStack(spacing: 6) {
+            Text(quand).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).frame(width: 78, alignment: .leading)
+            if let emoji = plats.first?.e, !emoji.isEmpty { Text(emoji).font(.system(size: 14)) }
+            Text(plats.map(nom).joined(separator: " · ")).font(rond(13, .semibold)).foregroundStyle(Theme.encre)
+                .lineLimit(1).minimumScaleFactor(0.85)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Le grand : jour par jour (cinq jours au plus), le midi et le soir.
+    private func semaine(_ plats: [Etat.Plat]) -> some View {
+        let parJour = Dictionary(grouping: plats, by: \.j)
+        let lesJours = jours.map(cleDe).filter { parJour[$0] != nil }.prefix(5)
+        return VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(lesJours), id: \.self) { j in
+                HStack(alignment: .top, spacing: 8) {
+                    Text(etiquette(j)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).frame(width: 58, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(["midi", "soir"], id: \.self) { r in
+                            let ps = (parJour[j] ?? []).filter { $0.r == r }
+                            if !ps.isEmpty {
+                                HStack(spacing: 4) {
+                                    Image(systemName: r == "midi" ? "sun.max.fill" : "moon.fill").font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(r == "midi" ? Theme.or : Theme.violet)
+                                    Text(ps.map { [$0.e, nom($0)].compactMap { $0 }.joined(separator: " ") }.joined(separator: " · "))
+                                        .font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
+    }
+
+    /// « Auj. », « Demain », « Mer. 23 »
+    private func etiquette(_ j: String) -> String {
+        let n = Temps.dans(j, depuis: e.date)
+        if n <= 0 { return "Auj." }
+        if n == 1 { return "Demain" }
+        guard let d = Temps.jour(j) else { return j }
+        let f = DateFormatter()
+        f.locale = Temps.fr
+        f.dateFormat = "EEE d"
+        return f.string(from: d).capitalized
+    }
+
+    /// Le grand, en bas : les courses, à cocher d'ici.
+    private func courses(_ etat: Etat) -> some View {
+        let liste = etat.choses("courses")
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Art("picto-courses").frame(width: 17, height: 17)
+                Text("Courses").font(rond(13.5)).foregroundStyle(Theme.encre)
+                if !liste.isEmpty {
+                    Text("\(liste.count)").font(rond(11.5)).foregroundStyle(.white)
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(Capsule().fill(Theme.violet))
+                }
+                Spacer(minLength: 0)
+            }
+            if liste.isEmpty {
+                Text("Rien à acheter pour l’instant").font(rond(12, .medium)).foregroundStyle(Theme.brume)
+            } else {
+                ForEach(Array(liste.prefix(liste.count > 3 ? 2 : 3))) { c in
+                    Toggle(isOn: false, intent: CocherTache(id: c.id)) {
+                        Text(c.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                    }
+                    .toggleStyle(CaseACocher())
+                }
+                if liste.count > 3 {
+                    Link(destination: Partage.lien("courses")) {
+                        HStack(spacing: 3) {
+                            Text("Voir les \(liste.count - 2) autres dans NIDOO").font(rond(12, .semibold))
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        }
+                        .foregroundStyle(Theme.violet)
+                    }
+                }
+            }
+        }
+    }
+
+    private var rien: some View {
+        VStack(spacing: 3) {
+            Text("Rien de prévu cette semaine").font(rond(13.5)).foregroundStyle(Theme.encre)
+            Text("Planifie les repas dans NIDOO").font(rond(11.5, .medium)).foregroundStyle(Theme.brume)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

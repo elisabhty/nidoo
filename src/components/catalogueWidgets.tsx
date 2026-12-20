@@ -5,6 +5,7 @@ import { Check, ChevronRight, Droplet, Lock, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { CATALOGUE, NOM_TAILLE, taillesTexte, widgetsDe, type Taille, type WidgetNidoo } from '../lib/catalogueWidgets'
 import { DECOS, plantArt, plantOf, plantStage } from '../lib/data'
+import { dateDe, recetteDe, useMenus } from '../lib/menus'
 import { CARRES } from '../lib/potager'
 import { tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
@@ -49,6 +50,7 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   if (w.kind === 'NidooMur') return <Cadre taille="grand"><ApercuMur /></Cadre>
   if (w.kind === 'NidooCompagnon') return <Cadre taille="petit"><ApercuCompagnon /></Cadre>
   if (w.kind === 'NidooSerie') return <ApercuVerrouille kind={w.kind} />
+  if (w.kind === 'NidooRepas') return <Cadre taille="moyen"><ApercuRepas /></Cadre>
   if (w.kind === 'NidooDates') {
     const next = upcoming(state.events, 2)
     return (
@@ -87,6 +89,59 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   return (
     <div className="mx-auto flex h-[158px] w-full max-w-[338px] flex-col items-center justify-center rounded-[26px] bg-linear-to-b from-teinte-doux to-peche-doux">
       <Art name={w.art} size={84} />
+    </div>
+  )
+}
+
+/** « Repas de la semaine », comme dans l'appli iPhone (VuesOrganisation.swift, VueRepas) : la bande des sept jours, les
+ *  deux prochains repas prévus, et les courses qu'il reste. */
+function ApercuRepas() {
+  const { state, api } = useHome()
+  const auj = new Date()
+  const { jours, menus } = useMenus(api, state.family.id, auj)
+  const prevus = new Set(menus.map((m) => m.jour))
+  const courses = state.items.filter((i) => i.kind === 'course' && !i.done).length
+  const midiPasse = auj.getHours() >= 14
+  const prochains = menus
+    .filter((m) => !(m.jour === jours[0] && m.repas === 'midi' && midiPasse))
+    .sort((a, b) => (a.jour + (a.repas === 'midi' ? 0 : 1)).localeCompare(b.jour + (b.repas === 'midi' ? 0 : 1)))
+  const groupes: { cle: string; jour: string; repas: string; noms: string[]; emoji?: string }[] = []
+  for (const m of prochains) {
+    const cle = `${m.jour}|${m.repas}`
+    const r = recetteDe(m)
+    const g = groupes.find((x) => x.cle === cle)
+    if (g) g.noms.push(r?.nom ?? m.titre ?? 'Un plat')
+    else groupes.push({ cle, jour: m.jour, repas: m.repas, noms: [r?.nom ?? m.titre ?? 'Un plat'], emoji: r?.emoji })
+  }
+  const moment = (jour: string, repas: string) => {
+    const n = jours.indexOf(jour)
+    if (n <= 0) return repas === 'midi' ? 'Ce midi' : 'Ce soir'
+    if (n === 1) return `Demain ${repas}`
+    const j = dateDe(jour).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')
+    return `${j.charAt(0).toUpperCase()}${j.slice(1)} ${repas}`
+  }
+  return (
+    <div className="flex h-full flex-col gap-2 p-4" style={{ background: 'linear-gradient(135deg, #FFF3EA, #FBD9E6)' }}>
+      <p className="flex items-center gap-1.5 text-[13.5px] font-bold">
+        <Art name="picto-repas" size={20} /> <span className="min-w-0 flex-1 truncate">Repas de la semaine</span>
+        {courses > 0 && <span className="flex items-center gap-1 rounded-full bg-white/85 px-2 py-0.5 text-[11.5px]"><Art name="picto-courses" size={14} />{courses}</span>}
+      </p>
+      <div className="flex gap-1">
+        {jours.map((j, i) => (
+          <span key={j} className={`flex flex-1 flex-col items-center rounded-[10px] py-0.5 ${i === 0 ? 'bg-teinte text-white' : 'bg-white/70'}`}>
+            <span className={`text-[9px] font-semibold uppercase ${i === 0 ? 'text-white/85' : 'text-brume'}`}>{dateDe(j).toLocaleDateString('fr-FR', { weekday: 'narrow' })}</span>
+            <span className="text-[12.5px] font-bold leading-tight">{dateDe(j).getDate()}</span>
+            <span className={`mt-px h-1 w-1 rounded-full ${prevus.has(j) ? (i === 0 ? 'bg-white' : 'bg-teinte') : ''}`} />
+          </span>
+        ))}
+      </div>
+      {groupes.length ? groupes.slice(0, 2).map((g) => (
+        <p key={g.cle} className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
+          <span className="w-[74px] shrink-0 font-semibold text-brume">{moment(g.jour, g.repas)}</span>
+          {g.emoji && <span>{g.emoji}</span>}
+          <span className="truncate font-semibold">{g.noms.join(' · ')}</span>
+        </p>
+      )) : <p className="m-auto text-center text-note font-semibold">Rien de prévu cette semaine</p>}
     </div>
   )
 }

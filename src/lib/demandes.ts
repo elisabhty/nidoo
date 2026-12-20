@@ -54,6 +54,8 @@ export function demandeDuChemin(chemin: string): DemandeOrganiser | null {
   if (quoi === 'agenda') return { seg: 'agenda', evt: id || undefined, ...(id && faire ? { faire } : {}) }
   if (quoi === 'afaire') return { seg: 'tache' }
   if (quoi === 'courses') return { seg: 'course' }
+  // le widget « Repas de la semaine » : l'onglet Repas (sur un jour, s'il le dit)
+  if (quoi === 'repas') return id ? { seg: 'repas', jour: id } : { seg: 'repas' }
   return null
 }
 

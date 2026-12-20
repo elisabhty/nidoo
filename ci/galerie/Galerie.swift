@@ -97,6 +97,21 @@ struct Planche: View {
         Entree.exemple(Calendar.current.date(bySettingHour: heure, minute: 0, second: 0, of: Date()) ?? Date())
     }
     private var soir: Entree { vers(19) }
+
+    /// « Mon humeur » en petit, sur telle page, avec telle humeur choisie (20 déc.).
+    private func humeur(page: Int?, _ h: String?) -> Entree {
+        var x = Entree.exemple()
+        x.local.pageHumeur = page
+        if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].h = h }
+        return x
+    }
+
+    /// Repas de la semaine : rien de prévu.
+    private var sansMenus: Entree {
+        var x = Entree.exemple()
+        x.etat?.menus = []
+        return x
+    }
     private var nuit: Entree { vers(22) }
 
     private var pasBranche: Entree { Entree(date: Date(), etat: nil, branche: false) }
@@ -420,6 +435,26 @@ struct Planche: View {
         case 29:
             // 18 choses à faire : « Voir les 15 autres dans NIDOO » en moyen, « Voir les 9 autres » en grand
             Cadre(f: .systemMedium) { VueAFaire(e: dixHuit, f: .systemMedium) }
+        case 30:
+            // Mon humeur en petit (20 déc.) : la page de la mienne, l'autre page, « Coup de mou » choisi ; en moyen
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: nil, "heureux"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 1, "heureux"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: nil, "triste"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: nil, nil), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueHumeur(e: humeur(page: nil, "nostalgique"), f: .systemMedium) }
+        case 31:
+            // Repas de la semaine (20 déc.) : en moyen, en moyen sans rien de prévu, en grand
+            Cadre(f: .systemMedium) { VueRepas(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueRepas(e: sansMenus, f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueRepas(e: e, f: .systemLarge) }
+        case 32:
+            // Ma famille en grand : les tâches et les courses à la place des attentions (20 déc.), à cinq et à six
+            Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueFamille(e: six, f: .systemLarge) }
         case 11:
             // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
             VueRdvVerrou(genre: "rdv", s: rdv)
