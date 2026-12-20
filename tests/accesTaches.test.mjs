@@ -117,3 +117,30 @@ test('maison de six : le sélecteur indique aussi les accès liés aux personnes
   assert.deepEqual(ids.filter(id => tacheVisible(tache, id)), ['Moi', 'Léa', 'Tom', 'Jo', 'Max'])
   assert.deepEqual(indications({ visibilite: 'famille', visible_par: [] }, pour).aussi, [])
 })
+
+test('la démo : « Annuler » une tâche cochée rend son étoile ; recochée, une seule étoile (Elisa, 20 déc.)', async () => {
+  const dossier = await mkdtemp(join(tmpdir(), 'nidoo-etoile-'))
+  try {
+    await build({ entryPoints: ['src/lib/localBackend.ts'], outfile: join(dossier, 'b.mjs'), bundle: true, format: 'esm', platform: 'node', logLevel: 'silent' })
+    const { createLocalBackend } = await import(pathToFileURL(join(dossier, 'b.mjs')))
+    // une démo neuve (une seule maison gratuite)
+    stock.clear()
+    const api = createLocalBackend()
+    await api.start()
+    const fid = await api.createFamily({ name: 'Test étoiles', houseType: 'maison', displayName: 'Moi', avatar: 'panda', color: 'lavande' })
+    let state = await api.load(fid)
+    const me = state.me.id
+    await api.addItem(fid, me, 'tache', 'Vider le lave-vaisselle', null, null)
+    state = await api.load(fid)
+    const t = state.items.find((i) => i.title === 'Vider le lave-vaisselle')
+    const avant = state.family.stars
+    await api.toggleItem(t, me)
+    assert.equal((await api.load(fid)).family.stars, avant + 1)
+    await api.toggleItem({ ...t, done: true }, me)
+    assert.equal((await api.load(fid)).family.stars, avant)
+    await api.toggleItem({ ...t, done: false }, me)
+    assert.equal((await api.load(fid)).family.stars, avant + 1)
+  } finally {
+    await rm(dossier, { recursive: true, force: true })
+  }
+})

@@ -21,7 +21,7 @@ import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { enCours } from './positions'
-import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
@@ -667,13 +667,21 @@ export function createLocalBackend(): Backend {
     }, isMemory(g.state) ? 1100 : 1500)
   }
 
-  const award = (f: Raw, memberId: string, reason: string, amount: number, cap?: number) => {
+  /** `ref` : ce qui a valu l'étoile (une tâche), pour pouvoir la reprendre (comme star_log.ref dans la base). */
+  const award = (f: Raw, memberId: string, reason: string, amount: number, cap?: number, ref?: string) => {
     if (cap != null) {
       const n = f.starLog.filter((s) => s.member_id === memberId && s.reason === reason && todayKey(new Date(s.created_at)) === todayKey()).length
       if (n >= cap) return
     }
-    f.starLog.unshift({ id: uid(), member_id: memberId, reason, amount, created_at: new Date().toISOString() })
+    f.starLog.unshift({ id: uid(), member_id: memberId, reason, amount, created_at: new Date().toISOString(), ...(ref ? { ref } : {}) })
     f.family.stars += amount
+  }
+  /** Une tâche décochée (« Annuler ») rend son étoile (Elisa, 20 déc.). */
+  const reprendre = (f: Raw, reason: string, ref: string) => {
+    const i = f.starLog.findIndex((s) => s.reason === reason && (s as StarEntry & { ref?: string }).ref === ref)
+    if (i < 0) return
+    f.family.stars = Math.max(0, f.family.stars - f.starLog[i].amount)
+    f.starLog.splice(i, 1)
   }
   const pd = partiesDemo({ award, save, myId })
 
@@ -2164,7 +2172,8 @@ export function createLocalBackend(): Backend {
       const avant = it.done
       it.done = item.kind === 'tache' ? !item.done : !it.done
       it.done_by = it.done ? memberId : null
-      if (!avant && it.done && it.kind === 'tache') award(f, memberId, 'mission', 1, 8)
+      if (it.kind === 'tache' && !avant && it.done && !f.starLog.some((x) => x.reason === 'mission' && (x as StarEntry & { ref?: string }).ref === it.id)) award(f, memberId, 'mission', 1, 8, it.id)
+      if (it.kind === 'tache' && avant && !it.done) reprendre(f, 'mission', it.id)
       save()
     },
     async renameItem(id, title) {
