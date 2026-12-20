@@ -75,7 +75,7 @@ const Entete = ({ nom, etoiles }: { nom: string; etoiles: number }) => (
 )
 
 /** Notre photo (moyen) : la dernière photo de la famille jusqu'aux bords, et qui l'a prise. */
-export function ApercuPhoto() {
+export function ApercuPhoto({ petit = false }: { petit?: boolean }) {
   const { state } = useHome()
   const p = [...state.moments].filter((m) => m.image_url && !m.reply_to).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
   if (!p) {
@@ -83,7 +83,7 @@ export function ApercuPhoto() {
       <Widget fond={FOND.lavande} className="flex flex-col items-center justify-center gap-[5px] text-center">
         <Art name="picto-photo" size={34} />
         <p className="text-[13.5px] font-bold">Pas encore de photo</p>
-        <p className="text-[10.5px] font-medium" style={{ color: BRUME }}>Relève le défi photo et mets-la sur les widgets</p>
+        <p className="text-[10.5px] font-medium leading-snug" style={{ color: BRUME }}>Relève le défi photo et mets-la sur les widgets</p>
       </Widget>
     )
   }
@@ -93,12 +93,13 @@ export function ApercuPhoto() {
       <img src={p.image_url ?? ''} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
       <span className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 0%, transparent 45%, rgba(0,0,0,0.55) 100%)' }} />
       <div className="absolute inset-x-3.5 bottom-3 flex items-center gap-[7px] [text-shadow:0_1px_3px_rgba(0,0,0,0.35)]">
-        <Pastille m={qui} taille={30} humeur={false} />
+        <Pastille m={qui} taille={petit ? 26 : 30} humeur={false} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13.5px] font-bold">{p.member_id === state.me.id ? 'Toi' : qui?.display_name ?? 'La famille'}</span>
-          <span className="block truncate text-[11px] font-medium opacity-90">{p.body?.trim() || p.challenge || ago(p.created_at)}</span>
+          {/* le petit (20 déc. : plus de moyen) : qui, et quand */}
+          <span className="block truncate text-[11px] font-medium opacity-90">{petit ? ago(p.created_at) : p.body?.trim() || p.challenge || ago(p.created_at)}</span>
         </span>
-        <span className="shrink-0 text-[10.5px] font-semibold opacity-85">{ago(p.created_at)}</span>
+        {!petit && <span className="shrink-0 text-[10.5px] font-semibold opacity-85">{ago(p.created_at)}</span>}
       </div>
     </div>
   )

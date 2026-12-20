@@ -215,7 +215,7 @@ struct PhotoWidgetFamille: Widget {
         }
         .configurationDisplayName("Notre photo")
         .description("La dernière photo que la famille a mise sur les widgets, depuis le défi photo ou une photo surprise.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemLarge])
         .contentMarginsDisabled()
     }
 }

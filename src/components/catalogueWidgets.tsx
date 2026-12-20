@@ -40,7 +40,8 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   if (w.kind === 'NidooPotager') return <Cadre taille="moyen"><ApercuPotager /></Cadre>
   // les neuf qui n'avaient qu'une icône (Elisa, 20 déc.) : dessinés comme sur l'iPhone, à leur taille la plus parlante
   if (w.kind === 'NidooFamille') return <Cadre taille="moyen"><ApercuFamille /></Cadre>
-  if (w.kind === 'NidooPhoto') return <Cadre taille="moyen"><ApercuPhoto /></Cadre>
+  // (20 déc. : Notre photo n'a plus de moyen) le petit, comme sur l'écran d'accueil
+  if (w.kind === 'NidooPhoto') return <Cadre taille="petit"><ApercuPhoto petit /></Cadre>
   if (w.kind === 'NidooHumeur') return <Cadre taille="moyen"><ApercuHumeur /></Cadre>
   if (w.kind === 'NidooOuEst') return <Cadre taille="moyen"><ApercuOuEst /></Cadre>
   if (w.kind === 'NidooUrgences') return <Cadre taille="moyen"><ApercuUrgences /></Cadre>

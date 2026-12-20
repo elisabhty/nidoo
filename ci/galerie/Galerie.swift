@@ -373,7 +373,7 @@ struct Planche: View {
         case 24:
             // Six : À faire (petit, moyen, grand), Prochaines dates en petit
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueAFaire(e: six, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: six, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueDates(e: six, f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueAFaire(e: six, f: .systemMedium) }
@@ -386,7 +386,6 @@ struct Planche: View {
         case 26:
             // Six : le mur, la photo, le potager en petit
             Cadre(f: .systemLarge) { VueMur(e: six, f: .systemLarge) }
-            Cadre(f: .systemMedium) { VuePhoto(e: six, f: .systemMedium) }
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VuePotager(e: six, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: six, f: .systemSmall) }
