@@ -300,6 +300,7 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Un instant…'
   else if (s && phase === 'attente') bulle = `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
+  else if (s && suspense) bulle = 'Roulement de tambour… 🥁'
   else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens) : verdictBulle(jeu.id, s, moi.id, gens)
 
   return (
@@ -366,7 +367,9 @@ function Salon({ jeu }: { jeu: Def }) {
         <div ref={zone} className={`flex w-full flex-col ${phase === 'reglages' || phase === 'charge' ? 'mb-auto justify-center' : 'grow'}`}>
         {/* en partie, la carte garde la même taille d'une étape à l'autre (répondre, attendre, découvrir) : elle prend la
             place qui reste, au lieu de flotter au milieu avec du vide au-dessus et en dessous (Elisa, 19 déc.) */}
-        <div className={`relative flex w-full flex-col pt-3 ${phase === 'revele' || phase === 'vote' ? 'mt-1.5' : 'mt-3'} ${phase === 'jeu' || phase === 'attente' ? 'max-h-[720px] grow' : phase === 'reglages' || phase === 'charge' ? '' : 'grow'}`}>
+        {/* même marge et même hauteur à chaque étape (répondre, attendre, découvrir) : la carte se retourne sur place, sans
+            sauter (Elisa, 21 déc. : « le passage de j'appuie et la réponse saute ») */}
+        <div className={`relative mt-3 flex w-full flex-col pt-3 ${phase === 'reglages' || phase === 'charge' ? '' : 'max-h-[720px] grow'}`}>
           {phase !== 'reglages' && phase !== 'charge' && (
             <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
               {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? RUBAN_VERDICT[jeu.id] : phase === 'vote' ? RUBAN_VOTE[jeu.id] : jeu.id === 'classe' ? s?.contenu.titre : RUBAN[jeu.id]}
@@ -517,27 +520,30 @@ function Salon({ jeu }: { jeu: Def }) {
               {jeu.id === 'probable' && <VerdictProbable s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'trio' && <VerdictTrio s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'dilemme' && <VerdictDilemme s={s} moi={moi.id} gens={gens} />}
+              {/* la suite, au dos de la carte : la place sous la carte ne change pas, rien ne saute */}
+              <div className="mt-auto pt-3">
+                {derniere ? (
+                  // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
+                  <div className="soiree-suite flex gap-2">
+                    <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#111]">Réglages</button>
+                    <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#111]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">{SUIVANT[jeu.id]}</button>
+                )}
+              </div>
             </div>
           )}
         </div>
         </div>
 
         <div className="mt-2.5 w-full space-y-2">
-          <div className={`flex items-center gap-2 ${phase === 'charge' || (phase === 'reglages' || (phase === 'jeu' && !seul && !(jeu.id === 'connait' && vedette !== moi.id)) || (phase === 'vote' && jeu.id !== 'connait') || (phase === 'revele' && jeu.id === 'grave' && !seul) || suspense) && !erreur ? 'hidden' : ''}`}>
-            <img src="./art/stickers/panda-rire.webp" alt="" className={`${phase === 'revele' || phase === 'vote' ? 'h-12 w-12' : 'soiree-panda'} shrink-0 object-contain drop-shadow-[0_3px_0_#111]`} />
+          <div className={`flex items-center gap-2 ${phase === 'charge' || (phase === 'reglages' || (phase === 'jeu' && !seul && !(jeu.id === 'connait' && vedette !== moi.id)) || (phase === 'vote' && jeu.id !== 'connait')) && !erreur ? 'hidden' : ''}`}>
+            <img src="./art/stickers/panda-rire.webp" alt="" className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_3px_0_#111]" />
             <div className="soiree-bulle relative flex-1 rounded-2xl bg-[#FEF9EE] px-3 py-2">
               <p className="text-note font-bold leading-snug text-[#111]" aria-live="polite">{bulle}</p>
             </div>
           </div>
-          {phase === 'revele' && s && !suspense && (derniere ? (
-            // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
-            <div className="soiree-suite flex gap-2">
-              <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#111]">Réglages</button>
-              <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#111]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">{SUIVANT[jeu.id]}</button>
-          ))}
         </div>
       </div>
     </section>
@@ -564,7 +570,7 @@ const CONSIGNE: Record<JeuDirect, string> = {
 function Question({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
   if (jeu === 'classe') return null
   if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} verdict={verdict} />
-  const texte = jeu === 'grave' ? `${c.q} C’est grave ou pas ?` : c.q
+  const texte = jeu === 'grave' && !verdict ? `${c.q} C’est grave ou pas ?` : c.q
   return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texteCarte(texte)}</p>
 }
 
@@ -766,7 +772,7 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-800">Moyenne de la famille</span>
           {mienne !== undefined && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#111] bg-white px-2 py-0.5 text-[11px] font-extrabold">Ta note : {mienne}/10</span>}
         </div>
-        <p className="my-1 text-center font-rond text-[40px] font-extrabold leading-none text-[#111]">{moy.toFixed(1).replace('.', ',')} / 10</p>
+        <p className="my-1 text-center font-rond text-[36px] font-extrabold leading-none text-[#111]">{moy.toFixed(1).replace('.', ',')} / 10</p>
         <div className="relative px-2 pb-1 pt-8">
           <div className="absolute inset-x-2 top-0 h-8">
             {r.map((x) => {
@@ -781,18 +787,24 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
           </div>
           <div className="mt-1 flex justify-between text-[10px] font-extrabold text-neutral-800"><span>0 · Chill</span><span>5 · Moyen</span><span>10 · Grave</span></div>
         </div>
+        {loin && mienne !== undefined && Math.abs(loin.n - mienne) > 0 && (
+          <p className="mt-1.5 rounded-xl border-2 border-[#111] bg-[#FB7185] px-2.5 py-1 text-center font-rond text-[12.5px] font-extrabold leading-snug text-[#111]">⚡ Plus grand écart avec toi : {nomDe(gens.get(loin.id), moi)} ({loin.n}/10)</p>
+        )}
       </div>
-      {loin && mienne !== undefined && Math.abs(loin.n - mienne) > 0 && (
-        <p className="soiree-cadre mb-3 rounded-2xl bg-[#FB7185] p-3 font-rond text-note font-extrabold text-[#111]">⚡ Plus grand écart : {nomDe(gens.get(loin.id), moi)} a mis {loin.n}/10 ({Math.abs(loin.n - mienne)} pt{Math.abs(loin.n - mienne) > 1 ? 's' : ''} d’écart avec toi)</p>
+      {/* les notes des autres, en pastilles (la mienne est en haut de la jauge, leurs visages sur la jauge) */}
+      {r.some((x) => x.id !== moi) && (
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {[...r].filter((x) => x.id !== moi).sort((a, b) => b.n - a.n).map((x) => {
+            const m = gens.get(x.id)
+            return (
+              <span key={x.id} className="flex min-w-0 items-center gap-1.5 rounded-full border-2 border-[#111] bg-white py-0.5 pl-2 pr-0.5">
+                <span className="max-w-[88px] truncate font-rond text-[12.5px] font-extrabold text-[#111]">{nomDe(m, moi)}</span>
+                <span className="shrink-0 rounded-full border border-[#111] px-1.5 font-rond text-[12px] font-extrabold text-[#111]" style={{ background: thermo(x.n).fond }}>{x.n}/10</span>
+              </span>
+            )
+          })}
+        </div>
       )}
-      <div className="grid grid-cols-2 gap-1.5">
-        {[...r].sort((a, b) => b.n - a.n).map((x) => (
-          <div key={x.id} className="flex items-center justify-between gap-1.5 rounded-xl border-2 border-[#111] bg-white px-2.5 py-1.5">
-            <span className="min-w-0 truncate font-rond text-note font-extrabold text-[#111]">{nomDe(gens.get(x.id), moi)}</span>
-            <span className="shrink-0 rounded-lg border border-[#111] px-2 py-0.5 font-rond text-note font-extrabold text-[#111]" style={{ background: thermo(x.n).fond }}>{x.n}/10</span>
-          </div>
-        ))}
-      </div>
     </>
   )
 }
@@ -802,7 +814,6 @@ function VerdictClasse({ s, moi, gens }: PropsVerdict) {
   const r = entrees(s).filter(([, v]) => Array.isArray(v) && v.length === 3) as [string, number[]][]
   const moyennes = items.map((_, i) => (r.length ? r.reduce((t, [, v]) => t + v[i], 0) / r.length : i + 1))
   const ordre = items.map((_, i) => i).sort((a, b) => moyennes[a] - moyennes[b])
-  const fou = chaos(r)
   return (
     <>
       {/* le classement au milieu de la carte, pas collé en haut avec un grand vide dessous */}
@@ -826,7 +837,7 @@ function VerdictClasse({ s, moi, gens }: PropsVerdict) {
           )
         })}
       </div>
-      {fou && <p className="mt-2.5 text-center"><span className="soiree-petit inline-block rounded-full bg-[#FB7185] px-3 py-1 text-note font-extrabold text-[#111]">🌪️ Le plus chaotique : {nomDe(gens.get(fou), moi)}</span></p>}
+      {/* « le plus chaotique » : le panda le dit déjà, sous la carte (une ligne de moins dans la carte) */}
       <span className="mb-auto" aria-hidden="true" />
     </>
   )

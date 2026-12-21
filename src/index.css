@@ -2742,7 +2742,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .soiree-scene { --libre: calc(100dvh - var(--sat, 0px) - var(--sab, 0px)); }
 .soiree-question { display: flex; flex-grow: 1; align-items: center; font-size: clamp(20px, calc(20px + (var(--libre) - 600px) * 0.055), 29px); text-wrap: pretty; }
 /* la question, à la révélation : elle prend la place libre au-dessus de la réponse de la famille, et grandit avec l'écran */
-.soiree-question-verdict { display: flex; flex-grow: 1; align-items: center; font-size: clamp(16px, calc(16px + (var(--libre) - 600px) * 0.05), 24px); text-wrap: pretty; }
+.soiree-question-verdict { display: flex; flex-grow: 1; align-items: center; font-size: clamp(16px, calc(16px + (var(--libre) - 600px) * 0.04), 21px); text-wrap: pretty; }
 .soiree-choix { font-size: clamp(16px, calc(16px + (var(--libre) - 600px) * 0.04), 22px); }
 .soiree-duo > button { min-height: clamp(84px, calc((var(--libre) - 480px) * 0.5), 150px); }
 .soiree-emoji { font-size: clamp(26px, calc(26px + (var(--libre) - 600px) * 0.12), 46px); line-height: 1; }
