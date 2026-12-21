@@ -399,7 +399,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
   if (retrait) return <Repli glisse={x.id} retire={retrait.cle} ferme={retrait.phase === 'part'}><LigneRetiree nom={x.titre} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
 
   return (
-    <article data-glisse={x.id} data-retire={`lieu:${x.id}`} className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
+    <article data-glisse={x.id} data-retire={`lieu:${x.id}`} className="groupe agenda-entre @container p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
       <div className="flex items-start gap-3">
         {/* la vignette ; la vidéo d'origine (ou le lien) en badge sur son coin (Elisa, 15 déc. : le ▶ seul, entre deux
             boutons, passait pour un décor) ; en violet, comme tout ce qui s'ouvre (17 déc.) */}
@@ -425,6 +425,14 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
                 <BadgeVerdict cle={x.verdict} />
               </button>
             )}
+            {/* pas encore testé : « Testé » à la même place (Elisa, 21 déc. : « le testé on peut le mettre autre part »),
+                une case neutre (14 déc. : en vert, on croyait le resto déjà testé). Le « … » passe en bas à droite, comme
+                sur les adresses déjà testées. */}
+            {!x.fait_at && (
+              <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible -my-2 -mr-0.5 flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
+                <Circle size={15} strokeWidth={2.4} className="text-pale" aria-hidden="true" /> {fait}
+              </button>
+            )}
           </div>
           {x.adresse && <AdresseTouche adresse={x.adresse} lieu={ouEst(x)} lien={lien} />}
           {envies.length >= 2 && !x.fait_at && <p className="mt-0.5 text-note font-bold text-[#A4431E]">🔥 {envies.length === 2 ? 'À deux' : `À ${envies.length}`}</p>}
@@ -435,19 +443,15 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
             <p className="mt-1 flex items-center gap-1.5 text-note text-brume">
               {qui && <Avatar m={qui} size={18} />}
               <span className="truncate">{`${qui ? (qui.id === moi ? 'Ajouté par toi' : 'Ajouté par ' + qui.display_name) : 'Ajouté'} · ${ago(x.created_at)}`}</span>
+              {/* « moi aussi j'en ai envie », en réponse à qui l'a ajoutée */}
+              {x.added_by !== moi && (
+                <button type="button" onClick={() => void aussi()} aria-pressed={jen} aria-label={jen ? 'Je n’en ai plus envie' : 'Moi aussi j’en ai envie'} className="presse -my-2.5 -mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-full text-[#C2456E]">
+                  <Heart size={19} strokeWidth={2.4} fill={jen ? 'currentColor' : 'none'} className={jen ? 'anim-pop' : ''} />
+                </button>
+              )}
             </p>
           )}
         </div>
-        {!x.fait_at && (
-          <div className="-mr-1 -mt-1 flex shrink-0 flex-col items-center">
-            <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse flex h-10 w-10 items-center justify-center rounded-full text-brume"><MoreHorizontal size={19} /></button>
-            {x.added_by !== moi && (
-              <button type="button" onClick={() => void aussi()} aria-pressed={jen} aria-label={jen ? 'Je n’en ai plus envie' : 'Moi aussi j’en ai envie'} className="presse flex h-10 w-10 items-center justify-center rounded-full text-[#C2456E]">
-                <Heart size={20} strokeWidth={2.4} fill={jen ? 'currentColor' : 'none'} className={jen ? 'anim-pop' : ''} />
-              </button>
-            )}
-          </div>
-        )}
       </div>
       {x.fait_at ? (
         // déjà testé : quand, et deux gestes discrets (y retourner, modifier)
@@ -461,28 +465,26 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
           <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 grid size-10 place-items-center rounded-full text-brume"><MoreHorizontal size={18} /></button>
         </div>
       ) : (
-        // un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »)
-        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
+        // un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »), sur une seule ligne :
+        // sur un iPhone étroit, « Partager » garde son icône seule
+        <div className="mt-2 flex items-center gap-x-2.5">
+          <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
             <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
           </button>
           {prevu && x.event_id ? (
-            <button type="button" onClick={() => { tap(); allerALEvenement(x.event_id!) }} aria-label={`${prevu} : voir dans l’agenda`} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
-              <CalendarCheck size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> {prevu}
+            <button type="button" onClick={() => { tap(); allerALEvenement(x.event_id!) }} aria-label={`${prevu} : voir dans l’agenda`} className="presse flex min-h-11 min-w-0 items-center gap-1.5 text-note font-bold text-teinte-fonce">
+              <CalendarCheck size={14} strokeWidth={2.4} aria-hidden="true" className="shrink-0 max-[389px]:hidden" /> <span className="truncate">{prevu}</span>
             </button>
           ) : (
-            <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
+            <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 shrink-0 items-center gap-1.5 text-note font-bold text-teinte-fonce">
               <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Planifier
             </button>
           )}
           {/* dans le Fil, quand on veut (Elisa, 17 déc.) */}
-          <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le fil`} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
-            <Share2 size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Partager
+          <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le fil`} className="presse flex min-h-11 shrink-0 items-center justify-center gap-1.5 text-note font-bold text-teinte-fonce @max-[350px]:-mx-1.5 @max-[350px]:min-w-10">
+            <Share2 size={14} strokeWidth={2.4} aria-hidden="true" className="shrink-0" /> <span className="@max-[350px]:hidden">Partager</span>
           </button>
-          {/* une case à cocher, en neutre (Elisa, 14 déc. : « le testé en vert, on dirait qu'on a déjà testé le resto ») */}
-          <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible ml-auto flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
-            <Circle size={15} strokeWidth={2.4} className="text-pale" aria-hidden="true" /> {fait}
-          </button>
+          <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-full text-brume"><MoreHorizontal size={19} /></button>
         </div>
       )}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
