@@ -2216,7 +2216,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         onModifier={() => ouvrirEditionTache(i)}
                       >
                         <span className="min-w-0 flex-1 text-corps text-pale line-through">{i.title}</span>
-                        <span className="opacity-70"><SigneTache pour={pourQui} voient={voientTache(i)} acces={accesDe(i)} taille={26} /></span>
+                        <span className="opacity-70"><SigneTache pour={pourQui} voient={voientTache(i)} acces={accesDe(i)} taille={26} faitPar={members.find((m) => m.id === i.done_by)} /></span>
                       </ZonesTache>
                       {editing && (
                         <button type="button" disabled={tachesOccupees.current.has(i.id) || partants.includes(i.id)} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>

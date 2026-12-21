@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Check, ChevronDown, ListChecks, Plus } from 'lucide-react'
-import { Avatar, montrerDans, Nombre, Volet } from './ui'
+import { montrerDans, Nombre, Volet } from './ui'
 import { ChoixQui, SigneTache } from './choixQui'
 import { cleLigne, Idees, LigneAEcrire } from './listeEcrite'
 import { accesAgenda, familial } from '../lib/accesAgenda'
@@ -209,9 +209,8 @@ export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEve
             const cle = cleLigne(tache.title)
             const n = vues.get(cle) ?? 0
             vues.set(cle, n + 1)
-            const qui = tache.done
-              ? faitPar?.id === me.id ? ', terminée par toi' : faitPar ? `, terminée par ${faitPar.display_name}` : ', terminée'
-              : confiee.length ? `, pour ${confiee.map((m) => (m.id === me.id ? 'toi' : m.display_name)).join(', ')}` : ''
+            const qui = (confiee.length ? `, pour ${confiee.map((m) => (m.id === me.id ? 'toi' : m.display_name)).join(', ')}` : '')
+              + (!tache.done ? '' : faitPar?.id === me.id ? ', terminée par toi' : faitPar ? `, terminée par ${faitPar.display_name}` : ', terminée')
             return (
               <button
                 key={n ? `${cle}:${n}` : cle}
@@ -229,10 +228,8 @@ export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEve
                   {tache.done && juste ? <span className="barre-lente">{tache.title}</span> : <span className={tache.done ? 'text-brume line-through' : ''}>{tache.title}</span>}
                 </span>
                 {/* au bout, une image plutôt qu'une ligne de texte : la maison ou les têtes, comme dans les Tâches ; une fois
-                    faite, la tête de qui l'a faite */}
-                {tache.done ? (
-                  faitPar && <span key="fait" className={`shrink-0 ${juste ? 'anim-pop' : ''}`}><Avatar m={faitPar} size={27} /></span>
-                ) : <SigneTache pour={confiee} voient={quiVoitTache(tache, members)} acces={accesDe(tache)} taille={27} />}
+                    faite, les mêmes, et une coche sur celle qui l'a faite */}
+                <SigneTache pour={confiee} voient={quiVoitTache(tache, members)} acces={accesDe(tache)} taille={27} faitPar={faitPar} juste={juste} />
               </button>
             )
           })}

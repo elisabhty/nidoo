@@ -1012,7 +1012,7 @@ export function Segments<T extends string>({ value, onChange: choisir, options, 
           }}
           // l'onglet choisi se lit d'un coup d'œil : en gras sur sa pastille blanche, les autres plus effacés (la relecture du 6 déc.) ;
           // sous le doigt, l'onglet s'enfonce un peu ; à cinq, chacun sur une ligne (« Homme » en gras passait à la ligne)
-          className={`segment relative z-10 min-h-11 min-w-0 flex-1 rounded-full py-2 text-note ${options.length > 4 ? 'whitespace-nowrap px-1 max-[380px]:px-0.5 max-[380px]:text-[12.5px]' : 'px-2'} ${value === o.key ? 'font-bold text-encre' : 'font-medium text-encre/60'}`}
+          className={`segment relative z-10 min-h-11 min-w-0 flex-1 rounded-full py-2 text-note ${options.length > 4 ? 'whitespace-nowrap px-1 max-[380px]:px-0.5 max-[380px]:text-[12.5px]' : 'px-2 max-[380px]:px-1'} ${value === o.key ? 'font-bold text-encre' : 'font-medium text-encre/60'}`}
         >
           {o.label}
         </button>

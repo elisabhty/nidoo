@@ -8,13 +8,19 @@ import { basculerDans } from '../lib/ajoutTache'
 import { useVoirChoisi } from '../lib/voirChoisi'
 import type { Member } from '../lib/types'
 
-/** Les têtes de celles à qui une tâche est confiée, l'une sur l'autre (trois au plus, sinon deux et « +n »). */
-export function Tetes({ membres, taille }: { membres: Member[]; taille: number }) {
+/** Les têtes de celles à qui une tâche est confiée, l'une sur l'autre (trois au plus, sinon deux et « +n »). `faitPar` :
+ *  qui l'a faite, une petite coche verte sur sa tête ; `juste` : elle vient de l'être, la coche saute. */
+export function Tetes({ membres, taille, faitPar, juste = false, dit }: { membres: Member[]; taille: number; faitPar?: string; juste?: boolean; dit?: string }) {
   if (!membres.length) return null
   const vus = membres.slice(0, membres.length > 3 ? 2 : 3)
+  // cachée dans le « +n », la personne qui l'a faite se montre quand même
+  const auteur = membres.find((m) => m.id === faitPar)
+  if (auteur && !vus.includes(auteur)) vus[vus.length - 1] = auteur
   const reste = membres.length - vus.length
+  const rang = vus.findIndex((m) => m.id === faitPar)
+  const coche = Math.round(taille * 0.52)
   return (
-    <span className="flex shrink-0 items-center" role="img" aria-label={`Pour ${membres.map((m) => m.display_name).join(', ')}`}>
+    <span className="relative flex shrink-0 items-center" role="img" aria-label={dit ?? `Pour ${membres.map((m) => m.display_name).join(', ')}`}>
       {vus.map((m, k) => (
         <span key={m.id} className="relative rounded-full ring-2 ring-carte" style={{ marginLeft: k ? -taille * 0.32 : 0, zIndex: vus.length - k }}>
           <Avatar m={m} size={taille} />
@@ -22,6 +28,13 @@ export function Tetes({ membres, taille }: { membres: Member[]; taille: number }
       ))}
       {reste > 0 && (
         <span className="relative grid place-items-center rounded-full bg-teinte-doux text-[11px] font-bold text-teinte-fonce ring-2 ring-carte" style={{ width: taille, height: taille, marginLeft: -taille * 0.22, zIndex: vus.length + 1 }}>+{reste}</span>
+      )}
+      {/* la coche passe devant tout le monde, la tête voisine et le « +n » compris ; sur la première, côté dehors : entre
+          deux têtes, on ne saurait pas laquelle elle désigne */}
+      {rang >= 0 && (
+        <span className={`absolute -top-1 z-10 grid place-items-center rounded-full bg-vert-fonce text-white ring-2 ring-carte ${juste ? 'anim-pop' : ''}`} style={{ width: coche, height: coche, left: rang === 0 && membres.length > 1 ? -4 : rang * taille * 0.68 + taille + 4 - coche }} aria-hidden="true">
+          <Check size={Math.round(coche * 0.68)} strokeWidth={3.6} />
+        </span>
       )}
     </span>
   )
@@ -34,15 +47,18 @@ export function Tetes({ membres, taille }: { membres: Member[]; taille: number }
  * confiée ; à défaut, celles qui la voient. Confiée à quelqu'un mais vue par toute la maison : ses têtes, et la petite
  * maison sur leur coin, comme sous l'image d'un événement (Elisa, 21 déc. : « souvent quand c'est toute la maison les
  * tâches n'ont pas l'icône de la maison »).
+ * Faite (`faitPar`), rien ne s'en va : les mêmes têtes, et une coche verte sur celle qui l'a faite (Elisa, 22 déc. :
+ * « pourquoi quand je termine une tâche l'autre Ely part »). Faite par quelqu'un d'autre : sa tête les rejoint.
  */
-export function SigneTache({ pour, voient, acces, taille = 28 }: { pour: Member[]; voient: Member[]; acces: 'famille' | 'prive' | 'selection'; taille?: number }) {
-  const tetes = pour.length ? pour : acces === 'selection' ? voient : []
+export function SigneTache({ pour, voient, acces, taille = 28, faitPar, juste }: { pour: Member[]; voient: Member[]; acces: 'famille' | 'prive' | 'selection'; taille?: number; faitPar?: Member; juste?: boolean }) {
+  const prevues = pour.length ? pour : acces === 'selection' ? voient : []
+  const tetes = prevues.length && faitPar && !prevues.some((m) => m.id === faitPar.id) ? [...prevues, faitPar] : prevues
   if (tetes.length)
     return (
       <span className="flex shrink-0 items-center gap-1">
         {acces === 'prive' && <Lock size={13} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />}
         <span className="relative flex shrink-0">
-          <Tetes membres={tetes} taille={taille} />
+          <Tetes membres={tetes} taille={taille} faitPar={faitPar?.id} juste={juste} dit={faitPar && `Pour ${prevues.map((m) => m.display_name).join(', ')}, faite par ${faitPar.display_name}`} />
           {acces === 'famille' && (
             <span className="absolute -bottom-1 -right-1 z-10 grid place-items-center rounded-full bg-teinte-doux text-teinte-fonce ring-2 ring-carte" style={{ width: Math.round(taille * 0.58), height: Math.round(taille * 0.58) }} role="img" aria-label="Toute la maison la voit">
               <House size={Math.round(taille * 0.36)} strokeWidth={2.6} aria-hidden="true" />
@@ -52,8 +68,11 @@ export function SigneTache({ pour, voient, acces, taille = 28 }: { pour: Member[
       </span>
     )
   return acces === 'famille' ? (
-    <span className="grid shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" style={{ width: taille, height: taille }}>
-      <House size={taille * 0.54} strokeWidth={2.4} aria-hidden="true" />
+    <span className="flex shrink-0 items-center gap-1.5">
+      {faitPar && <span className={`flex ${juste ? 'anim-pop' : ''}`}><Tetes membres={[faitPar]} taille={taille} faitPar={faitPar.id} dit={`Faite par ${faitPar.display_name}`} /></span>}
+      <span className="grid shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" style={{ width: taille, height: taille }}>
+        <House size={taille * 0.54} strokeWidth={2.4} aria-hidden="true" />
+      </span>
     </span>
   ) : (
     <span className="grid shrink-0 place-items-center rounded-full bg-doux text-pale" style={{ width: taille, height: taille }}>
