@@ -2747,8 +2747,17 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .soiree-duo > button { min-height: clamp(84px, calc((var(--libre) - 480px) * 0.5), 150px); }
 .soiree-emoji { font-size: clamp(26px, calc(26px + (var(--libre) - 600px) * 0.12), 46px); line-height: 1; }
 .soiree-panda { width: clamp(48px, calc(48px + (var(--libre) - 600px) * 0.16), 72px); height: clamp(48px, calc(48px + (var(--libre) - 600px) * 0.16), 72px); }
-/* la mascotte du jeu, aux réglages : elle laisse la place à la salle d'attente sur les petits écrans (21 déc.) */
-.soiree-vedette { width: clamp(0px, calc((var(--libre) - 720px) * 1.1), 112px); height: clamp(0px, calc((var(--libre) - 720px) * 1.1), 112px); filter: drop-shadow(0 4px 0 #111); }
+/* la mascotte du jeu, aux réglages : plus petite, pour laisser la place à la salle et aux thèmes, et que tout tienne
+   sur l'écran sans défiler (Elisa, 21 déc. : « réduire un peu le cadre en haut… que tout rentre dans une page ») */
+.soiree-titre-haut { font-size: clamp(21px, calc(21px + (var(--libre) - 640px) * 0.04), 26px); }
+.soiree-titre-bas { font-size: clamp(23px, calc(23px + (var(--libre) - 640px) * 0.04), 28px); }
+@media (max-height: 720px) {
+  .soiree-sous { display: none; }
+  .soiree-reglages { padding-top: 10px; padding-bottom: 12px; }
+  .soiree-titre-haut { font-size: 19px; }
+  .soiree-titre-bas { font-size: 21px; }
+}
+.soiree-vedette { width: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); height: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); filter: drop-shadow(0 3px 0 #111); }
 .jeu-signe { font-size: clamp(36px, 7.4dvh, 64px); }
 @keyframes soiree-colle {
   0% { transform: scale(0.25) rotate(-14deg); opacity: 0; }
@@ -2761,6 +2770,36 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   100% { transform: none; opacity: 1; }
 }
 .soiree-entre { animation: soiree-arrive 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* de la réponse au verdict, en douceur (Elisa, 21 déc. : « c'est trop brutal… pas fluide ») : le choix touché s'allume
+   et se coche, les autres s'effacent ; puis la carte du verdict se retourne, ses lignes arrivent une à une, les barres
+   se remplissent, et la suite glisse en bas */
+.soiree-envoi { pointer-events: none; }
+.soiree-envoi button { transition: opacity .28s ease, filter .28s ease; }
+.soiree-envoi button:not([data-choisi]) { opacity: .35; filter: saturate(.5); }
+.soiree-envoi [data-choisi] { position: relative; z-index: 2; animation: soiree-choisi .5s cubic-bezier(.2, .8, .3, 1.25) both; }
+.soiree-envoi [data-choisi]::after {
+  content: '✓'; position: absolute; top: -10px; right: -8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  border-radius: 9999px; border: 2.5px solid #111; background: #111; color: #FDE047; font-size: 15px; font-weight: 900; line-height: 1;
+  animation: soiree-coche .32s .12s cubic-bezier(.2, .8, .3, 1.4) both;
+}
+@keyframes soiree-choisi { 0% { transform: scale(1); } 40% { transform: scale(1.07) rotate(-1.5deg); } 100% { transform: scale(1.04) rotate(-1deg); } }
+@keyframes soiree-coche { from { transform: scale(0) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.soiree-revele { animation: soiree-retourne .55s cubic-bezier(.2, .9, .3, 1.12) both; transform-origin: 50% 30%; }
+@keyframes soiree-retourne {
+  0% { opacity: 0; transform: perspective(1000px) rotateX(-22deg) scale(.92) translateY(16px); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.soiree-revele .soiree-cadre { animation: soiree-ligne .45s cubic-bezier(.2, .8, .3, 1.15) both; animation-delay: .22s; }
+.soiree-revele .soiree-cadre:nth-child(2) { animation-delay: .32s; }
+.soiree-revele .soiree-cadre:nth-child(3) { animation-delay: .42s; }
+.soiree-revele .soiree-cadre:nth-child(4) { animation-delay: .52s; }
+.soiree-revele .soiree-cadre:nth-child(n+5) { animation-delay: .6s; }
+@keyframes soiree-ligne { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+.soiree-revele .soiree-remplit { transform-origin: left center; animation: soiree-remplit .8s .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes soiree-remplit { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.soiree-suite { animation: soiree-suite .4s .3s cubic-bezier(.2, .8, .3, 1.1) both; }
+@keyframes soiree-suite { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .soiree-barre { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), left 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 /* le curseur de « Grave à combien ? » : un thermomètre vert, jaune, rouge, à gros bouton blanc */
 .soiree-curseur { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; border-radius: 9999px; border: 3px solid #111; box-shadow: 0 3px 0 #111; background: linear-gradient(90deg, #6EE7B7 0%, #FDE047 50%, #FB7185 100%); outline: none; }
@@ -2771,6 +2810,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .soiree-sticker { animation: none; transform: rotate(var(--rot, 0deg)); }
   .soiree-entre { animation: none; }
   .soiree-barre, .soiree-carte, .soiree-bouton { transition: none; }
+  .soiree-envoi [data-choisi], .soiree-envoi [data-choisi]::after, .soiree-revele, .soiree-revele .soiree-cadre, .soiree-revele .soiree-remplit, .soiree-suite { animation: none; }
 }
 
 /* ─────────── Les micro-animations de l'accueil et des écrans (Tailwind 4) ─────────── */

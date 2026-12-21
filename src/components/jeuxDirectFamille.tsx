@@ -200,7 +200,7 @@ export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; 
         const pct = Math.round((ids.length / total) * 100)
         return (
           <div key={i} className="soiree-cadre relative overflow-hidden rounded-2xl bg-[#FEF9EE] p-3">
-            <span className="soiree-barre absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: COTES[i].fond }} aria-hidden="true" />
+            <span className="soiree-barre soiree-remplit absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: COTES[i].fond }} aria-hidden="true" />
             <span className="relative flex items-center justify-between gap-2">
               <span className="min-w-0 font-rond text-note font-extrabold leading-snug text-[#111]">{texteCarte(t)}</span>
               <span className="shrink-0 font-rond text-[24px] font-extrabold leading-none text-[#111]">{pct}%</span>

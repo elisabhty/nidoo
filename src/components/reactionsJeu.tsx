@@ -17,7 +17,7 @@ let suivant = 0
 
 /** Le bouton 😀 et ses émojis ; session : l'identifiant de la partie (null : pas de partie, pas de réactions) ;
  *  onRecu : chaque réaction (la mienne comprise), pour la faire jaillir au-dessus du personnage de son auteur. */
-export function ReactionsJeu({ session, clair = false, onRecu }: { session: string | null; clair?: boolean; onRecu?: (qui: string, emoji: string) => void }) {
+export function ReactionsJeu({ session, clair = false, onRecu, petit = false }: { session: string | null; clair?: boolean; onRecu?: (qui: string, emoji: string) => void; petit?: boolean }) {
   const { state, api } = useHome()
   const moi = state.me
   const [ouvert, setOuvert] = useState(false)
@@ -70,8 +70,8 @@ export function ReactionsJeu({ session, clair = false, onRecu }: { session: stri
   return (
     <div ref={boite} className="relative shrink-0">
       <button type="button" aria-label="Envoyer une réaction" aria-expanded={ouvert} onClick={() => { tap(); setOuvert((o) => !o) }}
-        className={`presse flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#111] ${clair ? 'bg-white' : 'bg-[#FEF9EE]'} text-[#111] shadow-[1px_2px_0_#111]`}>
-        <SmilePlus size={20} strokeWidth={2.4} />
+        className={`presse flex ${petit ? 'h-8 w-8' : 'h-10 w-10'} items-center justify-center rounded-full border-2 border-[#111] ${clair ? 'bg-white' : 'bg-[#FEF9EE]'} text-[#111] shadow-[1px_2px_0_#111]`}>
+        <SmilePlus size={petit ? 17 : 20} strokeWidth={2.4} />
       </button>
       {ouvert && (
         <div role="group" aria-label="Réactions" className="reac-rangee absolute right-0 top-full z-30 mt-2 flex gap-0.5 rounded-full border-2 border-[#111] bg-white p-1 shadow-[2px_3px_0_#111]">
