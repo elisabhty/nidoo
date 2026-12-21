@@ -238,3 +238,32 @@ test('chacun sur son téléphone : si l’autre ne donne plus de nouvelles, on l
   for (let i = 0; i < 30; i++) q.tick()
   assert.equal(q.hote.parti, true)
 })
+
+test('les mots de la fin : le prénom de l’autre, qui allait trop vite, et l’objet accordé (21 déc.)', () => {
+  const n = P.NIVEAUX[0] // le gâteau
+  const f = P.NIVEAUX.find((x) => x.nom.startsWith('La ')) // un objet féminin
+  const noms = { a: 'Elisa', b: 'Mochi' }
+  // seul, je porte derrière : j'allais trop vite pour le compagnon
+  assert.deepEqual(P.motsDeFin({ fin: 'tombe', cause: 'derriere', pic: 1 }, n, noms, 'a'), {
+    titre: 'Oups, c’est tombé !',
+    texte: 'Tu avançais un peu trop vite pour Mochi. Essaie de suivre son rythme pour garder l’équilibre !',
+  })
+  assert.match(P.motsDeFin({ fin: 'tombe', cause: 'devant', pic: 1 }, n, noms, 'a').texte, /^Mochi avançait un peu trop vite pour toi\./)
+  assert.match(P.motsDeFin({ fin: 'tombe', cause: 'devant', pic: 1 }, n, noms, 'b').texte, /^Tu avançais un peu trop vite pour Elisa\. Ralentis un peu/)
+  assert.match(P.motsDeFin({ fin: 'tombe', cause: 'derriere', pic: 1 }, n, noms, null).texte, /^Elisa avançait un peu trop vite pour Mochi\./)
+  assert.match(P.motsDeFin({ fin: 'tombe', cause: 'secousses', pic: 1 }, n, noms, 'a').texte, /^Trop de secousses pour le gâteau\./)
+  // gagné : le titre, et « intact » accordé à l'objet
+  assert.deepEqual(P.motsDeFin({ fin: 'gagne', pic: 0.7 }, n, noms, 'a'), { titre: 'Mission accomplie !', texte: 'C’était de justesse, mais vous avez réussi à livrer le gâteau intact !' })
+  assert.match(P.motsDeFin({ fin: 'gagne', pic: 0.7 }, f, noms, 'a').texte, /intacte !$/)
+  assert.match(P.motsDeFin({ fin: 'gagne', pic: 0.4 }, f, noms, 'a').texte, /est arrivée en bon état/)
+})
+
+test('les durées en toutes lettres, et l’étoile suivante', () => {
+  assert.equal(P.enSecondes(24.4), '24 secondes')
+  assert.equal(P.enSecondes(1), '1 seconde')
+  assert.equal(P.enSecondes(65), '1 min 05 s')
+  assert.equal(P.enSecondes(120), '2 min')
+  assert.equal(P.etoileSuivante(1, P.NIVEAUX[0]), 'Gardez un meilleur équilibre pour décrocher la deuxième étoile !')
+  assert.match(P.etoileSuivante(2, P.NIVEAUX[0]), /^Livrez en moins de \d+ secondes pour décrocher la troisième étoile !$/)
+  assert.equal(P.etoileSuivante(3, P.NIVEAUX[0]), 'Trois étoiles : un sans-faute !')
+})

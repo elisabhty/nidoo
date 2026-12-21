@@ -277,12 +277,49 @@ export function etoiles(n: Niveau, temps: number, pic: number) {
   return 1 + (calme ? 1 : 0) + (calme && temps <= n.par ? 1 : 0)
 }
 
-/** Ce qu'on dit à la fin. */
-export function motDeFin(g: Partie, n: Niveau): string {
-  if (g.fin === 'gagne') return g.pic < 0.25 ? 'Pas une secousse. Quelle équipe !' : g.pic < 0.6 ? 'Livré en bon état !' : 'Ouf… c’était moins une.'
-  if (g.cause === 'devant') return 'Celui de devant allait trop vite pour celui de derrière.'
-  if (g.cause === 'derriere') return 'Celui de derrière allait trop vite pour celui de devant.'
-  return `Trop de secousses pour ${n.nom.toLowerCase()}.`
+/** Une durée en toutes lettres : « 24 secondes », « 1 min 05 s ». */
+export function enSecondes(t: number): string {
+  const s = Math.max(0, Math.round(t))
+  if (s < 60) return `${s} seconde${s > 1 ? 's' : ''}`
+  const r = s % 60
+  return `${Math.floor(s / 60)} min${r ? ` ${String(r).padStart(2, '0')} s` : ''}`
+}
+
+/** Ce qu'on dit à la fin (Elisa, 21 déc. : « Oups, c'est tombé ! », « Mission accomplie ! ») : un titre et une phrase,
+ *  avec le prénom de l'autre porteur. noms : a derrière, b devant ; moi : le côté que je porte, ou null quand on joue à
+ *  deux sur le même téléphone (on dit alors les deux prénoms). */
+export function motsDeFin(g: Partie, n: Niveau, noms: { a: string; b: string }, moi: 'a' | 'b' | null): { titre: string; texte: string } {
+  const objet = n.nom.charAt(0).toLowerCase() + n.nom.slice(1)
+  const e = /^la /i.test(n.nom) ? 'e' : ''
+  if (g.fin === 'gagne') {
+    const texte = g.pic < 0.25
+      ? `Pas une secousse : vous avez livré ${objet} en douceur. Quelle équipe !`
+      : g.pic < 0.6
+        ? `Belle livraison : ${objet} est arrivé${e} en bon état !`
+        : `C’était de justesse, mais vous avez réussi à livrer ${objet} intact${e} !`
+    return { titre: 'Mission accomplie !', texte }
+  }
+  const titre = 'Oups, c’est tombé !'
+  if (g.cause !== 'devant' && g.cause !== 'derriere') {
+    return { titre, texte: `Trop de secousses pour ${objet}. Avancez plus doucement pour garder l’équilibre !` }
+  }
+  // celui qui allait trop vite : derrière (il a poussé) ou devant (il est parti trop tôt)
+  const vite = g.cause === 'derriere' ? 'a' : 'b'
+  const lent = vite === 'a' ? 'b' : 'a'
+  if (moi === vite) {
+    return { titre, texte: `Tu avançais un peu trop vite pour ${noms[lent]}. ${vite === 'a' ? 'Essaie de suivre son rythme' : 'Ralentis un peu'} pour garder l’équilibre !` }
+  }
+  if (moi === lent) {
+    return { titre, texte: `${noms[vite]} avançait un peu trop vite pour toi. ${lent === 'a' ? 'Essaie de rester à son rythme' : 'Avancez au même rythme'} pour garder l’équilibre !` }
+  }
+  return { titre, texte: `${noms[vite]} avançait un peu trop vite pour ${noms[lent]}. Avancez au même rythme pour garder l’équilibre !` }
+}
+
+/** Sous le temps, ce qu'il faut pour l'étoile suivante. */
+export function etoileSuivante(e: number, n: Niveau): string {
+  if (e >= 3) return 'Trois étoiles : un sans-faute !'
+  if (e === 2) return `Livrez en moins de ${enSecondes(n.par)} pour décrocher la troisième étoile !`
+  return 'Gardez un meilleur équilibre pour décrocher la deuxième étoile !'
 }
 
 // ───────── Le partenaire qui joue tout seul (le panda roux, ou un proche fictif en démo) ─────────

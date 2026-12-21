@@ -10,7 +10,7 @@ import { lookOf, type Look } from '../lib/look'
 import { MAINS } from '../lib/mains'
 import { persoOf } from '../lib/persos'
 import {
-  animalLa, E_MAX, E_OK, ecart, etoiles, LONG, motDeFin, NIVEAUX, nouveauRobot, nouvellePartie, pas, robot, Seance, sol,
+  animalLa, E_MAX, E_OK, ecart, enSecondes, etoileSuivante, etoiles, LONG, motsDeFin, NIVEAUX, nouveauRobot, nouvellePartie, pas, robot, Seance, sol,
   type Etape, type Niveau, type Partie, type Robot, type Suite, type Zone,
 } from '../lib/porte'
 import { jouer, precharger, type Son } from '../lib/sons'
@@ -204,7 +204,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   const n = NIVEAUX[idx]
   const [phase, setPhase] = useState<Phase>(direct ? 'attente' : 'decompte')
   const [compte, setCompte] = useState(3)
-  const [bilan, setBilan] = useState<{ gagne: boolean; e: number; temps: number; mot: string; gain: number } | null>(null)
+  const [bilan, setBilan] = useState<{ gagne: boolean; e: number; temps: number; titre: string; mot: string; gain: number } | null>(null)
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null)
   const [sansReponse, setSansReponse] = useState(false)
 
@@ -346,7 +346,10 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         })
         .catch(() => undefined)
     } else warn()
-    setBilan({ gagne, e, temps: p.t, mot: motDeFin(p, niv.current), gain: 0 })
+    // avec le prénom de l'autre porteur (le compagnon de la famille quand on joue seul) ; à deux sur ce téléphone, les deux
+    const noms = { a: gauche?.display_name ?? '', b: droite?.display_name ?? compagnonJeu().nom }
+    const { titre, texte } = motsDeFin(p, niv.current, noms, mode.k === 'ensemble' ? null : monCote)
+    setBilan({ gagne, e, temps: p.t, titre, mot: texte, gain: 0 })
     setPhase('fin')
   }
 
@@ -692,7 +695,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
       {phase === 'fin' && bilan && (
         <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/25 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
           <div className="anim-monte w-full max-w-[420px] rounded-[32px] bg-fond px-5 pb-5 pt-5 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]" role="status">
-            <p className="font-rond text-titre1">{bilan.gagne ? 'Livré !' : 'Patatras…'}</p>
+            <p className="font-rond text-titre1">{bilan.titre}</p>
             <p className="mt-1 text-sous text-brume">{bilan.mot}</p>
             {bilan.gagne && (
               <>
@@ -706,16 +709,15 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
                     <img src="./art/picto-etoile.webp" alt="" className="h-5 w-5" /> +{bilan.gain} étoile{bilan.gain > 1 ? 's' : ''} pour la maison
                   </p>
                 )}
-                <p className="mt-2 text-note text-brume">
-                  {fmt(bilan.temps)} · {bilan.e === 3 ? 'parfait' : bilan.e === 2 ? `moins de ${fmt(n.par)} pour la troisième étoile` : 'sans grosse frayeur pour la deuxième étoile'}
-                </p>
+                <p className="mt-2 text-sous font-semibold text-encre">⏱️ {enSecondes(bilan.temps)}</p>
+                <p className="mt-0.5 text-note text-brume">{etoileSuivante(bilan.e, n)}</p>
               </>
             )}
             {direct && !hote && !fictif ? (
               <p className="mt-4 text-sous text-brume">{nomAutre} choisit la suite…</p>
             ) : (
               <div className="mt-4 flex flex-col gap-2">
-                {bilan.gagne && suivant !== null && <Btn onClick={() => rejouer(suivant)}>Niveau suivant : {NIVEAUX[suivant].nom.toLowerCase()}</Btn>}
+                {bilan.gagne && suivant !== null && <Btn onClick={() => rejouer(suivant)}>Niveau suivant · {NIVEAUX[suivant].nom}</Btn>}
                 <Btn kind={bilan.gagne && suivant !== null ? 'teinte' : 'plein'} onClick={() => rejouer(idx)}>
                   <RotateCcw size={18} strokeWidth={2.4} /> {bilan.gagne ? 'Rejouer ce niveau' : 'Réessayer'}
                 </Btn>
