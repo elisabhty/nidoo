@@ -1889,11 +1889,11 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         )}
         {tache && (
           <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceAjout || acces.visibilite !== 'famille'} deborde={14}>
-            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>
+            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
             <ChoixQui qui={destinataires} onChange={setQui} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
             {accesOk && (
               <>
-                <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui peut voir cette tâche ?</p>
+                <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Visibilité de la tâche</p>
                 <ChoixAcces acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataires} onPointerDown={garderLeClavier} />
               </>
             )}
@@ -2231,36 +2231,37 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               <span className="min-w-0 flex-1 truncate text-corps">{m.id === me.id ? 'Moi' : m.display_name}</span>
             </li>
           )
-          const maison = (
+          // les mots d'Elisa (21 déc.) : « Tout le monde » s'en occupe, « Tous les membres de la maison » la voient
+          const maison = (texte: string) => (
             <p className="flex min-h-11 items-center gap-2.5 text-corps">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><House size={17} strokeWidth={2.4} aria-hidden="true" /></span>
-              Toute la maison
+              {texte}
             </p>
           )
           return (
             <Sheet title={i.title} onClose={() => setQuiConcerne(null)}
-              footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> Modifier</Btn>}>
+              footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> Modifier la tâche</Btn>}>
               <div className="space-y-3 px-4 pb-4">
                 {/* « Pour qui » toujours, d'accord avec qui la voit (Elisa, 21 déc. : « il prend pas la confidentialité et
                     quand c'est toute la maison ») : confiée à quelqu'un, ses têtes ; sinon toute la maison quand toute la
                     maison la voit, « Personne en particulier » sinon (comme dans le choix « Pour qui ? ») */}
-                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Pour qui">
-                  <h3 className="pt-1 text-note font-bold text-brume">Pour qui</h3>
-                  {pour.length ? <ul>{pour.map(personne)}</ul> : acces === 'famille' ? maison : (
+                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Qui s’en occupe ?">
+                  <h3 className="pt-1 text-note font-bold text-brume">Qui s’en occupe ?</h3>
+                  {pour.length ? <ul>{pour.map(personne)}</ul> : acces === 'famille' ? maison('Tout le monde') : (
                     <p className="flex min-h-11 items-center gap-2.5 text-corps">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-doux text-brume"><UsersRound size={17} strokeWidth={2.4} aria-hidden="true" /></span>
                       Personne en particulier
                     </p>
                   )}
                 </section>
-                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Qui peut voir cette tâche ?">
+                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Visibilité de la tâche">
                   <h3 className="flex items-center gap-1.5 pt-1 text-note font-bold text-brume">
-                    {acces === 'famille' ? <House size={13} strokeWidth={2.5} className="text-teinte" aria-hidden="true" /> : <Lock size={13} strokeWidth={2.5} className="text-pale" aria-hidden="true" />} Qui peut voir cette tâche ?
+                    {acces === 'famille' ? <House size={13} strokeWidth={2.5} className="text-teinte" aria-hidden="true" /> : <Lock size={13} strokeWidth={2.5} className="text-pale" aria-hidden="true" />} Visibilité de la tâche
                   </h3>
-                  {acces === 'famille' ? maison : <ul>{voient.map(personne)}</ul>}
+                  {acces === 'famille' ? maison('Tous les membres de la maison') : <ul>{voient.map(personne)}</ul>}
                   <p className="pb-1.5 text-note text-brume">
                     {acces === 'famille'
-                      ? 'Tout le monde dans la maison la voit et peut la cocher.'
+                      ? 'Chaque membre de la maison peut voir cette tâche et la marquer comme terminée.'
                       : voient.length === 1 && voient[0].id === me.id
                         ? 'Cette tâche est visible uniquement par toi.'
                         : acces === 'prive'
@@ -2323,12 +2324,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 <input enterKeyHint="done" maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours || auteurSeul} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 disabled:text-brume" />
               </label>
               <div>
-                <p className="mb-2 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>
+                <p className="mb-2 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
                 <ChoixQui qui={editQui} onChange={setEditQui} members={pourQui} moi={me.id} grand disabled={editionEnCours} onPointerDown={garderLeClavier} restreinte={accesOk && (peutReglerAcces(tacheEnEdition, me.id) ? editAcces.visibilite : accesDe(tacheEnEdition)) !== 'famille'} />
               </div>
               {accesOk && peutReglerAcces(tacheEnEdition, me.id) && (
                 <div>
-                  <p className="mb-2 text-note font-bold text-brume">Qui peut voir cette tâche ?</p>
+                  <p className="mb-2 text-note font-bold text-brume">Visibilité de la tâche</p>
                   <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editQui} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
                 </div>
               )}
