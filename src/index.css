@@ -3160,13 +3160,14 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .arrivee-maison span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arrivee-centre { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 430px; margin: 0 auto; }
 /* l'image va d'un bord à l'autre (son ciel continue celui de l'écran), et rapetisse sur un petit écran */
-.arrivee-art { position: relative; flex: none; width: min(calc(100% + 44px), calc((100dvh - var(--sat) - var(--sab) - 330px) * 852 / 830));
-  aspect-ratio: 852 / 830; margin: 2px -22px 6px;
+.arrivee-art { position: relative; flex: none; width: min(calc(100% + 44px), calc(100dvh - var(--sat) - var(--sab) - 340px));
+  aspect-ratio: 1 / 1; margin: -4px -22px 2px; container-type: inline-size;
   /* fondue dans le ciel en haut et en bas (elle va d'un bord à l'autre ; sur un petit écran, voir plus bas) */
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent);
   animation: arriveeMochi 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) 0.05s both; }
-.arrivee-flotte { position: absolute; inset: 0; animation: arriveeFlotte 4.2s ease-in-out 0.8s infinite alternate; }
-.arrivee-mochi { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arrivee-flotte { position: absolute; inset: 0; }
+.arrivee-mochi { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.25s; }
+.arrivee-suit { position: absolute; inset: 0; }
 .arrivee-photo { position: absolute; translate: -50% -50%; border-radius: 50%; overflow: hidden; animation: arriveePhoto 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s both; }
 .arrivee-photo > span { display: block; }
 .arrivee-coeur { position: absolute; height: auto; filter: drop-shadow(0 3px 5px rgba(120, 30, 90, 0.35)); transform-origin: 50% 60%;
@@ -3176,7 +3177,6 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .arrivee-ok { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .arrivee-ok svg { width: 24px; height: 24px; flex: none; }
 @keyframes arriveeMochi { from { opacity: 0; transform: translateY(24px) scale(0.9); } to { opacity: 1; transform: none; } }
-@keyframes arriveeFlotte { to { transform: translateY(-5px); } }
 @keyframes arriveePhoto { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
 @keyframes arriveeCoeur { from { opacity: 0; transform: scale(0.2) rotate(-25deg); } to { opacity: 1; transform: none; } }
 @keyframes arriveeBat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.14); } 28% { transform: scale(1); } 42% { transform: scale(1.09); } 56% { transform: scale(1); } }

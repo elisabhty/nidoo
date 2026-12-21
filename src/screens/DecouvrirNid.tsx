@@ -50,8 +50,9 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
     lancer()
     const visible = () => (document.hidden ? film.current?.pause() : lancer())
     document.addEventListener('visibilitychange', visible)
-    // quoi qu'il arrive au film (réseau lent sur le site), le bouton finit par respirer
-    const t = window.setTimeout(() => setOuverte(true), 9500)
+    // quoi qu'il arrive au film (réseau lent sur le site), le bouton finit par respirer ; l'arrivée tourne en boucle :
+    // le bouton respire une fois la maison allumée
+    const t = window.setTimeout(() => setOuverte(true), arrivee ? 2800 : 9500)
     return () => {
       document.removeEventListener('visibilitychange', visible)
       window.clearTimeout(t)
@@ -88,9 +89,10 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
       <div className="nid-ciel" data-bande="#793ae3" />
       <div className="nid-scene">
         <div className="nid-cadre">
-          <img src={fixe ? './video/nid-porte-fin.jpg' : './video/nid-porte.jpg'} alt="" draggable={false} />
+          {/* l'arrivée (Elisa, 21 déc.) : sa maquette animée avec ElevenLabs, Mochi à la porte fait coucou, en boucle */}
+          <img src={arrivee ? './video/arrivee-porte.jpg' : fixe ? './video/nid-porte-fin.jpg' : './video/nid-porte.jpg'} alt="" draggable={false} />
           {!fixe && (
-            <video ref={film} src="./video/nid-porte.mp4" playsInline muted={!son} preload="auto" disablePictureInPicture disableRemotePlayback controls={false}
+            <video ref={film} src={arrivee ? './video/arrivee-porte.mp4' : './video/nid-porte.mp4'} playsInline muted={!son || !!arrivee} loop={!!arrivee} preload="auto" disablePictureInPicture disableRemotePlayback controls={false}
               style={{ opacity: image ? 1 : 0 }} onPlaying={() => setImage(true)} onEnded={() => setOuverte(true)} onError={() => (setFixe(true), setOuverte(true))} />
           )}
         </div>
@@ -105,7 +107,7 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
           <span>{familyLabel(arrivee.maison)}</span>
         </p>
       )}
-      {!fixe && (
+      {!fixe && !arrivee && (
         <button type="button" className="nid-son" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>
           {son ? <Volume2 /> : <VolumeX />}
         </button>

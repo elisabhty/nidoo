@@ -55,18 +55,26 @@
 @keyframes nid-lumiere { 0% { opacity:0; scale:.04 } 30% { opacity:1 } 100% { opacity:1; scale:1 } }
 @keyframes nid-laisse { to { opacity:0 } }
 
-/* Tout juste accepté (Elisa, 21 déc., sa maquette « Bienvenue chez toi, Ely ! ») : le film un peu plus petit et plus
-   haut (son ciel vide passe sous le nom de la maison), pour laisser la place au titre ; la maison s'allume doucement. */
+/* Tout juste accepté (Elisa, 21 déc., sa maquette « Bienvenue chez toi, Ely ! » animée avec ElevenLabs) : la vidéo est
+   carrée, d'un bord à l'autre sous le nom de la maison ; la porte est à droite de Mochi, dans la lumière ; la maison
+   s'allume doucement. Son ciel est celui de la maquette. */
+.nid[data-arrivee] .nid-ciel { background:radial-gradient(70% 30% at 50% 34%,#d696ff47,transparent 72%),linear-gradient(180deg,#6f3acf 0%,#7d48dc 16%,#6a37c4 46%,#5428ad 62%,#4621a5 72%,#37198c 88%,#2d1282 100%) }
 .nid[data-arrivee] .nid-scene {
-  --h:min(calc(100cqw*16/9),calc((100cqh - var(--haut) - 372px)/.62)); --l:calc(var(--h)*9/16);
-  --film:calc(var(--haut) + 52px - var(--h)*.16); --porte:calc(var(--film) + var(--h)*.594); --x:calc(50cqw - var(--l)/2 + var(--l)*.55);
+  --l:min(100cqw,calc(100cqh - var(--haut) - 372px)); --h:var(--l);
+  --film:calc(var(--haut) + 44px); --porte:calc(var(--film) + var(--h)*.52); --x:calc(50cqw - var(--l)/2 + var(--l)*.63);
   transform-origin:var(--x) var(--porte);
 }
-.nid[data-arrivee] .nid-cadre { left:calc(50cqw - var(--l)/2); width:var(--l);
-  -webkit-mask-image:linear-gradient(180deg,transparent,#000 15%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
-  -webkit-mask-composite:source-in; mask-image:linear-gradient(180deg,transparent,#000 15%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); mask-composite:intersect }
+.nid[data-arrivee] .nid-cadre { left:calc(50cqw - var(--l)/2); width:var(--l); aspect-ratio:1/1;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 88%,transparent); mask-image:linear-gradient(180deg,transparent,#000 9%,#000 88%,transparent) }
+/* un petit écran : la vidéo ne touche plus les bords, ses côtés se fondent aussi dans le ciel */
+@media (max-height:780px) {
+  .nid[data-arrivee] .nid-cadre {
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(180deg,transparent,#000 9%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask-composite:intersect }
+}
 .nid[data-arrivee] .nid-lumiere { left:var(--x) }
-.nid-chaleur { position:absolute; left:var(--x); top:calc(var(--porte) - var(--h)*.05); width:calc(var(--l)*.95); height:calc(var(--h)*.32); translate:-58% -50%; border-radius:50%;
+.nid-chaleur { position:absolute; left:50cqw; top:calc(var(--film) + var(--h)*.42); width:calc(var(--l)*.9); height:calc(var(--h)*.55); translate:-50% -50%; border-radius:50%;
   background:radial-gradient(closest-side,#ffd27a73,#ffc96d2e 55%,transparent); mix-blend-mode:screen; opacity:.85; pointer-events:none }
 .nid-maison { position:absolute; left:50%; top:calc(var(--haut) + 8px); translate:-50% 0; display:inline-flex; align-items:center; gap:9px; max-width:calc(100% - 150px); margin:0;
   padding:9px 18px 9px 15px; border-radius:999px; background:#ffffff24; box-shadow:inset 0 0 0 1.5px #ffffff61; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
