@@ -2710,7 +2710,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
       </>}>
         {/* sous le titre (maquette d'Elisa, 14 déc.) : ce qui arrive, et l'école quand Pronote est branché */}
         <p className="-mt-2 mb-3 flex items-center gap-1.5 px-5 text-note text-brume">
-          {seg === 'agenda' && lienEcole && <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${lienEcole.ok ? 'bg-vert' : 'bg-peche'}`} aria-hidden="true" />}
+          {/* un point seulement quand Pronote ne répond plus : « à jour » se lit déjà (Elisa, 21 déc. : pas de point vert) */}
+          {seg === 'agenda' && lienEcole && !lienEcole.ok && <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />}
           <span className="min-w-0 truncate">
             {/* le mot de l'onglet qu'on regarde (21 déc. : « 4 événements à venir » restait affiché sur les courses) */}
             {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de la semaine, pour toute la maison'

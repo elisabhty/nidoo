@@ -541,8 +541,6 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
               >
                 <span className={`relative flex shrink-0 ${p ? '' : 'opacity-50'}`}>
                   <Avatar m={m} size={44} />
-                  {/* la même pastille que sur la carte : verte, ou grise quand sa position a plus de 12 h */}
-                  {p && <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-carte ${ancienne(p, maintenant) ? 'bg-[#B9B5C8]' : 'bg-vert'}`} aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className={`block wrap-break-word text-corps font-semibold ${p ? '' : 'text-brume'}`}>{m.display_name}</span>
@@ -743,13 +741,13 @@ const versDe = (p: Position) =>
 const GOUTTE = 'M25 57.2 Q22.2 50.6 16.45 48.49 A25 25 0 1 1 33.55 48.49 Q27.8 50.6 25 57.2 Z'
 
 /** L'étiquette d'un repère (Elisa, 30 nov. : « son nom et depuis quand, sous la pointe ») : hors de la boîte, la pointe
- *  reste sur la position. Elle se pose sous la tête, ou au-dessus quand la place est prise (src/lib/dispositionCarte.ts). */
+ *  reste sur la position. Sans point vert (Elisa, 21 déc.) : « il y a 2 h » dit déjà si c'est récent. Elle se pose sous la tête, ou au-dessus quand la place est prise (src/lib/dispositionCarte.ts). */
 function EtiquetteRepere({ place, children }: { place: Etiquette; children: ReactNode }) {
   if (place === 'aucune') return null
   return (
     <span
       key={place.startsWith('bas') ? 'bas' : 'haut'}
-      className={`etiquette-repere pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-white/95 py-[3px] pl-1.5 pr-2 text-mini shadow-[0_2px_8px_-1px_rgba(29,26,43,0.22)] ${place.startsWith('bas') ? 'top-[61px]' : 'bottom-[61px]'}`}
+      className={`etiquette-repere pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-[3px] text-mini shadow-[0_2px_8px_-1px_rgba(29,26,43,0.22)] ${place.startsWith('bas') ? 'top-[61px]' : 'bottom-[61px]'}`}
       aria-hidden="true"
     >
       {children}
@@ -770,7 +768,6 @@ function Repere({ m, moi, pale, relief, nom, quand, etiquette, choisi, lieu }: {
   return (
     <div className={`repere-entre relative h-[58px] w-[50px] origin-bottom cursor-pointer transition-transform duration-200 ${pale ? 'opacity-60' : ''} ${choisi ? 'scale-[1.12]' : ''}`}>
       <EtiquetteRepere place={etiquette}>
-        <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-vert'}`} />
         <span className="max-w-[96px] truncate font-bold text-encre">{nom}</span>
         {!etiquette.endsWith('court') && <span className="text-brume">· {quand}</span>}
       </EtiquetteRepere>
@@ -825,8 +822,8 @@ function RepereGroupe({ membres, moi, relief, etiquette, choisi, texte, lieu, pa
   return (
     <div className={`repere-entre relative h-[58px] origin-bottom cursor-pointer transition-transform duration-200 ${choisi ? 'scale-[1.08]' : ''}`} style={{ width: w }}>
       <EtiquetteRepere place={etiquette}>
-        {lieu ? <IconeEndroit nom={lieu} size={12} /> : <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-vert'}`} />}
-        <span className="max-w-[150px] truncate font-bold text-encre">{texte}</span>
+        {lieu && <IconeEndroit nom={lieu} size={12} />}
+        <span className={`max-w-[150px] truncate font-bold ${pale ? 'text-brume' : 'text-encre'}`}>{texte}</span>
       </EtiquetteRepere>
       <span
         className={`pointer-events-none absolute left-1/2 top-[52px] h-[11px] w-[34px] -translate-x-1/2 rounded-[50%] transition-opacity duration-500 ${relief ? 'opacity-100' : 'opacity-0'}`}
@@ -1767,11 +1764,11 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
     const mesure = (ids: string[]): Mesure => {
       const xs = ids.flatMap((id) => parId.get(id) ?? [])
       if (xs.length < 2) {
-        const court = 27 + Math.min(96, large(xs[0] ? nomDe(xs[0]) : '', true))
+        const court = 18 + Math.min(96, large(xs[0] ? nomDe(xs[0]) : '', true))
         return { tete: 50, court, plein: court + 4 + large(`· ${xs[0] ? ilYA(xs[0].p.updated_at) : ''}`, false) }
       }
       const t = texteGroupe(xs)
-      const l = (t.lieu ? 32 : 27) + Math.min(150, large(t.texte, true))
+      const l = (t.lieu ? 34 : 18) + Math.min(150, large(t.texte, true))
       return { tete: largeurGroupe(xs.length), plein: l, court: l }
     }
     const d = disposerCarte(
