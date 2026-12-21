@@ -1012,6 +1012,9 @@ export function createSupabaseBackend(): Backend {
     async inviterJeu(fid, jeu, nom, a) {
       return (check(await sb.rpc('inviter_jeu', { p_family: fid, p_jeu: jeu, p_nom: nom.slice(0, 80), p_a: a })) as number) ?? 0
     },
+    async invitationJeu(fid) {
+      return check(await sb.rpc('mes_invitations_jeu', { p_family: fid })) as { id: string; de: string; jeu: string; nom: string; cree: string } | null
+    },
     async soireesActives(famille) {
       const { data } = await sb.from('soirees').select('jeu, joueurs').eq('family_id', famille).gt('maj', new Date(Date.now() - 15 * 60000).toISOString())
       return (data ?? []).filter((s) => s.joueurs?.length)

@@ -702,6 +702,8 @@ export interface Backend {
   inviteLive(familyId: string, from: string, to: string, jeu?: 'porte' | 'salle', salle?: SalleInvite): Promise<string>
   /** L'invitation gardée, qui part aussi en notification sur l'iPhone des invités (même l'appli fermée) ; rend combien */
   inviterJeu?(familyId: string, jeu: string, nom: string, a: string[]): Promise<number>
+  /** La dernière invitation à jouer encore valable (moins de 10 minutes, la salle est toujours ouverte), ou null */
+  invitationJeu?(familyId: string): Promise<{ id: string; de: string; jeu: string; nom: string; cree: string } | null>
   /** Être prévenu quand un proche nous invite à dessiner à deux. */
   onLiveInvite(familyId: string, me: string, cb: (inv: LiveInvite) => void): () => void
   /** Rejoindre la feuille partagée : on y envoie et on y reçoit les traits en direct. */

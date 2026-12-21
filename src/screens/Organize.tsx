@@ -1712,7 +1712,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       )}
       <div className={repas ? 'hidden' : 'contents'}>
       {/* (le rappel « Repas de la semaine » est parti, Elisa, 15 déc. : l'onglet « Repas » est juste au-dessus) */}
-      {!tache && items.length > 0 && <div className="mb-3 px-4"><BarreLien texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       <CarteOrganiser entete={items.length === 0 ? {
         scene: kind,
         titre: tache ? 'Qui fait quoi ?' : 'Qu’est-ce qu’il nous manque ?',
@@ -1942,7 +1941,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         return (
           <div className="mx-4 mt-3">
             <div onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }}>
-            <Segments passage
+            {/* le même second rang que l'agenda (À venir, Calendrier…) : deux barres grises l'une sous l'autre se
+                confondaient (21 déc.) */}
+            <VuesSoulignees nom="Filtrer les tâches"
               value={filtre as 'toutes' | 'moi' | 'terminees'}
               onChange={(v) => { setTacheRevelee(null); setFiltre(v) }}
               options={[
@@ -2150,6 +2151,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         })()}
 
       {!tache && bandeLot}
+      {/* un lien de recette ou de vidéo : sous la liste (21 déc.), pour qu'on voie ses articles dès l'ouverture ; coller un
+          lien dans « Ajouter un article » marche aussi */}
+      {!tache && items.length > 0 && <div className="mt-5 px-4"><BarreLien texte="Colle un lien de recette" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       {doneVisible.length > 0 && (
         <>
           {/* le filtre « Terminées » choisi : pas de titre qui le redit, ni de grand vide au-dessus. Les tâches : plus de
@@ -2318,7 +2322,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               ? members.filter((m) => m.id === me.id || m.id === tacheEnEdition.created_by || assignes(tacheEnEdition).includes(m.id) || (tacheEnEdition.visible_par ?? []).includes(m.id))
               : members
             return (
-            <div className="space-y-4 px-4 pb-4">
+            <div className="space-y-4 pb-4">
               {auteurSeul && (
                 <p className="flex items-start gap-2 rounded-2xl bg-carte px-3.5 py-3 text-sous text-brume">
                   <Lock size={15} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -2538,6 +2542,27 @@ function IleDirect() {
   )
 }
 
+/** Le second rang d'un onglet, souligné (les vues de l'agenda, les filtres des tâches) : la barre grise du dessus reste
+ *  la seule de sa sorte. */
+function VuesSoulignees<T extends string>({ nom, value, options, onChange, className = '' }: { nom: string; value: T; options: readonly { key: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
+  return (
+    <div role="group" aria-label={nom} className={`flex items-stretch justify-around gap-1 border-b border-trait ${className}`}>
+      {options.map(({ key, label }) => (
+        <button key={key} type="button" aria-pressed={value === key}
+          onClick={(e) => {
+            if (key === value) return
+            select()
+            passerContenu(e.currentTarget.parentElement, () => onChange(key))
+          }}
+          className={`presse relative min-h-11 px-1 text-note font-semibold transition-colors ${value === key ? 'text-teinte-fonce' : 'text-brume'}`}>
+          {label}
+          {value === key && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-teinte" />}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export default function Organize({ retour }: { /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ retour?: Retour }) {
   const { state, run } = useHome()
   // les rendez-vous dont le compte à rebours est sur l'écran verrouillé et dans l'île dynamique
@@ -2666,7 +2691,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
     <>
       {/* les étoiles de la maison, en haut à droite comme sur l'accueil : on en gagne ici (Elisa, 19 déc.) — et celles
           qu'on gagne en cochant une tâche volent jusqu'à elles (src/lib/envol.ts) */}
-      <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[150px] max-[359px]:hidden' : 'inset-x-[150px] max-[359px]:hidden'} trailing={<>
+      <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[150px] max-[359px]:hidden' : 'left-5 right-[140px] text-left!'} trailing={<>
         {/* dans un rond blanc, comme sur les autres écrans (Elisa, 21 déc.) */}
         <CompteurEtoiles />
         {raccourciAjout &&
@@ -2685,10 +2710,12 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
       </>}>
         {/* sous le titre (maquette d'Elisa, 14 déc.) : ce qui arrive, et l'école quand Pronote est branché */}
         <p className="-mt-2 mb-3 flex items-center gap-1.5 px-5 text-note text-brume">
-          {lienEcole && <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${lienEcole.ok ? 'bg-vert' : 'bg-peche'}`} aria-hidden="true" />}
+          {seg === 'agenda' && lienEcole && <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${lienEcole.ok ? 'bg-vert' : 'bg-peche'}`} aria-hidden="true" />}
           <span className="min-w-0 truncate">
-            {nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : 'Rien de prévu pour l’instant'}
-            {lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
+            {/* le mot de l'onglet qu'on regarde (21 déc. : « 4 événements à venir » restait affiché sur les courses) */}
+            {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de la semaine, pour toute la maison'
+              : nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : 'Rien de prévu pour l’instant'}
+            {seg === 'agenda' && lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
           </span>
         </p>
         <div className="mx-4 mb-3.5">
@@ -2701,24 +2728,13 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
         </div>
 
         {seg === 'agenda' && (
-          <div role="group" aria-label="Vues de l’agenda" className="mx-4 -mt-2 mb-2 flex items-stretch justify-around gap-1 border-b border-trait">
-            {([['liste', 'À venir'], ['calendrier', 'Calendrier'], ['cours', 'Emplois du temps']] as const).map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={vue === k}
-                onClick={(e) => {
-                  if (k === vue) return
-                  select()
-                  passerContenu(e.currentTarget.parentElement, () => {
-                    setVue(k)
-                    setFiltreAnniv(false)
-                    setEnfantDemande(null)
-                  })
-                }}
-                className={`presse relative min-h-11 px-1 text-note font-semibold transition-colors ${vue === k ? 'text-teinte-fonce' : 'text-brume'}`}>
-                {label}
-                {vue === k && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-teinte" />}
-              </button>
-            ))}
-          </div>
+          <VuesSoulignees nom="Vues de l’agenda" className="mx-4 -mt-2 mb-2" value={vue}
+            options={[{ key: 'liste', label: 'À venir' }, { key: 'calendrier', label: 'Calendrier' }, { key: 'cours', label: 'Emplois du temps' }]}
+            onChange={(k) => {
+              setVue(k)
+              setFiltreAnniv(false)
+              setEnfantDemande(null)
+            }} />
         )}
 
         {seg === 'agenda' && vue === 'liste' && (

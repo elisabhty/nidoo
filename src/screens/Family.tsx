@@ -229,7 +229,8 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         barreClasse="left-[150px] right-5"
       >
         <div className="mx-4 mb-4"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
-        {admin && state.requests.length > 0 && (
+        {/* (dans Réglages, la ligne « Demandes en attente » le dit déjà : pas deux fois de suite) */}
+        {admin && section !== 'reglages' && state.requests.length > 0 && (
           <div className="mx-4 mb-3">
             <button type="button" onClick={() => (select(), setSheet('demandes'))} aria-haspopup="dialog" className="presse flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-[#fbefdb] px-3 py-2 text-left text-[#60451f]">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/80" aria-hidden="true"><UserRoundPlus size={19} /></span>
@@ -270,7 +271,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         <section className="mx-4 mt-4" aria-labelledby="membres-famille">
           <h2 id="membres-famille" className="mb-2 px-1 font-rond text-titre3">Membres de la maison</h2>
           {(members.length >= 6 || q) && (
-            <div className="mb-2.5"><SearchField value={recherche} onChange={setRecherche} placeholder="Rechercher un proche" /></div>
+            <div className="-mx-4 -mb-2.5"><SearchField value={recherche} onChange={setRecherche} placeholder="Rechercher un proche" /></div>
           )}
           {visibles.length > 0 ? (
             // les membres arrivent l'un après l'autre ; un proche tout juste ajouté s'allume un instant
@@ -338,9 +339,9 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
                   <span className="min-w-0 flex-1">
                     <span className="block wrap-break-word text-corps font-semibold">{familyLabel(c.family.name)}</span>
                     {active ? (
-                      <span className="flex flex-wrap items-center gap-x-1 text-note font-semibold text-vert-fonce">
-                        <Check size={14} strokeWidth={3} aria-hidden="true" /> Maison active
-                        <span className="font-normal text-brume">· {members.length} membre{members.length > 1 ? 's' : ''}</span>
+                      <span className="block text-note">
+                        <span className="flex items-center gap-1 font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} aria-hidden="true" /> Maison active</span>
+                        <span className="block text-brume">{members.length} membre{members.length > 1 ? 's' : ''}</span>
                       </span>
                     ) : (
                       <span className="block text-note text-brume">Ouvrir cette maison</span>

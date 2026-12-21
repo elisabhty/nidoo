@@ -285,7 +285,7 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
                 <span data-reste="date" className="feuille-date grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white text-teinte-fonce shadow-[0_1px_4px_rgba(43,30,70,0.1)]" aria-hidden="true"><FeuilleDate d={at} /></span>
                 <span className="min-w-0 flex-1">
                   <span data-nom="" className="line-clamp-2 text-sous font-extrabold leading-snug">{e.title}</span>
-                  <span className="line-clamp-1 text-note text-brume">{[s?.label, p ? textePreparatifs(p) : s?.detail].filter(Boolean).join(' · ')}</span>
+                  <span className="line-clamp-2 text-note leading-snug text-brume">{[s?.label, p ? textePreparatifs(p) : s?.detail].filter(Boolean).join(' · ')}</span>
                 </span>
                 <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
               </button>

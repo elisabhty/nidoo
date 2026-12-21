@@ -237,7 +237,7 @@ const PAGE_RETENUE = typeof CSS !== 'undefined' && !!CSS.supports?.('overflow-an
  *  (elle ne grandit pas la ligne : les trois titres gardent le même air autour d'eux). */
 function Titre({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mx-5 mb-2 mt-7 flex items-center justify-between gap-3">
+    <div className={`mx-5 mt-7 flex items-center justify-between gap-3 ${action ? 'mb-3' : 'mb-2'}`}>
       <h2 className="min-w-0 font-rond text-titre3">{children}</h2>
       {action && <span className="-my-2 flex shrink-0">{action}</span>}
     </div>

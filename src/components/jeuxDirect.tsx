@@ -219,11 +219,39 @@ function Salon({ jeu }: { jeu: Def }) {
 
   // le suspense (Elisa, 21 déc. : « c'est trop rapide ») : à plusieurs, quand la dernière réponse arrive, un 3, 2, 1
   // avant le verdict, pour que tout le monde le découvre ensemble. Seul (mode essai), le verdict vient tout de suite.
+  // on n'a plus attendu quelqu'un (« Ne plus attendre Ely ») : ceux qui n'ont pas répondu à cette manche
+  const manquants = phase === 'revele' && !seul && jeu.id !== 'connait' && s?.reponses ? joueurs.filter((j) => !(j in s.reponses!)) : []
+  // quelqu'un part ou arrive en pleine partie : Mochi le dit, quelques secondes (21 déc. : une joueuse partie, l'autre
+  // se retrouvait « En solo » sans savoir pourquoi)
+  const [annonce, setAnnonce] = useState<{ texte: string; k: number } | null>(null)
+  const joueursAvant = useRef<{ salon: string; ids: string[] } | null>(null)
+  const cleJoueurs = joueurs.join(',')
+  useEffect(() => {
+    if (!s) return
+    const avant = joueursAvant.current
+    joueursAvant.current = { salon: s.id, ids: s.joueurs }
+    if (!avant || avant.salon !== s.id || !s.contenu.total) return
+    const partis = avant.ids.filter((j) => j !== moi.id && !s.joueurs.includes(j)).map((j) => nomDe(gens.get(j), moi.id))
+    const venus = s.joueurs.filter((j) => j !== moi.id && !avant.ids.includes(j)).map((j) => nomDe(gens.get(j), moi.id))
+    if (!partis.length && !venus.length) return
+    const et = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} et ${n[n.length - 1]}` : n[0])
+    setAnnonce({
+      k: Date.now(),
+      texte: partis.length
+        ? `${et(partis)} ${partis.length > 1 ? 'ont' : 'a'} quitté la partie. ${s.joueurs.length < 2 ? 'Continue en solo, ou invite quelqu’un (en haut) !' : 'On continue sans attendre !'}`
+        : `${et(venus)} ${venus.length > 1 ? 'rejoignent' : 'rejoint'} la partie ! 👋`,
+    })
+  }, [cleJoueurs]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!annonce) return
+    const t = window.setTimeout(() => setAnnonce(null), 7000)
+    return () => window.clearTimeout(t)
+  }, [annonce])
   const [phaseAvant, setPhaseAvant] = useState<string>(phase)
   const [decompte, setDecompte] = useState(0)
   if (phase !== phaseAvant) {
     setPhaseAvant(phase)
-    if (phase === 'revele' && (phaseAvant === 'attente' || phaseAvant === 'jeu' || phaseAvant === 'vote') && joueurs.length > 1) setDecompte(3)
+    if (phase === 'revele' && (phaseAvant === 'attente' || phaseAvant === 'jeu' || phaseAvant === 'vote') && joueurs.length > 1 && !manquants.length) setDecompte(3)
     else if (phase !== 'revele' && decompte) setDecompte(0)
   }
   useEffect(() => {
@@ -328,6 +356,7 @@ function Salon({ jeu }: { jeu: Def }) {
   let bulle: ReactNode = 'Préparation de la partie…'
   if (erreur && s) bulle = erreur
   else if (!rpc) bulle = 'Connecte-toi à ta maison pour jouer en direct.'
+  else if (annonce && enPartie) bulle = annonce.texte
   else if (s && couple && seul && deux && (phase === 'jeu' || phase === 'attente')) {
     bulle = invitationEnCours
       ? (phase === 'attente' ? 'Réponse envoyée ! On attend ton partenaire de jeu.' : 'En attendant, prépare ta réponse !')
@@ -339,6 +368,8 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (s && phase === 'attente') bulle = `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
   else if (s && suspense) bulle = 'Roulement de tambour… 🥁'
+  else if (manquants.includes(moi.id)) bulle = 'Le verdict est tombé avant ta réponse. Tu te rattrapes à la prochaine !'
+  else if (manquants.length) bulle = `${listeNoms(manquants)} ${manquants.length > 1 ? 'n’ont' : 'n’a'} pas eu le temps de répondre. On continue ?`
   else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens)
     // seule dans la maison : personne à inviter pour l'instant (pas de bouton en haut)
     : seul && !absents.length && entrees(s).length === 1 ? 'En solo : quand tes proches auront Nidoo, vous découvrirez vos réponses ensemble !'
@@ -386,14 +417,14 @@ function Salon({ jeu }: { jeu: Def }) {
             // connait : reponses = { votes: { vedette: [...] } } ; qui a répondu se lit dans ont_repondu (étape 1)
             // puis dans vue.reponses (étape 2 et verdict, ont_repondu ne contient plus que la vedette)
             const fait = !!s && (jeu.id === 'connait' ? s.ont_repondu.includes(j) || j in (s.vue?.reponses ?? {}) : s.reponses ? j in s.reponses : s.ont_repondu.includes(j))
-            const etat = jeu.id === 'connait' && etape === 2 ? (j === vedette ? (fait ? 'a choisi' : 'vedette') : fait ? 'a répondu' : 'réfléchit') : fait ? 'a répondu' : jeu.id === 'connait' && j === vedette ? 'vedette' : 'réfléchit'
+            const etat = jeu.id === 'connait' && etape === 2 ? (j === vedette ? (fait ? 'a choisi' : 'vedette') : fait ? 'a répondu' : 'réfléchit') : fait ? 'a répondu' : jeu.id === 'connait' && j === vedette ? 'vedette' : manquants.includes(j) ? 'n’a pas répondu' : 'réfléchit'
             return (
               <span key={j} className="soiree-petit flex min-w-0 max-w-[132px] items-center gap-1.5 rounded-full bg-[#FEF9EE] py-0.5 pl-0.5 pr-2.5" aria-label={`${nomDe(m, moi.id)} : ${etat}`}>
                 <span className="relative shrink-0">
                   {bulles[j] && <span key={bulles[j].k} aria-hidden="true" className="reac-pop pointer-events-none absolute -top-8 left-1/2 z-30 text-[26px] leading-none drop-shadow-[0_2px_0_rgba(17,17,17,0.35)]">{bulles[j].e}</span>}
                   {m ? <Avatar m={m} size={28} /> : <span className="block h-7 w-7 rounded-full bg-neutral-300" />}
                   <span aria-hidden="true" className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-[#111] text-[9px] font-black ${fait ? 'bg-[#34D399] text-[#111]' : 'bg-white text-neutral-500'}`}>
-                    {fait ? <Check size={10} strokeWidth={4} /> : jeu.id === 'connait' && j === vedette ? '⭐' : '…'}
+                    {fait ? <Check size={10} strokeWidth={4} /> : jeu.id === 'connait' && j === vedette ? '⭐' : manquants.includes(j) ? '–' : '…'}
                   </span>
                 </span>
                 <span className="truncate font-rond text-[12px] font-extrabold text-[#111]">{nomDe(m, moi.id)}</span>

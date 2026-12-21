@@ -230,7 +230,7 @@ function Line({ art, name, text, have, n, price, last }: { art: React.ReactNode;
         <div className="min-w-0 flex-1">
           <p className="wrap-break-word text-corps font-bold leading-tight">{name}</p>
           <p className="mt-0.5 wrap-break-word text-note leading-snug text-brume"><Pictos>{text}</Pictos></p>
-          {have && <p className="text-legende font-semibold text-vert-fonce">{have}</p>}
+          {have && <p className={`text-legende font-semibold ${n === 0 ? 'text-peche-fonce' : 'text-vert-fonce'}`}>{have}</p>}
         </div>
         {price}
       </div>

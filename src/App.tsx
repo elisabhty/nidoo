@@ -638,7 +638,7 @@ export default function App() {
                 if (i && !i.pause) (setInstallation(maison), setALaSuite(true))
               }}
               onEntrer={() => setNid(null)} />}
-            <LiveInvites />
+            <LiveInvites pause={installe || auNid} />
           </>
         )}
         {/* l'appareil photo de Nidoo, par-dessus les feuilles */}

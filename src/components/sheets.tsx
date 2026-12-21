@@ -86,7 +86,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
   }
 
   return (
-    <Sheet title={mine ? 'Comment te sens-tu aujourd’hui\u00A0?' : `Humeur de ${who.display_name}`} onClose={onClose}>
+    <Sheet title={mine ? 'Comment te sens\u2011tu aujourd’hui\u00A0?' : `Humeur de ${who.display_name}`} onClose={onClose}>
       <p className="text-center text-sous text-brume">{mine ? 'Partage ton humeur avec tes proches, même sans dire un mot.' : `${who.display_name} n’a pas de téléphone : dis à la famille comment il ou elle va aujourd’hui.`}</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {MOODS.map((m) => {

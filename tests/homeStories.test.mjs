@@ -69,7 +69,7 @@ test('le lieu d’un événement qui est une de nos adresses se lit par son nom 
   const par = (lieu, endroits) => homeStories({ ...base(), endroits }, 'moi', { e: { id: 'x', title: 'Goûter', kind: 'evenement', all_day: false, lieu }, at }, now)[0].detail
   assert.equal(par('15 Rue André Lalande, 91000 Évry-Courcouronnes', [maison]), 'Maison')
   assert.equal(par('maison', [maison]), 'Maison')
-  assert.equal(par('15 Rue André Lalande, 91000 Évry-Courcouronnes', []), '15 Rue André Lalande, 91000 Évry-Courcouronnes')
+  assert.equal(par('15 Rue André Lalande, 91000 Évry-Courcouronnes', []), '15 Rue André Lalande') // le début suffit sur l'accueil (21 déc. : la ligne était coupée), comme dans l'agenda
   assert.equal(par('Gare de Lyon', [maison]), 'Gare de Lyon')
 })
 

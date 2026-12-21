@@ -104,8 +104,9 @@ export default function FilFamilial({ raccourci, retour }: { raccourci?: Raccour
 
 // ═════════════════════════ Ce que montre le fil ═════════════════════════
 
-/** Ce que quelqu'un a mis dans un album, d'un coup (même personne, même album, à moins de 3 heures d'écart). */
-type Ajout = { id: string; folder: Folder; auteur: Member | undefined; items: FolderItem[]; at: string }
+/** Ce qu'on a mis dans un album un même jour, par une ou plusieurs personnes : une seule carte (21 déc. : trois cartes
+ *  « Surprise pour Mamie » à la suite, une par petit mot, remplissaient le fil). `auteurs` : du plus récent au plus ancien. */
+type Ajout = { id: string; folder: Folder; auteurs: Member[]; items: FolderItem[]; at: string }
 type Entree = { k: 'post'; id: string; at: string; mo: Moment } | { k: 'album'; id: string; at: string; a: Ajout }
 type Filtre = 'tout' | 'photos' | 'videos' | 'sondages' | 'defis' | 'albums'
 
@@ -116,11 +117,12 @@ function ajoutsAlbums(items: FolderItem[], folders: Folder[], members: Member[])
     const folder = folders.find((f) => f.id === i.folder_id)
     // une photo du fil gardée dans un album est déjà dans le fil : on ne la montre pas deux fois
     if (!folder || i.source_moment_id) continue
-    const dernier = ajouts[ajouts.length - 1]
-    const plusAncien = dernier?.items[dernier.items.length - 1]
-    if (dernier && dernier.folder.id === i.folder_id && dernier.auteur?.id === i.author_id && plusAncien && new Date(plusAncien.created_at).getTime() - new Date(i.created_at).getTime() < 3 * 3600000) {
-      dernier.items.push(i)
-    } else ajouts.push({ id: `album-${i.id}`, folder, auteur: members.find((m) => m.id === i.author_id), items: [i], at: i.created_at })
+    const auteur = members.find((m) => m.id === i.author_id)
+    const deja = ajouts.find((a) => a.folder.id === i.folder_id && todayKey(new Date(a.at)) === todayKey(new Date(i.created_at)))
+    if (deja) {
+      deja.items.push(i)
+      if (auteur && !deja.auteurs.some((m) => m.id === auteur.id)) deja.auteurs.push(auteur)
+    } else ajouts.push({ id: `album-${i.id}`, folder, auteurs: auteur ? [auteur] : [], items: [i], at: i.created_at })
   }
   return ajouts
 }
@@ -222,7 +224,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     const textes =
       e.k === 'post'
         ? [e.mo.body, e.mo.challenge, nomDe(e.mo.member_id), ...(coms.get(e.mo.id) ?? []).flatMap((c) => [c, ...(coms.get(c.id) ?? [])]).map((c) => c.body)]
-        : [e.a.folder.name, e.a.auteur?.display_name, ...e.a.items.flatMap((i) => [i.title, i.body])]
+        : [e.a.folder.name, ...e.a.auteurs.map((m) => m.display_name), ...e.a.items.flatMap((i) => [i.title, i.body])]
     return textes.some((t) => sansAccents(t ?? '').includes(q))
   }
   const visibles = entrees.filter((e) => (chercher ? !!q && trouve(e) : passe(e, filtre)))
@@ -265,7 +267,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
         setMasquee(mienne.id)
       }
     }
-    const neuves = entrees.filter((e) => !connues.current!.has(e.id) && (e.k === 'post' ? e.mo.member_id !== me.id : e.a.auteur?.id !== me.id))
+    const neuves = entrees.filter((e) => !connues.current!.has(e.id) && (e.k === 'post' ? e.mo.member_id !== me.id : !e.a.items.every((i) => i.author_id === me.id)))
     entrees.forEach((e) => connues.current!.add(e.id))
     if (!neuves.length) return
     if ((boite()?.scrollTop ?? 0) > 320) setNouvelles((n) => n + neuves.length)
@@ -371,7 +373,8 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     <Screen
       principal
       title="Le fil"
-      barreClasse="inset-x-[150px] max-[359px]:hidden"
+      // aligné à gauche, là où est le grand titre : jamais coupé par les boutons, même sur un petit iPhone
+      barreClasse="left-5 right-[140px] text-left!"
       // les étoiles de la maison : écrire dans le fil en rapporte, elles y volent (Elisa, 19 déc.)
       trailing={<>
         <CompteurEtoiles />
@@ -1418,16 +1421,33 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
   const { me } = state
   const photos = a.items.filter((i) => (i.kind === 'photo' || i.kind === 'dessin') && i.image_url)
   const autres = a.items.filter((i) => !(i.kind === 'photo' || i.kind === 'dessin'))
-  const premier = autres[0]
-  const qui = a.auteur?.id === me.id ? 'Tu' : a.auteur?.display_name ?? 'Un proche'
-  const phrase = ceQuIlAFait(a.items).replace(/^a /, a.auteur?.id === me.id ? 'as ' : 'a ')
+  const mots = a.items.filter((i) => i.kind === 'message')
+  // ce qui se montre : la première note (ou vocal, ou vidéo), puis les deux derniers petits mots, dans l'ordre où ils ont
+  // été écrits ; le reste se compte
+  const premier = autres.find((i) => i.kind !== 'message')
+  const dits = mots.slice(0, 2).reverse()
+  const caches = autres.length - (premier ? 1 : 0) - dits.length
+  const plusieurs = a.auteurs.length > 1
+  const seulAuteur = a.auteurs[0]
+  const moiSeul = !plusieurs && seulAuteur?.id === me.id
+  const noms = a.auteurs.map((m) => (m.id === me.id ? 'toi' : m.display_name)).sort((x, y) => Number(x === 'toi') - Number(y === 'toi'))
+  const qui = moiSeul ? 'Tu' : plusieurs ? (noms.length > 3 ? `${noms.slice(0, 2).join(', ')} et ${noms.length - 2} autres` : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`) : seulAuteur?.display_name ?? 'Un proche'
+  const phrase = plusieurs
+    ? `${a.items.length} souvenirs`
+    : ceQuIlAFait(a.items).replace(/^a /, moiSeul ? 'as ' : 'a ').replace(/ à$| dans$/, '')
+  const nomAuteur = (id: string | null | undefined) => (id === me.id ? 'Toi' : a.auteurs.find((m) => m.id === id)?.display_name ?? 'Un proche')
   return (
-    <article className="fil-carte" aria-label={`${qui} ${phrase} ${a.folder.name}`}>
+    <article className="fil-carte" aria-label={`Album ${a.folder.name} : ${qui}${plusieurs ? ',' : ''} ${phrase}`}>
       <header className="flex items-center gap-2.5 px-3.5 pt-2">
-        {a.auteur ? <Avatar m={a.auteur} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
+        {plusieurs ? (
+          <span className="relative h-[38px] w-[38px] shrink-0" aria-hidden="true">
+            <span className="absolute left-0 top-0"><Avatar m={a.auteurs[1]} size={26} /></span>
+            <span className="absolute bottom-0 right-0 rounded-full ring-2 ring-carte"><Avatar m={a.auteurs[0]} size={26} /></span>
+          </span>
+        ) : seulAuteur ? <Avatar m={seulAuteur} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
         <div className="min-w-0 flex-1">
           <p className="wrap-break-word text-corps font-bold leading-tight">{a.folder.name}</p>
-          <p className="text-note tracking-normal text-brume">{qui} {phrase.replace(/ à$| dans$/, '')} · {ago(a.at)}</p>
+          <p className="text-note tracking-normal text-brume">{qui}{plusieurs ? ' ·' : ''} {phrase} · {ago(a.at)}</p>
           <MarqueReserve folder={a.folder} className="text-note font-semibold text-teinte-fonce" />
         </div>
       </header>
@@ -1438,18 +1458,22 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
           onPhoto={(k) => onPhoto(photos[k].image_url!, photos.map((p) => p.image_url!))}
         />
       )}
-      {premier && (
+      {(premier || dits.length > 0) && (
         <div className="mx-3.5 mt-2">
-          {premier.kind === 'note' && (
+          {premier?.kind === 'note' && (
             <div className="rounded-[13px] border border-[#efe5cc] bg-[#fffbef] px-3 py-2.5">
               <p className="font-rond text-corps font-bold">{premier.title || 'Une note'}</p>
               <p className="mt-1 line-clamp-2 whitespace-pre-line wrap-break-word text-sous text-encre/80">{premier.body}</p>
             </div>
           )}
-          {premier.kind === 'message' && <p className="line-clamp-3 wrap-break-word px-1 text-corps">« {premier.body} »</p>}
-          {premier.kind === 'audio' && (premier.media_url ? <audio src={premier.media_url} controls preload="metadata" className="w-full" /> : <p className="text-sous text-brume">Un souvenir vocal</p>)}
-          {premier.kind === 'video' && premier.media_url && <video src={premier.media_url} controls playsInline preload="metadata" className="max-h-[340px] w-full rounded-[16px] bg-black" />}
-          {autres.length > 1 && <p className="mt-2 text-note text-brume">Et {autres.length - 1} autre{autres.length > 2 ? 's' : ''} souvenir{autres.length > 2 ? 's' : ''}</p>}
+          {premier?.kind === 'audio' && (premier.media_url ? <audio src={premier.media_url} controls preload="metadata" className="w-full" /> : <p className="text-sous text-brume">Un souvenir vocal</p>)}
+          {premier?.kind === 'video' && premier.media_url && <video src={premier.media_url} controls playsInline preload="metadata" className="max-h-[340px] w-full rounded-[16px] bg-black" />}
+          {dits.map((d, n) => (
+            <p key={d.id} className={`line-clamp-3 wrap-break-word px-1 text-corps ${n || premier ? 'mt-2' : ''}`}>
+              {plusieurs && <span className="font-bold">{nomAuteur(d.author_id)} : </span>}« {d.body} »
+            </p>
+          ))}
+          {caches > 0 && <p className="mt-2 text-note text-brume">Et {caches} autre{caches > 1 ? 's' : ''} souvenir{caches > 1 ? 's' : ''}</p>}
         </div>
       )}
       <div className="fil-trait mx-3.5 mt-1.5 border-t">

@@ -1411,7 +1411,8 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .nidoo-home-humeur { grid-area: humeur; }
 .nidoo-home-salut { grid-area: salut; display: grid; align-items: center; }
 .nidoo-home-salut > * { grid-area: 1 / 1; transition: opacity 0.25s ease, transform 0.3s var(--ease-ressort); }
-.nidoo-home-maison { overflow: hidden; font-size: var(--t-titre3); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+/* un nom long passe sur deux lignes, plutôt que d'être coupé (« Notre petit co… » sur un petit iPhone, 21 déc.) */
+.nidoo-home-maison { display: -webkit-box; overflow: hidden; font-size: var(--t-titre3); line-height: 1.08; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-wrap: balance; }
 h1.nidoo-home-parti { opacity: 0; transform: translateY(-9px); pointer-events: none; }
 p.nidoo-home-parti { opacity: 0; transform: translateY(9px); pointer-events: none; }
 .nidoo-home-salut-bas { display: none; position: relative; z-index: 1; width: 100%; padding: 2px 20px 8px; font-family: var(--font-rond); font-size: var(--t-titre2); font-weight: 800; line-height: 1.1; }
@@ -1579,6 +1580,12 @@ html.grand-texte .rituel-pivot { min-height: 118px; }
 /* les univers : quatre portes, deux par deux, avec où on en est */
 .univers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .univers-carte { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 24px; background: var(--color-carte); box-shadow: var(--ombre-maison); text-align: left; --u-fond: var(--color-teinte-doux); --u-encre: var(--color-teinte-fonce); }
+/* un nombre impair (trois univers depuis le 20 déc.) : le dernier prend toute la largeur, couché, au lieu de laisser un
+   trou à sa droite (21 déc.) */
+.univers-carte:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+.univers-carte:last-child:nth-child(odd) > :first-child { display: contents; }
+.univers-carte:last-child:nth-child(odd) > :last-child { flex: 1; }
+.univers-carte:last-child:nth-child(odd) .maison-ligne-fleche { order: 3; margin: 0; flex: none; }
 .univers-carte .maison-lieu-image { width: 54px; height: 54px; border-radius: 18px; background: var(--u-fond) !important; }
 .univers-etat { display: inline-block; max-width: 100%; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: var(--color-neutre); color: var(--color-brume); font-size: 12.5px; font-weight: 700; line-height: 1.3; }
 .maison-lieu-attend .univers-etat { background: var(--u-fond); color: var(--u-encre); }

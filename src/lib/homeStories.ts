@@ -1,6 +1,6 @@
 import { timeLabel } from './util'
 import { endroitNomme, nomDuLieu } from './endroits'
-import { lieuUneLigne } from './lieuEvenement'
+import { lieuCourt } from './lieuEvenement'
 import type { Endroit, FamEvent, FamilyState, Member, Moment } from './types'
 
 /** Ce que la maison raconte à partir des événements réellement enregistrés par la famille. */
@@ -67,7 +67,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
         label: [quand, heure].filter(Boolean).join(' · '),
         title: next.e.title,
         detail:
-          (next.e.lieu ? (endroitNomme(nomDuLieu(next.e.lieu), state.endroits ?? [])?.nom ?? lieuUneLigne(next.e.lieu)) : '') ||
+          (next.e.lieu ? (endroitNomme(nomDuLieu(next.e.lieu), state.endroits ?? [])?.nom ?? lieuCourt(next.e.lieu)) : '') ||
           (avec.length ? (avec.length > 2 ? `Avec ${avec.slice(0, 2).join(', ')} et ${avec.length - 2} autre${avec.length > 3 ? 's' : ''}` : `Avec ${avec.join(' et ')}`) : '') ||
           (next.e.kind === 'anniversaire' ? 'Pense à lui faire une surprise' : next.e.all_day ? 'Toute la journée, toute la maison' : 'Toute la maison'),
         target: 'organiser',

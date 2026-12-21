@@ -1073,13 +1073,47 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 // ═════════════════════════ L'invitation à dessiner à deux ═════════════════════════
 
 /** Partout dans l'appli : un proche nous invite à dessiner à deux, on le rejoint d'un geste. */
-export function LiveInvites() {
+export function LiveInvites({ pause = false }: { /** l'arrivée dans la maison, les questions de départ : l'invitation attend qu'elles soient finies */ pause?: boolean }) {
   const { state, api } = useHome()
   const [inv, setInv] = useState<LiveInvite | null>(null)
   const [open, setOpen] = useState<Live | null>(null)
   const fid = state.family.id
   const me = state.me.id
-  useEffect(() => api.onLiveInvite(fid, me, (i) => setInv(i)), [api, fid, me])
+  // les invitations déjà vues (« de:jeu » → quand) : celle reçue en direct ne revient pas à la prochaine ouverture
+  const vues = useRef(new Map<string, number>())
+  const noter = (de: string, jeu: string) => vues.current.set(`${de}:${jeu}`, Date.now())
+  useEffect(() => api.onLiveInvite(fid, me, (i) => {
+    if (i.salle) noter(i.from, i.salle.id)
+    setInv(i)
+  }), [api, fid, me])
+  // invité pendant que l'appli était fermée (21 déc. : l'invitation d'une partie, envoyée 50 secondes avant d'ouvrir
+  // Nidoo, n'arrivait jamais) : à l'ouverture et à chaque retour, on demande la dernière encore valable
+  useEffect(() => {
+    if (pause || !api.invitationJeu) return
+    let fini = false
+    const CLE = 'nidoo.invitation-vue'
+    const demander = () => {
+      if (document.visibilityState !== 'visible') return
+      void api.invitationJeu!(fid).then((i) => {
+        if (fini || !i) return
+        let derniere: string | null = null
+        try { derniere = localStorage.getItem(CLE) } catch { /* rien */ }
+        if (derniere === i.id) return
+        try { localStorage.setItem(CLE, i.id) } catch { /* rien */ }
+        // déjà reçue en direct il y a un instant, ou touchée depuis sa notification
+        const vue = Math.max(vues.current.get(`${i.de}:${i.jeu}`) ?? 0, vues.current.get(`*:${i.jeu}`) ?? 0)
+        if (vue && Date.parse(i.cree) < vue + 5000) return
+        setInv({ session: i.id, from: i.de, to: me, at: Date.now(), jeu: 'salle', salle: { id: i.jeu, nom: i.nom } })
+      }).catch(() => undefined)
+    }
+    const t = window.setTimeout(demander, 900)
+    document.addEventListener('visibilitychange', demander)
+    return () => {
+      fini = true
+      window.clearTimeout(t)
+      document.removeEventListener('visibilitychange', demander)
+    }
+  }, [api, fid, me, pause])
   useEffect(() => {
     if (inv) success()
   }, [inv])
@@ -1090,11 +1124,11 @@ export function LiveInvites() {
     const ouvrir = (e: Event) => {
       const jeu = (e as CustomEvent<string>).detail
       try { sessionStorage.removeItem('nidoo.jeu-invite') } catch { /* rien */ }
-      if (typeof jeu === 'string' && jeu) { setInv(null); setSalle(jeu) }
+      if (typeof jeu === 'string' && jeu) { noter('*', jeu); setInv(null); setSalle(jeu) }
     }
     try {
       const enAttente = sessionStorage.getItem('nidoo.jeu-invite')
-      if (enAttente) { sessionStorage.removeItem('nidoo.jeu-invite'); setSalle(enAttente) }
+      if (enAttente) { sessionStorage.removeItem('nidoo.jeu-invite'); vues.current.set(`*:${enAttente}`, Date.now()); setSalle(enAttente) }
     } catch { /* rien */ }
     window.addEventListener('nidoo-ouvrir-jeu', ouvrir)
     return () => window.removeEventListener('nidoo-ouvrir-jeu', ouvrir)
