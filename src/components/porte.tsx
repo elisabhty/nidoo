@@ -660,8 +660,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         )}
       </div>
 
-      {/* en bas : un bouton par porteur */}
-      <div className="relative z-10 flex gap-3 px-4 pt-2" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+      {/* en bas : un bouton par porteur ; la partie finie, ils s'effacent (leur coin violet dépassait sous celui de la
+          carte de fin, Elisa, 21 déc. : « soucis de contour ») */}
+      <div className={`relative z-10 flex gap-3 px-4 pt-2 transition-opacity duration-200 ${phase === 'fin' ? 'pointer-events-none opacity-0' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
         {mode.k === 'ensemble' ? (
           <>
             {touche('a', gauche, ['#A98CF0', '#7C5CE0'], false)}
@@ -876,7 +877,9 @@ export function PortePage({ onClose }: { onClose: () => void }) {
 
         <p className="entete mt-6">Avec qui veux-tu jouer ?</p>
         <p className="mx-5 -mt-1 mb-2.5 text-note text-brume">Fais équipe avec qui tu veux ou relève le défi avec Mochi ! À vous de trouver le bon rythme pour avancer ensemble.</p>
-        <div className="mx-4 flex gap-1 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+        {/* la rangée défile d'un bord à l'autre, avec sa marge dedans : le contour violet du choix n'est plus coupé à
+            gauche (Elisa, 21 déc. : « soucis de contour ») */}
+        <div className="no-bar -my-1 flex gap-1 overflow-x-auto px-4 py-2" style={{ scrollbarWidth: 'none' }}>
           {choix('panda', MOCHI, <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[52px] w-[52px] rounded-full bg-[#FFEDE2]" />)}
           {autres.map((m) => choix(m.id, m.display_name, <Avatar m={m} size={52} />))}
         </div>
@@ -930,14 +933,15 @@ export function PortePage({ onClose }: { onClose: () => void }) {
                 disabled={!ouvert || occupe}
                 onClick={() => void jouerNiveau(i)}
                 aria-label={ouvert ? `Niveau ${i + 1} : ${n.nom}${r ? `, ${r.e} étoile${r.e > 1 ? 's' : ''} sur 3` : ''}` : `Niveau ${i + 1} : à débloquer en finissant le précédent`}
-                className={`presse groupe relative flex items-center gap-3 px-3 py-3 text-left shadow-carte ${ouvert ? '' : 'opacity-60'}`}
+                className={`presse groupe relative flex items-center gap-2 px-2 py-3 text-left shadow-carte ${ouvert ? '' : 'opacity-60'}`}
               >
-                <span className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[16px]" style={{ background: `linear-gradient(to bottom, ${n.ciel[0]}, ${n.ciel[1]})` }}>
-                  {ouvert ? <img src={`./art/${n.objet}.webp`} alt="" className="h-11 w-11 object-contain" /> : <Lock size={20} className="text-brume" />}
+                {/* l'image un peu plus petite : « Le bonhomme de neige » se coupait au milieu du mot (« bonhomm / e ») */}
+                <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[14px]" style={{ background: `linear-gradient(to bottom, ${n.ciel[0]}, ${n.ciel[1]})` }}>
+                  {ouvert ? <img src={`./art/${n.objet}.webp`} alt="" className="h-[34px] w-[34px] object-contain" /> : <Lock size={18} className="text-brume" />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-mini font-semibold uppercase tracking-wide text-brume">Niveau {i + 1}</span>
-                  <span className="line-clamp-2 block text-sous font-semibold leading-tight">{n.nom}</span>
+                  <span className="line-clamp-2 block text-sous font-semibold leading-tight hyphens-auto">{n.nom}</span>
                   <span className="mt-0.5 flex gap-0.5" aria-hidden>
                     {[1, 2, 3].map((k) => (
                       <Star key={k} size={14} strokeWidth={1.8} fill={r && k <= r.e ? '#F5B83D' : 'transparent'} color={r && k <= r.e ? '#E09A1A' : '#C9C4D6'} />
