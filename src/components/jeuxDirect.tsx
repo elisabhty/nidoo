@@ -26,7 +26,7 @@ export const jeuxDirect = [
   { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui est le plus susceptible de…', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'LE PLUS', bas: 'SUSCEPTIBLE…', sous: 'Qui le ferait vraiment ?' },
   { id: 'trio', couleurs: { '--s0': '#13a36f', '--s1': '#17b27a', '--s2': '#0f8f61', '--accent': '#be185d' }, name: 'Garde, échange ou zappe ?', hint: 'Trois choses, trois décisions.', art: 'stickers/panda-amour', haut: 'GARDE, ÉCHANGE', bas: 'OU ZAPPE ?', sous: 'Un choix différent pour chaque carte.' },
   { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
-  { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui l’a déjà fait ?' },
+  { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui parmi vous l’a déjà fait ? C’est le moment de passer aux aveux ! 👀' },
   { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Garde le pire pour la fin.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'Qui les classe comme toi ?' },
   { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
   { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
@@ -276,16 +276,16 @@ function Salon({ jeu }: { jeu: Def }) {
   let statutSalle = ''
   if (erreur && !s) statutSalle = erreur
   else if (!rpc) statutSalle = 'Connecte-toi à ta maison pour jouer en direct.'
-  else if (duoDemo) statutSalle = 'Ce thème se joue à deux : en démo, tu choisiras ton partenaire au lancement.'
-  else if (!seul) statutSalle = `${joueurs.length} joueurs dans la salle : choisissez le thème, puis lancez la partie${invites.length ? ` (${listeNoms(invites)} ${invites.length > 1 ? 'peuvent' : 'peut'} vous rejoindre en cours de route)` : ''}.`
+  else if (duoDemo) statutSalle = 'Ce thème se joue à deux : en démo, tu choisiras ton partenaire au lancement.'
+  else if (!seul) statutSalle = `${joueurs.length} joueurs dans la salle : choisissez le thème, puis lancez la partie${invites.length ? ` (${listeNoms(invites)} ${invites.length > 1 ? 'peuvent' : 'peut'} vous rejoindre en cours de route)` : ''}.`
   else if (!absents.length) statutSalle = deux
     ? 'Ce jeu se joue à plusieurs, et personne d’autre dans la maison n’a encore Nidoo sur son téléphone.'
-    : 'Personne d’autre dans la maison n’a encore Nidoo sur son téléphone. Tu peux découvrir le jeu en mode essai.'
+    : 'En attendant que les autres te rejoignent, découvre le jeu en solo !'
   else if (invites.length) statutSalle = invites.length > 1
-    ? `Invitation envoyée à ${listeNoms(invites)} : ils reçoivent une notification et rejoignent la salle d’un toucher.`
-    : `Invitation envoyée à ${listeNoms(invites)} : une notification arrive sur son téléphone, un toucher suffit pour rejoindre.`
-  else if (couple) statutSalle = 'Ce thème se joue à deux : invite la personne de ton choix. Elle reçoit une notification et te rejoint d’un toucher.'
-  else statutSalle = `${deux ? 'Ce jeu se joue à plusieurs. ' : 'Personne d’autre n’est encore là. '}Invite tes proches : ils reçoivent une notification et te rejoignent d’un toucher.`
+    ? `Invitation envoyée à ${listeNoms(invites)} : ils reçoivent une notification et rejoignent la salle d’un toucher.`
+    : `Invitation envoyée à ${listeNoms(invites)} : une notification arrive sur son téléphone, un toucher suffit pour rejoindre.`
+  else if (couple) statutSalle = 'Ce thème se joue à deux : invite la personne de ton choix. Elle reçoit une notification et te rejoint d’un toucher.'
+  else statutSalle = `${deux ? 'Ce jeu se joue à plusieurs. ' : 'Personne d’autre n’est encore là. '}Invite tes proches : ils reçoivent une notification et te rejoignent d’un toucher.`
 
   let bulle: ReactNode = 'Préparation de la partie…'
   if (erreur) bulle = erreur
@@ -316,7 +316,7 @@ function Salon({ jeu }: { jeu: Def }) {
               <span className="soiree-contour soiree-titre-haut z-10 -mb-0.5 font-rond font-extrabold leading-none text-white">{jeu.haut}</span>
               <span className="soiree-cadre -rotate-2 rounded-lg bg-(--accent) px-4 py-1"><span className="soiree-contour soiree-titre-bas block font-rond font-extrabold leading-none text-white">{jeu.bas}</span></span>
             </div>
-            <p className="soiree-sous mt-1.5 text-center font-rond text-note font-bold text-white drop-shadow-[0_2px_0_#111]">{jeu.sous}</p>
+            <p className="soiree-sous mx-auto mt-1.5 max-w-[340px] text-center font-rond text-note font-bold leading-snug text-white drop-shadow-[0_2px_0_#111] [text-wrap:balance]">{jeu.sous}</p>
           </>
         ) : (
           // en partie : une ligne, pour laisser la place au jeu (tout tient dans l'écran)
@@ -329,7 +329,7 @@ function Salon({ jeu }: { jeu: Def }) {
               </span>
             )}
             {/* seul, on joue pour essayer : le résultat vient tout de suite, sans attendre personne */}
-            {seul && !couple && <span className="soiree-petit shrink-0 whitespace-nowrap rounded-2xl bg-white px-2 py-1 text-[11px] font-extrabold text-[#111]">🧪 Mode essai</span>}
+            {seul && !couple && <span className="soiree-petit shrink-0 whitespace-nowrap rounded-2xl bg-white px-2 py-1 text-[11px] font-extrabold text-[#111]">🧪 En solo</span>}
             <span className="flex-1" />
             {jeu.id === 'connait' && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#111] disabled:opacity-60" aria-label="Changer de vedette">⭐<span className={couple ? 'ml-1 max-[360px]:hidden' : 'ml-1'}>Vedette</span></button>}
             <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} clair onRecu={reagi} />
@@ -383,7 +383,7 @@ function Salon({ jeu }: { jeu: Def }) {
                   invite : une notification arrive sur leur téléphone, même l'appli fermée), et les réactions dès qu'on est deux */}
               <div className="mb-3 border-b-2 border-dashed border-black/15 pb-2.5" aria-label="La salle d’attente">
                 <div className="flex min-h-8 items-center gap-2">
-                  <p className="flex-1 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">La salle · {dansSalle.length} joueur{dansSalle.length > 1 ? 's' : ''}</p>
+                  <p className="flex-1 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Qui participe ? · {dansSalle.length} joueur{dansSalle.length > 1 ? 's' : ''}</p>
                   {!seul && !couple && aPrevenir.length > 0 && (
                     <button type="button" onClick={inviterSalle} className="soiree-petit flex min-h-8 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-extrabold text-[#111]"><Plus size={13} strokeWidth={3} aria-hidden="true" />Inviter les autres</button>
                   )}
@@ -400,14 +400,15 @@ function Salon({ jeu }: { jeu: Def }) {
               </div>
               {ambiances.length > 1 && (
                 <>
-                  <p className="mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Le thème</p>
+                  <p className="mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Choisis ton thème</p>
                   <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Thème">
                     {ambiances.map((a) => (
-                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 text-left max-[360px]:gap-1 max-[360px]:px-1" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
+                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex min-w-0 items-center gap-1.5 rounded-2xl px-1.5 py-1.5 text-left max-[360px]:gap-1 max-[360px]:px-1" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
                         {ambReglee === a.cle && <span className="absolute -right-1.5 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={13} strokeWidth={3.5} /></span>}
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#111] text-base max-[360px]:h-7 max-[360px]:w-7" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
                         <span className="flex min-w-0 flex-col leading-tight">
-                          <span className="font-rond text-[12px] font-extrabold text-[#111] max-[360px]:text-[11px]">{a.label}</span>
+                          {/* les noms longs (« Souvenirs d’enfance ») un peu plus petits : sur une ligne, la carte garde sa hauteur */}
+                          <span className={`font-rond font-extrabold text-[#111] [text-wrap:balance] ${a.label.length > 15 ? 'text-[10.5px] tracking-[-0.015em]' : 'text-[12px] max-[360px]:text-[11px]'}`}>{a.label}</span>
                           <span className="text-[10.5px] font-bold text-neutral-600">{manches(jeu.id, a.cle).length} {unite[jeu.id]}</span>
                         </span>
                       </button>
@@ -436,17 +437,18 @@ function Salon({ jeu }: { jeu: Def }) {
               ) : (
                 <p className={`text-center text-[12.5px] font-bold text-neutral-600 ${ambiances.length > 1 ? 'mt-3.5' : ''}`}>Au programme : {dispo} {unite[jeu.id]}, au hasard.</p>
               )}
-              {/* à plusieurs : on lance. Seul : d'abord inviter ; « Mode essai » à côté, pour découvrir le jeu en attendant.
+              {/* à plusieurs : on lance. Seul : d'abord inviter ; « Essayer en solo » à côté, pour découvrir le jeu en attendant
+                  (textes d'Elisa, 21 déc. : « Qui participe ? », « Choisis ton thème », « Essayer en solo », « Lancer la partie »).
                   Une seule rangée, toujours de la même hauteur : la carte ne bouge pas quand on invite ou qu'un proche arrive */}
               {!seul || duoDemo ? (
-                <button type="button" disabled={!s} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="disabled:opacity-60 soiree-bouton mt-3 h-14 w-full rounded-2xl bg-[#FDE047] font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">C’est parti !</button>
+                <button type="button" disabled={!s} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="disabled:opacity-60 soiree-bouton mt-3 h-14 w-full rounded-2xl bg-[#FDE047] font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">Lancer la partie</button>
               ) : (
                 <div className="mt-3 flex gap-2">
                   {/* pas de mode essai pour « Qui me connaît ? » : seul, la partie ne peut pas avancer (il faut deux joueurs) */}
                   {!deux && (
                     <button type="button" disabled={!s} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))}
                       className="disabled:opacity-60 soiree-bouton h-14 min-w-0 flex-1 rounded-2xl bg-white px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#111]">
-                      {peutInviter || invites.length ? 'Mode essai' : 'Jouer en mode essai'}
+                      Essayer en solo
                     </button>
                   )}
                   {deux && !peutInviter && !invites.length && (
@@ -882,7 +884,7 @@ function verdictBulle(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Map<str
   const r = entrees(s)
   if (r.length === 0) return 'Personne n’a répondu à celle-là. On passe à la suivante ?'
   // en mode essai : on invite depuis la partie (« + Inviter la famille », en haut), ils reçoivent une notification
-  if (r.length === 1) return 'Mode essai : invite la famille (en haut) pour découvrir leurs réponses !'
+  if (r.length === 1) return 'En solo : invite la famille (en haut) pour découvrir leurs réponses !'
   if (JEUX_FAMILLE.includes(jeu)) return bulleFamille(jeu, s, moi, gens)
   if (jeu === 'avoues') {
     const oui = r.filter(([, v]) => v === true).length

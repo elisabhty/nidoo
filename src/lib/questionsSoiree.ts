@@ -3,7 +3,7 @@ export type Theme<T> = { cle: string; label: string; emoji: string; titre?: stri
 
 export const AVOUES: Theme<string>[] = [
   {
-    cle: 'quotidien', label: 'Au quotidien', emoji: '📱',
+    cle: 'quotidien', label: 'Vie quotidienne', emoji: '📱',
     cartes: [
       'As-tu déjà regardé l’heure sur ton téléphone et oublié l’heure deux secondes après ?',
       'As-tu déjà rouvert le frigo en espérant que quelque chose ait changé depuis cinq minutes ?',
@@ -73,7 +73,7 @@ export const AVOUES: Theme<string>[] = [
     ],
   },
   {
-    cle: 'enfance', label: 'Enfance', emoji: '🧸',
+    cle: 'enfance', label: 'Souvenirs d’enfance', emoji: '🧸',
     cartes: [
       'As-tu déjà fait semblant de dormir dans la voiture pour qu’on te porte jusqu’au lit ?',
       'As-tu déjà couru jusqu’à ton lit après avoir éteint la lumière ?',
@@ -108,7 +108,7 @@ export const AVOUES: Theme<string>[] = [
     ],
   },
   {
-    cle: 'couple', label: 'Couple', emoji: '💞',
+    cle: 'couple', label: 'Vie de couple', emoji: '💕',
     cartes: [
       'As-tu déjà souri en lisant un message de l’autre au point qu’on te demande pourquoi ?',
       'As-tu déjà mis du temps à répondre exprès pour ne pas avoir l’air de trop attendre son message ?',
