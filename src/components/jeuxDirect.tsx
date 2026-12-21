@@ -236,8 +236,12 @@ function Salon({ jeu }: { jeu: Def }) {
     const n = ids.map((id) => nomDe(gens.get(id), moi.id))
     return n.length <= 1 ? (n[0] ?? '') : n.length === 2 ? `${n[0]} et ${n[1]}` : `${n.slice(0, -1).join(', ')} et ${n[n.length - 1]}`
   }
+  // pendant la connexion, la salle montre déjà mon personnage : l'écran ne change pas quand elle arrive
+  const dansSalle = duoDemo || !s ? [moi.id] : joueurs
   let statutSalle = ''
-  if (duoDemo) statutSalle = 'Ce thème se joue à deux : en démo, tu choisiras ton partenaire au lancement.'
+  if (erreur && !s) statutSalle = erreur
+  else if (!rpc) statutSalle = 'Connecte-toi à ta maison pour jouer en direct.'
+  else if (duoDemo) statutSalle = 'Ce thème se joue à deux : en démo, tu choisiras ton partenaire au lancement.'
   else if (!seul) statutSalle = `${joueurs.length} joueurs dans la salle : choisissez le thème, puis lancez la partie${invites.length ? ` (${listeNoms(invites)} ${invites.length > 1 ? 'peuvent' : 'peut'} vous rejoindre en cours de route)` : ''}.`
   else if (!absents.length) statutSalle = 'Personne d’autre dans la maison n’a encore Nidoo sur son téléphone. Tu peux découvrir le jeu en mode essai.'
   else if (invites.length) statutSalle = invites.length > 1
@@ -267,7 +271,9 @@ function Salon({ jeu }: { jeu: Def }) {
       <div className="relative z-10 flex grow flex-col items-center">
         {phase === 'reglages' || phase === 'charge' ? (
           <>
-            <img src={`./art/${jeu.art}.webp`} alt="" className="soiree-vedette mt-auto object-contain" />
+            {/* calé en haut, pas centré : quand la carte change de hauteur (connexion, un proche arrive), rien ne bouge
+                au-dessus (Elisa, 21 déc. : « quand on rentre dans le jeu, ça saute au tout début ») */}
+            <img src={`./art/${jeu.art}.webp`} alt="" className="soiree-vedette mt-1 object-contain" />
             <div className="flex select-none flex-col items-center" aria-hidden="true">
               <span className="soiree-contour z-10 -mb-0.5 font-rond text-[28px] font-extrabold leading-none text-white">{jeu.haut}</span>
               <span className="soiree-cadre -rotate-2 rounded-lg bg-(--accent) px-4 py-1"><span className="soiree-contour block font-rond text-[30px] font-extrabold leading-none text-white">{jeu.bas}</span></span>
@@ -324,28 +330,27 @@ function Salon({ jeu }: { jeu: Def }) {
         {/* en partie, la carte garde la même taille d'une étape à l'autre (répondre, attendre, découvrir) : elle prend la
             place qui reste, au lieu de flotter au milieu avec du vide au-dessus et en dessous (Elisa, 19 déc.) */}
         <div className={`relative flex w-full flex-col pt-3 ${phase === 'revele' || phase === 'vote' ? 'mt-1.5' : 'mt-3'} ${phase === 'jeu' || phase === 'attente' ? 'max-h-[720px] grow' : phase === 'reglages' || phase === 'charge' ? '' : 'grow'}`}>
-          {phase !== 'reglages' && (
+          {phase !== 'reglages' && phase !== 'charge' && (
             <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
               {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? RUBAN_VERDICT[jeu.id] : phase === 'vote' ? RUBAN_VOTE[jeu.id] : jeu.id === 'classe' ? s?.contenu.titre : RUBAN[jeu.id]}
             </span>
           )}
-          {!s ? (
-            <div className="soiree-grande flex min-h-[160px] items-center justify-center rounded-3xl bg-[#FEF9EE] text-sous font-extrabold text-neutral-500">{erreur || 'Connexion à la partie…'}</div>
-          ) : phase === 'reglages' ? (
-            <div className="soiree-grande soiree-entre -mt-3 rounded-3xl bg-[#FEF9EE] px-3.5 pb-4 pt-3.5">
+          {/* pendant la connexion aussi : la même carte, boutons en attente (une erreur s'affiche dans la salle) */}
+          {!s || phase === 'reglages' ? (
+            <div className="soiree-grande -mt-3 rounded-3xl bg-[#FEF9EE] px-3.5 pb-4 pt-3.5" aria-busy={!s}>
               {/* la salle d'attente (Elisa, 21 déc. : « il faudrait qu'il y ait les personnages… comment ils vont savoir que
                   j'ai ouvert un jeu ? ») : les personnages de ceux qui sont là, ceux à inviter en pointillés (un toucher les
                   invite : une notification arrive sur leur téléphone, même l'appli fermée), et les réactions dès qu'on est deux */}
               <div className="mb-3.5 border-b-2 border-dashed border-black/15 pb-3" aria-label="La salle d’attente">
                 <div className="flex min-h-10 items-center gap-2">
-                  <p className="flex-1 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">La salle · {duoDemo ? 1 : joueurs.length} joueur{!duoDemo && joueurs.length > 1 ? 's' : ''}</p>
+                  <p className="flex-1 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">La salle · {dansSalle.length} joueur{dansSalle.length > 1 ? 's' : ''}</p>
                   {!seul && !couple && aPrevenir.length > 0 && (
                     <button type="button" onClick={inviterSalle} className="soiree-petit flex min-h-8 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-extrabold text-[#111]"><Plus size={13} strokeWidth={3} aria-hidden="true" />Inviter les autres</button>
                   )}
                   <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} onRecu={reagi} />
                 </div>
                 <div className="mt-2 flex flex-wrap justify-center gap-x-1.5 gap-y-2.5" aria-live="polite">
-                  {(duoDemo ? [moi.id] : joueurs).map((j) => <Perso key={j} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat="la" bulle={bulles[j]} />)}
+                  {dansSalle.map((j) => <Perso key={j} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat="la" bulle={bulles[j]} />)}
                   {!duoDemo && absents.map((id) => (
                     <Perso key={id} m={gens.get(id)} nom={nomDe(gens.get(id), moi.id)} etat={prevenu(id) ? 'invite' : 'absent'}
                       onClick={prevenu(id) || (couple && (invitationEnCours || !seul)) ? undefined : () => inviterUn(id)} />
@@ -393,13 +398,13 @@ function Salon({ jeu }: { jeu: Def }) {
               )}
               {/* à plusieurs : on lance. Seul : d'abord inviter ; on peut aussi découvrir le jeu en mode essai, en attendant */}
               {!seul || duoDemo ? (
-                <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="soiree-bouton mt-3 w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">C’est parti !</button>
+                <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} disabled={!s} className="disabled:opacity-60 soiree-bouton mt-3 w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">C’est parti !</button>
               ) : peutInviter ? (
                 <>
-                  <button type="button" onClick={inviterSalle} className="soiree-bouton mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">
+                  <button type="button" onClick={inviterSalle} disabled={!s} className="disabled:opacity-60 soiree-bouton mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">
                     <BellRing size={20} strokeWidth={2.6} aria-hidden="true" />{couple ? 'Inviter une personne' : 'Inviter la famille'}
                   </button>
-                  <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="presse mt-1 min-h-11 w-full text-note font-extrabold text-[#111] underline decoration-2 underline-offset-2">Jouer en mode essai</button>
+                  <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} disabled={!s} className="disabled:opacity-60 presse mt-1 min-h-11 w-full text-note font-extrabold text-[#111] underline decoration-2 underline-offset-2">Jouer en mode essai</button>
                 </>
               ) : (
                 <>
@@ -408,7 +413,7 @@ function Salon({ jeu }: { jeu: Def }) {
                       <span className="soiree-pense text-(--accent)" aria-hidden="true"><i /><i /><i /></span>On attend {invites.length > 1 ? 'tes proches' : nomDe(gens.get(invites[0]), moi.id)}
                     </p>
                   )}
-                  <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className={`soiree-bouton mt-3 w-full rounded-2xl py-3.5 font-rond text-sous font-extrabold uppercase tracking-wide text-[#111] ${invites.length ? 'bg-white' : 'bg-[#FDE047]'}`}>
+                  <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} disabled={!s} className={`disabled:opacity-60 soiree-bouton mt-3 w-full rounded-2xl py-3.5 font-rond text-sous font-extrabold uppercase tracking-wide text-[#111] ${invites.length ? 'bg-white' : 'bg-[#FDE047]'}`}>
                     {invites.length ? 'Jouer en mode essai en attendant' : 'Jouer en mode essai'}
                   </button>
                 </>
@@ -482,7 +487,7 @@ function Salon({ jeu }: { jeu: Def }) {
         </div>
 
         <div className="mt-2.5 w-full space-y-2">
-          <div className={`flex items-center gap-2 ${(phase === 'reglages' || (phase === 'jeu' && !seul && !(jeu.id === 'connait' && vedette !== moi.id)) || (phase === 'vote' && jeu.id !== 'connait') || (phase === 'revele' && jeu.id === 'grave' && !seul) || suspense) && !erreur ? 'hidden' : ''}`}>
+          <div className={`flex items-center gap-2 ${phase === 'charge' || (phase === 'reglages' || (phase === 'jeu' && !seul && !(jeu.id === 'connait' && vedette !== moi.id)) || (phase === 'vote' && jeu.id !== 'connait') || (phase === 'revele' && jeu.id === 'grave' && !seul) || suspense) && !erreur ? 'hidden' : ''}`}>
             <img src="./art/stickers/panda-rire.webp" alt="" className={`${phase === 'revele' || phase === 'vote' ? 'h-12 w-12' : 'soiree-panda'} shrink-0 object-contain drop-shadow-[0_3px_0_#111]`} />
             <div className="soiree-bulle relative flex-1 rounded-2xl bg-[#FEF9EE] px-3 py-2">
               <p className="text-note font-bold leading-snug text-[#111]" aria-live="polite">{bulle}</p>
