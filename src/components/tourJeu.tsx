@@ -364,10 +364,12 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
 
   return (
     <div>
-      <p className="mb-1 flex items-center justify-center text-center text-note text-brume"><span>
-        {posees} {posees > 1 ? 'pièces' : 'pièce'} · {haut} cm de haut
+      {/* toujours sur une ligne, d'un tour à l'autre : la tour ne descend plus quand « dernière : … » s'allonge
+          (Elisa, 21 déc. : « le cadre est en haut, après il est en bas, ça saute ») */}
+      <p className="mb-1 h-5 truncate px-3 text-center text-note leading-5 text-brume">
+        {posees} {posees > 1 ? 'pièces' : 'pièce'} · {haut} cm
         {dernier && !s0.tombe && ` · dernière : ${FORMES[dernier.k]?.nom ?? 'une forme'} ${deQui(members, dernier.par, me)}`}
-      </span></p>
+      </p>
       <div className="mb-2 grid min-h-[3.2rem] place-items-center text-center">
       {aMoi && !tombe && (
         <p className="px-2 text-center text-sous font-semibold text-teinte-fonce">
@@ -423,7 +425,9 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
         </div>
       )}
       {/* la règle, quand on attend : la place sous la tour, sinon, est aux boutons (tout tient dans l'écran, 12 déc.) */}
-      {!aMoi && p.status === 'en_cours' && <p className="mt-3 grid min-h-[54px] place-items-center text-center text-note text-brume">Celui qui fait tomber une pièce a perdu. On te prévient à ton tour.</p>}
+      {!aMoi && p.status === 'en_cours' && <p className="mt-3 grid h-[54px] place-items-center text-center text-note text-brume">Celui qui fait tomber une pièce a perdu. On te prévient à ton tour.</p>}
+      {/* la partie finie : la même place en bas, pour que la tour reste où elle était */}
+      {p.status !== 'en_cours' && <div className="mt-3 h-[54px]" aria-hidden="true" />}
     </div>
   )
 }

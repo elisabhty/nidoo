@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Send } from 'lucide-react'
+import { BellRing, Check } from 'lucide-react'
 import { tap } from '../lib/haptic'
 import { PANDA } from '../lib/parties'
 import { compagnonJeu } from '../lib/compagnonJeu'
@@ -110,33 +110,18 @@ export function inviterDansSalle(api: ReturnType<typeof useHome>['api'], fid: st
 const nomDe = (members: Member[], id: string) => (id === PANDA ? compagnonJeu().nom : members.find((m) => m.id === id)?.display_name ?? 'Un proche')
 
 /** En une ligne, au-dessus du plateau : « Vous jouez en direct », ou qui on attend, avec « Prévenir ». */
-export function SalleEtat({ partie, nom, joueurs, presents }: { partie: string; nom: string; joueurs: string[]; presents: Set<string> }) {
+/** Le bouton « relancer » d'un joueur qui n'est pas encore là, dans sa pastille (Elisa, 21 déc. : « le cadre est en
+ *  haut, après il est en bas, ça saute ») : il remplace la bande « X n'est pas encore là », qui apparaissait et
+ *  disparaissait au-dessus du plateau à chaque arrivée et chaque départ, et faisait descendre puis remonter le jeu. */
+export function RelancerJoueur({ partie, nom, id }: { partie: string; nom: string; id: string }) {
   const { state } = useHome()
   const { prevenir, prevenu } = usePrevenir(partie, nom)
-  const absents = joueurs.filter((id) => id !== state.me.id && !presents.has(id))
-  const aPrevenir = absents.filter((id) => id !== PANDA)
-  const tousPrevenus = aPrevenir.every(prevenu)
-  const noms = absents.map((id) => nomDe(state.members, id))
-  // tout le monde est là : les points verts des joueurs le disent déjà, la ligne laisse sa place au plateau (12 déc.)
-  if (!absents.length) return <span className="sr-only" aria-live="polite">Tout le monde est là !</span>
+  if (id === PANDA) return null
+  const fait = prevenu(id)
+  const qui = nomDe(state.members, id)
   return (
-    <div className="salle-etat" data-complete={!absents.length} aria-live="polite">
-      <span className="salle-point" aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate">
-        {!absents.length
-          ? 'Tout le monde est là !'
-          : absents.length === 1
-            ? `${noms[0]} n’est pas encore là`
-            : absents.length === 2
-              ? `${noms[0]} et ${noms[1]} ne sont pas encore là`
-              : `${absents.length} joueurs pas encore là`}
-      </span>
-      {aPrevenir.length > 0 && (
-        <button type="button" className="salle-prevenir presse" disabled={tousPrevenus} onClick={() => void prevenir(aPrevenir.filter((id) => !prevenu(id)))}>
-          {tousPrevenus ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : <Send size={13} strokeWidth={2.6} aria-hidden="true" />}
-          {tousPrevenus ? 'Envoyé' : 'Relancer'}
-        </button>
-      )}
-    </div>
+    <button type="button" className="salle-relancer presse" disabled={fait} aria-label={fait ? `Invitation envoyée à ${qui}` : `Relancer ${qui}`} onClick={() => void prevenir(id)}>
+      {fait ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <BellRing size={15} strokeWidth={2.6} aria-hidden="true" />}
+    </button>
   )
 }

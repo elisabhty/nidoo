@@ -43,7 +43,7 @@ import { souvenirsDeTous } from '../lib/accesAlbums'
 import { TourJeu } from './tourJeu'
 import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
-import { inviterDansSalle, SalleEtat, useSalle } from './salle'
+import { inviterDansSalle, RelancerJoueur, useSalle } from './salle'
 import { CompteurEtoiles } from './stars'
 import { TeteCompagnon } from './teteCompagnon'
 import { compagnonJeu } from '../lib/compagnonJeu'
@@ -520,10 +520,14 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sous font-semibold">{nom(members, x, me.id)}</span>
-                  <span className="block text-mini text-brume">{ligne}</span>
+                  {/* toujours sur une ligne : la pastille garde sa hauteur quand un joueur arrive ou repart */}
+                  <span className="block truncate text-mini text-brume">{ligne}</span>
                 </span>
                 {gagne && p.kind !== 'tour' && <Crown size={16} className="shrink-0 text-[#D99A16]" fill="currentColor" aria-hidden />}
-                {enCours && !doit && (
+                {/* pas encore là : on le relance d'un toucher, dans sa pastille (rien ne bouge au-dessus du plateau) */}
+                {enSalle && !la && x !== me.id ? (
+                  <RelancerJoueur partie={p.id} nom={PARTIES[p.kind].name} id={x} />
+                ) : enCours && !doit && (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teinte text-white" aria-label="a joué">
                     <Check size={12} strokeWidth={3.2} />
                   </span>
@@ -532,7 +536,6 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             )
           })}
         </div>
-        {playing && enCours && <SalleEtat partie={p.id} nom={PARTIES[p.kind].name} joueurs={p.players} presents={presents} />}
         {p.status === 'fini' && p.winner === me.id && !(p.state as { abandon?: boolean }).abandon && !finiAuDebut.current && <Confettis />}
         {fete && (
           <VictoirePanda

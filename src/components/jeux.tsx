@@ -10,7 +10,7 @@ import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { FamilyState, Game, Member, Partie } from '../lib/types'
 import { PortePage, PorteTuile } from './porte'
-import { inviterDansSalle, SalleEtat, useSalle } from './salle'
+import { inviterDansSalle, RelancerJoueur, useSalle } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
 import { aMoi, PANDA, PARTIES, partieVisible, type PartieKind } from '../lib/parties'
 import { MotCarte, MotPage } from './motmystere'
@@ -618,17 +618,20 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     const turn = g.status === 'en_cours' && g.turn === m?.id
     const fini = g.status === 'fini'
     const gagne = fini && !!m && g.winner === m.id
+    // l'autre n'est pas encore là : sa pastille le dit, avec de quoi le relancer (pas de bande au-dessus du plateau)
+    const absent = playing && g.status === 'en_cours' && !!m && m.id !== me.id && !presents.has(m.id)
     return (
       <div className="game-player" data-active={turn} data-fini={fini} data-winner={gagne} style={{ '--player-accent': color(side) } as CSSProperties}>
         {m && <Avatar m={m} size={36} />}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sous font-semibold">{m ? (m.id === me.id ? 'Toi' : m.display_name) : 'Un proche'}</span>
-          <span className="flex items-center gap-1 text-mini text-brume">
+          <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-mini text-brume">
             {g.kind === 'morpion' ? (side === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color(side) }} />}
-            {turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend'}
+            {absent ? 'Pas encore là' : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend'}
           </span>
         </span>
         {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800]" fill="#FFD766" aria-hidden="true" />}
+        {absent && m && <RelancerJoueur partie={g.id} nom={GAMES[g.kind].name} id={m.id} />}
       </div>
     )
   }
@@ -651,7 +654,6 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           {chip(p1, 1)}
           {chip(p2, 2)}
         </div>
-        {playing && g.status === 'en_cours' && <SalleEtat partie={g.id} nom={GAMES[g.kind].name} joueurs={[g.p1, g.p2]} presents={presents} />}
         <LigneSous>
           {g.status === 'en_cours' && playing && !myTurn ? (autreLa ? `${nomAutre} réfléchit…` : `${nomAutre} jouera dès son arrivée.`) : ''}
         </LigneSous>

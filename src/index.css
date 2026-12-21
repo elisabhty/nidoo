@@ -1051,7 +1051,7 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 .game-room .game-status { margin: 10px 12px 8px; min-height: 0; padding: 8px 14px; gap: 12px; }
 .game-room .game-status-art { flex: 0 0 44px; }
 .game-room .game-status-art img { width: 44px; height: 44px; }
-.game-room .game-status p { font-size: 19px; }
+.game-room .game-status p { font-size: 19px; line-height: 1.1; } /* deux lignes (« Patatras ! Léa a fait tomber la tour ») tiennent dans la hauteur du dessin : le bandeau ne grandit pas */
 .game-room .game-players { margin: 0 12px; padding: 2px; }
 .game-room .game-player { padding: 6px 8px; }
 .game-room .salle-etat { margin: 8px 12px 0; min-height: 40px; }
@@ -2978,6 +2978,14 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   border-radius: 999px; background: var(--color-teinte); color: #fff; font-size: 12.5px; font-weight: 800; box-shadow: 1px 2px 0 #111;
 }
 .salle-prevenir:disabled { background: #e7f8ec; color: #166534; box-shadow: none; }
+/* relancer un joueur pas encore là, dans sa pastille (21 déc.) : rond, à la place de la coche « a joué » */
+.salle-relancer {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 27px; height: 27px; border: 2px solid #111;
+  border-radius: 999px; background: var(--color-teinte); color: #fff; box-shadow: 1px 2px 0 #111;
+}
+.salle-relancer:disabled { background: #e7f8ec; color: #166534; box-shadow: none; }
+/* la pastille fait un peu de place au bouton : « Pas encore là » tient en entier */
+.game-room .game-player:has(.salle-relancer) { gap: 6px; padding-right: 5px; }
 .salle { margin: 10px 16px 0; padding: 10px 12px 12px; border: 2px solid #111; border-radius: 20px; background: #fef9ee; box-shadow: 3px 4px 0 #111; color: #111; }
 .salle-titre { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; }
 .salle[data-complete="true"] .salle-titre svg { color: #16a34a; }
