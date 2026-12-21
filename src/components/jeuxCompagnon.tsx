@@ -1,4 +1,4 @@
-import { Crown, Heart, Star } from 'lucide-react'
+import { Crown, Crosshair, Hash, Heart, Star, Target, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { select, success, tap } from '../lib/haptic'
@@ -11,7 +11,8 @@ import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
 import { JEUX_CSS, Morpion, Puissance4 } from './jeux'
 import { Bataille, PARTIES_CSS } from './parties'
 import { TeteCompagnon } from './teteCompagnon'
-import { Avatar, Btn, Confettis, LigneSous, Page } from './ui'
+import { CarteFin } from './carteFin'
+import { Avatar, Confettis, LigneSous, Page } from './ui'
 
 // Jouer seul contre le compagnon de la famille (Elisa, 21 déc. : « Puissance 4, morpion, bataille navale peuvent se
 // jouer avec Mochi également, et c'est pas Mochi mais l'animal de compagnie choisi, avec sa tête »). La partie se joue
@@ -46,6 +47,7 @@ function Joueur({ moi, cote, actif, fini, gagne, ligne, symbole }: { moi: boolea
 // ───────── Puissance 4 et morpion ─────────
 
 export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion'; onClose: () => void }) {
+  const { state } = useHome()
   const c = compagnonJeu()
   // à chaque revanche, celui qui commence change (on commence la première)
   const [manche, setManche] = useState(0)
@@ -55,6 +57,13 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
   const [fin, setFin] = useState<Side | 0 | null>(null)
   const [victoires, setVictoires] = useState<[number, number]>([0, 0])
   const enCours = fin === null
+  // la carte de fin (carteFin.tsx), juste après le dernier coup, le temps de voir l'alignement
+  const [carte, setCarte] = useState<'carte' | 'plateau' | null>(null)
+  useEffect(() => {
+    if (fin === null) return setCarte(null)
+    const t = window.setTimeout(() => setCarte('carte'), 1000)
+    return () => window.clearTimeout(t)
+  }, [fin])
   const aMoi = enCours && trait === 1
 
   const coup = (side: Side, m: number) => {
@@ -117,10 +126,26 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
           {kind === 'puissance4' && <Puissance4 st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
           {kind === 'morpion' && <Morpion st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
         </div>
-        <div className="game-actions">
-          {fin !== null && <Btn onClick={revanche}>Revanche</Btn>}
-          {fin !== null && <Btn kind="gris" onClick={onClose}>Autres jeux</Btn>}
-        </div>
+        {fin !== null && carte && (
+          <CarteFin
+            ouverte={carte === 'carte'}
+            onOuvrir={() => setCarte('carte')}
+            onVoir={() => setCarte('plateau')}
+            issue={fin === 1 ? 'gagne' : fin === 2 ? 'perdu' : 'egal'}
+            titre={fin === 1 ? 'Victoire !' : fin === 2 ? `${c.nom} a gagné !` : 'Égalité !'}
+            texte={fin === 1 ? `${kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'} alignés : tu as battu ${c.nom} !` : fin === 2 ? `${c.nom} a aligné ${kind === 'puissance4' ? 'quatre pions' : 'trois symboles'} juste avant toi.` : kind === 'puissance4' ? 'La grille est pleine, et personne n’a aligné quatre pions.' : 'Toutes les cases sont prises, sans alignement.'}
+            art={GAMES[kind].art}
+            equipe={[<Avatar key="moi" m={state.me} size={34} />, <TeteCompagnon key="lui" taille={34} />]}
+            gagnant={fin === 1 ? 0 : fin === 2 ? 1 : undefined}
+            tuiles={[
+              { icone: Trophy, label: 'Vos parties', valeur: `Toi ${victoires[0]} · ${c.nom} ${victoires[1]}`, or: victoires[0] > victoires[1] },
+              { icone: Hash, label: kind === 'puissance4' ? 'Pions posés' : 'Symboles posés', valeur: String(st.g.filter(Boolean).length) },
+            ]}
+            conseil={fin === 2 ? (kind === 'puissance4' ? 'Astuce : garde la colonne du milieu, elle compte dans le plus d’alignements.' : 'Astuce : commence par le centre, il compte dans quatre alignements.') : undefined}
+            principal={{ label: 'Revanche', icone: 'revanche', onClick: revanche }}
+            onQuitter={onClose}
+          />
+        )}
       </GamePresentation>
     </Page>
   )
@@ -170,6 +195,12 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
   // le temps de voir où tombe mon tir, avant que le compagnon vise : pas de second tir
   const [occupe, setOccupe] = useState(false)
   const enCours = gagnant === null
+  const [carte, setCarte] = useState<'carte' | 'plateau' | null>(null)
+  useEffect(() => {
+    if (gagnant === null) return setCarte(null)
+    const t = window.setTimeout(() => setCarte('carte'), 1300)
+    return () => window.clearTimeout(t)
+  }, [gagnant])
   const dire = (t: string) => {
     setBulle(t)
     window.setTimeout(() => setBulle((b) => (b === t ? null : b)), 1600)
@@ -252,10 +283,32 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
         <div className="game-table">
           <Bataille p={p} sec={sec} me={me.id} members={state.members} busy={occupe} act={act} dire={dire} />
         </div>
-        <div className="game-actions">
-          {fini && <Btn onClick={rejouer}>Revanche</Btn>}
-          {fini && <Btn kind="gris" onClick={onClose}>Autres jeux</Btn>}
-        </div>
+        {fini && carte && (() => {
+          // mes tirs sur sa flotte : combien, et combien ont touché
+          const tirs = s.b2.filter(Boolean).length
+          const touches = s.b2.filter((v) => v === 2).length
+          const gagne = gagnant === me.id
+          return (
+            <CarteFin
+              ouverte={carte === 'carte'}
+              onOuvrir={() => setCarte('carte')}
+              onVoir={() => setCarte('plateau')}
+              issue={gagne ? 'gagne' : 'perdu'}
+              titre={gagne ? 'Victoire !' : `${c.nom} a gagné !`}
+              texte={gagne ? `Toute la flotte de ${c.nom} est au fond !` : `${c.nom} a coulé tes 4 bateaux avant toi.`}
+              art={PARTIES.bataille.art}
+              equipe={[<Avatar key="moi" m={me} size={34} />, <TeteCompagnon key="lui" taille={34} />]}
+              gagnant={gagne ? 0 : 1}
+              tuiles={[
+                { icone: Crosshair, label: 'Tes tirs', valeur: `${tirs} · ${s.s2.length} coulé${s.s2.length > 1 ? 's' : ''}` },
+                { icone: Target, label: 'Précision', valeur: tirs ? `${Math.round((touches / tirs) * 100)} %` : '—', or: tirs > 0 && touches / tirs >= 0.5 },
+              ]}
+              conseil={gagne ? undefined : 'Astuce : quand un bateau est touché, vise les cases juste à côté.'}
+              principal={{ label: 'Revanche', icone: 'revanche', onClick: rejouer }}
+              onQuitter={onClose}
+            />
+          )
+        })()}
       </GamePresentation>
     </Page>
   )

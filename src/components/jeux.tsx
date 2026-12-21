@@ -2,7 +2,7 @@ import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, soleilDe, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
-import { Check, Crown, Flag, Heart, ImagePlus, Star, X } from 'lucide-react'
+import { Check, Crown, Flag, Hash, Heart, ImagePlus, Layers, Star, Timer, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, isMemory, MEMORY_MAX, MEMORY_MIN, ROWS, type GameKind, type GridState, type MemoryState } from '../lib/jeux'
@@ -24,6 +24,7 @@ import { CompteurEtoiles } from './stars'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
 import { TeteCompagnon } from './teteCompagnon'
+import { CarteFin, dureePartie, type IssueFin, type TuileFin } from './carteFin'
 
 // Jouer ensemble : Puissance 4, morpion et memory photos, avec un proche de la famille.
 // Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
@@ -626,6 +627,55 @@ export const JEUX_CSS = `
 @keyframes jeubrille { 0%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(255,255,255,0); } 50% { box-shadow: 0 0 0 3px #fff, 0 0 14px 6px rgba(255,255,255,0.9); } }
 `
 
+/** Les deux joueurs, au pied du médaillon de la carte de fin (le compagnon de la famille avec sa tête). */
+function equipeDe(ids: [string, string], members: Member[]): [ReactNode, ReactNode] {
+  const tete = (id: string) => {
+    if (id === PANDA) return <TeteCompagnon key={id} taille={34} />
+    const m = members.find((x) => x.id === id)
+    return m ? <Avatar key={id} m={m} size={34} /> : <span key={id} className="block h-[34px] w-[34px] rounded-full bg-remplissage" />
+  }
+  return [tete(ids[0]), tete(ids[1])]
+}
+
+/** Ce que dit la carte de fin d'un duel (Puissance 4, morpion, memory) : vu par un joueur, ou par un proche qui regarde. */
+function finDeDuel(g: Game, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[]; conseil?: string } {
+  const joue = g.p1 === me || g.p2 === me
+  const [a, b] = joue ? [me, g.p1 === me ? g.p2 : g.p1] : [g.p1, g.p2]
+  const nomB = nameOf(members, b, me)
+  const nomA = joue ? 'Toi' : nameOf(members, a, me)
+  const st = g.state as GridState | MemoryState
+  const abandon = !!st.abandon
+  const gagnant: 0 | 1 | undefined = g.winner === a ? 0 : g.winner === b ? 1 : undefined
+  const art = GAMES[g.kind].art
+  const regle = g.kind === 'puissance4' ? 'quatre pions' : 'trois symboles'
+  // les chiffres de la partie : les coups joués (ou les paires de chacun), et sa durée
+  const tuiles: TuileFin[] = []
+  if (isMemory(st)) {
+    const [sa, sb] = g.p1 === a ? st.score : [st.score[1], st.score[0]]
+    tuiles.push({ icone: Layers, label: joue ? 'Tes paires' : `Paires de ${nomA}`, valeur: String(sa), or: sa > sb }, { icone: Layers, label: `Paires de ${nomB}`, valeur: String(sb), or: sb > sa })
+  } else {
+    tuiles.push({ icone: Hash, label: g.kind === 'puissance4' ? 'Pions posés' : 'Symboles posés', valeur: String(st.g.filter(Boolean).length) }, { icone: Timer, label: 'Durée', valeur: dureePartie(g.created_at, g.updated_at) })
+  }
+  if (abandon) {
+    const parti = g.winner === a ? nomB : joue ? 'Tu' : nomA
+    return { issue: 'arret', titre: parti === 'Tu' ? 'Partie arrêtée' : `${parti} a arrêté la partie`, texte: parti === 'Tu' ? 'Tu as arrêté la partie avant la fin.' : g.winner === a && joue ? 'La victoire te revient.' : 'La partie s’est arrêtée avant la fin.', art, gagnant, tuiles }
+  }
+  if (!g.winner) {
+    const texte = g.kind === 'memory' ? 'Autant de paires chacun : quelle mémoire !' : g.kind === 'puissance4' ? 'La grille est pleine, et personne n’a aligné quatre pions.' : 'Toutes les cases sont prises, sans alignement.'
+    return { issue: 'egal', titre: 'Égalité !', texte, art, tuiles }
+  }
+  const etoiles = 2
+  if (!joue) {
+    const nomG = gagnant === 0 ? nomA : nomB
+    return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: g.kind === 'memory' ? `${nomG} a trouvé le plus de paires.` : `${nomG} a aligné ${regle} en premier.`, art, gagnant, etoiles, tuiles }
+  }
+  if (gagnant === 0) {
+    return { issue: 'gagne', titre: 'Victoire !', texte: g.kind === 'memory' ? 'Tu as trouvé le plus de paires !' : `${regle.charAt(0).toUpperCase()}${regle.slice(1)} alignés : bien joué !`, art, gagnant, etoiles, tuiles }
+  }
+  const conseil = g.kind === 'puissance4' ? 'Astuce : garde la colonne du milieu, elle compte dans le plus d’alignements.' : g.kind === 'morpion' ? 'Astuce : commence par le centre, il compte dans quatre alignements.' : 'Astuce : retiens bien les cartes que l’autre retourne.'
+  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: g.kind === 'memory' ? `${nomB} a trouvé plus de paires que toi.` : `${nomB} a aligné ${regle} juste avant toi.`, art, gagnant, etoiles, tuiles, conseil }
+}
+
 function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose: () => void; onRematch: (k: GameKind, against?: string) => void; onOpen: (id: string) => void }) {
   const { state, api, run, reload, toast } = useHome()
   const { members, me } = state
@@ -637,6 +687,15 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   const myTurn = g.status === 'en_cours' && g.turn === me.id
   const finiAuDebut = useRef(g.status === 'fini') // les confettis, seulement pour une victoire qu'on vient de vivre
   const [fete, setFete] = useState(false)
+  // la carte de fin (carteFin.tsx) : ouverte, ou effacée pour regarder le plateau ; elle arrive juste après le dernier
+  // coup (le temps de voir l'alignement), ou tout de suite quand on rouvre une partie finie
+  const [carte, setCarte] = useState<'carte' | 'plateau' | null>(g.status === 'fini' ? 'carte' : null)
+  const partieVue = useRef(g.id)
+  useEffect(() => {
+    if (partieVue.current === g.id) return
+    partieVue.current = g.id
+    setCarte(g.status === 'fini' ? 'carte' : null)
+  }, [g.id, g.status])
   const p1 = members.find((m) => m.id === g.p1)
   const p2 = members.find((m) => m.id === g.p2)
   const mem = isMemory(g.state) ? g.state : null
@@ -654,6 +713,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     if (seen.current === g.updated_at) return
     seen.current = g.updated_at
     if (g.status === 'fini') {
+      window.setTimeout(() => setCarte((c) => c ?? 'carte'), 1100)
       // gagné pour de vrai (pas l'autre qui abandonne) : Panda fait sa danse de victoire, avec le carillon
       if (g.winner === me.id && !(g.state as GridState).abandon) setFete(true)
       else if (g.winner === me.id) {
@@ -739,15 +799,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         </div>
         {playing && g.status === 'en_cours' && <SalleEtat partie={g.id} nom={GAMES[g.kind].name} joueurs={[g.p1, g.p2]} presents={presents} />}
         <LigneSous>
-          {g.status === 'en_cours' && playing && !myTurn
-            ? autreLa ? `${nomAutre} réfléchit…` : `${nomAutre} jouera dès son arrivée.`
-            : g.status === 'fini' && g.winner && !(g.state as GridState).abandon
-              ? g.winner === me.id
-                ? 'Bravo ! +2 étoiles pour la maison'
-                : 'Bien joué ! La maison gagne quand même 2 étoiles'
-              : g.status === 'fini' && !g.winner && !(g.state as GridState).abandon
-                ? 'Belle partie !'
-                : ''}
+          {g.status === 'en_cours' && playing && !myTurn ? (autreLa ? `${nomAutre} réfléchit…` : `${nomAutre} jouera dès son arrivée.`) : ''}
         </LigneSous>
         {g.status === 'fini' && g.winner === me.id && !(g.state as GridState).abandon && !finiAuDebut.current && <Confettis />}
         {fete && (
@@ -783,14 +835,17 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           {mem && <Memory st={mem} photos={g.photos ?? []} attente={attente} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} members={[p1, p2]} />}
         </div>
 
-        <div className="game-actions">
-          {g.status === 'fini' && playing && <Btn disabled={busy} onClick={() => void rematch()}>Revanche</Btn>}
-          {g.status === 'fini' && (
-            <Btn kind="gris" onClick={onClose}>
-              Autres jeux
-            </Btn>
-          )}
-        </div>
+        {g.status === 'fini' && carte && !fete && (
+          <CarteFin
+            ouverte={carte === 'carte'}
+            onOuvrir={() => setCarte('carte')}
+            onVoir={() => setCarte('plateau')}
+            {...finDeDuel(g, me.id, members)}
+            equipe={equipeDe(playing ? [me.id, autre] : [g.p1, g.p2], members)}
+            principal={playing ? { label: 'Revanche', icone: 'revanche', onClick: () => void rematch(), disabled: busy } : undefined}
+            onQuitter={onClose}
+          />
+        )}
         {!playing && <p className="mx-8 mt-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
     </Page>

@@ -1,6 +1,6 @@
 import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
 import { ReactionsJeu } from './reactionsJeu'
-import { Check, Crown, Flag, ImagePlus, Lightbulb, LogOut, RotateCcw } from 'lucide-react'
+import { Blocks, Check, Crosshair, Crown, Flag, ImagePlus, Lightbulb, LogOut, Palette, RotateCcw, Target, Timer } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import {
@@ -47,6 +47,7 @@ import { inviterDansSalle, SalleEtat, useSalle } from './salle'
 import { CompteurEtoiles } from './stars'
 import { TeteCompagnon } from './teteCompagnon'
 import { compagnonJeu } from '../lib/compagnonJeu'
+import { CarteFin, dureePartie, type IssueFin, type TuileFin } from './carteFin'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
 // Chaque partie a sa salle (salle.tsx) : on joue en même temps, on voit qui est là, on prévient d'un toucher
@@ -328,6 +329,64 @@ function AnneePicker({ value, onChange, max }: { value: number; onChange: (y: nu
 
 // ───────── Une partie ─────────
 
+/** Ce que dit la carte de fin d'une partie (carteFin.tsx) : la tour, la bataille navale, Dessine et devine, Moitié-moitié ;
+ *  vu par un joueur (moi d'abord), ou par un proche qui regarde. */
+function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[]; conseil?: string; ids: [string, string] } {
+  const joue = p.players.includes(me)
+  const a = joue ? me : p.players[0]
+  const b = p.players.find((x) => x !== a) ?? p.players[1] ?? a
+  const nomB = nom(members, b, me)
+  const nomA = joue ? 'Toi' : nom(members, a, me)
+  const art = PARTIES[p.kind].art
+  const ids: [string, string] = [a, b]
+  const duree: TuileFin = { icone: Timer, label: 'Durée', valeur: dureePartie(p.created_at, p.updated_at) }
+  const s = p.state as { abandon?: boolean; par?: string }
+  if (s.abandon) {
+    const moi = s.par === me
+    return { issue: 'arret', titre: moi ? 'Partie arrêtée' : `${nom(members, s.par, me)} a arrêté la partie`, texte: moi ? 'Tu as arrêté la partie avant la fin.' : 'La partie s’est arrêtée avant la fin.', art, ids, gagnant: p.winner === a ? 0 : p.winner === b ? 1 : undefined, tuiles: [duree] }
+  }
+  if (p.kind === 'tour') {
+    const t = p.state as TourState
+    const pieces: TuileFin = { icone: Blocks, label: 'Pièces posées', valeur: String(t.pieces.length) }
+    if (t.perdant === a && joue) {
+      return { issue: 'perdu', titre: 'Patatras !', texte: `Ta pièce a fait tomber la tour : ${nomB} a tenu bon.`, art, ids, gagnant: 1, tuiles: [pieces, duree], conseil: 'Astuce : pose les grandes pièces bien à plat, au milieu de la tour.' }
+    }
+    const tombe = nom(members, t.perdant, me)
+    return { issue: 'gagne', titre: joue ? 'Tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${tombe} a fait tomber la tour.`, art, ids, gagnant: t.perdant === a ? 1 : 0, etoiles: joue ? 1 : undefined, tuiles: [pieces, duree] }
+  }
+  if (p.kind === 'bataille') {
+    const st = p.state as BatailleState
+    // mes tirs : sur le plateau de l'autre (b2 si je suis le premier joueur)
+    const premier = p.players[0] === a
+    const plateau = premier ? st.b2 : st.b1
+    const coules = (premier ? st.s2 : st.s1).length
+    const tirs = plateau.filter(Boolean).length
+    const touches = plateau.filter((v) => v === 2).length
+    const tuiles: TuileFin[] = [
+      { icone: Crosshair, label: joue ? 'Tes tirs' : `Tirs de ${nomA}`, valeur: `${tirs} · ${coules} coulé${coules > 1 ? 's' : ''}` },
+      { icone: Target, label: 'Précision', valeur: tirs ? `${Math.round((touches / tirs) * 100)} %` : '—', or: tirs > 0 && touches / tirs >= 0.5 },
+    ]
+    if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Victoire !' : `${nomA} a gagné !`, texte: `Toute la flotte de ${nomB} est au fond !`, art, ids, gagnant: 0, etoiles: 2, tuiles }
+    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte de ${nomA} est au fond !`, art, ids, gagnant: 1, etoiles: 2, tuiles, conseil: joue ? 'Astuce : quand un bateau est touché, vise les cases juste à côté.' : undefined }
+  }
+  if (p.kind === 'dessin') {
+    const d = p.state as DessinState
+    const tous = d.trouves >= d.n
+    return {
+      issue: 'ensemble', titre: tous ? 'Sans faute !' : d.trouves * 2 >= d.n ? 'Bien deviné !' : 'Partie terminée',
+      texte: `${d.trouves} dessin${d.trouves > 1 ? 's' : ''} trouvé${d.trouves > 1 ? 's' : ''} sur ${d.n}, à deux.`, art, ids,
+      tuiles: [{ icone: Palette, label: 'Dessins trouvés', valeur: `${d.trouves} / ${d.n}`, or: tous }, duree],
+      conseil: tous ? undefined : 'Astuce : dessine d’abord la forme d’ensemble, les détails ensuite.',
+    }
+  }
+  if (p.kind === 'moitie') {
+    return { issue: 'ensemble', titre: 'Chefs-d’œuvre terminés !', texte: 'Trois dessins à quatre mains, recollés : regardez ce que ça donne !', art, ids, etoiles: 1, tuiles: [{ icone: Palette, label: 'Dessins', valeur: '3 recollés' }, duree] }
+  }
+  const gagne = p.winner === a
+  return { issue: p.winner ? (gagne ? 'gagne' : 'perdu') : 'egal', titre: p.winner ? (gagne ? 'Victoire !' : `${nomB} a gagné !`) : 'Partie terminée', texte: '', art, ids, gagnant: p.winner ? (gagne ? 0 : 1) : undefined, tuiles: [duree] }
+}
+
+
 export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie: Partie; onClose: () => void; onOpen: (id: string) => void; onNouvelle: (k: PartieKind, avec: string[]) => void }) {
   const { state, api, run, reload, toast } = useHome()
   const { members, me } = state
@@ -408,6 +467,19 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   // la salle de la partie : qui est là en ce moment (salle.tsx)
   const { presents } = useSalle(playing && enCours ? p.id : null, autres)
   const finiAuDebut = useRef(p.status === 'fini')
+  // la carte de fin : juste après le dernier coup (ou tout de suite si on rouvre une partie finie)
+  const [carte, setCarte] = useState<'carte' | 'plateau' | null>(p.status === 'fini' ? 'carte' : null)
+  const partieVue = useRef(p.id)
+  useEffect(() => {
+    if (partieVue.current === p.id) return
+    partieVue.current = p.id
+    setCarte(p.status === 'fini' ? 'carte' : null)
+  }, [p.id, p.status])
+  useEffect(() => {
+    if (p.status !== 'fini' || carte) return
+    const t = window.setTimeout(() => setCarte('carte'), p.kind === 'moitie' ? 2600 : 1200)
+    return () => window.clearTimeout(t)
+  }, [p.status, carte, p.kind])
   const arreter = async () => {
     tap()
     const ok = await confirmer(
@@ -462,15 +534,6 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           })}
         </div>
         {playing && enCours && <SalleEtat partie={p.id} nom={PARTIES[p.kind].name} joueurs={p.players} presents={presents} />}
-        {p.status === 'fini' && p.kind === 'tour' && !(p.state as { abandon?: boolean }).abandon && (
-          <LigneSous>{(p.state as TourState).perdant === me.id ? 'Les autres ont tenu bon : une étoile chacun pour la maison' : 'Tu as tenu bon : +1 étoile pour la maison'}</LigneSous>
-        )}
-        {p.status === 'fini' && p.kind === 'moitie' && !(p.state as { abandon?: boolean }).abandon && (
-          <LigneSous>Trois dessins à quatre mains : +1 étoile chacun pour la maison</LigneSous>
-        )}
-        {p.status === 'fini' && p.kind !== 'tour' && p.winner && !(p.state as { abandon?: boolean }).abandon && (
-          <LigneSous>{p.winner === me.id ? 'Bravo ! +2 étoiles pour la maison' : 'Bien joué ! La maison gagne quand même 2 étoiles'}</LigneSous>
-        )}
         {p.status === 'fini' && p.winner === me.id && !(p.state as { abandon?: boolean }).abandon && !finiAuDebut.current && <Confettis />}
         {fete && (
           <VictoirePanda
@@ -501,14 +564,21 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           {p.kind === 'moitie' && <Moitie p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
         </div>
 
-        <div className="game-actions">
-          {p.status === 'fini' && playing && <Btn disabled={busy} onClick={() => void revanche()}>{deux ? 'Revanche' : 'Rejouer'}</Btn>}
-          {p.status === 'fini' && (
-            <Btn kind="gris" onClick={onClose}>
-              Autres jeux
-            </Btn>
-          )}
-        </div>
+        {p.status === 'fini' && carte && !fete && (() => {
+          const f = finDePartie(p, me.id, members)
+          const tete = (id: string) => (id === PANDA ? <TeteCompagnon key={id} taille={34} /> : members.find((m) => m.id === id) ? <Avatar key={id} m={members.find((m) => m.id === id)!} size={34} /> : <span key={id} className="block h-[34px] w-[34px] rounded-full bg-remplissage" />)
+          return (
+            <CarteFin
+              ouverte={carte === 'carte'}
+              onOuvrir={() => setCarte('carte')}
+              onVoir={() => setCarte('plateau')}
+              {...f}
+              equipe={[tete(f.ids[0]), tete(f.ids[1])]}
+              principal={playing ? { label: deux ? 'Revanche' : 'Rejouer', icone: 'revanche', onClick: () => void revanche(), disabled: busy } : undefined}
+              onQuitter={onClose}
+            />
+          )
+        })()}
         {!playing && <p className="mx-8 mb-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
     </Page>
