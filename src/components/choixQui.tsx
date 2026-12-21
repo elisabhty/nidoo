@@ -5,6 +5,7 @@ import { Check, House, Lock, UsersRound } from 'lucide-react'
 import { Avatar } from './ui'
 import { select } from '../lib/haptic'
 import { basculerDans } from '../lib/ajoutTache'
+import { useVoirChoisi } from '../lib/voirChoisi'
 import type { Member } from '../lib/types'
 
 /** Les têtes de celles à qui une tâche est confiée, l'une sur l'autre (trois au plus, sinon deux et « +n »). */
@@ -75,10 +76,11 @@ export function ChoixQui({ qui, onChange, members, moi, grand = false, disabled 
    *  sens, le choix vide dit « Personne en particulier » (Elisa, 21 déc. : « il prend pas la confidentialité ») */
   restreinte?: boolean
 }) {
+  const rangee = useVoirChoisi<HTMLDivElement>(qui.join())
   const puce = (on: boolean) =>
     `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
   return (
-    <div className={`no-bar flex gap-1.5 overflow-x-auto ${grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'}`} role="group" aria-label="Pour qui">
+    <div className={`no-bar flex gap-1.5 overflow-x-auto ${grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'}`} role="group" aria-label="Pour qui" ref={rangee}>
       <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange([]))} aria-pressed={!qui.length} className={`${puce(!qui.length)} px-3`}>
         {restreinte
           ? <><UsersRound size={15} strokeWidth={2.4} aria-hidden="true" /> Personne en particulier</>

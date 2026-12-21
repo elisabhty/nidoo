@@ -46,12 +46,15 @@ import { MAX_STICKERS } from '../lib/stickers'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
 import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
-import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, repeteDe, REPETITIONS, rythme, todayKey } from '../lib/util'
+import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
 import { etatDirect, retirerRendezVous, suivreRendezVous, useEtatDirect } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
+import { Compris } from './compris'
+import { ideesPreparatifs } from '../lib/preparatifs'
+import { dernierPareil, lirePhrase, memeEvenement, phraseComprise, type Phrase } from '../lib/phrase'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
 import { autorisationNotifications, demanderNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
@@ -1180,14 +1183,23 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight}px`
   }, [title])
-  /** Le nom tapé (ou dicté) : tant qu'on n'a pas choisi la catégorie, elle se devine (« Dentiste » : un rendez-vous). */
+  /** Le nom tapé (ou dicté) : tant qu'on n'a pas choisi la catégorie, elle se devine (« Dentiste » : un rendez-vous),
+   *  et le reste de la phrase remplit la fiche. */
   const devinerDuNom = (t: string) => {
     setTitle(t)
-    if (kindChoisi.current || kind === 'anniversaire') return
-    const k = suggererCategorie(t)
-    if (k && k !== kind && !sticker) changeKind(k)
+    const k = kindChoisi.current || kind === 'anniversaire' || sticker ? null : suggererCategorie(t)
+    if (k && k !== kind) changeKind(k)
+    remplirDeLaPhrase(t, k ?? kind)
   }
-  const dictee = useDictee((t) => devinerDuNom(t.slice(0, 60)), () => nom.current)
+  const devinerRef = useRef(devinerDuNom)
+  devinerRef.current = devinerDuNom
+  const dictee = useDictee((t) => devinerRef.current(t.slice(0, 140)), () => nom.current)
+  // la dictée finie : le nom se range, comme quand on quitte le champ
+  const dictait = useRef(false)
+  useEffect(() => {
+    if (dictait.current && dictee.etat !== 'ecoute') rangerRef.current()
+    dictait.current = dictee.etat === 'ecoute'
+  }, [dictee.etat])
   const imageEvt = useRef<HTMLSpanElement>(null)
   useEffect(() => rebond(imageEvt.current), [kind, sticker])
   // les lieux déjà utilisés par la famille (les plus récents d'abord), proposés quand le champ est vide
@@ -1200,8 +1212,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const changeKind = (k: EventKind) => {
     const c = categorieDe(k)
     setKind(k)
-    if (!journeeTouchee.current) setJournee(c.journee)
-    if (!plusieursTouche.current) {
+    // (ce que la phrase a donné reste : la catégorie ne change que ce qu'on retrouverait en l'annulant)
+    const dit = avantPhrase.current
+    if (!journeeTouchee.current) { if ('journee' in dit) dit.journee = c.journee; else setJournee(c.journee) }
+    if (!plusieursTouche.current && !('fin' in dit)) {
       if (!c.plusieurs) setFin('')
       // des vacances : une semaine au départ (on la change avec « Jusqu'au »), jamais une fin vide en rouge
       if (c.plusieurs && !(fin > date)) {
@@ -1210,9 +1224,143 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         setFin(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`)
       }
     }
-    if (!heureTouchee.current) setTime(c.heures[0])
+    if (!heureTouchee.current) { if ('time' in dit) dit.time = c.heures[0]; else setTime(c.heures[0]) }
     // une activité revient chaque semaine (tant qu'on n'a pas choisi soi-même)
-    if (!repTouchee.current && !base) setRep(c.repete ?? null)
+    if (!repTouchee.current && !base) { if ('rep' in dit) dit.rep = c.repete ?? null; else setRep(c.repete ?? null) }
+  }
+
+  // ───── la phrase entière (Elisa, 21 déc. : « améliore l'intelligence de l'application ») ─────
+  // « Dentiste Léa mardi 14h30 » remplit le jour, l'heure et Léa ; un événement du même nom redonne son lieu et ses
+  // participants. Tant qu'on écrit, le nom reste tel quel ; en quittant le champ, il se raccourcit (« Dentiste Léa »).
+  // Ce qu'on change ensuite du doigt reste, et « Annuler » remet tout comme avant.
+  type Rempli = { date?: string; time?: string; journee?: boolean; fin?: string; rep?: Repete | null; who?: string[]; lieu?: string; notes?: string }
+  const avantPhrase = useRef<Rempli>({})
+  const phraseDonne = useRef<Rempli>({})
+  const sansPhrase = useRef(false)
+  // ce que la phrase a laissé une fois le nom raccourci : effacer le nom l'enlève aussi (le jour du dentiste ne reste pas
+  // au judo), sauf ce qu'on a changé du doigt
+  const laisse = useRef<{ donne: Rempli; avant: Rempli } | null>(null)
+  const [phrase, setPhrase] = useState<{ p: Phrase | null; donne: Rempli; pareil: Rempli; brut: string; avant: Rempli } | null>(null)
+  const poser = (v: Rempli) => {
+    if (v.date !== undefined) setDate(v.date)
+    if (v.time !== undefined) setTime(v.time)
+    if (v.journee !== undefined) setJournee(v.journee)
+    if (v.fin !== undefined) setFin(v.fin)
+    if (v.rep !== undefined) setRep(v.rep)
+    if (v.who !== undefined) setWho(v.who)
+    if (v.lieu !== undefined) setLieuS(lireLieu(v.lieu))
+    if (v.notes !== undefined) setDescription(v.notes)
+  }
+  const remplirDeLaPhrase = (t: string, k: EventKind) => {
+    if (event || k === 'anniversaire') return
+    if (!t.trim()) sansPhrase.current = false
+    const p = sansPhrase.current ? null : lirePhrase(t, { membres: state.members, moi: state.me.id, endroits: state.endroits }, 'evenement')
+    const avant = avantPhrase.current
+    // comme la dernière fois : le lieu et les participants ; l'heure pour ce qui revient (le judo, pas le dentiste)
+    const pareil: Rempli = {}
+    const e = p && !base ? dernierPareil(p.titre, state.events) : null
+    if (e) {
+      const ids = (e.members ?? []).filter((id) => state.members.some((m) => m.id === id))
+      if (!p!.qui.length && ids.length && ('who' in avant || !who.length)) pareil.who = ids
+      if (!p!.lieu && e.lieu && !envie && ('lieu' in avant || !lieu.trim())) pareil.lieu = e.lieu
+      if (!p!.heure && !p!.fin && !e.all_day && ['activite', 'repas', 'ecole'].includes(e.kind) && ('time' in avant || !heureTouchee.current)) {
+        const d = new Date(e.starts_at)
+        pareil.time = `${pad(d.getHours())}:${pad(d.getMinutes())}`
+      }
+    }
+    const donne: Rempli = { ...pareil }
+    if (p) {
+      if (p.jour) donne.date = p.jour
+      if (p.heure) donne.time = p.heure
+      if (p.heure || pareil.time) donne.journee = false
+      if (p.fin) { donne.fin = p.fin; donne.journee = true }
+      // des vacances sans date de fin : la même durée, à partir du jour dit
+      else if (p.jour && fin && fin <= p.jour) {
+        const duree = Math.max(1, Math.round((new Date(`${fin}T12:00`).getTime() - new Date(`${avant.date ?? date}T12:00`).getTime()) / 86400000))
+        const f = new Date(`${p.jour}T12:00`)
+        f.setDate(f.getDate() + duree)
+        donne.fin = `${f.getFullYear()}-${pad(f.getMonth() + 1)}-${pad(f.getDate())}`
+      }
+      // « Piscine samedi » : une fois ; « Piscine le samedi » : la catégorie décide (chaque semaine)
+      if (p.repete) donne.rep = p.repete
+      else if (p.jour && !p.habituel) donne.rep = null
+      if (p.qui.length) donne.who = p.qui
+      if (p.lieu) donne.lieu = p.lieu.nom
+      if (p.jusqua && !base?.description) donne.notes = `Jusqu’à ${Number(p.jusqua.slice(0, 2))}h${p.jusqua.slice(3)}`
+    }
+    // seulement ce qui change depuis la lettre d'avant : un choix fait du doigt entre-temps n'est pas repris
+    const passe = phraseDonne.current
+    const ici: Required<Rempli> = { date, time, journee, fin, rep, who, lieu, notes: description }
+    const change: Rempli = {}
+    for (const c of Object.keys(ici) as (keyof Rempli)[]) {
+      if (JSON.stringify(donne[c]) === JSON.stringify(passe[c])) continue
+      if (donne[c] !== undefined) {
+        if (!(c in avant)) (avant as Record<string, unknown>)[c] = ici[c]
+        ;(change as Record<string, unknown>)[c] = donne[c]
+      } else if (c in avant) {
+        ;(change as Record<string, unknown>)[c] = avant[c]
+        delete avant[c]
+      }
+    }
+    if (!t.trim() && laisse.current) {
+      const { donne: d, avant: a } = laisse.current
+      for (const c of Object.keys(d) as (keyof Rempli)[]) {
+        if (JSON.stringify(ici[c]) === JSON.stringify(d[c])) (change as Record<string, unknown>)[c] = a[c]
+      }
+      if ('time' in change) heureTouchee.current = false
+      if ('journee' in change) journeeTouchee.current = false
+      if ('fin' in change) plusieursTouche.current = false
+      if ('rep' in change) repTouchee.current = false
+      laisse.current = null
+    }
+    phraseDonne.current = donne
+    poser(change)
+    setPhrase(p && t.trim() && Object.keys(donne).some((c) => c !== 'journee' && c !== 'rep') || p?.repete ? { p, donne, pareil, brut: t, avant } : null)
+  }
+  /** Le nom raccourci, une fois la phrase finie : on garde de quoi revenir en arrière. */
+  const nomFini = () => {
+    const court = (phrase?.brut === title && phrase.p?.titre) || title.replace(/\s+/g, ' ').trim()
+    // la base garde 60 lettres : on coupe à un mot, et on le voit
+    return court.length <= 60 ? court : court.slice(0, 60).replace(/\s+\S*$/, '')
+  }
+  const rangerLeNom = () => {
+    if (event || !title.trim()) return
+    const court = nomFini()
+    if (phrase && phrase.brut === title) {
+      // le jour et l'heure ont quitté le nom : ils sont acquis. La personne et le lieu y sont encore (« Dentiste Léa ») :
+      // ils continuent de suivre ce qu'on écrit
+      const donne: Rempli = { ...laisse.current?.donne }
+      const avant: Rempli = { ...laisse.current?.avant }
+      const vivant = { donne: { ...phraseDonne.current }, avant: { ...avantPhrase.current } }
+      for (const c of ['date', 'fin', 'rep', 'notes', ...(phrase.p?.heure ? ['time', 'journee'] as const : []), ...(phrase.p?.fin ? ['journee'] as const : [])] as (keyof Rempli)[]) {
+        if (vivant.donne[c] === undefined) continue
+        ;(donne as Record<string, unknown>)[c] = vivant.donne[c]
+        if (!(c in avant)) (avant as Record<string, unknown>)[c] = vivant.avant[c]
+        delete vivant.donne[c]
+        delete vivant.avant[c]
+      }
+      if (donne.time !== undefined) heureTouchee.current = true
+      if (donne.journee !== undefined) journeeTouchee.current = true
+      if (donne.fin !== undefined) plusieursTouche.current = true
+      if (donne.rep !== undefined) repTouchee.current = true
+      laisse.current = { donne, avant }
+      avantPhrase.current = vivant.avant
+      phraseDonne.current = vivant.donne
+    }
+    if (court !== title) setTitle(court)
+  }
+  const rangerRef = useRef(rangerLeNom)
+  rangerRef.current = rangerLeNom
+  const annulerPhrase = () => {
+    if (!phrase) return
+    sansPhrase.current = true
+    poser(phrase.avant)
+    heureTouchee.current = journeeTouchee.current = plusieursTouche.current = repTouchee.current = false
+    avantPhrase.current = {}
+    phraseDonne.current = {}
+    laisse.current = null
+    setTitle(phrase.brut)
+    setPhrase(null)
   }
   const choisirHeure = (h: string) => {
     heureTouchee.current = true
@@ -1262,7 +1410,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     if (conflit) {
       warn()
       const i = await choisir({
-        title: conflit.titre,
+        title: conflitPareil && dejaNote ? 'Déjà dans l’agenda ce jour-là' : conflit.titre,
         message: conflit.details.join('\n'),
         actions: [{ label: 'Changer l’heure' }, { label: event ? 'Enregistrer quand même' : 'Ajouter quand même' }],
       })
@@ -1281,7 +1429,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     if (Number.isNaN(starts.getTime())) return
     const ends_on = !birthday && allDay && fin > date ? fin : null
     const r: Repete | null = birthday ? 'annee' : rep
-    const champs = { sticker, title: title.trim(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: participants, ...(!event ? acces : {}) }
+    const champs = { sticker, title: event ? title.trim() : nomFini(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: participants, ...(!event ? acces : {}) }
     setBusy(true)
     let nouveau: string | void = undefined
     const ok = await run(
@@ -1413,6 +1561,34 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   // confidentialité de l'event ») ; une date de toute la maison sans auteur, par n'importe qui de la maison
   const peutReglerAcces = !event || event.created_by === state.me.id || (!event.created_by && familial(event))
   const accesAvant = event ? accesAgenda(event, state.me.id) : null
+  // ce que la phrase a rempli, en une ligne sous le nom ; un détail changé du doigt n'y est plus
+  const meme = (c: 'date' | 'time' | 'fin' | 'lieu', v: string) => phrase?.donne[c] === undefined || phrase.donne[c] === v
+  const memeQui = !!phrase && JSON.stringify(phrase.donne.who ?? []) === JSON.stringify(who)
+  const comprisDit = !phrase || birthday ? '' : [
+    phrase.p ? phraseComprise({
+      ...phrase.p,
+      jour: meme('date', date) ? phrase.p.jour : null,
+      heure: !journee && meme('time', time) ? phrase.p.heure : null,
+      fin: meme('fin', fin) ? phrase.p.fin : null,
+      repete: phrase.p.repete === rep ? rep : null,
+      qui: memeQui ? phrase.p.qui : [],
+      lieu: meme('lieu', lieu) ? phrase.p.lieu : null,
+    }, nomDe, 'evenement') : '',
+    (() => {
+      const x = phrase.pareil
+      const l = [
+        x.time && !phrase.p?.heure && x.time === time && !journee ? heure(x.time) : '',
+        x.lieu && x.lieu === lieu ? lieuCourt(x.lieu) : '',
+        x.who && memeQui ? x.who.map(nomDe).filter(Boolean).join(', ') : '',
+      ].filter(Boolean)
+      return l.length ? `comme d’habitude : ${l.join(', ')}` : ''
+    })(),
+  ].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase())
+  // déjà noté ce jour-là, sous le même nom ou presque : on le dit, sans empêcher
+  const conflitPareil = !event && conflit?.occupations.length === 1 && !!title.trim() && memeEvenement(conflit.occupations[0].titre, nomFini())
+  const dejaNote = !event && !birthday && (!conflit || conflitPareil) && title.trim() && date
+    ? state.events.find((e) => e.kind !== 'anniversaire' && memeEvenement(e.title, nomFini()) && occursOn(e, dateDe(date))) ?? null : null
+  const idees = !event && peutPreparer ? ideesPreparatifs(nomFini(), kind, prep) : []
   const accesChange = !!accesAvant && (accesAvant.visibilite !== acces.visibilite || [...accesAvant.visible_par].sort().join() !== [...acces.visible_par].sort().join())
   const IconeAcces = familial(acces) ? House : acces.visibilite === 'prive' ? Lock : Users
   const ajouterPrep = () => {
@@ -1452,9 +1628,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           <div className="champ-evt mt-0.5 flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
             {/* un long nom (« Déjeuner du dimanche chez Teta Nawal ») passe à la ligne : on le lit en entier, même sur un
                 petit iPhone zoomé (les familles test, 10 déc.) */}
-            <textarea ref={nom} id="event-name" required rows={1} aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="block min-h-12 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-[11px] font-rond text-[18px] font-extrabold leading-[26px] text-encre outline-hidden field-sizing-content placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale max-[380px]:text-[17px]" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => devinerDuNom(e.target.value.replace(/\n/g, ' '))} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+            <textarea ref={nom} id="event-name" required rows={1} aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="block min-h-12 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-[11px] font-rond text-[18px] font-extrabold leading-[26px] text-encre outline-hidden field-sizing-content placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale max-[380px]:text-[17px]" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : event ? 'Nom de l’événement' : 'Dentiste mardi 14h30'} maxLength={event || birthday ? 60 : 140} value={title} onChange={e => devinerDuNom(e.target.value.replace(/\n/g, ' '))} onBlur={rangerLeNom} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
             {title && dictee.etat !== 'ecoute' ? (
-              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), devinerDuNom(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
                 <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
               </button>
             ) : (
@@ -1464,6 +1640,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             )}
           </div>
         </div>
+        {comprisDit && <Compris className="-mt-0.5 mb-2.5 px-0.5" texte={comprisDit} onPointerDown={(e) => e.preventDefault()} onAnnuler={annulerPhrase} />}
         {dictee.etat === 'clavier' && (
           <p className="anim-entre -mt-1.5 mb-2.5 flex items-center gap-2 px-0.5 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={14} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />
@@ -1608,7 +1785,13 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           {ko && <p role="alert" className="mt-2 px-0.5 text-note text-rouge">La fin doit être le même jour ou après le début.</p>}
           {verification && <p role="status" className="mt-2 text-note text-brume">Vérification des horaires…</p>}
           {avecHeure && erreurHoraires && <p role="status" className="mt-2 text-note text-peche-fonce">Emplois du temps indisponibles. Seuls les événements visibles ont été vérifiés.</p>}
-          {conflit && (
+          {dejaNote && (
+            <p key={dejaNote.id} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5 text-note text-encre">
+              <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" aria-hidden="true" />
+              <span className="min-w-0 wrap-anywhere"><span className="block font-bold">Déjà dans l’agenda ce jour-là</span>{dejaNote.title}{!dejaNote.all_day && ` · ${timeLabel(new Date(dejaNote.starts_at))}`}</span>
+            </p>
+          )}
+          {conflit && !(conflitPareil && dejaNote) && (
             <div key={conflit.jour.getTime()} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5">
               <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" />
               <p className="min-w-0 wrap-anywhere text-note text-encre">
@@ -1688,7 +1871,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </div>
           )}
           {!event && peutPreparer && (
-            <OptionEvt icone={ListChecks} label="À préparer" valeur={prep.length ? `${prep.length} préparatif${prep.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
+            <OptionEvt icone={ListChecks} label="À préparer" valeur={prep.length ? `${prep.length} préparatif${prep.length > 1 ? 's' : ''}` : idees.length ? `${idees.length} idée${idees.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
               {prep.length > 0 && (
                 <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="À préparer">
                   {prep.map((t, k) => (
@@ -1698,6 +1881,16 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                     </li>
                   ))}
                 </ul>
+              )}
+              {/* des idées selon l'événement (la piscine : le maillot) : un toucher les ajoute */}
+              {idees.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Idées à préparer">
+                  {idees.map((t) => (
+                    <button key={t} type="button" onClick={() => (select(), setPrep((p) => [...p, t]))} className="presse cible anim-entre flex items-center gap-1 rounded-full border border-dashed border-teinte/45 py-1.5 pl-2 pr-3 text-sous font-semibold text-teinte-fonce">
+                      <Plus size={14} strokeWidth={2.8} aria-hidden="true" /> {t}
+                    </button>
+                  ))}
+                </div>
               )}
               <div className="flex items-center gap-2">
                 <input value={prepTexte} onChange={(e) => setPrepTexte(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterPrep() } }} maxLength={80} enterKeyHint="done" aria-label="Une chose à préparer" placeholder="Ex. : Acheter le gâteau" className="h-11 min-w-0 flex-1 rounded-[14px] bg-doux px-3.5 text-corps outline-hidden placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" />

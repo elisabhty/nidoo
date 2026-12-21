@@ -43,6 +43,9 @@ import { PLI_MS, REPENTIR, reprendre, retirerPlusTard, useRetraits } from '../li
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
 import { CategoriesSheet, ChoixCategorie, EtiquetteCategorie, FiltreCategories, useCategoriesTaches } from '../components/categoriesTaches'
+import { Compris } from '../components/compris'
+import { useVoirChoisi } from '../lib/voirChoisi'
+import { evenementDont, lirePhrase, phraseComprise } from '../lib/phrase'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
@@ -68,6 +71,9 @@ const rangDe = (e: FamEvent) => (e.kind === 'anniversaire' ? 0 : e.all_day ? 1 :
 const jourDe = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 const ordreAgenda = (a: Ouvert, b: Ouvert) =>
   jourDe(a.at) - jourDe(b.at) || rangDe(a.e) - rangDe(b.e) || (rangDe(a.e) === 2 ? a.at.getTime() - b.at.getTime() : 0) || a.e.title.localeCompare(b.e.title, 'fr')
+
+/** « Anniv. Léa » ; « Anniversaire de Mamie Jo » le dit déjà. */
+const nomCourtEvt = (e: FamEvent) => (e.kind === 'anniversaire' && !/anniv/i.test(e.title) ? `Anniv. ${e.title}` : e.title)
 
 /** Le nom d'un onglet et ce qu'il reste dedans (maquette d'Elisa, 14 déc. : « À faire 3 », « Courses 4 ») : un petit
  *  nombre dans une pastille, absent quand il ne reste rien. */
@@ -703,6 +709,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [pourEvt, setPourEvt] = useState<string | null>(null)
   // l'échéance de la tâche qu'on écrit (un jour, facultatif) : elle ne vaut que pour celle-là
   const [echeanceAjout, setEcheanceAjout] = useState<string | null>(null)
+  // ce que la phrase avait compris et qu'on a changé du doigt (ou annulé d'un coup : « tout »)
+  const [corrige, setCorrige] = useState<{ qui?: boolean; jour?: boolean; evt?: boolean; tout?: boolean }>({})
   // qui voit la tâche qu'on ajoute (Elisa, 11 déc.) : toute la maison, sauf si on choisit autrement ; le choix reste
   // pour les suivantes, comme « Pour qui ? »
   const [acces, setAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
@@ -795,12 +803,28 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const accesEnvoye: Acces = { visibilite: acces.visibilite, visible_par: acces.visibilite === 'selection' ? acces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] }
   const aVenir = tache && peutLier ? evenementsAVenir(state.events.filter(familial)) : []
   // Un choix conservé ne doit jamais devenir invisible si le proche ou l'événement disparaît.
-  const destinataires = qui.filter((id) => members.some((m) => m.id === id))
-  const evenementChoisi = aVenir.some(({ e }) => e.id === pourEvt) ? pourEvt : null
+  const quiGarde = qui.filter((id) => members.some((m) => m.id === id))
+  const evtGarde = aVenir.some(({ e }) => e.id === pourEvt) ? pourEvt : null
   useEffect(() => {
-    if (destinataires.length !== qui.length) setQui(destinataires)
-    if (pourEvt !== evenementChoisi) setPourEvt(evenementChoisi)
-  }, [qui, destinataires, pourEvt, evenementChoisi])
+    if (quiGarde.length !== qui.length) setQui(quiGarde)
+    if (pourEvt !== evtGarde) setPourEvt(evtGarde)
+  }, [qui, quiGarde, pourEvt, evtGarde])
+  // la phrase se comprend (Elisa, 21 déc. : « améliore l'intelligence ») : « Papa doit sortir les poubelles demain »,
+  // c'est « Sortir les poubelles », pour Papa, demain. Ce qu'on choisit ensuite du doigt passe devant.
+  const phrase = useMemo(() => (tache && title.trim() && !corrige.tout ? lirePhrase(title, { membres: members, moi: me.id }, 'tache') : null), [tache, title, corrige.tout, members, me.id])
+  const quiLu = phrase?.qui.length && !corrige.qui ? phrase.qui : null
+  const destinataires = quiLu ?? quiGarde
+  const jourLu = !corrige.jour && !echeanceAjout ? phrase?.jour ?? null : null
+  const echeanceVue = echeanceAjout ?? jourLu
+  const evtLu = phrase && !corrige.evt && !evtGarde ? evenementDont(phrase.titre || title, aVenir.map(({ e }) => e)) : null
+  const evenementChoisi = evtGarde ?? evtLu?.id ?? null
+  const rangeeEvts = useVoirChoisi<HTMLDivElement>(evenementChoisi ?? '')
+  const compris = phrase ? [
+    phraseComprise({ ...phrase, jour: jourLu, qui: quiLu ?? [] }, (id) => (id === me.id ? 'moi' : members.find((m) => m.id === id)?.display_name ?? ''), 'tache'),
+    evtLu ? `pour « ${nomCourtEvt(evtLu)} »` : '',
+  ].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase()) : ''
+  // un champ vidé : la phrase suivante repart de zéro
+  useEffect(() => { if (!title.trim()) setCorrige((c) => (Object.keys(c).length ? {} : c)) }, [title])
   const evtDe = (id?: string | null) => (id ? state.events.find((e) => e.id === id) : undefined)
   // la tâche dont on regarde « qui est concerné », et ceux qui la voient quand ce n'est pas toute la maison : son
   // auteur, celles à qui elle est confiée, et les personnes choisies
@@ -1204,6 +1228,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const ajouter = (texte?: string, o: { exact?: boolean; discret?: boolean } = {}) => {
     const brut = (texte ?? title).trim()
     if (!brut) return
+    // le nom de la tâche, sans le jour ni la personne que la phrase a donnés
+    const nomTache = (texte === undefined && phrase?.titre ? phrase.titre : brut).slice(0, 80)
     // Valider le texte présent termine la dictée, sans laisser un résultat tardif remplir le champ à nouveau.
     if (!texte && ecoute.current) {
       const r = ecoute.current
@@ -1224,8 +1250,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     if (!texte && !tache && (dicte === 'clavier' || /;|,(?!\d)/.test(brut)) && ajouterPlusieurs(brut)) return
     // une tâche déjà là, pour la même personne, à une faute près (« Apeler le pediatre ») : pas deux fois
     if (tache && !texte) {
-      const pareille = doublonTache(todo, brut.slice(0, 80), destinataires)
-        ?? doublonTache(ajoutsRef.current, brut.slice(0, 80), destinataires)
+      const pareille = doublonTache(todo, nomTache, destinataires)
+        ?? doublonTache(ajoutsRef.current, nomTache, destinataires)
       if (pareille) {
         setTitle('')
         marquerArrivee(pareille.title)
@@ -1244,7 +1270,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       setSecoue((n) => n + 1)
       return
     }
-    const t = tache ? brut.slice(0, 80) : ecrireArticle(o.exact ? tape! : completer(tape!))
+    const t = tache ? nomTache : ecrireArticle(o.exact ? tape! : completer(tape!))
     if (tape) {
       const deja = todo.find((i) => !i.id.startsWith('attente-') && memeArticle(lireArticle(i.title).nom, tape.nom))
       if (deja) {
@@ -1265,8 +1291,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     if (!texte) setTitle('')
     marquerArrivee(tache ? t : lireArticle(t).nom)
     const evt = tache ? evenementChoisi : null
-    const pourQuand = tache ? echeanceAjout : null
-    if (pourQuand) setEcheanceAjout(null)
+    const pourQuand = tache ? echeanceVue : null
+    if (echeanceAjout) setEcheanceAjout(null)
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
     // sa catégorie : celle qu'on a choisie, sinon celle que dit son nom (une idée touchée : celle que dit l'idée)
     const categorie = tache ? (texte !== undefined || categorieAjout === undefined ? devinerCategorie(t, categoriesPerso) : categorieAjout) : null
@@ -1734,8 +1760,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             ref={champ}
             id={`organiser-saisie-${kind}`}
             className="h-12 min-w-0 flex-1 bg-transparent px-0.5 text-corps font-semibold outline-hidden placeholder:font-normal placeholder:text-brume"
-            placeholder={dicte === 'ecoute' ? 'J’écoute…' : premiereSaisie ? titreSaisie : tache ? 'Ex. : Acheter le gâteau' : 'Ex. : 1 kg de pommes'}
-            maxLength={80}
+            placeholder={dicte === 'ecoute' ? 'J’écoute…' : premiereSaisie ? titreSaisie : tache ? 'Appeler Mamie lundi' : 'Ex. : 1 kg de pommes'}
+            // une phrase entière tient dans le champ (son nom, lui, reste court : 80 lettres)
+            maxLength={tache ? 140 : 80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
             enterKeyHint="next"
             // les courses : pas de suggestions d'iOS (parfois en anglais) au-dessus du clavier, ce sont celles de Nidoo
@@ -1789,6 +1816,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             </button>
           </p>
         )}
+        {compris && <Compris className="mt-1.5 px-1" texte={compris} onPointerDown={garderLeClavier} onAnnuler={() => setCorrige({ tout: true })} />}
         {saisie && !lesquels?.length && dicte !== 'clavier' && (
           <p className="anim-entre mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
             <span aria-hidden="true">{rayonDe(saisie.nom).emoji}</span>
@@ -1888,9 +1916,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           </Volet>
         )}
         {tache && (
-          <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceAjout || acces.visibilite !== 'famille'} deborde={14}>
+          <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceVue || acces.visibilite !== 'famille'} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-            <ChoixQui qui={destinataires} onChange={setQui} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
+            <ChoixQui qui={destinataires} onChange={(ids) => (setCorrige((c) => ({ ...c, qui: true })), setQui(ids))} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
             {accesOk && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Visibilité de la tâche</p>
@@ -1901,15 +1929,15 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <ChoixCategorie valeur={categorieAjout === undefined ? devinerCategorie(title, categoriesPerso) : categorieAjout} devinee={categorieAjout === undefined && !!devinerCategorie(title, categoriesPerso)}
               onChange={setCategorieAjout} toutes={categories} onPointerDown={garderLeClavier} />
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
-            <ChoixEcheance value={echeanceAjout} onChange={setEcheanceAjout} onPointerDown={garderLeClavier} />
+            <ChoixEcheance value={echeanceVue} onChange={(v) => (setCorrige((c) => ({ ...c, jour: true })), setEcheanceAjout(v))} onPointerDown={garderLeClavier} />
             {aVenir.length > 0 && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
-                <div className="no-bar -mx-3 my-[-3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement">
+                <div className="no-bar -mx-3 my-[-3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement" ref={rangeeEvts}>
                   {aVenir.map(({ e, at }) => (
-                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${evenementChoisi === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setCorrige((c) => ({ ...c, evt: true })), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${evenementChoisi === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
                       <EventIcon event={e} size={24} />
-                      <span className="whitespace-nowrap">{e.kind === 'anniversaire' ? `Anniv. ${e.title}` : e.title}</span>
+                      <span className="whitespace-nowrap">{nomCourtEvt(e)}</span>
                       <span className={`font-medium ${evenementChoisi === e.id ? 'text-white/80' : 'text-brume'}`}>{jourCourt(at)}</span>
                     </button>
                   ))}

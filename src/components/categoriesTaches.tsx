@@ -1,6 +1,7 @@
 // Les catégories des tâches, à l'écran (Elisa, 21 déc. : « oui celles-là + crée les miennes avec filtre ui ux ») : le
 // choix sous « Pour qui ? » (devinée d'après le nom, changée d'un toucher), la barre des filtres au-dessus de la liste,
 // et la feuille où la maison crée, renomme et retire les siennes.
+import { useVoirChoisi } from '../lib/voirChoisi'
 import { Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, nomCategorie, teinteCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
@@ -88,6 +89,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
 }) {
   // « Nouvelle » : créée ici même, sous les puces (Elisa, 21 déc. : « ça saute et regarde le défaut visuel ») ; avant,
   // une deuxième feuille montait par-dessus « Modifier la tâche », les deux poignées l'une sur l'autre
+  const rangee = useVoirChoisi<HTMLDivElement>(valeur ?? '')
   const { perso } = useCategoriesTaches()
   const { creer } = useGererCategories()
   const [nouvelle, setNouvelle] = useState(false)
@@ -124,7 +126,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
     <>
-      <div className={`no-bar flex gap-1.5 overflow-x-auto ${bord}`} role="radiogroup" aria-label="Catégorie">
+      <div className={`no-bar flex gap-1.5 overflow-x-auto ${bord}`} role="radiogroup" aria-label="Catégorie" ref={rangee}>
         <button type="button" role="radio" aria-checked={!valeur} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} className={`${puce(!valeur, grand)} px-3`}>Aucune</button>
         {toutes.map((c) => {
           const on = valeur === c.cle
