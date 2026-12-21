@@ -580,7 +580,7 @@ export default function App() {
                 const nouveau = !on && t.key === 'fil' && filNonLus > 0
                 const annonce = n && t.key === 'maison'
                   ? `${n} attention${n === 1 ? '' : 's'} à découvrir`
-                  : n ? `${n} demande${n === 1 ? '' : 's'} à examiner` : nouveau ? 'Du nouveau dans le fil' : ''
+                  : n ? `${n} demande${n === 1 ? '' : 's'} en attente` : nouveau ? 'Du nouveau dans le fil' : ''
                 return (
                   <button
                     key={t.key}

@@ -25,7 +25,8 @@ export function RondAppel({ numero, nom, size = 36 }: { numero: string; nom: str
 }
 
 /** Appeler et écrire, côte à côte, avec le numéro dessous (la fiche d'un proche). */
-export function AppelerEcrire({ numero, nom, className = '' }: { numero: string; nom: string; className?: string }) {
+/** sansNumero : le numéro est déjà écrit juste au-dessus (la fiche d'un proche, sa ligne « Téléphone ») */
+export function AppelerEcrire({ numero, nom, className = '', sansNumero = false }: { numero: string; nom: string; className?: string; sansNumero?: boolean }) {
   const bouton = 'presse flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[16px] bg-carte text-sous font-semibold text-encre shadow-carte'
   return (
     <div className={className}>
@@ -37,7 +38,7 @@ export function AppelerEcrire({ numero, nom, className = '' }: { numero: string;
           <MessageCircle size={18} strokeWidth={2.4} className="text-[#2F7FD0]" aria-hidden="true" /> Message
         </a>
       </div>
-      <p className="mt-1.5 text-center text-note text-brume">{numeroAvecDrapeau(numero)}</p>
+      {!sansNumero && <p className="mt-1.5 text-center text-note text-brume">{numeroAvecDrapeau(numero)}</p>}
     </div>
   )
 }

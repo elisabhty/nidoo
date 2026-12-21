@@ -1,12 +1,12 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
-import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { MoodSheet } from '../components/sheets'
-import { JoinRequests } from '../components/requests'
-import { Art, Avatar, Btn, choisir, confirmer, Nombre, RetourAccueil, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
+import { JoinRequests, nomsDemandes, titreDemandes } from '../components/requests'
+import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, RetourAccueil, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { select, success, tap, warn } from '../lib/haptic'
@@ -18,7 +18,7 @@ import { WIDGETS } from '../lib/widgets'
 import type { Drawing, HouseType, Member, ReglagesNotifications } from '../lib/types'
 import { reglagesPushVisibles } from '../lib/push'
 import { AGES, lookOf } from '../lib/look'
-import { errorText, familyLabel, isToday } from '../lib/util'
+import { ago, errorText, familyLabel, isToday } from '../lib/util'
 import { HousePicker } from '../components/pickers'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
@@ -170,6 +170,11 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   const [procheId, setProcheId] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
   const proche = members.find((m) => m.id === procheId)
+  // le titre suit les demandes (« On accueille Ely ? », « Qui rejoint la maison ? ») ; la dernière acceptée ou refusée,
+  // il reste le même pendant que la fenêtre dit « Toutes les demandes ont été examinées »
+  const [titreFenetreDemandes, setTitreFenetreDemandes] = useState('Qui rejoint la maison ?')
+  const titreDemandesActuel = state.requests.length ? titreDemandes(state.requests) : titreFenetreDemandes
+  if (titreDemandesActuel !== titreFenetreDemandes) setTitreFenetreDemandes(titreDemandesActuel)
   const q = texteRecherche(recherche)
   const visibles = [me, ...members.filter((m) => m.id !== me.id)].filter((m) => texteRecherche(m.display_name).includes(q))
 
@@ -224,8 +229,8 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
             <button type="button" onClick={() => (select(), setSheet('demandes'))} aria-haspopup="dialog" className="presse flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-[#fbefdb] px-3 py-2 text-left text-[#60451f]">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/80" aria-hidden="true"><UserRoundPlus size={19} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sous font-extrabold">{state.requests.length === 1 ? '1 demande à examiner' : `${state.requests.length} demandes à examiner`}</span>
-                <span className="block wrap-break-word text-note">{state.requests.length === 1 ? `${state.requests[0].display_name} souhaite rejoindre la maison` : 'Des proches souhaitent rejoindre la maison'}</span>
+                <span className="block text-sous font-extrabold">{state.requests.length === 1 ? '1 demande en attente' : `${state.requests.length} demandes en attente`}</span>
+                <span className="block wrap-break-word text-note">{state.requests.length === 1 ? `${state.requests[0].display_name} aimerait rejoindre la maison` : nomsDemandes(state.requests)}</span>
               </span>
               <ChevronRight size={18} className="shrink-0" aria-hidden="true" />
             </button>
@@ -240,7 +245,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
             </div>
             <div className="min-w-0 flex-1">
               <h2 id="famille-active" className="wrap-break-word font-rond text-titre3 leading-tight">{familyLabel(family.name)}</h2>
-              <p className="mt-1 text-note text-brume"><Nombre n={members.length} /> membre{members.length > 1 ? 's' : ''}{sansTelephone ? <> · <Nombre n={sansTelephone} /> sans téléphone</> : ''}</p>
+              <p className="mt-1 text-note text-brume"><Nombre n={members.length} /> membre{members.length > 1 ? 's' : ''}{sansTelephone ? <>, dont <Nombre n={sansTelephone} /> sans téléphone</> : ''}</p>
             </div>
           </div>
           {/* les deux façons d'agrandir la famille, au même endroit (Elisa, 3 déc. : « Mes proches », plus pratique) :
@@ -258,7 +263,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         </section>
 
         <section className="mx-4 mt-4" aria-labelledby="membres-famille">
-          <h2 id="membres-famille" className="mb-2 px-1 font-rond text-titre3">Les membres</h2>
+          <h2 id="membres-famille" className="mb-2 px-1 font-rond text-titre3">Membres de la maison</h2>
           {(members.length >= 6 || q) && (
             <div className="mb-2.5"><SearchField value={recherche} onChange={setRecherche} placeholder="Rechercher un proche" /></div>
           )}
@@ -452,23 +457,15 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         setSheet(null)
         setDessin({ to: id })
       }} />}
-      {sheet === 'demandes' && admin && <Sheet title="Demandes en attente" onClose={() => setSheet(null)}><JoinRequests places={places} /></Sheet>}
+      {sheet === 'demandes' && admin && <Sheet title={titreFenetreDemandes} onClose={() => setSheet(null)}><JoinRequests places={places} /></Sheet>}
       {proche && (
         <Sheet title={proche.display_name} onClose={() => setProcheId(null)}>
-          <div className="flex items-center gap-3 rounded-groupe bg-teinte-doux px-4 py-3">
-            <Avatar m={proche} size={60} mood />
-            <div className="min-w-0 flex-1">
-              <InfosMembre membre={proche} fiche />
-            </div>
-          </div>
-          {/* l'appeler, lui écrire (son numéro, s'il l'a donné) */}
-          {proche.telephone ? (
-            <AppelerEcrire numero={proche.telephone} nom={proche.display_name} className="mt-3" />
-          ) : proche.user_id ? (
-            <p className="mt-2.5 px-1 text-note text-brume">Pas encore de numéro : {proche.display_name} peut l’ajouter dans Famille › Réglages.</p>
-          ) : null}
+          {/* la fiche d'un proche (Elisa, 21 déc. : « de manière plus ui ux ») : son personnage en grand, puis son humeur du
+              jour et son téléphone, chacun avec son titre et une vraie phrase */}
+          <FicheProche membre={proche} />
+          {proche.telephone && <AppelerEcrire numero={proche.telephone} nom={proche.display_name} className="mt-3" sansNumero />}
           <Btn className="mt-4" onClick={() => (setProcheId(null), setDessin({ to: proche.id }))}>
-            <Heart size={18} aria-hidden="true" /> Créer une attention
+            <Heart size={18} aria-hidden="true" /> Lui envoyer une petite attention
           </Btn>
           {!proche.user_id && (
             <div className="groupe mt-3">
@@ -477,7 +474,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
               {(admin || proche.managed_by === me.id) && <Row label="Retirer de la maison" danger last onClick={() => void retirerPetit(proche)} />}
             </div>
           )}
-          {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer ce membre</Btn>}
+          {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer son profil</Btn>}
         </Sheet>
       )}
       {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
@@ -682,6 +679,72 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
       {petit && <PetitSheet depart={petit} onClose={() => setPetit(null)} />}
       {humeurDe && <MoodSheet member={humeurDe} onClose={() => setHumeurDe(null)} />}
     </>
+  )
+}
+
+/** Le haut de la fiche d'un proche : son personnage, son rôle, puis « Humeur du jour » et « Téléphone ». L'appli ne
+ *  connaît pas le genre de chacun : la phrase du numéro parle du numéro (« Il s'ajoute… »), pas de « il » ou « elle ». */
+function FicheProche({ membre }: { membre: Member }) {
+  const humeur = isToday(membre.mood_at) ? moodOf(membre.mood) : null
+  const nom = membre.display_name
+  return (
+    <>
+      <div className="flex flex-col items-center text-center">
+        <Avatar m={membre} size={92} mood />
+        <p className="mt-2 text-sous text-brume">
+          {!membre.user_id ? (
+            `${AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone`
+          ) : membre.role === 'responsable' ? (
+            <span className="font-semibold text-teinte-fonce"><ShieldCheck size={15} className="-mt-0.5 mr-1 inline align-middle" aria-hidden="true" />Responsable de la maison</span>
+          ) : (
+            'Membre de la maison'
+          )}
+        </p>
+      </div>
+      <div className="groupe mt-4 shadow-carte">
+        <LigneFiche
+          titre="Humeur du jour"
+          teinte={humeur?.color ?? '#E3A008'}
+          icone={humeur ? <Art name={`humeur-${humeur.key}`} size={30} /> : <Smile size={19} strokeWidth={2.3} />}
+          last={!membre.user_id}
+        >
+          {humeur ? (
+            <>
+              <span className="font-semibold text-encre">{humeur.label}</span>
+              {membre.mood_note ? ` · « ${membre.mood_note} »` : ''}
+              {membre.mood_at && <span className="block">Partagée {ago(membre.mood_at)}</span>}
+            </>
+          ) : membre.user_id ? (
+            `${nom} n’a pas encore partagé son humeur aujourd’hui.`
+          ) : (
+            `Personne n’a encore donné l’humeur de ${nom} aujourd’hui.`
+          )}
+        </LigneFiche>
+        {membre.user_id && (
+          <LigneFiche titre="Téléphone" teinte="#2E9E5B" icone={<Phone size={18} strokeWidth={2.3} />} last>
+            {membre.telephone ? (
+              <span className="text-encre">{numeroAvecDrapeau(membre.telephone)}</span>
+            ) : (
+              `${nom} n’a pas encore renseigné son numéro de téléphone. Il s’ajoute dans Notre famille › Réglages.`
+            )}
+          </LigneFiche>
+        )}
+      </div>
+    </>
+  )
+}
+
+function LigneFiche({ titre, teinte, icone, last, children }: { titre: string; teinte: string; icone: ReactNode; last?: boolean; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 pl-4">
+      <span className="mt-3.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]" style={{ background: nuance(teinte, 0.82), color: nuance(teinte, -0.25) }} aria-hidden="true">
+        {icone}
+      </span>
+      <div className={`min-w-0 flex-1 py-3.5 pr-4 ${last ? '' : 'border-b border-trait'}`}>
+        <h3 className="text-sous font-bold text-encre">{titre}</h3>
+        <p className="mt-0.5 wrap-break-word text-sous leading-snug text-brume">{children}</p>
+      </div>
+    </div>
   )
 }
 

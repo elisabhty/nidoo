@@ -338,7 +338,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           {/* mon avatar ouvre « Notre famille » : proches, maisons, réglages (l'ancien onglet Famille). La clé dit
               « réglages » d'un coup d'œil, la pastille compte les demandes à examiner (Elisa, 11 déc.). L'humeur du
               jour se partage toujours depuis ma tête, dans la rangée de la famille. */}
-          <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative z-[3] flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label={state.requests.length ? `Notre famille et réglages. ${state.requests.length} demande${state.requests.length > 1 ? 's' : ''} à examiner` : 'Notre famille et réglages'}>
+          <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative z-[3] flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label={state.requests.length ? `Notre famille et réglages. ${state.requests.length} demande${state.requests.length > 1 ? 's' : ''} en attente` : 'Notre famille et réglages'}>
             {/* sans le petit panda de l'humeur : il dépassait derrière la clé, et la maison le montre déjà */}
             <Avatar m={me} size={40} />
             {/* la clé des réglages : tout entière dans son rond (Elisa, 12 déc. : « c'était le rond clé aussi »), petit

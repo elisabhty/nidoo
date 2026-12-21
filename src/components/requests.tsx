@@ -3,9 +3,25 @@ import { tap } from '../lib/haptic'
 import { marquerScene } from '../lib/scenesAccueil'
 import { useHome } from '../lib/store'
 import type { JoinRequest } from '../lib/types'
-import { ago } from '../lib/util'
+import { Ago } from '../lib/util'
 import { Avatar, confirmer } from './ui'
 import { EcranPanda } from './victoire'
+
+// Les mots des demandes (Elisa, 21 déc.) : une seule, on parle de la personne (« On accueille Ely ? ») ; plusieurs, de
+// la maison (« Qui rejoint la maison ? »), avec leurs prénoms sur le bandeau de Notre famille.
+
+/** « Ely », « Ely et Inès », « Ely, Inès, Noé et Lina », puis « Ely, Inès, Noé et 3 autres » au-delà de quatre. */
+export function nomsDemandes(demandes: Pick<JoinRequest, 'display_name'>[]): string {
+  const noms = demandes.map((d) => d.display_name)
+  if (noms.length <= 1) return noms[0] ?? ''
+  if (noms.length <= 4) return `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+  return `${noms.slice(0, 3).join(', ')} et ${noms.length - 3} autres`
+}
+
+/** Le titre de la fenêtre des demandes. */
+export function titreDemandes(demandes: Pick<JoinRequest, 'display_name'>[]): string {
+  return demandes.length === 1 ? `On accueille ${demandes[0].display_name} ?` : 'Qui rejoint la maison ?'
+}
 
 /** Demandes d’entrée, réservées aux responsables de la maison. */
 export function JoinRequests({ places }: { places: number }) {
@@ -60,31 +76,59 @@ export function JoinRequests({ places }: { places: number }) {
       </>
     )
 
+  const seule = state.requests.length === 1
+  const boutons = (r: JoinRequest, compact: boolean) => (
+    <>
+      <button type="button" onClick={() => (tap(), void repondre(r, false))} disabled={!!enCours} aria-label={`Refuser la demande de ${r.display_name}`} className={`presse rounded-full bg-remplissage text-sous font-semibold text-encre disabled:opacity-50 ${compact ? 'min-h-10 flex-1 px-3' : 'min-h-11 flex-1 px-3'}`}>
+        Refuser
+      </button>
+      <button type="button" onClick={() => (tap(), void repondre(r, true))} disabled={!!enCours || !places} aria-label={`Accepter la demande de ${r.display_name}`} className={`presse rounded-full bg-teinte text-sous font-semibold text-white disabled:bg-remplissage disabled:text-brume ${compact ? 'min-h-10 flex-1 px-3' : 'min-h-11 flex-1 px-3'}`}>
+        {enCours === r.id ? (compact ? '…' : 'En cours…') : 'Accepter'}
+      </button>
+    </>
+  )
+
   return (
     <>
-      <p className="mb-3 px-1 text-sous text-brume">Une fois accepté, un proche pourra voir la maison, les humeurs, le fil et l’agenda.</p>
+      <p className="mb-3 px-1 text-sous text-brume">
+        {seule
+          ? `Si tu acceptes, ${state.requests[0].display_name} rejoindra la maison et pourra voir les humeurs, le fil et l’agenda.`
+          : 'Chaque personne que tu acceptes pourra voir les humeurs, le fil et l’agenda de la maison.'}
+      </p>
       {!places && <p className="mb-3 rounded-[14px] bg-peche-doux px-3 py-2.5 text-sous font-semibold text-peche-fonce">Toutes les places sont prises. Une place doit se libérer pour accepter une demande.</p>}
-      <ul className="space-y-2.5">
-        {state.requests.map((r) => (
-          <li key={r.id} className="groupe border border-trait p-3.5 shadow-carte">
-            <div className="flex items-center gap-3">
-              <Avatar m={r} size={46} />
-              <div className="min-w-0 flex-1">
-                <h3 className="wrap-break-word font-rond text-titre3 leading-tight">{r.display_name}</h3>
-                <p className="mt-0.5 text-note text-brume">Demande envoyée {ago(r.created_at)}</p>
+      {seule ? (
+        // une seule demande : la grande carte, ses deux boutons en bas
+        <div className="groupe border border-trait p-3.5 shadow-carte">
+          <div className="flex items-center gap-3">
+            <Avatar m={state.requests[0]} size={52} />
+            <div className="min-w-0 flex-1">
+              <h3 className="wrap-break-word font-rond text-titre3 leading-tight">{state.requests[0].display_name}</h3>
+              <p className="mt-0.5 text-note text-brume">Demande reçue {Ago(state.requests[0].created_at).toLowerCase()}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2">{boutons(state.requests[0], false)}</div>
+        </div>
+      ) : (
+        // plusieurs : une ligne chacun, Refuser / Accepter à droite ; sur un écran trop étroit (ou en texte agrandi),
+        // les boutons passent dessous et prennent toute la largeur (sur la même ligne, le nom garde presque toute la
+        // place libre : grow-[999] contre grow)
+        <ul className="space-y-2.5">
+          {state.requests.map((r) => (
+            <li key={r.id} className="groupe border border-trait px-3 py-3 shadow-carte">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2.5">
+                <div className="flex min-w-[8.25rem] grow-[999] basis-0 items-center gap-2.5">
+                  <Avatar m={r} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="wrap-break-word font-rond text-corps font-bold leading-tight">{r.display_name}</h3>
+                    <p className="mt-0.5 whitespace-nowrap text-note text-brume">{Ago(r.created_at)}</p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 grow gap-2">{boutons(r, true)}</div>
               </div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => (tap(), void repondre(r, false))} disabled={!!enCours} aria-label={`Refuser la demande de ${r.display_name}`} className="presse min-h-11 flex-1 rounded-full bg-remplissage px-3 text-sous font-semibold text-encre disabled:opacity-50">
-                Refuser
-              </button>
-              <button type="button" onClick={() => (tap(), void repondre(r, true))} disabled={!!enCours || !places} aria-label={`Accepter la demande de ${r.display_name}`} className="presse min-h-11 flex-1 rounded-full bg-teinte px-3 text-sous font-semibold text-white disabled:bg-remplissage disabled:text-brume">
-                {enCours === r.id ? 'En cours…' : 'Accepter'}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      )}
       {fete}
     </>
   )
