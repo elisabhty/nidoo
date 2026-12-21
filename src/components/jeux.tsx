@@ -68,7 +68,7 @@ const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : 
 // Solo : avec le compagnon de la famille. La tour est un duel (Elisa, 29 nov.) : elle était rangée « En famille ».
 // Puissance 4, morpion et bataille navale se jouent aussi contre lui (21 déc.).
 const JOUEURS: Record<string, Joueurs> = {
-  tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
+  tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, avec: 'Mochi', min: 2, max: 2 },
   puissance4: { solo: true, min: 2, max: 2 }, morpion: { solo: true, min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { solo: true, min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   moitie: { min: 2, max: 2 },
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
@@ -339,7 +339,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
               return (
                 <div key={r.titre} className="mt-5">
                   <h3 className="mx-5 font-rond text-titre3 text-encre">{r.titre}</h3>
-                  <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide.replace('{compagnon}', compagnonJeu().nom)}</p>
+                  <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide.replace('{compagnon}', compagnonJeu().nom)}{r.jeux.includes('porte') && compagnonJeu().nom !== 'Mochi' ? ' À On porte !, c’est Mochi qui porte avec toi.' : ''}</p>
                   <div className="jeux-grille mx-4">
                     {jeux.map((k) => {
                       if (k === 'porte') return <PorteTuile key={k} joueurs={JOUEURS.porte} onOpen={() => setPorte(true)} />
