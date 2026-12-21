@@ -4,6 +4,7 @@ import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defi
 import { select, success, tap, warn } from '../lib/haptic'
 import { MOT_ESSAIS, type MotMoi } from '../lib/parties'
 import { useHome } from '../lib/store'
+import { animationsCalmes } from '../lib/fete'
 import { errorText, todayKey } from '../lib/util'
 import { Avatar, Page } from './ui'
 import { VictoirePanda } from './victoire'
@@ -91,16 +92,23 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const mots = moi?.mots ?? []
   const fini = !!ligne?.trouve || motifs.length >= MOT_ESSAIS || !!moi?.solution
 
+  // le clavier se colore quand la rangée a fini de se retourner, pas avant (il ne dévoile plus la réponse en avance)
+  const [vusAuClavier, setVusAuClavier] = useState(mots.length)
+  useEffect(() => {
+    if (mots.length <= vusAuClavier) return setVusAuClavier(mots.length)
+    const t = window.setTimeout(() => setVusAuClavier(mots.length), animationsCalmes() ? 0 : 1050)
+    return () => window.clearTimeout(t)
+  }, [mots.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const touches = useMemo(() => {
     const t: Record<string, string> = {}
-    mots.forEach((w, i) =>
+    mots.slice(0, vusAuClavier).forEach((w, i) =>
       [...w].forEach((ch, k) => {
         const v = motifs[i]?.[k] ?? '0'
         if (!t[ch] || v > t[ch]) t[ch] = v
       }),
     )
     return t
-  }, [mots, motifs])
+  }, [mots, motifs, vusAuClavier])
 
   const tape = (ch: string) => {
     if (fini || busy) return
@@ -181,7 +189,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
                     background: m ? COULEUR[m[k]] : '#FFFFFF',
                     color: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : '#2B2540',
                     boxShadow: m ? 'inset 0 -3px 0 rgba(0,0,0,0.1)' : ch.trim() ? 'inset 0 0 0 2px #B9A6F5' : 'inset 0 0 0 1.5px #E4E0EE',
-                    animation: m && i === mots.length - 1 ? `jeuTuile 0.4s ease-out ${k * 0.08}s both` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
+                    animation: m && i === mots.length - 1 ? `jeuTuile 0.5s ease-in-out ${k * 0.11}s both` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
                   }}
                 >
                   {ch.trim()}
@@ -192,7 +200,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         })}
         {bulle && <p className="anim-pop pointer-events-none absolute left-1/2 top-1/2 z-10 w-max max-w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teinte px-4 py-2 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{bulle}</p>}
       </div>
-      <style>{'@keyframes jeuTuile { from { transform: rotateX(90deg); } to { transform: rotateX(0); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"] { animation: none !important; } }'}</style>
+      <style>{'@keyframes jeuTuile { 0%, 49.9% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"] { animation: none !important; } }'}</style>
       {refus?.texte && !fini && <p key={refus.n} role="status" className="anim-entre mt-2 text-center text-note font-semibold text-peche-fonce">{refus.texte}</p>}
       {fini && !bulle && <p className="mt-3 text-center text-sous font-semibold text-teinte-fonce">{ligne?.trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : moi?.solution ? `Le mot était ${moi.solution}` : 'Grille finie'} Nouveau mot demain.</p>}
       {fini && !!motifs.length && (
