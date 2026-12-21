@@ -3,7 +3,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
-import { CATEGORIES, chercherRecettes, estAjoutee, photoDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
+import { CATEGORIES, chercherRecettes, estAjoutee, FONDS_PLATS, photoDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { lienDans, nomDuSite } from '../lib/lienImport'
@@ -26,15 +26,7 @@ import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
 import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs, useTic } from '../lib/minuteurs'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
-export const FONDS: Record<Categorie, string> = {
-  quotidien: 'linear-gradient(160deg, #FFF3EA 0%, #FFDCC8 100%)',
-  weekend: 'linear-gradient(160deg, #F5EFFD 0%, #E2D6F8 100%)',
-  entree: 'linear-gradient(160deg, #EFF8F0 0%, #D3EAD7 100%)',
-  dessert: 'linear-gradient(160deg, #FFF1F6 0%, #F9D5E2 100%)',
-  fete: 'linear-gradient(160deg, #FFF8E5 0%, #FBE2A9 100%)',
-  liste: 'linear-gradient(160deg, #F6F4FB 0%, #E5E0F1 100%)',
-  bebe: 'linear-gradient(160deg, #EEF6FF 0%, #D4E6FA 100%)',
-}
+export const FONDS = Object.fromEntries(Object.entries(FONDS_PLATS).map(([c, [haut, bas]]) => [c, `linear-gradient(160deg, ${haut} 0%, ${bas} 100%)`])) as Record<Categorie, string>
 
 /** Dans une étape, les durées en gras (« 35 min », « 1h30 », « 10 à 12 min ») : on les repère d'un coup d'œil. */
 const RE_TEMPS = /(\d+(?:\sà\s\d+)?(?:\smin\b|h(?:\d{2})?\b|\s°C))/

@@ -16,33 +16,30 @@ import { CompteurEtoiles } from './stars'
 const COULEUR = COULEURS_MOT
 const RANGEES = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN']
 const ECART = 6
+/** au plus petit (iPhone SE et texte agrandi) : en dessous, la page défile plutôt que de devenir illisible */
+const CASE_MIN = 26
+const LEGENDE = { '2': 'bien placée', '1': 'ailleurs', '0': 'absente' } as const
 
-/** La grille et le clavier tiennent dans l'écran, sans défiler (Elisa, 27 novembre : « tout doit tenir dans
- *  l'écran ») : la grille prend la place qui reste au-dessus du clavier ; sur un petit écran, les touches rapetissent. */
-function useTaillesQuiTiennent(enJeu: boolean) {
-  const grille = useRef<HTMLDivElement>(null)
-  const [t, setT] = useState({ largeur: 300, touche: 48 })
+/** Tout tient dans l'écran, sans défiler (Elisa, 27 nov. : « tout doit tenir dans l'écran » ; 22 déc. : « il faut que
+ *  tout rentre dans une page », la famille comprise) : la page est une colonne, la grille prend ce que les autres
+ *  laissent, ses cases rapetissent s'il le faut. */
+function useTaillesQuiTiennent() {
+  const zone = useRef<HTMLDivElement>(null)
+  const [t, setT] = useState({ largeur: 280, touche: 46 })
   useLayoutEffect(() => {
-    const g = grille.current
-    const boite = g?.closest('.overflow-y-auto') as HTMLElement | null
-    if (!g || !boite) return
+    const z = zone.current
+    if (!z) return
     const ajuster = () => {
-      const haut = g.getBoundingClientRect().top - boite.getBoundingClientRect().top + boite.scrollTop
-      // le bas de la page garde la barre du bas de l'iPhone, pas toute la marge prévue pour défiler
-      const bas = Math.max(8, parseFloat(getComputedStyle(boite).paddingBottom) - 20)
-      const touche = boite.clientHeight < 700 ? 42 : 48
-      // sous la grille : le clavier (3 rangées), la légende, les marges
-      const dessous = enJeu ? 12 + 3 * touche + 2 * ECART + 12 + 18 : 12 + 18
-      const place = boite.clientHeight - haut - bas - dessous
-      const parLaHauteur = ((place - 5 * ECART) / 6) * 5 + 4 * ECART
-      setT({ largeur: Math.floor(Math.max(170, Math.min(300, boite.clientWidth * 0.78, parLaHauteur))), touche })
+      const ecran = z.closest('[role=dialog]')?.clientHeight ?? window.innerHeight
+      const parLaHauteur = ((z.clientHeight - 5 * ECART) / 6) * 5 + 4 * ECART
+      setT({ largeur: Math.floor(Math.max(CASE_MIN * 5 + 4 * ECART, Math.min(320, z.clientWidth * 0.8, parLaHauteur))), touche: ecran < 620 ? 38 : ecran < 740 ? 42 : 48 })
     }
     ajuster()
     const ro = new ResizeObserver(ajuster)
-    ro.observe(boite)
+    ro.observe(z)
     return () => ro.disconnect()
-  }, [enJeu])
-  return { grille, ...t }
+  }, [])
+  return { zone, ...t }
 }
 
 export function useMotMoi() {
@@ -79,7 +76,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   }
   const [saisie, setSaisie] = useState('')
   const [busy, setBusy] = useState(false)
-  const [bulle, setBulle] = useState<string | null>(null)
+  // le mot, dès que le dernier essai le dévoile (avant que la page le relise)
+  const [solution, setSolution] = useState<string | null>(null)
   const [fete, setFete] = useState(false)
   // « Valider » trop tôt, ou un essai qui ne part pas : la rangée tremble, et l'explication s'écrit sous la grille
   // (la relecture du 6 déc. : pas de bannière)
@@ -130,7 +128,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       await reload()
       // trouvé : Panda fait sa danse de victoire (avec le carillon et les confettis)
       if (r.trouve) setFete(true)
-      else if (r.solution) setBulle(`Le mot était ${r.solution}`)
+      else if (r.solution) setSolution(r.solution)
     } catch (e) {
       refuser(errorText(e))
     } finally {
@@ -149,14 +147,13 @@ export function MotPage({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', k)
   })
 
-  const autres = state.members.filter((m) => m.user_id && m.id !== state.me.id)
   const lignes = Array.from({ length: MOT_ESSAIS }, (_, i) => i)
-  const { grille, largeur, touche } = useTaillesQuiTiennent(!fini)
+  const { zone, largeur, touche } = useTaillesQuiTiennent()
   const tuile = (largeur - 4 * ECART) / 5
 
   return (
     // les étoiles de la maison en haut à droite : les 2 du mot trouvé y volent depuis « Valider » (Elisa, 19 déc.)
-    <Page title="Mot mystère" onClose={onClose} trailing={<CompteurEtoiles />}>
+    <Page title="Mot mystère" onClose={onClose} compact trailing={<CompteurEtoiles />}>
       {fete && (
         <VictoirePanda
           prenom={state.me.display_name.split(' ')[0]}
@@ -170,8 +167,11 @@ export function MotPage({ onClose }: { onClose: () => void }) {
           onClose={() => setFete(false)}
         />
       )}
-      <p className="-mt-1 px-5 text-sous text-brume">Le même mot de 5 lettres pour toute la famille. Six essais pour le trouver.</p>
-      <div ref={grille} className="relative mx-auto mt-4 grid gap-1.5" style={{ width: largeur }}>
+      <p className="shrink-0 text-balance px-5 pt-1 text-center text-note text-brume">Le même mot pour toute la famille, en six essais.</p>
+      <FamilleDuMot />
+      {/* la grille, au milieu de la place qui reste */}
+      <div ref={zone} className="grid flex-1 place-items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART }}>
+      <div className="relative grid gap-1.5" style={{ width: largeur }}>
         {lignes.map((i) => {
           const w = i < mots.length ? mots[i] : i === mots.length && !fini ? saisie.padEnd(5, ' ') : '     '
           const m = motifs[i]
@@ -198,93 +198,102 @@ export function MotPage({ onClose }: { onClose: () => void }) {
             </div>
           )
         })}
-        {bulle && <p className="anim-pop pointer-events-none absolute left-1/2 top-1/2 z-10 w-max max-w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teinte px-4 py-2 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{bulle}</p>}
+      </div>
       </div>
       <style>{'@keyframes jeuTuile { 0%, 49.9% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"] { animation: none !important; } }'}</style>
-      {refus?.texte && !fini && <p key={refus.n} role="status" className="anim-entre mt-2 text-center text-note font-semibold text-peche-fonce">{refus.texte}</p>}
-      {fini && !bulle && <p className="mt-3 text-center text-sous font-semibold text-teinte-fonce">{ligne?.trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : moi?.solution ? `Le mot était ${moi.solution}` : 'Grille finie'} Nouveau mot demain.</p>}
-      {fini && !!motifs.length && (
-        <div className="mt-3 flex justify-center">
-          {partagee ? (
-            <p className="flex min-h-11 items-center gap-1.5 text-note font-semibold text-brume" role="status">
-              <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta grille est dans le fil
-            </p>
-          ) : (
-            <button type="button" onClick={() => void partager()} disabled={partage} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-semibold text-teinte-fonce disabled:opacity-60">
-              <Share size={17} strokeWidth={2.4} aria-hidden="true" /> {partage ? 'Partage…' : 'Partager ma grille dans le fil'}
-            </button>
-          )}
-        </div>
-      )}
-
-      {!fini && (
-        <div className="mx-2 mt-3 flex flex-col gap-1.5">
-          {RANGEES.map((r, ri) => (
-            <div key={r} className="flex justify-center gap-1">
-              {ri === 2 && (
-                // « Valider » plutôt qu'« Entrée » (Elisa, 29 nov. : « je préfère un bouton confirmer ou valider »)
-                // toujours touchable : trop tôt, la rangée tremble (au lieu d'un bouton grisé qui ne dit rien)
-                <button onClick={() => void valide()} disabled={busy} aria-label={saisie.length === 5 ? 'Valider le mot' : `Valider le mot (encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''})`} style={{ height: touche }} className={`presse btn-fondu flex items-center gap-1 rounded-[10px] px-2.5 text-mini font-bold text-white disabled:opacity-40 ${saisie.length === 5 ? 'bg-teinte' : 'bg-[#B9A6F5]'}`}>
-                  <Check size={14} strokeWidth={3.2} aria-hidden="true" /> VALIDER
-                </button>
-              )}
-              {[...r].map((ch) => (
-                <button
-                  key={ch}
-                  onClick={() => tape(ch)}
-                  className="presse touche-mot w-[8.6vw] max-w-[38px] rounded-[10px] text-sous font-bold"
-                  style={{ height: touche, background: touches[ch] ? COULEUR[touches[ch]] : '#FFFFFF', color: touches[ch] && touches[ch] !== '0' ? '#fff' : touches[ch] === '0' ? '#8A869A' : '#2B2540', boxShadow: '0 2px 0 rgba(0,0,0,0.08)' }}
-                >
-                  {ch}
-                </button>
-              ))}
-              {ri === 2 && (
-                <button onClick={efface} disabled={!saisie || busy} aria-label="Effacer une lettre" style={{ height: touche }} className="presse rounded-[10px] bg-white px-2.5 text-mini font-bold text-encre shadow-[0_2px_0_rgba(0,0,0,0.08)] disabled:opacity-40">
-                  EFFACER
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="mx-5 mt-3 flex justify-center gap-3 text-mini text-brume">
-        <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR['2'] }} /> bien placée</span>
-        <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR['1'] }} /> ailleurs</span>
-        <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR['0'] }} /> absente</span>
+      {/* juste au-dessus du clavier : ce que disent les couleurs ; un essai refusé s'explique à la même place, rien ne bouge */}
+      <div className="grid min-h-6 shrink-0 place-items-center px-4 py-2">
+        {refus?.texte && !fini ? (
+          <p key={refus.n} role="status" className="anim-fondu text-center text-note font-semibold leading-tight text-peche-fonce">{refus.texte}</p>
+        ) : (
+          <p className="flex flex-wrap justify-center gap-x-3 text-mini leading-tight text-brume">
+            {(['2', '1', '0'] as const).map((c) => <span key={c} className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR[c] }} aria-hidden="true" /> {LEGENDE[c]}</span>)}
+          </p>
+        )}
       </div>
 
-      {/* chacun par sa tête (Elisa, 19 déc.) : ses essais en pastille sur son avatar, la coche verte pour qui l'a trouvé ;
-          moi d'abord. Jamais les lettres. */}
-      <p className="entete mt-6">La famille aujourd’hui</p>
-      <div className="groupe mx-4 mb-6 px-1.5 pb-3 pt-3.5 shadow-carte">
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(70px,1fr))] gap-y-3">
-          {[state.me, ...autres].map((m) => {
-            const l = state.mot.find((x) => x.member_id === m.id)
-            const n = l?.motifs.length ?? 0
-            const trouve = !!l?.trouve
-            const rate = !trouve && n >= MOT_ESSAIS
-            const qui = m.id === state.me.id ? 'Moi' : m.display_name.split(' ')[0]
-            const etat = !n ? 'Pas encore joué' : trouve ? `Trouvé en ${n} essai${n > 1 ? 's' : ''}` : rate ? 'Pas trouvé' : `${n} essai${n > 1 ? 's' : ''} sur ${MOT_ESSAIS}`
-            return (
-              <li key={m.id} className="flex min-w-0 flex-col items-center gap-1 text-center" aria-label={`${qui} : ${etat}`}>
-                <span className={`relative transition-opacity duration-300 ${n ? '' : 'opacity-45'}`} aria-hidden="true">
-                  <Avatar m={m} size={46} />
-                  {n > 0 && (
-                    <span key={`${n}-${trouve}`} className={`anim-pop absolute -bottom-1 -right-2 flex h-[22px] min-w-[22px] items-center justify-center gap-px rounded-full px-1.5 text-mini font-extrabold tabular-nums ring-2 ring-carte ${trouve ? 'bg-vert text-white' : rate ? 'bg-[#DEDAE8] text-encre/65' : 'bg-teinte text-white'}`}>
-                      {trouve && <Check size={12} strokeWidth={3.6} />}{n}
-                    </span>
-                  )}
-                </span>
-                <span className="w-full truncate px-0.5 text-note font-semibold" aria-hidden="true">{qui}</span>
-                <span className={`-mt-1 w-full truncate px-0.5 text-mini ${trouve ? 'font-bold text-vert-fonce' : 'text-brume'}`} aria-hidden="true">{!n ? 'Pas encore' : trouve ? 'Trouvé' : rate ? 'Pas trouvé' : 'En cours'}</span>
-              </li>
-            )
-          })}
-        </ul>
-        {autres.length === 0 && <p className="px-2.5 pt-3 text-note text-brume">Invite des proches pour jouer au même mot.</p>}
+      {/* le clavier ; une fois fini, le mot et le partage, à la même place (la grille ne bouge pas) */}
+      <div className="flex shrink-0 flex-col justify-center gap-1.5 px-2" style={{ minHeight: 3 * touche + 2 * ECART }}>
+        {fini ? (
+          <div className="anim-entre flex flex-col items-center gap-3">
+            <p className="text-center text-note leading-snug text-brume" role="status">
+              <span className="mb-0.5 block font-rond text-titre3 font-bold text-encre">{ligne?.trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : solution ?? moi?.solution ? <>Le mot était <span className="text-teinte-fonce">{solution ?? moi?.solution}</span></> : 'Grille finie'}</span>
+              Nouveau mot demain
+            </p>
+            {!!motifs.length && (partagee ? (
+              <p className="flex min-h-11 items-center gap-1.5 text-note font-semibold text-brume" role="status">
+                <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta grille est dans le fil
+              </p>
+            ) : (
+              <button type="button" onClick={() => void partager()} disabled={partage} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-semibold text-teinte-fonce disabled:opacity-60">
+                <Share size={17} strokeWidth={2.4} aria-hidden="true" /> {partage ? 'Partage…' : 'Partager ma grille dans le fil'}
+              </button>
+            ))}
+          </div>
+        ) : RANGEES.map((r, ri) => (
+          // vingt colonnes, deux par lettre : les trois rangées s'arrêtent au même bord
+          <div key={r} className="grid gap-x-1" style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}>
+            {ri === 2 && (
+              // « Valider » plutôt qu'« Entrée » (Elisa, 29 nov. : « je préfère un bouton confirmer ou valider »)
+              // toujours touchable : trop tôt, la rangée tremble (au lieu d'un bouton grisé qui ne dit rien)
+              <button onClick={() => void valide()} disabled={busy} aria-label={saisie.length === 5 ? 'Valider le mot' : `Valider le mot (encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''})`} style={{ height: touche, fontSize: 'clamp(10.5px, 3.1vw, 13px)' }} className={`presse btn-fondu col-span-4 rounded-[10px] font-bold text-white disabled:opacity-40 ${saisie.length === 5 ? 'bg-teinte' : 'bg-[#B9A6F5]'}`}>
+                VALIDER
+              </button>
+            )}
+            {[...r].map((ch) => (
+              <button
+                key={ch}
+                onClick={() => tape(ch)}
+                className="presse touche-mot col-span-2 rounded-[10px] text-sous font-bold"
+                style={{ height: touche, background: touches[ch] ? COULEUR[touches[ch]] : '#FFFFFF', color: touches[ch] && touches[ch] !== '0' ? '#fff' : touches[ch] === '0' ? '#8A869A' : '#2B2540', boxShadow: '0 2px 0 rgba(0,0,0,0.08)' }}
+              >
+                {ch}
+              </button>
+            ))}
+            {ri === 2 && (
+              <button onClick={efface} disabled={!saisie || busy} aria-label="Effacer une lettre" style={{ height: touche, fontSize: 'clamp(10.5px, 3.1vw, 13px)' }} className="presse col-span-4 rounded-[10px] bg-white font-bold text-encre shadow-[0_2px_0_rgba(0,0,0,0.08)] disabled:opacity-40">
+                EFFACER
+              </button>
+            )}
+          </div>
+        ))}
       </div>
     </Page>
+  )
+}
+
+/** Qui a joué aujourd'hui, en une rangée au-dessus de la grille : chacun par sa tête (Elisa, 19 déc.), ses essais en
+ *  pastille sur son avatar, la coche verte pour qui l'a trouvé ; moi d'abord. Jamais les lettres. Une grande famille
+ *  défile sur le côté. */
+function FamilleDuMot() {
+  const { state } = useHome()
+  const autres = state.members.filter((m) => m.user_id && m.id !== state.me.id)
+  if (!autres.length) return <p className="shrink-0 px-5 pb-1 pt-0.5 text-center text-note text-brume">Invite des proches pour jouer au même mot.</p>
+  return (
+    <ul className="no-bar mx-4 mb-3 mt-2.5 flex shrink-0 overflow-x-auto rounded-[20px] bg-carte px-1.5 pb-2 pt-2.5 shadow-carte [@media(max-height:619px)]:mb-2 [@media(max-height:619px)]:mt-1.5 [@media(max-height:619px)]:pb-1 [@media(max-height:619px)]:pt-2" aria-label="La famille aujourd’hui">
+      {[state.me, ...autres].map((m) => {
+        const l = state.mot.find((x) => x.member_id === m.id)
+        const n = l?.motifs.length ?? 0
+        const trouve = !!l?.trouve
+        const rate = !trouve && n >= MOT_ESSAIS
+        const qui = m.id === state.me.id ? 'Moi' : m.display_name.split(' ')[0]
+        const etat = !n ? 'Pas encore joué' : trouve ? `Trouvé en ${n} essai${n > 1 ? 's' : ''}` : rate ? 'Pas trouvé' : `${n} essai${n > 1 ? 's' : ''} sur ${MOT_ESSAIS}`
+        return (
+          <li key={m.id} className="flex min-w-[76px] flex-1 flex-col items-center text-center" aria-label={`${qui} : ${etat}`}>
+            <span className={`relative transition-opacity duration-300 ${n ? '' : 'opacity-50'}`} aria-hidden="true">
+              <Avatar m={m} size={36} />
+              {n > 0 && (
+                <span key={`${n}-${trouve}`} className={`anim-pop absolute -bottom-1 -right-2.5 flex h-5 min-w-5 items-center justify-center gap-px rounded-full px-1 text-[11px] font-extrabold tabular-nums ring-2 ring-carte ${trouve ? 'bg-vert-fonce text-white' : rate ? 'bg-[#DEDAE8] text-encre/65' : 'bg-teinte text-white'}`}>
+                  {trouve && <Check size={11} strokeWidth={3.8} />}{n}
+                </span>
+              )}
+            </span>
+            <span className="mt-1 w-full truncate px-0.5 text-mini font-bold leading-tight" aria-hidden="true">{qui}</span>
+            <span className={`w-full truncate px-0.5 text-mini leading-tight [@media(max-height:619px)]:hidden ${trouve ? 'font-bold text-vert-fonce' : 'text-brume'}`} aria-hidden="true">{!n ? 'Pas encore' : trouve ? 'Trouvé' : rate ? 'Pas trouvé' : 'En cours'}</span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

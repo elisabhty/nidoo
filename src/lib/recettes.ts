@@ -20,6 +20,17 @@ export type Recette = {
   regimes: Regime[]; objectifs: Objectif[]; age: number | null
 }
 
+/** Le fond d'un plat selon sa catégorie (du haut vers le bas) : sa vignette dans l'appli, et sur son PDF. */
+export const FONDS_PLATS: Record<Categorie, [string, string]> = {
+  quotidien: ['#FFF3EA', '#FFDCC8'],
+  weekend: ['#F5EFFD', '#E2D6F8'],
+  entree: ['#EFF8F0', '#D3EAD7'],
+  dessert: ['#FFF1F6', '#F9D5E2'],
+  fete: ['#FFF8E5', '#FBE2A9'],
+  liste: ['#F6F4FB', '#E5E0F1'],
+  bebe: ['#EEF6FF', '#D4E6FA'],
+}
+
 export const CATEGORIES: { key: Categorie; label: string }[] = [
   { key: 'quotidien', label: 'Plats du quotidien' },
   { key: 'weekend', label: 'Plats du week-end' },

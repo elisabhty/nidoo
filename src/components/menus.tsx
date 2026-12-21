@@ -788,11 +788,21 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                                 select()
                                 if (m.batch) setFeuille('batch')
                                 else semaine.changer(m.id, { pret: !m.pret })
-                              }} className={`presse cible inline-flex min-h-9 items-center gap-1 text-note font-bold ${m.pret ? 'text-[#22784E]' : 'text-teinte-fonce'}`}>
-                                {m.pret ? <Check size={15} strokeWidth={3} /> : <CookingPot size={15} />}
-                                {m.pret ? 'Prêt' : m.batch ? 'À préparer' : 'À faire'}
+                              }} aria-pressed={m.batch ? undefined : !!m.pret} aria-label={m.batch ? `${nom} : ${m.pret ? 'prêt' : 'à préparer'}. Ouvrir Batch` : `Marquer ${nom} comme prêt`}
+                                className={`presse cible grid min-h-9 flex-1 place-items-center whitespace-nowrap rounded-full px-2.5 text-note font-bold transition-[background-color,box-shadow,color] duration-200 ${m.pret ? 'bg-vert-doux text-vert-fonce' : 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#B9A6F5]'}`}>
+                                {/* un rond à cocher, puis ce que le bouton fait : « À faire » se lisait comme une information
+                                    (Elisa, 22 déc. : « on peut pas comprendre qu'il faut cliquer dessus »). La place des mots
+                                    les plus longs est gardée : cocher ne pousse pas les portions à la ligne. */}
+                                {(m.pret ? [false, true] : [false]).map((pret) => (
+                                  <span key={String(pret)} aria-hidden={pret !== !!m.pret || undefined} className={`col-start-1 row-start-1 flex items-center gap-1.5 ${pret !== !!m.pret ? 'invisible' : ''}`}>
+                                    {m.batch && !pret ? <CookingPot size={15} strokeWidth={2.4} aria-hidden="true" /> : (
+                                      <span className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ${pret ? 'coche-saut bg-vert-fonce text-white' : 'shadow-[inset_0_0_0_2px_currentColor]'}`} aria-hidden="true">{pret && <Check size={11} strokeWidth={3.8} />}</span>
+                                    )}
+                                    {pret ? 'Prêt' : m.batch ? <>Préparer <ChevronRight size={14} strokeWidth={2.8} className="-ml-0.5 shrink-0" aria-hidden="true" /></> : 'Marquer prêt'}
+                                  </span>
+                                ))}
                               </button>
-                              <CompteurPortions nom={nom} n={quantite(m)} changer={(portions) => { select(); semaine.changer(m.id, { portions }) }} />
+                              <CompteurPortions large nom={nom} n={quantite(m)} changer={(portions) => { select(); semaine.changer(m.id, { portions }) }} />
                             </div>
                           </div>
                         )
@@ -1067,11 +1077,11 @@ function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; o
 
 /** « Ajouter au dîner » : on écrit tout de suite (ou on touche une idée toute faite), on choisit une recette, ou on
  *  prend l'idée de Nidoo, déjà nommée. */
-function CompteurPortions({ n, nom, changer, bebe = true }: { n: number; nom: string; bebe?: boolean; changer: (n: number) => void }) {
+function CompteurPortions({ n, nom, changer, bebe = true, large = false }: { n: number; nom: string; bebe?: boolean; /** il prend la place qui reste, à côté du bouton « Marquer prêt » (ou toute la ligne, sur un petit iPhone) */ large?: boolean; changer: (n: number) => void }) {
   return (
-    <span data-sans-glisser role="group" aria-label={`Portions pour ${bebe ? "bébé" : "la famille"} · ${nom}`} className="ml-auto inline-flex shrink-0 items-center rounded-full bg-teinte-doux px-0.5 text-teinte-fonce">
+    <span data-sans-glisser role="group" aria-label={`Portions pour ${bebe ? "bébé" : "la famille"} · ${nom}`} className={`inline-flex shrink-0 items-center rounded-full bg-teinte-doux px-0.5 text-teinte-fonce ${large ? 'flex-1 justify-between' : 'ml-auto'}`}>
       <button type="button" className="presse cible grid h-9 w-9 place-items-center rounded-full disabled:opacity-35" aria-label={bebe ? "Une portion bébé de moins" : "Une personne de moins"} disabled={n <= 1} onClick={() => changer(n - 1)}><Minus size={15} strokeWidth={2.8} /></button>
-      <span className="min-w-[67px] text-center text-note font-bold tabular-nums" aria-live="polite">{nbPortions(n)}</span>
+      <span className={`${large ? 'min-w-[58px] whitespace-nowrap' : 'min-w-[67px]'} text-center text-note font-bold tabular-nums`} aria-live="polite">{nbPortions(n)}</span>
       <button type="button" className="presse cible grid h-9 w-9 place-items-center rounded-full disabled:opacity-35" aria-label={bebe ? "Une portion bébé de plus" : "Une personne de plus"} disabled={n >= 30} onClick={() => changer(n + 1)}><Plus size={15} strokeWidth={2.8} /></button>
     </span>
   )
@@ -1130,20 +1140,23 @@ export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [],
   return (
     <Sheet title={titre} onClose={onClose}>
       <p className="-mt-1 text-note text-brume first-letter:uppercase">{quand}</p>
-      <form className="mt-3 flex items-center gap-2 rounded-[16px] bg-carte p-1.5 shadow-[inset_0_0_0_1px_#E4DFF2] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]" onSubmit={(e) => { e.preventDefault(); if (t.trim()) onEcrire(t.trim().slice(0, 80)) }}>
-        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} enterKeyHint="done" placeholder={avec ? 'Salade, fromage, yaourt…' : 'Restes, resto, pique-nique…'} aria-label="Écrire le repas" className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-hidden placeholder:text-brume" />
-        <button type="submit" disabled={!t.trim()} className="presse min-h-10 shrink-0 rounded-[12px] bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-40">Ajouter</button>
-      </form>
-      <div className="mt-2.5 flex flex-wrap gap-2">
-        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={`${pastille(false)} max-w-full`}><span className="shrink-0 text-[16px] leading-none" aria-hidden="true">{emojiDuMot(x)}</span><span className="truncate">{x}</span></button>)}
+      {/* les deux façons de choisir d'abord, en grand ; après « ou », les mots tout prêts et le reste (Elisa, 22 déc. :
+          « les deux cadres sont à mettre en avant ») */}
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <button type="button" onClick={() => (tap(), onRecettes())} className="presse flex min-h-[148px] flex-col items-start justify-between gap-3 rounded-[22px] bg-teinte p-4 text-left text-white shadow-[0_10px_22px_-12px_rgba(86,52,194,0.75)]">
+          <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-white/18" aria-hidden="true"><BookOpen size={23} strokeWidth={2.3} /></span>
+          <span className="text-sous font-bold leading-snug">Choisir une recette<span className="mt-0.5 block text-note font-medium text-white/85">Selon tes préférences</span></span>
+        </button>
+        <button type="button" disabled={!idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[148px] flex-col items-start justify-between gap-3 rounded-[22px] bg-carte p-4 text-left shadow-[inset_0_0_0_2px_#B9A6F5] disabled:opacity-50">
+          <span className="relative" aria-hidden="true">
+            {idee ? <Vignette r={idee} taille={48} grand /> : <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-teinte-doux text-teinte-fonce"><Sparkles size={22} strokeWidth={2.3} /></span>}
+            {idee && <span className="absolute -bottom-1.5 -right-1.5 grid h-6 w-6 place-items-center rounded-full bg-teinte text-white ring-2 ring-carte"><Sparkles size={13} strokeWidth={2.6} /></span>}
+          </span>
+          <span className="min-w-0 max-w-full text-sous font-bold leading-snug">{avec ? (idee?.cat === 'entree' ? 'Une idée d’entrée' : idee ? 'Une idée de dessert' : 'Une idée de Nidoo') : 'Une idée de Nidoo'}<span className="mt-0.5 line-clamp-2 block text-note font-semibold text-teinte-fonce">{idee ? idee.nom : avec ? 'Le repas est complet' : 'Plus d’idée pour ce repas'}</span></span>
+        </button>
       </div>
-      {onAvec && <button type="button" onClick={() => (select(), setBebe(true))} className="presse mt-3 flex w-full items-center gap-2.5 rounded-[18px] bg-teinte-doux px-3.5 py-3 text-left text-teinte-fonce">
-        <Baby size={22} strokeWidth={2.3} aria-hidden="true" />
-        <span className="min-w-0 flex-1"><span className="block text-sous font-bold">Pour bébé</span><span className="block text-note">Un plat avec ses propres portions</span></span>
-        <ChevronRight size={17} aria-hidden="true" />
-      </button>}
       {!!avec?.length && (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-2.5 space-y-2">
           {avec.map((x) => {
             const rep = reperesSurs(x)
             return (
@@ -1162,16 +1175,21 @@ export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [],
           })}
         </ul>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <button type="button" onClick={() => (tap(), onRecettes())} className="presse flex min-h-[104px] flex-col items-start gap-2 rounded-[18px] bg-carte p-3.5 text-left shadow-carte">
-          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-teinte-doux text-teinte-fonce" aria-hidden="true"><BookOpen size={18} strokeWidth={2.3} /></span>
-          <span className="text-note font-bold leading-snug">Choisir une recette<span className="mt-0.5 block font-medium text-brume">Selon tes préférences</span></span>
-        </button>
-        <button type="button" disabled={!idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[104px] flex-col items-start gap-2 rounded-[18px] bg-teinte-doux p-3.5 text-left disabled:opacity-50">
-          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-teinte text-white" aria-hidden="true"><Sparkles size={18} strokeWidth={2.3} /></span>
-          <span className="min-w-0 max-w-full text-note font-bold leading-snug">{avec ? (idee?.cat === 'entree' ? 'Une idée d’entrée' : idee ? 'Une idée de dessert' : 'Une idée de Nidoo') : 'Une idée de Nidoo'}<span className="mt-0.5 line-clamp-2 block font-semibold text-teinte-fonce">{idee ? idee.nom : avec ? 'Le repas est complet' : 'Plus d’idée pour ce repas'}</span></span>
-        </button>
+      <div className="mt-4 flex items-center gap-3 text-note font-semibold text-brume" role="separator">
+        <span className="h-px flex-1 bg-encre/12" aria-hidden="true" /> ou <span className="h-px flex-1 bg-encre/12" aria-hidden="true" />
       </div>
+      <form className="mt-3 flex items-center gap-2 rounded-[16px] bg-carte p-1.5 shadow-[inset_0_0_0_1px_#E4DFF2] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]" onSubmit={(e) => { e.preventDefault(); if (t.trim()) onEcrire(t.trim().slice(0, 80)) }}>
+        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} enterKeyHint="done" placeholder={avec ? 'Salade, fromage, yaourt…' : 'Restes, resto, pique-nique…'} aria-label="Écrire le repas" className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-hidden placeholder:text-brume" />
+        <button type="submit" disabled={!t.trim()} className="presse min-h-10 shrink-0 rounded-[12px] bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-40">Ajouter</button>
+      </form>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={`${pastille(false)} max-w-full`}><span className="shrink-0 text-[16px] leading-none" aria-hidden="true">{emojiDuMot(x)}</span><span className="truncate">{x}</span></button>)}
+      </div>
+      {onAvec && <button type="button" onClick={() => (select(), setBebe(true))} className="presse mt-3 flex w-full items-center gap-2.5 rounded-[18px] bg-teinte-doux px-3.5 py-3 text-left text-teinte-fonce">
+        <Baby size={22} strokeWidth={2.3} aria-hidden="true" />
+        <span className="min-w-0 flex-1"><span className="block text-sous font-bold">Pour bébé</span><span className="block text-note">Un plat avec ses propres portions</span></span>
+        <ChevronRight size={17} aria-hidden="true" />
+      </button>}
     </Sheet>
   )
 }
