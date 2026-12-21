@@ -1104,6 +1104,12 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .moitie-entre-g, .moitie-entre-d, .moitie-entre-ligne { animation: none; } }
 .bataille-onglet { border: 2px solid #111; background: #fff; color: #111; }
 .bataille-onglet-on { border: 2px solid #111; background: #fde047; color: #111; box-shadow: 1px 2px 0 #111; }
+/* les deux grilles glissent l'une vers l'autre (21 déc.) */
+.bataille-piste { transition: transform .5s cubic-bezier(.3, .8, .25, 1); }
+/* la consigne au-dessus d'un plateau, quand elle change d'un tour à l'autre */
+.consigne-duel { animation: consigne-duel .3s ease both; }
+@keyframes consigne-duel { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bataille-piste { transition: none; } .consigne-duel { animation: none; } }
 @media (max-width: 360px) {
   .game-room { width: calc(100% - 16px); }
   .game-table { margin-inline: 10px; padding: 12px 8px; }
@@ -2776,7 +2782,10 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
    se remplissent, et la suite glisse en bas */
 .soiree-envoi { pointer-events: none; }
 .soiree-envoi button { transition: opacity .28s ease, filter .28s ease; }
-.soiree-envoi button:not([data-choisi]) { opacity: .35; filter: saturate(.5); }
+.soiree-envoi button:not([data-choisi]):not([aria-pressed="true"]) { opacity: .35; filter: saturate(.5); }
+/* juste avant la suite, les choix s'estompent : le verdict (ou l'attente) prend leur place sans à-coup */
+.soiree-envoi .soiree-zone { animation: soiree-estompe .2s .36s ease forwards; }
+@keyframes soiree-estompe { to { opacity: .25; transform: translateY(-4px); } }
 .soiree-envoi [data-choisi] { position: relative; z-index: 2; animation: soiree-choisi .5s cubic-bezier(.2, .8, .3, 1.25) both; }
 .soiree-envoi [data-choisi]::after {
   content: '✓'; position: absolute; top: -10px; right: -8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
@@ -2785,21 +2794,31 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 }
 @keyframes soiree-choisi { 0% { transform: scale(1); } 40% { transform: scale(1.07) rotate(-1.5deg); } 100% { transform: scale(1.04) rotate(-1deg); } }
 @keyframes soiree-coche { from { transform: scale(0) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
-.soiree-revele { animation: soiree-retourne .55s cubic-bezier(.2, .9, .3, 1.12) both; transform-origin: 50% 30%; }
-@keyframes soiree-retourne {
-  0% { opacity: 0; transform: perspective(1000px) rotateX(-22deg) scale(.92) translateY(16px); }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: none; }
+/* Une seule carte pour toute la partie (21 déc. : « étudie bien les transitions… pas trop brutal ») : le fond passe en
+   douceur du jaune (répondre) au crème (attendre, découvrir) ; la question garde sa place et change de taille en
+   douceur ; seul le bas de la carte change, en fondu, et une nouvelle question arrive en fondu. */
+.soiree-manche { background-color: #FDE047; transition: background-color .5s ease; }
+.soiree-manche[data-etat="apres"] { background-color: #FEF9EE; }
+.soiree-q {
+  font-size: clamp(20px, calc(20px + (var(--libre) - 600px) * 0.055), 29px); text-wrap: pretty;
+  transition: font-size .45s cubic-bezier(.2, .8, .3, 1);
 }
-.soiree-revele .soiree-cadre { animation: soiree-ligne .45s cubic-bezier(.2, .8, .3, 1.15) both; animation-delay: .22s; }
-.soiree-revele .soiree-cadre:nth-child(2) { animation-delay: .32s; }
-.soiree-revele .soiree-cadre:nth-child(3) { animation-delay: .42s; }
-.soiree-revele .soiree-cadre:nth-child(4) { animation-delay: .52s; }
-.soiree-revele .soiree-cadre:nth-child(n+5) { animation-delay: .6s; }
+.soiree-q[data-taille="moyen"] { font-size: 22px; }
+.soiree-q[data-taille="petit"] { font-size: 15px; }
+.soiree-q[data-taille="verdict"] { font-size: clamp(16px, calc(16px + (var(--libre) - 600px) * 0.04), 21px); }
+.soiree-q-entre { animation: soiree-zone .4s cubic-bezier(.2, .8, .3, 1) both; }
+.soiree-zone-entre { animation: soiree-zone .32s .04s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes soiree-zone { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.soiree-revele { animation: soiree-zone .3s cubic-bezier(.2, .8, .3, 1) both; }
+.soiree-revele .soiree-cadre { animation: soiree-ligne .42s cubic-bezier(.2, .8, .3, 1.15) both; animation-delay: .1s; }
+.soiree-revele .soiree-cadre:nth-child(2) { animation-delay: .18s; }
+.soiree-revele .soiree-cadre:nth-child(3) { animation-delay: .26s; }
+.soiree-revele .soiree-cadre:nth-child(4) { animation-delay: .34s; }
+.soiree-revele .soiree-cadre:nth-child(n+5) { animation-delay: .42s; }
 @keyframes soiree-ligne { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
-.soiree-revele .soiree-remplit { transform-origin: left center; animation: soiree-remplit .8s .45s cubic-bezier(.2, .8, .3, 1) both; }
+.soiree-revele .soiree-remplit { transform-origin: left center; animation: soiree-remplit .75s .3s cubic-bezier(.2, .8, .3, 1) both; }
 @keyframes soiree-remplit { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.soiree-suite { animation: soiree-suite .4s .3s cubic-bezier(.2, .8, .3, 1.1) both; }
+.soiree-suite { animation: soiree-suite .38s .22s cubic-bezier(.2, .8, .3, 1.1) both; }
 @keyframes soiree-suite { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .soiree-barre { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), left 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 /* le curseur de « Grave à combien ? » : un thermomètre vert, jaune, rouge, à gros bouton blanc */
@@ -2812,6 +2831,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .soiree-entre { animation: none; }
   .soiree-barre, .soiree-carte, .soiree-bouton { transition: none; }
   .soiree-envoi [data-choisi], .soiree-envoi [data-choisi]::after, .soiree-revele, .soiree-revele .soiree-cadre, .soiree-revele .soiree-remplit, .soiree-suite { animation: none; }
+  .soiree-manche, .soiree-q { transition: none; }
+  .soiree-q-entre, .soiree-zone-entre, .soiree-envoi .soiree-zone { animation: none; }
 }
 
 /* ─────────── Les micro-animations de l'accueil et des écrans (Tailwind 4) ─────────── */

@@ -8,7 +8,7 @@ import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Partie } from '../lib/types'
 import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
-import { JEUX_CSS, Morpion, Puissance4 } from './jeux'
+import { CONSIGNE_DUEL, ConsigneDuel, JEUX_CSS, Morpion, Puissance4 } from './jeux'
 import { Bataille, PARTIES_CSS } from './parties'
 import { TeteCompagnon } from './teteCompagnon'
 import { CarteFin } from './carteFin'
@@ -122,7 +122,8 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
         </LigneSous>
         {fin === 1 && <Confettis />}
         <div className="game-table relative">
-          {aMoi && <p className="mb-3 text-center text-note text-brume">{kind === 'puissance4' ? 'Glisse le doigt sur une colonne, lâche pour déposer ton jeton.' : 'Choisis une case pour poser ton symbole.'}</p>}
+          {/* la même place à chaque tour : le plateau ne bouge plus quand le compagnon joue */}
+          <ConsigneDuel texte={!enCours ? '' : aMoi ? CONSIGNE_DUEL[kind] : `${c.nom} réfléchit…`} />
           {kind === 'puissance4' && <Puissance4 st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
           {kind === 'morpion' && <Morpion st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
         </div>
@@ -276,11 +277,8 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
           <Joueur moi={false} cote={2} actif={enCours && s.phase === 'tirs' && trait === PANDA} fini={fini} gagne={gagnant === PANDA} ligne={fini ? (gagnant === PANDA ? 'Victoire' : 'Bien joué') : s.phase === 'placement' ? 'Prêt' : trait === PANDA ? 'Vise…' : 'Attend'} />
         </div>
         {gagnant === me.id && <Confettis />}
-        <div className="relative h-0">
-          {bulle && <p role="status" className="anim-pop absolute inset-x-0 top-2 z-20 mx-auto w-max max-w-[92%] rounded-full bg-teinte px-4 py-1.5 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{bulle}</p>}
-        </div>
         <div className="game-table">
-          <Bataille p={p} sec={sec} me={me.id} members={state.members} busy={occupe} act={act} dire={dire} />
+          <Bataille p={p} sec={sec} me={me.id} members={state.members} busy={occupe} act={act} dire={dire} annonce={bulle} />
         </div>
         {fini && carte && (() => {
           // mes tirs sur sa flotte : combien, et combien ont touché

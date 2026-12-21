@@ -41,7 +41,7 @@ import { errorText } from '../lib/util'
 import { Ardoise, DessinVue, MoitiesVue } from './ardoise'
 import { souvenirsDeTous } from '../lib/accesAlbums'
 import { TourJeu } from './tourJeu'
-import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
+import { Art, Avatar, Btn, confirmer, Confettis, Page, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
 import { inviterDansSalle, RelancerJoueur, useSalle } from './salle'
 import { CompteurEtoiles } from './stars'
@@ -59,10 +59,6 @@ const CORAIL = '#FF8A7A'
 
 // PANDA : le compagnon de la famille, qui joue quand on est seul (lib/compagnonJeu.ts)
 const nom = (members: Member[], id: string | null | undefined, me: string) => (id === PANDA ? compagnonJeu().nom : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
-const noms = (ids: string[], members: Member[], me: string) => {
-  const l = ids.map((x) => nom(members, x, me))
-  return l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`
-}
 
 /** Une phrase pour dire où en est une partie. */
 export function statutPartie(p: Partie, members: Member[], me: string) {
@@ -552,12 +548,10 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           />
         )}
         {/* la bulle (« Non… encore 2 essais ») passe par-dessus, sans pousser le jeu vers le bas */}
-        <div className="relative h-0">
-          {msg && <p role="status" className="anim-pop absolute inset-x-0 top-2 z-20 mx-auto w-max max-w-[92%] rounded-full bg-teinte px-4 py-1.5 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{msg}</p>}
-        </div>
-
-        <div className="game-table">
-          {p.kind === 'bataille' && <Bataille p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
+        {/* la bulle (« Touché ! », « Dans l’eau… ») en haut de la table, par-dessus, sans pousser le jeu ni mordre sur le bord */}
+        <div className="game-table relative">
+          {msg && p.kind !== 'bataille' && <p role="status" className="anim-pop pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[92%] rounded-full bg-teinte px-4 py-1.5 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{msg}</p>}
+          {p.kind === 'bataille' && <Bataille p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} annonce={msg} />}
           {p.kind === 'quidenous' && <QuiDeNous p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
           {p.kind === 'dessin' && <DessineDevine p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
           {p.kind === 'annee' && <DevineAnnee p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
@@ -592,7 +586,7 @@ export const PARTIES_CSS = `
 @keyframes plouf { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); } }
 `
 
-type Props = { p: Partie; sec: Secret; me: string; busy: boolean; act: (a: Record<string, unknown>) => Promise<Record<string, unknown> | null>; members?: Member[]; dire?: (t: string) => void }
+type Props = { p: Partie; sec: Secret; me: string; busy: boolean; act: (a: Record<string, unknown>) => Promise<Record<string, unknown> | null>; members?: Member[]; dire?: (t: string) => void; /** ce qui vient d'arriver (« Touché ! »), dit à sa place dans le jeu */ annonce?: string | null }
 
 // ───────── Bataille navale ─────────
 
@@ -626,7 +620,7 @@ function Plateau({ tirs, flotte, coules, dernier, onTir, titre, petit }: { tirs:
   )
 }
 
-export function Bataille({ p, sec, me, members, busy, act, dire }: Props) {
+export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Props) {
   const s = p.state as BatailleState
   const side = p.players.indexOf(me) + 1
   const other = 3 - side
@@ -682,7 +676,9 @@ export function Bataille({ p, sec, me, members, busy, act, dire }: Props) {
   const coulesChezLui = (other === 1 ? s.s1 : s.s2).length
   const coulesChezMoi = (side === 1 ? s.s1 : s.s2).length
   // une grille à la fois (tout tient dans l'écran, 12 déc.) : la sienne quand je tire, la mienne pendant qu'il vise ;
-  // un toucher sur l'onglet montre l'autre
+  // un toucher sur l'onglet montre l'autre. Les deux grilles sont côte à côte et glissent l'une vers l'autre (Elisa,
+  // 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre ») : on voit qu'on passe chez l'autre, au lieu
+  // d'une grille qui en remplace une autre d'un coup.
   const vue = voir ?? (p.turn === me || p.status !== 'en_cours' ? 'lui' : 'moi')
   const nomLui = nom(members ?? [], p.players[other - 1], me)
   return (
@@ -695,16 +691,25 @@ export function Bataille({ p, sec, me, members, busy, act, dire }: Props) {
           </button>
         ))}
       </div>
-      {p.status === 'en_cours' && (
-        <p className="text-center text-note text-brume">
-          {vue === 'lui' ? (monTour ? 'Touche une case pour tirer.' : `${nomLui} vise ta flotte…`) : monTour ? 'À toi de tirer : va sur sa flotte.' : `${nomLui} vise ta flotte…`} ● dans l’eau · ✕ touché
-        </p>
-      )}
-      {vue === 'lui' ? (
-        <Plateau titre={`Les bateaux de ${nomLui}`} tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour ? (c) => void tir(c) : undefined} />
-      ) : (
-        <Plateau titre="Tes bateaux" tirs={sesTirs} flotte={sec.flotte} coules={side === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === other ? s.dernier.c : null} />
-      )}
+      {/* une ligne, toujours là : ce qui vient d'arriver (« Dans l'eau… », « Touché ! »), sinon la consigne et la légende
+          (le bandeau du haut dit déjà qui vise). Rien ne passe par-dessus les onglets ni les grilles. */}
+      <p className="flex h-7 items-center justify-center truncate text-center text-note text-brume" aria-live="polite">
+        {annonce ? (
+          <span key={annonce} className="anim-pop rounded-full bg-teinte px-3.5 py-0.5 font-semibold text-white">{annonce}</span>
+        ) : (
+          <>{p.status === 'en_cours' && monTour && vue === 'lui' ? 'Touche une case pour tirer · ' : ''}● dans l’eau · ✕ touché</>
+        )}
+      </p>
+      <div className="-mx-1 overflow-hidden px-1 pb-2">
+        <div className="bataille-piste flex w-[200%]" style={{ transform: vue === 'lui' ? 'none' : 'translateX(-50%)' }}>
+          <div className="w-1/2 shrink-0 pr-1" aria-hidden={vue !== 'lui'}>
+            <Plateau titre={`Les bateaux de ${nomLui}`} tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour && vue === 'lui' ? (c) => void tir(c) : undefined} />
+          </div>
+          <div className="w-1/2 shrink-0 pl-1" aria-hidden={vue !== 'moi'}>
+            <Plateau titre="Tes bateaux" tirs={sesTirs} flotte={sec.flotte} coules={side === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === other ? s.dernier.c : null} />
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

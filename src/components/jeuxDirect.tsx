@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { BellRing, Check, Plus, RotateCcw } from 'lucide-react'
 import {
-  AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, RANGS, chaos, demarrer, manches, prochaine, suivanteDansPartie, texteCarte, thermo, unite,
+  AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, demarrer, manches, prochaine, suivanteDansPartie, texteCarte, thermo, unite,
   type ActionDirect, type ContenuDirect, type JeuDirect, type ReponseDirect, type SalonDirect,
 } from '../lib/soireesDirect'
 import { EN_LIGNE, useHome } from '../lib/store'
@@ -11,7 +11,7 @@ import type { Member } from '../lib/types'
 import { Avatar, Page, choisir } from './ui'
 import { usePrevenir } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
-import { JEUX_FAMILLE, JouerDilemme, JouerProbable, JouerTrio, QuestionFamille, VerdictDilemme, VerdictProbable, VerdictTrio, bulleFamille } from './jeuxDirectFamille'
+import { JEUX_FAMILLE, JouerDilemme, JouerProbable, VerdictDilemme, VerdictProbable, bulleFamille, texteQuestionFamille } from './jeuxDirectFamille'
 import {
   JouerConnait, ValiderConnait, VerdictConnait, bulleDeux,
 } from './jeuxDirectDeux'
@@ -24,20 +24,18 @@ import { CompteurEtoiles } from './stars'
 
 export const jeuxDirect = [
   { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui de nous… ?', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
-  { id: 'trio', couleurs: { '--s0': '#13a36f', '--s1': '#17b27a', '--s2': '#0f8f61', '--accent': '#be185d' }, name: 'Garde, échange ou zappe ?', hint: 'Trois choses, trois décisions.', art: 'stickers/panda-amour', haut: 'GARDE, ÉCHANGE', bas: 'OU ZAPPE ?', sous: 'Un choix différent pour chaque carte.' },
   { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
   { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui parmi vous l’a déjà fait ? C’est le moment de passer aux aveux ! 👀' },
-  { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Garde le pire pour la fin.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'Qui les classe comme toi ?' },
   { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
   { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
   { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#0f766e' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'Réponds comme la vedette du tour.' },
-  // « Qui l'a écrit ? » et « Deux vérités, un mensonge » sont retirés (Elisa, 21 déc.)
+  // retirés (Elisa, 21 déc.) : « Qui l'a écrit ? », « Deux vérités, un mensonge », « Classe-moi ça ! » et « Garde, échange ou zappe ? »
 ] as const satisfies readonly { id: JeuDirect; couleurs: Record<string, string>; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
 type Def = (typeof jeuxDirect)[number]
 
 // le nom dans la barre, entier : les plus longs étaient coupés (« Qui est le plus susc… »)
 // « Qui de nous… ? » (Elisa, 21 déc. : à la place de « Le plus susceptible… », plus naturel) tient en entier
-const TITRE_COURT: Partial<Record<JeuDirect, string>> = { trio: 'Garde ou zappe ?' }
+const TITRE_COURT: Partial<Record<JeuDirect, string>> = {}
 
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
   return (
@@ -278,6 +276,9 @@ function Salon({ jeu }: { jeu: Def }) {
     if (!avant || Math.abs(avant - h) < 6 || animationsCalmes() || typeof el.animate !== 'function') return
     el.animate([{ height: `${avant}px`, flexGrow: 0, flexShrink: 0 }, { height: `${h}px`, flexGrow: 0, flexShrink: 0 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
   }, [cleVue])
+  // ce que montre le bas de la carte : pendant l'envoi, on reste sur ses choix (le sien allumé) ; seul, on passe
+  // directement au verdict, sans l'écran « Ta réponse est envoyée » entre les deux
+  const vue = envoi && phase === 'attente' ? 'jeu' : phase
   // les réactions jaillissent aussi au-dessus du personnage de celui qui les envoie
   const [bulles, setBulles] = useState<Record<string, { e: string; k: number }>>({})
   const reagi = useCallback((qui: string, e: string) => {
@@ -407,7 +408,7 @@ function Salon({ jeu }: { jeu: Def }) {
         <div className={`relative mt-3 flex w-full flex-col pt-3 ${phase === 'reglages' || phase === 'charge' ? '' : 'max-h-[720px] grow'}`}>
           {phase !== 'reglages' && phase !== 'charge' && (
             <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
-              {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? RUBAN_VERDICT[jeu.id] : phase === 'vote' ? RUBAN_VOTE[jeu.id] : jeu.id === 'classe' ? s?.contenu.titre : RUBAN[jeu.id]}
+              {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? (seul && jeu.id === 'grave' ? '🌡️ Ta note' : RUBAN_VERDICT[jeu.id]) : phase === 'vote' ? RUBAN_VOTE[jeu.id] : RUBAN[jeu.id]}
             </span>
           )}
           {/* pendant la connexion aussi : la même carte, boutons en attente (une erreur s'affiche dans la salle) */}
@@ -502,80 +503,92 @@ function Salon({ jeu }: { jeu: Def }) {
                 </div>
               )}
             </div>
-          ) : phase === 'jeu' ? (
-            <div key={`${s.id}-${s.manche}`} onClickCapture={noterToucher} onSubmitCapture={noterEnvoi} className={`soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8 ${envoi ? 'soiree-envoi' : ''}`}>
-              {jeu.id === 'avoues' && <JouerAvoues c={s.contenu} repondre={repondre} />}
-              {jeu.id === 'grave' && <JouerGrave c={s.contenu} repondre={repondre} />}
-              {jeu.id === 'classe' && <JouerClasse c={s.contenu} repondre={repondre} />}
-              {jeu.id === 'roles' && <JouerRoles c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
-              {jeu.id === 'connait' && <JouerConnait c={s.contenu} gens={gens} moi={moi.id} repondre={repondre} />}
-              {jeu.id === 'probable' && <JouerProbable c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
-              {jeu.id === 'trio' && <JouerTrio c={s.contenu} repondre={repondre} />}
-              {jeu.id === 'dilemme' && <JouerDilemme c={s.contenu} repondre={repondre} />}
-            </div>
-          ) : phase === 'vote' ? (
-            <div key={`v-${s.id}-${s.manche}`} onClickCapture={noterToucher} onSubmitCapture={noterEnvoi} className={`soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8 ${envoi ? 'soiree-envoi' : ''}`}>
-              {jeu.id === 'connait' && <><p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(s.contenu.q)}</p><ValiderConnait s={s} gens={gens} moi={moi.id} repondre={repondre} /></>}
-            </div>
-          ) : suspense ? (
-            // tout le monde a répondu : 3, 2, 1… et le verdict s'affiche en même temps chez chacun
-            <div className="soiree-grande flex grow flex-col items-center justify-center rounded-3xl bg-[#FDE047] px-4 pb-5 pt-8 text-center" role="status">
-              <p className="font-rond text-titre3 font-extrabold text-[#111]">{jeu.id === 'connait' ? 'La vedette a choisi !' : deux ? 'Tous les votes sont là !' : 'Tout le monde a répondu !'}</p>
-              <span className="mt-3 flex -space-x-2" aria-hidden="true">
-                {joueurs.slice(0, 8).map((j) => { const m = gens.get(j); return m ? <span key={j} className="rounded-full ring-[2.5px] ring-[#111]"><Avatar m={m} size={34} /></span> : null })}
-              </span>
-              <span key={decompte} className="soiree-chiffre soiree-cadre mt-6 flex h-28 w-28 items-center justify-center rounded-full bg-white font-rond text-[64px] font-extrabold leading-none text-[#111]" aria-label={`Révélation dans ${decompte}`}>{decompte}</span>
-              <p className="mt-5 font-rond text-sous font-extrabold uppercase tracking-wide text-[#111]">Le verdict arrive…</p>
-            </div>
-          ) : phase === 'attente' ? (
-            // plus de bouton « Révéler » (Elisa, 12 déc.) : tout se dévoile seul quand chacun a répondu. Les personnages
-            // de la partie, en grand : qui a répondu, qui réfléchit encore (21 déc.)
-            <div className="soiree-grande soiree-entre flex grow flex-col items-center justify-center rounded-3xl bg-[#FEF9EE] px-4 pb-5 pt-8 text-center">
-              <h3 className="font-rond text-titre3 font-extrabold text-[#111]">{etape === 2 ? 'Tes votes sont envoyés !' : 'Ta réponse est envoyée !'}</h3>
-              {!seul && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{s.ont_repondu.filter((j) => joueurs.includes(j)).length} / {joueurs.length} {etape === 2 ? 'ont voté' : 'ont répondu'}</p>}
-              {!seul && (
-                <div className="mt-4 flex flex-wrap justify-center gap-x-2 gap-y-3">
-                  {joueurs.map((j) => <Perso key={j} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat={s.ont_repondu.includes(j) ? (etape === 2 ? 'vote' : 'fait') : 'pense'} bulle={bulles[j]} />)}
+          ) : (
+            // Une seule carte pour toute la partie (Elisa, 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre,
+            // pas trop brutal ») : elle ne se retourne plus et ne se vide plus. La question reste en haut, à sa place, et
+            // rapetisse doucement quand on a répondu ; seul le bas de la carte change (les choix, l'attente, le compte à
+            // rebours, le verdict), en fondu ; le fond passe du jaune au crème. À la manche suivante, la nouvelle question
+            // arrive en fondu sur la même carte.
+            <div onClickCapture={noterToucher} onSubmitCapture={noterEnvoi} data-etat={vue === 'jeu' || vue === 'vote' ? 'jeu' : 'apres'}
+              className={`soiree-grande soiree-manche soiree-entre flex grow flex-col rounded-3xl px-4 pb-4 pt-8 ${envoi ? 'soiree-envoi' : ''}`}>
+              {/* la question rapetisse dès le toucher, pendant que le choix s'allume : quand le verdict arrive, elle a déjà
+                  sa taille, et rien ne déborde ni ne saute */}
+              {!(jeu.id === 'connait' && vue === 'jeu') && (
+                <QuestionManche key={`q-${s.manche}`} jeu={jeu.id} c={s.contenu}
+                  taille={jeu.id === 'roles' || vue === 'vote' ? 'petit' : vue === 'jeu' && !envoi ? (jeu.id === 'dilemme' ? 'moyen' : 'grand') : 'verdict'} />
+              )}
+              {vue === 'jeu' ? (
+                <div key={`jeu-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col justify-end">
+                  {jeu.id === 'avoues' && <JouerAvoues c={s.contenu} repondre={repondre} />}
+                  {jeu.id === 'grave' && <JouerGrave c={s.contenu} repondre={repondre} />}
+                  {jeu.id === 'roles' && <JouerRoles c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
+                  {jeu.id === 'connait' && <JouerConnait c={s.contenu} gens={gens} moi={moi.id} repondre={repondre} />}
+                  {jeu.id === 'probable' && <JouerProbable c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
+                  {jeu.id === 'dilemme' && <JouerDilemme c={s.contenu} repondre={repondre} />}
+                </div>
+              ) : vue === 'vote' ? (
+                <div key={`vote-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col justify-end">
+                  {jeu.id === 'connait' && <ValiderConnait s={s} gens={gens} moi={moi.id} repondre={repondre} />}
+                </div>
+              ) : suspense ? (
+                // tout le monde a répondu : 3, 2, 1… et le verdict s'affiche en même temps chez chacun
+                <div key={`suspense-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col items-center justify-center text-center" role="status">
+                  <p className="font-rond text-titre3 font-extrabold text-[#111]">{jeu.id === 'connait' ? 'La vedette a choisi !' : deux ? 'Tous les votes sont là !' : 'Tout le monde a répondu !'}</p>
+                  <span className="mt-3 flex -space-x-2" aria-hidden="true">
+                    {joueurs.slice(0, 8).map((j) => { const m = gens.get(j); return m ? <span key={j} className="rounded-full ring-[2.5px] ring-[#111]"><Avatar m={m} size={34} /></span> : null })}
+                  </span>
+                  <span key={decompte} className="soiree-chiffre soiree-cadre mt-6 flex h-28 w-28 items-center justify-center rounded-full bg-white font-rond text-[64px] font-extrabold leading-none text-[#111]" aria-label={`Révélation dans ${decompte}`}>{decompte}</span>
+                  <p className="mt-5 font-rond text-sous font-extrabold uppercase tracking-wide text-[#111]">Le verdict arrive…</p>
+                </div>
+              ) : vue === 'attente' ? (
+                // plus de bouton « Révéler » (Elisa, 12 déc.) : tout se dévoile seul quand chacun a répondu. Les personnages
+                // de la partie : qui a répondu, qui réfléchit encore (21 déc.)
+                <div key={`attente-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col items-center justify-center text-center">
+                  <h3 className="font-rond text-titre3 font-extrabold text-[#111]">{etape === 2 ? 'Tes votes sont envoyés !' : 'Ta réponse est envoyée !'}</h3>
+                  {!seul && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{s.ont_repondu.filter((j) => joueurs.includes(j)).length} / {joueurs.length} {etape === 2 ? 'ont voté' : 'ont répondu'}</p>}
+                  {!seul && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-x-2 gap-y-3">
+                      {joueurs.map((j) => <Perso key={j} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat={s.ont_repondu.includes(j) ? (etape === 2 ? 'vote' : 'fait') : 'pense'} bulle={bulles[j]} />)}
+                    </div>
+                  )}
+                  <p className="mt-4 text-note font-bold text-neutral-600">{deux && etape === 1 ? (jeu.id === 'connait' ? 'Les réponses s’affichent dès que tout le monde a écrit.' : 'Les votes commencent dès que tout le monde a écrit.') : 'Le verdict s’affiche chez tout le monde en même temps, dès la dernière réponse.'}</p>
+                  {patience && peutForcer && (
+                    <button type="button" onClick={() => { tap(); void agir('reveler') }} className="presse mt-2 min-h-11 px-2 text-note font-extrabold text-(--accent) underline underline-offset-2">
+                      Ne plus attendre {attendus.map((j) => nomDe(gens.get(j), moi.id)).join(', ')}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div key={`verdict-${s.manche}`} className="soiree-zone soiree-revele flex grow flex-col justify-end">
+                  {jeu.id === 'avoues' && <VerdictAvoues s={s} moi={moi.id} gens={gens} />}
+                  {jeu.id === 'grave' && <VerdictGrave s={s} moi={moi.id} gens={gens} />}
+                  {jeu.id === 'roles' && <VerdictRoles s={s} moi={moi.id} gens={gens} />}
+                  {jeu.id === 'connait' && <VerdictConnait s={s} moi={moi.id} gens={gens} />}
+                  {jeu.id === 'probable' && <VerdictProbable s={s} moi={moi.id} gens={gens} />}
+                  {jeu.id === 'dilemme' && <VerdictDilemme s={s} moi={moi.id} gens={gens} />}
+                  {/* la suite, au dos de la carte : la place sous la carte ne change pas, rien ne saute */}
+                  <div className="mt-auto pt-3">
+                    {derniere ? (
+                      // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
+                      <div className="soiree-suite flex gap-2">
+                        <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#111]">Réglages</button>
+                        <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#111]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">{SUIVANT[jeu.id]}</button>
+                    )}
+                  </div>
                 </div>
               )}
-              <p className="mt-4 text-note font-bold text-neutral-600">{deux && etape === 1 ? (jeu.id === 'connait' ? 'Les réponses s’affichent dès que tout le monde a écrit.' : 'Les votes commencent dès que tout le monde a écrit.') : 'Le verdict s’affiche chez tout le monde en même temps, dès la dernière réponse.'}</p>
-              {patience && peutForcer && (
-                <button type="button" onClick={() => { tap(); void agir('reveler') }} className="presse mt-2 min-h-11 px-2 text-note font-extrabold text-(--accent) underline underline-offset-2">
-                  Ne plus attendre {attendus.map((j) => nomDe(gens.get(j), moi.id)).join(', ')}
-                </button>
-              )}
-            </div>
-          ) : (
-            // le ruban ne mord plus sur la question (pt-8) ; la question prend la place libre, la réponse de la famille en dessous
-            <div key={`r-${s.id}-${s.manche}`} className="soiree-grande soiree-revele flex grow flex-col rounded-3xl bg-[#FEF9EE] px-4 pb-3.5 pt-8">
-              <Question jeu={jeu.id} c={s.contenu} verdict />
-              {jeu.id === 'avoues' && <VerdictAvoues s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'grave' && <VerdictGrave s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'classe' && <VerdictClasse s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'roles' && <VerdictRoles s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'connait' && <VerdictConnait s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'probable' && <VerdictProbable s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'trio' && <VerdictTrio s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'dilemme' && <VerdictDilemme s={s} moi={moi.id} gens={gens} />}
-              {/* la suite, au dos de la carte : la place sous la carte ne change pas, rien ne saute */}
-              <div className="mt-auto pt-3">
-                {derniere ? (
-                  // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
-                  <div className="soiree-suite flex gap-2">
-                    <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#111]">Réglages</button>
-                    <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#111]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">{SUIVANT[jeu.id]}</button>
-                )}
-              </div>
             </div>
           )}
         </div>
         </div>
 
         <div className="mt-2.5 w-full space-y-2">
-          <div className={`flex items-center gap-2 ${phase === 'charge' || (phase === 'reglages' || (phase === 'jeu' && !seul && !(jeu.id === 'connait' && vedette !== moi.id)) || (phase === 'vote' && jeu.id !== 'connait')) && !erreur ? 'hidden' : ''}`}>
+          {/* pendant toute la partie, la bulle reste à sa place (seul son texte change) : la carte garde la même hauteur de
+              la question au verdict, au lieu de raccourcir quand la bulle apparaît (21 déc.) */}
+          <div className={`flex items-center gap-2 ${(phase === 'charge' || phase === 'reglages') && !erreur ? 'hidden' : ''}`}>
             <img src="./art/stickers/panda-rire.webp" alt="" className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_3px_0_#111]" />
             <div className="soiree-bulle relative flex-1 rounded-2xl bg-[#FEF9EE] px-3 py-2">
               <p className="text-note font-bold leading-snug text-[#111]" aria-live="polite">{bulle}</p>
@@ -591,24 +604,23 @@ const RUBAN: Record<JeuDirect, string> = { avoues: '🫣 T’avoues ou pas ?', c
 const RUBAN_VOTE: Record<JeuDirect, string> = { avoues: '', classe: '', roles: '', grave: '', ecrit: '🕵️ Qui a écrit quoi ?', verites: '🤥 Démasque les mensonges', connait: '👆 La vedette valide', probable: '', trio: '', dilemme: '' }
 const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la famille', classe: '🏆 Le classement de la famille', roles: '👑 Verdict en direct', grave: '🌡️ Moyenne du groupe', ecrit: '✍️ Les auteurs démasqués', verites: '🤥 Les mensonges révélés', connait: '⭐ Verdict complicité', probable: '🫵 Le verdict de la famille', trio: '💖 Les choix de la famille', dilemme: '🤔 La famille a choisi' }
 const SUIVANT: Record<JeuDirect, string> = { avoues: 'Question suivante', classe: 'Manche suivante', roles: 'Scénario suivant', grave: 'Situation suivante', ecrit: 'Question suivante', verites: 'Manche suivante', connait: 'Question suivante', probable: 'Question suivante', trio: 'Trio suivant', dilemme: 'Dilemme suivant' }
-const CONSIGNE: Record<JeuDirect, string> = {
+// (les jeux retirés n'ont plus de consigne)
+const CONSIGNE: Record<Exclude<JeuDirect, 'classe' | 'trio'>, string> = {
   avoues: 'Sois honnête ! «\u00A0J’avoue\u00A0» ou «\u00A0Jamais\u00A0» : personne ne voit ta réponse avant la fin.',
-  classe: 'Commence par ce qui te dérange le moins et termine par le pire.',
   roles: 'Choisis une personne pour chacun des 3 rôles, puis envoie ton vote.',
   grave: 'Glisse le curseur ou touche un chiffre de 0 à 10, puis envoie ta note !',
   ecrit: 'Écris une réponse courte (40 caractères max) : les autres devront deviner que c’est toi !',
   verites: 'Écris 2 vérités et 1 mensonge sur toi. Elles seront mélangées avant le vote.',
   connait: 'C’est toi la vedette ! Écris ta vraie réponse pendant que la famille essaie de deviner.',
   probable: 'Touche la personne qui correspond le mieux : personne ne voit ton vote avant la fin.',
-  trio: 'Touche chaque carte pour choisir : une à garder, une à échanger, une à zapper.',
   dilemme: 'Un seul choix possible ! Personne ne voit le tien avant la fin.',
 }
 
-function Question({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
-  if (jeu === 'classe') return null
-  if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} verdict={verdict} />
-  const texte = jeu === 'grave' && !verdict ? `${c.q} C’est grave ou pas ?` : c.q
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texteCarte(texte)}</p>
+/** La question de la manche, en haut de la carte, du début à la fin de la manche : le même texte et la même place ;
+ *  seule sa taille change, en douceur (grande pour répondre, plus petite à côté du verdict). */
+function QuestionManche({ jeu, c, taille }: { jeu: JeuDirect; c: ContenuDirect; taille: 'grand' | 'moyen' | 'petit' | 'verdict' }) {
+  const texte = JEUX_FAMILLE.includes(jeu) ? texteQuestionFamille(jeu, c) : jeu === 'grave' ? `${c.q} C’est grave ou pas ?` : c.q
+  return <p data-taille={taille} className="soiree-q soiree-q-entre mb-3 font-rond font-extrabold leading-snug text-[#111]">{texteCarte(texte)}</p>
 }
 
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
@@ -616,7 +628,6 @@ const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-ext
 function JouerAvoues({ c, repondre }: { c: ContenuDirect; repondre: (v: boolean) => void }) {
   return (
     <>
-      <Question jeu="avoues" c={c} />
       <div className="soiree-duo mt-4 grid grid-cols-2 gap-3 border-t-2 border-black/15 pt-3.5">
         <button type="button" onClick={() => repondre(true)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#FB7185] py-3.5 font-rond text-titre3 font-extrabold text-[#111]"><span className="soiree-emoji" aria-hidden="true">🫣</span>J’AVOUE</button>
         <button type="button" onClick={() => repondre(false)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#34D399] py-3.5 font-rond text-titre3 font-extrabold text-[#111]"><span className="soiree-emoji" aria-hidden="true">😇</span>JAMAIS</button>
@@ -631,7 +642,6 @@ function JouerGrave({ c, repondre }: { c: ContenuDirect; repondre: (v: number) =
   const choisir = (v: number) => { select(); setN(v) }
   return (
     <>
-      <Question jeu="grave" c={c} />
       <div className="soiree-cadre mt-3 rounded-2xl bg-[#FEF9EE] p-3">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <span className="soiree-petit rounded-full px-3 py-1 font-rond text-note font-extrabold uppercase text-[#111]" style={{ background: t.fond }}>{t.label}</span>
@@ -649,41 +659,6 @@ function JouerGrave({ c, repondre }: { c: ContenuDirect; repondre: (v: number) =
   )
 }
 
-function JouerClasse({ c, repondre }: { c: ContenuDirect; repondre: (v: number[]) => void }) {
-  const items = c.items ?? []
-  const [rangs, setRangs] = useState<(number | null)[]>([null, null, null])
-  const fait = rangs.filter((r) => r !== null).length
-  const toucher = (i: number) => {
-    select()
-    setRangs((rs) => {
-      if (rs[i] !== null) return rs.map((r, k) => (k === i ? null : r))
-      const libre = [1, 2, 3].find((r) => !rs.includes(r))
-      return rs.map((r, k) => (k === i ? (libre ?? null) : r))
-    })
-  }
-  return (
-    <>
-      <div className="flex justify-end">
-        <button type="button" aria-label="Recommencer le classement" onClick={() => { tap(); setRangs([null, null, null]) }} className="soiree-petit -mr-1 -mt-5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111]"><RotateCcw size={14} strokeWidth={3} /></button>
-      </div>
-      <p className="-mt-3 mb-2 text-[11.5px] font-extrabold text-neutral-700">Garde le pire pour la fin.</p>
-      <div className="flex grow flex-col gap-2">
-        {items.map((t, i) => {
-          const r = rangs[i]
-          const b = r ? RANGS[r - 1] : null
-          return (
-            <button key={i} type="button" onClick={() => toucher(i)} aria-label={`${t}${b ? `, rang ${r} : ${b.label}` : ''}`} className={`soiree-carte flex min-h-[64px] w-full grow items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left ${r ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
-              <span className="min-w-0 flex-1 font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(t)}</span>
-              {b ? <span className="soiree-sticker soiree-petit shrink-0 rounded-full px-2.5 py-1 text-center font-rond text-[11px] font-extrabold uppercase leading-tight text-[#111]" style={{ background: b.fond, '--rot': b.rot } as CSSProperties}>{r}<br />{b.label}</span>
-                : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[2.5px] border-dashed border-neutral-400 font-extrabold text-neutral-400" aria-hidden="true">?</span>}
-            </button>
-          )
-        })}
-      </div>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(rangs as number[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Classe les 3 cartes (${fait}/3)` : 'Valider mon classement'}</button>
-    </>
-  )
-}
 
 function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; joueurs: string[]; gens: Map<string, Member>; moi: string; repondre: (v: string[]) => void }) {
   const roles = c.roles ?? []
@@ -697,7 +672,6 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
   }
   return (
     <>
-      <Question jeu="roles" c={c} petit />
       <div className="-mt-1 flex grow flex-col gap-2">
         {roles.map((role, r) => (
           <div key={r} className="soiree-cadre flex grow flex-col justify-center rounded-2xl bg-[#FEF9EE] px-2.5 py-2">
@@ -806,10 +780,13 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
     <>
       <div className="soiree-cadre mb-3 rounded-2xl bg-[#FDE047] p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-800">Moyenne de la famille</span>
-          {mienne !== undefined && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#111] bg-white px-2 py-0.5 text-[11px] font-extrabold">Ta note : {mienne}/10</span>}
+          {/* seul (en solo), pas de « moyenne de la famille » : c'est sa propre note (Elisa, 21 déc. : une moyenne
+              d'une seule note ne veut rien dire) */}
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-800">{r.length > 1 ? 'Moyenne de la famille' : 'Ta note'}</span>
+          {mienne !== undefined && r.length > 1 && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#111] bg-white px-2 py-0.5 text-[11px] font-extrabold">Ta note : {mienne}/10</span>}
+          {r.length === 1 && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#111] px-2 py-0.5 text-[11px] font-extrabold" style={{ background: thermo(moy).fond }}>{thermo(moy).label}</span>}
         </div>
-        <p className="my-1 text-center font-rond text-[36px] font-extrabold leading-none text-[#111]">{moy.toFixed(1).replace('.', ',')} / 10</p>
+        <p className="my-1 text-center font-rond text-[36px] font-extrabold leading-none text-[#111]">{r.length > 1 ? moy.toFixed(1).replace('.', ',') : moy} / 10</p>
         <div className="relative px-2 pb-1 pt-8">
           <div className="absolute inset-x-2 top-0 h-8">
             {r.map((x) => {
@@ -846,45 +823,12 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
   )
 }
 
-function VerdictClasse({ s, moi, gens }: PropsVerdict) {
-  const items = s.contenu.items ?? []
-  const r = entrees(s).filter(([, v]) => Array.isArray(v) && v.length === 3) as [string, number[]][]
-  const moyennes = items.map((_, i) => (r.length ? r.reduce((t, [, v]) => t + v[i], 0) / r.length : i + 1))
-  const ordre = items.map((_, i) => i).sort((a, b) => moyennes[a] - moyennes[b])
-  return (
-    <>
-      {/* le classement au milieu de la carte, pas collé en haut avec un grand vide dessous */}
-      <div className="mt-auto space-y-2">
-        {ordre.map((i, place) => {
-          const b = RANGS[place]
-          const pires = r.filter(([, v]) => v[i] === 3).map(([k]) => k)
-          const mien = s.reponses?.[moi] as number[] | undefined
-          return (
-            <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
-              <span className="soiree-petit inline-block rounded-full px-2.5 py-0.5 font-rond text-[11px] font-extrabold uppercase text-[#111]" style={{ background: b.fond }}>{place + 1} · {b.label}</span>
-              <p className="mt-1 font-rond text-note font-extrabold leading-snug text-[#111]">{texteCarte(items[i])}</p>
-              {/* plus de « moyenne 1,0 » (Elisa, 21 déc. : « ça veut rien dire ») : l'ordre de la famille suffit ; on dit
-                  seulement où tu l'avais mis, et pour qui c'est le pire */}
-              {/* seul (mode essai), « comme toi » et « le pire pour toi » ne disent rien : seulement à plusieurs */}
-              {r.length > 1 && <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-neutral-700">
-                {mien && <span className={mien[i] === place + 1 ? 'text-emerald-700' : 'text-(--accent)'}>{mien[i] === place + 1 ? `Comme toi ✓` : `Toi : ${mien[i] === 1 ? '1er' : `${mien[i]}ᵉ`}`}</span>}
-                {pires.length > 0 && <span className="flex items-center gap-1">le pire pour <Visages ids={pires} gens={gens} /></span>}
-              </p>}
-            </div>
-          )
-        })}
-      </div>
-      {/* « le plus chaotique » : le panda le dit déjà, sous la carte (une ligne de moins dans la carte) */}
-      <span className="mb-auto" aria-hidden="true" />
-    </>
-  )
-}
 
 function VerdictRoles({ s, moi, gens }: PropsVerdict) {
   const roles = s.contenu.roles ?? []
   const r = entrees(s).filter(([, v]) => Array.isArray(v)) as [string, string[]][]
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {roles.map((role, i) => {
         const pour = new Map<string, string[]>()
         for (const [votant, v] of r) if (v[i]) pour.set(v[i], [...(pour.get(v[i]) ?? []), votant])
@@ -892,22 +836,21 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
         const max = tri[0]?.[1].length ?? 0
         const elus = tri.filter(([, v]) => v.length === max).map(([k]) => k)
         return (
-          <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
+          <div key={i} className="soiree-cadre rounded-2xl bg-white p-2">
             <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-(--accent)">{texteCarte(role)}</p>
             {max > 0 && (
-              <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
                 <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><Visages ids={elus} gens={gens} /><span className="truncate font-rond text-sous font-extrabold text-[#111]">{elus.map((e) => nomDe(gens.get(e), moi)).join(' et ')}</span></span>
                 <span className="shrink-0 rounded-full bg-[#111] px-2 py-0.5 text-[10.5px] font-extrabold text-[#FDE047]">{max} / {r.length} voix</span>
               </div>
             )}
-            <div className="space-y-1">
-              {tri.map(([cible, votants]) => (
-                <p key={cible} className="flex items-center justify-between gap-2 rounded-lg bg-[#FEF9EE] px-2 py-1 text-[11.5px] font-bold text-neutral-700">
-                  <span className="truncate"><strong>{nomDe(gens.get(cible), moi)}</strong> ({votants.length} voix)</span>
-                  <span className="shrink-0 truncate text-[10.5px] text-neutral-500">par {votants.map((v) => nomDe(gens.get(v), moi)).join(', ')}</span>
-                </p>
-              ))}
-            </div>
+            {/* les autres personnes choisies, sur une ligne (le détail « par … » prenait trop de place : la carte
+                débordait de l'écran) */}
+            {tri.length > elus.length && (
+              <p className="mt-1 truncate px-1 text-[11.5px] font-bold text-neutral-600">
+                Aussi : {tri.filter(([k]) => !elus.includes(k)).map(([k, v]) => `${nomDe(gens.get(k), moi)} (${v.length})`).join(' · ')}
+              </p>
+            )}
           </div>
         )
       })}
@@ -934,10 +877,6 @@ function verdictBulle(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Map<str
     const notes = r.map(([, v]) => Number(v))
     const ecart = Math.max(...notes) - Math.min(...notes)
     return ecart >= 5 ? 'Gros désaccord dans la famille ! Chacun défend sa note ?' : 'La famille est presque d’accord. Ça se discute quand même ?'
-  }
-  if (jeu === 'classe') {
-    const fou = chaos(r.filter(([, v]) => Array.isArray(v)) as [string, number[]][])
-    return fou ? `Verdict tombé ! ${nomDe(gens.get(fou), moi)} a le classement le plus chaotique.` : 'Tout le monde a classé pareil : quelle famille !'
   }
   // les rôles où je suis en tête (égalité comprise)
   const votes = r.filter(([, v]) => Array.isArray(v)).map(([, v]) => v as string[])

@@ -72,7 +72,7 @@ const JOUEURS: Record<string, Joueurs> = {
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
 }
 // sur la tuile, un nom qui tient en deux lignes
-const NOM_COURT: Record<string, string> = { trio: 'Garde ou zappe ?' }
+const NOM_COURT: Record<string, string> = {}
 type Combien = 'tous' | 'solo' | 'deux' | 'plus'
 const COMBIEN: { key: Combien; label: string }[] = [
   { key: 'tous', label: 'Tous' }, { key: 'solo', label: 'Solo' }, { key: 'deux', label: 'À 2' }, { key: 'plus', label: 'À 3 et +' },
@@ -486,6 +486,20 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
 
 // ───────── Une partie ─────────
 
+const CONSIGNE_DUEL: Record<GameKind, string> = {
+  puissance4: 'Glisse le doigt sur une colonne, lâche pour déposer ton jeton.',
+  morpion: 'Choisis une case pour poser ton symbole.',
+}
+/** La ligne au-dessus du plateau : la même hauteur à chaque tour (vide quand la partie est finie). */
+export function ConsigneDuel({ texte }: { texte: string }) {
+  return (
+    <p className="mb-3 flex h-10 items-center justify-center text-center text-note leading-snug text-brume" aria-live="polite">
+      <span key={texte} className="consigne-duel line-clamp-2">{texte}</span>
+    </p>
+  )
+}
+export { CONSIGNE_DUEL }
+
 export const JEUX_CSS = `
 @keyframes p4tombe { from { transform: translateY(var(--de)); } 70% { transform: translateY(4%); } to { transform: translateY(0); } }
 @keyframes jeupop { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.12); } to { transform: scale(1); opacity: 1; } }
@@ -683,9 +697,9 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
               </button>
             </div>
           )}
-          {myTurn && (
-            <p className="mb-3 text-center text-note text-brume">{g.kind === 'puissance4' ? 'Glisse le doigt sur une colonne, lâche pour déposer ton jeton.' : 'Choisis une case pour poser ton symbole.'}</p>
-          )}
+          {/* toujours là, sur deux lignes au plus : le plateau ne monte plus et ne descend plus d'un tour à l'autre
+              (Elisa, 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre ») */}
+          <ConsigneDuel texte={g.status !== 'en_cours' ? '' : myTurn ? CONSIGNE_DUEL[g.kind] : playing ? `Au tour de ${nomAutre}…` : `Au tour de ${nameOf(members, g.turn, me.id)}…`} />
           {g.kind === 'puissance4' && <Puissance4 st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(c) => void move(c)} />}
           {g.kind === 'morpion' && <Morpion st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} />}
         </div>

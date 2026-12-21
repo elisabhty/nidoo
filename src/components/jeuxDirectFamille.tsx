@@ -1,23 +1,20 @@
 import { useState, type CSSProperties } from 'react'
 import { Crown } from 'lucide-react'
-import { GESTES, CHOSES } from '../lib/jeuxSoiree'
 import { texteCarte, type ContenuDirect, type JeuDirect, type SalonDirect } from '../lib/soireesDirect'
-import { select, success } from '../lib/haptic'
+import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar } from './ui'
 
 // Les anciens jeux « sur un seul téléphone » (Elisa, 12 déc. : « soit en solo, soit à plusieurs en même temps, dans
-// des salles en temps réel ») : « Qui est le plus susceptible de… », « Garde, échange ou zappe ? » et « Tu
+// des salles en temps réel ») : « Qui de nous… ? » (l'ancien « Qui est le plus susceptible de… ») et « Tu
 // préfères ? » se jouent maintenant dans le salon en direct, chacun sur son téléphone, comme « T'avoues ou pas ? ».
 // Ici : ce qu'on joue et ce qu'on découvre ensemble pour ces trois jeux ; le salon est dans jeuxDirect.tsx.
 
-export const JEUX_FAMILLE: JeuDirect[] = ['probable', 'trio', 'dilemme']
+export const JEUX_FAMILLE: JeuDirect[] = ['probable', 'dilemme']
 
 type Gens = Map<string, Member>
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
-const choseDe = (nom: string) => CHOSES.get(nom)
-const EMOJI_GESTE = ['💖', '🔁', '🚫']
 
 function Visages({ ids, gens }: { ids: string[]; gens: Gens }) {
   return (
@@ -30,10 +27,8 @@ function Visages({ ids, gens }: { ids: string[]; gens: Gens }) {
 /** « de dire… », mais « d’avoir… » */
 const deQ = (q: string) => (/^[aeiouyàâéèêëîïôœùûh]/i.test(q.trim()) ? `d’${q.trim()}` : `de ${q.trim()}`)
 
-export function QuestionFamille({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
-  const texte = jeu === 'probable' ? `Qui est le plus susceptible ${deQ(c.q ?? '')}` : jeu === 'dilemme' ? 'Tu préfères…' : 'Garde, échange ou zappe ?'
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : jeu === 'dilemme' ? 'text-[22px]' : 'soiree-question'}`}>{texteCarte(texte)}</p>
-}
+/** Le texte de la question (affiché par la carte de la manche, dans jeuxDirect.tsx). */
+export const texteQuestionFamille = (jeu: JeuDirect, c: ContenuDirect) => (jeu === 'probable' ? `Qui est le plus susceptible ${deQ(c.q ?? '')}` : 'Tu préfères…')
 
 // ───────────── Qui est le plus susceptible de… ─────────────
 export function JouerProbable({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; joueurs: string[]; gens: Gens; moi: string; repondre: (v: string) => void }) {
@@ -41,7 +36,6 @@ export function JouerProbable({ c, joueurs, gens, moi, repondre }: { c: ContenuD
   const elu = choix && joueurs.includes(choix) ? choix : null
   return (
     <>
-      <QuestionFamille jeu="probable" c={c} />
       <div className="mt-3 grid grid-cols-2 gap-2">
         {joueurs.map((j) => (
           <button key={j} type="button" aria-pressed={elu === j} onClick={() => { select(); setChoix(j) }}
@@ -112,85 +106,6 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
   )
 }
 
-// ───────────── Garde, échange ou zappe ? ─────────────
-function Chose({ nom, geste }: { nom: string; geste: number | null }) {
-  const c = choseDe(nom)
-  const g = geste ? GESTES[geste - 1] : null
-  return (
-    <>
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-[2.5px] border-[#111]" style={{ background: c?.fond ?? '#FEF9EE' }}>
-        {c?.art ? <img src={`./art/stickers/${c.art}.webp`} alt="" className="h-12 w-12 object-contain" /> : <span className="text-[30px] leading-none" aria-hidden="true">{c?.emoji ?? '🎁'}</span>}
-      </span>
-      <span className="min-w-0 flex-1">
-        {g ? <span className="soiree-petit mb-1 inline-block rounded-full px-2.5 py-0.5 font-rond text-[11px] font-extrabold uppercase" style={{ background: g.couleur, color: g.cle === 'zappe' ? '#fff' : '#111' }}>{EMOJI_GESTE[geste! - 1]} {g.label}</span>
-          : <span className="mb-1 inline-block rounded-full border border-neutral-400 bg-neutral-200/80 px-2 py-0.5 text-[10px] font-extrabold uppercase text-neutral-600">Touche pour choisir</span>}
-        <span className="block font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(nom)}</span>
-      </span>
-    </>
-  )
-}
-
-export function JouerTrio({ c, repondre }: { c: ContenuDirect; repondre: (v: number[]) => void }) {
-  const items = c.items ?? []
-  const [gestes, setGestes] = useState<(number | null)[]>([null, null, null])
-  const fait = gestes.filter(Boolean).length
-  // chaque toucher passe au geste suivant qui n'est pas déjà pris ; deux posés, le troisième se pose tout seul
-  const toucher = (i: number) => {
-    select()
-    const suite = [...gestes]
-    let n = ((suite[i] ?? 0) + 1) % 4
-    while (n && suite.some((g, k) => g === n && k !== i)) n = (n + 1) % 4
-    suite[i] = n || null
-    if (suite.filter(Boolean).length === 2) {
-      const manque = [1, 2, 3].find((g) => !suite.includes(g))
-      const vide = suite.indexOf(null)
-      if (manque && vide >= 0) suite[vide] = manque
-    }
-    if (suite.every(Boolean)) success()
-    setGestes(suite)
-  }
-  return (
-    <>
-      <p className="mb-2.5 font-rond text-sous font-extrabold leading-snug text-[#111]">Une chose à garder, une à échanger, une à zapper.</p>
-      <div className="flex grow flex-col gap-2.5">
-        {items.map((t, i) => (
-          <button key={i} type="button" onClick={() => toucher(i)} aria-label={`${t}${gestes[i] ? ` : ${GESTES[gestes[i]! - 1].label}` : ''}`} className={`soiree-carte flex w-full grow items-center gap-3 rounded-2xl p-2.5 text-left ${gestes[i] ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
-            <Chose nom={t} geste={gestes[i]} />
-          </button>
-        ))}
-      </div>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(gestes as number[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Choisis pour les 3 (${fait}/3)` : 'Valider mes choix'}</button>
-    </>
-  )
-}
-
-export function VerdictTrio({ s, moi, gens }: { s: SalonDirect; moi: string; gens: Gens }) {
-  const items = s.contenu.items ?? []
-  const r = Object.entries(s.reponses ?? {}).filter(([, v]) => Array.isArray(v) && v.length === 3) as [string, number[]][]
-  const mien = s.reponses?.[moi] as number[] | undefined
-  return (
-    <div className="space-y-2">
-      {items.map((t, i) => {
-        const par = [1, 2, 3].map((g) => r.filter(([, v]) => v[i] === g).map(([k]) => k))
-        const max = Math.max(...par.map((p) => p.length))
-        const tete = par.findIndex((p) => p.length === max) + 1
-        return (
-          <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
-            <div className="flex items-center gap-3"><Chose nom={t} geste={max ? tete : null} /></div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {par.map((ids, g) => ids.length > 0 && (
-                <span key={g} className={`flex items-center gap-1 rounded-full border-2 border-[#111] px-2 py-0.5 text-[11.5px] font-extrabold text-[#111] ${mien?.[i] === g + 1 ? 'bg-[#FDE047]' : 'bg-[#FEF9EE]'}`}>
-                  {EMOJI_GESTE[g]} {GESTES[g].label} · {ids.length}<Visages ids={ids} gens={gens} />
-                </span>
-              ))}
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 // ───────────── Tu préfères ? ─────────────
 const COTES = [{ fond: '#FB7185' }, { fond: '#60A5FA' }]
 
@@ -198,7 +113,6 @@ export function JouerDilemme({ c, repondre }: { c: ContenuDirect; repondre: (v: 
   const items = c.items ?? []
   return (
     <>
-      <QuestionFamille jeu="dilemme" c={c} />
       <div className="mt-3 flex grow flex-col items-stretch gap-2">
         {items.map((t, i) => (
           <div key={i} className="contents">
@@ -254,8 +168,5 @@ export function bulleFamille(jeu: JeuDirect, s: SalonDirect, moi: string, gens: 
     if (a === 0 || a === r.length) return 'Tout le monde a choisi pareil : quelle famille !'
     return a * 2 === r.length ? 'Pile moitié-moitié : la famille est coupée en deux !' : 'Les avis sont partagés. Chacun défend son choix ?'
   }
-  const items = s.contenu.items ?? []
-  const garde = items.map((_, i) => r.filter(([, v]) => Array.isArray(v) && v[i] === 1).length)
-  const top = garde.indexOf(Math.max(...garde))
-  return garde[top] > 0 ? `« ${items[top]} » : c’est ce que la famille garde le plus !` : 'Les choix sont révélés !'
+  return 'Les choix sont révélés !'
 }
