@@ -1218,7 +1218,8 @@ export function createLocalBackend(): Backend {
       f.lieux = (f.lieux ?? []).filter((x) => x.id !== id)
       save()
     },
-    // Les jeux de soirée en direct, en démo : trois proches fictifs rejoignent le salon et répondent sous tes yeux.
+    // Les jeux de soirée en direct, en démo : trois proches fictifs rejoignent le salon quand tu les invites (comme
+    // pour de vrai : une notification, un toucher), puis répondent sous tes yeux.
     async soiree(fid, jeu, action, id, manche, valeur, partenaireDemo) {
       const f = db.families[fid]
       const moi = f?.members.find((m) => m.user_id === db.userId)
@@ -1229,14 +1230,6 @@ export function createLocalBackend(): Backend {
         if (!s) {
           s = { id: uid(), family_id: fid, jeu, joueurs: [moi.id], manche: 1, contenu: valeur as ContenuDirect, ont_repondu: [], reponses: null, etape: 1, vue: null, revision: 0, maj: new Date().toISOString(), ma_reponse: null }
           salons.set(cle, s)
-          const proches = f.members.filter((m) => m.user_id && m.user_id !== db.userId).slice(0, 3)
-          proches.forEach((m, i) => window.setTimeout(() => {
-            const x = salons.get(cle)
-            if (!x || x.joueurs.includes(m.id) || x.contenu.amb === 'couple') return
-            x.joueurs = [...x.joueurs, m.id]
-            bougeSalon(x)
-            planifierSalon(x, m.id)
-          }, 700 + i * 800))
         } else if (!s.joueurs.includes(moi.id)) s.joueurs = [...s.joueurs, moi.id]
         return vueSalon(s, moi.id)
       }
@@ -1284,6 +1277,20 @@ export function createLocalBackend(): Backend {
       set.add(actualiser)
       ecouteursSalon.set(id, set)
       return () => void set.delete(actualiser)
+    },
+    async inviterJeu(fid, jeu, _nom, a) {
+      // les proches invités arrivent un à un, le temps de voir la notification et de la toucher
+      const f = db.families[fid]
+      const cle = `${fid}:${jeu}`
+      const proches = (f?.members ?? []).filter((m) => m.user_id && m.user_id !== db.userId).slice(0, 3).map((m) => m.id)
+      a.filter((id) => proches.includes(id)).forEach((id, i) => window.setTimeout(() => {
+        const x = salons.get(cle)
+        if (!x || x.joueurs.includes(id) || (x.contenu.amb === 'couple' && x.joueurs.length >= 2)) return
+        x.joueurs = [...x.joueurs, id]
+        bougeSalon(x)
+        planifierSalon(x, id)
+      }, 1800 + i * 1300))
+      return a.length
     },
     async soireesActives(fid) {
       return [...salons.values()].filter((s) => s.family_id === fid).map((s) => ({ jeu: s.jeu, joueurs: s.joueurs }))
@@ -2641,6 +2648,24 @@ export function createLocalBackend(): Backend {
       let fini = false
       let leurs: Sticker[] = []
       const later = (ms: number, f: () => void) => timers.push(window.setTimeout(() => !fini && f(), ms))
+      if (session.startsWith('reac-')) {
+        // les réactions d'un jeu en direct : les proches fictifs du salon en envoient de temps en temps, et répondent aux
+        // tiennes
+        const salon = () => [...salons.values()].find((x) => `reac-${x.id}` === session)
+        const auHasard = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)]
+        const EMOJIS = ['😂', '😱', '😍', '👏', '🔥', '🤔'] as const
+        const reagir = () => {
+          const autres = (salon()?.joueurs ?? []).filter((j) => j !== me)
+          if (autres.length) on({ t: 'reac', who: auHasard(autres), e: auHasard(EMOJIS) } as LiveEvent)
+        }
+        const boucle = () => later(7000 + Math.random() * 6000, () => { reagir(); boucle() })
+        later(2500, reagir)
+        boucle()
+        return {
+          send(e: LiveEvent) { if (e.t === 'reac' && Math.random() < 0.7) later(900 + Math.random() * 900, reagir) },
+          leave() { fini = true; timers.forEach((x) => window.clearTimeout(x)) },
+        }
+      }
       if (who && who !== me && seancesJeu.has(session)) {
         // un jeu en direct : le proche arrive, puis joue (c'est le jeu lui-même qui le fait jouer, en démo)
         later(1500, () => on({ t: 'hello', who }))

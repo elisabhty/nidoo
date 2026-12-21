@@ -1085,6 +1085,20 @@ export function LiveInvites() {
   }, [inv])
   const [porte, setPorte] = useState<{ session: string; avec: Member } | null>(null)
   const [salle, setSalle] = useState<string | null>(null)
+  // une notification d'invitation touchée (App.tsx) : la même salle
+  useEffect(() => {
+    const ouvrir = (e: Event) => {
+      const jeu = (e as CustomEvent<string>).detail
+      try { sessionStorage.removeItem('nidoo.jeu-invite') } catch { /* rien */ }
+      if (typeof jeu === 'string' && jeu) { setInv(null); setSalle(jeu) }
+    }
+    try {
+      const enAttente = sessionStorage.getItem('nidoo.jeu-invite')
+      if (enAttente) { sessionStorage.removeItem('nidoo.jeu-invite'); setSalle(enAttente) }
+    } catch { /* rien */ }
+    window.addEventListener('nidoo-ouvrir-jeu', ouvrir)
+    return () => window.removeEventListener('nidoo-ouvrir-jeu', ouvrir)
+  }, [])
   if (salle) return <JeuxPage start={salle} onClose={() => setSalle(null)} />
   if (porte) return <PorteJeu mode={{ k: 'direct', avec: porte.avec, session: porte.session, hote: false }} niveau={0} onClose={() => setPorte(null)} />
   if (open) return <DrawSheet live={open} to={open.partner} onClose={() => setOpen(null)} />

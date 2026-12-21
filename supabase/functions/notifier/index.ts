@@ -1,5 +1,6 @@
 // NIDOO — « notifier » : envoie à Apple (APNs) les notifications des proches, quand la base l'appelle
-// (supabase/migrations/20261204233000_notifications_proches.sql) : une tâche confiée, un commentaire, une réponse.
+// (supabase/migrations/20261204233000_notifications_proches.sql) : une tâche confiée, un commentaire, une réponse ;
+// et une invitation à une partie en direct (20261221110000_invitations_jeux.sql, sorte « jeu »).
 // Elle ne décide de rien : la base dit quoi envoyer et à quels iPhone (notification_a_envoyer), une seule fois, et
 // seulement pour une écriture de moins de 10 minutes ; l'appeler à la main ne renvoie donc rien.
 //
@@ -62,7 +63,7 @@ async function envoyer(a: Appareil, bac: boolean, charge: unknown, auth: string)
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('', { status: 405 })
   const { sorte, id } = ((await req.json().catch(() => ({}))) ?? {}) as { sorte?: string; id?: string }
-  if ((sorte !== 'tache' && sorte !== 'commentaire') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
+  if ((sorte !== 'tache' && sorte !== 'commentaire' && sorte !== 'jeu') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
     return new Response(JSON.stringify({ envoye: 0 }), { status: 400 })
   }
   // sans la clé d'Apple, on ne touche à rien : la notification pourra partir au prochain appel
@@ -70,7 +71,9 @@ Deno.serve(async (req) => {
   if (!auth) return new Response(JSON.stringify({ envoye: 0, raison: 'cle-apple-absente' }), { status: 503 })
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-  const { data, error } = await sb.rpc('notification_a_envoyer', { p_sorte: sorte, p_id: id })
+  const { data, error } = sorte === 'jeu'
+    ? await sb.rpc('notification_jeu_a_envoyer', { p_id: id })
+    : await sb.rpc('notification_a_envoyer', { p_sorte: sorte, p_id: id })
   if (error) {
     console.error('notification_a_envoyer', error.message)
     return new Response(JSON.stringify({ envoye: 0 }), { status: 500 })

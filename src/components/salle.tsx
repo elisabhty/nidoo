@@ -86,6 +86,9 @@ export function usePrevenir(partie: string, nom: string) {
     tap()
     try {
       await Promise.all(ids.map((id) => api.inviteLive(state.family.id, state.me.id, id, 'salle', { id: partie, nom })))
+      // et la notification sur leurs iPhone : l'invitation les touche même l'appli fermée (Elisa, 21 déc. : « comment ils
+      // vont savoir que j'ai ouvert un jeu ? »)
+      void api.inviterJeu?.(state.family.id, partie, nom, ids).catch(() => undefined)
       const t = Date.now()
       setPrevenus((p) => ({ ...p, ...Object.fromEntries(ids.map((id) => [id, t])) }))
     } catch (e) {

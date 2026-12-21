@@ -373,6 +373,11 @@ export default function App() {
     } else if (o.ecran === 'fil') {
       if (o.publication && state && o.maison === state.family.id) ouvrirPublication(o.publication)
       else navigate('fil')
+    } else if (o.ecran === 'jeux' && o.jeu && (!state || o.maison === state.family.id)) {
+      // une invitation à jouer : la salle du jeu (planche.tsx, LiveInvites)
+      // (gardée aussi le temps que l'écran qui l'ouvre soit prêt, au démarrage depuis la notification)
+      try { sessionStorage.setItem('nidoo.jeu-invite', o.jeu) } catch { /* rien */ }
+      window.dispatchEvent(new CustomEvent('nidoo-ouvrir-jeu', { detail: o.jeu }))
     }
   }
   const connecte = !!state

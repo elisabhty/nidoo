@@ -2747,7 +2747,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .soiree-duo > button { min-height: clamp(84px, calc((var(--libre) - 480px) * 0.5), 150px); }
 .soiree-emoji { font-size: clamp(26px, calc(26px + (var(--libre) - 600px) * 0.12), 46px); line-height: 1; }
 .soiree-panda { width: clamp(48px, calc(48px + (var(--libre) - 600px) * 0.16), 72px); height: clamp(48px, calc(48px + (var(--libre) - 600px) * 0.16), 72px); }
-.soiree-vedette { width: clamp(0px, calc((var(--libre) - 640px) * 1.1), 120px); height: clamp(0px, calc((var(--libre) - 640px) * 1.1), 120px); filter: drop-shadow(0 4px 0 #111); }
+/* la mascotte du jeu, aux réglages : elle laisse la place à la salle d'attente sur les petits écrans (21 déc.) */
+.soiree-vedette { width: clamp(0px, calc((var(--libre) - 720px) * 1.1), 112px); height: clamp(0px, calc((var(--libre) - 720px) * 1.1), 112px); filter: drop-shadow(0 4px 0 #111); }
 .jeu-signe { font-size: clamp(36px, 7.4dvh, 64px); }
 @keyframes soiree-colle {
   0% { transform: scale(0.25) rotate(-14deg); opacity: 0; }
@@ -2976,10 +2977,41 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 }
 .reac-rangee { animation: reacRangee .22s var(--ressort, ease-out); transform-origin: top right; }
 @keyframes reacRangee { from { transform: scale(.6); opacity: 0; } }
+/* la même réaction jaillit au-dessus du personnage de celui qui l'envoie (21 déc.) */
+.reac-pop { animation: reacPop 2.2s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes reacPop {
+  0% { transform: translate(-50%, 8px) scale(.3); opacity: 0; }
+  14% { transform: translate(-50%, -4px) scale(1.25); opacity: 1; }
+  24% { transform: translate(-50%, 0) scale(1); }
+  80% { transform: translate(-50%, -6px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -16px) scale(.9); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .reac-vol { animation: reacCalme 1.5s ease forwards; }
   @keyframes reacCalme { 0%, 80% { transform: translate(-50%, 0); opacity: 1; } 100% { opacity: 0; } }
   .reac-rangee { animation: none; }
+  .reac-pop { animation: reacPopCalme 2s ease forwards; }
+  @keyframes reacPopCalme { 0%, 85% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, 0); opacity: 0; } }
+}
+
+/* La salle d'attente et le suspense des jeux en direct (21 déc.) : les invités en pointillés, « réfléchit… » qui
+   s'anime, et le 3, 2, 1 avant le verdict */
+.soiree-invite { border-style: dashed; }
+.soiree-pense i { display: inline-block; width: 4px; height: 4px; margin: 0 1px; border-radius: 50%; background: currentColor; animation: salleAttend 1.2s ease-in-out infinite; }
+.soiree-pense i:nth-child(2) { animation-delay: .15s; }
+.soiree-pense i:nth-child(3) { animation-delay: .3s; }
+.soiree-attendu { animation: soireeAttendu 1.6s ease-in-out infinite; }
+@keyframes soireeAttendu { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.soiree-chiffre { animation: soireeChiffre .68s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes soireeChiffre {
+  0% { transform: scale(.35) rotate(-8deg); opacity: 0; }
+  35% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  60% { transform: scale(1) rotate(0); }
+  100% { transform: scale(.94); opacity: .85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .soiree-pense i, .soiree-attendu { animation: none; }
+  .soiree-chiffre { animation: none; }
 }
 
 /* La barre du haut des jeux : le retour et « Abandonner » en pastilles BD, comme les boutons du jeu (12 déc.) */

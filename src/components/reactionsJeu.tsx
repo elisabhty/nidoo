@@ -1,5 +1,6 @@
 // Les réactions pendant les jeux (Elisa, 12 déc. : « on peut envoyer des réactions dans tous les jeux ») : un toucher
-// sur 😀 ouvre six émojis ; celui qu'on choisit s'envole sur l'écran de chacun, avec le prénom de celui qui l'envoie.
+// sur 😀 ouvre six émojis ; celui qu'on choisit s'envole sur l'écran de chacun, avec le prénom de celui qui l'envoie,
+// et jaillit au-dessus de son personnage dans la salle (21 déc.).
 // Rien n'est gardé : elles passent par le canal en direct de la partie, comme les traits d'un dessin à deux.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -14,8 +15,9 @@ export const REACTIONS = ['😂', '😱', '😍', '👏', '🔥', '🤔'] as con
 type Vol = { id: number; e: string; qui: string; x: number }
 let suivant = 0
 
-/** Le bouton 😀 et ses émojis ; session : l'identifiant de la partie (null : pas de partie, pas de réactions). */
-export function ReactionsJeu({ session, clair = false }: { session: string | null; clair?: boolean }) {
+/** Le bouton 😀 et ses émojis ; session : l'identifiant de la partie (null : pas de partie, pas de réactions) ;
+ *  onRecu : chaque réaction (la mienne comprise), pour la faire jaillir au-dessus du personnage de son auteur. */
+export function ReactionsJeu({ session, clair = false, onRecu }: { session: string | null; clair?: boolean; onRecu?: (qui: string, emoji: string) => void }) {
   const { state, api } = useHome()
   const moi = state.me
   const [ouvert, setOuvert] = useState(false)
@@ -30,6 +32,8 @@ export function ReactionsJeu({ session, clair = false }: { session: string | nul
   }
   const recevoir = useRef(envoler)
   recevoir.current = envoler
+  const signaler = useRef(onRecu)
+  signaler.current = onRecu
 
   useEffect(() => {
     if (!session) return
@@ -37,6 +41,7 @@ export function ReactionsJeu({ session, clair = false }: { session: string | nul
       if (ev.t !== 'reac' || ev.who === moi.id || !REACTIONS.includes(ev.e as (typeof REACTIONS)[number])) return
       const m = state.members.find((x) => x.id === ev.who)
       recevoir.current(ev.e, m?.display_name.split(' ')[0] ?? '')
+      signaler.current?.(ev.who, ev.e)
     })
     salle.current = room
     return () => {
@@ -60,6 +65,7 @@ export function ReactionsJeu({ session, clair = false }: { session: string | nul
     select()
     salle.current?.send({ t: 'reac', who: moi.id, e })
     envoler(e, 'Toi')
+    signaler.current?.(moi.id, e)
   }
   return (
     <div ref={boite} className="relative shrink-0">

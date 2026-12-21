@@ -7,7 +7,7 @@ import { Capacitor } from '@capacitor/core'
 import { PushNotifications } from '@capacitor/push-notifications'
 
 /** Où mène une notification touchée : la liste « À faire », ou la publication commentée. */
-export type OuvrirPush = { ecran?: 'afaire' | 'fil'; maison?: string; publication?: string }
+export type OuvrirPush = { ecran?: 'afaire' | 'fil' | 'jeux'; maison?: string; publication?: string; /** la salle du jeu où l'on est invité */ jeu?: string }
 
 const disponible = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('PushNotifications')
 
