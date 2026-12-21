@@ -52,3 +52,19 @@ test('un nom de catégorie propre', () => {
   assert.equal(nomCategorie('x'.repeat(40)).length, 24)
   assert.equal(nomCategorie('   '), '')
 })
+
+test('chaque catégorie a sa couleur, lisible (contraste 4,5:1 au moins), toujours la même', async () => {
+  const { teinteCategorie, CATEGORIES_TACHES } = await loadTs('src/lib/categoriesTaches.ts')
+  const lum = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+  const cles = [...CATEGORIES_TACHES.map((c) => c.cle), 'perso:a', 'perso:b', 'perso:c', 'perso:d', 'perso:e', 'perso:f', 'perso:g']
+  for (const cle of cles) {
+    const t = teinteCategorie(cle)
+    assert.ok(contraste(t.fond, t.texte) >= 4.5, `${cle} : ${contraste(t.fond, t.texte).toFixed(2)}`)
+    assert.deepEqual(teinteCategorie(cle), t)
+  }
+  assert.notDeepEqual(teinteCategorie('menage'), teinteCategorie('cuisine'))
+})

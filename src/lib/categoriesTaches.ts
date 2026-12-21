@@ -76,3 +76,32 @@ export function nomCategorie(brut: string): string {
   const t = brut.replace(/\s+/g, ' ').trim().slice(0, 24).trim()
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''
 }
+
+/** La couleur d'une catégorie (Elisa, 21 déc. : « améliorer l'UI/UX de la catégorie ») : un fond pâle et un texte
+ *  foncé de la même teinte (contraste 4,5:1 au moins), pour la reconnaître d'un coup d'œil dans la liste. Les
+ *  proposées ont la leur ; les nôtres en prennent une parmi six, toujours la même pour une catégorie. */
+export type Teinte = { fond: string; texte: string }
+const TEINTES_PROPOSEES: Record<string, Teinte> = {
+  menage: { fond: '#E4EEFA', texte: '#1F5596' },
+  cuisine: { fond: '#FCEBDB', texte: '#8F4C10' },
+  enfants: { fond: '#FBE6EF', texte: '#93305F' },
+  admin: { fond: '#ECEAF7', texte: '#4A3F9C' },
+  achats: { fond: '#E2F2E7', texte: '#20633B' },
+  bricolage: { fond: '#EFE9E0', texte: '#654829' },
+  animaux: { fond: '#FCF0D2', texte: '#7A5100' },
+}
+const TEINTES_PERSO: Teinte[] = [
+  { fond: '#DFF1EF', texte: '#16605E' },
+  { fond: '#EFE6F8', texte: '#633894' },
+  { fond: '#FBE6E2', texte: '#973B31' },
+  { fond: '#E1ECF7', texte: '#25577F' },
+  { fond: '#E0F1E7', texte: '#286645' },
+  { fond: '#F4ECD9', texte: '#6F5118' },
+]
+export function teinteCategorie(cle: string): Teinte {
+  const t = TEINTES_PROPOSEES[cle]
+  if (t) return t
+  let h = 0
+  for (const ch of cle) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return TEINTES_PERSO[h % TEINTES_PERSO.length]
+}

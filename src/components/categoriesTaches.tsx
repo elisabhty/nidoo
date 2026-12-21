@@ -1,9 +1,9 @@
 // Les catégories des tâches, à l'écran (Elisa, 21 déc. : « oui celles-là + crée les miennes avec filtre ui ux ») : le
 // choix sous « Pour qui ? » (devinée d'après le nom, changée d'un toucher), la barre des filtres au-dessus de la liste,
 // et la feuille où la maison crée, renomme et retire les siennes.
-import { Pencil, Plus, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, nomCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
+import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, nomCategorie, teinteCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
 import { choc, select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { errorText } from '../lib/util'
@@ -169,30 +169,30 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
 }
 
 /** Au-dessus de la liste : « Toutes », puis les catégories qui ont des tâches (avec leur nombre), et de quoi les gérer. */
-export function FiltreCategories({ utilisees, valeur, onChange, onPointerDown }: {
-  utilisees: { c: CategorieTache; n: number }[]; valeur: string | null; onChange: (cle: string | null) => void; onPointerDown?: (e: PointerEvent) => void
+/** Filtrer par catégorie : des puces légères, chacune à sa couleur ; celle qu'on regarde se remplit de sa teinte.
+ *  (Gérer les catégories : dans le « … » de la liste, plus ici, où l'icône se lisait comme un filtre de plus.) */
+export function FiltreCategories({ utilisees, total, valeur, onChange, onPointerDown }: {
+  utilisees: { c: CategorieTache; n: number }[]; /** toutes les tâches de la vue, avec ou sans catégorie */ total: number; valeur: string | null; onChange: (cle: string | null) => void; onPointerDown?: (e: PointerEvent) => void
 }) {
-  const [gerer, setGerer] = useState(false)
   return (
-    <>
-      <div className="no-bar -mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 py-1" role="radiogroup" aria-label="Filtrer par catégorie">
-        <button type="button" role="radio" aria-checked={!valeur} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))}
-          className={`presse flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors duration-200 ${!valeur ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>Toutes</button>
-        {utilisees.map(({ c, n }) => {
-          const on = valeur === c.cle
-          return (
-            <button key={c.cle} type="button" role="radio" aria-checked={on} onPointerDown={onPointerDown} onClick={() => (select(), onChange(on ? null : c.cle))} aria-label={`${c.nom}, ${n} tâche${n > 1 ? 's' : ''}`}
-              className={`presse flex min-h-9 shrink-0 items-center gap-1 rounded-full pl-2.5 pr-3 text-note font-bold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
-              <span aria-hidden="true">{c.emoji}</span> {c.nom} <span className={`tabular-nums ${on ? 'text-white/75' : 'text-brume'}`}>{n}</span>
-            </button>
-          )
-        })}
-        <button type="button" onPointerDown={onPointerDown} onClick={() => (tap(), setGerer(true))} aria-label="Gérer les catégories" className="presse grid size-9 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce shadow-carte">
-          <SlidersHorizontal size={16} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-      </div>
-      {gerer && <CategoriesSheet onClose={() => setGerer(false)} />}
-    </>
+    <div className="no-bar -mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 py-1" role="radiogroup" aria-label="Filtrer par catégorie">
+      <button type="button" role="radio" aria-checked={!valeur} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))}
+        className={`presse flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-note font-bold transition-[background-color,box-shadow,color] duration-200 ${!valeur ? 'bg-encre text-white' : 'bg-carte text-encre shadow-carte'}`}>
+        Toutes <span className={`tabular-nums ${!valeur ? 'text-white/70' : 'text-brume'}`}>{total}</span>
+      </button>
+      {utilisees.map(({ c, n }) => {
+        const on = valeur === c.cle
+        const t = teinteCategorie(c.cle)
+        return (
+          <button key={c.cle} type="button" role="radio" aria-checked={on} onPointerDown={onPointerDown} onClick={() => (select(), onChange(on ? null : c.cle))} aria-label={`${c.nom}, ${n} tâche${n > 1 ? 's' : ''}`}
+            style={on ? { backgroundColor: t.fond, color: t.texte, boxShadow: `inset 0 0 0 1.5px ${t.texte}` } : undefined}
+            className={`presse flex h-9 shrink-0 items-center gap-1.5 rounded-full pl-2.5 pr-3 text-note font-bold transition-[background-color,box-shadow,color] duration-200 ${on ? '' : 'bg-carte text-encre shadow-carte'}`}>
+            <span aria-hidden="true" className="text-[15px] leading-none">{c.emoji}</span> {c.nom}
+            <span className="tabular-nums" style={{ color: on ? t.texte : undefined, opacity: on ? 0.7 : undefined }}>{!on ? <span className="text-brume">{n}</span> : n}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -295,10 +295,12 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
 }
 
 /** La catégorie d'une tâche, sous son nom : son image et son nom, discrets. */
+/** Sous le nom d'une tâche : une petite étiquette à la couleur de sa catégorie, discrète à côté du nom. */
 export function EtiquetteCategorie({ c }: { c: CategorieTache }) {
+  const t = teinteCategorie(c.cle)
   return (
-    <span className="flex w-fit min-w-0 items-center gap-1 text-note font-semibold text-brume">
-      <span aria-hidden="true">{c.emoji}</span> <span className="truncate">{c.nom}</span>
+    <span className="flex h-[22px] w-fit min-w-0 max-w-full items-center gap-1 rounded-full pl-1.5 pr-2 text-[12.5px] font-bold leading-[1.35]" style={{ backgroundColor: t.fond, color: t.texte }}>
+      <span aria-hidden="true" className="text-[12px] leading-none">{c.emoji}</span> <span className="truncate">{c.nom}</span>
     </span>
   )
 }

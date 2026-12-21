@@ -42,7 +42,7 @@ import { creerTimersListe } from '../lib/timersListe'
 import { PLI_MS, REPENTIR, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
-import { ChoixCategorie, EtiquetteCategorie, FiltreCategories, useCategoriesTaches } from '../components/categoriesTaches'
+import { CategoriesSheet, ChoixCategorie, EtiquetteCategorie, FiltreCategories, useCategoriesTaches } from '../components/categoriesTaches'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
@@ -712,6 +712,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const { perso: categoriesPerso, toutes: categories } = useCategoriesTaches()
   const [categorieAjout, setCategorieAjout] = useState<string | null | undefined>(undefined)
   const [categorieFiltre, setCategorieFiltre] = useState<string | null>(null)
+  const [gererCategories, setGererCategories] = useState(false)
   const [groupesReplies, setGroupesReplies] = useState<string[]>([])
   const [groupeGuide, setGroupeGuide] = useState<string | null>(null)
   const [tacheRevelee, setTacheRevelee] = useState<string | null>(null)
@@ -1931,10 +1932,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         const pourMoi = todo.filter((i) => tachePourMoi(i, me.id)).length
         const options = async () => {
           tap()
-          const actions = [{ label: 'Modifier les tâches' }, ...(done.length ? [{ label: 'Effacer les tâches terminées', destructive: true }] : [])]
+          const actions = [...(!rienAModifier ? [{ label: 'Modifier les tâches' }] : []), { label: 'Gérer les catégories' }, ...(done.length ? [{ label: 'Effacer les tâches terminées', destructive: true }] : [])]
           const i = await choisir({ title: 'La liste', actions })
-          if (i === 0) setEditing(true)
-          else if (i === 1) retirerAnime(done.filter((d) => peutModifierTache(d, me.id)).map((d) => d.id))
+          const quoi = actions[i]?.label
+          if (quoi === 'Modifier les tâches') setEditing(true)
+          else if (quoi === 'Gérer les catégories') setGererCategories(true)
+          else if (quoi === 'Effacer les tâches terminées') retirerAnime(done.filter((d) => peutModifierTache(d, me.id)).map((d) => d.id))
         }
         return (
           <div className="mx-4 mt-3">
@@ -1950,9 +1953,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               ]}
             />
             </div>
-            {/* les catégories (Elisa, 21 déc. : « crée les miennes avec filtre ») : dès qu'une tâche en a une */}
-            {categoriesIci.length > 0 && (
-              <FiltreCategories utilisees={categoriesIci} valeur={categorieVue?.cle ?? null} onChange={(c) => { setTacheRevelee(null); setCategorieFiltre(c) }} onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }} />
+            {/* les catégories (Elisa, 21 déc. : « crée les miennes avec filtre ») : seulement quand trier sert à quelque
+                chose, au moins deux catégories dans la liste (ou un filtre en cours, pour pouvoir revenir à « Toutes ») */}
+            {(categoriesIci.length > 1 || !!categorieVue) && (
+              <FiltreCategories utilisees={categoriesIci} total={choisiesSansCategorie.filter((i) => !retraitDe(i)).length} valeur={categorieVue?.cle ?? null} onChange={(c) => { setTacheRevelee(null); setCategorieFiltre(c) }} onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }} />
             )}
             <div className="mt-2 flex min-h-11 items-center justify-between pl-1">
               <h2 className="text-note font-semibold text-brume">{categorieVue ? `${categorieVue.emoji} ${categorieVue.nom}` : filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Tâches en cours'}</h2>
@@ -1961,16 +1965,17 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   OK
                 </button>
               ) : (
-                (!rienAModifier || done.length > 0) && (
-                  <button onClick={() => void options()} aria-label="Options de la liste" className="presse -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-teinte-fonce">
-                    <Ellipsis size={21} strokeWidth={2.4} />
-                  </button>
-                )
+                // (toujours là : on y gère aussi les catégories)
+                <button onClick={() => void options()} aria-label="Options de la liste" className="presse -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-teinte-fonce">
+                  <Ellipsis size={21} strokeWidth={2.4} />
+                </button>
               )}
             </div>
           </div>
         )
       })()}
+
+      {gererCategories && <CategoriesSheet onClose={() => setGererCategories(false)} />}
 
       {/* la tâche cochée, barrée, et « Annuler » : elle glisse en place et repart de même (il arrivait d'un coup et poussait la liste,
           Elisa, 14 déc. : « pas fluide ») ; en partant, il garde son texte le temps de se refermer */}
