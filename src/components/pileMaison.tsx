@@ -5,7 +5,7 @@ import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utens
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { assignes, tachePourMoi } from '../lib/ajoutTache'
-import { accesDe } from '../lib/accesTaches'
+import { accesDe, quiVoitTache } from '../lib/accesTaches'
 import { bravo, petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
 import { homeStories } from '../lib/homeStories'
@@ -209,7 +209,7 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
                     {pour && !fait && <span className={`block text-note leading-snug ${pour.presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{pour.texte}</span>}
                   </span>
                   {/* la maison (toute la maison), les têtes, le cadenas d'une tâche privée : comme dans Organiser (Elisa, 20 déc.) */}
-                  {!fait && <SigneTache pour={gens} voient={[]} acces={accesDe(t)} taille={26} />}
+                  {!fait && <SigneTache pour={gens} voient={quiVoitTache(t, members)} acces={accesDe(t)} taille={26} />}
                 </button>
                 {fait && <BoutonAnnuler dit={`${t.title} : fait`} duree={REPENTIR} onClick={() => annuler(t)} />}
               </div>

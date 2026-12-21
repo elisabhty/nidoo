@@ -16,7 +16,7 @@ import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib
 import { MOT_ESSAIS } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
-import { Art, Avatar, Btn, choisir, clavierRange, confirmer, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, clavierRange, confirmer, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -25,7 +25,8 @@ import { choc, select, success, tap } from '../lib/haptic'
 import { PLI_MS, useRetraits } from '../lib/repentirs'
 import { retirerConfirme, retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from '../components/gestes'
-import { bravo } from '../lib/fete'
+import { animationsCalmes, bravo } from '../lib/fete'
+import { finirEntrees } from '../lib/mouvement'
 import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
@@ -45,6 +46,7 @@ import { GarderEnvieSheet } from '../components/boiteEnvies'
 import { useDemandeAlbum } from '../lib/demandes'
 import { accesAlbum } from '../lib/accesAlbums'
 import { MarqueReserve } from '../components/accesAlbum'
+import { BordRetour } from '../components/bordRetour'
 import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
 import { CompteurEtoiles } from '../components/stars'
 
@@ -52,14 +54,37 @@ import { CompteurEtoiles } from '../components/stars'
 
 type Vue = { k: 'fil' } | { k: 'albums' } | { k: 'album'; id: string; depuis: 'fil' | 'albums' | 'evenement' }
 type RaccourciFil = { id: string; onClose: () => void; onFil: () => void }
+const NIVEAU = { fil: 0, albums: 1, album: 2 }
+const cleVue = (v: Vue) => (v.k === 'album' ? `album:${v.id}` : v.k)
 
 export default function FilFamilial({ raccourci, retour }: { raccourci?: RaccourciFil; /** un album ouvert depuis son événement : où ramène son bouton */ retour?: Retour }) {
   const { state } = useHome()
   const [vue, setVue] = useState<Vue>({ k: 'fil' })
   const album = vue.k === 'album' && state.folders.some((f) => f.id === vue.id) ? vue : null
   const liste = vue.k === 'albums' || album?.depuis === 'albums'
+  // les albums, puis un album : des pages qui se poussent et se retirent, comme partout sur iPhone (21 déc. : ils
+  // remplaçaient le fil d'un coup). Celle qu'on quitte reste là le temps de s'en aller.
+  const [quitte, setQuitte] = useState<{ vue: Vue; sens: 'pousse' | 'retire' } | null>(null)
+  const finQuitte = useRef(0)
+  useEffect(() => () => window.clearTimeout(finQuitte.current), [])
+  const aller = (v: Vue) => {
+    const d: Vue = vue.k === 'album' && !album ? { k: 'fil' } : vue
+    if (cleVue(v) !== cleVue(d) && !animationsCalmes()) {
+      setQuitte({ vue: d, sens: NIVEAU[v.k] > NIVEAU[d.k] ? 'pousse' : 'retire' })
+      window.clearTimeout(finQuitte.current)
+      finQuitte.current = window.setTimeout(() => setQuitte(null), 400)
+    }
+    setVue(v)
+  }
+  // la page qui arrive est là tout de suite, entière : ses cartes ne rejouent pas leur entrée pendant qu'elle glisse
+  const vues = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = quitte && vues.current?.querySelector(':scope > .onglet-arrive')
+    if (el) [...el.children].forEach(finirEntrees)
+  }, [quitte])
   const ouvrirAlbum = (id: string) => {
-    setVue({ k: 'album', id, depuis: 'fil' })
+    if (raccourci) setVue({ k: 'album', id, depuis: 'fil' })
+    else aller({ k: 'album', id, depuis: 'fil' })
     raccourci?.onFil()
   }
   // l'album d'un événement, demandé depuis sa fiche ; celui qu'on regarde déjà garde son chemin de retour
@@ -67,7 +92,7 @@ export default function FilFamilial({ raccourci, retour }: { raccourci?: Raccour
   // revenir à l'événement, tant qu'on n'est pas reparti par la barre du bas ; sinon au fil
   const versEvenement = album?.depuis === 'evenement' ? retour : undefined
   const quitterAlbum = () => {
-    if (!versEvenement) return setVue(album?.depuis === 'albums' ? { k: 'albums' } : { k: 'fil' })
+    if (!versEvenement) return aller(album?.depuis === 'albums' ? { k: 'albums' } : { k: 'fil' })
     versEvenement.aller()
     // l'album reste là pendant que sa page glisse dehors
     window.setTimeout(() => setVue((v) => (v.k === 'album' && v.id === album!.id ? { k: 'fil' } : v)), 420)
@@ -80,25 +105,45 @@ export default function FilFamilial({ raccourci, retour }: { raccourci?: Raccour
     },
   } : undefined
   // toucher l'onglet Fil quand on y est déjà : on revient au fil (comme sur l'iPhone)
+  const allerAuFil = useRef(() => {})
+  allerAuFil.current = () => aller({ k: 'fil' })
   useEffect(() => {
-    const f = (e: Event) => (e as CustomEvent<string>).detail === 'fil' && setVue({ k: 'fil' })
+    const f = (e: Event) => (e as CustomEvent<string>).detail === 'fil' && allerAuFil.current()
     window.addEventListener('nidoo:onglet', f)
     return () => window.removeEventListener('nidoo:onglet', f)
   }, [])
   // le fil (et la liste des albums) restent là, cachés, pendant qu'on regarde un album : au retour, on retrouve
   // l'endroit où l'on était
+  const passe = raccourci ? null : quitte
+  const ici = raccourci || (vue.k === 'album' && !album) ? 'fil' : cleVue(vue)
+  const part = passe ? cleVue(passe.vue) : null
+  const classe = (k: string) => `h-full ${!passe ? '' : k === ici ? 'onglet-arrive' : k === part ? 'onglet-part' : ''}`
+  const cachee = (k: string) => k !== ici && k !== part
+  const avantIci = album?.depuis === 'albums' ? 'albums' : 'fil'
+  const vueDe = (k: string) => vues.current?.querySelector<HTMLElement>(`:scope > [data-vue="${k}"]`)
+  // (l'album qu'on quitte : le même, s'il existe encore)
+  const albums = [album, passe?.vue.k === 'album' && state.folders.some((f) => f.id === (passe.vue as { id: string }).id) ? passe.vue : null]
+    .filter((a, i, l): a is Extract<Vue, { k: 'album' }> => !!a && l.findIndex((x) => x?.id === a.id) === i)
   return (
-    <>
-      <div className="h-full" hidden={!raccourci && vue.k !== 'fil' && !(vue.k === 'album' && !album)}>
-        <Fil onAlbum={ouvrirAlbum} onAlbums={() => setVue({ k: 'albums' })} raccourci={vueRaccourci} />
+    <div ref={vues} className="nidoo-vues relative h-full" data-sens={passe?.sens} data-sans-place="ici">
+      <div data-vue="fil" className={classe('fil')} hidden={cachee('fil')}>
+        <Fil onAlbum={ouvrirAlbum} onAlbums={() => aller({ k: 'albums' })} raccourci={vueRaccourci} />
       </div>
-      {liste && (
-        <div className="h-full" hidden={!!raccourci || !!album}>
-          <AlbumsListe onOpen={(id) => setVue({ k: 'album', id, depuis: 'albums' })} onBack={() => setVue({ k: 'fil' })} />
+      {(liste || part === 'albums') && (
+        <div key="albums" data-vue="albums" className={classe('albums')} hidden={cachee('albums')}>
+          <AlbumsListe onOpen={(id) => aller({ k: 'album', id, depuis: 'albums' })} onBack={() => aller({ k: 'fil' })} />
         </div>
       )}
-      {album && <div className="h-full" hidden={!!raccourci}><FolderView key={album.id} id={album.id} retour={versEvenement ? nomDuRetour(versEvenement) : album.depuis === 'albums' ? 'Albums' : 'Le fil'} onBack={quitterAlbum} /></div>}
-    </>
+      {albums.map((a) => (
+        <div key={cleVue(a)} data-vue={cleVue(a)} className={classe(cleVue(a))} hidden={cachee(cleVue(a))}>
+          <FolderView id={a.id} retour={versEvenement ? nomDuRetour(versEvenement) : a.depuis === 'albums' ? 'Albums' : 'Le fil'} onBack={quitterAlbum} />
+        </div>
+      ))}
+      {/* revenir en glissant depuis le bord gauche, d'un album ou de la liste des albums */}
+      {!raccourci && !passe && ici !== 'fil' && !versEvenement && (
+        <BordRetour page={() => vueDe(ici)} dessous={() => vueDe(avantIci)} onRetour={() => setVue(avantIci === 'albums' ? { k: 'albums' } : { k: 'fil' })} />
+      )}
+    </div>
   )
 }
 
@@ -1205,7 +1250,7 @@ function Publication({
             type="button"
             onClick={commenter}
             aria-expanded={discussionOuverte}
-            aria-controls={panneau}
+            aria-controls={discussionOuverte ? panneau : undefined}
             aria-label={discussionOuverte ? 'Masquer les commentaires' : total > 0 ? `${nbCommentaires}. Commenter` : 'Commenter'}
             className="presse ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume"
           >
@@ -1218,9 +1263,10 @@ function Publication({
         {choix && <ChoixReaction ma={ma} onChoix={reagir} onPlus={() => { tap(); setChoix(false); onToutes() }} onClose={() => setChoix(false)} />}
       </div>
 
-      {peutCommenter && (
-        <div id={panneau} hidden={!discussionOuverte} className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
-          {discussionOuverte && <>
+      {/* (posé et retiré en entier : il se déplie sous la publication, et la suite du fil descend avec lui) */}
+      {peutCommenter && discussionOuverte && (
+        <div id={panneau} data-vit className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
+          <>
             {derniers.map((c) => (
               <div key={cleCommentaire(c)} data-com={cleCommentaire(c)} className={`flex items-start gap-2 py-1 ${envoye === cleCommentaire(c) ? 'com-arrive -mx-2 rounded-[14px] px-2' : ''}`}>
                 <Avatar m={members.find((m) => m.id === c.member_id) ?? auteur} size={28} />
@@ -1285,7 +1331,7 @@ function Publication({
                 </button>
               </div>
             </div>
-          </>}
+          </>
         </div>
       )}
     </article>
@@ -1386,7 +1432,7 @@ function ChoixReaction({ ma, onChoix, onPlus, onClose }: { ma?: string; onChoix:
   return (
     <>
       <button className="fixed inset-0 z-60 cursor-default" aria-label="Fermer les réactions" onClick={onClose} />
-      <div className="anim-pop absolute bottom-[calc(100%+6px)] left-1 z-61 flex items-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_rgba(29,26,43,0.24)]" role="group" aria-label="Choisir une réaction">
+      <div data-sortie="bulle" className="anim-pop absolute bottom-[calc(100%+6px)] left-1 z-61 flex items-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_rgba(29,26,43,0.24)]" role="group" aria-label="Choisir une réaction">
         {liste.map((r, i) => (
           <button
             key={r.cle}
@@ -2498,7 +2544,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             <div className="mx-4 mb-3 rounded-[14px] bg-doux p-2">
               <label htmlFor="publication-lien" className="block px-1 pb-1 text-note font-semibold text-brume">Coller un lien TikTok, Instagram, YouTube…</label>
               <div className="flex items-center gap-2">
-                <input enterKeyHint="go" id="publication-lien" autoFocus type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
+                <input enterKeyHint="go" id="publication-lien" ref={focusSansDefiler} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
                   placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-hidden focus:ring-2 focus:ring-teinte/40"
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (lienSaisi && !lienTropLong) ajouterLien(lienSaisi.url) } }} />
                 <button type="button" disabled={!lienSaisi || lienTropLong} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/6 disabled:text-encre/35">Ajouter</button>

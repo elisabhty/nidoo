@@ -35,7 +35,7 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
   // dans le cadre de l'appli, sous la fenêtre « Retirer cette pièce jointe ? » (z-60) : posée sur la page à z-80, elle
   // la cachait, et la corbeille semblait ne rien faire (Elisa, 20 déc.)
   return surEcran(
-    <div role="dialog" aria-modal="true" aria-label={nomPiece(billet)} className="anim-fondu absolute inset-0 z-[55] flex flex-col bg-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
+    <div data-sortie="fondu" role="dialog" aria-modal="true" aria-label={nomPiece(billet)} className="anim-fondu absolute inset-0 z-[55] flex flex-col bg-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
       <div className="flex items-center justify-between px-4 py-2">
         <button type="button" onClick={() => (tap(), onClose())} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-doux" aria-label="Fermer"><X size={22} /></button>
         <p className="min-w-0 flex-1 truncate px-3 text-center text-sous font-semibold text-brume">{nomPiece(billet)}</p>

@@ -1,9 +1,7 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { Loader2, Lock, Eye, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
-import { ChoixQui, SigneTache } from './choixQui'
-import { accesDe, type Acces } from '../lib/accesTaches'
-import { assignes } from '../lib/ajoutTache'
-import { listeDeNoms, creneauxDuJour, vacancesDu } from '../lib/cours'
+import { Loader2, Lock, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
+import type { Acces } from '../lib/accesTaches'
+import { creneauxDuJour, vacancesDu } from '../lib/cours'
 import { useCours, vacancesPour } from './cours'
 import { ChoixAcces } from './choixAcces'
 import { accesAgenda, accesCreation, familial, libelleAcces } from '../lib/accesAgenda'
@@ -13,7 +11,7 @@ import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
 import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
-import { bravo, confettis, humeurEnVol, photoEnVol } from '../lib/fete'
+import { confettis, humeurEnVol, photoEnVol } from '../lib/fete'
 import { envol } from '../lib/sons'
 import { choc, feel, select, success, tap, warn } from '../lib/haptic'
 import { PLI_MS } from '../lib/repentirs'
@@ -34,7 +32,7 @@ import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
-import type { BilletALier, EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
+import type { BilletALier, EventKind, FamEvent, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
 import { nomPiece } from '../lib/piecesAgenda'
 import { BilletsEvenement, billetDuFichier } from './billets'
 import { LiensEvenement } from './liensEvenement'
@@ -53,6 +51,8 @@ import { etatDirect, retirerRendezVous, suivreRendezVous, useEtatDirect } from '
 import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
 import { Compris } from './compris'
+import { ListeEcrite } from './listeEcrite'
+import { PreparationEvenement } from './preparatifsEvenement'
 import { ideesPreparatifs } from '../lib/preparatifs'
 import { dernierPareil, lirePhrase, memeEvenement, phraseComprise, type Phrase } from '../lib/phrase'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
@@ -61,7 +61,7 @@ import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Nombre, Segments, Sheet, Switch, montrerDans, Volet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet } from './ui'
 import { ChoixDate } from './choixDate'
 import { PhotoEnGrand } from './photoEnGrand'
 import { prendrePhoto } from './appareil'
@@ -921,7 +921,7 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
 
   if (reply !== undefined) return sheet || null
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center px-9" role="dialog" aria-modal="true" aria-label="Attention reçue">
+    <div data-sortie="carte" className="absolute inset-0 z-40 flex items-center justify-center px-9" role="dialog" aria-modal="true" aria-label="Attention reçue">
       <div className="anim-fondu absolute inset-0 bg-black/35 backdrop-blur-md" />
       <Envol key={t.id} art={art} />
       <div className="anim-pop relative z-60 w-full max-w-[310px] rounded-feuille bg-fond px-5 pb-5 pt-7 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
@@ -1116,7 +1116,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   }, [aDesRappels])
   const peutPreparer = useLienTaches(api, state.items)
   const [prep, setPrep] = useState<string[]>(prep0)
-  const [prepTexte, setPrepTexte] = useState('')
+  // ce qui s'écrit encore dans la liste au moment d'enregistrer : gardé aussi
+  const prepEnAttente = useRef('')
   const first = base ? new Date(base.starts_at) : (day ?? new Date(Date.now() + 86400000))
   const pad = (n: number) => String(n).padStart(2, '0')
   const [date, setDate] = useState(`${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
@@ -1449,8 +1450,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     if (ok) {
       const id = event?.id ?? nouveau
       // les choses à préparer, liées au nouvel événement
-      if (id && !event && peutPreparer && prep.length) {
-        for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id, acces))
+      const aPreparer = [...prep, prepEnAttente.current].map((t) => t.trim()).filter(Boolean)
+      if (id && !event && peutPreparer && aPreparer.length) {
+        for (const t of aPreparer) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id, acces))
       }
       // le resto ou la sortie choisi : relié à l'événement (un autre qui l'était ne l'est plus) ; la wishlist se relit
       const avant = event ? envieReliee : null
@@ -1591,22 +1593,17 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const idees = !event && peutPreparer ? ideesPreparatifs(nomFini(), kind, prep) : []
   const accesChange = !!accesAvant && (accesAvant.visibilite !== acces.visibilite || [...accesAvant.visible_par].sort().join() !== [...acces.visible_par].sort().join())
   const IconeAcces = familial(acces) ? House : acces.visibilite === 'prive' ? Lock : Users
-  const ajouterPrep = () => {
-    const t = prepTexte.trim().slice(0, 80)
-    if (!t) return
-    select()
-    setPrep((p) => [...p, t])
-    setPrepTexte('')
-  }
 
   return (
     <Sheet title={event ? 'Modifier l’événement' : 'Nouvel événement'} tall cacherBasAuClavier onClose={() => {if(!busy) onClose()}} footer={
-      // une fenêtre ouverte par-dessus (l'icône, le calendrier) : pas de « Ajouter à l'agenda » qui reste à l'écran
-      choixIcone || calendrier ? undefined :
+      // une fenêtre ouverte par-dessus (l'icône, le calendrier) : pas de « Ajouter à l'agenda » qui reste à l'écran. Il
+      // s'efface en gardant sa place : retiré, puis remis, il faisait sauter toute la fiche de 47 px (21 déc.)
+      <div className={`transition-opacity duration-200 ${choixIcone || calendrier ? 'pointer-events-none opacity-0' : ''}`}>
       <Btn onClick={save} disabled={busy || attenteVerif} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date ? 'la date' : ko ? 'la date de fin' : null} onManque={montrerManque}>
         {busy || attenteVerif ? <Loader2 size={18} strokeWidth={2.6} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Check size={19} strokeWidth={3} />}
         {busy ? 'Enregistrement…' : attenteVerif ? 'Je vérifie les horaires…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
+      </div>
     }>
       {/* tout dans une seule carte compacte (Elisa, 3 déc. : « trop de grandes cartes blanches, d'icônes, de fonds
           colorés ») ; les options se déplient au besoin */}
@@ -1872,30 +1869,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           )}
           {!event && peutPreparer && (
             <OptionEvt icone={ListChecks} label="À préparer" valeur={prep.length ? `${prep.length} préparatif${prep.length > 1 ? 's' : ''}` : idees.length ? `${idees.length} idée${idees.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
-              {prep.length > 0 && (
-                <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="À préparer">
-                  {prep.map((t, k) => (
-                    <li key={`${t}-${k}`} className="anim-pop flex items-center gap-1 rounded-full bg-doux py-1 pl-3 pr-1 text-sous">
-                      {t}
-                      <button type="button" onClick={() => (tap(), setPrep((p) => p.filter((_, x) => x !== k)))} aria-label={`Retirer ${t}`} className="presse flex h-7 w-7 items-center justify-center rounded-full text-brume"><X size={13} strokeWidth={2.8} /></button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {/* des idées selon l'événement (la piscine : le maillot) : un toucher les ajoute */}
-              {idees.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Idées à préparer">
-                  {idees.map((t) => (
-                    <button key={t} type="button" onClick={() => (select(), setPrep((p) => [...p, t]))} className="presse cible anim-entre flex items-center gap-1 rounded-full border border-dashed border-teinte/45 py-1.5 pl-2 pr-3 text-sous font-semibold text-teinte-fonce">
-                      <Plus size={14} strokeWidth={2.8} aria-hidden="true" /> {t}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <input value={prepTexte} onChange={(e) => setPrepTexte(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterPrep() } }} maxLength={80} enterKeyHint="done" aria-label="Une chose à préparer" placeholder="Ex. : Acheter le gâteau" className="h-11 min-w-0 flex-1 rounded-[14px] bg-doux px-3.5 text-corps outline-hidden placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" />
-                <button type="button" onClick={ajouterPrep} disabled={!prepTexte.trim()} aria-label="Ajouter à la liste" className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-50"><Plus size={19} strokeWidth={2.6} /></button>
-              </div>
+              <ListeEcrite lignes={prep} onChange={setPrep} idees={idees} enAttente={prepEnAttente} nom="Ajouter une chose à préparer" dit="Une chose à préparer" />
             </OptionEvt>
           )}
           <OptionEvt icone={AlignLeft} label="Notes" valeur={description.trim()} ouvert={ouvert === 'notes'} onToggle={() => deplier('notes')}>
@@ -2294,7 +2268,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       <BilletsEvenement key={`${state.me.id}:${ev.id}`} eventId={ev.id} createur={ev.created_by} />
       {/* sa wishlist et son album (Elisa, 15 déc.) */}
       {familial(ev) && <LiensEvenement ev={ev} fete={fete} passe={fin < d0} onPartir={onClose} />}
-      {peutLier && <PreparationEvenement ev={ev} taches={taches} />}
+      {peutLier && <PreparationEvenement ev={ev} taches={taches} passe={fin < d0} />}
       {/* les trois actions dans une seule carte (avant : trois cartes) */}
       {actions.length > 0 && <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
         {actions}
@@ -2317,226 +2291,4 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
 const AJOUTE_PAR: Partial<Record<string, string>> = {
   anniversaire: 'Anniversaire ajouté par', evenement: 'Fête ajoutée par', rdv: 'Rendez-vous ajouté par', activite: 'Activité ajoutée par',
   repas: 'Repas ajouté par', sortie: 'Sortie ajoutée par', vacances: 'Vacances ajoutées par',
-}
-
-/** « À préparer » (Elisa, 3 déc.) : une carte qui se replie, repliée à l'ouverture de la fiche. Toute la ligne du titre
- *  l'ouvre ; « 1/3 » et sa petite barre restent visibles repliée ; tout fait : « Tout est prêt », en vert. Le champ
- *  pour ajouter n'est plus là en permanence : « + Ajouter une tâche » l'ouvre.
- *  Elisa, 9 déc. : la dernière tâche cochée, des confettis jaillissent de « Tout est prêt ✓ » et la carte se range
- *  toute seule ; repliée, une seconde carte dépasse dessous, comme une pile. */
-function PreparationEvenement({ ev, taches }: { ev: FamEvent; taches: ListItem[] }) {
-  const { state, run } = useHome()
-  const { family, me, members } = state
-  const evenement = ev.id
-  const acces = accesAgenda(ev, me.id)
-  const [ouvert, setOuvert] = useState(false)
-  const [saisie, setSaisie] = useState(false)
-  const [titre, setTitre] = useState('')
-  // pour qui : une ou plusieurs personnes (Elisa, 11 déc.) ; personne : toute la maison
-  const [qui, setQui] = useState<string[]>([])
-  const [ajout, setAjout] = useState(false)
-  const [retour, setRetour] = useState('')
-  const enAjout = useRef(false)
-  const coches = useRef(new Set<string>())
-  const champ = useRef<HTMLInputElement>(null)
-  const formulaire = useRef<HTMLFormElement>(null)
-  const membre = (id: string | null) => members.find((m) => m.id === id)
-  const nom = (m: Member) => m.id === me.id ? 'toi' : m.display_name
-  const ouvertes = taches.filter((t) => !t.done)
-  const terminees = taches.filter((t) => t.done)
-  const total = taches.length
-  // l'ordre est pris à l'ouverture (à faire, puis faites) et ne bouge plus tant que la carte reste ouverte : une tâche
-  // cochée ne file plus en bas sous le doigt (la relecture du 6 déc. : pas de saut) ; une nouvelle arrive au bout
-  const ordre = useRef<string[]>([])
-  if (!ouvert || !ordre.current.length) ordre.current = [...ouvertes, ...terminees].map((t) => t.id)
-  const rang = (t: ListItem) => {
-    const k = ordre.current.indexOf(t.id)
-    return k < 0 ? Infinity : k
-  }
-  const affichees = [...taches].sort((a, b) => rang(a) - rang(b))
-  // celles qu'on vient de cocher ici : la coche saute et le trait passe sur le texte
-  const [vientDe, setVientDe] = useState<string[]>([])
-  const pret = total > 0 && terminees.length === total
-  const coche = useRef<HTMLSpanElement>(null)
-  const rangement = useRef(0)
-  const saisieOuverte = useRef(saisie)
-  saisieOuverte.current = saisie
-  useEffect(() => () => window.clearTimeout(rangement.current), [])
-  // le champ s'ouvre : il prend le clavier, et la fiche remonte pour le montrer au-dessus
-  useEffect(() => {
-    if (!saisie) return
-    champ.current?.focus({ preventScroll: true })
-    const t = window.setTimeout(() => montrerDans(formulaire.current, 'end'), 340)
-    return () => window.clearTimeout(t)
-  }, [saisie])
-
-  const basculer = () => {
-    tap()
-    window.clearTimeout(rangement.current)
-    // rien à préparer encore : la ligne ouvre directement le champ
-    if (!total) return (setOuvert(true), setSaisie(true))
-    setOuvert((o) => !o)
-  }
-
-  async function ajouter() {
-    const texte = titre.trim()
-    if (!texte || enAjout.current) return
-    enAjout.current = true
-    setAjout(true)
-    try {
-      if (await run((a) => a.addItem(family.id, me.id, 'tache', texte, qui.filter((id) => members.some((m) => m.id === id)), evenement, acces))) {
-        setTitre('')
-        setRetour(`${texte} a été ajoutée aux préparatifs`)
-        success()
-      }
-    } finally {
-      enAjout.current = false
-      setAjout(false)
-      champ.current?.focus({ preventScroll: true })
-    }
-  }
-
-  async function cocher(tache: ListItem) {
-    if (coches.current.has(tache.id)) return
-    coches.current.add(tache.id)
-    try {
-      const fait = !tache.done
-      tap()
-      // le trait qui barre se pose dès le toucher, en même temps que la coche (Elisa, 8 déc. : « quand on coche ça barre
-      // et ça revient normal ») : avant, la tâche se barrait d'un coup, se débarrait quand le serveur répondait, puis
-      // se rebarrait lentement
-      setVientDe((v) => (fait ? [...v, tache.id] : v.filter((x) => x !== tache.id)))
-      const ok = await run(
-        (a) => a.toggleItem(tache, me.id),
-        undefined,
-        (st) => ({ ...st, items: st.items.map((i) => i.id === tache.id ? { ...i, done: fait, done_by: fait ? st.me.id : null } : i) }),
-      )
-      window.clearTimeout(rangement.current)
-      if (ok) {
-        const toutFini = fait && taches.every((t) => t.id === tache.id || t.done)
-        setRetour(toutFini ? 'Tout est prêt' : fait ? `Tâche terminée · ${tache.title}` : `À faire · ${tache.title}`)
-        if (fait) success()
-        if (toutFini) {
-          // la coche de « Tout est prêt » vient d'apparaître : les confettis en partent, puis la carte se range
-          window.setTimeout(() => bravo(coche.current), 120)
-          rangement.current = window.setTimeout(() => !saisieOuverte.current && setOuvert(false), 850)
-        }
-      } else if (fait) setVientDe((v) => v.filter((x) => x !== tache.id))
-    } finally {
-      coches.current.delete(tache.id)
-    }
-  }
-
-  return (
-    <div className="relative mt-3">
-    {/* la seconde carte qui dépassait dessous, repliée, se lisait comme un bout qui sort du cadre (Elisa, 11 déc.) :
-        retirée ; le chevron dit déjà que la carte s'ouvre */}
-    <section className="groupe relative" aria-label="Préparatifs">
-      <button
-        type="button"
-        onClick={basculer}
-        aria-expanded={total ? ouvert : undefined}
-        aria-controls={total ? 'fiche-preparatifs' : undefined}
-        aria-label={!total ? 'Préparatifs : ajouter une tâche' : `Préparatifs, ${pret ? 'tout est prêt' : `${terminees.length} sur ${total} ${total === 1 ? 'faite' : 'faites'}`}`}
-        className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 pt-2.5 text-left"
-        style={{ paddingBottom: total ? 6 : 10 }}
-      >
-        <ListChecks size={19} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
-        <span className="min-w-0 flex-1 font-rond text-titre3 leading-tight">Préparatifs</span>
-        {!total ? (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-note font-bold text-teinte-fonce">
-            <Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter une tâche
-          </span>
-        ) : (
-          <>
-            {pret ? (
-              <span key="pret" className="pret-arrive flex items-center gap-1 text-sous font-bold text-vert-fonce">
-                Tout est prêt <span ref={coche} className="grid place-items-center"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
-              </span>
-            ) : (
-              <span className="text-sous font-bold tabular-nums text-teinte-fonce">
-                <Nombre n={terminees.length} />/{total}
-              </span>
-            )}
-            <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </>
-        )}
-      </button>
-      {/* la progression, visible même repliée */}
-      {total > 0 && (
-        <div className="mx-3.5 mb-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7F6]" aria-hidden="true">
-          <div className={`h-full rounded-full transition-[width,background-color] duration-500 ${pret ? 'bg-vert' : 'bg-teinte'}`} style={{ width: `${(terminees.length / total) * 100}%` }} />
-        </div>
-      )}
-      <Volet ouvert={ouvert} guider={saisie ? undefined : "cadre"}>
-        <div id="fiche-preparatifs">
-          {affichees.map((tache) => {
-            const juste = vientDe.includes(tache.id)
-            const confiee = assignes(tache).map(membre).filter((m): m is Member => !!m)
-            const faitPar = membre(tache.done_by)
-            const detail = tache.done
-              ? faitPar?.id === me.id ? 'Terminée par toi' : faitPar ? `Terminée par ${faitPar.display_name}` : 'Terminée'
-              : confiee.length ? `Pour ${listeDeNoms(confiee.map(nom))}` : familial(tache) ? 'Pour toute la maison' : libelleAcces(accesAgenda(tache, me.id), id => membre(id)?.display_name)
-            return (
-              <button
-                key={tache.id}
-                type="button"
-                onClick={() => void cocher(tache)}
-                aria-pressed={tache.done}
-                className="presse-ligne flex min-h-[54px] w-full items-center gap-3 border-t border-trait px-3.5 py-2 text-left"
-              >
-                <span key={String(tache.done)} className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 ${tache.done ? `border-vert-fonce bg-vert/10 text-vert-fonce ${juste ? 'coche-saut' : ''}` : 'border-[rgba(60,56,82,0.32)]'}`} aria-hidden="true">
-                  {tache.done && <Check size={15} strokeWidth={3.2} />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block wrap-break-word text-corps font-semibold">
-                    {tache.done && juste ? <span className="barre-lente">{tache.title}</span> : <span className={tache.done ? 'text-brume line-through' : ''}>{tache.title}</span>}
-                  </span>
-                  <span className="block text-note text-brume">{detail}</span>
-                </span>
-                {/* pour toute la maison : la maison, comme dans les Tâches (Elisa, 18 déc. : « quand c'est pour toute la maison,
-                    il n'y a pas d'icône maison ? ») ; sinon les têtes */}
-                {!tache.done && <SigneTache pour={confiee} voient={[]} acces={accesDe(tache)} taille={27} />}
-              </button>
-            )
-          })}
-          {saisie ? (
-            <form ref={formulaire} onSubmit={(e) => (e.preventDefault(), void ajouter())} className="anim-entre border-t border-trait p-3">
-              <div className="flex items-center gap-2">
-                <input
-                  ref={champ}
-                  value={titre}
-                  onChange={(e) => setTitre(e.target.value)}
-                  maxLength={80}
-                  enterKeyHint="done"
-                  aria-label="Une tâche pour cet événement"
-                  placeholder="Ex. Apporter le dessert"
-                  disabled={ajout}
-                  className="min-h-11 min-w-0 flex-1 rounded-[12px] bg-remplissage px-3 text-corps outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
-                />
-                <button type="submit" aria-label="Ajouter la tâche" disabled={ajout || !titre.trim()} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte text-white transition-colors disabled:bg-remplissage disabled:text-brume">
-                  <Plus size={20} strokeWidth={2.8} aria-hidden="true" />
-                </button>
-              </div>
-              {familial(ev) ? <>
-                <p className="mb-1 mt-2.5 px-0.5 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-                <ChoixQui qui={qui} onChange={(ids) => (setQui(ids), champ.current?.focus({ preventScroll: true }))} members={members} moi={me.id} disabled={ajout} onPointerDown={(e) => e.preventDefault()} />
-              </> : <p className="mt-2 text-note text-brume">Visible par les mêmes personnes que l’événement.</p>}
-              <div className="mt-1.5 flex justify-end">
-                <button type="button" onClick={() => (tap(), setSaisie(false), setTitre(''), setQui([]))} className="presse min-h-11 shrink-0 px-2 text-sous font-semibold text-brume">
-                  Terminé
-                </button>
-              </div>
-            </form>
-          ) : (
-            <button type="button" onClick={() => (tap(), setSaisie(true))} className="presse-ligne flex min-h-[50px] w-full items-center gap-2.5 border-t border-trait px-3.5 text-left text-corps font-semibold text-teinte-fonce">
-              <Plus size={19} strokeWidth={2.6} aria-hidden="true" /> Ajouter une tâche
-            </button>
-          )}
-        </div>
-      </Volet>
-      <span className="sr-only" role="status">{retour}</span>
-    </section>
-    </div>
-  )
 }

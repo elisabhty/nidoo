@@ -329,7 +329,7 @@ export function IncomingDrawing({ d, more, onReply, onSeen, onLater }: { d: Draw
   const { from, fromName } = forWhom(d, state.me, state.members)
   useEffect(() => success(), [d.id])
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Attention reçue">
+    <div data-sortie="carte" className="absolute inset-0 z-40 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Attention reçue">
       <div className="anim-fondu absolute inset-0 bg-black/40 backdrop-blur-md" />
       <div className="anim-pop relative w-full max-w-[380px] rounded-feuille bg-fond px-4 pb-4 pt-5 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
         <div className="flex items-center justify-center gap-2.5">

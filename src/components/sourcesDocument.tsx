@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileText, Images, QrCode, X } from 'lucide-react'
 import { ScanQr } from './scanQr'
+import { animationsCalmes } from '../lib/fete'
 import { tap } from '../lib/haptic'
 
 export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr, introduction = 'Ou bien', compact = false, scan0 = false }: { scan0?: boolean; introduction?: string; onFichier: (f: File) => void; onQr: (texte: string) => void; disabled?: boolean; consigneQr: string; compact?: boolean }) {
@@ -12,7 +13,7 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
   const [scan, setScan] = useState(scan0)
   const lecteur = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (scan && compact) lecteur.current?.scrollIntoView({ block: 'start' })
+    if (scan && compact) lecteur.current?.scrollIntoView({ block: 'start', behavior: animationsCalmes() ? 'auto' : 'smooth' })
   }, [scan, compact])
   const choisi = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]

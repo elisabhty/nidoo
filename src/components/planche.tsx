@@ -1143,7 +1143,7 @@ export function LiveInvites({ pause = false }: { /** l'arrivée dans la maison, 
   if (inv.jeu === 'salle' && inv.salle) {
     const id = inv.salle.id
     return (
-      <div className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à rejoindre une partie">
+      <div data-sortie="carte" className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à rejoindre une partie">
         <div className="anim-fondu absolute inset-0 bg-black/40 backdrop-blur-md" />
         <div className="anim-pop relative w-full max-w-[360px] rounded-feuille bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
           <span className="anim-bat mx-auto flex w-fit">
@@ -1164,7 +1164,7 @@ export function LiveInvites({ pause = false }: { /** l'arrivée dans la maison, 
   // une invitation à jouer en direct (« À deux, on porte ! »), pas à dessiner
   if (inv.jeu === 'porte')
     return (
-      <div className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à jouer à deux">
+      <div data-sortie="carte" className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à jouer à deux">
         <div className="anim-fondu absolute inset-0 bg-black/40 backdrop-blur-md" />
         <div className="anim-pop relative w-full max-w-[360px] rounded-feuille bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
           <span className="anim-bat mx-auto flex w-fit">
@@ -1188,7 +1188,7 @@ export function LiveInvites({ pause = false }: { /** l'arrivée dans la maison, 
       </div>
     )
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à dessiner à deux">
+    <div data-sortie="carte" className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à dessiner à deux">
       <div className="anim-fondu absolute inset-0 bg-black/40 backdrop-blur-md" />
       <div className="anim-pop relative w-full max-w-[360px] rounded-feuille bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
         <span className="anim-bat mx-auto flex w-fit">

@@ -146,9 +146,15 @@
 
 @utility presse {
   /* un bouton qu'on touche : il s'enfonce vite, et revient avec un léger rebond (Elisa, 4 déc. : les micro-interactions) */
+  /* et ses couleurs glissent quand on le choisit (une pastille, un filtre) ou qu'il devient prêt, au lieu de basculer
+     d'un coup (21 déc.) */
   transition:
     transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1),
-    opacity 0.18s ease;
+    opacity 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
   &:active {
     transform: scale(0.97);
     opacity: 0.8;
@@ -370,6 +376,10 @@
 .anim-glisse-g { animation: glisseG 0.28s var(--ressort) backwards; }
 .anim-glisse-d { animation: glisseD 0.28s var(--ressort) backwards; }
 @media (prefers-reduced-motion: reduce) { .anim-glisse-g, .anim-glisse-d { animation: fondu 0.2s backwards; } }
+/* tout un écran qui monte du bas (l'appareil photo, le mode cuisine, le mode courses) ; il repart par là (data-sortie) */
+@keyframes plein { from { transform: translateY(100%); } }
+.anim-plein { animation: plein 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { .anim-plein { animation: fondu 0.2s backwards; } }
 /* un petit rebond sur place (la coche d'un sondage qu'on touche à nouveau) */
 .anim-rebond { animation: rebond 0.36s var(--ressort); }
 @keyframes rebond { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
@@ -795,7 +805,10 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 /* le grand bouton passe du lilas au violet en douceur quand ce qu'il faut est rempli (la relecture du 6 déc.) */
 .presse.btn-fondu { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease, background-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease; }
 /* une feuille ouverte par-dessus : celle de dessous recule un peu (comme dans iOS) */
-.ios-sheet.feuille-recule { transform: scale(0.94) translateY(-6px); transform-origin: 50% 0; }
+/* (l'ancrage en haut est toujours là : posé seulement avec le recul, il repassait au milieu dès que celle du dessus se
+   fermait, et toute la feuille sautait de 24 px avant de revenir : 21 déc.) */
+.ios-sheet { transform-origin: 50% 0; }
+.ios-sheet.feuille-recule { transform: scale(0.94) translateY(-6px); }
 @media (prefers-reduced-motion: reduce) { .ios-sheet.feuille-recule { transform: none; } }
 .ios-sheet .sheet-footer { overflow: visible; }
 .secoue { animation: secoue 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
@@ -1233,6 +1246,24 @@ html.kb-visible .ios-sheet.h-\[92\%\] { height: calc(100% - var(--sat) - 8px); }
 .barre-lente { color: rgba(60, 56, 82, 0.56); transition: color 0.55s ease 0.15s; background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0% 2px; -webkit-box-decoration-break: slice; box-decoration-break: slice; animation: barreLente 0.62s cubic-bezier(0.65, 0, 0.35, 1) 0.06s forwards; }
 @keyframes barreLente { to { background-size: 100% 2px; } }
 @media (prefers-reduced-motion: reduce) { .barre-lente { animation: none; background-size: 100% 2px; } }
+/* Une liste où l'on écrit (components/listeEcrite.tsx ; Elisa, 21 déc. : « c'est pas naturel cette façon d'ajouter une
+   tâche ») : la ligne vide, son rond en pointillés et son « + » ; dès qu'on la touche, le rond des autres lignes. */
+.rond-ecrire { position: relative; display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 9999px; color: var(--color-teinte); }
+.rond-ecrire-petit { width: 24px; height: 24px; }
+.rond-ecrire::before, .rond-ecrire::after { content: ''; position: absolute; inset: 0; border-radius: inherit; transition: opacity 0.2s ease, transform 0.32s var(--ressort); }
+.rond-ecrire::before { border: 2px dashed rgba(112, 80, 213, 0.5); }
+.rond-ecrire::after { border: 2px solid rgba(60, 56, 82, 0.32); opacity: 0; transform: scale(0.8); }
+.rond-ecrire > svg { transition: opacity 0.16s ease, transform 0.32s var(--ressort); }
+.rond-ecrire[data-actif='true']::before { opacity: 0; transform: scale(1.14); }
+.rond-ecrire[data-actif='true']::after { opacity: 1; transform: none; }
+.rond-ecrire[data-actif='true'] > svg { opacity: 0; transform: rotate(90deg) scale(0.4); }
+label:active > .rond-ecrire { transform: scale(0.92); }
+.champ-ligne::placeholder { color: var(--color-teinte-fonce); opacity: 1; transition: color 0.2s ease; }
+.champ-ligne:focus::placeholder, .rond-ecrire[data-actif='true'] + .champ-ligne::placeholder { color: var(--color-pale); }
+/* déjà notée : la ligne qu'on allait répéter fait signe */
+.ligne-signe { animation: ligneSigne 0.9s ease-out; }
+@keyframes ligneSigne { 0%, 40% { background-color: #EEE8FC; } 12% { transform: translateX(-4px); } 24% { transform: translateX(4px); } 36% { transform: translateX(-2px); } 48% { transform: none; } 100% { background-color: rgba(238, 232, 252, 0); } }
+@media (prefers-reduced-motion: reduce) { .ligne-signe { animation: none; } }
 /* une idée touchée part en douceur avant d'arriver dans la liste */
 .idee-part { animation: ideePart 0.24s ease-in forwards; pointer-events: none; }
 @keyframes ideePart { to { transform: scale(0.6); opacity: 0; } }
@@ -2947,6 +2978,14 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .nidoo-panes[data-sens='retire'] > .onglet-part { animation: pageRetiree 0.34s var(--ease-ressort) forwards; }
 .nidoo-panes > .onglet-arrive, .nidoo-panes > .onglet-part { will-change: transform, opacity; }
 .nidoo-panes > :is(.onglet-arrive, .onglet-part) { background: var(--color-fond); }
+/* Pareil à l'intérieur d'un onglet : les albums, puis un album (FilFamilial.tsx) */
+.nidoo-vues > .onglet-arrive { position: relative; z-index: 1; }
+.nidoo-vues > .onglet-part { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.nidoo-vues > :is(.onglet-arrive, .onglet-part) { background: var(--color-fond); will-change: transform; }
+.nidoo-vues[data-sens='pousse'] > .onglet-arrive { box-shadow: -8px 0 30px rgba(29, 26, 43, 0.12); animation: pagePoussee 0.38s var(--ease-ressort) backwards; }
+.nidoo-vues[data-sens='pousse'] > .onglet-part { animation: pageRecule 0.38s var(--ease-ressort) forwards; }
+.nidoo-vues[data-sens='retire'] > .onglet-arrive { animation: pageRevient 0.36s var(--ease-ressort) backwards; }
+.nidoo-vues[data-sens='retire'] > .onglet-part { z-index: 2; box-shadow: -8px 0 30px rgba(29, 26, 43, 0.12); animation: pageRetiree 0.34s var(--ease-ressort) forwards; }
 
 /* Une feuille qui s'ouvre : ses blocs apparaissent l'un après l'autre, en fondu (sans bouger : rien ne se mesure de
    travers). :where() laisse la main à une animation déjà posée sur le bloc. */

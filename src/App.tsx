@@ -1,5 +1,6 @@
 import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BordRetour } from './components/bordRetour'
 import { BarreOk } from './components/barreOk'
 import { chercherAutour, repereDe } from './lib/adresses'
 import { DrawingBanner, useUnseenDrawings } from './components/drawing'
@@ -19,7 +20,7 @@ import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
-import { effacer } from './lib/mouvement'
+import { effacer, finirEntrees } from './lib/mouvement'
 import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeOuEst } from './lib/demandes'
 import { urgenceDuChemin } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
@@ -183,10 +184,11 @@ export default function App() {
   // Pareil pour la wishlist et l'album ouverts depuis un événement : « ‹ Agenda » (ou « ‹ Accueil ») y ramène. Pour
   // chaque page poussée, celle d'où l'on vient ; revenir d'une page garde le retour de la précédente.
   const [retours, setRetours] = useState<Partial<Record<Tab, Tab>>>({})
+  const enPartant = useRef<{ tab: Tab; vers?: Tab } | null>(null)
   // l'appli s'ouvre pour quelque chose de précis (un widget, « Urgences » surtout, ou une notification) : le film de
   // Panda ne passe pas devant, il attendra la prochaine fois
   const demande = useRef(false)
-  const navigate = (next: Tab, remonter = true, mode: 'onglet' | 'pousse' | 'retour' = 'onglet') => {
+  const navigate = (next: Tab, remonter = true, mode: 'onglet' | 'pousse' | 'retour' | /** déjà sorti sous le doigt */ 'glisse' = 'onglet') => {
     demande.current = true
     setNid((n) => (n === 'seul' ? null : n))
     // le même onglet : on remonte en douceur ; un autre : il s'ouvre en haut, pas là où on l'avait laissé
@@ -201,21 +203,32 @@ export default function App() {
       const rang = (t: Tab) => TABS.findIndex((x) => x.key === t)
       const entre = next === 'famille' || mode === 'pousse'
       const sort = !entre && (tab === 'famille' || mode === 'retour')
+      // (la page qu'on quitte garde son bouton de retour jusqu'à ce qu'elle soit partie : son titre remontait de 43 px
+      // pendant qu'elle glissait dehors)
+      enPartant.current = { tab, vers: retours[tab] }
       setRetours((r) => {
-        const { [mode === 'retour' ? tab : next]: _, ...reste } = r
+        const { [mode === 'retour' || mode === 'glisse' ? tab : next]: _, ...reste } = r
         return mode === 'pousse' ? { ...reste, [next]: tab } : reste
       })
-      setSens(entre ? 'pousse' : sort ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
-      const n = Date.now()
-      setParti({ tab, n })
       window.clearTimeout(finParti.current)
-      finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 1500)
+      if (mode === 'glisse') {
+        setSens('droite')
+        setParti(null)
+      } else {
+        setSens(entre ? 'pousse' : sort ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
+        const n = Date.now()
+        setParti({ tab, n })
+        finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 1500)
+      }
     }
     setTab(next)
   }
+  /** L'onglet ouvert depuis un autre, avec son bouton de retour : on en revient aussi en glissant depuis le bord. */
+  const venuDe = tab === 'famille' ? 'maison' : tab === 'organiser' || tab === 'envies' ? retours[tab] : undefined
+  const pan = (t: Tab) => panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${t}"]`)
   /** Le bouton de retour d'un onglet ouvert depuis un autre : où il ramène, là où on l'avait laissé. */
   const retourDe = (t: Tab): Retour | undefined => {
-    const vers = retours[t]
+    const vers = retours[t] ?? (parti?.tab === t && enPartant.current?.tab === t ? enPartant.current.vers : undefined)
     return vers === 'maison' || vers === 'organiser' ? { vers, aller: () => navigate(vers, false, 'retour') } : undefined
   }
   // d'un onglet de la barre à l'autre : image par image (lib/mouvement.ts), une fois la nouvelle page dessinée dessous
@@ -226,6 +239,13 @@ export default function App() {
     const arreter = effacer(el, 200, () => setParti((p) => (p?.n === parti.n ? null : p)))
     return () => { arreter(); el.style.opacity = '' }
   }, [parti]) // eslint-disable-line react-hooks/exhaustive-deps
+  // la page qui arrive est là tout de suite, entière : ses cartes ne rejouent pas leur entrée sous celle qui s'en va
+  // (21 déc. : en revenant sur un onglet, elles repassaient par le transparent)
+  useLayoutEffect(() => {
+    if (!parti) return
+    const el = panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${tab}"]`)
+    if (el) [...el.children].forEach(finirEntrees)
+  }, [parti?.n]) // eslint-disable-line react-hooks/exhaustive-deps
   const ongletClasse = (t: Tab) => (!parti ? '' : parti.tab === t && tab !== t ? 'onglet-part' : tab === t ? 'onglet-arrive' : '')
   // les onglets se préparent en coulisse, un par un, quand l'iPhone n'a rien d'autre à faire : le premier passage sur
   // Fil, Organiser ou Wishlist n'a plus à tout construire au moment du toucher (la carte se charge, elle, au toucher)
@@ -561,7 +581,7 @@ export default function App() {
             <SuiviPosition key={`suivi-${state.family.id}`} />
             {/* mon agenda de l'iPhone, s'il est synchronisé : relu à l'ouverture */}
             <SuiviAgenda key={`agenda-${state.family.id}`} />
-            <div ref={panes} className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
+            <div ref={panes} data-sans-place="ici" className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
               <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison' && !installe && !auNid} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
                 <FilFamilial raccourci={raccourciFil ? {
@@ -574,6 +594,7 @@ export default function App() {
               {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><Wishlist retour={retourDe('envies')} /></div>}
               {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte' && parti?.tab !== 'carte'} className={`h-full ${ongletClasse('carte')}`}><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
               {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onInstaller={installer} onRetour={() => navigate('maison', false)} /></div>}
+              {venuDe && !parti && <BordRetour key={tab} page={() => pan(tab)} dessous={() => pan(venuDe)} onRetour={() => navigate(venuDe, false, 'glisse')} />}
             </div>
 
             {/* Barre d'onglets flottante en verre */}

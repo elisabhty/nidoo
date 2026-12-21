@@ -50,7 +50,7 @@ export function MenuBulle({ bouton, label, actions, onClose }: { bouton: HTMLEle
     }
   }, [bouton])
   return (
-    <div ref={fond} className="absolute inset-0 z-40 touch-none" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={fond} data-sortie="bulle" className="absolute inset-0 z-40 touch-none" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={menu} role="menu" aria-label={label} className={`${ou ? 'bulle-menu' : 'invisible'} absolute min-w-[212px] overflow-hidden rounded-[18px] bg-carte p-1.5 shadow-[0_0_0_1px_rgba(60,56,82,0.08),0_16px_40px_-12px_rgba(32,27,46,0.32)]`}
         style={ou ? { right: ou.right, top: ou.top, transformOrigin: ou.haut ? 'bottom right' : 'top right' } : { right: 0, top: 0 }}>
         {actions.map((x) => (

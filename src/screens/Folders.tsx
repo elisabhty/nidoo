@@ -629,7 +629,7 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
   }
 
   return (
-    <div className="anim-fondu absolute inset-0 z-50 flex flex-col text-white" role="dialog" aria-modal="true" aria-label={photos.length > 1 ? `Photo ${idx + 1} sur ${photos.length}` : 'Photo'} {...g.gestes}>
+    <div data-sortie="fondu" className="anim-fondu absolute inset-0 z-50 flex flex-col text-white" role="dialog" aria-modal="true" aria-label={photos.length > 1 ? `Photo ${idx + 1} sur ${photos.length}` : 'Photo'} {...g.gestes}>
       <div className="absolute inset-0 bg-black" style={g.fond} aria-hidden="true" />
       {/* (en tirant vers le bas, les boutons pâlissent avec le fond : il ne reste que la photo) */}
       <div className="relative flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)', ...g.fond }}>

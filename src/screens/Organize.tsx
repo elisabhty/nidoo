@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
-import { accesDe, accesDit, peutModifierTache, peutReglerAcces, type Acces, type AccesTache } from '../lib/accesTaches'
+import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, type Acces, type AccesTache } from '../lib/accesTaches'
 import { ChoixAcces } from '../components/choixAcces'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MenusSemaine } from '../components/menus'
@@ -829,10 +829,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // la tâche dont on regarde « qui est concerné », et ceux qui la voient quand ce n'est pas toute la maison : son
   // auteur, celles à qui elle est confiée, et les personnes choisies
   const [quiConcerne, setQuiConcerne] = useState<string | null>(null)
-  const voientTache = (i: ListItem): Member[] => {
-    const ids = [i.created_by, ...assignes(i), ...(accesDe(i) === 'selection' ? i.visible_par ?? [] : [])].filter((x): x is string => !!x)
-    return [...new Set(ids)].map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
-  }
+  const voientTache = (i: ListItem) => quiVoitTache(i, members)
   const nomDe = (id: string) => (id === me.id ? 'toi' : members.find((m) => m.id === id)?.display_name)
   const enAttente = ajouts.filter((a) => !reels.some((i) => correspondAjout(i, a)))
   // la ligne enregistrée garde la place (et la clé) de celle qu'on venait d'ajouter : elle ne se redessine pas,
@@ -2404,7 +2401,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           const total = todo.length + done.length
           const pct = total ? Math.round((done.length / total) * 100) : 0
           return (
-            <div className="anim-entre absolute inset-0 z-45 flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
+            <div data-sortie="bas" className="anim-plein absolute inset-0 z-45 flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
               <div className="px-5 pb-3" style={{ paddingTop: 'calc(var(--sat) + 14px)' }}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">

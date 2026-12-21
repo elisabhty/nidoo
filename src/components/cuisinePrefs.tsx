@@ -4,6 +4,7 @@
 // les appareils, le style (dont le batch cooking). Les réponses sont partagées avec la famille (lib/cuisine.ts).
 import { Baby, Blend, Carrot, Check, ChevronLeft, CookingPot, Fish, Flame, Ham, MilkOff, Minus, PiggyBank, Plus, Salad, Scale, Search, Smile, Sprout, Users, WheatOff, Wind, X, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { animationsCalmes } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { cle } from '../lib/courses'
 import { ALLERGENES, APPAREILS, estLibre, EVITER, labelEviter, libre, REGIMES_MAISON, type Appareil, type PrefsCuisine, type Style } from '../lib/cuisine'
@@ -179,14 +180,14 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
   const personnes = p.adultes + p.enfants + p.petits
   const onglets = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    onglets.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    onglets.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: animationsCalmes() ? 'auto' : 'smooth' })
   }, [i])
 
   // ce qui est choisi dans chaque onglet : les régimes, les allergies, les aliments écartés, les appareils qu'on n'a pas,
   // les styles (et le batch) ; « Pour qui » n'a pas de compteur
   const compte: Record<Etape, number> = { qui: 0, regimes: p.regimes.length, allergies: p.allergies.length, eviter: p.eviter.length, appareils: 3 - Math.min(3, p.appareils.length), style: p.styles.length + (p.batch ? 1 : 0) }
   return (
-    <div role="dialog" aria-modal="true" aria-label="Les préférences cuisine de la maison" className="anim-fondu absolute inset-0 z-[70] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
+    <div data-sortie="fondu" role="dialog" aria-modal="true" aria-label="Les préférences cuisine de la maison" className="anim-fondu absolute inset-0 z-[70] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
       <div className="flex shrink-0 items-center gap-3.5 px-5 pb-1 pt-3">
         <button type="button" onClick={retour} aria-label={i === 0 || edition ? 'Fermer' : 'Question précédente'} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre">
           {i === 0 || edition ? <X size={20} strokeWidth={2.6} /> : <ChevronLeft size={22} strokeWidth={2.6} />}

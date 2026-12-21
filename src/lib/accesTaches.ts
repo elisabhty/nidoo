@@ -17,6 +17,12 @@ export function tacheVisible(t: T, moi: string): boolean {
   return a === 'famille' || t.created_by === moi || t.assigned_to === moi || (t.aussi_a ?? []).includes(moi) || (a === 'selection' && (t.visible_par ?? []).includes(moi))
 }
 
+/** Ceux qui voient une tâche qui n'est pas à toute la maison : leurs têtes, au bout de la ligne. */
+export function quiVoitTache<M extends { id: string }>(t: T, members: readonly M[]): M[] {
+  const ids = [t.created_by, t.assigned_to, ...(t.aussi_a ?? []), ...(accesDe(t) === 'selection' ? t.visible_par ?? [] : [])].filter((x): x is string => !!x)
+  return [...new Set(ids)].map((id) => members.find((m) => m.id === id)).filter((m): m is M => !!m)
+}
+
 /** Seul son auteur règle qui la voit. */
 export const peutReglerAcces = (t: T, moi: string) => t.created_by === moi
 

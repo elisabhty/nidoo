@@ -198,7 +198,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   }
 
   if (!d || !diapo) {
-    return createPortal(<div className="fixed inset-0 z-80 bg-fond" />, document.body)
+    return createPortal(<div className="anim-fondu fixed inset-0 z-80 bg-fond" />, document.body)
   }
   const ratio = ratioDe(d.format)
   const total = dureeTotale(d)
@@ -214,7 +214,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-80 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Diaporama">
+    <div data-sortie="fondu" className="anim-fondu fixed inset-0 z-80 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Diaporama">
       <div className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
         <button onClick={() => { tap(); onClose() }} className="presse glass-control flex h-11 w-11 items-center justify-center rounded-full" aria-label="Fermer le diaporama (il reste gardé)">
           <X size={20} />
@@ -913,7 +913,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   }
 
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-90 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={`Diaporama ${d.titre}`}>
+    <div data-sortie="fondu" className="anim-fondu fixed inset-0 z-90 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={`Diaporama ${d.titre}`}>
       <div hidden={pleinEcran} className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
         <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Fermer">
           <X size={21} />
@@ -967,7 +967,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
 
       </>}
       {prepa && (
-        <div className="anim-fondu absolute inset-0 z-10 flex items-center justify-center bg-black/55 p-6" role="status" aria-live="polite">
+        <div data-sortie="carte" className="anim-fondu absolute inset-0 z-10 flex items-center justify-center bg-black/55 p-6" role="status" aria-live="polite">
           <div className="anim-pop w-full max-w-[290px] rounded-[24px] bg-carte px-5 pb-5 pt-4 text-center text-encre shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
             <img src="./art/stickers/panda-heureux.webp" alt="" className="anim-flotte mx-auto h-14 w-14 object-contain" />
             <p className="mt-1 font-rond text-corps font-bold">{prepa.transfert ? 'Création du lien pour la télé…' : `On prépare la vidéo pour ${prepa.pour}…`}</p>

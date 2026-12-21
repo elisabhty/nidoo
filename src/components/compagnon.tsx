@@ -353,7 +353,7 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
     }
   }, [species])
   return (
-    <div className="anim-fondu absolute inset-0 z-45 flex flex-col" role="dialog" aria-modal="true" aria-label={`Bienvenue dans la famille, ${name} !`} style={{ background: 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 52%, #CFEAC0 52.4%, #B5DCA0 100%)' }}>
+    <div data-sortie="fondu" className="anim-fondu absolute inset-0 z-45 flex flex-col" role="dialog" aria-modal="true" aria-label={`Bienvenue dans la famille, ${name} !`} style={{ background: 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 52%, #CFEAC0 52.4%, #B5DCA0 100%)' }}>
       <span className="absolute left-[8%] top-[14%] h-[44px] w-[110px] rounded-full bg-white/70 blur-[7px]" />
       <span className="absolute right-[10%] top-[24%] h-[32px] w-[80px] rounded-full bg-white/60 blur-[7px]" />
       <div className="relative flex flex-1 flex-col items-center justify-end pb-[6%]">

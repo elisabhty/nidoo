@@ -86,7 +86,7 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
 
   return (
     <AuDessus>
-      <div className="absolute inset-0 z-70 flex items-center justify-center px-5 transition-opacity duration-200" style={{ opacity: sortie ? 0 : 1 }} role="dialog" aria-modal="true" aria-label={titre}>
+      <div data-sortie="carte" className="absolute inset-0 z-70 flex items-center justify-center px-5 transition-opacity duration-200" style={{ opacity: sortie ? 0 : 1 }} role="dialog" aria-modal="true" aria-label={titre}>
         <button className="anim-fondu absolute inset-0 bg-black/40" onClick={() => (confirme ? partir() : onClose())} tabIndex={-1} aria-label="Fermer le calendrier" />
         <div ref={carte} tabIndex={-1} style={{ transform: sortie ? 'scale(0.94)' : undefined, transition: 'transform 0.22s ease-in' }} className="anim-pop relative w-full max-w-[352px] rounded-[28px] bg-carte px-3.5 pb-3 pt-4 text-encre shadow-[0_24px_60px_-18px_rgba(29,26,43,0.5)] outline-hidden">
           {/* une date de fin : on voit d'où l'on part (la relecture du 6 déc.) */}

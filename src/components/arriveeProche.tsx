@@ -123,7 +123,7 @@ export function ArriveeProche({ membre, maison, nombre, onBienvenue, onContinuer
   const taille = Math.round(largeur * ROND.r * 2)
 
   return createPortal(
-    <div ref={racine} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="serie-ecran arrivee outline-hidden" onKeyDown={(e) => e.key === 'Escape' && onContinuer()}>
+    <div data-sortie="fondu" ref={racine} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="serie-ecran arrivee outline-hidden" onKeyDown={(e) => e.key === 'Escape' && onContinuer()}>
       <p className="arrivee-maison">
         <House aria-hidden="true" />
         <span>{familyLabel(maison)}</span>

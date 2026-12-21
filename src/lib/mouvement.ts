@@ -17,7 +17,7 @@ const visible = (r: DOMRect) => r.width > 0 && r.height > 0 && r.bottom > -80 &&
 
 /** Les petites entrées des cartes (fondu, cascade) se terminent d'un coup : le mouvement d'ensemble les remplace, elles
  *  ne se jouent pas une deuxième fois par-dessus. Celles qui tournent en boucle continuent. */
-function finirEntrees(el: Element) {
+export function finirEntrees(el: Element) {
   for (const a of el.getAnimations?.({ subtree: true }) ?? []) {
     if (!('animationName' in a)) continue
     try {
@@ -28,15 +28,26 @@ function finirEntrees(el: Element) {
   }
 }
 
+/** Ce qui est déjà en train de bouger par une fonction d'ici : lib/apparitions.ts, qui regarde toute la page, le laisse
+ *  tranquille (deux mouvements sur la même liste se contrediraient). */
+const enMain = new WeakMap<Element, number>()
+export const prendreEnMain = (el: Element | null | undefined, duree = 560) => { if (el) enMain.set(el, performance.now() + duree) }
+export const estEnMain = (el: Element) => {
+  const t = performance.now()
+  for (let n: Element | null = el; n; n = n.parentElement) if ((enMain.get(n) ?? 0) > t) return true
+  return false
+}
+
 /** `enLigne` : l'original était rangé par un bloc « flex » ou « grid » (ses marges ne se mêlent pas à celles d'à côté). */
-type Copie = { c: HTMLElement; enLigne: boolean }
+export type Copie = { c: HTMLElement; enLigne: boolean }
 /** Ce que chaque copie doit retrouver une fois posée : ses rangées qui défilent, là où on les avait laissées. */
 const defiles = new WeakMap<HTMLElement, [Element, number, number][]>()
 /** Une image déjà à l'écran, redessinée à l'instant. Copiée telle quelle, Safari la redécode plus tard : pendant ce temps,
  *  un trou (les têtes de la famille et les photos disparaissaient au toucher : Elisa, 17 déc.). null : pas encore chargée. */
-function redessiner(img: HTMLImageElement): HTMLCanvasElement | null {
-  const l = img.naturalWidth, h = img.naturalHeight, r = img.getBoundingClientRect()
-  if (!img.complete || !l || !h || !visible(r)) return null
+export function redessiner(img: HTMLImageElement | HTMLVideoElement): HTMLCanvasElement | null {
+  const video = img instanceof HTMLVideoElement
+  const l = video ? img.videoWidth : img.naturalWidth, h = video ? img.videoHeight : img.naturalHeight, r = img.getBoundingClientRect()
+  if ((video ? img.readyState < 2 : !img.complete) || !l || !h || !visible(r)) return null
   const k = Math.min(1, (Math.max(r.width / l, r.height / h) || 1) * Math.min(3, window.devicePixelRatio || 1))
   const c = document.createElement('canvas')
   c.width = Math.max(1, Math.round(l * k))
@@ -56,7 +67,7 @@ function redessiner(img: HTMLImageElement): HTMLCanvasElement | null {
  *  être pareille au pixel près, sinon on voit un flash au moment où elle prend la place du vrai : les images sont
  *  redessinées tout de suite, une rangée garde son défilement, un champ ce qu'on y a tapé, et ce qui flotte reste à la
  *  hauteur où il en était. */
-function copier(el: HTMLElement): Copie | null {
+export function copier(el: HTMLElement): Copie | null {
   const vrais = [el, ...el.querySelectorAll<HTMLElement>('*')]
   if (vrais.length > 1500 || vrais.some((n) => n.matches('video, iframe'))) return null
   let c = el.cloneNode(true) as HTMLElement
@@ -99,7 +110,7 @@ function copier(el: HTMLElement): Copie | null {
  *  mesurée depuis `origine` (l'écran, sinon).
  *  Le support garde à la copie les marges qu'elle avait dans la page : posée seule, la marge du premier élément la
  *  poussait d'une dizaine de pixels vers le bas, et tout sautait au départ (Elisa, 17 déc.). */
-function poserCopie({ c, enLigne }: Copie, r: DOMRect, cadre: HTMLElement, origine = { left: 0, top: 0 }): HTMLElement {
+export function poserCopie({ c, enLigne }: Copie, r: DOMRect, cadre: HTMLElement, origine = { left: 0, top: 0 }): HTMLElement {
   const support = document.createElement('div')
   support.className = 'fantome'
   support.setAttribute('aria-hidden', 'true')
@@ -114,9 +125,12 @@ function poserCopie({ c, enLigne }: Copie, r: DOMRect, cadre: HTMLElement, origi
 }
 
 /** Change une liste en faisant glisser ce qui bouge. `racine` : le bloc qui contient les éléments (surtout
- *  pas en `relative` : voir poserCopie). */
-export function enGlissant(racine: HTMLElement | null, changer: () => void) {
+ *  pas en `relative` : voir poserCopie).
+ *  `poses` : ceux qui sont déjà là à l'écran, sous une autre forme (le texte qu'on vient de taper devient la ligne : il ne
+ *  s'efface pas pour revenir). `naissant` : celui qui sort de dessous eux (la ligne vide, prête pour la suite). */
+export function enGlissant(racine: HTMLElement | null, changer: () => void, { poses, naissant }: { poses?: ReadonlySet<string>; naissant?: string } = {}) {
   if (!racine || calme() || !racine.offsetParent || document.hidden) return changer()
+  prendreEnMain(racine)
   const suivis = () => [...racine.querySelectorAll<HTMLElement>('[data-glisse]')]
   const avant = new Map(suivis().map((el) => [el.dataset.glisse!, { el, r: el.getBoundingClientRect() }]))
   const h0 = racine.offsetHeight
@@ -133,6 +147,7 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void) {
     const a = avant.get(el.dataset.glisse!)
     const r = el.getBoundingClientRect()
     if (!a) {
+      if (poses?.has(el.dataset.glisse!)) continue
       if (visible(r)) el.animate([{ opacity: 0, transform: 'translateY(10px) scale(0.985)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 110, easing: COURBE, fill: 'backwards', id: NOM })
       continue
     }
@@ -149,7 +164,8 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void) {
       anim.onfinish = ranger
       anim.oncancel = ranger
     } else if (Math.abs(a.r.top - r.top) > 1 || Math.abs(a.r.left - r.left) > 1) {
-      el.animate([{ transform: depuis }, { transform: 'none' }], { duration: 420, easing: COURBE, id: NOM })
+      const nait = el.dataset.glisse === naissant
+      el.animate([{ transform: depuis, ...(nait ? { opacity: 0 } : {}) }, ...(nait ? [{ opacity: 0, offset: 0.16 }] : []), { transform: 'none', ...(nait ? { opacity: 1 } : {}) }], { duration: 420, easing: COURBE, id: NOM })
     }
   }
   // ce qui n'est plus là s'efface sur place
@@ -182,6 +198,7 @@ const deplies = new WeakSet<Element>()
 export function deplier(el: HTMLElement | null) {
   if (!el || deplies.has(el)) return
   deplies.add(el)
+  prendreEnMain(el.parentElement)
   if (calme() || document.hidden) return
   const h = el.offsetHeight
   if (!h) return
@@ -237,6 +254,7 @@ export function surPlace(cle: string, changer: () => void) {
     return { r, copie: copier(el), restes }
   })
   if (!avant.some(Boolean)) return changer()
+  marques(cle).forEach((el) => prendreEnMain(el.parentElement))
   flushSync(changer)
   marques(cle).forEach((el, i) => {
     const a = avant[i]
@@ -312,6 +330,7 @@ export function surPlace(cle: string, changer: () => void) {
 export async function replier(cle: string): Promise<() => void> {
   if (typeof document === 'undefined' || calme() || document.hidden) return () => undefined
   const anims = marques(cle).filter(aLEcran).map((el) => {
+    prendreEnMain(el.parentElement, 1200)
     const s = getComputedStyle(el)
     const cadre = el.parentElement && getComputedStyle(el.parentElement)
     // ce qui séparait deux cartes s'en va avec celle-ci : l'espace de la colonne, ou, pour la dernière d'une liste
@@ -405,6 +424,7 @@ export function passerContenu(ancre: Element | null | undefined, changer: () => 
   const cadre = zone?.parentElement
   const limite = (jusqua ? ancre?.closest<HTMLElement>(jusqua) : null) ?? zone
   if (!ancre || !zone || !cadre || !limite || calme() || document.hidden) return changer()
+  prendreEnMain(zone)
   // où tout est avant (mesuré avant de changer : une feuille qui rapetisse ne décale pas l'image de l'ancien)
   const z = zone.getBoundingClientRect()
   const l = limite.getBoundingClientRect()
@@ -493,4 +513,27 @@ export function tomber(el: HTMLElement | null | undefined) {
   c.style.zIndex = '60'
   c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-8px) rotate(-4deg)', opacity: 1, offset: 0.25 }, { transform: 'translateY(58px) rotate(14deg) scale(0.8)', opacity: 0 }], { duration: 430, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)', fill: 'forwards' }).onfinish = () => c.remove()
   window.setTimeout(() => c.remove(), 700)
+}
+
+/** Pendant qu'une liste s'allonge, la zone qui défile suit pour que `el` reste en vue (la ligne où l'on écrit, juste
+ *  au-dessus du clavier) : on ajuste image par image, au rythme du mouvement, sans à-coup. Un doigt sur l'écran, et elle
+ *  ne bouge plus. */
+export function suivre(el: HTMLElement | null, duree = 460, marge = 12) {
+  if (!el) return
+  let boite = el.parentElement
+  while (boite && !/(auto|scroll)/.test(getComputedStyle(boite).overflowY)) boite = boite.parentElement
+  if (!boite) return
+  const zone = boite
+  const fin = performance.now() + duree
+  let libre = false
+  const lacher = () => { libre = true }
+  window.addEventListener('touchmove', lacher, { passive: true, once: true })
+  const pas = () => {
+    if (libre || !el.isConnected) return
+    const manque = el.getBoundingClientRect().bottom - (zone.getBoundingClientRect().bottom - marge)
+    if (manque > 0.5) zone.scrollTop += manque
+    if (performance.now() < fin) requestAnimationFrame(pas)
+    else window.removeEventListener('touchmove', lacher)
+  }
+  requestAnimationFrame(pas)
 }

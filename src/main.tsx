@@ -10,6 +10,7 @@ import { appliquerConfort } from './lib/confort'
 import { installerHaptiques } from './lib/haptic'
 import { suivreLaBandeDuHaut } from './lib/bandeDuHaut'
 import { installerCurseurAuBout } from './lib/curseur'
+import { animerLesApparitions } from './lib/apparitions'
 
 surveillerMiseAJour()
 preparerClavier()
@@ -17,6 +18,7 @@ appliquerConfort()
 installerHaptiques()
 suivreLaBandeDuHaut()
 installerCurseurAuBout()
+animerLesApparitions()
 
 let affichee = false
 const afficher = () => {

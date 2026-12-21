@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { loadTs } from './loadTs.mjs'
 
-const { tacheVisible, peutModifierTache, peutReglerAcces, accesDit, aussiPour, indicationsAccesTache, accesDe } = await loadTs('src/lib/accesTaches.ts')
+const { tacheVisible, peutModifierTache, peutReglerAcces, accesDit, aussiPour, indicationsAccesTache, accesDe, quiVoitTache } = await loadTs('src/lib/accesTaches.ts')
 
 test('une tâche : toute la maison, privée, ou partagée avec certains ; la personne à qui on la confie la voit', () => {
   const t = (o) => ({ created_by: 'moi', assigned_to: null, ...o })
@@ -49,6 +49,15 @@ const stock = new Map()
 Object.assign(globalThis, {
   localStorage: { getItem: (k) => stock.get(k) ?? null, setItem: (k, v) => stock.set(k, v), removeItem: (k) => stock.delete(k) },
   window: { setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {} },
+})
+
+test('une tâche partagée avec certains montre leurs têtes, une seule fois chacune', () => {
+  const m = ['moi', 'papa', 'lea', 'jo'].map((id) => ({ id }))
+  const ids = (o) => quiVoitTache({ created_by: 'moi', assigned_to: null, ...o }, m).map((x) => x.id)
+  assert.deepEqual(ids({ visibilite: 'selection', visible_par: ['papa', 'lea'] }), ['moi', 'papa', 'lea'])
+  assert.deepEqual(ids({ visibilite: 'selection', assigned_to: 'papa', aussi_a: ['lea'], visible_par: ['papa', 'parti'] }), ['moi', 'papa', 'lea'])
+  // une liste oubliée sur une tâche privée ne donne rien
+  assert.deepEqual(ids({ visibilite: 'prive', visible_par: ['papa'] }), ['moi'])
 })
 
 test('la démo : les tâches privées des autres n’arrivent pas ; une tâche partagée se coche, se prend, ne se renomme pas', async () => {

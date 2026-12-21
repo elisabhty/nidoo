@@ -228,7 +228,7 @@ export function SerieDuJour({ gain, jours, serie: lue, prenom, onClose }: { gain
     return c ? { c, flammeAuDebut: complete } : null
   })
   return (
-    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titre} className="ob serie-ecran outline-hidden" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <div data-sortie="fondu" ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titre} className="ob serie-ecran outline-hidden" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="serie-ecran-in">
         <PandaFlamme clip={clip} onCaresse={() => setMot((m) => m + 1)} />
         <p key={mot} className={`serie-bravo ${mot >= 0 ? 'bulle-rebond' : ''}`} aria-hidden="true">

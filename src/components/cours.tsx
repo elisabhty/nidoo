@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { CarteOrganiser } from './CarteOrganiser'
+import { cleLigne, ListeEcrite } from './listeEcrite'
 import { ScanQr } from './scanQr'
 import { nouvelEleve, PetitSheet } from './petit'
 import { conflitsHoraires } from '../lib/conflitsAgenda'
@@ -1884,22 +1885,16 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
   const [salle, setSalle] = useState(ici?.salle ?? depart?.salle ?? '')
   const [semaine, setSemaine] = useState<SemaineCours>(depart?.semaine ?? 'toutes')
   const [preparatifs, setPreparatifs] = useState<string[]>(ici?.preparatifs ?? depart?.preparatifs ?? [])
-  const [ajoutPrep, setAjoutPrep] = useState('')
+  // ce qui s'écrit encore dans la liste au moment d'enregistrer : gardé aussi
+  const prepEnAttente = useRef('')
   const [enCours, setEnCours] = useState(false)
-  const propositions = preparatifsSuggeres(titre).filter((p) => !preparatifs.includes(p))
-  const ajouterPrep = (p: string) => {
-    const t = p.trim().slice(0, 40)
-    if (!t || preparatifs.includes(t) || preparatifs.length >= 6) return
-    select()
-    setPreparatifs([...preparatifs, t])
-    setAjoutPrep('')
-  }
+  const propositions = preparatifsSuggeres(titre).filter((p) => !preparatifs.some((x) => cleLigne(x) === cleLigne(p)))
   // un adulte : un créneau (cours, travail, activité) et ce qu'il ne faut pas oublier, plutôt que le sac
   const ecole = estEnfant(enfant)
   const manque = !titre.trim() ? (ecole ? 'le nom du cours' : 'le nom du créneau') : fin <= debut ? 'une heure de fin après le début' : null
   const valider = async () => {
     if (manque) return
-    const c = { jour, debut, fin, titre: titre.trim().slice(0, 60), salle: salle.trim().slice(0, 40) || null, semaine, preparatifs }
+    const c = { jour, debut, fin, titre: titre.trim().slice(0, 60), salle: salle.trim().slice(0, 40) || null, semaine, preparatifs: [...preparatifs, prepEnAttente.current].map((x) => x.trim()).filter(Boolean).slice(0, 6) }
     // ce jour-là seulement, ou toutes les semaines ? (un autre jour de la semaine, d'autres semaines : toutes)
     let seulementCeJour = false
     if (depart && ceJour && jour === depart.jour && semaine === depart.semaine) {
@@ -1963,22 +1958,10 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
         </div>
         <div>
           <p className="mb-1.5 text-sous font-semibold">{ecole ? 'À glisser dans le sac' : 'À ne pas oublier'}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {preparatifs.map((p) => (
-              <button key={p} type="button" onClick={() => (select(), setPreparatifs(preparatifs.filter((x) => x !== p)))} aria-label={`Retirer ${p}`} className="presse flex min-h-9 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
-                {p} <span aria-hidden="true">×</span>
-              </button>
-            ))}
-            {propositions.map((p) => (
-              <button key={p} type="button" onClick={() => ajouterPrep(p)} className="presse flex min-h-9 items-center rounded-full bg-fond px-3 text-note font-semibold text-encre">+ {p}</button>
-            ))}
+          <div className="rounded-[18px] bg-carte px-4 py-1">
+            <ListeEcrite lignes={preparatifs} onChange={setPreparatifs} idees={propositions} enAttente={prepEnAttente} max={40} maxi={6}
+              nom={ecole ? 'Flûte, cahier de chant…' : 'Badge, ordinateur…'} dit={ecole ? 'Une chose à glisser dans le sac' : 'Une chose à ne pas oublier'} />
           </div>
-          {preparatifs.length < 6 && (
-            <form className="mt-2 flex gap-2" onSubmit={(e) => (e.preventDefault(), ajouterPrep(ajoutPrep))}>
-              <input enterKeyHint="done" className="champ min-w-0 flex-1" value={ajoutPrep} maxLength={40} placeholder={ecole ? 'Ex. Flûte, cahier de chant' : 'Ex. Badge, ordinateur'} onChange={(e) => setAjoutPrep(e.target.value)} />
-              <button type="submit" disabled={!ajoutPrep.trim()} className="presse min-h-[48px] shrink-0 rounded-[14px] bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce disabled:opacity-50">Ajouter</button>
-            </form>
-          )}
         </div>
       </div>
     </Sheet>

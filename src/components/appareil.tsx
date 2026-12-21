@@ -455,7 +455,8 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
   return (
     <div
-      className="appareil absolute inset-0 z-65 flex flex-col bg-fond text-encre"
+      data-sortie="bas"
+      className="appareil anim-plein absolute inset-0 z-65 flex flex-col bg-fond text-encre"
       role="dialog"
       aria-modal="true"
       aria-label={titre}

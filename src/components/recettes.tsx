@@ -1221,7 +1221,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
   }, [page])
 
   return (
-    <div className="absolute inset-0 z-50 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label={`Mode cuisine : ${recette.nom}`}>
+    <div data-sortie="bas" className="anim-plein absolute inset-0 z-50 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label={`Mode cuisine : ${recette.nom}`}>
       {/* en haut : quitter ; la recette et l'étape (un toucher : toute la recette) ; la voix ; la progression ; les minuteurs en cours */}
       <div className="flex items-center gap-3 px-5 pb-2" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
         <button type="button" onClick={() => (tap(), onClose())} aria-label="Quitter le mode cuisine" className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-control text-encre/70">

@@ -355,7 +355,8 @@ export function StickerTray({ onPick, onClose, start, hauteurGrille = 200, sansT
           )}
         </div>
       )}
-      <div className={`no-bar mt-2 grid ${mots ? 'grid-cols-3' : 'grid-cols-5'} gap-1.5 overflow-y-auto`} style={{ maxHeight: hauteurGrille }}>
+      {/* (une pile, un bloc : la nouvelle arrive en fondu, du haut, au lieu de remplacer chaque sticker d'un coup) */}
+      <div key={cat} className={`no-bar mt-2 grid ${mots ? 'grid-cols-3' : 'grid-cols-5'} gap-1.5 overflow-y-auto`} style={{ maxHeight: hauteurGrille }}>
         {items.map((key) => {
           const url = stickerImgUrl(key)
           if (!url) stickerSrc(key, () => bump((n) => n + 1))

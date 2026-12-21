@@ -74,7 +74,7 @@ export function CarteFin({
   const Couronne = ({ cote }: { cote: 0 | 1 }) =>
     gagnant === cote ? <Crown size={16} strokeWidth={2.4} fill="#FFD766" className="absolute -top-3 left-1/2 -translate-x-1/2 text-[#E6A800]" aria-hidden="true" /> : null
   return surEcran(
-    <div className="absolute inset-0 z-55 flex items-end justify-center bg-black/30 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+    <div data-sortie="feuille" className="absolute inset-0 z-55 flex items-end justify-center bg-black/30 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
       <div className="anim-monte relative w-full max-w-[420px] rounded-[32px] bg-fond px-5 pb-5 pt-14 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]" role="dialog" aria-modal="true" aria-label={titre}>
         {/* le médaillon : le jeu, et les deux joueurs à ses pieds */}
         <div className="absolute -top-12 left-1/2 -translate-x-1/2">

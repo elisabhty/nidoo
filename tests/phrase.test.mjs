@@ -40,6 +40,8 @@ const TACHES = {
   'Papa sort les poubelles mardi': { titre: 'Sortir les poubelles', jour: '2026-12-22', qui: 'p' },
   'Papa doit sortir les poubelles demain soir': { titre: 'Sortir les poubelles le soir', jour: '2026-12-22', qui: 'p' },
   'Papa et Léa doivent ranger la chambre': { titre: 'Ranger la chambre', qui: 'p+l' },
+  'Papa imprime les billets': { titre: 'Imprimer les billets', qui: 'p' },
+  'Léa emballe les cadeaux jeudi': { titre: 'Emballer les cadeaux', jour: '2026-12-24', qui: 'l' },
   'Léa : ranger ta chambre': { titre: 'Ranger ta chambre', qui: 'l' },
   'Laver la voiture (Papa)': { titre: 'Laver la voiture', qui: 'p' },
   'Rappelle-moi de payer la cantine avant vendredi': { titre: 'Payer la cantine', jour: '2026-12-25', qui: 'e' },
@@ -109,4 +111,22 @@ test('des idées à préparer, sans celles déjà notées', () => {
   assert.deepEqual(ideesPreparatifs('Piscine Léa', 'activite'), ['Préparer le maillot et la serviette', 'Prendre le bonnet'])
   assert.ok(!ideesPreparatifs('Anniversaire de Léa', 'evenement', ['Acheter le cadeau']).includes('Acheter le cadeau'))
   assert.deepEqual(ideesPreparatifs('', 'evenement'), [])
+})
+
+test('chaque rendez-vous a ses idées à lui (Elisa, 21 déc. : « pas d’ordonnance chez un dentiste ; un médecin, oui »)', () => {
+  const idees = (t, k = 'evenement') => ideesPreparatifs(t, k)
+  const ordonnance = (t) => idees(t).some((x) => /ordonnance/.test(x))
+  for (const t of ['Dentiste de Léa', 'Rendez-vous dentiste', 'Détartrage', 'Orthodontiste Noé', 'Ostéo', 'Vétérinaire Moka', 'Resto samedi']) assert.equal(ordonnance(t), false, t)
+  for (const t of ['Médecin', 'Docteur Martin', 'Kiné Papa', 'Radio du genou', 'Prise de sang', 'Opticien']) assert.equal(ordonnance(t), true, t)
+  assert.ok(idees('Dentiste de Léa').includes('Prendre la carte Vitale'))
+  // une seule règle à la fois : au resto, personne ne fait les courses ; invités, on apporte le dessert
+  assert.deepEqual(idees('Resto samedi'), ['Réserver une table'])
+  assert.ok(idees('Dîner chez Papa').includes('Apporter le dessert'))
+  assert.ok(!idees('Dîner chez Papa').includes('Faire les courses'))
+  // un marché ou un spectacle de Noël n'est pas le réveillon
+  assert.deepEqual(idees('Marché de Noël de la Villette'), [])
+  // des vacances : les valises d'abord, puis ce qui va avec
+  assert.equal(idees('Vacances à la mer', 'vacances')[0], 'Faire les valises')
+  assert.ok(idees('Vacances à la mer', 'vacances').length > 1)
+  for (const t of ['Dentiste de Léa', 'Médecin', 'Vacances au ski', 'Anniversaire de Léa']) assert.ok(idees(t).length <= 4, t)
 })

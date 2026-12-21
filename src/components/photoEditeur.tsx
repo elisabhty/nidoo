@@ -212,6 +212,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
 
   return createPortal(
     <div
+      data-sortie="fondu"
       className="anim-fondu fixed inset-x-0 top-0 z-80 flex flex-col bg-[#0E0C16] text-white"
       style={{ height: '100%', bottom: 0, paddingTop: 'var(--sat)', pointerEvents: envoi ? 'none' : undefined }}
       role="dialog"
@@ -437,7 +438,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
 
       {/* écrire un mot sur la photo */}
       {saisie && (
-        <div className="anim-fondu absolute inset-0 z-10 flex flex-col bg-black/60" onClick={validerMot}>
+        <div data-sortie="fondu" className="anim-fondu absolute inset-0 z-10 flex flex-col bg-black/60" onClick={validerMot}>
           <div className="flex justify-end px-3" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
             <button
               onClick={(e) => {

@@ -356,12 +356,13 @@ export default function House({
         {need &&
           (onCare && key === 'compagnon' ? (
             // sa gamelle seule, sans « J'ai faim ! » écrit à côté (Elisa, 20 déc. : « juste l'icône »)
-            <button type="button" onClick={() => (touch(key), onCare(key))} aria-label={`${c.need}. ${c.verb} : +${c.stars} étoile${c.stars > 1 ? 's' : ''}`}
+            <button data-sortie="bulle" type="button" onClick={() => (touch(key), onCare(key))} aria-label={`${c.need}. ${c.verb} : +${c.stars} étoile${c.stars > 1 ? 's' : ''}`}
               className="cible compagnon-bulle pointer-events-auto absolute bottom-[96%] left-1/2 flex rounded-full bg-white p-[4px] shadow-[0_3px_10px_rgba(29,26,43,0.22)]">
               <CareIcon k={key} size={20} />
             </button>
           ) : onCare ? (
             <button
+              data-sortie="bulle"
               onClick={() => {
                 touch(key)
                 onCare(key)

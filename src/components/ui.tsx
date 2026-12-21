@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { cadreHorsDefilement } from '../lib/cadreFeuille'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
-import { passerContenu } from '../lib/mouvement'
+import { passerContenu, redessiner } from '../lib/mouvement'
 import { animationsCalmes, etincelles } from '../lib/fete'
 import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -144,13 +144,25 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
 /** La sortie en douceur (Elisa, 2 déc. : « les micro-interactions ») : une feuille ou une page qu'on retire ne
  *  disparaît plus d'un coup. Au moment où elle quitte l'écran, on en garde une image (une copie inerte, sans rôle ni
  *  focus) qui glisse dehors, puis s'efface. Rien ne change pour le reste de l'appli : la vraie fenêtre est bien
- *  fermée tout de suite. Pas de copie pour une fenêtre à peine ouverte, ni avec une vidéo ou un dessin dedans (ils ne
- *  se copient pas), ni quand les animations sont réduites. */
+ *  fermée tout de suite. Pas de copie pour une fenêtre à peine ouverte, ni quand les animations sont réduites. Un dessin,
+ *  une carte, une vidéo ou une photo sont redessinés tels qu'on les voit (21 déc. : une feuille qui en contenait un
+ *  disparaissait d'un coup, et sur iPhone une image copiée laissait un trou). */
 function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLElement) => void, duree = 320): HTMLElement | undefined {
   const parent = el?.parentElement
   if (!el || !parent || performance.now() - ne < 400) return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || el.querySelector('canvas, video, iframe')) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || el.querySelector('iframe')) return
   const copie = el.cloneNode(true) as HTMLElement
+  const images = copie.querySelectorAll<HTMLElement>('canvas, video, img')
+  el.querySelectorAll<HTMLElement>('canvas, video, img').forEach((n, i) => {
+    const k = images[i]
+    try {
+      if (n instanceof HTMLCanvasElement) (k as HTMLCanvasElement).getContext('2d')?.drawImage(n, 0, 0)
+      else if (n instanceof HTMLVideoElement || n instanceof HTMLImageElement) {
+        const d = redessiner(n)
+        if (d) k.replaceWith(d)
+      }
+    } catch { /* une image qu'on ne peut pas redessiner : la copie la recharge */ }
+  })
   copie.classList.add('fantome')
   copie.setAttribute('aria-hidden', 'true')
   copie.setAttribute('inert', '')
@@ -328,6 +340,8 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
       className={`${pose ? '' : 'anim-glisse'} absolute inset-0 z-40 bg-fond outline-hidden shadow-[-8px_0_30px_rgba(29,26,43,0.12)] ${soleil ? 'page-soleil' : ''}`}
       style={{ ...(soleil ? ({ '--s0': soleil[0], '--s1': soleil[1], '--s2': soleil[2] } as CSSProperties) : {}), transform: dx ? `translateX(${dx}px)` : undefined, transition: bord.current ? 'none' : 'transform 0.32s var(--ressort)' }}
       onAnimationEnd={(e) => e.target === e.currentTarget && setPose(true)}
+      // (les jeux ont leurs propres enchaînements : lib/apparitions.ts n'y touche pas)
+      data-sans-place={jeu ? '' : undefined}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -795,10 +809,11 @@ export function Lien({ children, onClick }: { children: ReactNode; onClick: () =
 export function SearchField({value,onChange,placeholder='Rechercher',label=placeholder,onAnnuler,autoFocus=false}: {value:string;onChange:(value:string)=>void;placeholder?:string;label?:string;onAnnuler?:()=>void;autoFocus?:boolean}) {
   const input = useRef<HTMLInputElement>(null)
   const [editing,setEditing] = useState(false)
+  useLayoutEffect(() => { if (autoFocus) input.current?.focus({ preventScroll: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="ios-search mx-4 mb-5 flex items-center gap-3">
     <div className={`flex min-h-[46px] min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3 transition-shadow duration-200 ${editing ? 'shadow-[inset_0_0_0_1.5px_#6840CC]' : 'shadow-[inset_0_0_0_1px_#E4DFF2]'}`}>
       <Search size={18} strokeWidth={2.2} className="shrink-0 text-brume" />
-      <input ref={input} type="search" autoFocus={autoFocus} enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-hidden placeholder:text-brume" />
+      <input ref={input} type="search" enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-hidden placeholder:text-brume" />
       {value ? <button aria-label="Effacer la recherche" onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');input.current?.focus()}} className="flex h-11 w-11 shrink-0 items-center justify-center text-brume"><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brume text-white"><X size={12} strokeWidth={3} /></span></button> : <span className="w-3" />}
     </div>
     {(editing || onAnnuler) && <button onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}} className="presse min-h-11 shrink-0 text-corps text-teinte-fonce">Annuler</button>}
@@ -880,12 +895,12 @@ export function Toasts() {
       {retires.map((r) => (
         // « Annuler » seul, sans le nom barré à côté (Elisa, 19 déc. : « le "une photo" ne me plaît pas ») ; VoiceOver
         // dit toujours ce qui a été retiré
-        <div key={r.cle} className="anim-hud verre flex items-center rounded-full p-1">
+        <div key={r.cle} data-vit className="anim-hud verre flex items-center rounded-full p-1">
           <BoutonAnnuler key={r.n} dit={`Retiré : ${r.bandeau}`} duree={r.duree} onClick={() => void reprendre(r.cle)} className="pointer-events-auto" />
         </div>
       ))}
       {toasts.filter((t) => !enEtoiles(t)).map((t) => (
-        <div key={t.id} className="anim-hud verre flex min-h-[44px] max-w-full items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 text-sous font-semibold text-encre">
+        <div key={t.id} data-vit className="anim-hud verre flex min-h-[44px] max-w-full items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 text-sous font-semibold text-encre">
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${t.tone === 'err' ? 'bg-rouge' : t.tone === 'info' ? 'bg-teinte' : 'bg-vert'}`}>
             {t.tone === 'err' ? <CircleAlert size={17} strokeWidth={2.6} /> : t.tone === 'info' ? <Info size={17} strokeWidth={2.6} /> : <Check size={17} strokeWidth={3} />}
           </span>
@@ -1099,6 +1114,10 @@ export function useFocusPose<T extends HTMLElement>(actif = true) {
   }, [actif])
   return ref
 }
+
+/** Comme `autoFocus`, pour un champ qui arrive avec sa fenêtre (`ref={focusSansDefiler}`), mais la page du dessous ne
+ *  bouge pas : « Lien », dans le fil, faisait sauter toutes les publications de 440 px sous la feuille qui montait. */
+export const focusSansDefiler = (el: HTMLElement | null) => { el?.focus({ preventScroll: true }) }
 
 /** La dernière façon d'agir : au clavier (Tab, flèches) ou au doigt. Une feuille d'actions ouverte au doigt ne pose
  *  plus le focus sur son premier bouton : sur l'iPhone, il s'y dessinait l'anneau violet du clavier, coupé en deux

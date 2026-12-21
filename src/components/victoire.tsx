@@ -50,7 +50,7 @@ export function EcranPanda({
   const fermer = autre?.onClick ?? onOk
   // au-dessus de tout (une page qui glisse avec un transform garderait un « fixed » prisonnier)
   return createPortal(
-    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="ob serie-ecran outline-hidden" onKeyDown={(e) => e.key === 'Escape' && fermer()}>
+    <div data-sortie="fondu" ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="ob serie-ecran outline-hidden" onKeyDown={(e) => e.key === 'Escape' && fermer()}>
       <div className="serie-ecran-in">
         <button
           type="button"

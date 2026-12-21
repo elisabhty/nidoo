@@ -20,7 +20,7 @@ import {
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie,
   bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, principalDe, repasPasse, resteAFinir, restesPrevus, titreRestes, serviceDe, trajets, type Creneau, type Service,
 } from '../lib/menus'
-import { Btn, choisir, Nombre, Segments, Sheet, Switch } from './ui'
+import { Btn, choisir, focusSansDefiler, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
 import { agesDe, ALLERGENES, APPAREILS, avertissement, conflitsDe, labelEviter, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
@@ -1182,7 +1182,7 @@ function EcrireRepasSheet({ quand, onClose, onEcrire }: { quand: string; onClose
   return (
     <Sheet title="Écrire un repas" onClose={onClose} cacherBasAuClavier footer={<Btn disabled={!t.trim()} onClick={() => onEcrire(t.trim().slice(0, 80))}>Ajouter</Btn>}>
       <p className="-mt-1 text-note text-brume">{quand.charAt(0).toUpperCase() + quand.slice(1)}</p>
-      <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} autoFocus enterKeyHint="done" placeholder="Restes de dimanche, resto…" aria-label="Le repas"
+      <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} ref={focusSansDefiler} enterKeyHint="done" placeholder="Restes de dimanche, resto…" aria-label="Le repas"
         onKeyDown={(e) => { if (e.key === 'Enter' && t.trim()) onEcrire(t.trim()) }}
         className="mt-3 h-12 w-full rounded-[14px] bg-carte px-3.5 text-[16px] shadow-carte outline-hidden placeholder:text-brume" />
       <div className="mt-3 flex flex-wrap gap-2">

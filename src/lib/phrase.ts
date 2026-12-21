@@ -79,6 +79,8 @@ const INFINITIFS: Record<string, string> = {
   sort: 'Sortir', fait: 'Faire', prend: 'Prendre', met: 'Mettre', va: 'Aller', achete: 'Acheter', appelle: 'Appeler', range: 'Ranger', lave: 'Laver', nettoie: 'Nettoyer',
   prepare: 'Préparer', emmene: 'Emmener', amene: 'Amener', recupere: 'Récupérer', ramene: 'Ramener', paie: 'Payer', paye: 'Payer', repare: 'Réparer', commande: 'Commander',
   reserve: 'Réserver', arrose: 'Arroser', passe: 'Passer', vide: 'Vider', remplit: 'Remplir', depose: 'Déposer', cherche: 'Chercher', envoie: 'Envoyer', cuisine: 'Cuisiner', repasse: 'Repasser', tond: 'Tondre', garde: 'Garder', promene: 'Promener', rappelle: 'Rappeler', plie: 'Plier', change: 'Changer', apporte: 'Apporter', organise: 'Organiser', signe: 'Signer', nourrit: 'Nourrir',
+  imprime: 'Imprimer', emballe: 'Emballer', choisit: 'Choisir', verifie: 'Vérifier', installe: 'Installer', descend: 'Descendre', monte: 'Monter', debarrasse: 'Débarrasser', charge: 'Charger', gonfle: 'Gonfler', trouve: 'Trouver',
+  invite: 'Inviter', decore: 'Décorer', telecharge: 'Télécharger', confirme: 'Confirmer', retire: 'Retirer', rapporte: 'Rapporter', rend: 'Rendre', coupe: 'Couper', jette: 'Jeter', trie: 'Trier', poste: 'Poster', ecrit: 'Écrire',
 }
 const RE_INFINITIF = /^(?:se |s'|s’)?[a-z]+(?:er|ir|re|oir)(?![a-z])/
 

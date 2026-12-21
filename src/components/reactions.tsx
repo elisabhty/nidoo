@@ -180,7 +180,7 @@ export function ChoixRapide({ ancre, ma, onChoix, onPlus, onClose }: { ancre: HT
   return surEcran(
     <>
       <button type="button" className="absolute inset-0 z-60 cursor-default" aria-label="Fermer les réactions" onClick={onClose} />
-      <div ref={boite} className={`absolute z-61 flex items-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_rgba(29,26,43,0.24)] ${place ? 'anim-pop' : 'invisible left-0 top-0'}`} style={place ?? undefined} role="group" aria-label="Choisir une réaction">
+      <div ref={boite} data-sortie="bulle" className={`absolute z-61 flex items-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_rgba(29,26,43,0.24)] ${place ? 'anim-pop' : 'invisible left-0 top-0'}`} style={place ?? undefined} role="group" aria-label="Choisir une réaction">
         {place && liste.map((r, i) => (
           <button
             key={r.cle}

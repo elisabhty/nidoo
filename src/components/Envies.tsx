@@ -6,7 +6,7 @@ import type { Member } from '../lib/types'
 import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
-import { coupDeCoeur, petille } from '../lib/fete'
+import { animationsCalmes, coupDeCoeur, petille } from '../lib/fete'
 import { choc, select, tap, success } from '../lib/haptic'
 import { PLI_MS, useRetraits } from '../lib/repentirs'
 import { retirerSurPlace } from '../lib/retirer'
@@ -255,11 +255,14 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
   const entete = useRef<HTMLDivElement>(null)
   // la tête de la personne qu'on regarde se voit toujours dans la rangée (une liste ouverte depuis l'agenda : la sienne
   // peut être plus loin que le bord de l'écran)
+  const rangeePosee = useRef(false)
   useEffect(() => {
     const r = rangee.current, t = r?.querySelector<HTMLElement>('[aria-pressed="true"]')
     if (!r || !t) return
     const a = t.getBoundingClientRect(), b = r.getBoundingClientRect()
-    if (a.left < b.left || a.right > b.right) r.scrollTo({ left: r.scrollLeft + a.left - b.left - (b.width - a.width) / 2 })
+    // (touchée au bord de l'écran, elle vient au milieu en glissant ; à l'ouverture, elle y est déjà)
+    if (a.left < b.left || a.right > b.right) r.scrollTo({ left: r.scrollLeft + a.left - b.left - (b.width - a.width) / 2, behavior: rangeePosee.current && !animationsCalmes() ? 'smooth' : 'auto' })
+    rangeePosee.current = true
   }, [ownerId])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

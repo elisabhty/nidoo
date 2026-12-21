@@ -238,7 +238,7 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
   const longueur = fin - debut
   const auMax = longueur >= max - 0.05 && max < duree
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-96 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Choisir le passage de la vidéo">
+    <div data-sortie="fondu" className="anim-fondu fixed inset-0 z-96 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Choisir le passage de la vidéo">
       {/* en haut : fermer, le titre, lecture / pause (comme l'appareil photo de Nidoo) */}
       <div className="relative flex h-[56px] shrink-0 items-center justify-between px-4" style={{ marginTop: 'var(--sat)' }}>
         <button onClick={() => { tap(); annuler() }} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte" aria-label="Annuler">
@@ -702,7 +702,7 @@ function VideoEnGrand({ url, poster, depart, muet: muet0, onClose }: { url: stri
     else v.pause()
   }
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-90" role="dialog" aria-label="La vidéo sur tout l'écran" {...g.gestes}>
+    <div data-sortie="fondu" className="anim-fondu fixed inset-0 z-90" role="dialog" aria-label="La vidéo sur tout l'écran" {...g.gestes}>
       <div className="absolute inset-0 bg-[#0B0A10]" style={g.fond} aria-hidden="true" />
       <div className="absolute inset-x-0 flex items-center justify-center px-3" style={{ top: 'calc(var(--sat) + 68px)', bottom: 'calc(var(--sab) + 92px)', touchAction: 'none', ...g.contenu }} onClick={() => !g.vientDeGlisser() && basculer()}>
         <video
@@ -808,7 +808,7 @@ function ChoixAffiche({ url, fichier, duree, onClose, onAffiche }: { url: string
     if (b) setImage(b)
   }
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-92 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label="Choisir la couverture de la vidéo">
+    <div data-sortie="fondu" className="anim-fondu fixed inset-0 z-92 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label="Choisir la couverture de la vidéo">
       <div className="flex items-center justify-between gap-3 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
         <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Annuler">
           <X size={21} />

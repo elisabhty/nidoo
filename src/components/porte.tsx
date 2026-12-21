@@ -565,7 +565,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   }
 
   return (
-    <div className="absolute inset-0 z-40 flex select-none flex-col overflow-hidden" role="dialog" aria-modal="true" aria-label={`À deux, on porte ! ${n.nom}`} style={{ background: `linear-gradient(to bottom, ${n.ciel[0]}, ${n.ciel[1]})`, touchAction: 'none' }}>
+    <div data-sortie="fondu" data-sans-place className="anim-fondu absolute inset-0 z-40 flex select-none flex-col overflow-hidden" role="dialog" aria-modal="true" aria-label={`À deux, on porte ! ${n.nom}`} style={{ background: `linear-gradient(to bottom, ${n.ciel[0]}, ${n.ciel[1]})`, touchAction: 'none' }}>
       <style>{STYLE}</style>
       {/* en haut : quitter, le niveau, le temps ; l'équilibre ; le chemin parcouru */}
       <div className="relative z-10 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
@@ -675,7 +675,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
 
       {/* on attend l'autre */}
       {phase === 'attente' && autre && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-xs">
+        <div data-sortie="carte" className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-xs">
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
             <span className="anim-bat mx-auto flex w-fit"><Avatar m={autre} size={76} /></span>
             <p className="mt-4 font-rond text-titre2">{sansReponse ? `${autre.display_name} ne répond pas` : hote ? `On attend ${autre.display_name}…` : `${autre.display_name} prépare la partie…`}</p>
@@ -685,7 +685,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         </div>
       )}
       {phase === 'parti' && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-xs">
+        <div data-sortie="carte" className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-xs">
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
             <p className="font-rond text-titre2">{nomAutre} est parti</p>
             <p className="mt-1 text-sous text-brume">La planche est trop lourde pour une seule personne. On réessaie plus tard ?</p>
@@ -699,7 +699,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           seule grande action (la suite, ou réessayer), et « Rejouer » et « Quitter » plus discrets, côte à côte.
           Les confettis tombent derrière la carte, pas sur ses boutons. */}
       {phase === 'fin' && bilan && (
-        <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/30 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+        <div data-sortie="feuille" className="absolute inset-0 z-20 flex items-end justify-center bg-black/30 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
           {bilan.gagne && <Confettis derriere />}
           <div className="anim-monte relative z-10 w-full max-w-[420px] rounded-[32px] bg-fond px-5 pb-5 pt-14 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]" role="status">
             {/* le médaillon : l'objet, et l'équipe en bas */}
