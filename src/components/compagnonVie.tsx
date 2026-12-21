@@ -279,7 +279,9 @@ function RepasDuJour({ nom, reserve, fait, par, moi, enCours, onServir, onAchete
             <p className="font-rond text-corps font-bold leading-tight">{par ? (par.id === moi ? 'Tu as servi son repas' : `Repas servi par ${par.display_name}`) : 'Repas servi aujourd’hui'}</p>
             <p className="mt-0.5 text-note text-brume">{reserve ? restants : 'Le placard est vide pour demain'}</p>
           </div>
-          {reserve ? par && <Avatar m={par} size={34} /> : <button type="button" onClick={onAcheter} className="presse min-h-11 shrink-0 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">Acheter</button>}
+          {/* pas de tête ici : la phrase dit déjà qui l'a servi, et sa tête est au-dessus, à côté d'« Aujourd'hui »
+              (Elisa, 21 déc. : deux fois la même) */}
+          {!reserve && <button type="button" onClick={onAcheter} className="presse min-h-11 shrink-0 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">Acheter</button>}
         </div>
         <p className="mt-3 border-t border-trait pt-2.5 text-note leading-snug text-brume">{nom} mange une fois par jour : le premier de la famille qui le nourrit lui donne son repas.</p>
       </div>
