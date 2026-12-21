@@ -501,8 +501,10 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
                 une case neutre (14 déc. : en vert, on croyait le resto déjà testé). Le « … » passe en bas à droite, comme
                 sur les adresses déjà testées. */}
             {!x.fait_at && (
-              <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible -my-2 -mr-0.5 flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
-                <Circle size={15} strokeWidth={2.4} className="text-pale" aria-hidden="true" /> {fait}
+              <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible -mr-0.5 -mt-[3px] flex h-7 shrink-0 items-center gap-1 rounded-full bg-carte pl-2 pr-2.5 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
+                {/* plus petite qu'une ligne et demie, et rien de négatif dessous : elle ne mord plus sur l'adresse
+                    (Elisa, 21 déc. : « pas top le chevauchement ») ; la zone qu'on touche reste de 44 pt (cible) */}
+                <Circle size={14} strokeWidth={2.4} className="text-pale" aria-hidden="true" /> {fait}
               </button>
             )}
           </div>
