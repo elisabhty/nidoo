@@ -180,7 +180,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : kind === 'bataille' ? 'Lancer la partie 🚢' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : kind === 'bataille' ? 'Lancer la partie 🚢' : tour ? 'Lancer la partie' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
         </Btn>
         )
       }
@@ -190,7 +190,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           Ce jeu se joue à {meta.min} ou plus, toi compris. Il manque encore {meta.min - 1 - proches.length} proche{meta.min - 1 - proches.length > 1 ? 's' : ''} dans la maison : {voitLeCode(state.me) ? 'invite-les' : 'demande à un responsable de les inviter'}, puis revenez jouer !
         </p>
       )}
-      <p className="text-center text-sous text-brume">{couple ? 'Avec qui veux-tu jouer ?' : kind === 'bataille' ? 'Qui veux-tu affronter ?' : seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
+      <p className="text-center text-sous text-brume">{couple ? 'Avec qui veux-tu jouer ?' : kind === 'bataille' || tour ? 'Qui veux-tu affronter ?' : seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
       {proches.length || avecCompagnon ? (
         <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
           {avecCompagnon && (
@@ -251,7 +251,8 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}
       {kind === 'moitie' && <p className="mt-5 text-center text-note text-brume">Trois dessins, à deux. Pour chacun, l’un dessine la moitié gauche, l’autre la droite, sans voir celle de l’autre : 25 secondes chacun. Puis on recolle les deux moitiés.</p>}
       {kind === 'dessin' && <p className="mt-5 text-center text-note text-brume">Quatre manches : l’un dessine un mot, l’autre a trois essais pour le deviner, puis on échange.</p>}
-      {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">Chacun son tour, on reçoit une forme en feutrine : on la glisse, on la tourne, on la lâche sur la tour. Celui qui fait tomber une pièce a perdu. Ça se joue à deux : avec un proche, ou avec Mochi, qui joue son tour dès que tu ouvres la partie.</p>}
+      {/* la règle de la tour, dans les mots d'Elisa (21 déc.) */}
+      {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">À tour de rôle, empilez les pièces pour construire la tour la plus haute possible. Fais glisser ta pièce, tourne-la et dépose-la délicatement. Attention, si tu fais tomber une seule pièce, tu perds la partie !</p>}
       {/* la règle, dans les mots d'Elisa (21 déc.) ; le bouton reste « Lancer la partie 🚢 », actif dès qu'on a choisi */}
       {kind === 'bataille' && <p className="mt-5 text-center text-note text-brume">Tes 4 bateaux sont placés au hasard. Tu peux modifier leur disposition avant de commencer. Ensuite, à vous de tirer à tour de rôle ! Le premier à couler les 4 bateaux adverses remporte la partie.</p>}
 
