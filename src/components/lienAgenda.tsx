@@ -5,7 +5,7 @@
 // Dans l'agenda : un billet, un concert, une expo, une réservation → l'événement pré-rempli (son nom, sa date, son heure,
 // son lieu), qu'on vérifie dans la fiche « Nouvel événement » avant de l'ajouter.
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { surEcran } from './surEcran'
 import { CalendarCheck, ClipboardPaste, Link, RotateCcw, Sparkles, type LucideIcon } from 'lucide-react'
 import { Art, Btn, Sheet } from './ui'
 import { useHome } from '../lib/store'
@@ -209,7 +209,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
     setLecture({ e: 'rien' })
   }
 
-  return createPortal(
+  return surEcran(
     <Sheet title="Importer un événement" onClose={onClose}>
       <form className="space-y-4 pb-3" onSubmit={(e) => (e.preventDefault(), lire(url))}>
         <p className="text-sous text-brume">Nidoo cherche la date, l’heure et le lieu. Tu pourras les vérifier avant d’ajouter l’événement.</p>
@@ -269,6 +269,5 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
         )}
       </form>
     </Sheet>,
-    document.body,
   )
 }

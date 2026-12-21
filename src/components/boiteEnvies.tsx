@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import { surEcran } from './surEcran'
 import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
@@ -486,7 +486,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         </div>
       )}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
-      {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} envie0={x} onClose={() => setPlanifier(false)} />, document.body)}
+      {planifier && surEcran(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} envie0={x} onClose={() => setPlanifier(false)} />)}
       {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
       {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
         setVerdict(false)
@@ -560,7 +560,7 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
           )}
         </div>
       )}
-      {planifier && tirage && createPortal(<EventSheet modele={sortiePourAgenda(tirage)} kind={tirage.genre === 'resto' ? 'repas' : 'sortie'} envie0={tirage} onClose={() => setPlanifier(false)} />, document.body)}
+      {planifier && tirage && surEcran(<EventSheet modele={sortiePourAgenda(tirage)} kind={tirage.genre === 'resto' ? 'repas' : 'sortie'} envie0={tirage} onClose={() => setPlanifier(false)} />)}
     </section>
   )
 }
@@ -743,7 +743,7 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
   const lien = lienEnvie(lieu.lien)
   const qui = state.members.find((m) => m.id === lieu.added_by) ?? (state.me.id === lieu.added_by ? state.me : null)
   const v = VERDICTS.find((y) => y.cle === lieu.verdict)
-  return createPortal(
+  return surEcran(
     <Sheet title={lieu.genre === 'resto' ? 'Resto à tester' : 'Sortie à faire'} onClose={onClose}>
       <div className="space-y-4 px-4 pb-5">
         <div className="flex items-start gap-3">
@@ -763,7 +763,6 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
         </div>
       </div>
     </Sheet>,
-    document.body,
   )
 }
 
