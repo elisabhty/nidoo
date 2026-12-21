@@ -836,7 +836,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
               ) : (
                 <button
                   type="button"
-                  className={`presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce transition-opacity duration-200 ${demande ? 'pointer-events-none opacity-0' : ''}`}
+                  className={`presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce transition-opacity duration-200 ${demande ? 'pointer-events-none opacity-0' : 'delay-150'}`}
                   onClick={demander}
                   aria-expanded={demande}
                   aria-label={renouvellement ? 'Renouvellement du code' : 'Renouveler le code'}

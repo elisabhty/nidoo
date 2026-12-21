@@ -1557,8 +1557,19 @@ export function Volet({ ouvert, children, className = '', deborde = 0, guider, s
     <div
       ref={ref}
       id={id}
-      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-ressort motion-reduce:transition-none ${className}`}
-      style={{ gridTemplateRows: ouvert ? '1fr' : '0fr', opacity: ouvert ? 1 : 0 }}
+      // ouvrir : la place se fait, puis le contenu apparaît ; fermer : le contenu s'efface en douceur pendant que la place se
+      // referme, sans à-coup (Elisa, 21 déc. : « quand on fait Annuler… c'est brutal quand ça revient à sa forme initiale ») :
+      // une courbe douce au départ comme à l'arrivée, au lieu d'un mouvement presque tout fait dans les premiers instants
+      className={`grid ${className}`}
+      style={{
+        gridTemplateRows: ouvert ? '1fr' : '0fr',
+        opacity: ouvert ? 1 : 0,
+        transition: animationsCalmes()
+          ? 'none'
+          : ouvert
+            ? 'grid-template-rows 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease 90ms'
+            : 'grid-template-rows 400ms cubic-bezier(0.3, 0.05, 0.2, 1), opacity 200ms ease-out',
+      }}
       aria-hidden={!ouvert || undefined}
       // @ts-expect-error l'attribut inert est connu des navigateurs, pas encore des types de React 18
       inert={ouvert ? undefined : ''}
