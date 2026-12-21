@@ -127,7 +127,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   // les questions de la cuisine : tout le parcours (la première fois), ou une seule question qu'on vient changer
   const [questions, setQuestions] = useState<null | 'parcours' | EtapeCuisine>(null)
   const [ecrire, setEcrire] = useState<{ jour: string; repas: Repas } | null>(null)
-  const [choixPour, setChoixPour] = useState<{ jour: string; repas: Repas; /** le plat qu'on remplace (partout où il est, pour un plat du batch) : il reste au menu tant qu'on n'a pas choisi l'autre */ remplace?: Menu[]; haut?: boolean } | null>(null)
+  const [choixPour, setChoixPour] = useState<{ jour: string; repas: Repas; /** le plat qu'on remplace (partout où il est, pour un plat du batch) : il reste au menu tant qu'on n'a pas choisi l'autre */ remplace?: Menu[]; haut?: boolean; /** le repas a son plat : on choisit ce qui le complète */ complement?: 'entree' | 'dessert' } | null>(null)
   const [annuler, setAnnuler] = useState<{ ids: string[]; n: number; /** quand : un nouveau « Composer » repart d'un anneau plein */ t: number } | null>(null)
   const [arrive, setArrive] = useState<string[]>([])
   const aujourdHui = isoJour(maintenant)
@@ -330,14 +330,22 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   }
   // « Ajouter un repas » (maquette d'Elisa, 14 déc.) : une feuille où l'on écrit tout de suite (restes, resto…), où l'on
   // choisit une recette, ou où l'on prend l'idée de Nidoo, dite d'avance
-  const [ajout, setAjout] = useState<{ jour: string; repas: Repas; idee: Recette | null; /** un plat est déjà prévu : de quoi compléter le repas */ avec?: Recette[] } | null>(null)
+  const [ajout, setAjout] = useState<{ jour: string; repas: Repas; idee: Recette | null; /** un plat est déjà prévu : de quoi compléter le repas */ avec?: Recette[]; complement?: 'entree' | 'dessert' } | null>(null)
   const ajouter = async (jour: string, repas: Repas) => {
     tap()
     const services = enOrdre(platsDu(menus, jour, repas).filter(pourLaFamille)).map((x) => x.service)
     // sans les allergies, pas d'idée : on peut toujours écrire son repas ou choisir une recette
     if (!cuisine.connue) return setAjout({ jour, repas, idee: null })
-    const avec = services.includes('plat') ? (['entree', 'dessert'] as const).filter((c) => !services.includes(c)).flatMap((c) => ideesDuGenre(c, jour, prefs).filter((x) => !menus.some((m) => m.recette === x.id)).slice(0, c === 'dessert' ? 2 : 1)) : undefined
-    setAjout({ jour, repas, avec, idee: autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils, prefs) })
+    const aPlat = services.includes('plat')
+    const manque = (['entree', 'dessert'] as const).filter((c) => !services.includes(c))
+    const candidats = (c: 'entree' | 'dessert') => ideesDuGenre(c, jour, prefs).filter((x) => !menus.some((m) => m.recette === x.id))
+    const avec = aPlat ? manque.flatMap((c) => candidats(c).slice(0, c === 'dessert' ? 2 : 1)) : undefined
+    // le repas a déjà son plat : l'idée de Nidoo le complète (une entrée ou un dessert qui manque, autre que ceux de la
+    // liste), jamais un deuxième plat (Elisa, 21 déc. : « quand il y a déjà un plat, Nidoo doit proposer un dessert ou
+    // une entrée »)
+    const encore = aPlat ? manque.flatMap((c) => candidats(c).filter((x) => !avec!.some((a) => a.id === x.id)).slice(0, 3)) : []
+    const idee = aPlat ? encore[Math.floor(Math.random() * encore.length)] ?? null : autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils, prefs)
+    setAjout({ jour, repas, avec, idee, complement: aPlat ? (manque.includes('dessert') ? 'dessert' : manque[0]) : undefined })
   }
   // les options d'un plat (les trois points) : une feuille rangée, plus une longue liste
   const [optionsDe, setOptionsDe] = useState<string | null>(null)
@@ -872,7 +880,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
       {/* choisir un plat pour un repas : les recettes par-dessus la semaine (toucher une carte la pose) */}
       {choixPour && surEcran(
-        <RecettesPage choix titre={choixPour.remplace ? 'Remplacer par…' : 'Choisir un plat'} retour="Ma semaine" onClose={() => setChoixPour(null)}
+        <RecettesPage choix titre={choixPour.remplace ? 'Remplacer par…' : choixPour.complement === 'dessert' ? 'Choisir un dessert' : choixPour.complement === 'entree' ? 'Choisir une entrée' : 'Choisir un plat'} onglet={choixPour.complement} retour="Ma semaine" onClose={() => setChoixPour(null)}
           onChoisir={(r) => {
             if (choixPour.remplace) remplacer(choixPour.remplace, r, choixPour.haut)
             else poser(r, choixPour.jour, choixPour.repas)
@@ -928,7 +936,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           onAvec={(x) => (poser(x, ajout.jour, ajout.repas), setAjout(null))}
           onClose={() => setAjout(null)}
           onEcrire={(t) => (poser(null, ajout.jour, ajout.repas, t), setAjout(null))}
-          onRecettes={() => (setChoixPour({ jour: ajout.jour, repas: ajout.repas }), setAjout(null))}
+          onRecettes={() => (setChoixPour({ jour: ajout.jour, repas: ajout.repas, complement: ajout.complement }), setAjout(null))}
           onIdee={() => (ajout.idee ? poser(ajout.idee, ajout.jour, ajout.repas) : choc(), setAjout(null))}
         />,
       )}
@@ -1161,7 +1169,7 @@ export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [],
         </button>
         <button type="button" disabled={!idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[104px] flex-col items-start gap-2 rounded-[18px] bg-teinte-doux p-3.5 text-left disabled:opacity-50">
           <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-teinte text-white" aria-hidden="true"><Sparkles size={18} strokeWidth={2.3} /></span>
-          <span className="min-w-0 max-w-full text-note font-bold leading-snug">Une idée de Nidoo<span className="mt-0.5 line-clamp-2 block font-semibold text-teinte-fonce">{idee ? idee.nom : 'Plus d’idée pour ce repas'}</span></span>
+          <span className="min-w-0 max-w-full text-note font-bold leading-snug">{avec ? (idee?.cat === 'entree' ? 'Une idée d’entrée' : idee ? 'Une idée de dessert' : 'Une idée de Nidoo') : 'Une idée de Nidoo'}<span className="mt-0.5 line-clamp-2 block font-semibold text-teinte-fonce">{idee ? idee.nom : avec ? 'Le repas est complet' : 'Plus d’idée pour ce repas'}</span></span>
         </button>
       </div>
     </Sheet>
