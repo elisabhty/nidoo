@@ -1,15 +1,15 @@
 // Appeler, écrire, donner son numéro (Elisa, 1ᵉʳ déc. : « mettre le numéro là où il y aurait besoin ») : les numéros
 // des proches (chacun donne le sien) et ceux de nos lieux (la crèche, l'école). tel: et sms: ouvrent Téléphone et
 // Messages ; l'appli ne compose rien toute seule.
-import { ChevronDown, MessageCircle, Phone } from 'lucide-react'
+import { ChevronDown, Phone } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type MutableRefObject, type Ref } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
-import { composerNumero, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroPropre, numeroValable, PAYS, partieNationale, paysDe, type Pays } from '../lib/telephone'
+import { composerNumero, lienAppel, numeroCanonique, numeroPropre, numeroValable, PAYS, partieNationale, paysDe, type Pays } from '../lib/telephone'
 import { paysParDefaut } from '../lib/pays'
 import { Btn, confirmer, Sheet } from './ui'
 
-/** Un rond vert « Appeler » (listes, fiche sur la carte). */
+/** Un rond vert « Appeler » : nos lieux (la crèche, l'école). Pas les proches : entre nous, c'est une attention. */
 export function RondAppel({ numero, nom, size = 36 }: { numero: string; nom: string; size?: number }) {
   return (
     <a
@@ -21,24 +21,6 @@ export function RondAppel({ numero, nom, size = 36 }: { numero: string; nom: str
     >
       <Phone size={Math.round(size * 0.44)} strokeWidth={2.5} aria-hidden="true" />
     </a>
-  )
-}
-
-/** Appeler et écrire, côte à côte, avec le numéro dessous (la fiche d'un proche). */
-export function AppelerEcrire({ numero, nom, className = '' }: { numero: string; nom: string; className?: string }) {
-  const bouton = 'presse flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[16px] bg-carte text-sous font-semibold text-encre shadow-carte'
-  return (
-    <div className={className}>
-      <div className="flex gap-2">
-        <a href={lienAppel(numero)} onClick={() => tap()} aria-label={`Appeler ${nom}`} className={bouton}>
-          <Phone size={18} strokeWidth={2.4} className="text-vert-fonce" aria-hidden="true" /> Appeler
-        </a>
-        <a href={lienMessage(numero)} onClick={() => tap()} aria-label={`Écrire un message à ${nom}`} className={bouton}>
-          <MessageCircle size={18} strokeWidth={2.4} className="text-[#2F7FD0]" aria-hidden="true" /> Message
-        </a>
-      </div>
-      <p className="mt-1.5 text-center text-note text-brume">{numeroAvecDrapeau(numero)}</p>
-    </div>
   )
 }
 
@@ -168,7 +150,7 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12
   )
 }
 
-/** « Mon numéro » (Famille › Réglages) : je le donne, la famille peut m'appeler depuis ma fiche et la carte. */
+/** « Mon numéro » (Famille › Réglages) : il sert aux contacts d'urgence, où un proche m'ajoute d'un toucher. */
 export function MonNumeroSheet({ onClose }: { onClose: () => void }) {
   const { state, run } = useHome()
   const { me } = state
@@ -206,7 +188,7 @@ export function MonNumeroSheet({ onClose }: { onClose: () => void }) {
         <span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true">
           <Phone size={28} strokeWidth={2.3} />
         </span>
-        <p className="mt-2 max-w-[300px] text-sous text-brume">Ta famille pourra t’appeler ou t’écrire d’un toucher, depuis ta fiche et la carte.</p>
+        <p className="mt-2 max-w-[300px] text-sous text-brume">Il sert seulement en cas d’urgence : tes proches peuvent t’ajouter d’un toucher à leurs contacts d’urgence.</p>
       </div>
       <div className="mt-5">
         <ChampNumero
@@ -224,7 +206,7 @@ export function MonNumeroSheet({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={async () => {
-            if (await confirmer({ title: 'Retirer ton numéro ?', message: 'Ta famille ne pourra plus t’appeler depuis l’appli.', confirm: 'Retirer', destructive: true })) void garder(null)
+            if (await confirmer({ title: 'Retirer ton numéro ?', message: 'Tes proches ne pourront plus t’ajouter d’un toucher à leurs contacts d’urgence.', confirm: 'Retirer', destructive: true })) void garder(null)
           }}
           className="presse mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] bg-rouge/8 text-corps font-semibold text-rouge"
         >

@@ -6,7 +6,7 @@ import { IndiceModifier } from './ActionModifier'
 // recouvrent plus (src/lib/dispositionCarte.ts) ; la tête choisie a sa fiche (l'adresse entière, appeler, l'itinéraire),
 // sa ligne s'éclaire dans la liste, et en la fermant la carte remontre tout le monde.
 // La carte : MapLibre (libre) avec les fonds d'OpenFreeMap (gratuits, sans clé, données OpenStreetMap), chargée à la demande.
-import { BatteryLow, Car, Check, ChevronDown, ChevronRight, LocateFixed, MapPin, Maximize2, Navigation, Phone, Plus, RefreshCw, Users, X } from 'lucide-react'
+import { BatteryLow, Car, Check, ChevronDown, ChevronRight, Heart, LocateFixed, MapPin, Maximize2, Navigation, Plus, RefreshCw, Users, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { GeoJSONSource, LngLatLike, Map as CarteML } from 'maplibre-gl'
@@ -19,11 +19,11 @@ import { scenesDejaVues } from '../lib/scenes'
 import { ancienne, arrierePlanVoulu, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, vouloirArrierePlan, type Autorisation } from '../lib/localisation'
 import { enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
 import { NATIF_IOS } from '../lib/pont'
-import { lienAppel } from '../lib/telephone'
 import { useHome } from '../lib/store'
 import type { Endroit, Member, Position, ReglagesPartage } from '../lib/types'
 import { EndroitSheet } from './endroits'
 import { RondAppel } from './appeler'
+import { DrawSheet } from './planche'
 import { BienArriveLigne, EnRouteSheet } from './enRoute'
 import { BoutonUrgences, UrgencesSheet } from './urgences'
 import { useDemandePartage, useDemandeUrgences } from '../lib/demandes'
@@ -295,6 +295,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const [fiche, setFiche] = useState<Endroit | 'nouvelle' | null>(null)
   const [arrivee, setArrivee] = useState<string | null>(null)
   const [enRoute, setEnRoute] = useState(false)
+  // à qui j'envoie une petite attention, depuis sa ligne ou sa fiche sur la carte
+  const [attention, setAttention] = useState<string | null>(null)
   // « Urgences » : les numéros, et mon adresse à dire aux secours (Elisa, 3 déc.)
   const [urgences, setUrgences] = useState<ModeUrgences | null>(null)
   // le widget « Urgences » : « Qui appeler ? », le message prêt pour mon contact principal, ou un contact à ajouter
@@ -445,6 +447,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           choisi={choisi}
           onChoisir={setChoisi}
           onEnRoute={autres.length > 0 ? () => setEnRoute(true) : undefined}
+          onAttention={setAttention}
         />
       </div>
 
@@ -548,7 +551,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                       {la ? (
                         <span className={`flex min-w-0 items-center gap-1 text-note font-semibold ${ancienne(p, maintenant) ? 'text-brume' : 'text-encre'}`}>
                           <IconeEndroit nom={la.nom} size={14} />
-                          <span className="truncate">{la.nom}</span>
+                          <span className="min-w-0 wrap-break-word">{la.nom}</span>
                         </span>
                       ) : (
                         <span className={`block wrap-break-word text-note ${ancienne(p, maintenant) ? 'text-brume' : 'text-encre'}`}>{libelle(p)}</span>
@@ -571,8 +574,11 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 </span>
               </button>
               <span className="flex items-center gap-2 pr-3.5">
-                {/* l'appeler (son numéro, s'il l'a donné : Elisa, 1ᵉʳ déc.) */}
-                {m.telephone && <RondAppel numero={m.telephone} nom={m.display_name} />}
+                {/* une petite attention, pas un appel (Elisa, 21 déc. : « le téléphone, c'est juste pour les contacts
+                    d'urgence ; nous, c'est attention ») */}
+                <button onClick={() => (tap(), setAttention(m.id))} aria-label={`Envoyer une attention à ${m.display_name}`} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+                  <Heart size={17} strokeWidth={2.5} fill="currentColor" aria-hidden="true" />
+                </button>
                 {p && (
                   <a href={versDe(p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${m.display_name}`} className="presse cible flex h-9 w-9 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
                     <Navigation size={16} strokeWidth={2.6} />
@@ -708,6 +714,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       />
     )}
     {enRoute && <EnRouteSheet onClose={() => setEnRoute(false)} />}
+    {attention && <DrawSheet to={attention} onClose={() => setAttention(null)} />}
     {urgences && <UrgencesSheet key={urgences} mode={urgences} onClose={() => setUrgences(null)} />}
     {feuille === 'partage' && (
       <PartageSheet
@@ -1069,7 +1076,7 @@ function Aiguille() {
  *  Nos adresses y sont aussi : leur zone, et leur nom. `focus` : un membre (son id) ou une adresse (« endroit:id »).
  *  En 3D (Elisa, 26 novembre) : la carte inclinée, les bâtiments en relief, un bouton pour revenir à plat ; on peut
  *  aussi l'incliner ou la tourner à deux doigts (la boussole remet le nord en haut). */
-export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, envies = AUCUNE_ENVIE, onEnvie, onMoi, cherche = false, choisi, onChoisir, onEnRoute }: {
+export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, envies = AUCUNE_ENVIE, onEnvie, onMoi, cherche = false, choisi, onChoisir, onEnRoute, onAttention }: {
   points: Point[]
   moi: string
   focus: { id: string; n: number } | null
@@ -1085,6 +1092,8 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
   onChoisir: (id: string | null) => void
   /** « Je suis en route », depuis ma fiche */
   onEnRoute?: () => void
+  /** une petite attention, depuis la fiche d'un proche */
+  onAttention?: (id: string) => void
 }) {
   // la place de la carte dans la page (elle la garde pendant le plein écran), et la carte elle-même
   const place = useRef<HTMLDivElement>(null)
@@ -1990,10 +1999,10 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
                   </>
                 ) : (
                   <>
-                    {fiche.m.telephone && (
-                      <a href={lienAppel(fiche.m.telephone)} onClick={() => tap()} aria-label={`Appeler ${fiche.m.display_name}`} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-vert-doux px-3 text-note font-bold text-vert-fonce">
-                        <Phone size={15} strokeWidth={2.6} aria-hidden="true" /> Appeler
-                      </a>
+                    {onAttention && (
+                      <button onClick={() => (tap(), plein && agrandir(false), onAttention(fiche.m.id))} aria-label={`Envoyer une attention à ${fiche.m.display_name}`} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+                        <Heart size={15} strokeWidth={2.6} fill="currentColor" aria-hidden="true" /> <span className="truncate">Attention</span>
+                      </button>
                     )}
                     <a href={versDe(fiche.p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${fiche.m.display_name}`} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
                       <Navigation size={15} strokeWidth={2.6} aria-hidden="true" /> Itinéraire
