@@ -141,7 +141,6 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
               { icone: Trophy, label: 'Vos parties', valeur: `Toi ${victoires[0]} · ${c.nom} ${victoires[1]}`, or: victoires[0] > victoires[1] },
               { icone: Hash, label: kind === 'puissance4' ? 'Pions posés' : 'Symboles posés', valeur: String(st.g.filter(Boolean).length) },
             ]}
-            conseil={fin === 2 ? (kind === 'puissance4' ? 'Astuce : garde la colonne du milieu, elle compte dans le plus d’alignements.' : 'Astuce : commence par le centre, il compte dans quatre alignements.') : undefined}
             principal={{ label: 'Revanche', icone: 'revanche', onClick: revanche }}
             onQuitter={onClose}
           />
@@ -303,7 +302,6 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
                 { icone: Crosshair, label: 'Tes tirs', valeur: `${tirs} · ${s.s2.length} coulé${s.s2.length > 1 ? 's' : ''}` },
                 { icone: Target, label: 'Précision', valeur: tirs ? `${Math.round((touches / tirs) * 100)} %` : '—', or: tirs > 0 && touches / tirs >= 0.5 },
               ]}
-              conseil={gagne ? undefined : 'Astuce : quand un bateau est touché, vise les cases juste à côté.'}
               principal={{ label: 'Revanche', icone: 'revanche', onClick: rejouer }}
               onQuitter={onClose}
             />

@@ -1,4 +1,4 @@
-import { ArrowRight, Crown, Eye, Lightbulb, RotateCcw, Trophy, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Crown, Eye, RotateCcw, Trophy, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { tap } from '../lib/haptic'
 import { surEcran } from './surEcran'
@@ -7,7 +7,7 @@ import { Btn } from './ui'
 // La carte de fin des jeux, la même partout (Elisa, 21 déc., après celle d'On porte : « pareil ailleurs, faut que ce soit
 // UI UX au maximum »). En haut, un médaillon : le dessin du jeu, sur une couleur qui dit l'issue, et les deux joueurs à
 // ses pieds (une couronne sur celui qui a gagné). Puis le titre et une phrase ; les étoiles pour la maison ; deux
-// chiffres côte à côte ; un conseil. Une seule grande action (la revanche), et en dessous, plus discrets, « Voir le
+// chiffres côte à côte. Une seule grande action (la revanche), et en dessous, plus discrets, « Voir le
 // plateau » (la carte s'efface pour regarder la fin de la partie ; une pastille la rouvre) et « Autres jeux ».
 
 export type IssueFin = 'gagne' | 'perdu' | 'egal' | 'ensemble' | 'arret'
@@ -39,7 +39,6 @@ export function CarteFin({
   gagnant,
   etoiles,
   tuiles = [],
-  conseil,
   principal,
   onQuitter,
   quitter = 'Autres jeux',
@@ -59,7 +58,6 @@ export function CarteFin({
   gagnant?: 0 | 1
   etoiles?: number
   tuiles?: TuileFin[]
-  conseil?: string
   principal?: { label: string; onClick: () => void; icone?: 'revanche' | 'suite'; disabled?: boolean }
   onQuitter: () => void
   quitter?: string
@@ -104,12 +102,6 @@ export function CarteFin({
               </div>
             ))}
           </div>
-        )}
-        {conseil && (
-          <p className="mt-2.5 flex items-start justify-center gap-1.5 text-left text-note font-semibold text-teinte-fonce">
-            <Lightbulb size={16} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden="true" />
-            <span>{conseil}</span>
-          </p>
         )}
         <div className="mt-4 flex flex-col gap-2">
           {principal && (

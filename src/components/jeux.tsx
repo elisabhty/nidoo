@@ -638,7 +638,7 @@ function equipeDe(ids: [string, string], members: Member[]): [ReactNode, ReactNo
 }
 
 /** Ce que dit la carte de fin d'un duel (Puissance 4, morpion, memory) : vu par un joueur, ou par un proche qui regarde. */
-function finDeDuel(g: Game, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[]; conseil?: string } {
+function finDeDuel(g: Game, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[] } {
   const joue = g.p1 === me || g.p2 === me
   const [a, b] = joue ? [me, g.p1 === me ? g.p2 : g.p1] : [g.p1, g.p2]
   const nomB = nameOf(members, b, me)
@@ -672,8 +672,7 @@ function finDeDuel(g: Game, me: string, members: Member[]): { issue: IssueFin; t
   if (gagnant === 0) {
     return { issue: 'gagne', titre: 'Victoire !', texte: g.kind === 'memory' ? 'Tu as trouvé le plus de paires !' : `${regle.charAt(0).toUpperCase()}${regle.slice(1)} alignés : bien joué !`, art, gagnant, etoiles, tuiles }
   }
-  const conseil = g.kind === 'puissance4' ? 'Astuce : garde la colonne du milieu, elle compte dans le plus d’alignements.' : g.kind === 'morpion' ? 'Astuce : commence par le centre, il compte dans quatre alignements.' : 'Astuce : retiens bien les cartes que l’autre retourne.'
-  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: g.kind === 'memory' ? `${nomB} a trouvé plus de paires que toi.` : `${nomB} a aligné ${regle} juste avant toi.`, art, gagnant, etoiles, tuiles, conseil }
+  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: g.kind === 'memory' ? `${nomB} a trouvé plus de paires que toi.` : `${nomB} a aligné ${regle} juste avant toi.`, art, gagnant, etoiles, tuiles }
 }
 
 function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose: () => void; onRematch: (k: GameKind, against?: string) => void; onOpen: (id: string) => void }) {

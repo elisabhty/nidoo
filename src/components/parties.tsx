@@ -331,7 +331,7 @@ function AnneePicker({ value, onChange, max }: { value: number; onChange: (y: nu
 
 /** Ce que dit la carte de fin d'une partie (carteFin.tsx) : la tour, la bataille navale, Dessine et devine, Moitié-moitié ;
  *  vu par un joueur (moi d'abord), ou par un proche qui regarde. */
-function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[]; conseil?: string; ids: [string, string] } {
+function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[]; ids: [string, string] } {
   const joue = p.players.includes(me)
   const a = joue ? me : p.players[0]
   const b = p.players.find((x) => x !== a) ?? p.players[1] ?? a
@@ -349,7 +349,7 @@ function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFi
     const t = p.state as TourState
     const pieces: TuileFin = { icone: Blocks, label: 'Pièces posées', valeur: String(t.pieces.length) }
     if (t.perdant === a && joue) {
-      return { issue: 'perdu', titre: 'Patatras !', texte: `Ta pièce a fait tomber la tour : ${nomB} a tenu bon.`, art, ids, gagnant: 1, tuiles: [pieces, duree], conseil: 'Astuce : pose les grandes pièces bien à plat, au milieu de la tour.' }
+      return { issue: 'perdu', titre: 'Patatras !', texte: `Ta pièce a fait tomber la tour : ${nomB} a tenu bon.`, art, ids, gagnant: 1, tuiles: [pieces, duree] }
     }
     const tombe = nom(members, t.perdant, me)
     return { issue: 'gagne', titre: joue ? 'Tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${tombe} a fait tomber la tour.`, art, ids, gagnant: t.perdant === a ? 1 : 0, etoiles: joue ? 1 : undefined, tuiles: [pieces, duree] }
@@ -367,7 +367,7 @@ function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFi
       { icone: Target, label: 'Précision', valeur: tirs ? `${Math.round((touches / tirs) * 100)} %` : '—', or: tirs > 0 && touches / tirs >= 0.5 },
     ]
     if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Victoire !' : `${nomA} a gagné !`, texte: `Toute la flotte de ${nomB} est au fond !`, art, ids, gagnant: 0, etoiles: 2, tuiles }
-    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte de ${nomA} est au fond !`, art, ids, gagnant: 1, etoiles: 2, tuiles, conseil: joue ? 'Astuce : quand un bateau est touché, vise les cases juste à côté.' : undefined }
+    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte de ${nomA} est au fond !`, art, ids, gagnant: 1, etoiles: 2, tuiles }
   }
   if (p.kind === 'dessin') {
     const d = p.state as DessinState
@@ -376,7 +376,6 @@ function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFi
       issue: 'ensemble', titre: tous ? 'Sans faute !' : d.trouves * 2 >= d.n ? 'Bien deviné !' : 'Partie terminée',
       texte: `${d.trouves} dessin${d.trouves > 1 ? 's' : ''} trouvé${d.trouves > 1 ? 's' : ''} sur ${d.n}, à deux.`, art, ids,
       tuiles: [{ icone: Palette, label: 'Dessins trouvés', valeur: `${d.trouves} / ${d.n}`, or: tous }, duree],
-      conseil: tous ? undefined : 'Astuce : dessine d’abord la forme d’ensemble, les détails ensuite.',
     }
   }
   if (p.kind === 'moitie') {
