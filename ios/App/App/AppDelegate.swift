@@ -35,6 +35,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
     }
 
+    // Les notifications des proches (une tâche confiée, une invitation à jouer, quelqu'un qui frappe à la porte) : le
+    // jeton d'Apple passe à Capacitor (lib/push.ts, « registration »), qui l'inscrit avec mon compte. Sans ces deux
+    // relais, l'iPhone ne s'inscrivait jamais et aucune notification ne pouvait arriver (Elisa, 21 déc.).
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {

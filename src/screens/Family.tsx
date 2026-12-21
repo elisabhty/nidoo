@@ -131,6 +131,24 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
     setSens(ORDRE_SECTIONS.indexOf(s) > ORDRE_SECTIONS.indexOf(section) ? 'avance' : 'recule')
     setSectionEtat(s)
   }
+  // la notification « Quelqu'un frappe à la porte ! » (Elisa, 21 déc.) : Réglages, et les demandes en attente
+  // ouvertes d'office, pour accepter ou refuser d'un toucher (App.tsx relit d'abord les demandes)
+  useEffect(() => {
+    const ouvrirDemandes = () => {
+      let cle: string | null = null
+      try {
+        cle = sessionStorage.getItem('nidoo.ouvrir-demandes')
+        sessionStorage.removeItem('nidoo.ouvrir-demandes')
+      } catch { /* rien */ }
+      if (!cle) return
+      setSens(null)
+      setSectionEtat('reglages')
+      if (admin) setSheet('demandes')
+    }
+    ouvrirDemandes()
+    window.addEventListener('nidoo-ouvrir-demandes', ouvrirDemandes)
+    return () => window.removeEventListener('nidoo-ouvrir-demandes', ouvrirDemandes)
+  }, [admin])
   // un proche qui vient d'arriver (un enfant ajouté, une demande acceptée) : sa ligne s'allume un instant
   // (une autre maison qu'on ouvre : ses membres ne « viennent » pas d'arriver)
   const connus = useRef({ maison: family.id, ids: new Set(members.map((m) => m.id)) })
@@ -368,7 +386,13 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         </div>}
         {section === 'reglages' && <div className={vue}>
         {/* (Elisa, 3 déc. : « certaines catégories mélangent des fonctionnalités qui n'ont pas le même objectif ») :
-            mon profil, la sécurité, l'apparence, les notifications, mon compte, l'aide ; chaque groupe, un seul but */}
+            mon profil, la sécurité, l'apparence, les notifications, mon compte, l'aide ; chaque groupe, un seul but.
+            Pour les responsables, en premier : les demandes pour rejoindre la maison (où mène la notification) */}
+        {admin && (
+          <GroupeReglages titre="Ma maison">
+            <Row icon={<UserRoundPlus size={17} strokeWidth={2.4} />} tint="#E0892B" label="Demandes en attente" value={state.requests.length ? String(state.requests.length) : 'Aucune'} onClick={() => setSheet('demandes')} last />
+          </GroupeReglages>
+        )}
         <GroupeReglages titre="Mon profil">
           <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} />
           <MonAnniversaireRow onClick={() => setSheet('anniversaire')} />
@@ -428,7 +452,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         setSheet(null)
         setDessin({ to: id })
       }} />}
-      {sheet === 'demandes' && admin && <Sheet title="Demandes à examiner" onClose={() => setSheet(null)}><JoinRequests places={places} /></Sheet>}
+      {sheet === 'demandes' && admin && <Sheet title="Demandes en attente" onClose={() => setSheet(null)}><JoinRequests places={places} /></Sheet>}
       {proche && (
         <Sheet title={proche.display_name} onClose={() => setProcheId(null)}>
           <div className="flex items-center gap-3 rounded-groupe bg-teinte-doux px-4 py-3">

@@ -378,6 +378,12 @@ export default function App() {
       // (gardée aussi le temps que l'écran qui l'ouvre soit prêt, au démarrage depuis la notification)
       try { sessionStorage.setItem('nidoo.jeu-invite', o.jeu) } catch { /* rien */ }
       window.dispatchEvent(new CustomEvent('nidoo-ouvrir-jeu', { detail: o.jeu }))
+    } else if (o.ecran === 'demandes') {
+      // quelqu'un frappe à la porte (Elisa, 21 déc.) : Notre famille › Réglages › Demandes en attente, pour accepter
+      // ou refuser d'un toucher ; les demandes sont relues d'abord (l'appli dormait peut-être depuis longtemps)
+      try { sessionStorage.setItem('nidoo.ouvrir-demandes', o.maison ?? '1') } catch { /* rien */ }
+      navigate('famille')
+      void reload().catch(() => undefined).finally(() => window.dispatchEvent(new CustomEvent('nidoo-ouvrir-demandes')))
     }
   }
   const connecte = !!state
