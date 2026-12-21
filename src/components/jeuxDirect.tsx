@@ -23,7 +23,7 @@ import { CompteurEtoiles } from './stars'
 // pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec le Panda à la place de la mascotte.
 
 export const jeuxDirect = [
-  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui est le plus susceptible de…', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'LE PLUS', bas: 'SUSCEPTIBLE…', sous: 'Qui le ferait vraiment ?' },
+  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui de nous… ?', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
   { id: 'trio', couleurs: { '--s0': '#13a36f', '--s1': '#17b27a', '--s2': '#0f8f61', '--accent': '#be185d' }, name: 'Garde, échange ou zappe ?', hint: 'Trois choses, trois décisions.', art: 'stickers/panda-amour', haut: 'GARDE, ÉCHANGE', bas: 'OU ZAPPE ?', sous: 'Un choix différent pour chaque carte.' },
   { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
   { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui parmi vous l’a déjà fait ? C’est le moment de passer aux aveux ! 👀' },
@@ -36,7 +36,8 @@ export const jeuxDirect = [
 type Def = (typeof jeuxDirect)[number]
 
 // le nom dans la barre, entier : les plus longs étaient coupés (« Qui est le plus susc… »)
-const TITRE_COURT: Partial<Record<JeuDirect, string>> = { probable: 'Le plus susceptible', trio: 'Garde ou zappe ?' }
+// « Qui de nous… ? » (Elisa, 21 déc. : à la place de « Le plus susceptible… », plus naturel) tient en entier
+const TITRE_COURT: Partial<Record<JeuDirect, string>> = { trio: 'Garde ou zappe ?' }
 
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
   return (
@@ -230,6 +231,36 @@ function Salon({ jeu }: { jeu: Def }) {
   const suspense = decompte > 0 && phase === 'revele'
   const zone = useRef<HTMLDivElement>(null)
   const hauteur = useRef(0)
+  // La mascotte, aux réglages : aussi grande que la place le permet (72 px au plus), pour que tout tienne sur l'écran
+  // sans défiler, quels que soient le téléphone et la phrase sous le titre (une ligne, ou trois pour « Qui de nous… ? »).
+  // Mesurée une seule fois, à l'arrivée, avant l'affichage : rien ne saute ensuite (Elisa, 21 déc.).
+  const vedetteRef = useRef<HTMLImageElement>(null)
+  const [tailleVedette, setTailleVedette] = useState<number | null>(null)
+  const mesurerVedette = useCallback(() => {
+    const img = vedetteRef.current
+    let defile: HTMLElement | null = img?.parentElement ?? null
+    while (defile && !/(auto|scroll)/.test(getComputedStyle(defile).overflowY)) defile = defile.parentElement
+    if (!img || !defile) return
+    const essai = (n: number) => {
+      img.style.width = img.style.height = `${n}px`
+      return defile.scrollHeight - defile.clientHeight
+    }
+    const trop = essai(72)
+    const taille = trop <= 0 ? 72 : Math.max(0, 72 - trop - 2)
+    if (taille < 72) essai(taille)
+    setTailleVedette(taille)
+  }, [])
+  useLayoutEffect(() => {
+    if (tailleVedette != null || (phase !== 'reglages' && phase !== 'charge')) return
+    if (!document.fonts || document.fonts.status === 'loaded') return mesurerVedette()
+    let fini = false
+    void document.fonts.ready.then(() => {
+      if (!fini) mesurerVedette()
+    })
+    return () => {
+      fini = true
+    }
+  }, [phase, tailleVedette, mesurerVedette])
   useEffect(() => {
     const el = zone.current
     if (!el || typeof ResizeObserver === 'undefined') return
@@ -311,12 +342,13 @@ function Salon({ jeu }: { jeu: Def }) {
           <>
             {/* calé en haut, pas centré : quand la carte change de hauteur (connexion, un proche arrive), rien ne bouge
                 au-dessus (Elisa, 21 déc. : « quand on rentre dans le jeu, ça saute au tout début ») */}
-            <img src={`./art/${jeu.art}.webp`} alt="" className="soiree-vedette mt-1 object-contain" />
+            <img ref={vedetteRef} src={`./art/${jeu.art}.webp`} alt="" className="soiree-vedette mt-1 object-contain" style={tailleVedette != null ? { width: tailleVedette, height: tailleVedette } : undefined} />
             <div className="flex select-none flex-col items-center" aria-hidden="true">
               <span className="soiree-contour soiree-titre-haut z-10 -mb-0.5 font-rond font-extrabold leading-none text-white">{jeu.haut}</span>
               <span className="soiree-cadre -rotate-2 rounded-lg bg-(--accent) px-4 py-1"><span className="soiree-contour soiree-titre-bas block font-rond font-extrabold leading-none text-white">{jeu.bas}</span></span>
             </div>
-            <p className="soiree-sous mx-auto mt-1.5 max-w-[340px] text-center font-rond text-note font-bold leading-snug text-white drop-shadow-[0_2px_0_#111] [text-wrap:balance]">{jeu.sous}</p>
+            {/* les phrases longues (« À chaque question, vote pour… ») un peu plus petites, pour que tout tienne sur l'écran */}
+            <p className={`soiree-sous mx-auto mt-1.5 max-w-[350px] text-center font-rond font-bold leading-snug text-white drop-shadow-[0_2px_0_#111] [text-wrap:balance] ${jeu.sous.length > 90 ? 'text-[12.5px]' : 'text-note'}`}>{jeu.sous}</p>
           </>
         ) : (
           // en partie : une ligne, pour laisser la place au jeu (tout tient dans l'écran)
@@ -564,7 +596,7 @@ const CONSIGNE: Record<JeuDirect, string> = {
   ecrit: 'Écris une réponse courte (40 caractères max) : les autres devront deviner que c’est toi !',
   verites: 'Écris 2 vérités et 1 mensonge sur toi. Elles seront mélangées avant le vote.',
   connait: 'C’est toi la vedette ! Écris ta vraie réponse pendant que la famille essaie de deviner.',
-  probable: 'Touche la personne la plus susceptible de le faire : personne ne voit ton vote avant la fin.',
+  probable: 'Touche la personne qui correspond le mieux : personne ne voit ton vote avant la fin.',
   trio: 'Touche chaque carte pour choisir : une à garder, une à échanger, une à zapper.',
   dilemme: 'Un seul choix possible ! Personne ne voit le tien avant la fin.',
 }

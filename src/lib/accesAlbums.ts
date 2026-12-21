@@ -32,7 +32,7 @@ export function quiVoitAlbum(f: Pick<Folder, 'id' | 'owner_id' | 'reserve'>, fm:
   return ids.some((x) => x !== moi) ? whoText(ids, moi, members) : 'Rien que toi'
 }
 
-/** Ce qu'on peut proposer à d'autres (les photos d'un jeu, choisies d'office au memory) : jamais un album réservé. */
+/** Ce qu'on peut proposer à d'autres : jamais un album réservé. */
 export const souvenirsDeTous = <I extends Pick<FolderItem, 'folder_id'>>(items: readonly I[], folders: readonly Pick<Folder, 'id' | 'reserve'>[]): I[] => {
   const reserves = new Set(folders.filter(albumReserve).map((f) => f.id))
   return items.filter((i) => !reserves.has(i.folder_id))

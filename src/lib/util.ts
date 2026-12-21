@@ -300,8 +300,6 @@ const ERRORS: Record<string, string> = {
   ADVERSAIRE_INCONNU: 'Choisis un proche qui a l’appli sur son téléphone.',
   JEU_INCONNU: 'Ce jeu n’existe pas.',
   TROP_DE_PARTIES: 'Beaucoup de parties en cours : terminez-en quelques-unes d’abord.',
-  MEMORY_TROP_DE_PHOTOS: 'Huit photos au plus pour un memory.',
-  MEMORY_PHOTOS: 'Choisis au moins quatre photos pour le memory.',
   PHOTO_INCONNUE: 'Une des photos n’a pas pu être envoyée. Réessaie.',
   DEJA_TIRE: 'Tu as déjà tiré sur cette case.',
   JOUEURS: 'Ce jeu ne se joue pas avec ce nombre de joueurs.',

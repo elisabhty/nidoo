@@ -4,7 +4,6 @@ import { compagnonJeu } from '../lib/compagnonJeu'
 export const AMBIANCES: Record<string, [string, string]> = {
   puissance4: ['#6D4BD1', '#F0EAFE'],
   morpion: ['#26765B', '#E6F4ED'],
-  memory: ['#A24E73', '#FCEAF2'],
   bataille: ['#28779B', '#E5F3FA'],
   quidenous: ['#A26820', '#FFF3D9'],
   dessin: ['#A65740', '#FFF0E6'],
@@ -70,7 +69,6 @@ export function GameTile({ kind, art, name, hint, badge, joueurs, enCours = 0, o
 export const SOLEILS: Record<string, [string, string, string]> = {
   puissance4: ['#4f46e5', '#5d55ec', '#4238d0'],
   morpion: ['#16a34a', '#1db457', '#12903f'],
-  memory: ['#c026d3', '#cc3bdd', '#a91dbb'],
   bataille: ['#0284c7', '#0a94da', '#0274b0'],
   quidenous: ['#f59e0b', '#faae1f', '#de8c06'],
   dessin: ['#f2643a', '#f7754d', '#db5229'],

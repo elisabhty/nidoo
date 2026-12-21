@@ -13,7 +13,7 @@ import { folderAsset } from './folderMedia'
 import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, shopItem, THOUGHTS } from './data'
 import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
-import { applyMove, botMemory, botMorpion, botPuissance4, isMemory, MEMORY_MAX, MEMORY_MIN, newState, shuffledDeck, type Side } from './jeux'
+import { applyMove, botMorpion, botPuissance4, jeuConnu, newState, type Side } from './jeux'
 import { partiesDemo, type Cache, type MotDemo } from './partiesDemo'
 import { DEUX_TEMPS, ecritAuHasard, reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
 import type { AnneeState } from './parties'
@@ -333,8 +333,9 @@ function migrate(f: Raw, userId: string) {
   const dentiste = f.events.find((e) => e.title === 'Dentiste de Léa' && e.members === undefined)
   if (dentiste) dentiste.members = f.members.filter((m) => ['Léa', 'Papa'].includes(m.display_name)).map((m) => m.id)
   f.requests ??= [demoRequest(f.family.id)]
-  f.games ??= []
-  f.decks ??= {}
+  // le memory photos est retiré (21 déc.) : ses parties et ses paquets de cartes s'en vont de la démo
+  f.games = (f.games ?? []).filter(jeuConnu)
+  delete f.decks
   f.parties ??= []
   if (!f.jeuxDemo) {
     // Léa a lancé un morpion et joué au centre : à toi de répondre.
@@ -629,9 +630,7 @@ export function createLocalBackend(): Backend {
     if (g.status !== 'en_cours') throw new Error('PARTIE_FINIE')
     if (g.turn !== who) throw new Error('PAS_TON_TOUR')
     const side: Side = who === g.p1 ? 1 : 2
-    const d = f.decks?.[g.id]
-    const r = applyMove(g.kind, g.state, side, move, d?.deck, d?.pending ?? null)
-    if (d) d.pending = r.pending
+    const r = applyMove(g.kind, g.state, side, move)
     g.state = r.state
     g.updated_at = new Date().toISOString()
     if (r.next === 'other') g.turn = side === 1 ? g.p2 : g.p1
@@ -652,8 +651,7 @@ export function createLocalBackend(): Backend {
       thinking.delete(g.id)
       if (g.status !== 'en_cours' || g.turn !== bot) return
       const st = g.state
-      const d = f.decks?.[g.id]
-      const move = isMemory(st) ? botMemory(st, d?.deck ?? [], d?.pending ?? null) : g.kind === 'puissance4' ? botPuissance4(st.g, side) : botMorpion(st.g, side)
+      const move = g.kind === 'puissance4' ? botPuissance4(st.g, side) : botMorpion(st.g, side)
       try {
         play(f, g, bot, move)
       } catch {
@@ -661,7 +659,7 @@ export function createLocalBackend(): Backend {
       }
       save()
       botTurn(f, g)
-    }, isMemory(g.state) ? 1100 : 1500)
+    }, 1500)
   }
 
   /** `ref` : ce qui a valu l'étoile (une tâche), pour pouvoir la reprendre (comme star_log.ref dans la base). */
@@ -1651,8 +1649,8 @@ export function createLocalBackend(): Backend {
         decks: undefined,
         jeuxDemo: undefined,
         games: f.games
-          .filter((g) => g.status === 'en_cours' || Date.now() - new Date(g.updated_at).getTime() < 7 * 86400000)
-          .map((g) => ({ ...g, photos: isMemory(g.state) ? g.state.paths : undefined })),
+          // le memory photos est retiré (21 déc.) : ses anciennes parties ne sont plus montrées
+          .filter((g) => jeuConnu(g) && (g.status === 'en_cours' || Date.now() - new Date(g.updated_at).getTime() < 7 * 86400000)),
         parties: f.parties
           .filter((p) => p.status === 'en_cours' || Date.now() - new Date(p.updated_at).getTime() < 7 * 86400000)
           .map((p) => ({ ...p, photos: p.kind === 'annee' ? (p.state as AnneeState).photos : undefined })),
@@ -2440,24 +2438,16 @@ export function createLocalBackend(): Backend {
     async accountEmail() {
       return null
     },
-    async startGame(fid, opponent, kind, photos) {
+    async startGame(fid, opponent, kind) {
       const f = fam(fid)
       const me = myId(f)
       const opp = f.members.find((m) => m.id === opponent)
       if (!opp || opp.id === me || !opp.user_id) throw new Error('ADVERSAIRE_INCONNU')
       const cur = f.games.find((g) => g.kind === kind && g.status === 'en_cours' && [g.p1, g.p2].includes(me) && [g.p1, g.p2].includes(opponent))
       if (cur) return cur.id
-      let paths: string[] = []
-      if (kind === 'memory') {
-        const n = photos?.length ?? 0
-        if (n < MEMORY_MIN) throw new Error('MEMORY_PHOTOS')
-        if (n > MEMORY_MAX) throw new Error('MEMORY_TROP_DE_PHOTOS')
-        paths = await Promise.all((photos ?? []).map(async (b) => blobToDataUrl(await compressImage(b, 420, 0.7))))
-      }
       const now = new Date().toISOString()
-      const g: Game = { id: uid(), family_id: fid, kind, p1: me, p2: opponent, turn: me, status: 'en_cours', winner: null, state: newState(kind, paths), created_at: now, updated_at: now }
+      const g: Game = { id: uid(), family_id: fid, kind, p1: me, p2: opponent, turn: me, status: 'en_cours', winner: null, state: newState(kind), created_at: now, updated_at: now }
       f.games.unshift(g)
-      if (kind === 'memory') (f.decks ??= {})[g.id] = { deck: shuffledDeck(paths.length), pending: null }
       save()
       return g.id
     },

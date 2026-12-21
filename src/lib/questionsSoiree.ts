@@ -718,7 +718,7 @@ export const CONNAIT: Theme<string>[] = [
 
 export const PROBABLE: Theme<string>[] = [
   {
-    cle: 'classique', label: 'Au quotidien', emoji: '😅',
+    cle: 'classique', label: 'Vie quotidienne', emoji: '😅',
     cartes: [
       'dire « juste une vidéo » et se retrouver encore sur son téléphone une heure après ?',
       'mettre cinq réveils et les éteindre tous sans se lever ?',
@@ -833,7 +833,7 @@ export const PROBABLE: Theme<string>[] = [
     ],
   },
   {
-    cle: 'couple', label: 'Couple', emoji: '💞',
+    cle: 'couple', label: 'Vie de couple', emoji: '💕',
     cartes: [
       'dire « j’ai pas faim » et manger la moitié des frites de l’autre ?',
       'prendre toute la couette et jurer le lendemain que c’est l’autre ?',

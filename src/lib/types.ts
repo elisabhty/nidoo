@@ -327,8 +327,6 @@ export type Game = {
   state: GameState
   created_at: string
   updated_at: string
-  /** Memory : les liens des photos, dans l'ordre de state.paths. */
-  photos?: (string | null)[]
 }
 /** Un jeu à plusieurs (players[0] l'a lancé). */
 export type Partie = {
@@ -708,14 +706,14 @@ export interface Backend {
   onLiveInvite(familyId: string, me: string, cb: (inv: LiveInvite) => void): () => void
   /** Rejoindre la feuille partagée : on y envoie et on y reçoit les traits en direct. */
   joinLive(familyId: string, session: string, me: string, on: (e: LiveEvent) => void): LiveRoom
-  /** Jouer ensemble : lancer une partie contre un proche (au memory, de 4 à 8 photos) ; renvoie la partie. */
+  /** Jouer ensemble : lancer une partie de Puissance 4 ou de morpion contre un proche ; renvoie la partie. */
   /** Les jeux de soirée en direct : le salon de la famille pour un jeu (soireesDirect.ts). */
   soiree?(famille: string, jeu: import('./soireesDirect').JeuDirect, action: import('./soireesDirect').ActionDirect, id?: string | null, manche?: number | null, valeur?: unknown, partenaireDemo?: string): Promise<import('./soireesDirect').SalonDirect>
   suivreSoiree?(id: string, actualiser: () => void): () => void
   /** Les salons où quelqu'un joue en ce moment (pour « en direct » sur les tuiles). */
   soireesActives?(famille: string): Promise<{ jeu: import('./soireesDirect').JeuDirect; joueurs: string[] }[]>
-  startGame(familyId: string, opponent: string, kind: GameKind, photos?: Blob[]): Promise<string>
-  /** Un coup : la colonne (Puissance 4), la case (morpion) ou la carte à retourner (memory). */
+  startGame(familyId: string, opponent: string, kind: GameKind): Promise<string>
+  /** Un coup : la colonne (Puissance 4) ou la case (morpion). */
   playGame(game: Game, move: number): Promise<void>
   /** Abandonner la partie : l'autre gagne. */
   quitGame(gameId: string): Promise<void>

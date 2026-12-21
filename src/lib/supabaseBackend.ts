@@ -4,7 +4,7 @@ import { folderAsset } from './folderMedia'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import { isMemory } from './jeux'
+import { jeuConnu } from './jeux'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
@@ -895,13 +895,13 @@ export function createSupabaseBackend(): Backend {
         const byPath = await signedUrls('instants', fonds)
         for (const d of dessins) d.photo_url = d.photo_path ? (byPath.get(d.photo_path) ?? null) : null
       }
-      // Memory : les photos des cartes, lisibles par la famille.
-      const parties = ((check(games) ?? []) as Game[])
+      // le memory photos est retiré (21 déc.) : ses anciennes parties ne sont plus montrées
+      const parties = ((check(games) ?? []) as Game[]).filter(jeuConnu)
       const groupes = (jeux2.data ?? []) as Partie[]
-      const cartes = [...new Set([...parties.flatMap((g) => (isMemory(g.state) ? g.state.paths : [])), ...groupes.flatMap((p) => (p.kind === 'annee' ? (p.state as AnneeState).photos : []))])]
+      // Devine l'année : les photos, lisibles par la famille
+      const cartes = [...new Set(groupes.flatMap((p) => (p.kind === 'annee' ? (p.state as AnneeState).photos : [])))]
       if (cartes.length) {
         const byPath = await signedUrls('jeux', cartes)
-        for (const g of parties) if (isMemory(g.state)) g.photos = g.state.paths.map((p) => byPath.get(p) ?? null)
         for (const p of groupes) if (p.kind === 'annee') p.photos = (p.state as AnneeState).photos.map((x) => byPath.get(x) ?? null)
       }
       // Plus de corbeille (Elisa, 19 déc. : « il n'y aura pas les trucs de 30 jours conservés ») : supprimer efface tout de
@@ -1016,21 +1016,8 @@ export function createSupabaseBackend(): Backend {
       const { data } = await sb.from('soirees').select('jeu, joueurs').eq('family_id', famille).gt('maj', new Date(Date.now() - 15 * 60000).toISOString())
       return (data ?? []).filter((s) => s.joueurs?.length)
     },
-    async startGame(fid, opponent, kind, photos) {
-      const paths: string[] = []
-      try {
-        if (kind === 'memory') {
-          for (const p of photos ?? []) {
-            const path = `${fid}/${uid()}.jpg`
-            check(await sb.storage.from('jeux').upload(path, await compressImage(p, 720, 0.8), { contentType: 'image/jpeg' }))
-            paths.push(path)
-          }
-        }
-        return check(await sb.rpc('start_game', { p_family: fid, p_kind: kind, p_opponent: opponent, p_photos: kind === 'memory' ? paths : null })) as string
-      } catch (e) {
-        if (paths.length) await sb.storage.from('jeux').remove(paths)
-        throw e
-      }
+    async startGame(fid, opponent, kind) {
+      return check(await sb.rpc('start_game', { p_family: fid, p_kind: kind, p_opponent: opponent, p_photos: null })) as string
     },
     async playGame(game, move) {
       check(await sb.rpc('play_game', { p_game: game.id, p_move: move }))

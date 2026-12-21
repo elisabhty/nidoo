@@ -2757,8 +2757,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .soiree-titre-haut { font-size: 19px; }
   .soiree-titre-bas { font-size: 21px; }
 }
-/* un peu plus petite (21 déc.) : la phrase sous le titre de T’avoues ou pas ? tient sur deux lignes */
-.soiree-vedette { width: clamp(0px, calc((var(--libre) - 720px) * 1.1), 72px); height: clamp(0px, calc((var(--libre) - 720px) * 1.1), 72px); filter: drop-shadow(0 3px 0 #111); }
+/* une première taille ; à l'arrivée, jeuxDirect.tsx la règle sur la place qui reste vraiment */
+.soiree-vedette { width: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); height: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); filter: drop-shadow(0 3px 0 #111); }
 .jeu-signe { font-size: clamp(36px, 7.4dvh, 64px); }
 @keyframes soiree-colle {
   0% { transform: scale(0.25) rotate(-14deg); opacity: 0; }

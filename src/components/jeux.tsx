@@ -2,14 +2,13 @@ import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, soleilDe, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
-import { Check, Crown, Flag, Hash, Heart, ImagePlus, Layers, Star, Timer, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Crown, Flag, Hash, Heart, Star, Timer, X } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
-import { COLS, dropCell, GAMES, isMemory, MEMORY_MAX, MEMORY_MIN, ROWS, type GameKind, type GridState, type MemoryState } from '../lib/jeux'
+import { COLS, dropCell, GAMES, ROWS, type GameKind, type GridState } from '../lib/jeux'
 import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
-import { souvenirsDeTous } from '../lib/accesAlbums'
-import { photosDe, type FamilyState, type Game, type Member, type Partie } from '../lib/types'
+import type { FamilyState, Game, Member, Partie } from '../lib/types'
 import { PortePage, PorteTuile } from './porte'
 import { inviterDansSalle, SalleEtat, useSalle } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
@@ -17,7 +16,6 @@ import { aMoi, PANDA, PARTIES, partieVisible, type PartieKind } from '../lib/par
 import { MotCarte, MotPage } from './motmystere'
 import { NewPartie, PartieView, statutPartie } from './parties'
 import { ago, errorText } from '../lib/util'
-import { EMOJIS, stickerImgUrl } from '../lib/stickers'
 import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
 import { CompteurEtoiles } from './stars'
@@ -26,7 +24,7 @@ import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
 import { TeteCompagnon } from './teteCompagnon'
 import { CarteFin, dureePartie, type IssueFin, type TuileFin } from './carteFin'
 
-// Jouer ensemble : Puissance 4, morpion et memory photos, avec un proche de la famille.
+// Jouer ensemble : Puissance 4 et morpion, avec un proche de la famille (le memory photos est retiré : Elisa, 21 déc.).
 // Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
 
 const P1 = '#FF8A7A' // corail : celui qui a invité
@@ -44,7 +42,7 @@ const nameOf = (members: Member[], id: string | null, me: string) => (id === PAN
 
 function statusLine(g: Game, members: Member[], me: string) {
   const other = g.p1 === me ? g.p2 : g.p1
-  const st = g.state as GridState & MemoryState
+  const st = g.state
   if (g.status === 'fini') {
     if (st.abandon) {
       const quitter = g.winner === g.p1 ? g.p2 : g.winner === g.p2 ? g.p1 : null
@@ -69,12 +67,12 @@ const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : 
 // Puissance 4, morpion et bataille navale se jouent aussi contre lui (21 déc.).
 const JOUEURS: Record<string, Joueurs> = {
   tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, avec: 'Mochi', min: 2, max: 2 },
-  puissance4: { solo: true, min: 2, max: 2 }, morpion: { solo: true, min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { solo: true, min: 2, max: 2 }, dessin: { min: 2, max: 2 },
+  puissance4: { solo: true, min: 2, max: 2 }, morpion: { solo: true, min: 2, max: 2 }, bataille: { solo: true, min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   moitie: { min: 2, max: 2 },
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
 }
 // sur la tuile, un nom qui tient en deux lignes
-const NOM_COURT: Record<string, string> = { probable: 'Le plus susceptible', trio: 'Garde ou zappe ?' }
+const NOM_COURT: Record<string, string> = { trio: 'Garde ou zappe ?' }
 type Combien = 'tous' | 'solo' | 'deux' | 'plus'
 const COMBIEN: { key: Combien; label: string }[] = [
   { key: 'tous', label: 'Tous' }, { key: 'solo', label: 'Solo' }, { key: 'deux', label: 'À 2' }, { key: 'plus', label: 'À 3 et +' },
@@ -91,7 +89,7 @@ const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   // Chifoumi, « Qui de nous ? », « Qui l'a écrit ? » et « Deux vérités, un mensonge » sont retirés (Elisa, 21 déc.)
   // seul, c'est le compagnon de la famille qui joue avec toi (son prénom s'écrit à l'affichage)
   { titre: 'Seul ou à deux', aide: 'Seul, {compagnon} joue avec toi.', jeux: ['tour', 'porte', 'puissance4', 'morpion', 'bataille'] },
-  { titre: 'À deux', aide: 'Joue en direct avec un proche.', jeux: ['memory', 'dessin', 'moitie'] },
+  { titre: 'À deux', aide: 'Joue en direct avec un proche.', jeux: ['dessin', 'moitie'] },
   // la rubrique « En famille » n'a plus de jeu (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
   { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: jeuxDirect.map((j) => j.id) },
 ]
@@ -99,7 +97,6 @@ const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
 const REGLES: Record<GameKind, string> = {
   puissance4: 'Chacun son tour, un jeton dans une colonne. Le premier qui en aligne 4 gagne.',
   morpion: 'Pose ton cœur ou ton étoile. Trois à la suite, et c’est gagné.',
-  memory: 'Retourne deux cartes à chaque tour pour retrouver les paires de photos de la famille.',
 }
 
 type FiltreParties = 'jouer' | 'attente' | 'terminees'
@@ -371,8 +368,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             setNouveau(null)
             setOpen(id)
           }}
-          onCompagnon={nouveau.k === 'memory' ? undefined : () => {
-            const k = nouveau.k as 'puissance4' | 'morpion'
+          onCompagnon={() => {
+            const k = nouveau.k
             setNouveau(null)
             setContreCompagnon(k)
           }}
@@ -397,25 +394,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   )
 }
 
-// ───────── Nouvelle partie : contre qui, et au memory, avec quelles photos ─────────
-
-/** Une carte de memory toute prête : un émoji en feutrine sur un fond pastel. */
-async function carteEmoji(cle: string, fond: string): Promise<Blob> {
-  const img = new Image()
-  img.src = stickerImgUrl(cle) ?? ''
-  await img.decode()
-  const cv = document.createElement('canvas')
-  cv.width = cv.height = 360
-  const ctx = cv.getContext('2d')!
-  ctx.fillStyle = fond
-  ctx.fillRect(0, 0, 360, 360)
-  const s = 290 / Math.max(img.naturalWidth, img.naturalHeight)
-  ctx.drawImage(img, (360 - img.naturalWidth * s) / 2, (360 - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s)
-  return await new Promise<Blob>((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('carte'))), 'image/jpeg', 0.88))
-}
-const FONDS_CARTES = ['#FFE8EE', '#E8F6EE', '#FFF4D6', '#EAF2FF', '#F1EAFF', '#FFEFE3']
-
-type Pick = { key: string; url: string; blob?: Blob }
+// ───────── Nouvelle partie : contre qui ─────────
 
 function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: GameKind; onClose: () => void; onStarted: (id: string) => void; against?: string; /** Puissance 4 ou morpion contre le compagnon : joué sur le téléphone (jeuxCompagnon.tsx) */ onCompagnon?: () => void }) {
   const { state, api, reload, toast } = useHome()
@@ -425,75 +404,14 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
   const avecCompagnon = !!onCompagnon
   const nomCompagnon = compagnonJeu().nom
   const [who, setWho] = useState<string | null>(against ?? (players.length === 1 ? players[0].id : avecCompagnon && !players.length ? PANDA : null))
-  const [picks, setPicks] = useState<Pick[]>([])
-  // les photos venues du téléphone (et les cartes émojis) restent dans la grille, même décochées
-  const [importees, setImportees] = useState<Pick[]>([])
-  const urls = useRef<string[]>([])
-  const nouvelleUrl = (b: Blob) => {
-    const u = URL.createObjectURL(b)
-    urls.current.push(u)
-    return u
-  }
   const [busy, setBusy] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
-  const memory = kind === 'memory'
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
-  // Les photos du fil et des albums (Elisa, 29 nov. : « ça doit être les photos du fil, album, ou + mon téléphone »),
-  // les plus récentes d'abord
-  const family = useMemo(() => {
-    const fil = [...state.moments]
-      .filter((m) => !m.reply_to && !m.hors_fil)
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .flatMap((m) => photosDe(m))
-    // jamais celles d'un album réservé : au memory, les dernières sont choisies d'office et l'autre joueur les voit
-    const albums = souvenirsDeTous(state.folderItems, state.folders)
-      .filter((i) => i.kind === 'photo')
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .map((i) => i.image_url)
-    return [...new Set([...fil, ...albums].filter((u): u is string => !!u))].slice(0, 24)
-  }, [state.moments, state.folderItems, state.folders])
-  // en fermant : toutes les images créées ici sont libérées (pas seulement celles du premier affichage)
-  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
-  // Au memory, les six dernières photos de la famille sont déjà choisies : on peut lancer tout de suite, ou en changer.
-  // Pas encore assez de photos dans le fil : des cartes émojis complètent.
-  useEffect(() => {
-    if (!memory) return
-    let fini = false
-    const dernieres = family.slice(0, 6).map((url) => ({ key: url, url }))
-    if (dernieres.length >= MEMORY_MIN) {
-      setPicks((p) => (p.length ? p : dernieres))
-      return
-    }
-    void (async () => {
-      try {
-        const choix = [...EMOJIS].sort(() => Math.random() - 0.5).slice(0, 6 - dernieres.length)
-        const cartes = await Promise.all(choix.map((k, i) => carteEmoji(k, FONDS_CARTES[i % FONDS_CARTES.length])))
-        if (!fini) {
-          const emojis = cartes.map((c, i) => ({ key: `emo-${choix[i]}`, url: nouvelleUrl(c), blob: c }))
-          setImportees((x) => [...x, ...emojis])
-          setPicks((p) => (p.length ? p : [...dernieres, ...emojis]))
-        }
-      } catch {
-        /* sans cartes prêtes, on choisit ses photos comme avant */
-      }
-    })()
-    return () => {
-      fini = true
-    }
-  }, [memory]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const toggle = (p: Pick) => {
-    select()
-    setPicks((all) => (all.some((x) => x.key === p.key) ? all.filter((x) => x.key !== p.key) : all.length >= MEMORY_MAX ? all : [...all, p]))
-  }
   const start = async () => {
     if (!who || busy) return
     if (who === PANDA && onCompagnon) return onCompagnon()
     setBusy(true)
     try {
-      let blobs: Blob[] | undefined
-      if (memory) blobs = await Promise.all(picks.map(async (p) => p.blob ?? (await (await fetch(p.url)).blob())))
-      const id = await api.startGame(state.family.id, who, kind, blobs)
+      const id = await api.startGame(state.family.id, who, kind)
       // l'autre reçoit tout de suite l'invitation à rejoindre la salle
       inviterDansSalle(api, state.family.id, me.id, [who], id, GAMES[kind].name)
       await reload()
@@ -505,16 +423,15 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
       setBusy(false)
     }
   }
-  const ready = !!who && (!memory || picks.length >= MEMORY_MIN)
+  const ready = !!who
 
   return (
     <Sheet
       title={GAMES[kind].name}
       onClose={onClose}
-      tall={memory}
       footer={
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : !who ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : memory && picks.length < MEMORY_MIN ? `Encore ${MEMORY_MIN - picks.length} photo${MEMORY_MIN - picks.length > 1 ? 's' : ''}` : `Jouer avec ${who === PANDA ? nomCompagnon : players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
+          {busy ? 'Un instant…' : !who ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : `Jouer avec ${who === PANDA ? nomCompagnon : players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
         </Btn>
       }
     >
@@ -563,57 +480,6 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
         <p className="mt-3 text-center text-note text-brume">Invite d’abord un proche dans la maison (Famille › Inviter) : il faut l’appli sur son téléphone pour jouer.</p>
       )}
 
-      {memory && (
-        <>
-          <p className="mt-6 text-center text-sous font-semibold">Les photos des cartes</p>
-          <p className="mt-0.5 text-center text-note text-brume">
-            {picks.some((p) => p.key.startsWith('emo-'))
-              ? 'Pas encore assez de photos dans le fil : des cartes émojis complètent. Ajoute les tiennes depuis ton téléphone.'
-              : `Les photos du fil et des albums, ou de ton téléphone : de ${MEMORY_MIN} à ${MEMORY_MAX}, chacune fera une paire.`}{' '}
-            {picks.length > 0 && `${picks.length} choisie${picks.length > 1 ? 's' : ''}.`}
-          </p>
-          <div className="mt-3 grid grid-cols-4 gap-2">
-            <button
-              onClick={() => {
-                tap()
-                input.current?.click()
-              }}
-              className="presse flex aspect-square flex-col items-center justify-center gap-1 rounded-[14px] bg-teinte-doux text-teinte-fonce"
-            >
-              <ImagePlus size={24} />
-              <span className="text-mini font-semibold">Mon téléphone</span>
-            </button>
-            {[...importees, ...family.map((url) => ({ key: url, url }))].map((p) => {
-              const on = picks.some((x) => x.key === p.key)
-              return (
-                <button key={p.key} onClick={() => toggle(p)} aria-pressed={on} className="presse relative aspect-square overflow-hidden rounded-[14px] bg-remplissage">
-                  <img src={p.url} alt="" className="h-full w-full object-cover" />
-                  {on && (
-                    <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-teinte text-white shadow-sm">
-                      <Check size={15} strokeWidth={3} />
-                    </span>
-                  )}
-                  {!on && picks.length >= MEMORY_MAX && <span className="absolute inset-0 bg-white/50" />}
-                </button>
-              )
-            })}
-          </div>
-          <input
-            ref={input}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])]
-              e.target.value = ''
-              const ajout = files.map((f) => ({ key: `${f.name}-${f.size}-${Math.random()}`, url: nouvelleUrl(f), blob: f }))
-              setImportees((x) => [...ajout, ...x])
-              setPicks((all) => [...all, ...ajout.slice(0, Math.max(0, MEMORY_MAX - all.length))])
-            }}
-          />
-        </>
-      )}
     </Sheet>
   )
 }
@@ -637,50 +503,45 @@ function equipeDe(ids: [string, string], members: Member[]): [ReactNode, ReactNo
   return [tete(ids[0]), tete(ids[1])]
 }
 
-/** Ce que dit la carte de fin d'un duel (Puissance 4, morpion, memory) : vu par un joueur, ou par un proche qui regarde. */
+/** Ce que dit la carte de fin d'un duel (Puissance 4, morpion) : vu par un joueur, ou par un proche qui regarde. */
 function finDeDuel(g: Game, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[] } {
   const joue = g.p1 === me || g.p2 === me
   const [a, b] = joue ? [me, g.p1 === me ? g.p2 : g.p1] : [g.p1, g.p2]
   const nomB = nameOf(members, b, me)
   const nomA = joue ? 'Toi' : nameOf(members, a, me)
-  const st = g.state as GridState | MemoryState
+  const st = g.state
   const abandon = !!st.abandon
   const gagnant: 0 | 1 | undefined = g.winner === a ? 0 : g.winner === b ? 1 : undefined
   const art = GAMES[g.kind].art
   const regle = g.kind === 'puissance4' ? 'quatre pions' : 'trois symboles'
-  // les chiffres de la partie : les coups joués (ou les paires de chacun), et sa durée
-  const tuiles: TuileFin[] = []
-  if (isMemory(st)) {
-    const [sa, sb] = g.p1 === a ? st.score : [st.score[1], st.score[0]]
-    tuiles.push({ icone: Layers, label: joue ? 'Tes paires' : `Paires de ${nomA}`, valeur: String(sa), or: sa > sb }, { icone: Layers, label: `Paires de ${nomB}`, valeur: String(sb), or: sb > sa })
-  } else {
-    tuiles.push({ icone: Hash, label: g.kind === 'puissance4' ? 'Pions posés' : 'Symboles posés', valeur: String(st.g.filter(Boolean).length) }, { icone: Timer, label: 'Durée', valeur: dureePartie(g.created_at, g.updated_at) })
-  }
+  // les chiffres de la partie : les coups joués, et sa durée
+  const tuiles: TuileFin[] = [
+    { icone: Hash, label: g.kind === 'puissance4' ? 'Pions posés' : 'Symboles posés', valeur: String(st.g.filter(Boolean).length) },
+    { icone: Timer, label: 'Durée', valeur: dureePartie(g.created_at, g.updated_at) },
+  ]
   if (abandon) {
     const parti = g.winner === a ? nomB : joue ? 'Tu' : nomA
     return { issue: 'arret', titre: parti === 'Tu' ? 'Partie arrêtée' : `${parti} a arrêté la partie`, texte: parti === 'Tu' ? 'Tu as arrêté la partie avant la fin.' : g.winner === a && joue ? 'La victoire te revient.' : 'La partie s’est arrêtée avant la fin.', art, gagnant, tuiles }
   }
   if (!g.winner) {
-    const texte = g.kind === 'memory' ? 'Autant de paires chacun : quelle mémoire !' : g.kind === 'puissance4' ? 'La grille est pleine, et personne n’a aligné quatre pions.' : 'Toutes les cases sont prises, sans alignement.'
+    const texte = g.kind === 'puissance4' ? 'La grille est pleine, et personne n’a aligné quatre pions.' : 'Toutes les cases sont prises, sans alignement.'
     return { issue: 'egal', titre: 'Égalité !', texte, art, tuiles }
   }
   const etoiles = 2
   if (!joue) {
     const nomG = gagnant === 0 ? nomA : nomB
-    return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: g.kind === 'memory' ? `${nomG} a trouvé le plus de paires.` : `${nomG} a aligné ${regle} en premier.`, art, gagnant, etoiles, tuiles }
+    return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: `${nomG} a aligné ${regle} en premier.`, art, gagnant, etoiles, tuiles }
   }
   if (gagnant === 0) {
-    return { issue: 'gagne', titre: 'Victoire !', texte: g.kind === 'memory' ? 'Tu as trouvé le plus de paires !' : `${regle.charAt(0).toUpperCase()}${regle.slice(1)} alignés : bien joué !`, art, gagnant, etoiles, tuiles }
+    return { issue: 'gagne', titre: 'Victoire !', texte: `${regle.charAt(0).toUpperCase()}${regle.slice(1)} alignés : bien joué !`, art, gagnant, etoiles, tuiles }
   }
-  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: g.kind === 'memory' ? `${nomB} a trouvé plus de paires que toi.` : `${nomB} a aligné ${regle} juste avant toi.`, art, gagnant, etoiles, tuiles }
+  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: `${nomB} a aligné ${regle} juste avant toi.`, art, gagnant, etoiles, tuiles }
 }
 
 function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose: () => void; onRematch: (k: GameKind, against?: string) => void; onOpen: (id: string) => void }) {
   const { state, api, run, reload, toast } = useHome()
   const { members, me } = state
   const [busy, setBusy] = useState(false)
-  // au memory, la carte touchée commence à se retourner tout de suite (la photo arrive avec la réponse)
-  const [attente, setAttente] = useState<number | null>(null)
   const relance = useRef(false)
   const playing = [g.p1, g.p2].includes(me.id)
   const myTurn = g.status === 'en_cours' && g.turn === me.id
@@ -697,7 +558,6 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   }, [g.id, g.status])
   const p1 = members.find((m) => m.id === g.p1)
   const p2 = members.find((m) => m.id === g.p2)
-  const mem = isMemory(g.state) ? g.state : null
   const autre = g.p1 === me.id ? g.p2 : g.p1
   const { presents } = useSalle(playing && g.status === 'en_cours' ? g.id : null, [autre])
   const autreLa = presents.has(autre)
@@ -726,7 +586,6 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     if (!myTurn || busy) return
     tap()
     setBusy(true)
-    if (mem) setAttente(m)
     try {
       await api.playGame(g, m)
       await reload()
@@ -734,15 +593,12 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       toast(errorText(e), 'err')
     } finally {
       setBusy(false)
-      setAttente(null)
     }
   }
   // une seule revanche, même touchée deux fois très vite
   const rematch = async () => {
     if (relance.current) return
     const other = g.p1 === me.id ? g.p2 : g.p1
-    // au memory, on choisit de nouvelles photos
-    if (g.kind === 'memory') return onRematch('memory', other)
     relance.current = true
     setBusy(true)
     try {
@@ -760,7 +616,6 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
 
   const chip = (m: Member | undefined, side: 1 | 2) => {
     const turn = g.status === 'en_cours' && g.turn === m?.id
-    const score = mem ? mem.score[side - 1] : null
     const fini = g.status === 'fini'
     const gagne = fini && !!m && g.winner === m.id
     return (
@@ -770,7 +625,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           <span className="block truncate text-sous font-semibold">{m ? (m.id === me.id ? 'Toi' : m.display_name) : 'Un proche'}</span>
           <span className="flex items-center gap-1 text-mini text-brume">
             {g.kind === 'morpion' ? (side === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color(side) }} />}
-            {score != null ? `${score} paire${score > 1 ? 's' : ''}` : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend'}
+            {turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend'}
           </span>
         </span>
         {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800]" fill="#FFD766" aria-hidden="true" />}
@@ -826,12 +681,11 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
               </button>
             </div>
           )}
-          {myTurn && g.kind !== 'memory' && (
+          {myTurn && (
             <p className="mb-3 text-center text-note text-brume">{g.kind === 'puissance4' ? 'Glisse le doigt sur une colonne, lâche pour déposer ton jeton.' : 'Choisis une case pour poser ton symbole.'}</p>
           )}
           {g.kind === 'puissance4' && <Puissance4 st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(c) => void move(c)} />}
           {g.kind === 'morpion' && <Morpion st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} />}
-          {mem && <Memory st={mem} photos={g.photos ?? []} attente={attente} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} members={[p1, p2]} />}
         </div>
 
         {g.status === 'fini' && carte && !fete && (
@@ -959,47 +813,6 @@ export function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 
               </span>
             )}
             {v === 0 && appui === i && canPlay && <span className="opacity-35" aria-hidden="true">{side === 1 ? <Heart size={50} fill={P1} color="#E8695A" strokeWidth={1.5} /> : <Star size={52} fill={P2} color="#E6A800" strokeWidth={1.5} />}</span>}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function Memory({ st, photos, attente, canPlay, onPlay, members }: { st: MemoryState; photos: (string | null)[]; attente: number | null; canPlay: boolean; onPlay: (i: number) => void; members: (Member | undefined)[] }) {
-  const cols = 4
-  return (
-    <div className="mx-auto grid max-w-[420px] gap-2" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-      {st.found.map((card, i) => {
-        const open = st.open.find((o) => o.i === i)
-        const face = card ? card.f : open ? open.f : null
-        const who = card ? members[card.p - 1] : null
-        return (
-          <button
-            key={i}
-            disabled={!canPlay || !!card || !!(open && st.open.length === 1) || attente === i}
-            onClick={() => onPlay(i)}
-            aria-label={face != null ? `Carte retournée ${i + 1}` : `Carte ${i + 1}`}
-            data-face={face != null}
-            data-attente={attente === i && face == null}
-            className="memo-carte presse relative aspect-3/4 rounded-[14px] disabled:cursor-default"
-            style={{
-              boxShadow: open && !card ? `0 0 0 3px ${color(st.open.length === 2 && st.open[0].f !== st.open[1].f ? 1 : 2)}` : '0 4px 10px rgba(60,40,140,0.18)',
-              opacity: card ? 0.92 : 1,
-            }}
-          >
-            {/* une vraie carte : le dos au panda, la photo de l'autre côté, qui se retourne */}
-            <span className="memo-in">
-              <span className="memo-dos" style={{ background: 'linear-gradient(150deg, #B9A6F5, #7A5AE0)', boxShadow: 'inset 0 -3px 0 rgba(60,30,150,0.35), inset 0 1px 0 rgba(255,255,255,0.35)' }}>
-                <img src="./panda.webp" alt="" className="h-[46%] w-[46%] rounded-[10px] opacity-90 shadow-sm" />
-              </span>
-              <span className="memo-face">{face != null && <img src={photos[face] ?? ''} alt="" className="h-full w-full object-cover" />}</span>
-            </span>
-            {who && (
-              <span className="absolute bottom-1 right-1 rounded-full ring-2 ring-white">
-                <Avatar m={who} size={22} />
-              </span>
-            )}
           </button>
         )
       })}
