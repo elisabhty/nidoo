@@ -64,6 +64,28 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
   for (const [votant, cible] of r) pour.set(cible, [...(pour.get(cible) ?? []), votant])
   const tri = [...pour.entries()].sort((a, b) => b[1].length - a[1].length)
   const max = tri[0]?.[1].length ?? 0
+  // trois personnes ou plus : une ligne chacune (les votants en visages à droite), pour que tout tienne dans la carte
+  const serre = tri.length >= 3
+  if (serre) return (
+    <div className="space-y-1.5">
+      {tri.map(([cible, votants]) => {
+        const tete = votants.length === max
+        const pct = Math.round((votants.length / Math.max(1, r.length)) * 100)
+        return (
+          <div key={cible} className={`soiree-cadre flex min-h-[46px] items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-2.5 ${tete ? 'bg-[#FDE047]' : 'bg-white'}`} aria-label={`${nomDe(gens.get(cible), moi)} : ${votants.length} voix`}>
+            {gens.get(cible) && <Avatar m={gens.get(cible)!} size={30} />}
+            <span className="min-w-0 truncate font-rond text-note font-extrabold text-[#111]">{nomDe(gens.get(cible), moi)}</span>
+            {tete && <Crown size={14} className="shrink-0 text-[#111]" fill="#FB7185" aria-hidden />}
+            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+              {s.reponses?.[moi] === cible && <span className="shrink-0 whitespace-nowrap rounded-full bg-[#111] px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase text-[#FDE047]">Ton vote</span>}
+              <Visages ids={votants} gens={gens} />
+              <span className="w-[44px] text-right font-rond text-[17px] font-extrabold leading-none text-[#111]">{pct}%</span>
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
   return (
     <div className="space-y-2">
       {tri.map(([cible, votants]) => {

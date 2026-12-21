@@ -332,7 +332,10 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (s && phase === 'attente') bulle = `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
   else if (s && suspense) bulle = 'Roulement de tambour… 🥁'
-  else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens) : verdictBulle(jeu.id, s, moi.id, gens)
+  else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens)
+    // seule dans la maison : personne à inviter pour l'instant (pas de bouton en haut)
+    : seul && !absents.length && entrees(s).length === 1 ? 'En solo : quand tes proches auront Nidoo, vous découvrirez vos réponses ensemble !'
+    : verdictBulle(jeu.id, s, moi.id, gens)
 
   return (
     // la scène remplit l'écran, la carte prend la place qui reste (Elisa, 16 déc. : « tout ce qui reste en blanc »)
@@ -417,7 +420,7 @@ function Salon({ jeu }: { jeu: Def }) {
                 <div className="flex min-h-8 items-center gap-2">
                   <p className="flex-1 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Qui participe ? · {dansSalle.length} joueur{dansSalle.length > 1 ? 's' : ''}</p>
                   {!seul && !couple && aPrevenir.length > 0 && (
-                    <button type="button" onClick={inviterSalle} className="soiree-petit flex min-h-8 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-extrabold text-[#111]"><Plus size={13} strokeWidth={3} aria-hidden="true" />Inviter les autres</button>
+                    <button type="button" onClick={inviterSalle} aria-label="Inviter les autres" className="soiree-petit flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-extrabold text-[#111]"><Plus size={13} strokeWidth={3} aria-hidden="true" />Inviter</button>
                   )}
                   <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} onRecu={reagi} petit />
                 </div>
