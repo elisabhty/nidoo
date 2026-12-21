@@ -3,6 +3,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { ecrireCopie, effacerCopies, lireCopie, sansLiens } from './cacheEtat'
 import { createLocalBackend } from './localBackend'
 import { createSupabaseBackend } from './supabaseBackend'
+import { retenirCompagnon } from './compagnonJeu'
 import type { Backend, Circle, FamilyState, MyRequest } from './types'
 import { errorText } from './util'
 
@@ -294,10 +295,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [waiting, reload])
 
   const value = useMemo<Store>(
-    () => ({ api: backend, status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, retry: () => {
+    () => {
+      // le compagnon qui joue avec moi aux jeux (lib/compagnonJeu.ts), à jour avant que les écrans se redessinent
+      retenirCompagnon(state?.pet)
+      return ({ api: backend, status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, retry: () => {
         boot = null
         setAttempt((a) => a + 1)
-      } }),
+      } })
+    },
     [status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

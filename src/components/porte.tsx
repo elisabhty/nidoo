@@ -1,6 +1,6 @@
 // « À deux, on porte ! » : deux porteurs, une planche, un objet fragile et un parcours d'obstacles.
 // Trois façons de jouer : à deux sur le même téléphone (un pouce chacun), chacun sur son téléphone
-// (en direct, par le canal de « Dessiner à deux »), ou avec le panda roux quand on est seul.
+// (en direct, par le canal de « Dessiner à deux »), ou avec le compagnon de la famille quand on est seul.
 // Le moteur est dans src/lib/porte.ts ; ici, l'écran, les commandes et les nouvelles entre les deux téléphones.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Lock, RotateCcw, Smartphone, Star, UsersRound, X } from 'lucide-react'
@@ -19,6 +19,10 @@ import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
 import { Avatar, Btn, Confettis, Page } from './ui'
+import { compagnonJeu } from '../lib/compagnonJeu'
+import { animal } from '../lib/habitsAnimaux'
+import { PetFigure } from './pet'
+import { TeteCompagnon } from './teteCompagnon'
 import { CompteurEtoiles } from './stars'
 
 // ───────── Les records : sur le compte (la base), avec une copie sur l'appareil ─────────
@@ -63,7 +67,7 @@ function fusion(x: Records, y: Records): Records {
 // ───────── Qui porte ─────────
 
 export type ModePorte =
-  /** seul : je porte derrière, le panda roux devant */
+  /** seul : je porte derrière, le compagnon de la famille devant */
   | { k: 'panda' }
   /** à deux sur ce téléphone : moi à gauche, l'autre à droite */
   | { k: 'ensemble'; avec: Member }
@@ -72,7 +76,12 @@ export type ModePorte =
 
 /** Un porteur à l'écran : sa largeur, la hauteur de ses mains au-dessus du sol. */
 type Tenue = { l: number; mains: number; look?: Look }
-const PANDA_TENUE: Tenue = { l: 86, mains: 44 }
+// seul, c'est le compagnon de la famille qui porte devant (Elisa, 21 déc. : « l'animal de compagnie choisi ») : la planche
+// à hauteur de son ventre, entre son menton et ses pattes
+const tenueCompagnon = (): Tenue => {
+  const a = animal(compagnonJeu().species)
+  return { l: 86, mains: Math.round(86 * (1 - (a.menton + a.pieds) / 2)) }
+}
 function tenue(m: Member): Tenue {
   const look = lookOf(m.avatar, m.user_id ?? m.id)
   const p = persoOf(look)
@@ -204,7 +213,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   const gauche = hote ? me : autre!
   const droite = hote ? autre : me
   const tA = useMemo(() => tenue(gauche), [gauche])
-  const tB = useMemo(() => (droite ? tenue(droite) : PANDA_TENUE), [droite])
+  const tB = useMemo(() => (droite ? tenue(droite) : tenueCompagnon()), [droite])
 
   // ───── l'état du jeu, hors de React (60 images par seconde) ─────
   const g = useRef<Partie>(nouvellePartie())
@@ -542,7 +551,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     </button>
   )
 
-  const nomAutre = autre?.display_name ?? 'Mochi'
+  const nomAutre = autre?.display_name ?? compagnonJeu().nom
   const suivant = idx + 1 < NIVEAUX.length ? idx + 1 : null
   const rejouer = (i: number) => {
     if (seance.current) suivre(seance.current.relancer(i))
@@ -560,7 +569,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate font-rond text-titre3 leading-tight">{n.nom}</p>
-            <p className="truncate text-legende text-brume">{mode.k === 'panda' ? 'Avec Mochi' : `Avec ${nomAutre}`} · niveau {idx + 1}</p>
+            <p className="truncate text-legende text-brume">{mode.k === 'panda' ? `Avec ${compagnonJeu().nom}` : `Avec ${nomAutre}`} · niveau {idx + 1}</p>
           </div>
           <span ref={chrono} className="rounded-full bg-white/80 px-3 py-1.5 font-rond text-sous tabular-nums shadow-carte" aria-label="Temps">0:00</span>
         </div>
@@ -622,7 +631,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
                 <img src="./art/stickers/papillon.webp" alt="" className="h-5 w-5" /> Oh, un papillon…
               </div>
               <div className={bilan?.gagne ? 'porte-joie' : ''} style={{ animationDelay: '0.12s' }}>
-                {tB.look ? <Character look={tB.look} still className="block w-full" /> : <img src="./art/porte-panda.webp" alt="" draggable={false} className="block w-full" />}
+                {tB.look ? <Character look={tB.look} still className="block w-full" /> : <PetFigure pet={{ species: compagnonJeu().species, outfit: compagnonJeu().outfit }} className="w-full" />}
               </div>
             </div>
             <div
@@ -813,7 +822,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
 
         <p className="entete mt-6">Avec qui ?</p>
         <div className="mx-4 flex gap-1 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
-          {choix('panda', 'Le panda', <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[52px] w-[52px] rounded-full bg-[#FFEDE2]" />)}
+          {choix('panda', compagnonJeu().nom, <TeteCompagnon taille={52} />)}
           {autres.map((m) => choix(m.id, m.display_name, <Avatar m={m} size={52} />))}
         </div>
 
@@ -844,7 +853,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         ) : (
-          <p className="mx-5 mt-3 text-note text-brume">Mochi porte devant, toi derrière. Suis-le bien : il lui arrive de s’arrêter pour regarder un papillon.</p>
+          <p className="mx-5 mt-3 text-note text-brume">{compagnonJeu().nom} porte devant, toi derrière. Suis-le bien : il lui arrive de s’arrêter pour regarder un papillon.</p>
         )}
         {proche && (
           <p className="mx-5 mt-2.5 text-note text-brume">

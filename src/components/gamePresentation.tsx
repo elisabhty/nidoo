@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { compagnonJeu } from '../lib/compagnonJeu'
 
 export const AMBIANCES: Record<string, [string, string]> = {
   puissance4: ['#6D4BD1', '#F0EAFE'],
@@ -23,7 +24,7 @@ export const AMBIANCES: Record<string, [string, string]> = {
   connait: ['#86198F', '#FAE8FF'],
 }
 
-/** À combien on joue : solo (avec Mochi), un nombre de joueurs, et sur un seul téléphone ou chacun le sien. */
+/** À combien on joue : solo (avec le compagnon de la famille), un nombre de joueurs, et sur un seul téléphone ou chacun le sien. */
 export type Joueurs = { solo?: boolean; min: number; max?: number; tel?: 'un' | 'chacun' }
 
 /** Les pastilles d'une tuile, toujours écrites pareil (Elisa, 12 déc. : « quand on peut jouer solo, à 2, à 3 ») :
@@ -38,7 +39,7 @@ export function pastillesJoueurs(j: Joueurs): string[] {
 export function GameTile({ kind, art, name, hint, badge, joueurs, enCours = 0, onClick }: { kind: string; art: string; name: string; hint: string; badge?: string; joueurs?: Joueurs; enCours?: number; onClick: () => void }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
   const pastilles = joueurs ? pastillesJoueurs(joueurs) : []
-  const qui = joueurs ? [joueurs.solo ? 'seul avec Mochi ou ' : '', pastilles[pastilles.length - 1].replace('À', 'à').replace('et +', 'ou plus'), ' joueurs', joueurs.tel === 'un' ? ', sur un seul téléphone' : joueurs.tel === 'chacun' ? ', chacun sur son téléphone' : ''].join('') : ''
+  const qui = joueurs ? [joueurs.solo ? `seul avec ${compagnonJeu().nom} ou ` : '', pastilles[pastilles.length - 1].replace('À', 'à').replace('et +', 'ou plus'), ' joueurs', joueurs.tel === 'un' ? ', sur un seul téléphone' : joueurs.tel === 'chacun' ? ', chacun sur son téléphone' : ''].join('') : ''
   return (
     <button
       type="button"

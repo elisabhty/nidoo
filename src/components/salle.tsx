@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Send } from 'lucide-react'
 import { tap } from '../lib/haptic'
 import { PANDA } from '../lib/parties'
+import { compagnonJeu } from '../lib/compagnonJeu'
 import { EN_LIGNE, useHome } from '../lib/store'
 import { errorText } from '../lib/util'
 import type { Member } from '../lib/types'
@@ -10,7 +11,7 @@ import type { Member } from '../lib/types'
 // temps réel ») : chaque partie a sa salle. On y voit qui est là en ce moment, on prévient d'un toucher ceux qui
 // manquent (ils reçoivent une invitation à rejoindre, où qu'ils soient dans l'appli), et les coups arrivent en direct.
 // La présence passe par le canal privé de « Dessiner à deux » (nidoo:dessin:<famille>:salle-<partie>) : rien n'est
-// enregistré. Mochi est toujours là ; en démo, les proches fictifs arrivent tout seuls.
+// enregistré. Le compagnon de la famille est toujours là ; en démo, les proches fictifs arrivent tout seuls.
 
 const DEMO = !EN_LIGNE
 const VIVANT_MS = 22000
@@ -106,7 +107,7 @@ export function inviterDansSalle(api: ReturnType<typeof useHome>['api'], fid: st
   for (const id of joueurs) if (id !== me && id !== PANDA) void api.inviteLive(fid, me, id, 'salle', { id: partie, nom }).catch(() => undefined)
 }
 
-const nomDe = (members: Member[], id: string) => (id === PANDA ? 'Mochi' : members.find((m) => m.id === id)?.display_name ?? 'Un proche')
+const nomDe = (members: Member[], id: string) => (id === PANDA ? compagnonJeu().nom : members.find((m) => m.id === id)?.display_name ?? 'Un proche')
 
 /** En une ligne, au-dessus du plateau : « Vous jouez en direct », ou qui on attend, avec « Prévenir ». */
 export function SalleEtat({ partie, nom, joueurs, presents }: { partie: string; nom: string; joueurs: string[]; presents: Set<string> }) {

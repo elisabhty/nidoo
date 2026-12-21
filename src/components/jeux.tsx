@@ -21,6 +21,9 @@ import { EMOJIS, stickerImgUrl } from '../lib/stickers'
 import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
 import { CompteurEtoiles } from './stars'
+import { compagnonJeu } from '../lib/compagnonJeu'
+import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
+import { TeteCompagnon } from './teteCompagnon'
 
 // Jouer ensemble : Puissance 4, morpion et memory photos, avec un proche de la famille.
 // Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
@@ -35,7 +38,8 @@ export const myTurns = (state: FamilyState): (Game | Partie)[] => [
   ...state.parties.filter((p) => partieVisible(p) && aMoi(p, state.me.id)),
 ]
 
-const nameOf = (members: Member[], id: string | null, me: string) => (id === PANDA ? 'Mochi' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
+// PANDA : le compagnon de la famille, qui joue avec moi quand je suis seul (lib/compagnonJeu.ts)
+const nameOf = (members: Member[], id: string | null, me: string) => (id === PANDA ? compagnonJeu().nom : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
 
 function statusLine(g: Game, members: Member[], me: string) {
   const other = g.p1 === me ? g.p2 : g.p1
@@ -60,10 +64,11 @@ type Item = { t: 'g'; g: Game } | { t: 'p'; p: Partie }
 // plus, PARTIES_RETIREES.)
 const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : PARTIES[k as PartieKind])
 // À combien on joue chaque jeu (Elisa, 12 déc. : « mettre quand on peut jouer solo, à 2, à 3 dans un badge »).
-// Solo : avec Mochi. La tour est un duel (Elisa, 29 nov.) : elle était rangée « En famille ».
+// Solo : avec le compagnon de la famille. La tour est un duel (Elisa, 29 nov.) : elle était rangée « En famille ».
+// Puissance 4, morpion et bataille navale se jouent aussi contre lui (21 déc.).
 const JOUEURS: Record<string, Joueurs> = {
   tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
-  puissance4: { min: 2, max: 2 }, morpion: { min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { min: 2, max: 2 }, dessin: { min: 2, max: 2 },
+  puissance4: { solo: true, min: 2, max: 2 }, morpion: { solo: true, min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { solo: true, min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   moitie: { min: 2, max: 2 },
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
 }
@@ -83,8 +88,9 @@ const convient = (k: string, c: Combien) => {
 // les rubriques de la page : par façon de jouer
 const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   // Chifoumi, « Qui de nous ? », « Qui l'a écrit ? » et « Deux vérités, un mensonge » sont retirés (Elisa, 21 déc.)
-  { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['tour', 'porte'] },
-  { titre: 'À deux', aide: 'Joue en direct avec un proche.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin', 'moitie'] },
+  // seul, c'est le compagnon de la famille qui joue avec toi (son prénom s'écrit à l'affichage)
+  { titre: 'Seul ou à deux', aide: 'Seul, {compagnon} joue avec toi.', jeux: ['tour', 'porte', 'puissance4', 'morpion', 'bataille'] },
+  { titre: 'À deux', aide: 'Joue en direct avec un proche.', jeux: ['memory', 'dessin', 'moitie'] },
   // la rubrique « En famille » n'a plus de jeu (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
   { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: jeuxDirect.map((j) => j.id) },
 ]
@@ -158,6 +164,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     return () => { fini = true; window.clearInterval(t) }
   }, [api, state.me.family_id, state.me.id, direct])
   const [porte, setPorte] = useState(start === 'porte')
+  // seul contre le compagnon de la famille : Puissance 4, morpion ou bataille navale, sur ce téléphone
+  const [contreCompagnon, setContreCompagnon] = useState<'puissance4' | 'morpion' | 'bataille' | null>(null)
   const [combien, setCombien] = useState<Combien>('tous')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter(partieVisible).map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
     (b.t === 'g' ? b.g.updated_at : b.p.updated_at).localeCompare(a.t === 'g' ? a.g.updated_at : a.p.updated_at),
@@ -232,7 +240,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
           <span className="flex -space-x-3">
             {autres.slice(0, 3).map((y) => {
               const m = members.find((z) => z.id === y)
-              if (y === PANDA) return <img key={y} src="./art/stickers/panda-heureux.webp" alt="" className="h-10 w-10 rounded-full bg-[#FFEDE2]" />
+              if (y === PANDA) return <TeteCompagnon key={y} taille={40} className="ring-2 ring-white" />
               return m ? <Avatar key={y} m={m} size={40} /> : null
             })}
           </span>
@@ -297,7 +305,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
         <Page title="Jouer ensemble" onClose={onClose} trailing={<CompteurEtoiles />}>
           {/* Panda accueille : les tours qui t'attendent (on y va d'un toucher), ou une tour avec lui */}
           <div className="mx-4 mb-4 flex items-center gap-3 rounded-[22px] bg-[linear-gradient(135deg,#FFF5EC,#F4EEFF)] py-2.5 pl-2.5 pr-3 shadow-carte">
-            <img src={aJouer.length ? './art/stickers/panda-motive.webp' : './art/stickers/panda-heureux.webp'} alt="" className="h-12 w-12 shrink-0 object-contain" />
+            {aJouer.length ? <img src="./art/stickers/panda-motive.webp" alt="" className="h-12 w-12 shrink-0 object-contain" /> : <TeteCompagnon taille={48} />}
             <span className="min-w-0 flex-1">
               <span className="block font-rond text-sous font-extrabold text-encre">{aJouer.length ? `${aJouer.length} tour${aJouer.length > 1 ? 's' : ''} t’attend${aJouer.length > 1 ? 'ent' : ''} !` : 'Une partie avec moi ?'}</span>
               <span className="block text-note text-brume">{aJouer.length ? 'Tes proches attendent ton coup.' : 'Une tour, sans rien faire tomber.'}</span>
@@ -330,7 +338,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
               return (
                 <div key={r.titre} className="mt-5">
                   <h3 className="mx-5 font-rond text-titre3 text-encre">{r.titre}</h3>
-                  <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide}</p>
+                  <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide.replace('{compagnon}', compagnonJeu().nom)}</p>
                   <div className="jeux-grille mx-4">
                     {jeux.map((k) => {
                       if (k === 'porte') return <PorteTuile key={k} joueurs={JOUEURS.porte} onOpen={() => setPorte(true)} />
@@ -351,6 +359,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
       {mot && <MotPage onClose={() => setMot(false)} />}
       {biscuits && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setBiscuits(false)} />}
       {porte && <PortePage onClose={() => setPorte(false)} />}
+      {(contreCompagnon === 'puissance4' || contreCompagnon === 'morpion') && <DuelCompagnon key={contreCompagnon} kind={contreCompagnon} onClose={() => setContreCompagnon(null)} />}
+      {contreCompagnon === 'bataille' && <BatailleCompagnon onClose={() => setContreCompagnon(null)} />}
       {nouveau && (
         <NewGame
           kind={nouveau.k}
@@ -359,6 +369,11 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
           onStarted={(id) => {
             setNouveau(null)
             setOpen(id)
+          }}
+          onCompagnon={nouveau.k === 'memory' ? undefined : () => {
+            const k = nouveau.k as 'puissance4' | 'morpion'
+            setNouveau(null)
+            setContreCompagnon(k)
           }}
         />
       )}
@@ -371,6 +386,10 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             setNouvelle(null)
             setOpen(id)
           }}
+          onCompagnon={nouvelle.k === 'bataille' ? () => {
+            setNouvelle(null)
+            setContreCompagnon('bataille')
+          } : undefined}
         />
       )}
     </>
@@ -397,11 +416,14 @@ const FONDS_CARTES = ['#FFE8EE', '#E8F6EE', '#FFF4D6', '#EAF2FF', '#F1EAFF', '#F
 
 type Pick = { key: string; url: string; blob?: Blob }
 
-function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClose: () => void; onStarted: (id: string) => void; against?: string }) {
+function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: GameKind; onClose: () => void; onStarted: (id: string) => void; against?: string; /** Puissance 4 ou morpion contre le compagnon : joué sur le téléphone (jeuxCompagnon.tsx) */ onCompagnon?: () => void }) {
   const { state, api, reload, toast } = useHome()
   const { me, members } = state
   const players = members.filter((m) => m.user_id && m.id !== me.id)
-  const [who, setWho] = useState<string | null>(against ?? (players.length === 1 ? players[0].id : null))
+  // le compagnon de la famille joue aussi (Elisa, 21 déc.) ; seul dans la maison, il est choisi d'office
+  const avecCompagnon = !!onCompagnon
+  const nomCompagnon = compagnonJeu().nom
+  const [who, setWho] = useState<string | null>(against ?? (players.length === 1 ? players[0].id : avecCompagnon && !players.length ? PANDA : null))
   const [picks, setPicks] = useState<Pick[]>([])
   // les photos venues du téléphone (et les cartes émojis) restent dans la grille, même décochées
   const [importees, setImportees] = useState<Pick[]>([])
@@ -465,6 +487,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
   }
   const start = async () => {
     if (!who || busy) return
+    if (who === PANDA && onCompagnon) return onCompagnon()
     setBusy(true)
     try {
       let blobs: Blob[] | undefined
@@ -490,7 +513,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       tall={memory}
       footer={
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : !who ? 'Choisis un proche' : memory && picks.length < MEMORY_MIN ? `Encore ${MEMORY_MIN - picks.length} photo${MEMORY_MIN - picks.length > 1 ? 's' : ''}` : `Jouer avec ${players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
+          {busy ? 'Un instant…' : !who ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : memory && picks.length < MEMORY_MIN ? `Encore ${MEMORY_MIN - picks.length} photo${MEMORY_MIN - picks.length > 1 ? 's' : ''}` : `Jouer avec ${who === PANDA ? nomCompagnon : players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
         </Btn>
       }
     >
@@ -500,8 +523,24 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
         <p className="text-sous leading-snug text-encre">{REGLES[kind]}</p>
       </div>
       <p className="text-center text-sous text-brume">Avec qui ?</p>
-      {players.length ? (
+      {players.length || avecCompagnon ? (
         <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
+          {avecCompagnon && (
+            // le compagnon de la famille, avec sa tête : toujours là pour jouer, même seul
+            <button
+              onClick={() => {
+                select()
+                setWho(PANDA)
+              }}
+              aria-pressed={who === PANDA}
+              className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1"
+            >
+              <span className="rond-perso">
+                <TeteCompagnon taille={58} />
+              </span>
+              <span className={`w-full truncate text-sous ${who === PANDA ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
+            </button>
+          )}
           {players.map((m) => (
             <button
               key={m.id}
@@ -580,7 +619,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
 
 // ───────── Une partie ─────────
 
-const CSS = `
+export const JEUX_CSS = `
 @keyframes p4tombe { from { transform: translateY(var(--de)); } 70% { transform: translateY(4%); } to { transform: translateY(0); } }
 @keyframes jeupop { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.12); } to { transform: scale(1); opacity: 1; } }
 @keyframes jeugagne { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12) rotate(-4deg); } }
@@ -691,7 +730,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> })) await run((a) => a.quitGame(g.id))
         }}><Flag size={18} strokeWidth={2.6} /></button>
       ) : null}</>}>
-      <style>{CSS}</style>
+      <style>{JEUX_CSS}</style>
       <GamePresentation kind={g.kind}>
         <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} extra={playing ? <ReactionsJeu session={g.id} /> : undefined} />
         <div className="game-players">
@@ -758,7 +797,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   )
 }
 
-function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; canPlay: boolean; onPlay: (col: number) => void }) {
+export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; canPlay: boolean; onPlay: (col: number) => void }) {
   // le doigt glisse sur le plateau : le jeton suit au-dessus de la colonne (un petit toc à chaque colonne), et tombe
   // quand on lâche (la revue du 9 déc.) ; au clavier, chaque colonne reste un bouton
   const [vise, setVise] = useState<number | null>(null)
@@ -840,7 +879,7 @@ function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2;
   )
 }
 
-function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; canPlay: boolean; onPlay: (cell: number) => void }) {
+export function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; canPlay: boolean; onPlay: (cell: number) => void }) {
   // le doigt posé sur une case libre : son symbole s'y dessine en transparence, avant de lâcher
   const [appui, setAppui] = useState<number | null>(null)
   return (

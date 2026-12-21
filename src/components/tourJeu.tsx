@@ -2,6 +2,8 @@ import { RotateCcw, RotateCw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { select, tap } from '../lib/haptic'
 import { PANDA, type PieceTour, type TourState } from '../lib/parties'
+import { compagnonJeu } from '../lib/compagnonJeu'
+import { TeteCompagnon } from './teteCompagnon'
 import { jouer } from '../lib/sons'
 import { BORD, contour, FORMES, hauteurDeDepart, LIGNE_CHUTE, Monde, SOCLE, type Piece } from '../lib/tour'
 import type { Member, Partie } from '../lib/types'
@@ -13,9 +15,9 @@ type Props = { p: Partie; me: string; members?: Member[]; busy: boolean; act: (a
 
 const RAYON_MAX = Math.max(...FORMES.flatMap((f) => f.pts.map(([x, y]) => Math.hypot(x, y))))
 const PAS_ANGLE = Math.PI / 4
-const nomDe = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? 'Mochi' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
-/** « de Mamie », « de toi », « du panda » */
-const deQui = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? 'de Mochi' : id === me ? 'de toi' : `de ${nomDe(members, id, me)}`)
+const nomDe = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? compagnonJeu().nom : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
+/** « de Mamie », « de toi », « de Biscuit » (le compagnon de la famille) */
+const deQui = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? `de ${compagnonJeu().nom}` : id === me ? 'de toi' : `de ${nomDe(members, id, me)}`)
 
 type Trace = { k: number; pts: { x: number; y: number }[]; dort?: boolean }
 
@@ -374,8 +376,8 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
       )}
         {tourPanda && !tombe && (
           <div className="pointer-events-none mx-auto flex w-fit items-center gap-2 rounded-full bg-white/95 py-1 pl-1 pr-3 shadow-carte">
-            <img src="./art/stickers/panda-motive.webp" alt="" className="h-8 w-8" />
-            <span className="text-note font-bold text-encre">{phase === 'vise' ? 'Mochi réfléchit…' : phase === 'chute' ? 'Mochi lâche sa pièce !' : 'Mochi a joué.'}</span>
+            <TeteCompagnon taille={32} />
+            <span className="text-note font-bold text-encre">{phase === 'vise' ? `${compagnonJeu().nom} réfléchit…` : phase === 'chute' ? `${compagnonJeu().nom} lâche sa pièce !` : `${compagnonJeu().nom} a joué.`}</span>
           </div>
         )}
         {tombe && (

@@ -45,6 +45,8 @@ import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from '
 import { VictoirePanda } from './victoire'
 import { inviterDansSalle, SalleEtat, useSalle } from './salle'
 import { CompteurEtoiles } from './stars'
+import { TeteCompagnon } from './teteCompagnon'
+import { compagnonJeu } from '../lib/compagnonJeu'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
 // Chaque partie a sa salle (salle.tsx) : on joue en même temps, on voit qui est là, on prévient d'un toucher
@@ -54,7 +56,8 @@ import { CompteurEtoiles } from './stars'
 const VIOLET = '#7A5AE0'
 const CORAIL = '#FF8A7A'
 
-const nom = (members: Member[], id: string | null | undefined, me: string) => (id === PANDA ? 'Mochi' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
+// PANDA : le compagnon de la famille, qui joue quand on est seul (lib/compagnonJeu.ts)
+const nom = (members: Member[], id: string | null | undefined, me: string) => (id === PANDA ? compagnonJeu().nom : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
 const noms = (ids: string[], members: Member[], me: string) => {
   const l = ids.map((x) => nom(members, x, me))
   return l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`
@@ -77,7 +80,7 @@ export function statutPartie(p: Partie, members: Member[], me: string) {
     return p.winner === me ? 'Tu as gagné !' : `${nom(members, p.winner, me)} a gagné`
   }
   if (aMoi(p, me)) return 'À toi de jouer'
-  if (p.kind === 'tour' && p.turn === PANDA) return 'Au tour de Mochi'
+  if (p.kind === 'tour' && p.turn === PANDA) return `Au tour de ${compagnonJeu().nom}`
   if (p.kind === 'tour' && p.turn) return `Au tour de ${nom(members, p.turn, me)}`
   if (PARTIES[p.kind].max === 2 && p.turn && p.turn !== me) return `Au tour de ${nom(members, p.turn, me)}`
   const att = attendus(p).filter((x) => x !== me)
@@ -90,14 +93,17 @@ export function statutPartie(p: Partie, members: Member[], me: string) {
 
 type Pick = { key: string; url: string; blob?: Blob; annee: number }
 
-export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind; onClose: () => void; onStarted: (id: string) => void; avec?: string[] }) {
+export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kind: PartieKind; onClose: () => void; onStarted: (id: string) => void; avec?: string[]; /** bataille contre le compagnon : jouée sur le téléphone (jeuxCompagnon.tsx) */ onCompagnon?: () => void }) {
   const { state, api, reload, toast } = useHome()
   const { me, members } = state
   const meta = PARTIES[kind]
   const proches = members.filter((m) => m.user_id && m.id !== me.id)
   const seul = meta.max === 2
   const tour = kind === 'tour'
-  const [groupe, setGroupe] = useState<string[]>(avec ?? (seul && proches.length === 1 ? [proches[0].id] : !seul ? [...(tour ? [PANDA] : []), ...proches.slice(0, meta.max - (tour ? 2 : 1)).map((m) => m.id)] : []))
+  // le compagnon de la famille joue aussi : à la tour, et à la bataille navale (Elisa, 21 déc.)
+  const avecCompagnon = tour || (kind === 'bataille' && !!onCompagnon)
+  const nomCompagnon = compagnonJeu().nom
+  const [groupe, setGroupe] = useState<string[]>(avec ?? (avecCompagnon && !proches.length ? [PANDA] : seul && proches.length === 1 ? [proches[0].id] : !seul ? [...(tour ? [PANDA] : []), ...proches.slice(0, meta.max - (tour ? 2 : 1)).map((m) => m.id)] : []))
   const [theme, setTheme] = useState(THEMES_QDN[0])
   const couple = kind === 'quidenous' && theme.cle === 'couple'
   const [partenaire, setPartenaire] = useState<string | undefined>(proches.length === 1 ? proches[0].id : undefined)
@@ -129,6 +135,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
 
   const start = async () => {
     if (!ready || busy) return
+    if (kind === 'bataille' && who[0] === PANDA && onCompagnon) return onCompagnon()
     setBusy(true)
     try {
       let blobs: Blob[] | undefined
@@ -154,7 +161,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
 
   const manque = meta.min - nbJoueurs
   // pas assez de proches dans la maison pour ce jeu (le téléphone se joue à 3 ou plus)
-  const pasAssez = !tour && proches.length < meta.min - 1
+  const pasAssez = !avecCompagnon && proches.length < meta.min - 1
   const inviter = async () => {
     tap()
     const f = await codeValable(api, state.family, voitLeCode(state.me), true)
@@ -173,7 +180,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
           voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (tour ? 'Choisis Mochi ou un proche' : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
         </Btn>
         )
       }
@@ -184,22 +191,20 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         </p>
       )}
       <p className="text-center text-sous text-brume">{couple ? 'Avec qui veux-tu jouer ?' : seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
-      {proches.length || tour ? (
+      {proches.length || avecCompagnon ? (
         <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
-          {tour && (
-            // le panda roux : toujours là pour jouer, même seul
+          {avecCompagnon && (
+            // le compagnon de la famille, avec sa tête : toujours là pour jouer, même seul
             <button onClick={() => toggleWho(PANDA)} aria-pressed={who.includes(PANDA)} className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1">
               <span className="rond-perso">
-                <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#FFEDE2]">
-                  <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[50px] w-[50px]" />
-                </span>
+                <TeteCompagnon taille={58} />
                 {who.includes(PANDA) && (
                   <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-teinte text-white ring-2 ring-white">
                     <Check size={12} strokeWidth={3.2} />
                   </span>
                 )}
               </span>
-              <span className={`w-full truncate text-sous ${who.includes(PANDA) ? 'font-semibold text-teinte-fonce' : ''}`}>Mochi</span>
+              <span className={`w-full truncate text-sous ${who.includes(PANDA) ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
             </button>
           )}
           {proches.map((m) => {
@@ -416,7 +421,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
       // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
       trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" aria-label={deux ? 'Abandonner la partie' : 'Sortir de la partie'} className="jeu-barre-bouton w-10 justify-center" onClick={() => void arreter()}>{deux ? <Flag size={18} strokeWidth={2.6} /> : <LogOut size={18} strokeWidth={2.6} />}</button> : null}</>}>
-      <style>{CSS}</style>
+      <style>{PARTIES_CSS}</style>
       <GamePresentation kind={p.kind}>
         <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 ? <ReactionsJeu session={p.id} /> : undefined} />
         <div className="game-players game-players-family">
@@ -437,7 +442,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
               <div key={x} className="game-player" data-active={doit} data-fini={fini} data-winner={gagne} data-la={enSalle ? la : undefined}>
                 <span className="salle-avatar game-player-avatar">
                   {m && <Avatar m={m} size={34} />}
-                  {x === PANDA && <img src="./art/stickers/panda-heureux.webp" alt="" />}
+                  {x === PANDA && <TeteCompagnon taille={34} />}
                   {enSalle && <i aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -508,7 +513,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   )
 }
 
-const CSS = `
+export const PARTIES_CSS = `
 @keyframes carteRetourne { from { transform: rotateY(90deg); } to { transform: rotateY(0deg); } }
 @keyframes plouf { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); } }
 `
@@ -547,7 +552,7 @@ function Plateau({ tirs, flotte, coules, dernier, onTir, titre, petit }: { tirs:
   )
 }
 
-function Bataille({ p, sec, me, members, busy, act, dire }: Props) {
+export function Bataille({ p, sec, me, members, busy, act, dire }: Props) {
   const s = p.state as BatailleState
   const side = p.players.indexOf(me) + 1
   const other = 3 - side
