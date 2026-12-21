@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { animationsCalmes } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import { marquerScene } from '../lib/scenesAccueil'
 import { useHome } from '../lib/store'
@@ -18,34 +19,51 @@ export function nomsDemandes(demandes: Pick<JoinRequest, 'display_name'>[]): str
   return `${noms.slice(0, 3).join(', ')} et ${noms.length - 3} autres`
 }
 
+/** « d’Ely », « de Noé » */
+export function deNom(nom: string): string {
+  return /^[aeiouyhàâäéèêëîïôöûüœæ]/i.test(nom.trim()) ? `d’${nom}` : `de ${nom}`
+}
+
 /** Le titre de la fenêtre des demandes. */
 export function titreDemandes(demandes: Pick<JoinRequest, 'display_name'>[]): string {
   return demandes.length === 1 ? `On accueille ${demandes[0].display_name} ?` : 'Qui rejoint la maison ?'
 }
 
 /** Demandes d’entrée, réservées aux responsables de la maison. */
-export function JoinRequests({ places }: { places: number }) {
-  const { state, run } = useHome()
+/** liste : la fenêtre a montré plusieurs demandes ; elle garde ses lignes jusqu'à la fermeture, sans repasser à la
+ *  grande carte quand il n'en reste qu'une (ça sautait). onFini : la dernière demande vient d'être traitée (refusée tout
+ *  de suite, acceptée après la fête de bienvenue) : la fenêtre se ferme. */
+export function JoinRequests({ places, liste = false, onFini }: { places: number; liste?: boolean; onFini?: () => void }) {
+  const { state, run, toast } = useHome()
   const [enCours, setEnCours] = useState<string | null>(null)
   // accepté : Panda lui fait un gros câlin de bienvenue (Elisa, 6 déc. : « le proche qui rejoint la maison »)
-  const [accueilli, setAccueilli] = useState<string | null>(null)
+  const [accueilli, setAccueilli] = useState<{ nom: string; derniere: boolean } | null>(null)
   const traitement = useRef(false)
+  // la grande carte de la dernière demande, traitée ici : elle reste en place pendant que la fenêtre se ferme
+  const [gardee, setGardee] = useState<JoinRequest | null>(null)
 
   async function repondre(demande: JoinRequest, accepter: boolean) {
     if (traitement.current || (accepter && !places)) return
     traitement.current = true
-    setEnCours(demande.id)
     try {
       if (!accepter && !(await confirmer({
-        title: `Refuser la demande de ${demande.display_name} ?`,
-        message: 'Cette personne n’aura pas accès à la maison.',
-        confirm: 'Refuser la demande',
+        title: `Refuser la demande ${deNom(demande.display_name)} ?`,
+        message: `${demande.display_name} ne rejoindra pas la maison. Sur son téléphone, sa demande apparaîtra comme refusée.`,
+        confirm: 'Refuser',
         destructive: true,
       }))) return
-      if ((await run((api) => api.answerRequest(demande.id, accepter))) && accepter) {
+      // « En cours… » seulement une fois la réponse partie (pendant la question « Refuser ? », rien ne bouge derrière)
+      setEnCours(demande.id)
+      const derniere = state.requests.length === 1
+      if (!(await run((api) => api.answerRequest(demande.id, accepter)))) return
+      if (derniere && !liste) setGardee(demande)
+      if (accepter) {
         // l'accueil ne refera pas la fête : je viens de la vivre
         marquerScene(`accueilli:${demande.display_name}`)
-        setAccueilli(demande.display_name)
+        setAccueilli({ nom: demande.display_name, derniere })
+      } else {
+        toast(`Demande ${deNom(demande.display_name)} refusée`, 'info')
+        if (derniere) onFini?.()
       }
     } finally {
       traitement.current = false
@@ -53,22 +71,46 @@ export function JoinRequests({ places }: { places: number }) {
     }
   }
 
+  // une demande traitée (ici ou par un autre responsable) ne disparaît pas d'un coup : sa ligne s'efface et se replie,
+  // les suivantes remontent en douceur
+  // (calculé pendant le rendu, pas après : sinon une image passait sans la ligne, puis la ligne revenait s'effacer)
+  const [vues, setVues] = useState(state.requests)
+  const [sortants, setSortants] = useState<{ r: JoinRequest; i: number }[]>([])
+  if (vues !== state.requests) {
+    const partis = vues.map((r, i) => ({ r, i })).filter(({ r }) => !state.requests.some((x) => x.id === r.id))
+    setVues(state.requests)
+    if (partis.length && !animationsCalmes()) setSortants((s) => [...s.filter((x) => !partis.some((p) => p.r.id === x.r.id)), ...partis])
+  }
+  useEffect(() => {
+    if (!sortants.length) return
+    const t = window.setTimeout(() => setSortants([]), 400)
+    return () => window.clearTimeout(t)
+  }, [sortants])
+  const lignes: { r: JoinRequest; sort: boolean }[] = state.requests.map((r) => ({ r, sort: false }))
+  for (const { r, i } of [...sortants].sort((a, b) => a.i - b.i)) lignes.splice(Math.min(i, lignes.length), 0, { r, sort: true })
+
   const fete = accueilli && (
     <EcranPanda
       nom="bienvenue"
       tag="Bienvenue !"
       titre={
         <>
-          <em>{accueilli.split(' ')[0]}</em> fait partie de la maison !
+          <em>{accueilli.nom.split(' ')[0]}</em> fait partie de la maison !
         </>
       }
       sous="Toute la famille peut lui dire bonjour"
-      onOk={() => (tap(), setAccueilli(null))}
+      onOk={() => {
+        tap()
+        const fini = accueilli.derniere
+        setAccueilli(null)
+        if (fini) onFini?.()
+      }}
       mots={['Un gros câlin !', 'Plus on est de fous…', 'La maison s’agrandit !']}
     />
   )
 
-  if (!state.requests.length)
+  const carte = !liste && state.requests.length <= 1 ? (state.requests[0] ?? gardee) : null
+  if (!state.requests.length && !sortants.length && !carte)
     return (
       <>
         <p className="rounded-[16px] bg-carte px-4 py-3 text-sous text-brume" role="status">Toutes les demandes ont été examinées.</p>
@@ -76,13 +118,12 @@ export function JoinRequests({ places }: { places: number }) {
       </>
     )
 
-  const seule = state.requests.length === 1
   const boutons = (r: JoinRequest, compact: boolean) => (
     <>
-      <button type="button" onClick={() => (tap(), void repondre(r, false))} disabled={!!enCours} aria-label={`Refuser la demande de ${r.display_name}`} className={`presse rounded-full bg-remplissage text-sous font-semibold text-encre disabled:opacity-50 ${compact ? 'min-h-10 flex-1 px-3' : 'min-h-11 flex-1 px-3'}`}>
+      <button type="button" onClick={() => (tap(), void repondre(r, false))} disabled={!!enCours || r === gardee} aria-label={`Refuser la demande ${deNom(r.display_name)}`} className={`presse rounded-full bg-remplissage text-sous font-semibold text-encre disabled:opacity-50 ${compact ? 'min-h-10 flex-1 px-3' : 'min-h-11 flex-1 px-3'}`}>
         Refuser
       </button>
-      <button type="button" onClick={() => (tap(), void repondre(r, true))} disabled={!!enCours || !places} aria-label={`Accepter la demande de ${r.display_name}`} className={`presse rounded-full bg-teinte text-sous font-semibold text-white disabled:bg-remplissage disabled:text-brume ${compact ? 'min-h-10 flex-1 px-3' : 'min-h-11 flex-1 px-3'}`}>
+      <button type="button" onClick={() => (tap(), void repondre(r, true))} disabled={!!enCours || !places || r === gardee} aria-label={`Accepter la demande ${deNom(r.display_name)}`} className={`presse rounded-full bg-teinte text-sous font-semibold text-white disabled:bg-remplissage disabled:text-brume ${compact ? 'min-h-10 flex-1 px-3' : 'min-h-11 flex-1 px-3'}`}>
         {enCours === r.id ? (compact ? '…' : 'En cours…') : 'Accepter'}
       </button>
     </>
@@ -91,30 +132,30 @@ export function JoinRequests({ places }: { places: number }) {
   return (
     <>
       <p className="mb-3 px-1 text-sous text-brume">
-        {seule
-          ? `Si tu acceptes, ${state.requests[0].display_name} rejoindra la maison et pourra voir les humeurs, le fil et l’agenda.`
+        {carte
+          ? `Si tu acceptes, ${carte.display_name} rejoindra la maison et pourra voir les humeurs, le fil et l’agenda.`
           : 'Chaque personne que tu acceptes pourra voir les humeurs, le fil et l’agenda de la maison.'}
       </p>
       {!places && <p className="mb-3 rounded-[14px] bg-peche-doux px-3 py-2.5 text-sous font-semibold text-peche-fonce">Toutes les places sont prises. Une place doit se libérer pour accepter une demande.</p>}
-      {seule ? (
+      {carte ? (
         // une seule demande : la grande carte, ses deux boutons en bas
         <div className="groupe border border-trait p-3.5 shadow-carte">
           <div className="flex items-center gap-3">
-            <Avatar m={state.requests[0]} size={52} />
+            <Avatar m={carte} size={52} />
             <div className="min-w-0 flex-1">
-              <h3 className="wrap-break-word font-rond text-titre3 leading-tight">{state.requests[0].display_name}</h3>
-              <p className="mt-0.5 text-note text-brume">Demande reçue {Ago(state.requests[0].created_at).toLowerCase()}</p>
+              <h3 className="wrap-break-word font-rond text-titre3 leading-tight">{carte.display_name}</h3>
+              <p className="mt-0.5 text-note text-brume">Demande reçue {Ago(carte.created_at).toLowerCase()}</p>
             </div>
           </div>
-          <div className="mt-3 flex gap-2">{boutons(state.requests[0], false)}</div>
+          <div className="mt-3 flex gap-2">{boutons(carte, false)}</div>
         </div>
       ) : (
         // plusieurs : une ligne chacun, Refuser / Accepter à droite ; sur un écran trop étroit (ou en texte agrandi),
         // les boutons passent dessous et prennent toute la largeur (sur la même ligne, le nom garde presque toute la
         // place libre : grow-[999] contre grow)
         <ul className="space-y-2.5">
-          {state.requests.map((r) => (
-            <li key={r.id} className="groupe border border-trait px-3 py-3 shadow-carte">
+          {lignes.map(({ r, sort }) => (
+            <li key={r.id} aria-hidden={sort || undefined} className={`groupe border border-trait px-3 py-3 shadow-carte ${sort ? 'demande-sort pointer-events-none' : ''}`}>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2.5">
                 <div className="flex min-w-[8.25rem] grow-[999] basis-0 items-center gap-2.5">
                   <Avatar m={r} size={44} />

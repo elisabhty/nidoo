@@ -22,7 +22,7 @@ import { ago, errorText, familyLabel, isToday } from '../lib/util'
 import { HousePicker } from '../components/pickers'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
-import { AppelerEcrire, MonNumeroSheet } from '../components/appeler'
+import { MonNumeroSheet } from '../components/appeler'
 import { CatalogueWidgets, NOMBRE_WIDGETS } from '../components/catalogueWidgets'
 import { DecorPage } from '../components/decor'
 import { useLieux } from '../components/lieux'
@@ -172,9 +172,14 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   const proche = members.find((m) => m.id === procheId)
   // le titre suit les demandes (« On accueille Ely ? », « Qui rejoint la maison ? ») ; la dernière acceptée ou refusée,
   // il reste le même pendant que la fenêtre dit « Toutes les demandes ont été examinées »
-  const [titreFenetreDemandes, setTitreFenetreDemandes] = useState('Qui rejoint la maison ?')
-  const titreDemandesActuel = state.requests.length ? titreDemandes(state.requests) : titreFenetreDemandes
-  if (titreDemandesActuel !== titreFenetreDemandes) setTitreFenetreDemandes(titreDemandesActuel)
+  // ouverte sur plusieurs demandes, la fenêtre garde ses lignes et « Qui rejoint la maison ? » jusqu'à sa fermeture
+  // (repasser à « On accueille Inès ? » et à la grande carte quand il n'en reste qu'une faisait sauter la fenêtre)
+  const [fenetreDemandes, setFenetreDemandes] = useState<{ liste: boolean; titre: string } | null>(null)
+  if (sheet === 'demandes') {
+    const liste = (fenetreDemandes?.liste ?? false) || state.requests.length > 1
+    const titre = liste ? 'Qui rejoint la maison ?' : state.requests.length ? titreDemandes(state.requests) : (fenetreDemandes?.titre ?? 'Qui rejoint la maison ?')
+    if (fenetreDemandes?.liste !== liste || fenetreDemandes?.titre !== titre) setFenetreDemandes({ liste, titre })
+  } else if (fenetreDemandes) setFenetreDemandes(null)
   const q = texteRecherche(recherche)
   const visibles = [me, ...members.filter((m) => m.id !== me.id)].filter((m) => texteRecherche(m.display_name).includes(q))
 
@@ -457,13 +462,13 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         setSheet(null)
         setDessin({ to: id })
       }} />}
-      {sheet === 'demandes' && admin && <Sheet title={titreFenetreDemandes} onClose={() => setSheet(null)}><JoinRequests places={places} /></Sheet>}
+      {sheet === 'demandes' && admin && <Sheet title={fenetreDemandes?.titre ?? titreDemandes(state.requests)} onClose={() => setSheet(null)}><JoinRequests places={places} liste={fenetreDemandes?.liste ?? state.requests.length > 1} onFini={() => setSheet(null)} /></Sheet>}
       {proche && (
         <Sheet title={proche.display_name} onClose={() => setProcheId(null)}>
           {/* la fiche d'un proche (Elisa, 21 déc. : « de manière plus ui ux ») : son personnage en grand, puis son humeur du
-              jour et son téléphone, chacun avec son titre et une vraie phrase */}
+              jour, en une vraie phrase. Pas de téléphone ici (Elisa : « on est dans l'app, le téléphone c'est juste pour
+              les contacts d'urgence ; nous, c'est attention ») */}
           <FicheProche membre={proche} />
-          {proche.telephone && <AppelerEcrire numero={proche.telephone} nom={proche.display_name} className="mt-3" sansNumero />}
           <Btn className="mt-4" onClick={() => (setProcheId(null), setDessin({ to: proche.id }))}>
             <Heart size={18} aria-hidden="true" /> Lui envoyer une petite attention
           </Btn>
@@ -682,8 +687,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   )
 }
 
-/** Le haut de la fiche d'un proche : son personnage, son rôle, puis « Humeur du jour » et « Téléphone ». L'appli ne
- *  connaît pas le genre de chacun : la phrase du numéro parle du numéro (« Il s'ajoute… »), pas de « il » ou « elle ». */
+/** Le haut de la fiche d'un proche : son personnage, son rôle, puis son « Humeur du jour ». */
 function FicheProche({ membre }: { membre: Member }) {
   const humeur = isToday(membre.mood_at) ? moodOf(membre.mood) : null
   const nom = membre.display_name
@@ -706,7 +710,7 @@ function FicheProche({ membre }: { membre: Member }) {
           titre="Humeur du jour"
           teinte={humeur?.color ?? '#E3A008'}
           icone={humeur ? <Art name={`humeur-${humeur.key}`} size={30} /> : <Smile size={19} strokeWidth={2.3} />}
-          last={!membre.user_id}
+          last
         >
           {humeur ? (
             <>
@@ -720,15 +724,6 @@ function FicheProche({ membre }: { membre: Member }) {
             `Personne n’a encore donné l’humeur de ${nom} aujourd’hui.`
           )}
         </LigneFiche>
-        {membre.user_id && (
-          <LigneFiche titre="Téléphone" teinte="#2E9E5B" icone={<Phone size={18} strokeWidth={2.3} />} last>
-            {membre.telephone ? (
-              <span className="text-encre">{numeroAvecDrapeau(membre.telephone)}</span>
-            ) : (
-              `${nom} n’a pas encore renseigné son numéro de téléphone. Il s’ajoute dans Notre famille › Réglages.`
-            )}
-          </LigneFiche>
-        )}
       </div>
     </>
   )
