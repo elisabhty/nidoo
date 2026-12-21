@@ -217,17 +217,18 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
         {actif
           ? <span className="flex shrink-0 -space-x-2" aria-hidden="true">{h.actifs.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-teinte-doux"><Avatar m={m} size={24} /></span>)}</span>
           : <CalendarClock size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 truncate">{actif ? `Horaires : ${listeDeNoms(noms)}` : 'Inclure des horaires'}</span>
+        <span className="min-w-0 truncate">{actif ? `Horaires : ${listeDeNoms(noms)}` : 'Afficher les emplois du temps'}</span>
       </button>
       {ouvert && (
-        <Sheet title="Horaires à inclure" onClose={() => setOuvert(false)}>
-          <p className="mb-3 text-sous text-brume text-pretty">Choisis les personnes dont tu veux voir les horaires entre les rendez-vous du calendrier.</p>
+        // les mots d'Elisa (21 déc.)
+        <Sheet title="Quels horaires afficher ?" onClose={() => setOuvert(false)}>
+          <p className="mb-3 text-sous text-brume text-pretty">Choisis les membres de la maison dont tu souhaites voir les horaires dans ton calendrier.</p>
           {/* la confidentialité, dite (Elisa, 21 déc.) : la base ne rend que les emplois du temps qu'on peut voir
               (cours_visibles : le mien, ceux des enfants sans téléphone, ceux qu'on m'a montrés), et le choix reste ici */}
-          <p className="-mt-1 mb-3 flex gap-1.5 text-note text-brume text-pretty">
+          <div className="-mt-1 mb-3 flex gap-1.5 text-note text-brume text-pretty">
             <Lock size={14} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />
-            <span>Seuls les emplois du temps que tu as le droit de voir sont proposés : le tien, ceux des enfants sans téléphone et ceux qu’on a partagés avec toi. Ce choix reste sur ton téléphone, il ne change rien pour les autres.</span>
-          </p>
+            <p><span className="font-bold text-encre">Confidentialité</span><br />Tu peux afficher ton emploi du temps, celui des enfants sans téléphone et ceux partagés avec toi. Tes choix restent privés et ne modifient pas le calendrier des autres.</p>
+          </div>
           <div className="groupe bg-fond" role="group" aria-label="Les emplois du temps à afficher">
             {h.membres.map((m, i) => {
               const on = h.actifs.includes(m)

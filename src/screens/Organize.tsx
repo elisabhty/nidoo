@@ -294,7 +294,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
 
   return (
     <>
-      {/* « Inclure des horaires » en haut à droite, au-dessus du calendrier qu'il change (Elisa, 20 déc.) */}
+      {/* « Afficher les emplois du temps » (d'abord « Inclure des horaires ») en haut à droite, au-dessus du calendrier qu'il change (Elisa, 20 déc.) */}
       <FiltreHoraires h={horaires} className="mx-4 mb-2.5 justify-end" />
       <div className="groupe mx-4 px-2 shadow-carte">
         <div className="flex items-center justify-between pt-1.5">
