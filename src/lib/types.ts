@@ -709,8 +709,6 @@ export interface Backend {
   /** Rejoindre la feuille partagée : on y envoie et on y reçoit les traits en direct. */
   joinLive(familyId: string, session: string, me: string, on: (e: LiveEvent) => void): LiveRoom
   /** Jouer ensemble : lancer une partie contre un proche (au memory, de 4 à 8 photos) ; renvoie la partie. */
-  chifoumi?(famille: string, proche: string, action: import('./chifoumi').ActionChifoumi, manche?: number, valeur?: string): Promise<import('./chifoumi').Manche>
-  suivreChifoumi?(id: string, actualiser: () => void): () => void
   /** Les jeux de soirée en direct : le salon de la famille pour un jeu (soireesDirect.ts). */
   soiree?(famille: string, jeu: import('./soireesDirect').JeuDirect, action: import('./soireesDirect').ActionDirect, id?: string | null, manche?: number | null, valeur?: unknown, partenaireDemo?: string): Promise<import('./soireesDirect').SalonDirect>
   suivreSoiree?(id: string, actualiser: () => void): () => void

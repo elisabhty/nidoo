@@ -76,7 +76,7 @@ export const PARTIES: Record<PartieKind, { name: string; hint: string; art: stri
 
 /** Les jeux retirés de « Jouer ensemble » : « Devine l'année », puis le téléphone dessiné (Elisa, 19 déc. : « ça sert à
  *  rien comme jeu »). Leurs anciennes parties ne s'affichent plus nulle part (ni dans les listes, ni dans « à toi »). */
-export const PARTIES_RETIREES: readonly PartieKind[] = ['annee', 'telephone']
+export const PARTIES_RETIREES: readonly PartieKind[] = ['annee', 'telephone', 'quidenous']
 export const partieVisible = (p: { kind: PartieKind }) => !PARTIES_RETIREES.includes(p.kind)
 
 /** Moitié-moitié : la moitié de la feuille que dessine le joueur (side : 0 pour celui qui a lancé, 1 pour l'autre) au

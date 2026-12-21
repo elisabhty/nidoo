@@ -20,7 +20,6 @@ const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] 
   { icon: <img src="./art/jeu-puissance4.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Gagner une partie', stars: 2, limit: 'jusqu’à 5 par jour' },
   { icon: <img src="./art/jeu-mot.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Trouver le mot mystère', stars: 2, limit: 'une fois par jour' },
   { icon: <img src="./art/jeu-dessin.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Deviner un dessin', stars: 1, limit: 'jusqu’à 10 par jour' },
-  { icon: <img src="./art/jeu-quidenous.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Être tous d’accord à Qui de nous ?', stars: 1, limit: 'jusqu’à 10 par jour' },
   { icon: <CareIcon k="chat" size={32} />, label: 'Nourrir le compagnon ou les oiseaux', stars: 3, limit: 'une fois par jour chacun · un repas de croquettes' },
   { icon: <CareIcon k="fleurs" size={32} />, label: 'Arroser les fleurs', stars: 1, limit: 'une fois par jour chacun, pour toute la famille' },
   { icon: <HandIcon size={32} />, label: 'Caresser le compagnon ou les oiseaux', stars: 1, limit: 'une fois par jour, pour chacun' },

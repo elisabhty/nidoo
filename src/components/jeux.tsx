@@ -1,5 +1,4 @@
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
-import { ChifoumiGame } from './ChifoumiGame'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, soleilDe, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
@@ -57,15 +56,15 @@ function statusLine(g: Game, members: Member[], me: string) {
 // ───────── La page des jeux ─────────
 
 type Item = { t: 'g'; g: Game } | { t: 'p'; p: Partie }
-// (« Devine l'année » et le téléphone dessiné ont été retirés : leurs anciennes parties ne s'affichent plus, PARTIES_RETIREES.)
+// (« Devine l'année », le téléphone dessiné et « Qui de nous ? » ont été retirés : leurs anciennes parties ne s'affichent
+// plus, PARTIES_RETIREES.)
 const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : PARTIES[k as PartieKind])
 // À combien on joue chaque jeu (Elisa, 12 déc. : « mettre quand on peut jouer solo, à 2, à 3 dans un badge »).
 // Solo : avec Mochi. La tour est un duel (Elisa, 29 nov.) : elle était rangée « En famille ».
 const JOUEURS: Record<string, Joueurs> = {
-  chifoumi: { solo: true, min: 2, max: 2 }, tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
+  tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
   puissance4: { min: 2, max: 2 }, morpion: { min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   moitie: { min: 2, max: 2 },
-  quidenous: { min: 2, max: 8, tel: 'chacun' },
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
 }
 // sur la tuile, un nom qui tient en deux lignes
@@ -83,11 +82,11 @@ const convient = (k: string, c: Combien) => {
 }
 // les rubriques de la page : par façon de jouer
 const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
-  { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['chifoumi', 'tour', 'porte'] },
+  // Chifoumi, « Qui de nous ? », « Qui l'a écrit ? » et « Deux vérités, un mensonge » sont retirés (Elisa, 21 déc.)
+  { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['tour', 'porte'] },
   { titre: 'À deux', aide: 'Joue en direct avec un proche.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin', 'moitie'] },
-  // « Qui de nous ? » rejoint la soirée, à côté de « Le plus susceptible » ; la rubrique « En famille » n'a plus de jeu
-  // (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
-  { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: jeuxDirect.flatMap((j) => (j.id === 'probable' ? [j.id, 'quidenous'] : [j.id])) },
+  // la rubrique « En famille » n'a plus de jeu (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
+  { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: jeuxDirect.map((j) => j.id) },
 ]
 // la règle en une phrase, en lançant une partie
 const REGLES: Record<GameKind, string> = {
@@ -158,8 +157,6 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     const t = window.setInterval(voir, 30000)
     return () => { fini = true; window.clearInterval(t) }
   }, [api, state.me.family_id, state.me.id, direct])
-  // « chifoumi:<id> » : un proche nous attend dans sa salle de Chifoumi
-  const [chifoumi, setChifoumi] = useState<string | false>(start?.startsWith('chifoumi') ? (start.split(':')[1] ?? '') : false)
   const [porte, setPorte] = useState(start === 'porte')
   const [combien, setCombien] = useState<Combien>('tous')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter(partieVisible).map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
@@ -294,7 +291,6 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   )
 
   if (direct) return <JeuDirectPage jeu={direct} fermer={() => ouvrirDirect(undefined)} />
-  if (chifoumi !== false) return <ChifoumiGame avec={chifoumi || undefined} onClose={() => setChifoumi(false)} />
   return (
     <>
       {!partieOuverteDepuisMaison && (
@@ -337,7 +333,6 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
                   <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide}</p>
                   <div className="jeux-grille mx-4">
                     {jeux.map((k) => {
-                      if (k === 'chifoumi') return <GameTile key={k} kind="chifoumi" art="stickers/panda-fete" name="Chifoumi" hint="Pierre, feuille, ciseaux" joueurs={JOUEURS.chifoumi} onClick={() => { tap(); setChifoumi('') }} />
                       if (k === 'porte') return <PorteTuile key={k} joueurs={JOUEURS.porte} onOpen={() => setPorte(true)} />
                       const d = jeuxDirect.find((j) => j.id === k)
                       if (d) return <GameTile key={k} kind={k} name={NOM_COURT[k] ?? d.name} hint={d.hint} art={d.art} joueurs={JOUEURS[k]} badge={enDirect.includes(k) ? '● En direct' : undefined} onClick={() => { tap(); ouvrirDirect(d) }} />

@@ -1000,15 +1000,6 @@ export function createSupabaseBackend(): Backend {
     },
 
     // ───── Jeux en famille : les coups passent par des fonctions SQL qui vérifient tout (0017_jeux.sql) ─────
-    async chifoumi(famille, proche, action, manche, valeur) {
-      return check(await sb.rpc('chifoumi', { p_famille: famille, p_proche: proche, p_action: action, p_manche: manche, p_valeur: valeur }))
-    },
-    suivreChifoumi(id, actualiser) {
-      const canal = sb.channel(`chifoumi-${id}`).on('postgres_changes', {
-        event: 'UPDATE', schema: 'public', table: 'chifoumi_parties', filter: `id=eq.${id}`,
-      }, actualiser).subscribe((statut) => { if (statut === 'SUBSCRIBED') actualiser() })
-      return () => { void sb.removeChannel(canal) }
-    },
     async soiree(famille, jeu, action, id, manche, valeur) {
       return check(await sb.rpc('soiree', { p_famille: famille, p_jeu: jeu, p_action: action, p_id: id ?? null, p_manche: manche ?? null, p_valeur: valeur ?? null }))
     },

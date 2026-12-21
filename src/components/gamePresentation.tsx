@@ -76,7 +76,6 @@ export const SOLEILS: Record<string, [string, string, string]> = {
   annee: ['#e11d48', '#e8335b', '#c8163d'],
   telephone: ['#7c3aed', '#8a4ff0', '#6d2ad8'],
   tour: ['#2563eb', '#3571f0', '#1d53d2'],
-  chifoumi: ['#0d9488', '#14a89b', '#0b7f75'],
 }
 
 /** Les trois couleurs du fond d'un jeu, pour que sa page entière les prenne (Page, `soleil`). */

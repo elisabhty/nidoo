@@ -13,7 +13,7 @@ import { usePrevenir } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
 import { JEUX_FAMILLE, JouerDilemme, JouerProbable, JouerTrio, QuestionFamille, VerdictDilemme, VerdictProbable, VerdictTrio, bulleFamille } from './jeuxDirectFamille'
 import {
-  JouerConnait, JouerEcrit, JouerVerites, ValiderConnait, VerdictConnait, VerdictEcrit, VerdictVerites, VoterEcrit, VoterVerites, bulleDeux,
+  JouerConnait, ValiderConnait, VerdictConnait, bulleDeux,
 } from './jeuxDirectDeux'
 import { CompteurEtoiles } from './stars'
 
@@ -30,14 +30,13 @@ export const jeuxDirect = [
   { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Garde le pire pour la fin.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'Qui les classe comme toi ?' },
   { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
   { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
-  { id: 'ecrit', couleurs: { '--s0': '#f97316', '--s1': '#fa8434', '--s2': '#e3620b', '--accent': '#1e3a8a' }, name: 'Qui l’a écrit ?', hint: 'Devine qui a écrit quoi.', art: 'stickers/lettre', haut: 'QUI L’A', bas: 'ÉCRIT ? ✍️', sous: 'Sauras-tu reconnaître leur style ?' },
-  { id: 'verites', couleurs: { '--s0': '#dc2626', '--s1': '#e43a3a', '--s2': '#c41e1e', '--accent': '#581c87' }, name: 'Deux vérités, un mensonge', hint: 'Trouve le mensonge.', art: 'stickers/emo-coquin', haut: 'DEUX VÉRITÉS', bas: 'UN MENSONGE 🤥', sous: 'À toi de repérer le bluff !' },
   { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#0f766e' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'Réponds comme la vedette du tour.' },
+  // « Qui l'a écrit ? » et « Deux vérités, un mensonge » sont retirés (Elisa, 21 déc.)
 ] as const satisfies readonly { id: JeuDirect; couleurs: Record<string, string>; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
 type Def = (typeof jeuxDirect)[number]
 
 // le nom dans la barre, entier : les plus longs étaient coupés (« Qui est le plus susc… »)
-const TITRE_COURT: Partial<Record<JeuDirect, string>> = { probable: 'Le plus susceptible', trio: 'Garde ou zappe ?', verites: 'Deux vérités…' }
+const TITRE_COURT: Partial<Record<JeuDirect, string>> = { probable: 'Le plus susceptible', trio: 'Garde ou zappe ?' }
 
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
   return (
@@ -61,8 +60,6 @@ function Salon({ jeu }: { jeu: Def }) {
   const [erreur, setErreur] = useState('')
   const ref = useRef<SalonDirect | null>(null)
   const verrou = useRef(false)
-  // « Qui l'a écrit ? » : ma réponse, pour reconnaître ma carte au moment de voter
-  const monTexte = useRef<string | null>(null)
   // « Qui me connaît ? » : la vedette tourne parmi les joueurs du salon
   const avecVedette = (c: ContenuDirect, changer = false): ContenuDirect => {
     if (jeu.id !== 'connait') return c
@@ -126,11 +123,15 @@ function Salon({ jeu }: { jeu: Def }) {
   const enEnvoi = useRef(false)
   const dernierToucher = useRef<HTMLElement | null>(null)
   const noterToucher = (e: { target: EventTarget }) => { dernierToucher.current = (e.target as HTMLElement).closest('button') }
+  // une réponse écrite, validée avec la touche « OK » du clavier : c'est son bouton d'envoi qui s'allume
+  const noterEnvoi = (e: { target: EventTarget }) => { dernierToucher.current = (e.target as HTMLElement).querySelector('button[type="submit"]') }
   const repondre = (v: ReponseDirect) => {
     if (enEnvoi.current) return
     enEnvoi.current = true
     success()
-    if (jeu.id === 'ecrit' && typeof v === 'string') monTexte.current = v
+    // le clavier se range : on voit son choix s'allumer, puis la suite
+    const actif = document.activeElement
+    if (actif instanceof HTMLElement && (actif.tagName === 'INPUT' || actif.tagName === 'TEXTAREA')) actif.blur()
     dernierToucher.current?.setAttribute('data-choisi', '')
     dernierToucher.current = null
     setEnvoi(true)
@@ -277,12 +278,14 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (!rpc) statutSalle = 'Connecte-toi à ta maison pour jouer en direct.'
   else if (duoDemo) statutSalle = 'Ce thème se joue à deux : en démo, tu choisiras ton partenaire au lancement.'
   else if (!seul) statutSalle = `${joueurs.length} joueurs dans la salle : choisissez le thème, puis lancez la partie${invites.length ? ` (${listeNoms(invites)} ${invites.length > 1 ? 'peuvent' : 'peut'} vous rejoindre en cours de route)` : ''}.`
-  else if (!absents.length) statutSalle = 'Personne d’autre dans la maison n’a encore Nidoo sur son téléphone. Tu peux découvrir le jeu en mode essai.'
+  else if (!absents.length) statutSalle = deux
+    ? 'Ce jeu se joue à plusieurs, et personne d’autre dans la maison n’a encore Nidoo sur son téléphone.'
+    : 'Personne d’autre dans la maison n’a encore Nidoo sur son téléphone. Tu peux découvrir le jeu en mode essai.'
   else if (invites.length) statutSalle = invites.length > 1
     ? `Invitation envoyée à ${listeNoms(invites)} : ils reçoivent une notification et rejoignent la salle d’un toucher.`
     : `Invitation envoyée à ${listeNoms(invites)} : une notification arrive sur son téléphone, un toucher suffit pour rejoindre.`
   else if (couple) statutSalle = 'Ce thème se joue à deux : invite la personne de ton choix. Elle reçoit une notification et te rejoint d’un toucher.'
-  else statutSalle = 'Personne d’autre n’est encore là. Invite tes proches : ils reçoivent une notification et te rejoignent d’un toucher.'
+  else statutSalle = `${deux ? 'Ce jeu se joue à plusieurs. ' : 'Personne d’autre n’est encore là. '}Invite tes proches : ils reçoivent une notification et te rejoignent d’un toucher.`
 
   let bulle: ReactNode = 'Préparation de la partie…'
   if (erreur) bulle = erreur
@@ -296,8 +299,8 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
   else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Un instant…'
   else if (s && phase === 'attente') bulle = `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
-  else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : jeu.id === 'ecrit' ? 'Qui a écrit quoi ? Fie-toi au style de chacun !' : 'Une seule phrase est fausse pour chacun. À toi de la trouver !'
-  else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'ecrit' || jeu.id === 'verites' || jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens) : verdictBulle(jeu.id, s, moi.id, gens)
+  else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
+  else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens) : verdictBulle(jeu.id, s, moi.id, gens)
 
   return (
     // la scène remplit l'écran, la carte prend la place qui reste (Elisa, 16 déc. : « tout ce qui reste en blanc »)
@@ -436,10 +439,16 @@ function Salon({ jeu }: { jeu: Def }) {
                 <button type="button" disabled={!s} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="disabled:opacity-60 soiree-bouton mt-3 h-14 w-full rounded-2xl bg-[#FDE047] font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">C’est parti !</button>
               ) : (
                 <div className="mt-3 flex gap-2">
-                  <button type="button" disabled={!s} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))}
-                    className="disabled:opacity-60 soiree-bouton h-14 min-w-0 flex-1 rounded-2xl bg-white px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#111]">
-                    {peutInviter || invites.length ? 'Mode essai' : 'Jouer en mode essai'}
-                  </button>
+                  {/* pas de mode essai pour « Qui me connaît ? » : seul, la partie ne peut pas avancer (il faut deux joueurs) */}
+                  {!deux && (
+                    <button type="button" disabled={!s} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))}
+                      className="disabled:opacity-60 soiree-bouton h-14 min-w-0 flex-1 rounded-2xl bg-white px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#111]">
+                      {peutInviter || invites.length ? 'Mode essai' : 'Jouer en mode essai'}
+                    </button>
+                  )}
+                  {deux && !peutInviter && !invites.length && (
+                    <p className="flex h-14 min-w-0 flex-1 items-center justify-center rounded-2xl border-[2.5px] border-dashed border-black/30 px-2 text-center font-rond text-[14px] font-extrabold leading-tight text-[#111]">Il faut au moins deux joueurs</p>
+                  )}
                   {peutInviter ? (
                     <button type="button" disabled={!s} onClick={inviterSalle}
                       className="disabled:opacity-60 soiree-bouton flex h-14 min-w-0 flex-[1.7] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#111]">
@@ -454,23 +463,18 @@ function Salon({ jeu }: { jeu: Def }) {
               )}
             </div>
           ) : phase === 'jeu' ? (
-            <div key={`${s.id}-${s.manche}`} onClickCapture={noterToucher} className={`soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8 ${envoi ? 'soiree-envoi' : ''}`}>
+            <div key={`${s.id}-${s.manche}`} onClickCapture={noterToucher} onSubmitCapture={noterEnvoi} className={`soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8 ${envoi ? 'soiree-envoi' : ''}`}>
               {jeu.id === 'avoues' && <JouerAvoues c={s.contenu} repondre={repondre} />}
               {jeu.id === 'grave' && <JouerGrave c={s.contenu} repondre={repondre} />}
               {jeu.id === 'classe' && <JouerClasse c={s.contenu} repondre={repondre} />}
               {jeu.id === 'roles' && <JouerRoles c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
-              {jeu.id === 'ecrit' && <JouerEcrit c={s.contenu} repondre={repondre} />}
-              {jeu.id === 'verites' && <JouerVerites c={s.contenu} repondre={repondre} />}
               {jeu.id === 'connait' && <JouerConnait c={s.contenu} gens={gens} moi={moi.id} repondre={repondre} />}
               {jeu.id === 'probable' && <JouerProbable c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
               {jeu.id === 'trio' && <JouerTrio c={s.contenu} repondre={repondre} />}
               {jeu.id === 'dilemme' && <JouerDilemme c={s.contenu} repondre={repondre} />}
             </div>
           ) : phase === 'vote' ? (
-            <div key={`v-${s.id}-${s.manche}`} onClickCapture={noterToucher} className={`soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8 ${envoi ? 'soiree-envoi' : ''}`}>
-              {jeu.id === 'ecrit' && <p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(s.contenu.q)}</p>}
-              {jeu.id === 'ecrit' && <VoterEcrit s={s} gens={gens} moi={moi.id} monTexte={monTexte.current} repondre={repondre} />}
-              {jeu.id === 'verites' && <VoterVerites s={s} gens={gens} moi={moi.id} repondre={repondre} />}
+            <div key={`v-${s.id}-${s.manche}`} onClickCapture={noterToucher} onSubmitCapture={noterEnvoi} className={`soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8 ${envoi ? 'soiree-envoi' : ''}`}>
               {jeu.id === 'connait' && <><p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{texteCarte(s.contenu.q)}</p><ValiderConnait s={s} gens={gens} moi={moi.id} repondre={repondre} /></>}
             </div>
           ) : suspense ? (
@@ -509,8 +513,6 @@ function Salon({ jeu }: { jeu: Def }) {
               {jeu.id === 'grave' && <VerdictGrave s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'classe' && <VerdictClasse s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'roles' && <VerdictRoles s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'ecrit' && <VerdictEcrit s={s} moi={moi.id} gens={gens} />}
-              {jeu.id === 'verites' && <VerdictVerites s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'connait' && <VerdictConnait s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'probable' && <VerdictProbable s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'trio' && <VerdictTrio s={s} moi={moi.id} gens={gens} />}
