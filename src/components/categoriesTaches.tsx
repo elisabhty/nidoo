@@ -257,17 +257,17 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
     )
 
   return (
-    <Sheet title="Catégories" onClose={onClose}>
+    <Sheet title="Gérer les catégories" onClose={onClose}>
       <div className="space-y-4 px-4 pb-4">
-        <section aria-label="Proposées">
-          <h3 className="mb-2 px-0.5 text-note font-bold text-brume">Proposées</h3>
+        <section aria-label="Catégories par défaut">
+          <h3 className="mb-2 px-0.5 text-note font-bold text-brume">Catégories par défaut</h3>
           <div className="flex flex-wrap gap-1.5">
             {CATEGORIES_TACHES.map((c) => <span key={c.cle} className="flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-semibold text-encre shadow-carte"><span aria-hidden="true">{c.emoji}</span> {c.nom}</span>)}
           </div>
-          <p className="mt-2 px-0.5 text-note text-brume">Nidoo les choisit tout seul d’après le nom de la tâche. Tu peux toujours en changer.</p>
+          <p className="mt-2 px-0.5 text-note text-brume">Nidoo attribue automatiquement une catégorie à chaque tâche selon son intitulé. Tu peux la modifier à tout moment.</p>
         </section>
-        <section aria-label="Les nôtres">
-          <h3 className="mb-2 px-0.5 text-note font-bold text-brume">Les nôtres</h3>
+        <section aria-label="Catégories personnalisées">
+          <h3 className="mb-2 px-0.5 text-note font-bold text-brume">Catégories personnalisées</h3>
           {perso.length > 0 && (
             <ul className="groupe mb-2 divide-y divide-trait shadow-carte">
               {[...perso].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => (
