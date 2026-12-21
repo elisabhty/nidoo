@@ -23,8 +23,8 @@ function stockage(t) {
 }
 
 test('les six biscuits ont chacun un billet distinct, différent du dernier lu', () => {
-  assert.equal(BILLETS.length, 24)
-  assert.equal(new Set(BILLETS.map(b => b.texte)).size, 24)
+  assert.equal(BILLETS.length, 44)
+  assert.equal(new Set(BILLETS.map(b => b.texte)).size, BILLETS.length)
   for (const [dernier, billet] of BILLETS.entries()) {
     assert.equal(new Set(billet.numeros).size, 3)
     const boite = preparerBoite(dernier)
@@ -53,7 +53,7 @@ test('une sauvegarde corrompue ne bloque pas la boîte', t => {
   const valide = { date: '2026-12-12', biscuitIndex: 0, fortuneIndex: 2 }
   for (const entree of [
     '{', 'null', '{}', ...[{ date: null }, { date: 'hier' }, { biscuitIndex: 6 }, { biscuitIndex: -1 },
-      { biscuitIndex: '1' }, { fortuneIndex: -1 }, { fortuneIndex: 24 }, { fortuneIndex: 0.1 }]
+      { biscuitIndex: '1' }, { fortuneIndex: -1 }, { fortuneIndex: BILLETS.length }, { fortuneIndex: 0.1 }]
       .map(champs => JSON.stringify({ ...valide, ...champs })),
   ]) {
     local.setItem(cleBiscuit('lou'), entree)
