@@ -1,4 +1,5 @@
 import { evenementVisible } from './accesAgenda'
+import { accentuer } from './accents'
 import { folderAsset } from './folderMedia'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
@@ -352,7 +353,8 @@ export function createSupabaseBackend(): Backend {
       }
       const l = data as (EnvieLue & { erreur?: string }) | null
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
-      return l
+      // les accents qui manqueraient encore (« Marche de Noel » → « Marché de Noël », Elisa, 21 déc.)
+      return { ...l, titre: accentuer(l.titre), adresse: accentuer(l.adresse), liste: l.liste?.map((e) => ({ ...e, titre: accentuer(e.titre), adresse: accentuer(e.adresse) })) }
     },
     async chercherPrix(nom) {
       const { data, error } = await sb.functions.invoke('chercher-prix', { body: { nom } })

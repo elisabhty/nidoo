@@ -46,7 +46,7 @@ test('la fonction lire-lien garde le prix et la photo de la variante exacte, san
     assert.match(result.cadeaux[0].prix,/120,00/)
     assert.equal(result.image,'data:image/png;base64,'+Buffer.from(n).toString('base64'))
     assert.deepEqual(appels,[page,exact])
-    assert.ok(cacheKey.startsWith('v2|wishlist|'))
+    assert.ok(cacheKey.startsWith('v3|wishlist|'))
   } finally {
     globalThis.fetch=ancienFetch
     delete globalThis.Deno

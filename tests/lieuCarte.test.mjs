@@ -87,7 +87,7 @@ test('la fonction lire-lien : un lien court Maps donne le nom, la rue, le point 
   const x = await fonction((u) => u === COURT ? vers(TEN_BELLES) : u.startsWith('https://photon') ? photon(u) : u.startsWith('https://www.google.com/maps/') ? html(VIDE) : assert.fail(u), { url: COURT, mode: 'envie' })
   assert.equal(x.statut, 200)
   assert.deepEqual({ ...x.r, lien: '' }, { genre: 'resto', titre: 'Ten Belles - Paris 10', adresse: '10 Rue de la Grange aux Belles, 75010 Paris', prix: '', image: null, lien: '', site: 'maps.app.goo.gl', lat: 48.8735501, lon: 2.3648351, liste: [] })
-  assert.ok(x.gardes[0].startsWith('envie3|'))
+  assert.ok(x.gardes[0].startsWith('envie4|'))
 })
 test('… même si Google demande le consentement, ou si la carte (Photon) ne répond pas', async () => {
   const consent = 'https://consent.google.com/m?continue=' + encodeURIComponent(TEN_BELLES)

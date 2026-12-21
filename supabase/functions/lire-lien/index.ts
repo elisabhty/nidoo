@@ -3,9 +3,8 @@
 // pour la wishlist. La fonction lit la page (et l'oEmbed des vidéos), garde ce qu'elle dit d'elle-même (les données
 // « Recipe » ou « Product » des sites), puis demande à Gemini une liste propre, comme on l'écrirait à la main.
 //
-// La clé Gemini n'est jamais dans le code : le secret d'Edge Function GEMINI_CLE s'il existe, sinon le coffre de
-// Supabase (Vault, « gemini_cle »), lu par public.cle_gemini() (clé de service seulement). Sans clé, la fonction rend
-// quand même ce que la page dit d'elle-même.
+// La clé Gemini n'est jamais dans le code (acces.ts : le secret d'Edge Function, sinon le coffre de Supabase). Sans clé,
+// la fonction rend quand même ce que la page dit d'elle-même.
 //
 // Le mode « apercu » (le Fil, 9 déc.) : le titre, l'auteur et la vignette d'un lien partagé (une vidéo TikTok, un
 // lien court vm.tiktok.com, YouTube, Instagram, un site), sans IA. C'est le serveur qui va les chercher : le téléphone
@@ -26,18 +25,11 @@
 // Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens lus par heure et par personne, 1500 par jour en tout
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { admin, aGemini, appelGemini, CORS, lienSur, quiAppelle } from './acces.ts'
 import { adresseDuPoint, carteIntegree, estCarte, genreDuLieu, lieuDansLaPage, lieuDeLaCarte, lieuDuRepere, memeLieu, pointDuRepere, repereGoogle, villeDuPoint, type LieuCarte } from './lieuCarte.ts'
 import { decoder, donnees, estDeType, ingredientSimple, recetteDeLaPage, texteUtile } from './pageRecette.ts'
 import { choisirProduit, imageParasite, imagesProduit, indicesVariante, photoProduitValide, preuveProduit, titreProduit } from './imagesProduit.ts'
 
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
-  'access-control-allow-methods': 'POST, OPTIONS',
-}
 const rendre = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8' } })
 
 type Pour = 'courses' | 'wishlist'
@@ -49,26 +41,6 @@ type Resultat = { pour: Pour | 'rien'; titre: string; site: string; lien: string
 const NAVIGATEUR = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
 const APERCU = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
 const BUREAU = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-
-// ───── Un lien sûr : http(s), une adresse publique ─────
-function lienSur(brut: string): URL | null {
-  let u: URL
-  try {
-    u = new URL(brut.trim())
-  } catch {
-    return null
-  }
-  if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return null
-  if (u.port && !['80', '443'].includes(u.port)) return null
-  const h = u.hostname.toLowerCase()
-  if (!h.includes('.') || h === 'localhost' || /\.(localhost|local|internal|lan|home|corp)$/.test(h) || h.startsWith('[')) return null
-  const ip = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
-  if (ip) {
-    const [a, b] = [Number(ip[1]), Number(ip[2])]
-    if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return null
-  }
-  return u
-}
 
 async function lireAuPlus(r: Response, max: number): Promise<Uint8Array> {
   const lecteur = r.body?.getReader()
@@ -255,6 +227,12 @@ async function imageEnDonnees(src: string, base: URL, max = 1_200_000, estProdui
 }
 
 // ───── Gemini : une liste propre, comme on l'écrirait à la main ─────
+// les légendes TikTok et Instagram s'écrivent souvent sans accents, ou en capitales (« MARCHE DE NOEL ») : Nidoo les
+// rétablit (Elisa, 21 déc. : « corrige les accents quand c'est un import TikTok, Insta… »)
+const FRANCAIS_PROPRE = `Écris toujours en bon français : remets les accents et les majuscules justes qui manquent souvent dans
+les légendes (« MARCHE DE NOEL DE LA VILLETTE » → « Marché de Noël de la Villette », « avenue Jean-Jaures » → « avenue
+Jean-Jaurès », « Creperie du chateau » → « Crêperie du Château »). Un nom de marque ou un nom étranger reste tel qu'il
+s'écrit (« Big Mamma », « Five Guys »).`
 const CONSIGNE = `Tu aides une famille française à remplir sa liste de courses et sa liste de cadeaux (wishlist), à partir d'une page web : une recette, une vidéo TikTok, Instagram ou YouTube (sa légende, sa description), un article de blog ou une fiche produit.
 
 Décide ce que la page permet :
@@ -266,7 +244,8 @@ Décide ce que la page permet :
 - "wishlist" si la page présente un objet à acheter ou à offrir (un produit, une idée cadeau). Dans "cadeaux", le ou les produits : "nom" clair et court (marque et modèle si on les connaît, coloris seulement si confirmé ; retire les suffixes de boutique et répétitions comme « chaussures unisexe »), "prix" en euros comme « 29,99 € », ou "" si absent ou incertain.
 - "rien" sinon (ou si la page est vide, bloquée, ou demande de se connecter).
 
-"titre" : le nom de la recette ou du produit, court (60 caractères au plus), en français si possible, sans hashtag ni émoji.`
+"titre" : le nom de la recette ou du produit, court (60 caractères au plus), en français si possible, sans hashtag ni émoji.
+${FRANCAIS_PROPRE}`
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -282,19 +261,8 @@ const SCHEMA = {
 // les modèles changent : on essaie dans l'ordre, et on passe au suivant s'il est retiré (404) ou surchargé (429, 503)
 const MODELES = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest']
 
-let cle: string | null | undefined
-async function cleGemini(): Promise<string | null> {
-  if (cle) return cle
-  const env = Deno.env.get('GEMINI_CLE')
-  if (env) return (cle = env)
-  const { data } = await admin.rpc('cle_gemini')
-  cle = typeof data === 'string' && data.trim() ? data.trim() : null
-  return cle
-}
-
 async function demanderGemini(contexte: string, prefere: Pour): Promise<{ pour: Pour | 'rien'; titre: string; devine: boolean; articles: Article[]; cadeaux: Cadeau[] } | null> {
-  const k = await cleGemini()
-  if (!k) return null
+  if (!(await aGemini())) return null
   const requete = (reflechir: boolean) =>
     JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: `${CONSIGNE}\n\n(Si les deux sont possibles, préfère « ${prefere} ».)\n\n--- LA PAGE ---\n${contexte}` }] }],
@@ -308,12 +276,8 @@ async function demanderGemini(contexte: string, prefere: Pour): Promise<{ pour: 
     const ctrl = new AbortController()
     const minuterie = setTimeout(() => ctrl.abort(), 12000)
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': k },
-        body: corps,
-      })
+      const r = await appelGemini(modele, corps, ctrl.signal)
+      if (!r) return null
       if (!r.ok) {
         const pourquoi = (await r.text().catch(() => '')).slice(0, 300)
         console.error('Gemini', modele, r.status, pourquoi)
@@ -376,7 +340,8 @@ l'oignon 5 min dans l'huile d'olive. » ou « Préchauffe le four à 180 °C. »
 l'un de ces verbes, suivi de sa durée en chiffres, en « min » ou en « h » : « fais cuire 25 min au four », « fais
 gratiner 10 min », « laisse mijoter 20 min », « laisse cuire 8 min », « laisse reposer 1h », « laisse lever 1h30 »,
 « mets au frais 2h » (jamais « enfourne pour… » ni « 1 heure »). Pas de quantités (elles sont dans les ingrédients),
-sauf une proportion utile ; ni hashtag, ni émoji, ni « abonne-toi ».`
+sauf une proportion utile ; ni hashtag, ni émoji, ni « abonne-toi ».
+${FRANCAIS_PROPRE}`
 const SCHEMA_RECETTE = {
   type: 'OBJECT',
   properties: {
@@ -398,23 +363,18 @@ type RecetteLue = { titre: string; emoji: string; cat: string; plat: boolean; pa
 
 /** Gemini en JSON, avec un schéma : les modèles dans l'ordre, sans réflexion d'abord (une extraction, pas un problème). */
 async function geminiJson(texte: string, schema: unknown, maxTokens: number): Promise<Record<string, unknown> | null> {
-  const k = await cleGemini()
-  if (!k) return null
+  if (!(await aGemini())) return null
   let reflechir = false
   for (let n = 0; n < MODELES.length; n++) {
     const modele = MODELES[n]
     const ctrl = new AbortController()
     const minuterie = setTimeout(() => ctrl.abort(), 20000)
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': k },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: texte }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens, responseMimeType: 'application/json', responseSchema: schema, ...(reflechir ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) },
-        }),
-      })
+      const r = await appelGemini(modele, JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: texte }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens, responseMimeType: 'application/json', responseSchema: schema, ...(reflechir ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) },
+      }), ctrl.signal)
+      if (!r) return null
       if (!r.ok) {
         const pourquoi = (await r.text().catch(() => '')).slice(0, 300)
         console.error('Gemini', modele, r.status, pourquoi)
@@ -525,7 +485,7 @@ proche a partagé (souvent une vidéo TikTok ou Instagram, parfois un site). Dis
 food truck) ; "lieu" pour un endroit à visiter ou une activité (musée, expo, parc, plage, hôtel, spa, balade, ville,
 spectacle, atelier) ; "cadeau" pour un objet à acheter ou à offrir ; "recette" pour une recette de cuisine à refaire chez
 soi ; "rien" si on ne sait pas (une vidéo drôle, rien de précis).
-"titre" : pour un resto ou un lieu, son nom propre tel quel (« Le Petit Cambodge », « Musée d'Orsay ») ; s'il n'est pas
+"titre" : pour un resto ou un lieu, son nom propre, avec ses accents (« Le Petit Cambodge », « Musée d'Orsay ») ; s'il n'est pas
 nommé, une description courte (« Rooftop avec vue sur la tour Eiffel »). Pour un cadeau, l'objet (marque et modèle si on
 les connaît). 60 caractères au plus, sans hashtag ni émoji.
 "adresse" : l'adresse, la rue ou le quartier écrits (« 20 rue Alibert », « Le Marais »), sinon "".
@@ -535,7 +495,8 @@ ville qui ne sont pas écrites ou taguées.
 "autres" : si la vidéo présente plusieurs restos ou lieux (un top, une sélection : « mes 3 brunchs préférés »), le
 premier va dans les champs ci-dessus et les suivants ici, dans l'ordre, chacun avec son "genre" ("resto" ou "lieu"), son
 "titre", son "adresse" et sa "ville" (mêmes règles) ; 7 au plus. Sinon []. Une page qui parle surtout d'un seul
-endroit n'a pas d'"autres" : les adresses citées en passant, ou dans des liens vers d'autres articles, ne comptent pas.`
+endroit n'a pas d'"autres" : les adresses citées en passant, ou dans des liens vers d'autres articles, ne comptent pas.
+${FRANCAIS_PROPRE}`
 const SCHEMA_ENVIE = {
   type: 'OBJECT',
   properties: {
@@ -931,8 +892,7 @@ async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return rendre({ erreur: 'methode' }, 405)
-  const jeton = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  const { data: qui } = await admin.auth.getUser(jeton)
+  const qui = await quiAppelle(req)
   if (!qui?.user) return rendre({ erreur: 'connexion' }, 401)
 
   let corps: { url?: string; pour?: string; mode?: string; texte?: string }
@@ -957,7 +917,7 @@ Deno.serve(async (req) => {
     if (brut && !lienR) return rendre({ erreur: 'lien' }, 400)
     if (!lienR && colle.length < 20) return rendre({ erreur: 'lien' }, 400)
     if (lienR) lienR.hash = ''
-    const cleR = lienR && !colle ? `recette1|${lienR.href}` : null
+    const cleR = lienR && !colle ? `recette2|${lienR.href}` : null
     if (cleR) {
       const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleR).maybeSingle()
       if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
@@ -976,7 +936,8 @@ Deno.serve(async (req) => {
   lien.hash = ''
 
   if (corps.mode === 'envie') {
-    const cleE = `envie3|${lien.href}`
+    // envie4 : les accents rétablis (21 déc.) ; les lectures d'avant ne servent plus
+    const cleE = `envie4|${lien.href}`
     const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleE).maybeSingle()
     if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
     const [moi, tous] = await compter('lire')
@@ -1005,7 +966,7 @@ Deno.serve(async (req) => {
 
   const prefere: Pour = corps.pour === 'wishlist' ? 'wishlist' : 'courses'
   // déjà lu (par un proche, ou tout à l'heure) : tout de suite, sans compter
-  const cleCache = `v2|${prefere}|${lien.href}`
+  const cleCache = `v3|${prefere}|${lien.href}`
   const { data: garde } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleCache).maybeSingle()
   if (garde && Date.now() - Date.parse(garde.at) < 7 * 86400000 && (garde.resultat as Resultat).via === 'ia') return rendre(garde.resultat)
 
