@@ -1296,7 +1296,8 @@ export function ActionSheetHost() {
 }
 
 /** Une pluie de confettis (une seule fois), quand on vient de gagner. */
-export function Confettis() {
+/** derriere : sous ce qui suit dans le même calque (une carte de fin), au lieu de tout recouvrir */
+export function Confettis({ derriere = false }: { derriere?: boolean } = {}) {
   const bouts = useMemo(
     () =>
       Array.from({ length: 26 }, (_, i) => ({
@@ -1310,7 +1311,7 @@ export function Confettis() {
   )
   useEffect(() => fete(), [])
   return (
-    <div className="pointer-events-none fixed inset-0 z-70 overflow-hidden" aria-hidden="true">
+    <div className={`pointer-events-none fixed inset-0 ${derriere ? 'z-0' : 'z-70'} overflow-hidden`} aria-hidden="true">
       {bouts.map((b, i) => (
         <span key={i} className="absolute top-[-20px] block h-3 w-2 rounded-[2px]" style={{ left: `${b.x}%`, background: b.c, transform: `rotate(${b.r}deg)`, animation: `confetti ${b.d + 1.2}s ${b.l * 0.08}s cubic-bezier(0.3, 0.6, 0.5, 1) forwards` }} />
       ))}

@@ -3,7 +3,7 @@
 // (en direct, par le canal de « Dessiner à deux »), ou avec le compagnon de la famille quand on est seul.
 // Le moteur est dans src/lib/porte.ts ; ici, l'écran, les commandes et les nouvelles entre les deux téléphones.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Lock, RotateCcw, Smartphone, Star, UsersRound, X } from 'lucide-react'
+import { ArrowRight, Lightbulb, Lock, RotateCcw, Smartphone, Star, Timer, Trophy, UsersRound, X } from 'lucide-react'
 import { CORPS } from '../lib/corps'
 import { success, tap, warn } from '../lib/haptic'
 import { lookOf, type Look } from '../lib/look'
@@ -204,7 +204,13 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   const n = NIVEAUX[idx]
   const [phase, setPhase] = useState<Phase>(direct ? 'attente' : 'decompte')
   const [compte, setCompte] = useState(3)
-  const [bilan, setBilan] = useState<{ gagne: boolean; e: number; temps: number; titre: string; mot: string; gain: number } | null>(null)
+  const [bilan, setBilan] = useState<{
+    gagne: boolean; e: number; temps: number; titre: string; mot: string; gain: number
+    /** le record du niveau : battu à l'instant, ou celui qui reste à battre */
+    record: { t: number; nouveau: boolean } | null
+    /** jusqu'où on est allés (0 à 1), quand c'est tombé */
+    chemin: number
+  } | null>(null)
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null)
   const [sansReponse, setSansReponse] = useState(false)
 
@@ -331,6 +337,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     const gagne = p.fin === 'gagne'
     const i = NIVEAUX.indexOf(niv.current)
     const e = gagne ? etoiles(niv.current, p.t, p.pic) : 0
+    // le record d'avant (meilleures étoiles, puis meilleur temps) : battu, ou à battre
+    const avant = lireRecords(me.id)[i]
+    const record = gagne ? (mieux({ e, t: p.t }, avant) ? { t: p.t, nouveau: true } : { t: avant!.t, nouveau: false }) : avant ? { t: avant.t, nouveau: false } : null
     if (gagne) {
       success()
       jouer('etoiles', 0.7)
@@ -349,7 +358,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     // avec le prénom de l'autre porteur (le compagnon de la famille quand on joue seul) ; à deux sur ce téléphone, les deux
     const noms = { a: gauche?.display_name ?? '', b: droite?.display_name ?? compagnonJeu().nom }
     const { titre, texte } = motsDeFin(p, niv.current, noms, mode.k === 'ensemble' ? null : monCote)
-    setBilan({ gagne, e, temps: p.t, titre, mot: texte, gain: 0 })
+    setBilan({ gagne, e, temps: p.t, titre, mot: texte, gain: 0, record, chemin: Math.max(0, Math.min(1, p.a.x / niv.current.long)) })
     setPhase('fin')
   }
 
@@ -655,7 +664,6 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
             </span>
           </div>
         )}
-        {bilan?.gagne && <Confettis />}
       </div>
 
       {/* en bas : un bouton par porteur */}
@@ -691,39 +699,82 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         </div>
       )}
 
-      {/* la fin : les étoiles, et la suite */}
+      {/* la fin (Elisa, 21 déc. : « améliore l'UI UX ») : l'objet livré (ou renversé) en médaillon, avec les deux porteurs ;
+          le titre et la phrase ; les étoiles ; le temps et le record côte à côte ; un conseil pour l'étoile suivante ; une
+          seule grande action (la suite, ou réessayer), et « Rejouer » et « Quitter » plus discrets, côte à côte.
+          Les confettis tombent derrière la carte, pas sur ses boutons. */}
       {phase === 'fin' && bilan && (
-        <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/25 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
-          <div className="anim-monte w-full max-w-[420px] rounded-[32px] bg-fond px-5 pb-5 pt-5 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]" role="status">
-            <p className="font-rond text-titre1">{bilan.titre}</p>
-            <p className="mt-1 text-sous text-brume">{bilan.mot}</p>
-            {bilan.gagne && (
+        <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/30 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+          {bilan.gagne && <Confettis derriere />}
+          <div className="anim-monte relative z-10 w-full max-w-[420px] rounded-[32px] bg-fond px-5 pb-5 pt-14 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]" role="status">
+            {/* le médaillon : l'objet, et l'équipe en bas */}
+            <div className="absolute -top-12 left-1/2 -translate-x-1/2">
+              <div className={`grid h-[96px] w-[96px] place-items-center rounded-full shadow-[0_10px_24px_-8px_rgba(29,26,43,0.35)] ring-[5px] ring-fond ${bilan.gagne ? 'bg-[#FFF3D6]' : 'bg-[#FFE4E1]'}`}>
+                <img src={`./art/${n.objet}.webp`} alt="" className="h-[62px] w-[62px] object-contain" style={bilan.gagne ? undefined : { transform: 'rotate(-28deg) translateY(4px)', filter: 'saturate(0.8)' }} />
+              </div>
+              <span className="absolute -bottom-1 -left-3 rounded-full ring-[3px] ring-fond"><Avatar m={me} size={34} /></span>
+              <span className="absolute -bottom-1 -right-3 rounded-full ring-[3px] ring-fond">{autre ? <Avatar m={autre} size={34} /> : <TeteCompagnon taille={34} />}</span>
+            </div>
+            <p className="font-rond text-titre1 leading-tight">{bilan.titre}</p>
+            <p className="mx-auto mt-1 max-w-[320px] text-sous leading-snug text-brume [text-wrap:balance]">{bilan.mot}</p>
+            {bilan.gagne ? (
               <>
-                <div className="mt-3 flex items-center justify-center gap-2" aria-label={`${bilan.e} étoile${bilan.e > 1 ? 's' : ''} sur 3`}>
+                <div className="mt-3 flex items-end justify-center gap-1.5" aria-label={`${bilan.e} étoile${bilan.e > 1 ? 's' : ''} sur 3`}>
                   {[1, 2, 3].map((i) => (
-                    <Star key={i} size={40} strokeWidth={1.6} className="anim-pop" style={{ animationDelay: `${i * 0.16}s` }} fill={i <= bilan.e ? '#F5B83D' : 'transparent'} color={i <= bilan.e ? '#E09A1A' : '#C9C4D6'} />
+                    <Star key={i} size={i === 2 ? 50 : 40} strokeWidth={1.6} className={`anim-pop ${i === 2 ? '-translate-y-1.5' : ''}`} style={{ animationDelay: `${i * 0.16}s`, filter: i <= bilan.e ? 'drop-shadow(0 3px 6px rgba(224,154,26,0.35))' : undefined }} fill={i <= bilan.e ? '#F5B83D' : '#EEEAF6'} color={i <= bilan.e ? '#E09A1A' : '#D6D1E3'} />
                   ))}
                 </div>
                 {bilan.gain > 0 && (
-                  <p className="anim-pop mx-auto mt-2.5 flex w-fit items-center gap-1.5 rounded-full bg-[#FFF3D6] px-3 py-1 text-sous font-semibold text-[#8A5A00]">
-                    <img src="./art/picto-etoile.webp" alt="" className="h-5 w-5" /> +{bilan.gain} étoile{bilan.gain > 1 ? 's' : ''} pour la maison
+                  <p className="anim-pop mx-auto mt-2 flex w-fit items-center gap-1.5 rounded-full bg-[#FFF3D6] px-3 py-1 text-note font-bold text-[#8A5A00]">
+                    <img src="./art/picto-etoile.webp" alt="" className="h-[18px] w-[18px]" /> +{bilan.gain} étoile{bilan.gain > 1 ? 's' : ''} pour la maison
                   </p>
                 )}
-                <p className="mt-2 text-sous font-semibold text-encre">⏱️ {enSecondes(bilan.temps)}</p>
-                <p className="mt-0.5 text-note text-brume">{etoileSuivante(bilan.e, n)}</p>
+                {/* le temps et le record, côte à côte */}
+                <div className="mt-3.5 grid grid-cols-2 gap-2">
+                  <div className="rounded-[18px] bg-remplissage px-3 py-2 text-left">
+                    <p className="flex items-center gap-1 text-mini font-semibold uppercase tracking-[0.04em] text-brume"><Timer size={13} strokeWidth={2.4} aria-hidden="true" /> Temps</p>
+                    <p className="font-rond text-titre3 leading-tight text-encre">{enSecondes(bilan.temps)}</p>
+                  </div>
+                  <div className={`rounded-[18px] px-3 py-2 text-left ${bilan.record?.nouveau ? 'bg-[#FFF3D6]' : 'bg-remplissage'}`}>
+                    <p className={`flex items-center gap-1 text-mini font-semibold uppercase tracking-[0.04em] ${bilan.record?.nouveau ? 'text-[#8A5A00]' : 'text-brume'}`}><Trophy size={13} strokeWidth={2.4} aria-hidden="true" /> {bilan.record?.nouveau ? 'Nouveau record' : 'Record'}</p>
+                    <p className={`font-rond text-titre3 leading-tight ${bilan.record?.nouveau ? 'text-[#8A5A00]' : 'text-encre'}`}>{bilan.record?.nouveau ? 'Bravo !' : bilan.record ? enSecondes(bilan.record.t) : '—'}</p>
+                  </div>
+                </div>
+                <p className={`mt-2.5 flex items-start justify-center gap-1.5 text-left text-note font-semibold ${bilan.e >= 3 ? 'text-[#2F7D4E]' : 'text-teinte-fonce'}`}>
+                  {bilan.e < 3 && <Lightbulb size={16} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden="true" />}
+                  <span>{etoileSuivante(bilan.e, n)}</span>
+                </p>
               </>
+            ) : (
+              // c'est tombé : jusqu'où on est allés, sur le chemin de la maison
+              <div className="mx-auto mt-3.5 max-w-[320px]">
+                <div className="flex items-center justify-between text-mini font-semibold text-brume">
+                  <span>Départ</span><span>{Math.round(bilan.chemin * 100)} % du chemin</span><span>Maison</span>
+                </div>
+                <div className="relative mt-1 h-2.5 overflow-hidden rounded-full bg-remplissage">
+                  <span className="absolute inset-y-0 left-0 rounded-full bg-[#F58B5C]" style={{ width: `${Math.max(4, bilan.chemin * 100)}%` }} />
+                </div>
+                {bilan.record && <p className="mt-2 text-note text-brume">Ton record sur ce niveau : {enSecondes(bilan.record.t)}</p>}
+              </div>
             )}
             {direct && !hote && !fictif ? (
               <p className="mt-4 text-sous text-brume">{nomAutre} choisit la suite…</p>
             ) : (
               <div className="mt-4 flex flex-col gap-2">
-                {bilan.gagne && suivant !== null && <Btn onClick={() => rejouer(suivant)}>Niveau suivant · {NIVEAUX[suivant].nom}</Btn>}
-                <Btn kind={bilan.gagne && suivant !== null ? 'teinte' : 'plein'} onClick={() => rejouer(idx)}>
-                  <RotateCcw size={18} strokeWidth={2.4} /> {bilan.gagne ? 'Rejouer ce niveau' : 'Réessayer'}
-                </Btn>
+                {bilan.gagne && suivant !== null ? (
+                  <Btn onClick={() => rejouer(suivant)}>Niveau suivant · {NIVEAUX[suivant].nom} <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" /></Btn>
+                ) : (
+                  <Btn onClick={() => rejouer(idx)}><RotateCcw size={18} strokeWidth={2.4} aria-hidden="true" /> {bilan.gagne ? 'Rejouer ce niveau' : 'Réessayer'}</Btn>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  {bilan.gagne && suivant !== null ? (
+                    <Btn kind="teinte" onClick={() => rejouer(idx)}><RotateCcw size={17} strokeWidth={2.4} aria-hidden="true" /> Rejouer</Btn>
+                  ) : null}
+                  <Btn kind="gris" className={bilan.gagne && suivant !== null ? '' : 'col-span-2'} onClick={onClose}>Quitter</Btn>
+                </div>
               </div>
             )}
-            <Btn kind="gris" className="mt-2" onClick={onClose}>Quitter</Btn>
+            {direct && !hote && !fictif && <Btn kind="gris" className="mt-2 w-full" onClick={onClose}>Quitter</Btn>}
           </div>
         </div>
       )}
