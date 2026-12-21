@@ -6,7 +6,7 @@ import { useHome } from '../lib/store'
 import type { JoinRequest } from '../lib/types'
 import { Ago } from '../lib/util'
 import { Avatar, confirmer } from './ui'
-import { EcranPanda } from './victoire'
+import { ArriveeProche } from './arriveeProche'
 
 // Les mots des demandes (Elisa, 21 déc.) : une seule, on parle de la personne (« On accueille Ely ? ») ; plusieurs, de
 // la maison (« Qui rejoint la maison ? »), avec leurs prénoms sur le bandeau de Notre famille.
@@ -33,11 +33,15 @@ export function titreDemandes(demandes: Pick<JoinRequest, 'display_name'>[]): st
 /** liste : la fenêtre a montré plusieurs demandes ; elle garde ses lignes jusqu'à la fermeture, sans repasser à la
  *  grande carte quand il n'en reste qu'une (ça sautait). onFini : la dernière demande vient d'être traitée (refusée tout
  *  de suite, acceptée après la fête de bienvenue) : la fenêtre se ferme. */
-export function JoinRequests({ places, liste = false, onFini }: { places: number; liste?: boolean; onFini?: () => void }) {
+export function JoinRequests({ places, liste = false, onFini, onBienvenue }: {
+  places: number; liste?: boolean; onFini?: () => void
+  /** « Lui souhaiter la bienvenue » : la fenêtre se ferme, et on lui écrit une petite attention */
+  onBienvenue?: (membre: string | null) => void
+}) {
   const { state, run, toast } = useHome()
   const [enCours, setEnCours] = useState<string | null>(null)
   // accepté : Panda lui fait un gros câlin de bienvenue (Elisa, 6 déc. : « le proche qui rejoint la maison »)
-  const [accueilli, setAccueilli] = useState<{ nom: string; derniere: boolean } | null>(null)
+  const [accueilli, setAccueilli] = useState<{ r: JoinRequest; derniere: boolean } | null>(null)
   const traitement = useRef(false)
   // la grande carte de la dernière demande, traitée ici : elle reste en place pendant que la fenêtre se ferme
   const [gardee, setGardee] = useState<JoinRequest | null>(null)
@@ -60,7 +64,7 @@ export function JoinRequests({ places, liste = false, onFini }: { places: number
       if (accepter) {
         // l'accueil ne refera pas la fête : je viens de la vivre
         marquerScene(`accueilli:${demande.display_name}`)
-        setAccueilli({ nom: demande.display_name, derniere })
+        setAccueilli({ r: demande, derniere })
       } else {
         toast(`Demande ${deNom(demande.display_name)} refusée`, 'info')
         if (derniere) onFini?.()
@@ -89,23 +93,21 @@ export function JoinRequests({ places, liste = false, onFini }: { places: number
   const lignes: { r: JoinRequest; sort: boolean }[] = state.requests.map((r) => ({ r, sort: false }))
   for (const { r, i } of [...sortants].sort((a, b) => a.i - b.i)) lignes.splice(Math.min(i, lignes.length), 0, { r, sort: true })
 
+  // accepté : « Ely nous rejoint ! », Mochi tient son personnage (Elisa, 21 déc.) ; le bouton jaune lui envoie une petite
+  // attention
+  const nouveau = accueilli ? (state.members.find((m) => m.user_id === accueilli.r.user_id) ?? null) : null
+  const fermerFete = () => {
+    const fini = accueilli?.derniere
+    setAccueilli(null)
+    if (fini) onFini?.()
+  }
   const fete = accueilli && (
-    <EcranPanda
-      nom="bienvenue"
-      tag="Bienvenue !"
-      titre={
-        <>
-          <em>{accueilli.nom.split(' ')[0]}</em> fait partie de la maison !
-        </>
-      }
-      sous="Toute la famille peut lui dire bonjour"
-      onOk={() => {
-        tap()
-        const fini = accueilli.derniere
-        setAccueilli(null)
-        if (fini) onFini?.()
-      }}
-      mots={['Un gros câlin !', 'Plus on est de fous…', 'La maison s’agrandit !']}
+    <ArriveeProche
+      membre={nouveau ?? accueilli.r}
+      maison={state.family.name}
+      nombre={state.members.length}
+      onBienvenue={() => (tap(), setAccueilli(null), onBienvenue?.(nouveau?.id ?? null))}
+      onContinuer={() => (tap(), fermerFete())}
     />
   )
 

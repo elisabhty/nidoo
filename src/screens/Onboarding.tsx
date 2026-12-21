@@ -602,7 +602,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       // Le code ne fait pas entrer : il envoie une demande à la famille.
       const id = await api.joinFamily({ code, displayName: name.trim(), avatar, color })
       garderReponses()
-      if (!onCancel) (preparerInstallation(id, 'rejoint'), attendreAuNid(id))
+      if (!onCancel) preparerInstallation(id, 'rejoint')
+      // une fois acceptée, la porte s'ouvrira sur « Bienvenue chez toi » (même pour une deuxième maison)
+      attendreAuNid(id)
       const url = new URL(location.href)
       url.searchParams.delete('code')
       url.searchParams.delete('de')

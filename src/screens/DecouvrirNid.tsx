@@ -2,10 +2,11 @@
 // coucou devant la maison de laine, ouvre la porte et attend : le film se joue une fois et reste sur la porte ouverte. Le
 // bouton est là tout de suite ou presque, pour ne retenir personne ; quand Panda a ouvert, il respire. On le touche : on
 // passe la porte (le film avance dans la lumière), et la vraie maison est derrière.
-import { ArrowRight, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, House, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonsActives } from '../lib/sons'
+import { familyLabel } from '../lib/util'
 import '../components/parcours.css'
 import './bienvenue.css'
 import './decouvrirNid.css'
@@ -13,8 +14,11 @@ import './decouvrirNid.css'
 /** Le temps de passer la porte (voir decouvrirNid.css). */
 const ENTREE_MS = 1050
 
-export default function DecouvrirNid({ seul, onOuvre, onEntrer }: {
+export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
   /** à l'ouverture de l'appli : rien à montrer dessous pendant qu'il arrive en fondu */ seul: boolean
+  /** tout juste accepté dans la maison (Elisa, 21 déc.) : le nom de la maison en haut, « Bienvenue chez toi, Ely ! »,
+   *  les lumières de la maison qui s'allument, et « Entrer dans la maison » */
+  arrivee?: { prenom: string; maison: string }
   /** la porte est passée : la maison peut s'animer dessous */ onOuvre: () => void
   onEntrer: () => void
 }) {
@@ -78,7 +82,8 @@ export default function DecouvrirNid({ seul, onOuvre, onEntrer }: {
   }
 
   return (
-    <div ref={racine} tabIndex={-1} className="entree nid" data-seul={seul || undefined} data-part={part || undefined} data-ouverte={ouverte || undefined} role="dialog" aria-modal="true" aria-label="Panda t’ouvre la porte de ta maison">
+    <div ref={racine} tabIndex={-1} className="entree nid" data-seul={seul || undefined} data-arrivee={arrivee ? '' : undefined} data-part={part || undefined} data-ouverte={ouverte || undefined} role="dialog" aria-modal="true"
+      aria-label={arrivee ? `Bienvenue chez toi, ${arrivee.prenom} ! Ta demande a été acceptée.` : 'Panda t’ouvre la porte de ta maison'}>
       <div className="nid-decor" aria-hidden="true">
       <div className="nid-ciel" data-bande="#793ae3" />
       <div className="nid-scene">
@@ -89,16 +94,32 @@ export default function DecouvrirNid({ seul, onOuvre, onEntrer }: {
               style={{ opacity: image ? 1 : 0 }} onPlaying={() => setImage(true)} onEnded={() => setOuverte(true)} onError={() => (setFixe(true), setOuverte(true))} />
           )}
         </div>
+        {/* les fenêtres qui s'allument (une lueur chaude sur la maison) */}
+        {arrivee && <span className="nid-chaleur" />}
         <span className="nid-lumiere" />
       </div>
       </div>
+      {arrivee && (
+        <p className="nid-maison">
+          <House aria-hidden="true" />
+          <span>{familyLabel(arrivee.maison)}</span>
+        </p>
+      )}
       {!fixe && (
         <button type="button" className="nid-son" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>
           {son ? <Volume2 /> : <VolumeX />}
         </button>
       )}
       <div className="nid-bas">
-        <button type="button" className="pc-suite nid-bouton" disabled={part} onClick={entrer}>Découvrir mon nid <ArrowRight aria-hidden="true" /></button>
+        {arrivee ? (
+          <>
+            <h1 className="nid-titre">Bienvenue chez toi, <em>{arrivee.prenom}</em> !</h1>
+            <p className="nid-sous">Ta demande a été acceptée. Tes proches t’attendent !</p>
+            <button type="button" className="serie-ok nid-bouton nid-entrer" disabled={part} onClick={entrer}><House aria-hidden="true" /> Entrer dans la maison</button>
+          </>
+        ) : (
+          <button type="button" className="pc-suite nid-bouton" disabled={part} onClick={entrer}>Découvrir mon nid <ArrowRight aria-hidden="true" /></button>
+        )}
       </div>
     </div>
   )

@@ -694,6 +694,8 @@ export function createLocalBackend(): Backend {
     const noe = { ...mk('Noé', DEMO_LOOKS['Noé'], 'soleil', 'fete', 'C’est mercredi !', null as unknown as string), user_id: null, managed_by: papa.id }
     const lou = { ...mk('Bébé Lou', DEMO_LOOKS['Bébé Lou'], 'rose', 'serein', 'Grosse sieste', null as unknown as string), user_id: null, managed_by: papa.id }
     ;(joined ? papa : moi).role = 'responsable'
+    // rejointe : la famille était là bien avant moi (la porte s'ouvre alors sur « Bienvenue chez toi »)
+    if (joined) for (const m of [mamie, papa, lea, noe, lou]) m.joined_at = iso(60 * 24 * 40)
     db.families[fid] = {
       family: { id: fid, name, house_type: houseType, invite_code: 'DEMO42', plan: 'free', stars: 14, created_by: joined ? papa.user_id! : db.userId, invite_expires_at: inWeek(), food: 0 },
       members: [moi, mamie, papa, lea, noe, lou],

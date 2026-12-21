@@ -38,7 +38,8 @@ import Installation from './screens/Installation'
 import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
 import DecouvrirNid from './screens/DecouvrirNid'
-import { nidADecouvrir, nidDecouvert } from './lib/nid'
+import { arriveeAcceptee, nidADecouvrir, nidDecouvert } from './lib/nid'
+import { marquerScene } from './lib/scenesAccueil'
 import Organize from './screens/Organize'
 import Waiting from './screens/Waiting'
 import { useEnvols } from './components/envols'
@@ -461,10 +462,13 @@ export default function App() {
   // à la suite de la création, dans le même ciel : posées avant que la maison ne s'affiche, et sans fondu (on la voyait
   // passer un instant entre « Invite ta famille » et les questions)
   const [aLaSuite, setALaSuite] = useState(false)
+  // tout juste accepté dans une maison (Elisa, 21 déc.) : la porte d'abord (« Bienvenue chez toi, Ely ! »), et les
+  // questions de départ derrière elle, une fois passée
+  const porteDAbord = !!state && !!maison && nidADecouvrir(maison) && arriveeAcceptee(state)
   useLayoutEffect(() => {
     const i = maison ? lireInstallation(maison) : null
-    if (maison && i && !i.pause) (setInstallation(maison), setALaSuite(true))
-  }, [maison])
+    if (maison && i && !i.pause && !porteDAbord) (setInstallation(maison), setALaSuite(true))
+  }, [maison]) // eslint-disable-line react-hooks/exhaustive-deps
   const installe = !!maison && installation === maison
   // « Découvrir mon nid » (Elisa, 17 déc.) : le film de Panda qui ouvre la porte, juste avant la maison. « fondu » : après
   // les questions, par-dessus elles ; « seul » : à l'ouverture de l'appli, une fois, pour ceux qui étaient déjà là.
@@ -473,9 +477,13 @@ export default function App() {
     if (!maison || !nidADecouvrir(maison)) return
     // (les questions d'abord ; ni sur une page ouverte depuis un raccourci, ni sur un lien partagé)
     const i = lireInstallation(maison)
-    if ((i && !i.pause) || demande.current || partage) return
+    if ((i && !i.pause && !porteDAbord) || demande.current || partage) return
     setNid('seul')
   }, [maison]) // eslint-disable-line react-hooks/exhaustive-deps
+  // « Bienvenue chez toi, Ely ! » : retenu quand la porte s'affiche (ses mots ne changent pas pendant qu'on la passe)
+  const [arrivee, setArrivee] = useState<{ prenom: string; maison: string } | null>(null)
+  if (nid === 'seul' && !arrivee && state && porteDAbord) setArrivee({ prenom: state.me.display_name.split(' ')[0], maison: state.family.name })
+  if (!nid && arrivee) setArrivee(null)
   const auNid = !!nid && nid !== 'ouvert'
   const installer = () => {
     if (!state) return
@@ -617,7 +625,19 @@ export default function App() {
             }} />}
             {guide && !installe && !nid && <Guide onClose={closeGuide} />}
             {installe && <Installation key={`installation-${maison}`} aLaSuite={aLaSuite} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
-            {nid && maison && <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'} onOuvre={() => (nidDecouvert(maison), setNid('ouvert'))} onEntrer={() => setNid(null)} />}
+            {nid && maison && state && <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'}
+              arrivee={arrivee ?? undefined}
+              onOuvre={() => {
+                nidDecouvert(maison)
+                setNid('ouvert')
+                if (!arrivee) return
+                // l'accueil de Panda sur la maison ne redit pas bienvenue : la porte vient de le faire
+                marquerScene(`bienvenue:${state.me.id}`)
+                // les questions de départ attendaient derrière la porte
+                const i = lireInstallation(maison)
+                if (i && !i.pause) (setInstallation(maison), setALaSuite(true))
+              }}
+              onEntrer={() => setNid(null)} />}
             <LiveInvites />
           </>
         )}

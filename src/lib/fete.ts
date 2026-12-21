@@ -152,6 +152,15 @@ export function confettis() {
   if (etoile) window.setTimeout(() => t({ particleCount: 12, spread: 100, startVelocity: 30, ticks: 140, scalar: 1.6, flat: true, shapes: [etoile], origin: { x: 0.5, y: 0.4 } }), 180)
 }
 
+/** Des confettis discrets, en deux petites gerbes (l'arrivée d'un proche, Elisa, 21 déc.). */
+export function confettisDoux() {
+  if (calme()) return
+  const t = canon()
+  const base = { particleCount: 22, spread: 55, startVelocity: 36, ticks: 170, gravity: 0.9, scalar: 0.8, colors: COULEURS }
+  t({ ...base, angle: 62, origin: { x: 0, y: 0.72 } })
+  t({ ...base, angle: 118, origin: { x: 1, y: 0.72 } })
+}
+
 /** Des feux d'artifice pendant quelques secondes (la maison est prête !). */
 export function feuxDArtifice(duree = 2800) {
   if (calme()) return

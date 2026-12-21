@@ -3144,3 +3144,50 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   45% { opacity: 0; transform: scale(0.97); }
   100% { opacity: 0; max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; border-width: 0; transform: scale(0.97); }
 }
+
+/* L'arrivée d'un proche, côté famille (components/arriveeProche.tsx, la maquette d'Elisa du 21 déc.) : le ciel de sa
+   maquette, le nom de la maison en étiquette, Mochi qui tient le personnage du nouveau venu dans son cadre. */
+.arrivee {
+  background:
+    radial-gradient(70% 34% at 50% 38%, rgba(214, 150, 255, 0.32), transparent 72%),
+    linear-gradient(180deg, #6f3acf 0%, #7d48dc 16%, #6a37c4 46%, #5428ad 62%, #4621a5 72%, #37198c 88%, #2d1282 100%);
+  padding-top: calc(var(--sat) + 12px);
+}
+.arrivee-maison { display: inline-flex; align-self: center; align-items: center; gap: 10px; max-width: 100%; margin: 0; padding: 10px 22px 10px 18px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.38); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font-weight: 800; font-size: 18px; line-height: 1.15; animation: serieMonte 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.1s both; }
+.arrivee-maison svg { width: 22px; height: 22px; flex: none; stroke-width: 2.3; }
+.arrivee-maison span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arrivee-centre { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 430px; margin: 0 auto; }
+/* l'image va d'un bord à l'autre (son ciel continue celui de l'écran), et rapetisse sur un petit écran */
+.arrivee-art { position: relative; flex: none; width: min(calc(100% + 44px), calc((100dvh - var(--sat) - var(--sab) - 330px) * 852 / 830));
+  aspect-ratio: 852 / 830; margin: 2px -22px 6px;
+  /* fondue dans le ciel en haut et en bas (elle va d'un bord à l'autre ; sur un petit écran, voir plus bas) */
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent);
+  animation: arriveeMochi 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) 0.05s both; }
+.arrivee-flotte { position: absolute; inset: 0; animation: arriveeFlotte 4.2s ease-in-out 0.8s infinite alternate; }
+.arrivee-mochi { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arrivee-photo { position: absolute; translate: -50% -50%; border-radius: 50%; overflow: hidden; animation: arriveePhoto 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s both; }
+.arrivee-photo > span { display: block; }
+.arrivee-coeur { position: absolute; height: auto; filter: drop-shadow(0 3px 5px rgba(120, 30, 90, 0.35)); transform-origin: 50% 60%;
+  animation: arriveeCoeur 0.5s cubic-bezier(0.34, 1.8, 0.64, 1) 0.85s both, arriveeBat 1.6s ease-in-out 1.6s infinite; }
+.arrivee-titre { font-size: 38px; }
+.arrivee-sous { font-size: 19px; }
+.arrivee-ok { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.arrivee-ok svg { width: 24px; height: 24px; flex: none; }
+@keyframes arriveeMochi { from { opacity: 0; transform: translateY(24px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes arriveeFlotte { to { transform: translateY(-5px); } }
+@keyframes arriveePhoto { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
+@keyframes arriveeCoeur { from { opacity: 0; transform: scale(0.2) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes arriveeBat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.14); } 28% { transform: scale(1); } 42% { transform: scale(1.09); } 56% { transform: scale(1); } }
+@media (max-width: 360px) { .arrivee-titre { font-size: 31px; } }
+/* un petit écran : l'image rapetisse et ne touche plus les bords, ses côtés se fondent aussi dans le ciel */
+@media (max-height: 800px) {
+  .arrivee-art {
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    mask-composite: intersect;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .arrivee-maison, .arrivee-art, .arrivee-flotte, .arrivee-photo, .arrivee-coeur { animation: none; } }

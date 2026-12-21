@@ -1,5 +1,6 @@
 import type { SceneAccueil } from '../lib/scenesAccueil'
 import type { Member } from '../lib/types'
+import { ArriveeProche } from './arriveeProche'
 import { EcranPanda } from './victoire'
 
 // Les grands moments de l'accueil (lib/scenesAccueil.ts) : l'anniversaire du jour, mon arrivée dans la maison, celle d'un
@@ -7,7 +8,15 @@ import { EcranPanda } from './victoire'
 
 const premier = (nom: string) => nom.split(' ')[0]
 
-export function SceneAccueilPanda({ s, prenom, onCarte, onBisou, onClose }: { s: SceneAccueil; prenom: string; onCarte: (to: string | null) => void; onBisou: (m: Member) => void; onClose: () => void }) {
+export function SceneAccueilPanda({ s, prenom, maison, nombre, onCarte, onBisou, onClose }: {
+  s: SceneAccueil; prenom: string
+  /** le nom de la maison et combien on y est (l'arrivée d'un proche) */
+  maison: string; nombre: number
+  onCarte: (to: string | null) => void
+  /** l'arrivée d'un proche : « Lui souhaiter la bienvenue », une petite attention pour lui */
+  onBisou: (m: Member) => void
+  onClose: () => void
+}) {
   if (s.k === 'anniv-moi')
     return (
       <EcranPanda
@@ -57,20 +66,6 @@ export function SceneAccueilPanda({ s, prenom, onCarte, onBisou, onClose }: { s:
         mots={['Un gros câlin !', 'Fais comme chez toi !', 'Je suis Panda, enchanté !']}
       />
     )
-  return (
-    <EcranPanda
-      nom="bienvenue"
-      tag="Bienvenue !"
-      titre={
-        <>
-          <em>{premier(s.m.display_name)}</em> a rejoint la maison !
-        </>
-      }
-      sous="Fais-lui un petit coucou"
-      ok="Lui faire un bisou"
-      onOk={() => onBisou(s.m)}
-      autre={{ label: 'Plus tard', onClick: onClose }}
-      mots={['Un gros câlin !', 'Plus on est de fous…', 'La maison s’agrandit !']}
-    />
-  )
+  // un proche vient d'arriver : « Ely nous rejoint ! », Mochi tient son personnage (Elisa, 21 déc.)
+  return <ArriveeProche membre={s.m} maison={maison} nombre={nombre} onBienvenue={() => onBisou(s.m)} onContinuer={onClose} />
 }

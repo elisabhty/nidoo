@@ -462,7 +462,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         setSheet(null)
         setDessin({ to: id })
       }} />}
-      {sheet === 'demandes' && admin && <Sheet title={fenetreDemandes?.titre ?? titreDemandes(state.requests)} onClose={() => setSheet(null)}><JoinRequests places={places} liste={fenetreDemandes?.liste ?? state.requests.length > 1} onFini={() => setSheet(null)} /></Sheet>}
+      {sheet === 'demandes' && admin && <Sheet title={fenetreDemandes?.titre ?? titreDemandes(state.requests)} onClose={() => setSheet(null)}><JoinRequests places={places} liste={fenetreDemandes?.liste ?? state.requests.length > 1} onFini={() => setSheet(null)} onBienvenue={(id) => (setSheet(null), setDessin({ to: id }))} /></Sheet>}
       {proche && (
         <Sheet title={proche.display_name} onClose={() => setProcheId(null)}>
           {/* la fiche d'un proche (Elisa, 21 déc. : « de manière plus ui ux ») : son personnage en grand, puis son humeur du

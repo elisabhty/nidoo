@@ -556,8 +556,10 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
         <SceneAccueilPanda
           s={moment}
           prenom={me.display_name.split(' ')[0]}
+          maison={family.name}
+          nombre={state.members.length}
           onCarte={(to) => (tap(), setMoment(null), setSheet({ k: 'dessin', to, carte: 'anniversaire' }))}
-          onBisou={(m) => (tap(), setMoment(null), setSheet({ k: 'pensee', to: m }))}
+          onBisou={(m) => (tap(), setMoment(null), setSheet({ k: 'dessin', to: m.id }))}
           onClose={() => (tap(), setMoment(null))}
         />
       )}
