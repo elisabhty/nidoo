@@ -22,6 +22,16 @@ export type EnvieLieu = {
   fait_par?: string | null
   /** l'événement de l'agenda où on y va (Elisa, 20 déc.) */
   event_id?: string | null
+  /** les réactions des proches, une chacun : { membre → réaction du Fil } (Elisa, 21 déc.) */
+  reactions?: Record<string, string>
+}
+
+/** Les réactions d'une adresse, une fois la mienne changée (null : retirée). */
+export function avecReaction(reactions: Record<string, string> | undefined, moi: string, cle: string | null): Record<string, string> {
+  const r = { ...(reactions ?? {}) }
+  if (cle) r[moi] = cle
+  else delete r[moi]
+  return r
 }
 export type Verdict = 'pepite' | 'sympa' | 'bof'
 export type NouvelleEnvieLieu = Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'lien' | 'photo' | 'added_by' | 'moment_id'> & { lat?: number | null; lon?: number | null }

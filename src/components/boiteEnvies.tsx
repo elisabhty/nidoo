@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { surEcran } from './surEcran'
-import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, SmilePlus, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
@@ -13,10 +13,12 @@ import { ImporterRecetteSheet } from './importerRecette'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
 import { EventSheet } from './sheets'
+import { ChoixRapide, QuiAReagi, ReactionImg, ToutesReactions } from './reactions'
+import { lesPlusDonnees, motDe, reaction, retenir } from '../lib/reactions'
 import { useHome } from '../lib/store'
 import { allerALEvenement, useDemandeLieuEnvie } from '../lib/demandes'
 import { prevuLe } from '../lib/liensEvenements'
-import { cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
+import { avecReaction, cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
 import type { FamEvent } from '../lib/types'
 import { ago, errorText } from '../lib/util'
 import { ouvrirLieu } from '../lib/plans'
@@ -67,7 +69,8 @@ function sortiePourAgenda(x: EnvieLieu): FamEvent {
     yearly: false,
     created_by: null,
     lieu: x.adresse ? `${x.titre}\n${x.adresse}` : x.titre,
-    description: [x.note, lienEnvie(x.lien) && (estVideo(x.lien) ? `La vidéo : ${x.lien}` : x.lien)].filter(Boolean).join('\n') || null,
+    // le lien seul sur sa ligne : la fiche en fait un bouton (« Voir la vidéo sur TikTok »)
+    description: [x.note, lienEnvie(x.lien)].filter(Boolean).join('\n') || null,
     members: [],
   }
 }
@@ -331,6 +334,42 @@ export function BadgeVerdict({ cle, className = '' }: { cle: Verdict | null | un
 /** Le temps qu'une feuille redescende (elle met 0,3 s) : la liste ne change qu'ensuite, sinon on ne voit rien bouger. */
 const APRES_FEUILLE = 240
 
+/** « Réagir » sous une adresse ; une fois qu'on a réagi, sa réaction (la retoucher : en changer ou la retirer). */
+function BoutonReagirLieu({ ma, onOuvrir }: { ma?: string; onOuvrir: (el: HTMLElement) => void }) {
+  const r = reaction(ma)
+  if (!r)
+    return (
+      <button type="button" onClick={(e) => onOuvrir(e.currentTarget)} aria-haspopup="true" aria-label="Réagir" className="presse flex min-h-11 shrink-0 select-none items-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume">
+        <SmilePlus size={18} strokeWidth={2.2} aria-hidden="true" /> Réagir
+      </button>
+    )
+  return (
+    <button type="button" onClick={(e) => onOuvrir(e.currentTarget)} aria-haspopup="true" aria-label={`Ta réaction : ${motDe(r)}. Toucher pour en changer ou la retirer`} className="presse flex min-h-11 min-w-0 select-none items-center">
+      <span className="flex h-8 min-w-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-2 pr-3 text-note font-bold text-teinte-fonce">
+        <span key={r.cle} className="coeur-touche flex shrink-0"><ReactionImg r={r} size={18} /></span>
+        <span className="truncate">{motDe(r)}</span>
+      </span>
+    </button>
+  )
+}
+
+/** Ce que les proches en disent : les cœurs et les réactions les plus données, et combien ils sont ; un toucher : qui.
+ *  Rien quand on est seul à avoir réagi (son bouton le dit déjà). */
+function ResumeReactions({ reacs, aimeurs, moi, onQui }: { reacs: { member_id: string; emoji: string }[]; aimeurs: string[]; moi: string; onQui: () => void }) {
+  const gens = [...new Set([...aimeurs, ...reacs.map((r) => r.member_id)])]
+  if (!gens.some((id) => id !== moi)) return null
+  const sortes = lesPlusDonnees(reacs.map((r) => r.emoji)).slice(0, aimeurs.length ? 2 : 3)
+  return (
+    <button type="button" onClick={onQui} aria-label={`${gens.length} ${gens.length > 1 ? 'personnes ont réagi' : 'personne a réagi'} : voir qui`} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-note font-bold text-brume">
+      <span className="flex shrink-0 -space-x-1" aria-hidden="true">
+        {aimeurs.length > 0 && <span className="grid size-5 place-items-center rounded-full bg-white"><Heart size={14} strokeWidth={2.4} fill="currentColor" className="text-[#C2456E]" /></span>}
+        {sortes.map((r) => <span key={r.cle} className="grid size-5 place-items-center rounded-full bg-white"><ReactionImg r={r} size={16} /></span>)}
+      </span>
+      {gens.length}
+    </button>
+  )
+}
+
 function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: EnvieLieu; index: number; setListe: (f: (l: EnvieLieu[] | null) => EnvieLieu[] | null) => void; recharger: () => Promise<void>; ranger: (id: string, patch: Partial<EnvieLieu>) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
@@ -339,7 +378,28 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
   const [planifier, setPlanifier] = useState(false)
   const [partager, setPartager] = useState(false)
   const [verdict, setVerdict] = useState(false)
+  // les réactions (Elisa, 21 déc. : « que les gens de la wishlist puissent liker les restos et sorties et mettre des
+  // réactions ») : celles du Fil, une chacun ; « J'aime », c'est « moi aussi j'en ai envie »
+  const [choixReac, setChoixReac] = useState<HTMLElement | null>(null)
+  const [toutesReac, setToutesReac] = useState(false)
+  const [quiReac, setQuiReac] = useState(false)
   const membre = (id: string | null) => state.members.find((m) => m.id === id) ?? (moi === id ? state.me : null)
+  const reacs = Object.entries(x.reactions ?? {}).filter(([id, e]) => !!reaction(e) && !!membre(id)).map(([member_id, emoji]) => ({ member_id, emoji }))
+  const maReac = reacs.find((r) => r.member_id === moi)?.emoji
+  const aimeurs = (x.aussi ?? []).filter((id) => id !== x.added_by && !!membre(id))
+  const reagir = async (cle: string | null) => {
+    setChoixReac(null)
+    setToutesReac(false)
+    select()
+    if (cle) retenir(cle)
+    setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, reactions: avecReaction(y.reactions, moi, cle) } : y)) ?? l)
+    try {
+      await api.reagirEnvieLieu(fid, x.id, cle)
+    } catch (e) {
+      toast(errorText(e), 'err')
+      void recharger()
+    }
+  }
   const qui = membre(x.added_by)
   const testeur = x.fait_at ? membre(x.fait_par ?? null) : null
   const envies = enviesDe(x)
@@ -363,6 +423,18 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
       void recharger()
     }
   }
+  // J'aime, Réagir, et ce que les proches en disent (un toucher : qui)
+  const social = (
+    <>
+      {x.added_by !== moi && !x.fait_at && (
+        <button type="button" onClick={() => void aussi()} aria-pressed={jen} aria-label={jen ? 'Je n’aime plus' : 'J’aime, j’en ai envie aussi'} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1 text-note font-bold ${jen ? 'text-[#C2456E]' : 'text-brume'}`}>
+          <Heart key={String(jen)} size={18} strokeWidth={2.3} fill={jen ? 'currentColor' : 'none'} className={jen ? 'coeur-touche' : ''} aria-hidden="true" /> J’aime
+        </button>
+      )}
+      <BoutonReagirLieu ma={maReac} onOuvrir={(el) => { select(); setChoixReac(el) }} />
+      <ResumeReactions reacs={reacs} aimeurs={x.fait_at ? [] : aimeurs} moi={moi} onQui={() => { tap(); setQuiReac(true) }} />
+    </>
+  )
   // « Y retourner » : l'adresse revient dans la liste à tester (son verdict s'efface avec)
   const remettre = async () => {
     tap()
@@ -443,30 +515,29 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
             <p className="mt-1 flex items-center gap-1.5 text-note text-brume">
               {qui && <Avatar m={qui} size={18} />}
               <span className="truncate">{`${qui ? (qui.id === moi ? 'Ajouté par toi' : 'Ajouté par ' + qui.display_name) : 'Ajouté'} · ${ago(x.created_at)}`}</span>
-              {/* « moi aussi j'en ai envie », en réponse à qui l'a ajoutée */}
-              {x.added_by !== moi && (
-                <button type="button" onClick={() => void aussi()} aria-pressed={jen} aria-label={jen ? 'Je n’en ai plus envie' : 'Moi aussi j’en ai envie'} className="presse -my-2.5 -mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-full text-[#C2456E]">
-                  <Heart size={19} strokeWidth={2.4} fill={jen ? 'currentColor' : 'none'} className={jen ? 'anim-pop' : ''} />
-                </button>
-              )}
+            </p>
+          )}
+          {/* qui l'a testé (Elisa, 15 déc.) ; les plus anciens ne le disent pas */}
+          {x.fait_at && (
+            <p className="mt-1 flex items-center gap-1.5 text-note text-brume">
+              {testeur && <Avatar m={testeur} size={18} />}
+              <span className="truncate">{testeur ? `${fait} par ${testeur.id === moi ? 'toi' : testeur.display_name}` : fait} · {ago(x.fait_at)}</span>
             </p>
           )}
         </div>
       </div>
       {x.fait_at ? (
-        // déjà testé : quand, et deux gestes discrets (y retourner, modifier)
-        <div className="mt-2.5 flex items-center gap-1 border-t border-trait pt-1.5 text-note text-brume">
-          {/* qui l'a testé (Elisa, 15 déc.) ; les plus anciens ne le disent pas */}
-          {testeur && <Avatar m={testeur} size={18} />}
-          <span className="min-w-0 flex-1 truncate">{testeur ? `${fait} par ${testeur.id === moi ? 'toi' : testeur.display_name}` : fait} · {ago(x.fait_at)}</span>
-          <button type="button" onClick={() => void remettre()} className="presse flex min-h-10 items-center gap-1 px-1.5 font-bold text-teinte-fonce">
+        // déjà testé : les réactions, et deux gestes discrets (y retourner, modifier)
+        <div className="mt-2.5 flex items-center gap-x-1.5 border-t border-trait pt-0.5 -mb-1 text-note text-brume">
+          {social}
+          <button type="button" onClick={() => void remettre()} className="presse ml-auto flex min-h-11 shrink-0 items-center gap-1 px-1.5 font-bold text-teinte-fonce">
             <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" /> Y retourner
           </button>
-          <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 grid size-10 place-items-center rounded-full text-brume"><MoreHorizontal size={18} /></button>
+          <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 grid size-10 shrink-0 place-items-center rounded-full text-brume"><MoreHorizontal size={18} /></button>
         </div>
       ) : (
-        // un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »), sur une seule ligne :
-        // sur un iPhone étroit, « Partager » garde son icône seule
+        <>
+        {/* un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop ») */}
         <div className="mt-2 flex items-center gap-x-2.5">
           <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
             <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
@@ -480,13 +551,21 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
               <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Planifier
             </button>
           )}
-          {/* dans le Fil, quand on veut (Elisa, 17 déc.) */}
-          <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le fil`} className="presse flex min-h-11 shrink-0 items-center justify-center gap-1.5 text-note font-bold text-teinte-fonce @max-[350px]:-mx-1.5 @max-[350px]:min-w-10">
-            <Share2 size={14} strokeWidth={2.4} aria-hidden="true" className="shrink-0" /> <span className="@max-[350px]:hidden">Partager</span>
-          </button>
           <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-full text-brume"><MoreHorizontal size={19} /></button>
         </div>
+        {/* J'aime, Réagir, Partager : ensemble, sous un trait, comme sous une publication du Fil */}
+        <div className="mt-1.5 flex items-center gap-x-1.5 border-t border-trait pt-0.5 -mb-1">
+          {social}
+          {/* dans le Fil, quand on veut (Elisa, 17 déc.) ; sur un iPhone étroit, son icône seule */}
+          <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le fil`} className="presse ml-auto flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume @max-[340px]:min-w-10">
+            <Share2 size={17} strokeWidth={2.3} aria-hidden="true" className="shrink-0" /> <span className="@max-[340px]:hidden">Partager</span>
+          </button>
+        </div>
+        </>
       )}
+      {choixReac && <ChoixRapide ancre={choixReac} ma={maReac} onChoix={(c) => void reagir(c)} onPlus={() => { tap(); setChoixReac(null); setToutesReac(true) }} onClose={() => setChoixReac(null)} />}
+      {toutesReac && <ToutesReactions ma={maReac} onChoix={(c) => void reagir(c)} onClose={() => setToutesReac(false)} />}
+      {quiReac && <QuiAReagi liste={reacs} aiment={x.fait_at ? [] : aimeurs} onClose={() => setQuiReac(false)} />}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
       {planifier && surEcran(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} envie0={x} onClose={() => setPlanifier(false)} />)}
       {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}

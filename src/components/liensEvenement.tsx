@@ -190,10 +190,10 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
     const s = folderStats(folders, state.folderItems, f)
     lignes.push({ cle: f.id, art: <MiniCouverture folder={f} cover={s.cover} />, titre: f.name === nomAlbum ? 'L’album' : f.name, detail: contentLine(s), agir: () => ouvrirAlbum(f.id) })
   }
-  if (nouvelAlbum) lignes.push({ cle: 'album+', art: <Images size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: 'Ajouter un album', plus: true, agir: () => void ajouterAlbum(), occupe: occupe === 'album' })
+  if (nouvelAlbum) lignes.push({ cle: 'album+', art: <Images size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: 'Associer un album photo', plus: true, agir: () => void ajouterAlbum(), occupe: occupe === 'album' })
   if (relie) {
     const I = relie.genre === 'resto' ? Utensils : Ticket
-    lignes.push({ cle: 'lieu', art: relie.photo ? <img src={relie.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" /> : <I size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: relie.titre, detail: relie.genre === 'resto' ? 'Le resto, dans la wishlist' : 'La sortie, dans la wishlist', agir: () => void gererLieu(relie), occupe: occupe === 'lieu' })
+    lignes.push({ cle: 'lieu', art: relie.photo ? <img src={relie.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" /> : <I size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: relie.titre, detail: relie.genre === 'resto' ? 'Retrouver ce resto dans la Wishlist' : 'Retrouver cette sortie dans la Wishlist', agir: () => void gererLieu(relie), occupe: occupe === 'lieu' })
   } else if (proposes.length) {
     const titre = genres.length > 1 ? 'Relier un resto ou une sortie' : genres[0] === 'resto' ? 'Relier un resto de la wishlist' : 'Relier une sortie de la wishlist'
     lignes.push({ cle: 'lieu+', art: genres[0] === 'lieu' ? <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <Utensils size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre, plus: true, agir: () => void choisirLieu(titre, proposes), occupe: occupe === 'lieu' })

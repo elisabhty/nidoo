@@ -78,3 +78,16 @@ test('la fiche d’une envie : seulement un lien Google Maps ou Plans', () => {
   assert.deepEqual(ficheDe(MAPS), { genre: 'carte', url: MAPS, nom: 'Google Maps' })
   for (const l of ['https://www.tiktok.com/@a/video/1', '', null, undefined]) assert.equal(ficheDe(l), undefined)
 })
+
+test('une vidéo seule (même précédée de « La vidéo : ») devient « Voir la vidéo sur TikTok »', () => {
+  const url = 'https://www.tiktok.com/@paris/video/123'
+  for (const t of [url, `La vidéo : ${url}`, `vidéo: ${url}`]) {
+    const n = lireNotes(t)
+    assert.deepEqual(n.morceaux, [], t)
+    assert.deepEqual(n.seuls, [{ genre: 'site', url, nom: 'TikTok', video: true }], t)
+  }
+  // une phrase autour : le lien reste dans le texte
+  assert.equal(lireNotes(`Regarde la vidéo : ${url} avant`).seuls.length, 0)
+  // un site qui n'est pas une vidéo garde son libellé de texte
+  assert.equal(lireNotes('La vidéo : https://www.fnac.com/x').seuls.length, 0)
+})

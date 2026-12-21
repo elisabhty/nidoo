@@ -1,6 +1,6 @@
 import { accesCreation, evenementVisible, preparatifAutorise } from './accesAgenda'
 import { peutModifierEvenement } from './droits'
-import { apresGeste, enviesVisibles, type EnvieLieu, type Envies } from './envies'
+import { apresGeste, avecReaction, enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import type { CategoriePerso } from './categoriesTaches'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
@@ -1204,6 +1204,13 @@ export function createLocalBackend(): Backend {
       const f = fam(fid)
       const moi = myId(f)
       f.lieux = (f.lieux ?? []).map((x) => (x.id === id ? { ...x, aussi: oui ? [...new Set([...(x.aussi ?? []), moi])] : (x.aussi ?? []).filter((m) => m !== moi) } : x))
+      save()
+    },
+    async reagirEnvieLieu(fid, id, emoji) {
+      const f = fam(fid)
+      const moi = myId(f)
+      if (emoji !== null && (emoji.length < 1 || [...emoji].length > 8)) throw new Error('REACTION_INVALIDE')
+      f.lieux = (f.lieux ?? []).map((x) => (x.id === id ? { ...x, reactions: avecReaction(x.reactions, moi, emoji) } : x))
       save()
     },
     async retirerEnvieLieu(fid, id) {

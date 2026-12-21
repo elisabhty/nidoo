@@ -23,7 +23,7 @@ import { partagerTexte } from '../lib/share'
 import { ouvrirAdresse, suivreRoute } from '../lib/plans'
 import { routeEvenement } from '../lib/allerEvenement'
 import { lienDuLieu, lireNotes } from '../lib/liensNotes'
-import { ICONES_LIEN, libelleLien, TexteNotes, versLien } from './notesEvenement'
+import { iconeLien, libelleLien, TexteNotes, versLien } from './notesEvenement'
 import { useLienTaches } from '../lib/lienTaches'
 import { quandCourt } from '../lib/quandEvenement'
 import { ChampsLieu } from './champLieu'
@@ -1867,7 +1867,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const d0 = new Date()
   d0.setHours(0, 0, 0, 0)
   // la date en court (Elisa, 3 déc. : « Du 31 déc. 2026 au 22 janv. 2027 ») ; un seul jour garde son nom
-  const quand = quandCourt(at, fin, { plusieurs: joursEnPlus(ev) > 0, journee: ev.all_day })
+  const quand = quandCourt(at, fin, { plusieurs: joursEnPlus(ev) > 0, journee: ev.all_day, long: true })
   const diff = joursAvantDate(at, d0)
   const birthday = ev.kind === 'anniversaire'
   const soon = diff < 0 ? fin < d0 ? 'Passé' : 'En ce moment' : birthday ? libelleCompteAReboursAnniversaire(at, d0) : diff === 0 ? 'Aujourd’hui' : diff === 1 ? 'Demain' : diff <= 60 ? `Dans ${diff} jours` : null
@@ -1876,7 +1876,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   if (copie) return <EventSheet modele={ev} prep0={taches.filter(familial).map((t) => t.title)} onClose={() => setCopie(false)} />
   const concernes = (ev.members ?? []).length ? state.members.filter((m) => ev.members!.includes(m.id)) : []
   const noms = concernes.map((m) => (m.id === state.me.id ? 'toi' : m.display_name))
-  const qui = !concernes.length ? 'Toute la maison' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
+  const qui = !concernes.length ? 'Tous les membres de la maison' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
   // l'anniversaire d'un membre : sa tête à la place de l'image
   const fete = birthday ? state.members.find((m) => anniversaireDe(m, [ev])) : undefined
   // plus de « Supprimer ? » à confirmer : la fiche redescend, l'événement se barre à sa place et « Annuler » le rend (Elisa,
@@ -2051,7 +2051,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
               <span className={`block wrap-break-word ${lieuVu?.endroit || lireLieu(lieuEv).nom ? 'font-semibold' : ''}`}>{lienColle ? lienColle.reste || lienColle.lien.nom : lieuVu?.titre ?? lieuEv}</span>
               {lieuVu?.detail && !lienColle && <span className="block wrap-break-word text-note text-brume">{lieuVu.detail}</span>}
               {/* ce que fait la ligne, en violet : on voit qu'elle se touche (Elisa, 17 déc.) */}
-              {route && <span className="block text-note font-semibold text-teinte-fonce">{'lien' in route ? `Ouvrir ${route.lien.nom}` : 'Ouvrir l’itinéraire'}</span>}
+              {route && <span className="block text-note font-semibold text-teinte-fonce">{'lien' in route ? `Ouvrir ${route.lien.nom}` : 'Voir l’itinéraire'}</span>}
             </Info>
           </button>
         )}
@@ -2087,7 +2087,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           </Info>
         )}
         {notes.seuls.map((l, k) => {
-          const Icone = ICONES_LIEN[l.genre]
+          const Icone = iconeLien(l)
           return (
             <a key={l.url} {...versLien(l)} onClick={() => tap()} className="presse-ligne block w-full text-left">
               <Info icone={<Icone size={18} strokeWidth={2.3} />} fleche dernier={k === notes.seuls.length - 1}>
@@ -2111,13 +2111,20 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       {author && (
         <p className="mt-4 flex items-center justify-center gap-1.5 text-note text-brume">
           <Avatar m={author} size={18} />
-          {author.id === state.me.id ? 'Ajouté par toi' : `Ajouté par ${author.display_name}`}
+          {/* « Sortie ajoutée par toi » (Elisa, 21 déc.) */}
+          {`${AJOUTE_PAR[ev.kind] ?? 'Événement ajouté par'} ${author.id === state.me.id ? 'toi' : author.display_name}`}
         </p>
       )}
     </Sheet>
   )
 }
 
+
+/** En bas de la fiche : « Sortie ajoutée par toi » (Elisa, 21 déc.), le nom du genre accordé */
+const AJOUTE_PAR: Partial<Record<string, string>> = {
+  anniversaire: 'Anniversaire ajouté par', evenement: 'Fête ajoutée par', rdv: 'Rendez-vous ajouté par', activite: 'Activité ajoutée par',
+  repas: 'Repas ajouté par', sortie: 'Sortie ajoutée par', vacances: 'Vacances ajoutées par',
+}
 
 /** « À préparer » (Elisa, 3 déc.) : une carte qui se replie, repliée à l'ouverture de la fiche. Toute la ligne du titre
  *  l'ouvre ; « 1/3 » et sa petite barre restent visibles repliée ; tout fait : « Tout est prêt », en vert. Le champ
@@ -2231,21 +2238,21 @@ function PreparationEvenement({ ev, taches }: { ev: FamEvent; taches: ListItem[]
     <div className="relative mt-3">
     {/* la seconde carte qui dépassait dessous, repliée, se lisait comme un bout qui sort du cadre (Elisa, 11 déc.) :
         retirée ; le chevron dit déjà que la carte s'ouvre */}
-    <section className="groupe relative" aria-label="À préparer">
+    <section className="groupe relative" aria-label="Préparatifs">
       <button
         type="button"
         onClick={basculer}
         aria-expanded={total ? ouvert : undefined}
         aria-controls={total ? 'fiche-preparatifs' : undefined}
-        aria-label={!total ? 'À préparer : ajouter une tâche' : `À préparer, ${pret ? 'tout est prêt' : `${terminees.length} sur ${total} ${total === 1 ? 'faite' : 'faites'}`}`}
+        aria-label={!total ? 'Préparatifs : ajouter une tâche' : `Préparatifs, ${pret ? 'tout est prêt' : `${terminees.length} sur ${total} ${total === 1 ? 'faite' : 'faites'}`}`}
         className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 pt-2.5 text-left"
         style={{ paddingBottom: total ? 6 : 10 }}
       >
         <ListChecks size={19} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
-        <span className="min-w-0 flex-1 font-rond text-titre3 leading-tight">À préparer</span>
+        <span className="min-w-0 flex-1 font-rond text-titre3 leading-tight">Préparatifs</span>
         {!total ? (
-          <span className="flex items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-note font-bold text-teinte-fonce">
-            <Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-note font-bold text-teinte-fonce">
+            <Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter une tâche
           </span>
         ) : (
           <>

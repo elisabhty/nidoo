@@ -1,9 +1,11 @@
 // Les réactions du fil, à l'écran : leur image, la planche de toutes les réactions, et qui a réagi.
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Heart, Plus } from 'lucide-react'
 import { FEUTRINE, PANDA, RAPIDES, CLAVIER, premierEmoji, reaction, recentes, type Reac } from '../lib/reactions'
 import { select, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { StickerImg } from './stickers'
+import { surEcran } from './surEcran'
 import { Art, Avatar, Btn, Sheet } from './ui'
 
 /** Une réaction : une image du panda, un émoji en feutrine, ou un émoji du clavier. */
@@ -103,45 +105,102 @@ export function ToutesReactions({ ma, onChoix, onClose }: { ma?: string; onChoix
   )
 }
 
-/** Qui a réagi, et comment (en touchant les réactions sous une publication). */
-export function QuiAReagi({ momentId, onClose }: { momentId: string; onClose: () => void }) {
+/** Qui a réagi, et comment (en touchant les réactions sous une publication). Pour une adresse de la Wishlist
+ *  (Elisa, 21 déc.) : ses réactions (`liste`), et qui l'aime (`aiment`, un cœur). */
+export function QuiAReagi({ momentId, liste, aiment = [], onClose }: { momentId?: string; liste?: { member_id: string; emoji: string }[]; aiment?: string[]; onClose: () => void }) {
   const { state } = useHome()
   const { me, members, reactions } = state
-  const toutes = reactions
-    .filter((r) => r.moment_id === momentId && reaction(r.emoji))
-    .map((r) => ({ r: reaction(r.emoji)!, m: members.find((x) => x.id === r.member_id) }))
+  const membre = (id: string) => members.find((x) => x.id === id) ?? (id === me.id ? me : undefined)
+  const source = liste ?? reactions.filter((r) => r.moment_id === momentId)
+  const reacs = source.filter((r) => reaction(r.emoji)).map((r) => ({ r: reaction(r.emoji)!, id: r.member_id }))
+  // une ligne par personne : son cœur, sa réaction, ou les deux
+  const ids = [...new Set([...aiment, ...reacs.map((x) => x.id)])]
+  const toutes = ids
+    .map((id) => ({ m: membre(id), r: reacs.find((x) => x.id === id)?.r ?? null, aime: aiment.includes(id) }))
     .filter((x) => x.m)
     .sort((a, b) => (a.m!.id === me.id ? -1 : b.m!.id === me.id ? 1 : 0))
-  const sortes = [...new Map(toutes.map((x) => [x.r.cle, x.r])).values()]
+  const sortes = [...new Map(toutes.filter((x) => x.r).map((x) => [x.r!.cle, x.r!])).values()]
+  const nbAiment = toutes.filter((x) => x.aime).length
   const [filtre, setFiltre] = useState<string | null>(null)
-  const vues = filtre ? toutes.filter((x) => x.r.cle === filtre) : toutes
+  const vues = filtre === '♥' ? toutes.filter((x) => x.aime) : filtre ? toutes.filter((x) => x.r?.cle === filtre) : toutes
   return (
     <Sheet title="Réactions" onClose={onClose}>
-      {sortes.length > 1 && (
+      {sortes.length + (nbAiment ? 1 : 0) > 1 && (
         <div className="no-bar -mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Trier les réactions">
           <button onClick={() => { select(); setFiltre(null) }} aria-pressed={!filtre} className={`presse flex h-10 shrink-0 items-center rounded-full px-3.5 text-note font-bold ${!filtre ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
             Toutes · {toutes.length}
           </button>
+          {nbAiment > 0 && (
+            <button onClick={() => { select(); setFiltre('♥') }} aria-pressed={filtre === '♥'} aria-label={`J’aime : ${nbAiment}`} className={`presse flex h-10 shrink-0 items-center gap-1.5 rounded-full pl-2.5 pr-3 text-note font-bold ${filtre === '♥' ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+              <Heart size={18} strokeWidth={2.4} fill="currentColor" className={filtre === '♥' ? '' : 'text-[#C2456E]'} aria-hidden="true" />
+              {nbAiment}
+            </button>
+          )}
           {sortes.map((r) => (
-            <button key={r.cle} onClick={() => { select(); setFiltre(r.cle) }} aria-pressed={filtre === r.cle} aria-label={`${r.emoji ?? r.label} : ${toutes.filter((x) => x.r.cle === r.cle).length}`} className={`presse flex h-10 shrink-0 items-center gap-1 rounded-full pl-2 pr-3 text-note font-bold ${filtre === r.cle ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+            <button key={r.cle} onClick={() => { select(); setFiltre(r.cle) }} aria-pressed={filtre === r.cle} aria-label={`${r.emoji ?? r.label} : ${toutes.filter((x) => x.r?.cle === r.cle).length}`} className={`presse flex h-10 shrink-0 items-center gap-1 rounded-full pl-2 pr-3 text-note font-bold ${filtre === r.cle ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
               <ReactionImg r={r} size={24} />
-              {toutes.filter((x) => x.r.cle === r.cle).length}
+              {toutes.filter((x) => x.r?.cle === r.cle).length}
             </button>
           ))}
         </div>
       )}
       <div className="overflow-hidden rounded-groupe bg-carte shadow-carte">
-        {vues.map(({ r, m }, i) => (
+        {vues.map(({ r, m, aime }, i) => (
           <div key={m!.id} className={`flex min-h-[58px] items-center gap-3 px-4 ${i ? 'border-t border-trait' : ''}`}>
             <Avatar m={m!} size={38} />
             <span className="min-w-0 flex-1 truncate text-corps font-semibold">{m!.id === me.id ? 'Toi' : m!.display_name}</span>
             <span className="flex items-center gap-1.5 text-note text-brume">
-              {!r.emoji && <span className="max-w-[110px] truncate">{r.label}</span>}
-              <ReactionImg r={r} size={32} />
+              {r && !r.emoji && <span className="max-w-[110px] truncate">{r.label}</span>}
+              {aime && <Heart size={24} strokeWidth={2.4} fill="currentColor" className="text-[#C2456E]" aria-label="J’aime" />}
+              {r && <ReactionImg r={r} size={32} />}
             </span>
           </div>
         ))}
       </div>
     </Sheet>
+  )
+}
+
+/** Les cinq réactions du panda, la sienne si elle vient d'ailleurs, et « + » pour toutes les autres : posées au-dessus
+ *  du bouton qui les ouvre, sur tout l'écran (une carte qui coupe ce qui dépasse ne les cache pas). */
+export function ChoixRapide({ ancre, ma, onChoix, onPlus, onClose }: { ancre: HTMLElement; ma?: string; onChoix: (cle: string | null) => void; onPlus: () => void; onClose: () => void }) {
+  const mienne = reaction(ma)
+  const liste = mienne && !RAPIDES.some((r) => r.cle === mienne.cle) ? [...RAPIDES, mienne] : RAPIDES
+  const boite = useRef<HTMLDivElement>(null)
+  const [place, setPlace] = useState<CSSProperties | null>(null)
+  useLayoutEffect(() => {
+    const cadre = (ancre.closest('.app-frame') as HTMLElement | null) ?? document.body
+    const f = cadre.getBoundingClientRect()
+    const a = ancre.getBoundingClientRect()
+    const l = boite.current?.offsetWidth ?? 300
+    const left = Math.max(8, Math.min(a.left - f.left - 6, f.width - l - 8))
+    // au-dessus du bouton ; trop près du haut, en dessous
+    setPlace(a.top - f.top > 80 ? { left, bottom: f.bottom - a.top + 6 } : { left, top: a.bottom - f.top + 6 })
+  }, [ancre])
+  return surEcran(
+    <>
+      <button type="button" className="absolute inset-0 z-60 cursor-default" aria-label="Fermer les réactions" onClick={onClose} />
+      <div ref={boite} className={`absolute z-61 flex items-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_rgba(29,26,43,0.24)] ${place ? 'anim-pop' : 'invisible left-0 top-0'}`} style={place ?? undefined} role="group" aria-label="Choisir une réaction">
+        {place && liste.map((r, i) => (
+          <button
+            key={r.cle}
+            type="button"
+            onClick={() => onChoix(ma === r.cle ? null : r.cle)}
+            aria-label={r.emoji ? `Réagir avec ${r.emoji}` : r.label}
+            aria-pressed={ma === r.cle}
+            className={`reaction-choix flex h-11 items-center justify-center rounded-full ${liste.length > 5 ? 'w-[42px]' : 'w-11'} ${ma === r.cle ? 'bg-teinte-doux' : ''}`}
+            style={{ animationDelay: `${i * 0.035}s` }}
+          >
+            <ReactionImg r={r} size={32} />
+          </button>
+        ))}
+        {!place && liste.map((r) => <span key={r.cle} className={`block h-11 ${liste.length > 5 ? 'w-[42px]' : 'w-11'}`} />)}
+        <button type="button" onClick={onPlus} aria-label="Plus de réactions" className="reaction-choix ml-0.5 flex h-11 w-11 items-center justify-center rounded-full" style={{ animationDelay: `${liste.length * 0.035}s` }}>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-remplissage text-encre">
+            <Plus size={20} strokeWidth={2.6} />
+          </span>
+        </button>
+      </div>
+    </>,
   )
 }

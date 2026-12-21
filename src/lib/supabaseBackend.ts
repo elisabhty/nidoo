@@ -336,6 +336,10 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.rpc('envie_lieu_aussi', { p_id: id, p_oui: oui })
       if (error) throw new Error(error.message)
     },
+    async reagirEnvieLieu(_fid, id, emoji) {
+      const { error } = await sb.rpc('envie_lieu_reagir', { p_id: id, p_emoji: emoji })
+      if (error) throw new Error(error.message)
+    },
     async retirerEnvieLieu(fid, id) {
       const { error } = await sb.from('envies_lieux').delete().eq('family_id', fid).eq('id', id)
       if (error) throw new Error(error.message)

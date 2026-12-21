@@ -462,6 +462,8 @@ export interface Backend {
   modifierEnvieLieu(familyId: string, id: string, patch: Partial<Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'fait_at' | 'verdict' | 'avis' | 'lat' | 'lon' | 'event_id'>>): Promise<void>
   /** « Moi aussi j'en ai envie » (ou plus) */
   envieLieuAussi(familyId: string, id: string, oui: boolean): Promise<void>
+  /** Ma réaction à une adresse (null : la retirer) */
+  reagirEnvieLieu(familyId: string, id: string, emoji: string | null): Promise<void>
   retirerEnvieLieu(familyId: string, id: string): Promise<void>
   /** Ce que dit un lien (lire-lien, mode « envie ») : un resto, un lieu, un cadeau ; son nom, son adresse, sa photo. */
   lireEnvie(url: string): Promise<EnvieLue>

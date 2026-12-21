@@ -5,7 +5,7 @@ import { estLienCarte, lienDans, nomDuSite } from './lienImport'
 import { liensMedia } from './lienMedia'
 import { lienAppel, numeroValable } from './telephone'
 
-export type LienNote = { genre: 'carte' | 'site' | 'tel' | 'mail'; url: string; /** « Google Maps », « fnac.com », « 06 12 34 56 78 » */ nom: string }
+export type LienNote = { genre: 'carte' | 'site' | 'tel' | 'mail'; url: string; /** « Google Maps », « fnac.com », « 06 12 34 56 78 » */ nom: string; /** une vidéo (TikTok, Instagram, YouTube) : « Voir la vidéo sur TikTok » */ video?: true }
 export type Morceau = string | LienNote
 export type NotesLues = {
   /** le texte, ses liens à leur place ; vide quand il n'y avait que des liens */
@@ -22,8 +22,12 @@ const hote = (url: string) => new URL(url).hostname.toLowerCase()
 /** Un lien web, avec le nom qu'on lui donne. */
 export function lienNomme(url: string): LienNote {
   if (estLienCarte(url)) return { genre: 'carte', url, nom: /apple/.test(hote(url)) ? 'Plans' : 'Google Maps' }
-  return { genre: 'site', url, nom: nomDuSite(hote(url)) }
+  const h = hote(url)
+  return { genre: 'site', url, nom: nomDuSite(h), ...(VIDEO.test(h.replace(/^(www|m|vm)\./, '')) ? { video: true as const } : {}) }
 }
+const VIDEO = /(^|\.)(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)$/i
+/** « La vidéo : <lien> » (les sorties planifiées depuis la Wishlist avant le 21 déc.) : le lien seul, en bouton */
+const ETIQUETTE_VIDEO = /^\s*(?:la\s+)?vid[ée]o\s*:?\s*/i
 
 /** Le lien d'une envie, quand c'est la fiche du lieu dans Google Maps ou Plans. */
 export const ficheDe = (lien: string | null | undefined): LienNote | undefined => (lien && estLienCarte(lien) ? lienNomme(lien) : undefined)
@@ -62,7 +66,9 @@ export function lireNotes(notes: string | null | undefined): NotesLues {
     }
     if (i < ligne.length) morceaux.push(ligne.slice(i))
     // rien d'autre que des liens sur cette ligne (une puce, deux-points ne comptent pas)
-    if (places.length && !morceaux.some((m) => typeof m === 'string' && /[\p{L}\p{N}]/u.test(m))) {
+    const texteLigne = morceaux.filter((m): m is string => typeof m === 'string').join('')
+    const sansEtiquette = places.length && places.every((p) => p.lien.video) ? texteLigne.replace(ETIQUETTE_VIDEO, '') : texteLigne
+    if (places.length && !/[\p{L}\p{N}]/u.test(sansEtiquette)) {
       for (const { lien } of places) if (!seuls.some((s) => s.url === lien.url)) seuls.push(lien)
     } else if (ligne.trim() || (lignes.length && lignes[lignes.length - 1].length)) lignes.push(ligne.trim() ? morceaux : [])
   }
