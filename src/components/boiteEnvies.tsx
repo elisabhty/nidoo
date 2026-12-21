@@ -17,7 +17,7 @@ import { ChoixRapide, QuiAReagi, ReactionImg, ToutesReactions } from './reaction
 import { lesPlusDonnees, motDe, reaction, retenir } from '../lib/reactions'
 import { useHome } from '../lib/store'
 import { allerALEvenement, useDemandeLieuEnvie } from '../lib/demandes'
-import { prevuLe } from '../lib/liensEvenements'
+import { aConfirmer, jourPasse, prevuLe } from '../lib/liensEvenements'
 import { avecReaction, cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
 import type { FamEvent } from '../lib/types'
 import { ago, errorText } from '../lib/util'
@@ -409,7 +409,25 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
   const fait = x.genre === 'resto' ? 'Testé' : 'Fait'
   // planifié dans l'agenda (Elisa, 20 déc.) : « Prévu dim. 27 déc. » à la place de « Planifier », et la fiche de
   // l'événement d'un toucher ; une fois passé (ou l'événement supprimé), « Planifier » revient
-  const prevu = x.event_id ? prevuLe(state.events.find((e) => e.id === x.event_id)) : null
+  const evenement = x.event_id ? state.events.find((e) => e.id === x.event_id) : undefined
+  const prevu = prevuLe(evenement)
+  // « Fait » au bon moment (Elisa, 21 déc. : « sois plus réfléchi pour le Fait ») : pas tant que la sortie est à venir ;
+  // une fois qu'elle a eu lieu, la carte demande « Vous y êtes allés ? » (oui : l'avis, daté du jour de la sortie ;
+  // pas encore : elle redevient une envie à planifier). Sans date prévue, « Fait » reste à portée, en haut à droite.
+  const passee = !x.fait_at ? aConfirmer(evenement) : null
+  const [faitLe, setFaitLe] = useState<string | undefined>(undefined)
+  const pasEncore = async () => {
+    tap()
+    setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, event_id: null } : y)) ?? l)
+    try {
+      await api.modifierEnvieLieu(fid, x.id, { event_id: null })
+      window.dispatchEvent(new Event('nidoo-envies'))
+      toast('C’est noté, ça reste dans vos envies')
+    } catch (e) {
+      toast(errorText(e), 'err')
+      void recharger()
+    }
+  }
 
   const aussi = async () => {
     select()
@@ -500,8 +518,8 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
             {/* pas encore testé : « Testé » à la même place (Elisa, 21 déc. : « le testé on peut le mettre autre part »),
                 une case neutre (14 déc. : en vert, on croyait le resto déjà testé). Le « … » passe en bas à droite, comme
                 sur les adresses déjà testées. */}
-            {!x.fait_at && (
-              <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible -mr-0.5 -mt-[3px] flex h-7 shrink-0 items-center gap-1 rounded-full bg-carte pl-2 pr-2.5 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
+            {!x.fait_at && !prevu && !passee && (
+              <button type="button" onClick={() => { tap(); setFaitLe(undefined); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible -mr-0.5 -mt-[3px] flex h-7 shrink-0 items-center gap-1 rounded-full bg-carte pl-2 pr-2.5 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
                 {/* plus petite qu'une ligne et demie, et rien de négatif dessous : elle ne mord plus sur l'adresse
                     (Elisa, 21 déc. : « pas top le chevauchement ») ; la zone qu'on touche reste de 44 pt (cible) */}
                 <Circle size={14} strokeWidth={2.4} className="text-pale" aria-hidden="true" /> {fait}
@@ -539,6 +557,17 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         </div>
       ) : (
         <>
+        {passee && (
+          <div className="mt-2.5 rounded-[18px] bg-teinte-doux/70 px-3 pb-2.5 pt-2" role="group" aria-label="La sortie a eu lieu">
+            <p className="text-note font-bold text-encre">Vous y êtes allés {jourPasse(passee)} ?</p>
+            <div className="mt-1.5 flex items-center gap-1">
+              <button type="button" onClick={() => { tap(); setFaitLe(passee.toISOString()); setVerdict(true) }} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
+                <Check size={15} strokeWidth={2.8} aria-hidden="true" /> Oui, on donne notre avis
+              </button>
+              <button type="button" onClick={() => void pasEncore()} className="presse min-h-11 px-2.5 text-note font-bold text-teinte-fonce">Pas encore</button>
+            </div>
+          </div>
+        )}
         {/* un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop ») */}
         <div className="mt-2 flex items-center gap-x-2.5">
           <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
@@ -548,7 +577,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
             <button type="button" onClick={() => { tap(); allerALEvenement(x.event_id!) }} aria-label={`${prevu} : voir dans l’agenda`} className="presse flex min-h-11 min-w-0 items-center gap-1.5 text-note font-bold text-teinte-fonce">
               <CalendarCheck size={14} strokeWidth={2.4} aria-hidden="true" className="shrink-0 max-[389px]:hidden" /> <span className="truncate">{prevu}</span>
             </button>
-          ) : (
+          ) : !passee && (
             <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 shrink-0 items-center gap-1.5 text-note font-bold text-teinte-fonce">
               <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Planifier
             </button>
@@ -568,10 +597,12 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
       {choixReac && <ChoixRapide ancre={choixReac} ma={maReac} onChoix={(c) => void reagir(c)} onPlus={() => { tap(); setChoixReac(null); setToutesReac(true) }} onClose={() => setChoixReac(null)} />}
       {toutesReac && <ToutesReactions ma={maReac} onChoix={(c) => void reagir(c)} onClose={() => setToutesReac(false)} />}
       {quiReac && <QuiAReagi liste={reacs} aiment={x.fait_at ? [] : aimeurs} onClose={() => setQuiReac(false)} />}
-      {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
+      {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }}
+        // déjà fait alors qu'elle était prévue plus tard : c'est ici (la pastille ne s'affiche pas tant que c'est à venir)
+        onFait={!x.fait_at && prevu ? () => { setEdition(false); setFaitLe(undefined); window.setTimeout(() => setVerdict(true), APRES_FEUILLE) } : undefined} />}
       {planifier && surEcran(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} envie0={x} onClose={() => setPlanifier(false)} />)}
       {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
-      {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
+      {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} faitLe={faitLe} onClose={() => setVerdict(false)} onFini={(patch) => {
         setVerdict(false)
         window.setTimeout(() => { ranger(x.id, patch); window.setTimeout(() => void recharger(), 600) }, APRES_FEUILLE)
       }} />}
@@ -650,7 +681,7 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
 
 /** « Testé ✓ » : alors, c'était comment ? Le verdict, un mot à retenir, et (si on veut) on le raconte dans le Fil.
  *  Rouverte depuis le badge d'une adresse déjà testée (Elisa, 15 déc.), elle reprend son verdict pour le nuancer. */
-function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieLieu; edition?: boolean; onClose: () => void; /** ce qui vient d'être gardé */ onFini: (patch: Partial<EnvieLieu>) => void }) {
+function VerdictSheet({ lieu, edition = false, faitLe, onClose, onFini }: { lieu: EnvieLieu; edition?: boolean; /** le jour de la sortie prévue (sinon : maintenant) */ faitLe?: string; onClose: () => void; /** ce qui vient d'être gardé */ onFini: (patch: Partial<EnvieLieu>) => void }) {
   const { state, api, toast } = useHome()
   const [choix, setChoix] = useState<Verdict | null>(edition ? lieu.verdict ?? null : null)
   const [avis, setAvis] = useState(edition ? lieu.avis ?? '' : '')
@@ -673,7 +704,7 @@ function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieL
     try {
       const v = avecVerdict ? VERDICTS.find((x) => x.cle === choix) : undefined
       const mot = avecVerdict ? avis.trim().slice(0, 200) : ''
-      const patch = { ...(edition && lieu.fait_at ? {} : { fait_at: new Date().toISOString() }), verdict: v?.cle ?? null, avis: mot }
+      const patch = { ...(edition && lieu.fait_at ? {} : { fait_at: faitLe ?? new Date().toISOString() }), verdict: v?.cle ?? null, avis: mot }
       await api.modifierEnvieLieu(state.family.id, lieu.id, patch)
       let dansLeFil = false
       if (v && partager) {
@@ -773,7 +804,7 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
   )
 }
 
-function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini }: { lieu: EnvieLieu; onClose: () => void; onRetirer: () => void; onFini: () => void }) {
+function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini, onFait }: { lieu: EnvieLieu; onClose: () => void; onRetirer: () => void; onFini: () => void; /** déjà fait, en avance sur la date prévue */ onFait?: () => void }) {
   const { state, api, toast } = useHome()
   const [titre, setTitre] = useState(lieu.titre)
   const [adresse, setAdresse] = useState(lieu.adresse)
@@ -813,6 +844,11 @@ function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini }: { lieu: EnvieLi
               onAdresse={(v, p) => { setAdresse(v); setSelection(p ?? null) }}
               surCarte={!!selection || (adresse === lieu.adresse && lieu.lat != null && lieu.lon != null)}
               onNote={setNote} busy={busy} image={lieu.photo} />
+            {onFait && (
+              <button type="button" disabled={busy} onClick={onFait} className="presse mx-auto flex min-h-11 items-center gap-1.5 px-3 text-sous font-semibold text-teinte-fonce">
+                <Check size={16} strokeWidth={2.6} aria-hidden="true" /> {genre === 'resto' ? 'Déjà testé ? Donner notre avis' : 'Déjà fait ? Donner notre avis'}
+              </button>
+            )}
             <RetirerEnvie disabled={busy} onClick={onRetirer} />
           </form>
         </Sheet>

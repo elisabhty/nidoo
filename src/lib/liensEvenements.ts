@@ -115,3 +115,28 @@ export function prevuLe(e: FamEvent | undefined, reference = new Date()): string
   const j = at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', ...(at.getFullYear() !== jour.getFullYear() ? { year: 'numeric' } : {}) })
   return `Prévu ${j}`
 }
+
+/** Une sortie ou un resto relié à un événement qui a eu lieu, pas encore marqué fait (Elisa, 21 déc. : « sois plus
+ *  réfléchi pour le Fait ») : le moment de demander « Vous y êtes allés ? ». Deux heures après le début (le temps d'y
+ *  être), ou le soir (18 h) de son dernier jour quand il dure la journée. Un événement qui revient : jamais (on ne
+ *  saurait pas quelle fois). Rend le début de l'événement, ou null. */
+export function aConfirmer(e: FamEvent | undefined, reference = new Date()): Date | null {
+  if (!e || repeteDe(e)) return null
+  const debut = new Date(e.starts_at)
+  if (Number.isNaN(debut.getTime())) return null
+  const fin = new Date(debut)
+  fin.setDate(fin.getDate() + joursEnPlus(e))
+  if (e.all_day) fin.setHours(18, 0, 0, 0)
+  else if (joursEnPlus(e) > 0) fin.setHours(18, 0, 0, 0)
+  else fin.setTime(debut.getTime() + 2 * 3600000)
+  return fin <= reference ? debut : null
+}
+
+/** « aujourd'hui », « hier », « samedi 26 déc. » : quand c'était. */
+export function jourPasse(d: Date, reference = new Date()): string {
+  const jour = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const ecart = Math.round((jour(reference) - jour(d)) / 86400000)
+  if (ecart <= 0) return 'aujourd’hui'
+  if (ecart === 1) return 'hier'
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short', ...(d.getFullYear() !== reference.getFullYear() ? { year: 'numeric' } : {}) })
+}

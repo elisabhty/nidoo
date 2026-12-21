@@ -94,3 +94,19 @@ test('« Prévu … » : un événement à venir ou en cours ; rien une fois pas
   assert.equal(prevuLe(undefined, ref), null)
   assert.ok(evenementAVenir(evt('Week-end', 'sortie', '2026-12-19T10:00:00', { ends_on: '2026-12-21' }), ref))
 })
+
+test('« Vous y êtes allés ? » : deux heures après le début, ou le soir pour une journée entière ; jamais pour ce qui revient', async () => {
+  const { aConfirmer, jourPasse } = await loadTs('src/lib/liensEvenements.ts')
+  const ev = (o) => ({ id: 'e', title: 'Sortie', kind: 'sortie', starts_at: new Date(2026, 11, 26, 15, 0).toISOString(), all_day: false, yearly: false, ...o })
+  assert.equal(aConfirmer(ev(), new Date(2026, 11, 26, 16, 30)), null) // encore là-bas
+  assert.equal(aConfirmer(ev(), new Date(2026, 11, 26, 17, 0))?.getHours(), 15)
+  assert.ok(aConfirmer(ev(), new Date(2026, 11, 28, 9, 0)))
+  const journee = ev({ all_day: true, starts_at: new Date(2026, 11, 26).toISOString() })
+  assert.equal(aConfirmer(journee, new Date(2026, 11, 26, 12, 0)), null)
+  assert.ok(aConfirmer(journee, new Date(2026, 11, 26, 18, 0)))
+  assert.equal(aConfirmer(ev({ yearly: true }), new Date(2027, 0, 10)), null)
+  assert.equal(aConfirmer(undefined), null)
+  assert.equal(jourPasse(new Date(2026, 11, 26, 15), new Date(2026, 11, 26, 20)), 'aujourd’hui')
+  assert.equal(jourPasse(new Date(2026, 11, 26, 15), new Date(2026, 11, 27, 9)), 'hier')
+  assert.equal(jourPasse(new Date(2026, 11, 26, 15), new Date(2026, 11, 29, 9)), 'samedi 26 déc.')
+})

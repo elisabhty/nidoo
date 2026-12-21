@@ -6,7 +6,7 @@ import { peutGererAlbum } from '../lib/droits'
 import { labelOccasion, listesDe, listesMasquees, OCCASIONS_PROPOSEES, type EnvieLieu } from '../lib/envies'
 import { contentLine, folderStats } from '../lib/folders'
 import { success, tap } from '../lib/haptic'
-import { aDesCadeaux, aDesPhotos, aQuiLaListe, aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement, listeDOffice, listePourEvenement, memeListe } from '../lib/liensEvenements'
+import { aConfirmer, aDesCadeaux, aDesPhotos, aQuiLaListe, aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement, listeDOffice, listePourEvenement, memeListe } from '../lib/liensEvenements'
 import { composerLieu } from '../lib/lieuEvenement'
 import { useHome } from '../lib/store'
 import type { FamEvent, Folder, Member } from '../lib/types'
@@ -193,7 +193,10 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   if (nouvelAlbum) lignes.push({ cle: 'album+', art: <Images size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: 'Associer un album photo', plus: true, agir: () => void ajouterAlbum(), occupe: occupe === 'album' })
   if (relie) {
     const I = relie.genre === 'resto' ? Utensils : Ticket
-    lignes.push({ cle: 'lieu', art: relie.photo ? <img src={relie.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" /> : <I size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: relie.titre, detail: relie.genre === 'resto' ? 'Retrouver ce resto dans la Wishlist' : 'Retrouver cette sortie dans la Wishlist', agir: () => void gererLieu(relie), occupe: occupe === 'lieu' })
+    // la sortie a eu lieu et personne n'a encore dit comment c'était : la ligne y mène tout droit (sa carte demande
+    // « Vous y êtes allés ? ») (Elisa, 21 déc.)
+    const avis = !relie.fait_at && !!aConfirmer(ev)
+    lignes.push({ cle: 'lieu', art: relie.photo ? <img src={relie.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" /> : <I size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: relie.titre, detail: avis ? 'Alors, c’était comment ? Donne ton avis' : relie.genre === 'resto' ? 'Retrouver ce resto dans la Wishlist' : 'Retrouver cette sortie dans la Wishlist', agir: avis ? () => { tap(); ouvrirLieuEnvie(relie) } : () => void gererLieu(relie), occupe: occupe === 'lieu' })
   } else if (proposes.length) {
     const titre = genres.length > 1 ? 'Relier un resto ou une sortie' : genres[0] === 'resto' ? 'Relier un resto de la wishlist' : 'Relier une sortie de la wishlist'
     lignes.push({ cle: 'lieu+', art: genres[0] === 'lieu' ? <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <Utensils size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre, plus: true, agir: () => void choisirLieu(titre, proposes), occupe: occupe === 'lieu' })
