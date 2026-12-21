@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadTs } from './loadTs.mjs'
 
-const { AMBIANCES_DIRECT, LONGUEURS, demarrer, manches, suivanteDansPartie, prochaine, texteCarte } = await loadTs('src/lib/soireesDirect.ts')
+const { AMBIANCES_DIRECT, LONGUEURS, demarrer, manches, pourcentages, suivanteDansPartie, prochaine, texteCarte } = await loadTs('src/lib/soireesDirect.ts')
 const { CHOSES } = await loadTs('src/lib/jeuxSoiree.ts')
 const { THEMES_QDN, QDN_MANCHES, texteQdn, questionsAuHasard, themeDeQuestion } = await loadTs('src/lib/parties.ts')
 const { tirerCartes } = await loadTs('src/lib/tirageJeux.ts')
@@ -83,6 +83,52 @@ test('La pioche finit son cycle, même avec des longueurs de parties différente
   for (let i = 0; i < cartes.length; i += 30) distinctes(cartes.slice(i, i + 30))
   for (let i = 1; i < cartes.length; i++) assert.notEqual(cartes[i], cartes[i - 1])
   distinctes(tirerCartes('autre', 30, 40))
+})
+
+test('La pioche est une file consommée dans l’ordre, remélangée seulement à épuisement', () => {
+  // carte par carte : une permutation complète, puis un nouveau tour sans répétition d'affilée
+  const uneParUne = Array.from({ length: 30 }, () => tirerCartes('file', 30, 1)[0])
+  distinctes(uneParUne)
+  const suite = Array.from({ length: 30 }, () => tirerCartes('file', 30, 1)[0])
+  distinctes(suite)
+  assert.notEqual(suite[0], uneParUne.at(-1))
+  // une partie qui chevauche deux tours : pas de doublon, et la file continue ensuite sans revoir ses cartes
+  tirerCartes('chevauche', 30, 25)
+  const partie = tirerCartes('chevauche', 30, 10)
+  distinctes(partie)
+  const apres = tirerCartes('chevauche', 30, 20)
+  distinctes([...partie.slice(5), ...apres])
+})
+
+test('La pioche honore l’ancien historique (cartes déjà vues) stocké sur l’appareil', () => {
+  const stockage = new Map([['nidoo.jeux.v2.ancien.30', JSON.stringify([3, 1, 4, 0, 2])]])
+  globalThis.localStorage = {
+    getItem: (k) => stockage.get(k) ?? null,
+    setItem: (k, v) => stockage.set(k, v),
+  }
+  try {
+    const reste = tirerCartes('ancien', 30, 25)
+    distinctes([...[3, 1, 4, 0, 2], ...reste])
+    // le format stocké devient la file complète et sa position
+    const lu = JSON.parse(stockage.get('nidoo.jeux.v2.ancien.30'))
+    assert.equal(lu.file.length, 30)
+    assert.equal(lu.pos, 30)
+    const nouveauTour = tirerCartes('ancien', 30, 10)
+    distinctes(nouveauTour)
+    assert.notEqual(nouveauTour[0], reste.at(-1))
+  } finally {
+    delete globalThis.localStorage
+  }
+})
+
+test('Les pourcentages des verdicts totalisent 100 (plus grand reste)', () => {
+  assert.deepEqual(pourcentages([1, 1, 1]), [34, 33, 33])
+  assert.deepEqual(pourcentages([2, 1]), [67, 33])
+  assert.deepEqual(pourcentages([1, 0, 2]), [33, 0, 67])
+  assert.deepEqual(pourcentages([0, 0]), [0, 0])
+  for (const voix of [[3, 3, 1], [5, 2, 2, 1], [1, 2, 3, 4, 5, 6]]) {
+    assert.equal(pourcentages(voix).reduce((t, n) => t + n, 0), 100)
+  }
 })
 
 test('Les anciennes parties sans thème et les longues pioches restent jouables', () => {

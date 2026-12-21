@@ -327,7 +327,7 @@ function AnneePicker({ value, onChange, max }: { value: number; onChange: (y: nu
 
 /** Ce que dit la carte de fin d'une partie (carteFin.tsx) : la tour, la bataille navale, Dessine et devine, Moitié-moitié ;
  *  vu par un joueur (moi d'abord), ou par un proche qui regarde. */
-function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[]; ids: [string, string] } {
+function finDePartie(p: Partie, me: string, members: Member[], frais = true): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[]; ids: [string, string] } {
   const joue = p.players.includes(me)
   const a = joue ? me : p.players[0]
   const b = p.players.find((x) => x !== a) ?? p.players[1] ?? a
@@ -339,7 +339,16 @@ function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFi
   const s = p.state as { abandon?: boolean; par?: string }
   if (s.abandon) {
     const moi = s.par === me
-    return { issue: 'arret', titre: moi ? 'Partie arrêtée' : `${nom(members, s.par, me)} a arrêté la partie`, texte: moi ? 'Tu as arrêté la partie avant la fin.' : 'La partie s’est arrêtée avant la fin.', art, ids, gagnant: p.winner === a ? 0 : p.winner === b ? 1 : undefined, tuiles: [duree] }
+    // tour et bataille : l'autre gagne ; dessin et moitié-moitié : arrêt sans gagnant (dérivé de qui est parti,
+    // la base ne pose pas encore winner ainsi pour la tour et le dessin)
+    const avecGagnant = p.kind === 'tour' || p.kind === 'bataille'
+    const gagnantId = avecGagnant && s.par ? p.players.find((x) => x !== s.par) : undefined
+    return {
+      issue: 'arret', titre: moi ? 'Partie arrêtée' : `${nom(members, s.par, me)} a arrêté la partie`,
+      texte: moi ? (avecGagnant ? 'Tu as abandonné : la victoire revient à l’autre joueur.' : 'Tu as arrêté la partie avant la fin, sans gagnant.')
+        : gagnantId === me ? 'La victoire te revient.' : avecGagnant ? `La victoire revient à ${nom(members, gagnantId, me)}.` : 'La partie s’est arrêtée avant la fin, sans gagnant.',
+      art, ids, gagnant: gagnantId === a ? 0 : gagnantId === b ? 1 : undefined, tuiles: [duree],
+    }
   }
   if (p.kind === 'tour') {
     const t = p.state as TourState
@@ -348,7 +357,7 @@ function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFi
       return { issue: 'perdu', titre: 'Patatras !', texte: `Ta pièce a fait tomber la tour : ${nomB} a tenu bon.`, art, ids, gagnant: 1, tuiles: [pieces, duree] }
     }
     const tombe = nom(members, t.perdant, me)
-    return { issue: 'gagne', titre: joue ? 'Tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${tombe} a fait tomber la tour.`, art, ids, gagnant: t.perdant === a ? 1 : 0, etoiles: joue ? 1 : undefined, tuiles: [pieces, duree] }
+    return { issue: 'gagne', titre: joue ? 'Tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${tombe} a fait tomber la tour.`, art, ids, gagnant: t.perdant === a ? 1 : 0, etoiles: joue && frais ? 1 : undefined, tuiles: [pieces, duree] }
   }
   if (p.kind === 'bataille') {
     const st = p.state as BatailleState
@@ -362,8 +371,8 @@ function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFi
       { icone: Crosshair, label: joue ? 'Tes tirs' : `Tirs de ${nomA}`, valeur: `${tirs} · ${coules} coulé${coules > 1 ? 's' : ''}` },
       { icone: Target, label: 'Précision', valeur: tirs ? `${Math.round((touches / tirs) * 100)} %` : '—', or: tirs > 0 && touches / tirs >= 0.5 },
     ]
-    if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Victoire !' : `${nomA} a gagné !`, texte: `Toute la flotte de ${nomB} est au fond !`, art, ids, gagnant: 0, etoiles: 2, tuiles }
-    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte de ${nomA} est au fond !`, art, ids, gagnant: 1, etoiles: 2, tuiles }
+    if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Victoire !' : `${nomA} a gagné !`, texte: `Toute la flotte de ${nomB} est au fond !`, art, ids, gagnant: 0, etoiles: joue && frais ? 2 : undefined, tuiles }
+    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte de ${nomA} est au fond !`, art, ids, gagnant: 1, tuiles }
   }
   if (p.kind === 'dessin') {
     const d = p.state as DessinState
@@ -375,7 +384,7 @@ function finDePartie(p: Partie, me: string, members: Member[]): { issue: IssueFi
     }
   }
   if (p.kind === 'moitie') {
-    return { issue: 'ensemble', titre: 'Chefs-d’œuvre terminés !', texte: 'Trois dessins à quatre mains, recollés : regardez ce que ça donne !', art, ids, etoiles: 1, tuiles: [{ icone: Palette, label: 'Dessins', valeur: '3 recollés' }, duree] }
+    return { issue: 'ensemble', titre: 'Chefs-d’œuvre terminés !', texte: 'Trois dessins à quatre mains, recollés : regardez ce que ça donne !', art, ids, etoiles: joue && frais ? 1 : undefined, tuiles: [{ icone: Palette, label: 'Dessins', valeur: '3 recollés' }, duree] }
   }
   const gagne = p.winner === a
   return { issue: p.winner ? (gagne ? 'gagne' : 'perdu') : 'egal', titre: p.winner ? (gagne ? 'Victoire !' : `${nomB} a gagné !`) : 'Partie terminée', texte: '', art, ids, gagnant: p.winner ? (gagne ? 0 : 1) : undefined, tuiles: [duree] }
@@ -386,6 +395,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   const { state, api, run, reload, toast } = useHome()
   const { members, me } = state
   const [sec, setSec] = useState<Secret>({})
+  const [secErreur, setSecErreur] = useState(false)
+  const secCharge = useRef(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const playing = p.players.includes(me.id)
@@ -394,8 +405,11 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     if (!playing) return
     try {
       setSec(await api.secretPartie(p))
+      secCharge.current = true
+      setSecErreur(false)
     } catch {
-      /* le secret reviendra au prochain coup */
+      // jamais chargé : on le dit, avec de quoi réessayer ; déjà chargé, le prochain coup rattrapera
+      if (!secCharge.current) setSecErreur(true)
     }
   }, [api, p, playing])
   useEffect(() => {
@@ -426,7 +440,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       await refresh()
       return r
     } catch (e) {
-      toast(errorText(e), 'err')
+      const m = e instanceof Error ? e.message : String(e)
+      toast(m.includes('DEJA_FAIT') ? 'C’est déjà fait pour cette manche.' : errorText(e), 'err')
       return null
     } finally {
       setBusy(false)
@@ -477,9 +492,10 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   }, [p.status, carte, p.kind])
   const arreter = async () => {
     tap()
+    const sansGagnant = p.kind === 'dessin' || p.kind === 'moitie'
     const ok = await confirmer(
       deux
-        ? { title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> }
+        ? { title: 'Abandonner la partie ?', message: sansGagnant ? 'La partie s’arrête sans gagnant.' : 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> }
         : { title: 'Sortir de la partie ?', message: 'Elle s’arrête pour tout le monde.', confirm: 'Sortir', destructive: true, jeu: true, icone: <LogOut strokeWidth={2.6} /> },
     )
     if (ok) await run((a) => a.quitPartie(p.id))
@@ -541,7 +557,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
                 Tu as <em>gagné</em> !
               </>
             }
-            etoiles={2}
+            etoiles={p.kind === 'tour' ? 1 : 2}
             onClose={() => setFete(false)}
             onRevanche={playing ? () => (setFete(false), void revanche()) : undefined}
             revanche={deux ? 'Revanche' : 'Rejouer'}
@@ -549,6 +565,12 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
         )}
         {/* la bulle (« Non… encore 2 essais ») passe par-dessus, sans pousser le jeu vers le bas */}
         {/* la bulle (« Touché ! », « Dans l’eau… ») en haut de la table, par-dessus, sans pousser le jeu ni mordre sur le bord */}
+        {secErreur && playing && p.status === 'en_cours' && (
+          <div className="mx-4 mb-3 flex items-center gap-2 rounded-[18px] bg-[#FFF1EC] px-3.5 py-2.5" role="alert">
+            <p className="min-w-0 flex-1 text-note font-semibold text-encre">Impossible de charger ta partie pour le moment.</p>
+            <button type="button" onClick={() => { tap(); void refresh() }} className="presse min-h-10 shrink-0 rounded-full bg-white px-3.5 text-note font-extrabold text-teinte-fonce shadow-carte">Réessayer</button>
+          </div>
+        )}
         <div className="game-table relative">
           {msg && p.kind !== 'bataille' && <p role="status" className="anim-pop pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[92%] rounded-full bg-teinte px-4 py-1.5 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{msg}</p>}
           {p.kind === 'bataille' && <Bataille p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} annonce={msg} />}
@@ -561,7 +583,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
         </div>
 
         {p.status === 'fini' && carte && !fete && (() => {
-          const f = finDePartie(p, me.id, members)
+          const f = finDePartie(p, me.id, members, !finiAuDebut.current)
           const tete = (id: string) => (id === PANDA ? <TeteCompagnon key={id} taille={34} /> : members.find((m) => m.id === id) ? <Avatar key={id} m={members.find((m) => m.id === id)!} size={34} /> : <span key={id} className="block h-[34px] w-[34px] rounded-full bg-remplissage" />)
           return (
             <CarteFin
@@ -629,8 +651,8 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
   if (!side) {
     return (
       <div className="flex flex-col gap-4">
-        <Plateau titre="Plateau 1" tirs={s.b1} coules={s.s1} />
-        <Plateau titre="Plateau 2" tirs={s.b2} coules={s.s2} />
+        <Plateau titre={`Les bateaux de ${nom(members ?? [], p.players[0], me)}`} tirs={s.b1} coules={s.s1} />
+        <Plateau titre={`Les bateaux de ${nom(members ?? [], p.players[1], me)}`} tirs={s.b2} coules={s.s2} />
       </div>
     )
   }
@@ -913,6 +935,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
   const [d, setD] = useState<Dessin>([])
   const [essai, setEssai] = useState('')
   const dessinateur = p.players[s.i % 2]
+  const playing = p.players.includes(me)
   const moiDessine = dessinateur === me
   const monTour = p.status === 'en_cours' && p.turn === me
   const autre = p.players.find((x) => x !== me)
@@ -926,7 +949,10 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
   // un envoi à la fois : sur un réseau lent, une ancienne feuille ne doit jamais arriver après la nouvelle (elle
   // effacerait les derniers traits chez l'autre) ; ce qu'on dessine pendant un envoi part juste après
   const envoi = useRef<{ enCours: boolean; suivant: Dessin | null }>({ enCours: false, suivant: null })
-  const envoyer = (feuille: Dessin) => {
+  // où en est la manche, pour ne pas confondre un refus « base sans direct » avec un trace arrivé trop tard
+  const etatManche = useRef({ i: s.i, phase: s.phase, statut: p.status })
+  etatManche.current = { i: s.i, phase: s.phase, statut: p.status }
+  const envoyer = (feuille: Dessin, manche = s.i) => {
     if (envoi.current.enCours) {
       envoi.current.suivant = feuille
       return
@@ -935,8 +961,10 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
     api.actPartie(p, { t: 'trace', d: feuille }).then(
       () => setDirect(true),
       (e: unknown) => {
-        // une base sans le direct refuse le coup : on n'insiste pas ; le reste (manche finie entre-temps) se tait
-        if (/COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e))) {
+        // une base sans le direct refuse le coup : on n'insiste pas. Mais un trace en vol après l'envoi du
+        // dessin (phase changée, manche finie) est aussi refusé : il ne doit pas couper le direct pour la suite.
+        const encore = etatManche.current.i === manche && etatManche.current.phase === 'dessin' && etatManche.current.statut === 'en_cours'
+        if (encore && /COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e))) {
           setDirect(false)
           envoi.current.suivant = null
         }
@@ -945,7 +973,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
       envoi.current.enCours = false
       const ensuite = envoi.current.suivant
       envoi.current.suivant = null
-      if (ensuite) envoyer(ensuite)
+      if (ensuite && etatManche.current.i === manche && etatManche.current.phase === 'dessin') envoyer(ensuite, manche)
     })
   }
   useEffect(() => {
@@ -954,11 +982,28 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
     minuteur.current = window.setTimeout(() => envoyer(d), 250)
     return () => window.clearTimeout(minuteur.current)
   }, [d]) // eslint-disable-line react-hooks/exhaustive-deps
-  // une nouvelle manche (ou un autre mot) : feuille blanche
+  // une nouvelle manche : feuille blanche. À la réouverture en pleine manche, on réhydrate les traits déjà
+  // envoyés (s.dessin), sinon le premier nouveau trait écraserait le dessin chez l'autre.
+  const mancheVue = useRef<number | null>(null)
+  const repriseFaite = useRef(false)
   useEffect(() => {
+    if (mancheVue.current === s.i) return
+    const reprise = mancheVue.current === null
+    mancheVue.current = s.i
+    repriseFaite.current = !reprise
     touche.current = false
-    setD([])
-  }, [s.i])
+    if (reprise && Array.isArray(s.dessin) && s.dessin.length) {
+      repriseFaite.current = true
+      setD(s.dessin)
+    } else setD([])
+  }, [s.i, s.dessin])
+  useEffect(() => {
+    // les traits arrivent après l'ouverture (rechargement) et je n'ai encore rien touché : je les reprends, une fois
+    if (jeDessine && !repriseFaite.current && !touche.current && !d.length && Array.isArray(s.dessin) && s.dessin.length) {
+      repriseFaite.current = true
+      setD(s.dessin)
+    }
+  }, [jeDessine, s.dessin, d.length])
   // la manche se termine pendant que je dessine : l'autre a trouvé (ou a usé ses 3 essais)
   const rondesVues = useRef(s.rondes.length)
   useEffect(() => {
@@ -1055,18 +1100,23 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
               <span className="block truncate font-rond text-titre3">{sec.mot ?? '…'}</span>
             </span>
             <button
-              disabled={busy}
+              disabled={busy || s.essais.length > 0 || d.length > 0}
+              title={s.essais.length ? 'Trop tard : ton partenaire a déjà proposé un mot' : d.length ? 'Trop tard : tu as déjà commencé à dessiner' : undefined}
               onClick={() => {
                 tap()
                 touche.current = false
+                repriseFaite.current = true
                 setD([])
                 void act({ t: 'autre' })
               }}
-              className="presse h-9 shrink-0 rounded-full bg-white px-3.5 text-sous font-semibold text-[#A0670A] shadow-carte"
+              className="presse h-9 shrink-0 rounded-full bg-white px-3.5 text-sous font-semibold text-[#A0670A] shadow-carte disabled:opacity-45"
             >
               Autre mot
             </button>
           </div>
+          {(s.essais.length > 0 || d.length > 0) && (
+            <p className="mb-2 text-center text-note text-brume">{s.essais.length ? '« Autre mot » n’est plus possible : ton partenaire a déjà proposé un mot.' : '« Autre mot » n’est plus possible : tu as déjà commencé à dessiner.'}</p>
+          )}
           <Ardoise value={d} onChange={dessiner} />
           {direct === false ? (
             <p className="mt-2 text-center text-note text-brume">Ensuite, {nom(members, autre, me)} voit ton dessin et a 3 essais pour trouver le mot.</p>
@@ -1111,13 +1161,13 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
                 <span className="h-2 w-2 animate-pulse rounded-full bg-[#E5484D]" aria-hidden="true" /> En direct
               </span>
             </div>
-            <p className="mt-2 text-center text-note text-brume">{nom(members, dessinateur, me)} dessine… propose dès que tu as une idée</p>
+            <p className="mt-2 text-center text-note text-brume">{playing ? `${nom(members, dessinateur, me)} dessine… propose dès que tu as une idée` : `${nom(members, dessinateur, me)} dessine… ${nom(members, p.players[(s.i + 1) % 2], me)} propose ses idées.`}</p>
             {barres}
-            {formulaire}
+            {playing && formulaire}
             <p className="mt-1.5 text-center text-note text-brume">{3 - s.essais.length} essai{3 - s.essais.length > 1 ? 's' : ''} pour trouver</p>
           </div>
         ) : (
-          <p className="py-8 text-center text-sous text-brume">{nom(members, dessinateur, me)} dessine… Tu pourras proposer dès son premier trait.</p>
+          <p className="py-8 text-center text-sous text-brume">{nom(members, dessinateur, me)} dessine…{playing ? ' Tu pourras proposer dès son premier trait.' : ''}</p>
         ))}
       {p.status === 'en_cours' && s.phase === 'devine' && (
         <div>

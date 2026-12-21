@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Crown } from 'lucide-react'
-import { texteCarte, type ContenuDirect, type JeuDirect, type SalonDirect } from '../lib/soireesDirect'
+import { pourcentages, texteCarte, type ContenuDirect, type JeuDirect, type SalonDirect } from '../lib/soireesDirect'
 import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar } from './ui'
@@ -54,19 +54,21 @@ export function JouerProbable({ c, joueurs, gens, moi, repondre }: { c: ContenuD
 
 export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string; gens: Gens }) {
   const r = Object.entries(s.reponses ?? {}).filter(([, v]) => typeof v === 'string') as [string, string][]
-  const pour = new Map<string, string[]>()
+  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a voté à celle-là.</p>
+  const pour = new Map<string, string[]>(s.joueurs.map((j) => [j, []]))
   for (const [votant, cible] of r) pour.set(cible, [...(pour.get(cible) ?? []), votant])
   const tri = [...pour.entries()].sort((a, b) => b[1].length - a[1].length)
+  const pcts = pourcentages(tri.map(([, votants]) => votants.length))
   const max = tri[0]?.[1].length ?? 0
   // trois personnes ou plus : une ligne chacune (les votants en visages à droite), pour que tout tienne dans la carte
   const serre = tri.length >= 3
   if (serre) return (
     <div className="space-y-1.5">
-      {tri.map(([cible, votants]) => {
-        const tete = votants.length === max
-        const pct = Math.round((votants.length / Math.max(1, r.length)) * 100)
+      {tri.map(([cible, votants], i) => {
+        const tete = max > 0 && votants.length === max
+        const pct = pcts[i]
         return (
-          <div key={cible} className={`soiree-cadre flex min-h-[46px] items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-2.5 ${tete ? 'bg-[#FDE047]' : 'bg-white'}`} aria-label={`${nomDe(gens.get(cible), moi)} : ${votants.length} voix`}>
+          <div key={cible} className={`soiree-cadre flex ${tri.length > 4 ? 'min-h-[40px] py-1' : 'min-h-[46px] py-1.5'} items-center gap-2 rounded-2xl pl-1.5 pr-2.5 ${tete ? 'bg-[#FDE047]' : 'bg-white'}`} aria-label={`${nomDe(gens.get(cible), moi)} : ${votants.length} voix`}>
             {gens.get(cible) && <Avatar m={gens.get(cible)!} size={30} />}
             <span className="min-w-0 truncate font-rond text-note font-extrabold text-[#111]">{nomDe(gens.get(cible), moi)}</span>
             {tete && <Crown size={14} className="shrink-0 text-[#111]" fill="#FB7185" aria-hidden />}
@@ -82,9 +84,9 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
   )
   return (
     <div className="space-y-2">
-      {tri.map(([cible, votants]) => {
-        const tete = votants.length === max
-        const pct = Math.round((votants.length / Math.max(1, r.length)) * 100)
+      {tri.map(([cible, votants], i) => {
+        const tete = max > 0 && votants.length === max
+        const pct = pcts[i]
         return (
           <div key={cible} className={`soiree-cadre relative overflow-hidden rounded-2xl p-2.5 ${tete ? 'bg-[#FDE047]' : 'bg-white'}`}>
             <span className="relative flex items-center justify-between gap-2">
@@ -128,12 +130,13 @@ export function JouerDilemme({ c, repondre }: { c: ContenuDirect; repondre: (v: 
 export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; gens: Gens }) {
   const items = s.contenu.items ?? []
   const r = Object.entries(s.reponses ?? {})
-  const total = Math.max(1, r.length)
+  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a choisi à celui-là.</p>
+  const pcts = pourcentages(items.map((_, i) => r.filter(([, v]) => v === i).length))
   return (
     <div className="space-y-2.5">
       {items.map((t, i) => {
         const ids = r.filter(([, v]) => v === i).map(([k]) => k)
-        const pct = Math.round((ids.length / total) * 100)
+        const pct = pcts[i]
         return (
           <div key={i} className="soiree-cadre relative overflow-hidden rounded-2xl bg-[#FEF9EE] p-3">
             <span className="soiree-barre soiree-remplit absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: COTES[i].fond }} aria-hidden="true" />

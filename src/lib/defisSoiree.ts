@@ -264,7 +264,7 @@ export const ROLES: Theme<{ q: string; roles: Trois }>[] = [
       { q: 'La soirée est finie.', roles: ['Empile les verres', 'Distribue les restes', 'Relance une discussion sur le pas de la porte'] },
       { q: 'Le lendemain, le groupe reçoit les photos.', roles: ['En fait sa photo de profil', 'Demande qu’on en supprime une', 'Envoie les vidéos les plus drôles'] },
       { q: 'La chasse aux œufs commence.', roles: ['Court vers le jardin', 'Suit les plus petits pour les aider', 'Garde le panier de tout le monde'] },
-      { q: 'La soirée dansante commence.', roles: ['Ouvre la piste sans hésiter', 'Entraîne quelqu’un par la main', 'Garde les sacs depuis le canapé'] },
+      { q: 'Le photobooth est installé.', roles: ['Essaie tous les accessoires', 'Prend la pose la plus sérieuse', 'Évite l’appareil photo'] },
       { q: 'La musique s’arrête d’un coup.', roles: ['Relance la playlist', 'Continue à danser sans musique', 'Applaudit comme si c’était fini'] },
       { q: 'On prépare le réveillon dès le matin.', roles: ['Goûte tout en cuisinant', 'Dresse la table comme au restaurant', 'Fait une sieste pour tenir jusqu’à minuit'] },
       { q: 'On range la salle après la fête.', roles: ['Empile les chaises', 'Retrouve les objets perdus', 'Danse avec le balai'] },

@@ -104,7 +104,10 @@ export function usePrevenir(partie: string, nom: string) {
 
 /** Inviter dans la salle dès la partie lancée : l'autre la rejoint d'un toucher. */
 export function inviterDansSalle(api: ReturnType<typeof useHome>['api'], fid: string, me: string, joueurs: string[], partie: string, nom: string) {
-  for (const id of joueurs) if (id !== me && id !== PANDA) void api.inviteLive(fid, me, id, 'salle', { id: partie, nom }).catch(() => undefined)
+  const ids = joueurs.filter((id) => id !== me && id !== PANDA)
+  for (const id of ids) void api.inviteLive(fid, me, id, 'salle', { id: partie, nom }).catch(() => undefined)
+  // et la notification sur leurs iPhone, comme le bouton relancer (la base limite déjà la fréquence)
+  if (ids.length) void api.inviterJeu?.(fid, partie, nom, ids).catch(() => undefined)
 }
 
 const nomDe = (members: Member[], id: string) => (id === PANDA ? compagnonJeu().nom : members.find((m) => m.id === id)?.display_name ?? 'Un proche')

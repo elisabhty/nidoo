@@ -17,6 +17,23 @@ export function texteCarte(texte = '') {
   return texte.replace(/« /g, '«\u00a0').replace(/ ([?!»%€])/g, '\u00a0$1')
 }
 
+/** Des pourcentages entiers qui totalisent 100 (plus grand reste) : 1 voix sur 3, 1 sur 3, 1 sur 3
+ *  donne 34/33/33, jamais 33/33/33. Sans voix du tout, tout reste à 0. */
+export function pourcentages(nombres: number[]): number[] {
+  const total = nombres.reduce((t, n) => t + n, 0)
+  if (!total) return nombres.map(() => 0)
+  const parts = nombres.map((n) => (n / total) * 100)
+  const entiers = parts.map(Math.floor)
+  let reste = 100 - entiers.reduce((t, n) => t + n, 0)
+  const ordre = nombres.map((n, i) => i).sort((a, b) => (parts[b] - entiers[b]) - (parts[a] - entiers[a]) || nombres[b] - nombres[a] || a - b)
+  for (const i of ordre) {
+    if (!reste) break
+    entiers[i]++
+    reste--
+  }
+  return entiers
+}
+
 /** Les jeux en deux temps : on écrit en secret, puis on vote (ou la vedette valide). */
 export const DEUX_TEMPS: JeuDirect[] = ['ecrit', 'verites', 'connait']
 export type ActionDirect = 'entrer' | 'repondre' | 'reveler' | 'suivante' | 'quitter' | 'lire'

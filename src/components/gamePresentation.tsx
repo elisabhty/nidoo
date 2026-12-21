@@ -23,7 +23,7 @@ export const AMBIANCES: Record<string, [string, string]> = {
 
 /** À combien on joue : solo (avec le compagnon de la famille), un nombre de joueurs, et sur un seul téléphone ou chacun le sien. */
 /** avec : qui joue avec moi quand je suis seul, s'il n'est pas le compagnon de la famille (On porte ! : Mochi, le seul debout) */
-export type Joueurs = { solo?: boolean; avec?: string; min: number; max?: number; tel?: 'un' | 'chacun' }
+export type Joueurs = { solo?: boolean; /** solo en essai, seul face au jeu (jeux de soirée) : pas le compagnon */ essai?: boolean; avec?: string; min: number; max?: number; tel?: 'un' | 'chacun' }
 
 /** Les pastilles d'une tuile, toujours écrites pareil (Elisa, 12 déc. : « quand on peut jouer solo, à 2, à 3 ») :
  *  « Solo », « À 2 », « 2 à 8 », « 2 et + ». */
@@ -37,7 +37,7 @@ export function pastillesJoueurs(j: Joueurs): string[] {
 export function GameTile({ kind, art, name, hint, badge, joueurs, enCours = 0, onClick }: { kind: string; art: string; name: string; hint: string; badge?: string; joueurs?: Joueurs; enCours?: number; onClick: () => void }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
   const pastilles = joueurs ? pastillesJoueurs(joueurs) : []
-  const qui = joueurs ? [joueurs.solo ? `seul avec ${joueurs.avec ?? compagnonJeu().nom} ou ` : '', pastilles[pastilles.length - 1].replace('À', 'à').replace('et +', 'ou plus'), ' joueurs', joueurs.tel === 'un' ? ', sur un seul téléphone' : joueurs.tel === 'chacun' ? ', chacun sur son téléphone' : ''].join('') : ''
+  const qui = joueurs ? [joueurs.solo ? (joueurs.essai ? 'essayable en solo, ou ' : `seul avec ${joueurs.avec ?? compagnonJeu().nom} ou `) : '', pastilles[pastilles.length - 1].replace('À', 'à').replace('et +', 'ou plus'), ' joueurs', joueurs.tel === 'un' ? ', sur un seul téléphone' : joueurs.tel === 'chacun' ? ', chacun sur son téléphone' : ''].join('') : ''
   return (
     <button
       type="button"

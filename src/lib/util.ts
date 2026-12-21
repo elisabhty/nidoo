@@ -305,6 +305,7 @@ const ERRORS: Record<string, string> = {
   JOUEURS: 'Ce jeu ne se joue pas avec ce nombre de joueurs.',
   ANNEE_INVALIDE: 'Choisis une année entre 1850 et aujourd’hui pour chaque photo.',
   PERSONNE_N_A_REPONDU: 'Personne n’a encore répondu.',
+  PAS_ENCORE: 'Pas encore : attends le premier trait du dessin.',
   MOT_5_LETTRES: 'Il faut un mot de 5 lettres.',
   MOT_FINI: 'Tu as fini le mot du jour : rendez-vous demain !',
   ENDROIT_NOM: 'Donne un nom à cette adresse.',

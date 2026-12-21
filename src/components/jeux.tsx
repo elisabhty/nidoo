@@ -69,7 +69,7 @@ const JOUEURS: Record<string, Joueurs> = {
   tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, avec: 'Mochi', min: 2, max: 2 },
   puissance4: { solo: true, min: 2, max: 2 }, morpion: { solo: true, min: 2, max: 2 }, bataille: { solo: true, min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   moitie: { min: 2, max: 2 },
-  ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
+  ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun', ...(j.id === 'connait' ? {} : { solo: true, essai: true }) } satisfies Joueurs])),
 }
 // sur la tuile, un nom qui tient en deux lignes
 const NOM_COURT: Record<string, string> = {}
@@ -111,6 +111,12 @@ function MesParties({ listes, ligne }: {
   ligne: (partie: Item, index: number, liste: Item[]) => ReactNode
 }) {
   const [filtre, setFiltre] = useState<FiltreParties>(() => listes.jouer.length ? 'jouer' : listes.attente.length ? 'attente' : 'terminees')
+  const choisi = useRef(false)
+  useEffect(() => {
+    if (choisi.current || listes[filtre].length) return
+    const plein = (['jouer', 'attente', 'terminees'] as FiltreParties[]).find((f) => listes[f].length)
+    if (plein) setFiltre(plein)
+  }, [listes, filtre])
   const parties = listes[filtre]
   // beaucoup de parties : les cinq premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il y en a
   // trop ») — avant, des pages à tourner (« Page 1 sur 3 »)
@@ -122,7 +128,7 @@ function MesParties({ listes, ligne }: {
         <div className="border-b border-trait p-2">
           <Segments passage=".groupe"
             value={filtre}
-            onChange={setFiltre}
+            onChange={(f) => { choisi.current = true; setFiltre(f) }}
             options={FILTRES_PARTIES.map((f) => ({ key: f.id, label: listes[f.id].length ? `${f.label} · ${listes[f.id].length}` : f.label }))}
           />
         </div>
@@ -196,7 +202,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     }
   }
   const game = open ? state.games.find((g) => g.id === open) : null
-  const partie = open ? state.parties.find((p) => p.id === open) : null
+  const partie = open ? state.parties.find((p) => p.id === open && partieVisible(p)) : null
   const partieOuverteDepuisMaison = open === start && !!(game || partie)
   const quitterPartie = () => partieOuverteDepuisMaison ? onClose() : setOpen(null)
 
@@ -204,13 +210,16 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     if (fermeture || !joue(x) || !enCours(x)) return
     const partie = x.t === 'g' ? x.g : x.p
     const duel = x.t === 'g' || PARTIES[x.p.kind].max === 2
+    const sansGagnant = x.t === 'p' && (x.p.kind === 'dessin' || x.p.kind === 'moitie')
     setFermeture(partie.id)
     try {
       const ok = await confirmer({
         title: 'Fermer la partie ?',
-        message: duel
-          ? `Si tu fermes cette partie de « ${meta(partie.kind).name} », l’autre joueur gagne.`
-          : `Cette partie de « ${meta(partie.kind).name} » sera terminée pour tout le monde.`,
+        message: sansGagnant
+          ? `Si tu fermes cette partie de « ${meta(partie.kind).name} », elle s’arrête sans gagnant.`
+          : duel
+            ? `Si tu fermes cette partie de « ${meta(partie.kind).name} », l’autre joueur gagne.`
+            : `Cette partie de « ${meta(partie.kind).name} » sera terminée pour tout le monde.`,
         confirm: 'Fermer la partie',
         destructive: true,
       })
@@ -352,8 +361,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
           {group('Dans la famille', famille)}
         </Page>
       )}
-      {game && <GameView game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
-      {partie && <PartieView partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
+      {game && <GameView key={game.id} game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
+      {partie && <PartieView key={partie.id} partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
       {mot && <MotPage onClose={() => setMot(false)} />}
       {biscuits && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setBiscuits(false)} />}
       {porte && <PortePage onClose={() => setPorte(false)} />}
@@ -518,7 +527,7 @@ function equipeDe(ids: [string, string], members: Member[]): [ReactNode, ReactNo
 }
 
 /** Ce que dit la carte de fin d'un duel (Puissance 4, morpion) : vu par un joueur, ou par un proche qui regarde. */
-function finDeDuel(g: Game, me: string, members: Member[]): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[] } {
+function finDeDuel(g: Game, me: string, members: Member[], frais = true): { issue: IssueFin; titre: string; texte: string; art: string; gagnant?: 0 | 1; etoiles?: number; tuiles: TuileFin[] } {
   const joue = g.p1 === me || g.p2 === me
   const [a, b] = joue ? [me, g.p1 === me ? g.p2 : g.p1] : [g.p1, g.p2]
   const nomB = nameOf(members, b, me)
@@ -541,15 +550,14 @@ function finDeDuel(g: Game, me: string, members: Member[]): { issue: IssueFin; t
     const texte = g.kind === 'puissance4' ? 'La grille est pleine, et personne n’a aligné quatre pions.' : 'Toutes les cases sont prises, sans alignement.'
     return { issue: 'egal', titre: 'Égalité !', texte, art, tuiles }
   }
-  const etoiles = 2
   if (!joue) {
     const nomG = gagnant === 0 ? nomA : nomB
-    return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: `${nomG} a aligné ${regle} en premier.`, art, gagnant, etoiles, tuiles }
+    return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: `${nomG} a aligné ${regle} en premier.`, art, gagnant, tuiles }
   }
   if (gagnant === 0) {
-    return { issue: 'gagne', titre: 'Victoire !', texte: `${regle.charAt(0).toUpperCase()}${regle.slice(1)} alignés : bien joué !`, art, gagnant, etoiles, tuiles }
+    return { issue: 'gagne', titre: 'Victoire !', texte: `${regle.charAt(0).toUpperCase()}${regle.slice(1)} alignés : bien joué !`, art, gagnant, etoiles: frais ? 2 : undefined, tuiles }
   }
-  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: `${nomB} a aligné ${regle} juste avant toi.`, art, gagnant, etoiles, tuiles }
+  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: `${nomB} a aligné ${regle} juste avant toi.`, art, gagnant, tuiles }
 }
 
 function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose: () => void; onRematch: (k: GameKind, against?: string) => void; onOpen: (id: string) => void }) {
@@ -709,7 +717,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
             ouverte={carte === 'carte'}
             onOuvrir={() => setCarte('carte')}
             onVoir={() => setCarte('plateau')}
-            {...finDeDuel(g, me.id, members)}
+            {...finDeDuel(g, me.id, members, !finiAuDebut.current)}
             equipe={equipeDe(playing ? [me.id, autre] : [g.p1, g.p2], members)}
             principal={playing ? { label: 'Revanche', icone: 'revanche', onClick: () => void rematch(), disabled: busy } : undefined}
             onQuitter={onClose}
@@ -858,7 +866,7 @@ export function JeuxCard({ onOpen }: { onOpen: () => void }) {
       <span className="min-w-0 flex-1">
         <span className="block font-rond text-titre3">Jouer ensemble</span>
         <span className={`block text-note ${turns.length ? 'font-semibold text-teinte' : 'text-brume'}`}>
-          {turns.length ? `${turns.length} partie${turns.length > 1 ? 's' : ''} t’attend${turns.length > 1 ? 'ent' : ''}` : live ? `${live} partie${live > 1 ? 's' : ''} en cours` : 'Mot mystère, bataille navale, Qui de nous ?…'}
+          {turns.length ? `${turns.length} partie${turns.length > 1 ? 's' : ''} t’attend${turns.length > 1 ? 'ent' : ''}` : live ? `${live} partie${live > 1 ? 's' : ''} en cours` : 'Puissance 4, morpion, bataille navale…'}
         </span>
       </span>
       {turns.length > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-rouge px-1.5 text-mini font-bold text-white">{turns.length}</span>}

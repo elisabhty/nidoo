@@ -518,7 +518,7 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     const p = f.parties?.find((x) => x.id === id)
     const me = myId(f)
     if (!p || p.status === 'fini' || !p.players.includes(me)) return
-    finir(p, ['bataille', 'dessin'].includes(p.kind) ? (p.players.find((x) => x !== me) ?? null) : null)
+    finir(p, ['bataille', 'tour'].includes(p.kind) ? (p.players.find((x) => x !== me) ?? null) : null)
     p.state = { ...p.state, abandon: true, par: me }
     p.updated_at = now()
   }

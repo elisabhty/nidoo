@@ -70,7 +70,7 @@ export function ReactionsJeu({ session, clair = false, onRecu, petit = false }: 
   return (
     <div ref={boite} className="relative shrink-0">
       <button type="button" aria-label="Envoyer une réaction" aria-expanded={ouvert} onClick={() => { tap(); setOuvert((o) => !o) }}
-        className={`presse flex ${petit ? 'h-8 w-8' : 'h-10 w-10'} items-center justify-center rounded-full border-2 border-[#111] ${clair ? 'bg-white' : 'bg-[#FEF9EE]'} text-[#111] shadow-[1px_2px_0_#111]`}>
+        className={`presse flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#111] ${clair ? 'bg-white' : 'bg-[#FEF9EE]'} text-[#111] shadow-[1px_2px_0_#111]`}>
         <SmilePlus size={petit ? 17 : 20} strokeWidth={2.4} />
       </button>
       {ouvert && (
