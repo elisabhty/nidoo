@@ -44,7 +44,7 @@ export function contentLine(s: FolderStats): string {
     s.videos && plural(s.videos, 'vidéo', 'vidéos'),
     s.subfolders && plural(s.subfolders, 'album', 'albums'),
   ].filter(Boolean)
-  return parts.length ? parts.join(' · ') : 'Vide pour l’instant'
+  return parts.length ? parts.join(' · ') : 'Aucun souvenir pour le moment'
 }
 
 export const membersOf = (fm: FolderMember[], rootId: string) => fm.filter((x) => x.folder_id === rootId).map((x) => x.member_id)

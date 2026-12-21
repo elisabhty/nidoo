@@ -27,7 +27,7 @@ import { useGlisserPourFermer } from '../lib/glisserFermer'
 import { useHome } from '../lib/store'
 import { peutModifier, peutSupprimer, peutGererAlbum } from '../lib/droits'
 import type { FamilyState, Folder, FolderItem } from '../lib/types'
-import { Ago, ago, compressImage, errorText } from '../lib/util'
+import { Ago, ago, compressImage, errorText, joursEnPlus } from '../lib/util'
 
 // Les albums (photos, notes, vocaux, vidéos), avec les proches de son choix. Ils vivent dans le fil depuis que le fil
 // est devenu un fil d'actualité (Elisa, 27 novembre : « fusionner souvenirs et le fil ») : une bande d'albums en
@@ -475,9 +475,10 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
 
             {!hasResults && (q || filter !== 'photos') && <div data-glisse="album-vide" className="px-5 py-7 text-center">
               <Art name={filter === 'notes' ? 'picto-missions' : 'picto-photo'} size={64} className="mx-auto" />
-              <h2 className="mt-3 font-rond text-titre2">{q ? 'Aucun résultat' : filter === 'notes' ? 'Ta première note' : filter === 'audio' ? 'Une histoire à écouter' : filter === 'video' ? 'Un moment à regarder' : filter === 'photos' ? 'Vos photos auront leur place ici' : 'Vos souvenirs commencent ici'}</h2>
-              <p className="mx-auto mt-2 max-w-[290px] text-sous text-brume">{q ? 'Essaie un autre mot ou retrouve tout le contenu de l’album.' : 'Photos du téléphone ou du fil, notes écrites ou dessinées, vidéos : garde ici ce qui compte.'}</p>
-              {q ? <button onClick={() => { setQuery(''); setFilter('tout') }} className="presse mt-4 min-h-11 text-sous font-semibold text-teinte-fonce">Effacer la recherche</button> : <Btn className="mt-5" onClick={addCurrent}>{filter === 'photos' ? 'Ajouter des photos' : filter === 'notes' ? 'Écrire une note' : filter === 'video' ? 'Ajouter une vidéo' : 'Ajouter mon premier souvenir'}</Btn>}
+              <h2 className="mt-3 font-rond text-titre2">{q ? 'Aucun résultat' : filter === 'notes' ? 'Ta première note' : filter === 'audio' ? 'Une histoire à écouter' : filter === 'video' ? 'Un moment à regarder' : filter === 'photos' ? 'Vos photos auront leur place ici' : 'Des moments à garder précieusement'}</h2>
+              {/* les mots d'Elisa (21 déc.) ; « cette journée » quand l'album est celui d'un événement d'un jour */}
+              <p className="mx-auto mt-2 max-w-[310px] text-sous text-brume">{q ? 'Essaie un autre mot ou retrouve tout le contenu de l’album.' : `Ajoute des photos ou des vidéos depuis ton téléphone ou le fil de la maison. Tu peux aussi écrire un petit mot ou faire un dessin pour immortaliser ${(() => { const ev = folder.event_id ? state.events.find((e) => e.id === folder.event_id) : undefined; return ev && !joursEnPlus(ev) ? 'cette journée' : 'ces moments' })()}.`}</p>
+              {q ? <button onClick={() => { setQuery(''); setFilter('tout') }} className="presse mt-4 min-h-11 text-sous font-semibold text-teinte-fonce">Effacer la recherche</button> : <Btn className="mt-5" onClick={addCurrent}>{filter === 'photos' ? 'Ajouter des photos' : filter === 'notes' ? 'Écrire une note' : filter === 'video' ? 'Ajouter une vidéo' : <><Plus size={19} strokeWidth={2.6} aria-hidden="true" /> Ajouter un premier souvenir</>}</Btn>}
             </div>}
 
             {/* les photos : dans « Tout », seulement s'il y en a (« Ajouter », en haut, sert à en mettre) */}
