@@ -568,8 +568,9 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
             </div>
           </div>
         )}
-        {/* un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop ») */}
-        <div className="mt-2 flex items-center gap-x-2.5">
+        {/* un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »). Tant que la carte
+            demande « Vous y êtes allés ? », pas de « Y aller » (Elisa, 21 déc.) : le « … » passe à côté de « Partager » */}
+        {!passee && <div className="mt-2 flex items-center gap-x-2.5">
           <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
             <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
           </button>
@@ -583,14 +584,15 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
             </button>
           )}
           <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-full text-brume"><MoreHorizontal size={19} /></button>
-        </div>
+        </div>}
         {/* J'aime, Réagir, Partager : ensemble, sous un trait, comme sous une publication du Fil */}
-        <div className="mt-1.5 flex items-center gap-x-1.5 border-t border-trait pt-0.5 -mb-1">
+        <div className={`flex items-center gap-x-1.5 pt-0.5 -mb-1 ${passee ? 'mt-1' : 'mt-1.5 border-t border-trait'}`}>
           {social}
           {/* dans le Fil, quand on veut (Elisa, 17 déc.) ; sur un iPhone étroit, son icône seule */}
           <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le fil`} className="presse ml-auto flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume @max-[340px]:min-w-10">
             <Share2 size={17} strokeWidth={2.3} aria-hidden="true" className="shrink-0" /> <span className="@max-[340px]:hidden">Partager</span>
           </button>
+          {passee && <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 grid size-10 shrink-0 place-items-center rounded-full text-brume"><MoreHorizontal size={19} /></button>}
         </div>
         </>
       )}
