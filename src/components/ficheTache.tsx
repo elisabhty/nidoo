@@ -7,16 +7,17 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { accesDe, accesResume, peutModifierTache, peutReglerAcces, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
 import { titreCalendrier } from '../lib/calendrier'
-import { categorieDe, type CategorieTache } from '../lib/categoriesTaches'
+import { categorieDe, devinerCategorie, type CategorieTache } from '../lib/categoriesTaches'
 import { listeDeNoms } from '../lib/cours'
 import { select, tap } from '../lib/haptic'
 import { jourCourt } from '../lib/lienTaches'
 import { couleurPuce } from '../lib/puces'
 import type { FamEvent, ListItem, Member } from '../lib/types'
-import { ChoixCategorie, EtiquetteCategorie } from './categoriesTaches'
+import { ChoixCategorie, EtiquetteCategorie, useCategoriesTaches } from './categoriesTaches'
 import { ChoixAcces } from './choixAcces'
 import { ChoixEcheance, echeanceDite } from './choixEcheance'
 import { ChoixQui, Tetes } from './choixQui'
+import { enfantsDe } from './cours'
 import { EventIcon } from './sheets'
 import { Volet } from './ui'
 
@@ -79,6 +80,23 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
     setOuvert((o) => (o === q ? null : q))
   }
   const garder = (e: React.PointerEvent) => e.preventDefault()
+  // sans catégorie, elle suit le nom qu'on réécrit (« Passer le balai » : Ménage), comme à l'ajout ; une catégorie déjà
+  // là, ou choisie ici, ne bouge plus
+  const { perso } = useCategoriesTaches()
+  const [devinee, setDevinee] = useState(false)
+  const catLibre = useRef(!categorie)
+  const renommer = (t: string) => {
+    onTitre(t)
+    if (!catLibre.current) return
+    const k = devinerCategorie(t, perso, enfantsDe(members).map((m) => m.display_name))
+    setDevinee(!!k)
+    if (k !== categorie) onCategorie(k)
+  }
+  const choisirCategorie = (cle: string | null) => {
+    catLibre.current = false
+    setDevinee(false)
+    onCategorie(cle)
+  }
 
   // un long nom se lit en entier, sur deux lignes au besoin (comme le nom d'un événement)
   const nom = useRef<HTMLTextAreaElement>(null)
@@ -112,11 +130,11 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
         <div className="py-3">
           <div className="flex min-w-0 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
             <textarea ref={nom} rows={1} maxLength={80} enterKeyHint="done" aria-label="Nom de la tâche" placeholder="Nom de la tâche" value={titre} disabled={disabled || auteurSeul}
-              onChange={(e) => onTitre(e.target.value.replace(/\n/g, ' '))}
+              onChange={(e) => renommer(e.target.value.replace(/\n/g, ' '))}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() } }}
               className="block min-h-12 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-[11px] font-rond text-[18px] font-extrabold leading-[26px] text-encre outline-hidden placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale disabled:text-brume disabled:opacity-100" />
             {titre && !auteurSeul && (
-              <button type="button" disabled={disabled} onPointerDown={garder} onClick={() => (tap(), onTitre(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse cible flex h-9 w-9 shrink-0 items-center justify-center">
+              <button type="button" disabled={disabled} onPointerDown={garder} onClick={() => (tap(), renommer(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse cible flex h-9 w-9 shrink-0 items-center justify-center">
                 <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} aria-hidden="true" /></span>
               </button>
             )}
@@ -140,7 +158,7 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
 
         {!auteurSeul && (
           <LigneFiche {...ligne('categorie')} icone={<Tag size={19} strokeWidth={2.2} />} label="Catégorie" cle={cat?.cle ?? ''} vide={!cat} reponse={cat ? <EtiquetteCategorie c={cat} /> : 'Aucune'}>
-            <ChoixCategorie grand entier valeur={categorie} onChange={onCategorie} toutes={categories} disabled={disabled} onPointerDown={garder} />
+            <ChoixCategorie grand entier valeur={categorie} devinee={devinee} onChange={choisirCategorie} toutes={categories} disabled={disabled} onPointerDown={garder} />
           </LigneFiche>
         )}
 

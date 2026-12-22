@@ -26,6 +26,20 @@ test('l’icône devinée d’après le nom', () => {
   assert.equal(suggererCategorie('Transfert'), null)
 })
 
+test('un vrai mot n’est pas une faute de frappe, ni un bout de mot (l’épreuve du 22 déc.)', () => {
+  for (const t of ['Léa malade', 'Repos', 'Il reste du pain', 'Chez Denise', 'Papa rentre à 19h', 'Parcours santé', 'Colonel Moutarde', 'Paquet à récupérer', 'Classement des photos', 'Orléans', 'Place de parking', 'Manque une valise']) assert.equal(suggererCategorie(t), null, t)
+})
+
+test('les rendez-vous de la maison et du corps, les sorties, les séjours', () => {
+  for (const t of ['Plombier', 'Garagiste', 'Contrôle technique', 'Livraison canapé', 'Orthophoniste Noé', 'Écho jeudi', 'Rdv ORL']) assert.equal(suggererCategorie(t), 'rdv', t)
+  assert.equal(suggererCategorie('Spectacle de danse Léa'), 'sortie')
+  assert.equal(suggererCategorie('Danse Léa'), 'activite')
+  assert.equal(suggererCategorie('Vide-grenier'), 'sortie')
+  assert.equal(suggererCategorie('Ski du 6 au 13 février'), 'vacances')
+  assert.equal(suggererCategorie('Ski samedi'), 'activite')
+  assert.equal(suggererCategorie('Chasse aux œufs'), 'evenement')
+})
+
 test('une faute de frappe dans le titre : la catégorie se devine quand même (Elisa, 3 déc.)', () => {
   assert.equal(suggererCategorie('Dentite de Léa'), 'rdv')
   assert.equal(suggererCategorie('Piscinne avec Papa'), 'activite')

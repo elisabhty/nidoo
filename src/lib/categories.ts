@@ -1,5 +1,6 @@
 import type { EventKind, Repete } from './types'
 import { plat, plusProche } from './orthographe'
+import { VRAIS_MOTS } from './vraisMots'
 
 /** Les catégories de l'agenda (Elisa, 29 novembre) : anniversaire, rendez-vous, repas en famille, sortie, vacances,
  *  événement, autre ; et « Activité » (30 nov. : le judo, le piano, la danse… chaque semaine), « Autre » en dernier,
@@ -60,29 +61,38 @@ export const ancienGenre = (k: string): EventKind => (ANCIENS_GENRES.includes(k)
 /** L'icône devinée d'après le nom (Elisa, 3 déc. : « suggérer automatiquement une icône selon le titre : Noël,
  *  anniversaire, dentiste, vacances ») : la catégorie, tant qu'on n'en a pas choisi une soi-même. Jamais
  *  « Anniversaire » : sa fiche attend le prénom de quelqu'un ; « Anniversaire de Léa » devient une fête. */
+// Des mots entiers (au pluriel aussi) : « parc » n'est pas dans « parcours », ni « colo » dans « colonel » (l'épreuve du
+// 22 déc.). Une étoile : le début d'un mot (« ortho » n'est pas assez, « orthodont* » dit orthodontiste, orthodontie).
 const MOTS: [EventKind, string[]][] = [
-  ['ecole', ['reunion parents', 'parents-profs', 'parents profs', 'sortie scolaire', 'rentree', 'conseil de classe', 'cantine']],
-  ['evenement', ['fete', 'noel', 'reveillon', 'nouvel an', 'mariage', 'bapteme', 'anniv', 'halloween', 'paques', 'communion', 'soiree', 'carnaval', 'kermesse']],
-  ['rdv', ['dentiste', 'medecin', 'docteur', 'pediatre', 'orthodont', 'kine', 'ophtalmo', 'vaccin', 'rdv', 'rendez-vous', 'rendez vous', 'coiffeur', 'veto', 'veterinaire', 'notaire', 'banque', 'osteo', 'dermato', 'gyneco', 'radio', 'prise de sang', 'analyse']],
-  ['vacances', ['vacances', 'voyage', 'sejour', 'camping', 'colo', 'week-end a', 'weekend a']],
+  ['ecole', ['reunion parents', 'parents profs', 'sortie scolaire', 'classe verte', 'classe de neige', 'rentree', 'conseil de classe', 'cantine', 'portes ouvertes']],
+  ['evenement', ['fete', 'noel', 'reveillon', 'nouvel an', 'mariage', 'bapteme', 'anniv*', 'halloween', 'paques', 'chasse aux oeufs', 'communion', 'soiree', 'carnaval', 'kermesse', 'cremaillere', 'enterrement de vie', 'feu d artifice']],
+  // un spectacle de danse, un concert de piano : on y va, on n'y fait pas du sport
+  ['sortie', ['spectacle', 'gala', 'concert', 'festival', 'exposition', 'expo']],
+  ['rdv', ['dentiste', 'dentaire', 'detartrage', 'medecin', 'docteur', 'dr', 'generaliste', 'pediatre', 'orthodont*', 'orthophon*', 'orthopt*', 'kine', 'kinesi*', 'ophtalmo*', 'opticien', 'vaccin', 'vaccination', 'vacciner', 'rdv', 'rendez vous', 'coiffeur', 'coiffeuse', 'coiffure', 'pedicure', 'veto', 'veterinaire', 'notaire', 'banque', 'banquier', 'osteo*', 'dermato*', 'gyneco*', 'cardio*', 'allergo*', 'podologue', 'psy', 'psycho*', 'orl', 'radio', 'irm', 'scanner', 'echo', 'echographie', 'prise de sang', 'analyse', 'labo', 'laboratoire', 'hopital', 'clinique', 'maternite', 'sage femme', 'infirmier', 'infirmiere', 'nutritionniste', 'dieteticien*', 'visite medicale', 'plombier', 'electricien', 'chauffagiste', 'serrurier', 'ramoneur', 'ramonage', 'technicien', 'technicienne', 'mecanicien', 'garagiste', 'garage', 'controle technique', 'livraison', 'livreur', 'avocat', 'comptable', 'assureur', 'prefecture', 'mairie', 'passeport', 'entretien', 'estheticienne', 'manucure', 'etat des lieux']],
+  ['vacances', ['vacances', 'voyage', 'sejour', 'camping', 'colo', 'week end a', 'weekend a', 'week end chez', 'weekend chez', 'week end en', 'weekend en']],
   // « Piscine de Noé » : la séance de la semaine, avec son heure (les testeurs, 4 déc.) ; plus une sortie à la journée
-  ['activite', ['foot', 'judo', 'danse', 'tennis', 'basket', 'rugby', 'gym', 'natation', 'equitation', 'karate', 'escalade', 'yoga', 'sport', 'entrainement', 'match', 'piano', 'guitare', 'musique', 'velo', 'course a pied', 'hand', 'volley', 'boxe', 'ski', 'piscine']],
-  ['repas', ['diner', 'dejeuner', 'repas', 'brunch', 'gouter', 'barbecue', 'apero', 'resto', 'restaurant', 'pique-nique', 'raclette', 'petit-dejeuner']],
-  ['sortie', ['cinema', 'cine', 'zoo', 'parc', 'musee', 'spectacle', 'concert', 'theatre', 'cirque', 'balade', 'promenade', 'plage', 'expo', 'aquarium', 'bowling', 'patinoire']],
+  ['activite', ['foot', 'football', 'judo', 'danse', 'tennis', 'basket', 'rugby', 'gym', 'gymnastique', 'natation', 'bebe nageur', 'bebes nageurs', 'equitation', 'poney', 'karate', 'taekwondo', 'escrime', 'escalade', 'athletisme', 'patinage', 'yoga', 'pilates', 'zumba', 'fitness', 'muscu', 'musculation', 'padel', 'badminton', 'ping pong', 'sport', 'entrainement', 'match', 'tournoi', 'competition', 'piano', 'guitare', 'violon', 'batterie', 'solfege', 'chorale', 'musique', 'eveil musical', 'cours de', 'cours d', 'velo', 'course a pied', 'footing', 'running', 'marathon', 'hand', 'handball', 'volley', 'boxe', 'ski', 'surf', 'piscine', 'scout']],
+  ['repas', ['diner', 'dejeuner', 'dejeune', 'repas', 'brunch', 'gouter', 'barbecue', 'bbq', 'apero', 'aperitif', 'resto', 'restaurant', 'pique nique', 'raclette', 'fondue', 'crepe', 'galette', 'petit dej']],
+  ['sortie', ['cinema', 'cine', 'zoo', 'parc', 'musee', 'theatre', 'cirque', 'balade', 'ballade', 'promenade', 'randonnee', 'rando', 'plage', 'aquarium', 'bowling', 'patinoire', 'karting', 'laser game', 'escape game', 'accrobranche', 'disneyland', 'disney', 'brocante', 'vide grenier', 'vernissage', 'fete foraine', 'bibliotheque', 'mediatheque', 'ludotheque']],
   ['ecole', ['ecole', 'college', 'lycee', 'creche', 'maternelle', 'classe']],
 ]
-const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const RE_MOTS = MOTS.map(([k, mots]) => [k, new RegExp(` (?:${mots.map((m) => (m.endsWith('*') ? `${m.slice(0, -1)}[a-z]*` : `${m}[sx]?`)).join('|')}) `)] as const)
+// (« analyse » et « anniversaire » se devinent aussi mal tapés : les mots entiers, et les débuts de mots en toutes lettres)
+const MOTS_FAUTES = [...MOTS.flatMap(([k, l]) => l.filter((m) => !m.includes(' ') && !m.endsWith('*')).map((m) => [k, m] as const)),
+  ...(['anniversaire'] as const).map((m) => ['evenement', m] as const), ...(['orthodontiste', 'orthophoniste', 'ophtalmologue', 'osteopathe', 'dermatologue', 'psychologue'] as const).map((m) => ['rdv', m] as const)]
+
 export function suggererCategorie(titre: string): EventKind | null {
-  const t = ` ${sansAccent(titre).replace(/[’']/g, ' ')} `
+  const t = ` ${plat(titre)} `
   if (t.trim().length < 3) return null
-  for (const [k, mots] of MOTS) {
-    if (mots.some((m) => t.includes(` ${m}`))) return k
-  }
+  // « Ski du 6 au 13 février » : un séjour, pas la séance de la semaine
+  if (/ (?:ski|surf|neige|montagne|mer|campagne) /.test(t) && / du .*\d.* au /.test(t)) return 'vacances'
+  for (const [k, re] of RE_MOTS) if (re.test(t)) return k
   // une faute de frappe (Elisa, 3 déc. : « il faut que l'app soit intelligente ») : « dentite », « piscinne »,
-  // « aniversaire » se reconnaissent aussi, mot par mot, si un seul mot connu leur ressemble
-  const mots = plat(titre).split(' ').filter((m) => m.length >= 5)
-  for (const mot of mots) {
-    const trouve = plusProche(mot, MOTS.flatMap(([k, l]) => l.filter((m) => !m.includes(' ') && !m.includes('-')).map((m) => [k, m] as const)), ([, m]) => m, (a, b) => a[0] === b[0])
+  // « aniversaire » se reconnaissent aussi, mot par mot, si un seul mot connu leur ressemble ; mais un vrai mot n'est pas
+  // une faute (« malade » n'est pas « balade », « reste » n'est pas « resto »)
+  for (const mot of plat(titre).split(' ')) {
+    if (mot.length < 5 || VRAIS_MOTS.has(mot)) continue
+    const trouve = plusProche(mot, MOTS_FAUTES, ([, m]) => m, (a, b) => a[0] === b[0])
     if (trouve) return trouve[0]
   }
   return null

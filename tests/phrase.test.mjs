@@ -30,6 +30,14 @@ const EVENEMENTS = {
   'Théâtre jeudi 31': { titre: 'Théâtre', jour: '2026-12-31' },
   'Garde une semaine sur deux': { titre: 'Garde', repete: '2semaines' },
   'Bal du samedi': { titre: 'Bal du samedi', jour: '2026-12-26' },
+  // l'épreuve du 22 déc. : le moment d'une habitude, les jours mal tapés, « dans quinze jours », les fêtes mobiles
+  'Danse Léa tous les samedis matin': { titre: 'Danse Léa', jour: '2026-12-26', heure: '09:00', repete: 'semaine', qui: 'l' },
+  'Yoga chaque lundi soir à 19h30': { titre: 'Yoga', jour: '2026-12-21', heure: '19:30', repete: 'semaine' },
+  'Dentiste demin 14h30': { titre: 'Dentiste', jour: '2026-12-22', heure: '14:30' },
+  'Judo Léa mecredi 14h': { titre: 'Judo Léa', jour: '2026-12-23', heure: '14:00', qui: 'l' },
+  'Dentiste dans 15 jours à 10h': { titre: 'Dentiste', jour: '2027-01-04', heure: '10:00' },
+  'Fête des mères': { titre: 'Fête des mères', jour: '2027-05-30' },
+  'Mardi gras à l’école': { titre: 'Mardi gras à l’école', jour: '2027-02-09', lieu: 'École' },
   // un anniversaire ne dit pas qui y participe
   'Anniversaire de Léa samedi 26 à 15h': { titre: 'Anniversaire de Léa', jour: '2026-12-26', heure: '15:00' },
 }
@@ -47,12 +55,22 @@ const TACHES = {
   'Rappelle-moi de payer la cantine avant vendredi': { titre: 'Payer la cantine', jour: '2026-12-25', qui: 'e' },
   'Il faut acheter du pain ce soir': { titre: 'Acheter du pain ce soir', jour: '2026-12-21' },
   'Payer les impôts le 15': { titre: 'Payer les impôts', jour: '2027-01-15' },
+  'Papa, tu peux acheter du pain demain stp ?': { titre: 'Acheter du pain', jour: '2026-12-22', qui: 'p' },
+  'Papa acheter le pain': { titre: 'Acheter le pain', qui: 'p' },
+  '@Papa sortir les poubelles': { titre: 'Sortir les poubelles', qui: 'p' },
+  'Papa et Léa rangent le garage samedi': { titre: 'Ranger le garage', jour: '2026-12-26', qui: 'p+l' },
+  'Papa s’occupe des courses': { titre: 'S’occuper des courses', qui: 'p' },
+  'J’appelle la mutuelle demain': { titre: 'Appeler la mutuelle', jour: '2026-12-22', qui: 'e' },
+  'Léa doit pas oublier son sac': { titre: 'Ne pas oublier son sac', qui: 'l' },
+  // réserver « pour samedi » se fait avant samedi : le nom garde son jour, et la tâche n'a pas cette date
+  'Réserver le restaurant pour samedi': { titre: 'Réserver le restaurant pour samedi' },
+  'Acheter le cadeau pour vendredi': { titre: 'Acheter le cadeau', jour: '2026-12-25' },
   'Repas de dimanche à préparer': { titre: 'Repas de dimanche à préparer', jour: '2026-12-27' },
 }
 for (const [t, attendu] of Object.entries(TACHES)) test(`tâche : « ${t} »`, () => assert.deepEqual(court(lire(t, 'tache')), attendu))
 
 test('dans le doute, rien n’est deviné', () => {
-  for (const t of ['Acheter un cadeau pour Papa', 'Demander à Papa de réparer le vélo', 'Faire 2h de ménage', 'Payer 1/2 du loyer', 'Acheter une robe rose', 'Vaccin du chat la semaine prochaine', 'Papa']) {
+  for (const t of ['Acheter un cadeau pour Papa', 'Demander à Papa de réparer le vélo', 'Faire 2h de ménage', 'Payer 1/2 du loyer', 'Acheter une robe rose', 'Vaccin du chat la semaine prochaine', 'Papa', 'Léa cahier de maths', 'Cadeau de mon mari', 'Soirée Jedi']) {
     assert.deepEqual(court(lire(t, 'tache')), { titre: t }, t)
   }
   for (const t of ['Dentiste', 'Vélo 2h', 'Sport une heure', 'Film 2h30 de bonheur', 'Foot lundi et jeudi', 'Foot tous les lundis et jeudis', 'Week-end à Lyon', 'Piscine 24h sur 24']) {
@@ -76,6 +94,13 @@ test('une seule fois, ou une habitude', () => {
 
 test('« ce soir » écrit tard : la prochaine heure', () => {
   assert.equal(lire('Apéro ce soir', 'evenement', { maintenant: new Date(2026, 11, 21, 21, 30) }).heure, '22:00')
+})
+
+test('un jour qui ne va pas avec sa date : la date l’emporte, et on le dit', () => {
+  const x = lire('Kermesse samedi 20 juin')
+  assert.deepEqual([x.jour, x.pasLe], ['2027-06-20', 'samedi'])
+  assert.equal(phraseComprise(x, () => '', 'evenement', maintenant), 'Dimanche 20 juin 2027 (pas un samedi)')
+  assert.equal(lire('Kermesse dimanche 20 juin').pasLe, undefined)
 })
 
 test('deux proches du même nom : on ne choisit pas', () => {

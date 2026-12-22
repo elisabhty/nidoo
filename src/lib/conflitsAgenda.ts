@@ -8,6 +8,8 @@ type Plage = Pick<Creneau, 'member_id' | 'debut' | 'fin' | 'annule' | 'titre'>
 type Demande = { debut: Date; participants: string[]; kind: FamEvent['kind']; id?: string; repete: Repete | null }
 type Occupation = { qui: string[]; titre: string; heure: string }
 
+const PREND_DU_TEMPS: ReadonlySet<string> = new Set(['rdv', 'activite', 'ecole'])
+
 /** Seulement les données déjà lisibles par la personne connectée. Le filtre d'affichage du calendrier
  *  n'a pas d'effet sur la vérification. Pour une série, signaler la première date occupée sur 4 semaines. */
 export function conflitsAgenda(d: Demande, events: FamEvent[], membres: Participant[], moi: string, horaires: (jour: Date) => Plage[]) {
@@ -23,8 +25,9 @@ export function conflitsAgenda(d: Demande, events: FamEvent[], membres: Particip
     for (const e of visibles) {
       const communs = pour.filter(m => !e.members?.length || e.members.includes(m.id))
       if (!communs.length) continue
-      // Les événements n'ont pas d'heure de fin. Même début, ou deux rendez-vous à moins d'une heure.
-      const marge = d.kind === 'rdv' && e.kind === 'rdv' ? 60 : 1
+      // Les événements n'ont pas d'heure de fin. Même début, ou deux choses qui prennent du temps à la même personne
+      // (un rendez-vous, une séance de sport, l'école) à moins d'une heure : le judo de 14 h et le dentiste de 14 h 30.
+      const marge = PREND_DU_TEMPS.has(d.kind) && PREND_DU_TEMPS.has(e.kind) ? 60 : 1
       for (const decalage of marge > 1 && (minutes < 60 || minutes >= 1380) ? [-1, 0, 1] : [0]) {
         const quand = occursOn(e, plusJours(jour, decalage))
         if (quand && Math.abs(quand.getTime() - jour.getTime()) < marge * 60000) {

@@ -23,6 +23,15 @@ test('la catégorie se devine d’après le nom de la tâche', () => {
   for (const titre of ['Appeler Mamie Jo', 'Jsjzjej', 'ok', '']) assert.equal(devinerCategorie(titre), null, titre)
 })
 
+test('rien d’autre ne parle, mais un petit de la maison est nommé : Enfants', () => {
+  const petits = ['Noé', 'Bébé Lou']
+  assert.equal(devinerCategorie('Emmener Noé au judo', [], petits), 'enfants')
+  assert.equal(devinerCategorie('Coucher Lou', [], petits), 'enfants')
+  assert.equal(devinerCategorie('Acheter le cadeau de Noé', [], petits), 'achats')
+  assert.equal(devinerCategorie('Appeler Mamie', [], petits), null)
+  assert.equal(devinerCategorie('Louer une voiture', [], petits), null)
+})
+
 test('une catégorie de la maison dont le nom est dans la tâche passe avant', () => {
   const perso = [{ id: 'j1', family_id: 'f', nom: 'Jardin', emoji: '🌱', created_by: null, created_at: '2026-12-21T00:00:00Z' }]
   assert.equal(devinerCategorie('Arroser le jardin', perso), clePerso('j1'))

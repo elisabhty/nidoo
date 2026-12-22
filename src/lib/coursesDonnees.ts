@@ -480,6 +480,10 @@ croiss=Croissants
 tradi,une tradition,baguette tradition=Baguettes
 pdc=Pain de campagne
 cf=Crème fraîche
+basilique=Basilic
+sossisse,sossisses,socisse,socisses=Saucisses
+raison,raisons=Raisin
+petits poids,petit poids=Petits pois
 `
 
 /** Les autres façons de dire (marques, pluriels, synonymes) : on garde ce qui est écrit, mais on sait ce que c'est. */
@@ -761,6 +765,7 @@ SURG: crevettes surgelées, poisson surgelé, filets de cabillaud surgelés, sau
 
 /** Les autres façons de dire, pour le référentiel élargi. */
 export const ALIAS_PLUS = `
+macaroni,macaronis,macaronni=pâtes
 raclette,fromage raclette,fromage pour raclette=fromage à raclette
 mont d’or chaud,mont dor,boîte chaude=mont d’or
 pommes golden,golden=pomme golden

@@ -41,19 +41,23 @@ const plat = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 // gâteau » un achat
 const MOTS: [string, string[]][] = [
   ['animaux', ['chien', 'chiens', 'chat', 'chats', 'chaton', 'chiot', 'croquettes', 'patee', 'litiere', 'veto', 'veterinaire', 'aquarium', 'poisson rouge', 'lapin', 'hamster', 'cochon d inde', 'vermifuge', 'toilettage', 'promener le chien', 'sortir le chien']],
-  ['enfants', ['ecole', 'devoirs', 'creche', 'nounou', 'cartable', 'cantine', 'sortie scolaire', 'babysitter', 'baby sitter', 'baby sitting', 'doudou', 'couches', 'biberon', 'pediatre', 'reunion parents', 'colo', 'centre aere', 'bain des enfants', 'gouter des enfants', 'lire une histoire', 'carnet de liaison', 'fournitures scolaires']],
-  ['bricolage', ['reparer', 'bricoler', 'bricolage', 'visser', 'percer', 'monter le meuble', 'monter l etagere', 'peindre', 'peinture', 'ampoule', 'fuite', 'plombier', 'electricien', 'serrure', 'joint', 'etagere', 'tringle', 'cheville', 'perceuse', 'tondre', 'pelouse', 'haie']],
-  ['admin', ['impots', 'impot', 'payer', 'facture', 'factures', 'papiers', 'dossier', 'formulaire', 'caf', 'assurance', 'banque', 'mutuelle', 'secu', 'securite sociale', 'carte vitale', 'passeport', 'carte d identite', 'contrat', 'declaration', 'virement', 'rembourser', 'remboursement', 'resilier', 'abonnement', 'courrier', 'quittance', 'loyer', 'amende', 'permis', 'attestation', 'inscription', 'inscrire', 'prendre rendez vous', 'prendre rdv']],
-  ['menage', ['menage', 'aspirateur', 'aspirer', 'poussiere', 'serpillere', 'serpilliere', 'laver', 'lavage', 'lessive', 'linge', 'repasser', 'repassage', 'vaisselle', 'lave vaisselle', 'nettoyer', 'nettoyage', 'ranger', 'rangement', 'poubelle', 'poubelles', 'draps', 'salle de bain', 'toilettes', 'wc', 'vitres', 'balai', 'balayer', 'plier', 'etendre', 'desinfecter', 'detartrer', 'frotter']],
+  ['enfants', ['ecole', 'devoirs', 'creche', 'nounou', 'cartable', 'cantine', 'sortie scolaire', 'babysitter', 'baby sitter', 'baby sitting', 'doudou', 'couches', 'biberon', 'pediatre', 'reunion parents', 'colo', 'centre aere', 'bain des enfants', 'gouter des enfants', 'lire une histoire', 'carnet de liaison', 'fournitures scolaires', 'signer le carnet', 'reviser le controle', 'reviser la lecon', 'lecon', 'lecons', 'maths', 'dictee', 'poesie', 'expose', 'donner le bain', 'coucher les enfants', 'garder les enfants', 'baby sit']],
+  ['bricolage', ['reparer', 'bricoler', 'bricolage', 'visser', 'percer', 'monter le meuble', 'monter l etagere', 'peindre', 'peinture', 'ampoule', 'fuite', 'plombier', 'electricien', 'serrure', 'joint', 'etagere', 'tringle', 'cheville', 'perceuse', 'tondre', 'pelouse', 'haie', 'pneu', 'pneus', 'vidange', 'garage', 'garagiste', 'reviser la voiture', 'revision de la voiture', 'controle technique', 'deboucher', 'bricole', 'desherber', 'jardiner']],
+  ['admin', ['impots', 'impot', 'payer', 'facture', 'factures', 'papiers', 'dossier', 'formulaire', 'caf', 'assurance', 'banque', 'mutuelle', 'secu', 'securite sociale', 'carte vitale', 'passeport', 'carte d identite', 'contrat', 'declaration', 'virement', 'rembourser', 'remboursement', 'resilier', 'abonnement', 'courrier', 'quittance', 'loyer', 'amende', 'permis', 'attestation', 'inscription', 'inscrire', 'imprimer', 'la poste', 'poster', 'recommande', 'timbres', 'releve', 'mairie', 'prefecture', 'prendre rendez vous', 'prendre rdv']],
+  ['menage', ['menage', 'aspirateur', 'aspirer', 'poussiere', 'serpillere', 'serpilliere', 'laver', 'lavage', 'lessive', 'linge', 'repasser', 'repassage', 'vaisselle', 'lave vaisselle', 'nettoyer', 'nettoyage', 'ranger', 'rangement', 'poubelle', 'poubelles', 'draps', 'salle de bain', 'toilettes', 'wc', 'vitres', 'balai', 'balayer', 'plier', 'etendre', 'desinfecter', 'detartrer', 'frotter', 'mettre la table', 'debarrasser', 'faire le lit', 'faire les lits', 'arroser les plantes', 'arroser les fleurs', 'trier']],
   ['cuisine', ['cuisiner', 'cuisine', 'recette', 'preparer le repas', 'preparer le diner', 'repas', 'diner', 'dejeuner', 'petit dejeuner', 'gouter', 'cuire', 'four', 'mariner', 'batch', 'batch cooking', 'menu', 'menus', 'eplucher', 'pates', 'soupe', 'gateau maison', 'faire un gateau', 'patisserie', 'congeler', 'decongeler']],
   ['achats', ['acheter', 'achat', 'commander', 'courses', 'amazon', 'cadeau', 'cadeaux', 'magasin', 'supermarche', 'pharmacie', 'colis', 'livraison', 'retourner le colis', 'recuperer le colis', 'drive']],
 ]
 
 const enMots = (t: string) => ` ${plat(t).replace(/[^a-z0-9]+/g, ' ').trim()} `
 
+/** « Bébé Lou » s'appelle aussi « Lou ». */
+const appelsDe = (nom: string) => { const n = enMots(nom).trim(); return [n, ...n.split(' ').slice(1)].filter((x) => x.length >= 3) }
+
 /** La catégorie que dit le nom d'une tâche (« Passer l'aspirateur » : Ménage), sinon null. Une catégorie de la maison
- *  dont le nom est dans la tâche (« Jardin » pour « Arroser le jardin ») passe avant les proposées. */
-export function devinerCategorie(titre: string, perso: readonly CategoriePerso[] = []): string | null {
+ *  dont le nom est dans la tâche (« Jardin » pour « Arroser le jardin ») passe avant les proposées. `enfants` : les
+ *  prénoms des petits de la maison ; quand rien d'autre ne parle, « Emmener Noé au judo » est pour les enfants. */
+export function devinerCategorie(titre: string, perso: readonly CategoriePerso[] = [], enfants: readonly string[] = []): string | null {
   const t = enMots(titre)
   if (t.trim().length < 3) return null
   for (const c of perso) {
@@ -61,7 +65,7 @@ export function devinerCategorie(titre: string, perso: readonly CategoriePerso[]
     if (n.length >= 3 && t.includes(` ${n} `)) return clePerso(c.id)
   }
   for (const [cle, mots] of MOTS) if (mots.some((m) => t.includes(` ${m} `))) return cle
-  return null
+  return enfants.some((e) => appelsDe(e).some((n) => t.includes(` ${n} `))) ? 'enfants' : null
 }
 
 /** Pour la barre des filtres : les catégories qui ont des tâches (dans l'ordre des catégories), et combien chacune. */

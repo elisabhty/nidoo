@@ -6,7 +6,7 @@
 // La règle : dans le doute, on ne devine pas. « 2h de ménage » n'est pas une heure, « un cadeau pour Papa » ne confie
 // rien à Papa, « la semaine prochaine » ne choisit pas un jour. Ce qui est compris se lit sous le champ, et s'annule.
 import { feriesDuNom } from './phraseFetes'
-import { plat, presqueMeme } from './orthographe'
+import { ecart, plat, presqueMeme } from './orthographe'
 import type { Endroit, FamEvent, Repete } from './types'
 
 export type Phrase = {
@@ -23,6 +23,8 @@ export type Phrase = {
   repete: Repete | null
   /** « le mercredi » : plutôt une habitude ; « mercredi », « demain » : une seule fois */
   habituel: boolean
+  /** « samedi 20 juin » quand le 20 juin est un dimanche : le jour écrit, qui ne va pas avec la date */
+  pasLe?: string
   qui: string[]
   lieu: Endroit | null
 }
@@ -80,8 +82,32 @@ const INFINITIFS: Record<string, string> = {
   prepare: 'Préparer', emmene: 'Emmener', amene: 'Amener', recupere: 'Récupérer', ramene: 'Ramener', paie: 'Payer', paye: 'Payer', repare: 'Réparer', commande: 'Commander',
   reserve: 'Réserver', arrose: 'Arroser', passe: 'Passer', vide: 'Vider', remplit: 'Remplir', depose: 'Déposer', cherche: 'Chercher', envoie: 'Envoyer', cuisine: 'Cuisiner', repasse: 'Repasser', tond: 'Tondre', garde: 'Garder', promene: 'Promener', rappelle: 'Rappeler', plie: 'Plier', change: 'Changer', apporte: 'Apporter', organise: 'Organiser', signe: 'Signer', nourrit: 'Nourrir',
   imprime: 'Imprimer', emballe: 'Emballer', choisit: 'Choisir', verifie: 'Vérifier', installe: 'Installer', descend: 'Descendre', monte: 'Monter', debarrasse: 'Débarrasser', charge: 'Charger', gonfle: 'Gonfler', trouve: 'Trouver',
+  bricole: 'Bricoler', taille: 'Tailler', pose: 'Poser', finit: 'Finir', termine: 'Terminer', contacte: 'Contacter', ferme: 'Fermer', ouvre: 'Ouvrir', accompagne: 'Accompagner', conduit: 'Conduire', aide: 'Aider', surveille: 'Surveiller', couche: 'Coucher', habille: 'Habiller', douche: 'Doucher', balaie: 'Balayer', essuie: 'Essuyer', plante: 'Planter', inscrit: 'Inscrire', renvoie: 'Renvoyer', renouvelle: 'Renouveler', remplace: 'Remplacer', apprend: 'Apprendre', revise: 'Réviser', regle: 'Régler', recolte: 'Récolter', demonte: 'Démonter', assemble: 'Assembler', peint: 'Peindre', rachete: 'Racheter', etend: 'Étendre', demande: 'Demander', previent: 'Prévenir', loue: 'Louer', baigne: 'Baigner', seche: 'Sécher', recoud: 'Recoudre', gere: 'Gérer',
   invite: 'Inviter', decore: 'Décorer', telecharge: 'Télécharger', confirme: 'Confirmer', retire: 'Retirer', rapporte: 'Rapporter', rend: 'Rendre', coupe: 'Couper', jette: 'Jeter', trie: 'Trier', poste: 'Poster', ecrit: 'Écrire',
 }
+/** « Papa et Léa rangent », « J'appelle » : les mêmes verbes, à plusieurs ou à la première personne. */
+const PLURIELS: Record<string, string> = { sortent: 'Sortir', font: 'Faire', prennent: 'Prendre', mettent: 'Mettre', vont: 'Aller', remplissent: 'Remplir', choisissent: 'Choisir', finissent: 'Finir', descendent: 'Descendre', rendent: 'Rendre', ecrivent: 'Écrire', conduisent: 'Conduire', apprennent: 'Apprendre', peignent: 'Peindre', inscrivent: 'Inscrire', etendent: 'Étendre' }
+const PREMIERE: Record<string, string> = { sors: 'Sortir', fais: 'Faire', prends: 'Prendre', mets: 'Mettre', vais: 'Aller', remplis: 'Remplir', choisis: 'Choisir', finis: 'Finir', descends: 'Descendre', rends: 'Rendre', ecris: 'Écrire', conduis: 'Conduire', apprends: 'Apprendre', peins: 'Peindre', inscris: 'Inscrire', etends: 'Étendre' }
+const enER = (v: string) => (v.endsWith('e') && /er$/.test(aplatir(INFINITIFS[v] ?? '')) ? INFINITIFS[v] : undefined)
+const verbePluriel = (v: string) => PLURIELS[v] ?? (v.endsWith('ent') ? enER(v.slice(0, -2)) : undefined)
+const verbeJe = (v: string) => PREMIERE[v] ?? enER(v)
+/** « Papa acheter le pain » : un infinitif de la maison, pas un nom qui finit pareil (« Noé cahier de maths »). */
+const SONT_INFINITIFS = new Set(Object.values(INFINITIFS).map((v) => aplatir(v)))
+/** Réserver, commander, trouver… « pour samedi » : c'est le jour de la fête, pas celui où il faut s'en occuper. */
+const RE_POUR_CE_JOUR = /(?<![a-z])(?:reserver?|louer?|commander?|prevoir|organiser?|inviter?|trouver?|chercher?|prendre (?:un )?(?:rdv|rendez[- ]vous))(?![a-z])/
+
+/** Un jour mal tapé (« demin », « mecredi ») se lit quand même. Les mots courts seulement en toutes lettres : « mari »
+ *  n'est pas « mardi », « jedi » n'est pas « jeudi ». */
+const JOURS_MAL_TAPES: Record<string, string> = { lunid: 'lundi', ludni: 'lundi', lundie: 'lundi', lundy: 'lundi', madri: 'mardi', marid: 'mardi', mrdi: 'mardi', mardie: 'mardi', mardy: 'mardi', jeuid: 'jeudi', jedui: 'jeudi', jeudie: 'jeudi', juedi: 'jeudi', jeudy: 'jeudi', aujourdhui: 'aujourd’hui', aujourdui: 'aujourd’hui' }
+const LONGS = ['demain', 'samedi', 'mercredi', 'vendredi', 'dimanche']
+const corrigerJours = (t: string) =>
+  t.replace(/[A-Za-zÀ-ÿ]{4,}/g, (mot) => {
+    const k = aplatir(mot)
+    // (« domain », « dédain » et la ville de Denain existent)
+    if (k.length !== mot.length || JOURS.includes(k) || LONGS.includes(k) || ['domain', 'dedain', 'denain'].includes(k)) return mot
+    return JOURS_MAL_TAPES[k] ?? LONGS.find((j) => k[0] === j[0] && !k.startsWith(j) && ecart(k, j, 1) === 1) ?? mot
+  })
+
 const RE_INFINITIF = /^(?:se |s'|s’)?[a-z]+(?:er|ir|re|oir)(?![a-z])/
 
 type Piece = { de: number; a: number; /** ce qui reste à la place, dans le nom d'une tâche */ par?: string }
@@ -91,7 +117,7 @@ type Piece = { de: number; a: number; /** ce qui reste à la place, dans le nom 
  * dans son nom (« Appeler le médecin à 18h »).
  */
 export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 'tache'): Phrase {
-  const brut = texte.normalize('NFC').replace(/\s+/g, ' ')
+  const brut = corrigerJours(texte.normalize('NFC').replace(/\s+/g, ' '))
   const p = aplatir(brut)
   const now = ctx.maintenant ?? new Date()
   const auj = new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -165,9 +191,10 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
     const deux = chercher(`(?:(?:tous les|chaque|le|les) )?${JS}(?:,| et| ou) ?(?:le |les )?${JS}`)
     if (deux) return { ...r, titre: propre(brut) }
     const dit: [string, Repete][] = [
-      [`(?:un|une) ${JS} sur deux|(?:tous|toutes) les (?:deux|2) ${JS}`, '2semaines'],
+      [`(?:un|une) ${JS} sur deux(?: (?:au )?${MOMENT})?|(?:tous|toutes) les (?:deux|2) ${JS}`, '2semaines'],
       ['(?:une semaine sur (?:deux|2)|toutes les (?:deux|2) semaines|tous les (?:quinze|15) jours)', '2semaines'],
-      [`(?:tous les|chaque) ${JS}`, 'semaine'],
+      // « tous les samedis matin », « chaque lundi soir » : le moment donne l'heure
+      [`(?:tous les|chaque) ${JS}(?: (?:au )?${MOMENT})?`, 'semaine'],
       ['(?:tous les jours|chaque jour|quotidien(?:nement)?)', 'jour'],
       ['(?:toutes les semaines|chaque semaine)', 'semaine'],
       ['(?:tous les mois|chaque mois)', 'mois'],
@@ -179,6 +206,7 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
       r.repete = repete
       const jour = m.slice(1).find((x) => x && JOURS.includes(x))
       if (jour) r.jour = iso(prochain(jour, true))
+      if (!tache) moment = momentDe(m.slice(1).find((x) => x && !JOURS.includes(x)))
       // une tâche ne se répète pas toute seule : son nom garde le rythme, elle prend la prochaine date
       if (!tache) lu(m)
       break
@@ -187,19 +215,30 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
 
   // ───── un jour ─────
   const AVANT = "(?:(?:pour|avant|d'ici|des) )?"
+  let pourCeJour = false
   const jourLu = (x: RegExpExecArray, d: Date | null, quand?: string) => {
-    if (!d || r.jour) return
+    if (!d || r.jour || pourCeJour) return
     r.jour = iso(d)
     moment = momentDe(quand)
     // « le repas de dimanche » : le jour fait partie du nom, il y reste
     if (/(?<![a-z])(?:de |du |d')$/.test(p.slice(0, x.index))) return
+    // « Réserver le resto pour samedi » : à faire avant ; ni le samedi, ni un nom qui l'oublierait
+    if (tache && /^pour /.test(x[0]) && RE_POUR_CE_JOUR.test(p.slice(0, x.index))) {
+      r.jour = null
+      moment = null
+      pourCeJour = true
+      return
+    }
     // « acheter du pain ce soir » : pour aujourd'hui, une tâche garde ses mots ; « demain soir » devient « le soir »
     if (tache && moment && iso(d) === iso(auj)) return
     lu(x, tache && moment ? LE_MOMENT[moment] : undefined)
   }
   // « samedi 26 décembre 2026 », « le 26 décembre », « 1er mars »
   if (!r.jour && (m = chercher(`${AVANT}(?:le )?(?:${J} )?(?:le )?(\\d{1,2}|1er|premier) ${M}(?: (\\d{4}))?(?: (?:au )?${MOMENT})?`))) {
-    jourLu(m, bientot(moisDe(m[3]), /^(?:1er|premier)$/.test(m[2]) ? 1 : Number(m[2]), m[4] ? Number(m[4]) : undefined), m[5])
+    const d = bientot(moisDe(m[3]), /^(?:1er|premier)$/.test(m[2]) ? 1 : Number(m[2]), m[4] ? Number(m[4]) : undefined)
+    jourLu(m, d, m[5])
+    // « samedi 20 juin », et c'est un dimanche : la date l'emporte, et on le dit
+    if (d && m[1] && JOURS[d.getDay()] !== m[1]) r.pasLe = m[1]
   }
   // « 26/12 », « le 5/1 » (« 1/2 » tout seul est une moitié)
   if (!r.jour && (m = chercher(`${AVANT}(?:(le) |${J} |le ${J} )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?`)) && (m[1] || m[2] || m[3] || m[5].length === 2) && Number(m[5]) >= 1 && Number(m[5]) <= 12) {
@@ -230,7 +269,8 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
   if (!r.jour && (m = chercher(`${AVANT}(?:aujourd'?hui|auj)(?: (?:a )?${MOMENT})?`))) jourLu(m, auj, m[1])
   if (!r.jour && (m = chercher("(?:ce (matin|midi|soir)|cet(?:te)? (apres[- ]midi|aprem))"))) jourLu(m, auj, m[1] ?? m[2])
   if (!r.jour && (m = chercher(`dans ${N} (jours?|semaines?|mois)`))) {
-    const n = nombre(m[1])
+    // « dans quinze jours » : dans deux semaines ; « dans huit jours » : dans une semaine
+    const n = /^j/.test(m[2]) && (nombre(m[1]) === 15 || nombre(m[1]) === 8) ? nombre(m[1]) - 1 : nombre(m[1])
     const d = /^j/.test(m[2]) ? plus(auj, n) : /^s/.test(m[2]) ? plus(auj, 7 * n) : (() => {
       const x = new Date(auj.getFullYear(), auj.getMonth() + n, 1)
       return new Date(x.getFullYear(), x.getMonth(), Math.min(auj.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()))
@@ -240,7 +280,7 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
   if (!r.jour && (m = chercher(`${AVANT}(?:(?:le |ce )?week-?end prochain|(?:le )?prochain week-?end)`))) jourLu(m, plus(auj, (auj.getDay() === 0 ? 6 : 6 - auj.getDay()) + (auj.getDay() === 0 ? 0 : 7)))
   if (!r.jour && (m = chercher(`${AVANT}ce week-?end`))) jourLu(m, auj.getDay() === 0 || auj.getDay() === 6 ? auj : plus(auj, 6 - auj.getDay()))
   // « lundi », « lundi prochain », « lundi en huit », « lundi soir », « lundi de la semaine prochaine »
-  if (!r.jour && (m = chercher(`${AVANT}(?:(ce|le) )?${J}(?: (prochain|qui vient|en huit|de la semaine prochaine))?(?: (?:a )?${MOMENT})?`))) {
+  if (!r.jour && (m = chercher(`${AVANT}(?:(ce|le) )?${J}(?![- ]gras)(?: (prochain|qui vient|en huit|de la semaine prochaine))?(?: (?:a )?${MOMENT})?`))) {
     const semaineProchaine = plus(auj, 7 - ((auj.getDay() + 6) % 7))
     const d = m[3] === 'en huit' ? plus(prochain(m[2]), 7)
       : m[3] === 'de la semaine prochaine' ? plus(semaineProchaine, (JOURS.indexOf(m[2]) + 6) % 7)
@@ -334,7 +374,7 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
   if (tache) {
     // seulement quand la phrase confie la tâche : « Papa : … », « Papa doit … », « Papa sort … », « … (Papa) », « … par Papa »
     const liste = `${unNom}(?:(?:, ?| et )${unNom})?`
-    let x = new RegExp(`^ ?${liste}(?: ?: ?| doi(?:t|s|vent) | devra(?:it)? | peu(?:t|x) |, ?| va )`).exec(p)
+    let x = new RegExp(`^ ?@?${liste}(?: ?: ?| doi(?:t|s|vent) | devra(?:it)? | peu(?:t|x) |, ?| va )`).exec(p)
     if (x && majuscule(0, x[1])) {
       const reste = p.slice(x[0].length)
       const inf = RE_INFINITIF.test(reste)
@@ -345,11 +385,26 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
         if (va && !inf) devant = 'Aller '
       }
     }
-    if (!debut && (x = new RegExp(`^ ?${unNom} ([a-z]+) (?=[a-z])`).exec(p)) && INFINITIFS[x[2]] && x[1] !== 'moi' && majuscule(0, x[1])) {
-      r.qui = [idDe(x[1])!]
-      debut = x[0].length
-      devant = `${INFINITIFS[x[2]]} `
+    const confier = (noms: (string | undefined)[], lu: RegExpExecArray, verbe = '') => {
+      r.qui = noms.filter((n): n is string => !!n).map((n) => idDe(n)!).filter(Boolean)
+      debut = lu[0].length
+      devant = verbe
     }
+    if (!debut && (x = new RegExp(`^ ?${unNom} ([a-z]+) (?=[a-z])`).exec(p)) && INFINITIFS[x[2]] && x[1] !== 'moi' && majuscule(0, x[1])) confier([x[1]], x, `${INFINITIFS[x[2]]} `)
+    // « @Papa sortir les poubelles » : l'arobase confie, quoi qu'on écrive derrière
+    if (!debut && (x = new RegExp(`^ ?@${liste} (?=[a-z])`).exec(p))) confier([x[1], x[2]], x)
+    // « Papa, tu peux acheter du pain ? »
+    if (!debut && (x = new RegExp(`^ ?${unNom},? (?:est[- ]ce que )?(?:tu (?:peux|pourrais|dois|devrais|veux bien)|(?:peux|pourrais)[- ]tu) (?=[a-z])`).exec(p)) && x[1] !== 'moi' && RE_INFINITIF.test(p.slice(x[0].length))) confier([x[1]], x)
+    // « Papa et Léa rangent le garage »
+    if (!debut && (x = new RegExp(`^ ?${unNom}(?:, ?| et )${unNom} ([a-z]+) (?=[a-z])`).exec(p)) && verbePluriel(x[3])) confier([x[1], x[2]], x, `${verbePluriel(x[3])} `)
+    // « Papa acheter le pain » : noté vite, à l'infinitif
+    if (!debut && (x = new RegExp(`^ ?${liste} (?=([a-z]+) [a-z])`).exec(p)) && x[1] !== 'moi' && SONT_INFINITIFS.has(x[3]) && majuscule(0, x[1])) confier([x[1], x[2]], x)
+    // « Papa s'occupe des courses », « Léa doit pas oublier son sac »
+    if (!debut && (x = new RegExp(`^ ?${unNom} s'occupe (?=(?:de|du|des) |d')`).exec(p)) && majuscule(0, x[1])) confier([x[1]], x, 'S’occuper ')
+    if (!debut && (x = new RegExp(`^ ?${unNom} (?:ne )?(?:doit|dois) pas (?=[a-z]+(?:er|ir|re) )`).exec(p)) && majuscule(0, x[1])) confier([x[1]], x, 'Ne pas ')
+    // « J'appelle la mutuelle demain », « Je m'occupe du dîner » : pour moi
+    if (!debut && (x = /^ ?(?:je |j')([a-z]+) (?=[a-z])/.exec(p)) && verbeJe(x[1])) confier(['moi'], x, `${verbeJe(x[1])} `)
+    if (!debut && (x = /^ ?je m'occupe (?=(?:de|du|des) |d')/.exec(p))) confier(['moi'], x, 'S’occuper ')
     if (!debut && (x = /^ ?(?:je dois|j'ai a|rappelle[- ]moi (?:de |d')) ?/.exec(p)) && RE_INFINITIF.test(p.slice(x[0].length))) {
       r.qui = [ctx.moi]
       debut = x[0].length
@@ -389,6 +444,8 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
     i = x.a
   }
   t += brut.slice(i)
+  // une demande confiée n'est plus une question : « Papa, tu peux acheter du pain stp ? » → « Acheter du pain »
+  if (tache && debut) t = t.replace(/[\s,]*(?:stp|svp|s['’]il te pla[iî]t|merci)?[\s?!]*$/i, '')
   r.titre = propre(devant + t)
   return r
 }
@@ -462,7 +519,7 @@ export function phraseComprise(x: Phrase, nomDe: (id: string) => string, genre: 
   // « du 12 au 18 juillet 2027 »
   const dateDe = (v: string) => { const [a, m, j] = v.split('-').map(Number); return new Date(a, m - 1, j) }
   const jm = (v: string, mois: boolean) => `${dateDe(v).getDate() === 1 ? '1er' : dateDe(v).getDate()}${mois ? ` ${dateDe(v).toLocaleDateString('fr-FR', { month: 'long' })}` : ''}`
-  const quand = x.jour && x.fin ? `du ${jm(x.jour, x.jour.slice(0, 7) !== x.fin.slice(0, 7))} au ${jm(x.fin, true)}` : x.jour ? JOUR_DIT(x.jour, now) : ''
+  const quand = x.jour && x.fin ? `du ${jm(x.jour, x.jour.slice(0, 7) !== x.fin.slice(0, 7))} au ${jm(x.fin, true)}` : x.jour ? `${JOUR_DIT(x.jour, now)}${x.pasLe ? ` (pas un ${x.pasLe})` : ''}` : ''
   const t = [
     [quand, genre === 'evenement' && h ? `à ${h}` : ''].filter(Boolean).join(' '),
     genre === 'evenement' && x.repete ? RYTHMES[x.repete] : '',

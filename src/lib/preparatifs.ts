@@ -49,6 +49,7 @@ const IDEES: [RegExp, string[]][] = [
   [/ (?:kermesse|gouter|fete de l ecole)/, ['Préparer un gâteau', 'Prévoir les boissons']],
   [/ (?:creche|nounou|garderie)/, ['Préparer le sac de change', 'Prendre le doudou']],
   // ───── le sport ─────
+  [/ (?:spectacle|gala|recital) (?:de|d) /, ['Réserver les places', 'Préparer la tenue']],
   [/ (?:piscine|natation|aquagym|bebe nageur|bebes nageurs)/, ['Préparer le maillot et la serviette', 'Prendre le bonnet']],
   [/ (?:ski|luge|raquettes|neige)(?: |s )/, ['Sortir les combinaisons', 'Louer le matériel', 'Prendre la crème solaire']],
   [/ (?:rando|randonnee|montagne)/, ['Préparer les chaussures de marche', 'Préparer le pique-nique', 'Remplir les gourdes']],

@@ -49,3 +49,31 @@ test('un vocabulaire : les accents et les mots mal tapés', () => {
   assert.equal(v.phrase('pate'), 'pate')
   assert.equal(v.phrase('Danone'), 'Danone')
 })
+
+// ───── l'épreuve du 22 déc. : un vrai mot n'est pas une faute ─────
+const courses22 = await loadTs('src/lib/courses.ts')
+const { doublonTache: doublon22 } = await loadTs('src/lib/ajoutTache.ts')
+const ecrit22 = (t) => { const a = courses22.comprendre(t); return a.qte ? `${a.nom} · ${a.qte}` : a.nom }
+
+test('dans les courses, un vrai mot reste tel qu’on l’a écrit', () => {
+  for (const t of ['Magazine', 'Lunettes de soleil', 'Carte d’anniversaire', 'Grand sac poubelle', 'Nouvelle brosse à dents', 'Rideau de douche', 'Cadeau pour leur maîtresse', 'Tente', 'Livres', 'Disque dur', 'Toile cirée', 'Chaussons', 'Vitamine D', 'Cadeau Anna'])
+    assert.equal(ecrit22(t), t, t)
+  assert.equal(courses22.memeArticle('Lunettes', 'Lingettes'), false)
+  assert.equal(courses22.memeArticle('Magazine', 'Margarine'), false)
+})
+
+test('une taille ou un âge n’est pas une quantité', () => {
+  assert.equal(ecrit22('Couches taille 4'), 'Couches taille 4')
+  assert.equal(ecrit22('lait 2'), 'Lait · 2')
+})
+
+test('les fautes, elles, se corrigent toujours', () => {
+  const cas = { carrote: 'Carotte', mozarella: 'Mozzarella', bannane: 'Banane', courjette: 'Courgette', dentifrisse: 'Dentifrice', 'petits poids': 'Petits pois', basilique: 'Basilic', sossisse: 'Saucisses', 'fromage rapee': 'Fromage râpé' }
+  for (const [t, bon] of Object.entries(cas)) assert.equal(ecrit22(t), bon, t)
+})
+
+test('deux tâches à un vrai mot près sont deux tâches', () => {
+  const l = [{ id: '1', kind: 'tache', done: false, title: 'Acheter des tartes', assigned_to: null }]
+  assert.ok(!doublon22(l, 'Acheter des cartes', []))
+  assert.ok(doublon22(l, 'Acheter des tarttes', []))
+})

@@ -5,7 +5,10 @@
 // • une faute de frappe se pardonne mot par mot : une lettre en trop, en moins, changée, ou deux lettres inversées ;
 //   aucune sur un mot de moins de 5 lettres (« riz » n'est pas « ris », « pain » n'est pas « bain »), sauf deux
 //   lettres inversées (« lati » est « lait ») ; une jusqu'à 7 lettres ; deux au-delà ;
-// • on ne corrige que si un seul mot connu ressemble autant : dans le doute, on laisse ce qu'on a écrit.
+// • on ne corrige que si un seul mot connu ressemble autant : dans le doute, on laisse ce qu'on a écrit ;
+// • un vrai mot n'est pas une faute (« magazine » n'est pas « margarine ») : vraisMots.ts.
+
+import { VRAIS_MOTS } from './vraisMots'
 
 /** Minuscules, sans accents ni ligatures, sans ponctuation : « Fromage Râpé ! » → « fromage rape ». */
 export function plat(s: string): string {
@@ -86,8 +89,18 @@ export function fautes(a: string, b: string): number | null {
   return total
 }
 
+/** Un mot de l'un est un vrai mot, et l'autre en a un différent à sa place : deux choses (« cartes » et « tartes »). */
+export function autreMot(a: string, b: string): boolean {
+  const x = a.split(' ')
+  const y = b.split(' ')
+  return x.length === y.length && x.some((m, i) => m !== y[i] && (VRAIS_MOTS.has(m) || VRAIS_MOTS.has(y[i])))
+}
+
 /** Le même nom, à quelques fautes de frappe près. */
-export const presqueMeme = (a: string, b: string) => fautes(plat(a), plat(b)) !== null
+export const presqueMeme = (a: string, b: string) => {
+  const [x, y] = [plat(a), plat(b)]
+  return fautes(x, y) !== null && !autreMot(x, y)
+}
 
 /** Parmi des candidats, celui qu'on a voulu écrire : le plus proche, s'il est seul à cette distance (deux candidats
  *  différents aussi proches : on ne choisit pas). `cleDe` : la forme plate d'un candidat ; `pareil` : deux candidats
@@ -141,12 +154,18 @@ export class Vocabulaire {
     const k = plat(saisi)
     if (k.length < 4) return null
     if (this.parForme.has(k)) return this.parForme.get(k) ?? null
+    if (VRAIS_MOTS.has(k)) return null
     const proches: string[] = []
     for (let n = k.length - 2; n <= k.length + 2; n++) for (const x of this.parLongueur.get(n) ?? []) if (fautesMot(k, x) !== null) proches.push(x)
     if (!proches.length) return null
     const min = Math.min(...proches.map((x) => ecart(k, x, 3)))
     const meilleurs = proches.filter((x) => ecart(k, x, 3) === min)
-    return meilleurs.length === 1 ? (this.parForme.get(meilleurs[0]) ?? null) : null
+    if (meilleurs.length !== 1) return null
+    // le même mot au pluriel ou au singulier (« Disque dur », « Chaussons ») : il garde son nombre, et prend ses accents
+    const bon = this.parForme.get(meilleurs[0]) ?? null
+    if (bon && k === `${meilleurs[0]}s`) return `${bon}s`
+    if (bon && meilleurs[0] === `${k}s`) return bon.slice(0, -1)
+    return bon
   }
 
   /** Une saisie, mot par mot (la ponctuation et les petits mots ne bougent pas) ; la majuscule du début est gardée. */

@@ -10,7 +10,8 @@
 //   (environ 180 associations). Les recettes, avec leurs quantités pour la famille : recettes.ts.
 
 import { ABREGES, ALIAS, ALIAS_PLUS, ARTICLES, AVEC, PLUS } from './coursesDonnees'
-import { fautes, plat, plusProche, Vocabulaire } from './orthographe'
+import { autreMot, fautes, plat, plusProche, Vocabulaire } from './orthographe'
+import { VRAIS_MOTS } from './vraisMots'
 
 export type Article = { nom: string; qte: string }
 
@@ -172,7 +173,7 @@ export function memeArticle(a: string, b: string): boolean {
   const gx = ficheDirecte(cx)
   const gy = ficheDirecte(cy)
   if (gx && gy) return gx === gy
-  return fautes(cx, cy) !== null
+  return fautes(cx, cy) !== null && !autreMot(plat(a), plat(b))
 }
 
 // ───────── Les fautes (Elisa, 3 déc. : « il faut que l'app soit intelligente ») ─────────
@@ -209,13 +210,14 @@ function trouverCorrection(brut: string): string {
   const meme = NOMS_PLATS.get(plat(brut))
   if (meme) return majuscule(meme)
   if (connuTelQuel(k)) return brut
-  const proche = plusProche(k, FICHES.entries(), ([c]) => c, (a, b) => a[1] === b[1])
+  // un vrai mot n'est pas une faute : « Magazine » n'est pas « Margarine »
+  const proche = plat(brut).split(' ').some((m) => VRAIS_MOTS.has(m)) ? null : plusProche(k, FICHES.entries(), ([c]) => c, (a, b) => a[1] === b[1])
   if (proche) return majuscule(proche[1].nom)
   return majuscule(VOCAB.phrase(brut))
 }
 function ficheFloue(k: string): Fiche | null {
   for (const mot of k.split(' ')) {
-    if (mot.length < 5) continue
+    if (mot.length < 5 || VRAIS_MOTS.has(mot)) continue
     const m = MOTS_SEULS.find((x) => presque(mot, x))
     if (m) return FICHES.get(m)!
   }
@@ -444,7 +446,8 @@ export function comprendre(saisie: string): Article {
   // « lait 2 » : un petit nombre à la fin d'un article connu
   if (!q && fois === 1) {
     const fin = /^(.+?)\s+(\d{1,2})$/.exec(nom)
-    if (fin && Number(fin[2]) >= 1 && ficheExacte(cle(fin[1]))) {
+    // (« couches taille 4 », « lait 2e âge », « café n° 5 » : un numéro, pas une quantité)
+    if (fin && Number(fin[2]) >= 1 && !/(?:^|\s)(?:taille|t|n°|numéro|numero|pointure|calibre|indice|âge|age|type|force)$/i.test(fin[1]) && ficheExacte(cle(fin[1]))) {
       nom = fin[1]
       q = { n: Number(fin[2]), u: '' }
     }

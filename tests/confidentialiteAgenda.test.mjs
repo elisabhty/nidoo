@@ -47,6 +47,10 @@ test('agenda, les six personnes et les six contraintes apparaissent ensemble', (
   assert.equal(conflit([rdv], { participants: ['0', '1'] }), null)
   assert.ok(conflit([{ ...rdv, members: [] }]))
   assert.ok(conflit([{ ...rdv, kind: 'activite' }]))
+  // le judo de 14 h et le dentiste de 14 h 30, pour la même personne ; un dîner une demi-heure après ne dit rien
+  const apres = new Date(+date + 30 * 60000).toISOString()
+  assert.ok(conflit([{ ...rdv, kind: 'activite', starts_at: apres }]))
+  assert.equal(conflit([{ ...rdv, kind: 'repas', starts_at: apres }]), null)
 })
 
 test('aucune information sur les dates invisibles, aucun conflit avec soi-même, les anniversaires ou les journées entières', () => {

@@ -28,7 +28,7 @@ import { ouvrirAdresse, suivreRoute } from '../lib/plans'
 import { visioDe } from '../lib/visio'
 import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
+import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
 import { CompteurEtoiles } from '../components/stars'
@@ -825,6 +825,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     phraseComprise({ ...phrase, jour: jourLu, qui: quiLu ?? [] }, (id) => (id === me.id ? 'moi' : members.find((m) => m.id === id)?.display_name ?? ''), 'tache'),
     evtLu ? `pour « ${nomCourtEvt(evtLu)} »` : '',
   ].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase()) : ''
+  // la catégorie, d'après le nom tel qu'il sera gardé (« Papa achète le pain » : « Acheter le pain », Achats)
+  const prenomsEnfants = useMemo(() => enfantsDe(members).map((m) => m.display_name), [members])
+  const categorieLue = tache && title.trim() ? devinerCategorie(phrase?.titre || title, categoriesPerso, prenomsEnfants) : null
   // un champ vidé : la phrase suivante repart de zéro
   useEffect(() => { if (!title.trim()) setCorrige((c) => (Object.keys(c).length ? {} : c)) }, [title])
   const evtDe = (id?: string | null) => (id ? state.events.find((e) => e.id === id) : undefined)
@@ -1294,7 +1297,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     if (echeanceAjout) setEcheanceAjout(null)
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
     // sa catégorie : celle qu'on a choisie, sinon celle que dit son nom (une idée touchée : celle que dit l'idée)
-    const categorie = tache ? (texte !== undefined || categorieAjout === undefined ? devinerCategorie(t, categoriesPerso) : categorieAjout) : null
+    const categorie = tache ? (texte !== undefined || categorieAjout === undefined ? devinerCategorie(t, categoriesPerso, prenomsEnfants) : categorieAjout) : null
     if (tache && texte === undefined) setCategorieAjout(undefined)
     // une catégorie regardée qui n'est pas la sienne : on revient à toutes, la nouvelle tâche se voit
     if (tache && categorieFiltre && categorieFiltre !== categorie) setCategorieFiltre(null)
@@ -1925,7 +1928,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               </>
             )}
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Catégorie <span className="font-medium">· devinée d’après le nom, à changer d’un toucher</span></p>
-            <ChoixCategorie valeur={categorieAjout === undefined ? devinerCategorie(title, categoriesPerso) : categorieAjout} devinee={categorieAjout === undefined && !!devinerCategorie(title, categoriesPerso)}
+            <ChoixCategorie valeur={categorieAjout === undefined ? categorieLue : categorieAjout} devinee={categorieAjout === undefined && !!categorieLue}
               onChange={setCategorieAjout} toutes={categories} onPointerDown={garderLeClavier} />
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
             <ChoixEcheance value={echeanceVue} onChange={(v) => (setCorrige((c) => ({ ...c, jour: true })), setEcheanceAjout(v))} onPointerDown={garderLeClavier} />
