@@ -6,6 +6,7 @@ import { Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, nomCategorie, teinteCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
 import { choc, select, success, tap } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { useHome } from '../lib/store'
 import { errorText } from '../lib/util'
 import { Btn, confirmer, Sheet, useFocusPose, Volet } from './ui'
@@ -78,14 +79,16 @@ function useGererCategories() {
   return { creer, modifier, retirer }
 }
 
-const puce = (on: boolean, grand: boolean) =>
-  `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
+const puce = (on: boolean, grand: boolean, doux = false) =>
+  `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${couleurPuce(on, { grand, doux })}`
 
 /** « Catégorie » : aucune, une des proposées, une des nôtres, ou « Nouvelle ». `devinee` : la catégorie choisie toute
  *  seule d'après le nom (une petite étincelle le dit, tant qu'on n'a pas choisi soi-même). */
-export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, grand = false, disabled = false, onPointerDown }: {
+export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, grand = false, doux = false, entier = false, disabled = false, onPointerDown }: {
   valeur: string | null; devinee?: boolean; onChange: (cle: string | null) => void; toutes: CategorieTache[]
-  grand?: boolean; disabled?: boolean; onPointerDown?: (e: PointerEvent) => void
+  grand?: boolean; /** la choisie à sa couleur (celle de son étiquette dans la liste) plutôt qu'en violet plein */ doux?: boolean
+  /** toutes à l'écran, à la ligne s'il le faut, au lieu d'une rangée qui défile */ entier?: boolean
+  disabled?: boolean; onPointerDown?: (e: PointerEvent) => void
 }) {
   // « Nouvelle » : créée ici même, sous les puces (Elisa, 21 déc. : « ça saute et regarde le défaut visuel ») ; avant,
   // une deuxième feuille montait par-dessus « Modifier la tâche », les deux poignées l'une sur l'autre
@@ -126,13 +129,14 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
     <>
-      <div className={`no-bar flex gap-1.5 overflow-x-auto ${bord}`} role="radiogroup" aria-label="Catégorie" ref={rangee}>
-        <button type="button" role="radio" aria-checked={!valeur} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} className={`${puce(!valeur, grand)} px-3`}>Aucune</button>
+      <div className={`flex gap-1.5 ${entier ? 'flex-wrap' : 'no-bar overflow-x-auto'} ${bord}`} role="radiogroup" aria-label="Catégorie" ref={rangee}>
+        <button type="button" role="radio" aria-checked={!valeur} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} className={`${puce(!valeur, grand, doux)} px-3`}>Aucune</button>
         {toutes.map((c) => {
           const on = valeur === c.cle
+          const t = teinteCategorie(c.cle)
           return (
-            <button key={c.cle} type="button" role="radio" aria-checked={on} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(c.cle))}
-              aria-label={on && devinee ? `${c.nom}, devinée d’après le nom` : c.nom} className={`${puce(on, grand)} pl-2.5 pr-3 ${on && devinee ? 'choix-pop' : ''}`}>
+            <button key={c.cle} type="button" role="radio" aria-checked={on} style={on && doux ? { backgroundColor: t.fond, color: t.texte, boxShadow: `inset 0 0 0 1.5px ${t.texte}` } : undefined} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(c.cle))}
+              aria-label={on && devinee ? `${c.nom}, devinée d’après le nom` : c.nom} className={`${puce(on, grand, doux)} pl-2.5 pr-3 ${on && devinee ? 'choix-pop' : ''}`}>
               <span aria-hidden="true">{c.emoji}</span> {c.nom}
               {on && devinee && <Sparkles size={13} strokeWidth={2.4} className="shrink-0 opacity-85" aria-hidden="true" />}
             </button>
@@ -146,13 +150,13 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
         )}
       </div>
       <Volet ouvert={nouvelle}>
-        <div className={`mt-2 rounded-2xl p-2.5 ${grand ? 'bg-carte shadow-carte' : 'bg-fond'}`}>
+        <div className={`mt-2 rounded-2xl p-2.5 ${grand && !doux ? 'bg-carte shadow-carte' : 'bg-fond'}`}>
           <div className="flex items-center gap-2">
             <span key={emoji} className="anim-pop grid size-11 shrink-0 place-items-center rounded-xl bg-teinte-doux text-[22px]" aria-hidden="true">{emoji}</span>
             <input ref={champ} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={24} enterKeyHint="done" disabled={occupe}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (propre && !deja) void valider(); else champ.current?.blur() } }}
               placeholder="Nom : Jardin, Voiture, Santé…" aria-label="Nom de la nouvelle catégorie"
-              className={`h-11 min-w-0 flex-1 rounded-xl px-3 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 ${grand ? 'bg-fond' : 'bg-carte'}`} />
+              className={`h-11 min-w-0 flex-1 rounded-xl px-3 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 ${grand && !doux ? 'bg-fond' : 'bg-carte'}`} />
             <button type="button" onPointerDown={onPointerDown} onClick={() => void valider()} disabled={!propre || deja || occupe}
               className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3.5 text-note font-bold text-white disabled:bg-teinte/35">{occupe ? '…' : 'Créer'}</button>
             <button type="button" onPointerDown={onPointerDown} onClick={() => (tap(), fermer())} aria-label="Ne pas créer de catégorie" className="presse -mr-1 grid size-10 shrink-0 place-items-center rounded-full text-brume"><X size={18} strokeWidth={2.4} /></button>
@@ -161,7 +165,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
           <div className="no-bar -mx-2.5 mt-2 flex gap-1.5 overflow-x-auto px-2.5 pb-0.5" role="radiogroup" aria-label="Image de la catégorie">
             {EMOJIS_CATEGORIE.map((e) => (
               <button key={e} type="button" role="radio" aria-checked={emoji === e} aria-label={e} onPointerDown={onPointerDown} onClick={() => (select(), setEmoji(e))}
-                className={`presse grid size-10 shrink-0 place-items-center rounded-xl text-[19px] transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : grand ? 'bg-fond' : 'bg-carte'}`}>{e}</button>
+                className={`presse grid size-10 shrink-0 place-items-center rounded-xl text-[19px] transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : grand && !doux ? 'bg-fond' : 'bg-carte'}`}>{e}</button>
             ))}
           </div>
         </div>

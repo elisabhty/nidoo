@@ -14,6 +14,7 @@ import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, re
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, type Acces, type AccesTache } from '../lib/accesTaches'
 import { ChoixAcces } from '../components/choixAcces'
+import { FicheTache } from '../components/ficheTache'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MenusSemaine } from '../components/menus'
 import { MemberStack } from '../components/folder'
@@ -45,6 +46,7 @@ import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
 import { CategoriesSheet, ChoixCategorie, EtiquetteCategorie, FiltreCategories, useCategoriesTaches } from '../components/categoriesTaches'
 import { Compris } from '../components/compris'
 import { useVoirChoisi } from '../lib/voirChoisi'
+import { couleurPuce } from '../lib/puces'
 import { evenementDont, lirePhrase, phraseComprise } from '../lib/phrase'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
@@ -1915,27 +1917,27 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {tache && (
           <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceVue || acces.visibilite !== 'famille'} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-            <ChoixQui qui={destinataires} onChange={(ids) => (setCorrige((c) => ({ ...c, qui: true })), setQui(ids))} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
+            <ChoixQui doux qui={destinataires} onChange={(ids) => (setCorrige((c) => ({ ...c, qui: true })), setQui(ids))} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
             {accesOk && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Visibilité de la tâche</p>
-                <ChoixAcces acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataires} onPointerDown={garderLeClavier} />
+                <ChoixAcces doux acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataires} onPointerDown={garderLeClavier} />
               </>
             )}
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Catégorie <span className="font-medium">· devinée d’après le nom, à changer d’un toucher</span></p>
-            <ChoixCategorie valeur={categorieAjout === undefined ? devinerCategorie(title, categoriesPerso) : categorieAjout} devinee={categorieAjout === undefined && !!devinerCategorie(title, categoriesPerso)}
+            <ChoixCategorie doux valeur={categorieAjout === undefined ? devinerCategorie(title, categoriesPerso) : categorieAjout} devinee={categorieAjout === undefined && !!devinerCategorie(title, categoriesPerso)}
               onChange={setCategorieAjout} toutes={categories} onPointerDown={garderLeClavier} />
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
-            <ChoixEcheance value={echeanceVue} onChange={(v) => (setCorrige((c) => ({ ...c, jour: true })), setEcheanceAjout(v))} onPointerDown={garderLeClavier} />
+            <ChoixEcheance doux value={echeanceVue} onChange={(v) => (setCorrige((c) => ({ ...c, jour: true })), setEcheanceAjout(v))} onPointerDown={garderLeClavier} />
             {aVenir.length > 0 && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
                 <div className="no-bar -mx-3 my-[-3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement" ref={rangeeEvts}>
                   {aVenir.map(({ e, at }) => (
-                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setCorrige((c) => ({ ...c, evt: true })), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${evenementChoisi === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setCorrige((c) => ({ ...c, evt: true })), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${couleurPuce(evenementChoisi === e.id, { doux: true })}`}>
                       <EventIcon event={e} size={24} />
                       <span className="whitespace-nowrap">{nomCourtEvt(e)}</span>
-                      <span className={`font-medium ${evenementChoisi === e.id ? 'text-white/80' : 'text-brume'}`}>{jourCourt(at)}</span>
+                      <span className={`font-medium ${evenementChoisi === e.id ? '' : 'text-brume'}`}>{jourCourt(at)}</span>
                     </button>
                   ))}
                 </div>
@@ -2338,61 +2340,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {actif && tacheEnEdition && (
           <Sheet title="Modifier la tâche" onClose={() => { if (!editionVerrou.current) setTacheEnEdition(null) }}
             footer={<Btn neutreDesactive disabled={!editTitre.trim() || editionEnCours} onClick={() => void enregistrerEditionTache()}>{editionEnCours ? 'Enregistrement…' : 'Enregistrer'}</Btn>}>
-            {(() => {
-            // une tâche privée ou partagée écrite par un autre : on la coche, ou on la prend pour soi (ou on la confie à
-            // quelqu'un qui la voit déjà) ; le reste, c'est son auteur
-            const auteurSeul = !peutModifierTache(tacheEnEdition, me.id)
-            const auteurTache = members.find((m) => m.id === tacheEnEdition.created_by)
-            const pourQui = auteurSeul
-              ? members.filter((m) => m.id === me.id || m.id === tacheEnEdition.created_by || assignes(tacheEnEdition).includes(m.id) || (tacheEnEdition.visible_par ?? []).includes(m.id))
-              : members
-            return (
-            <div className="space-y-4 pb-4">
-              {auteurSeul && (
-                <p className="flex items-start gap-2 rounded-2xl bg-carte px-3.5 py-3 text-sous text-brume">
-                  <Lock size={15} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{auteurTache ? `${auteurTache.display_name} a créé cette tâche.` : 'Cette tâche a été partagée avec certaines personnes.'} Tu peux la cocher ou t’en charger.</span>
-                </p>
-              )}
-              <label className="block text-sous font-bold">Titre de la tâche
-                <input enterKeyHint="done" maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours || auteurSeul} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 disabled:text-brume" />
-              </label>
-              <div>
-                <p className="mb-2 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-                <ChoixQui qui={editQui} onChange={setEditQui} members={pourQui} moi={me.id} grand disabled={editionEnCours} onPointerDown={garderLeClavier} restreinte={accesOk && (peutReglerAcces(tacheEnEdition, me.id) ? editAcces.visibilite : accesDe(tacheEnEdition)) !== 'famille'} />
-              </div>
-              {accesOk && peutReglerAcces(tacheEnEdition, me.id) && (
-                <div>
-                  <p className="mb-2 text-note font-bold text-brume">Visibilité de la tâche</p>
-                  <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editQui} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
-                </div>
-              )}
-              {!auteurSeul && (
-                <div>
-                  <p className="mb-2 text-note font-bold text-brume">Catégorie</p>
-                  <ChoixCategorie valeur={editCategorie} onChange={setEditCategorie} toutes={categories} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
-                </div>
-              )}
-              {!auteurSeul && (
-                <div>
-                  <p className="mb-2 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
-                  <ChoixEcheance grand value={editEcheance} onChange={setEditEcheance} onPointerDown={garderLeClavier} disabled={editionEnCours} />
-                </div>
-              )}
-              {peutLier && !auteurSeul && (
-                <div>
-                  <p className="mb-2 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
-                  <div className="no-bar -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1.5" role="group" aria-label="Pour un événement">
-                    <button type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditEvt(null))} aria-pressed={!editEvt} className={`presse min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${!editEvt ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}>Aucun</button>
-                    {[...state.events.filter(e => e.id === editEvt && !aVenir.some(x => x.e.id === e.id)).map(e => ({ e, at: nextOccurrence(e) })), ...aVenir].map(({e, at}) => (
-                      <button key={e.id} type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditEvt(v => v === e.id ? null : e.id))} aria-pressed={editEvt === e.id} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${editEvt === e.id ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}><EventIcon event={e} size={24}/><span className="whitespace-nowrap">{titreCalendrier(e)}</span><span className={editEvt === e.id ? 'text-white/80' : 'text-brume'}>{jourCourt(at)}</span></button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            )
-            })()}
+            <FicheTache key={tacheEnEdition.id} tache={tacheEnEdition} moi={me.id} members={members} categories={categories} accesOk={accesOk} peutLier={peutLier} disabled={editionEnCours}
+              evenements={[...state.events.filter((e) => (e.id === editEvt || e.id === tacheEnEdition.event_id) && !aVenir.some((x) => x.e.id === e.id)).map((e) => ({ e, at: nextOccurrence(e) })), ...aVenir]}
+              titre={editTitre} onTitre={setEditTitre} qui={editQui} onQui={setEditQui} acces={editAcces} onAcces={setEditAcces}
+              categorie={editCategorie} onCategorie={setEditCategorie} echeance={editEcheance} onEcheance={setEditEcheance} evenement={editEvt} onEvenement={setEditEvt} />
           </Sheet>
         )}
         {/* le mode courses (la revue du 30 nov.) : au magasin, la liste en grand, rayon par rayon, l'écran qui reste

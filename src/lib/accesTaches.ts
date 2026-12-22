@@ -46,6 +46,17 @@ export function aussiPour(a: Acces, pour: string | null, moi: string): string | 
   return a.visibilite === 'selection' && a.visible_par.includes(pour) ? null : pour
 }
 
+/** Qui voit la tâche, en quelques mots, sur la ligne « Qui peut voir ? » de sa fiche (réglée par son auteur, donc
+ *  « moi ») : « Toute la maison », « Moi uniquement », « Moi et Léa », « Moi, Léa et Papa », « Moi et 3 proches ». Ceux à
+ *  qui elle est confiée la voient toujours : ils comptent aussi. */
+export function accesResume(acces: Acces, members: { id: string; display_name: string }[], moi: string, pour: string[]): string {
+  if (acces.visibilite === 'famille') return 'Toute la maison'
+  const ids = acces.visibilite === 'selection' ? [...acces.visible_par, ...pour] : pour
+  const noms = members.filter((m) => m.id !== moi && ids.includes(m.id)).map((m) => m.display_name)
+  if (!noms.length) return 'Moi uniquement'
+  return noms.length <= 2 ? listeDeNoms(['Moi', ...noms]) : `Moi et ${noms.length} proches`
+}
+
 /** Dans le sélecteur, nommer aussi les personnes qui ont accès par attribution. */
 export function indicationsAccesTache(acces: Acces, members: { id: string; display_name: string }[], moi: string, pour: string[]) {
   const affectes = members.filter(m => m.id !== moi && pour.includes(m.id))

@@ -1545,8 +1545,10 @@ export function HauteurDouce({ children, className = '' }: { children: ReactNode
 /** `deborde` : la largeur (px) que le contenu peut prendre de chaque côté sans être coupé, en général le retrait de la
  *  carte : l'anneau d'un champ touché, une ombre, une rangée qui défile jusqu'au bord (Elisa, 3 déc. : « on ne voit pas
  *  tout le cadre »). */
-export function Volet({ ouvert, children, className = '', deborde = 0, guider, signal = 0, id }: {
-  ouvert: boolean; children: ReactNode; className?: string; deborde?: number;
+/** `accorde` : dans une fiche où l'un s'ouvre pendant que l'autre se ferme, les deux suivent la même courbe : la feuille va
+ *  droit à sa nouvelle hauteur, sans monter puis redescendre. */
+export function Volet({ ouvert, children, className = '', deborde = 0, guider, signal = 0, id, accorde = false }: {
+  ouvert: boolean; children: ReactNode; className?: string; deborde?: number; accorde?: boolean;
   guider?: 'contenu' | 'cadre' | 'fin'; signal?: number; id?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -1587,7 +1589,7 @@ export function Volet({ ouvert, children, className = '', deborde = 0, guider, s
           ? 'none'
           : ouvert
             ? 'grid-template-rows 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease 90ms'
-            : 'grid-template-rows 400ms cubic-bezier(0.3, 0.05, 0.2, 1), opacity 200ms ease-out',
+            : `grid-template-rows ${accorde ? '380ms cubic-bezier(0.32, 0.72, 0, 1)' : '400ms cubic-bezier(0.3, 0.05, 0.2, 1)'}, opacity 200ms ease-out`,
       }}
       aria-hidden={!ouvert || undefined}
       // @ts-expect-error l'attribut inert est connu des navigateurs, pas encore des types de React 18

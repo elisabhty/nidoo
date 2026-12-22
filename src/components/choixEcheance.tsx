@@ -5,6 +5,7 @@ import type { PointerEvent } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { select } from '../lib/haptic'
 import { isoDe } from '../lib/moisGrille'
+import { couleurPuce } from '../lib/puces'
 
 /** Le jour d'une échéance « AAAA-MM-JJ », à minuit ici. */
 export function jourEcheance(iso: string): Date {
@@ -38,16 +39,20 @@ export function Echeance({ iso, className = '' }: { iso: string; className?: str
   )
 }
 
-export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false }: {
+export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false, doux = false, sansDate = false }: {
   value: string | null
   onChange: (iso: string | null) => void
   onPointerDown?: (e: PointerEvent) => void
   disabled?: boolean
   grand?: boolean
+  /** lilas pâle plutôt que violet plein (lib/puces.ts) */
+  doux?: boolean
+  /** « Pas de date » en premier, quand la fiche a la place : l'enlever se voit */
+  sansDate?: boolean
 }) {
   const auj = new Date()
   const demain = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + 1)
-  // pas de pastille « Aucune » (la carte d'ajout est déjà haute, clavier ouvert) : on retouche le jour choisi pour
+  // pas de pastille « Aucune » dans la carte d'ajout (déjà haute, clavier ouvert) : on retouche le jour choisi pour
   // l'enlever ; un autre jour s'efface dans le calendrier de l'iPhone
   const rapides = [
     { iso: isoDe(auj), label: 'Aujourd’hui' },
@@ -55,9 +60,12 @@ export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false
   ]
   const autre = !!value && !rapides.some((r) => r.iso === value)
   const puce = (on: boolean) =>
-    `presse flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
+    `presse flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${couleurPuce(on, { grand, doux })}`
   return (
     <div role="group" aria-label="Échéance" className="flex flex-wrap gap-1.5">
+      {sansDate && (
+        <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} aria-pressed={!value} className={puce(!value)}>Pas de date</button>
+      )}
       {rapides.map((r) => (
         <button key={r.label} type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(value === r.iso ? null : r.iso))} aria-pressed={value === r.iso} className={puce(value === r.iso)}>
           {r.label}
