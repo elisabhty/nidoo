@@ -1917,24 +1917,24 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {tache && (
           <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceVue || acces.visibilite !== 'famille'} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
-            <ChoixQui doux qui={destinataires} onChange={(ids) => (setCorrige((c) => ({ ...c, qui: true })), setQui(ids))} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
+            <ChoixQui qui={destinataires} onChange={(ids) => (setCorrige((c) => ({ ...c, qui: true })), setQui(ids))} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
             {accesOk && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Visibilité de la tâche</p>
-                <ChoixAcces doux acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataires} onPointerDown={garderLeClavier} />
+                <ChoixAcces acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataires} onPointerDown={garderLeClavier} />
               </>
             )}
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Catégorie <span className="font-medium">· devinée d’après le nom, à changer d’un toucher</span></p>
-            <ChoixCategorie doux valeur={categorieAjout === undefined ? devinerCategorie(title, categoriesPerso) : categorieAjout} devinee={categorieAjout === undefined && !!devinerCategorie(title, categoriesPerso)}
+            <ChoixCategorie valeur={categorieAjout === undefined ? devinerCategorie(title, categoriesPerso) : categorieAjout} devinee={categorieAjout === undefined && !!devinerCategorie(title, categoriesPerso)}
               onChange={setCategorieAjout} toutes={categories} onPointerDown={garderLeClavier} />
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
-            <ChoixEcheance doux value={echeanceVue} onChange={(v) => (setCorrige((c) => ({ ...c, jour: true })), setEcheanceAjout(v))} onPointerDown={garderLeClavier} />
+            <ChoixEcheance value={echeanceVue} onChange={(v) => (setCorrige((c) => ({ ...c, jour: true })), setEcheanceAjout(v))} onPointerDown={garderLeClavier} />
             {aVenir.length > 0 && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
                 <div className="no-bar -mx-3 my-[-3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement" ref={rangeeEvts}>
                   {aVenir.map(({ e, at }) => (
-                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setCorrige((c) => ({ ...c, evt: true })), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${couleurPuce(evenementChoisi === e.id, { doux: true })}`}>
+                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setCorrige((c) => ({ ...c, evt: true })), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${couleurPuce(evenementChoisi === e.id)}`}>
                       <EventIcon event={e} size={24} />
                       <span className="whitespace-nowrap">{nomCourtEvt(e)}</span>
                       <span className={`font-medium ${evenementChoisi === e.id ? '' : 'text-brume'}`}>{jourCourt(at)}</span>

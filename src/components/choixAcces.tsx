@@ -16,7 +16,7 @@ const OPTIONS: { k: AccesTache; label: string; Icone: typeof Lock }[] = [
   { k: 'selection', label: 'Certaines personnes', Icone: Users },
 ]
 
-export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, doux = false, disabled = false, album = false, evenement = false, onPointerDown }: {
+export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, surFond = false, disabled = false, album = false, evenement = false, onPointerDown }: {
   acces: Acces
   onChange: (a: Acces) => void
   members: Member[]
@@ -24,8 +24,8 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   /** Toutes les personnes à qui la tâche est confiée la voient toujours. */
   pour: string[] | null
   grand?: boolean
-  /** lilas pâle plutôt que violet plein (lib/puces.ts) ; les proches passent à la ligne au lieu de défiler */
-  doux?: boolean
+  /** posé sur le fond de la feuille, et non dans une carte blanche (lib/puces.ts) */
+  surFond?: boolean
   /** pour un album (« qui le voit ») ; sinon une tâche */
   album?: boolean
   evenement?: boolean
@@ -35,7 +35,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   // seulement ceux qui ont un téléphone : un enfant sans compte n'ouvre jamais l'appli
   const proches = members.filter((m) => m.id !== moi && m.user_id)
   const puce = (on: boolean) =>
-    `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold ${couleurPuce(on, { grand, doux })}`
+    `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold ${couleurPuce(on, surFond)}`
   const { prive, aussi } = indicationsAccesTache(acces, members, moi, pour ?? [])
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
@@ -56,7 +56,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
               onChange({ ...acces, visibilite: k })
             }}
             // un peu plus serrées dans une carte : « Toute la maison » et « Moi uniquement » tiennent côte à côte
-            className={`${puce(acces.visibilite === k)} max-w-full ${doux && grand ? 'px-2.5' : 'px-3'}`}
+            className={`${puce(acces.visibilite === k)} max-w-full ${grand ? 'px-2.5' : 'px-3'}`}
           >
             <Icone size={15} className="shrink-0" strokeWidth={2.4} aria-hidden="true" />
             <span className="truncate">{k === 'prive' && pour ? prive : label}</span>
@@ -65,7 +65,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
       </div>
       {acces.visibilite === 'selection' && (
         proches.length ? (
-          <div role="group" aria-label="Avec qui" className={`no-bar anim-pop mt-1.5 flex gap-1.5 ${evenement || (doux && grand) ? 'flex-wrap' : 'overflow-x-auto'} ${bord}`}>
+          <div role="group" aria-label="Avec qui" className={`no-bar anim-pop mt-1.5 flex gap-1.5 ${grand ? 'flex-wrap' : 'overflow-x-auto'} ${bord}`}>
             {proches.map((m) => {
               const on = acces.visible_par.includes(m.id)
               return (

@@ -864,7 +864,7 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
       {prives && (
         <div className="mt-5">
           <p className="mb-1 px-1 text-sous font-bold">Qui peut voir cet album ?</p>
-          <ChoixAcces album grand acces={acces} onChange={setAcces} members={members} moi={me.id} pour={null} disabled={busy} />
+          <ChoixAcces album grand surFond acces={acces} onChange={setAcces} members={members} moi={me.id} pour={null} disabled={busy} />
           <p className="mt-2 px-1 text-note text-brume">{ditAcces(acces)}</p>
         </div>
       )}

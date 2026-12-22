@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { select, success, tap } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { reserverAudioDiaporama } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Folder, FolderItem } from '../lib/types'
@@ -393,7 +394,7 @@ function Choix<T extends string | number | null>({ valeurs, valeur, onChange, la
           role="radio"
           aria-checked={x.v === valeur}
           onClick={() => { select(); onChange(x.v) }}
-          className={`presse min-h-11 flex-1 rounded-full px-2 text-sous font-semibold ${x.v === valeur ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+          className={`presse min-h-11 flex-1 rounded-full px-2 text-sous font-semibold ${couleurPuce(x.v === valeur, true)}`}
         >
           {x.nom}
         </button>
@@ -486,7 +487,7 @@ function PanneauEffet({ diapo, onChange }: { diapo: Diapo; onChange: (f: (x: Dia
           <button
             key={e.nom}
             onClick={() => { select(); onChange((v) => ({ ...v, effet: e.cle as Effet | null })) }}
-            className={`presse flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[18px] text-sous font-semibold ${actif ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+            className={`presse flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[18px] text-sous font-semibold ${couleurPuce(actif, true)}`}
             aria-pressed={actif}
           >
             {ICONES_EFFETS[e.cle ?? 'aucun']}

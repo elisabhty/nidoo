@@ -9,6 +9,7 @@ import { distance, enCours } from '../lib/positions'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { select, success, tap } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { scenesDejaVues } from '../lib/scenes'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -82,7 +83,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
     setEtat('envoye')
     window.setTimeout(onClose, 1100)
   }
-  const puce = (on: boolean) => `presse choix-pop flex items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-doux text-encre'}`
+  const puce = (on: boolean) => `presse choix-pop flex items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${couleurPuce(on)}`
 
   return (
     <Sheet
@@ -203,9 +204,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
 function PuceProche({ m, on, classe, onClick }: { m: Member; on: boolean; classe: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} className={`${classe} py-1 pl-1 pr-3`}>
-      <span className={`flex shrink-0 rounded-full ${on ? 'ring-2 ring-white' : ''}`}>
-        <Avatar m={m} size={26} />
-      </span>
+      <Avatar m={m} size={26} />
       {m.display_name}
       {on && <Check size={14} strokeWidth={3} aria-hidden="true" />}
     </button>

@@ -39,14 +39,12 @@ export function Echeance({ iso, className = '' }: { iso: string; className?: str
   )
 }
 
-export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false, doux = false, sansDate = false }: {
+export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false, sansDate = false }: {
   value: string | null
   onChange: (iso: string | null) => void
   onPointerDown?: (e: PointerEvent) => void
   disabled?: boolean
   grand?: boolean
-  /** lilas pâle plutôt que violet plein (lib/puces.ts) */
-  doux?: boolean
   /** « Pas de date » en premier, quand la fiche a la place : l'enlever se voit */
   sansDate?: boolean
 }) {
@@ -60,7 +58,7 @@ export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false
   ]
   const autre = !!value && !rapides.some((r) => r.iso === value)
   const puce = (on: boolean) =>
-    `presse flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${couleurPuce(on, { grand, doux })}`
+    `presse flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${couleurPuce(on)}`
   return (
     <div role="group" aria-label="Échéance" className="flex flex-wrap gap-1.5">
       {sansDate && (

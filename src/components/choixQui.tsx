@@ -84,14 +84,12 @@ export function SigneTache({ pour, voient, acces, taille = 28, faitPar, juste }:
 
 /** « Pour qui ? » : toute la maison, ou une ou plusieurs personnes (Elisa, 11 déc.) ; toucher une tête la coche ou la
  *  décoche, une petite coche le dit sur l'avatar. */
-export function ChoixQui({ qui, onChange, members, moi, grand = false, doux = false, entier = false, disabled = false, onPointerDown, restreinte = false }: {
+export function ChoixQui({ qui, onChange, members, moi, grand = false, entier = false, disabled = false, onPointerDown, restreinte = false }: {
   qui: string[]
   onChange: (ids: string[]) => void
   members: Member[]
   moi: string
   grand?: boolean
-  /** lilas pâle plutôt que violet plein (lib/puces.ts) */
-  doux?: boolean
   /** tout le monde à l'écran, à la ligne s'il le faut, au lieu d'une rangée qui défile */
   entier?: boolean
   disabled?: boolean
@@ -102,7 +100,7 @@ export function ChoixQui({ qui, onChange, members, moi, grand = false, doux = fa
 }) {
   const rangee = useVoirChoisi<HTMLDivElement>(qui.join())
   const puce = (on: boolean) =>
-    `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${couleurPuce(on, { grand, doux })}`
+    `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${couleurPuce(on)}`
   return (
     <div className={`flex gap-1.5 ${entier ? 'flex-wrap' : 'no-bar overflow-x-auto'} ${grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'}`} role="group" aria-label="Pour qui" ref={rangee}>
       <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange([]))} aria-pressed={!qui.length} className={`${puce(!qui.length)} px-3`}>
@@ -117,7 +115,7 @@ export function ChoixQui({ qui, onChange, members, moi, grand = false, doux = fa
             <span className="relative shrink-0">
               <Avatar m={m} size={28} />
               {on && (
-                <span className={`anim-pop absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full ${doux ? 'bg-teinte text-white ring-[1.5px] ring-teinte-doux' : 'bg-white text-teinte'}`} aria-hidden="true">
+                <span className="anim-pop absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-teinte text-white ring-[1.5px] ring-teinte-doux" aria-hidden="true">
                   <Check size={10} strokeWidth={3.6} />
                 </span>
               )}

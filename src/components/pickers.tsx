@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { COLOR_KEYS, COLORS, HOUSES, shopItem } from '../lib/data'
 import { select, tap } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { petille } from '../lib/fete'
 import { ACCESSORIES, AGE_SCALE, echelleTaille, encodeLook, enlever, lookOf, mettre, porteA, portes, toutEnlever, type Look } from '../lib/look'
 import { BLUSH, BOUCHES, CHEVEUX, labHex, LUNETTES, MONTURES, NEZ, nomPeau, peauOf, peauProche, peauxDe, persoImg, skinLab, VOILES, YEUX } from '../lib/personnalise'
@@ -209,7 +210,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
           onClick={() => onPick(0)}
           aria-pressed={value === 0}
           aria-label={originLabel}
-          className={`presse flex h-11 items-center gap-1.5 rounded-full pl-1 pr-3 text-note font-semibold ${value === 0 ? 'bg-teinte text-white' : 'bg-remplissage text-encre'}`}
+          className={`presse flex h-11 items-center gap-1.5 rounded-full pl-1 pr-3 text-note font-semibold ${couleurPuce(value === 0)}`}
         >
           <span className="h-7 w-7 rounded-full" style={{ background: origin ?? 'transparent', boxShadow: 'inset 0 0 0 1px rgba(29,26,43,0.12)' }} />
           {originLabel}
@@ -227,7 +228,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
           key={label}
           onClick={() => onPick(i)}
           aria-pressed={value === i}
-          className={`presse h-11 rounded-full px-3.5 text-sous font-semibold transition-colors ${value === i ? 'bg-teinte text-white' : 'bg-remplissage text-encre'}`}
+          className={`presse h-11 rounded-full px-3.5 text-sous font-semibold transition-colors ${couleurPuce(value === i)}`}
         >
           {label}
         </button>
@@ -427,7 +428,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
                   key={i}
                   onClick={() => set(a ? (on ? enlever(look, a) : mettre(look, a)) : toutEnlever(look))}
                   aria-pressed={on}
-                  className={`presse flex h-11 items-center gap-1.5 rounded-full pl-1.5 pr-3.5 text-sous font-semibold transition-colors ${on ? 'bg-teinte text-white' : 'bg-remplissage text-encre'}`}
+                  className={`presse flex h-11 items-center gap-1.5 rounded-full pl-1.5 pr-3.5 text-sous font-semibold transition-colors ${couleurPuce(on)}`}
                 >
                   {a ? <img src={`./art/mode-${a}.webp`} alt="" className="h-8 w-8" /> : <span className="w-1.5" />}
                   {a ? shopItem(`mode:${a}`)?.name ?? a : 'Rien'}

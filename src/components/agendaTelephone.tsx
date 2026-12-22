@@ -96,7 +96,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
           {!!liste.length && (
             <section className="mt-4">
               <h3 className="text-sous font-semibold">Qui verra les nouveaux rendez-vous ?</h3>
-              <ChoixAcces evenement grand acces={acces} onChange={setAcces} members={state.members} moi={state.me.id} pour={null} disabled={etat !== 'choix'} />
+              <ChoixAcces evenement grand surFond acces={acces} onChange={setAcces} members={state.members} moi={state.me.id} pour={null} disabled={etat !== 'choix'} />
               <p className="mt-1 text-note text-brume">Les rendez-vous déjà importés gardent leur visibilité.</p>
             </section>
           )}

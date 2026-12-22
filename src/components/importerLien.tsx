@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Article } from '../lib/courses'
 import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } from '../lib/envies'
 import { select, success, tap, warn } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { MOTS_SOUCI, articlesPourCourses, lienDans, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien } from '../lib/lienImport'
 import { useHome } from '../lib/store'
 import { blobToDataUrl, compressImage } from '../lib/util'
@@ -368,7 +369,7 @@ export function ImporterLienSheet({
                       type="button"
                       aria-pressed={occasion === o.key}
                       onClick={() => (select(), setOccasion(o.key))}
-                      className={`presse btn-fondu min-h-11 rounded-full px-4 text-sous font-bold ${occasion === o.key ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
+                      className={`presse btn-fondu min-h-11 rounded-full px-4 text-sous font-bold ${couleurPuce(occasion === o.key, true)}`}
                     >
                       {o.label}
                     </button>

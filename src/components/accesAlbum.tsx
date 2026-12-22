@@ -79,7 +79,7 @@ export function QuiVoitAlbum({ folder, onClose }: { folder: Folder; onClose: () 
   }
   return (
     <Sheet title="Qui peut voir cet album ?" onClose={onClose} footer={<Btn onClick={enregistrer} disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</Btn>}>
-      <ChoixAcces album grand acces={acces} onChange={setAcces} members={members} moi={me.id} pour={null} disabled={envoi} />
+      <ChoixAcces album grand surFond acces={acces} onChange={setAcces} members={members} moi={me.id} pour={null} disabled={envoi} />
       <p className="mt-3 px-1 text-note text-brume">{ditAcces(acces)}</p>
       {perdent.length > 0 && <p className="mt-2 px-1 text-note font-semibold text-peche-fonce">{perdent.length === 1 ? `${perdent[0]} y a mis des souvenirs et ne les verra plus.` : `${perdent.slice(0, -1).join(', ')} et ${perdent[perdent.length - 1]} y ont mis des souvenirs et ne les verront plus.`}</p>}
       {change && !suivant.reserve && plein && <p className="mt-2 px-1 text-note font-semibold text-peche-fonce">Toute la maison verra aussi ce qu’il contient déjà.</p>}

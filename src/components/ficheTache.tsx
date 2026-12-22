@@ -129,25 +129,25 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
             {/* à plusieurs, les têtes suffisent, comme dans la liste : tout tient sur une ligne */}
             {choisis.length === 1 && <span aria-hidden="true">{quiDit}</span>}
           </> : quiDit}>
-          <ChoixQui grand doux entier qui={qui} onChange={onQui} members={pourQui} moi={moi} disabled={disabled} restreinte={restreinte} />
+          <ChoixQui grand entier qui={qui} onChange={onQui} members={pourQui} moi={moi} disabled={disabled} restreinte={restreinte} />
         </LigneFiche>
 
         {regleAcces && (
           <LigneFiche {...ligne('acces')} icone={<IconeAcces size={19} strokeWidth={2.2} />} label="Qui peut voir ?" cle={accesDits} vide={acces.visibilite === 'famille'} reponse={accesDits}>
-            <ChoixAcces grand doux acces={acces} onChange={onAcces} members={members} moi={moi} pour={qui} disabled={disabled} />
+            <ChoixAcces grand acces={acces} onChange={onAcces} members={members} moi={moi} pour={qui} disabled={disabled} />
           </LigneFiche>
         )}
 
         {!auteurSeul && (
           <LigneFiche {...ligne('categorie')} icone={<Tag size={19} strokeWidth={2.2} />} label="Catégorie" cle={cat?.cle ?? ''} vide={!cat} reponse={cat ? <EtiquetteCategorie c={cat} /> : 'Aucune'}>
-            <ChoixCategorie grand doux entier valeur={categorie} onChange={onCategorie} toutes={categories} disabled={disabled} onPointerDown={garder} />
+            <ChoixCategorie grand entier valeur={categorie} onChange={onCategorie} toutes={categories} disabled={disabled} onPointerDown={garder} />
           </LigneFiche>
         )}
 
         {!auteurSeul && (
           <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={jour?.texte ?? ''} vide={!jour}
             reponse={jour ? <span className={jour.presse ? 'text-peche-fonce' : undefined}>{jour.texte}</span> : 'Pas de date'}>
-            <div className="py-1.5"><ChoixEcheance grand doux sansDate value={echeance} onChange={onEcheance} disabled={disabled} /></div>
+            <div className="py-1.5"><ChoixEcheance grand sansDate value={echeance} onChange={onEcheance} disabled={disabled} /></div>
           </LigneFiche>
         )}
 
@@ -155,11 +155,11 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
           <LigneFiche {...ligne('evenement')} icone={<CalendarHeart size={19} strokeWidth={2.2} />} label="Événement" cle={evt?.e.id ?? ''} vide={!evt}
             reponse={evt ? <><EventIcon event={evt.e} size={22} className="shrink-0" /><span className="min-w-0 wrap-anywhere">{titreCalendrier(evt.e)}</span></> : 'Aucun'}>
             <div className="flex flex-wrap gap-1.5 py-1.5" role="radiogroup" aria-label="Pour un événement">
-              <button type="button" role="radio" aria-checked={!evenement} disabled={disabled} onClick={() => (select(), onEvenement(null))} className={`presse cible min-h-11 shrink-0 rounded-full px-3 text-sous font-semibold ${couleurPuce(!evenement, { doux: true })}`}>Aucun</button>
+              <button type="button" role="radio" aria-checked={!evenement} disabled={disabled} onClick={() => (select(), onEvenement(null))} className={`presse cible min-h-11 shrink-0 rounded-full px-3 text-sous font-semibold ${couleurPuce(!evenement)}`}>Aucun</button>
               {evenements.map(({ e, at }) => {
                 const on = evenement === e.id
                 return (
-                  <button key={e.id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => (select(), onEvenement(e.id))} className={`presse cible flex min-h-11 max-w-full items-center gap-1.5 rounded-full pl-1.5 pr-3 text-left text-sous font-semibold ${couleurPuce(on, { doux: true })}`}>
+                  <button key={e.id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => (select(), onEvenement(e.id))} className={`presse cible flex min-h-11 max-w-full items-center gap-1.5 rounded-full pl-1.5 pr-3 text-left text-sous font-semibold ${couleurPuce(on)}`}>
                     <EventIcon event={e} size={24} className="shrink-0" />
                     <span className="min-w-0 truncate">{titreCalendrier(e)}</span>
                     <span className={`shrink-0 font-medium ${on ? '' : 'text-brume'}`}>{jourCourt(at)}</span>

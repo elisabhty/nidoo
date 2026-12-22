@@ -6,6 +6,7 @@
 import { Baby, ArrowRight, BookOpen, Trash2, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, Refrigerator, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Users, Wheat, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { enGlissant, passerContenu } from '../lib/mouvement'
 import { useHome } from '../lib/store'
 import { isoJour, plusJours } from '../lib/cours'
@@ -1123,7 +1124,7 @@ function RepasBebeSheet({ quand, retour, onClose, choisir, ecrire }: { quand: st
       {nom.trim() && <p className="mt-2 text-note text-brume">Sans recette, les ingrédients ne sont pas ajoutés aux courses et les allergies ne sont pas vérifiées.</p>}
       <h3 className="mt-5 font-rond text-corps font-bold">Ou choisir une recette</h3>
       <div role="group" aria-label="Filtrer par âge" className="my-3 grid grid-cols-5 gap-1">
-        {[4, 6, 8, 9, 12].map((x) => <button key={x} type="button" aria-pressed={x === age} onClick={() => { select(); setAge(x === age ? null : x) }} className={`presse min-h-10 rounded-[14px] px-0.5 text-mini font-bold tabular-nums ${x === age ? 'bg-teinte text-white' : 'bg-carte text-teinte-fonce shadow-carte'}`}>{x} mois{x === 12 ? '+' : ''}</button>)}
+        {[4, 6, 8, 9, 12].map((x) => <button key={x} type="button" aria-pressed={x === age} onClick={() => { select(); setAge(x === age ? null : x) }} className={`presse min-h-10 rounded-[14px] px-0.5 text-mini font-bold tabular-nums ${couleurPuce(x === age, true)}`}>{x} mois{x === 12 ? '+' : ''}</button>)}
       </div>
       {!connue && <p className="mb-2 text-note text-brume">Les allergies de la maison n’ont pas pu être vérifiées.</p>}
       <ul className="divide-y divide-trait rounded-groupe bg-carte px-3 shadow-carte">
@@ -1635,8 +1636,8 @@ export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose
           const on = j === jour
           return (
             <button key={j} type="button" disabled={passe} aria-pressed={on} onClick={() => (select(), setJour(j))}
-              className={`presse flex min-h-[58px] flex-col items-center justify-center rounded-[14px] text-center disabled:opacity-35 ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
-              <span className={`text-[11px] font-bold uppercase ${on ? 'text-white/80' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
+              className={`presse flex min-h-[58px] flex-col items-center justify-center rounded-[14px] text-center disabled:opacity-35 ${couleurPuce(on, true)}`}>
+              <span className={`text-[11px] font-bold uppercase ${on ? '' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
               <span className="font-rond text-[18px] font-bold leading-tight">{dateDe(j).getDate()}</span>
             </button>
           )

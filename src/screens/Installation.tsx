@@ -28,6 +28,7 @@ import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { ALLERGENES, REGIMES_MAISON, useCuisine, type PrefsCuisine } from '../lib/cuisine'
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import {
   aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, monEmploiDuTemps, pagesDe, pageVoisine, pourcentage, resumeInstallation, suspendreInstallation, telephoneParDefaut,
   type Attendu, type Installation as Donnees, type Journee, type Niveau, type Page,
@@ -93,7 +94,7 @@ function Ligne({ icone, titre, detail, fait, onClick, dernier = false }: { icone
 }
 
 const Puce = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
-  <button type="button" aria-pressed={on} onClick={() => (select(), onClick())} className={`presse btn-fondu choix-pop min-h-11 rounded-full px-4 text-sous font-semibold ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)]'}`}>{children}</button>
+  <button type="button" aria-pressed={on} onClick={() => (select(), onClick())} className={`presse btn-fondu choix-pop min-h-11 rounded-full px-4 text-sous font-semibold ${couleurPuce(on, true)}`}>{children}</button>
 )
 
 // ───────── Ajouter un enfant ─────────

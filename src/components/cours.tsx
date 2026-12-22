@@ -28,6 +28,7 @@ import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { choc, select, success, tap, warn } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { petille } from '../lib/fete'
 import { retirerConfirme } from '../lib/retirer'
 import { apresFeuille, enGlissant, passerContenu } from '../lib/mouvement'
@@ -1773,7 +1774,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
       <p className="mb-1.5 text-sous font-semibold">Le sport (baskets et gourde à préparer)</p>
       <div className="grid grid-cols-5 gap-1.5">
         {[null, 1, 2, 4, 5].map((j) => (
-          <button key={String(j)} type="button" aria-pressed={sport === j} aria-label={j === null ? 'Pas de sport' : JOURS[j - 1]} onClick={() => (select(), setSport(j))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${sport === j ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+          <button key={String(j)} type="button" aria-pressed={sport === j} aria-label={j === null ? 'Pas de sport' : JOURS[j - 1]} onClick={() => (select(), setSport(j))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${couleurPuce(sport === j, true)}`}>
             {j === null ? 'Aucun' : JOURS_COURTS[j - 1]}
           </button>
         ))}
@@ -1835,7 +1836,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
         {JOURS_COURTS.map((j, i) => {
           const on = jours.includes(i + 1)
           return (
-            <button key={j} type="button" aria-pressed={on} aria-label={JOURS[i]} onClick={() => (select(), setJours(on ? jours.filter((x) => x !== i + 1) : [...jours, i + 1]))} className={`presse min-h-10 rounded-[12px] text-note font-semibold transition-colors ${on ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>{j}</button>
+            <button key={j} type="button" aria-pressed={on} aria-label={JOURS[i]} onClick={() => (select(), setJours(on ? jours.filter((x) => x !== i + 1) : [...jours, i + 1]))} className={`presse min-h-10 rounded-[12px] text-note font-semibold transition-[background-color,color,box-shadow] ${couleurPuce(on, true)}`}>{j}</button>
           )
         })}
       </div>
@@ -1941,7 +1942,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
           <p className="mb-1.5 text-sous font-semibold">Le jour</p>
           <div className="grid grid-cols-6 gap-1.5">
             {JOURS_COURTS.map((j, i) => (
-              <button key={j} type="button" aria-pressed={jour === i + 1} aria-label={JOURS[i]} onClick={() => (select(), setJour(i + 1))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${jour === i + 1 ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>{j}</button>
+              <button key={j} type="button" aria-pressed={jour === i + 1} aria-label={JOURS[i]} onClick={() => (select(), setJour(i + 1))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${couleurPuce(jour === i + 1, true)}`}>{j}</button>
             ))}
           </div>
         </div>

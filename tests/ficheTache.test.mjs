@@ -1,5 +1,5 @@
 // La fiche « Modifier la tâche » (Elisa, 22 déc. : « ça fait trop violet ici ») : la réponse écrite au bout de « Qui peut
-// voir ? », et le violet plein gardé pour le bouton.
+// voir ? », et, dans toutes les fiches, le violet plein gardé pour le bouton.
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFile } from 'node:fs/promises'
@@ -32,15 +32,22 @@ test('personne de choisi, ou un proche parti : elle reste à moi ; un choix gard
   assert.equal(dit('prive', ['lea']), 'Moi uniquement')
 })
 
-test('une puce douce n’est jamais pleine ; sans « doux », rien ne change ailleurs', () => {
-  assert.ok(!/\bbg-teinte(?!-)/.test(couleurPuce(true, { doux: true })))
-  assert.equal(couleurPuce(true, { grand: true }), 'bg-teinte text-white')
-  assert.equal(couleurPuce(false, { grand: true }), 'bg-carte text-encre')
-  assert.equal(couleurPuce(false), 'bg-fond text-encre')
+test('une puce choisie est pâle et cerclée, jamais en violet plein ; sur le fond de la feuille, les autres sont blanches', () => {
+  for (const surFond of [false, true]) {
+    assert.ok(!/\bbg-teinte(?!-)/.test(couleurPuce(true, surFond)))
+    assert.match(couleurPuce(true, surFond), /inset_0_0_0_1\.5px/)
+  }
+  assert.match(couleurPuce(false), /^bg-doux /)
+  assert.match(couleurPuce(false, true), /^bg-carte /)
 })
 
-test('dans la fiche, toutes les puces sont douces', async () => {
-  const fiche = await readFile(new URL('../src/components/ficheTache.tsx', import.meta.url), 'utf8')
-  for (const c of ['ChoixQui', 'ChoixAcces', 'ChoixCategorie', 'ChoixEcheance']) assert.match(fiche, new RegExp(`<${c} grand doux`), c)
-  assert.ok(!/bg-teinte text-white/.test(fiche))
+// La règle (Elisa, 1ᵉʳ et 22 déc.) : dans une fiche, le violet plein reste au bouton qui valide. Ce qui reste plein
+// exprès : les onglets, les filtres au-dessus d'une liste, les outils d'un éditeur, le jour d'un calendrier.
+test('dans les fiches, aucun choix en violet plein', async () => {
+  const fiches = ['components/ficheTache', 'components/choixQui', 'components/choixAcces', 'components/choixEcheance', 'components/categoriesTaches', 'components/enRoute', 'components/maPosition', 'components/importerRecette', 'components/importerLien', 'components/accesAlbum', 'components/endroits', 'screens/Installation']
+  for (const f of fiches) {
+    const code = await readFile(new URL(`../src/${f}.tsx`, import.meta.url), 'utf8')
+    const pleins = code.split('\n').filter((l) => /\? '[^']*\bbg-teinte text-white/.test(l) && /rounded-full/.test(l) && !/\b(h-6 w-6|h-\[26px\])/.test(l) && !/folder\.reserve/.test(l))
+    assert.deepEqual(pleins, [], f)
+  }
 })

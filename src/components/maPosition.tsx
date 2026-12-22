@@ -8,6 +8,7 @@
 import { BellRing, ChevronRight, Eye, EyeOff, History, House, LocateFixed, LocateOff, Plus, Power, RefreshCw, ShieldCheck, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { select, tap } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import type { Autorisation } from '../lib/localisation'
 import { DUREES, dureeDe, etatPartage, finDuree, ilYA, texteJusqua, type Duree } from '../lib/positions'
 import type { Endroit, Position, ReglagesPartage } from '../lib/types'
@@ -35,8 +36,8 @@ export function ChoixDuree({ valeur, onChoix }: { valeur: Duree | null; onChoix:
           role="radio"
           aria-checked={valeur === d.cle}
           onClick={() => valeur !== d.cle && (select(), onChoix(d.cle))}
-          // le violet passe d'une durée à l'autre en douceur, la choisie fait un petit rebond
-          className={`presse btn-fondu cible choix-pop rounded-full py-[7px] text-[14.5px] font-semibold ${valeur === d.cle ? 'bg-teinte text-white shadow-[0_4px_12px_-6px_rgba(102,70,204,0.6)]' : 'bg-doux text-encre'}`}
+          // la couleur passe d'une durée à l'autre en douceur, la choisie fait un petit rebond
+          className={`presse btn-fondu cible choix-pop rounded-full py-[7px] text-[14.5px] font-semibold ${couleurPuce(valeur === d.cle)}`}
         >
           {d.libelle}
         </button>

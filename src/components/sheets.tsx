@@ -14,6 +14,7 @@ import { Smiley } from './Smiley'
 import { confettis, humeurEnVol, photoEnVol } from '../lib/fete'
 import { envol } from '../lib/sons'
 import { choc, feel, select, success, tap, warn } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { PLI_MS } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { useHome } from '../lib/store'
@@ -1549,7 +1550,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     }
     if (!title.trim()) window.setTimeout(() => (el as HTMLInputElement | null)?.focus({ preventScroll: true }), 350)
   }
-  const puce = (on: boolean) => `presse cible choix-pop shrink-0 rounded-full px-3 py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-doux text-encre'}`
+  const puce = (on: boolean) => `presse cible choix-pop shrink-0 rounded-full px-3 py-[7px] text-[14.5px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${couleurPuce(on)}`
   const repetitions = REPETITIONS.filter((o) => repOk || o.v === null || o.v === 'semaine' || o.v === 'annee')
   const repLabel = (r: Repete | null) => (r === 'annee' ? 'Chaque année' : r ? rythme({ starts_at: dateDe(date).toISOString(), yearly: false, repete: r }, dateDe(date)) ?? '' : 'Jamais')
   const ligne = 'flex min-h-[44px] items-center justify-between gap-3 text-corps'
@@ -1665,11 +1666,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                       if (!who.length && (!title.trim() || state.members.some((x) => x.display_name === title.trim()))) setTitle(m.display_name)
                       setWho([...who, m.id])
                     }}
-                    className={`presse choix-pop flex h-9 shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-semibold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-doux text-encre'}`}
+                    className={`presse choix-pop flex h-9 shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${couleurPuce(on)}`}
                   >
-                    <span className={`flex rounded-full ${on ? 'ring-2 ring-white' : ''}`}>
-                      <Avatar m={m} size={26} />
-                    </span>
+                    <Avatar m={m} size={26} />
                     {m.id === state.me.id ? 'Moi' : m.display_name}
                   </button>
                 )
@@ -1679,7 +1678,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         ) : (
           <div className="border-t border-trait">
             <button type="button" onClick={() => deplier('qui')} aria-expanded={ouvert === 'qui'} className={`${ligne} presse-ligne w-full text-left`}>
-              <span className="flex items-center gap-3"><Users size={19} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Qui participe ?</span>
+              <span className="flex items-center gap-3"><Users size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" /> Qui participe ?</span>
               <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
                 <span key={quiResume} className="anim-entre truncate">{quiResume}</span>
                 <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${ouvert === 'qui' ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -1700,7 +1699,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           {peutReglerAcces ? (
             <>
               <button type="button" onClick={() => deplier('acces')} aria-expanded={ouvert === 'acces'} className={`${ligne} presse-ligne w-full text-left`}>
-                <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" /> Qui peut voir ?</span>
+                <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" /> Qui peut voir ?</span>
                 <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
                   <span key={audience} className="anim-entre truncate">{audience}</span>
                   <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${ouvert === 'acces' ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -1719,7 +1718,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </>
           ) : (
             <div className={ligne}>
-              <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" /> Qui peut voir ?</span>
+              <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" /> Qui peut voir ?</span>
               <span className="min-w-0 truncate text-sous text-brume">{audience}</span>
             </div>
           )}
@@ -1745,7 +1744,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                 <button key={j.v} type="button" aria-pressed={date === j.v} onClick={() => choisirJour(j)} className={puce(date === j.v)}>{j.label}</button>
               ))}
               <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={surRaccourci ? 'Autre date' : `Changer la date : ${dateCourte(date)}`} className={`${puce(!surRaccourci)} flex items-center gap-1.5`}>
-                <CalendarDays size={15} strokeWidth={2.4} className={surRaccourci ? 'text-teinte' : ''} aria-hidden="true" />
+                <CalendarDays size={15} strokeWidth={2.4} className={surRaccourci ? 'text-brume' : ''} aria-hidden="true" />
                 <span key={surRaccourci ? 'autre' : date}>{surRaccourci ? 'Autre' : dateCourte(date)}</span>
               </button>
             </div>
@@ -1760,7 +1759,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                     <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h)} flex-1 px-1!`}>{heure(h)}</button>
                   ))}
                   <label className={`${puce(!HEURES.includes(time))} relative flex flex-1 items-center justify-center gap-1 px-1!`} data-on={!HEURES.includes(time)}>
-                    <Clock size={15} strokeWidth={2.4} className={HEURES.includes(time) ? 'text-teinte' : ''} />
+                    <Clock size={15} strokeWidth={2.4} className={HEURES.includes(time) ? 'text-brume' : ''} />
                     <span key={HEURES.includes(time) ? 'autre' : time}>{HEURES.includes(time) ? 'Autre' : heure(time)}</span>
                     <input aria-label="Choisir une autre heure" type="time" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={time} onChange={e => e.target.value && choisirHeure(e.target.value)} />
                   </label>
@@ -1860,7 +1859,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             // les fichiers de l'iPhone s'ouvrent tout de suite
             <div data-remonter>
               <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
-                <Paperclip size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
+                <Paperclip size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
                 <span className="flex-1">Pièce jointe</span>
                 <Plus size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
               </button>
@@ -1932,15 +1931,15 @@ function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte
   return (
     <div data-remonter>
       <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
-        <I size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
+        <I size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
         <span className={valeurDessous ? 'min-w-0 flex-1 py-2' : 'flex-1'}>
           {label}
-          {valeurDessous && !ouvert && <span className="block wrap-anywhere text-sous font-semibold text-teinte-fonce">{valeur}</span>}
+          {valeurDessous && !ouvert && <span className="block wrap-anywhere text-sous font-semibold text-encre">{valeur}</span>}
         </span>
         {valeurDessous && !ouvert ? (
           <ChevronRight size={16} className="shrink-0 text-brume" aria-hidden="true" />
         ) : valeur && !ouvert ? (
-          <span key={valeur} className="anim-entre max-w-[52%] truncate text-sous font-semibold text-teinte-fonce">{valeur}</span>
+          <span key={valeur} className="anim-entre max-w-[52%] truncate text-sous font-semibold text-encre">{valeur}</span>
         ) : (
           <Plus size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-200 ${ouvert ? 'rotate-45' : ''}`} aria-hidden="true" />
         )}

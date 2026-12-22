@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Camera, ClipboardPaste, ExternalLink, FileText, Ima
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
 import { preparerDocument } from '../lib/documentALire'
 import { choc, select, success, tap, warn } from '../lib/haptic'
+import { couleurPuce } from '../lib/puces'
 import { lienDans, lienDuCode, nomDuSite } from '../lib/lienImport'
 import { decouperPlat } from '../lib/photoDuPlat'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
@@ -551,7 +552,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
           </div>
           <div className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Le genre de recette">
             {GENRES.map((g) => (
-              <button key={g.key} type="button" aria-pressed={b.cat === g.key} onClick={() => (select(), maj((x) => ({ ...x, cat: g.key })))} className={`presse choix-pop flex min-h-[36px] shrink-0 items-center rounded-full px-3 text-note font-bold ${b.cat === g.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
+              <button key={g.key} type="button" aria-pressed={b.cat === g.key} onClick={() => (select(), maj((x) => ({ ...x, cat: g.key })))} className={`presse choix-pop flex min-h-[36px] shrink-0 items-center rounded-full px-3 text-note font-bold ${couleurPuce(b.cat === g.key, true)}`}>
                 {g.label}
               </button>
             ))}
