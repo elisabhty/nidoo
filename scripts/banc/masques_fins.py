@@ -44,7 +44,8 @@ ARCADES = {'gm4': [(188, 150, 254, 192, 72, 17), (336, 150, 402, 192, 72, 17)]}
 # une joue sous des lunettes que le masque n'avait rangée nulle part (x0, y0, x1, y1 ; clarté la plus basse)
 JOUES = {'f02': [(194, 298, 238, 330, 56), (368, 294, 408, 330, 56)]}
 # sous une barbe, le col et le cou ne sont pas des cheveux (x0, y0, x1, y1 : ce qui y est « cheveux » n'en est pas)
-SOUS_BARBE = {'gm2': (225, 352, 375, 402), 'h02': (240, 351, 360, 372), 'h03': (222, 353, 378, 376), 'h07': (250, 362, 350, 382)}
+# (creux : la barbe descend en arrondi, d'autant de pixels entre le bord et le milieu)
+SOUS_BARBE = {'gm2': (225, 358, 375, 402, 15), 'h02': (240, 352, 360, 372, 7), 'h03': (222, 354, 378, 376, 9), 'h07': (250, 363, 350, 382, 4)}
 
 
 def flou(a, s):
@@ -197,16 +198,17 @@ def ecrire(pid, m, a, dest):
         plus |= q > 0
     moins = np.zeros_like(nc)
     if pid in SOUS_BARBE:
-        x0, y0, x1, y1 = SOUS_BARBE[pid]
-        moins[y0:y1, x0:x1] = nc[y0:y1, x0:x1]
+        x0, y0, x1, y1, creux = SOUS_BARBE[pid]
+        yy, xx = np.mgrid[0:H, 0:W]
+        u = (xx - (x0 + x1) / 2) / ((x1 - x0) / 2)
+        moins = nc & (np.abs(u) < 1) & (yy >= y0 - creux * u ** 2) & (yy < y1)
     tour = grossi(sour, 1) & ~sour & nc
     nc = (nc | plus) & ~sour & ~tour & ~moins
     joue = np.zeros_like(nc)
     for x0, y0, x1, y1, L in JOUES.get(pid, []):
         joue[y0:y1, x0:x1] = (lab[y0:y1, x0:x1, 0] > L) & ~nc[y0:y1, x0:x1]
     # ce qui n'est plus des cheveux : la peau, ou le col, d'après la couleur
-    pm = np.median(lab[rogne(m[..., 0] > 128, 5)], 0)
-    est_peau = (np.linalg.norm(lab - pm, axis=2) < 26) | (vif > 24) if pid in SOUS_BARBE else np.zeros_like(nc)
+    est_peau = (vif > 24) if pid in SOUS_BARBE else np.zeros_like(nc)
     np_ = (np_ | joue | tour | (moins & est_peau)) & ~sour & ~plus
     nh = (nh | (moins & ~est_peau)) & ~plus & ~sour
     # à la lisière du front, les cheveux gardent trois pixels de marge sur la peau : la teinture y démêle elle-même les deux

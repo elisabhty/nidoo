@@ -290,7 +290,9 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
         // (une mèche dans l'ombre est plus terne, dans la même teinte)
         const meche = long2(a - zA, b - zB) < 15 || (v0 >= 12 && Math.abs((a * zB - b * zA) / v0) < 7 && (a * zA + b * zB) / v0 > 2 && (a * zA + b * zB) / v0 < v0 + 8)
         const part = seule ? (meche ? 0 : 1) : Math.abs(sL - zp50) > 16 ? clair * 0.65 + (ax2 > 100 ? teint : clair) * 0.35 : teint
-        const oui = borne((0.88 - part) / 0.16, 0, 1) * (1 - regard(x, y))
+        // des cheveux gris clair sur une peau claire se ressemblent trop : il faut en être bien plus sûr (la tempe d'un papi
+        // prenait une bande de couleur)
+        const oui = borne(((Math.abs(sL - zp50) < 30 ? 0.5 : 0.88) - part) / 0.16, 0, 1) * (1 - regard(x, y))
         if (oui > w) {
           w = oui
           melange = part
