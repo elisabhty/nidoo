@@ -99,15 +99,16 @@ struct VueFamille: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// « Léa : Au top · Papa : Fatigue », et « +2 » quand d'autres l'ont dite aussi.
+    /// « Léa : Au top · Papa : Fatigue » ; à plus de deux, la ligne au-dessus de l'heure est trop courte (« Mamie Jo :
+    /// Nostalgie · Papa : Str… ») : la première, et « +3 ».
     private func humeursEnLigne(_ etat: Etat) -> String {
         let dits = etat.autres.compactMap { m -> String? in
             guard let nom = Mots.nomHumeur(m.h) else { return nil }
             return "\(m.n) : \(nom)"
         }
-        guard !dits.isEmpty else { return "Pas encore d’humeur aujourd’hui" }
-        let texte = dits.prefix(2).joined(separator: " · ")
-        return dits.count > 2 ? "\(texte) +\(dits.count - 2)" : texte
+        guard let premier = dits.first else { return "Pas encore d’humeur aujourd’hui" }
+        if dits.count == 2, dits.joined(separator: " · ").count <= 28 { return dits.joined(separator: " · ") }
+        return dits.count > 1 ? "\(premier) +\(dits.count - 1)" : premier
     }
 
     /// Les têtes à montrer, n places au plus : s'il y a plus de monde, la dernière place dit « +N » (moi toujours dedans).
