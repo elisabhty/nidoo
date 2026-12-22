@@ -2,9 +2,10 @@ import { Check, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { select, success, tap, warn } from '../lib/haptic'
-import { MOT_ESSAIS, type MotMoi } from '../lib/parties'
+import { MOT_ESSAIS, type MotLigne, type MotMoi } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { animationsCalmes } from '../lib/fete'
+import { retenirEnvols } from '../lib/envol'
 import { errorText, todayKey } from '../lib/util'
 import { Avatar, Page } from './ui'
 import { VictoirePanda } from './victoire'
@@ -42,23 +43,36 @@ function useTaillesQuiTiennent() {
   return { zone, ...t }
 }
 
+/** Mes lettres du jour, gardées d'une ouverture à l'autre : la grille arrive complète, sans ses couleurs toutes nues d'abord. */
+let gardees: { cle: string; moi: MotMoi } | null = null
+
 export function useMotMoi() {
   const { state, api } = useHome()
-  const [moi, setMoi] = useState<MotMoi | null>(null)
+  const cle = `${state.family.id}·${state.me.id}·${todayKey()}`
+  const [moi, setMoi] = useState<MotMoi | null>(() => (gardees?.cle === cle ? gardees.moi : null))
   const ligne = state.mot.find((l) => l.member_id === state.me.id)
   const n = ligne?.motifs.length ?? 0
   useEffect(() => {
     let vivant = true
     api.motMesEssais(state.family.id).then(
-      (m) => vivant && setMoi(m),
+      (m) => {
+        gardees = { cle, moi: m }
+        if (vivant) setMoi(m)
+      },
       () => undefined,
     )
     return () => {
       vivant = false
     }
-  }, [api, state.family.id, n])
+  }, [api, state.family.id, n]) // eslint-disable-line react-hooks/exhaustive-deps
   return { moi, ligne }
 }
+
+/** Le temps que les cinq lettres se retournent (jeuTuile : 0,5 s, une toutes les 0,11 s). */
+const REVELATION = 0.5 + 4 * 0.11
+const pause = (ms: number) => new Promise<void>((ok) => window.setTimeout(ok, ms))
+/** L'essai qu'on vient de valider : ses lettres restent en place, puis se retournent ; le reste attend (`revele`). */
+type Essai = { rang: number; mot: string; motif: string; trouve: boolean; revele: boolean }
 
 export function MotPage({ onClose }: { onClose: () => void }) {
   const { state, api, reload, run } = useHome()
@@ -82,21 +96,44 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   // « Valider » trop tôt, ou un essai qui ne part pas : la rangée tremble, et l'explication s'écrit sous la grille
   // (la relecture du 6 déc. : pas de bannière)
   const [refus, setRefus] = useState<{ texte: string | null; n: number } | null>(null)
+  const rangee = useRef<HTMLDivElement>(null)
   const refuser = (texte: string | null) => {
     warn()
     setRefus((r) => ({ texte, n: (r?.n ?? 0) + 1 }))
+    const r = rangee.current
+    if (!r) return
+    r.classList.remove('secoue')
+    void r.offsetWidth
+    r.classList.add('secoue')
   }
-  const motifs = ligne?.motifs ?? []
-  const mots = moi?.mots ?? []
-  const fini = !!ligne?.trouve || motifs.length >= MOT_ESSAIS || !!moi?.solution
+  // Valider effaçait la rangée, puis la page se relisait, puis les lettres revenaient se retourner : un flash blanc avant
+  // la révélation (Elisa, 22 déc.). L'essai se garde ici dès la réponse, avec ses lettres et ses couleurs : la rangée ne
+  // se vide plus, et ce que la maison relit entre-temps ne change rien à ce qu'on voit.
+  const [essai, setEssai] = useState<Essai | null>(null)
+  const luMotifs = ligne?.motifs ?? []
+  const luMots = moi?.mots ?? []
+  const avecEssai = (lus: string[], v?: string) => (essai && v !== undefined && lus.length <= essai.rang ? [...lus, ...Array<string>(essai.rang - lus.length).fill('     '), v] : lus)
+  const motifs = avecEssai(luMotifs, essai?.motif)
+  const mots = avecEssai(luMots, essai?.mot)
+  const enRevelation = !!essai && !essai.revele
+  // la page a tout relu : elle se suffit de nouveau à elle-même
+  useEffect(() => {
+    if (essai?.revele && luMotifs.length > essai.rang && luMots.length > essai.rang) setEssai(null)
+  }, [essai, luMotifs.length, luMots.length])
+  const trouve = !!ligne?.trouve || !!essai?.trouve
+  const fini = !enRevelation && (trouve || motifs.length >= MOT_ESSAIS || !!moi?.solution)
+  // la famille, au-dessus, ne dit pas « Trouvé » avant les lettres
+  const maLigne = useRef(ligne)
+  if (!enRevelation) maLigne.current = ligne
+  const present = useRef(true)
+  const lacher = useRef(() => {})
+  useEffect(() => {
+    present.current = true
+    return () => { present.current = false; lacher.current() }
+  }, [])
 
   // le clavier se colore quand la rangée a fini de se retourner, pas avant (il ne dévoile plus la réponse en avance)
-  const [vusAuClavier, setVusAuClavier] = useState(mots.length)
-  useEffect(() => {
-    if (mots.length <= vusAuClavier) return setVusAuClavier(mots.length)
-    const t = window.setTimeout(() => setVusAuClavier(mots.length), animationsCalmes() ? 0 : 1050)
-    return () => window.clearTimeout(t)
-  }, [mots.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const vusAuClavier = enRevelation ? essai.rang : mots.length
   const touches = useMemo(() => {
     const t: Record<string, string> = {}
     mots.slice(0, vusAuClavier).forEach((w, i) =>
@@ -122,16 +159,29 @@ export function MotPage({ onClose }: { onClose: () => void }) {
     if (busy || fini) return
     if (saisie.length !== 5) return refuser(saisie.length ? `Encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''}` : null)
     setBusy(true)
+    // les étoiles du mot trouvé attendent, elles aussi, que les lettres se soient retournées
+    lacher.current = retenirEnvols()
+    const rang = mots.length
     try {
       const r = await api.motEssai(state.family.id, saisie)
+      setEssai({ rang, mot: saisie, motif: r.motif, trouve: r.trouve, revele: false })
       setSaisie('')
-      await reload()
-      // trouvé : Panda fait sa danse de victoire (avec le carillon et les confettis)
-      if (r.trouve) setFete(true)
-      else if (r.solution) setSolution(r.solution)
+      setRefus(null)
+      await Promise.all([reload(), pause(animationsCalmes() ? 0 : REVELATION * 1000 + 120)])
+      if (r.solution && !r.trouve) setSolution(r.solution)
+      setEssai((e) => e && { ...e, revele: true })
+      lacher.current()
+      // trouvé : les étoiles filent en haut à droite, puis Panda fait sa danse (avec le carillon et les confettis)
+      if (r.trouve) {
+        await pause(animationsCalmes() ? 0 : 950)
+        if (present.current) setFete(true)
+      }
     } catch (e) {
       refuser(errorText(e))
     } finally {
+      // (même si la page n'a pas pu se relire : l'essai, lui, est parti)
+      setEssai((e) => (e && !e.revele ? { ...e, revele: true } : e))
+      lacher.current()
       setBusy(false)
     }
   }
@@ -168,28 +218,31 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         />
       )}
       <p className="shrink-0 text-balance px-5 pt-1 text-center text-note text-brume">Le même mot pour toute la famille, en six essais.</p>
-      <FamilleDuMot />
+      <FamilleDuMot maLigne={maLigne.current} />
       {/* la grille, au milieu de la place qui reste */}
       <div ref={zone} className="grid flex-1 place-items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART }}>
-      <div className="relative grid gap-1.5" style={{ width: largeur }}>
+      {/* (data-sans-place : les cases ont leurs propres mouvements, pas ceux de lib/apparitions.ts) */}
+      <div data-sans-place="" className="relative grid gap-1.5" style={{ width: largeur }}>
         {lignes.map((i) => {
           const w = i < mots.length ? mots[i] : i === mots.length && !fini ? saisie.padEnd(5, ' ') : '     '
           const m = motifs[i]
           const enCours = i === mots.length && !fini
           return (
             // la rangée qu'on écrit tremble si on valide trop tôt
-            <div key={enCours && refus ? `essai-${refus.n}` : i} className={`grid grid-cols-5 gap-1.5 ${enCours && refus ? 'secoue' : ''}`}>
+            <div key={i} ref={enCours ? rangee : undefined} className="grid grid-cols-5 gap-1.5">
               {[...w].map((ch, k) => (
                 <span
-                  // une lettre tapée se pose d'un petit pop dans sa case
-                  key={enCours ? `${k}-${ch}` : k}
+                  // une lettre tapée se pose d'un petit pop dans sa case ; validée, la même case se retourne (jamais une autre)
+                  key={k}
                   className="flex aspect-square items-center justify-center rounded-[10px] font-rond font-bold"
                   style={{
                     fontSize: Math.round(Math.min(24, tuile * 0.46)),
+                    ['--mot-fond' as string]: m ? COULEUR[m[k]] : undefined,
+                    ['--mot-encre' as string]: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : undefined,
                     background: m ? COULEUR[m[k]] : '#FFFFFF',
                     color: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : '#2B2540',
                     boxShadow: m ? 'inset 0 -3px 0 rgba(0,0,0,0.1)' : ch.trim() ? 'inset 0 0 0 2px #B9A6F5' : 'inset 0 0 0 1.5px #E4E0EE',
-                    animation: m && i === mots.length - 1 ? `jeuTuile 0.5s ease-in-out ${k * 0.11}s both` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
+                    animation: m && i === essai?.rang ? `jeuTuile 0.5s ease-in-out ${k * 0.11}s both` : enCours && busy && ch.trim() ? `motAttend 0.9s ease-in-out ${0.25 + k * 0.07}s infinite` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
                   }}
                 >
                   {ch.trim()}
@@ -200,7 +253,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         })}
       </div>
       </div>
-      <style>{'@keyframes jeuTuile { 0%, 49.9% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"] { animation: none !important; } }'}</style>
+      <style>{'@keyframes jeuTuile { 0%, 49.99% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 50%, 100% { background: var(--mot-fond); color: var(--mot-encre); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.1); } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes motAttend { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-3px); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"], [style*="motAttend"], [style*="jeuTuile"] { animation: none !important; } }'}</style>
       {/* juste au-dessus du clavier : ce que disent les couleurs ; un essai refusé s'explique à la même place, rien ne bouge */}
       <div className="grid min-h-6 shrink-0 place-items-center px-4 py-2">
         {refus?.texte && !fini ? (
@@ -217,7 +270,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         {fini ? (
           <div className="anim-entre flex flex-col items-center gap-3">
             <p className="text-center text-note leading-snug text-brume" role="status">
-              <span className="mb-0.5 block font-rond text-titre3 font-bold text-encre">{ligne?.trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : solution ?? moi?.solution ? <>Le mot était <span className="text-teinte-fonce">{solution ?? moi?.solution}</span></> : 'Grille finie'}</span>
+              <span className="mb-0.5 block font-rond text-titre3 font-bold text-encre">{trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : solution ?? moi?.solution ? <>Le mot était <span className="text-teinte-fonce">{solution ?? moi?.solution}</span></> : 'Grille finie'}</span>
               Nouveau mot demain
             </p>
             {!!motifs.length && (partagee ? (
@@ -265,14 +318,14 @@ export function MotPage({ onClose }: { onClose: () => void }) {
 /** Qui a joué aujourd'hui, en une rangée au-dessus de la grille : chacun par sa tête (Elisa, 19 déc.), ses essais en
  *  pastille sur son avatar, la coche verte pour qui l'a trouvé ; moi d'abord. Jamais les lettres. Une grande famille
  *  défile sur le côté. */
-function FamilleDuMot() {
+function FamilleDuMot({ maLigne }: { maLigne?: MotLigne }) {
   const { state } = useHome()
   const autres = state.members.filter((m) => m.user_id && m.id !== state.me.id)
   if (!autres.length) return <p className="shrink-0 px-5 pb-1 pt-0.5 text-center text-note text-brume">Invite des proches pour jouer au même mot.</p>
   return (
     <ul className="no-bar mx-4 mb-3 mt-2.5 flex shrink-0 overflow-x-auto rounded-[20px] bg-carte px-1.5 pb-2 pt-2.5 shadow-carte [@media(max-height:619px)]:mb-2 [@media(max-height:619px)]:mt-1.5 [@media(max-height:619px)]:pb-1 [@media(max-height:619px)]:pt-2" aria-label="La famille aujourd’hui">
       {[state.me, ...autres].map((m) => {
-        const l = state.mot.find((x) => x.member_id === m.id)
+        const l = m.id === state.me.id ? maLigne : state.mot.find((x) => x.member_id === m.id)
         const n = l?.motifs.length ?? 0
         const trouve = !!l?.trouve
         const rate = !trouve && n >= MOT_ESSAIS

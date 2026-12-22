@@ -566,7 +566,7 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     const d = motDemo(f)
     const mine = d.mots[myId(f)] ?? []
     const sol = motDuJour(d.jour)
-    return { jour: d.jour, mots: mine, solution: mine.includes(sol) || mine.length >= MOT_ESSAIS ? sol : null }
+    return { jour: d.jour, mots: [...mine], solution: mine.includes(sol) || mine.length >= MOT_ESSAIS ? sol : null }
   }
 
   return { start, act, secret, bots, quit, motLignes, motEssai, motMesEssais }

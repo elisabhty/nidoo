@@ -68,7 +68,23 @@ export function attendre(sorte: Sorte): Promise<Attente> {
 
 const vol = { duree: 820, ecart: 75 }
 
+// ── une révélation en cours (les lettres du mot mystère se retournent) : les étoiles attendraient de la gâcher ──
+let retenues = 0
+const enAttente = new Set<Sorte>()
+/** Garde les étoiles gagnées, et leur compteur, jusqu'à ce qu'on appelle ce qui est renvoyé. */
+export function retenirEnvols(): () => void {
+  retenues++
+  let libre = false
+  return () => {
+    if (libre) return
+    libre = true
+    if (--retenues) return
+    for (const s of [...enAttente]) (enAttente.delete(s), partir(s))
+  }
+}
+
 function partir(sorte: Sorte) {
+  if (retenues) return void enAttente.add(sorte)
   const l = lots[sorte]
   delete lots[sorte]
   if (!l) return
