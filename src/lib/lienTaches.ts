@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Backend, FamEvent, ListItem } from './types'
+import { tachesAFaire, uneParSerie } from './tachesRepetees'
 import { nextOccurrence } from './util'
 
 // Une chose à faire peut être liée à un événement (Elisa, 21 novembre). Tant que la base ne connaît pas
@@ -45,8 +46,8 @@ export const jourCourt = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: '
 
 export function preparationsParEvenement(items: ListItem[]) {
   const compte = new Map<string, number>()
-  for (const tache of items) {
-    if (tache.kind === 'tache' && tache.event_id && !tache.done) compte.set(tache.event_id, (compte.get(tache.event_id) ?? 0) + 1)
+  for (const tache of tachesAFaire(items)) {
+    if (tache.event_id) compte.set(tache.event_id, (compte.get(tache.event_id) ?? 0) + 1)
   }
   return compte
 }
@@ -57,7 +58,7 @@ export const actionsAPreparer = (n: number) => n === 1 ? '1 chose à préparer' 
  *  progression se voit). */
 export function progressionParEvenement(items: ListItem[]) {
   const p = new Map<string, { faites: number; total: number }>()
-  for (const t of items) {
+  for (const t of uneParSerie(items)) {
     if (t.kind !== 'tache' || !t.event_id) continue
     const x = p.get(t.event_id) ?? { faites: 0, total: 0 }
     p.set(t.event_id, { faites: x.faites + (t.done ? 1 : 0), total: x.total + 1 })

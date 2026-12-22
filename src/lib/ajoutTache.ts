@@ -45,7 +45,7 @@ export function verrouillerTaches(occupees: Set<string>, ids: readonly string[])
   return true
 }
 
-export type AnnulationTache = { jeton: symbol; titre: string; annuler: () => void }
+export type AnnulationTache = { jeton: symbol; titre: string; /** « revient lundi », quand elle se répète */ suite?: string | null; annuler: () => void }
 
 /** Fermer uniquement le bandeau correspondant, jamais celui d'une autre tâche ou d'une validation plus récente. */
 export function effacerAnnulationTache(

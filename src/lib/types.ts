@@ -305,6 +305,11 @@ export type ListItem = {
   echeance?: string | null
   /** Sa catégorie (20261221001000_categories_taches.sql) : « menage »… ou « perso:<id> » (voir categoriesTaches.ts). */
   categorie?: string | null
+  /** Son rythme, quand elle revient (20261222120000_taches_repetees.sql ; absent avant). La base tient les deux autres : le
+   *  premier jour du rythme, et la série (vide pour la première fois). */
+  repete?: Repete | null
+  repete_origine?: string | null
+  serie?: string | null
 }
 
 export type Answer = {
@@ -650,7 +655,7 @@ export interface Backend {
   retirerBillet(familyId: string, b: Billet): Promise<void>
   deleteEvent(id: string): Promise<void>
   /** acces : qui voit la tâche (rien : toute la maison). */
-  addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | readonly string[] | null, eventId?: string | null, acces?: Acces, echeance?: string | null, categorie?: string | null): Promise<void>
+  addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | readonly string[] | null, eventId?: string | null, acces?: Acces, echeance?: string | null, categorie?: string | null, repete?: Repete | null): Promise<void>
   /** Les catégories de tâches créées par la maison (les proposées sont dans l'appli). */
   categoriesTaches(familyId: string): Promise<CategoriePerso[]>
   ajouterCategorieTache(familyId: string, memberId: string, c: { nom: string; emoji: string }): Promise<CategoriePerso>
@@ -663,10 +668,12 @@ export interface Backend {
   lienTaches(): Promise<boolean>
   /** La base connaît-elle les rythmes « tous les jours », « un sur deux », « tous les mois » (la colonne repete) ? */
   repetitions(): Promise<boolean>
+  /** La base sait-elle faire revenir une tâche cochée (la colonne repete des tâches) ? */
+  tachesRepetees(): Promise<boolean>
   /** La base connaît-elle l'accès des tâches (privée, partagée avec certains) ? */
   accesTaches(): Promise<boolean>
   /** visibilite, visible_par : par son auteur seulement. */
-  updateTask(id: string, patch: { title: string; assigned_to: string | null; aussi_a?: string[]; event_id?: string | null; echeance?: string | null; categorie?: string | null } & Partial<Acces>): Promise<void>
+  updateTask(id: string, patch: { title: string; assigned_to: string | null; aussi_a?: string[]; event_id?: string | null; echeance?: string | null; categorie?: string | null; repete?: Repete | null } & Partial<Acces>): Promise<void>
   toggleItem(item: ListItem, memberId: string): Promise<void>
   /** Changer le nom d'un article (sa quantité vit dedans : « Lait · 2 »). */
   renameItem(id: string, title: string): Promise<void>

@@ -1,5 +1,6 @@
 // L'accueil, plus pratique (Elisa, 2 déc.) : ce qui ne peut pas attendre remonte sous la maison, et une tâche se
 // coche d'ici. La logique est ici, sans rien de React, pour être testée (tests/accueil.test.mjs).
+import { tachesAFaire } from './tachesRepetees'
 import type { ListItem, Member } from './types'
 
 /** Les cartes du moment qui ne peuvent pas attendre : un proche pense à toi, un anniversaire aujourd'hui.
@@ -20,7 +21,7 @@ export function momentALaPlace<T extends { k: string }>(cartes: readonly (T | nu
  *  se comptent à côté) — la plus récente, celle qui est en tête dans Organiser. Rien quand il y en a plusieurs et
  *  qu'aucune n'est pour moi : l'accueil dit seulement combien il en reste. */
 export function tacheALAccueil(items: readonly ListItem[], moi: string): { tache: ListItem; autres: number } | null {
-  const aFaire = items.filter((i) => i.kind === 'tache' && !i.done)
+  const aFaire = tachesAFaire(items)
   const miennes = aFaire.filter((t) => t.assigned_to === moi || (t.aussi_a ?? []).includes(moi)).sort((x, y) => y.created_at.localeCompare(x.created_at))
   const tache = aFaire.length === 1 ? aFaire[0] : miennes[0]
   return tache ? { tache, autres: aFaire.length - 1 } : null

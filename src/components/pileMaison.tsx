@@ -14,6 +14,7 @@ import { cleEvenement } from '../lib/retirer'
 import { progressionParEvenement, textePreparatifs } from '../lib/lienTaches'
 import { useHome } from '../lib/store'
 import type { FamEvent, ListItem, Member } from '../lib/types'
+import { tachesAFaire } from '../lib/tachesRepetees'
 import { nextOccurrence } from '../lib/util'
 import { CeSoir } from './ceSoir'
 import { echeanceDite } from './choixEcheance'
@@ -35,7 +36,7 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
   const { me } = state
   const [onglet, setOnglet] = useState<Onglet>(dernier)
   const [quand, setQuand] = useState('ce soir')
-  const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
+  const taches = tachesAFaire(state.items)
   const visibles = prochains.filter((x) => homeStories({ members: state.members, moments: [], endroits: state.endroits }, me.id, x)[0]?.kind === 'evenement')
   const barre = useRef<HTMLDivElement>(null)
 

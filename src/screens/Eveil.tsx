@@ -25,6 +25,8 @@ import { autorisation, lirePosition, messagePosition, PositionErreur, POSITION_D
 import { demanderNotifications, premierSigne } from '../lib/notifications'
 import { dansLePays, deVille } from '../lib/pays'
 import { lirePhrase, phraseComprise } from '../lib/phrase'
+import { isoDe } from '../lib/moisGrille'
+import { useTachesRepetees } from '../lib/repeter'
 import { NATIF_IOS } from '../lib/pont'
 import { enCours as partageEnCours } from '../lib/positions'
 import { planifierRappels, rappelParDefaut, reglerRappelParDefaut } from '../lib/rappelsEvenements'
@@ -76,7 +78,9 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   motsVus.current = mots
   /** le souffle de la voix : chaque mot qui arrive le relance */
   const souffle = useRef(0)
-  const phrase = useMemo(() => (mots.trim() ? lirePhrase(mots, { membres: state.members, moi: moi.id }, 'tache') : null), [mots, state.members, moi.id])
+  // « Sortir les poubelles tous les lundis » : elle s'en souvient chaque lundi (Elisa, 22 déc.)
+  const repeteOk = useTachesRepetees(api, state.items)
+  const phrase = useMemo(() => (mots.trim() ? lirePhrase(mots, { membres: state.members, moi: moi.id, repete: repeteOk }, 'tache') : null), [mots, state.members, moi.id, repeteOk])
   const compris = phrase ? phraseComprise(phrase, (id) => (id === moi.id ? 'toi' : state.members.find((m) => m.id === id)?.display_name ?? ''), 'tache') : ''
   const parole = useRef<HTMLParagraphElement>(null)
 
@@ -260,8 +264,8 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     const de = r ? dansLeCiel({ x: r.left + r.width / 2, y: r.top + r.height / 2 }) : place()
     setVoix('envol')
     success()
-    const jour = phrase?.jour ?? null
-    void run((a) => a.addItem(state.family.id, moi.id, 'tache', titre, phrase?.qui.length ? phrase.qui : null, null, undefined, jour, devinerCategorie(titre)))
+    const jour = phrase?.jour ?? (phrase?.repete ? isoDe(new Date()) : null)
+    void run((a) => a.addItem(state.family.id, moi.id, 'tache', titre, phrase?.qui.length ? phrase.qui : null, null, undefined, jour, devinerCategorie(titre), phrase?.repete))
     const autre = !!phrase?.qui.length && !phrase.qui.includes(moi.id)
     onDite({ titre, jour, ...(autre ? { autre } : {}) })
     // la phrase se ramasse en un point de lumière, qui monte prendre sa place

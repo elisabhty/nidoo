@@ -7,13 +7,14 @@ import { peutModifierEvenement } from '../lib/droits'
 import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, type Acces, type AccesTache } from '../lib/accesTaches'
 import { ChoixAcces } from '../components/choixAcces'
+import { ChoixRythme, PuceRepeter } from '../components/choixRythme'
 import { FicheTache } from '../components/ficheTache'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MenusSemaine } from '../components/menus'
@@ -47,6 +48,8 @@ import { CategoriesSheet, ChoixCategorie, EtiquetteCategorie, FiltreCategories, 
 import { Compris } from '../components/compris'
 import { useVoirChoisi } from '../lib/voirChoisi'
 import { couleurPuce } from '../lib/puces'
+import { useTachesRepetees } from '../lib/repeter'
+import { dort, jourDit, revientDit, rythmeTache, tachesAFaire } from '../lib/tachesRepetees'
 import { evenementDont, lirePhrase, phraseComprise } from '../lib/phrase'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
@@ -54,10 +57,10 @@ import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
 import { demanderAlbum, demanderEnvies, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
-import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
+import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member, Repete } from '../lib/types'
 import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
 import { categorieDe } from '../lib/categories'
-import { moisDe } from '../lib/moisGrille'
+import { isoDe, moisDe } from '../lib/moisGrille'
 import { casesAgenda, deplacerAgenda } from '../lib/periodeAgenda'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
 import { dayLabel, errorText, finDe, joursAvantDate, libelleCompteAReboursAnniversaire, nextOccurrence, occursOn, quandListe, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
@@ -712,7 +715,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // l'échéance de la tâche qu'on écrit (un jour, facultatif) : elle ne vaut que pour celle-là
   const [echeanceAjout, setEcheanceAjout] = useState<string | null>(null)
   // ce que la phrase avait compris et qu'on a changé du doigt (ou annulé d'un coup : « tout »)
-  const [corrige, setCorrige] = useState<{ qui?: boolean; jour?: boolean; evt?: boolean; tout?: boolean }>({})
+  const [corrige, setCorrige] = useState<{ qui?: boolean; jour?: boolean; evt?: boolean; rythme?: boolean; tout?: boolean }>({})
+  // son rythme (Elisa, 22 déc. : « tous les lundis »), choisi du doigt ou lu dans la phrase ; ses choix se déplient
+  const [rythmeAjout, setRythmeAjout] = useState<Repete | null>(null)
+  const [rythmesOuverts, setRythmesOuverts] = useState(false)
+  // celles qui attendent leur jour, sous la liste
+  const [dormantesOuvertes, setDormantesOuvertes] = useState(false)
   // qui voit la tâche qu'on ajoute (Elisa, 11 déc.) : toute la maison, sauf si on choisit autrement ; le choix reste
   // pour les suivantes, comme « Pour qui ? »
   const [acces, setAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
@@ -737,6 +745,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [editQui, setEditQui] = useState<string[]>([])
   const [editEvt, setEditEvt] = useState<string | null>(null)
   const [editEcheance, setEditEcheance] = useState<string | null>(null)
+  const [editRepete, setEditRepete] = useState<Repete | null>(null)
   const [editCategorie, setEditCategorie] = useState<string | null>(null)
   const [editAcces, setEditAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
   const [editionEnCours, setEditionEnCours] = useState(false)
@@ -802,6 +811,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const reels = state.items.filter((i) => i.kind === kind)
   const peutLier = useLienTaches(api, state.items)
   const accesOk = useAccesTaches(api, state.items)
+  const repeteOk = useTachesRepetees(api, state.items)
   const accesEnvoye: Acces = { visibilite: acces.visibilite, visible_par: acces.visibilite === 'selection' ? acces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] }
   const aVenir = tache && peutLier ? evenementsAVenir(state.events.filter(familial)) : []
   // Un choix conservé ne doit jamais devenir invisible si le proche ou l'événement disparaît.
@@ -813,16 +823,19 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   }, [qui, quiGarde, pourEvt, evtGarde])
   // la phrase se comprend (Elisa, 21 déc. : « améliore l'intelligence ») : « Papa doit sortir les poubelles demain »,
   // c'est « Sortir les poubelles », pour Papa, demain. Ce qu'on choisit ensuite du doigt passe devant.
-  const phrase = useMemo(() => (tache && title.trim() && !corrige.tout ? lirePhrase(title, { membres: members, moi: me.id }, 'tache') : null), [tache, title, corrige.tout, members, me.id])
+  const phrase = useMemo(() => (tache && title.trim() && !corrige.tout ? lirePhrase(title, { membres: members, moi: me.id, repete: repeteOk }, 'tache') : null), [tache, title, corrige.tout, members, me.id, repeteOk])
   const quiLu = phrase?.qui.length && !corrige.qui ? phrase.qui : null
   const destinataires = quiLu ?? quiGarde
   const jourLu = !corrige.jour && !echeanceAjout ? phrase?.jour ?? null : null
-  const echeanceVue = echeanceAjout ?? jourLu
+  // un rythme part d'un jour : « Arroser les plantes chaque semaine », sans jour, commence aujourd'hui
+  const rythmeLu = !corrige.rythme && !rythmeAjout ? phrase?.repete ?? null : null
+  const rythmeVu = rythmeAjout ?? rythmeLu
+  const echeanceVue = echeanceAjout ?? jourLu ?? (rythmeVu ? isoDe(new Date()) : null)
   const evtLu = phrase && !corrige.evt && !evtGarde ? evenementDont(phrase.titre || title, aVenir.map(({ e }) => e)) : null
   const evenementChoisi = evtGarde ?? evtLu?.id ?? null
   const rangeeEvts = useVoirChoisi<HTMLDivElement>(evenementChoisi ?? '')
   const compris = phrase ? [
-    phraseComprise({ ...phrase, jour: jourLu, qui: quiLu ?? [] }, (id) => (id === me.id ? 'moi' : members.find((m) => m.id === id)?.display_name ?? ''), 'tache'),
+    phraseComprise({ ...phrase, jour: jourLu ?? (rythmeLu ? echeanceVue : null), repete: rythmeLu, qui: quiLu ?? [] }, (id) => (id === me.id ? 'moi' : members.find((m) => m.id === id)?.display_name ?? ''), 'tache'),
     evtLu ? `pour « ${nomCourtEvt(evtLu)} »` : '',
   ].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase()) : ''
   // la catégorie, d'après le nom tel qu'il sera gardé (« Papa achète le pain » : « Acheter le pain », Achats)
@@ -863,7 +876,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       }),
     ...enAttente,
   ]
-  let todo = items.filter((i) => !i.done)
+  // cochées la dernière fois, elles attendent leur jour (Elisa, 22 déc.) : ni dans la liste ni dans les comptes, mais en bas,
+  // sous « Reviennent bientôt »
+  const dormantes = tache ? items.filter((i) => dort(i)).sort((a, b) => (a.echeance ?? '').localeCompare(b.echeance ?? '') || a.title.localeCompare(b.title)) : []
+  let todo = items.filter((i) => !i.done && !(tache && dort(i)))
   if (tache) {
     todo.sort((a, b) => b.created_at.localeCompare(a.created_at))
     // les tâches d'un même événement se suivent, à la place de la plus récente d'entre elles (Elisa, 1er déc. :
@@ -947,6 +963,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const rangRevele = tacheRevelee && filtre !== 'terminees' ? choisies.findIndex(i => cleDe(i) === tacheRevelee || i.id === tacheRevelee) : -1
   const suite = useListSuite(choisies, 6, 15, kind + filtre + (categorieVue?.cle ?? ''), Math.max(rangVise, rangRevele) + 1)
   const todoVisible = tache ? (filtre === 'terminees' ? [] : suite.visible) : todoAvecRetires
+  const dormantesVues = filtre === 'terminees' ? [] : dormantes.filter((i) => (filtre === 'toutes' || tachePourMoi(i, me.id)) && (!categorieVue || i.categorie === categorieVue.cle))
   const doneVisible = tache ? (filtre === 'terminees' ? suite.visible : []) : done
   useLayoutEffect(() => {
     if (!raccourci) return
@@ -1019,7 +1036,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const saisons = tache ? [] : recettesDuMoment(new Date(), 6, vaChezNous)
   const presque = tache ? [] : recettesAvec(nomsListe, 2, vaChezNous)
   // tout a été retiré pendant « Modifier » : on en sort
-  const rienAModifier = !(tache ? [...todoVisible, ...doneVisible] : todo).some((i) => !i.id.startsWith('attente-'))
+  const rienAModifier = !(tache ? [...todoVisible, ...doneVisible, ...dormantesVues] : todo).some((i) => !i.id.startsWith('attente-'))
   useEffect(() => {
     if (editing && rienAModifier) setEditing(false)
   }, [editing, rienAModifier])
@@ -1226,6 +1243,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     }
   }
 
+  const oublierRythme = () => { setRythmeAjout(null); setRythmesOuverts(false) }
   /** depuisLeChamp : on a écrit et validé (le clavier reste ouvert pour la suite) ; sinon, une idée touchée. */
   const ajouter = (texte?: string, o: { exact?: boolean; discret?: boolean } = {}) => {
     const brut = (texte ?? title).trim()
@@ -1251,13 +1269,31 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     // plusieurs articles d'un coup (une virgule, ou une liste dictée) : chacun sa ligne
     if (!texte && !tache && (dicte === 'clavier' || /;|,(?!\d)/.test(brut)) && ajouterPlusieurs(brut)) return
     // une tâche déjà là, pour la même personne, à une faute près (« Apeler le pediatre ») : pas deux fois
+    const rythmeChoisi = tache && texte === undefined && repeteOk ? rythmeVu : null
     if (tache && !texte) {
       const pareille = doublonTache(todo, nomTache, destinataires)
         ?? doublonTache(ajoutsRef.current, nomTache, destinataires)
+        // celle qui revient déjà et attend son jour : une seule fois aussi
+        ?? (rythmeChoisi ? doublonTache(dormantes, nomTache, destinataires) : undefined)
       if (pareille) {
+        // « Sortir les poubelles tous les lundis », et elle y est déjà, sans rythme : c'est lui qu'on voulait
+        if (rythmeChoisi && !pareille.repete && !pareille.id.startsWith('attente-') && peutModifierTache(pareille, me.id)) {
+          const jour = echeanceVue
+          setTitle('')
+          oublierRythme()
+          marquerArrivee(pareille.title)
+          void fond(() => api.updateTask(pareille.id, { title: pareille.title, ...versAssignes(assignes(pareille)), echeance: jour, repete: rythmeChoisi }), () => undefined, () => undefined)
+            .then((ok) => { if (ok && jour) toast(`Déjà dans la liste : elle revient maintenant ${rythmeTache(rythmeChoisi, jour).replace(/^./, (c) => c.toLowerCase())}`, 'info') })
+          return
+        }
         setTitle('')
         marquerArrivee(pareille.title)
-        toast('Déjà dans la liste', 'info')
+        // rangée en bas, sous « Reviennent bientôt » : on dit quand, et sa partie s'ouvre
+        if (dort(pareille)) {
+          oublierRythme()
+          setDormantesOuvertes(true)
+          toast(`Déjà notée : elle revient ${jourDit(pareille.echeance!)}`, 'info')
+        } else toast('Déjà dans la liste', 'info')
         return
       }
     }
@@ -1295,13 +1331,14 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const evt = tache ? evenementChoisi : null
     const pourQuand = tache ? echeanceVue : null
     if (echeanceAjout) setEcheanceAjout(null)
+    oublierRythme()
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
     // sa catégorie : celle qu'on a choisie, sinon celle que dit son nom (une idée touchée : celle que dit l'idée)
     const categorie = tache ? (texte !== undefined || categorieAjout === undefined ? devinerCategorie(t, categoriesPerso, prenomsEnfants) : categorieAjout) : null
     if (tache && texte === undefined) setCategorieAjout(undefined)
     // une catégorie regardée qui n'est pas la sienne : on revient à toutes, la nouvelle tâche se voit
     if (tache && categorieFiltre && categorieFiltre !== categorie) setCategorieFiltre(null)
-    const tmp = { categorie, echeance: pourQuand, id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
+    const tmp = { categorie, echeance: pourQuand, ...(rythmeChoisi ? { repete: rythmeChoisi } : {}), id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
     if (timers.vivant) nouvelles.current.add(tmp.id)
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
     timers.planifier(() => nouvelles.current.delete(tmp.id), 700)
@@ -1315,7 +1352,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     }
     const pour = tache ? destinataires : null
     void fond(
-      () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout, pourQuand, categorie),
+      () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout, pourQuand, categorie, rythmeChoisi),
       () => {
         modifierAjouts((a) => a.filter((x) => x.id !== tmp.id))
         if (!texte) setTitle(brut)
@@ -1395,6 +1432,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     setEditQui(assignes(i))
     setEditEvt(i.event_id ?? null)
     setEditEcheance(i.echeance ?? null)
+    setEditRepete(i.repete ?? null)
     setEditCategorie(categorieTache(i.categorie, categories)?.cle ?? null)
     setEditAcces({ visibilite: accesDe(i), visible_par: i.visible_par ?? [] })
   }
@@ -1408,7 +1446,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     // une tâche privée ou partagée écrite par un autre : on la prend pour soi, sans la renommer ni la relier
     const auteurSeul = !peutModifierTache(i, me.id)
     const reglage = accesOk && peutReglerAcces(i, me.id) ? { visibilite: editAcces.visibilite, visible_par: editAcces.visibilite === 'selection' ? editAcces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] } : null
-    const patch = { title: auteurSeul ? i.title : titre, ...versAssignes(editQui), ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(!auteurSeul && editEcheance !== (i.echeance ?? null) ? { echeance: editEcheance } : {}), ...(!auteurSeul && editCategorie !== (i.categorie ?? null) ? { categorie: editCategorie } : {}), ...(reglage ?? {}) }
+    const patch = { title: auteurSeul ? i.title : titre, ...versAssignes(editQui), ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(!auteurSeul && editEcheance !== (i.echeance ?? null) ? { echeance: editEcheance } : {}), ...(repeteOk && !auteurSeul && editRepete !== (i.repete ?? null) ? { repete: editRepete } : {}), ...(!auteurSeul && editCategorie !== (i.categorie ?? null) ? { categorie: editCategorie } : {}), ...(reglage ?? {}) }
     if (!verrouillerTaches(tachesOccupees.current, [i.id])) return
     editionVerrou.current = true
     effacerAnnulation(i.id)
@@ -1429,6 +1467,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       setTacheEnEdition(null)
       ouvrirGroupe(peutLier && !auteurSeul ? editEvt : i.event_id)
       setTacheRevelee(i.id)
+      // repoussée, ou laissée à son jour : elle est en bas, sa partie s'ouvre
+      if (dort({ ...i, echeance: editEcheance, repete: editRepete })) setDormantesOuvertes(true)
       if (!i.done && filtre === 'moi' && !tachePourMoi(patch, me.id)) setFiltre('toutes')
     }
   }
@@ -1463,7 +1503,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         effacerAnnulation(i.id)
         const jeton = Symbol(i.id)
         annulations.current.set(i.id, {
-          jeton, titre: i.title,
+          jeton, titre: i.title, suite: repeteOk ? revientDit(i) : null,
           annuler: () => {
             if (!effacerAnnulation(i.id, jeton)) return
             tap()
@@ -1591,6 +1631,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     </button>
   )
 
+  const rythmeDe = (i: ListItem) => (i.repete && i.echeance ? rythmeTache(i.repete, i.repete_origine ?? i.echeance) : null)
   /** Une ligne de la liste : le rond à cocher, le nom, et (courses) la quantité. */
   // dansEvt : la tâche est sous l'en-tête de son événement, on ne le redit pas sur sa ligne
   const ligne = (i: ListItem, dernier: boolean, dansEvt = false) => {
@@ -1637,7 +1678,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   return (cat || i.echeance) && (
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                       {cat && <EtiquetteCategorie c={cat} />}
-                      {i.echeance && <Echeance iso={i.echeance} />}
+                      {i.echeance && <Echeance iso={i.echeance} rythme={rythmeDe(i)} />}
                     </span>
                   )
                 })()}
@@ -1918,7 +1959,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           </Volet>
         )}
         {tache && (
-          <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceVue || acces.visibilite !== 'famille'} deborde={14}>
+          <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceVue || !!rythmeVu || acces.visibilite !== 'famille'} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
             <ChoixQui qui={destinataires} onChange={(ids) => (setCorrige((c) => ({ ...c, qui: true })), setQui(ids))} members={members} moi={me.id} onPointerDown={garderLeClavier} restreinte={accesOk && acces.visibilite !== 'famille'} />
             {accesOk && (
@@ -1931,7 +1972,23 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <ChoixCategorie valeur={categorieAjout === undefined ? categorieLue : categorieAjout} devinee={categorieAjout === undefined && !!categorieLue}
               onChange={setCategorieAjout} toutes={categories} onPointerDown={garderLeClavier} />
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
-            <ChoixEcheance value={echeanceVue} onChange={(v) => (setCorrige((c) => ({ ...c, jour: true })), setEcheanceAjout(v))} onPointerDown={garderLeClavier} />
+            <ChoixEcheance value={echeanceVue} onPointerDown={garderLeClavier}
+              // (enlever son jour enlève son rythme : il part de là)
+              onChange={(v) => { setCorrige((c) => ({ ...c, jour: true, ...(v ? {} : { rythme: true }) })); setEcheanceAjout(v); if (!v) oublierRythme() }}
+              suite={repeteOk && <PuceRepeter dit={rythmeVu && echeanceVue ? rythmeTache(rythmeVu, echeanceVue) : null} ouvert={rythmesOuverts} onToggle={() => setRythmesOuverts((o) => !o)} onPointerDown={garderLeClavier} />} />
+            {repeteOk && (
+              <Volet id="ajout-rythme" ouvert={rythmesOuverts} accorde guider="contenu">
+                <div className="pt-1.5">
+                  <ChoixRythme value={rythmeVu} onPointerDown={garderLeClavier} onChange={(r) => {
+                    // « Jamais » après « tous les lundis » : le jour lu reste, elle ne revient pas
+                    setCorrige((c) => ({ ...c, rythme: true }))
+                    setRythmeAjout(r)
+                    if (r && !echeanceAjout && !jourLu) setEcheanceAjout(isoDe(new Date()))
+                    timers.planifier(() => setRythmesOuverts(false), 260)
+                  }} />
+                </div>
+              </Volet>
+            )}
             {aVenir.length > 0 && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
@@ -2022,8 +2079,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               {montres.map(([id, a]) => (
                 <div key={id} className="flex min-h-[52px] items-center gap-2 px-3.5">
                   <Check size={15} strokeWidth={2.5} className="shrink-0 text-vert-fonce" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-note font-semibold text-brume"><span className="trait-tire">{a.titre}</span></span>
-                  <BoutonAnnuler dit={`${a.titre} : terminée`} duree={REPENTIR} disabled={!ouverts.length} onPointerDown={garderLeClavier} onClick={a.annuler} className="-mr-1.5" />
+                  <span className="min-w-0 flex-1 py-1.5 text-note font-semibold text-brume">
+                    <span className="block truncate"><span className="trait-tire">{a.titre}</span></span>
+                    {/* elle se répète : quand on la reverra, sous son nom */}
+                    {a.suite && <span className="flex items-center gap-1 text-encre"><Repeat size={12} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />{a.suite.replace(/^./, (c) => c.toUpperCase())}</span>}
+                  </span>
+                  <BoutonAnnuler dit={`${a.titre} : terminée${a.suite ? `, ${a.suite}` : ''}`} duree={REPENTIR} disabled={!ouverts.length} onPointerDown={garderLeClavier} onClick={a.annuler} className="-mr-1.5" />
                 </div>
               ))}
             </div>
@@ -2248,6 +2309,20 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           </div>
         </>
       )}
+      {/* celles qui attendent leur jour : rangées sous un titre, qu'on ouvre d'un toucher ; on peut les modifier, ou les cocher
+          en avance */}
+      {tache && dormantesVues.length > 0 && (
+        <div className="mt-5">
+          <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setDormantesOuvertes((o) => !o))} aria-expanded={dormantesOuvertes} aria-controls="taches-dormantes" className="presse flex min-h-11 w-full items-center gap-2 px-5 text-left">
+            <Repeat size={15} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-note font-semibold text-brume">Reviennent bientôt · <Nombre n={dormantesVues.length} /></span>
+            <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 motion-reduce:transition-none ${dormantesOuvertes ? '' : '-rotate-90'}`} aria-hidden="true" />
+          </button>
+          <Volet id="taches-dormantes" ouvert={dormantesOuvertes} guider="cadre">
+            <div className="groupe mx-4 mb-2 overflow-hidden shadow-carte">{dormantesVues.map((i, k) => ligne(i, k === dormantesVues.length - 1))}</div>
+          </Volet>
+        </div>
+      )}
       {tache && <ListSuite reste={suite.reste} plus={suite.plus} mot={(n) => `${n} restante${n > 1 ? 's' : ''}`} />}
       {/* un peu d'air sous le dernier article : la barre des onglets n'en cache aucun (Elisa, 30 nov.) */}
       <div aria-hidden="true" className="h-8" />
@@ -2318,6 +2393,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         <span className={`block text-note ${echeanceDite(i.echeance).presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{(() => { const n = joursAvantDate(jourEcheance(i.echeance)); return n < 0 ? 'En retard' : n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours` })()}</span>
                       </span>
                     </p>
+                    {rythmeDe(i) && (
+                      <p className="flex min-h-11 items-center gap-2.5 pb-1 text-corps">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Repeat size={16} strokeWidth={2.4} aria-hidden="true" /></span>
+                        {rythmeDe(i)}
+                      </p>
+                    )}
                   </section>
                 )}
                 {evt && quand && (
@@ -2346,7 +2427,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <FicheTache key={tacheEnEdition.id} tache={tacheEnEdition} moi={me.id} members={members} categories={categories} accesOk={accesOk} peutLier={peutLier} disabled={editionEnCours}
               evenements={[...state.events.filter((e) => (e.id === editEvt || e.id === tacheEnEdition.event_id) && !aVenir.some((x) => x.e.id === e.id)).map((e) => ({ e, at: nextOccurrence(e) })), ...aVenir]}
               titre={editTitre} onTitre={setEditTitre} qui={editQui} onQui={setEditQui} acces={editAcces} onAcces={setEditAcces}
-              categorie={editCategorie} onCategorie={setEditCategorie} echeance={editEcheance} onEcheance={setEditEcheance} evenement={editEvt} onEvenement={setEditEvt} />
+              categorie={editCategorie} onCategorie={setEditCategorie} echeance={editEcheance} onEcheance={setEditEcheance} peutRepeter={repeteOk} repete={editRepete} onRepete={setEditRepete} evenement={editEvt} onEvenement={setEditEvt} />
           </Sheet>
         )}
         {/* le mode courses (la revue du 30 nov.) : au magasin, la liste en grand, rayon par rayon, l'écran qui reste
@@ -2640,7 +2721,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const sEnVa = (x: Ouvert) => retraits.get(cleEvenement(x.e.id))?.phase === 'part'
   const preparations = progressionParEvenement(state.items)
   // ce qu'il reste, sur les onglets « À faire » et « Courses »
-  const resteAFaire = state.items.filter((i) => i.kind === 'tache' && !i.done && !retraits.has(`article:${i.id}`)).length
+  const resteAFaire = tachesAFaire(state.items).filter((i) => !retraits.has(`article:${i.id}`)).length
   const resteCourses = state.items.filter((i) => i.kind === 'course' && !i.done && !retraits.has(`article:${i.id}`)).length
   // Le filtre Anniversaires garde les mêmes occurrences que l’agenda, triées comme les badges.
   // Sans filtre, on conserve le regroupement habituel par mois.

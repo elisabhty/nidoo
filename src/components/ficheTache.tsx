@@ -2,7 +2,7 @@
 // avec son choix en violet plein, à côté du bouton violet. Maintenant une seule carte, comme « Modifier l'événement » : le
 // nom, puis une ligne par question, avec sa réponse au bout ; on touche une ligne, ses choix se déplient dessous (une à la
 // fois). Le violet plein ne sert plus qu'à « Enregistrer ».
-import { CalendarDays, CalendarHeart, ChevronRight, House, Lock, Tag, UserRoundCheck, Users, X } from 'lucide-react'
+import { CalendarDays, CalendarHeart, ChevronRight, House, Lock, Repeat, Tag, UserRoundCheck, Users, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { accesDe, accesResume, peutModifierTache, peutReglerAcces, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
@@ -12,16 +12,19 @@ import { listeDeNoms } from '../lib/cours'
 import { select, tap } from '../lib/haptic'
 import { jourCourt } from '../lib/lienTaches'
 import { couleurPuce } from '../lib/puces'
-import type { FamEvent, ListItem, Member } from '../lib/types'
+import { rythmeTache } from '../lib/tachesRepetees'
+import type { FamEvent, ListItem, Member, Repete } from '../lib/types'
 import { ChoixCategorie, EtiquetteCategorie, useCategoriesTaches } from './categoriesTaches'
 import { ChoixAcces } from './choixAcces'
+import { isoDe } from '../lib/moisGrille'
 import { ChoixEcheance, echeanceDite } from './choixEcheance'
 import { ChoixQui, Tetes } from './choixQui'
+import { ChoixRythme } from './choixRythme'
 import { enfantsDe } from './cours'
 import { EventIcon } from './sheets'
 import { Volet } from './ui'
 
-type Question = 'qui' | 'acces' | 'categorie' | 'jour' | 'evenement'
+type Question = 'qui' | 'acces' | 'categorie' | 'jour' | 'rythme' | 'evenement'
 
 /** Une question et sa réponse, sur une ligne ; ses choix se déplient dessous. `cle` : la réponse en texte, pour qu'elle
  *  arrive en douceur quand elle change ; `vide` : rien de choisi, la réponse s'efface un peu. */
@@ -34,7 +37,7 @@ function LigneFiche({ id, icone, label, reponse, cle, vide = false, ouvert, onTo
       <button type="button" disabled={disabled} onClick={onToggle} aria-expanded={ouvert} aria-controls={id} className="presse-ligne flex min-h-[52px] w-full items-center gap-3 py-2 text-left">
         <span className="shrink-0 text-brume" aria-hidden="true">{icone}</span>
         {/* une longue réponse (ou un texte agrandi) passe sous la question plutôt que d'être coupée */}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-corps">{label}</span>
           <span key={cle} className={`anim-entre ml-auto flex min-w-0 max-w-full items-center gap-1.5 text-right text-sous ${vide ? 'text-brume' : 'font-semibold text-encre'}`}>{reponse}</span>
         </span>
@@ -47,7 +50,7 @@ function LigneFiche({ id, icone, label, reponse, cle, vide = false, ouvert, onTo
   )
 }
 
-export function FicheTache({ tache, moi, members, categories, evenements, accesOk, peutLier, disabled, titre, onTitre, qui, onQui, acces, onAcces, categorie, onCategorie, echeance, onEcheance, evenement, onEvenement }: {
+export function FicheTache({ tache, moi, members, categories, evenements, accesOk, peutLier, peutRepeter, disabled, titre, onTitre, qui, onQui, acces, onAcces, categorie, onCategorie, echeance, onEcheance, repete, onRepete, evenement, onEvenement }: {
   tache: ListItem
   moi: string
   members: Member[]
@@ -56,12 +59,15 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
   evenements: { e: FamEvent; at: Date }[]
   accesOk: boolean
   peutLier: boolean
+  /** la base sait faire revenir une tâche cochée */
+  peutRepeter: boolean
   disabled: boolean
   titre: string; onTitre: (t: string) => void
   qui: string[]; onQui: (ids: string[]) => void
   acces: Acces; onAcces: (a: Acces) => void
   categorie: string | null; onCategorie: (cle: string | null) => void
   echeance: string | null; onEcheance: (iso: string | null) => void
+  repete: Repete | null; onRepete: (r: Repete | null) => void
   evenement: string | null; onEvenement: (id: string | null) => void
 }) {
   // une tâche privée ou partagée écrite par un autre : on la coche, ou on la prend pour soi (ou on la confie à
@@ -115,6 +121,8 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
   const IconeAcces = acces.visibilite === 'famille' ? House : accesDits === 'Moi uniquement' ? Lock : Users
   const cat = categorieDe(categorie, categories)
   const jour = echeance ? echeanceDite(echeance) : null
+  // « tous les mois, le 31 » reste le 31 quand sa date du moment est le 28 février
+  const rythmeDit = repete && echeance ? rythmeTache(repete, (repete === tache.repete && echeance === tache.echeance && tache.repete_origine) || echeance) : ''
   const evt = evenements.find(({ e }) => e.id === evenement)
   const ligne = (q: Question) => ({ id: `fiche-tache-${q}`, ouvert: ouvert === q, onToggle: () => deplier(q), disabled })
 
@@ -165,7 +173,15 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
         {!auteurSeul && (
           <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={jour?.texte ?? ''} vide={!jour}
             reponse={jour ? <span className={jour.presse ? 'text-peche-fonce' : undefined}>{jour.texte}</span> : 'Pas de date'}>
-            <div className="py-1.5"><ChoixEcheance grand sansDate value={echeance} onChange={onEcheance} disabled={disabled} /></div>
+            <div className="py-1.5"><ChoixEcheance grand sansDate value={echeance} onChange={(iso) => { onEcheance(iso); if (!iso) onRepete(null) }} disabled={disabled} /></div>
+          </LigneFiche>
+        )}
+
+        {/* elle revient (Elisa, 22 déc.) : cochée, la suivante s'écrit toute seule. Un rythme part d'un jour : sans date,
+            aujourd'hui ; et sans rythme, plus rien ne revient */}
+        {peutRepeter && !auteurSeul && (
+          <LigneFiche {...ligne('rythme')} icone={<Repeat size={19} strokeWidth={2.2} />} label="Répétition" cle={rythmeDit} vide={!rythmeDit} reponse={rythmeDit || 'Jamais'}>
+            <div className="py-1.5"><ChoixRythme grand value={repete} onChange={(r) => { onRepete(r); if (r && !echeance) onEcheance(isoDe(new Date())) }} disabled={disabled} /></div>
           </LigneFiche>
         )}
 

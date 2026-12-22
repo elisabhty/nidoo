@@ -24,6 +24,7 @@ import { routeEvenement } from '../lib/allerEvenement'
 import { lienDuLieu, lireNotes } from '../lib/liensNotes'
 import { iconeLien, libelleLien, TexteNotes, versLien } from './notesEvenement'
 import { useLienTaches } from '../lib/lienTaches'
+import { uneParSerie } from '../lib/tachesRepetees'
 import { quandCourt } from '../lib/quandEvenement'
 import { ChampsLieu } from './champLieu'
 import { ChampVisio } from './champVisio'
@@ -1981,7 +1982,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const [toutLire, setToutLire] = useState(false)
   // les choses à faire pour cet événement (Elisa, 21 novembre) : tout le monde peut en ajouter et en cocher
   const peutLier = useLienTaches(api, state.items)
-  const taches = state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id)
+  const taches = uneParSerie(state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id))
   // ajouter une adresse sans passer par « Modifier » (Elisa, 21 novembre : « de ici pouvoir mettre une adresse »)
   const [ajoutLieu, setAjoutLieu] = useState(false)
   const [lieuS, setLieuS] = useState<LieuSaisi>(LIEU_VIDE)

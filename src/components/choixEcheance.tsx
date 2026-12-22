@@ -1,8 +1,8 @@
 // L'échéance d'une tâche (Elisa, 14 déc. : « on voit la date limite s'il y en a une ») : un jour, facultatif. Dans
 // « Ajouter une tâche » et « Modifier la tâche » : aujourd'hui, demain, ou un autre jour (le calendrier de
 // l'iPhone). Sur la ligne : « Aujourd'hui », « Demain », « Ven. 18 déc. », « En retard · lun. 7 déc. ».
-import type { PointerEvent } from 'react'
-import { CalendarDays } from 'lucide-react'
+import type { PointerEvent, ReactNode } from 'react'
+import { CalendarDays, Repeat } from 'lucide-react'
 import { select } from '../lib/haptic'
 import { isoDe } from '../lib/moisGrille'
 import { couleurPuce } from '../lib/puces'
@@ -29,17 +29,20 @@ export function echeanceDite(iso: string, ref = new Date()): { texte: string; pr
   return { texte: court, presse: false }
 }
 
-/** Le signe d'une échéance sur une ligne de tâche. */
-export function Echeance({ iso, className = '' }: { iso: string; className?: string }) {
+/** Le signe d'une échéance sur une ligne de tâche. `rythme` : elle revient (« Tous les lundis »), deux flèches à la place
+ *  du calendrier. */
+export function Echeance({ iso, rythme, className = '' }: { iso: string; rythme?: string | null; className?: string }) {
   const d = echeanceDite(iso)
+  const Signe = rythme ? Repeat : CalendarDays
   return (
     <span className={`flex w-fit items-center gap-1 text-note font-semibold ${d.presse ? 'text-peche-fonce' : 'text-brume'} ${className}`}>
-      <CalendarDays size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {d.texte}
+      <Signe size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {d.texte}
+      {rythme && <span className="sr-only">, {rythme.toLowerCase()}</span>}
     </span>
   )
 }
 
-export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false, sansDate = false }: {
+export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false, sansDate = false, suite }: {
   value: string | null
   onChange: (iso: string | null) => void
   onPointerDown?: (e: PointerEvent) => void
@@ -47,6 +50,8 @@ export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false
   grand?: boolean
   /** « Pas de date » en premier, quand la fiche a la place : l'enlever se voit */
   sansDate?: boolean
+  /** à la suite des jours, sur la même rangée (« Répéter ») */
+  suite?: ReactNode
 }) {
   const auj = new Date()
   const demain = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + 1)
@@ -83,6 +88,7 @@ export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
       </label>
+      {suite}
     </div>
   )
 }

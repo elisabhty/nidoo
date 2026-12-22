@@ -30,7 +30,12 @@ export type Phrase = {
 }
 
 type Proche = { id: string; display_name: string }
-export type Contexte = { maintenant?: Date; membres: readonly Proche[]; moi: string; endroits?: readonly Endroit[] }
+export type Contexte = {
+  maintenant?: Date; membres: readonly Proche[]; moi: string; endroits?: readonly Endroit[]
+  /** Les tâches savent revenir (Elisa, 22 déc.) : « tous les lundis » quitte leur nom et devient leur rythme. Sinon le nom
+   *  le garde, et la tâche prend seulement la prochaine date. */
+  repete?: boolean
+}
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const J = '(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)'
@@ -196,21 +201,45 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
       // « tous les samedis matin », « chaque lundi soir » : le moment donne l'heure
       [`(?:tous les|chaque) ${JS}(?: (?:au )?${MOMENT})?`, 'semaine'],
       ['(?:tous les jours|chaque jour|quotidien(?:nement)?)', 'jour'],
+      // « tous les soirs », « chaque matin » : chaque jour, à ce moment-là
+      [`(?:tous les|toutes les|chaque) ${MOMENT}s?`, 'jour'],
+      ['(?:tous les|chaque) week-?ends?', 'semaine'],
       ['(?:toutes les semaines|chaque semaine)', 'semaine'],
       ['(?:tous les mois|chaque mois)', 'mois'],
       ['(?:tous les ans|chaque annee|toutes les annees)', 'annee'],
     ]
-    for (const [motif, repete] of dit) {
+    // « tous les 5 du mois », « le 1er de chaque mois » : ce jour-là, chaque mois
+    m = chercher('(?:(?:tous les|chaque) (\\d{1,2}|1er|premiers?) (?:du|de chaque) mois|le (\\d{1,2}|1er|premier) de chaque mois)')
+    if (m) {
+      const n = Number.parseInt(m[1] ?? m[2], 10) || 1
+      // (un mois sans 31 : le prochain qui en a un)
+      let d: Date | null = null
+      for (let k = 0; k < 3 && !d; k++) {
+        const x = new Date(auj.getFullYear(), auj.getMonth() + k, 1)
+        const y = n <= 31 ? vrai(x.getFullYear(), x.getMonth(), n) : null
+        if (y && y >= auj) d = y
+      }
+      if (d) {
+        r.repete = 'mois'
+        r.jour = iso(d)
+        if (!tache || ctx.repete) lu(m)
+      }
+    }
+    for (const [motif, repete] of r.repete ? [] : dit) {
       m = chercher(motif)
       if (!m) continue
       r.repete = repete
       const jour = m.slice(1).find((x) => x && JOURS.includes(x))
       if (jour) r.jour = iso(prochain(jour, true))
-      if (!tache) moment = momentDe(m.slice(1).find((x) => x && !JOURS.includes(x)))
-      // une tâche ne se répète pas toute seule : son nom garde le rythme, elle prend la prochaine date
-      if (!tache) lu(m)
+      else if (/week/.test(m[0])) r.jour = iso(auj.getDay() === 0 ? auj : prochain('samedi', true))
+      const quand = momentDe(m.slice(1).find((x) => x && !JOURS.includes(x)))
+      if (!tache) moment = quand
+      // une tâche n'a pas d'heure : « tous les soirs » lui laisse « le soir » ; sans les rythmes (la base ne les connaît pas
+      // encore), son nom garde tout
+      if (!tache || ctx.repete) lu(m, tache && quand ? LE_MOMENT[quand] : undefined)
       break
     }
+    if (tache && !ctx.repete) r.repete = null
   }
 
   // ───── un jour ─────
@@ -522,7 +551,7 @@ export function phraseComprise(x: Phrase, nomDe: (id: string) => string, genre: 
   const quand = x.jour && x.fin ? `du ${jm(x.jour, x.jour.slice(0, 7) !== x.fin.slice(0, 7))} au ${jm(x.fin, true)}` : x.jour ? `${JOUR_DIT(x.jour, now)}${x.pasLe ? ` (pas un ${x.pasLe})` : ''}` : ''
   const t = [
     [quand, genre === 'evenement' && h ? `à ${h}` : ''].filter(Boolean).join(' '),
-    genre === 'evenement' && x.repete ? RYTHMES[x.repete] : '',
+    x.repete ? RYTHMES[x.repete] : '',
     liste ? (genre === 'tache' ? `pour ${liste}` : liste) : '',
     x.lieu ? x.lieu.nom : '',
   ].filter(Boolean).join(' · ')

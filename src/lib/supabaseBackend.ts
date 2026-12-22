@@ -1591,10 +1591,11 @@ export function createSupabaseBackend(): Backend {
       check(r)
     },
 
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie) {
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie, repete) {
       check(await sb.from('list_items').insert({
         ...(echeance ? { echeance } : {}),
         ...(categorie && kind === 'tache' ? { categorie } : {}),
+        ...(repete && kind === 'tache' ? { repete } : {}),
         family_id: fid, created_by: memberId, kind, title: title.trim(), ...versAssignesBase(assignedTo), ...(eventId ? { event_id: eventId } : {}),
         // une tâche de toute la maison s'écrit comme avant (la base sans la migration 20261211130000 l'accepte)
         ...(acces && acces.visibilite !== 'famille' ? { visibilite: acces.visibilite, visible_par: acces.visible_par } : {}),
@@ -1639,6 +1640,11 @@ export function createSupabaseBackend(): Backend {
     async repetitions() {
       // la colonne repete existe-t-elle ? (ajoutée par 20261121170000_repeter.sql)
       const { error } = await sb.from('events').select('repete').limit(1)
+      return !error
+    },
+    async tachesRepetees() {
+      // la colonne repete des tâches existe-t-elle ? (ajoutée par 20261222120000_taches_repetees.sql)
+      const { error } = await sb.from('list_items').select('repete').limit(1)
       return !error
     },
     async accesTaches() {

@@ -3,6 +3,8 @@ import { peutModifierEvenement } from './droits'
 import { apresGeste, avecReaction, enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import type { CategoriePerso } from './categoriesTaches'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
+import { isoDe } from './moisGrille'
+import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
@@ -21,7 +23,7 @@ import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { enCours } from './positions'
-import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Repete, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
@@ -615,6 +617,31 @@ export function createLocalBackend(): Backend {
     return { visibilite: a.visibilite, visible_par: a.visibilite === 'selection' ? [...new Set(a.visible_par)].filter((id) => id !== auteur) : [] }
   }
   const visible = (f: Raw, id: string) => f.events.find(e => e.id === id && evenementVisible(e, myId(f)))
+  /** Les tâches qui reviennent, comme la base (20261222120000_taches_repetees.sql) : un rythme a toujours un jour, et son
+   *  origine suit le jour qu'on choisit. */
+  const rangerRythme = (it: ListItem, repete: Repete | null, avant?: { repete?: Repete | null; echeance?: string | null }) => {
+    it.repete = repete
+    if (!repete) return void (it.repete_origine = null)
+    it.echeance = it.echeance ?? isoDe(new Date())
+    if (!it.repete_origine || avant?.repete !== repete || avant.echeance !== it.echeance) it.repete_origine = it.echeance
+  }
+  /** Cochée : la suivante s'écrit, à sa date. Décochée (« Annuler ») : elle repart. */
+  const faireRevenir = (f: Raw, it: ListItem) => {
+    if (it.kind !== 'tache' || !it.repete || !it.echeance) return
+    const serie = it.serie ?? it.id
+    if (!it.done) {
+      f.items = f.items.filter((i) => i.serie !== serie || i.done || i.id === it.id || (i.echeance ?? '') <= it.echeance!)
+      return
+    }
+    if (f.items.some((i) => i.serie === serie && !i.done && i.id !== it.id)) return
+    const evt = f.events.find((e) => e.id === it.event_id)
+    f.items = f.items.filter((i) => i.id === it.id || !i.done || (i.serie !== serie && i.id !== serie))
+    f.items.push({
+      ...it, id: uid(), done: false, done_by: null, created_at: new Date().toISOString(), serie,
+      event_id: evt && (evt.repete || evt.weekly || evt.yearly) ? evt.id : null,
+      echeance: prochaineFois(it.repete, it.repete_origine ?? it.echeance, it.echeance),
+    })
+  }
   const verifierPreparation = (f: Raw, t: Pick<ListItem, 'event_id' | 'created_by' | 'visibilite' | 'visible_par' | 'assigned_to' | 'aussi_a'>) => {
     if (!t.event_id) return
     const e = visible(f, t.event_id)
@@ -2127,7 +2154,7 @@ export function createLocalBackend(): Backend {
       }
       save()
     },
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie) {
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie, repete) {
       const f = fam(fid)
       const a = kind === 'tache' && acces ? rangerAcces(f, acces, memberId) : { visibilite: 'famille' as const, visible_par: [] }
       const item: ListItem = {
@@ -2135,6 +2162,7 @@ export function createLocalBackend(): Backend {
         id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null, categorie: kind === 'tache' ? categorie ?? null : null,
         ...(() => { const ids = assignedTo == null ? [] : typeof assignedTo === 'string' ? [assignedTo] : [...new Set(assignedTo)]; return { assigned_to: ids[0] ?? null, aussi_a: ids.slice(1) } })(), created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
       }
+      if (repete && kind === 'tache') rangerRythme(item, repete)
       verifierPreparation(f, item)
       f.items.push(item)
       save()
@@ -2153,6 +2181,9 @@ export function createLocalBackend(): Backend {
       return true
     },
     async lienTaches() {
+      return true
+    },
+    async tachesRepetees() {
       return true
     },
     async accesTaches() {
@@ -2197,9 +2228,12 @@ export function createLocalBackend(): Backend {
         if (patch.event_id && !f.events.some(e => e.id === patch.event_id)) throw new Error('Cet événement n’est plus disponible.')
         // l'échéance d'une tâche privée ou partagée : son auteur seulement (comme la base, private.tache_echeance)
         if (patch.echeance !== undefined && patch.echeance !== (it.echeance ?? null) && accesDe(it) !== 'famille' && it.created_by !== moi) throw new Error('Seule la personne qui a écrit cette tâche en change l’échéance.')
-        const { visibilite, visible_par, ...reste } = patch
+        if (patch.repete !== undefined && patch.repete !== (it.repete ?? null) && accesDe(it) !== 'famille' && it.created_by !== moi) throw new Error('Seule la personne qui a écrit cette tâche en change la répétition.')
+        const { visibilite, visible_par, repete, ...reste } = patch
+        const avant = { repete: it.repete ?? null, echeance: it.echeance ?? null }
         verifierPreparation(f, { ...it, ...patch })
         Object.assign(it, reste, { title: patch.title.trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})
+        rangerRythme(it, repete === undefined ? it.repete ?? null : repete, avant)
         save()
         return
       }
@@ -2217,6 +2251,7 @@ export function createLocalBackend(): Backend {
       it.done_by = it.done ? memberId : null
       if (it.kind === 'tache' && !avant && it.done && !f.starLog.some((x) => x.reason === 'mission' && (x as StarEntry & { ref?: string }).ref === it.id)) award(f, memberId, 'mission', 1, 8, it.id)
       if (it.kind === 'tache' && avant && !it.done) reprendre(f, 'mission', it.id)
+      if (avant !== it.done) faireRevenir(f, it)
       save()
     },
     async renameItem(id, title) {

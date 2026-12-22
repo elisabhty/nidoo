@@ -7,6 +7,7 @@ import { CATALOGUE, NOM_TAILLE, taillesTexte, widgetsDe, type Taille, type Widge
 import { dateDe, recetteDe, useMenus } from '../lib/menus'
 import { tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
+import { tachesAFaire } from '../lib/tachesRepetees'
 import type { Drawing } from '../lib/types'
 import { dayLabel, isToday, timeLabel } from '../lib/util'
 import { upcoming } from '../screens/Home'
@@ -67,7 +68,7 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
     )
   }
   if (w.kind === 'NidooAFaire') {
-    const todo = state.items.filter((i) => i.kind === 'tache' && !i.done).slice(0, 4)
+    const todo = tachesAFaire(state.items).slice(0, 4)
     return (
       <Cadre taille="moyen">
         <div className="flex h-full flex-col justify-start gap-2 p-4">
