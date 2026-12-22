@@ -199,6 +199,8 @@ def propre(im, mk, pid):
     return retouches(pid, out), neufs & (na > 0.3)
 
 
+# (Trois morsures du premier passage ont été rendues à la main depuis les originaux, contour lissé de même : le col blanc
+# de fi7, l'épaule de b4, la manche de gm2.)
 def retouches(pid, im):
     """À la main, là où le blanc du fond et le blanc du dessin se confondent."""
     H, W = im.shape[:2]
