@@ -18,7 +18,7 @@ struct VueFamille: View {
             Group {
                 switch f {
                 case .accessoryRectangular: if seul { seulVerrou } else { humeurs(etat) }
-                case .accessoryInline: Text(seul ? "Invite tes proches dans NIDOO" : humeursEnLigne(etat))
+                case .accessoryInline: Text(seul ? "Invite tes proches" : humeursEnLigne(etat))
                 case .systemLarge: grand(etat)
                 default: moyen(etat)
                 }
@@ -497,7 +497,8 @@ struct VueOu: View {
             // sur un collage, chaque ville a déjà son nom ; à 5 villes ou plus, « +N ailleurs » prend la place
             VStack(alignment: .trailing, spacing: 0) {
                 Spacer(minLength: 0)
-                if !carte.collage && carte.ailleurs.isEmpty { etiquette(seul ? "Moi" : "Proches") }
+                // sur les plus petits iPhone, le mot mordait sur le logo de Plans : la flèche seule (les 20 familles, 22 déc.)
+                if !carte.collage && carte.ailleurs.isEmpty { etiquette(seul ? "Moi" : "Proches", court: !seul && carte.taille.width < 150) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .bandeau(e)
@@ -542,10 +543,12 @@ struct VueOu: View {
     }
 
     /// Sur le petit, en bas à droite de la carte.
-    private func etiquette(_ texte: String) -> some View {
+    private func etiquette(_ texte: String, court: Bool = false) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "location.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(Color(hex: 0x2F7FD0))
-            Text(texte).font(rond(11.5)).foregroundStyle(Theme.encre).lineLimit(1)
+                .accessibilityLabel(court ? texte : "")
+                .accessibilityHidden(!court)
+            if !court { Text(texte).font(rond(11.5)).foregroundStyle(Theme.encre).lineLimit(1) }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)

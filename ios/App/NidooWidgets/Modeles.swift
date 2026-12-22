@@ -408,7 +408,15 @@ enum Mots {
     /// Un prénom long, là où il n'a presque pas de place (écran verrouillé) : « Jean-Baptiste » → « Jean-B. », « Tata
     /// Bénédicte » → « Tata B. ». Coupé au milieu, « Jean-B… » ne disait rien de plus.
     static func prenomCourt(_ n: String) -> String {
-        guard n.count > 9, let i = n.firstIndex(where: { $0 == "-" || $0 == " " }) else { return n }
+        guard n.count > 8 else { return n }
+        // un seul mot : « Christophe » → « Chris. », « Abdelkader » → « Abdel. », « Clémentine » → « Clém. »
+        guard let i = n.firstIndex(where: { $0 == "-" || $0 == " " }) else {
+            let voyelles = "aeiouyàâäéèêëîïôöûüœæ"
+            var debut = n.prefix(5)
+            while debut.count > 3, let l = debut.last, voyelles.contains(l) { debut = debut.dropLast() }
+            return "\(debut)."
+        }
+        guard n.count > 9 else { return n }
         let suite = n[n.index(after: i)...].split(whereSeparator: { $0 == " " || $0 == "-" }).filter { $0.first?.isUppercase == true }
         guard let lettre = suite.last?.first else { return n }
         return "\(n[..<i])\(n[i])\(lettre)."

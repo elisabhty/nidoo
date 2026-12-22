@@ -114,7 +114,7 @@ struct VueUrgences: View {
                 }
                 if let nom {
                     Link(destination: Partage.lien("urgences/prevenir")) {
-                        bouton(icone: "message.fill", titre: "Prévenir", sous: "\(nom) + ma position", fond: Urgence.rose, texte: Urgence.rougeFonce, detail: Urgence.rougeFonce)
+                        bouton(icone: "message.fill", titre: "Prévenir", sous: "\(nom) + ma position", sinon: "Avec ma position", fond: Urgence.rose, texte: Urgence.rougeFonce, detail: Urgence.rougeFonce)
                     }
                 } else {
                     Link(destination: Partage.lien("urgences/contact")) {
@@ -127,12 +127,17 @@ struct VueUrgences: View {
         .widgetURL(Partage.lien("urgences/appeler"))
     }
 
-    private func bouton(icone: String, titre: String, sous: String, fond: Color, texte: Color, detail: Color) -> some View {
+    private func bouton(icone: String, titre: String, sous: String, sinon: String? = nil, fond: Color, texte: Color, detail: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Image(systemName: icone).font(.system(size: 19, weight: .semibold))
             Spacer(minLength: 4)
             Text(titre).font(rond(18, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-            Text(sous).font(rond(11.5, .semibold)).foregroundStyle(detail).lineLimit(1).minimumScaleFactor(0.7)
+            // « Tonton Jean-Philippe + ma p… » : un nom trop long laisse la place à « Avec ma position » (son nom est écrit
+            // juste au-dessus)
+            ViewThatFits(in: .horizontal) {
+                Text(sous).font(rond(11.5, .semibold)).foregroundStyle(detail).lineLimit(1)
+                Text(sinon ?? sous).font(rond(11.5, .semibold)).foregroundStyle(detail).lineLimit(1).minimumScaleFactor(0.7)
+            }
         }
         .foregroundStyle(texte)
         .padding(11)
