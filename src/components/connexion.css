@@ -1,0 +1,43 @@
+/* « Continuer avec Apple », « Continuer avec Google » : deux boutons jumeaux, de la taille du bouton du parcours. */
+.cx { display:flex; flex-direction:column; gap:10px; width:100%; max-width:420px; margin:0 auto }
+.cx-bouton { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px; padding:8px 18px; border-radius:999px;
+  font-size:17px; line-height:1.2; font-weight:800; color:#fff; background:#000; transition:transform .16s,opacity .25s }
+.cx-bouton[data-chez=google] { color:#1f1f1f; background:#fff; box-shadow:inset 0 0 0 1.5px #d6d3e0 }
+.cx-bouton:active:enabled { transform:scale(.972) }
+.cx-bouton svg { flex:none; width:22px; height:22px }
+.cx-bouton[data-chez=apple] svg { translate:0 -1px }
+/* pendant qu'une feuille est ouverte, l'autre bouton s'efface un peu */
+.cx-bouton:disabled:not([data-attente]) { opacity:.45 }
+/* dans le ciel de l'arrivée : blancs tous les deux, comme le bouton du bas */
+.pc .cx-bouton { color:#000; background:#fff; box-shadow:0 0 0 1px #ffffff59,0 10px 30px -14px #c3a9ffcc }
+@media (max-height:700px) { .cx { gap:8px } .cx-bouton { min-height:50px } .cx-pret { min-height:108px } }
+@media (prefers-reduced-motion:no-preference) {
+  .cx-tourne { animation:cx-tourne .9s linear infinite }
+  .cx-cle { animation:cx-vole 1s cubic-bezier(.45,.05,.35,1) both }
+  .cx-cle img { animation:cx-flotte 1.8s 1s ease-in-out infinite alternate }
+}
+/* en x et y à part, pour une vraie courbe : elle monte, puis se pose */
+@keyframes cx-vole {
+  0% { translate:345% 95%; scale:.72; rotate:25deg }
+  45% { translate:190% -48%; scale:1.12; rotate:-190deg }
+  80% { translate:8% -14%; scale:1.1; rotate:-350deg }
+  100% { translate:0 0; scale:1; rotate:-352deg }
+}
+@keyframes cx-flotte { to { translate:0 -9% } }
+@keyframes cx-tourne { to { rotate:360deg } }
+
+/* « Passer pour le test » : un vrai bouton, mais on voit qu'il n'est là que pour essayer */
+.pc-second:has(.cx-test) { padding-top:12px }
+.cx-test { min-height:42px; padding:0 18px; border:1.5px dashed #ffffff80 }
+
+/* la page de la clé : Mochi la tend, moi à côté de lui */
+.pc-page[data-etape=compte] .ile-mochi { left:auto; right:2%; bottom:3%; width:31% }
+.pc-page[data-etape=compte] .ile-habitant { left:33% }
+/* la clé d'or, de la main de Mochi jusqu'à moi */
+.cx-cle { position:absolute; left:34%; bottom:34%; width:11.5%; transform-origin:50% 60%; filter:drop-shadow(0 3px 5px #1a0a4a80) drop-shadow(0 0 12px #ffdc94b3) }
+.cx-cle img { display:block; width:100% }
+.cx-pret { display:flex; align-items:center; justify-content:center; gap:10px; min-height:122px; font-size:18px; font-weight:800; color:#fff }
+/* la place de « Passer pour le test » reste : l'île ne bouge pas */
+.pc-second:empty:where(.cx-pret + *) { min-height:54px }
+.cx-pret > span { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:#34c759 }
+.cx-pret svg { width:19px; height:19px; stroke-width:3.2 }

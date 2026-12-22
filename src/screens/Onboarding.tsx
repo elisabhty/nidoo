@@ -1,18 +1,22 @@
 import { Capacitor } from '@capacitor/core'
-import { Camera, Check, ClipboardPaste, Heart, Info, Keyboard, KeyRound, LockKeyhole, Mail, MapPin, Pencil, Plus, Rows3, Share, Sparkles, UsersRound } from 'lucide-react'
+import { Camera, Check, ClipboardPaste, FlaskConical, Heart, Info, Keyboard, KeyRound, LockKeyhole, Mail, MapPin, Pencil, Plus, Rows3, Share, Sparkles, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Character } from '../components/Character'
 import { CompagnonAnime } from '../components/clipCompagnon'
+import { BoutonsConnexion } from '../components/connexion'
 import { CALQUES_PLI } from '../components/enveloppe'
 import { CompagnonIci, Habitant, IleNid, MochiALaCle, NomDecor, Plaque } from '../components/ileNid'
 import { Mochi, Parcours, Titre, type Pied } from '../components/parcours'
 import { PetFigure } from '../components/pet'
 import { ProfileStep } from '../components/pickers'
 import { Avatar, Sheet } from '../components/ui'
+import { PASSER_POUR_LE_TEST } from '../config'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { motAnniversaire } from '../lib/arrivee'
 import { effacerBrouillon, garderBrouillon, lireBrouillon } from '../lib/brouillonArrivee'
 import { CODE_LEN, invitantDuTexte, lettresImpossibles, normaliserCode } from '../lib/codeInvitation'
+import { connexionsOuvertes, peutSeConnecter } from '../lib/connexion'
+import { NOMS, souciConnexion, type Fournisseur } from '../lib/connexionRegles'
 import { CARACTERES, SPECIES } from '../lib/data'
 import { coeurs, confettis, petille } from '../lib/fete'
 import { select as cran, success, tap, warn } from '../lib/haptic'
@@ -34,6 +38,7 @@ import type { Apercu, HouseType } from '../lib/types'
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { errorText, familyLabel } from '../lib/util'
 import { BienvenueChez, DUREE_PREPARATION, Humeur, IntroVideo, Preparation } from './Bienvenue'
+import { PageCompte, Relie, type EtatCompte } from './etapeCompte'
 import { PageEnvoi, PageRecue, SixCases, type PliRecu } from './etapesInvitation'
 import { Anniversaire, Genre, MOIS, Prenom, type Naissance } from './etapesProfil'
 import { useFeuilletage } from './useFeuilletage'
@@ -48,6 +53,7 @@ const select = () => { cran(); jouer('choix', 0.45) }
    site et le paysage du décor. Un seul cadre les remplace (components/parcours.tsx), dans le ciel de ses films.
    L'invitation se vérifie avant de demander un profil. Depuis Famille, une deuxième maison prend un chemin plus court. */
 type Step = 'bonjour' | 'moments' | 'widget' | 'nid' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'compagnon' | 'maison' | 'connexion'
+  /** la clé de la maison : Apple ou Google ; et « J'ai déjà un compte », depuis le film */ | 'compte' | 'revenir'
   | 'choix' | 'code' | 'perso' | 'construction' | 'revele' | 'humeur' | 'invite'
 
 const NAME_MAX = 32
@@ -57,7 +63,7 @@ const PEUT_COLLER = typeof navigator !== 'undefined' && !!navigator.clipboard?.r
 /** Les pages où l'on reprend si l'appli s'est fermée en route. */
 const REPRISES: Step[] = ['code', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', 'connexion']
 /** Les pages qui montrent avant de demander : pas encore de barre, le nom de Nidoo à sa place. */
-const DECOUVERTE: Step[] = ['bonjour', 'moments', 'widget', 'nid']
+const DECOUVERTE: Step[] = ['bonjour', 'moments', 'widget', 'nid', 'revenir']
 
 /** Des idées de nom pour la maison (un toucher remplit le champ). */
 const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom.trim() ? `La tribu de ${prenom.trim()}`.slice(0, NAME_MAX) : 'Notre refuge']
@@ -334,7 +340,7 @@ type Brouillon = {
 }
 
 export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
-  const { api, open, toast, reload } = useStore()
+  const { api, open, toast, reload, connecter } = useStore()
   // arrivé par un lien d'invitation : le code et qui invite (« ?de=Marie », maquette de l'invitation, 9 déc.)
   const [recue] = useState(invitationEnAttente)
   // l'appli s'est fermée en route : on reprend où on en était
@@ -430,6 +436,16 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }, [partage])
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  // « Continuer avec Apple / Google », juste avant d'entrer (Elisa, 22 déc.) : dans l'appli iPhone qui sait le faire
+  const avecCompte = !onCancel && api.mode === 'supabase' && peutSeConnecter()
+  const [relie, setRelie] = useState<Fournisseur | null>(null)
+  const [cle, setCle] = useState<EtatCompte>({ la: 'choix' })
+  const [chez, setChez] = useState<Fournisseur | null>(null)
+  const passe = useRef(false)
+  useEffect(() => { if (avecCompte) api.compte().then((c) => setRelie(c.fournisseur)).catch(() => undefined) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // savoir d'avance si les connexions sont ouvertes : la feuille d'Apple vient aussitôt touchée
+  useEffect(() => { if (step === 'compte' || step === 'revenir') void connexionsOuvertes().catch(() => undefined) }, [step])
+  const avecCle = avecCompte && (!relie || step === 'compte')
   const [created, setCreated] = useState<{ id: string; code: string; membre: string } | null>(null)
   const [correction, setCorrection] = useState<{ annuler: () => void } | null>(null)
   // Les invitations par lien et l'ajout d'une maison arrivent directement au bon endroit.
@@ -444,6 +460,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   useEffect(() => {
     for (const x of ['porte-panda', 'mochi-gateau', 'mochi-photo', 'accueil/ile', 'accueil/coeur-or-1', 'accueil/coeur-or-2', 'persos/f03', 'persos/h02', 'deco-arbre', 'deco-fleurs', 'deco-montgolfiere', 'maison-maison', 'maison-appartement', 'maison-chalet']) new Image().src = `./art/${x}.webp`
     for (const x of CALQUES_PLI) new Image().src = x
+    if (avecCompte) for (const x of ['panda-cle', 'cle-or']) new Image().src = `./art/accueil/${x}.webp`
     if (onCancel || recue) return
     new Image().src = './art/accueil/panda-cle.webp'
     // Les souvenirs et les widgets ne servent que sur le chemin de la création.
@@ -479,11 +496,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
     const profil: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
-    if (rejoint) return ['bonjour', 'code', ...profil, 'connexion']
+    const fin: Step[] = avecCle ? ['connexion', 'compte'] : ['connexion']
+    if (rejoint) return ['bonjour', 'code', ...profil, ...fin]
     // Elisa, 14 déc. : « Quel sera ton nid ? » vient après « Tes proches, directement sur ton écran d’accueil » ;
     // « Commencer », sur le film, mène tout de suite à la découverte
-    return ['bonjour', 'moments', 'widget', 'nid', ...profil, 'compagnon', 'maison', 'connexion']
-  }, [onCancel, rejoint])
+    return ['bonjour', 'moments', 'widget', 'nid', ...profil, 'compagnon', 'maison', ...fin]
+  }, [onCancel, rejoint, avecCle])
   const etapes: Step[] = flow.filter((s) => !DECOUVERTE.includes(s))
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
@@ -539,6 +557,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       aller('connexion')
       return
     }
+    if (step === 'revenir') { tap(); aller('bonjour', true); return }
     // une invitation écrite à la main, déjà ouverte : on revient d'abord au code
     if (step === 'code' && pli === 'ouverte' && !parLien) { tap(); setPliDirect(true); setPli('saisie'); return }
     if (step === 'code' && avantCode.current === 'nid') { tap(); setPath('creer'); aller('nid', true); return }
@@ -658,7 +677,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const recevoir = (i: InvitationRecue) => {
     oublierInvitation()
     if (i.code === code && step === 'code') return
-    if (created || busy) return
+    if (created || busy || chez) return
     essaye.current = ''
     avantCode.current = onCancel ? 'choix' : 'bonjour'
     setCorrection(null)
@@ -741,18 +760,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       retenirDemande({ de: invitePar, avatar })
       effacerBrouillon()
       success()
-      if ((await api.circles()).some((c) => c.family.id === id)) {
+      const cs = await api.circles()
+      if (cs.some((c) => c.family.id === id)) {
         await open(id)
         onCancel?.()
       } else {
         await reload()
-        if (onCancel) {
-          toast(preview ? `Demande envoyée à « ${familyLabel(preview.nom)} »` : 'Demande envoyée')
-          onCancel()
-        }
+        // une autre maison s'ouvre en attendant (la deuxième, ou celle retrouvée avec son compte)
+        if (onCancel || cs.length) toast(preview ? `Demande envoyée à « ${familyLabel(preview.nom)} »` : 'Demande envoyée')
+        onCancel?.()
       }
     } catch (e) {
       setSubmitError(errorText(e))
+      if (step === 'compte') setStep('connexion')
     }
     setBusy(false)
   }
@@ -769,6 +789,62 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const entrer = () => {
     if (path === 'rejoindre') void join()
     else void create()
+  }
+  const veutCle = avecCompte && !relie && !passe.current
+  /** « Continuer avec Apple / Google » : la clé, puis on entre ; ou sa maison revient, s'il en a déjà une. */
+  const ouvrirAvec = async (f: Fournisseur) => {
+    if (chez || busy) return
+    tap()
+    setSubmitError('')
+    setChez(f)
+    try {
+      if (await connecter(f)) {
+        let maisons = await api.circles()
+        if (rejoint && step === 'compte') {
+          const a = await api.apercuInvitation(code)
+          maisons = a.etat === 'dedans' ? maisons.filter((m) => m.family.id === a.id) : []
+        }
+        if (!vivant.current) return
+        setRelie(f)
+        if (maisons.length) {
+          success()
+          jouer('maison-prete', 0.7)
+          setCle({ la: 'retrouve', maisons })
+          window.setTimeout(() => { if (vivant.current) confettis() }, 420)
+        } else if (step === 'revenir') {
+          // une demande attend peut-être encore sa réponse : l'appli montre alors la porte
+          await reload()
+          if (vivant.current) setCle({ la: 'sans', chez: f })
+        } else {
+          success()
+          for (let i = 0; i < 4; i++) note(3 + i * 2, 0.15 + i * 0.2, 0.1)
+          setCle({ la: 'pret', chez: f })
+          // la clé arrive dans sa main
+          window.setTimeout(() => { if (vivant.current) { cran(); jouer('choix', 0.5); petille(document.querySelector('.cx-cle')) } }, 980)
+          await new Promise((r) => window.setTimeout(r, 2300))
+          if (vivant.current) entrer()
+        }
+      }
+    } catch (e) {
+      if (!vivant.current) return
+      warn()
+      setSubmitError(souciConnexion(e, f, PASSER_POUR_LE_TEST && step === 'compte'))
+    }
+    if (vivant.current) setChez(null)
+  }
+  const rentrer = async (id: string) => {
+    if (busy) return
+    setBusy(true)
+    setSubmitError('')
+    try {
+      effacerBrouillon()
+      // il connaît déjà la maison : pas de visite guidée
+      try { localStorage.setItem('nidoo.guide.vu', '1') } catch { /* rien */ }
+      await open(id)
+    } catch (e) {
+      if (vivant.current) setSubmitError(errorText(e))
+    }
+    if (vivant.current) setBusy(false)
   }
 
   // l'humeur du jour, juste après l'arrivée : la famille ne la voit que si on la partage
@@ -791,8 +867,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // où on en est, pour la barre de lumière et le ciel : la création, puis l'humeur et l'invitation, puis les questions
   // de la maison (screens/Installation.tsx), qui repartent du même point
   const role = rejoint ? 'rejoint' : 'cree'
-  const apres: Partial<Record<Step, number>> = { construction: etapes.length, revele: etapes.length, humeur: etapes.length + 0.5, invite: etapes.length + 1 }
-  const fait = correction ? etapes.length : apres[step] ?? rang
+  const reponses = etapes.filter((s) => s !== 'compte').length
+  const apres: Partial<Record<Step, number>> = { compte: reponses + 0.3, construction: reponses + 0.3, revele: reponses + 0.3, humeur: reponses + 0.6, invite: reponses + 1 }
+  const fait = correction ? reponses : apres[step] ?? rang
   const part = DECOUVERTE.includes(step) ? null : onCancel ? (step === 'invite' ? 1 : rang / etapes.length) : avance(role, fait)
   const pas = flow.includes(step) ? flow.indexOf(step) : flow.length + (step === 'invite' ? 2 : step === 'humeur' ? 1 : 0)
 
@@ -914,7 +991,17 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         return { label: correction ? 'Valider' : `Accueillir ${nomCompagnon}`, go: avecTap(suivant) }
       case 'maison':
         return { label: busy ? T.create.loading : onCancel ? T.create.submit : suite, ok: !busy && family.trim().length >= 2 && !nameTooLong, go: avecTap(validerMaison) }
+      case 'compte':
+      case 'revenir':
+        if (cle.la === 'pret') return { label: '', go: () => undefined, remplace: <Relie chez={cle.chez} /> }
+        if (cle.la === 'retrouve') return { label: busy ? 'Ouverture…' : 'Rentrer chez moi', ok: !busy, go: avecTap(() => void rentrer(cle.maisons[0].family.id)) }
+        if (cle.la === 'sans') return { label: 'Créer ma maison', go: avecTap(() => { setPath('creer'); aller('nid') }), second: codeInvitation }
+        return {
+          label: '', go: () => undefined, remplace: <BoutonsConnexion attente={chez} off={busy} choisir={(f) => void ouvrirAvec(f)} />,
+          second: step === 'compte' && PASSER_POUR_LE_TEST ? { label: busy ? 'Un instant…' : 'Passer pour le test', icone: <FlaskConical aria-hidden="true" />, classe: 'cx-test', off: busy || !!chez, go: avecTap(() => { passe.current = true; entrer() }) } : null,
+        }
       case 'connexion':
+        if (veutCle) return { label: 'Continuer', go: avecTap(() => { setCle({ la: 'choix' }); aller('compte') }) }
         return { label: busy ? (rejoint ? 'Envoi de la demande…' : T.create.loading) : rejoint ? 'Envoyer ma demande' : T.create.submit, ok: !busy, go: avecTap(entrer) }
       case 'revele':
         return { label: 'Continuer', go: avecTap(() => setStep(created?.membre ? 'humeur' : 'invite')) }
@@ -940,17 +1027,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   })()
 
   if (step === 'bonjour') {
-    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={() => { avantCode.current = 'bonjour'; setPath('rejoindre'); aller('code') }} attendre={filmRevu ? 0 : 450} />
+    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={() => { avantCode.current = 'bonjour'; setPath('rejoindre'); aller('code') }} attendre={filmRevu ? 0 : 450}
+      dejaCompte={avecCompte ? () => { setFilmRevu(true); setCle({ la: 'choix' }); aller('revenir') } : undefined} />
   }
 
   const maPlace = preview && rejoint ? preview.maison : houseType
   const enLecture = lecture?.etat === 'lit'
   // la maison se prépare, puis ses habitants arrivent : la même page, la même île
-  const page = step === 'revele' ? 'construction' : step
-  const peutRevenir = flow.includes(step) && !(step === 'choix' && !onCancel)
+  const page = step === 'revele' ? 'construction' : step === 'revenir' ? 'compte' : step
+  const surCompte = page === 'compte'
+  const peutRevenir = (flow.includes(step) || step === 'revenir') && !(step === 'choix' && !onCancel) && !(surCompte && (cle.la === 'pret' || cle.la === 'retrouve'))
   return (
     <Parcours etape={page} pas={pas} part={part} partTexte={correction ? 'Modification' : rang > 0 ? `Étape ${rang} sur ${etapes.length}` : undefined} sens={retour ? 'retour' : 'suite'}
-      retour={peutRevenir ? back : null} retourLabel={correction ? 'Annuler la modification' : rang === 1 && onCancel ? 'Annuler' : 'Retour'} retourOff={busy || checking || enLecture}
+      retour={peutRevenir ? back : null} retourLabel={correction ? 'Annuler la modification' : rang === 1 && onCancel ? 'Annuler' : 'Retour'} retourOff={busy || checking || enLecture || !!chez}
       pied={pied} piedAvant={submitError && <p role="alert" className="pc-alerte">{submitError}</p>} corps={container} recit={step === 'moments' || step === 'widget'} liste={['connexion', 'compagnon', 'qui', 'humeur', 'perso'].includes(step)}>
 
       {step === 'moments' && <MomentsRelies />}
@@ -1133,10 +1222,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </button>
           ))}
         </div>
-        <p className="pc-note"><LockKeyhole size={15} strokeWidth={2.2} aria-hidden="true" />{api.mode === 'supabase'
-          ? 'Pour accéder à ta maison sur un autre appareil, ajoute ensuite ton e-mail dans « Sauvegarder mon compte ».'
-          : 'En mode démo, tes données restent sur cet appareil.'}</p>
+        {!veutCle && <p className="pc-note"><LockKeyhole size={15} strokeWidth={2.2} aria-hidden="true" />{api.mode === 'local' ? 'En mode démo, tes données restent sur cet appareil.'
+          : relie ? `Ta maison sera reliée à ton compte ${NOMS[relie]}.`
+          : Capacitor.isNativePlatform() ? 'Ta maison restera sur cet iPhone.' : 'Ta maison restera dans ce navigateur.'}</p>}
       </>}
+
+      {surCompte && <PageCompte etat={cle} revenir={step === 'revenir'} type={step === 'revenir' ? 'maison' : maPlace} avatar={step === 'compte' ? avatar : undefined} souci={!!submitError} />}
 
       {page === 'construction' && <>
         {created && step === 'revele' ? <BienvenueChez nom={family.trim()} compagnon={nomCompagnon} /> : <Titre key="prepare" sous="Juste un instant.">On prépare<br/>ta maison…</Titre>}

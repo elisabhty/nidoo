@@ -100,7 +100,10 @@ function Slogan({ fixe }: { fixe: boolean }) {
 // Safari peut le refuser, le film part alors muet). Le film ne démarre pas à la seconde où l'appli s'ouvre : l'attente
 // se passe sur l'écran de chargement (src/App.tsx), plus sur l'image arrêtée du film (Elisa, 14 déc. : « il y a l'image
 // de la fille ») ; ici, juste le temps que l'écran arrive en fondu. « Revoir le film » le relance sans attendre.
-export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & { commencer: () => void; attendre?: number }) {
+export function IntroVideo({ commencer, rejoindre, dejaCompte, attendre = 450 }: Accueil & {
+  commencer: () => void; attendre?: number
+  /** il a déjà une maison, reliée à Apple ou Google (l'appli iPhone) */ dejaCompte?: () => void
+}) {
   const film = useRef<HTMLVideoElement>(null)
   const [lecture, lire] = useState(false)
   const [son, entendre] = useState(true)
@@ -226,6 +229,7 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
         {/* le même bouton, au même endroit, que sur toutes les pages qui suivent (components/parcours.css) */}
         <button type="button" className="pc-suite" onClick={() => quitter(commencer)}>Commencer <ArrowRight/></button>
         <span className="pc-second"><button type="button" className="pc-lien" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code d’invitation</button></span>
+        {dejaCompte && <span className="pc-second cinema-deja"><button type="button" className="pc-lien" onClick={() => quitter(dejaCompte)}>J’ai déjà un compte</button></span>}
       </section>
     </div>
   </main>

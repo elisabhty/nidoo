@@ -25,6 +25,7 @@ import { hm, type Cours, type CoursEnfant, type CoursLu, type ExceptionCours, ty
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
 import { ecrireCopie, effacerCopies, lireCopie } from './cacheEtat'
+import { demanderIdentite } from './connexion'
 
 /** Durée des liens signés des photos, en jours. */
 const LIENS_JOURS = 7
@@ -195,6 +196,8 @@ export function createSupabaseBackend(): Backend {
     if (!items.error && !covers.error && !items.data?.length && !covers.data?.length) await sb.storage.from('dossiers').remove([path])
   }
   let userId = ''
+  /** le jeton Apple de cet iPhone, inscrit pour les notifications de ce compte */
+  let appareil = ''
   const traits = new Map<string, DrawingData>()
   // Nos adresses : la table est-elle là (null : pas encore regardé) ; et son temps réel, sur un canal à part (un canal
   // qui écoute une table inconnue est refusé en entier : celui de la famille ne doit pas en dépendre).
@@ -1664,6 +1667,7 @@ export function createSupabaseBackend(): Backend {
       check(await sb.from('daily_answers').insert({ family_id: fid, member_id: memberId, question_key: questionKey, answer: answer.trim(), photo_path, day: todayKey() }))
     },
     async enregistrerAppareil(jeton) {
+      appareil = jeton
       // une base sans les notifications des proches (migration pas encore passée) : on ne dit rien
       await sb.rpc('enregistrer_appareil', { p_jeton: jeton })
     },
@@ -1733,13 +1737,29 @@ export function createSupabaseBackend(): Backend {
       check(await sb.rpc('unlock_item', { p_family: fid, p_key: key }))
     },
 
-    async linkEmail(email) {
-      const r = await sb.auth.updateUser({ email })
-      if (r.error) throw new Error(r.error.message)
+    async compte() {
+      const { data, error } = await sb.auth.getUser()
+      if (error || !data.user) throw new Error(error?.message ?? 'NON_CONNECTE')
+      const relies = (data.user.identities ?? []).map((i) => i.provider)
+      return { fournisseur: (['apple', 'google'] as const).find((f) => relies.includes(f)) ?? null, email: data.user.email || null }
     },
-    async accountEmail() {
-      const { data } = await sb.auth.getUser()
-      return data.user?.email ?? data.user?.new_email ?? null
+    async connecter(f, relier) {
+      const identite = await demanderIdentite(f)
+      if (!identite) return false
+      const r = relier ? await sb.auth.linkIdentity(identite) : await sb.auth.signInWithIdToken(identite)
+      if (r.error) throw r.error
+      const u = 'user' in r.data ? r.data.user : null
+      if (!u) throw new Error('CONNEXION_ECHEC')
+      userId = u.id
+      return true
+    },
+    async deconnecter() {
+      // cet iPhone ne reçoit plus les notifications de ce compte
+      if (appareil) await sb.rpc('oublier_appareil', { p_jeton: appareil }).then(() => undefined, () => undefined)
+      await sb.auth.signOut({ scope: 'local' })
+      oublierCompte()
+      window.clearTimeout(liensTimer)
+      await effacerCopies()
     },
   }
 }

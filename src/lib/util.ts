@@ -320,7 +320,8 @@ export function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)
   const key = Object.keys(ERRORS).find((k) => msg.includes(k))
   if (key) return ERRORS[key]
-  if (/fetch|network/i.test(msg)) return 'Pas de connexion. Réessaie dans un instant.'
+  // « Load failed » : ce que dit l'iPhone quand il n'y a pas de réseau
+  if (/fetch|network|load failed/i.test(msg)) return 'Pas de connexion. Réessaie dans un instant.'
   return 'Petit souci, réessaie dans un instant.'
 }
 

@@ -9,12 +9,15 @@ import type { PrefsCuisine } from './cuisine'
 import type { DocumentALire, EvenementLu, LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { Age, Cheveux, Genre } from './presentation'
+import type { Fournisseur } from './connexionRegles'
 
 export type PhotoLue = { style: Genre; age: Age; cheveux: Cheveux; teint: number; lunettes: boolean }
 import type { GameKind, GameState } from './jeux'
 import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
 import type { MsgPorte } from './porte'
 import type { WeeklyState } from './weekly'
+
+export type Compte = { fournisseur: Fournisseur | null; email: string | null }
 
 export type HouseType = 'maison' | 'appartement' | 'chalet'
 export type ThoughtKind = 'coeur' | 'calin' | 'courage' | 'bisou' | 'mot'
@@ -700,9 +703,13 @@ export interface Backend {
   unlock(familyId: string, key: string): Promise<void>
   /** Réclame la récompense du défi de la semaine ; renvoie la décoration offerte (ou « etoiles »). */
   claimWeekly(familyId: string): Promise<string>
-  /** Rattache une adresse e-mail au compte pour le retrouver sur un autre téléphone. */
-  linkEmail(email: string): Promise<void>
-  accountEmail(): Promise<string | null>
+  /** À quoi mon compte est relié (Apple, Google), et son adresse si on la connaît. */
+  compte(): Promise<Compte>
+  /** « Continuer avec… ». `relier` : garde ce compte et sa maison, et y attache Apple ou Google. Sinon, ouvre le compte
+   *  déjà relié (sa maison revient avec lui), ou en commence un. Faux : la feuille a été refermée. */
+  connecter(f: Fournisseur, relier?: boolean): Promise<boolean>
+  /** Quitte ce compte sur cet appareil (il reste relié, on y revient par Apple ou Google). */
+  deconnecter(): Promise<void>
   /** Dessiner à deux : inviter un proche sur une feuille partagée (renvoie le numéro de la séance). */
   inviteLive(familyId: string, from: string, to: string, jeu?: 'porte' | 'salle', salle?: SalleInvite): Promise<string>
   /** L'invitation gardée, qui part aussi en notification sur l'iPhone des invités (même l'appli fermée) ; rend combien */

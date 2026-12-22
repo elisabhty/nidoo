@@ -44,6 +44,10 @@ export type Pont = {
   compteGarder(o: { jeton: string }): Promise<{ ok: boolean }>
   compteLire(): Promise<{ jeton?: string }>
   compteOublier(): Promise<void>
+  /** « Continuer avec Apple » : la feuille d'Apple ; le jeton d'identité signé, ou `annule`. */
+  connexionApple(o: { nonce: string }): Promise<{ jeton?: string; code?: string; annule?: boolean }>
+  /** Une page de connexion (Google) dans la fenêtre sûre d'iOS, jusqu'à l'adresse de retour `schema:/…`. */
+  connexionWeb(o: { url: string; schema: string }): Promise<{ url?: string; annule?: boolean }>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }
 

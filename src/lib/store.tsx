@@ -4,6 +4,7 @@ import { ecrireCopie, effacerCopies, lireCopie, sansLiens } from './cacheEtat'
 import { createLocalBackend } from './localBackend'
 import { createSupabaseBackend } from './supabaseBackend'
 import { retenirCompagnon } from './compagnonJeu'
+import type { Fournisseur } from './connexionRegles'
 import type { Backend, Circle, FamilyState, MyRequest } from './types'
 import { errorText } from './util'
 
@@ -45,6 +46,8 @@ type Store = {
    *  remontrer l'ancien état. */
   ecrire<T>(op: () => Promise<T>): Promise<T>
   retry(): void
+  /** « Continuer avec Apple / Google » : le compte change (ou se relie), sans recharger l'écran. */
+  connecter(f: Fournisseur, relier?: boolean): Promise<boolean>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -164,6 +167,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [reload],
   )
+
+  const connecter = useCallback(async (f: Fournisseur, relier?: boolean) => {
+    if (!(await backend.connecter(f, relier))) return false
+    boot = null
+    uid.current = await (boot = backend.start())
+    return true
+  }, [])
 
   const ecrire = useCallback(async <T,>(op: () => Promise<T>): Promise<T> => {
     changements.current++
@@ -298,12 +308,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => {
       // le compagnon qui joue avec moi aux jeux (lib/compagnonJeu.ts), à jour avant que les écrans se redessinent
       retenirCompagnon(state?.pet)
-      return ({ api: backend, status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, retry: () => {
+      return ({ api: backend, status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, connecter, retry: () => {
         boot = null
         setAttempt((a) => a + 1)
       } })
     },
-    [status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire],
+    [status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, connecter],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

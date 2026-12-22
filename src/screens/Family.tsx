@@ -1,5 +1,5 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
-import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, KeyRound, LayoutGrid, LocateFixed, LogOut, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -15,7 +15,8 @@ import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
 import { useHome } from '../lib/store'
 import { WIDGETS } from '../lib/widgets'
-import type { Drawing, HouseType, Member, ReglagesNotifications } from '../lib/types'
+import { NOMS } from '../lib/connexionRegles'
+import type { Compte, Drawing, HouseType, Member, ReglagesNotifications } from '../lib/types'
 import { reglagesPushVisibles } from '../lib/push'
 import { AGES, lookOf } from '../lib/look'
 import { ago, errorText, familyLabel, isToday } from '../lib/util'
@@ -27,6 +28,7 @@ import { CatalogueWidgets, NOMBRE_WIDGETS } from '../components/catalogueWidgets
 import { DecorPage } from '../components/decor'
 import { useLieux } from '../components/lieux'
 import { ContactsUrgenceSheet } from '../components/urgences'
+import { CompteSheet } from '../components/compteSheet'
 import { ConfidentialiteSheet } from '../components/maPosition'
 import { lireContacts } from '../lib/contactsUrgence'
 import { enCours } from '../lib/positions'
@@ -81,22 +83,20 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   const [enregMaison, setEnregMaison] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
   const [hopMaison, setHopMaison] = useState(0)
   const vignette = useRef<HTMLSpanElement>(null)
-  const [email, setEmail] = useState('')
-  const [linked, setLinked] = useState<string | null>(null)
-  // Mon compte, sans bannière (la relecture du 6 déc.) : le lien envoyé, le compte supprimé, un souci, tout se dit
-  // dans la feuille elle-même
-  const [lienEnvoye, setLienEnvoye] = useState<'non' | 'envoi' | 'fait'>('non')
+  // à quoi mon compte est relié (Apple, Google) : components/compteSheet.tsx
+  const [compte, setCompte] = useState<Compte | null>(null)
+  // Mon compte, sans bannière (la relecture du 6 déc.) : le compte supprimé, un souci, tout se dit dans la feuille
   const [compteSupprime, setCompteSupprime] = useState(false)
   const [souciCompte, setSouciCompte] = useState<{ texte: string; n: number } | null>(null)
   const direSouci = (e: unknown) => (warn(), setSouciCompte((x) => ({ texte: errorText(e), n: (x?.n ?? 0) + 1 })))
-  const fermerCompte = () => (setSheet(null), setLienEnvoye('non'), setSouciCompte(null))
+  const fermerCompte = () => (setSheet(null), setSouciCompte(null))
   const [period, setPeriod] = useState<'an' | 'mois'>('an')
   const sansTelephone = members.filter((m) => !m.user_id).length
   const places = Math.max(0, PLAN_LIMITS[family.plan] - (members.length - sansTelephone))
   const allDecos = state.houseItems.length >= DECOS.length
 
   useEffect(() => {
-    api.accountEmail().then(setLinked).catch(() => undefined)
+    api.compte().then(setCompte).catch(() => undefined)
   }, [api])
   useEffect(() => {
     setFamName(family.name)
@@ -430,7 +430,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         </GroupeReglages>
         {/* « Gestion du compte » ouvre une fenêtre : quitter la maison, supprimer son compte */}
         <GroupeReglages titre="Mon compte">
-          {api.mode === 'supabase' && <Row icon={<Mail size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={linked ? 'Activé' : undefined} onClick={() => setSheet('compte')} />}
+          {api.mode === 'supabase' && <Row icon={<KeyRound size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={compte?.fournisseur ? NOMS[compte.fournisseur] : undefined} onClick={() => setSheet('compte')} />}
           <Row icon={<UserCog size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="Gestion du compte" onClick={() => setSheet('gestion')} last />
         </GroupeReglages>
         <GroupeReglages titre="Aide et informations">
@@ -637,42 +637,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           )}
         </Sheet>
       )}
-      {sheet === 'compte' && (
-        <Sheet title="Sauvegarder mon compte" onClose={fermerCompte}>
-          {lienEnvoye === 'fait' ? (
-            // le lien est parti : la feuille le dit, et ce qu'il reste à faire
-            <p key="envoye" role="status" className="anim-entre text-center text-sous text-encre">
-              <span className="font-semibold">Lien envoyé à {linked}.</span> Ouvre-le depuis ta boîte mail pour confirmer.
-            </p>
-          ) : (
-            <p className="text-center text-sous text-brume">
-              {linked ? `Ton compte est associé à ${linked}.` : 'Ajoute ton adresse e-mail pour retrouver ton compte si tu changes de téléphone. Tu recevras un lien de confirmation.'}
-            </p>
-          )}
-          <input enterKeyHint="done" className="champ mt-4 bg-carte!" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => (setEmail(e.target.value), setSouciCompte(null), lienEnvoye === 'fait' && setLienEnvoye('non'))} />
-          {souciCompte && <p key={souciCompte.n} role="alert" className="secoue mt-2 px-1 text-note font-semibold text-peche-fonce">{souciCompte.texte}</p>}
-          <Btn
-            className="mt-4"
-            disabled={lienEnvoye === 'envoi' || (lienEnvoye !== 'fait' && !/^\S+@\S+\.\S+$/.test(email))}
-            onClick={async () => {
-              if (lienEnvoye === 'fait') return fermerCompte()
-              setSouciCompte(null)
-              setLienEnvoye('envoi')
-              try {
-                await api.linkEmail(email.trim())
-                success()
-                setLinked(email.trim())
-                setLienEnvoye('fait')
-              } catch (e) {
-                setLienEnvoye('non')
-                direSouci(e)
-              }
-            }}
-          >
-            {lienEnvoye === 'fait' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> C’est noté</> : lienEnvoye === 'envoi' ? 'Envoi du lien…' : 'Envoyer le lien'}
-          </Btn>
-        </Sheet>
-      )}
+      {sheet === 'compte' && <CompteSheet compte={compte} relie={setCompte} onClose={() => setSheet(null)} />}
       {dessin && <DrawSheet to={dessin.to} onClose={() => setDessin(null)} />}
       {dessins && (
         <DrawingsSheet

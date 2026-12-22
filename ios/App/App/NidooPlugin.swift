@@ -67,6 +67,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "compteGarder", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "compteLire", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "compteOublier", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "connexionApple", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "connexionWeb", returnType: CAPPluginReturnPromise),
     ]
 
     private static weak var actif: NidooPlugin?

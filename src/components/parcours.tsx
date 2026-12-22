@@ -57,7 +57,9 @@ export type Pied = {
   attente?: boolean
   /** il écoute : le bouton bat au rythme de la voix */ ecoute?: boolean
   /** le lien sous le bouton (« Plus tard », « J’ai un code »…) */
-  second?: { label: ReactNode; icone?: ReactNode; go: () => void; off?: boolean } | null
+  second?: { label: ReactNode; icone?: ReactNode; go: () => void; off?: boolean; classe?: string } | null
+  /** autre chose à la place du bouton (« Continuer avec Apple », « Continuer avec Google ») */
+  remplace?: ReactNode
 }
 
 export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, corps, recit = false, parDessus, label, feuilles, liste = false, fond, children }: {
@@ -101,10 +103,10 @@ export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, 
       {pied !== undefined && (
         <footer className="pc-pied">
           {piedAvant}
-          {pied ? <Suite {...pied} /> : <div aria-hidden="true" style={{ minHeight: 60 }} />}
+          {pied ? pied.remplace ?? <Suite {...pied} /> : <div aria-hidden="true" style={{ minHeight: 60 }} />}
           <div className="pc-second">
             {pied?.second && (
-              <button type="button" className="pc-lien" disabled={pied.second.off} onClick={pied.second.go}>{pied.second.icone}{pied.second.label}</button>
+              <button type="button" className={`pc-lien ${pied.second.classe ?? ''}`} disabled={pied.second.off} onClick={pied.second.go}>{pied.second.icone}{pied.second.label}</button>
             )}
           </div>
         </footer>

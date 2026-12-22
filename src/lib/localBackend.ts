@@ -2438,11 +2438,14 @@ export function createLocalBackend(): Backend {
       save()
       return deco?.key ?? 'etoiles'
     },
-    async linkEmail() {
+    async compte() {
+      return { fournisseur: null, email: null }
+    },
+    async connecter() {
       throw new Error('DEMO')
     },
-    async accountEmail() {
-      return null
+    async deconnecter() {
+      throw new Error('DEMO')
     },
     async startGame(fid, opponent, kind) {
       const f = fam(fid)
