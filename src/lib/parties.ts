@@ -480,6 +480,28 @@ export function motif(essai: string, mot: string) {
 export type MotMoi = { jour: string; mots: string[]; solution: string | null }
 export type MotLigne = { member_id: string; motifs: string[]; trouve: boolean }
 
+const EN_LETTRES = ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième']
+/** Ce qu'on dit du mot trouvé, selon le nombre d'essais. */
+export const motBravo = (essais: number) =>
+  essais <= 1 ? 'Du premier coup, incroyable !'
+    : essais === 2 ? 'En 2 essais, quel flair !'
+      : essais === 3 ? 'En 3 essais, bien joué !'
+        : essais === 4 ? 'En 4 essais, bien vu !'
+          : essais < MOT_ESSAIS ? `En ${essais} essais, bien cherché !`
+            : `Au ${EN_LETTRES[essais] ?? 'dernier'} essai, de justesse !`
+/** Et du mot pas trouvé : s'il ne manquait qu'une lettre, on le dit. */
+export const motPresque = (motifs: string[]) => (motifs.some((m) => [...m].filter((c) => c === '2').length >= 4) ? 'Si près : il ne manquait qu’une lettre !' : 'On se rattrape avec le prochain !')
+/** Le temps avant le prochain mot : il change à minuit, heure de Paris, où qu'on soit. */
+export function msAvantMot(maintenant = new Date()): number {
+  const [h, m, s] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(maintenant).split(':').map(Number)
+  return 86400000 - ((h * 60 + m) * 60 + s) * 1000 - maintenant.getMilliseconds()
+}
+export function texteAvantMot(ms: number): string {
+  const min = Math.ceil(ms / 60000)
+  if (min <= 1) return 'dans une minute'
+  return min < 60 ? `dans ${min} min` : `dans ${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`
+}
+
 // ───────── Pour la démo : des dessins tout faits, des phrases, des mots ─────────
 
 const cercle = (cx: number, cy: number, r: number, n = 28) => Array.from({ length: n + 1 }, (_, i) => [Math.round(cx + r * Math.cos((i / n) * Math.PI * 2)), Math.round(cy + r * Math.sin((i / n) * Math.PI * 2))]).flat()

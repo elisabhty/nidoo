@@ -1,8 +1,8 @@
-import { Check, Share } from 'lucide-react'
+import { Check, Clock, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { select, success, tap, warn } from '../lib/haptic'
-import { MOT_ESSAIS, type MotLigne, type MotMoi } from '../lib/parties'
+import { MOT_ESSAIS, motBravo, motPresque, msAvantMot, texteAvantMot, type MotLigne, type MotMoi } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { animationsCalmes } from '../lib/fete'
 import { retenirEnvols } from '../lib/envol'
@@ -93,6 +93,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   // le mot, dès que le dernier essai le dévoile (avant que la page le relise)
   const [solution, setSolution] = useState<string | null>(null)
   const [fete, setFete] = useState(false)
+  // la rangée du mot trouvé saute de joie, une lettre après l'autre
+  const [joie, setJoie] = useState<number | null>(null)
   // « Valider » trop tôt, ou un essai qui ne part pas : la rangée tremble, et l'explication s'écrit sous la grille
   // (la relecture du 6 déc. : pas de bannière)
   const [refus, setRefus] = useState<{ texte: string | null; n: number } | null>(null)
@@ -173,6 +175,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       lacher.current()
       // trouvé : les étoiles filent en haut à droite, puis Panda fait sa danse (avec le carillon et les confettis)
       if (r.trouve) {
+        setJoie(rang)
         await pause(animationsCalmes() ? 0 : 950)
         if (present.current) setFete(true)
       }
@@ -212,12 +215,13 @@ export function MotPage({ onClose }: { onClose: () => void }) {
               Mot <em>trouvé</em> !
             </>
           }
-          sous={`En ${motifs.length} essai${motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`}
+          sous={motBravo(motifs.length)}
           etoiles={2}
           onClose={() => setFete(false)}
         />
       )}
-      <p className="shrink-0 text-balance px-5 pt-1 text-center text-note text-brume">Le même mot pour toute la famille, en six essais.</p>
+      {/* la règle, tant qu'on joue ; la grille finie, quand vient le prochain mot */}
+      {fini ? <ProchainMot onArrive={reload} /> : <p className="shrink-0 text-balance px-5 pt-1 text-center text-note text-brume">Le même mot pour toute la famille, en six essais.</p>}
       <FamilleDuMot maLigne={maLigne.current} />
       {/* la grille, au milieu de la place qui reste */}
       <div ref={zone} className="grid flex-1 place-items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART }}>
@@ -242,7 +246,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
                     background: m ? COULEUR[m[k]] : '#FFFFFF',
                     color: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : '#2B2540',
                     boxShadow: m ? 'inset 0 -3px 0 rgba(0,0,0,0.1)' : ch.trim() ? 'inset 0 0 0 2px #B9A6F5' : 'inset 0 0 0 1.5px #E4E0EE',
-                    animation: m && i === essai?.rang ? `jeuTuile 0.5s ease-in-out ${k * 0.11}s both` : enCours && busy && ch.trim() ? `motAttend 0.9s ease-in-out ${0.25 + k * 0.07}s infinite` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
+                    animation: m && i === joie ? `motJoie 0.55s ease-out ${k * 0.07}s both` : m && i === essai?.rang ? `jeuTuile 0.5s ease-in-out ${k * 0.11}s both` : enCours && busy && ch.trim() ? `motAttend 0.9s ease-in-out ${0.25 + k * 0.07}s infinite` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
                   }}
                 >
                   {ch.trim()}
@@ -253,36 +257,29 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         })}
       </div>
       </div>
-      <style>{'@keyframes jeuTuile { 0%, 49.99% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 50%, 100% { background: var(--mot-fond); color: var(--mot-encre); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.1); } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes motAttend { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-3px); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"], [style*="motAttend"], [style*="jeuTuile"] { animation: none !important; } }'}</style>
+      <style>{'@keyframes jeuTuile { 0%, 49.99% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 50%, 100% { background: var(--mot-fond); color: var(--mot-encre); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.1); } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes motJoie { 0%, 100% { transform: none; } 35% { transform: translateY(-11px) scale(1.04); } 65% { transform: translateY(2px) scale(0.98); } } @keyframes motAttend { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-3px); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"], [style*="motAttend"], [style*="motJoie"], [style*="jeuTuile"] { animation: none !important; } }'}</style>
       {/* juste au-dessus du clavier : ce que disent les couleurs ; un essai refusé s'explique à la même place, rien ne bouge */}
-      <div className="grid min-h-6 shrink-0 place-items-center px-4 py-2">
-        {refus?.texte && !fini ? (
+      {!fini && <div className="grid min-h-6 shrink-0 place-items-center px-4 py-2">
+        {refus?.texte ? (
           <p key={refus.n} role="status" className="anim-fondu text-center text-note font-semibold leading-tight text-peche-fonce">{refus.texte}</p>
         ) : (
           <p className="flex flex-wrap justify-center gap-x-3 text-mini leading-tight text-brume">
             {(['2', '1', '0'] as const).map((c) => <span key={c} className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR[c] }} aria-hidden="true" /> {LEGENDE[c]}</span>)}
           </p>
         )}
-      </div>
+      </div>}
 
-      {/* le clavier ; une fois fini, le mot et le partage, à la même place (la grille ne bouge pas) */}
-      <div className="flex shrink-0 flex-col justify-center gap-1.5 px-2" style={{ minHeight: 3 * touche + 2 * ECART }}>
+      {/* le clavier ; une fois fini, la carte du mot, à la même place (la grille ne bouge pas) */}
+      <div className="flex shrink-0 flex-col justify-center gap-1.5 px-2" style={{ minHeight: 3 * touche + 2 * ECART + (fini ? 32 : 0) }}>
         {fini ? (
-          <div className="anim-entre flex flex-col items-center gap-3">
-            <p className="text-center text-note leading-snug text-brume" role="status">
-              <span className="mb-0.5 block font-rond text-titre3 font-bold text-encre">{trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : solution ?? moi?.solution ? <>Le mot était <span className="text-teinte-fonce">{solution ?? moi?.solution}</span></> : 'Grille finie'}</span>
-              Nouveau mot demain
-            </p>
-            {!!motifs.length && (partagee ? (
-              <p className="flex min-h-11 items-center gap-1.5 text-note font-semibold text-brume" role="status">
-                <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta grille est dans le fil
-              </p>
-            ) : (
-              <button type="button" onClick={() => void partager()} disabled={partage} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-semibold text-teinte-fonce disabled:opacity-60">
-                <Share size={17} strokeWidth={2.4} aria-hidden="true" /> {partage ? 'Partage…' : 'Partager ma grille dans le fil'}
-              </button>
-            ))}
-          </div>
+          <CarteFinie
+            motifs={motifs}
+            trouve={trouve}
+            solution={solution ?? moi?.solution ?? null}
+            partagee={partagee}
+            partage={partage}
+            onPartager={() => void partager()}
+          />
         ) : RANGEES.map((r, ri) => (
           // vingt colonnes, deux par lettre : les trois rangées s'arrêtent au même bord
           <div key={r} className="grid gap-x-1" style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}>
@@ -312,6 +309,62 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         ))}
       </div>
     </Page>
+  )
+}
+
+/** La fin de la grille (Elisa, 22 déc. : « mettre bravo, trouvé… de manière UI UX ») : Panda tend les étoiles gagnées, le
+ *  bravo dit comment on l'a trouvé, et le partage est juste dessous. Pas trouvé : le mot, et un mot gentil. */
+function CarteFinie({ motifs, trouve, solution, partagee, partage, onPartager }: {
+  motifs: string[]; trouve: boolean; solution: string | null; partagee: boolean; partage: boolean; onPartager: () => void
+}) {
+  return (
+    <div className="mot-carte anim-entre">
+      <div className="flex items-center gap-3">
+        <span className="mot-carte-panda" aria-hidden="true">
+          <img src="./art/porte-panda.webp" alt="" width={316} height={386} draggable={false} />
+          {trouve && <img className="mot-carte-etoile" src="./art/picto-etoile.webp" alt="" draggable={false} />}
+        </span>
+        <div className="min-w-0 flex-1" role="status">
+          <p className="font-rond text-titre2 font-extrabold leading-[1.08] text-encre [text-wrap:balance]">
+            {trouve ? 'Bravo, trouvé !' : solution ? <>C’était <span className="text-teinte-fonce">{solution}</span></> : 'Grille finie'}
+          </p>
+          <p className="mt-1 text-note leading-snug text-brume [text-wrap:balance]">{trouve ? motBravo(motifs.length) : motPresque(motifs)}</p>
+          {trouve && (
+            <p className="mot-carte-gain">+2 <img src="./art/picto-etoile.webp" alt="étoiles" className="h-[17px] w-[17px]" /> pour la maison</p>
+          )}
+        </div>
+      </div>
+      {!!motifs.length && (
+        // le même bouton, partagé ou non : il change d'état sans que rien ne bouge
+        <button type="button" onClick={onPartager} disabled={partage || partagee} aria-live="polite"
+          className={`mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-4 text-sous font-bold transition-colors duration-300 ${partagee ? 'bg-white/75 text-vert-fonce' : 'presse ios-primary btn-fondu text-white'}`}>
+          {partagee ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <Share size={18} strokeWidth={2.4} aria-hidden="true" />}
+          {partagee ? 'Ta grille est dans le fil' : partage ? 'Partage…' : 'Partager ma grille'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** « Prochain mot dans 41 min » ; à minuit, il arrive tout seul. */
+function ProchainMot({ onArrive }: { onArrive: () => unknown }) {
+  const [ms, setMs] = useState(() => msAvantMot())
+  const arrive = useRef(onArrive)
+  arrive.current = onArrive
+  useEffect(() => {
+    let avant = msAvantMot()
+    const t = window.setInterval(() => {
+      const n = msAvantMot()
+      if (n > avant) arrive.current()
+      avant = n
+      setMs(n)
+    }, 5000)
+    return () => window.clearInterval(t)
+  }, [])
+  return (
+    <p className="anim-fondu flex shrink-0 items-center justify-center gap-1.5 px-5 pt-1 text-note text-brume">
+      <Clock size={14} strokeWidth={2.4} aria-hidden="true" /> Prochain mot {texteAvantMot(ms)}
+    </p>
   )
 }
 
