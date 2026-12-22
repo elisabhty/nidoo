@@ -715,7 +715,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                             {m.batch && m.pret ? (
                               // cuisiné : il n'y a plus qu'à le réchauffer (un toucher rouvre Batch, pour décocher)
                               <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${nom} : déjà préparé, à réchauffer. Ouvrir Batch`} className="presse cible flex max-w-full items-center gap-1 text-left font-bold text-[#1E7A4C]">
-                                <Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 truncate">Prêt, à réchauffer</span>
+                                <Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 truncate">Prêt, à réchauffer</span> <ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
                               </button>
                             ) : m.batch ? (
                               // un plat du batch n'est pas encore préparé : on invite à aller dans Batch (Elisa, 14 déc.)

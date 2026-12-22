@@ -433,9 +433,12 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                       : null}
                   </div>
                   {aCuisiner.length > 0 && !erreur && (
-                    <button type="button" aria-pressed={fait} onClick={(e) => cocher(e.currentTarget)} aria-label={`${nom} : ${fait ? 'fait' : 'à faire'}. ${fait ? 'Revenir à « à faire »' : 'Marquer comme fait'}`}
-                      className={`presse cible flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold transition-colors duration-200 ${fait ? 'bg-vert-doux text-vert-fonce' : 'text-encre shadow-[inset_0_0_0_1.5px_#D9D3E6]'}`}>
-                      {fait ? <>Fait <Check key="ok" size={15} strokeWidth={3.2} className="coche-saut" aria-hidden="true" /></> : 'À faire'}
+                    // un rond à cocher, et dessous où il en est : « À faire » seul dans son cadre se lisait comme une information
+                    // (Elisa, 22 déc., du repas de bébé ; les mêmes mots et le même vert que sa fiche)
+                    <button type="button" data-etat aria-pressed={fait} onClick={(e) => cocher(e.currentTarget)} aria-label={`${nom} : ${fait ? 'fait' : 'à faire'}. ${fait ? 'Revenir à « à faire »' : 'Marquer comme fait'}`}
+                      className="presse cible -mr-1 flex min-w-[52px] shrink-0 flex-col items-center gap-1">
+                      <span key={String(fait)} className={`grid h-10 w-10 place-items-center rounded-full ${fait ? 'coche-saut bg-vert-fonce text-white' : 'bg-carte text-encre/30 shadow-[inset_0_0_0_2px_#CFC6E6]'}`} aria-hidden="true"><Check size={20} strokeWidth={3} /></span>
+                      <span className={`whitespace-nowrap text-mini font-bold leading-tight ${fait ? 'text-vert-fonce' : 'text-encre/75'}`} aria-hidden="true">{fait ? 'Fait' : 'À faire'}</span>
                     </button>
                   )}
                 </div>
