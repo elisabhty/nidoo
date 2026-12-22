@@ -122,6 +122,34 @@ export function jouer(name: Son, volume = 0.9) {
   })
 }
 
+/** Une note de harpe, fabriquée sur place (aucun fichier) : le ciel de « La maison s'éveille ». `degre` : de la plus
+ *  grave (0) à la plus aiguë, sur une gamme où tout sonne ensemble ; `dans` : dans combien de secondes. */
+const GAMME = [293.66, 349.23, 392, 440, 523.25, 587.33, 698.46, 783.99, 880, 1046.5]
+export function note(degre: number, dans = 0, volume = 0.14) {
+  if (!sonsActives()) return
+  const c = audio()
+  if (!c) return
+  try {
+    if (c.state !== 'running') void c.resume().catch(() => undefined)
+    const t = c.currentTime + dans
+    const f = GAMME[Math.max(0, Math.min(GAMME.length - 1, Math.round(degre)))]
+    for (const [k, v] of [[1, 1], [2, 0.32], [3, 0.09]]) {
+      const o = c.createOscillator()
+      const g = c.createGain()
+      o.type = 'sine'
+      o.frequency.value = f * k
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(volume * v, t + 0.012)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7 / k)
+      o.connect(g).connect(c.destination)
+      o.start(t)
+      o.stop(t + 1.8 / k)
+    }
+  } catch {
+    /* pas de son, pas grave */
+  }
+}
+
 /** Un craquement de plus en plus net, puis deux notes quand le billet sort. */
 export function sonBiscuit(etape: 1 | 2 | 3) {
   if (!sonsActives()) return

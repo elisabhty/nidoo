@@ -1,7 +1,7 @@
 // « On installe la maison » (Elisa, 17 déc.) : juste après la création (ou l'arrivée) dans une maison, quelques
 // questions courtes qui la remplissent pour de vrai : qui vit là, ses journées, les emplois du temps, les repas, les
-// notifications, la position, les contacts, les premières choses. Une question par page, chacune se passe, et on
-// reprend où on en était si on a fermé l'appli. Ici : les règles seulement (src/screens/Installation.tsx les affiche).
+// contacts, les premières choses ; et pour finir, la maison s'éveille (la voix, le ciel, le signe : src/screens/Eveil.tsx).
+// Une question par page, chacune se passe, et on reprend où on en était si on a fermé l'appli. Ici : les règles seulement (src/screens/Installation.tsx les affiche).
 //
 // Qui remplit l'emploi du temps ? (Elisa : « normalement c'est l'enfant qui doit mettre son planning, ça dépend de
 // l'âge aussi ») :
@@ -20,7 +20,7 @@ export type Niveau = 'bebe' | 'maternelle' | 'primaire' | 'college' | 'lycee'
  *  en formation » (le nom est resté, pour les réponses déjà gardées) ; « enfants » : je m'occupe d'un ou plusieurs enfants. */
 export type Journee = 'travail' | 'etudes' | 'reconversion' | 'maison' | 'retraite' | 'enfants' | 'primaire' | 'college' | 'lycee'
 export type Role = 'cree' | 'rejoint'
-export type Page = 'famille' | 'moi' | 'plannings' | 'allergies' | 'gouts' | 'notifs' | 'position' | 'contacts' | 'debut'
+export type Page = 'famille' | 'moi' | 'plannings' | 'allergies' | 'gouts' | 'contacts' | 'debut' | 'voix' | 'position' | 'notifs'
 
 /** Un enfant annoncé, qui arrivera avec son téléphone : il n'est pas créé ici (il le serait deux fois). */
 export type Attendu = { id: string; prenom: string; niveau: Niveau }
@@ -34,6 +34,8 @@ export type Installation = {
   journees: Journee[]
   /** la page « On personnalise ton expérience » est passée : en reprenant, on revient droit à la question */
   commence?: boolean
+  /** ce qu'on a dit à sa maison (« La maison s'éveille ») : sa première tâche, et le jour s'il y en a un */
+  dite?: { titre: string; jour: string | null; /** confiée à un autre que moi : c'est à lui qu'elle sera rappelée */ autre?: boolean }
   /** « Finir plus tard » : elle ne se rouvre plus toute seule, on la retrouve dans Famille › Réglages */
   pause?: boolean
 }
@@ -65,31 +67,32 @@ export function monEmploiDuTemps(j: readonly Journee[]): { titre: string; detail
   return null
 }
 
+/** L'ordre des pages. Les trois dernières ne font qu'une histoire, « La maison s'éveille » (Elisa, 22 déc. : « prendre en
+ *  compte les autorisations, micro, position, etc. […] vraiment immersif ») : ce qu'on dit à sa maison (le micro) monte
+ *  au ciel, le vrai, celui d'ici (la position), et redescend allumer la lanterne (les notifications). */
+const ORDRE: readonly Page[] = ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'contacts', 'debut', 'voix', 'position', 'notifs']
+export const EVEIL: readonly Page[] = ['voix', 'position', 'notifs']
+
 /** Les pages, dans l'ordre. Elles ne se montrent que si elles ont quelque chose à demander. */
-export function pagesDe(o: { role: Role; enfant: boolean; plannings: boolean; cuisineFaite: boolean; notifsFaites: boolean }): Page[] {
-  const l: (Page | false)[] = [
+export function pagesDe(o: { role: Role; enfant: boolean; plannings: boolean; cuisineFaite: boolean }): Page[] {
+  const non: (Page | false)[] = [
     // celui qui rejoint ne refait pas la maison : elle est déjà remplie par celle qui l'a créée
-    o.role === 'cree' && 'famille',
-    'moi',
-    o.plannings && 'plannings',
-    o.role === 'cree' && !o.cuisineFaite && 'allergies',
-    o.role === 'cree' && !o.cuisineFaite && 'gouts',
-    !o.notifsFaites && 'notifs',
-    'position',
+    o.role !== 'cree' && 'famille',
+    !o.plannings && 'plannings',
+    (o.role !== 'cree' || o.cuisineFaite) && 'allergies',
+    (o.role !== 'cree' || o.cuisineFaite) && 'gouts',
     // un enfant ne tient pas les contacts d'urgence de la maison
-    !o.enfant && 'contacts',
-    'debut',
+    o.enfant && 'contacts',
   ]
-  return l.filter((p): p is Page => !!p)
+  return ORDRE.filter((p) => !non.includes(p))
 }
 
 /** La page d'après (ou d'avant) ; null : il n'y en a plus. La page gardée peut avoir disparu entre-temps. */
 export function pageVoisine(pages: readonly Page[], page: Page, sens: 1 | -1): Page | null {
   const i = pages.indexOf(page)
   if (i >= 0) return pages[i + sens] ?? null
-  const ordre: Page[] = ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'notifs', 'position', 'contacts', 'debut']
-  const rang = ordre.indexOf(page)
-  return sens === 1 ? pages.find((p) => ordre.indexOf(p) > rang) ?? null : [...pages].reverse().find((p) => ordre.indexOf(p) < rang) ?? null
+  const rang = ORDRE.indexOf(page)
+  return sens === 1 ? pages.find((p) => ORDRE.indexOf(p) > rang) ?? null : [...pages].reverse().find((p) => ORDRE.indexOf(p) < rang) ?? null
 }
 
 // ───────── « On personnalise ton expérience » (Elisa, 17 déc. : « un truc qui fait 0, 1 %, 2 %, 3 %, qui tourne ») ─────────
@@ -99,7 +102,7 @@ export function pageVoisine(pages: readonly Page[], page: Page, sens: 1 | -1): P
  *  sur lui. */
 const DEJA: Record<Role, number> = { cree: 8, rejoint: 6 }
 /** Les pages qu'on attend ensuite (il peut y en avoir un peu moins : voir pagesDe). */
-const PREVUES: Record<Role, number> = { cree: 9, rejoint: 5 }
+const PREVUES: Record<Role, number> = { cree: 10, rejoint: 6 }
 /** La barre de lumière pendant la création, de 0 à 1 : la même que celle des questions qui suivent, elle ne repart pas de
  *  zéro (Elisa, 17 déc. : « pas homogène »). */
 export const avance = (role: Role, faites: number) => Math.min(faites, DEJA[role]) / (DEJA[role] + PREVUES[role])
@@ -113,7 +116,7 @@ export function resumeInstallation(o: {
   proches: readonly string[]; attendus: readonly string[]; plannings: number
   /** null : les repas n'ont pas été réglés */
   repas: { allergies: readonly string[]; regimes: readonly string[]; evites: number } | null
-  notifs: boolean; position: boolean; contact: string | null
+  notifs: boolean; position: boolean; contact: string | null; /** dite à voix haute à sa maison */ dite?: string | null
 }): string[] {
   const l = ['Ton profil et ton personnage']
   if (o.proches.length) l.push(`Ta famille\u00a0: ${o.proches.length > 3 ? `${o.proches.length + 1} personnes` : `toi, ${enListe(o.proches)}`}`)
@@ -128,6 +131,7 @@ export function resumeInstallation(o: {
     if (evites && !allergies.length && !regimes.length) l.push(evites > 1 ? `${evites} aliments évités` : 'Un aliment évité')
     if (!allergies.length && !regimes.length && !evites) l.push('Repas\u00a0: on mange de tout')
   }
+  if (o.dite) l.push(`Ta première tâche\u00a0: ${o.dite}`)
   if (o.notifs) l.push('Tes rappels sont activés')
   if (o.position) l.push('Ta place sur la carte')
   if (o.contact) l.push(`En cas d’urgence\u00a0: ${o.contact}`)
@@ -138,7 +142,6 @@ export function resumeInstallation(o: {
 
 const cle = (fid: string) => `nidoo.installation.${fid}`
 const cleJournees = (membre: string) => `nidoo.journees.${membre}`
-const PAGES: readonly string[] = ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'notifs', 'position', 'contacts', 'debut']
 
 export const installationVide = (role: Role): Installation => ({ role, page: role === 'cree' ? 'famille' : 'moi', niveaux: {}, attendus: [], journees: [] })
 
@@ -150,11 +153,12 @@ export function lireInstallation(fid: string): Installation | null {
     const vide = installationVide(v.role)
     return {
       role: v.role,
-      page: PAGES.includes(v.page ?? '') ? v.page! : vide.page,
+      page: (ORDRE as readonly string[]).includes(v.page ?? '') ? v.page! : vide.page,
       niveaux: v.niveaux && typeof v.niveaux === 'object' ? v.niveaux : {},
       attendus: Array.isArray(v.attendus) ? v.attendus.filter((a) => !!a && typeof a.prenom === 'string') : [],
       journees: Array.isArray(v.journees) ? v.journees : [],
       ...(v.commence ? { commence: true } : {}),
+      ...(v.dite && typeof v.dite.titre === 'string' ? { dite: { titre: v.dite.titre, jour: v.dite.jour ?? null, ...(v.dite.autre ? { autre: true } : {}) } } : {}),
       ...(v.pause ? { pause: true } : {}),
     }
   } catch {

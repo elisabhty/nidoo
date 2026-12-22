@@ -1,0 +1,163 @@
+/* « La maison s'éveille » (src/screens/Eveil.tsx) : la même nuit que le parcours, plus profonde ; la maison éteinte sur son
+   île, le vrai ciel derrière elle. Le décor vit dans .ev-fond, sous la page ; les textes et le bouton restent à leur place. */
+.ev-fond { position:absolute; inset:0; z-index:0; overflow:hidden; --y:0%; --s:1 }
+.ev-fond > * { position:absolute; inset:0; pointer-events:none }
+.ev-nuit { background:linear-gradient(180deg,#1a0d4e 0,#25155f 34%,#3a2390 72%,#26135c 100%); opacity:0; transition:opacity 1.5s ease }
+.ev-fond[data-pret] .ev-nuit { opacity:1 }
+.ev-aube { opacity:0; transition:opacity 2.2s ease .1s;
+  background:radial-gradient(120% 46% at 50% 82%,#ffb48a8c 0,#f38fb457 38%,transparent 74%),linear-gradient(180deg,#4a2bb0 0,#7a48d0 52%,#b277d8 78%,#5a35ad 100%) }
+.ev-fond[data-reveillee] .ev-aube { opacity:.9 }
+.ev-ciel { width:100%; height:100%; opacity:0; transition:opacity 1.4s ease .1s }
+.ev-fond[data-pret] .ev-ciel { opacity:1 }
+
+/* ——— La caméra : près de la maison, puis levée vers le ciel, puis revenue à sa porte ——— */
+.ev-monde { transform-origin:50% 100%; transform:translateY(var(--y)) scale(var(--s)); transition:transform 1.8s cubic-bezier(.5,.02,.16,1) }
+/* on recule : la maison devient toute petite sous le ciel, posée au-dessus de la carte */
+.ev-fond[data-scene=position] { --y:-5%; --s:.76 }
+.ev-fond[data-scene=position]:is([data-ciel=file],[data-ciel=pose]) { --y:calc(-150px - 2.6%); --s:.56 }
+.ev-fond[data-scene=notifs] { --y:0%; --s:1.03 }
+/* la petite ligne d'accord tient entre la maison et le bouton */
+.ev-fond[data-accord] { --y:-34px }
+.ev-fond[data-scene=position][data-accord] { --y:calc(-5% - 22px) }
+/* après, « C'est prêt » garde la lumière du matin */
+.ev-fond[data-fin] :is(.ev-nuit,.ev-aube) { transition:none }
+.ev-fond[data-fin] .ev-aube { opacity:.62 }
+
+/* ——— La maison ——— */
+.mn { position:absolute; left:50%; bottom:calc(max(14px,var(--sab,0px) - 8px) + 112px); width:min(344px,86vw,41vh); width:min(344px,86vw,41dvh); aspect-ratio:1/.93; transform:translateX(-50%) }
+.mn img { display:block; width:100%; -webkit-user-drag:none; user-select:none; -webkit-user-select:none }
+.mn > span { position:absolute }
+.mn-jour { position:absolute; inset:0; opacity:0; transition:opacity 1.8s ease }
+.mn[data-reveillee] .mn-jour { opacity:1 }
+.mn-halo { left:-14%; right:-14%; top:-8%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#ffce8a4d,#c9a2ff33 42%,transparent 70%); opacity:.25; transition:opacity 1.6s }
+.mn[data-reveillee] .mn-halo { opacity:1 }
+.mn-terre { left:-3%; width:106%; bottom:0; filter:drop-shadow(0 20px 18px #0d063699) }
+.mn-sol { left:14%; right:12%; bottom:7%; height:24%; border-radius:50%; background:radial-gradient(closest-side,#ffc266a6,#ffb45238 55%,transparent); opacity:0 }
+.mn-arbre { left:-1%; bottom:22%; width:29%; transform-origin:50% 96% }
+.mn-maison { left:50%; bottom:19%; width:69%; transform:translateX(-50%) }
+.mn-vitre { position:absolute; inset:0; opacity:0; will-change:opacity }
+.mn-vitre img { position:absolute; inset:0 }
+.mn-vitre i { position:absolute; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background:radial-gradient(circle,#ffc56b80,#ffae4a2e 45%,transparent 70%) }
+.mn-fleurs { right:-2%; bottom:19%; width:20% }
+.mn-lanterne { right:7%; bottom:5.5%; width:21% }
+.mn-lanterne i { position:absolute; left:-85%; top:-62%; width:270%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#ffd98fd9,#ffb14d5c 34%,transparent 68%); opacity:0; transition:opacity .7s ease }
+.mn-flamme { position:absolute; inset:0; opacity:0; transition:opacity .45s ease; filter:drop-shadow(0 0 8px #ffb84f) }
+.mn[data-lanterne] :is(.mn-lanterne i,.mn-flamme) { opacity:1 }
+.mn-mochi { left:2%; bottom:2%; width:28% }
+.mn-mochi img, .mn-animal { filter:brightness(.6) saturate(.82) drop-shadow(0 6px 5px #0d063699); transition:filter 1.8s ease }
+.mn-animal { left:34%; bottom:1%; width:21% }
+.mn[data-attentive] .mn-mochi img { filter:brightness(.8) saturate(.95) drop-shadow(0 6px 5px #0d063699) }
+.mn[data-reveillee] :is(.mn-mochi img,.mn-animal) { filter:drop-shadow(0 6px 5px #1c2b0a73) }
+
+/* ——— La page ——— */
+.pc[data-etape=eveil] .pc-page { position:relative; padding-bottom:6px }
+.pc[data-etape=eveil] .pc-corps { overflow:hidden; -webkit-mask-image:none; mask-image:none }
+.pc[data-etape=eveil] :is(.pc-tete,.pc-pied) { z-index:2 }
+.ev { flex:1 1 0; display:flex; flex-direction:column; min-height:0 }
+.ev-haut { flex:none; position:relative; z-index:1 }
+.ev-haut .pc-titre { text-shadow:0 2px 18px #12083ecc }
+.ev-haut .pc-sous { text-shadow:0 1px 10px #12083ee6 }
+.ev-regard { flex:1 1 0; min-height:0; margin:0 calc(var(--bord) * -1); touch-action:none }
+.ev[data-scene=position] .ev-regard { pointer-events:auto; cursor:grab }
+
+/* ce qu'on pourrait lui dire, à peine écrit dans le ciel */
+.ev-exemple { flex:none; margin:18px auto 0; font-family:var(--font-rond); font-size:19px; font-weight:500; line-height:1.25; color:#ffe3ab; text-shadow:0 0 18px #ffbf5e80; text-wrap:balance }
+/* la phrase, qui s'écrit pendant qu'on parle */
+.ev-parole { min-height:2.3em; display:flex; flex-wrap:wrap; align-items:center; align-content:center; justify-content:center; gap:0 .26em; margin:0 auto; max-width:13em; font-family:var(--font-rond); font-size:clamp(29px,8.8vw,38px); font-weight:600; line-height:1.14; letter-spacing:-.015em; color:#fff; text-shadow:0 0 26px #ffc56ab3,0 2px 14px #12083e }
+.ev-parole span { max-width:100%; overflow-wrap:anywhere }
+.ev-points { display:flex; gap:9px }
+.ev-points i { width:11px; height:11px; border-radius:50%; background:#ffe1a6; box-shadow:0 0 16px 3px #ffc05e99 }
+.ev-compris { display:flex; align-items:center; justify-content:center; gap:7px; color:#ffe3ab }
+.ev-compris svg, .ev-lu svg { flex:none; width:17px; height:17px; stroke-width:3.2; color:#aef5cf }
+.ev-ecrire { flex:none; margin-top:18px }
+.ev-lu { display:flex; align-items:center; justify-content:center; gap:7px; min-height:24px; margin-top:9px; font-size:15.5px; font-weight:700; color:#ffe3ab; text-shadow:0 1px 8px #12083e }
+.ev-accord { flex:none; margin:0 auto; max-width:36ch; font-size:13.5px; line-height:1.3; text-wrap:balance; font-weight:650; color:var(--lavande); text-shadow:0 1px 8px #12083e }
+
+/* sa place sur la carte, et son pays */
+.ev-carte { flex:none; width:100%; max-width:440px; margin:0 auto; padding:4px 15px; border-radius:23px; text-align:left; background:#2d1a74e0; box-shadow:inset 0 0 0 1px #ffffff2b,0 18px 40px -20px #0b0430 }
+.ev-ligne { display:flex; align-items:center; gap:13px; min-height:62px }
+.ev-ligne > span:nth-child(2) { flex:1; min-width:0 }
+.ev-ligne b { display:block; font-size:16.5px; line-height:1.25; font-weight:800 }
+.ev-ligne small { display:block; margin-top:1px; font-size:13.5px; line-height:1.3; font-weight:600; color:var(--lavande) }
+.ev-icone { flex:none; display:grid; place-items:center; width:42px; height:42px; border-radius:14px; background:#ffffff24; color:#ffe1a6 }
+.ev-icone svg { width:21px; height:21px; stroke-width:2.4 }
+.ev-pays { min-height:46px; border-top:1px solid #ffffff1f; font-size:14.5px; font-weight:700 }
+.ev-carte > .ev-pays:first-child { border-top:0 }
+.ev-drapeau { flex:none; width:42px; text-align:center; font-size:21px; line-height:1 }
+.ev-pays button { flex:none; min-height:44px; margin-right:-8px; padding:0 8px; font-weight:800; color:#fff }
+.ev-mot { margin:0; padding:8px 0 10px; font-size:14px; line-height:1.4; font-weight:650; color:var(--lavande) }
+.ev-mot strong { color:#fff }
+.ev-mot a { font-weight:800; color:#fff; text-decoration:underline; text-underline-offset:2px }
+
+/* une notification de l'iPhone */
+.ev-avis { flex:none; display:flex; align-items:center; gap:11px; width:100%; max-width:400px; margin:18px auto 0; padding:11px 14px 11px 12px; border-radius:23px; text-align:left; color:#1d1a2b; background:#fffffff0; box-shadow:0 18px 40px -16px #0b0430b3 }
+.ev-avis img { flex:none; width:38px; height:38px; border-radius:9.5px }
+.ev-avis span { flex:1; min-width:0 }
+.ev-avis b { display:block; font-size:15.5px; line-height:1.25; font-weight:800; overflow-wrap:anywhere }
+.ev-avis small { display:block; font-size:14.5px; line-height:1.3; font-weight:600; color:#4b4660; overflow-wrap:anywhere }
+.ev-avis time { flex:none; align-self:flex-start; padding-top:1px; font-size:12.5px; font-weight:600; color:#6f6a84 }
+.ev-avis[data-fantome] { color:#fff; background:#ffffff14; box-shadow:inset 0 0 0 1.5px #ffffff38 }
+.ev-avis[data-fantome] img { opacity:.55 }
+.ev-avis[data-fantome] :is(small,time) { color:var(--lavande) }
+
+/* le bouton qui écoute : doré, comme la lumière des fenêtres */
+.pc-suite[data-ecoute] { color:#4a2c05; background:linear-gradient(180deg,#fff1cf 30%,#ffcf7d); box-shadow:0 0 0 1px #fff3d199,0 0 44px -4px #ffbf5ecc }
+.ev-barres { display:flex; align-items:center; gap:3px; height:20px }
+.ev-barres i { width:3.5px; height:100%; border-radius:9px; background:currentColor; transform:scaleY(.35) }
+
+/* pendant qu'on écrit, le clavier prend la place de la maison : elle attend plus bas, seules les étoiles restent */
+.ev-monde > * { transition:opacity .28s ease }
+[data-keyboard] .ev-monde > * { opacity:0 }
+[data-keyboard] .pc[data-etape=eveil] .pc-page { padding-top:6px }
+[data-keyboard] .ev-ecrire { margin-top:12px }
+
+@media (max-height:700px) {
+  .ev-exemple { margin-top:10px; font-size:17px }
+  .ev-avis { margin-top:12px }
+  .ev-ligne { min-height:56px }
+}
+@media (max-height:600px) {
+  .pc[data-etape=eveil] .pc-page { padding-top:10px }
+  .mn { width:min(230px,38vh); width:min(230px,38dvh) }
+  .ev-pays { min-height:44px }
+  [data-keyboard] .ev-texte .pc-sous { display:none }
+  .ev-fond[data-scene=notifs] { --s:.86 }
+  .ev-fond[data-scene=position]:is([data-ciel=file],[data-ciel=pose]) { --s:.44; --y:calc(-176px - 1%) }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .ev-monde { animation:ev-leve 1.7s cubic-bezier(.2,.8,.2,1) both }
+  .mn { animation:ev-flotte 6s ease-in-out infinite alternate }
+  .mn-arbre { animation:ile-vent 4.4s ease-in-out infinite alternate }
+  .mn-mochi img { transform-origin:50% 100%; animation:pc-respire 3.4s ease-in-out infinite alternate }
+  .mn[data-reveillee] .mn-mochi { animation:pc-saute .7s .2s cubic-bezier(.3,1.5,.5,1) 2 }
+  .mn[data-lanterne] .mn-lanterne { transform-origin:50% 100%; animation:pc-saute .6s cubic-bezier(.3,1.5,.5,1) }
+  .mn[data-lanterne] .mn-lanterne i { animation:ev-lampe 3.2s ease-in-out .8s infinite alternate }
+  .ev-texte > .pc-titre { animation:ev-parait .7s .12s cubic-bezier(.2,.8,.2,1) both }
+  .ev-texte > .pc-sous { animation:ev-parait .7s .26s cubic-bezier(.2,.8,.2,1) both }
+  .ev-exemple { animation:ev-exemple 3.2s ease both }
+  .ev-parole span { animation:ev-mot .55s cubic-bezier(.2,.8,.2,1) both }
+  .ev-points i { animation:ev-point 1.1s ease-in-out infinite alternate }
+  .ev-points i:nth-child(2) { animation-delay:.18s }
+  .ev-points i:nth-child(3) { animation-delay:.36s }
+  .ev-parole[data-part] { animation:ev-part .46s cubic-bezier(.6,0,.9,.4) both }
+  .ev-ecrire, .ev-carte { animation:ev-parait .7s .3s cubic-bezier(.2,.8,.2,1) both }
+  .ev-accord { animation:ev-parait .8s .8s both }
+  .ev-avis[data-fantome] { animation:ev-parait .8s .4s cubic-bezier(.2,.8,.2,1) both }
+  .ev-avis:not([data-fantome]) { animation:ev-tombe .75s .55s cubic-bezier(.2,1.1,.3,1.08) both }
+  .ev-barres i { animation:ev-barre .62s ease-in-out infinite alternate }
+  .ev-barres i:nth-child(2) { animation-duration:.44s; animation-delay:-.2s }
+  .ev-barres i:nth-child(3) { animation-duration:.53s; animation-delay:-.35s }
+  .ev-barres i:nth-child(4) { animation-duration:.7s; animation-delay:-.1s }
+}
+@media (prefers-reduced-motion:reduce) { .ev-monde, .ev-nuit, .ev-aube, .ev-ciel, .mn-jour { transition-duration:.01s } }
+@keyframes ev-leve { from { opacity:0; transform:translateY(24%) scale(.9) } }
+@keyframes ev-flotte { from { transform:translate(-50%,3px) } to { transform:translate(-50%,-6px) } }
+@keyframes ev-lampe { from { opacity:.78 } to { opacity:1 } }
+@keyframes ev-parait { from { opacity:0; transform:translateY(12px); filter:blur(6px) } }
+@keyframes ev-exemple { 0% { opacity:0; filter:blur(7px); transform:translateY(8px) } 22%,78% { opacity:1; filter:none; transform:none } 100% { opacity:0; filter:blur(7px); transform:translateY(-8px) } }
+@keyframes ev-mot { from { opacity:0; filter:blur(9px); transform:translateY(20px) scale(.9) } }
+@keyframes ev-point { from { opacity:.4; transform:scale(.7) } to { opacity:1; transform:scale(1.05) } }
+@keyframes ev-part { to { opacity:0; transform:scale(.06); filter:blur(5px) } }
+@keyframes ev-tombe { from { opacity:0; transform:translateY(-120%) scale(.86) } }
+@keyframes ev-barre { from { transform:scaleY(.28) } to { transform:scaleY(1) } }

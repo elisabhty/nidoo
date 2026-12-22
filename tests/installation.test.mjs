@@ -36,28 +36,32 @@ test('« Chacun son rythme » propose ce qui sert, d’après les journées', ()
 })
 
 test('seules les pages utiles se montrent', () => {
-  const tout = { role: 'cree', enfant: false, plannings: true, cuisineFaite: false, notifsFaites: false }
-  assert.deepEqual(I.pagesDe(tout), ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'notifs', 'position', 'contacts', 'debut'])
+  const tout = { role: 'cree', enfant: false, plannings: true, cuisineFaite: false }
+  // « La maison s'éveille » finit toujours l'installation : la voix, le ciel, le signe
+  assert.deepEqual(I.pagesDe(tout), ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'contacts', 'debut', 'voix', 'position', 'notifs'])
   // celui qui rejoint ne refait pas la maison ; un enfant ne tient pas les contacts d'urgence
-  assert.deepEqual(I.pagesDe({ ...tout, role: 'rejoint', enfant: true }), ['moi', 'plannings', 'notifs', 'position', 'debut'])
-  assert.deepEqual(I.pagesDe({ ...tout, plannings: false, cuisineFaite: true, notifsFaites: true }), ['famille', 'moi', 'position', 'contacts', 'debut'])
+  assert.deepEqual(I.pagesDe({ ...tout, role: 'rejoint', enfant: true }), ['moi', 'plannings', 'debut', 'voix', 'position', 'notifs'])
+  assert.deepEqual(I.pagesDe({ ...tout, plannings: false, cuisineFaite: true }), ['famille', 'moi', 'contacts', 'debut', 'voix', 'position', 'notifs'])
+  assert.deepEqual(I.EVEIL, I.pagesDe(tout).slice(-3))
 })
 
 test('la page d’après, même si celle où l’on était a disparu', () => {
-  const pages = ['famille', 'moi', 'position', 'debut']
-  assert.equal(I.pageVoisine(pages, 'moi', 1), 'position')
+  const pages = ['famille', 'moi', 'contacts', 'voix', 'position']
+  assert.equal(I.pageVoisine(pages, 'moi', 1), 'contacts')
   assert.equal(I.pageVoisine(pages, 'famille', -1), null)
-  assert.equal(I.pageVoisine(pages, 'debut', 1), null)
-  // les notifications viennent d'être acceptées : leur page n'est plus dans la liste
-  assert.equal(I.pageVoisine(pages, 'notifs', 1), 'position')
-  assert.equal(I.pageVoisine(pages, 'notifs', -1), 'moi')
+  assert.equal(I.pageVoisine(pages, 'position', 1), null)
+  // plus d'emploi du temps à remplir : la page où l'on était n'est plus dans la liste
+  assert.equal(I.pageVoisine(pages, 'plannings', 1), 'contacts')
+  assert.equal(I.pageVoisine(pages, 'plannings', -1), 'moi')
+  // une installation commencée avant « La maison s'éveille » (les notifications venaient avant les contacts) se reprend
+  assert.equal(I.pageVoisine(['moi', 'debut', 'voix', 'position', 'notifs'], 'contacts', 1), 'debut')
 })
 
 test('le pourcentage est vrai : le profil et la maison comptent déjà', () => {
-  assert.equal(I.pourcentage('cree', 9, 0), 47)
-  assert.equal(I.pourcentage('cree', 9, 9), 100)
-  assert.equal(I.pourcentage('rejoint', 5, 0), 55)
-  for (let k = 1; k <= 9; k++) assert.ok(I.pourcentage('cree', 9, k) > I.pourcentage('cree', 9, k - 1))
+  assert.equal(I.pourcentage('cree', 10, 0), 44)
+  assert.equal(I.pourcentage('cree', 10, 10), 100)
+  assert.equal(I.pourcentage('rejoint', 6, 0), 50)
+  for (let k = 1; k <= 10; k++) assert.ok(I.pourcentage('cree', 10, k) > I.pourcentage('cree', 10, k - 1))
 })
 
 test('le résumé ne dit que ce qui a vraiment été réglé', () => {
@@ -70,6 +74,7 @@ test('le résumé ne dit que ce qui a vraiment été réglé', () => {
   )
   assert.ok(I.resumeInstallation({ ...rien, repas: { allergies: [], regimes: [], evites: 0 } }).includes(`Repas${N}: on mange de tout`))
   assert.ok(I.resumeInstallation({ ...rien, repas: { allergies: [], regimes: [], evites: 2 } }).includes('2 aliments évités'))
+  assert.ok(I.resumeInstallation({ ...rien, dite: 'Appeler le dentiste' }).includes(`Ta première tâche${N}: Appeler le dentiste`))
   assert.ok(I.resumeInstallation({ ...rien, proches: ['a', 'b', 'c', 'd'] }).includes(`Ta famille${N}: 5 personnes`))
 })
 
@@ -156,7 +161,7 @@ test('un rendez-vous du téléphone devient un événement de Nidoo', () => {
 })
 
 test('la barre est la même du début à la fin : les questions de la maison repartent où la création s’arrête', () => {
-  for (const [role, pages, etapes] of [['cree', 9, 8], ['rejoint', 5, 6]]) {
+  for (const [role, pages, etapes] of [['cree', 10, 8], ['rejoint', 6, 6]]) {
     assert.equal(I.avance(role, 0), 0)
     for (let k = 1; k <= etapes; k++) assert.ok(I.avance(role, k) > I.avance(role, k - 1))
     assert.equal(Math.round(100 * I.avance(role, etapes)), I.pourcentage(role, pages, 0))

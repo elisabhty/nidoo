@@ -72,3 +72,14 @@ export async function premiereNotification(prenom: string) {
     /* pas grave */
   }
 }
+
+/** Le premier signe de la maison (« La maison s'éveille ») : une vraie notification, tout de suite après l'accord, avec
+ *  ce qu'on vient de lui dire. */
+export async function premierSigne(titre: string, corps: string) {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    await LocalNotifications.schedule({ notifications: [{ id: 1, title: titre, body: corps, schedule: { at: new Date(Date.now() + 1300) } }] })
+  } catch {
+    /* pas grave */
+  }
+}

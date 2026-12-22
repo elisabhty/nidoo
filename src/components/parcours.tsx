@@ -55,11 +55,12 @@ export type Pied = {
   /** rien de choisi, et on peut passer : le même bouton, en contour */
   contour?: boolean
   attente?: boolean
+  /** il écoute : le bouton bat au rythme de la voix */ ecoute?: boolean
   /** le lien sous le bouton (« Plus tard », « J’ai un code »…) */
   second?: { label: ReactNode; icone?: ReactNode; go: () => void; off?: boolean } | null
 }
 
-export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, corps, recit = false, parDessus, label, feuilles, liste = false, children }: {
+export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, corps, recit = false, parDessus, label, feuilles, liste = false, fond, children }: {
   /** change : la page glisse, le ciel avance */ etape: string
   pas: number
   /** la barre de lumière, de 0 à 1 ; sans elle, le nom de Nidoo */ part?: number | null
@@ -73,6 +74,7 @@ export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, 
   /** des réponses en liste au milieu : pas d'étoiles derrière leurs textes */ liste?: boolean
   /** posé par-dessus l'appli (l'installation de la maison), en fondu ou d'un coup */ parDessus?: 'fondu' | 'direct'
   label?: string
+  /** une scène derrière la page, devant le ciel (« La maison s'éveille ») */ fond?: ReactNode
   /** les feuilles ouvertes depuis la page */ feuilles?: ReactNode
   children: ReactNode
 }) {
@@ -81,6 +83,7 @@ export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, 
     <DansLeParcours.Provider value>
     <div data-feuilles data-parcours data-etape={etape} data-liste={liste || undefined} data-fond-clavier="#2e1b7b" className={`pc ${parDessus ? 'pc-par-dessus' : ''} ${parDessus === 'fondu' ? 'anim-fondu' : ''}`} {...cadre}>
       <Ciel pas={pas} />
+      {fond}
       <header className="pc-tete">
         {retour
           ? <button type="button" className="pc-rond" onClick={retour} disabled={retourOff} aria-label={retourLabel}>{retourIcone ?? <ChevronLeft aria-hidden="true" />}</button>
@@ -113,7 +116,7 @@ export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, 
 }
 
 /** Le bouton du bas. Il s'allume (un reflet, un petit ressort) quand la réponse est là. */
-export function Suite({ label, ok = true, go, icone, contour, attente }: Pied) {
+export function Suite({ label, ok = true, go, icone, contour, attente, ecoute }: Pied) {
   // déjà prêt en arrivant sur la page : il ne fait pas la fête pour rien
   const avant = useRef(ok)
   const [allume, allumer] = useState(0)
@@ -122,7 +125,7 @@ export function Suite({ label, ok = true, go, icone, contour, attente }: Pied) {
     avant.current = ok
   }, [ok])
   return (
-    <button key={allume} type="button" className="pc-suite" data-pret={allume > 0 || undefined} data-contour={contour || undefined} disabled={!ok || attente} aria-busy={attente || undefined} onClick={go}>
+    <button key={allume} type="button" className="pc-suite" data-pret={allume > 0 || undefined} data-contour={contour || undefined} data-ecoute={ecoute || undefined} disabled={!ok || attente} aria-busy={attente || undefined} onClick={go}>
       {label}{icone === undefined ? ok && !attente && <ArrowRight aria-hidden="true" /> : icone}
     </button>
   )

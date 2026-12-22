@@ -5,10 +5,10 @@
 // fermer l'appli ne perd rien, on reprend à la même page. Les règles (quelles pages, qui remplit quel emploi du temps)
 // sont dans lib/installation.ts.
 //
-// Les notifications et la position passent par la question d'iOS : notre page dit à quoi ça sert, puis un seul bouton,
-// sans « Plus tard » à côté (Apple refuse une page qui détourne de sa question : on répond non là où il la pose).
+// Les trois dernières pages (la voix, le ciel, le signe) sont une seule scène, « La maison s'éveille » (Eveil.tsx) : c'est
+// là que l'iPhone demande le micro, la position et les notifications.
 import {
-  Baby, Backpack, BellRing, BookOpen, Briefcase, CalendarPlus, CalendarSync, Check, ChevronRight, CookingPot, Globe, GraduationCap, Heart, House, ListChecks, MapPin, Phone, Plus, School, Send,
+  Baby, Backpack, BookOpen, Briefcase, CalendarPlus, CalendarSync, Check, ChevronRight, GraduationCap, Heart, House, MapPin, Phone, Plus, School, Send,
   Smartphone, Smile, Sun, UserRoundPlus, Users, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -16,12 +16,11 @@ import { AgendaTelephoneSheet } from '../components/agendaTelephone'
 import { aDesCours, AjoutCoursSheet, DemanderCours, enfantsDe, useCours } from '../components/cours'
 import { ReponsesCuisine } from '../components/cuisinePrefs'
 import { GarderEnvieSheet } from '../components/boiteEnvies'
-import { usePartager } from '../components/ouEst'
 import { Parcours, Titre, type Pied } from '../components/parcours'
 import { Personnalisation } from '../components/personnalisation'
 import { nouvelEleve, PetitSheet, petitDe } from '../components/petit'
 import { EventSheet } from '../components/sheets'
-import { Avatar, Btn, Sheet, Switch } from '../components/ui'
+import { Avatar, Btn, Sheet } from '../components/ui'
 import { ContactsUrgenceSheet, repertoire } from '../components/urgences'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { ecrireContacts, enregistrerContact, lireContacts, manqueContact, type ContactUrgence } from '../lib/contactsUrgence'
@@ -33,34 +32,30 @@ import {
   aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, monEmploiDuTemps, pagesDe, pageVoisine, pourcentage, resumeInstallation, suspendreInstallation, telephoneParDefaut,
   type Attendu, type Installation as Donnees, type Journee, type Niveau, type Page,
 } from '../lib/installation'
-import { autorisation, type Autorisation } from '../lib/localisation'
 import { encodeLook, lookOf, randomLook } from '../lib/look'
-import { demanderNotifications, reponseNotifications } from '../lib/notifications'
-import { dansLePays, garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
+import { reponseNotifications } from '../lib/notifications'
+import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
 import { PERSOS } from '../lib/persos'
-import { NATIF_IOS } from '../lib/pont'
 import { enCours as partageEnCours } from '../lib/positions'
-import { rappelParDefaut, reglerRappelParDefaut } from '../lib/rappelsEvenements'
 import { shareInvite } from '../lib/share'
 import { useHome } from '../lib/store'
+import { Eveil, Matin, type Scene } from './Eveil'
 import { PAYS, type Pays } from '../lib/telephone'
 import type { Member } from '../lib/types'
-import { isoJour, plusJours } from '../lib/cours'
 
-const TITRES: Record<Page, { titre: string; sous: string }> = {
+type Question = Exclude<Page, Scene>
+const TITRES: Record<Question, { titre: string; sous: string }> = {
   famille: { titre: 'Qui vit avec toi ?', sous: 'Ajoute les enfants maintenant, ou laisse-⁠les arriver plus tard avec leur téléphone.' },
   moi: { titre: 'À quoi ressemblent tes journées ?', sous: 'Pour que Nidoo s’adapte à ton quotidien. Plusieurs réponses possibles.' },
   plannings: { titre: 'Chacun son rythme', sous: 'Ajoute ton emploi du temps ou celui d’un proche pour faciliter l’organisation de toute la famille.' },
   allergies: { titre: 'Des allergies à la maison ?', sous: 'On les écarte complètement des menus. Vérifie toujours les étiquettes : les marques varient.' },
   gouts: { titre: 'Et à table ?', sous: 'Vos régimes, et ce que vous n’aimez pas : Nidoo ne le proposera pas.' },
-  notifs: { titre: 'Nidoo te prévient au bon moment', sous: 'Rien d’inutile : seulement ce que tu as demandé.' },
-  position: { titre: 'Où es-tu ?', sous: 'Ton pays, et si tu veux, ta place sur la carte de la famille.' },
   contacts: { titre: 'Qui prévenir en cas d’urgence ?', sous: 'Un proche à appeler d’un toucher. Nidoo ne voit que la personne que tu choisis, pas le reste de tes contacts.' },
-  debut: { titre: 'On commence ?', sous: 'Ajoute une première chose, ou entre tout de suite.' },
+  debut: { titre: 'Une première chose ?', sous: 'Pose-la dans la maison maintenant, ou laisse-la venir.' },
 }
 
 /** Un dessin au milieu, quand la page a de la place (sinon ses réponses la prennent toute). */
-const IMAGES: Partial<Record<Page, string>> = { moi: 'picto-activite', plannings: 'organiser', allergies: 'picto-repas', notifs: 'picto-cloche', position: 'picto-lieu', contacts: 'geste-calin', debut: 'picto-missions' }
+const IMAGES: Partial<Record<Question, string>> = { moi: 'picto-activite', plannings: 'organiser', allergies: 'picto-repas', contacts: 'geste-calin', debut: 'picto-missions' }
 
 // ───────── Les petites pièces ─────────
 
@@ -208,55 +203,11 @@ function PaysSheet({ pays, onChoisir, onClose }: { pays: Pays; onChoisir: (p: Pa
   )
 }
 
-// ───────── Une première tâche ─────────
-
-const IDEES = ['Appeler le dentiste', 'Payer la cantine', 'Sortir les poubelles']
-
-function TacheSheet({ onClose, onFait }: { onClose: () => void; onFait: (titre: string) => void }) {
-  const { state, run } = useHome()
-  const [titre, setTitre] = useState('')
-  const [jour, setJour] = useState<string | null>(null)
-  const [envoi, setEnvoi] = useState(false)
-  const auj = new Date()
-  const jours: [string | null, string][] = [[null, 'Sans date'], [isoJour(auj), 'Aujourd’hui'], [isoJour(plusJours(auj, 1)), 'Demain']]
-  const ajouter = async () => {
-    const t = titre.trim()
-    if (!t || envoi) return
-    setEnvoi(true)
-    const ok = await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, null, undefined, jour))
-    setEnvoi(false)
-    if (!ok) return
-    success()
-    onFait(t)
-    onClose()
-  }
-  return (
-    <Sheet title="Une première tâche" onClose={onClose} footer={<Btn disabled={envoi} manque={titre.trim() ? null : 'ce qu’il y a à faire'} onClick={() => void ajouter()}>{envoi ? 'Un instant…' : 'Ajouter la tâche'}</Btn>}>
-      <input className="champ w-full" aria-label="Ce qu’il y a à faire" placeholder="Qu’y a-t-il à faire ?" maxLength={80} enterKeyHint="done" autoComplete="off" value={titre} onChange={(e) => setTitre(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur() }} />
-      <div className="mt-2.5 flex flex-wrap gap-2">
-        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), setTitre(x))} className="presse min-h-10 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">{x}</button>)}
-      </div>
-      <p className="mb-1.5 mt-5 px-1 text-sous font-semibold">Pour quand ?</p>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Pour quand">
-        {jours.map(([j, t]) => <Puce key={t} on={jour === j} onClick={() => setJour(j)}>{t}</Puce>)}
-      </div>
-      <p className="mt-3 px-1 text-note text-brume">Toute la famille la voit, et peut la cocher.</p>
-    </Sheet>
-  )
-}
-
 // ───────── L'écran ─────────
 
 type Feuille =
   | { k: 'enfant'; age: Age } | { k: 'modifier'; m: Member } | { k: 'cours'; m: Member; mode: 'type' | 'menu' } | { k: 'pays' } | { k: 'contacts' }
-  | { k: 'tache' } | { k: 'envie' } | { k: 'evenement' } | { k: 'agenda' }
-
-const AVIS = [
-  { icone: <CookingPot />, fond: '#FFE9DC', encre: '#C2410C', titre: 'Les pâtes sont prêtes', texte: 'Mode cuisine · ton minuteur a sonné', quand: 'maintenant' },
-  { icone: <ListChecks />, fond: '#E2F0E7', encre: '#236345', titre: 'Appeler le dentiste', texte: 'Rappel de tâche · à faire aujourd’hui', quand: '9:00' },
-  { icone: <CalendarPlus />, fond: '#EDE6F7', encre: '#6840CC', titre: 'Réunion à l’école', texte: 'Rappel d’événement · dans 1 h', quand: '16:30' },
-] as const
+  | { k: 'envie' } | { k: 'evenement' } | { k: 'agenda' }
 
 // les mots d'Elisa (19 déc.) : six réponses, sans phrase dessous ; « Je m'occupe d'un ou plusieurs enfants » dit qui
 // tient les horaires des enfants
@@ -336,26 +287,16 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const p = prefs ?? cuisine.prefs
   const changerPrefs = (f: (x: PrefsCuisine) => PrefsCuisine) => setPrefs((x) => f(x ?? cuisine.prefs))
 
-  const [notifsFaites] = useState(() => reponseNotifications() === 'oui' || reponseNotifications() === 'non')
-  const pages = pagesDe({ role: d.role, enfant: jeSuisEnfant, plannings: pourMoi || sesEnfants, cuisineFaite: cuisineFaite === true, notifsFaites })
+  const pages = pagesDe({ role: d.role, enfant: jeSuisEnfant, plannings: pourMoi || sesEnfants, cuisineFaite: cuisineFaite === true })
   const page = pages.includes(d.page) ? d.page : pageVoisine(pages, d.page, 1) ?? 'debut'
   const rang = pages.indexOf(page)
 
   // où je suis
   const [pays, setPays] = useState<Pays>(() => paysConfirme() ?? paysDuTelephone())
-  const [paysOk, setPaysOk] = useState(() => !!paysConfirme())
-  const confirmerPays = (x: Pays) => (setPays(x), garderPays(x), setPaysOk(true))
-  const { partager, arreter, occupe, erreur } = usePartager()
+  const confirmerPays = (x: Pays) => (setPays(x), garderPays(x))
   const jePartage = state.positions.some((x) => x.member_id === moi.id && partageEnCours(x))
-  const [acces, setAcces] = useState<Autorisation | null>(null)
-  useEffect(() => {
-    if (page !== 'position') return
-    const lire = () => void autorisation().then(setAcces)
-    lire()
-    // au retour des Réglages de l'iPhone, « Toujours » se voit aussitôt
-    document.addEventListener('visibilitychange', lire)
-    return () => document.removeEventListener('visibilitychange', lire)
-  }, [page, jePartage, occupe])
+  // « La maison s'éveille » est passée : ce qui suit reste dans le même ciel, sans fondu
+  const [eveillee, setEveillee] = useState(false)
 
   // les contacts d'urgence
   const [contacts, setContacts] = useState<ContactUrgence[]>(lireContacts)
@@ -374,9 +315,8 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
     setContacts(l)
   }
 
-  // les premières choses : ce qui vient d'être ajouté ici (la tâche de l'accueil compte déjà)
-  const [faits, setFaits] = useState<{ tache?: string; envie?: string; evenement?: string; agenda?: string }>(() => ({
-    tache: state.items.find((x) => x.kind === 'tache' && x.created_by === moi.id)?.title,
+  // les premières choses : ce qui vient d'être ajouté ici (la première tâche, elle, se dit à voix haute, juste après)
+  const [faits, setFaits] = useState<{ envie?: string; evenement?: string; agenda?: string }>(() => ({
     evenement: state.events.find((x) => x.created_by === moi.id && x.kind !== 'anniversaire')?.title,
     agenda: lireSync(fid, moi.id) ? 'Il suit tes calendriers' : undefined,
   }))
@@ -413,9 +353,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
     setSens(s)
     changer((x) => ({ ...x, page: suite }))
   }
-  const [attente, setAttente] = useState(false)
   const continuer = async () => {
-    if (attente) return
     if (page === 'moi') garderJournees(moi.id, d.journees)
     // des enfants viennent d'être ajoutés : « Je m'occupe d'un ou plusieurs enfants » est déjà coché (on peut l'ôter)
     if (page === 'famille' && !jeSuisEnfant && !d.journees.length && !lireJournees(moi.id).length && petits.length + attendus.length > 0) changer((x) => ({ ...x, journees: ['enfants'] }))
@@ -426,14 +364,6 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
       const bebes = petits.filter((m) => lookOf(m.avatar, m.id).a === 3).length
       const jeunes = petits.filter((m) => ['maternelle', 'primaire'].includes(d.niveaux[m.id] ?? '') || lookOf(m.avatar, m.id).a === 2).length
       ecritures.current = cuisine.garder({ ...p, adultes: Math.max(1, state.members.length - bebes - jeunes), enfants: jeunes, fait: true }).catch(() => toast('Pas de réseau : tu retrouveras ces questions dans « Repas ».', 'err'))
-    }
-    if (page === 'position' && !paysOk) confirmerPays(pays)
-    if (page === 'notifs' && NATIF_IOS) {
-      setAttente(true)
-      const r = await demanderNotifications()
-      setAttente(false)
-      // « rappel des événements » : vrai pour les prochains, une heure avant, sauf choix contraire
-      if (r === 'oui' && !rappelParDefaut()) reglerRappelParDefaut('avant')
     }
     aller(1)
   }
@@ -459,22 +389,18 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
         return { label: p.allergies.length ? 'Continuer' : 'Aucune allergie', go: () => void continuer(), second: plusTard }
       case 'gouts':
         return { label: p.regimes.length + p.eviter.length ? 'Continuer' : 'On mange de tout', go: () => void continuer(), second: plusTard }
-      case 'notifs':
-        return { label: attente ? 'Un instant…' : 'Continuer', attente, go: () => void continuer() }
-      case 'position':
-        return { label: 'Continuer', ok: !occupe, go: () => void continuer() }
       case 'contacts':
         return contacts.length
           ? { label: 'Continuer', go: () => void continuer() }
           : { label: choisir ? 'Choisir dans mes contacts' : 'Ajouter un contact', icone: <UserRoundPlus aria-hidden="true" />, go: () => void ajouterContact(), second: plusTard }
-      case 'debut':
-        return { label: 'Terminer', go: () => void continuer() }
+      default:
+        return faits.envie || faits.evenement || faits.agenda ? { label: 'Continuer', go: () => void continuer() } : { ...plusTard, contour: true }
     }
   })()
 
   // le ciel et la barre continuent là où la création les a laissés
   const depart = d.role === 'cree' ? 14 : 8
-  const commun = { parDessus: aLaSuite ? 'direct' : 'fondu', label: 'Installer la maison', corps } as const
+  const commun = { parDessus: aLaSuite || eveillee ? 'direct' : 'fondu', label: 'Installer la maison', corps } as const
   const plusTardTout = () => (tap(), suspendreInstallation(fid), onFini())
 
   if (phase === 'depart') {
@@ -488,7 +414,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
             { texte: 'Ton profil et ton personnage', fait: true },
             ...(d.role === 'cree' ? [{ texte: 'Ta maison', fait: true }, { texte: 'Ta famille et les emplois du temps', fait: false }] : [{ texte: jeSuisEnfant ? 'Ton emploi du temps' : 'Tes journées', fait: false }]),
             ...(cuisineAFaire ? [{ texte: 'Vos repas et vos allergies', fait: false }] : []),
-            { texte: notifsFaites ? 'Ton pays et ta position' : 'Tes rappels et ta position', fait: false },
+            { texte: 'Ta maison, qui s’éveille', fait: false },
           ]} />
       </Parcours>
     )
@@ -501,10 +427,10 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
       attendus: attendus.map((a) => a.prenom),
       plannings: [...aRemplir, ...leursComptes].filter(rempli).length,
       repas: cuisine.prefs.fait || cuisine.prefs.allergies.length ? { allergies: noms(cuisine.prefs.allergies, ALLERGENES), regimes: noms(cuisine.prefs.regimes, REGIMES_MAISON), evites: cuisine.prefs.eviter.length } : null,
-      notifs: reponseNotifications() === 'oui', position: jePartage, contact: contacts[0]?.nom ?? null,
+      notifs: reponseNotifications() === 'oui', position: jePartage, contact: contacts[0]?.nom ?? null, dite: d.dite?.titre ?? null,
     })
     return (
-      <Parcours {...commun} liste etape="fin" pas={depart + pages.length + 1} part={null} pied={arrive ? { label: nid ? 'Continuer' : 'Entrer dans la maison', go: () => (tap(), onFini()) } : null}>
+      <Parcours {...commun} fond={eveillee && <Matin />} liste etape="fin" pas={depart + pages.length + 1} part={null} pied={arrive ? { label: nid ? 'Continuer' : 'Entrer dans la maison', go: () => (tap(), onFini()) } : null}>
         <Personnalisation moi={moi} jusqua={100} duree={3600} retenu={!pret} lignes={lignes.map((texte) => ({ texte, fait: true }))}
           onFini={() => { setArrive(true); success(); petille(document.querySelector('.anneau')) }}
           titre={arrive ? `C’est prêt, ${moi.display_name.split(' ')[0]} !` : 'On personnalise ton expérience…'}
@@ -512,6 +438,14 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
       </Parcours>
     )
   }
+
+  if (page === 'voix' || page === 'position' || page === 'notifs')
+    return (
+      <Eveil scene={page} pas={depart + rang + 1} part={pourcentage(d.role, pages.length, rang) / 100} partTexte={`Étape ${rang + 1} sur ${pages.length}`}
+        retour={() => (setEveillee(true), aller(-1))} suite={() => (setEveillee(true), aller(1))} dite={d.dite ?? null} onDite={(dite) => changer((x) => ({ ...x, dite }))}
+        pays={pays} onPays={() => confirmerPays(pays)} choisirPays={() => setFeuille({ k: 'pays' })}
+        feuilles={feuille?.k === 'pays' && <PaysSheet pays={pays} onChoisir={confirmerPays} onClose={fermer} />} />
+    )
 
   const image = IMAGES[page]
   return (
@@ -524,9 +458,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
         {feuille?.k === 'modifier' && <PetitSheet depart={petitDe(feuille.m)} onClose={fermer} />}
         {feuille?.k === 'cours' && <AjoutCoursSheet enfant0={feuille.m.id} mode0={feuille.mode} onClose={fermer} />}
         {nouvelEnfant && <PetitSheet depart={nouvelEleve()} onClose={() => setNouvelEnfant(false)} />}
-        {feuille?.k === 'pays' && <PaysSheet pays={pays} onChoisir={confirmerPays} onClose={fermer} />}
         {feuille?.k === 'contacts' && <ContactsUrgenceSheet onClose={fermer} onChange={() => setContacts(lireContacts())} />}
-        {feuille?.k === 'tache' && <TacheSheet onClose={fermer} onFait={(t) => setFaits((x) => ({ ...x, tache: t }))} />}
         {feuille?.k === 'envie' && <GarderEnvieSheet onClose={fermer} onGarde={() => setFaits((x) => ({ ...x, envie: 'Elle est dans la Wishlist' }))} />}
         {feuille?.k === 'evenement' && <EventSheet onClose={fermer} />}
         {feuille?.k === 'agenda' && <AgendaTelephoneSheet onClose={fermer} onFait={() => setFaits((x) => ({ ...x, agenda: 'Il suit tes calendriers' }))} />}
@@ -632,59 +564,6 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
             </>
           )}
 
-          {page === 'notifs' && (
-            <>
-              <ul className="installation-avis mt-7 space-y-2.5">
-                {AVIS.map((a, i) => (
-                  <li key={a.titre} style={{ animationDelay: `${180 + i * 260}ms` }} className="flex items-center gap-3 rounded-[20px] bg-carte px-3.5 py-3 shadow-carte">
-                    <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] [&>svg]:h-[22px] [&>svg]:w-[22px]" style={{ background: a.fond, color: a.encre }}>{a.icone}</span>
-                    <span className="min-w-0 flex-1"><span className="block text-corps font-bold leading-snug">{a.titre}</span><span className="block text-note leading-snug text-brume">{a.texte}</span></span>
-                    <span className="shrink-0 self-start pt-0.5 text-mini tabular-nums text-pale">{a.quand}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-5 flex gap-2.5 px-1 text-note leading-snug text-brume">
-                <BellRing size={17} strokeWidth={2.3} className="mt-px shrink-0" aria-hidden="true" />
-                <span>{NATIF_IOS ? 'Ton iPhone va te demander ton accord. Tu pourras tout régler dans « Notre famille ».' : 'Les notifications arrivent dans l’appli Nidoo de l’iPhone : elle te demandera ton accord.'}</span>
-              </p>
-            </>
-          )}
-
-          {page === 'position' && (
-            <div className="mt-6 space-y-3">
-              <section className="rounded-[20px] bg-carte p-4 shadow-carte" aria-label="Ton pays">
-                <div className="flex items-center gap-3.5">
-                  <span aria-hidden="true" className="text-[34px] leading-none">{pays.drapeau}</span>
-                  <p className="min-w-0 flex-1 text-[17px] font-bold leading-snug">{paysOk ? `Tu es ${dansLePays(pays)}.` : `Tu es ${dansLePays(pays)}, c’est bien ça ?`}</p>
-                  {paysOk && <button type="button" onClick={() => (tap(), setFeuille({ k: 'pays' }))} className="presse -mr-2 min-h-11 shrink-0 px-2 text-sous font-semibold text-teinte-fonce">Modifier</button>}
-                </div>
-                {!paysOk && (
-                  <div className="mt-3.5 grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => (success(), confirmerPays(pays))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-teinte text-sous font-bold text-white"><Check size={17} strokeWidth={3} aria-hidden="true" /> C’est ça</button>
-                    <button type="button" onClick={() => (tap(), setFeuille({ k: 'pays' }))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-teinte-doux text-sous font-bold text-teinte-fonce"><Globe size={17} strokeWidth={2.4} aria-hidden="true" /> Modifier</button>
-                  </div>
-                )}
-                <p className="mt-3 text-note leading-snug text-brume">Pour l’indicatif des numéros et les numéros d’urgence.</p>
-              </section>
-              <section className="rounded-[20px] bg-carte p-4 shadow-carte" aria-label="Ma position">
-                <div className="flex items-center gap-3.5">
-                  <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-teinte-doux text-teinte-fonce"><MapPin size={22} strokeWidth={2.3} /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-[17px] font-bold leading-snug">Partager ma position</span><span className="block text-note leading-snug text-brume">Ta famille te voit sur la carte</span></span>
-                  <Switch on={jePartage || occupe} disabled={occupe} label="Partager ma position avec la famille" onChange={(v) => void (v ? partager(true) : arreter())} />
-                </div>
-                <p className="mt-3 text-note leading-snug text-brume" role="status">
-                  {occupe ? 'On cherche où tu es…'
-                    : erreur && !jePartage ? <span className="font-semibold text-peche-fonce">{erreur.texte}</span>
-                    : jePartage && NATIF_IOS && acces === 'active' ? <>Choisis <strong>Toujours</strong> pour que ta famille te voie même l’appli fermée, et pour « Bien arrivé ! ». <a href="app-settings:" onClick={() => tap()} className="font-bold text-teinte-fonce underline underline-offset-2">Ouvrir les Réglages</a></>
-                    : jePartage && NATIF_IOS && acces === 'toujours' ? 'C’est réglé sur Toujours : ta position suit, même l’appli fermée.'
-                    : jePartage ? 'C’est fait. Tu peux arrêter quand tu veux, depuis la carte.'
-                    : NATIF_IOS ? <>Ton iPhone te posera la question : accepte, puis choisis <strong>Toujours</strong> pour que ça marche l’appli fermée. Tu peux arrêter quand tu veux.</>
-                    : 'Seulement ta famille, et seulement tant que tu le veux.'}
-                </p>
-              </section>
-            </div>
-          )}
-
           {page === 'contacts' && (
             <div className="mt-6">
               {contacts.length > 0 ? (
@@ -715,7 +594,6 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
           {page === 'debut' && (
             <div className="mt-6">
               <div className="groupe shadow-carte">
-                <Ligne icone={<ListChecks />} titre="Une première tâche" detail="À faire toi-même, ou à plusieurs" fait={faits.tache} onClick={() => setFeuille({ k: 'tache' })} />
                 <Ligne icone={<Heart />} titre="Une envie, avec un lien" detail="Un cadeau, un resto, une sortie : colle le lien" fait={faits.envie} onClick={() => setFeuille({ k: 'envie' })} />
                 <Ligne icone={<CalendarPlus />} titre="Un premier événement" detail="Un rendez-vous, un repas, un anniversaire" fait={faits.evenement} onClick={() => setFeuille({ k: 'evenement' })} dernier={!agendaPossible()} />
                 {agendaPossible() && <Ligne icone={<CalendarSync />} titre="Synchroniser mon agenda" detail="Google Agenda, iCloud, Outlook…" fait={faits.agenda} onClick={() => setFeuille({ k: 'agenda' })} dernier />}

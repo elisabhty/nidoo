@@ -24,6 +24,14 @@ const LIEUX: Record<string, string> = {
 }
 export const dansLePays = (p: Pays) => LIEUX[p.code] ?? `en ${p.nom}`
 
+/** « au-dessus d'Annecy », « de Lyon », « du Havre », « des Ulis », « de La Rochelle » : le petit mot, puis la ville. */
+export function deVille(nom: string): [string, string] {
+  const n = nom.trim()
+  if (/^le /i.test(n)) return ['du ', n.slice(3)]
+  if (/^les /i.test(n)) return ['des ', n.slice(4)]
+  return [/^([aeiouyàâäéèêëîïôöûüœæ]|h[eéèiîy])/i.test(n) ? 'd’' : 'de ', n]
+}
+
 const parCode = (code: string | null | undefined) => PAYS.find((p) => p.code === code) ?? null
 
 /** Le pays que dit le téléphone : son fuseau d'abord, la région de sa langue ensuite, la France sinon. */
