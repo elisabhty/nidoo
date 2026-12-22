@@ -14,7 +14,8 @@ struct VueDates: View {
             Group {
                 if let d = etat.datesAVenir(e.date).first {
                     switch f {
-                    case .accessoryInline: Text("\(d.t) · \(Temps.dansTexte(jours(d), court: true))")
+                    // le jour d'abord : au bout, un titre long le cachait (« Visite de l’appartement · de… »)
+                    case .accessoryInline: Text("\(compteCourt(d)) · \(d.t)")
                     case .accessoryCircular: cercle(d)
                     case .accessoryRectangular: rectangle(d)
                     case .systemMedium: moyen(etat, d)
@@ -34,6 +35,8 @@ struct VueDates: View {
     }
 
     private func jours(_ d: Etat.Jour) -> Int { max(0, Temps.dans(d.j, depuis: e.date)) }
+    /// « Auj. », « Demain », « J-3 »
+    private func compteCourt(_ d: Etat.Jour) -> String { jours(d) == 0 ? "Auj." : jours(d) == 1 ? "Demain" : "J-\(jours(d))" }
 
     // ── « Rejoindre », « Y aller » (Elisa, 18 déc. : « pouvoir la rejoindre via le widget quand c'est renseigné, ou le
     // lieu ») : le jour même, un bouton pour ce qu'on va faire. Il ouvre NIDOO sur la fiche de l'événement, qui lance
@@ -135,7 +138,7 @@ struct VueDates: View {
                 compte(d, taille: g == nil ? 34 : 30)
             }
             Spacer(minLength: 0)
-            Text(d.t).font(rond(15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 2 : 1).minimumScaleFactor(0.8)
+            Text(d.t).font(rond(d.t.count > 26 ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 3 : 1).minimumScaleFactor(0.8)
             Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
             if let g {
                 Group {
@@ -168,7 +171,7 @@ struct VueDates: View {
                         .frame(width: 30)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
-                            Text(Temps.dansTexte(max(0, Temps.dans(s.j, depuis: e.date)))).font(rond(10.5, .medium)).foregroundStyle(Theme.brume)
+                            Text(Temps.dansTexte(max(0, Temps.dans(s.j, depuis: e.date)))).font(rond(10.5, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         Spacer(minLength: 0)
                         // une autre réunion, un autre rendez-vous aujourd'hui : son petit bouton rond
@@ -199,11 +202,11 @@ struct VueDates: View {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
                 Image(systemName: Self.icone(d.k)).font(.system(size: 12, weight: .bold))
-                Text(n == 0 ? "Auj." : n == 1 ? "Demain" : "J-\(n)")
+                Text(compteCourt(d))
                     .font(.system(size: n == 1 ? 13 : 17, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(Self.nomCourt(d))
+                Text(Self.enBref(Self.nomCourt(d)))
                     .font(.system(size: 8.5, weight: .semibold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -222,6 +225,20 @@ struct VueDates: View {
         return d.t
     }
 
+    /// Les premiers mots qui tiennent dans le rond (« Orthodontiste », « Spectacle », « Vol pour Paris ») : le titre entier
+    /// y devenait illisible.
+    static func enBref(_ titre: String) -> String {
+        if titre.count <= 14 { return titre }
+        var mots: [Substring] = []
+        for m in titre.split(separator: " ") {
+            if !mots.isEmpty, (mots + [m]).joined(separator: " ").count > 14 { break }
+            mots.append(m)
+        }
+        let vides: Set<String> = ["de", "du", "des", "la", "le", "les", "à", "au", "aux", "avec", "pour", "chez", "et", "en", "un", "une"]
+        while mots.count > 1, let dernier = mots.last, vides.contains(dernier.lowercased()) { mots.removeLast() }
+        return mots.joined(separator: " ")
+    }
+
     static func icone(_ k: String) -> String {
         switch k {
         case "anniversaire": return "birthday.cake.fill"
@@ -232,11 +249,16 @@ struct VueDates: View {
 
     private func rectangle(_ d: Etat.Jour) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Label(d.t, systemImage: Self.icone(d.k))
+            // le titre sur deux lignes : sur une seule, « Orthodontiste de… », et la date se disait deux fois dessous
+            Text(d.t)
                 .font(.system(size: 14, weight: .bold, design: .rounded))
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+            Label(jours(d) <= 1 ? [Temps.dansTexte(jours(d)), d.h.map(Temps.heureDe)].compactMap { $0 }.joined(separator: " · ") : quand(d), systemImage: Self.icone(d.k))
+                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                 .lineLimit(1)
-            Text(Temps.dansTexte(jours(d))).font(.system(size: 13, weight: .semibold, design: .rounded))
-            Text(quand(d)).font(.system(size: 12, weight: .regular, design: .rounded)).opacity(0.75).lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -569,12 +591,13 @@ struct VueSerie: View {
                 default:
                     VStack(alignment: .leading, spacing: 1) {
                         Label(s.n > 0 ? "\(s.n) jour\(s.n > 1 ? "s" : "") de suite" : "Pas encore de série", systemImage: s.ajd ? "flame.fill" : "flame")
-                            .font(.headline)
+                            // des tailles fixes, comme les autres : en très gros texte, elle sortait du cadre (Claire, 22 déc.)
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        Label("\(etat.famille.e) étoiles", systemImage: "star.fill").font(.caption.weight(.semibold)).lineLimit(1)
+                        Label("\(etat.famille.e) étoile\(etat.famille.e > 1 ? "s" : "")", systemImage: "star.fill").font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1)
                         Text(s.ajd ? "Aujourd’hui, c’est fait" : s.n > 0 ? "Passe aujourd’hui pour la garder" : "Passe à la maison pour commencer")
-                            .font(.caption)
+                            .font(.system(size: 12, weight: .regular, design: .rounded))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
@@ -613,12 +636,29 @@ struct VueRepas: View {
             VStack(alignment: .leading, spacing: Esp.s) {
                 entete(etat)
                 bande(plats)
-                if plats.isEmpty {
+                if plats.isEmpty && grand && !etat.choses("courses").isEmpty {
+                    // rien au menu, mais des courses : elles restent là, à cocher
+                    rien.frame(maxHeight: 84)
+                    ViewThatFits(in: .vertical) {
+                        courses(etat, 6)
+                        courses(etat, 5)
+                        courses(etat, 4)
+                        courses(etat, 3)
+                        courses(etat, 2)
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                } else if plats.isEmpty {
                     rien
                 } else if grand {
                     // la semaine et les courses prennent ce qu'il y a de place : une semaine pleine (midi et soir
                     // chaque jour) raccourcit d'abord les courses, puis le nombre de jours — rien ne sort du cadre
+                    // (les sept jours d'abord : avec de la place, on s'arrêtait au cinquième ; les 20 familles, 22 déc.)
                     ViewThatFits(in: .vertical) {
+                        dessous(etat, plats, jours: 7, courses: 5)
+                        dessous(etat, plats, jours: 7, courses: 3)
+                        dessous(etat, plats, jours: 7, courses: 2)
+                        dessous(etat, plats, jours: 6, courses: 3)
+                        dessous(etat, plats, jours: 6, courses: 2)
                         dessous(etat, plats, jours: 5, courses: 3)
                         dessous(etat, plats, jours: 5, courses: 2)
                         dessous(etat, plats, jours: 4, courses: 3)
@@ -778,8 +818,9 @@ struct VueRepas: View {
     private func dessous(_ etat: Etat, _ plats: [Etat.Plat], jours n: Int, courses k: Int) -> some View {
         VStack(alignment: .leading, spacing: Esp.s) {
             semaine(plats, n)
+            // les courses suivent la semaine ; la place libre va dessous, pas au milieu
+            courses(etat, k).padding(.top, Esp.xs)
             Spacer(minLength: 0)
-            courses(etat, k)
         }
     }
 

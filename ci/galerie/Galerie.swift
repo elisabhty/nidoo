@@ -10,7 +10,8 @@ struct GalerieApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Planche(page: max(1, UserDefaults.standard.integer(forKey: "page")))
+            let page = max(1, UserDefaults.standard.integer(forKey: "page"))
+            if page > 100 { PlancheEssai(page: page) } else { Planche(page: page) }
         }
     }
 }

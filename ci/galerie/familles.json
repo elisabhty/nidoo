@@ -1,0 +1,4617 @@
+[
+ {
+  "n": 1,
+  "titre": "Chez Élise",
+  "heure": 9,
+  "urgence": "Maman",
+  "grand": false,
+  "s": 148,
+  "m": 321,
+  "l": 324,
+  "c": 68,
+  "r": 153,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f1m0",
+   "famille": {
+    "id": "f1",
+    "n": "Chez Élise",
+    "m": "appartement",
+    "e": 6
+   },
+   "membres": [
+    {
+     "id": "f1m0",
+     "n": "Élise",
+     "a": "exemple:fam1-0",
+     "c": "lavande",
+     "h": null,
+     "tel": true
+    }
+   ],
+   "recues": [],
+   "envoyees": [],
+   "recues_jour": 0,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Visite de l’appartement",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "18:30",
+     "l": "12 rue Oberkampf, Paris",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Résilier l’ancienne box",
+     "p": "f1m0",
+     "v": "prive"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Café",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chat",
+    "n": "Moka",
+    "a": 48,
+    "tenue": null,
+    "friandises": 1
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f1m0",
+     "la": 48.8566,
+     "lo": 2.3522,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Paris",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 1,
+    "ajd": false
+   },
+   "menus": []
+  }
+ },
+ {
+  "n": 2,
+  "titre": "Les amoureux",
+  "heure": 19,
+  "urgence": "Marie-Christine",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f2m0",
+   "famille": {
+    "id": "f2",
+    "n": "Les amoureux",
+    "m": "appartement",
+    "e": 44
+   },
+   "membres": [
+    {
+     "id": "f2m0",
+     "n": "Camille",
+     "a": "exemple:fam2-0",
+     "c": "rose",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f2m1",
+     "n": "Jules",
+     "a": "exemple:fam2-1",
+     "c": "ciel",
+     "h": "serein",
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f2m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 1,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Nos 5 ans",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-25",
+     "f": "2026-12-25",
+     "h": "20:00",
+     "l": "Le Petit Bistrot, Lyon",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Appeler le proprio",
+     "p": "f2m1",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Cadeau pour Jules",
+     "p": "f2m0",
+     "v": "prive"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Vin",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Fromage",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c2",
+     "k": "course",
+     "t": "Pain",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "renard",
+    "n": "Rusty",
+    "a": 77,
+    "tenue": null,
+    "friandises": 2
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f2m0",
+     "la": 45.764,
+     "lo": 4.8357,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Lyon",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f2m1",
+     "la": 45.77,
+     "lo": 4.8437,
+     "p": 20,
+     "l": "Avenue de la République",
+     "v": "Lyon",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 3,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🍗"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Omelette aux champignons",
+     "e": "🍕"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Dahl de lentilles corail",
+     "e": "🥘"
+    }
+   ]
+  }
+ },
+ {
+  "n": 3,
+  "titre": "Bébé Adam",
+  "heure": 8,
+  "urgence": "SAMU Papa",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f3m0",
+   "famille": {
+    "id": "f3",
+    "n": "Bébé Adam",
+    "m": "appartement",
+    "e": 18
+   },
+   "membres": [
+    {
+     "id": "f3m0",
+     "n": "Inès",
+     "a": "exemple:fam3-0",
+     "c": "peche",
+     "h": "fatigue",
+     "tel": true
+    },
+    {
+     "id": "f3m1",
+     "n": "Karim",
+     "a": "exemple:fam3-1",
+     "c": "ciel",
+     "h": "fatigue",
+     "tel": true
+    },
+    {
+     "id": "f3m2",
+     "n": "Adam",
+     "a": "exemple:fam3-2",
+     "c": "soleil",
+     "h": null,
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f3m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 1,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Pédiatre",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-22",
+     "f": "2026-12-22",
+     "h": "16:20",
+     "l": "Centre de santé, Marseille",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Vaccins des 2 mois",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-31",
+     "f": "2026-12-31",
+     "h": "10:00",
+     "l": "PMI",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Stériliser les biberons",
+     "p": "f3m1",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Déclarer la naissance à la CAF",
+     "p": "f3m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Couches taille 1",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Lait premier âge",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c2",
+     "k": "course",
+     "t": "Sérum physiologique",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "lapin",
+    "n": "Plume",
+    "a": 95,
+    "tenue": null,
+    "friandises": 3
+   },
+   "sondage": {
+    "id": "s",
+    "q": "Qui vient garder Adam samedi ?",
+    "de": "f3m1",
+    "choix": [
+     "Mamie Véro",
+     "Papi",
+     "Personne, on reste là"
+    ],
+    "voix": [
+     3,
+     1,
+     3
+    ],
+    "moi": 0
+   },
+   "positions": [
+    {
+     "id": "f3m0",
+     "la": 43.2965,
+     "lo": 5.3698,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Marseille",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f3m1",
+     "la": 43.2845,
+     "lo": 5.3858,
+     "p": 1000,
+     "l": "Avenue de la République",
+     "v": "Marseille",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": true
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 7,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🍕"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🥘"
+    }
+   ]
+  }
+ },
+ {
+  "n": 4,
+  "titre": "La tribu de Sandra",
+  "heure": 12,
+  "urgence": "Tonton Jean-Philippe",
+  "grand": false,
+  "s": 155,
+  "m": 329,
+  "l": 345,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f4m0",
+   "famille": {
+    "id": "f4",
+    "n": "La tribu de Sandra",
+    "m": "appartement",
+    "e": 62
+   },
+   "membres": [
+    {
+     "id": "f4m0",
+     "n": "Sandra",
+     "a": "exemple:fam4-0",
+     "c": "peche",
+     "h": "stresse",
+     "tel": true
+    },
+    {
+     "id": "f4m1",
+     "n": "Jade",
+     "a": "exemple:fam4-1",
+     "c": "rose",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f4m2",
+     "n": "Enzo",
+     "a": "exemple:fam4-2",
+     "c": "soleil",
+     "h": "fete",
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f4m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 1,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Orthodontiste de Jade",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "17:15",
+     "l": "Dr Lambert, Lille",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Judo d’Enzo",
+     "k": "ecole",
+     "s": null,
+     "j": "2026-12-24",
+     "f": "2026-12-24",
+     "h": "14:00",
+     "l": "Dojo municipal",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Signer le carnet",
+     "p": "f4m0",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Ranger ta chambre",
+     "p": "f4m1",
+     "v": "famille"
+    },
+    {
+     "id": "t2",
+     "k": "tache",
+     "t": "Sortir Rocky",
+     "p": "f4m2",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Goûters",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Pâtes",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c2",
+     "k": "course",
+     "t": "Jambon",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chien",
+    "n": "Rocky",
+    "a": 12,
+    "tenue": null,
+    "friandises": 0
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f4m0",
+     "la": 50.6292,
+     "lo": 3.0573,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Lille",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f4m1",
+     "la": 50.6352,
+     "lo": 3.0653,
+     "p": 12,
+     "l": "Avenue de la République",
+     "v": "Lille",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 12,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Gratin dauphinois",
+     "e": "🥘"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Raclette",
+     "e": "🍳"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Crêpes",
+     "e": "🥗"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Restes du frigo",
+     "e": "🍲"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🍝"
+    }
+   ]
+  }
+ },
+ {
+  "n": 5,
+  "titre": "Les Vandenbroucke",
+  "heure": 17,
+  "urgence": null,
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f5m0",
+   "famille": {
+    "id": "f5",
+    "n": "Les Vandenbroucke",
+    "m": "maison",
+    "e": 140
+   },
+   "membres": [
+    {
+     "id": "f5m0",
+     "n": "Stéphanie",
+     "a": "exemple:fam5-0",
+     "c": "lavande",
+     "h": "agace",
+     "tel": true
+    },
+    {
+     "id": "f5m1",
+     "n": "Jean-Baptiste",
+     "a": "exemple:fam5-1",
+     "c": "ciel",
+     "h": "stresse",
+     "tel": true
+    },
+    {
+     "id": "f5m2",
+     "n": "Marie-Capucine",
+     "a": "exemple:fam5-2",
+     "c": "rose",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f5m3",
+     "n": "Augustin",
+     "a": "exemple:fam5-3",
+     "c": "mousse",
+     "h": "bof",
+     "tel": true
+    },
+    {
+     "id": "f5m4",
+     "n": "Clémentine",
+     "a": "exemple:fam5-4",
+     "c": "peche",
+     "h": "fete",
+     "tel": false
+    },
+    {
+     "id": "f5m5",
+     "n": "Gaspard",
+     "a": "exemple:fam5-5",
+     "c": "soleil",
+     "h": "serein",
+     "tel": false
+    },
+    {
+     "id": "f5m6",
+     "n": "Joséphine",
+     "a": "exemple:fam5-6",
+     "c": "mousse",
+     "h": null,
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f5m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f5m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f5m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Spectacle de Clémentine et Gaspard",
+     "k": "ecole",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "18:00",
+     "l": "Salle polyvalente de Roubaix",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Rugby d’Augustin",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-24",
+     "f": "2026-12-24",
+     "h": "10:00",
+     "l": "Stade Jean-Bouin",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d2",
+     "t": "Anniversaire de Joséphine",
+     "k": "anniversaire",
+     "s": null,
+     "j": "2026-12-27",
+     "f": "2026-12-27",
+     "h": null,
+     "l": null,
+     "v": null,
+     "ya": false,
+     "an": true
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Lancer deux machines",
+     "p": "f5m0",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Vider le lave-vaisselle avant que tout le monde arrive",
+     "p": "f5m2",
+     "v": "famille"
+    },
+    {
+     "id": "t2",
+     "k": "tache",
+     "t": "Déposer Gaspard au judo",
+     "p": "f5m1",
+     "v": "famille"
+    },
+    {
+     "id": "t3",
+     "k": "tache",
+     "t": "Racheter des chaussettes",
+     "p": "f5m0",
+     "v": "famille"
+    },
+    {
+     "id": "t4",
+     "k": "tache",
+     "t": "Réviser l’histoire",
+     "p": "f5m3",
+     "v": "famille"
+    },
+    {
+     "id": "t5",
+     "k": "tache",
+     "t": "Mettre la table",
+     "p": "f5m4",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Lait (6 packs)",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Pain de mie",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c2",
+     "k": "course",
+     "t": "Compotes",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c3",
+     "k": "course",
+     "t": "Lessive",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c4",
+     "k": "course",
+     "t": "Papier toilette",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c5",
+     "k": "course",
+     "t": "Œufs",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c6",
+     "k": "course",
+     "t": "Steaks hachés",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "panda",
+    "n": "Mochi",
+    "a": 48,
+    "tenue": null,
+    "friandises": 1
+   },
+   "sondage": {
+    "id": "s",
+    "q": "On regarde quoi vendredi soir ?",
+    "de": "f5m1",
+    "choix": [
+     "Vaiana 2",
+     "Les Tuche",
+     "Kaamelott, premier volet",
+     "Un documentaire"
+    ],
+    "voix": [
+     1,
+     3,
+     1,
+     3
+    ],
+    "moi": 0
+   },
+   "positions": [
+    {
+     "id": "f5m0",
+     "la": 50.6292,
+     "lo": 3.0573,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Lille",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f5m1",
+     "la": 50.6472,
+     "lo": 3.0813,
+     "p": 15,
+     "l": "Avenue de la République",
+     "v": "Lille",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f5m2",
+     "la": 50.6592,
+     "lo": 3.0573,
+     "p": 900,
+     "l": "Place du Marché",
+     "v": "Lille",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    },
+    {
+     "id": "f5m3",
+     "la": 50.6412,
+     "lo": 3.0893,
+     "p": 20,
+     "l": "Rue Victor-Hugo",
+     "v": "Lille",
+     "b": 88,
+     "q": "2026-12-22T15:42:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 30,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "midi",
+     "t": "Omelette aux champignons",
+     "e": "🍳"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Dahl de lentilles corail",
+     "e": "🥗"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-23",
+     "r": "midi",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🍲"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Pâtes bolognaise",
+     "e": "🍝"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-24",
+     "r": "midi",
+     "t": "Pizza maison",
+     "e": "🍗"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🍕"
+    },
+    {
+     "id": "m6",
+     "j": "2026-12-25",
+     "r": "midi",
+     "t": "Poisson pané, purée",
+     "e": "🥘"
+    },
+    {
+     "id": "m7",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Salade composée",
+     "e": "🍳"
+    },
+    {
+     "id": "m8",
+     "j": "2026-12-26",
+     "r": "midi",
+     "t": "Soupe",
+     "e": "🥗"
+    },
+    {
+     "id": "m9",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Gratin dauphinois",
+     "e": "🍲"
+    },
+    {
+     "id": "m10",
+     "j": "2026-12-27",
+     "r": "midi",
+     "t": "Raclette",
+     "e": "🍝"
+    },
+    {
+     "id": "m11",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Crêpes",
+     "e": "🍗"
+    },
+    {
+     "id": "m12",
+     "j": "2026-12-28",
+     "r": "midi",
+     "t": "Restes du frigo",
+     "e": "🍕"
+    },
+    {
+     "id": "m13",
+     "j": "2026-12-28",
+     "r": "soir",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🥘"
+    }
+   ]
+  }
+ },
+ {
+  "n": 6,
+  "titre": "Une semaine sur deux",
+  "heure": 18,
+  "urgence": "Maman",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f6m0",
+   "famille": {
+    "id": "f6",
+    "n": "Une semaine sur deux",
+    "m": "chalet",
+    "e": 51
+   },
+   "membres": [
+    {
+     "id": "f6m0",
+     "n": "Nadia",
+     "a": "exemple:fam6-0",
+     "c": "peche",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f6m1",
+     "n": "Olivier",
+     "a": "exemple:fam6-1",
+     "c": "ciel",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f6m2",
+     "n": "Sofiane",
+     "a": "exemple:fam6-2",
+     "c": "mousse",
+     "h": "fatigue",
+     "tel": true
+    },
+    {
+     "id": "f6m3",
+     "n": "Lilou",
+     "a": "exemple:fam6-3",
+     "c": "rose",
+     "h": "heureux",
+     "tel": false
+    },
+    {
+     "id": "f6m4",
+     "n": "Mathis",
+     "a": "exemple:fam6-4",
+     "c": "soleil",
+     "h": null,
+     "tel": false
+    },
+    {
+     "id": "f6m5",
+     "n": "Papa de Sofiane",
+     "a": "exemple:fam6-5",
+     "c": "peche",
+     "h": null,
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f6m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f6m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f6m5",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Échange des enfants",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-24",
+     "f": "2026-12-24",
+     "h": "18:30",
+     "l": "École Jean-Moulin, Nantes",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Kermesse",
+     "k": "ecole",
+     "s": null,
+     "j": "2026-12-26",
+     "f": "2026-12-26",
+     "h": "16:00",
+     "l": "École Jean-Moulin",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Préparer le sac de Lilou",
+     "p": "f6m1",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Carnet de santé dans le sac",
+     "p": "f6m0",
+     "v": "selection"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Pizza",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chat",
+    "n": "Simba",
+    "a": 77,
+    "tenue": null,
+    "friandises": 2
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f6m0",
+     "la": 47.2184,
+     "lo": -1.5536,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Nantes",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f6m1",
+     "la": 47.1944,
+     "lo": -1.5216,
+     "p": 900,
+     "l": "Avenue de la République",
+     "v": "Nantes",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f6m2",
+     "la": 47.2184,
+     "lo": -1.5376,
+     "p": 20,
+     "l": "Place du Marché",
+     "v": "Nantes",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 2,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🥗"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Poisson pané, purée",
+     "e": "🍲"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Salade composée",
+     "e": "🍝"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Soupe",
+     "e": "🍗"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Gratin dauphinois",
+     "e": "🍕"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Raclette",
+     "e": "🥘"
+    }
+   ]
+  }
+ },
+ {
+  "n": 7,
+  "titre": "Mamie Françoise",
+  "heure": 10,
+  "urgence": "Marie-Christine",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f7m0",
+   "famille": {
+    "id": "f7",
+    "n": "Mamie Françoise",
+    "m": "maison",
+    "e": 25
+   },
+   "membres": [
+    {
+     "id": "f7m0",
+     "n": "Françoise",
+     "a": "exemple:fam7-0",
+     "c": "rose",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f7m1",
+     "n": "Bernard",
+     "a": "exemple:fam7-1",
+     "c": "ciel",
+     "h": null,
+     "tel": true
+    },
+    {
+     "id": "f7m2",
+     "n": "Sylvie",
+     "a": "exemple:fam7-2",
+     "c": "peche",
+     "h": "stresse",
+     "tel": true
+    },
+    {
+     "id": "f7m3",
+     "n": "Thomas",
+     "a": "exemple:fam7-3",
+     "c": "mousse",
+     "h": "motive",
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f7m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f7m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f7m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Cardiologue de Bernard",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "09:30",
+     "l": "Hôpital Nord, Saint-Étienne",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Noël tous ensemble",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-25",
+     "f": "2026-12-25",
+     "h": "12:00",
+     "l": "À la maison",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Prendre rendez-vous chez l’ophtalmo",
+     "p": "f7m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Dinde",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Marrons",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "hibou",
+    "n": "Caroline",
+    "a": 95,
+    "tenue": null,
+    "friandises": 3
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f7m0",
+     "la": 45.4397,
+     "lo": 4.3872,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Saint-Étienne",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f7m2",
+     "la": 45.752,
+     "lo": 4.8357,
+     "p": 20,
+     "l": "Place du Marché",
+     "v": "Lyon",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 5,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Raclette",
+     "e": "🍲"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Crêpes",
+     "e": "🍝"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Restes du frigo",
+     "e": "🍗"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🍕"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Omelette aux champignons",
+     "e": "🥘"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Dahl de lentilles corail",
+     "e": "🍳"
+    },
+    {
+     "id": "m6",
+     "j": "2026-12-28",
+     "r": "soir",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🥗"
+    }
+   ]
+  }
+ },
+ {
+  "n": 8,
+  "titre": "Nos deux ados",
+  "heure": 16,
+  "urgence": "SAMU Papa",
+  "grand": false,
+  "s": 170,
+  "m": 364,
+  "l": 382,
+  "c": 76,
+  "r": 172,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f8m0",
+   "famille": {
+    "id": "f8",
+    "n": "Nos deux ados",
+    "m": "maison",
+    "e": 87
+   },
+   "membres": [
+    {
+     "id": "f8m0",
+     "n": "Valérie",
+     "a": "exemple:fam8-0",
+     "c": "lavande",
+     "h": "bof",
+     "tel": true
+    },
+    {
+     "id": "f8m1",
+     "n": "Christophe",
+     "a": "exemple:fam8-1",
+     "c": "ciel",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f8m2",
+     "n": "Lucas",
+     "a": "exemple:fam8-2",
+     "c": "mousse",
+     "h": "bof",
+     "tel": true
+    },
+    {
+     "id": "f8m3",
+     "n": "Inès",
+     "a": "exemple:fam8-3",
+     "c": "rose",
+     "h": "agace",
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f8m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f8m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f8m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Conduite accompagnée",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "18:00",
+     "l": "Auto-école",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Brevet blanc",
+     "k": "ecole",
+     "s": null,
+     "j": "2026-12-27",
+     "f": "2026-12-27",
+     "h": "08:00",
+     "l": "Collège",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Descendre les poubelles",
+     "p": "f8m2",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Vider ton assiette",
+     "p": "f8m3",
+     "v": "famille"
+    },
+    {
+     "id": "t2",
+     "k": "tache",
+     "t": "Prendre RDV conseiller d’orientation",
+     "p": "f8m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Céréales",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Chips",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chien",
+    "n": "Oslo",
+    "a": 12,
+    "tenue": null,
+    "friandises": 0
+   },
+   "sondage": {
+    "id": "s",
+    "q": "Pizza ou sushis ?",
+    "de": "f8m1",
+    "choix": [
+     "Pizza",
+     "Sushis"
+    ],
+    "voix": [
+     0,
+     2
+    ],
+    "moi": null
+   },
+   "positions": [
+    {
+     "id": "f8m0",
+     "la": 44.8378,
+     "lo": -0.5792,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Bordeaux",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f8m1",
+     "la": 44.8258,
+     "lo": -0.5632,
+     "p": 20,
+     "l": "Avenue de la République",
+     "v": "Bordeaux",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f8m2",
+     "la": 44.8018,
+     "lo": -0.5712,
+     "p": 1000,
+     "l": "Place du Marché",
+     "v": "Bordeaux",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": true
+    },
+    {
+     "id": "f8m3",
+     "la": 44.8318,
+     "lo": -0.5552,
+     "p": 12,
+     "l": "Rue Victor-Hugo",
+     "v": "Bordeaux",
+     "b": 88,
+     "q": "2026-12-22T15:42:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 21,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Dahl de lentilles corail",
+     "e": "🍝"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🍗"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Pâtes bolognaise",
+     "e": "🍕"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🥘"
+    }
+   ]
+  }
+ },
+ {
+  "n": 9,
+  "titre": "Loin des yeux",
+  "heure": 20,
+  "urgence": "Tonton Jean-Philippe",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f9m0",
+   "famille": {
+    "id": "f9",
+    "n": "Loin des yeux",
+    "m": "maison",
+    "e": 33
+   },
+   "membres": [
+    {
+     "id": "f9m0",
+     "n": "Martine",
+     "a": "exemple:fam9-0",
+     "c": "peche",
+     "h": "nostalgique",
+     "tel": true
+    },
+    {
+     "id": "f9m1",
+     "n": "Alain",
+     "a": "exemple:fam9-1",
+     "c": "ciel",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f9m2",
+     "n": "Julie",
+     "a": "exemple:fam9-2",
+     "c": "rose",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f9m3",
+     "n": "Romain",
+     "a": "exemple:fam9-3",
+     "c": "mousse",
+     "h": "fatigue",
+     "tel": true
+    },
+    {
+     "id": "f9m4",
+     "n": "Chloé",
+     "a": "exemple:fam9-4",
+     "c": "soleil",
+     "h": "stresse",
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f9m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f9m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f9m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Julie rentre pour Noël",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-24",
+     "f": "2026-12-24",
+     "h": "19:42",
+     "l": "Gare de Lyon-Part-Dieu",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Visio du dimanche",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-27",
+     "f": "2026-12-27",
+     "h": "18:00",
+     "l": null,
+     "v": "https://meet.google.com/nid-dooa-gen",
+     "ya": false,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Envoyer le colis de Chloé",
+     "p": "f9m0",
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": null,
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f9m0",
+     "la": 45.764,
+     "lo": 4.8357,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Lyon",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f9m1",
+     "la": 45.794000000000004,
+     "lo": 4.8357,
+     "p": 1000,
+     "l": "Avenue de la République",
+     "v": "Lyon",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": true
+    },
+    {
+     "id": "f9m2",
+     "la": 48.8266,
+     "lo": 2.3682,
+     "p": 12,
+     "l": "Place du Marché",
+     "v": "Paris",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    },
+    {
+     "id": "f9m3",
+     "la": 44.8078,
+     "lo": -0.5792,
+     "p": 15,
+     "l": "Rue Victor-Hugo",
+     "v": "Bordeaux",
+     "b": 88,
+     "q": "2026-12-22T15:42:59Z",
+     "a": null
+    },
+    {
+     "id": "f9m4",
+     "la": 43.5687,
+     "lo": 1.4442,
+     "p": 900,
+     "l": "Rue des Lilas",
+     "v": "Toulouse",
+     "b": 9,
+     "q": "2026-12-22T15:25:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 365,
+    "ajd": false
+   },
+   "menus": []
+  }
+ },
+ {
+  "n": 10,
+  "titre": "La grande famille Martin-Delacroix",
+  "heure": 11,
+  "urgence": null,
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f10m0",
+   "famille": {
+    "id": "f10",
+    "n": "La grande famille Martin-Delacroix",
+    "m": "maison",
+    "e": 310
+   },
+   "membres": [
+    {
+     "id": "f10m0",
+     "n": "Marie-Christine",
+     "a": "exemple:fam10-0",
+     "c": "lavande",
+     "h": "fete",
+     "tel": true
+    },
+    {
+     "id": "f10m1",
+     "n": "Jean-Philippe",
+     "a": "exemple:fam10-1",
+     "c": "ciel",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f10m2",
+     "n": "Papi",
+     "a": "exemple:fam10-2",
+     "c": "mousse",
+     "h": null,
+     "tel": true
+    },
+    {
+     "id": "f10m3",
+     "n": "Mamie",
+     "a": "exemple:fam10-3",
+     "c": "rose",
+     "h": "nostalgique",
+     "tel": true
+    },
+    {
+     "id": "f10m4",
+     "n": "Alexandre",
+     "a": "exemple:fam10-4",
+     "c": "peche",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f10m5",
+     "n": "Anne-Sophie",
+     "a": "exemple:fam10-5",
+     "c": "peche",
+     "h": "stresse",
+     "tel": true
+    },
+    {
+     "id": "f10m6",
+     "n": "Maximilien",
+     "a": "exemple:fam10-6",
+     "c": "soleil",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f10m7",
+     "n": "Éléonore",
+     "a": "exemple:fam10-7",
+     "c": "mousse",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f10m8",
+     "n": "Tonton Rodolphe",
+     "a": "exemple:fam10-8",
+     "c": "ciel",
+     "h": "bof",
+     "tel": true
+    },
+    {
+     "id": "f10m9",
+     "n": "Tata Bénédicte",
+     "a": "exemple:fam10-9",
+     "c": "rose",
+     "h": "triste",
+     "tel": true
+    },
+    {
+     "id": "f10m10",
+     "n": "Barthélemy",
+     "a": "exemple:fam10-10",
+     "c": "mousse",
+     "h": "fete",
+     "tel": false
+    },
+    {
+     "id": "f10m11",
+     "n": "Rose",
+     "a": "exemple:fam10-11",
+     "c": "peche",
+     "h": null,
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f10m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f10m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f10m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Anniversaire de Tata Bénédicte",
+     "k": "anniversaire",
+     "s": null,
+     "j": "2026-12-22",
+     "f": "2026-12-22",
+     "h": null,
+     "l": null,
+     "v": null,
+     "ya": false,
+     "an": true
+    },
+    {
+     "id": "d1",
+     "t": "Cousinade",
+     "k": "evenement",
+     "s": null,
+     "j": "2027-01-02",
+     "f": "2027-01-02",
+     "h": "11:00",
+     "l": "Domaine des Tilleuls, Nantes",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d2",
+     "t": "Baptême de Rose",
+     "k": "evenement",
+     "s": null,
+     "j": "2027-01-21",
+     "f": "2027-01-21",
+     "h": "15:00",
+     "l": "Église Saint-Pierre",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Réserver le domaine",
+     "p": "f10m4",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Plan de table",
+     "p": "f10m5",
+     "v": "famille"
+    },
+    {
+     "id": "t2",
+     "k": "tache",
+     "t": "Surprise pour Tata Bénédicte",
+     "p": "f10m0",
+     "v": "selection"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Champagne",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "panda",
+    "n": "Mochi",
+    "a": 77,
+    "tenue": null,
+    "friandises": 2
+   },
+   "sondage": {
+    "id": "s",
+    "q": "Cousinade 2027 : on la fait où, et surtout chez qui ?",
+    "de": "f10m1",
+    "choix": [
+     "Domaine des Tilleuls",
+     "Chez Papi et Mamie",
+     "Camping de Pornic",
+     "Gîte dans le Vercors",
+     "Chez Tonton Rodolphe"
+    ],
+    "voix": [
+     2,
+     0,
+     2,
+     0,
+     2
+    ],
+    "moi": null
+   },
+   "positions": [
+    {
+     "id": "f10m0",
+     "la": 48.8566,
+     "lo": 2.3522,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Paris",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m1",
+     "la": 48.8746,
+     "lo": 2.3762,
+     "p": 12,
+     "l": "Avenue de la République",
+     "v": "Paris",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m2",
+     "la": 47.2304,
+     "lo": -1.5216,
+     "p": 15,
+     "l": "Place du Marché",
+     "v": "Nantes",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m3",
+     "la": 47.2304,
+     "lo": -1.5216,
+     "p": 900,
+     "l": "Rue Victor-Hugo",
+     "v": "Nantes",
+     "b": 88,
+     "q": "2026-12-22T15:42:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m4",
+     "la": 45.77,
+     "lo": 4.8357,
+     "p": 20,
+     "l": "Rue des Lilas",
+     "v": "Lyon",
+     "b": 9,
+     "q": "2026-12-22T15:25:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m5",
+     "la": 45.77,
+     "lo": 4.8357,
+     "p": 20,
+     "l": "Avenue de la République",
+     "v": "Lyon",
+     "b": 45,
+     "q": "2026-12-22T15:08:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m6",
+     "la": 50.6232,
+     "lo": 3.0733,
+     "p": 1000,
+     "l": "Place du Marché",
+     "v": "Lille",
+     "b": 71,
+     "q": "2026-12-22T14:51:59Z",
+     "a": true
+    },
+    {
+     "id": "f10m7",
+     "la": 44.8558,
+     "lo": -0.5792,
+     "p": 12,
+     "l": "Rue Victor-Hugo",
+     "v": "Bordeaux",
+     "b": 18,
+     "q": "2026-12-22T14:34:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m8",
+     "la": 43.2785,
+     "lo": 5.3698,
+     "p": 15,
+     "l": "Rue des Lilas",
+     "v": "Marseille",
+     "b": 64,
+     "q": "2026-12-22T14:17:59Z",
+     "a": null
+    },
+    {
+     "id": "f10m9",
+     "la": 43.5807,
+     "lo": 1.4442,
+     "p": 900,
+     "l": "Avenue de la République",
+     "v": "Toulouse",
+     "b": 88,
+     "q": "2026-12-22T14:00:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 0,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "midi",
+     "t": "Crêpes",
+     "e": "🍕"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Restes du frigo",
+     "e": "🥘"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-23",
+     "r": "midi",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🍳"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Omelette aux champignons",
+     "e": "🥗"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-24",
+     "r": "midi",
+     "t": "Dahl de lentilles corail",
+     "e": "🍲"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🍝"
+    },
+    {
+     "id": "m6",
+     "j": "2026-12-25",
+     "r": "midi",
+     "t": "Pâtes bolognaise",
+     "e": "🍗"
+    },
+    {
+     "id": "m7",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🍕"
+    },
+    {
+     "id": "m8",
+     "j": "2026-12-26",
+     "r": "midi",
+     "t": "Couscous poulet-merguez",
+     "e": "🥘"
+    },
+    {
+     "id": "m9",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Poisson pané, purée",
+     "e": "🍳"
+    },
+    {
+     "id": "m10",
+     "j": "2026-12-27",
+     "r": "midi",
+     "t": "Salade composée",
+     "e": "🥗"
+    },
+    {
+     "id": "m11",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Soupe",
+     "e": "🍲"
+    },
+    {
+     "id": "m12",
+     "j": "2026-12-28",
+     "r": "midi",
+     "t": "Gratin dauphinois",
+     "e": "🍝"
+    },
+    {
+     "id": "m13",
+     "j": "2026-12-28",
+     "r": "soir",
+     "t": "Raclette",
+     "e": "🍗"
+    }
+   ]
+  }
+ },
+ {
+  "n": 11,
+  "titre": "Papa, Daddy et Zoé",
+  "heure": 7,
+  "urgence": "Maman",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f11m0",
+   "famille": {
+    "id": "f11",
+    "n": "Papa, Daddy et Zoé",
+    "m": "maison",
+    "e": 73
+   },
+   "membres": [
+    {
+     "id": "f11m0",
+     "n": "Papa Antoine",
+     "a": "exemple:fam11-0",
+     "c": "ciel",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f11m1",
+     "n": "Daddy",
+     "a": "exemple:fam11-1",
+     "c": "mousse",
+     "h": "fete",
+     "tel": true
+    },
+    {
+     "id": "f11m2",
+     "n": "Zoé",
+     "a": "exemple:fam11-2",
+     "c": "rose",
+     "h": "fete",
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f11m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 1,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Danse de Zoé",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "17:00",
+     "l": "Conservatoire, Toulouse",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Coudre le costume de Zoé",
+     "p": "f11m1",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Farine",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Paillettes",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "lapin",
+    "n": "Pompon",
+    "a": 95,
+    "tenue": null,
+    "friandises": 3
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f11m0",
+     "la": 43.6047,
+     "lo": 1.4442,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Toulouse",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f11m1",
+     "la": 43.6227,
+     "lo": 1.4682,
+     "p": 15,
+     "l": "Avenue de la République",
+     "v": "Toulouse",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 1,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🥘"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Pâtes bolognaise",
+     "e": "🍳"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🥗"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🍲"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Poisson pané, purée",
+     "e": "🍝"
+    }
+   ]
+  }
+ },
+ {
+  "n": 12,
+  "titre": "Famille Benali",
+  "heure": 13,
+  "urgence": "Marie-Christine",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f12m0",
+   "famille": {
+    "id": "f12",
+    "n": "Famille Benali",
+    "m": "maison",
+    "e": 58
+   },
+   "membres": [
+    {
+     "id": "f12m0",
+     "n": "Nour-El-Houda",
+     "a": "exemple:fam12-0",
+     "c": "mousse",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f12m1",
+     "n": "Abdelkader",
+     "a": "exemple:fam12-1",
+     "c": "ciel",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f12m2",
+     "n": "Yassine",
+     "a": "exemple:fam12-2",
+     "c": "mousse",
+     "h": "bof",
+     "tel": true
+    },
+    {
+     "id": "f12m3",
+     "n": "Hafsa",
+     "a": "exemple:fam12-3",
+     "c": "rose",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f12m4",
+     "n": "Ilyès",
+     "a": "exemple:fam12-4",
+     "c": "soleil",
+     "h": "fete",
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f12m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f12m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f12m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Cours d’arabe",
+     "k": "ecole",
+     "s": null,
+     "j": "2026-12-24",
+     "f": "2026-12-24",
+     "h": "10:00",
+     "l": "Association, Corbeil",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Repas chez Tata Khadija",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-26",
+     "f": "2026-12-26",
+     "h": "19:30",
+     "l": "Évry",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Commander la viande chez le boucher",
+     "p": "f12m1",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Réviser la dictée",
+     "p": "f12m4",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Semoule",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Pois chiches",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c2",
+     "k": "course",
+     "t": "Coriandre fraîche",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chat",
+    "n": "Mimi",
+    "a": 12,
+    "tenue": null,
+    "friandises": 0
+   },
+   "sondage": {
+    "id": "s",
+    "q": "Dessert de samedi ?",
+    "de": "f12m1",
+    "choix": [
+     "Makrout",
+     "Tarte aux pommes",
+     "Fruits"
+    ],
+    "voix": [
+     0,
+     2,
+     0
+    ],
+    "moi": null
+   },
+   "positions": [
+    {
+     "id": "f12m0",
+     "la": 48.6139,
+     "lo": 2.482,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Corbeil-Essonnes",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f12m1",
+     "la": 48.5899,
+     "lo": 2.5140000000000002,
+     "p": 900,
+     "l": "Avenue de la République",
+     "v": "Corbeil-Essonnes",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f12m2",
+     "la": 48.6079,
+     "lo": 2.5060000000000002,
+     "p": 20,
+     "l": "Place du Marché",
+     "v": "Corbeil-Essonnes",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 3,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Salade composée",
+     "e": "🍳"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Soupe",
+     "e": "🥗"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Gratin dauphinois",
+     "e": "🍲"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Raclette",
+     "e": "🍝"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Crêpes",
+     "e": "🍗"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Restes du frigo",
+     "e": "🍕"
+    },
+    {
+     "id": "m6",
+     "j": "2026-12-28",
+     "r": "soir",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🥘"
+    }
+   ]
+  }
+ },
+ {
+  "n": 13,
+  "titre": "Entre ici et là-bas",
+  "heure": 21,
+  "urgence": "SAMU Papa",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f13m0",
+   "famille": {
+    "id": "f13",
+    "n": "Entre ici et là-bas",
+    "m": "maison",
+    "e": 39
+   },
+   "membres": [
+    {
+     "id": "f13m0",
+     "n": "Maëlle",
+     "a": "exemple:fam13-0",
+     "c": "peche",
+     "h": "nostalgique",
+     "tel": true
+    },
+    {
+     "id": "f13m1",
+     "n": "Steeve",
+     "a": "exemple:fam13-1",
+     "c": "ciel",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f13m2",
+     "n": "Manman",
+     "a": "exemple:fam13-2",
+     "c": "peche",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f13m3",
+     "n": "Kenzo",
+     "a": "exemple:fam13-3",
+     "c": "soleil",
+     "h": "fete",
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f13m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f13m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 2,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Appel avec Manman",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-22",
+     "f": "2026-12-22",
+     "h": "21:00",
+     "l": null,
+     "v": "https://meet.google.com/nid-dooa-gen",
+     "ya": false,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Carnaval",
+     "k": "evenement",
+     "s": null,
+     "j": "2027-02-05",
+     "f": "2027-02-05",
+     "h": null,
+     "l": "Fort-de-France",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Envoyer les photos à Manman",
+     "p": "f13m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Bananes plantain",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Farine de manioc",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "koala",
+    "n": "Coco",
+    "a": 48,
+    "tenue": null,
+    "friandises": 1
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f13m0",
+     "la": 48.8566,
+     "lo": 2.3522,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Paris",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f13m1",
+     "la": 48.8326,
+     "lo": 2.3842,
+     "p": 20,
+     "l": "Avenue de la République",
+     "v": "Paris",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f13m2",
+     "la": 14.640099999999999,
+     "lo": -61.050799999999995,
+     "p": 20,
+     "l": "Place du Marché",
+     "v": "Fort-de-France",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 7,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Restes du frigo",
+     "e": "🥗"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🍲"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Omelette aux champignons",
+     "e": "🍝"
+    }
+   ]
+  }
+ },
+ {
+  "n": 14,
+  "titre": "Claire et Paul",
+  "heure": 9,
+  "urgence": "Tonton Jean-Philippe",
+  "grand": true,
+  "s": 170,
+  "m": 364,
+  "l": 382,
+  "c": 76,
+  "r": 172,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f14m0",
+   "famille": {
+    "id": "f14",
+    "n": "Claire et Paul",
+    "m": "appartement",
+    "e": 20
+   },
+   "membres": [
+    {
+     "id": "f14m0",
+     "n": "Claire",
+     "a": "exemple:fam14-0",
+     "c": "lavande",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f14m1",
+     "n": "Paul",
+     "a": "exemple:fam14-1",
+     "c": "ciel",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f14m2",
+     "n": "Tim",
+     "a": "exemple:fam14-2",
+     "c": "soleil",
+     "h": "fete",
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f14m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 1,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Orthoptiste",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "11:00",
+     "l": "Fondation, Paris",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Commander les lentilles",
+     "p": "f14m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Riz",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chien",
+    "n": "Guide",
+    "a": 77,
+    "tenue": null,
+    "friandises": 2
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f14m0",
+     "la": 48.8566,
+     "lo": 2.3522,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Paris",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f14m1",
+     "la": 48.8446,
+     "lo": 2.3682,
+     "p": 20,
+     "l": "Avenue de la République",
+     "v": "Paris",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 12,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Pâtes bolognaise",
+     "e": "🍲"
+    }
+   ]
+  }
+ },
+ {
+  "n": 15,
+  "titre": "La coloc de la rue Pasteur",
+  "heure": 23,
+  "urgence": null,
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f15m0",
+   "famille": {
+    "id": "f15",
+    "n": "La coloc de la rue Pasteur",
+    "m": "appartement",
+    "e": 15
+   },
+   "membres": [
+    {
+     "id": "f15m0",
+     "n": "Sacha",
+     "a": "exemple:fam15-0",
+     "c": "mousse",
+     "h": "fete",
+     "tel": true
+    },
+    {
+     "id": "f15m1",
+     "n": "Théo",
+     "a": "exemple:fam15-1",
+     "c": "ciel",
+     "h": "bof",
+     "tel": true
+    },
+    {
+     "id": "f15m2",
+     "n": "Manon",
+     "a": "exemple:fam15-2",
+     "c": "rose",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f15m3",
+     "n": "Liam",
+     "a": "exemple:fam15-3",
+     "c": "soleil",
+     "h": "fatigue",
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f15m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f15m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f15m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Loyer",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-31",
+     "f": "2026-12-31",
+     "h": null,
+     "l": null,
+     "v": null,
+     "ya": false,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Passer l’aspi",
+     "p": "f15m1",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Virement du loyer",
+     "p": "f15m3",
+     "v": "famille"
+    },
+    {
+     "id": "t2",
+     "k": "tache",
+     "t": "Déboucher l’évier",
+     "p": "f15m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Bières",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "PQ",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "renard",
+    "n": "Fanta",
+    "a": 95,
+    "tenue": null,
+    "friandises": 3
+   },
+   "sondage": {
+    "id": "s",
+    "q": "Qui paie l’apéro ?",
+    "de": "f15m1",
+    "choix": [
+     "Théo",
+     "Théo",
+     "Encore Théo"
+    ],
+    "voix": [
+     3,
+     1,
+     3
+    ],
+    "moi": 0
+   },
+   "positions": [
+    {
+     "id": "f15m0",
+     "la": 47.2184,
+     "lo": -1.5536,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Nantes",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f15m2",
+     "la": 47.248400000000004,
+     "lo": -1.5536,
+     "p": 1000,
+     "l": "Place du Marché",
+     "v": "Nantes",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": true
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 30,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Soupe",
+     "e": "🍝"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Gratin dauphinois",
+     "e": "🍗"
+    }
+   ]
+  }
+ },
+ {
+  "n": 16,
+  "titre": "Autour de Papa",
+  "heure": 8,
+  "urgence": "Maman",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f16m0",
+   "famille": {
+    "id": "f16",
+    "n": "Autour de Papa",
+    "m": "maison",
+    "e": 12
+   },
+   "membres": [
+    {
+     "id": "f16m0",
+     "n": "Hélène",
+     "a": "exemple:fam16-0",
+     "c": "peche",
+     "h": "stresse",
+     "tel": true
+    },
+    {
+     "id": "f16m1",
+     "n": "Marc",
+     "a": "exemple:fam16-1",
+     "c": "ciel",
+     "h": "fatigue",
+     "tel": true
+    },
+    {
+     "id": "f16m2",
+     "n": "Papa",
+     "a": "exemple:fam16-2",
+     "c": "mousse",
+     "h": "serein",
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f16m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f16m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 2,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Infirmière chez Papa",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-22",
+     "f": "2026-12-22",
+     "h": "18:00",
+     "l": "Chez Papa",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Neurologue",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-28",
+     "f": "2026-12-28",
+     "h": "14:15",
+     "l": "CHU de Toulouse",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Pilulier de la semaine",
+     "p": "f16m0",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Appeler Papa ce soir",
+     "p": "f16m1",
+     "v": "famille"
+    },
+    {
+     "id": "t2",
+     "k": "tache",
+     "t": "Dossier APA",
+     "p": "f16m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Protections",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Compotes",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": null,
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f16m0",
+     "la": 43.6047,
+     "lo": 1.4442,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Toulouse",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f16m1",
+     "la": 43.6047,
+     "lo": 1.4602,
+     "p": 12,
+     "l": "Avenue de la République",
+     "v": "Toulouse",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f16m2",
+     "la": 43.6047,
+     "lo": 1.4762,
+     "p": 15,
+     "l": "Place du Marché",
+     "v": "Toulouse",
+     "b": 64,
+     "q": "2026-12-22T15:59:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 2,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🍗"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Omelette aux champignons",
+     "e": "🍕"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Dahl de lentilles corail",
+     "e": "🥘"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🍳"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Pâtes bolognaise",
+     "e": "🥗"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🍲"
+    },
+    {
+     "id": "m6",
+     "j": "2026-12-28",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🍝"
+    }
+   ]
+  }
+ },
+ {
+  "n": 17,
+  "titre": "Expats",
+  "heure": 22,
+  "urgence": "Marie-Christine",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f17m0",
+   "famille": {
+    "id": "f17",
+    "n": "Expats",
+    "m": "chalet",
+    "e": 47
+   },
+   "membres": [
+    {
+     "id": "f17m0",
+     "n": "Aurélie",
+     "a": "exemple:fam17-0",
+     "c": "ciel",
+     "h": "fatigue",
+     "tel": true
+    },
+    {
+     "id": "f17m1",
+     "n": "Kenji",
+     "a": "exemple:fam17-1",
+     "c": "mousse",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f17m2",
+     "n": "Hana",
+     "a": "exemple:fam17-2",
+     "c": "rose",
+     "h": "fete",
+     "tel": false
+    },
+    {
+     "id": "f17m3",
+     "n": "Papy Michel",
+     "a": "exemple:fam17-3",
+     "c": "peche",
+     "h": "nostalgique",
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f17m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f17m3",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 2,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Vol pour Paris",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": "23:55",
+     "l": "Aéroport Narita, terminal 1",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Renouveler les passeports",
+     "p": "f17m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Riz japonais",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "panda",
+    "n": "Mochi",
+    "a": 48,
+    "tenue": null,
+    "friandises": 1
+   },
+   "sondage": {
+    "id": "s",
+    "q": "On se retrouve quand ?",
+    "de": "f17m1",
+    "choix": [
+     "Printemps",
+     "Été",
+     "Noël prochain"
+    ],
+    "voix": [
+     1,
+     3,
+     1
+    ],
+    "moi": 0
+   },
+   "positions": [
+    {
+     "id": "f17m0",
+     "la": 35.6762,
+     "lo": 139.6503,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Tokyo",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f17m1",
+     "la": 35.6942,
+     "lo": 139.6743,
+     "p": 15,
+     "l": "Avenue de la République",
+     "v": "Tokyo",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    },
+    {
+     "id": "f17m3",
+     "la": 45.4959,
+     "lo": -73.5674,
+     "p": 900,
+     "l": "Rue Victor-Hugo",
+     "v": "Montréal",
+     "b": 88,
+     "q": "2026-12-22T15:42:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 5,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🍕"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🥘"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Poisson pané, purée",
+     "e": "🍳"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Salade composée",
+     "e": "🥗"
+    }
+   ]
+  }
+ },
+ {
+  "n": 18,
+  "titre": "La maison des petits",
+  "heure": 12,
+  "urgence": "SAMU Papa",
+  "grand": false,
+  "s": 141,
+  "m": 292,
+  "l": 311,
+  "c": 66,
+  "r": 146,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f18m0",
+   "famille": {
+    "id": "f18",
+    "n": "La maison des petits",
+    "m": "maison",
+    "e": 29
+   },
+   "membres": [
+    {
+     "id": "f18m0",
+     "n": "Patricia",
+     "a": "exemple:fam18-0",
+     "c": "lavande",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f18m1",
+     "n": "Didier",
+     "a": "exemple:fam18-1",
+     "c": "ciel",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f18m2",
+     "n": "Kylian",
+     "a": "exemple:fam18-2",
+     "c": "soleil",
+     "h": "fete",
+     "tel": false
+    },
+    {
+     "id": "f18m3",
+     "n": "Maëva",
+     "a": "exemple:fam18-3",
+     "c": "rose",
+     "h": null,
+     "tel": false
+    },
+    {
+     "id": "f18m4",
+     "n": "Lola",
+     "a": "exemple:fam18-4",
+     "c": "peche",
+     "h": null,
+     "tel": false
+    },
+    {
+     "id": "f18m5",
+     "n": "Nino",
+     "a": "exemple:fam18-5",
+     "c": "mousse",
+     "h": null,
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f18m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 1,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Visite de l’éducatrice",
+     "k": "rdv",
+     "s": null,
+     "j": "2026-12-24",
+     "f": "2026-12-24",
+     "h": "10:30",
+     "l": "À la maison",
+     "v": null,
+     "ya": true,
+     "an": false
+    },
+    {
+     "id": "d1",
+     "t": "Médiathèque",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-25",
+     "f": "2026-12-25",
+     "h": "15:00",
+     "l": "Médiathèque",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Cahier de liaison",
+     "p": "f18m0",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Laver les doudous",
+     "p": "f18m1",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Couches",
+     "p": null,
+     "v": "famille"
+    },
+    {
+     "id": "c1",
+     "k": "course",
+     "t": "Petits pots",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "lapin",
+    "n": "Noisette",
+    "a": 77,
+    "tenue": null,
+    "friandises": 2
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f18m0",
+     "la": 47.2184,
+     "lo": -1.5536,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Nantes",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f18m1",
+     "la": 47.1884,
+     "lo": -1.5376,
+     "p": 900,
+     "l": "Avenue de la République",
+     "v": "Nantes",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 21,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "midi",
+     "t": "Gratin dauphinois",
+     "e": "🥘"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Raclette",
+     "e": "🍳"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-23",
+     "r": "midi",
+     "t": "Crêpes",
+     "e": "🥗"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Restes du frigo",
+     "e": "🍲"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-24",
+     "r": "midi",
+     "t": "Poulet rôti et pommes de terre",
+     "e": "🍝"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Omelette aux champignons",
+     "e": "🍗"
+    },
+    {
+     "id": "m6",
+     "j": "2026-12-25",
+     "r": "midi",
+     "t": "Dahl de lentilles corail",
+     "e": "🍕"
+    },
+    {
+     "id": "m7",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🥘"
+    },
+    {
+     "id": "m8",
+     "j": "2026-12-26",
+     "r": "midi",
+     "t": "Pâtes bolognaise",
+     "e": "🍳"
+    },
+    {
+     "id": "m9",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🥗"
+    },
+    {
+     "id": "m10",
+     "j": "2026-12-27",
+     "r": "midi",
+     "t": "Couscous poulet-merguez",
+     "e": "🍲"
+    },
+    {
+     "id": "m11",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Poisson pané, purée",
+     "e": "🍝"
+    },
+    {
+     "id": "m12",
+     "j": "2026-12-28",
+     "r": "midi",
+     "t": "Salade composée",
+     "e": "🍗"
+    },
+    {
+     "id": "m13",
+     "j": "2026-12-28",
+     "r": "soir",
+     "t": "Soupe",
+     "e": "🍕"
+    }
+   ]
+  }
+ },
+ {
+  "n": 19,
+  "titre": "Les doublons",
+  "heure": 15,
+  "urgence": "Tonton Jean-Philippe",
+  "grand": false,
+  "s": 158,
+  "m": 338,
+  "l": 354,
+  "c": 72,
+  "r": 160,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f19m0",
+   "famille": {
+    "id": "f19",
+    "n": "Les doublons",
+    "m": "maison",
+    "e": 36
+   },
+   "membres": [
+    {
+     "id": "f19m0",
+     "n": "Marie",
+     "a": "exemple:fam19-0",
+     "c": "rose",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f19m1",
+     "n": "Marie",
+     "a": "exemple:fam19-1",
+     "c": "peche",
+     "h": "serein",
+     "tel": true
+    },
+    {
+     "id": "f19m2",
+     "n": "Léo",
+     "a": "exemple:fam19-2",
+     "c": "soleil",
+     "h": "fete",
+     "tel": false
+    },
+    {
+     "id": "f19m3",
+     "n": "Léa",
+     "a": "exemple:fam19-3",
+     "c": "ciel",
+     "h": "fete",
+     "tel": false
+    },
+    {
+     "id": "f19m4",
+     "n": "Jean",
+     "a": "exemple:fam19-4",
+     "c": "mousse",
+     "h": null,
+     "tel": true
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f19m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f19m4",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 2,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Anniversaire de Léo et Léa",
+     "k": "anniversaire",
+     "s": null,
+     "j": "2026-12-23",
+     "f": "2026-12-23",
+     "h": null,
+     "l": null,
+     "v": null,
+     "ya": false,
+     "an": true
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Gâteau pour Léo",
+     "p": "f19m0",
+     "v": "famille"
+    },
+    {
+     "id": "t1",
+     "k": "tache",
+     "t": "Gâteau pour Léa",
+     "p": "f19m1",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Bougies 7 ans (x2)",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chat",
+    "n": "Moka",
+    "a": 95,
+    "tenue": null,
+    "friandises": 3
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f19m0",
+     "la": 47.2184,
+     "lo": -1.5536,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Nantes",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f19m1",
+     "la": 47.2064,
+     "lo": -1.5376,
+     "p": 20,
+     "l": "Avenue de la République",
+     "v": "Nantes",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 365,
+    "ajd": false
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Omelette aux champignons",
+     "e": "🍳"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Dahl de lentilles corail",
+     "e": "🥗"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Tajine d’agneau aux pruneaux",
+     "e": "🍲"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Pâtes bolognaise",
+     "e": "🍝"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Pizza maison",
+     "e": "🍗"
+    },
+    {
+     "id": "m5",
+     "j": "2026-12-27",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🍕"
+    }
+   ]
+  }
+ },
+ {
+  "n": 20,
+  "titre": "Chez ma fille",
+  "heure": 14,
+  "urgence": null,
+  "grand": false,
+  "s": 148,
+  "m": 321,
+  "l": 324,
+  "c": 68,
+  "r": 153,
+  "etat": {
+   "v": 1,
+   "maintenant": "2026-12-22T16:34:59Z",
+   "jour": "2026-12-22",
+   "moi": "f20m0",
+   "famille": {
+    "id": "f20",
+    "n": "Chez ma fille",
+    "m": "chalet",
+    "e": 66
+   },
+   "membres": [
+    {
+     "id": "f20m0",
+     "n": "Papi André",
+     "a": "exemple:fam20-0",
+     "c": "ciel",
+     "h": "nostalgique",
+     "tel": true
+    },
+    {
+     "id": "f20m1",
+     "n": "Delphine",
+     "a": "exemple:fam20-1",
+     "c": "rose",
+     "h": "heureux",
+     "tel": true
+    },
+    {
+     "id": "f20m2",
+     "n": "Éric",
+     "a": "exemple:fam20-2",
+     "c": "mousse",
+     "h": "motive",
+     "tel": true
+    },
+    {
+     "id": "f20m3",
+     "n": "Lison",
+     "a": "exemple:fam20-3",
+     "c": "peche",
+     "h": "fete",
+     "tel": true
+    },
+    {
+     "id": "f20m4",
+     "n": "Milo",
+     "a": "exemple:fam20-4",
+     "c": "soleil",
+     "h": "fete",
+     "tel": false
+    }
+   ],
+   "recues": [
+    {
+     "id": "r0",
+     "de": "f20m1",
+     "k": "coeur",
+     "m": null,
+     "q": "2026-12-22T16:30:59Z",
+     "vu": false
+    },
+    {
+     "id": "r1",
+     "de": "f20m2",
+     "k": "bisou",
+     "m": null,
+     "q": "2026-12-22T15:20:59Z",
+     "vu": false
+    },
+    {
+     "id": "r2",
+     "de": "f20m3",
+     "k": "calin",
+     "m": null,
+     "q": "2026-12-22T14:10:59Z",
+     "vu": true
+    }
+   ],
+   "envoyees": [],
+   "recues_jour": 3,
+   "dates": [
+    {
+     "id": "d0",
+     "t": "Dîner du dimanche",
+     "k": "evenement",
+     "s": null,
+     "j": "2026-12-26",
+     "f": "2026-12-26",
+     "h": "12:30",
+     "l": "Chez Delphine",
+     "v": null,
+     "ya": true,
+     "an": false
+    }
+   ],
+   "liste": [
+    {
+     "id": "t0",
+     "k": "tache",
+     "t": "Réparer le vélo de Milo",
+     "p": "f20m0",
+     "v": "famille"
+    },
+    {
+     "id": "c0",
+     "k": "course",
+     "t": "Clémentines",
+     "p": null,
+     "v": "famille"
+    }
+   ],
+   "parties": [],
+   "compagnon": {
+    "e": "chien",
+    "n": "Belle",
+    "a": 12,
+    "tenue": null,
+    "friandises": 0
+   },
+   "sondage": null,
+   "positions": [
+    {
+     "id": "f20m0",
+     "la": 45.764,
+     "lo": 4.8357,
+     "p": 12,
+     "l": "Rue des Lilas",
+     "v": "Lyon",
+     "b": 71,
+     "q": "2026-12-22T16:33:59Z",
+     "a": null
+    },
+    {
+     "id": "f20m1",
+     "la": 45.728,
+     "lo": 4.8437,
+     "p": 20,
+     "l": "Avenue de la République",
+     "v": "Lyon",
+     "b": 18,
+     "q": "2026-12-22T16:16:59Z",
+     "a": null
+    }
+   ],
+   "en_route": true,
+   "photo": null,
+   "serie": {
+    "n": 0,
+    "ajd": true
+   },
+   "menus": [
+    {
+     "id": "m0",
+     "j": "2026-12-22",
+     "r": "soir",
+     "t": "Couscous poulet-merguez",
+     "e": "🥗"
+    },
+    {
+     "id": "m1",
+     "j": "2026-12-23",
+     "r": "soir",
+     "t": "Poisson pané, purée",
+     "e": "🍲"
+    },
+    {
+     "id": "m2",
+     "j": "2026-12-24",
+     "r": "soir",
+     "t": "Salade composée",
+     "e": "🍝"
+    },
+    {
+     "id": "m3",
+     "j": "2026-12-25",
+     "r": "soir",
+     "t": "Soupe",
+     "e": "🍗"
+    },
+    {
+     "id": "m4",
+     "j": "2026-12-26",
+     "r": "soir",
+     "t": "Gratin dauphinois",
+     "e": "🍕"
+    }
+   ]
+  }
+ }
+]

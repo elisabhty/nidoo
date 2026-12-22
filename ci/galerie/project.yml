@@ -12,6 +12,10 @@ targets:
     sources:
       - path: Galerie.swift
       - path: Galerie.xcassets
+      - path: Familles.swift
+      - path: Familles.xcassets
+      - path: familles.json
+        buildPhase: resources
       - path: ../../ios/App/Partage
       - path: ../../ios/App/NidooWidgets
         excludes:

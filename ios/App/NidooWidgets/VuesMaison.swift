@@ -181,17 +181,14 @@ struct VueMaison: View {
 
     private func petit(_ etat: Etat) -> some View {
         VStack(spacing: 4) {
-            HStack(spacing: 4) {
-                Text(etat.famille.n)
-                    .font(rond(12.5))
-                    .foregroundStyle(Theme.encre)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.white.opacity(0.9)))
-                if etat.membres.count > 6 { enPlus(etat, taille: 12) }
-            }
+            Text(etat.famille.n)
+                .font(rond(12.5))
+                .foregroundStyle(Theme.encre)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.white.opacity(0.9)))
             Spacer(minLength: 0)
             // toute la famille, jusqu'à six : ils se serrent un peu plus à chaque proche (Elisa, 20 déc. : à six, on n'en
             // voyait que trois)
@@ -206,6 +203,10 @@ struct VueMaison: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // « +1 » dans le ciel, à côté du toit : à côté du nom, il le coupait (« Les Vandenbr… » ; les 20 familles, 22 déc.)
+        .overlay(alignment: .topTrailing) {
+            if etat.membres.count > 6 { enPlus(etat, taille: 11.5).offset(x: 4, y: 27) }
+        }
     }
 
     private func moyen(_ etat: Etat) -> some View {

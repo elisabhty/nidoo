@@ -321,6 +321,12 @@ enum Temps {
         return "le \(f.string(from: d))"
     }
 
+    /// « 48 min », « 3 h », « hier », « le 12 nov. » ; à l'instant : rien.
+    static func depuisCourt(_ iso: String, maintenant: Date) -> String {
+        let long = ilYA(iso, maintenant: maintenant)
+        return long == "à l’instant" ? "" : long.replacingOccurrences(of: "il y a ", with: "")
+    }
+
     /// « AAAA-MM-JJ » : ce jour-là, à minuit, ici.
     static func jour(_ texte: String) -> Date? {
         let p = texte.split(separator: "-").compactMap { Int($0) }

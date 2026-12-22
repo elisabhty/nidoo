@@ -120,14 +120,14 @@ struct VueFamille: View {
     }
 
     /// « +3 » à la place d'une tête : ceux qui n'ont pas la place (on les voit tous dans l'appli).
-    private func enPlus(_ n: Int, taille: CGFloat) -> some View {
-        VStack(spacing: 3) {
+    private func enPlus(_ n: Int, taille: CGFloat, serre: Bool = false) -> some View {
+        VStack(spacing: serre ? 1 : 3) {
             Text("+\(n)")
                 .font(rond(taille * 0.36))
                 .foregroundStyle(Theme.violetFonce)
                 .frame(width: taille, height: taille)
                 .background(Circle().fill(Color.white.opacity(0.85)))
-            Text(n > 1 ? "autres" : "autre").font(rond(11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
+            Text(n > 1 ? "autres" : "autre").font(rond(serre ? 10 : 11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
         }
         .frame(maxWidth: .infinity)
     }
@@ -160,8 +160,8 @@ struct VueFamille: View {
     }
 
     @ViewBuilder
-    private func personne(_ etat: Etat, _ m: Etat.Membre, taille: CGFloat) -> some View {
-        let dessin = VStack(spacing: 3) {
+    private func personne(_ etat: Etat, _ m: Etat.Membre, taille: CGFloat, serre: Bool = false) -> some View {
+        let dessin = VStack(spacing: serre ? 1 : 3) {
             Pastille(m: m, taille: taille)
                 .overlay(alignment: .topTrailing) {
                     if e.local.vientDEnvoyer(a: m.id, date: e.date) {
@@ -169,7 +169,7 @@ struct VueFamille: View {
                     }
                 }
             Text(m.id == etat.moi ? "Moi" : m.n)
-                .font(rond(11, .semibold))
+                .font(rond(serre ? 10 : 11, .semibold))
                 .foregroundStyle(Theme.encre)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -189,15 +189,45 @@ struct VueFamille: View {
         // (plus de huit : sept têtes et « +N »)
         let (gens, reste) = visibles(etat, 8)
         let places = gens.count + (reste > 0 ? 1 : 0)
-        let taille: CGFloat = places <= 5 ? 48 : places == 6 ? 44 : places == 7 ? 40 : 36
         return VStack(alignment: .leading, spacing: 7) {
             entete(etat)
-            HStack(alignment: .top, spacing: 2) {
-                ForEach(gens) { m in personne(etat, m, taille: taille) }
-                if reste > 0 { enPlus(reste, taille: taille) }
+            if places <= 5 {
+                HStack(alignment: .top, spacing: 2) {
+                    ForEach(gens) { m in personne(etat, m, taille: 48) }
+                }
+                .frame(maxHeight: .infinity)
+                pied(etat)
+            } else {
+                // à six ou plus : deux rangées, les prénoms en entier (sur une seule ligne : « Jean-B… », « Clément… » ; les
+                // 20 familles, 22 déc.). Les têtes prennent la hauteur qu'il y a, du petit iPhone au Pro Max.
+                ViewThatFits(in: .vertical) {
+                    deuxRangees(etat, gens, reste, taille: 38)
+                    deuxRangees(etat, gens, reste, taille: 34)
+                    deuxRangees(etat, gens, reste, taille: 30)
+                    deuxRangees(etat, gens, reste, taille: 26)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity)
-            pied(etat)
+        }
+    }
+
+    private func deuxRangees(_ etat: Etat, _ gens: [Etat.Membre], _ reste: Int, taille: CGFloat) -> some View {
+        let places = gens.count + (reste > 0 ? 1 : 0)
+        let parRang = (places + 1) / 2
+        return VStack(spacing: 5) {
+            ForEach(0..<2, id: \.self) { r in
+                HStack(alignment: .top, spacing: 2) {
+                    ForEach((r * parRang)..<((r + 1) * parRang), id: \.self) { i in
+                        if i < gens.count {
+                            personne(etat, gens[i], taille: taille, serre: true)
+                        } else if i == gens.count && reste > 0 {
+                            enPlus(reste, taille: taille, serre: true)
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -230,12 +260,15 @@ struct VueFamille: View {
                 liste(etat, choses, 4)
                 liste(etat, choses, 3)
                 liste(etat, choses, 2)
+                liste(etat, choses, 1)
             }
-            .frame(maxHeight: .infinity, alignment: .bottom)
+            // juste sous la famille : collée en bas, la liste laissait un grand vide au milieu (les 20 familles, 22 déc.)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
     }
 
-    /// Les n premières lignes ; s'il y en a plus, la dernière place dit combien il en reste.
+    /// Les n premières lignes ; s'il y en a plus, une petite ligne dessous dit combien il en reste (22 déc. : elle prenait la
+    /// place d'une tâche : « Voir les 2 autres » sous une seule, avec de quoi en montrer deux).
     private func liste(_ etat: Etat, _ choses: [Etat.Chose], _ n: Int) -> some View {
         VStack(spacing: 6) {
             if choses.isEmpty {
@@ -248,9 +281,9 @@ struct VueFamille: View {
                 .padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
             } else {
-                ForEach(Array(choses.prefix(choses.count > n ? n - 1 : n))) { c in chose(etat, c) }
+                ForEach(Array(choses.prefix(n))) { c in chose(etat, c) }
                 if choses.count > n {
-                    VoirPlus(texte: "Voir les \(choses.count - n + 1) autres dans NIDOO", chemin: "organiser")
+                    VoirPlus(texte: choses.count - n > 1 ? "Voir les \(choses.count - n) autres dans NIDOO" : "Voir la dernière dans NIDOO", chemin: "organiser")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.leading, Esp.xs)
                 }
@@ -271,6 +304,8 @@ struct VueFamille: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
+        // peu de lignes : elles prennent un peu de la place libre
+        .frame(maxHeight: 40)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
     }
 }
@@ -321,7 +356,8 @@ struct VueHumeur: View {
         let choix = Array(toutes[(page * parPage)..<min(toutes.count, (page + 1) * parPage)])
         return VStack(alignment: .leading, spacing: Esp.s) {
             HStack(spacing: Esp.xs) {
-                Text("Ton humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                // (« Ton humeur » était coupé, « Ton hume… », sur tous les iPhone sauf le Pro Max)
+                Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 2)
                 if pages > 1 {
                     fleche("chevron.left", vers: (page - 1 + pages) % pages)
@@ -461,7 +497,7 @@ struct VueOu: View {
             // sur un collage, chaque ville a déjà son nom ; à 5 villes ou plus, « +N ailleurs » prend la place
             VStack(alignment: .trailing, spacing: 0) {
                 Spacer(minLength: 0)
-                if !carte.collage && carte.ailleurs.isEmpty { etiquette(seul ? "Ma position" : "Mes proches") }
+                if !carte.collage && carte.ailleurs.isEmpty { etiquette(seul ? "Moi" : "Proches") }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .bandeau(e)
@@ -576,20 +612,26 @@ struct VueOu: View {
     @ViewBuilder
     private func rangees(_ etat: Etat, _ autres: [ProchePlace], _ n: Int) -> some View {
         if autres.count <= n {
-            paquet(etat, autres, autres.count, plus: false)
+            // tous, plus serrés s'il le faut, sinon un de moins : jamais « Je suis en route » poussé hors du cadre
+            ViewThatFits(in: .vertical) {
+                paquet(etat, autres, autres.count, plus: false)
+                paquet(etat, autres, autres.count, plus: false, serre: true)
+                paquet(etat, autres, max(autres.count - 1, 1), plus: autres.count > 1, serre: true)
+            }
         } else {
             ViewThatFits(in: .vertical) {
                 paquet(etat, autres, n, plus: true)
+                paquet(etat, autres, n, plus: true, serre: true)
                 paquet(etat, autres, n, plus: false)
                 paquet(etat, autres, n - 1, plus: true)
             }
         }
     }
 
-    private func paquet(_ etat: Etat, _ autres: [ProchePlace], _ k: Int, plus avecPlus: Bool) -> some View {
-        VStack(alignment: .leading, spacing: grand ? 7 : 6) {
+    private func paquet(_ etat: Etat, _ autres: [ProchePlace], _ k: Int, plus avecPlus: Bool, serre: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: serre ? 3 : grand ? 7 : 6) {
             ForEach(Array(autres.prefix(k))) { x in
-                if f == .systemLarge { ligne(etat, x) } else { ligneCourte(etat, x) }
+                if f == .systemLarge { ligne(etat, x, tete: serre ? 30 : 36) } else { ligneCourte(etat, x) }
             }
             if avecPlus { plus(autres.count - k) }
         }
@@ -628,8 +670,13 @@ struct VueOu: View {
     private var titre: some View {
         HStack(spacing: 5) {
             Image(systemName: "location.fill").font(.system(size: grand ? 13 : 11, weight: .bold)).foregroundStyle(Color(hex: 0x2F7FD0))
-            Text(f == .systemSmall ? "Mes proches" : "Où sont mes proches\u{00A0}?")
-                .font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+            // la question entière si elle tient ; sur un petit iPhone : « Mes proches »
+            ViewThatFits(in: .horizontal) {
+                if f != .systemSmall { Text("Où sont mes proches\u{00A0}?").lineLimit(1) }
+                if f == .systemMedium { Text("Où sont mes proches\u{00A0}?").font(rond(13)).lineLimit(1) }
+                Text("Mes proches").lineLimit(1)
+            }
+            .font(Txt.titre(f)).foregroundStyle(Theme.encre)
         }
     }
 
@@ -694,7 +741,12 @@ struct VueOu: View {
                 Text(ville).lineLimit(1)
             }
         } else {
-            Text(court && !x.p.floue ? (x.p.v ?? x.p.libelle) : x.p.libelle).lineLimit(1)
+            // la rue et la ville ; trop long : la rue seule, puis la ville, en entier (« Avenue de la Républi… » ne dit rien)
+            ViewThatFits(in: .horizontal) {
+                if !court { Text(x.p.libelle).lineLimit(1) }
+                if !court, !x.p.floue, let rue = x.p.l { Text(rue).lineLimit(1) }
+                Text(x.p.floue ? x.p.libelle : x.p.v ?? x.p.libelle).lineLimit(1)
+            }
         }
     }
 
@@ -706,9 +758,9 @@ struct VueOu: View {
     }
 
     /// Le grand : une tête, le nom, la batterie presque vide, depuis quand ; dessous, où.
-    private func ligne(_ etat: Etat, _ x: ProchePlace) -> some View {
+    private func ligne(_ etat: Etat, _ x: ProchePlace, tete: CGFloat = 36) -> some View {
         HStack(spacing: 10) {
-            Pastille(m: x.m, taille: 36, humeur: false)
+            Pastille(m: x.m, taille: tete, humeur: false)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     Text(x.m.id == etat.moi ? "Moi" : x.m.n).font(rond(14)).foregroundStyle(Theme.encre).lineLimit(1)
@@ -729,13 +781,15 @@ struct VueOu: View {
             Pastille(m: x.m, taille: f == .systemSmall ? 30 : 28, humeur: false)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 3) {
-                    Text(x.m.id == etat.moi ? "Moi" : x.m.n).font(rond(12.5)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Text(x.m.id == etat.moi ? "Moi" : x.m.n).font(rond(12.5)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+                        .layoutPriority(1)
                     if let b = x.p.b, b <= 20 {
                         Image(systemName: "battery.25percent").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.rouge)
                     }
                     if f != .systemSmall {
                         Spacer(minLength: 2)
-                        Text(Temps.ilYA(x.p.q, maintenant: e.date)).font(rond(10, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
+                        // en court : « 48 min », « 3 h » ; à l'instant, rien à préciser (le prénom garde sa place)
+                        Text(Temps.depuisCourt(x.p.q, maintenant: e.date)).font(rond(10, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
                     }
                 }
                 ou(x, court: f == .systemSmall).font(rond(11, .medium)).foregroundStyle(Theme.brume)
