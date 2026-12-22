@@ -82,7 +82,7 @@ struct VueFamille: View {
                                 .offset(x: 4, y: 3)
                         }
                     }
-                    Text(m.id == etat.moi ? "Moi" : m.n).font(.system(size: 10.5, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(m.id == etat.moi ? "Moi" : Mots.prenomCourt(m.n)).font(.system(size: 10.5, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -623,6 +623,7 @@ struct VueOu: View {
                 paquet(etat, autres, n, plus: true)
                 paquet(etat, autres, n, plus: true, serre: true)
                 paquet(etat, autres, n, plus: false)
+                paquet(etat, autres, n, plus: false, serre: true)
                 paquet(etat, autres, n - 1, plus: true)
             }
         }
@@ -639,7 +640,7 @@ struct VueOu: View {
 
     /// « +9 autres », ou en grand « Voir les 9 autres dans NIDOO ».
     private func plus(_ k: Int) -> some View {
-        VoirPlus(texte: grand ? "Voir les \(k) autres dans NIDOO" : "+\(k) autres", chemin: "ouest")
+        VoirPlus(texte: grand ? (k > 1 ? "Voir les \(k) autres dans NIDOO" : "Voir le dernier dans NIDOO") : "+\(k) autre\(k > 1 ? "s" : "")", chemin: "ouest")
     }
 
     /// Personne ne partage sa position, moi non plus : le dire, et que le toucher ouvre la Carte pour partager la mienne.
@@ -673,8 +674,8 @@ struct VueOu: View {
             // la question entière si elle tient ; sur un petit iPhone : « Mes proches »
             ViewThatFits(in: .horizontal) {
                 if f != .systemSmall { Text("Où sont mes proches\u{00A0}?").lineLimit(1) }
-                if f == .systemMedium { Text("Où sont mes proches\u{00A0}?").font(rond(13)).lineLimit(1) }
-                Text("Mes proches").lineLimit(1)
+                if f == .systemMedium { Text("Où sont mes proches\u{00A0}?").font(rond(12.5)).lineLimit(1) }
+                Text("Mes proches").font(rond(f == .systemMedium ? 13.5 : 14)).lineLimit(1)
             }
             .font(Txt.titre(f)).foregroundStyle(Theme.encre)
         }
@@ -731,20 +732,23 @@ struct VueOu: View {
     /// Où il est : sa rue (ou un de nos lieux) ; dans une autre ville, la ville et la distance (« Bordeaux · 500 km »),
     /// la version la plus longue qui tient.
     @ViewBuilder
-    private func ou(_ x: ProchePlace, court: Bool) -> some View {
+    private func ou(_ x: ProchePlace, court: Bool, depuis: String = "") -> some View {
+        let t = depuis.isEmpty ? "" : " · \(depuis)"
         if let km = x.km {
             let d = CarteProches.texteKm(km)
             let ville = x.ville ?? x.p.v ?? x.p.libelle
             ViewThatFits(in: .horizontal) {
-                if !court { Text("\(x.p.libelle) · \(d)").lineLimit(1) }
+                if !court { Text("\(x.p.libelle) · \(d)\(t)").lineLimit(1) }
+                Text("\(ville) · \(d)\(t)").lineLimit(1)
                 Text("\(ville) · \(d)").lineLimit(1)
                 Text(ville).lineLimit(1)
             }
         } else {
             // la rue et la ville ; trop long : la rue seule, puis la ville, en entier (« Avenue de la Républi… » ne dit rien)
             ViewThatFits(in: .horizontal) {
-                if !court { Text(x.p.libelle).lineLimit(1) }
-                if !court, !x.p.floue, let rue = x.p.l { Text(rue).lineLimit(1) }
+                if !court { Text(x.p.libelle + t).lineLimit(1) }
+                if !court, !x.p.floue, let rue = x.p.l { Text(rue + t).lineLimit(1) }
+                Text((x.p.floue ? x.p.libelle : x.p.v ?? x.p.libelle) + t).lineLimit(1)
                 Text(x.p.floue ? x.p.libelle : x.p.v ?? x.p.libelle).lineLimit(1)
             }
         }
@@ -761,16 +765,16 @@ struct VueOu: View {
     private func ligne(_ etat: Etat, _ x: ProchePlace, tete: CGFloat = 36) -> some View {
         HStack(spacing: 10) {
             Pastille(m: x.m, taille: tete, humeur: false)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: tete < 36 ? 0 : 1) {
                 HStack(spacing: 4) {
-                    Text(x.m.id == etat.moi ? "Moi" : x.m.n).font(rond(14)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Text(x.m.id == etat.moi ? "Moi" : x.m.n).font(rond(tete < 36 ? 13 : 14)).foregroundStyle(Theme.encre).lineLimit(1)
                     if let b = x.p.b, b <= 20 {
                         Image(systemName: "battery.25percent").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.rouge)
                     }
                     Spacer(minLength: 2)
                     Text(quand(x.p)).font(rond(11, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                ou(x, court: false).font(rond(12, .medium)).foregroundStyle(Theme.brume)
+                ou(x, court: false).font(rond(tete < 36 ? 11 : 12, .medium)).foregroundStyle(Theme.brume)
             }
         }
     }
@@ -786,13 +790,11 @@ struct VueOu: View {
                     if let b = x.p.b, b <= 20 {
                         Image(systemName: "battery.25percent").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.rouge)
                     }
-                    if f != .systemSmall {
-                        Spacer(minLength: 2)
-                        // en court : « 48 min », « 3 h » ; à l'instant, rien à préciser (le prénom garde sa place)
-                        Text(Temps.depuisCourt(x.p.q, maintenant: e.date)).font(rond(10, .medium)).foregroundStyle(Theme.brume).lineLimit(1)
-                    }
                 }
-                ou(x, court: f == .systemSmall).font(rond(11, .medium)).foregroundStyle(Theme.brume)
+                // où, et depuis quand (« Lyon · 3 h ») : à côté du prénom, l'heure le coupait (« Jean… il y a 48… » ; les 20
+                // familles, 22 déc.)
+                ou(x, court: f == .systemSmall, depuis: f == .systemSmall ? "" : Temps.depuisCourt(x.p.q, maintenant: e.date))
+                    .font(rond(11, .medium)).foregroundStyle(Theme.brume)
             }
         }
     }

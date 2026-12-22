@@ -170,7 +170,7 @@ struct VueDates: View {
                         }
                         .frame(width: 30)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                            Text(s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(suite.count == 1 ? 2 : 1)
                             Text(Temps.dansTexte(max(0, Temps.dans(s.j, depuis: e.date)))).font(rond(10.5, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         Spacer(minLength: 0)

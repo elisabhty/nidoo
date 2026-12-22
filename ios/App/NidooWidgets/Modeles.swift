@@ -405,6 +405,15 @@ enum Mots {
     /// le petit mot du bouton « Je suis en route » (le même que dans l'appli, sans l'heure)
     static let enRoute = "Je suis en route\u{00A0}🚗"
 
+    /// Un prénom long, là où il n'a presque pas de place (écran verrouillé) : « Jean-Baptiste » → « Jean-B. », « Tata
+    /// Bénédicte » → « Tata B. ». Coupé au milieu, « Jean-B… » ne disait rien de plus.
+    static func prenomCourt(_ n: String) -> String {
+        guard n.count > 9, let i = n.firstIndex(where: { $0 == "-" || $0 == " " }) else { return n }
+        let suite = n[n.index(after: i)...].split(whereSeparator: { $0 == " " || $0 == "-" }).filter { $0.first?.isUppercase == true }
+        guard let lettre = suite.last?.first else { return n }
+        return "\(n[..<i])\(n[i])\(lettre)."
+    }
+
     /// « Mamie… t’envoie des bisous »
     static func dit(_ geste: String) -> String {
         switch geste {
