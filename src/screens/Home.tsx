@@ -72,8 +72,10 @@ type TuileLieu = {
   k: Exclude<Lieu['k'], 'avent'>
   label: string
   icon: ReactNode
-  /** où il en est, en quelques mots */
+  /** où il en est, en quelques mots (lu en entier par VoiceOver) */
   etat: string
+  /** le même en deux mots : trois cadres se partagent la largeur (Elisa, 23 déc.) */
+  court?: string
   /** quelque chose y attend : sa pastille se colore, son image bouge un peu */
   attend: boolean
   action?: string
@@ -260,21 +262,23 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     {
       k: 'compagnon',
       label: state.pet?.name ?? 'Compagnon',
-      icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} />,
+      icon: state.pet ? <PetFigure pet={state.pet} className="h-[64px] w-[64px]" /> : <Art name="pet-chat" size={60} />,
       // « À nourrir » : une chose à faire, pas un reproche (Elisa, 3 déc.)
       etat: !state.pet || !stade ? 'À adopter' : !nourri ? 'À nourrir' : suite ? `${stade.label} · ${Math.floor(((state.pet.love - stade.min) / (suite.min - stade.min)) * 100)}${'\u00A0'}%` : stade.label,
+      court: !state.pet || !stade ? 'À adopter' : !nourri ? 'À nourrir' : stade.label,
       attend: !!state.pet && !nourri,
     },
     {
       k: 'jeux',
       label: 'Jeux',
-      icon: <Art name={jeuAttendu?.art ?? 'jeu-puissance4'} size={44} />,
+      icon: <Art name={jeuAttendu?.art ?? 'jeu-puissance4'} size={58} />,
       etat: jeuAttendu ? `À toi · ${jeuAttendu.name}` : tours.length > 1 ? `${tours.length} parties t’attendent` : 'Lancer une partie',
+      court: jeuAttendu ? 'À toi !' : tours.length > 1 ? `${tours.length} parties` : 'Jouer',
       action: jeuAttendu ? `Reprendre ${jeuAttendu.name}` : undefined,
       game: partieAttendue?.id,
       attend: tours.length > 0,
     },
-    { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={48} />, etat: family.stars ? `${family.stars} ★ à dépenser` : 'Faire un tour', attend: false },
+    { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={68} />, etat: family.stars ? `${family.stars} ★ à dépenser` : 'Faire un tour', court: family.stars ? `${family.stars} ★` : 'Visiter', attend: false },
   ]
   const gone = useGone()
   // Un câlin envoyé ou reçu se joue dans le jardin : l'un va voir l'autre et le fait vraiment.
@@ -491,16 +495,14 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 )}
               </div>
               <div className="univers">
-                {lieuxMaison.map(({ k, label, icon, etat, attend, action, game }) => (
+                {lieuxMaison.map(({ k, label, icon, etat, court = etat, attend, action, game }) => (
                   <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`univers-carte maison-lieu-${k} presse ${active && !sheet && !lieux.isOpen && attend ? 'maison-lieu-attend' : ''}`} aria-label={`${action ?? label}. ${lirePictos(etat)}`}>
-                    <span className="flex items-start justify-between">
-                      <span className="maison-lieu-image" aria-hidden="true" data-cible={k === 'compagnon' ? 'amour' : undefined}>{icon}</span>
-                      <ChevronRight size={17} strokeWidth={2.4} className="maison-ligne-fleche mt-1 text-brume/70" aria-hidden="true" />
+                    <span className="maison-lieu-image" aria-hidden="true" data-cible={k === 'compagnon' ? 'amour' : undefined}>{icon}</span>
+                    <span className="univers-texte">
+                      <span className="block truncate font-rond text-[16px] font-bold leading-tight">{label}</span>
+                      <span key={court} className={`univers-etat ${attend ? 'anim-pop' : ''}`}><Pictos taille={15}>{court}</Pictos></span>
                     </span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-rond text-[17px] font-bold leading-tight">{label}</span>
-                      <span key={etat} className={`univers-etat ${attend ? 'anim-pop' : ''}`}><Pictos taille={15}>{etat}</Pictos></span>
-                    </span>
+                    <ChevronRight size={17} strokeWidth={2.4} className="univers-fleche text-brume/70" aria-hidden="true" />
                   </button>
                 ))}
               </div>

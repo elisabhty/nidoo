@@ -1611,16 +1611,19 @@ html.grand-texte .rituel { grid-template-columns: 1fr; }
 html.grand-texte .rituel-pivot { min-height: 118px; }
 @media (max-width: 374px) { .rituel { gap: 6px; } .rituel-face { padding: 9px 8px; } html:not(.grand-texte) .rituel .maison-defi-titre { font-size: 13.5px; } }
 @media (prefers-reduced-motion: reduce) { .rituel-pivot, .rituel-face { transition: none; } }
-/* les univers : quatre portes, deux par deux, avec où on en est */
-.univers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.univers-carte { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 24px; background: var(--color-carte); box-shadow: var(--ombre-maison); text-align: left; --u-fond: var(--color-teinte-doux); --u-encre: var(--color-teinte-fonce); }
-/* un nombre impair (trois univers depuis le 20 déc.) : le dernier prend toute la largeur, couché, au lieu de laisser un
-   trou à sa droite (21 déc.) */
-.univers-carte:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
-.univers-carte:last-child:nth-child(odd) > :first-child { display: contents; }
-.univers-carte:last-child:nth-child(odd) > :last-child { flex: 1; }
-.univers-carte:last-child:nth-child(odd) .maison-ligne-fleche { order: 3; margin: 0; flex: none; }
-.univers-carte .maison-lieu-image { width: 54px; height: 54px; border-radius: 18px; background: var(--u-fond) !important; }
+/* les univers : trois portes côte à côte, chacune avec où on en est (Elisa, 23 déc. : trois cadres sur la largeur, plus de
+   vide). L'image remplit le haut du cadre, le nom et l'état sont dessous. */
+.univers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.univers-carte { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: 9px; padding: 7px 7px 11px; border-radius: 24px; background: var(--color-carte); box-shadow: var(--ombre-maison); text-align: center; --u-fond: var(--color-teinte-doux); --u-encre: var(--color-teinte-fonce); }
+.univers-carte .maison-lieu-image { width: 100%; height: 84px; border-radius: 18px; background: var(--u-fond) !important; }
+.univers-texte { min-width: 0; padding-inline: 2px; }
+.univers-fleche { display: none; }
+/* en grand texte, trois lignes couchées : rien n'est coupé */
+html.grand-texte .univers { grid-template-columns: 1fr; }
+html.grand-texte .univers-carte { flex-direction: row; align-items: center; gap: 14px; padding: 9px 14px 9px 9px; text-align: left; }
+html.grand-texte .univers-carte .maison-lieu-image { width: 76px; height: 76px; flex: none; }
+html.grand-texte .univers-texte { flex: 1; }
+html.grand-texte .univers-fleche { display: block; flex: none; }
 .univers-etat { display: inline-block; max-width: 100%; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: var(--color-neutre); color: var(--color-brume); font-size: 12.5px; font-weight: 700; line-height: 1.3; }
 .maison-lieu-attend .univers-etat { background: var(--u-fond); color: var(--u-encre); }
 .univers-carte.maison-lieu-compagnon { --u-fond: #FFE9E1; --u-encre: #A8432A; }
