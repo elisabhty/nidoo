@@ -1,11 +1,15 @@
 // Les questions sur soi, au début du parcours : comment on t'appelle, qui tu es, quand on te fête. Une question par
-// page, Mochi au milieu qui répond à ce qu'on lui dit, la réponse à portée du pouce, juste au-dessus du bouton.
+// page ; au milieu, la maison reste là et s'allume à chaque réponse (components/scene.tsx).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
-import { Mochi, Titre } from '../components/parcours'
+import { Bulle, Titre } from '../components/parcours'
 import { select as cran } from '../lib/haptic'
+import { ZODIAQUE } from '../lib/zodiaque'
 
-export function Prenom({ nom, nommer, continuer, invitation }: { nom: string; nommer: (s: string) => void; continuer: () => void; /** la maison qui nous attend */ invitation?: string }) {
+/** Une phrase qui s'accorde : « attendue », « attendu », ou une tournure sans accord. */
+export const accorder = (genre: string | undefined, femme: string, homme: string, neutre: string) => (genre === 'femme' ? femme : genre === 'homme' ? homme : neutre)
+
+export function Prenom({ nom, nommer, continuer, rejoint }: { nom: string; nommer: (s: string) => void; continuer: () => void; /** on rejoint une maison habitée */ rejoint: boolean }) {
   const champ = useRef<HTMLInputElement>(null)
   useEffect(() => {
     // le clavier s'ouvre tout seul sur ordinateur ; sur téléphone on laisse voir l'écran d'abord
@@ -14,8 +18,9 @@ export function Prenom({ nom, nommer, continuer, invitation }: { nom: string; no
   const net = nom.trim()
   return (
     <>
-      <Titre sous={invitation ?? 'Tes proches verront ce nom sur tes messages, tes photos et tes humeurs.'}>Comment ta famille t’appelle ?</Titre>
-      <div className="pc-scene"><Mochi dit={net ? `Enchanté, ${net} !` : 'Coucou, moi c’est Mochi ! Et toi ?'} /></div>
+      <Titre sous={rejoint ? 'La fenêtre encore éteinte, c’est la tienne. Tes réponses vont l’allumer.' : 'Ton nom s’écrit au-dessus de la porte.'}>Comment ta famille t’appelle ?</Titre>
+      {/* la maison est dessous (components/scene.tsx) */}
+      <div className="pc-scene" data-vue="" />
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (net) { champ.current?.blur(); continuer() } }}>
         <input ref={champ} id="ob-prenom" className="pc-champ" aria-label="Ton prénom ou ton surnom" autoComplete="nickname" autoCorrect="off" autoCapitalize="words" spellCheck={false}
           maxLength={32} placeholder="Lili, Tonton Jo…" required value={nom} enterKeyHint="next" onChange={(e) => nommer(e.target.value)} />
@@ -27,19 +32,15 @@ export function Prenom({ nom, nommer, continuer, invitation }: { nom: string; no
 
 const GENRES = [['femme', 'Une femme'], ['homme', 'Un homme'], ['neutre', 'Je préfère ne pas le dire']] as const
 
-/** Femme, homme, ou rien du tout (Elisa, 12 et 14 déc.). Celui ou celle qu'on choisit s'avance. */
+/** Femme, homme, ou rien du tout (Elisa, 12 et 14 déc.). Pas encore de personnage ici (Elisa, 22 déc.) : Mochi répond, et
+ *  ses mots s'accordent. */
 export function Genre({ prenom, genre, choisir }: { prenom: string; genre?: string; choisir: (g: 'femme' | 'homme' | 'neutre') => void }) {
-  const etat = (g: 'femme' | 'homme') => (!genre || genre === 'neutre' ? undefined : genre === g ? 'choisi' : 'autre')
+  const dit = !genre ? 'Dis-moi, je choisirai mieux mes mots.'
+    : accorder(genre, `Entre, ${prenom}, tu es attendue !`, `Entre, ${prenom}, tu es attendu !`, `Entre, ${prenom}, on t’attend !`)
   return (
     <>
-      <Titre sous="Pour te proposer un personnage qui te ressemble.">{prenom ? `${prenom}, tu es…` : 'Tu es…'}</Titre>
-      <div className="pc-scene">
-        <div className="pc-duo" aria-hidden="true">
-          <i className="pc-halo" />
-          <span data-etat={etat('femme')}><img src="./art/persos/f03.webp" alt="" draggable={false} /></span>
-          <span data-etat={etat('homme')}><img src="./art/persos/h02.webp" alt="" draggable={false} /></span>
-        </div>
-      </div>
+      <Titre sous="Pour bien te parler, et préparer la suite.">{prenom ? `${prenom}, tu es…` : 'Tu es…'}</Titre>
+      <div className="pc-scene" data-vue=""><Bulle key={dit} texte={dit} className="sv-bulle" /></div>
       <div className="pc-choix" role="radiogroup" aria-label="Tu es">
         {GENRES.map(([cle, texte]) => (
           <button key={cle} type="button" role="radio" aria-checked={genre === cle} onClick={() => choisir(cle)}>
@@ -49,6 +50,23 @@ export function Genre({ prenom, genre, choisir }: { prenom: string; genre?: stri
         ))}
       </div>
     </>
+  )
+}
+
+/** La vraie constellation du signe, qui se dessine au-dessus de la maison. */
+function Constellation({ signe, dit }: { signe: string; dit: string }) {
+  const f = ZODIAQUE[signe]
+  if (!f) return null
+  return (
+    <div key={signe} className="sv-voute" aria-hidden="true">
+      <div className="sv-ciel" style={{ width: `min(56cqw, 220px, calc(${(4400 / f.h).toFixed(1)}cqh - 10px))` }}>
+        <svg viewBox={`0 0 100 ${f.h}`}>
+          {f.traits.map((t, i) => <polyline key={i} pathLength={1} style={{ '--k': i } as React.CSSProperties} points={t.map((k) => `${f.etoiles[k][0]},${f.etoiles[k][1]}`).join(' ')} />)}
+          {f.etoiles.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.95} style={{ '--k': i } as React.CSSProperties} />)}
+        </svg>
+      </div>
+      <p className="sv-signe"><span>{signe}</span><small>{dit}</small></p>
+    </div>
   )
 }
 
@@ -110,9 +128,9 @@ const CHAMPS = [
 /** L'anniversaire. Dans l'appli de l'iPhone, le jour et le mois suffisent (on ne demande pas l'année) ; sur le site,
  *  l'année aide à proposer un personnage de son âge, et n'en sort pas. `clavier` : écrire la date plutôt que la faire
  *  défiler. */
-export function Anniversaire({ date, changer, avecAnnee, clavier, mots, sous, alerte }: {
+export function Anniversaire({ date, changer, avecAnnee, clavier, mots, signe, alerte }: {
   date: Naissance; changer: (d: Naissance) => void; avecAnnee: boolean; clavier: boolean
-  /** ce que Mochi en dit */ mots: string; sous?: string
+  /** ce que Mochi en dit */ mots: string; /** son signe, dont la constellation se dessine */ signe?: string
   alerte?: string
 }) {
   const an = new Date().getFullYear()
@@ -133,7 +151,13 @@ export function Anniversaire({ date, changer, avecAnnee, clavier, mots, sous, al
   return (
     <>
       <Titre sous={avecAnnee ? 'Seuls le jour et le mois apparaîtront dans l’agenda de la maison.' : 'Le jour et le mois suffisent pour ajouter ton anniversaire à l’agenda.'}>C’est quand, ton anniversaire ?</Titre>
-      <div className="pc-scene"><Mochi image="mochi-gateau" dit={mots} sous={sous} taille={250} bougeAvec={sous} /></div>
+      <div className="pc-scene" data-vue="">
+        {signe ? <Constellation key={signe} signe={signe} dit={mots} /> : <>
+          <span className="sv-attente" aria-hidden="true">{[[8, 30], [24, 66], [37, 12], [52, 82], [63, 34], [80, 70], [92, 18]].map(([x, y], k) => <i key={k} style={{ left: `${x}%`, top: `${y}%`, '--k': k } as React.CSSProperties} />)}</span>
+          <p className="sv-signe sv-signe-vide"><small>Ta constellation se cache là-haut.</small></p>
+        </>}
+        <p className="sr-only" role="status">{signe ? `${signe}. ${mots}` : ''}</p>
+      </div>
       {alerte && <p role="alert" className="pc-alerte">{alerte}</p>}
       {clavier ? (
         <div className="pc-date" role="group" aria-label="Date de naissance" data-annee={avecAnnee || undefined}>

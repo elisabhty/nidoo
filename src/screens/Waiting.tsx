@@ -2,6 +2,7 @@ import { Share, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Habitant, IleNid, MochiALaCle } from '../components/ileNid'
 import '../components/enveloppe.css'
+import '../components/scene.css'
 import { Parcours, Titre } from '../components/parcours'
 import { tap } from '../lib/haptic'
 import { maDemande } from '../lib/invitationRecue'
@@ -50,7 +51,7 @@ export default function Waiting() {
   }
 
   return (
-    <Parcours etape={refused ? 'refus' : 'attente'} pas={9} part={null}
+    <Parcours etape={refused ? 'refus' : 'attente'} pas={9} part={null} nuit={refused ? 0.6 : 1}
       pied={refused
         ? { label: busy ? 'Un instant…' : 'Revenir à l’accueil', ok: !busy, go: () => void drop() }
         : { label: de ? `Prévenir ${de}` : 'Prévenir ma famille', icone: <Share aria-hidden="true" />, ok: !busy, go: () => void prevenir(), second: { label: busy ? 'Un instant…' : 'Annuler ma demande', off: busy, go: () => void drop() } }}>
@@ -59,7 +60,7 @@ export default function Waiting() {
         : `Un responsable de « ${maison} » doit encore la valider.`}>
         {refused ? 'Demande refusée' : 'Ta demande a bien été envoyée 💜'}
       </Titre>
-      <div className="pc-scene"><IleNid type={r.house_type}>
+      <div className="pc-scene"><IleNid type={r.house_type} nuit={{ allumees: refused ? 0 : 'toutes' }}>
         {!refused && <>
           {avatar && <Habitant avatar={avatar} />}
           <MochiALaCle />

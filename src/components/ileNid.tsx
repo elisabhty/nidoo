@@ -8,14 +8,50 @@ import { HOUSES } from '../lib/data'
 import { coeurs } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
+import { FENETRES } from '../lib/maisonNuit'
 import { jouer, sonCompagnon } from '../lib/sons'
 import type { HouseType } from '../lib/types'
 import { Character } from './Character'
 import { CompagnonAnime } from './clipCompagnon'
 
-export function IleNid({ type, choisir, children }: {
+/** La fenêtre qui attend celui qui rejoint une maison : elle s'allume carreau par carreau. */
+export const MA_FENETRE: Record<HouseType, number> = { maison: 1, appartement: 1, chalet: 0 }
+export type Nuit = {
+  /** combien de fenêtres sont allumées (« toutes » : la maison est habitée) */ allumees: number | 'toutes'
+  /** la mienne : ses carreaux allumés, de 0 à 4 (les autres fenêtres sont déjà allumées) */ mienne?: number
+  /** tout s'allume */ eclairee?: boolean
+}
+
+/** La maison la nuit : éteinte, puis une fenêtre après l'autre (les dessins : scripts/maison_nuit.py). */
+function Facade({ type, nuit }: { type: HouseType; nuit: Nuit }) {
+  const mienne = nuit.mienne === undefined || nuit.eclairee ? -1 : MA_FENETRE[type]
+  return (
+    <span className="facade" data-eclairee={nuit.eclairee || undefined}>
+      <img src={`./art/nuit/${type}.webp`} alt="" draggable={false} />
+      {FENETRES[type].map((f, i) => {
+        const place = { left: `${f.x}%`, top: `${f.y}%`, width: `${f.l}%`, '--i': i } as React.CSSProperties
+        const la = nuit.eclairee || nuit.allumees === 'toutes' || i < nuit.allumees
+        if (i !== mienne) return <img key={i} className="facade-fenetre" data-la={la || undefined} style={place} src={`./art/nuit/${type}-${i}.webp`} alt="" draggable={false} />
+        const [g, h, d, b] = f.vitre
+        const mx = 50, my = (h + (100 - b)) / 2
+        const n = nuit.mienne ?? 0
+        // ses quatre carreaux, puis la fenêtre entière et sa lumière sur le mur
+        return <span key={i} className="facade-mienne" data-pleine={n >= 4 || undefined} style={place}>
+          {[[g, h, mx, my], [mx, h, 100 - d, my], [g, my, mx, 100 - b], [mx, my, 100 - d, 100 - b]].map(([x0, y0, x1, y1], q) => (
+            <img key={q} data-la={q < n || undefined} style={{ clipPath: `inset(${y0}% ${100 - x1}% ${100 - y1}% ${x0}%)` }} src={`./art/nuit/${type}-${i}.webp`} alt="" draggable={false} />
+          ))}
+          <img data-la={n >= 4 || undefined} src={`./art/nuit/${type}-${i}.webp`} alt="" draggable={false} />
+        </span>
+      })}
+      <img className="facade-jour" src={`./art/maison-${type}.webp`} alt="" draggable={false} />
+    </span>
+  )
+}
+
+export function IleNid({ type, choisir, nuit, children }: {
   type: HouseType
   /** on peut changer de décor : en glissant le doigt, ou avec les flèches */ choisir?: (t: HouseType) => void
+  /** la nuit, avec ses fenêtres (l'arrivée) ; sans : la maison comme d'habitude */ nuit?: Nuit
   children?: ReactNode
 }) {
   const [sens, orienter] = useState(0)
@@ -29,7 +65,7 @@ export function IleNid({ type, choisir, children }: {
   }
   const { geste, clavier } = useFeuilletage(defiler)
   return (
-    <div className="ile" data-decor={type} {...(choisir ? { ...geste, onKeyDown: clavier } : {})}>
+    <div className="ile" data-decor={type} data-nuit={nuit ? (nuit.eclairee ? 'eclairee' : 'eteinte') : undefined} {...(choisir ? { ...geste, onKeyDown: clavier } : {})}>
       <div className="ile-flotte">
         <span className="ile-halo" aria-hidden="true" />
         <img className="ile-ballon" src="./art/deco-montgolfiere.webp" alt="" draggable={false} />
@@ -37,7 +73,7 @@ export function IleNid({ type, choisir, children }: {
         <img className="ile-arbre" src="./art/deco-arbre.webp" alt="" draggable={false} />
         <div key={type} className="ile-maison" data-sens={sens || undefined}>
           {type !== 'appartement' && <span className="ile-fumee" aria-hidden="true"><i /><i /><i /></span>}
-          <img src={`./art/maison-${type}.webp`} alt="" draggable={false} />
+          {nuit ? <Facade type={type} nuit={nuit} /> : <img src={`./art/maison-${type}.webp`} alt="" draggable={false} />}
         </div>
         <img className="ile-fleurs" src="./art/deco-fleurs.webp" alt="" draggable={false} />
         <img className="ile-coeur" style={{ left: '4%', top: '17%' }} src="./art/accueil/coeur-or-1.webp" alt="" draggable={false} />
@@ -64,7 +100,7 @@ export function NomDecor({ type }: { type: HouseType }) {
 }
 
 /** Mochi devant la porte, la clé à la main. */
-export function MochiALaCle() {
+export function MochiALaCle({ image = 'accueil/panda-cle' }: { image?: string }) {
   const [coucou, saluer] = useState(0)
   return (
     <button type="button" className="ile-mochi" aria-label="Faire un câlin à Mochi" onClick={(e) => {
@@ -73,7 +109,7 @@ export function MochiALaCle() {
       coeurs(e.currentTarget, 7)
       saluer((n) => n + 1)
     }}>
-      <img key={coucou} className={coucou ? 'panda-saute' : undefined} src="./art/accueil/panda-cle.webp" alt="" draggable={false} />
+      <img key={coucou} className={coucou ? 'panda-saute' : undefined} src={`./art/${image}.webp`} alt="" draggable={false} />
     </button>
   )
 }
@@ -107,7 +143,7 @@ export function CompagnonIci({ espece, nom, arrive = false }: { espece: string; 
       jouer(sonCompagnon(espece), 0.65)
       setJoue((j) => j + 1)
     }}>
-      {bulle && <span className="ile-mot" role="status">{nom} est chez lui !</span>}
+      {bulle && arrive && <span className="ile-mot" role="status">{nom} est chez lui !</span>}
       <CompagnonAnime espece={espece} joue={joue} className="relative" />
     </button>
   )

@@ -249,3 +249,29 @@ export function envol() {
     /* pas de son, pas grave */
   }
 }
+
+/** Toc : un doigt sur une porte en bois, fabriqué sur place. */
+export function toc(dans = 0, volume = 0.5) {
+  if (!sonsActives()) return
+  const c = audio()
+  if (!c) return
+  try {
+    if (c.state !== 'running') void c.resume().catch(() => undefined)
+    const t = c.currentTime + dans
+    for (const [f, v, d] of [[176, 1, 0.13], [312, 0.42, 0.07], [690, 0.16, 0.03]]) {
+      const o = c.createOscillator()
+      const g = c.createGain()
+      o.type = 'triangle'
+      o.frequency.setValueAtTime(f * 1.25, t)
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.03)
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(volume * v, t + 0.004)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      o.connect(g).connect(c.destination)
+      o.start(t)
+      o.stop(t + d + 0.02)
+    }
+  } catch {
+    /* pas de son, pas grave */
+  }
+}

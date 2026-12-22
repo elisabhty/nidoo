@@ -3,6 +3,7 @@
 import { Check, LockKeyhole, LogOut } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { connexionsOuvertes, peutSeConnecter } from '../lib/connexion'
+import { garderDernier } from '../lib/dernierCompte'
 import { NOMS, souciConnexion, type Fournisseur } from '../lib/connexionRegles'
 import { success, tap, warn } from '../lib/haptic'
 import { NATIF_IOS } from '../lib/pont'
@@ -13,7 +14,7 @@ import { BoutonsConnexion, LogoCompte } from './connexion'
 import { confirmer, Row, Sheet } from './ui'
 
 export function CompteSheet({ compte, relie, onClose }: { compte: Compte | null; relie: (c: Compte) => void; onClose: () => void }) {
-  const { api, connecter } = useStore()
+  const { api, connecter, state } = useStore()
   const [attente, setAttente] = useState<Fournisseur | null>(null)
   const [neuf, setNeuf] = useState(false)
   const [souci, setSouci] = useState<{ texte: string; n: number } | null>(null)
@@ -30,6 +31,7 @@ export function CompteSheet({ compte, relie, onClose }: { compte: Compte | null;
       if (await connecter(f, true)) {
         success()
         setNeuf(true)
+        if (state) garderDernier({ chez: f, prenom: state.me.display_name, avatar: state.me.avatar, maison: state.family.name, type: state.family.house_type, responsable: state.me.role === 'responsable' })
         relie(await api.compte().catch(() => ({ fournisseur: f, email: null })))
       }
     } catch (e) {
@@ -41,7 +43,7 @@ export function CompteSheet({ compte, relie, onClose }: { compte: Compte | null;
     if (!chez) return
     const ok = await confirmer({
       title: 'Te déconnecter de cet iPhone ?',
-      message: `Ta maison t’attend. Pour y revenir : « J’ai déjà un compte », puis « Continuer avec ${NOMS[chez]} ».`,
+      message: `Ta maison t’attend. Pour y revenir : « Rentrer chez moi », puis « Continuer avec ${NOMS[chez]} ».`,
       confirm: 'Me déconnecter',
       // rien ne s'efface : pas de corbeille ni de rouge
       icone: <LogOut size={24} strokeWidth={2.3} />,

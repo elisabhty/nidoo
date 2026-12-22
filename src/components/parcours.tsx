@@ -19,9 +19,10 @@ const ETOILES = Array.from({ length: 72 }, (_, i) => {
 })
 
 /** Le ciel du film « Découvrir mon nid ». `pas` : où on en est ; les étoiles glissent un peu à chaque étape. */
-export function Ciel({ pas = 0 }: { pas?: number }) {
+export function Ciel({ pas = 0, nuit = 0 }: { pas?: number; /** la nuit noire par-dessus, de 0 à 1 */ nuit?: number }) {
   return (
-    <div className="pc-ciel" data-bande="#793ae3" aria-hidden="true" style={{ '--pas': pas } as React.CSSProperties}>
+    <div className="pc-ciel" data-bande={nuit > 0.5 ? '#231560' : '#793ae3'} aria-hidden="true" style={{ '--pas': pas } as React.CSSProperties}>
+      <span className="pc-minuit" style={{ opacity: nuit }} />
       {/* peu d'étoiles derrière les textes : une étoile au bout d'un mot se lit comme un point */}
       <div className="pc-voie"><div className="pc-etoiles">
         {ETOILES.map((e, i) => (
@@ -62,7 +63,7 @@ export type Pied = {
   remplace?: ReactNode
 }
 
-export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, corps, recit = false, parDessus, label, feuilles, liste = false, fond, children }: {
+export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, corps, recit = false, parDessus, label, feuilles, liste = false, fond, scene, nuit = 0, children }: {
   /** change : la page glisse, le ciel avance */ etape: string
   pas: number
   /** la barre de lumière, de 0 à 1 ; sans elle, le nom de Nidoo */ part?: number | null
@@ -77,14 +78,16 @@ export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, 
   /** posé par-dessus l'appli (l'installation de la maison), en fondu ou d'un coup */ parDessus?: 'fondu' | 'direct'
   label?: string
   /** une scène derrière la page, devant le ciel (« La maison s'éveille ») */ fond?: ReactNode
+  /** la maison, qui reste d'une page à l'autre (components/scene.tsx) */ scene?: ReactNode
+  /** la nuit noire, de 0 à 1 */ nuit?: number
   /** les feuilles ouvertes depuis la page */ feuilles?: ReactNode
   children: ReactNode
 }) {
   const cadre = parDessus ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } as const : {}
   return (
     <DansLeParcours.Provider value>
-    <div data-feuilles data-parcours data-etape={etape} data-liste={liste || undefined} data-fond-clavier="#2e1b7b" className={`pc ${parDessus ? 'pc-par-dessus' : ''} ${parDessus === 'fondu' ? 'anim-fondu' : ''}`} {...cadre}>
-      <Ciel pas={pas} />
+    <div data-feuilles data-parcours data-etape={etape} data-liste={liste || undefined} data-fond-clavier={nuit > 0.5 ? '#17104a' : '#2e1b7b'} className={`pc ${parDessus ? 'pc-par-dessus' : ''} ${parDessus === 'fondu' ? 'anim-fondu' : ''}`} {...cadre}>
+      <Ciel pas={pas} nuit={nuit} />
       {fond}
       <header className="pc-tete">
         {retour
@@ -98,6 +101,7 @@ export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, 
         <BoutonSon />
       </header>
       <div ref={corps} className="pc-corps">
+        {scene}
         <div key={etape} className={`pc-page ${recit ? 'pc-recit' : ''}`} data-etape={etape} data-sens={sens}>{children}</div>
       </div>
       {pied !== undefined && (
@@ -177,7 +181,7 @@ export function Mochi({ image = 'porte-panda', dit, sous, taille = 232, bougeAve
   )
 }
 
-function Bulle({ texte, sous }: { texte: string; sous?: string }) {
+export function Bulle({ texte, sous, className = '' }: { texte: string; sous?: string; className?: string }) {
   const [n, setN] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? texte.length : 0))
   useEffect(() => {
     if (n >= texte.length) return
@@ -185,7 +189,7 @@ function Bulle({ texte, sous }: { texte: string; sous?: string }) {
     return () => window.clearTimeout(t)
   }, [n, texte])
   return (
-    <p className="pc-bulle" role="status">
+    <p className={`pc-bulle ${className}`} role="status">
       <span className="sr-only">{texte}{sous ? ` ${sous}` : ''}</span>
       {/* les lettres à venir gardent leur place : la bulle ne grandit pas pendant qu'il parle */}
       <span aria-hidden="true">{texte.slice(0, n)}<span className="pc-bulle-reste">{texte.slice(n)}</span></span>

@@ -30,11 +30,14 @@
 .pc-second:has(.cx-test) { padding-top:12px }
 .cx-test { min-height:42px; padding:0 18px; border:1.5px dashed #ffffff80 }
 
-/* la page de la clé : Mochi la tend, moi à côté de lui */
-.pc-page[data-etape=compte] .ile-mochi { left:auto; right:2%; bottom:3%; width:31% }
-.pc-page[data-etape=compte] .ile-habitant { left:33% }
+/* « La dernière fois » : une étiquette posée sur le bord du bouton */
+.cx-bouton { position:relative }
+.cx-dernier { position:absolute; right:20px; top:-9px; padding:3px 10px 4px; border-radius:99px; background:#ffdc94; color:#4a2d00; font-size:12px; line-height:1.2; font-weight:850; box-shadow:0 4px 10px -4px #0a062a99 }
+.cx-maisons { max-height:248px; overflow-y:auto; scrollbar-width:none }
+.cx-maisons button { min-height:60px }
+
 /* la clé d'or, de la main de Mochi jusqu'à moi */
-.cx-cle { position:absolute; left:34%; bottom:34%; width:11.5%; transform-origin:50% 60%; filter:drop-shadow(0 3px 5px #1a0a4a80) drop-shadow(0 0 12px #ffdc94b3) }
+.cx-cle { position:absolute; left:33%; bottom:31%; width:11.5%; transform-origin:50% 60%; filter:drop-shadow(0 3px 5px #1a0a4a80) drop-shadow(0 0 12px #ffdc94b3) }
 .cx-cle img { display:block; width:100% }
 .cx-pret { display:flex; align-items:center; justify-content:center; gap:10px; min-height:122px; font-size:18px; font-weight:800; color:#fff }
 /* la place de « Passer pour le test » reste : l'île ne bouge pas */

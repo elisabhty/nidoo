@@ -1,12 +1,15 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { Character } from '../components/Character'
 import { ditChez } from '../components/ileNid'
 import { Titre } from '../components/parcours'
+import { Avatar } from '../components/ui'
 import { MOODS } from '../lib/data'
 import { confettis, humeurEnVol } from '../lib/fete'
-import { select, tap } from '../lib/haptic'
+import { tap } from '../lib/haptic'
+import type { Dernier } from '../lib/dernierCompte'
 import { lookOf } from '../lib/look'
+import { familyLabel } from '../lib/util'
 import './bienvenue.css'
 
 const mouvementReduit = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -100,9 +103,10 @@ function Slogan({ fixe }: { fixe: boolean }) {
 // Safari peut le refuser, le film part alors muet). Le film ne démarre pas à la seconde où l'appli s'ouvre : l'attente
 // se passe sur l'écran de chargement (src/App.tsx), plus sur l'image arrêtée du film (Elisa, 14 déc. : « il y a l'image
 // de la fille ») ; ici, juste le temps que l'écran arrive en fondu. « Revoir le film » le relance sans attendre.
-export function IntroVideo({ commencer, rejoindre, dejaCompte, attendre = 450 }: Accueil & {
+export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre = 450 }: Accueil & {
   commencer: () => void; attendre?: number
   /** il a déjà une maison, reliée à Apple ou Google (l'appli iPhone) */ dejaCompte?: () => void
+  /** ce téléphone y habitait, et s'est déconnecté : on l'accueille par son nom */ dernier?: Dernier | null
 }) {
   const film = useRef<HTMLVideoElement>(null)
   const [lecture, lire] = useState(false)
@@ -227,39 +231,21 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, attendre = 450 }:
           <img className="cinema-signature" src="./art/accueil/nidoo.svg" alt=""/>
         </div>
         {/* le même bouton, au même endroit, que sur toutes les pages qui suivent (components/parcours.css) */}
-        <button type="button" className="pc-suite" onClick={() => quitter(commencer)}>Commencer <ArrowRight/></button>
-        <span className="pc-second"><button type="button" className="pc-lien" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code d’invitation</button></span>
-        {dejaCompte && <span className="pc-second cinema-deja"><button type="button" className="pc-lien" onClick={() => quitter(dejaCompte)}>J’ai déjà un compte</button></span>}
+        {dernier && dejaCompte ? <>
+          <button type="button" className="pc-suite cinema-retour" onClick={() => quitter(dejaCompte)}>
+            {dernier.avatar && <Avatar m={{ avatar: dernier.avatar, color: 'lavande' }} size={36} ring />}
+            <span>Rentrer chez moi<small>« {familyLabel(dernier.maison!)} »</small></span>
+            <ArrowRight/>
+          </button>
+          <span className="pc-second cinema-deux"><button type="button" className="pc-lien" onClick={() => quitter(commencer)}>Nouvelle maison</button><button type="button" className="pc-lien" onClick={() => quitter(rejoindre)}>J’ai un code</button></span>
+        </> : <>
+          <button type="button" className="pc-suite" onClick={() => quitter(commencer)}>Commencer <ArrowRight/></button>
+          <span className="pc-second"><button type="button" className="pc-lien" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code d’invitation</button></span>
+          {dejaCompte && <span className="pc-second cinema-deja"><button type="button" className="pc-lien" onClick={() => quitter(dejaCompte)}>J’ai déjà un compte</button></span>}
+        </>}
       </section>
     </div>
   </main>
-}
-
-// Elisa, 14 déc. : « avant cette page il n'y a pas de chargement, on passe d'une page à une autre à une vitesse
-// folle ». La maison se crée en un instant sur le serveur ; l'écran « On prépare ta maison » reste donc le temps de
-// trois petites étapes qui se cochent l'une après l'autre (les volets, les lumières, le compagnon qui s'installe),
-// puis les habitants arrivent. Onboarding attend DUREE_PREPARATION avant de révéler la maison.
-const ETAPE_MS = 1150
-export const DUREE_PREPARATION = 3 * ETAPE_MS + 450
-
-export function Preparation({ compagnon }: { compagnon: string }) {
-  const etapes = ['On ouvre les volets', 'On allume les lumières', `${compagnon} s’installe`]
-  const [faites, cocher] = useState(0)
-  useEffect(() => {
-    if (faites >= etapes.length) return
-    const t = window.setTimeout(() => { select(); cocher(n => n + 1) }, ETAPE_MS)
-    return () => window.clearTimeout(t)
-  }, [faites, etapes.length])
-  return <>
-    <span className="sr-only" role="status">{etapes[Math.min(faites, etapes.length - 1)]}</span>
-    <ol className="pc-etapes" aria-hidden="true">
-      {etapes.map((e, i) => (
-        <li key={e} data-etat={i < faites ? 'fait' : i === faites ? 'en-cours' : 'a-venir'}>
-          <i>{i < faites && <Check/>}</i>{e}
-        </li>
-      ))}
-    </ol>
-  </>
 }
 
 /** La maison est prête : ses habitants arrivent sur l'île, et on dit son nom. */

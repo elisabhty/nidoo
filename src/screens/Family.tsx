@@ -9,6 +9,7 @@ import { JoinRequests, nomsDemandes, titreDemandes } from '../components/request
 import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, RetourAccueil, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
+import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../lib/dernierCompte'
 import { select, success, tap, warn } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
@@ -96,8 +97,12 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   const allDecos = state.houseItems.length >= DECOS.length
 
   useEffect(() => {
-    api.compte().then(setCompte).catch(() => undefined)
-  }, [api])
+    api.compte().then((c) => {
+      setCompte(c)
+      // relié avant que ce téléphone sache s'en souvenir
+      if (c.fournisseur && lireDernier()?.chez !== c.fournisseur) garderDernier({ chez: c.fournisseur, prenom: me.display_name, avatar: me.avatar, maison: family.name, type: family.house_type, responsable: me.role === 'responsable' })
+    }).catch(() => undefined)
+  }, [api]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setFamName(family.name)
     setHouseType(family.house_type)
@@ -599,7 +604,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
                 label="Quitter cette maison"
                 chevron={false}
                 onClick={async () =>
-                  (await confirmer({ title: `Quitter « ${familyLabel(family.name)} » ?`, message: 'Tes photos et tes messages y seront retirés.', confirm: 'Quitter la maison', destructive: true })) && run((a) => a.leave(me.id))
+                  (await confirmer({ title: `Quitter « ${familyLabel(family.name)} » ?`, message: 'Tes photos et tes messages y seront retirés.', confirm: 'Quitter la maison', destructive: true })) && run((a) => a.leave(me.id)).then((ok) => { if (ok) oublierMaison() })
                 }
               />
               <Row
@@ -621,6 +626,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
                   if (!ok) return
                   try {
                     await api.deleteAccount()
+                    oublierDernier()
                     success()
                     setCompteSupprime(true)
                     window.setTimeout(() => window.location.reload(), 1400) // on repart sur l'écran d'accueil

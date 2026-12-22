@@ -8,6 +8,8 @@ import { CompagnonIci, IleNid, MochiALaCle } from '../components/ileNid'
 import { Titre } from '../components/parcours'
 import { quiAttend } from '../lib/arrivee'
 import { CODE_LEN, normaliserCode } from '../lib/codeInvitation'
+import { NOMS } from '../lib/connexionRegles'
+import type { Dernier } from '../lib/dernierCompte'
 import { ONBOARDING as T } from '../lib/textes'
 import type { Apercu, HouseType } from '../lib/types'
 import { familyLabel } from '../lib/util'
@@ -54,10 +56,14 @@ export function SixCases({ code, changer, coller, valider, refus, cherche, aide,
 }
 
 /** La page de celui qui arrive. */
-export function PageRecue({ pli, direct, de, apercu, lueur, cherche, secoue, souci, ouvrir, saisie }: {
+export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueur, cherche, secoue, souci, ouvrir, saisie }: {
   pli: PliRecu
   /** on revient sur une invitation déjà ouverte */ direct: boolean
-  de: string; apercu: Apercu | null; lueur: number; cherche: boolean; secoue: number
+  de: string; apercu: Apercu | null
+  /** mon rôle, si j'y habite déjà */ role?: 'responsable' | 'membre'
+  /** la maison où ce téléphone habitait : il n'a plus qu'à se reconnecter */ chezLui?: Dernier | null
+  /** « J'y habite déjà » (l'appli iPhone, pas encore connecté) */ habite?: () => void
+  lueur: number; cherche: boolean; secoue: number
   /** un souci à dire sous l'enveloppe cachetée (pas de réseau) */ souci: string
   ouvrir: () => void
   /** les cases et leur aide */ saisie: ReactNode
@@ -70,10 +76,11 @@ export function PageRecue({ pli, direct, de, apercu, lueur, cherche, secoue, sou
   return <>
     {pli === 'ouverte' && maison ? (
       <div key="ouverte" className={direct ? undefined : 'env-apres'}>
-        <Titre sous={maison.etat === 'dedans' ? 'Tu habites déjà ici : pas besoin d’invitation.'
+        <Titre sous={chezLui ? `La dernière fois, tu y entrais avec ${NOMS[chezLui.chez]}. Reconnecte-⁠toi, et te voilà chez toi.`
+          : maison.etat === 'dedans' ? role === 'responsable' ? 'C’est ta maison, et tu en es responsable. Pas besoin d’invitation.' : 'Tu habites déjà ici. Pas besoin d’invitation.'
           : maison.etat === 'pleine' ? 'Il n’y a plus de place pour l’instant. Un responsable peut t’en faire une.'
             : quiAttend(maison.personnes, de, comp?.nom ?? null)}>
-          {maison.etat === 'pleine' ? <>La maison est complète</> : <em>{familyLabel(maison.nom)}</em>}
+          {chezLui ? <>Mais c’est chez toi{chezLui.prenom ? <>, <em>{chezLui.prenom}</em></> : ''}{NB}!</> : maison.etat === 'pleine' ? <>La maison est complète</> : <em>{familyLabel(maison.nom)}</em>}
         </Titre>
       </div>
     ) : pli === 'scellee'
@@ -85,6 +92,7 @@ export function PageRecue({ pli, direct, de, apercu, lueur, cherche, secoue, sou
         {maison && <IleNid type={maison.maison}><MochiALaCle />{animal && <CompagnonIci espece={animal.espece} nom={animal.nom} />}</IleNid>}
       </Enveloppe>
     </div>
+    {habite && <button type="button" className="pc-lien env-habite" onClick={habite}>J’y habite déjà</button>}
     {pli === 'saisie' && saisie}
     {pli === 'scellee' && souci && <p role="alert" className="pc-alerte">{souci}</p>}
   </>

@@ -1,43 +1,74 @@
-// « La clé de ta maison » (Elisa, 22 déc. : « oui, continuer avec Apple, continuer avec Google »). Le compte était
-// invisible : l'iPhone perdu, la maison l'était aussi. On relie maintenant Apple ou Google juste avant d'entrer, et la même
-// page ramène chez soi ceux qui ont déjà une maison (« J'ai déjà un compte », sur le film).
-import { Check, LockKeyhole } from 'lucide-react'
-import { Habitant, IleNid, MochiALaCle } from '../components/ileNid'
+// La clé de la maison (Elisa, 22 déc. : « continuer avec Apple, continuer avec Google », puis « tous les cas possibles »). La
+// maison est dessous (components/scene.tsx) ; ici, ce qu'on dit à chacun : celui qui commence, celui qui revient, le
+// responsable qui a tapé son propre code, celui qui s'est trompé de bouton… (les décisions : lib/casCompte.ts)
+import { Check, ChevronRight, LockKeyhole } from 'lucide-react'
+import { Avatar } from '../components/ui'
 import { Titre } from '../components/parcours'
+import type { But, EtatCompte } from '../lib/casCompte'
 import { NOMS, type Fournisseur } from '../lib/connexionRegles'
-import type { Circle, HouseType } from '../lib/types'
-import { familyLabel } from '../lib/util'
+import type { Dernier } from '../lib/dernierCompte'
+import { ago, familyLabel } from '../lib/util'
 
-export type EtatCompte =
-  | { la: 'choix' }
-  /** relié à l'instant : la clé est à lui */ | { la: 'pret'; chez: Fournisseur }
-  /** ce compte a déjà une ou plusieurs maisons */ | { la: 'retrouve'; maisons: Circle[] }
-  /** il a bien un compte, mais pas de maison */ | { la: 'sans'; chez: Fournisseur }
+// (les espaces insécables : un guillemet ne part pas seul à la ligne)
+const nom = (n: string) => `«\u00a0${familyLabel(n)}\u00a0»`
+const depuis = (d: string) => ago(d).replace(/ (\S+)$/, '\u00a0$1')
 
-export function PageCompte({ etat, revenir, type, avatar, souci }: {
-  etat: EtatCompte
-  /** « J'ai déjà un compte » : on rentre chez soi, on ne crée rien */ revenir: boolean
-  type: HouseType
-  avatar?: string
+function dire(etat: EtatCompte, but: But, dernier: Dernier | null): { titre: React.ReactNode; sous: React.ReactNode } {
+  switch (etat.la) {
+    case 'pret': return { titre: <>Voilà la clé<br />de ta maison</>, sous: 'Tu pourras rentrer chez toi depuis n’importe quel iPhone.' }
+    case 'retrouve': {
+      const { me, family } = etat.maisons[0]
+      if (etat.but === 'rejoindre') return {
+        titre: <>C’est déjà chez toi, <em>{me.display_name}</em>&nbsp;!</>,
+        sous: me.role === 'responsable' ? `Tu es responsable de ${nom(family.name)}. C’est toi qui ouvres la porte aux autres.` : `Tu habites ${nom(family.name)}. Pas besoin d’invitation.`,
+      }
+      return {
+        titre: <>Te revoilà, <em>{me.display_name}</em>&nbsp;!</>,
+        sous: etat.maisons.length > 1 ? 'Où veux-tu rentrer ?'
+          : etat.but === 'creer' ? `Tu as déjà ${nom(family.name)}.${etat.peutCreer ? '' : ' La version gratuite permet de créer une seule maison.'}`
+          : `${nom(family.name)} t’attendait.`,
+      }
+    }
+    case 'ailleurs': return { titre: <>Tu as déjà une maison</>, sous: `${nom(etat.maisons[0].family.name)}. Tu peux habiter les deux, et passer de l’une à l’autre.` }
+    case 'demande': return {
+      titre: 'Ta demande est déjà partie',
+      sous: `${nom(etat.demande.family_name)} l’a reçue ${depuis(etat.demande.created_at)}. Un responsable doit encore t’ouvrir.`,
+    }
+    case 'sans':
+      if (etat.autre) return { titre: 'Ta maison n’est pas ici', sous: `La dernière fois, c’était avec ${NOMS[etat.autre]}, pas avec ${NOMS[etat.chez]}.` }
+      if (etat.perdue) return { titre: 'Tu n’es plus dans cette maison', sous: `Un responsable de ${nom(etat.perdue)} a pu te retirer, ou la maison a été supprimée.` }
+      return { titre: 'Pas encore de maison', sous: `Ton compte ${NOMS[etat.chez]} est prêt. Crée ta maison, ou rejoins celle de ta famille.` }
+    case 'pas-ici': return {
+      titre: 'Ce compte n’habite pas ici',
+      sous: etat.autre ? `La dernière fois, c’était avec ${NOMS[etat.autre]}.` : 'Essaie un autre compte, ou demande à entrer.',
+    }
+    default:
+      if (but === 'creer' || but === 'rejoindre') return { titre: <>Garde la clé<br />de ta maison</>, sous: 'Avec elle, tu rentres chez toi même si tu changes d’iPhone.' }
+      return { titre: 'Retrouve ta maison', sous: dernier ? <>La dernière fois, c’était avec <strong>{NOMS[dernier.chez]}</strong>.</> : 'Choisis le compte auquel tu l’as reliée.' }
+  }
+}
+
+export function PageCompte({ etat, but, dernier, souci, rentrer, off }: {
+  etat: EtatCompte; but: But; dernier: Dernier | null
   /** un message est affiché au-dessus des boutons : il prend la place de la note */ souci: boolean
+  /** plusieurs maisons : on touche celle où l'on rentre */ rentrer: (id: string) => void; off: boolean
 }) {
-  const chez = etat.la === 'retrouve' ? etat.maisons[0] : null
-  const plusieurs = etat.la === 'retrouve' && etat.maisons.length > 1
+  const { titre, sous } = dire(etat, but, dernier)
+  const liste = etat.la === 'retrouve' && etat.maisons.length > 1 ? etat.maisons : null
   return <>
-    {chez ? <Titre key="retrouve" sous={plusieurs ? 'Tes maisons t’attendaient.' : <>« {familyLabel(chez.family.name)} » t’attendait.</>}>Te revoilà, <em>{chez.me.display_name}</em>&nbsp;!</Titre>
-      : etat.la === 'pret' ? <Titre key="pret" sous="Tu pourras rentrer chez toi depuis n’importe quel iPhone.">Voilà la clé<br />de ta maison</Titre>
-      : etat.la === 'sans' ? <Titre key="sans" sous={`Ton compte ${NOMS[etat.chez]} est prêt. Crée ta maison, ou rejoins celle de ta famille.`}>Pas encore de maison</Titre>
-      : revenir ? <Titre key="revenir" sous="Choisis le compte auquel tu l’as reliée.">Retrouve ta maison</Titre>
-      : <Titre key="choix" sous="Avec elle, tu rentres chez toi même si tu changes d’iPhone.">Garde la clé<br />de ta maison</Titre>}
-    <div className="pc-scene">
-      <IleNid key={chez ? 'chez' : 'ici'} type={chez?.family.house_type ?? type}>
-        {chez ? <Habitant avatar={chez.me.avatar} /> : avatar && <Habitant avatar={avatar} />}
-        <MochiALaCle />
-        {/* Mochi m'en donne un double : la clé vole de sa main jusqu'à moi */}
-        {etat.la === 'pret' && <span className="cx-cle" aria-hidden="true"><img src="./art/accueil/cle-or.webp" alt="" draggable={false} /></span>}
-      </IleNid>
-    </div>
-    {!souci && <p className="pc-note" style={{ visibility: etat.la === 'choix' ? undefined : 'hidden' }}><LockKeyhole size={15} strokeWidth={2.2} aria-hidden="true" />Ta famille ne voit pas ton adresse e-mail.</p>}
+    <Titre key={etat.la} sous={sous}>{titre}</Titre>
+    <div className="pc-scene" data-vue="" />
+    {liste && (
+      <div className="pc-choix cx-maisons" role="group" aria-label="Tes maisons">
+        {liste.slice(0, 4).map(({ family, me }) => (
+          <button key={family.id} type="button" disabled={off} onClick={() => rentrer(family.id)}>
+            <span className="flex min-w-0 items-center gap-3"><Avatar m={me} size={36} ring /><span className="min-w-0">{familyLabel(family.name)}<small>{me.role === 'responsable' ? 'Responsable' : 'Membre'}</small></span></span>
+            <ChevronRight size={20} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    )}
+    {!souci && !liste && <p className="pc-note" style={{ visibility: etat.la === 'choix' ? undefined : 'hidden' }}><LockKeyhole size={15} strokeWidth={2.2} aria-hidden="true" />Ta famille ne voit pas ton adresse e-mail.</p>}
   </>
 }
 

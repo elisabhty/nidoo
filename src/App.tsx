@@ -14,6 +14,7 @@ import { useIncomingShare } from './lib/useIncomingShare'
 import { appliPrete } from './lib/majDistance'
 import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
+import { majDernier } from './lib/dernierCompte'
 import { useStore } from './lib/store'
 import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
@@ -408,6 +409,10 @@ export default function App() {
       void reload().catch(() => undefined).finally(() => window.dispatchEvent(new CustomEvent('nidoo-ouvrir-demandes')))
     }
   }
+  // ce que ce téléphone se rappelle de moi si je me déconnecte (« La dernière fois… », lib/dernierCompte.ts)
+  useEffect(() => {
+    if (state) majDernier({ prenom: state.me.display_name, avatar: state.me.avatar, maison: state.family.name, type: state.family.house_type, responsable: state.me.role === 'responsable' })
+  }, [state?.me.display_name, state?.me.avatar, state?.me.role, state?.family.name, state?.family.house_type]) // eslint-disable-line react-hooks/exhaustive-deps
   const connecte = !!state
   useEffect(() => (connecte ? brancherPush({ enregistrer: (jeton) => api.enregistrerAppareil(jeton), ouvrir: (o) => ouvrirPush.current(o) }) : undefined), [connecte, api])
   // mes rappels d'événements (lib/rappelsEvenements.ts) : reposés à l'ouverture, et quand l'agenda change

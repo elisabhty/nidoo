@@ -85,3 +85,7 @@
 @keyframes cinema-curseur { 50% { opacity:0 } }
 @keyframes cinema-arrive { from { opacity:0 } }
 @keyframes entree-leve { from { opacity:0; transform:translateY(12px) } }
+/* il revient : son personnage et le nom de sa maison dans le bouton, le reste en dessous */
+.cinema-retour > span:not(:first-child), .cinema-retour > span:only-of-type { min-width:0; text-align:left; line-height:1.15 }
+.cinema-retour small { display:block; max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; font-weight:700; opacity:.72 }
+.cinema-deux { gap:4px }
