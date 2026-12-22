@@ -61,6 +61,14 @@ struct Etat: Codable {
         var k: String
         var t: String
         var p: String?
+        /// qui la voit : famille, prive (moi seul), selection ; et à qui d'autre elle est confiée (22 déc. ; absents des
+        /// états gardés avant)
+        var v: String? = nil
+        var a: [String]? = nil
+
+        /// Ceux à qui elle est confiée : la personne choisie, puis les autres.
+        var pour: [String] { ([p].compactMap { $0 } + (a ?? [])).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } } }
+        var acces: String { v ?? "famille" }
     }
 
     struct Partie: Codable, Identifiable {
@@ -207,6 +215,15 @@ struct Etat: Codable {
         return possibles.first(where: { $0.tel }) ?? possibles.first
     }
 
+    /// Les dates qui ne sont pas encore finies ce jour-là (un état gardé d'hier, ou minuit passé, ne doit pas annoncer
+    /// « C'est aujourd'hui » pour un rendez-vous déjà passé).
+    func datesAVenir(_ date: Date) -> [Jour] {
+        dates.filter { Temps.dans($0.f, depuis: date) >= 0 }
+    }
+
+    /// Les proches qui ont NIDOO sur leur téléphone (ils reçoivent les cœurs, « Je suis en route »).
+    var autresAvecTelephone: [Membre] { autres.filter(\.tel) }
+
     func choses(_ liste: String) -> [Chose] {
         switch liste {
         case "courses": return self.liste.filter { $0.k == "course" }
@@ -340,6 +357,13 @@ enum Temps {
         return m == 0 ? "\(h)\u{00A0}h" : String(format: "%d\u{00A0}h\u{00A0}%02d", h, m)
     }
 
+    /// « 09:00 » → « 9 h », « 12:30 » → « 12 h 30 » (l'heure d'un événement, telle que la base la donne)
+    static func heureDe(_ hhmm: String) -> String {
+        let p = hhmm.split(separator: ":").compactMap { Int($0) }
+        guard p.count >= 2 else { return hhmm }
+        return p[1] == 0 ? "\(p[0])\u{00A0}h" : String(format: "%d\u{00A0}h\u{00A0}%02d", p[0], p[1])
+    }
+
     static func numero(_ texte: String) -> String {
         guard let j = jour(texte) else { return "" }
         return String(Calendar.current.component(.day, from: j))
@@ -401,6 +425,13 @@ enum Mots {
         ("fatigue", "Fatigue", 0x8E8AA6), ("stresse", "Stress", 0xE5484D), ("nostalgique", "Nostalgie", 0x6E56CF), ("triste", "Coup de mou", 0x3E9BE9),
     ]
 
+    /// Le nom d'une humeur, les douze de l'appli comprises (le widget n'en propose que huit).
+    static func nomHumeur(_ h: String?) -> String? {
+        guard let h else { return nil }
+        if let n = humeurs.first(where: { $0.cle == h })?.nom { return n }
+        return ["bof": "Bof", "malade": "Pas en forme", "agace": "Agacé", "chagrin": "Triste"][h]
+    }
+
     static func art(date k: String) -> String {
         switch k {
         case "anniversaire": return "picto-gateau"
@@ -429,6 +460,11 @@ enum Mots {
             case "ACTION_INCONNUE": return "Ouvre NIDOO pour la mettre à jour"
             case "PAS_DE_COMPAGNON": return "Pas encore de compagnon"
             case "DEJA_FAIT": return "Déjà fait aujourd’hui"
+            case "TACHE_INCONNUE": return "Déjà faite, ou retirée"
+            case "PROCHE_INCONNU": return "Ce proche n’est plus dans la maison"
+            case "SONDAGE_INVALIDE": return "Ce sondage a changé"
+            case "PAS_MEMBRE": return "Ouvre NIDOO pour rebrancher"
+            case "ATTENTION_INCONNUE", "HUMEUR_INCONNUE", "JEU_INCONNU": return "Ouvre NIDOO pour la mettre à jour"
             default: return "Ça n’a pas marché"
             }
         }

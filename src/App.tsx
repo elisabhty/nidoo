@@ -463,6 +463,10 @@ export default function App() {
         } else if (chemin === 'ouest') {
           // « Où est la famille » : l'onglet Carte
           navigate('carte')
+        } else if (chemin === 'inviter') {
+          // un widget, seul dans la maison (22 déc.) : « Invite ta famille », l'invitation de Notre famille
+          demanderInviter()
+          navigate('famille')
         } else if (demande) {
           // l'agenda (et la fiche de l'événement), les tâches ou les courses
           demanderOrganiser(demande)

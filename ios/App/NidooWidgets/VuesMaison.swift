@@ -130,9 +130,40 @@ struct VueMaison: View {
         .background(Capsule().fill(Color.white.opacity(0.92)).shadow(color: Theme.violetFonce.opacity(0.15), radius: 3, y: 1))
     }
 
+    /// Ceux qu'on voit devant la maison : les n premiers, moi toujours parmi eux (à la place du dernier s'il le faut).
+    static func devant(_ etat: Etat, _ n: Int) -> [Etat.Membre] {
+        var g = Array(etat.membres.prefix(n))
+        if let moi = etat.moiMeme, !g.isEmpty, !g.contains(where: { $0.id == moi.id }) { g[g.count - 1] = moi }
+        return g
+    }
+
+    /// Plus de six à la maison : « +2 », pour dire que tout le monde n'a pas la place d'être dessiné.
+    private func enPlus(_ etat: Etat, taille: CGFloat) -> some View {
+        Text("+\(etat.membres.count - 6)")
+            .font(rond(taille))
+            .foregroundStyle(Theme.violetFonce)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color.white.opacity(0.92)))
+    }
+
+    /// Seul dans la maison : « Invite ta famille », en violet (ça se touche), qui ouvre l'invitation dans NIDOO.
+    private var inviter: some View {
+        Link(destination: Partage.lien("inviter")) {
+            HStack(spacing: 3) {
+                Image(systemName: "person.badge.plus").font(.system(size: 11, weight: .bold))
+                Text("Invite ta famille").font(rond(12)).lineLimit(1)
+            }
+            .foregroundStyle(Theme.violetFonce)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Color.white.opacity(0.92)).shadow(color: Theme.violetFonce.opacity(0.15), radius: 3, y: 1))
+        }
+    }
+
     /// La maison et, devant, la famille de part et d'autre de la porte.
     private func scene(_ etat: Etat, maison: CGFloat, perso: CGFloat, nombre: Int) -> some View {
-        let gens = Array(etat.membres.prefix(nombre))
+        let gens = Self.devant(etat, nombre)
         let gauche = Array(gens.enumerated().filter { $0.offset % 2 == 0 }.map(\.element))
         let droite = Array(gens.enumerated().filter { $0.offset % 2 == 1 }.map(\.element))
         return HStack(alignment: .bottom, spacing: -perso * 0.12) {
@@ -150,18 +181,21 @@ struct VueMaison: View {
 
     private func petit(_ etat: Etat) -> some View {
         VStack(spacing: 4) {
-            Text(etat.famille.n)
-                .font(rond(12.5))
-                .foregroundStyle(Theme.encre)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(Color.white.opacity(0.9)))
+            HStack(spacing: 4) {
+                Text(etat.famille.n)
+                    .font(rond(12.5))
+                    .foregroundStyle(Theme.encre)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.white.opacity(0.9)))
+                if etat.membres.count > 6 { enPlus(etat, taille: 12) }
+            }
             Spacer(minLength: 0)
             // toute la famille, jusqu'à six : ils se serrent un peu plus à chaque proche (Elisa, 20 déc. : à six, on n'en
             // voyait que trois)
-            let gens = Array(etat.membres.prefix(6))
+            let gens = Self.devant(etat, 6)
             let h: CGFloat = gens.count <= 3 ? 50 : gens.count == 4 ? 46 : gens.count == 5 ? 40 : 35
             ZStack(alignment: .bottom) {
                 Art("maison-\(etat.famille.m)").frame(width: 112, height: 112)
@@ -176,9 +210,14 @@ struct VueMaison: View {
 
     private func moyen(_ etat: Etat) -> some View {
         VStack(spacing: 2) {
-            HStack {
+            HStack(spacing: 6) {
                 nom(etat, taille: 13)
                 Spacer(minLength: 0)
+                if etat.membres.count > 6 {
+                    enPlus(etat, taille: 13)
+                } else if etat.autres.isEmpty {
+                    inviter
+                }
             }
             Spacer(minLength: 0)
             // les six de part et d'autre de la porte (on n'en voyait que quatre), un peu plus petits pour tenir aussi sur
@@ -207,7 +246,7 @@ struct VueMaison: View {
     /// personnages ne tenaient pas dans la largeur : iOS les rapetissait, et certains semblaient flotter (Elisa, 20 déc.).
     /// Serrés juste ce qu'il faut pour tenir à six, sans que personne ne rapetisse plus que les autres.
     private func devant(_ etat: Etat, maison: CGFloat, perso: CGFloat) -> some View {
-        let gens = Array(etat.membres.prefix(6))
+        let gens = Self.devant(etat, 6)
         let h = gens.count <= 4 ? perso : gens.count == 5 ? perso * 0.94 : perso * 0.88
         return ZStack(alignment: .bottom) {
             Art("maison-\(etat.famille.m)")
@@ -224,7 +263,7 @@ struct VueMaison: View {
     private func ligne(_ etat: Etat) -> some View {
         let contenu: (art: String, texte: String) = {
             if let r = etat.recues.first, let de = etat.membre(r.de) { return ("geste-\(r.k)", "\(de.n) \(Mots.dit(r.k))") }
-            if let d = etat.dates.first { return (Mots.art(date: d.k), "\(d.t) · \(Temps.dansTexte(max(0, Temps.dans(d.j, depuis: e.date))))") }
+            if let d = etat.datesAVenir(e.date).first { return (Mots.art(date: d.k), "\(d.t) · \(Temps.dansTexte(max(0, Temps.dans(d.j, depuis: e.date))))") }
             return ("geste-coeur", "Touche un proche : « je pense à toi »")
         }()
         HStack(spacing: 8) {

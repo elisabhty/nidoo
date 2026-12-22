@@ -224,6 +224,48 @@ struct Pastille: View {
     }
 }
 
+/// Qui s'occupe d'une tâche, comme dans l'appli (Elisa, 20 déc. : « une maison quand c'est toute la maison, toujours le
+/// cadenas quand il n'y a que moi qui peux voir, sinon rien ») : les têtes de ceux à qui elle est confiée (deux, puis
+/// « +N »), le cadenas devant si elle est privée ; confiée à personne : la maison (toute la maison) ou le cadenas.
+/// Une course : rien (ce n'est l'affaire de personne en particulier).
+struct SigneChose: View {
+    let etat: Etat
+    let c: Etat.Chose
+    var taille: CGFloat = 20
+
+    var body: some View {
+        let gens = c.pour.compactMap { etat.membre($0) }
+        HStack(spacing: 3) {
+            if !gens.isEmpty {
+                if c.acces == "prive" {
+                    Image(systemName: "lock.fill").font(.system(size: taille * 0.45, weight: .bold)).foregroundStyle(Theme.brume)
+                }
+                let vus = Array(gens.prefix(2))
+                ZStack(alignment: .leading) {
+                    ForEach(Array(vus.enumerated().reversed()), id: \.offset) { i, m in
+                        Pastille(m: m, taille: taille, humeur: false).offset(x: CGFloat(i) * taille * 0.55)
+                    }
+                }
+                .frame(width: taille + CGFloat(vus.count - 1) * taille * 0.55, height: taille, alignment: .leading)
+                if gens.count > 2 {
+                    Text("+\(gens.count - 2)").font(rond(10.5)).foregroundStyle(Theme.brume)
+                }
+            } else if c.k == "tache" {
+                signe(c.acces == "prive" ? "lock.fill" : c.acces == "famille" ? "house.fill" : "person.2.fill")
+                    .accessibilityLabel(c.acces == "prive" ? "Toi seul la vois" : c.acces == "famille" ? "Pour toute la maison" : "Pour quelques proches")
+            }
+        }
+    }
+
+    private func signe(_ symbole: String) -> some View {
+        Image(systemName: symbole)
+            .font(.system(size: taille * 0.48, weight: .bold))
+            .foregroundStyle(Theme.brume)
+            .frame(width: taille, height: taille)
+            .background(Circle().fill(Color(hex: 0xEDEAF5)))
+    }
+}
+
 /// Un bouton blanc arrondi, comme dans l'appli.
 struct Pilule<Contenu: View>: View {
     var teinte: Color = .white
@@ -254,8 +296,9 @@ struct VueVide: View {
                 }
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(titre).font(.headline)
-                    Text(e.branche ? "Pas de réseau" : "Ouvre NIDOO pour commencer").font(.caption)
+                    Text(titre).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(e.rebrancher ? "Ouvre NIDOO pour rebrancher" : e.branche ? "Pas de réseau" : "Ouvre NIDOO pour commencer")
+                        .font(.caption).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             default:
@@ -264,7 +307,7 @@ struct VueVide: View {
                         .frame(width: f == .systemSmall ? 54 : 64, height: f == .systemSmall ? 54 : 64)
                         .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                     Text(titre).font(rond(15)).foregroundStyle(Theme.encre)
-                    Text(e.branche ? "Pas de réseau pour l’instant" : "Ouvre NIDOO pour brancher ce widget")
+                    Text(e.rebrancher ? "Ouvre NIDOO pour rebrancher ce widget" : e.branche ? "Pas de réseau pour l’instant" : "Ouvre NIDOO pour brancher ce widget")
                         .font(rond(11.5, .medium))
                         .foregroundStyle(Theme.brume)
                         .multilineTextAlignment(.center)

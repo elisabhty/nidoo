@@ -153,6 +153,86 @@ struct Planche: View {
 
     private var pasBranche: Entree { Entree(date: Date(), etat: nil, branche: false) }
 
+    // ───────── Les cas limites (22 déc. : « prévoir tous les cas ») ─────────
+
+    /// La clé du widget a été refusée (proche retiré, autre compte) : il faut rouvrir NIDOO.
+    private var aRebrancher: Entree { Entree(date: Date(), etat: nil, branche: false, rebrancher: true) }
+
+    /// « AAAA-MM-JJ », n jours après cette date.
+    private func jourDe(_ d: Date, _ n: Int) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Calendar.current.date(byAdding: .day, value: n, to: d) ?? d)
+    }
+
+    /// Seul dans la maison : personne d'autre, personne ne partage sa position, aucune attention.
+    private var toutSeul: Entree {
+        var x = Entree.exemple()
+        x.etat?.membres = x.etat?.membres.filter { $0.id == "moi" } ?? []
+        x.etat?.positions = []
+        x.etat?.recues = []
+        x.etat?.serie = Etat.Serie(n: 0, ajd: false)
+        return x
+    }
+
+    /// Dix à la maison, moi en dernier (je dois rester dessiné), des humeurs que le widget ne propose pas (bof, malade…).
+    private var dix: Entree {
+        var x = six
+        var m = x.etat?.membres ?? []
+        for (i, n) in ["Papi", "Tonton", "Tata", "Lou"].enumerated() {
+            m.append(Etat.Membre(id: "y\(i)", n: n, a: "exemple:ex-\(i % 5 + 1)", c: ["ciel", "rose", "peche", "mousse"][i],
+                                 h: ["serein", "bof", "malade", "agace"][i], tel: true))
+        }
+        if let i = m.firstIndex(where: { $0.id == "moi" }) {
+            let moi = m.remove(at: i)
+            m.append(moi)
+        }
+        x.etat?.membres = m
+        return x
+    }
+
+    /// Des tâches de toutes sortes : pour toute la maison, privée, pour quelques-uns, confiée à quatre, à moi en privé.
+    private var tachesMelangees: Entree {
+        var x = six
+        x.etat?.liste = [
+            Etat.Chose(id: "a1", k: "tache", t: "Sortir les poubelles", p: nil, v: "famille"),
+            Etat.Chose(id: "a2", k: "tache", t: "Acheter le cadeau de Papa", p: nil, v: "prive"),
+            Etat.Chose(id: "a3", k: "tache", t: "Préparer la surprise de Mamie", p: nil, v: "selection"),
+            Etat.Chose(id: "a4", k: "tache", t: "Ranger le garage", p: "papa", v: "famille", a: ["lea", "tom", "noe"]),
+            Etat.Chose(id: "a5", k: "tache", t: "Payer la cantine", p: "moi", v: "prive"),
+        ]
+        return x
+    }
+
+    /// Une liste vide, de tâches, de courses ou des deux.
+    private func listeVide(_ quoi: String) -> Entree {
+        var x = Entree.exemple()
+        x.etat?.liste = []
+        x.liste = quoi
+        return x
+    }
+
+    /// À 9 h : un rendez-vous d'hier encore dans l'état gardé (il ne doit plus compter), la piscine aujourd'hui.
+    private var datesPassees: Entree {
+        var x = vers(9)
+        let hier = jourDe(x.date, -1), auj = jourDe(x.date, 0)
+        x.etat?.dates = [
+            Etat.Jour(id: "h", t: "Réunion d’hier soir", k: "rdv", s: nil, j: hier, f: hier, h: "18:00", l: nil, an: false),
+            Etat.Jour(id: "p", t: "Piscine de Léa", k: "evenement", s: nil, j: auj, f: auj, h: "17:00", l: nil, an: false),
+        ] + (x.etat?.dates ?? [])
+        x.etat?.serie = Etat.Serie(n: 0, ajd: false)
+        if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].h = "bof" }
+        return x
+    }
+
+    /// À 15 h, seul ce midi était prévu : il est passé.
+    private var midiPasse: Entree {
+        var x = vers(15)
+        x.etat?.menus = [Etat.Plat(id: "m", j: jourDe(x.date, 0), r: "midi", t: "Salade de lentilles", e: "🥗")]
+        return x
+    }
+
     /// Plusieurs villes (20 déc. : « une personne à Bordeaux, une à Paris ») : (qui, lat, lon, lieu, ville, précision, minutes)
     private func dans(_ places: [(String, Double, Double, String?, String, Int, Double)], membres extra: Int = 0) -> Entree {
         var x = six
@@ -320,7 +400,7 @@ struct Planche: View {
 
     var body: some View {
         ZStack {
-            if page == 7 || page == 28 {
+            if page == 7 || page == 28 || page == 44 {
                 LinearGradient(colors: [Color(hex: 0x2B2350), Color(hex: 0x6B4A8E), Color(hex: 0xD98CA6)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             } else {
                 LinearGradient(colors: [Color(hex: 0xC9B8F5), Color(hex: 0xF6C9D8), Color(hex: 0xFCE3C4)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
@@ -548,6 +628,59 @@ struct Planche: View {
             VueFamille(e: huitEtDixHuit, f: .systemLarge)
                 .frame(width: 329, height: 345)
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        case 40:
+            // Seul dans la maison (22 déc.) : la maison, personne sur la carte, Ma famille
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: toutSeul, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueOu(e: toutSeul, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueMaison(e: toutSeul, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueFamille(e: toutSeul, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueOu(e: toutSeul, f: .systemMedium) }
+        case 41:
+            // Dix à la maison, moi en dernier : « +N », et je reste dessiné
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: dix, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: datesPassees, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueMaison(e: dix, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueFamille(e: dix, f: .systemMedium) }
+        case 42:
+            // Dix à la maison en grand ; les tâches : maison, cadenas, quelques-uns, à plusieurs
+            Cadre(f: .systemLarge) { VueFamille(e: dix, f: .systemLarge) }
+            Cadre(f: .systemMedium) { VueAFaire(e: tachesMelangees, f: .systemMedium) }
+        case 43:
+            // Listes vides (tâches, courses, tout), Ma famille en grand avec les tâches mélangées
+            Cadre(f: .systemMedium) { VueAFaire(e: listeVide("courses"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: listeVide("tout"), f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueFamille(e: tachesMelangees, f: .systemLarge) }
+        case 44:
+            // L'écran verrouillé dans les cas limites : seul, série à zéro, humeur « Bof », rendez-vous d'hier, à rebrancher
+            Text("9:41").font(.system(size: 76, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+            Cadre(f: .accessoryInline) { VueSerie(e: toutSeul, f: .accessoryInline) }
+            Cadre(f: .accessoryInline) { VueFamille(e: six, f: .accessoryInline) }
+            Cadre(f: .accessoryInline) { VueFamille(e: toutSeul, f: .accessoryInline) }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryCircular) { VueHumeur(e: datesPassees, f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueDates(e: datesPassees, f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueSerie(e: toutSeul, f: .accessoryCircular) }
+            }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VueFamille(e: toutSeul, f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueSerie(e: aRebrancher, f: .accessoryRectangular) }
+            }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VueDates(e: datesPassees, f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueFamille(e: dix, f: .accessoryRectangular) }
+            }
+        case 45:
+            // Prochaines dates sans le rendez-vous d'hier, le repas de midi passé, un widget à rebrancher
+            Cadre(f: .systemMedium) { VueDates(e: datesPassees, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueRepas(e: midiPasse, f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDates(e: datesPassees, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: aRebrancher, f: .systemSmall) }
+            }
         case 32:
             // Ma famille en grand : les tâches et les courses à la place des attentions (20 déc.), à cinq et à six
             Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }

@@ -22,6 +22,9 @@ enum Action {
         } catch {
             local.erreur = Mots.erreur(error)
             local.erreurLe = Date().timeIntervalSince1970
+            // le serveur a dit non (la tâche est déjà faite, le sondage a changé…) : le widget redemande l'état au lieu de
+            // garder la ligne périmée
+            if let refus = error as? API.Erreur, case .serveur = refus { Partage.reglages.removeObject(forKey: "etat_le") }
         }
         Memoire.local = local
         WidgetCenter.shared.reloadAllTimelines()

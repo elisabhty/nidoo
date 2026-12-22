@@ -12,7 +12,7 @@ struct VueDates: View {
     var body: some View {
         if let etat = e.etat {
             Group {
-                if let d = etat.dates.first {
+                if let d = etat.datesAVenir(e.date).first {
                     switch f {
                     case .accessoryInline: Text("\(d.t) · \(Temps.dansTexte(jours(d), court: true))")
                     case .accessoryCircular: cercle(d)
@@ -62,7 +62,7 @@ struct VueDates: View {
     }
 
     private func cheminPrincipal(_ etat: Etat) -> String {
-        guard let d = etat.dates.first else { return "agenda" }
+        guard let d = etat.datesAVenir(e.date).first else { return "agenda" }
         if f == .systemSmall, let g = geste(d) { return "agenda/\(d.id)/\(g.chemin)" }
         return "agenda/\(d.id)"
     }
@@ -82,7 +82,7 @@ struct VueDates: View {
     private func quand(_ d: Etat.Jour) -> String {
         var texte = Temps.jourCourt(jours(d) == 0 && d.j != d.f ? d.f : d.j)
         if jours(d) == 0, d.j != d.f { texte = "jusqu’au " + texte }
-        if let h = d.h { texte += " · " + h.replacingOccurrences(of: ":", with: " h ") }
+        if let h = d.h { texte += " · " + Temps.heureDe(h) }
         return texte
     }
 
@@ -155,7 +155,7 @@ struct VueDates: View {
         HStack(spacing: 12) {
             petit(d, lien: true).frame(width: 126)
             VStack(spacing: 6) {
-                let suite = Array(etat.dates.dropFirst().prefix(3))
+                let suite = Array(etat.datesAVenir(e.date).dropFirst().prefix(3))
                 if suite.isEmpty {
                     Text("Rien d’autre de prévu").font(rond(12, .medium)).foregroundStyle(Theme.brume)
                 }
@@ -290,7 +290,8 @@ struct VueAFaire: View {
                 if choses.isEmpty {
                     VStack(spacing: Esp.xs) {
                         Image(systemName: "checkmark.seal.fill").font(.system(size: 30)).foregroundStyle(Theme.vert)
-                        Text("Tout est fait !").font(rond(14)).foregroundStyle(Theme.encre)
+                        Text(e.liste == "courses" ? "Rien à acheter" : e.liste == "tout" ? "Rien à faire ni à acheter" : "Tout est fait !")
+                            .font(rond(14)).foregroundStyle(Theme.encre)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -321,9 +322,7 @@ struct VueAFaire: View {
             }
             .toggleStyle(CaseACocher())
             Spacer(minLength: 0)
-            if let p = etat.membre(c.p) {
-                Pastille(m: p, taille: 20, humeur: false)
-            }
+            SigneChose(etat: etat, c: c)
         }
     }
 }
@@ -553,7 +552,11 @@ struct VueSerie: View {
             Group {
                 switch f {
                 case .accessoryInline:
-                    Label("\(s.n) jour\(s.n > 1 ? "s" : "") · \(etat.famille.e) étoiles", systemImage: s.ajd ? "flame.fill" : "flame")
+                    if s.n > 0 {
+                        Label("\(s.n) jour\(s.n > 1 ? "s" : "") · \(etat.famille.e) étoiles", systemImage: s.ajd ? "flame.fill" : "flame")
+                    } else {
+                        Label("\(etat.famille.e) étoiles à la maison", systemImage: "star.fill")
+                    }
                 case .accessoryCircular:
                     ZStack {
                         AccessoryWidgetBackground()
@@ -750,6 +753,11 @@ struct VueRepas: View {
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(montres, id: \.offset) { i, g in
                 ligne(moment(g.j, g.r), g.plats).ecartDessous(i == montres.count - 1, min: Esp.xs, max: Esp.s)
+            }
+            // seul ce midi était prévu, et il est passé : la carte ne reste pas vide
+            if montres.isEmpty {
+                Text("Plus rien de prévu cette semaine").font(Txt.ligne).foregroundStyle(Theme.brume).lineLimit(1)
+                Text("Planifie la suite dans NIDOO").font(Txt.detail).foregroundStyle(Theme.brume).lineLimit(1)
             }
         }
         .padding(.horizontal, Esp.m)

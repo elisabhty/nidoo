@@ -61,6 +61,8 @@ struct Entree: TimelineEntry {
     var liste = "taches"
     /// l'appli a-t-elle donné sa clé ?
     var branche = true
+    /// la clé a été refusée (proche retiré de la maison, autre compte) : l'appli doit en redonner une
+    var rebrancher = false
     /// la famille d'exemple (galerie des widgets)
     var apercu = false
     /// « Où sont mes proches ? » : la carte, dessinée pour la taille de ce widget
@@ -75,6 +77,10 @@ struct Entree: TimelineEntry {
 enum Source {
     static func entree() async -> Entree {
         guard Partage.branche else { return Entree(date: Date(), etat: nil, local: Memoire.local, branche: false) }
+        // la clé n'est plus bonne : plus d'ancien état ni de boutons qui échouent, on demande d'ouvrir l'appli
+        if let refusee = Partage.reglages.string(forKey: "cle_refusee"), refusee == Partage.cle {
+            return Entree(date: Date(), etat: nil, local: Memoire.local, branche: false, rebrancher: true)
+        }
         return Entree(date: Date(), etat: await etat(), local: Memoire.local)
     }
 

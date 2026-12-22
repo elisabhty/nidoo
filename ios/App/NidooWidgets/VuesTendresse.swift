@@ -14,17 +14,20 @@ struct VueFamille: View {
 
     var body: some View {
         if let etat = e.etat {
+            let seul = etat.autres.isEmpty
             Group {
                 switch f {
-                case .accessoryRectangular: humeurs(etat)
-                case .accessoryInline: Text(humeursEnLigne(etat))
+                case .accessoryRectangular: if seul { seulVerrou } else { humeurs(etat) }
+                case .accessoryInline: Text(seul ? "Invite tes proches dans NIDOO" : humeursEnLigne(etat))
                 case .systemLarge: grand(etat)
                 default: moyen(etat)
                 }
             }
             .bandeau(e)
             .fond(f) { Theme.lavande }
-            .widgetURL(f.surEcranVerrouille ? Partage.lien("maison") : nil)
+            // toucher à côté d'un proche : la maison (avant, sur l'écran d'accueil, l'appli s'ouvrait là où on l'avait
+            // laissée) ; seul sur l'écran verrouillé : l'invitation
+            .widgetURL(Partage.lien(seul && f.surEcranVerrouille ? "inviter" : "maison"))
         } else {
             VueVide(e: e, f: f, titre: "Ma famille")
         }
@@ -87,14 +90,45 @@ struct VueFamille: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// « Léa : Au top · Papa : Fatigue »
+    /// Seul dans la maison, sur l'écran verrouillé : personne dont montrer l'humeur.
+    private var seulVerrou: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Label("Ma famille", systemImage: "person.2.fill").font(.headline).lineLimit(1)
+            Text("Invite tes proches dans NIDOO").font(.caption).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// « Léa : Au top · Papa : Fatigue », et « +2 » quand d'autres l'ont dite aussi.
     private func humeursEnLigne(_ etat: Etat) -> String {
         let dits = etat.autres.compactMap { m -> String? in
-            let autres = ["bof": "Bof", "malade": "Pas en forme", "agace": "Agacé", "chagrin": "Triste"]
-            guard let h = m.h, let nom = Mots.humeurs.first(where: { $0.cle == h })?.nom ?? autres[h] else { return nil }
+            guard let nom = Mots.nomHumeur(m.h) else { return nil }
             return "\(m.n) : \(nom)"
         }
-        return dits.isEmpty ? "Pas encore d’humeur aujourd’hui" : dits.prefix(2).joined(separator: " · ")
+        guard !dits.isEmpty else { return "Pas encore d’humeur aujourd’hui" }
+        let texte = dits.prefix(2).joined(separator: " · ")
+        return dits.count > 2 ? "\(texte) +\(dits.count - 2)" : texte
+    }
+
+    /// Les têtes à montrer, n places au plus : s'il y a plus de monde, la dernière place dit « +N » (moi toujours dedans).
+    private func visibles(_ etat: Etat, _ n: Int) -> (gens: [Etat.Membre], reste: Int) {
+        guard etat.membres.count > n else { return (etat.membres, 0) }
+        var g = Array(etat.membres.prefix(n - 1))
+        if let moi = etat.moiMeme, !g.contains(where: { $0.id == moi.id }) { g[g.count - 1] = moi }
+        return (g, etat.membres.count - g.count)
+    }
+
+    /// « +3 » à la place d'une tête : ceux qui n'ont pas la place (on les voit tous dans l'appli).
+    private func enPlus(_ n: Int, taille: CGFloat) -> some View {
+        VStack(spacing: 3) {
+            Text("+\(n)")
+                .font(rond(taille * 0.36))
+                .foregroundStyle(Theme.violetFonce)
+                .frame(width: taille, height: taille)
+                .background(Circle().fill(Color.white.opacity(0.85)))
+            Text(n > 1 ? "autres" : "autre").font(rond(11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func entete(_ etat: Etat) -> some View {
@@ -111,11 +145,15 @@ struct VueFamille: View {
         return Group {
             if let envoi {
                 Label("Envoyé à \(envoi.n)", systemImage: "heart.fill").foregroundStyle(Theme.rose)
+                    .font(rond(11, .semibold))
+            } else if etat.autresAvecTelephone.isEmpty {
+                // personne pour recevoir un cœur (seul, ou des proches sans téléphone) : on le dit, et on mène à l'invitation
+                VoirPlus(texte: etat.autres.isEmpty ? "Invite tes proches dans NIDOO" : "Invite-les à installer NIDOO", chemin: "inviter")
             } else {
                 Text("Touche un proche : « je pense à toi »").foregroundStyle(Theme.brume)
+                    .font(rond(11, .semibold))
             }
         }
-        .font(rond(11, .semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
@@ -147,12 +185,15 @@ struct VueFamille: View {
     private func moyen(_ etat: Etat) -> some View {
         // toute la famille (Elisa, 20 déc. : « seulement cinq personnes, alors que nous sommes six ») : à six ou plus,
         // les têtes rapetissent pour que chacun tienne sur la ligne
-        let gens = Array(etat.membres.prefix(8))
-        let taille: CGFloat = gens.count <= 5 ? 48 : gens.count == 6 ? 44 : gens.count == 7 ? 40 : 36
+        // (plus de huit : sept têtes et « +N »)
+        let (gens, reste) = visibles(etat, 8)
+        let places = gens.count + (reste > 0 ? 1 : 0)
+        let taille: CGFloat = places <= 5 ? 48 : places == 6 ? 44 : places == 7 ? 40 : 36
         return VStack(alignment: .leading, spacing: 7) {
             entete(etat)
             HStack(alignment: .top, spacing: 2) {
                 ForEach(gens) { m in personne(etat, m, taille: taille) }
+                if reste > 0 { enPlus(reste, taille: taille) }
             }
             .frame(maxHeight: .infinity)
             pied(etat)
@@ -160,15 +201,21 @@ struct VueFamille: View {
     }
 
     private func grand(_ etat: Etat) -> some View {
-        let membres = Array(etat.membres.prefix(8))
-        let rangees = stride(from: 0, to: membres.count, by: 4).map { Array(membres[$0..<min($0 + 4, membres.count)]) }
+        // deux rangées de quatre ; plus de huit : sept têtes et « +N »
+        let (membres, reste) = visibles(etat, 8)
+        let places = membres.count + (reste > 0 ? 1 : 0)
         return VStack(alignment: .leading, spacing: 9) {
             entete(etat)
-            ForEach(rangees.indices, id: \.self) { i in
+            ForEach(Array(stride(from: 0, to: places, by: 4)), id: \.self) { debut in
                 HStack(alignment: .top, spacing: 2) {
-                    ForEach(rangees[i]) { m in personne(etat, m, taille: 54) }
-                    if rangees[i].count < 4 {
-                        ForEach(0..<(4 - rangees[i].count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    ForEach(debut..<(debut + 4), id: \.self) { i in
+                        if i < membres.count {
+                            personne(etat, membres[i], taille: 54)
+                        } else if i == membres.count && reste > 0 {
+                            enPlus(reste, taille: 54)
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        }
                     }
                 }
             }
@@ -218,9 +265,7 @@ struct VueFamille: View {
             }
             .toggleStyle(CaseACocher())
             Spacer(minLength: 2)
-            if let p = etat.membre(c.p) {
-                Pastille(m: p, taille: 20, humeur: false)
-            }
+            SigneChose(etat: etat, c: c)
             Art(c.k == "course" ? "picto-courses" : "picto-missions").frame(width: 18, height: 18)
         }
         .padding(.horizontal, 10)
@@ -257,7 +302,8 @@ struct VueHumeur: View {
             }
             .bandeau(e)
             .fond(f) { Theme.miel }
-            .widgetURL(f == .accessoryCircular ? Partage.lien("maison") : nil)
+            // à côté des humeurs : la maison (avant, l'appli s'ouvrait là où on l'avait laissée)
+            .widgetURL(Partage.lien("maison"))
         } else {
             VueVide(e: e, f: f, titre: "Mon humeur")
         }
@@ -318,7 +364,7 @@ struct VueHumeur: View {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
                 Image(systemName: VueFamille.symbole(mienne) ?? "face.smiling").font(.system(size: 19, weight: .semibold))
-                Text(Mots.humeurs.first(where: { $0.cle == mienne })?.nom ?? "Humeur ?")
+                Text(Mots.nomHumeur(mienne) ?? "Humeur ?")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -553,12 +599,18 @@ struct VueOu: View {
         VoirPlus(texte: grand ? "Voir les \(k) autres dans NIDOO" : "+\(k) autres", chemin: "ouest")
     }
 
+    /// Personne ne partage sa position, moi non plus : le dire, et que le toucher ouvre la Carte pour partager la mienne.
     private var vide: some View {
         VStack(alignment: .leading, spacing: 6) {
             titre
             Spacer(minLength: 0)
-            Text("Personne d’autre ne partage sa position pour l’instant.")
-                .font(rond(12, .medium)).foregroundStyle(Theme.brume).lineLimit(4)
+            Text("Personne ne partage sa position pour l’instant.")
+                .font(rond(12, .medium)).foregroundStyle(Theme.brume).lineLimit(3).minimumScaleFactor(0.9)
+            HStack(spacing: 3) {
+                Text(f == .systemSmall ? "Partager la mienne" : "Partager ma position").font(Txt.lien).lineLimit(1)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+            }
+            .foregroundStyle(Theme.violet)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
