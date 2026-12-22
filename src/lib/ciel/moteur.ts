@@ -37,6 +37,9 @@ export class Moteur {
   private pose = false
   private dernier = 0
   private tenu = false
+  /** ce qu'il y a sous l'étoile dorée, le temps que le ciel file */
+  private tampon: HTMLCanvasElement | null = null
+  private dessous: { x: number; y: number; l: number; h: number } | null = null
   // l'étoile dorée, en pixels
   private or: Point | null = null
   private vol: Vol | null = null
@@ -216,6 +219,12 @@ export class Moteur {
 
     // les traînées : l'image d'avant s'efface lentement quand le ciel file, d'un coup sinon
     const file = vitesse > 0.012
+    const d = this.dessous
+    this.dessous = null
+    if (d && file) {
+      g.clearRect(d.x, d.y, d.l, d.h)
+      g.drawImage(this.tampon!, d.x, d.y, d.l, d.h)
+    }
     if (file) {
       g.globalCompositeOperation = 'destination-out'
       // une longue pose : plus il file, plus la traînée dure (en temps, pas en images : pareil sur tous les iPhone)
@@ -274,7 +283,7 @@ export class Moteur {
       this.peindreTraits(t)
     }
     this.peindreRondes(t)
-    this.peindreOr(t, dt)
+    this.peindreOr(t, dt, file)
   }
 
   private lueur(x: number, y: number, r: number, c: string, a: number) {
@@ -371,7 +380,21 @@ export class Moteur {
     g.globalAlpha = 1
   }
 
-  private peindreOr(t: number, dt: number) {
+  /** Quand le ciel file, l'image d'avant reste en partie : la lueur de l'étoile dorée, posée au même endroit, s'ajouterait
+   *  à elle-même (un disque jaune). On garde ce qu'il y a dessous, et l'image suivante le remet avant de continuer. */
+  private garderDessous(o: Point) {
+    const k = this.c.width / Math.max(1, this.L), r = 50
+    const x = Math.max(0, Math.round((o.x - r) * k)), y = Math.max(0, Math.round((o.y - r) * k)), l = Math.min(this.c.width - x, Math.round(2 * r * k)), h = Math.min(this.c.height - y, Math.round(2 * r * k))
+    if (l <= 0 || h <= 0) return
+    const c = (this.tampon ??= document.createElement('canvas'))
+    if (c.width !== l || c.height !== h) { c.width = l; c.height = h }
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, l, h)
+    g.drawImage(this.c, x, y, l, h, 0, 0, l, h)
+    this.dessous = { x: x / k, y: y / k, l: l / k, h: h / k }
+  }
+
+  private peindreOr(t: number, dt: number, file: boolean) {
     const { g } = this
     const v = this.vol
     if (v) {
@@ -400,6 +423,7 @@ export class Moteur {
     const o = this.or
     if (!o) return
     const bat = this.calme ? 1 : 0.88 + 0.12 * Math.sin(t / 420)
+    if (file) this.garderDessous(o)
     this.lueur(o.x, o.y, 46 * bat, '#ffc863', 0.5)
     this.lueur(o.x, o.y, 17, '#fff2cc', 0.95)
     g.save()
