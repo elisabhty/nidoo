@@ -8,7 +8,8 @@ import { jeuConnu } from './jeux'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
+import { compteGarde, garderCompte, oublierCompte } from './trousseau'
+import type { AdventDoor, AppFlag, Answer, Apercu, Backend, Billet, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
@@ -130,6 +131,11 @@ export function createSupabaseBackend(): Backend {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nidoo.auth' },
   })
   sbCommentaires = sb
+  // le compte de cet iPhone, gardé pour une réinstallation (lib/trousseau.ts)
+  sb.auth.onAuthStateChange((quoi, session) => {
+    if (session?.refresh_token) garderCompte(session.refresh_token)
+    else if (quoi === 'SIGNED_OUT') oublierCompte()
+  })
   // Les liens des photos durent 7 jours et sont gardés sur l'appareil (renouvelés au bout de 6) : une photo garde
   // la même adresse d'un lancement à l'autre, donc le téléphone la ressort de son cache au lieu de la retélécharger.
   const signedUrls = createSignedUrlCache(
@@ -712,6 +718,19 @@ export function createSupabaseBackend(): Backend {
         /* stockage indisponible ou illisible */
       }
       if (gardee) throw new Error('Failed to fetch (session)')
+      // L'appli vient d'être réinstallée : le trousseau de l'iPhone se souvient du compte, et la maison revient avec lui.
+      const jeton = await compteGarde()
+      if (jeton) {
+        const retour = await sb.auth.refreshSession({ refresh_token: jeton })
+        if (retour.data.session) {
+          userId = retour.data.session.user.id
+          return userId
+        }
+        // pas de réseau, ou le serveur ne répond pas : on réessaiera (surtout pas de compte neuf par-dessus)
+        const statut = (retour.error as { status?: number } | null)?.status ?? 0
+        if (statut < 400 || statut === 429 || statut >= 500) throw new Error('Failed to fetch (session)')
+        oublierCompte()
+      }
       // Pas de mot de passe à retenir : chaque téléphone reçoit un compte invisible,
       // qu'on peut ensuite rattacher à un e-mail depuis « Notre famille ».
       const r = await sb.auth.signInAnonymously()
@@ -740,9 +759,8 @@ export function createSupabaseBackend(): Backend {
       ) as string
     },
 
-    async previewFamily(code) {
-      const rows = check(await sb.rpc('preview_family', { p_code: code })) as { name: string; house_type: Family['house_type']; member_count: number }[]
-      return rows?.[0] ?? null
+    async apercuInvitation(code) {
+      return check(await sb.rpc('apercu_invitation', { p_code: code })) as Apercu
     },
 
     async joinFamily(i) {

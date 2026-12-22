@@ -1,0 +1,154 @@
+/* L'enveloppe de l'invitation. Deux plis superposés (le dos, puis la poche et le rabat) partagent le même mouvement ; la
+   maison passe entre les deux. Le rabat tourne sur sa charnière : --ch, à 43,55 % du haut de l'image. */
+.env { --ch:43.55%; position:relative; width:min(100%,352px,calc(var(--h) / .93)); aspect-ratio:1/.93; margin:auto }
+/* les cœurs volent au-dessus du toit : on leur laisse la place */
+.env[data-etat=sortie] { width:min(100%,352px,calc(var(--h) / 1.12)); translate:0 5% }
+.env-flotte { position:absolute; inset:0 }
+.env img { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+.env-halo { position:absolute; left:2%; right:2%; top:2%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#ffd79a66,#d3b3ff40 42%,transparent 70%); opacity:calc(.5 + var(--lueur) * .5); transform:scale(calc(.86 + var(--lueur) * .16)); transition:opacity .4s,transform .4s }
+
+.env-pli { --y:-18%; --t:1; --o:1; --tourne:0deg; position:absolute; left:7%; width:86%; aspect-ratio:1; top:3.5%; perspective:900px; pointer-events:none; opacity:var(--o); transform:translateY(var(--y)) rotate(var(--tourne)) scale(var(--t)); transition:transform .7s cubic-bezier(.3,.8,.3,1),opacity .4s }
+.env-pli img { position:absolute; inset:0; width:100%; height:100% }
+.env-arriere { filter:drop-shadow(0 16px 16px #1b0a4f73) }
+.env-leve { transform-origin:50% var(--ch); transform:rotateX(-90deg); visibility:hidden; transition:transform .26s cubic-bezier(.5,0,1,.6),visibility 0s .26s }
+.env-rabat { transform-origin:50% var(--ch); transition:transform .3s .26s cubic-bezier(.2,.9,.4,1.2),visibility 0s .26s; filter:drop-shadow(0 3px 3px #a4836a59) }
+.env-sceau { transform-origin:48.6% 48%; filter:drop-shadow(0 4px 4px #7a5a4566) drop-shadow(0 0 calc(var(--lueur) * 15px) #ffd98a) }
+
+/* la maison, entre les deux plis */
+.env-maison { position:absolute; inset:0; transform-origin:50% 72%; transition:transform .75s cubic-bezier(.3,.9,.3,1),opacity .3s }
+.env-maison .ile { width:100%; height:100%; aspect-ratio:auto; margin:0 }
+.env-maison .ile-coeur, .env-maison .ile-ballon { display:none }
+.env[data-etat=scellee] .env-maison, .env[data-etat=partie] .env-maison { opacity:0; transform:translateY(12%) scale(.26) }
+.env[data-etat=scellee] .env-maison { transition:none }
+
+/* la lumière qui sort quand on ouvre */
+.env-lumiere { position:absolute; left:-12%; right:-12%; top:-16%; bottom:12%; opacity:0; background:conic-gradient(from -62deg at 50% 88%,transparent,#ffe7b000 6deg,#ffe7b066 22deg,transparent 34deg,#fff1cc80 58deg,transparent 72deg,#ffe7b073 92deg,transparent 108deg,#ffe7b000 124deg,transparent); -webkit-mask-image:radial-gradient(circle at 50% 88%,#000 12%,transparent 70%); mask-image:radial-gradient(circle at 50% 88%,#000 12%,transparent 70%); filter:blur(5px); pointer-events:none }
+
+/* ouverte : le sceau cède, le rabat se lève */
+.env:is([data-etat=sortie],[data-etat=dedans]) .env-rabat { transform:rotateX(90deg); visibility:hidden; transition:transform .28s .2s cubic-bezier(.5,0,1,.6),visibility 0s .48s }
+.env:is([data-etat=sortie],[data-etat=dedans]) .env-leve { transform:none; visibility:visible; transition:transform .42s .48s cubic-bezier(.2,.9,.4,1.25),visibility 0s .48s }
+.env:is([data-etat=sortie],[data-etat=dedans]) .env-sceau { opacity:0; transform:translateY(34%) rotate(16deg) scale(.8); transition:transform .5s cubic-bezier(.4,-.4,.8,1),opacity .26s .22s }
+.env:is([data-etat=sortie],[data-etat=dedans]) .env-pli { --y:0% }
+
+/* dedans : la maison dépasse de la poche */
+.env[data-etat=dedans] .env-maison { transform:translateY(-13%) scale(.6); transition-delay:.5s }
+
+/* sortie : la maison monte, grandit, et l'enveloppe s'efface sous elle */
+.env[data-etat=sortie] .env-pli { --y:30%; --t:.5; --o:0; transition:transform .85s 1.02s cubic-bezier(.5,0,.4,1),opacity .5s 1.3s }
+
+/* posée : l'enveloppe est en route, la maison attend */
+.env[data-etat=posee] .env-pli { --y:-18%; --o:0; transition:none }
+
+.env-coeurs { position:absolute; left:50%; top:44%; width:0; height:0 }
+.env-coeurs i { position:absolute; width:30px; margin:-15px; transform:rotate(var(--a)) translateY(-158px) rotate(calc(var(--a) * -1)); filter:drop-shadow(0 0 9px #ffc96aa6) }
+.env-coeurs img { display:block; width:100% }
+.env { container-type:inline-size }
+@supports (width:1cqw) { .env-coeurs i { transform:rotate(var(--a)) translateY(-47cqw) rotate(calc(var(--a) * -1)); width:8.6cqw; margin:-4.3cqw } }
+.env:not([data-etat=sortie]) .env-coeurs { visibility:hidden }
+
+.env-touche { position:absolute; left:10%; right:10%; top:24%; bottom:24%; border-radius:26px }
+.env-trainee { position:absolute; left:50%; top:46%; pointer-events:none }
+.env-trainee i { position:absolute; width:7px; height:7px; margin:-3.5px; border-radius:50%; background:#ffe2a0; box-shadow:0 0 10px 2px #ffc96aa6; opacity:0 }
+
+/* partie : la maison rentre, le rabat se ferme, on cachette… et elle s'envole (elle ne remonte qu'une fois fermée : le rabat
+   levé passerait sur les textes) */
+.env[data-etat=partie] .env-pli { transition:transform .5s .62s cubic-bezier(.3,.8,.3,1),opacity .4s }
+.env[data-etat=partie] .env-maison { transition:transform .5s cubic-bezier(.5,0,.6,1),opacity .2s .34s }
+.env[data-etat=partie] .env-leve { transition-delay:.42s,.68s }
+.env[data-etat=partie] .env-rabat { transition-delay:.68s,.68s }
+
+@media (prefers-reduced-motion:no-preference) {
+  .env-flotte { animation:pc-flotte 4.4s ease-in-out infinite alternate }
+  .env[data-cherche] .env-pli { animation:env-fremit .34s ease-in-out infinite }
+  .env[data-cherche] .env-sceau { animation:env-bat .6s ease-in-out infinite alternate }
+  .env[data-etat=sortie]:not([data-direct]) .env-maison { animation:env-sort 1.42s .5s linear both }
+  .env[data-etat=sortie]:not([data-direct]) .env-lumiere { animation:env-lumiere 1.9s .34s ease-out both }
+  .env[data-etat=sortie] .env-coeurs i img { animation:env-coeur .6s calc(1.75s + var(--i) * .19s) cubic-bezier(.2,1.5,.4,1) both,env-berce 3.1s calc(2.6s + var(--i) * .3s) ease-in-out infinite alternate }
+  .env[data-direct] .env-coeurs i img { animation:env-berce 3.1s calc(var(--i) * .3s) ease-in-out infinite alternate }
+  .env[data-etat=dedans]:not([data-direct]) .env-pli { animation:env-arrive .8s .1s cubic-bezier(.2,.9,.3,1.12) both }
+  .env[data-etat=dedans]:not([data-direct]) .env-maison { animation:env-entre 1s .55s cubic-bezier(.4,0,.3,1) both }
+  .env[data-etat=partie] .env-sceau { animation:env-cachet .46s 1.02s cubic-bezier(.5,0,.6,1) both }
+  .env[data-etat=partie] .env-pli { animation:env-envol 1.25s 1.66s cubic-bezier(.5,-.12,.75,.6) forwards }
+  .env[data-etat=partie] .env-halo { opacity:0; transition:opacity .5s 1.9s }
+  .env[data-etat=partie] .env-trainee i { animation:env-trainee .95s calc(1.98s + var(--i) * .075s) ease-out both }
+  .env[data-etat=posee] .env-maison { animation:env-pose .8s cubic-bezier(.2,.9,.3,1.15) both }
+}
+/* sans mouvement (préférence, ou page retrouvée) : on arrive tout de suite à l'état voulu */
+.env[data-direct] :is(.env-pli,.env-maison,.env-rabat,.env-leve,.env-sceau) { transition:none }
+@media (prefers-reduced-motion:reduce) {
+  .env :is(.env-pli,.env-maison,.env-rabat,.env-leve,.env-sceau,.env-halo) { transition-duration:.01s!important; transition-delay:0s!important }
+  .env[data-etat=partie] .env-pli { --o:0 }
+}
+@keyframes env-fremit { 0%,100% { rotate:-.7deg } 50% { rotate:.7deg } }
+@keyframes env-bat { to { scale:1.07 } }
+@keyframes env-sort {
+  0% { opacity:0; transform:translateY(12%) scale(.26); animation-timing-function:cubic-bezier(.2,.8,.3,1) }
+  14% { opacity:1 }
+  44% { opacity:1; transform:translateY(-15%) scale(.56); animation-timing-function:cubic-bezier(.45,0,.3,1) }
+  86% { transform:translateY(-1.6%) scale(1.045); animation-timing-function:ease-in-out }
+  100% { opacity:1; transform:none }
+}
+@keyframes env-lumiere { 0% { opacity:0; transform:scale(.5) } 28% { opacity:1 } 100% { opacity:0; transform:scale(1.22) } }
+@keyframes env-coeur { from { opacity:0; transform:translateY(120%) scale(.2) } }
+@keyframes env-berce { to { translate:0 -13% } }
+@keyframes env-arrive { from { opacity:0; transform:translateY(58%) scale(.86) } }
+@keyframes env-entre { from { transform:translateY(-6%) } }
+@keyframes env-cachet { 0% { opacity:0; transform:translateY(-16%) scale(1.75) } 55% { opacity:1 } 82% { opacity:1; transform:scale(.94) } 100% { opacity:1; transform:none } }
+@keyframes env-envol {
+  0% { transform:translateY(var(--y)) }
+  22% { transform:translateY(calc(var(--y) + 9%)) rotate(-5deg) scale(.97) }
+  100% { opacity:0; transform:translate(74%,-172%) rotate(24deg) scale(.2) }
+}
+@keyframes env-trainee { 0% { opacity:0; transform:translate(calc(var(--i) * 15px - 22px),calc(var(--i) * -21px)) scale(1) } 22% { opacity:1 } 100% { opacity:0; transform:translate(calc(var(--i) * 15px - 22px),calc(var(--i) * -21px + 26px)) scale(.3) } }
+@keyframes env-pose { from { opacity:0; transform:translateY(7%) scale(.86) } }
+
+/* ——— Les six cases du code ——— */
+.six { position:relative; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; width:100%; max-width:372px; margin:0 auto }
+.six-case { position:relative; display:grid; place-items:center; height:62px; border-radius:18px; background:var(--verre); box-shadow:inset 0 0 0 1px var(--filet); font-family:var(--font-rond); font-size:29px; font-weight:600; line-height:1; transition:background .22s,color .22s,box-shadow .22s }
+.six-case[data-la] { background:#fff; color:var(--prune); box-shadow:0 8px 22px -10px #c3a9ffb3 }
+.six:focus-within .six-case[data-ici] { background:var(--verre-clair); box-shadow:inset 0 0 0 2px #fff,0 0 24px -6px #cbb5ff }
+.six:focus-within .six-case[data-ici]::after { content:''; width:2px; height:26px; border-radius:2px; background:#ffdc94 }
+.six[data-refus] .six-case[data-la] { background:#ffe9ea; color:#8d1c30; box-shadow:none }
+.six input { position:absolute; inset:0; z-index:1; width:100%; height:100%; padding:0; border:0; opacity:0; font-size:20px; background:none; color:transparent; caret-color:transparent }
+.six:has(input:focus-visible) { outline:none }
+@media (prefers-reduced-motion:no-preference) {
+  .six-case[data-la] span { animation:six-pose .32s cubic-bezier(.2,1.5,.4,1) both }
+  .six[data-cherche] .six-case { animation:six-vague .9s calc(var(--i) * .08s) ease-in-out infinite }
+  .six:focus-within .six-case[data-ici]::after { animation:six-curseur 1.1s steps(1) infinite }
+}
+@keyframes six-pose { from { transform:translateY(-9px) scale(.5); opacity:0 } }
+@keyframes six-vague { 0%,60%,100% { transform:none } 30% { transform:translateY(-6px) } }
+@keyframes six-curseur { 50% { opacity:0 } }
+
+/* ——— À la porte : l'attente ——— */
+.porte-mot { position:absolute; left:3%; bottom:38%; z-index:3; max-width:62%; width:max-content; padding:9px 14px; border-radius:17px; background:#fff; color:#33205f; font-size:14.5px; font-weight:750; line-height:1.25; text-align:left; box-shadow:0 10px 22px -10px #180a4ab3 }
+.porte-mot::after { content:''; position:absolute; left:46px; bottom:-5px; width:12px; height:12px; border-radius:3px; background:#fff; transform:rotate(45deg) }
+.porte-etat { display:inline-flex; align-items:center; gap:9px; margin:4px auto 0; padding:9px 16px; border-radius:99px; background:var(--verre); box-shadow:inset 0 0 0 1px var(--filet); font-size:14.5px; font-weight:700 }
+.porte-etat i { flex:none; width:9px; height:9px; border-radius:50%; background:#ffd37a; box-shadow:0 0 0 0 #ffd37a99 }
+.pc-page[data-etape=attente] .ile-habitant { left:54%; bottom:5% }
+@media (prefers-reduced-motion:no-preference) {
+  .porte-etat i { animation:porte-bat 1.9s ease-out infinite }
+  .porte-mot { animation:porte-dit .42s cubic-bezier(.2,1.3,.4,1) both; transform-origin:46px 110% }
+}
+@keyframes porte-bat { 70% { box-shadow:0 0 0 11px #ffd37a00 } 100% { box-shadow:0 0 0 0 #ffd37a00 } }
+@keyframes porte-dit { from { opacity:0; transform:scale(.7) } }
+
+@media (max-height:700px) {
+  .six { gap:6px }
+  .six-case { height:52px; border-radius:15px; font-size:25px }
+  .porte-mot { font-size:13px; padding:7px 11px }
+}
+[data-keyboard] .six-case { height:54px }
+
+/* l'enveloppe s'ouvre d'abord ; le nom de la maison vient quand elle est sortie */
+@media (prefers-reduced-motion:no-preference) {
+  .env-apres > .pc-titre { animation:pc-monte .55s 1.35s cubic-bezier(.2,.8,.2,1) both }
+  .env-apres > .pc-sous { animation:pc-monte .55s 1.5s cubic-bezier(.2,.8,.2,1) both }
+}
+.pc-page > form + .pc-alerte { margin-top:12px; margin-bottom:2px }
+/* petit iPhone, clavier ouvert : la phrase laisse sa place, pour que l'erreur se lise */
+@media (max-height:600px) {
+  [data-keyboard] .pc-page[data-etape=code] .pc-sous { display:none }
+  [data-keyboard] .six-case { height:46px }
+  [data-keyboard] .pc-page > form + .pc-alerte { margin-top:8px }
+}

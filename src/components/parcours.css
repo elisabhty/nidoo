@@ -370,7 +370,11 @@
   .pc-nom { padding-left:10px }
   .pc-page[data-etape=compagnon] .pc-sous, .pc-page[data-etape=connexion] .pc-scene { display:none }
   .pc-page[data-etape=connexion] .pc-bilan { margin:auto }
-  .pc-page[data-etape=compagnon] .ob-salon { width:min(100%,34vh) }
+  .pc-page[data-etape=compagnon] .ob-salon { width:min(100%,28vh); margin-top:10px }
+  .pc-page[data-etape=maison] .pc-scene { --mini:140px }
+  /* sa pensée à côté de lui, pas devant son visage */
+  .pc-portrait .pc-pensee { right:-92%; width:54px; height:54px }
+  .pc-pensee img { width:41px }
 }
 @media (max-width:350px) { .pc-humeurs button { font-size:12.5px } .pc-humeurs { gap:7px } }
 /* le clavier est ouvert : le champ, sa question et Mochi en petit ; le lien du bas laisse sa place */

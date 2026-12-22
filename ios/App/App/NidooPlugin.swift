@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import UIKit
 import Capacitor
 import WidgetKit
@@ -8,6 +9,34 @@ import CoreLocation
 import ActivityKit
 import Contacts
 import ContactsUI
+
+/// Une seule valeur, dans le trousseau : de quoi rouvrir la session de cet iPhone. « ThisDeviceOnly » : elle ne part ni dans
+/// iCloud, ni dans une sauvegarde (deux téléphones avec la même session se déconnecteraient l'un l'autre).
+enum Trousseau {
+    private static var base: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.getupworkspace.nidoo.compte", kSecAttrAccount as String: "session"]
+    }
+
+    static func lire() -> String? {
+        var q = base
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var r: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+
+    static func garder(_ jeton: String) -> Bool {
+        let d = Data(jeton.utf8)
+        if SecItemUpdate(base as CFDictionary, [kSecValueData as String: d] as CFDictionary) == errSecSuccess { return true }
+        var q = base
+        q[kSecValueData as String] = d
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func oublier() { SecItemDelete(base as CFDictionary) }
+}
 
 /// Le pont entre l'appli (web) et les widgets : l'appli y dépose la clé widget et les images des personnages,
 /// et apprend à quel endroit un widget veut l'ouvrir.
@@ -35,6 +64,9 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendas", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendaEvenements", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "compteGarder", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "compteLire", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "compteOublier", returnType: CAPPluginReturnPromise),
     ]
 
     private static weak var actif: NidooPlugin?
@@ -76,6 +108,24 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// regarde seulement si cette méthode existe ; elle ne fait rien d'autre que le confirmer.
     @objc func ecouteDirecte(_ call: CAPPluginCall) {
         call.resolve(["ok": Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil])
+    }
+
+    /// Le compte de cet iPhone, dans le trousseau d'Apple (Elisa, 22 déc.) : il survit à une réinstallation de l'appli.
+    /// Avant, réinstaller Nidoo ouvrait un compte neuf, et la maison était perdue pour cette personne.
+    @objc func compteGarder(_ call: CAPPluginCall) {
+        guard let jeton = call.getString("jeton"), !jeton.isEmpty else { return call.resolve(["ok": false]) }
+        call.resolve(["ok": Trousseau.garder(jeton)])
+    }
+
+    @objc func compteLire(_ call: CAPPluginCall) {
+        var r = JSObject()
+        if let jeton = Trousseau.lire() { r["jeton"] = jeton }
+        call.resolve(r)
+    }
+
+    @objc func compteOublier(_ call: CAPPluginCall) {
+        Trousseau.oublier()
+        call.resolve()
     }
 
     @objc func configurer(_ call: CAPPluginCall) {

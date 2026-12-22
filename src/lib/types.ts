@@ -71,6 +71,10 @@ export type JoinRequest = {
   created_at: string
 }
 /** Mes propres demandes : la famille n'est pas encore lisible, on n'en connaît que le nom. */
+export type Apercu =
+  | { etat: 'inconnu' | 'expire' }
+  | { etat: 'dedans'; id: string; nom: string; maison: HouseType }
+  | { etat: 'ouverte' | 'pleine'; nom: string; maison: HouseType; personnes: number; compagnon: { espece: string; nom: string } | null }
 export type MyRequest = { id: string; family_id: string; family_name: string; house_type: HouseType; status: 'attente' | 'refusee'; created_at: string }
 
 export type Moment = {
@@ -560,7 +564,8 @@ export interface Backend {
   start(): Promise<string>
   circles(): Promise<Circle[]>
   createFamily(i: { name: string; houseType: HouseType; displayName: string; avatar: string; color: string; compagnon?: { species: string; name: string } }): Promise<string>
-  previewFamily(code: string): Promise<{ name: string; house_type: HouseType; member_count: number } | null>
+  /** Ce qu'une invitation ouvre : la maison et ceux qui l'habitent, ou ce qui empêche d'y entrer. */
+  apercuInvitation(code: string): Promise<Apercu>
   /** Envoie une demande d'entrée (ou renvoie la famille si on en fait déjà partie). */
   joinFamily(i: { code: string; displayName: string; avatar: string; color: string }): Promise<string>
   myRequests(): Promise<MyRequest[]>

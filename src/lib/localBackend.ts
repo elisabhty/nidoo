@@ -1507,8 +1507,12 @@ export function createLocalBackend(): Backend {
       save()
       return id
     },
-    async previewFamily(code) {
-      return code.trim().toUpperCase() === 'DEMO42' ? { name: 'des Tilleuls', house_type: 'chalet', member_count: 3 } : null
+    // Démo : DEMO42 ouvre une maison ; VKPRES et VKPASS montrent une maison complète et un code trop vieux.
+    async apercuInvitation(code) {
+      const c = code.trim().toUpperCase()
+      if (c === 'VKPASS') return { etat: 'expire' }
+      if (c !== 'DEMO42' && c !== 'VKPRES') return { etat: 'inconnu' }
+      return { etat: c === 'VKPRES' ? 'pleine' : 'ouverte', nom: 'des Tilleuls', maison: 'chalet', personnes: c === 'VKPRES' ? 5 : 3, compagnon: { espece: 'lapin', nom: 'Flocon' } }
     },
     // Démo : la demande part, puis Papa (responsable fictif) l'accepte quelques secondes plus tard.
     async joinFamily(i) {

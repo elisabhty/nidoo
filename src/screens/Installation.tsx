@@ -501,7 +501,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
           )}
 
           {page === 'moi' && (
-            <div className="mt-6 space-y-2.5" role="group" aria-label="Tes journées">
+            <div className="mt-4 space-y-2" role="group" aria-label="Tes journées">
               {(jeSuisEnfant ? JOURNEES_ENFANT : JOURNEES_ADULTE).map((j) => (
                 <Choix key={j.key} on={d.journees.includes(j.key)} icone={j.icone} label={j.label} aide={j.aide}
                   onClick={() => changer((x) => ({ ...x, journees: x.journees.includes(j.key) ? x.journees.filter((y) => y !== j.key) : jeSuisEnfant ? [j.key] : [...x.journees, j.key] }))} />
@@ -553,7 +553,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
             </div>
           )}
 
-          {page === 'allergies' && <div className="mt-6"><ReponsesCuisine etape="allergies" p={p} setP={changerPrefs} /></div>}
+          {page === 'allergies' && <div className="mt-2.5"><ReponsesCuisine etape="allergies" p={p} setP={changerPrefs} /></div>}
 
           {page === 'gouts' && (
             <>

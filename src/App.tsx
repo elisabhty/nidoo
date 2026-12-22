@@ -15,6 +15,7 @@ import { appliPrete } from './lib/majDistance'
 import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
 import { useStore } from './lib/store'
+import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
@@ -443,6 +444,9 @@ export default function App() {
   useEffect(
     () =>
       ecouterWidgets((chemin) => {
+        // un lien d'invitation a ouvert l'appli : l'accueil (ou « Une autre maison ? ») l'attend
+        const invitation = invitationDuChemin(chemin)
+        if (invitation) return recevoirInvitation(invitation)
         const demande = demandeDuChemin(chemin)
         const urgence = urgenceDuChemin(chemin)
         if (urgence) {
@@ -468,6 +472,8 @@ export default function App() {
       }),
     [], // eslint-disable-line react-hooks/exhaustive-deps
   )
+  // une invitation arrive alors qu'on a déjà une maison : « Notre famille » s'ouvre dessus (Family.tsx)
+  useInvitationRecue(() => navigate('famille'), !!state)
   const [guide, setGuide] = useState(() => {
     try {
       return !localStorage.getItem(GUIDE)

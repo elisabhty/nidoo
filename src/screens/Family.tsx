@@ -38,6 +38,7 @@ import Onboarding from './Onboarding'
 import { LettresCode, useCopie } from '../components/copie'
 import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
 import { demanderPartage, useDemandeInviter } from '../lib/demandes'
+import { useInvitationRecue } from '../lib/invitationRecue'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
@@ -66,6 +67,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   const lieux = useLieux()
   const jePartage = state.positions.some((p) => p.member_id === me.id && enCours(p))
   // depuis l'accueil, « Faire venir tes proches » : l'invitation, tout de suite
+  useInvitationRecue(() => setSheet('ajouter'))
   useDemandeInviter(() => {
     setSection('proches')
     setSheet('invitation')

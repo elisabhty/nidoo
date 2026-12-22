@@ -40,6 +40,10 @@ export type Pont = {
    *  de ceux que j'ai choisis, d'aujourd'hui à dans `jours` jours. Lecture seule. */
   agendas(): Promise<{ etat: 'oui' | 'refuse'; liste?: { id: string; nom: string; compte: string; couleur: string }[] }>
   agendaEvenements(o: { ids: string[]; jours: number }): Promise<{ evenements: { cle: string; titre: string; debut: number; fin: number; journee: boolean; lieu?: string; repete?: string }[] }>
+  /** Le compte de cet iPhone, dans le trousseau d'Apple : il survit à une réinstallation (src/lib/trousseau.ts). */
+  compteGarder(o: { jeton: string }): Promise<{ ok: boolean }>
+  compteLire(): Promise<{ jeton?: string }>
+  compteOublier(): Promise<void>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }
 

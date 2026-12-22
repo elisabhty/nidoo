@@ -1,28 +1,36 @@
-import { Check, Clock, X } from 'lucide-react'
-import { useState } from 'react'
-import { IleNid, MochiALaCle } from '../components/ileNid'
+import { Share, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Habitant, IleNid, MochiALaCle } from '../components/ileNid'
+import '../components/enveloppe.css'
 import { Parcours, Titre } from '../components/parcours'
 import { tap } from '../lib/haptic'
+import { maDemande } from '../lib/invitationRecue'
+import { partagerTexte } from '../lib/share'
 import { useStore } from '../lib/store'
 import { ago, errorText, familyLabel } from '../lib/util'
 
+/** Ce que dit Mochi pendant qu'on patiente devant la porte. */
+const MOTS = ['J’ai déjà la clé !', 'La porte s’ouvrira toute seule', 'Un câlin en attendant ?', 'Vivement que tu entres !']
+
 /** On a tapé le code : on attend qu'un responsable de la famille nous ouvre la porte. La maison est là, dans le même ciel
- *  que le reste de l'arrivée ; Mochi garde la clé. */
+ *  que le reste de l'arrivée, avec moi devant (Elisa, 22 déc.) ; Mochi garde la clé. L'écran regarde tout seul si la porte
+ *  s'est ouverte (lib/store.tsx) : plus de bouton « Actualiser », mais un mot tout prêt pour celui qui a invité. */
 export default function Waiting() {
   const { requests, api, reload, toast } = useStore()
-  const [checking, setChecking] = useState(false)
-  const [checked, setChecked] = useState(false)
-  const check = async () => {
-    tap()
-    setChecked(false)
-    setChecking(true)
-    try { await reload(); setChecked(true) } catch(e) { toast(errorText(e), 'err') }
-    setChecking(false)
-  }
   const [busy, setBusy] = useState(false)
+  const [{ de, avatar }] = useState(maDemande)
+  const [mot, setMot] = useState(0)
+  // « à l'instant » vieillit
+  const [, battre] = useState(0)
+  useEffect(() => {
+    const t = window.setInterval(() => setMot((m) => m + 1), 5200)
+    const u = window.setInterval(() => battre((n) => n + 1), 30_000)
+    return () => (window.clearInterval(t), window.clearInterval(u))
+  }, [])
   const r = requests.find((x) => x.status === 'attente') ?? requests[0]
   if (!r) return null
   const refused = r.status === 'refusee'
+  const maison = familyLabel(r.family_name)
 
   const drop = async () => {
     tap()
@@ -35,27 +43,30 @@ export default function Waiting() {
     }
     setBusy(false)
   }
+  const prevenir = async () => {
+    tap()
+    const texte = `Coucou${de ? ` ${de}` : ''}\u00a0! J’ai demandé à rejoindre « ${maison} » sur Nidoo. Tu peux m’ouvrir la porte\u00a0? C’est dans Nidoo, Réglages, « Demandes en attente » 💜`
+    if ((await partagerTexte(texte)) === 'copie') toast('Message copié : envoie-le à ton proche')
+  }
 
-  const steps = [
-    { label: 'Code vérifié', etat: 'fait' },
-    { label: 'Demande envoyée', etat: 'fait' },
-    { label: refused ? 'Demande refusée' : 'Validation par un responsable', etat: refused ? 'refus' : 'attente' },
-  ]
   return (
     <Parcours etape={refused ? 'refus' : 'attente'} pas={9} part={null}
       pied={refused
         ? { label: busy ? 'Un instant…' : 'Revenir à l’accueil', ok: !busy, go: () => void drop() }
-        : { label: checking ? 'Vérification…' : 'Actualiser', ok: !checking && !busy, icone: null, go: () => void check(), second: { label: busy ? 'Un instant…' : 'Annuler ma demande', off: busy || checking, go: () => void drop() } }}>
+        : { label: de ? `Prévenir ${de}` : 'Prévenir ma famille', icone: <Share aria-hidden="true" />, ok: !busy, go: () => void prevenir(), second: { label: busy ? 'Un instant…' : 'Annuler ma demande', off: busy, go: () => void drop() } }}>
       <Titre sous={refused
-        ? `« ${familyLabel(r.family_name)} » n’a pas accepté ta demande. Si c’est une erreur, parles-en à la personne qui t’a invité.`
-        : `Un responsable de « ${familyLabel(r.family_name)} » doit encore la valider.`}>
+        ? `« ${maison} » n’a pas accepté ta demande. Si c’est une erreur, parles-en à la personne qui t’a envoyé le code.`
+        : `Un responsable de « ${maison} » doit encore la valider.`}>
         {refused ? 'Demande refusée' : 'Ta demande a bien été envoyée 💜'}
       </Titre>
-      <div className="pc-scene"><IleNid type={r.house_type}>{!refused && <MochiALaCle />}</IleNid></div>
-      <ol className="pc-etapes">
-        {steps.map((s) => <li key={s.label} data-etat={s.etat}><i>{s.etat === 'fait' ? <Check /> : s.etat === 'refus' ? <X /> : <Clock />}</i>{s.label}</li>)}
-      </ol>
-      <p className="pc-note" role="status">{refused ? '' : checked ? 'Ta demande est toujours en attente.' : `Envoyée ${ago(r.created_at)}. Cette page s’actualise automatiquement.`}</p>
+      <div className="pc-scene"><IleNid type={r.house_type}>
+        {!refused && <>
+          {avatar && <Habitant avatar={avatar} />}
+          <MochiALaCle />
+          <p key={mot % MOTS.length} className="porte-mot" aria-hidden="true">{MOTS[mot % MOTS.length]}</p>
+        </>}
+      </IleNid></div>
+      <p className="porte-etat" role="status">{refused ? <><X size={16} strokeWidth={3} aria-hidden="true" /> Demande refusée</> : <><i aria-hidden="true" /> En attente · envoyée {ago(r.created_at)}</>}</p>
     </Parcours>
   )
 }
