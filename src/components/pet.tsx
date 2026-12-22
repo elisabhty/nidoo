@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, type CSSProperties } from 'react'
 import { attenteGeste, gesteSuivant, MOUVEMENTS, type Geste } from '../lib/gestes'
-import { animal, boiteHabit, boiteImage, contourPull, contourTete, depasse, OBJET, pullSansManches, type Boite } from '../lib/habitsAnimaux'
+import { animal, boiteHabit, boiteImage, contourTete, depasse, dessinDe, HABITS, type Boite } from '../lib/habitsAnimaux'
 import { PAUPIERES } from '../lib/paupieres'
 import type { Pet } from '../lib/types'
 
@@ -10,11 +10,11 @@ import type { Pet } from '../lib/types'
 // ombre grise (dessinée dans l'image) comme une languette blanche. Maintenant :
 // - chaque animal a ses repères mesurés (lib/animaux.ts) : ses yeux, son crâne, son corps, ses pattes ;
 // - ce qu'il porte au cou ou sur le corps passe SOUS son menton : sa tête est redessinée par-dessus ;
-// - le pull est découpé à la forme de son corps, sans sa queue (public/art/pet-<espèce>-corps.webp), et s'arrête
-//   au-dessus de ses pattes ; il est sans manches (un compagnon assis de face n'a pas de bras à y glisser), sauf
-//   pour ceux qui ont des ailes le long du corps, où elles tombent ;
-// - le bonnet se pose sur son crâne, à la largeur de sa tête ; s'il dépasse de l'image, l'animal et son bonnet
-//   rapetissent ensemble juste ce qu'il faut : rien ne sort jamais du cadre.
+// - le bonnet et le pull sont dessinés pour chacun (22 déc. 2026, scripts/banc/compagnons_habilles.py) : avant, le même
+//   bonnet pour tous (avec ses propres oreilles, en plus des siennes) et un pull plat découpé à sa forme. Maintenant ses
+//   oreilles sortent du bonnet, ses pattes sortent des manches ; sa tête reste celle de son dessin, au pixel près ;
+// - s'il dépasse de l'image (le pompon), l'animal et son bonnet rapetissent ensemble juste ce qu'il faut : rien ne sort
+//   jamais du cadre.
 // Les calculs sont dans lib/habitsAnimaux.ts (vérifiés par tests/animaux.test.mjs).
 
 const reduit = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -117,19 +117,11 @@ function Paupieres({ species, fermees }: { species: string; fermees: boolean }) 
 export function PetFigure({ pet, className = '', style, filter, yeux = 'ouverts' }: { pet: Pick<Pet, 'species' | 'outfit'>; className?: string; style?: CSSProperties; filter?: string
   /** ouverts (une vignette), cligne (il vit), fermes (il dort) */
   yeux?: 'ouverts' | 'cligne' | 'fermes' }) {
-  const src = `./art/pet-${pet.species}.webp`
-  const outfit = pet.outfit && OBJET[pet.outfit] ? pet.outfit : null
+  const outfit = pet.outfit && HABITS.includes(pet.outfit) ? pet.outfit : null
+  const src = dessinDe(pet.species, outfit)
   const objet = outfit ? boiteHabit(outfit, pet.species) : null
   const surLaTete = outfit === 'habit:bonnet'
-  // Ceux qui n'ont pas de bras où glisser des manches portent le pull sans manches (public/art/habit-pull-corps.webp,
-  // scripts/banc/pull_corps.py : le même pull, dont le tricot fait le tour du corps). Il n'est plus découpé qu'à la
-  // forme de leur corps — avant, on n'en montrait que le milieu, d'un trait droit de chaque côté : un plastron plus
-  // étroit que l'animal, avec la couture sombre de l'emmanchure au bord.
-  const image = outfit === 'habit:pull' && pullSansManches(pet.species) ? 'habit-pull-corps' : outfit?.replace(':', '-')
-  const habit = outfit && objet && <img src={`./art/${image}.webp`} alt="" className="absolute block max-w-none" style={pct(boiteImage(outfit, objet))} draggable={false} />
   const trop = depasse(outfit, pet.species)
-  // son corps sans sa queue (scripts/banc/animaux.py) : le pull ne déborde ni de lui ni sur sa queue
-  const masque = `url("./art/pet-${pet.species}-corps.webp")`
   const tete = `polygon(${contourTete(animal(pet.species)).map(([x, y]) => `${x * 100}% ${y * 100}%`).join(', ')})`
   const paupieres = yeux !== 'ouverts' ? <Paupieres species={pet.species} fermees={yeux === 'fermes'} /> : null
   return (
@@ -137,16 +129,10 @@ export function PetFigure({ pet, className = '', style, filter, yeux = 'ouverts'
       <span className="absolute inset-0 block" style={trop ? { transform: `scale(${1 / (1 + trop)})`, transformOrigin: '50% 100%' } : undefined}>
         <img src={src} alt="" className="absolute inset-0 block h-full w-full" draggable={false} />
         {surLaTete && paupieres}
-        {habit && surLaTete && habit}
-        {habit && !surLaTete && (
+        {surLaTete && objet && <img src={`./art/habit-bonnet-${pet.species}.webp`} alt="" className="absolute block max-w-none" style={pct(objet)} draggable={false} />}
+        {objet && outfit && !surLaTete && (
           <>
-            {outfit === 'habit:pull' ? (
-              <span className="absolute inset-0 block" style={{ clipPath: contourPull(animal(pet.species)), WebkitMaskImage: masque, maskImage: masque, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' }}>
-                {habit}
-              </span>
-            ) : (
-              habit
-            )}
+            <img src={`./art/${outfit.replace(':', '-')}.webp`} alt="" className="absolute block max-w-none" style={pct(boiteImage(outfit, objet))} draggable={false} />
             {/* sa tête repasse devant : ce qu'il porte se glisse sous son menton */}
             <img src={src} alt="" className="absolute inset-0 block h-full w-full" style={{ clipPath: tete }} draggable={false} />
           </>

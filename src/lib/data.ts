@@ -329,7 +329,7 @@ export const SHOP: ShopItem[] = [
   { key: 'jeu:plumeau', name: 'Canne à plumes', cost: 12, art: 'jeu-plumeau', shop: 'animalerie', group: 'Jeux', text: 'Pour sauter très haut' },
   { key: 'habit:noeud', name: 'Nœud papillon', cost: 12, art: 'habit-noeud-icone', shop: 'animalerie', group: 'Vêtements', text: 'Chic pour les repas de famille' },
   { key: 'habit:bandana', name: 'Bandana', cost: 12, art: 'habit-bandana-icone', shop: 'animalerie', group: 'Vêtements', text: 'Un air d’explorateur' },
-  { key: 'habit:bonnet', name: 'Bonnet à oreilles', cost: 15, art: 'habit-bonnet-icone', shop: 'animalerie', group: 'Vêtements', text: 'Les oreilles bien au chaud' },
+  { key: 'habit:bonnet', name: 'Bonnet à pompon', cost: 15, art: 'habit-bonnet-icone', shop: 'animalerie', group: 'Vêtements', text: 'La tête bien au chaud' },
   { key: 'habit:pull', name: 'Petit pull', cost: 20, art: 'habit-pull-icone', shop: 'animalerie', group: 'Vêtements', text: 'Tout doux pour l’hiver' },
   { key: 'gamelle:or', name: 'Gamelle dorée', cost: 25, art: 'shop-gamelle', shop: 'animalerie', group: 'Sa gamelle', text: 'Elle brille dans la prairie' },
   { key: 'mode:noeud', name: 'Barrette nœud', cost: 8, art: 'mode-noeud', shop: 'boutique', group: 'Accessoires' },

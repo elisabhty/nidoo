@@ -1,6 +1,6 @@
 import { CARACTERES } from '../lib/data'
 import { compagnonJeu } from '../lib/compagnonJeu'
-import { animal } from '../lib/habitsAnimaux'
+import { animal, boiteHabit, depasse } from '../lib/habitsAnimaux'
 import { PetFigure } from './pet'
 
 // La tête du compagnon dans un rond, comme l'avatar d'un proche (Elisa, 21 déc. : « l'animal de compagnie choisi, avec
@@ -28,9 +28,14 @@ export function TeteCompagnon({ taille = 40, className = '' }: { taille?: number
   // et assez grand pour que ses oreilles et ses joues y tiennent (CADRE_TETE, mesuré sur chaque dessin) ; son corps,
   // sous le menton, peut être coupé par le bas du rond
   const k = CADRE_TETE[c.species] ?? CADRE_TETE.chat
-  const zoom = 0.47 / k.r
-  const cx = a.ex
-  const cy = k.cy
+  // avec son bonnet : du pompon au menton, dans l'image que PetFigure a rapetissée d'autant
+  const bonnet = c.outfit === 'habit:bonnet' ? boiteHabit(c.outfit, c.species) : null
+  const trop = 1 + depasse(c.outfit, c.species)
+  const haut = bonnet ? Math.min(bonnet.t, k.cy - k.r * 0.9) : 0
+  const r = (bonnet ? Math.max(k.r, (a.menton - haut) / 2 + 0.02) : k.r) / trop
+  const zoom = 0.47 / r
+  const cx = 0.5 + (a.ex - 0.5) / trop
+  const cy = 1 - (1 - (bonnet ? (haut + a.menton) / 2 : k.cy)) / trop
   const fond = CARACTERES[c.species]?.fond ?? '#FFEDE2'
   return (
     <span className={`relative block shrink-0 overflow-hidden rounded-full ${className}`} style={{ width: taille, height: taille, background: fond }} role="img" aria-label={c.nom}>

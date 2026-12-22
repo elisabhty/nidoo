@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
+import { existsSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 const { ANIMAUX } = await loadTs('src/lib/animaux.ts')
-const { boiteHabit, boiteImage, depasse, menton, contourTete, OBJET, BUSTE_DU_PULL, pullSansManches } = await loadTs('src/lib/habitsAnimaux.ts')
+const { boiteHabit, boiteImage, depasse, menton, contourTete, OBJET, HABITS, dessinDe } = await loadTs('src/lib/habitsAnimaux.ts')
 
 const ESPECES = ['chat', 'chien', 'lapin', 'renard', 'panda', 'koala', 'pingouin', 'hibou']
 
@@ -30,12 +31,15 @@ test('le nœud et le bandana se portent au cou : sous la bouche, jamais sur le v
 test('le bonnet est posé sur le crâne, au-dessus des yeux, et ne sort jamais du cadre', () => {
   for (const e of ESPECES) {
     const a = ANIMAUX[e], b = boiteHabit('habit:bonnet', e)
-    assert.ok(b.t + b.h < a.ey - a.d * 0.3, `le bonnet couvre les yeux de ${e}`)
-    assert.ok(b.t + b.h > a.crane, `le bonnet flotte au-dessus de la tête de ${e}`)
-    assert.ok(b.t >= a.crane - 0.1401, `le bonnet monte trop haut sur ${e}`)
+    // ses bords descendent de chaque côté du visage, mais son milieu est au-dessus des yeux : le dessin du bonnet est
+    // creux entre les deux (vérifié à l'œil) ; ici, qu'il soit bien à sa taille et sur sa tête
+    assert.ok(b.t < a.crane, `le bonnet de ${e} ne couvre pas son crâne`)
+    assert.ok(b.t + b.h > a.crane + 0.1 && b.t + b.h < menton(a), `le bonnet de ${e} flotte, ou lui couvre le visage`)
+    assert.ok(b.w > a.d * 2 && b.w < a.tw * 1.4, `le bonnet de ${e} n'est pas à sa taille`)
+    assert.ok(Math.abs(b.l + b.w / 2 - a.ex) < 0.03, `le bonnet de ${e} n'est pas centré sur sa tête`)
     // ce qui dépasse en haut est rattrapé : tout rapetisse d'autant, posé en bas
     const trop = depasse('habit:bonnet', e)
-    assert.ok(trop < 0.13, `${e} rapetisse trop sous son bonnet (${trop.toFixed(3)})`)
+    assert.ok(trop <= 0.1501, `${e} rapetisse trop sous son bonnet (${trop.toFixed(3)})`)
     assert.ok(1 - (1 - b.t) / (1 + trop) >= -1e-9, `le bonnet de ${e} sort du cadre`)
     assert.ok(b.l >= -0.02 && b.l + b.w <= 1.02, `le bonnet de ${e} est trop large`)
   }
@@ -43,24 +47,13 @@ test('le bonnet est posé sur le crâne, au-dessus des yeux, et ne sort jamais d
   assert.equal(depasse(null, 'chien'), 0)
 })
 
-test('le pull va du menton au haut des pattes arrière, et couvre la largeur du corps', () => {
+test('chacun a son bonnet et son dessin en pull', () => {
   for (const e of ESPECES) {
-    const a = ANIMAUX[e], b = boiteHabit('habit:pull', e)
-    assert.ok(b.t < menton(a) && b.t > a.ey, `le col du pull de ${e} n'est pas sous son menton`)
-    assert.ok(Math.abs(b.t + b.h - a.pieds) < 1e-9, `le pull de ${e} ne s'arrête pas au-dessus de ses pattes`)
-    assert.ok(b.w * 0.7 >= Math.min(a.cw, 0.63) - 0.02, `le pull de ${e} est trop étroit pour son corps`)
+    assert.ok(existsSync(`public/art/habit-bonnet-${e}.webp`), `pas de bonnet pour ${e}`)
+    assert.ok(existsSync('public/' + dessinDe(e, 'habit:pull').slice(2)), `pas de pull pour ${e}`)
+    assert.ok(existsSync('public/' + dessinDe(e, 'habit:noeud').slice(2)))
   }
-})
-
-test('le pull est sans manches, sauf pour ceux qui ont des ailes où elles tombent', () => {
-  assert.deepEqual(ESPECES.filter((e) => !pullSansManches(e)), ['pingouin', 'hibou'])
-  assert.equal(pullSansManches('dragon'), true) // inconnu : comme le chat
-  // le buste gardé couvre bien le corps de chacun (à 3 % près), sans dépasser de l'image du pull
-  assert.ok(BUSTE_DU_PULL[0] > 0.1 && BUSTE_DU_PULL[1] < 0.9 && BUSTE_DU_PULL[1] - BUSTE_DU_PULL[0] > 0.6)
-  for (const e of ESPECES.filter(pullSansManches)) {
-    const a = ANIMAUX[e], im = boiteImage('habit:pull', boiteHabit('habit:pull', e))
-    assert.ok((BUSTE_DU_PULL[1] - BUSTE_DU_PULL[0]) * im.w >= a.cw * 0.97, `le pull sans manches de ${e} est plus étroit que son corps`)
-  }
+  assert.deepEqual(HABITS, ['habit:noeud', 'habit:bandana', 'habit:bonnet', 'habit:pull'])
 })
 
 test('l’image d’un habit est placée pour que l’objet tombe exactement dans sa boîte', () => {
@@ -83,8 +76,7 @@ test('la tête redessinée devant s’arrête au menton', () => {
   }
 })
 
-test('la mâchoire protège la bouche et le pull dégage les pattes', async () => {
-  const { contourPull } = await loadTs('src/lib/habitsAnimaux.ts')
+test('la mâchoire protège la bouche', () => {
   // Bas de la bouche relevé sur les portraits ramenés à 280 px.
   const bouche = { panda: 154, chat: 150, chien: 151, lapin: 178, renard: 162, koala: 159, hibou: 141, pingouin: 132 }
   for (const e of ESPECES) {
@@ -92,13 +84,6 @@ test('la mâchoire protège la bouche et le pull dégage les pattes', async () =
     const contour = contourTete(a)
     for (const [x, y] of contour.filter(([x]) => Math.abs(x - a.ex) < a.d * 0.25)) {
       assert.ok(y * 280 > bouche[e], e + ' à ' + x)
-    }
-    const clip = contourPull(a)
-    if (a.manches) assert.equal(clip, undefined)
-    else {
-      assert.ok(clip.startsWith('polygon('))
-      assert.ok(!clip.includes('NaN'))
-      assert.ok(a.menton < a.pieds)
     }
   }
 })
