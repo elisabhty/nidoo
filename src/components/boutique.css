@@ -34,3 +34,5 @@
 .bm-acheter { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 14px; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
 @media (max-width: 350px) { .bm-miroir { width: 100px; } .bm-cabine { gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .bm-rayon, .bm-look { transition: none; } }
+/* l'ombre au sol, dans la cabine de l'animalerie */
+.cabine-ombre { position: absolute; display: block; height: 15px; background: radial-gradient(closest-side, rgba(52, 34, 74, 0.26), rgba(52, 34, 74, 0.12) 55%, rgba(52, 34, 74, 0)); }

@@ -160,3 +160,27 @@ test('sans rien de la boutique ni couleur changée, la figurine d’origine ; si
   assert.equal(cleHabille(mettre(nu, 'bonnet')), cleHabille(nu))
   assert.equal(porteDe(mettre(nu, 'velours')).robe, 'velours')
 })
+
+test('une veste ouverte ne laisse pas de trou au-dessus des jambes (Elisa, 22 déc.) : le bout de la fermeture ne fait pas l’ourlet', () => {
+  const s = readFileSync(new URL('../src/lib/habille.ts', import.meta.url), 'utf8')
+  assert.match(s, /while \(y1 > y0 && v\.d\[y1\] - v\.g\[y1\] < plein \* 0\.55\) y1--/)
+})
+
+test('chaque couleur de cheveux a une ombre plus sombre et un reflet plus clair qu’elle', async () => {
+  const { CHEVEUX } = await loadTs('src/lib/personnalise.ts')
+  assert.equal(CHEVEUX.length, 11)
+  for (const c of CHEVEUX) assert.ok(c.ombre[0] < c.lab[0] - 6 && c.reflet[0] > c.lab[0] + 6, c.label)
+  // le rose reste rose : plus chaud que le violet, jamais gris
+  const rose = CHEVEUX.find((c) => c.label === 'Roses')
+  assert.ok(rose.lab[1] > 24 && rose.ombre[1] > 24 && rose.lab[2] > 0)
+})
+
+test('un bout de mèche oublié par le masque prend la couleur, mais pas les sourcils', () => {
+  const { d, m, W, H } = tete()
+  const noir = lab2rgb(14, 1, 2)
+  const poser = (x, y) => { const i = (y * W + x) * 4; d[i] = noir[0]; d[i + 1] = noir[1]; d[i + 2] = noir[2]; m[i] = 0; m[i + 1] = 0; return i }
+  const meche = poser(8, 24), sourcil = poser(24, 24)
+  teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], peau: [76, 12, 28], ySep: 30, barbe: false, yeux: [[24, 28, 2]] })
+  assert.ok(rgb2lab(d[meche], d[meche + 1], d[meche + 2])[2] < -10, 'la mèche est bleue')
+  assert.deepEqual([d[sourcil], d[sourcil + 1], d[sourcil + 2]], noir, 'le sourcil n’a pas bougé')
+})

@@ -9,7 +9,10 @@ import { PEAUX, type Peau } from './peaux'
 import { VISAGES } from './visages'
 import { lab2rgb, rgb2lab } from './teinture'
 
-export type Teinte = { label: string; lab: [number, number, number] }
+type Lab3 = [number, number, number]
+/** Une couleur : son milieu, ses creux et ses reflets (sinon déduits, voir teinture.ts). `racine` : combien elle fonce contre
+ *  la peau ; `vive` : une couleur que personne n'a de naissance (rose, bleu, violet) : les sourcils restent les siens. */
+export type Teinte = { label: string; lab: Lab3; ombre?: Lab3; reflet?: Lab3; racine?: number; vive?: boolean }
 
 /** La clarté habituelle de chaque série de peaux (pour retrouver la plus proche sur une autre figurine). */
 const CLARTE: Record<number, number> = { 1: 82, 2: 77, 3: 63, 4: 55, 5: 24, 6: 44 }
@@ -49,18 +52,20 @@ export function peauProche(p: Perso, lab: [number, number, number]): number {
 /** La petite image de la figurine (galeries). En grand, ou avec une autre peau : le composant Character. */
 export const persoImg = (p: Perso) => `./art/persos/${p.id}.webp`
 
+// (23 déc. 2026, Elisa : « je veux garder le rose, mais une couleur qui fait bien, et pareil pour les autres ») : des tons de
+// vrais cheveux, avec une ombre plus profonde et des reflets plus doux
 export const CHEVEUX: Teinte[] = [
-  { label: 'Noirs', lab: [13, 2, 3] },
-  { label: 'Bruns', lab: [22, 8, 13] },
-  { label: 'Châtains', lab: [42, 15, 29] },
-  { label: 'Blonds', lab: [71, 11, 33] },
-  { label: 'Blond clair', lab: [81, 5, 27] },
-  { label: 'Roux', lab: [47, 28, 40] },
-  { label: 'Gris', lab: [68, 1, 5] },
-  { label: 'Blancs', lab: [88, 1, 6] },
-  { label: 'Roses', lab: [72, 32, 2] },
-  { label: 'Bleus', lab: [44, 6, -36] },
-  { label: 'Violets', lab: [48, 30, -30] },
+  { label: 'Noirs', lab: [13, 2, 3], ombre: [5, 1, 1], reflet: [31, 3, 5] },
+  { label: 'Bruns', lab: [24, 9, 13], ombre: [11, 6, 8], reflet: [43, 13, 22] },
+  { label: 'Châtains', lab: [40, 14, 25], ombre: [21, 12, 17], reflet: [61, 16, 34] },
+  { label: 'Blonds', lab: [68, 9, 36], ombre: [43, 16, 34], reflet: [87, 3, 32] },
+  { label: 'Blond clair', lab: [80, 3, 25], ombre: [56, 9, 28], reflet: [94, 0, 17] },
+  { label: 'Roux', lab: [52, 30, 42], ombre: [30, 29, 32], reflet: [73, 23, 48] },
+  { label: 'Gris', lab: [62, 0, 3], ombre: [36, 1, 2], reflet: [84, 0, 3] },
+  { label: 'Blancs', lab: [86, 0, 5], ombre: [63, 1, 5], reflet: [97, 0, 3] },
+  { label: 'Roses', lab: [69, 31, 5], ombre: [42, 35, 8], reflet: [89, 15, 6], racine: 0.55, vive: true },
+  { label: 'Bleus', lab: [45, -4, -28], ombre: [23, 0, -22], reflet: [68, -8, -23], racine: 0.5, vive: true },
+  { label: 'Violets', lab: [46, 24, -26], ombre: [24, 22, -22], reflet: [68, 20, -21], racine: 0.5, vive: true },
 ]
 export const VOILES: Teinte[] = [
   { label: 'Rose', lab: [72, 17, 13] },

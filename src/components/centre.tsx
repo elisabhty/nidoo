@@ -411,9 +411,13 @@ function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: 
   // dans son coussin ou son panier, il s'y assoit ; la niche et l'arbre à grimper se posent à côté de lui
   const dedans = bed === 'lit:coussin' || bed === 'lit:panier'
   return (
-    <div className="sticky top-0 z-10 -mx-1 mt-2 px-1 pb-2 pt-2" style={{ background: 'linear-gradient(to bottom, #EFEDF5 86%, rgba(239, 237, 245, 0))' }}>
+    // le fond de la page, d'un bord à l'autre : plus de bande grise derrière la carte (Elisa, 22 déc.)
+    <div className="bm-colle pb-2">
       <div className="flex h-[176px] items-stretch gap-3 overflow-hidden rounded-[24px] px-3 shadow-carte" style={{ background: 'linear-gradient(160deg, #EFE9FF 0%, #FFF4EC 100%)' }}>
         <span className="relative block w-[148px] shrink-0" aria-label={essaye ? `${pet.name} essaie : ${essaye.name}` : `${pet.name}${habit ? `, avec ${habit.name}` : ''}`} role="img">
+          {/* leur ombre, dessinée d'un dégradé : floutée, l'iPhone la coupait net */}
+          {bed && <span className="cabine-ombre" style={dedans ? { left: 30, width: 128, bottom: -1 } : { left: grand ? -4 : -2, width: grand ? 84 : 74, bottom: 6 }} aria-hidden="true" />}
+          {!dedans && <span className="cabine-ombre" style={{ right: 4, width: 96, bottom: 7 }} aria-hidden="true" />}
           {bed && (
             <img
               key={bed}
@@ -424,7 +428,7 @@ function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: 
               draggable={false}
             />
           )}
-          {!dedans && <span className="absolute bottom-3 right-1 block h-3 w-[78px] rounded-[50%] bg-black/10 blur-[3px]" aria-hidden="true" />}
+          {dedans && <span className="cabine-ombre" style={{ right: 12, width: 82, bottom: 17 }} aria-hidden="true" />}
           <span className="absolute right-0 block w-[104px] transition-[bottom] duration-300" style={{ bottom: dedans ? 22 : 14 }}>
             <span key={outfit ?? 'sans'} className={`block ${outfit !== pet.outfit || essaye ? 'anim-essai' : ''}`}>
               <PetFigure pet={{ species: pet.species, outfit }} yeux="cligne" className="w-full" />
@@ -455,7 +459,7 @@ function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: 
           ) : (
             <>
               <p className="mt-1 line-clamp-3 text-sous">{/* ses habits sont tous au masculin (nœud papillon, bandana, bonnet, petit pull) */}
-                {habit ? `${pet.name} porte son ${habit.name.toLowerCase()}. Touche un article pour essayer autre chose.` : `Touche un habit ou un coin pour l’essayer sur ${pet.name}, même avant de l’acheter.`}</p>
+                {habit ? `${pet.name} porte son ${habit.name.toLowerCase()}. Touche un article pour changer.` : `Touche un article pour l’essayer sur ${pet.name} avant de l’acheter.`}</p>
               <div className="mt-2">
                 <button onClick={onUndress} disabled={!pet.outfit} className="presse h-9 rounded-full bg-white/70 px-3.5 text-sous font-semibold text-brume disabled:opacity-40">
                   Enlever l’habit

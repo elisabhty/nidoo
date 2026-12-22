@@ -11,16 +11,24 @@
 // - là où les cheveux se mêlent à la peau (la frange sur le front, une barbe clairsemée), le pixel est traité
 //   comme un mélange : sa part de cheveux change de couleur, sa part de peau reste de la peau ;
 // - la barbe a ses propres repères (elle est souvent plus claire que les cheveux).
+//
+// Depuis le 23 décembre 2026 (Elisa : « ses cheveux roses, on dirait que c'est pas une couleur qui fait naturelle ») : une
+// couleur n'est plus un seul ton éclairci ou assombri, mais trois (ses creux, son milieu, ses reflets), comme de vrais
+// cheveux colorés dont l'ombre est plus profonde et plus vive que la lumière. Le relief se lit en deux temps, la masse des
+// mèches puis le détail des brins : des cheveux noirs gardent leurs boucles au lieu de devenir des plaques. Et ils
+// foncent un peu contre la peau, là où la tête leur fait de l'ombre.
 
 export type Lab = [number, number, number]
 
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+// (les 256 niveaux d'une image, calculés une fois)
+const LIN = Float64Array.from({ length: 256 }, (_, k) => lin(k / 255))
 const gam = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)
 const fl = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
 const fi = (t: number) => (t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787)
 
 export function rgb2lab(r: number, g: number, b: number): Lab {
-  const R = lin(r / 255), G = lin(g / 255), B = lin(b / 255)
+  const R = LIN[r] ?? lin(r / 255), G = LIN[g] ?? lin(g / 255), B = LIN[b] ?? lin(b / 255)
   const x = fl((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047)
   const y = fl(R * 0.2126 + G * 0.7152 + B * 0.0722)
   const z = fl((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883)
@@ -36,7 +44,9 @@ export function lab2rgb(L: number, a: number, b: number): [number, number, numbe
   return [c(R), c(G), c(B)]
 }
 
-const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+const borne = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v)
+// (dix fois plus vite que Math.hypot, appelé pour chaque pixel)
+const long2 = (x: number, y: number) => Math.sqrt(x * x + y * y)
 
 /** Tout ce qui est à `r` pixels ou moins d'un pixel marqué (carré : bien assez précis pour 2 à 9 pixels). */
 export function autour(src: Uint8Array, W: number, H: number, r: number): Uint8Array {
@@ -65,30 +75,77 @@ export function amplitude(T: number): { haut: number; bas: number } {
   return { haut: 6 + 14 * Math.sin((Math.PI * borne(T, 0, 100)) / 100), bas: 4 + 0.22 * T }
 }
 
-/** Le relief, de -1 (creux) à 1 (reflet) ; au-delà, il s'écrase vite (jamais plus de ±1,35). */
-const doux = (r: number) => {
-  const v = Math.abs(r)
-  return v <= 1 ? r : Math.sign(r) * (1 + 0.35 * (1 - Math.exp(-(v - 1) / 0.6)))
+/** Un flou qui ne mélange que ce qui compte (`w`) : trois passages d'une moyenne glissante, presque une gaussienne. */
+function flouDans(v0: Float32Array, w0: Float32Array, W0: number, H0: number, r: number, passages: number, boite: [number, number, number, number]): Float32Array {
+  // (seulement là où il y a des cheveux, avec la marge du flou : le reste de l'image n'en dépend pas)
+  const g = r * passages + 1
+  const x0 = Math.max(0, boite[0] - g), y0 = Math.max(0, boite[1] - g)
+  const W = Math.min(W0 - 1, boite[2] + g) - x0 + 1, H = Math.min(H0 - 1, boite[3] + g) - y0 + 1
+  const v = new Float32Array(W * H), w = new Float32Array(W * H)
+  for (let y = 0; y < H; y++) {
+    const o = (y + y0) * W0 + x0
+    v.set(v0.subarray(o, o + W), y * W)
+    w.set(w0.subarray(o, o + W), y * W)
+  }
+  let num = new Float32Array(W * H), den = Float32Array.from(w)
+  for (let k = 0; k < num.length; k++) num[k] = v[k] * w[k]
+  const passe = (a: Float32Array<ArrayBuffer>) => {
+    const b = new Float32Array(W * H), c = new Float32Array(W * H)
+    for (let y = 0; y < H; y++) {
+      let t = 0
+      const o = y * W
+      for (let x = -r; x < W; x++) {
+        if (x + r < W) t += a[o + x + r]
+        if (x - r - 1 >= 0) t -= a[o + x - r - 1]
+        if (x >= 0) b[o + x] = t
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let t = 0
+      for (let y = -r; y < H; y++) {
+        if (y + r < H) t += b[(y + r) * W + x]
+        if (y - r - 1 >= 0) t -= b[(y - r - 1) * W + x]
+        if (y >= 0) c[y * W + x] = t
+      }
+    }
+    return c
+  }
+  // (sans diviser entre deux passages : les grandeurs restent sous 1e7, la précision suffit ; les restes sont écartés)
+  for (let n = 0; n < passages; n++) {
+    num = passe(num)
+    den = passe(den)
+  }
+  const seuil = (2 * r + 1) ** (2 * passages) * 1e-4
+  for (let k = 0; k < num.length; k++) num[k] = den[k] > seuil ? num[k] / den[k] : v[k]
+  const s = new Float32Array(W0 * H0)
+  for (let y = 0; y < H; y++) s.set(num.subarray(y * W, (y + 1) * W), (y + y0) * W0 + x0)
+  return s
 }
 
-type Zone = { p10: number; p50: number; p90: number; a: number; b: number; n: number }
+type Zone = { p10: number; p50: number; p90: number; f4: number; f50: number; f96: number; det: number; a: number; b: number; n: number }
 
-function reperes(histo: Uint32Array, sa: number, sb: number, n: number): Zone {
-  const centile = (f: number) => {
-    let k = 0
-    const cible = n * f
-    for (let L = 0; L <= 100; L++) {
-      k += histo[L]
-      if (k >= cible) return L
-    }
-    return 100
+/** Le centile d'un histogramme au dixième de L. */
+function centileDe(h: Uint32Array, n: number, f: number) {
+  let k = 0
+  for (let i = 0; i < h.length; i++) {
+    k += h[i]
+    if (k >= n * f) return i / 10
   }
-  return { p10: centile(0.1), p50: centile(0.5), p90: centile(0.9), a: n ? sa / n : 0, b: n ? sb / n : 0, n }
+  return (h.length - 1) / 10
 }
 
 export type Teinture = {
   /** la couleur d'arrivée des cheveux (ou du voile) */
   vers: Lab
+  /** la couleur de leurs creux et de leurs reflets (sinon, déduites de la couleur d'arrivée) */
+  ombre?: Lab
+  reflet?: Lab
+  /** combien ils foncent contre la peau, de 0 à 1 */
+  racine?: number
+  /** ses yeux (centre et rayon, en pixels) */
+  yeux?: [number, number, number][]
+  /** des lunettes sont dessinées sur elle : leurs branches ne sont pas des cheveux */
+  lunettes?: boolean
   /** la couleur moyenne des cheveux de la figurine (pour écarter serre-têtes, perles, bijoux) */
   cheveux: Lab
   /** la couleur de sa peau */
@@ -110,9 +167,12 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
   const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N)
   const vide = new Uint8Array(N), peau = new Uint8Array(N), chev = new Uint8Array(N)
   const [hL, hA, hB] = o.cheveux
+  const e = o.ech ?? 1
   // les repères de couleur, en haut (les cheveux) et en bas (la barbe, les longueurs)
-  const histo = [new Uint32Array(101), new Uint32Array(101)]
-  const somme = [[0, 0, 0], [0, 0, 0]]
+  const zoneDe = (k: number) => (((k / W) | 0) >= o.ySep ? 1 : 0)
+  const histo = [0, 1].map(() => ({ l: new Uint32Array(1001), f: new Uint32Array(1001), d: new Uint32Array(1001), a: 0, b: 0, n: 0 }))
+  const sur = new Uint8Array(N), poids = new Float32Array(N)
+  let bx0 = W, by0 = H, bx1 = -1, by1 = -1
   for (let k = 0; k < N; k++) {
     const i = k * 4
     if (d[i + 3] < 40) vide[k] = 1
@@ -122,28 +182,74 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
     L[k] = l
     A[k] = a
     B[k] = b
+    const x = k % W, y = (k / W) | 0
+    if (x < bx0) bx0 = x
+    if (x > bx1) bx1 = x
+    if (y < by0) by0 = y
+    if (y > by1) by1 = y
     if (m[i + 1] > 128) chev[k] = 1
-    if (m[i + 1] > 128 && d[i + 3] > 230 && Math.hypot(a - hA, b - hB) < 22) {
-      const z = ((k / W) | 0) >= o.ySep ? 1 : 0
-      histo[z][borne(Math.round(l), 0, 100)]++
-      somme[z][0] += a
-      somme[z][1] += b
-      somme[z][2]++
+    if (d[i + 3] > 128 && long2(a - hA, b - hB) < 26) poids[k] = (m[i + 1] / 255) * (d[i + 3] / 255)
+    if (m[i + 1] > 128 && d[i + 3] > 230 && long2(a - hA, b - hB) < 22) {
+      sur[k] = 1
+      const z = histo[zoneDe(k)]
+      z.l[borne(Math.round(l * 10), 0, 1000)]++
+      z.a += a
+      z.b += b
+      z.n++
     }
   }
-  let haut = reperes(histo[0], somme[0][0], somme[0][1], somme[0][2])
-  let bas = reperes(histo[1], somme[1][0], somme[1][1], somme[1][2])
-  if (haut.n < 150 && bas.n < 150) haut = bas = { p10: hL - 8, p50: hL, p90: hL + 10, a: hA, b: hB, n: 0 }
+  if (bx1 < 0) return new Uint8Array(N)
+  // le relief, en deux temps : la masse des mèches (`forme`), puis le détail des brins autour d'elle
+  const ou: [number, number, number, number] = [bx0, by0, bx1, by1]
+  const lisse = flouDans(L, poids, W, H, 1, 1, ou)
+  const forme = flouDans(L, poids, W, H, 4 * e, 3, ou)
+  for (let k = 0; k < N; k++) {
+    if (!sur[k]) continue
+    const z = histo[zoneDe(k)]
+    z.f[borne(Math.round(forme[k] * 10), 0, 1000)]++
+    z.d[borne(Math.round(Math.abs(lisse[k] - forme[k]) * 10), 0, 1000)]++
+  }
+  const reperes = (z: (typeof histo)[number]): Zone => ({
+    p10: centileDe(z.l, z.n, 0.1), p50: centileDe(z.l, z.n, 0.5), p90: centileDe(z.l, z.n, 0.9),
+    f4: centileDe(z.f, z.n, 0.04), f50: centileDe(z.f, z.n, 0.5), f96: centileDe(z.f, z.n, 0.96),
+    det: centileDe(z.d, z.n, 0.85), a: z.n ? z.a / z.n : 0, b: z.n ? z.b / z.n : 0, n: z.n,
+  })
+  let haut = reperes(histo[0])
+  let bas = reperes(histo[1])
+  if (haut.n < 150 && bas.n < 150) haut = bas = { p10: hL - 8, p50: hL, p90: hL + 10, f4: hL - 6, f50: hL, f96: hL + 7, det: 4, a: hA, b: hB, n: 0 }
   else if (haut.n < 150) haut = bas
   else if (bas.n < 150) bas = haut
-  const e = o.ech ?? 1
   const bord = autour(vide, W, H, 2)
   const presPeau = autour(peau, W, H, 3 * e)
   const presPeauLoin = o.barbe ? autour(peau, W, H, 9 * e) : presPeau
   const presChev = autour(chev, W, H, 2 * e)
+  // les brins que le masque a laissés à la peau (le bout d'une frange), ou à personne (dans l'anneau d'une créole, sous le
+  // menton) : sans eux, un filet et des taches de l'ancienne couleur restaient autour du visage
+  const presBrins = autour(chev, W, H, 4 * e), presTrous = autour(chev, W, H, 14 * e)
   const [tL, tA, tB] = o.vers
   const amp = amplitude(tL)
+  const [oL, oA, oB] = o.ombre ?? [Math.max(2, tL - amp.bas * 1.3), tA * 1.08, tB * 1.05]
+  const [rL, rA, rB] = o.reflet ?? [Math.min(98, tL + amp.haut), tA * 0.8, tB * 0.8]
+  const racine = o.racine ?? 0.3
+  // à quelle distance du vide et de la peau (1 : contre, 0 : loin), en douceur
+  const un = new Float32Array(N).fill(1)
+  const dedans = flouDans(Float32Array.from(vide, (v) => 1 - v), un, W, H, 4 * e, 1, ou)
+  const contre = flouDans(Float32Array.from(peau), un, W, H, 7 * e, 2, ou)
   const [sL, sA, sB] = o.peau
+  // les yeux, leurs cils et leurs sourcils ne sont pas des cheveux, même tout près d'une mèche
+  const milieu = o.yeux ? o.yeux.reduce((n, v) => n + v[0], 0) / o.yeux.length : 0
+  const regard = (x: number, y: number) => {
+    let v = 9
+    for (const [cx, cy, r] of o.yeux ?? []) {
+      const sx = cx + Math.sign(cx - milieu) * r * 0.2 // le sourcil part un peu vers la tempe
+      v = Math.min(v, long2((x - cx) / (r * 1.7), (y - cy) / (r * 1.5)), long2((x - sx) / (r * 1.6), (y - cy + r * 2) / (r * 0.72)))
+    }
+    if (o.lunettes && o.yeux) {
+      const [cx, cy, r] = o.yeux[0]
+      v = Math.min(v, Math.max(Math.abs(x - milieu) / (Math.abs(cx - milieu) + r * 5), Math.abs(y - cy) / (r * 1.75)))
+    }
+    return borne((1.3 - v) / 0.3, 0, 1)
+  }
   const fait = new Uint8Array(N)
   for (let y = 0; y < H; y++) {
     // d'une zone à l'autre en douceur (les cheveux longs passent la ligne sans couture)
@@ -152,7 +258,11 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
     const zA = haut.a + (bas.a - haut.a) * wz, zB = haut.b + (bas.b - haut.b) * wz
     const axA = sA - zA, axB = sB - zB
     const ax2 = axA * axA + axB * axB
-    const monte = Math.max(4, zp90 - zp50), descend = Math.max(4, zp50 - zp10)
+    const f50 = haut.f50 + (bas.f50 - haut.f50) * wz
+    const monte = Math.max(3, haut.f96 + (bas.f96 - haut.f96) * wz - f50), descend = Math.max(3, f50 - haut.f4 - (bas.f4 - haut.f4) * wz)
+    const det = Math.max(1.5, haut.det + (bas.det - haut.det) * wz)
+    // la tête fait de l'ombre sur les cheveux au-dessus des yeux ; dessous, c'est le corps (ombrer, dans habille.ts)
+    const haute = borne((o.ySep + 14 * e - y) / (26 * e), 0, 1)
     for (let x = 0; x < W; x++) {
       const k = y * W + x
       const i = k * 4
@@ -166,7 +276,28 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
         L[k] = l
         A[k] = a
         B[k] = b
-        if (Math.hypot(a - zA, b - zB) < 16) w = 0.9
+        if (long2(a - zA, b - zB) < 16) w = 0.9
+      }
+      let melange = -1
+      if (w < 0.5 && !frange && m[i + 2] < 5 && (m[i] > 128 ? presBrins[k] : presTrous[k])) {
+        const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
+        // loin de la peau, rien à démêler : c'est un bout de mèche si c'en est la couleur (le contour d'un chignon, une boucle)
+        const seule = m[i] <= 128 && !presPeau[k]
+        const teint = ax2 > 100 ? borne(((a - zA) * axA + (b - zB) * axB) / ax2, 0, 1) : 1
+        const clair = borne((l - zp50) / (sL - zp50 || 1), 0, 1)
+        // de la peau dans l'ombre des cheveux est plus sombre, mais garde sa couleur : ce n'est pas un brin
+        const v0 = long2(zA, zB)
+        // (une mèche dans l'ombre est plus terne, dans la même teinte)
+        const meche = long2(a - zA, b - zB) < 15 || (v0 >= 12 && Math.abs((a * zB - b * zA) / v0) < 7 && (a * zA + b * zB) / v0 > 2 && (a * zA + b * zB) / v0 < v0 + 8)
+        const part = seule ? (meche ? 0 : 1) : Math.abs(sL - zp50) > 16 ? clair * 0.65 + (ax2 > 100 ? teint : clair) * 0.35 : teint
+        const oui = borne((0.88 - part) / 0.16, 0, 1) * (1 - regard(x, y))
+        if (oui > w) {
+          w = oui
+          melange = part
+          L[k] = l
+          A[k] = a
+          B[k] = b
+        }
       }
       if (w <= 0) continue
       const l = L[k], a = A[k], b = B[k]
@@ -174,7 +305,8 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
       // qui glisse de celle des cheveux vers celle de la peau
       let t = 0
       const zone = wz > 0 ? presPeauLoin[k] : presPeau[k]
-      if (zone && ax2 > 100) {
+      if (melange >= 0) t = melange
+      else if (zone && ax2 > 100) {
         t = borne(((a - zA) * axA + (b - zB) * axB) / ax2, 0, 1)
         if (Math.abs(sL - zp50) > 12) t = Math.min(t, borne(((l - zp50) / (sL - zp50)) * 1.25, 0, 1))
       } else if (zone && Math.abs(sL - zp50) > 18) {
@@ -187,24 +319,33 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
       // (un reflet) : c'est la teinte qui compte, pas la vivacité. Des cheveux sans couleur (noirs, gris, blancs) :
       // tout ce qui est coloré n'en est pas.
       const da = a - (zA + t * axA), db = b - (zB + t * axB)
-      const vif = Math.hypot(zA, zB)
+      const vif = long2(zA, zB)
       let garde: number
-      if (vif < 8) garde = borne((21 - Math.hypot(da, db)) / 7, 0, 1)
+      if (vif < 8) garde = borne((21 - long2(da, db)) / 7, 0, 1)
       else {
         const le = (da * zA + db * zB) / vif // le long de la teinte des cheveux : négatif = plus terne
         const travers = Math.abs((da * zB - db * zA) / vif)
         garde = borne((12 + 0.2 * vif - travers) / 6, 0, 1) * borne((le + vif + 10) / 6, 0, 1) * borne((vif * 1.2 + 12 - le) / 8, 0, 1)
       }
+      if (melange === 0) garde = 1 // déjà reconnu comme une mèche
       w *= garde
       if (w <= 0) continue
-      // le relief : l'écart à la clarté attendue, ramené à l'amplitude de la nouvelle couleur
-      const ecart = l - (zp50 + t * (sL - zp50))
-      const r = doux(ecart >= 0 ? ecart / monte : ecart / descend)
-      let nL = tL + (r >= 0 ? amp.haut : amp.bas) * r
-      // au bord de la silhouette (le pixel était mêlé au fond clair d'origine) : jamais plus clair que la couleur
-      if (bord[k] || d[i + 3] < 250) nL = Math.min(nL, tL + amp.haut * 0.3)
-      const bordure = bord[k] ? 0.25 : 0.5
-      const cL = nL + t * (sL - nL), cA = tA + da * bordure + t * (sA - (tA + da * bordure)), cB = tB + db * bordure + t * (sB - (tB + db * bordure))
+      // le relief : la masse, puis le détail ; un pixel mêlé de peau n'en a pas (sa clarté vient de la peau)
+      const masse = Math.tanh(((forme[k] - f50) / (forme[k] >= f50 ? monte : descend)) * 0.9) * 0.75
+      const brin = Math.tanh(((lisse[k] - forme[k]) / det) * 0.75) * 0.62 * (1 - t)
+      let r = borne(masse + brin, -1.15, 1.15)
+      // vers le bord de la silhouette (mêlé au fond clair d'origine), jamais de reflet : plus de liseré autour de la tête
+      const auBord = borne((1 - dedans[k]) * 2.1, 0, 1)
+      if (auBord > 0) r = r * (1 - auBord) + Math.min(r, masse * 0.6 - 0.18) * auBord
+      const u = r >= 0 ? r ** 1.15 : (-r) ** 0.95
+      const [xL, xA, xB] = r >= 0 ? [rL, rA, rB] : [oL, oA, oB]
+      const q = racine * haute * borne(contre[k] * 2, 0, 1) * (1 - 0.3 * r)
+      let nL = tL + (xL - tL) * u, nA = tA + (xA - tA) * u, nB = tB + (xB - tB) * u
+      nL += (oL * 0.92 - nL) * q
+      nA += (oA - nA) * q
+      nB += (oB - nB) * q
+      const bordure = bord[k] ? 0.15 : 0.35
+      const cL = nL + t * (sL - nL), cA = nA + da * bordure + t * (sA - (nA + da * bordure)), cB = nB + db * bordure + t * (sB - (nB + db * bordure))
       const [R, G, Bl] = lab2rgb(l + w * (cL - l), a + w * (cA - a), b + w * (cB - b))
       d[i] = R
       d[i + 1] = G

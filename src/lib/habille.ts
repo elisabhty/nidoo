@@ -303,12 +303,23 @@ function sousVeste(d: Uint8ClampedArray, peau: (k: number) => boolean, v: { g: I
   let y0 = 0
   while (y0 < LH && v.d[y0] < 0) y0++
   let y1 = LH - 1
-  while (y1 > 0 && v.d[y1] < 0) y1--
+  // l'ourlet : la dernière ligne encore large. Un bout de fermeture éclair ou de ceinture qui pend dessous ne compte pas :
+  // on coupait la salopette à sa largeur, et il restait un trou entre la veste et les jambes (Elisa, 22 déc.)
+  let plein = 0
+  for (let y = 0; y < LH; y++) plein = Math.max(plein, v.d[y] - v.g[y])
+  while (y1 > y0 && v.d[y1] - v.g[y1] < plein * 0.55) y1--
+  // la largeur du bas de la veste, sur ses dernières lignes (une ligne seule peut être rognée par un arrondi)
+  let bg = LW, bd = -1
+  for (let y = Math.max(y0, y1 - 24); y <= y1; y++) {
+    bg = Math.min(bg, v.g[y])
+    bd = Math.max(bd, v.d[y])
+  }
   const large = 0.075 * LW
   for (let y = 0; y < LH; y++) {
     // au-dessus du col : le cou seulement ; sous l'ourlet de la veste : pas plus large qu'elle, pendant quelques lignes
-    const yy = borne(y, y0, y1)
-    const a = y < y0 + 10 ? cx - large : v.g[yy] + 3, b = y < y0 + 10 ? cx + large : v.d[yy] - 3
+    // (dès les dernières lignes de la veste : ses deux pans ne s'arrêtent pas à la même hauteur)
+    const fin = y > y1 - 24
+    const a = y < y0 + 10 ? cx - large : (fin ? Math.min(bg, v.g[y]) : v.g[y]) + 3, b = y < y0 + 10 ? cx + large : (fin ? Math.max(bd, v.d[y]) : v.d[y]) - 3
     for (let x = 0; x < LW; x++) {
       const k = y * LW + x
       if (!d[k * 4 + 3]) continue
@@ -405,7 +416,7 @@ function raccourcir(haut: Uint8ClampedArray, zone: (k: number) => number, y0: nu
 // ───────── le rendu ─────────
 
 /** À changer quand on refait les figurines, les habits ou le rendu : les images gardées sur l'appareil sont refaites. */
-const VERSION = '2'
+const VERSION = '3'
 const base = (p: Perso, s = '') => `./art/persos/hd/${p.id}${s}.webp`
 export const figurineHD = (p: Perso) => base(p)
 
@@ -430,8 +441,8 @@ export const habillePret = (look: Look) => fait.get(cleHabille(look))
 /** Des cheveux noirs passés au blond : leurs creux, presque noirs, n'ont plus de relief à donner, et le derrière du cou
  *  devenait un aplat clair. On remet l'ombre que le corps fait sur eux (tout près du cou et des épaules), d'autant plus
  *  que la nouvelle couleur est claire. `fond` : ce sont ceux qui passent derrière les épaules. */
-function ombrer(d: Uint8ClampedArray, m: Uint8ClampedArray, clarte: number, fond: boolean) {
-  const force = borne((clarte - 18) / 45, 0, 1) * 0.62
+function ombrer(d: Uint8ClampedArray, m: Uint8ClampedArray, clarte: number, fond: boolean, teints: Uint8Array) {
+  const force = borne((clarte - 18) / 45, 0, 1) * (fond ? 0.48 : 0.56)
   const corps = new Uint8ClampedArray(N * 4)
   // le corps : l'habit et la peau sous le menton (le visage, lui, ne fait pas d'ombre)
   let bas = 0
@@ -440,7 +451,8 @@ function ombrer(d: Uint8ClampedArray, m: Uint8ClampedArray, clarte: number, fond
   for (let k = Math.round(sous) * LW; k < N; k++) if (m[k * 4 + 1] < 90 && (m[k * 4] > 128 || (m[k * 4 + 2] >= Z_HAUT && m[k * 4 + 2] < 60))) corps[k * 4 + 3] = 255
   const pres = fond ? null : flou(corps, 30)
   for (let k = 0; k < N; k++) {
-    const i = k * 4, vert = m[i + 1]
+    // (tout ce qui a été teint, même les brins que le masque avait oubliés : sinon ils ressortaient en clair)
+    const i = k * 4, vert = Math.max(m[i + 1], teints[k])
     if (!vert || !d[i + 3]) continue
     const f = 1 - force * (vert / 255) * (pres ? doux(borne(pres(k % LW, (k / LW) | 0) * 1.7, 0, 1)) : 1)
     d[i] *= f
@@ -464,19 +476,22 @@ function coloris(d: Uint8ClampedArray, m: Uint8ClampedArray, p: Perso, look: Loo
   const { de, vers } = peauDe(p, look)
   const v = VISAGES[p.id]
   const x = v.ha ? look.x ?? 0 : 0, y = look.y ?? 0
-  const hT = x && tete ? (p.c === 'voile' ? VOILES : CHEVEUX)[x - 1]?.lab : null
+  const teinte = x && tete ? (p.c === 'voile' ? VOILES : CHEVEUX)[x - 1] : undefined
+  const hT = teinte?.lab ?? null
   const eT = y && tete ? YEUX[y - 1]?.lab : null
   if (de !== vers) teindrePeau(d, (k) => m[k * 4], N, de, vers)
-  if (hT && v.ha) teindreCheveux(d, m, LW, LH, { vers: hT, cheveux: v.ha, peau: vers, ySep: Math.round(((v.e[1] + v.e[3]) / 2) * LH + (v.e[2] - v.e[0]) * LW * 0.25), barbe: !!p.b, ech: 2 })
-  if (hT && v.ha && hT[0] > v.ha[0] + 6) ombrer(d, m, hT[0], fond)
+  const teints = hT && v.ha ? teindreCheveux(d, m, LW, LH, { vers: hT, ombre: teinte!.ombre, reflet: teinte!.reflet, racine: p.c === 'voile' ? 0.2 : teinte!.racine, yeux: [[v.e[0] * LW, v.e[1] * LH, v.e[4] * LW], [v.e[2] * LW, v.e[3] * LH, v.e[4] * LW]], lunettes: !!p.l, cheveux: v.ha, peau: vers, ySep: Math.round(((v.e[1] + v.e[3]) / 2) * LH + (v.e[2] - v.e[0]) * LW * 0.25), barbe: !!p.b, ech: 2 }) : null
+  if (hT && v.ha && teints && hT[0] > v.ha[0] + 6) ombrer(d, m, hT[0], fond, teints)
   if (!hT && !eT) return
   const oeil = eT ? irisDe(m) : null
   for (let k = 0; k < N; k++) {
     const i = k * 4, z = m[i + 2]
     if (z < 60 || !d[i + 3]) continue
     if (hT && z < 110) {
+      if (teinte!.vive) continue
       // les sourcils : la couleur des cheveux, un peu plus foncés
-      const f = 0.9 * (1 - m[i] / 255)
+      // (bien plus clairs que les siens : à moitié seulement, comme de vrais sourcils sous des cheveux décolorés)
+      const f = (v.ha && hT[0] > v.ha[0] + 25 ? 0.45 : 0.9) * (1 - m[i] / 255)
       const [L] = rgb2lab(d[i], d[i + 1], d[i + 2])
       const [r, g, b] = lab2rgb(hT[0] * 0.72 + (L - 50) * 0.3, hT[1] * 0.75, hT[2] * 0.75)
       d[i] += (r - d[i]) * f
@@ -498,6 +513,47 @@ function coloris(d: Uint8ClampedArray, m: Uint8ClampedArray, p: Perso, look: Loo
       d[i + 1] += (cible[1] - d[i + 1]) * f
       d[i + 2] += (cible[2] - d[i + 2]) * f
     }
+  }
+}
+
+/** Ses cheveux derrière ses épaules (`d`) s'arrêtaient en fondu à la hauteur de son ancien haut : avec une veste aux épaules
+ *  plus étroites, on voyait le jour entre les cheveux et elle. Ils descendent jusqu'où descendent ceux de devant ; et ce qui
+ *  restait de l'ancien col, contre le cou, s'en va. */
+function derriere(d: Uint8ClampedArray, tete: Uint8ClampedArray, m: Uint8ClampedArray, cx: number, chin: number, barbe: boolean) {
+  const c = Math.round(cx)
+  // (une barbe, elle, est bien à lui)
+  if (!barbe) for (let y = Math.round(chin) - 10; y < LIGNE; y++)
+    for (let x = c - 58; x <= c + 58; x++) {
+      const i = (y * LW + x) * 4
+      if (m[i + 1] > 90 && d[i + 3] > 200) tete[i + 3] = 0
+    }
+  let yb = -1
+  for (let y = LIGNE - 1; y > 0 && yb < 0; y--) for (let x = 0; x < LW; x++) if (d[(y * LW + x) * 4 + 3] > 235) { yb = y; break }
+  if (yb < 0) return
+  yb -= 2
+  for (const s of [-1, 1]) {
+    // les colonnes pleines de ce côté, sur la dernière ligne pleine
+    let pres = -1, loin = -1
+    for (let x = c; x >= 0 && x < LW; x += s) if (d[(yb * LW + x) * 4 + 3] > 235) { if (pres < 0) pres = x; loin = x }
+    if (pres < 0) continue
+    const bords: number[] = []
+    for (let y = yb + 1; y < Math.min(LIGNE, yb + 60); y++) {
+      let bord = -1
+      for (let x = c; x >= 0 && x < LW && bord < 0; x += s) { const i = (y * LW + x) * 4; if (m[i + 1] > 128 && tete[i + 3] > 128) bord = x }
+      if (bord < 0 || Math.abs(bord - c) > 0.32 * LW) break
+      bords.push(bord)
+    }
+    bords.forEach((bord, n) => {
+      const y = yb + 1 + n
+      const a = 255 * Math.min(1, (bords.length - n) / 7) // le bas se perd en douceur
+      for (let x = pres; s < 0 ? x >= bord - 3 : x <= bord + 3; x += s) {
+        const i = (y * LW + x) * 4, o = (yb * LW + (s < 0 ? Math.max(loin, x) : Math.min(loin, x))) * 4
+        d[i] = d[o]
+        d[i + 1] = d[o + 1]
+        d[i + 2] = d[o + 2]
+        d[i + 3] = a
+      }
+    })
   }
 }
 
@@ -590,6 +646,13 @@ async function rendre(p: Perso, look: Look, cle: string): Promise<string> {
   // les quatre calques, rangés deux par deux (voir hd_personnages.py)
   const calque = (n: number) => pixels(atlas, (n % 2) * LW, n < 2 ? 0 : ATLAS_Y, LW, ATLAS_Y, LW, LH, 0, n ? LH - ATLAS_Y : 0)
   const tete = calque(0)
+  // ses cheveux continuent derrière les nouvelles épaules
+  let fond: Uint8ClampedArray | null = null
+  if (h.robe || h.haut || h.veste) {
+    fond = calque(3)
+    fond.fill(0, LIGNE * LW * 4)
+    derriere(fond, tete, masque, q.cx * LW, q.menton * LH, !!p.b)
+  }
   await sansTraits(tete, masque, p, look)
   coloris(tete, masque, p, look, true)
   await souffler()
@@ -655,12 +718,9 @@ async function rendre(p: Perso, look: Look, cle: string): Promise<string> {
 
   // l'assemblage
   const o = new Uint8ClampedArray(N * 4)
-  if (!mien.haut || veste) {
-    // ses cheveux continuent derrière les nouvelles épaules
-    const d = calque(3)
-    d.fill(0, LIGNE * LW * 4)
-    coloris(d, cheveuxPartout(masque, d), p, look, true, true)
-    poser(o, d)
+  if (fond) {
+    coloris(fond, cheveuxPartout(masque, fond), p, look, true, true)
+    poser(o, fond)
   }
   if (jambes) poser(o, jambes)
   if (!bottesDevant) poser(o, pieds, jambes ? { dy: 2, r: 6, force: 0.25 } : undefined)
