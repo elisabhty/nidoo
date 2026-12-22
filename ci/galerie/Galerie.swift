@@ -173,7 +173,6 @@ struct Planche: View {
         x.etat?.membres = moiSeul
         x.etat?.positions = []
         x.etat?.recues = []
-        x.etat?.serie = Etat.Serie(n: 0, ajd: false)
         return x
     }
 
@@ -223,7 +222,6 @@ struct Planche: View {
             Etat.Jour(id: "h", t: "Réunion d’hier soir", k: "rdv", s: nil, j: hier, f: hier, h: "18:00", l: nil, an: false),
             Etat.Jour(id: "p", t: "Piscine de Léa", k: "evenement", s: nil, j: auj, f: auj, h: "17:00", l: nil, an: false),
         ] + avant
-        x.etat?.serie = Etat.Serie(n: 0, ajd: false)
         if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].h = "bof" }
         return x
     }
