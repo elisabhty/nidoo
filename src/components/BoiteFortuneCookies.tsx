@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle } from 'lucide-react'
 import {
@@ -10,7 +10,7 @@ import { partagerTexte } from '../lib/share'
 import { jouer, sonBiscuit } from '../lib/sons'
 import { useStore } from '../lib/store'
 import { todayKey } from '../lib/util'
-import { Sheet } from './ui'
+import { accompagnerDepli, montrerDans, Sheet } from './ui'
 import './biscuits.css'
 
 const ENTIER = './art/jeu-biscuit.webp'
@@ -110,12 +110,11 @@ function Carnet({ memberId, actuel }: { memberId: string; actuel: number }) {
   const [lu, setLu] = useState<number | null>(null)
   const part = Math.round((vus.size / BILLETS.length) * 100)
   const boite = useRef<HTMLDivElement>(null)
-  // à l'ouverture, on descend jusqu'au bas du carnet : les mots sont visibles tout de suite
-  useEffect(() => {
-    if (!ouvert) return
-    const id = requestAnimationFrame(() => boite.current?.scrollIntoView({ block: 'end', behavior: calme() ? 'auto' : 'smooth' }))
-    return () => cancelAnimationFrame(id)
-  }, [ouvert])
+  const relu = useRef<HTMLParagraphElement>(null)
+  // il se déplie : la page descend avec lui, les mots sont visibles tout de suite (Elisa, 22 déc.)
+  useLayoutEffect(() => (ouvert ? accompagnerDepli(boite.current) : undefined), [ouvert])
+  // un mot touché sur un petit iPhone : son message, sous les mots, vient à l'écran
+  useEffect(() => { if (lu !== null) montrerDans(relu.current) }, [lu])
   return (
     <div ref={boite} className="biscuit-carnet">
       <button type="button" className="presse biscuit-carnet-tete" aria-expanded={ouvert}
@@ -141,7 +140,7 @@ function Carnet({ memberId, actuel }: { memberId: string; actuel: number }) {
               </span>
             ))}
           </div>
-          <p className="biscuit-relu" aria-live="polite">
+          <p ref={relu} className="biscuit-relu" aria-live="polite">
             {lu !== null ? `« ${BILLETS[lu].texte} »` : 'Touche un mot pour relire son message.'}
           </p>
         </div>

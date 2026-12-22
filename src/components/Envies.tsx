@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { placePrenom } from '../lib/elision'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Tag, X, type LucideIcon } from 'lucide-react'
-import { Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
+import { accompagnerDepli, Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
@@ -1097,7 +1097,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
   const [scan, setScan] = useState(false)
   const fichier = useRef<HTMLInputElement>(null)
   const lecteur = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (scan) lecteur.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [scan])
+  useLayoutEffect(() => (scan ? accompagnerDepli(lecteur.current) : undefined), [scan])
   // ce qu'on tape dans le champ du lien, tant que ce n'est pas encore un lien
   const [lienTape, setLienTape] = useState('')
   const poserLien = (lien: string) => { setLink(lien.slice(0, 2000)); setStatutImport(''); setScan(false) }

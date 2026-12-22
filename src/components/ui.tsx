@@ -10,7 +10,7 @@ import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
 import { isToday } from '../lib/util'
-import { deltaVolet } from '../lib/defilementVolet'
+import { deltaVolet, DUREE_DEPLI, rythmeDepli } from '../lib/defilementVolet'
 import { Character } from './Character'
 import { ouvrirChoixPhoto, photothequeDirecte } from '../lib/phototheque'
 import { Smiley } from './Smiley'
@@ -1463,6 +1463,44 @@ export function montrerDans(el: Element | null | undefined, ou: 'start' | 'cente
   if (!delta) return
   const max = Math.max(0, boite.scrollHeight - boite.clientHeight)
   boite.scrollTo({ top: Math.min(max, Math.max(0, boite.scrollTop + delta)), behavior: doux && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' })
+}
+
+/** Un bloc qui se déplie sous le doigt : la page descend avec lui, au même rythme, jusqu'à le montrer en entier (son début,
+ *  s'il est plus haut que la place). À appeler dans un useLayoutEffect : il mesure sa taille finale avant qu'il ne commence
+ *  à grandir. (Avant, on attendait l'image suivante : il ne faisait encore que son titre, « déjà visible », et la page ne
+ *  bougeait pas : le carnet des biscuits, Elisa, 22 déc.) Un toucher arrête le mouvement ; le retour annule tout. */
+export function accompagnerDepli(el: HTMLElement | null, vers: 'voir' | 'debut' = 'voir'): () => void {
+  const rien = () => {}
+  let boite = el?.parentElement ?? null
+  while (boite && !/(auto|scroll)/.test(getComputedStyle(boite).overflowY)) boite = boite.parentElement
+  if (!el || !boite || !boite.clientHeight) return rien
+  const zone = boite
+  const r = el.getBoundingClientRect()
+  const b = zone.getBoundingClientRect()
+  const delta = vers === 'debut' ? r.top - b.top - 12 : deltaVolet(r.top, r.bottom, b.top + 12, b.bottom - 12)
+  const depart = zone.scrollTop
+  const but = Math.max(0, depart + delta)
+  if (Math.abs(but - depart) < 2) return rien
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    zone.scrollTop = but
+    return rien
+  }
+  let image = 0
+  let debut = 0
+  const arreter = () => {
+    cancelAnimationFrame(image)
+    for (const e of ['pointerdown', 'touchstart', 'wheel']) window.removeEventListener(e, arreter)
+  }
+  const pas = (t: number) => {
+    debut ||= t
+    // (le bas de la page n'est pas encore là au début : elle va aussi loin que le bloc déplié le permet)
+    zone.scrollTop = depart + (but - depart) * rythmeDepli((t - debut) / DUREE_DEPLI)
+    if (t - debut < DUREE_DEPLI + 80) image = requestAnimationFrame(pas)
+    else arreter()
+  }
+  image = requestAnimationFrame(pas)
+  for (const e of ['pointerdown', 'touchstart', 'wheel']) window.addEventListener(e, arreter, { passive: true })
+  return arreter
 }
 
 /** Le volet est déjà déplié : montre son cadre sans déplacer la page entière, ni passer sous les barres flottantes. */

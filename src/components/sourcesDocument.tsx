@@ -1,10 +1,10 @@
 // Les autres façons de donner un billet, un resto ou un cadeau que le lien (Elisa, 11 déc.) : une photo ou une capture
 // d'écran, un PDF, ou un QR code visé à l'appareil photo. Trois tuiles sous le champ ; un QR code qui mène à une page est
 // lu comme un lien, les autres (un billet) partent avec la photo.
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { FileText, Images, QrCode, X } from 'lucide-react'
 import { ScanQr } from './scanQr'
-import { animationsCalmes } from '../lib/fete'
+import { accompagnerDepli } from './ui'
 import { tap } from '../lib/haptic'
 
 export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr, introduction = 'Ou bien', compact = false, scan0 = false }: { scan0?: boolean; introduction?: string; onFichier: (f: File) => void; onQr: (texte: string) => void; disabled?: boolean; consigneQr: string; compact?: boolean }) {
@@ -12,9 +12,7 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
   const pdf = useRef<HTMLInputElement>(null)
   const [scan, setScan] = useState(scan0)
   const lecteur = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (scan && compact) lecteur.current?.scrollIntoView({ block: 'start', behavior: animationsCalmes() ? 'auto' : 'smooth' })
-  }, [scan, compact])
+  useLayoutEffect(() => (scan && compact ? accompagnerDepli(lecteur.current, 'debut') : undefined), [scan, compact])
   const choisi = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''

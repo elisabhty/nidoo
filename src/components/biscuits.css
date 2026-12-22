@@ -223,7 +223,6 @@
 }
 .biscuit-envoyer.seul { flex: 1; }
 .biscuit-carnet {
-  scroll-margin-bottom: 20px;
   width: 100%;
   border-radius: 22px;
   background: #fff;
