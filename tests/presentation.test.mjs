@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { figurinePour, cheveuxPossibles } = await loadTs('src/lib/presentation.ts')
+const { figurinePour, figurinesPour, cheveuxPossibles, touches, decrire } = await loadTs('src/lib/presentation.ts')
 
 // un petit échantillon des figurines (même forme que PERSOS) et de leurs autres peaux
 const FIG = [
@@ -67,4 +67,61 @@ test('une figurine avec du vitiligo n’est jamais proposée d’office : on la 
   const pr = { genre: 'femme', age: 'adulte', cheveux: 'noir', teint: 3 }
   assert.equal(avec[figurinePour(pr, avec, PEAUX, sansHasard).k - 1].id, 'f05')
   assert.equal(avant[figurinePour(pr, avant, PEAUX, sansHasard).k - 1].id, 'f05')
+})
+
+// ───────── après une photo ─────────
+const { PERSOS } = await loadTs('src/lib/persos.ts')
+const { PEAUX: TOUTES } = await loadTs('src/lib/peaux.ts')
+const { presentationDePhoto } = await loadTs('src/lib/photoPersonnage.ts')
+const LU = { style: 'femme', age: 'jeune', cheveux: 'brun', nuance: 'moyen', teint: 1, lunettes: false, longueur: 'long', texture: 'raide', coiffure: 'libre', barbe: 'non', yeux: 'marron', rousseur: false, forme: 'rondes', monture: 'noire', voile: 'beige' }
+const trois = (l) => {
+  const pr = presentationDePhoto({ ...LU, ...l }, {})
+  return figurinesPour(pr, PERSOS, TOUTES, 3, sansHasard).map((f) => ({ ...f, p: PERSOS[f.k - 1], pr }))
+}
+
+test('une photo : trois propositions différentes, du bon genre et du bon âge', () => {
+  const r = trois({})
+  assert.equal(new Set(r.map((f) => f.k)).size, 3)
+  for (const f of r) assert.equal(f.p.g, 'femme')
+  for (const f of trois({ style: 'homme', age: 'enfant', longueur: 'court' })) assert.equal(f.p.g, 'garcon')
+  for (const f of trois({ age: 'senior', cheveux: 'gris', longueur: 'milong' })) assert.ok(f.p.s, f.p.id)
+})
+test('une barbe : que des barbus ; pas de barbe : le premier n’en a pas', () => {
+  for (const f of trois({ style: 'homme', cheveux: 'noir', longueur: 'court', barbe: 'courte', teint: 2 })) assert.ok(f.p.b, f.p.id)
+  assert.ok(!trois({ style: 'homme', cheveux: 'brun', longueur: 'court' })[0].p.b)
+  assert.equal(presentationDePhoto({ ...LU, barbe: 'courte' }, {}).barbe, undefined)
+})
+test('des tresses, des locks, un afro : la bonne coupe d’abord', () => {
+  assert.equal(trois({ cheveux: 'noir', texture: 'crepu', coiffure: 'tresses', teint: 3 })[0].p.id, 'f06')
+  assert.equal(trois({ cheveux: 'noir', texture: 'crepu', coiffure: 'libre', longueur: 'milong', teint: 3 })[0].p.id, 'f05')
+  assert.equal(trois({ style: 'homme', cheveux: 'noir', texture: 'crepu', coiffure: 'locks', barbe: 'courte', teint: 3 })[0].p.id, 'h12')
+})
+test('elle n’a pas de lunettes : jamais une figurine qui en porte', () => {
+  for (const f of trois({ nuance: 'fonce' })) assert.ok(!f.p.l, f.p.id)
+})
+test('elle a des lunettes : la figurine en porte, ou on lui en met de la bonne monture', () => {
+  for (const f of trois({ cheveux: 'blond', longueur: 'court', lunettes: true, monture: 'doree' })) {
+    const t = touches(f.pr, !!f.p.l)
+    assert.deepEqual([t.j, t.w], f.p.l ? [0, 0] : [1, 2], f.p.id)
+  }
+})
+test('le voile garde sa couleur, les yeux et les taches de rousseur suivent', () => {
+  const [v] = trois({ cheveux: 'voile', voile: 'sauge', teint: 2 })
+  assert.equal(v.p.c, 'voile')
+  assert.equal(v.x, 5)
+  const t = touches(presentationDePhoto({ ...LU, yeux: 'bleu', rousseur: true }, {}), false)
+  assert.deepEqual([t.y, t.f], [4, 1])
+})
+test('un serveur plus ancien (sans la coupe) : on propose quand même', () => {
+  const pr = presentationDePhoto({ style: 'homme', age: 'adulte', cheveux: 'brun', teint: 1, lunettes: true }, {})
+  assert.equal(figurinesPour(pr, PERSOS, TOUTES, 3, sansHasard).length, 3)
+})
+test('ce qu’on dit de la photo : gentil, jamais l’âge, la peau ni la calvitie', () => {
+  const dit = (l) => decrire(presentationDePhoto({ ...LU, ...l }, {}))
+  assert.equal(dit({}), 'J’ai reconnu tes longs cheveux bruns\u00a0!')
+  assert.equal(dit({ texture: 'boucle', lunettes: true }), 'J’ai reconnu tes longues boucles brunes et tes lunettes\u00a0!')
+  assert.equal(dit({ style: 'homme', cheveux: 'chauve', longueur: 'ras' }), '')
+  for (const cheveux of ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve'])
+    for (const age of ['enfant', 'ado', 'jeune', 'adulte', 'senior'])
+      assert.doesNotMatch(dit({ cheveux, age, teint: 4 }), /peau|âge|ans|vieux|vieille|chauve|crâne|undefined/i)
 })

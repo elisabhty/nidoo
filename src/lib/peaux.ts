@@ -1,7 +1,7 @@
 // Généré par tools/tons_build.py : les autres couleurs de peau de chaque figurine.
-// Ce sont de vraies images (public/art/persos/<id>-t<k>.webp), refaites par l'IA à partir de la figurine,
-// pas un recoloriage : le visage, les lunettes, la barbe et les habits restent ceux de la figurine.
-// t : le numéro de l'image, lab : la couleur de la peau du visage, b : la teinte de la galerie (TONES).
+// La figurine en haute définition est teinte vers `lab` (habille.ts) ; le visage, les lunettes, la barbe et les habits
+// restent les siens.
+// t : le numéro du teint (enregistré dans l'avatar : q), lab : la couleur de la peau du visage, b : la teinte de la galerie (TONES).
 
 export type Peau = { t: number; lab: [number, number, number]; b: number }
 

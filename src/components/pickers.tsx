@@ -14,6 +14,7 @@ import { PEAUX } from '../lib/peaux'
 import { noterFigurine, type Presentation } from '../lib/presentation'
 import type { HouseType } from '../lib/types'
 import { Character } from './Character'
+import { DepuisPhoto } from './ressemblance'
 import House from './House'
 import { Btn, Segments, Sheet, ChampRequis, CHAMP_REQUIS, montrerDans } from './ui'
 
@@ -251,6 +252,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
       </div>
       <div id={`perso-panel-${galerieId}`} role="tabpanel" aria-label={section === 'personnage' ? 'Personnage' : section === 'details' ? 'Détails' : 'Fond'}>
       {section === 'personnage' && <>
+      {!enfant && <DepuisPhoto avatar={encodeLook(look)} choisir={(a) => { ed.set(lookOf(a)); ed.setZoom(false) }} />}
       <Segments passage value={group} onChange={(g) => ed.setGroup(g)} options={groupes} />
 
       <p className="mb-2 mt-4 px-1 text-sous font-semibold">Teint</p>
@@ -280,7 +282,6 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
         <div ref={galerie} id={galerieId} className={tout ? 'grid grid-cols-5 gap-1 p-1' : 'no-bar flex min-w-0 snap-x snap-mandatory gap-1 overflow-x-auto p-1'} role="group" aria-label="Galerie de personnages">
         {list.map((p) => {
           const on = p.id === mine.id
-          const img = on ? persoImg(p, peau) : persoImg(p, 0)
           return (
             <button
               key={p.id}
@@ -290,7 +291,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
               style={tout ? undefined : { flexBasis: 'calc((100% - 16px) / 5)', minWidth: 44 }}
               className={`presse relative shrink-0 snap-start overflow-hidden rounded-[12px] px-0.5 pb-1 pt-2 transition-shadow ${pres ? 'choix-pop' : ''} ${on ? 'bg-teinte-doux ring-[2.5px] ring-inset ring-teinte' : 'bg-carte'}`}
             >
-              <img src={img} alt="" loading="lazy" draggable={false} className="block aspect-300/440 w-full select-none" />
+              {on && peau ? <Character look={{ ...toutEnlever(look), x: 0, y: 0, j: 0, G: 0, L: 0 }} still className="block w-full" /> : <img src={persoImg(p)} alt="" loading="lazy" draggable={false} className="block aspect-300/440 w-full select-none" />}
               {on && (
                 <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-teinte text-white shadow-carte" aria-hidden="true">
                   <Check size={10} strokeWidth={3.2} />

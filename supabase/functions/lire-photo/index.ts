@@ -23,6 +23,18 @@ const STYLES = ['femme', 'homme', 'neutre'] as const
 const AGES = ['enfant', 'ado', 'jeune', 'adulte', 'senior'] as const
 const CHEVEUX = ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve'] as const
 
+// la lecture plus fine (22 déc. : « on va mettre une photo et ça va proposer le personnage en fonction ») : la coupe, la
+// barbe, les yeux et la monture, avec les mots de src/lib/photoPersonnage.ts
+const LONGUEURS = ['ras', 'court', 'milong', 'long'] as const
+const NUANCES = ['clair', 'moyen', 'fonce'] as const
+const TEXTURES = ['raide', 'ondule', 'boucle', 'crepu'] as const
+const COIFFURES = ['libre', 'attache', 'queue', 'tresses', 'locks', 'frange'] as const
+const BARBES = ['non', 'moustache', 'courte', 'longue'] as const
+const YEUX = ['marron', 'noisette', 'vert', 'bleu', 'gris', 'noir'] as const
+const FORMES = ['rondes', 'carrees', 'papillon'] as const
+const MONTURES = ['noire', 'ecaille', 'doree', 'rouge', 'bleue', 'rose'] as const
+const VOILES = ['rose', 'marine', 'beige', 'lilas', 'sauge', 'bordeaux', 'noir', 'blanc', 'moutarde', 'ciel'] as const
+
 const CONSIGNE = `Tu aides une application familiale à choisir, pour la personne de cette photo, le personnage de dessin
 animé en feutrine qui lui ressemble le plus. Regarde seulement son apparence, sans rien deviner d'autre sur elle.
 Réponds en JSON :
@@ -31,8 +43,19 @@ Réponds en JSON :
 - "age" : "enfant" (moins de 12 ans), "ado" (12 à 17), "jeune" (18 à 34), "adulte" (35 à 59) ou "senior" (60 et plus) ;
 - "cheveux" : "blond", "roux", "brun" (châtain compris), "noir", "gris" (gris ou blancs), "voile" (cheveux couverts par
   un voile ou un foulard) ou "chauve" (rasés ou sans cheveux) ;
+- "nuance" des cheveux : "clair" (châtain clair, blond clair, blancs), "moyen" ou "fonce" (brun foncé) ;
 - "teint" : 0 (peau très claire), 1 (claire), 2 (mate), 3 (foncée) ou 4 (très foncée) ;
-- "lunettes" : true si elle porte des lunettes de vue.`
+- "lunettes" : true si elle porte des lunettes de vue ;
+- "longueur" des cheveux : "ras" (rasés ou presque), "court" (au-dessus des oreilles ou de la nuque), "milong" (jusqu'aux
+  épaules), "long" (plus bas que les épaules ; des cheveux attachés en chignon ou en queue sont longs) ;
+- "texture" des cheveux : "raide", "ondule", "boucle" ou "crepu" ;
+- "coiffure" : "libre", "attache" (chignon), "queue" (queue de cheval ou couettes), "tresses" (nattes comprises), "locks"
+  (locks ou vanilles) ou "frange" (cheveux lâchés avec une frange) ;
+- "barbe" : "non", "moustache" (seule), "courte" (barbe de quelques jours comprise) ou "longue" (fournie) ;
+- "yeux" : la couleur la plus proche ; en cas de doute, "marron" ;
+- "rousseur" : true si on voit nettement des taches de rousseur ;
+- "forme" et "monture" : la forme et la couleur des lunettes, les plus proches (sans lunettes : "rondes", "noire") ;
+- "voile" : la couleur du voile ou du foulard, la plus proche (sans voile : "beige").`
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -41,10 +64,20 @@ const SCHEMA = {
     style: { type: 'STRING', enum: [...STYLES] },
     age: { type: 'STRING', enum: [...AGES] },
     cheveux: { type: 'STRING', enum: [...CHEVEUX] },
+    nuance: { type: 'STRING', enum: [...NUANCES] },
     teint: { type: 'INTEGER' },
     lunettes: { type: 'BOOLEAN' },
+    longueur: { type: 'STRING', enum: [...LONGUEURS] },
+    texture: { type: 'STRING', enum: [...TEXTURES] },
+    coiffure: { type: 'STRING', enum: [...COIFFURES] },
+    barbe: { type: 'STRING', enum: [...BARBES] },
+    yeux: { type: 'STRING', enum: [...YEUX] },
+    rousseur: { type: 'BOOLEAN' },
+    forme: { type: 'STRING', enum: [...FORMES] },
+    monture: { type: 'STRING', enum: [...MONTURES] },
+    voile: { type: 'STRING', enum: [...VOILES] },
   },
-  required: ['personne', 'style', 'age', 'cheveux', 'teint', 'lunettes'],
+  required: ['personne', 'style', 'age', 'cheveux', 'nuance', 'teint', 'lunettes', 'longueur', 'texture', 'coiffure', 'barbe', 'yeux', 'rousseur', 'forme', 'monture', 'voile'],
 }
 // les modèles changent : on essaie dans l'ordre, et on passe au suivant s'il est retiré (404) ou surchargé (429, 503)
 const MODELES = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest']
@@ -59,17 +92,20 @@ async function cleGemini(): Promise<string | null> {
   return cle
 }
 
-type Lecture = { style: (typeof STYLES)[number]; age: (typeof AGES)[number]; cheveux: (typeof CHEVEUX)[number]; teint: number; lunettes: boolean }
+type Lecture = { style: (typeof STYLES)[number]; age: (typeof AGES)[number]; cheveux: (typeof CHEVEUX)[number]; teint: number; lunettes: boolean
+  nuance?: string; longueur?: string; texture?: string; coiffure?: string; barbe?: string; yeux?: string; rousseur: boolean; forme?: string; monture?: string; voile?: string }
+/** Un mot de la liste, sinon rien (l'appli s'en passe). */
+const parmi = (liste: readonly string[], v: unknown) => (typeof v === 'string' && liste.includes(v) ? v : undefined)
 
 async function regarder(mime: string, donnees: string): Promise<Lecture | 'visage' | null> {
   const k = await cleGemini()
   if (!k) return null
-  const requete = (reflechir: boolean) =>
+  const requete = (reflechir: boolean, libre: boolean) =>
     JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: CONSIGNE }, { inline_data: { mime_type: mime, data: donnees } }] }],
-      generationConfig: { temperature: 0.1, maxOutputTokens: 400, responseMimeType: 'application/json', responseSchema: SCHEMA, ...(reflechir ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) },
+      generationConfig: { temperature: 0.1, maxOutputTokens: 900, responseMimeType: 'application/json', ...(libre ? {} : { responseSchema: SCHEMA }), ...(reflechir ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) },
     })
-  let reflechir = false
+  let reflechir = false, libre = false
   for (let n = 0; n < MODELES.length; n++) {
     const modele = MODELES[n]
     const ctrl = new AbortController()
@@ -79,7 +115,7 @@ async function regarder(mime: string, donnees: string): Promise<Lecture | 'visag
         method: 'POST',
         signal: ctrl.signal,
         headers: { 'content-type': 'application/json', 'x-goog-api-key': k },
-        body: requete(reflechir),
+        body: requete(reflechir, libre),
       })
       if (!r.ok) {
         // seulement le code et le début de la raison : jamais la photo
@@ -87,6 +123,12 @@ async function regarder(mime: string, donnees: string): Promise<Lecture | 'visag
         console.error('Gemini', modele, r.status, pourquoi)
         if (r.status === 400 && !reflechir && /thinking/i.test(pourquoi)) {
           reflechir = true
+          n--
+          continue
+        }
+        // la forme imposée n'est pas acceptée par ce modèle : la consigne seule suffit, la réponse est vérifiée ci-dessous
+        if (r.status === 400 && !libre && !/api key/i.test(pourquoi)) {
+          libre = true
           n--
           continue
         }
@@ -103,6 +145,16 @@ async function regarder(mime: string, donnees: string): Promise<Lecture | 'visag
         cheveux: CHEVEUX.includes(v.cheveux as never) ? v.cheveux! : 'brun',
         teint: Math.max(0, Math.min(4, Math.round(Number(v.teint) || 0))),
         lunettes: v.lunettes === true,
+        nuance: parmi(NUANCES, v.nuance),
+        longueur: parmi(LONGUEURS, v.longueur),
+        texture: parmi(TEXTURES, v.texture),
+        coiffure: parmi(COIFFURES, v.coiffure),
+        barbe: parmi(BARBES, v.barbe),
+        yeux: parmi(YEUX, v.yeux),
+        rousseur: v.rousseur === true,
+        forme: parmi(FORMES, v.forme),
+        monture: parmi(MONTURES, v.monture),
+        voile: parmi(VOILES, v.voile),
       }
     } catch (e) {
       console.error('Gemini', modele, String(e).slice(0, 200))

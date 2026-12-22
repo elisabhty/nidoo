@@ -3,9 +3,7 @@
 // Repères m (fractions de la toile 300x440) : haut de la tête, hauteur de la tête, centre, largeur du crâne,
 // largeur de la chevelure, puis le cadre du buste (x, y, côté).
 
-import { CORPS } from './corps'
 import { MAINS } from './mains'
-import { TENUES } from './tenues'
 import { VISAGES } from './visages'
 import { ACCESSORIES, HAIR_COLORS, HAIRSTYLES, type Look } from './look'
 
@@ -234,21 +232,8 @@ export function accTop(pl: AccPlace) {
 
 export const accessoryOf = (look: Look) => ACCESSORIES[look.v ?? 0] ?? ''
 
-/** Les vêtements de la boutique faits de plusieurs pièces (une boucle à chaque oreille, une chaussure à chaque pied)
- *  ou étirés sur le corps (le manteau) : chaque pièce a sa boîte (fractions de la toile) et peut être retournée.
- *  Les repères du corps viennent de scripts/corps_personnages.py (src/lib/corps.ts). */
-export type AccPiece = { art: string; l: number; t: number; w: number; h: number; flip: boolean; manches?: [number, number] }
-export const PIECE_AR: Record<string, number> = {
-  boucle: 159 / 107, manteau: 298 / 300, botte: 255 / 150, basket: 190 / 150,
-  fourrure: 384 / 481, trench: 464 / 478, blazer: 414 / 476, robe: 476 / 343, jupe: 404 / 474, short: 402 / 472,
-  colroule: 381 / 486, chemise: 381 / 487, mariniere: 324 / 487, torsade: 356 / 486, sweat: 359 / 486, gilet: 353 / 486,
-  jean: 740 / 573, montre: 190 / 300,
-}
-/** Les hauts : ils remplacent celui de la figurine (le col sous le menton, les manches jusqu'aux poignets). */
-export const HAUTS = ['colroule', 'chemise', 'mariniere', 'torsade', 'sweat', 'gilet']
-/** Les habits qu'on porte sur le corps : le visage, les cheveux (et parfois les mains) repassent devant. */
-export const VESTES = ['manteau', 'fourrure', 'trench', 'blazer']
-export const BAS = ['robe', 'jupe', 'short', 'jean']
+export type AccPiece = { art: string; l: number; t: number; w: number; h: number; flip: boolean }
+const PIECE_AR: Record<string, number> = { boucle: 159 / 107, montre: 190 / 300 }
 
 /** La hauteur du menton (fraction de la toile), d'après la bouche et l'écart des yeux. */
 export function menton(p: Perso): number {
@@ -257,75 +242,11 @@ export function menton(p: Perso): number {
   return v.mo[1] + ((v.e[2] - v.e[0]) / R) * 0.42
 }
 
-/** Pour le manteau : la hauteur (fraction de la toile) où la tête redessinée par-dessus s'efface doucement. */
-export const headCut = (p: Perso) => p.m[0] + p.m[1] * 0.915
-
-/** Les hauts et les vestes « portés » : dessinés par ElevenLabs sur la poupée, les manches le long du corps
- *  (public/art/persos/hab-<nom>.webp, scripts/habits_poses.py). Leurs repères, en fractions de l'image :
- *  le milieu du bas de chaque manche (gauche puis droite), la hauteur du bas des manches, celle du haut du col,
- *  et `cy` : où commence le devant du col, au milieu (le bas de l'encolure).
- *  On les pose en amenant les manches sur les poignets de la figurine et le col sous son menton. */
-export const HABITS: Record<string, { ar: number; gx: number; dx: number; my: number; ny: number; cy: number }> = {
-  colroule: { ar: 456 / 572, gx: 65 / 572, dx: 505.5 / 572, my: 438 / 456, ny: 8 / 456, cy: 9 / 456 },
-  chemise: { ar: 537 / 621, gx: 91.5 / 621, dx: 531 / 621, my: 459.5 / 537, ny: 8 / 537, cy: 132 / 537 },
-  mariniere: { ar: 438 / 656, gx: 76.5 / 656, dx: 572 / 656, my: 405 / 438, ny: 25 / 438, cy: 55 / 438 },
-  torsade: { ar: 400 / 506, gx: 57.5 / 506, dx: 448.5 / 506, my: 394.5 / 400, ny: 12 / 400, cy: 56 / 400 },
-  sweat: { ar: 441 / 537, gx: 59.5 / 537, dx: 475.5 / 537, my: 435 / 441, ny: 12 / 441, cy: 50 / 441 },
-  gilet: { ar: 454 / 542, gx: 63 / 542, dx: 478 / 542, my: 447.5 / 454, ny: 16 / 454, cy: 69 / 454 },
-  manteau: { ar: 456 / 462, gx: 58 / 462, dx: 404.5 / 462, my: 335.5 / 456, ny: 7 / 456, cy: 73 / 456 },
-  fourrure: { ar: 475 / 528, gx: 70.5 / 528, dx: 470 / 528, my: 413 / 475, ny: 7 / 475, cy: 196 / 475 },
-  trench: { ar: 509 / 461, gx: 47 / 461, dx: 410 / 461, my: 380.5 / 509, ny: 6 / 509, cy: 139 / 509 },
-  blazer: { ar: 508 / 550, gx: 73.5 / 550, dx: 473 / 550, my: 422 / 508, ny: 7 / 508, cy: 228 / 508 },
-}
-
-export const DEBUT_MANCHE = 0.24
-
-/** Un haut ou une veste posé sur la figurine : les manches arrivent aux poignets, le col sous le menton. */
-function habitPose(p: Perso, acc: string): AccPiece | null {
-  const g = HABITS[acc]
-  const mn = MAINS[p.id]
-  if (!g || !mn) return null
-  const [lx, ly, rx, ry] = mn
-  if (rx - lx < 0.08) return null
-  const w = (rx - lx) / (g.dx - g.gx)
-  // le haut du col : juste sous le menton (un col roulé monte un peu plus), le bas des manches : sur les poignets
-  const col = menton(p) - (acc === 'colroule' ? 0.016 : VESTES.includes(acc) ? 0.012 : 0.006)
-  const bas = Math.max(ly, ry) + 0.014
-  let h = (bas - col) / (g.my - g.ny)
-  // l'ourlet d'un haut descend au moins jusqu'à celui du haut d'origine de la figurine : plus court, l'ancien dépassait
-  // dessous ou laissait un jour aux hanches (les « encoches blanches » de la cabine d'essayage). Un haut d'origine
-  // vraiment plus long (tunique, robe) reste visible dessous, comme une superposition.
-  const tn = TENUES[p.id]
-  if (tn && !VESTES.includes(acc)) {
-    const manque = tn.oh + 0.008 - (col - g.ny * h + h)
-    if (manque > 0 && manque <= 0.09) h += manque / (1 - g.ny)
-  }
-  const t = col - g.ny * h
-  // La longueur du buste peut changer sans déplacer les poignets. Chaque manche
-  // garde son propre point d'arrivée, mesuré depuis le haut de l'image.
-  const epaule = t + DEBUT_MANCHE * h
-  const echelle = (y: number) => Math.min(1, (y + 0.014 - epaule) / ((g.my - DEBUT_MANCHE) * h))
-  const manches: [number, number] = [echelle(ly), echelle(ry)]
-  return { art: `hab-${acc}`, l: lx - g.gx * w, t, w, h, flip: false, manches }
-}
-
-/** D'un bord à l'autre de ses pieds (fraction de la toile) : la largeur de ses jambes. */
-const jambesLarges = (pl: number, wl: number, pr: number, wr: number) => pr + wr / 2 - (pl - wl / 2)
-
-/** Où commence un bas de la boutique : à la taille, et toujours un peu au-dessus de l'ourlet du haut d'origine
- *  (qui repasse devant lui) — sinon un jour s'ouvrirait entre les deux. */
-function hautDuBas(p: Perso, hy: number) {
-  const taille = hy - (hy - menton(p)) * 0.31
-  const om = TENUES[p.id]?.om
-  return om ? Math.min(taille, om - 0.02) : taille
-}
-
-export function accPieces(p: Perso, acc: string): AccPiece[] | null {
-  const pose = habitPose(p, acc)
-  if (pose) return [pose]
-  const [t, h, x, c] = p.m
+/** Les pièces qui se posent par-dessus la figurine : une boucle à chaque oreille, la montre au poignet. (Les habits, eux, sont
+ *  portés : voir habille.ts.) `poignet` : où est son poignet quand un haut de la boutique a remplacé ses bras. */
+export function accPieces(p: Perso, acc: string, poignet?: [number, number, number] | null): AccPiece[] | null {
+  const [t, h, x] = p.m
   const hw = h * R
-  const body = CORPS[p.id]
   if (acc === 'boucles') {
     // au bord du visage, sous les oreilles
     const v = VISAGES[p.id]
@@ -336,67 +257,14 @@ export function accPieces(p: Perso, acc: string): AccPiece[] | null {
     const hgt = (w * PIECE_AR.boucle) / R
     return [-1, 1].map((side) => ({ art: 'acc-boucle', l: ex + side * d * 1.02 - w / 2, t: ey + (d / R) * 0.3, w, h: hgt, flip: side > 0 }))
   }
-  if (!body) return null
-  const [pl, wl, pr, wr, yb, bx, bw, hy] = body
-  if (acc === 'manteau') {
-    // Le manteau monte jusqu'aux épaules ; la tête et les cheveux repassent par-dessus (voir headCut, renderDessus).
-    const w = bw * 1.36
-    // le col s'arrête sous le menton (plus haut, il cachait le bas du visage des grandes figurines)
-    const top = Math.max(t + h * 0.78, menton(p) - 0.01)
-    return [{ art: 'acc-manteau', l: bx - w / 2, t: top, w, h: hy + (yb - hy) * 0.32 - top, flip: false }]
-  }
-  if (acc === 'fourrure' || acc === 'trench' || acc === 'blazer') {
-    // comme le manteau : du menton aux hanches (le trench descend plus bas), à ses vraies proportions
-    const w = bw * 1.36
-    const top = Math.max(t + h * 0.78, menton(p) - 0.01)
-    const hgt = Math.min((w * PIECE_AR[acc]) / R, yb - 0.06 - top)
-    return [{ art: `acc-${acc}`, l: bx - w / 2, t: top, w, h: hgt, flip: false }]
-  }
-  if (HAUTS.includes(acc)) {
-    // du menton aux hanches, assez large pour couvrir le haut d'origine et ses manches
-    const w = bw * 1.36
-    const top = menton(p) - (acc === 'colroule' ? 0.02 : 0.008)
-    const hgt = Math.max((w * PIECE_AR[acc]) / R, hy + 0.02 - top)
-    return [{ art: `acc-${acc}`, l: bx - w / 2, t: top, w, h: hgt, flip: false }]
-  }
-  if (acc === 'robe') {
-    // les bretelles sur les épaules, le haut de la robe sur le buste, l'ourlet en haut des cuisses
-    const w = bw * 1.3
-    const top = menton(p) + 0.006
-    return [{ art: 'acc-robe', l: bx - w / 2, t: top, w, h: hy + (yb - hy) * 0.36 - top, flip: false }]
-  }
-  if (acc === 'jupe' || acc === 'short') {
-    // de la taille (bien au-dessus des hanches, pour cacher la ceinture de son propre bas) au milieu des cuisses
-    // à la largeur de ses jambes (d'un pied à l'autre), pas de ses bras : la jupe s'évase, le short reste près du corps
-    const w = Math.min(bw * (acc === 'jupe' ? 1.08 : 1), jambesLarges(pl, wl, pr, wr) * (acc === 'jupe' ? 1.5 : 1.32))
-    const top = hautDuBas(p, hy)
-    return [{ art: `acc-${acc}`, l: bx - w / 2, t: top, w, h: hy + (yb - hy) * (acc === 'jupe' ? 0.42 : 0.36) - top, flip: false }]
-  }
-  if (acc === 'jean') {
-    // de la taille aux chevilles, sur les chaussures
-    const w = Math.min(bw * 1.02, jambesLarges(pl, wl, pr, wr) * 1.24)
-    const top = hautDuBas(p, hy)
-    return [{ art: 'acc-jean', l: bx - w / 2, t: top, w, h: yb - 0.045 - top, flip: false }]
-  }
-  if (acc === 'montre') {
+  const mn = MAINS[p.id]
+  if (acc === 'montre' && mn) {
     // au poignet gauche de l'image, juste au-dessus de la main
-    const mn = MAINS[p.id]
-    const [mx, my, , , mw] = mn ?? [bx - bw * 0.42, hy - 0.03, 0, 0, bw * 0.16]
-    // le bracelet fait le tour du poignet, le cadran dessus (22 déc. : avant, la montre de la boutique, vue de côté et
-    // fermée sur du vide, était posée contre la main — scripts/banc/montre_portee.py)
+    const [mx, my, mw] = poignet ?? [mn[0], mn[1], mn[4]]
+    // le bracelet fait le tour du poignet, le cadran dessus (scripts/banc/montre_portee.py)
     const w = mw * 1.06
     const hgt = (w * PIECE_AR.montre) / R
     return [{ art: 'acc-montre', l: mx - w / 2, t: my - hgt * 0.42, w, h: hgt, flip: false }]
-  }
-  if (acc === 'bottes' || acc === 'baskets') {
-    const art = acc === 'bottes' ? 'botte' : 'basket'
-    // les bottes, assez larges pour que la jambe tienne dedans (22 déc. : le pantalon dépassait de chaque côté)
-    const k = acc === 'bottes' ? 1.26 : 1.14
-    return ([[pl, wl, false], [pr, wr, true]] as const).map(([cx, fw, flip]) => {
-      const w = fw * k
-      const hgt = (w * PIECE_AR[art]) / R
-      return { art: `acc-${art}`, l: cx - w / 2, t: yb + 0.006 - hgt, w, h: hgt, flip }
-    })
   }
   return null
 }

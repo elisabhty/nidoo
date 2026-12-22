@@ -97,6 +97,8 @@ export type Teinture = {
   ySep: number
   /** la figurine a une barbe : la peau se voit au travers, plus loin du bord */
   barbe: boolean
+  /** l'échelle de l'image par rapport à la toile de 300 px (2 pour les figurines HD) : les distances suivent */
+  ech?: number
 }
 
 /**
@@ -134,17 +136,18 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
   if (haut.n < 150 && bas.n < 150) haut = bas = { p10: hL - 8, p50: hL, p90: hL + 10, a: hA, b: hB, n: 0 }
   else if (haut.n < 150) haut = bas
   else if (bas.n < 150) bas = haut
+  const e = o.ech ?? 1
   const bord = autour(vide, W, H, 2)
-  const presPeau = autour(peau, W, H, 3)
-  const presPeauLoin = o.barbe ? autour(peau, W, H, 9) : presPeau
-  const presChev = autour(chev, W, H, 2)
+  const presPeau = autour(peau, W, H, 3 * e)
+  const presPeauLoin = o.barbe ? autour(peau, W, H, 9 * e) : presPeau
+  const presChev = autour(chev, W, H, 2 * e)
   const [tL, tA, tB] = o.vers
   const amp = amplitude(tL)
   const [sL, sA, sB] = o.peau
   const fait = new Uint8Array(N)
   for (let y = 0; y < H; y++) {
     // d'une zone à l'autre en douceur (les cheveux longs passent la ligne sans couture)
-    const wz = borne((y - (o.ySep - 6)) / 12, 0, 1)
+    const wz = borne((y - (o.ySep - 6 * e)) / (12 * e), 0, 1)
     const zp10 = haut.p10 + (bas.p10 - haut.p10) * wz, zp50 = haut.p50 + (bas.p50 - haut.p50) * wz, zp90 = haut.p90 + (bas.p90 - haut.p90) * wz
     const zA = haut.a + (bas.a - haut.a) * wz, zB = haut.b + (bas.b - haut.b) * wz
     const axA = sA - zA, axB = sB - zB

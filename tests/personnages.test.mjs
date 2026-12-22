@@ -1,10 +1,14 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 const { teindreCheveux, rgb2lab, lab2rgb, amplitude } = await loadTs('src/lib/teinture.ts')
-const { PERSOS, accPlace, accTop, accPieces, menton, HAUTS } = await loadTs('src/lib/persos.ts')
+const { PERSOS, accPlace, accTop, menton } = await loadTs('src/lib/persos.ts')
 const { TENUES } = await loadTs('src/lib/tenues.ts')
-const { zoneHabit, Z_HAUT, Z_BAS, Z_JAMBES, Z_CHAUSSURES } = await loadTs('src/lib/personnalise.ts')
+const { poseDe, porteDe, cleHabille, LW, LH } = await loadTs('src/lib/habille.ts')
+const { COUTURE } = await loadTs('src/lib/couture.ts')
+const { ACCESSORIES, PLACES, placeDe, lookOf, mettre, mettreTenue, portes, encodeLook } = await loadTs('src/lib/look.ts')
+const { SHOP, LOOKS, looksPour } = await loadTs('src/lib/data.ts')
 
 // Une tête en miniature : 40 × 40, des cheveux noirs en haut (lignes 4 à 19), de la peau claire dessous (20 à 35),
 // du vide autour. Le bord extérieur des cheveux est mêlé au fond blanc d'origine, comme sur les vraies figurines.
@@ -69,15 +73,6 @@ test('un serre-tête coloré dans des cheveux sans couleur garde la sienne', () 
   assert.ok(rgb2lab(d[i], d[i + 1], d[i + 2])[2] > 40, 'le serre-tête est resté jaune')
 })
 
-test('le bleu du masque dit à quel habit appartient un pixel, sans jamais se confondre avec un trait du visage', () => {
-  assert.equal(zoneHabit(0), 0)
-  assert.equal(zoneHabit(10), Z_HAUT)
-  assert.equal(zoneHabit(20), Z_BAS)
-  assert.equal(zoneHabit(30), Z_JAMBES)
-  assert.equal(zoneHabit(38), Z_CHAUSSURES)
-  for (const trait of [85, 170, 255]) assert.equal(zoneHabit(trait), 0)
-})
-
 test('chaque figurine a sa tenue, et ses repères tiennent debout', () => {
   for (const p of PERSOS) {
     const t = TENUES[p.id]
@@ -98,41 +93,70 @@ test('un chapeau ne dépasse jamais du cadre de la cabine d’essayage', () => {
     }
 })
 
-test('un haut de la boutique couvre l’ourlet du haut d’origine (sauf tunique), un bas commence au-dessus', () => {
+const ART = new URL('../public/art/', import.meta.url)
+const SUR_LE_CORPS = ['H', 'R', 'V', 'B', 'S']
+
+test('chaque figurine a ses calques en haute définition, et le corps de la poupée lui va', () => {
   for (const p of PERSOS) {
-    const t = TENUES[p.id]
-    for (const acc of HAUTS) {
-      const [q] = accPieces(p, acc)
-      const ourlet = q.t + q.h
-      // soit il descend jusqu'à l'ancien ourlet, soit l'ancien haut est bien plus long (une tunique, qui reste dessous)
-      assert.ok(ourlet >= t.oh + 0.007 || t.oh - ourlet > 0.08, `${acc} sur ${p.id} : ourlet ${ourlet.toFixed(3)}, ancien ${t.oh}`)
-    }
-    for (const acc of ['jean', 'jupe', 'short']) {
-      const [q] = accPieces(p, acc)
-      assert.ok(q.t <= t.om - 0.019, `${acc} sur ${p.id} commence sous l'ourlet du haut (${q.t.toFixed(3)} / ${t.om})`)
-      assert.ok(q.w < 0.6 && q.w > 0.25, `${acc} sur ${p.id} : largeur ${q.w.toFixed(3)}`)
-    }
+    for (const f of ['', '-m', '-c']) assert.ok(existsSync(new URL(`persos/hd/${p.id}${f}.webp`, ART)), `${p.id}${f}.webp`)
+    const q = poseDe(p)
+    assert.ok(Math.abs(q.menton - menton(p)) < 0.02, `${p.id} : le col ne suit pas son menton`)
+    assert.ok(q.ourlet > q.menton + 0.08 && q.ourlet < q.pied - 0.12, `${p.id} : ourlet ${q.ourlet}`)
+    assert.ok(q.sx > 0.7 && q.sx < 1.6 && q.sp > 0.6 && q.sp < 1.7, `${p.id} : carrure ${q.sx}, pieds ${q.sp}`)
+    assert.ok(q.cx > 0.4 && q.cx < 0.6 && q.px > 0.4 && q.px < 0.6, `${p.id} : centré`)
   }
 })
 
-test('les deux manches arrivent sur les poignets même avec une tunique ou une grenouillère', async () => {
-  const { MAINS } = await loadTs('src/lib/mains.ts')
-  const { HABITS, DEBUT_MANCHE } = await loadTs('src/lib/persos.ts')
-  const { cleManches } = await loadTs('src/lib/personnalise.ts')
-  // Centres des paumes relevés sur les images, en pixels dans la toile 300 × 440.
-  for (const [id, g, d] of [['f15', 90, 210], ['fi5', 86, 213], ['fi7', 78, 222], ['b1', 76, 224]]) {
-    assert.ok(Math.abs(MAINS[id][0] * 300 - g) < 3 && Math.abs(MAINS[id][2] * 300 - d) < 3, id)
-  }
-  for (const p of PERSOS) {
-    const [gx, gy, dx, dy] = MAINS[p.id]
-    for (const [nom, habit] of Object.entries(HABITS)) {
-      const [q] = accPieces(p, nom)
-      for (const [i, x, y, bord] of [[0, gx, gy, habit.gx], [1, dx, dy, habit.dx]]) {
-        const facteur = cleManches(q) ? q.manches[i] : 1
-        const fin = q.t + q.h * (DEBUT_MANCHE + (habit.my - DEBUT_MANCHE) * facteur)
-        assert.ok(Math.abs(q.l + q.w * bord - x) < 0.001, p.id + ' ' + nom)
-        assert.ok(fin >= y && fin <= y + 0.021, p.id + ' ' + nom + ' côté ' + i)
-      }
+test('tout ce qui se porte a son dessin porté, sa photo en boutique et son prix', () => {
+  for (const [place, noms] of Object.entries(PLACES))
+    for (const n of noms) {
+      assert.ok(ACCESSORIES.includes(n), n)
+      const it = SHOP.find((i) => i.key === `mode:${n}`)
+      assert.ok(it && it.cost > 0, `${n} n'est pas en boutique`)
+      assert.ok(existsSync(new URL(`${it.art}.webp`, ART)), `${it.art}.webp`)
+      if (!SUR_LE_CORPS.includes(place)) continue
+      const c = COUTURE[n]
+      assert.ok(c, `${n} : pas de dessin porté`)
+      assert.ok(c[0] >= 0 && c[1] >= 0 && c[2] <= LW && c[3] <= LH && c[2] > c[0] && c[3] > c[1], `${n} : ${c}`)
+      assert.ok(existsSync(new URL(`tenue/${n}.webp`, ART)), `tenue/${n}.webp`)
+      if (c[4]) assert.ok(existsSync(new URL(`tenue/${n}-p.webp`, ART)), `tenue/${n}-p.webp`)
     }
+})
+
+test('les prix de l’appli sont ceux de la base', () => {
+  const dossier = new URL('../supabase/migrations/', import.meta.url)
+  const base = {}
+  for (const f of readdirSync(dossier).sort())
+    if (/shop_catalog/.test(readFileSync(new URL(f, dossier), 'utf8')))
+      for (const m of readFileSync(new URL(f, dossier), 'utf8').matchAll(/\('(mode:\w+)',\s*(\d+)/g)) base[m[1]] = Number(m[2])
+  for (const i of SHOP) if (i.key.startsWith('mode:') && i.key in base) assert.equal(i.cost, base[i.key], i.key)
+  for (const i of SHOP) if (i.neuf) assert.ok(i.key in base, `${i.key} manque dans la base`)
+})
+
+test('un look de la collection se porte en entier, sans enlever le chapeau ni les lunettes', () => {
+  const base = mettre(mettre(mettre(lookOf('perso:k1'), 'bonnet'), 'robe'), 'montre')
+  for (const l of LOOKS) {
+    assert.ok(l.pieces.length >= 2, l.nom)
+    // deux pièces ne se disputent jamais la même place
+    assert.equal(new Set(l.pieces.map(placeDe)).size, l.pieces.length, l.nom)
+    const t = mettreTenue(base, l.pieces)
+    assert.deepEqual([...portes(t)].sort(), [...l.pieces, 'bonnet', 'montre'].sort(), l.nom)
+    // et il revient entier de l'avatar enregistré
+    assert.deepEqual(portes(lookOf(encodeLook(t))).sort(), portes(t).sort(), l.nom)
   }
+  for (const g of ['femme', 'homme', 'fille', 'garcon', 'bebe']) {
+    const noms = looksPour(g).map((l) => l.nom)
+    assert.ok(noms.length >= 8, g)
+    assert.equal(new Set(noms).size, noms.length, `${g} : deux fois le même look`)
+  }
+})
+
+test('sans rien de la boutique ni couleur changée, la figurine d’origine ; sinon une image par tenue', () => {
+  const nu = lookOf('perso:k3')
+  assert.equal(cleHabille({ ...nu, x: 0, y: 0, q: 0, n: 0, u: 0 }), '')
+  const a = cleHabille(mettre(nu, 'polo')), b = cleHabille(mettre(nu, 'noel'))
+  assert.ok(a && b && a !== b)
+  // un chapeau se pose par-dessus : il ne refait pas l'image
+  assert.equal(cleHabille(mettre(nu, 'bonnet')), cleHabille(nu))
+  assert.equal(porteDe(mettre(nu, 'velours')).robe, 'velours')
 })

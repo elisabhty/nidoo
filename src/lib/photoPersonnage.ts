@@ -18,8 +18,27 @@ export async function photoEnJpeg(fichier: Blob, max = 640): Promise<string> {
 
 /** Ce qu'on a lu sur la photo devient la présentation ; le style déjà choisi (même « je préfère ne pas dire ») reste. */
 export function presentationDePhoto(l: PhotoLue, avant: Presentation): Presentation {
-  return { ...avant, genre: avant.genre ?? l.style, age: l.age, cheveux: l.cheveux, teint: l.teint, lunettes: l.lunettes }
+  const rang = (liste: readonly string[], v?: string) => (v ? liste.indexOf(v) : -1)
+  const yeux = rang(YEUX_LUS, l.yeux), forme = rang(FORMES_LUES, l.forme), monture = rang(MONTURES_LUES, l.monture), voile = rang(VOILES_LUS, l.voile)
+  return {
+    genre: avant.genre ?? l.style, age: l.age, cheveux: l.cheveux, teint: l.teint, lunettes: l.lunettes,
+    longueur: l.longueur, texture: l.texture, coiffure: l.coiffure, nuance: l.nuance,
+    // une barbe ne se propose qu'à quelqu'un qui en a une, et jamais à une femme ni à un enfant
+    barbe: (avant.genre ?? l.style) === 'femme' || l.age === 'enfant' ? undefined : l.barbe,
+    // les yeux très foncés d'une figurine vont déjà avec des yeux marron ou noirs
+    yeux: yeux >= 1 && yeux <= 4 ? yeux + 1 : undefined,
+    rousseur: l.rousseur,
+    monture: l.lunettes ? [Math.max(0, forme) + 1, Math.max(0, monture)] : undefined,
+    voile: voile >= 0 ? voile + 1 : undefined,
+    vue: true,
+  }
 }
+
+// Les mots de lire-photo, dans l'ordre de nos palettes (YEUX, FORMES_LUNETTES, MONTURES et VOILES de personnalise.ts)
+export const YEUX_LUS = ['marron', 'noisette', 'vert', 'bleu', 'gris', 'noir'] as const
+export const FORMES_LUES = ['rondes', 'carrees', 'papillon'] as const
+export const MONTURES_LUES = ['noire', 'ecaille', 'doree', 'rouge', 'bleue', 'rose'] as const
+export const VOILES_LUS = ['rose', 'marine', 'beige', 'lilas', 'sauge', 'bordeaux', 'noir', 'blanc', 'moutarde', 'ciel'] as const
 
 /** Ce que dit Panda quand la photo n'a pas pu servir. */
 export function raisonPhoto(e: unknown): string {

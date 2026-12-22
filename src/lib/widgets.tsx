@@ -19,7 +19,7 @@ export const WIDGETS = NATIF_IOS
 
 const PREFIXE = 'nidoo.widgets.'
 /** À changer si la photo des bustes change (taille, cadrage) : tous seront refaits. */
-const VERSION_BUSTE = 'b2' // b2 : et le personnage en pied, pour « Notre maison »
+const VERSION_BUSTE = 'b3' // b2 : et le personnage en pied, pour « Notre maison » ; b3 : les figurines en haute définition, vraiment habillées
 const COTE = 240
 
 const lire = (cle: string) => {

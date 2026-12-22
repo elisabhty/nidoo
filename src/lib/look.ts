@@ -41,7 +41,9 @@ export const GLASSES = ['Sans', 'Rondes', 'Carrées', 'Soleil']
 export const BEARDS = ['Sans', 'Courte', 'Moustache', 'Longue']
 export const MOLES = ['Sans', 'Joue gauche', 'Joue droite', 'Au-dessus de la lèvre']
 /** Les accessoires achetés à la boutique du centre commercial (clé « mode:<nom> »). */
-export const ACCESSORIES = ['', 'bonnet', 'casquette', 'paille', 'fleurs', 'echarpe', 'lunettes', 'couronne', 'noeud', 'boucles', 'manteau', 'bottes', 'baskets', 'fourrure', 'trench', 'blazer', 'robe', 'jupe', 'short', 'colroule', 'chemise', 'mariniere', 'torsade', 'sweat', 'gilet', 'montre', 'jean']
+export const ACCESSORIES = ['', 'bonnet', 'casquette', 'paille', 'fleurs', 'echarpe', 'lunettes', 'couronne', 'noeud', 'boucles', 'manteau', 'bottes', 'baskets', 'fourrure', 'trench', 'blazer', 'robe', 'jupe', 'short', 'colroule', 'chemise', 'mariniere', 'torsade', 'sweat', 'gilet', 'montre', 'jean',
+  // la collection 2026 (22 déc.) — toujours à la suite : le numéro de chaque objet est enregistré dans les avatars
+  'losanges', 'polo', 'demizip', 'blouse', 'capuche', 'noel', 'bomber', 'chevrons', 'doudoune', 'perfecto', 'robemaille', 'velours', 'salopette', 'tonneau', 'cotele', 'satin', 'tailleur', 'minijupe', 'mocassins', 'babies', 'bottines', 'retro', 'sabots', 'cavalieres']
 
 /** Où se porte chaque chose de la boutique : une place par type, pour en porter plusieurs à la fois
  *  (un bonnet, une écharpe, une veste, une jupe et des bottes). Chaque place garde le numéro de l'objet
@@ -52,11 +54,11 @@ export const PLACES = {
   O: ['boucles'], // les oreilles
   C: ['echarpe'], // le cou
   P: ['montre'], // le poignet
-  H: ['colroule', 'chemise', 'mariniere', 'torsade', 'sweat', 'gilet'], // le haut
-  R: ['robe'], // la robe (haut et bas)
-  V: ['manteau', 'fourrure', 'trench', 'blazer'], // la veste, par-dessus
-  B: ['jupe', 'short', 'jean'], // le bas
-  S: ['bottes', 'baskets'], // les chaussures
+  H: ['colroule', 'chemise', 'mariniere', 'torsade', 'sweat', 'gilet', 'losanges', 'polo', 'demizip', 'blouse', 'capuche', 'noel'], // le haut
+  R: ['robe', 'robemaille', 'velours', 'salopette'], // la robe, la salopette (haut et bas)
+  V: ['manteau', 'fourrure', 'trench', 'blazer', 'bomber', 'chevrons', 'doudoune', 'perfecto'], // la veste, par-dessus
+  B: ['jupe', 'short', 'jean', 'tonneau', 'cotele', 'satin', 'tailleur', 'minijupe'], // le bas
+  S: ['bottes', 'baskets', 'mocassins', 'babies', 'bottines', 'retro', 'sabots', 'cavalieres'], // les chaussures
 } as const
 export type Place = keyof typeof PLACES
 export const ORDRE_PLACES = Object.keys(PLACES) as Place[]
@@ -78,6 +80,9 @@ export function enlever(look: Look, acc: string): Look {
   const pl = placeDe(acc)
   return pl && porteA(look, pl) === acc ? { ...look, v: 0, [pl]: 0 } : look
 }
+/** Une tenue entière (un look de la boutique) : elle remplace ce qu'on porte sur le corps ; le chapeau, les lunettes,
+ *  les boucles, l'écharpe et la montre restent. */
+export const mettreTenue = (look: Look, pieces: readonly string[]): Look => pieces.reduce(mettre, { ...look, v: 0, H: 0, R: 0, V: 0, B: 0, S: 0 })
 export const toutEnlever = (look: Look): Look => ({ ...look, v: 0, ...Object.fromEntries(ORDRE_PLACES.map((pl) => [pl, 0])) })
 
 export type Look = {
@@ -97,7 +102,7 @@ export type Look = {
   v?: number // accessoire de la boutique (0 : aucun)
   k?: number // la figurine choisie (1…), 0 : celle qui ressemble le plus à l'ancien personnage dessiné
   // personnaliser la figurine (0 : comme elle est)
-  q?: number // couleur de peau : 0 = la sienne, sinon le numéro de l’image (<id>-t<q>.webp, voir peaux.ts)
+  q?: number // couleur de peau : 0 = la sienne, sinon son numéro dans peaux.ts
   x?: number // couleur des cheveux ou du voile
   y?: number // couleur des yeux
   n?: number // nez

@@ -314,7 +314,7 @@ export const BROSSAGE_RECOMPENSE = true
 // ───────── Le centre commercial ─────────
 
 export type Shop = 'superette' | 'animalerie' | 'boutique'
-export type ShopItem = { key: string; name: string; cost: number; art: string; shop: Shop; group: string; qty?: number; text?: string }
+export type ShopItem = { key: string; name: string; cost: number; art: string; shop: Shop; group: string; qty?: number; text?: string; /** arrivé avec la dernière collection */ neuf?: boolean }
 /** Les mêmes prix que la base (private.shop_catalog). */
 export const SHOP: ShopItem[] = [
   { key: 'friandises', name: 'Friandises', cost: 8, qty: 5, art: 'shop-friandises', shop: 'superette', group: 'Pour le compagnon', text: '5 friandises · +3 ♥ chacune' },
@@ -348,15 +348,59 @@ export const SHOP: ShopItem[] = [
   { key: 'mode:gilet', name: 'Gilet à perles', cost: 18, art: 'mode-gilet', shop: 'boutique', group: 'Hauts' },
   { key: 'mode:mariniere', name: 'Marinière', cost: 16, art: 'mode-mariniere', shop: 'boutique', group: 'Hauts' },
   { key: 'mode:sweat', name: 'Sweat gris', cost: 14, art: 'mode-sweat', shop: 'boutique', group: 'Hauts' },
+  { key: 'mode:losanges', name: 'Pull à losanges', cost: 22, art: 'mode-losanges', shop: 'boutique', group: 'Hauts', neuf: true },
+  { key: 'mode:polo', name: 'Polo en maille', cost: 18, art: 'mode-polo', shop: 'boutique', group: 'Hauts', neuf: true },
+  { key: 'mode:demizip', name: 'Polaire zippée', cost: 18, art: 'mode-demizip', shop: 'boutique', group: 'Hauts', neuf: true },
+  { key: 'mode:blouse', name: 'Blouse à nœud', cost: 20, art: 'mode-blouse', shop: 'boutique', group: 'Hauts', neuf: true },
+  { key: 'mode:capuche', name: 'Sweat à capuche', cost: 18, art: 'mode-capuche', shop: 'boutique', group: 'Hauts', neuf: true },
+  { key: 'mode:noel', name: 'Pull de Noël', cost: 20, art: 'mode-noel', shop: 'boutique', group: 'Hauts', neuf: true },
   { key: 'mode:manteau', name: 'Manteau à brandebourgs', cost: 25, art: 'mode-manteau', shop: 'boutique', group: 'Manteaux et vestes' },
   { key: 'mode:fourrure', name: 'Manteau fausse fourrure', cost: 30, art: 'mode-fourrure', shop: 'boutique', group: 'Manteaux et vestes' },
   { key: 'mode:trench', name: 'Trench ceinturé', cost: 28, art: 'mode-trench', shop: 'boutique', group: 'Manteaux et vestes' },
   { key: 'mode:blazer', name: 'Blazer oversize', cost: 24, art: 'mode-blazer', shop: 'boutique', group: 'Manteaux et vestes' },
-  { key: 'mode:robe', name: 'Robe à bretelles', cost: 22, art: 'mode-robe', shop: 'boutique', group: 'Robes' },
+  { key: 'mode:bomber', name: 'Bomber façon daim', cost: 30, art: 'mode-bomber', shop: 'boutique', group: 'Manteaux et vestes', neuf: true },
+  { key: 'mode:chevrons', name: 'Long manteau à chevrons', cost: 34, art: 'mode-chevrons', shop: 'boutique', group: 'Manteaux et vestes', neuf: true },
+  { key: 'mode:doudoune', name: 'Doudoune bordeaux', cost: 30, art: 'mode-doudoune', shop: 'boutique', group: 'Manteaux et vestes', neuf: true },
+  { key: 'mode:perfecto', name: 'Blouson de motard', cost: 28, art: 'mode-perfecto', shop: 'boutique', group: 'Manteaux et vestes', neuf: true },
+  { key: 'mode:robe', name: 'Robe à bretelles', cost: 22, art: 'mode-robe', shop: 'boutique', group: 'Robes et salopettes' },
+  { key: 'mode:robemaille', name: 'Robe en maille', cost: 24, art: 'mode-robemaille', shop: 'boutique', group: 'Robes et salopettes', neuf: true },
+  { key: 'mode:velours', name: 'Robe en velours', cost: 28, art: 'mode-velours', shop: 'boutique', group: 'Robes et salopettes', neuf: true },
+  { key: 'mode:salopette', name: 'Salopette en jean', cost: 26, art: 'mode-salopette', shop: 'boutique', group: 'Robes et salopettes', neuf: true },
   { key: 'mode:jupe', name: 'Jupe plissée', cost: 18, art: 'mode-jupe', shop: 'boutique', group: 'Bas' },
   { key: 'mode:short', name: 'Short en jean', cost: 16, art: 'mode-short', shop: 'boutique', group: 'Bas' },
   { key: 'mode:jean', name: 'Jean large', cost: 22, art: 'mode-jean', shop: 'boutique', group: 'Bas' },
+  { key: 'mode:tonneau', name: 'Jean tonneau écru', cost: 22, art: 'mode-tonneau', shop: 'boutique', group: 'Bas', neuf: true },
+  { key: 'mode:cotele', name: 'Pantalon côtelé', cost: 22, art: 'mode-cotele', shop: 'boutique', group: 'Bas', neuf: true },
+  { key: 'mode:satin', name: 'Jupe en satin', cost: 22, art: 'mode-satin', shop: 'boutique', group: 'Bas', neuf: true },
+  { key: 'mode:tailleur', name: 'Pantalon tailleur', cost: 24, art: 'mode-tailleur', shop: 'boutique', group: 'Bas', neuf: true },
+  { key: 'mode:minijupe', name: 'Mini-jupe noire', cost: 18, art: 'mode-minijupe', shop: 'boutique', group: 'Bas', neuf: true },
   { key: 'mode:bottes', name: 'Bottes de pluie', cost: 14, art: 'mode-bottes', shop: 'boutique', group: 'Chaussures' },
   { key: 'mode:baskets', name: 'Baskets roses', cost: 12, art: 'mode-baskets', shop: 'boutique', group: 'Chaussures' },
+  { key: 'mode:mocassins', name: 'Mocassins bordeaux', cost: 18, art: 'mode-mocassins', shop: 'boutique', group: 'Chaussures', neuf: true },
+  { key: 'mode:babies', name: 'Babies rouges', cost: 16, art: 'mode-babies', shop: 'boutique', group: 'Chaussures', neuf: true },
+  { key: 'mode:bottines', name: 'Bottines noires', cost: 20, art: 'mode-bottines', shop: 'boutique', group: 'Chaussures', neuf: true },
+  { key: 'mode:retro', name: 'Baskets rétro', cost: 20, art: 'mode-retro', shop: 'boutique', group: 'Chaussures', neuf: true },
+  { key: 'mode:sabots', name: 'Sabots en daim', cost: 18, art: 'mode-sabots', shop: 'boutique', group: 'Chaussures', neuf: true },
+  { key: 'mode:cavalieres', name: 'Bottes cavalières', cost: 24, art: 'mode-cavalieres', shop: 'boutique', group: 'Chaussures', neuf: true },
 ]
+/** Les looks de la collection (la boutique les montre sur son propre personnage) : des pièces qui vont ensemble.
+ *  `pour` : à qui on les propose d'abord (tout le monde peut tout porter, dans les rayons). */
+export type LookBoutique = { nom: string; pieces: string[]; pour?: 'femme' | 'homme' }
+export const LOOKS: LookBoutique[] = [
+  { nom: 'Week-end', pieces: ['losanges', 'tonneau', 'mocassins'] },
+  { nom: 'En ville', pieces: ['trench', 'mariniere', 'jean', 'retro'] },
+  { nom: 'Réveillon', pieces: ['velours', 'babies'], pour: 'femme' },
+  { nom: 'Réveillon', pieces: ['blazer', 'colroule', 'tailleur', 'bottines'], pour: 'homme' },
+  { nom: 'Rock', pieces: ['perfecto', 'blouse', 'minijupe', 'cavalieres'], pour: 'femme' },
+  { nom: 'Rock', pieces: ['perfecto', 'sweat', 'jean', 'bottines'], pour: 'homme' },
+  { nom: 'Cocooning', pieces: ['capuche', 'cotele', 'sabots'] },
+  { nom: 'Grand froid', pieces: ['doudoune', 'torsade', 'tonneau', 'bottines'] },
+  { nom: 'Sous le sapin', pieces: ['noel', 'satin', 'bottines'], pour: 'femme' },
+  { nom: 'Sous le sapin', pieces: ['noel', 'cotele', 'mocassins'], pour: 'homme' },
+  { nom: 'Bureau', pieces: ['chevrons', 'polo', 'tailleur', 'mocassins'] },
+  { nom: 'Atelier', pieces: ['salopette', 'retro'] },
+  { nom: 'Automne', pieces: ['bomber', 'demizip', 'jean', 'retro'] },
+]
+/** Ceux qu'on montre à cette figurine (son groupe : femme, fille, homme, garcon, bebe). */
+export const looksPour = (groupe: string) => LOOKS.filter((l) => !l.pour || l.pour === (groupe === 'femme' || groupe === 'fille' ? 'femme' : 'homme'))
 export const shopItem = (k: string) => SHOP.find((i) => i.key === k)

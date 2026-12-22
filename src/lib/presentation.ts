@@ -5,7 +5,22 @@
 export type Genre = 'femme' | 'homme' | 'neutre'
 export type Age = 'enfant' | 'ado' | 'jeune' | 'adulte' | 'senior'
 export type Cheveux = 'blond' | 'roux' | 'brun' | 'noir' | 'gris' | 'voile' | 'chauve'
-export type Presentation = { genre?: Genre; age?: Age; cheveux?: Cheveux; teint?: number; lunettes?: boolean }
+/** Ce qu'une photo dit de plus (22 déc., Elisa : « on va mettre une photo et ça va proposer le personnage en fonction ») :
+ *  la longueur, le mouvement et la coiffure des cheveux, la barbe — ce qui fait qu'on se reconnaît. */
+export type Longueur = 'ras' | 'court' | 'milong' | 'long'
+export type Texture = 'raide' | 'ondule' | 'boucle' | 'crepu'
+export type Coiffure = 'libre' | 'attache' | 'queue' | 'tresses' | 'locks' | 'frange'
+export type Barbe = 'non' | 'moustache' | 'courte' | 'longue'
+export type Presentation = {
+  genre?: Genre; age?: Age; cheveux?: Cheveux; teint?: number; lunettes?: boolean
+  longueur?: Longueur; texture?: Texture; coiffure?: Coiffure; barbe?: Barbe
+  /** la nuance de ses cheveux (châtain clair ou brun foncé, blond clair, gris ou blancs) */
+  nuance?: 'clair' | 'moyen' | 'fonce'
+  /** la couleur des yeux (YEUX de personnalise.ts, à partir de 1), des taches de rousseur, la monture (forme, couleur), le voile */
+  yeux?: number; rousseur?: boolean; monture?: [number, number]; voile?: number
+  /** lu sur une photo (elle seule dit la coupe) : on propose alors les plus ressemblants */
+  vue?: boolean
+}
 
 export const GENRES: { key: Genre; label: string }[] = [
   { key: 'femme', label: 'Une femme' },
@@ -39,6 +54,54 @@ export const TEINTS = [
 
 /** Reteindre des cheveux : le numéro de la couleur dans CHEVEUX (personnalise.ts), à partir de 1. */
 const TEINTURE: Partial<Record<Cheveux, number>> = { noir: 1, brun: 3, blond: 4, roux: 6, gris: 7 }
+/** Les brunes et les bruns dont les cheveux sont plutôt châtains (les autres : foncés). */
+const CHATAINS = ['f08', 'f10', 'h02', 'h15', 'fa1', 'ga5']
+function teinture(pr: Presentation): number {
+  if (pr.cheveux === 'brun' && pr.nuance === 'fonce') return 2
+  if (pr.cheveux === 'blond' && pr.nuance === 'clair') return 5
+  if (pr.cheveux === 'gris' && pr.nuance === 'clair') return 8
+  return TEINTURE[pr.cheveux!] ?? 0
+}
+
+/** Les cheveux de chaque figurine : longueur, mouvement, coiffure ; puis sa barbe. (Les voiles et les crânes nus n'y sont pas.) */
+const TRAITS: Record<string, [Longueur, Texture, Coiffure, Barbe?]> = {
+  f01: ['long', 'raide', 'libre'], f02: ['long', 'ondule', 'libre'], f03: ['long', 'ondule', 'libre'], f05: ['milong', 'crepu', 'libre'], f06: ['long', 'crepu', 'tresses'],
+  f07: ['court', 'raide', 'libre'], f08: ['long', 'ondule', 'attache'], f09: ['milong', 'raide', 'frange'], f10: ['milong', 'raide', 'frange'], f11: ['long', 'raide', 'tresses'],
+  f12: ['court', 'crepu', 'libre'], f13: ['long', 'ondule', 'queue'], f14: ['long', 'boucle', 'libre'], f15: ['long', 'raide', 'libre'], f17: ['long', 'raide', 'attache'],
+  f18: ['milong', 'crepu', 'locks'], f19: ['long', 'boucle', 'libre'],
+  gf1: ['court', 'boucle', 'libre'], gf2: ['long', 'raide', 'attache'], gf3: ['milong', 'raide', 'libre'], gf5: ['court', 'crepu', 'libre'],
+  h01: ['court', 'ondule', 'libre'], h02: ['court', 'raide', 'libre', 'courte'], h03: ['court', 'ondule', 'libre', 'courte'], h04: ['court', 'crepu', 'libre'], h05: ['ras', 'crepu', 'libre', 'courte'],
+  h06: ['court', 'raide', 'frange'], h07: ['court', 'ondule', 'libre', 'longue'], h08: ['ras', 'raide', 'libre'], h09: ['long', 'raide', 'attache', 'longue'], h10: ['court', 'crepu', 'libre'],
+  h11: ['court', 'ondule', 'libre', 'moustache'], h12: ['long', 'crepu', 'locks', 'courte'], h13: ['court', 'boucle', 'libre'], h14: ['court', 'boucle', 'libre', 'courte'], h15: ['court', 'raide', 'libre', 'longue'],
+  h16: ['court', 'crepu', 'locks'], h17: ['ras', 'raide', 'libre'], h18: ['ras', 'crepu', 'libre'], h19: ['ras', 'crepu', 'libre'],
+  gm1: ['ras', 'raide', 'libre', 'moustache'], gm2: ['court', 'ondule', 'libre', 'courte'], gm3: ['court', 'raide', 'libre', 'moustache'], gm4: ['court', 'crepu', 'libre', 'courte'],
+  gm5: ['ras', 'raide', 'libre', 'courte'], gm6: ['court', 'raide', 'libre'],
+  fi1: ['long', 'raide', 'queue'], fi2: ['milong', 'boucle', 'libre'], fi3: ['long', 'raide', 'libre'], fi4: ['milong', 'crepu', 'attache'], fi5: ['long', 'crepu', 'tresses'], fi6: ['milong', 'raide', 'frange'],
+  fi7: ['milong', 'raide', 'queue'], fa1: ['long', 'ondule', 'queue'], fa3: ['long', 'raide', 'libre'], fa4: ['long', 'boucle', 'libre'], fa5: ['long', 'raide', 'tresses'], fa6: ['court', 'crepu', 'libre'],
+  gi1: ['court', 'ondule', 'libre'], gi2: ['court', 'raide', 'libre'], gi3: ['court', 'ondule', 'libre'], gi4: ['court', 'crepu', 'libre'], gi5: ['ras', 'crepu', 'libre'], gi6: ['court', 'raide', 'frange'], gi7: ['court', 'crepu', 'libre'],
+  ga1: ['court', 'ondule', 'libre'], ga2: ['court', 'boucle', 'libre'], ga3: ['court', 'crepu', 'libre'], ga4: ['court', 'crepu', 'locks'], ga5: ['milong', 'ondule', 'libre'], ga6: ['court', 'raide', 'libre'],
+}
+const LONGUEURS: Longueur[] = ['ras', 'court', 'milong', 'long']
+const TEXTURES: Texture[] = ['raide', 'ondule', 'boucle', 'crepu']
+
+/** Combien ses cheveux et sa barbe ressemblent à ceux de la photo. */
+export function noterCoupe(pr: Presentation, id: string, chauveOuVoile: boolean): number {
+  let s = 0
+  const t = TRAITS[id]
+  if (pr.barbe) {
+    const b = t?.[3] ?? 'non'
+    if (b === pr.barbe) s += pr.barbe === 'non' ? 2 : 4
+    else if (b === 'non' || pr.barbe === 'non') s -= 5
+    else s += b === 'moustache' || pr.barbe === 'moustache' ? -1.5 : 2.5
+  }
+  if (chauveOuVoile || !t || pr.cheveux === 'voile' || pr.cheveux === 'chauve') return s
+  if (pr.longueur) s += [3.2, 0.2, -2.4, -4][Math.abs(LONGUEURS.indexOf(pr.longueur) - LONGUEURS.indexOf(t[0]))]
+  if (pr.texture) s += [2.6, 1, -1.2, -2.4][Math.abs(TEXTURES.indexOf(pr.texture) - TEXTURES.indexOf(t[1]))]
+  // lâchés avec ou sans frange, c'est presque pareil ; un chignon, des tresses ou des locks, ça change tout
+  const laches = (c: Coiffure) => c === 'libre' || c === 'frange'
+  if (pr.coiffure) s += pr.coiffure === t[2] ? 2.4 : laches(pr.coiffure) && laches(t[2]) ? 0 : -2
+  return s
+}
 
 type Fig = { id: string; g: string; a: number; t: number; c: string; l?: boolean; b?: boolean; s?: boolean; v?: boolean }
 type AutresPeaux = Record<string, { t: number; b: number }[]>
@@ -71,21 +134,29 @@ export function noterFigurine(pr: Presentation, f: Fig, peaux: AutresPeaux): { s
   // l'âge
   if (pr.age === 'enfant') score += f.a === 2 ? 6 : -6
   else if (pr.age === 'ado') score += f.a === 1 ? 6 : -6
-  else if (pr.age === 'senior') score += f.s ? 6 : -4
+  else if (pr.age === 'senior') score += f.s ? 6 : -8
   else if (pr.age) score += f.s ? -6 : 2
   // les cheveux : ceux de la figurine, sinon on les reteint (x : numéro dans CHEVEUX de personnalise.ts, à partir de 1)
   let x = 0
   if (pr.cheveux) {
-    if (f.c === pr.cheveux) score += 5
+    if (f.c === pr.cheveux) {
+      score += 5
+      // brune elle aussi, mais pas de la même nuance : on l'ajuste
+      if (pr.cheveux === 'brun' && ((pr.nuance === 'fonce' && CHATAINS.includes(f.id)) || (pr.nuance === 'clair' && !CHATAINS.includes(f.id)))) {
+        x = teinture(pr)
+        score -= 1.2
+      }
+    }
     else if (pr.cheveux === 'chauve' && f.c === 'gris') score += 1
     else if (pr.cheveux === 'voile' || f.c === 'voile' || pr.cheveux === 'chauve' || f.c === 'chauve') score -= 6
     else {
-      x = TEINTURE[pr.cheveux] ?? 0
-      score += 2
+      x = teinture(pr)
+      score += 3.2 // la teinture est fidèle : la bonne coupe compte plus que la couleur d'origine
     }
   } else if (f.c === 'voile' || f.c === 'chauve') score -= 1.5
   // les lunettes
-  if (pr.lunettes !== undefined) score += !!f.l === pr.lunettes ? 2.5 : -1.5
+  // (celles d'une figurine ne s'enlèvent pas ; à une figurine sans lunettes, on en met)
+  if (pr.lunettes !== undefined) score += !!f.l === pr.lunettes ? 2.5 : f.l ? -4 : -0.5
   // la peau : la sienne, ou une autre image de la même figurine
   let q = 0
   if (pr.teint !== undefined) {
@@ -95,9 +166,12 @@ export function noterFigurine(pr: Presentation, f: Fig, peaux: AutresPeaux): { s
       if (autre) {
         q = autre.t
         score += 2.4
-      } else score -= Math.abs(f.t - pr.teint) * 1.5
+      } else score -= [0, 0.4, 3, 4.5, 6][Math.abs(f.t - pr.teint)]
     }
   }
+  score += noterCoupe(pr, f.id, f.c === 'voile' || f.c === 'chauve')
+  // un voile d'une autre couleur : on lui donne la sienne
+  if (f.c === 'voile' && pr.cheveux === 'voile' && pr.voile) x = pr.voile
   return { score, q, x }
 }
 
@@ -116,16 +190,57 @@ export function groupePour(pr: Presentation): string | null {
  * et la couleur des cheveux si on doit les reteindre (x, 0 : les siens).
  * `hasard` (entre 0 et 1) départage deux figurines aussi ressemblantes.
  */
-export function figurinePour(pr: Presentation, figurines: Fig[], peaux: AutresPeaux, hasard: () => number = Math.random): { k: number; a: number; q: number; x: number } | null {
-  let meilleur: { k: number; a: number; q: number; x: number; score: number } | null = null
+export function figurinePour(pr: Presentation, figurines: Fig[], peaux: AutresPeaux, hasard: () => number = Math.random): Proposee | null {
+  return figurinesPour(pr, figurines, peaux, 1, hasard)[0] ?? null
+}
+
+export type Proposee = { k: number; a: number; q: number; x: number }
+
+/** Les `n` figurines les plus ressemblantes, de la meilleure à la moins bonne. */
+export function figurinesPour(pr: Presentation, figurines: Fig[], peaux: AutresPeaux, n: number, hasard: () => number = Math.random): Proposee[] {
+  const notes: (Proposee & { score: number })[] = []
   for (let i = 0; i < figurines.length; i++) {
     const f = figurines[i]
     // le vitiligo ne se devine pas : ces figurines-là, on les choisit soi-même dans la galerie
     if (f.v) continue
-    const n = noterFigurine(pr, f, peaux)
-    if (!n) continue
-    const score = n.score + hasard() * 0.6
-    if (!meilleur || score > meilleur.score) meilleur = { k: i + 1, a: f.a, q: n.q, x: n.x, score }
+    const note = noterFigurine(pr, f, peaux)
+    if (!note) continue
+    notes.push({ k: i + 1, a: f.a, q: note.q, x: note.x, score: note.score + hasard() * 0.6 })
   }
-  return meilleur && { k: meilleur.k, a: meilleur.a, q: meilleur.q, x: meilleur.x }
+  return notes.sort((a, b) => b.score - a.score).slice(0, n).map(({ k, a, q, x }) => ({ k, a, q, x }))
+}
+
+/** Les petites touches qui finissent de lui ressembler : ses yeux, ses taches de rousseur, ses lunettes (si la figurine n'en
+ *  porte pas déjà). Ce sont des champs du look (y, f, j, w). */
+export function touches(pr: Presentation, aDesLunettes: boolean): { y: number; f: number; j: number; w: number } {
+  return {
+    y: pr.yeux ?? 0,
+    f: pr.rousseur ? 1 : 0,
+    j: pr.lunettes && !aDesLunettes ? pr.monture?.[0] ?? 1 : 0,
+    w: pr.lunettes && !aDesLunettes ? pr.monture?.[1] ?? 0 : 0,
+  }
+}
+
+/** Ce que Mochi a reconnu sur la photo, dit gentiment (« J'ai reconnu tes longues boucles brunes et tes lunettes ! »).
+ *  Jamais l'âge, la peau ni l'absence de cheveux : ça se voit sur le personnage, ça ne se commente pas. '' : rien à dire. */
+export function decrire(pr: Presentation): string {
+  const mots: string[] = []
+  if (pr.cheveux === 'voile') mots.push('ton voile')
+  else if (pr.cheveux && pr.cheveux !== 'chauve') {
+    const boucles = pr.texture === 'boucle' || pr.texture === 'crepu'
+    const [ils, elles] = { blond: ['blonds', 'blondes'], roux: ['roux', 'rousses'], brun: ['bruns', 'brunes'], noir: ['noirs', 'noires'], gris: ['argentés', 'argentées'] }[pr.cheveux as 'blond']
+    if (pr.coiffure === 'tresses') mots.push('tes tresses')
+    else if (pr.coiffure === 'locks') mots.push('tes locks')
+    else if (pr.coiffure === 'queue') mots.push('ta queue de cheval')
+    else if (boucles && pr.longueur !== 'ras') mots.push(`tes ${pr.longueur === 'long' ? 'longues ' : ''}boucles ${elles}`)
+    else if (pr.longueur === 'long' && pr.coiffure !== 'attache') mots.push(`tes longs cheveux ${ils}`)
+    else mots.push(`tes cheveux ${ils}`)
+  }
+  if (pr.barbe === 'moustache') mots.push('ta moustache')
+  else if (pr.barbe === 'courte' || pr.barbe === 'longue') mots.push('ta barbe')
+  if (pr.lunettes) mots.push('tes lunettes')
+  if (pr.rousseur) mots.push('tes taches de rousseur')
+  if (!mots.length) return ''
+  const m = mots.slice(0, 3)
+  return `J’ai reconnu ${m.length === 1 ? m[0] : `${m.slice(0, -1).join(', ')} et ${m[m.length - 1]}`}\u00a0!`
 }

@@ -1,0 +1,28 @@
+-- La collection 2026 de la boutique (22 déc. 2026, Elisa : « génère des vêtements […] mode 2026 ») : 24 pièces en plus,
+-- aux mêmes prix que src/lib/data.ts (SHOP). Rien n'est retiré : les habits déjà achetés gardent leur clé.
+insert into private.shop_catalog (key, cost, qty) values
+  ('mode:losanges', 22, null),
+  ('mode:polo', 18, null),
+  ('mode:demizip', 18, null),
+  ('mode:blouse', 20, null),
+  ('mode:capuche', 18, null),
+  ('mode:noel', 20, null),
+  ('mode:bomber', 30, null),
+  ('mode:chevrons', 34, null),
+  ('mode:doudoune', 30, null),
+  ('mode:perfecto', 28, null),
+  ('mode:robemaille', 24, null),
+  ('mode:velours', 28, null),
+  ('mode:salopette', 26, null),
+  ('mode:tonneau', 22, null),
+  ('mode:cotele', 22, null),
+  ('mode:satin', 22, null),
+  ('mode:tailleur', 24, null),
+  ('mode:minijupe', 18, null),
+  ('mode:mocassins', 18, null),
+  ('mode:babies', 16, null),
+  ('mode:bottines', 20, null),
+  ('mode:retro', 20, null),
+  ('mode:sabots', 18, null),
+  ('mode:cavalieres', 24, null)
+on conflict (key) do update set cost = excluded.cost, qty = excluded.qty;

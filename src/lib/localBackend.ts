@@ -996,7 +996,7 @@ export function createLocalBackend(): Backend {
     async lirePhoto(image) {
       await new Promise((ok) => setTimeout(ok, 1400))
       if (!/^data:image\//.test(image)) throw new Error('photo')
-      return { style: 'femme', age: 'jeune', cheveux: 'brun', teint: 2, lunettes: false }
+      return { style: 'femme', age: 'jeune', cheveux: 'brun', teint: 2, lunettes: false, longueur: 'long', texture: 'boucle', coiffure: 'libre', barbe: 'non', yeux: 'noisette', rousseur: false }
     },
 
     // Une recette lue, en démo : le gratin de pâtes au Boursin d'une vidéo TikTok (le vrai travail : lire-lien)

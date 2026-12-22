@@ -9,6 +9,7 @@ import { CompagnonIci, Habitant, IleNid, MA_FENETRE, MochiALaCle, NomDecor, Plaq
 import { Bulle, Parcours, Titre, type Pied } from '../components/parcours'
 import { PetFigure } from '../components/pet'
 import { ProfileStep } from '../components/pickers'
+import { lookPropose as lookDe, Ressemblance, type Onglet } from '../components/ressemblance'
 import { Present, Scene, vueFenetre, type Vue } from '../components/scene'
 import { TourneCle } from '../components/tourneCle'
 import { Avatar, Sheet } from '../components/ui'
@@ -26,15 +27,16 @@ import { coeurs, confettis, petille } from '../lib/fete'
 import { choc, select as cran, success, tap, warn } from '../lib/haptic'
 import { avance, preparerInstallation } from '../lib/installation'
 import { invitationEnAttente, lienVersAppli, oublierInvitation, retenirDemande, SITE_SUR_IPHONE, useInvitationRecue, type InvitationRecue } from '../lib/invitationRecue'
-import { encodeLook, lookOf, randomLook } from '../lib/look'
+import { encodeLook, lookOf, randomLook, type Look } from '../lib/look'
 import { FENETRES } from '../lib/maisonNuit'
 import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
 import { attendreAuNid } from '../lib/nid'
+import { habiller } from '../lib/habille'
 import { PEAUX } from '../lib/peaux'
-import { persoImg } from '../lib/personnalise'
+import { peauProche, persoImg, skinLab } from '../lib/personnalise'
 import { PERSOS, persoOf } from '../lib/persos'
 import { photoEnJpeg, presentationDePhoto, raisonPhoto } from '../lib/photoPersonnage'
-import { figurinePour, noterFigurine, type Presentation } from '../lib/presentation'
+import { decrire, figurinePour, figurinesPour, noterFigurine, type Presentation } from '../lib/presentation'
 import { partagerTexte, shareInvite } from '../lib/share'
 import { jouer, note, precharger, sonCompagnon, toc } from '../lib/sons'
 import { useStore } from '../lib/store'
@@ -349,6 +351,18 @@ type Brouillon = {
   code: string; invitePar: string; apercu: Apercu | null; name: string; avatar: string; color: string; ne: Naissance; pres: Presentation; persoPret: boolean; propose: string; compagnonVu?: boolean
 }
 
+/** Mochi regarde la photo : il dit ce qu'il cherche, on ne se demande pas si ça avance. */
+const CE_QUIL_REGARDE = ['Je regarde ta photo…', 'Tes cheveux…', 'Tes yeux…', 'Ton sourire…', `Je te cherche parmi ${PERSOS.length} personnages…`]
+function Regarde() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    if (i >= CE_QUIL_REGARDE.length - 1) return
+    const t = window.setTimeout(() => setI(i + 1), i ? 1050 : 1300)
+    return () => window.clearTimeout(t)
+  }, [i])
+  return <p key={i} className="pc-bulle mb-0!" role="status">{CE_QUIL_REGARDE[i]}</p>
+}
+
 export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const { api, open, toast, reload, connecter, circles } = useStore()
   // arrivé par un lien d'invitation : le code et qui invite (« ?de=Marie », maquette de l'invitation, 9 déc.)
@@ -401,7 +415,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // se présenter, pour qu'on propose la figurine qui ressemble
   const [pres, setPres] = useState<Presentation>(repris?.pres ?? {})
   // ton personnage à partir d'une photo : la photo (réduite) le temps de la lecture, puis ce que Panda en dit
-  const [lecture, setLecture] = useState<{ etat: 'lit' | 'ok' | 'erreur'; photo?: string; msg?: string } | null>(null)
+  const [lecture, setLecture] = useState<{ etat: 'lit' | 'ok' | 'erreur'; photo?: string; msg?: string; depuis?: DOMRect | null } | null>(null)
+  /** l'ajustement en cours sous le personnage, et ce qu'on a corrigé soi-même (gardé en changeant de proposition) */
+  const [onglet, setOnglet] = useState<Onglet>('moi')
+  const [retouche, setRetouche] = useState<{ x?: number; peau?: boolean }>({})
   const [galerieOuverte, setGalerieOuverte] = useState(false)
   // le personnage ne se montre qu'une fois créé d'après une photo, ou choisi (Elisa, 12 déc. : « il faut pas que le
   // personnage apparaisse avant, alors qu'il ne ressemble pas du tout »)
@@ -415,13 +432,20 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       photo = await photoEnJpeg(f)
       setLecture({ etat: 'lit', photo })
       const l = await api.lirePhoto(photo)
-      // la figurine qui ressemble à la photo prend la place, au milieu
+      // la figurine qui ressemble à la photo prend la place, au milieu ; la photo va se ranger à côté des propositions
       const nouvelle = presentationDePhoto(l, pres)
-      setPres(nouvelle)
-      propose.current = JSON.stringify(nouvelle)
-      const fig = proposition(nouvelle)
-      if (fig) setAvatar((v) => encodeLook({ ...lookOf(v), k: fig.k, a: fig.a, q: fig.q, x: fig.x, p: 0 }))
-      setLecture({ etat: 'ok' })
+      dire(nouvelle)
+      const [fig] = plusProches(nouvelle, 1)
+      if (fig) {
+        const look = lookDe(lookOf(avatar), fig, nouvelle)
+        // il n'apparaît qu'une fois dessiné : pas de place vide sous les confettis
+        await Promise.race([habiller(look).catch(() => ''), new Promise((ok) => window.setTimeout(ok, 1800))])
+        setAvatar(encodeLook(look))
+      }
+      setOnglet('moi')
+      setRetouche({})
+      const rond = container.current?.querySelector('.pc-photo')?.getBoundingClientRect() ?? null
+      setLecture({ etat: 'ok', photo, depuis: rond })
       setPersoPret(true)
       success()
       confettis()
@@ -437,6 +461,36 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     return () => ((g = (g * 48271) % 2147483647), g / 2147483647)
   }
   const proposition = (p: Presentation) => figurinePour(p, PERSOS, PEAUX, hasard())
+  /** la galerie : les plus ressemblants d'abord, dès qu'on sait quelque chose de lui */
+  const galerie = useMemo(() => PERSOS.map((perso, index) => ({ perso, index, n: noterFigurine(pres, perso, PEAUX)?.score ?? -99 })).sort((a, b) => b.n - a.n || a.index - b.index), [pres])
+  const plusProches = (p: Presentation, n: number) => figurinesPour(p, PERSOS, PEAUX, n, hasard())
+  /** ce qu'on sait de lui change, sans que le personnage choisi soit remplacé à l'écran suivant */
+  const dire = (p: Presentation) => { setPres(p); propose.current = JSON.stringify(p) }
+  // les trois plus ressemblants, seulement après une photo (elle seule dit la coupe)
+  const proches = useMemo(() => (pres.vue ? plusProches(pres, 3).map((f) => encodeLook(lookDe(lookOf(avatar), f, pres))) : []), [pres]) // eslint-disable-line react-hooks/exhaustive-deps
+  const choisirProche = (a: string) => setAvatar((v) => {
+    const avant = lookOf(v), look = lookOf(a), p = persoOf(look)
+    // il garde la peau et la couleur de cheveux qu'on avait corrigées
+    if (retouche.peau) look.q = peauProche(p, skinLab(persoOf(avant), avant))
+    if (retouche.x !== undefined && p.c !== 'voile' && p.c !== 'chauve') look.x = retouche.x
+    return encodeLook({ ...look, y: avant.y, f: avant.f })
+  })
+  const reglerPerso = (r: Partial<Look>) => {
+    setAvatar((v) => encodeLook({ ...lookOf(v), ...r }))
+    if (r.x !== undefined) setRetouche((t) => ({ ...t, x: r.x }))
+    if (r.q !== undefined) setRetouche((t) => ({ ...t, peau: true }))
+  }
+  const mettreLunettes = (j: number, w: number) => {
+    const p: Presentation = { ...pres, lunettes: j > 0, monture: j ? [j, w] : undefined }
+    dire(p)
+    setAvatar((v) => {
+      const look = lookOf(v)
+      if (!persoOf(look).l) return encodeLook({ ...look, j, w })
+      // celui-là porte toujours les siennes : le plus ressemblant qui n'en a pas prend sa place
+      const f = plusProches(p, PERSOS.length).find((x) => !PERSOS[x.k - 1].l)
+      return f ? encodeLook({ ...lookDe(look, f, p), j, w }) : v
+    })
+  }
   const [partage, setPartage] = useState<'repos' | 'attente' | 'copie'>('repos')
   const partageEnCours = useRef(false)
   useEffect(() => {
@@ -490,18 +544,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     for (const m of SOUVENIRS) new Image().src = m.photo
     for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
-  useEffect(() => {
-    if (!pres.genre && !pres.age) return
-    const t = window.setTimeout(() => {
-      PERSOS.map((f) => ({ f, n: noterFigurine(pres, f, PEAUX) }))
-        .filter((x) => x.n)
-        .sort((a, b) => b.n!.score - a.n!.score)
-        .slice(0, 3)
-        .forEach(({ f, n }) => (new Image().src = persoImg(f, n!.q)))
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [pres])
   useEffect(() => {
     if (step === 'perso' && propose.current) {
       const t = window.setTimeout(() => (success(), confettis()), 380)
@@ -991,7 +1033,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         }
       case 'figurine': {
         const lit = lecture?.etat === 'lit'
-        const choisir = { label: persoPret ? 'En choisir un autre' : 'Je préfère choisir moi-même', icone: <Sparkles aria-hidden="true" />, off: lit, go: () => (select(), setGalerieOuverte(true)) }
+        const choisir = { label: persoPret ? 'Voir tous les personnages' : 'Je préfère choisir moi-même', icone: <Sparkles aria-hidden="true" />, off: lit, go: () => (select(), setGalerieOuverte(true)) }
         // pas encore de personnage : le bouton du bas ouvre les photos
         return persoPret
           ? { label: suite, ok: !lit, go: avecTap(suivant), second: choisir }
@@ -1100,6 +1142,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const maPlace = preview && rejoint ? preview.maison : houseType
   const enLecture = lecture?.etat === 'lit'
+  // sans photo, pas de propositions : on commence en pied, avec les couleurs de peau
+  const ongletVu: Onglet = onglet === 'moi' && !proches.length ? 'peau' : onglet
   // la maison se prépare, puis ses habitants arrivent : la même page, la même île
   const page = step === 'revele' ? 'construction' : step === 'revenir' ? 'compte' : surPalier ? 'palier' : step
   const surCompte = page === 'compte'
@@ -1123,7 +1167,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'qui': return moi ?? { x: 0.52, y: 0.47, z: 1.04 }
       // on lève les yeux : le toit en bas, le ciel au-dessus
       case 'anniv': return { x: 0.5, y: 0, z: 1.02, ciel: true }
-      case 'figurine': return persoPret && !enLecture ? { x: 0.35, y: 0.75, z: 1.95 } : { x: 0.7, y: 0.72, z: 1.6 }
+      // un détail à régler : la caméra vient tout près de son visage
+      case 'figurine': return !persoPret || enLecture ? { x: 0.7, y: 0.72, z: 1.6 } : ongletVu === 'moi' || ongletVu === 'peau' ? { x: 0.335, y: 0.76, z: 2.15 } : { x: 0.335, y: 0.685, z: 3.1 }
       // la plaque dépasse sous l'île
       case 'maison': return { x: 0.5, y: 0.525, z: 0.93, entiere: true, petite: { x: 0.5, y: 0.93, z: 1.3 } }
       case 'palier': return { x: 0.49, y: 0.64, z: 1.75 }
@@ -1135,7 +1180,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const maFenetre = rejoint && !retrouvee ? FENETRES[typeScene][MA_FENETRE[typeScene]] : null
   const scene = <Scene corps={container} vue={vue} type={typeScene} choisir={page === 'nid' || page === 'maison' ? setHouseType : undefined} lumieres={lumieres} mienne={rejoint && !habitee} eclairee={allumee} frappe={frappe} gratte={surPalier} deborde={page === 'construction'}>
     {/* mon nom : au-dessus de la porte de ma maison, ou sous ma fenêtre dans celle d'un proche */}
-    <Present la={['prenom', 'qui', 'anniv', 'palier'].includes(page) || (page === 'figurine' && !(rejoint && persoPret))}>
+    <Present la={['prenom', 'qui', 'anniv', 'palier'].includes(page) || (page === 'figurine' && !persoPret)}>
       <span className="sv-nom" data-vide={!prenom || undefined} data-fenetre={maFenetre ? '' : undefined} style={maFenetre ? { left: `${15.5 + 0.69 * maFenetre.cx}%`, top: `${81 - 74.2 * (1 - maFenetre.cy / 100) + 9.4}%` } : undefined}>{prenom || 'Ton nom'}</span>
     </Present>
     <Present la={page === 'connexion'}>
@@ -1145,7 +1190,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     {page === 'construction' && <i className="sv-souffle" />}
     {/* moi : pas avant d'avoir choisi mon personnage */}
     <Present la={!!retrouvee || !!quiSuis || (['figurine', 'maison', 'compte', 'connexion'].includes(page) && step !== 'revenir' && persoPret && !enLecture) || step === 'revele'}>
-      <Habitant key={retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar} avatar={retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar} />
+      <Habitant key={persoOf(lookOf(retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar)).id} avatar={retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar} />
     </Present>
     <Present la={page === 'maison' || (page === 'connexion' && !rejoint) || step === 'revele'}><CompagnonIci espece={compagnon} nom={nomCompagnon} arrive={page === 'maison'} /></Present>
     <Present la={['nid', 'prenom', 'qui', 'anniv', 'compte'].includes(page) || (page === 'figurine' && !persoPret)}><MochiALaCle image={page === 'figurine' ? 'mochi-photo' : undefined} /></Present>
@@ -1203,25 +1248,29 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
       {step === 'figurine' && <>
         {persoPret && !enLecture
-          ? <Titre key="la" sous="Tu pourras le changer quand tu veux.">{prenom ? `Te voilà, ${prenom} !` : 'Te voilà !'}</Titre>
+          ? <Titre key="la" sous={lecture?.etat === 'erreur' ? lecture.msg : proches.length ? <>{decrire(pres) && <>{decrire(pres)}<br /></>}Lequel te ressemble le plus&nbsp;?</> : 'Ajuste-le comme tu veux.'}>{prenom ? `Te voilà, ${prenom} !` : 'Te voilà !'}</Titre>
           : <Titre key="photo" sous="Choisis une photo où ton visage est bien visible. Nidoo ne la conserve pas.">Ton personnage</Titre>}
         <div className="pc-scene" data-vue="" aria-live="polite">
           {enLecture ? (
             <div className="sv-lit grid justify-items-center gap-5">
-              <p className="pc-bulle mb-0!">Je regarde ta photo…</p>
+              <Regarde />
               {lecture?.photo && <span className="pc-photo"><img src={lecture.photo} alt="Ta photo" draggable={false} /></span>}
             </div>
           ) : !persoPret && <Bulle key={lecture?.msg ?? 'photo'} className="sv-bulle sv-bulle-droite" texte={lecture?.etat === 'erreur' ? lecture.msg ?? '' : 'Montre-moi une photo, et je crée ton personnage !'} />}
         </div>
+        {persoPret && !enLecture && (
+          <Ressemblance avatar={avatar} propositions={proches} photo={lecture?.photo} depuis={lecture?.depuis} onglet={ongletVu} ouvrir={setOnglet} choisir={choisirProche} regler={reglerPerso} lunettes={mettreLunettes} reprendre={() => champPhoto.current?.click()} />
+        )}
         <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
         {galerieOuverte && (
           <Sheet title="Choisis ton personnage" tall onClose={() => setGalerieOuverte(false)}>
             <div className="pc-galerie">
-              {PERSOS.map((perso, index) => (
+              {galerie.map(({ perso, index }) => (
                 <button key={perso.id} type="button" aria-pressed={persoPret && persoOf(lookOf(avatar)).id === perso.id} onClick={() => {
                   select()
-                  setAvatar(encodeLook({ ...lookOf(avatar), k: index + 1, a: perso.a, p: 0, q: 0, x: 0 }))
-                  setLecture(null)
+                  setAvatar(encodeLook({ ...lookOf(avatar), k: index + 1, a: perso.a, p: 0, q: 0, x: 0, ...(perso.l ? { j: 0 } : {}) }))
+                  setLecture((l) => (l?.etat === 'ok' ? l : null))
+                  setRetouche({})
                   setPersoPret(true)
                   setGalerieOuverte(false)
                   // il dit aussi qui on est : on ne le remplace pas par une autre proposition
@@ -1230,7 +1279,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   setPres(style)
                 }}>
                   {persoPret && persoOf(lookOf(avatar)).id === perso.id && <Check aria-hidden="true" />}
-                  <img src={persoImg(perso, 0)} alt="" loading="lazy" />
+                  <img src={persoImg(perso)} alt="" loading="lazy" />
                   {perso.label}
                 </button>
               ))}

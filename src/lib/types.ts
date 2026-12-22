@@ -8,10 +8,15 @@ import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import type { DocumentALire, EvenementLu, LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
-import type { Age, Cheveux, Genre } from './presentation'
+import type { Age, Barbe, Cheveux, Coiffure, Genre, Longueur, Texture } from './presentation'
 import type { Fournisseur } from './connexionRegles'
 
-export type PhotoLue = { style: Genre; age: Age; cheveux: Cheveux; teint: number; lunettes: boolean }
+export type PhotoLue = {
+  style: Genre; age: Age; cheveux: Cheveux; teint: number; lunettes: boolean
+  // (la lecture plus fine du 22 déc. : absents si le serveur est plus ancien)
+  longueur?: Longueur; texture?: Texture; coiffure?: Coiffure; barbe?: Barbe
+  yeux?: string; rousseur?: boolean; forme?: string; monture?: string; voile?: string; nuance?: 'clair' | 'moyen' | 'fonce'
+}
 import type { GameKind, GameState } from './jeux'
 import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
 import type { MsgPorte } from './porte'
