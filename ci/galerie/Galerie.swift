@@ -169,7 +169,8 @@ struct Planche: View {
     /// Seul dans la maison : personne d'autre, personne ne partage sa position, aucune attention.
     private var toutSeul: Entree {
         var x = Entree.exemple()
-        x.etat?.membres = x.etat?.membres.filter { $0.id == "moi" } ?? []
+        let moiSeul = x.etat?.membres.filter { $0.id == "moi" } ?? []
+        x.etat?.membres = moiSeul
         x.etat?.positions = []
         x.etat?.recues = []
         x.etat?.serie = Etat.Serie(n: 0, ajd: false)
@@ -217,10 +218,11 @@ struct Planche: View {
     private var datesPassees: Entree {
         var x = vers(9)
         let hier = jourDe(x.date, -1), auj = jourDe(x.date, 0)
+        let avant = x.etat?.dates ?? []
         x.etat?.dates = [
             Etat.Jour(id: "h", t: "Réunion d’hier soir", k: "rdv", s: nil, j: hier, f: hier, h: "18:00", l: nil, an: false),
             Etat.Jour(id: "p", t: "Piscine de Léa", k: "evenement", s: nil, j: auj, f: auj, h: "17:00", l: nil, an: false),
-        ] + (x.etat?.dates ?? [])
+        ] + avant
         x.etat?.serie = Etat.Serie(n: 0, ajd: false)
         if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].h = "bof" }
         return x
