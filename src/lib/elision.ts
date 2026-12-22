@@ -8,6 +8,6 @@ export const elideDe = (nom: string) => (/^un proche$/i.test(nom.trim()) ? 'd’
 /** « qu’Olivier », « que Papa » */
 export const elideQue = (nom: string) => (voyelle(nom) ? `qu’${nom}` : `que ${nom}`)
 
-/** La place d'un prénom sous une tête : un mot de plus de 8 lettres (« Clémentine », « Barthélemy ») prend la largeur qu'il lui
+/** La place d'un prénom sous une tête : un mot de 8 lettres ou plus (« Clémentine », « Barthélemy ») prend la largeur qu'il lui
  *  faut au lieu de se couper au milieu ; « Jean-Baptiste » passe à la ligne après son trait d'union. */
-export const placePrenom = (nom: string, court: string, long: string) => (nom.split(/[\s-]/).some((mot) => mot.length > 8) ? long : court)
+export const placePrenom = (nom: string, court: string, long: string) => (nom.split(/[\s-]/).some((mot) => mot.length > 7) ? long : court)
