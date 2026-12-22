@@ -560,68 +560,6 @@ struct IleRdvBas: View {
     }
 }
 
-// ───────── « Notre série » : sur l'écran verrouillé ─────────
-
-/// « Notre série » (Elisa, 20 déc. : des petits widgets pour l'écran verrouillé) : les jours de suite, et les étoiles de
-/// la maison. L'écran verrouillé dessine en blanc translucide : des symboles et des chiffres, pas d'illustrations.
-struct VueSerie: View {
-    let e: Entree
-    let f: WidgetFamily
-
-    var body: some View {
-        if let etat = e.etat {
-            let s = serie(etat)
-            Group {
-                switch f {
-                case .accessoryInline:
-                    if s.n > 0 {
-                        Label("\(s.n) jour\(s.n > 1 ? "s" : "") · \(etat.famille.e) étoiles", systemImage: s.ajd ? "flame.fill" : "flame")
-                    } else {
-                        Label("\(etat.famille.e) étoiles à la maison", systemImage: "star.fill")
-                    }
-                case .accessoryCircular:
-                    ZStack {
-                        AccessoryWidgetBackground()
-                        VStack(spacing: -1) {
-                            Image(systemName: s.ajd ? "flame.fill" : "flame").font(.system(size: 14, weight: .bold))
-                            Text("\(s.n)").font(.system(size: 22, weight: .heavy, design: .rounded)).minimumScaleFactor(0.6).contentTransition(.numericText())
-                        }
-                    }
-                    .accessibilityLabel("\(s.n) jours de suite")
-                default:
-                    VStack(alignment: .leading, spacing: 1) {
-                        Label(s.n > 0 ? "\(s.n) jour\(s.n > 1 ? "s" : "") de suite" : "Pas encore de série", systemImage: s.ajd ? "flame.fill" : "flame")
-                            // des tailles fixes, comme les autres : en très gros texte, elle sortait du cadre (Claire, 22 déc.)
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Label("\(etat.famille.e) étoile\(etat.famille.e > 1 ? "s" : "")", systemImage: "star.fill").font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1)
-                        Text(s.ajd ? "Aujourd’hui, c’est fait" : s.n > 0 ? "Passe aujourd’hui pour la garder" : "Passe à la maison pour commencer")
-                            .font(.system(size: 12, weight: .regular, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .fond(f) { Theme.lavande }
-            .widgetURL(Partage.lien("maison"))
-        } else {
-            VueVide(e: e, f: f, titre: "Notre série")
-        }
-    }
-
-    /// La série telle qu'elle est le jour affiché : un état d'hier n'a pas encore compté aujourd'hui ; et si hier n'avait
-    /// pas compté non plus, la série est retombée.
-    private func serie(_ etat: Etat) -> Etat.Serie {
-        let s = etat.serie ?? Etat.Serie(n: 0, ajd: false)
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: e.date)
-        let auj = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-        if etat.jour == auj { return s }
-        return Etat.Serie(n: s.ajd ? s.n : 0, ajd: false)
-    }
-}
-
 /// Repas de la semaine (Elisa, 20 déc. : « un widget aussi courses / semaine des menus ») : la bande des sept jours,
 /// les prochains repas prévus et, en grand, toute la semaine et les courses à cocher. Toucher : l'onglet Repas.
 struct VueRepas: View {

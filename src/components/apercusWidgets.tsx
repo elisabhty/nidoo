@@ -1,7 +1,7 @@
 // Les aperçus des widgets dans « Mes widgets » (Elisa, 20 déc. : « 9 widgets sur 14 présentent uniquement une icône
 // en guise d'aperçu ») : chacun dessiné comme le vrai widget de l'iPhone (ios/App/NidooWidgets), avec la vraie famille.
 // Les mêmes mises en page, les mêmes fonds, les mêmes mots ; quand il n'y a rien à montrer, ce que le widget affiche.
-import { CalendarDays, Check, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Flame, Heart, Leaf, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Star, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Check, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Heart, Leaf, MapPin, MessageCircle, Moon, PartyPopper, Phone, Plus, Siren, Sparkles, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { COLORS } from '../lib/data'
 import { lireContacts } from '../lib/contactsUrgence'
@@ -10,7 +10,6 @@ import { photoDuJour, legendePhoto } from '../lib/photoWidget'
 import type { FamilyState, Member } from '../lib/types'
 import { ago, familyLabel, isToday } from '../lib/util'
 import { upcoming } from '../screens/Home'
-import { useSerie } from './serie'
 import { Art, Avatar } from './ui'
 
 const N = '\u00A0'
@@ -323,21 +322,6 @@ function Verrouille({ children }: { children: ReactNode }) {
 /** Les versions d'écran verrouillé d'un widget (null : il n'en a pas). */
 export function ApercuVerrouille({ kind }: { kind: string }) {
   const { state } = useHome()
-  const serie = useSerie()
-  if (kind === 'NidooSerie') {
-    const n = serie?.jours ?? 0
-    const ajd = !!serie?.aujourdhui
-    return (
-      <Verrouille>
-        <Rond label={`${n} jours de suite`}><span className="flex flex-col items-center leading-none"><Flame size={15} strokeWidth={2.6} fill={ajd ? '#fff' : 'none'} /><span className="text-[23px] font-extrabold">{n}</span></span></Rond>
-        <Rect>
-          <span className="flex items-center gap-1 truncate text-[15px] font-bold"><Flame size={13} strokeWidth={2.8} fill={ajd ? '#fff' : 'none'} /> {n > 0 ? `${n} jour${n > 1 ? 's' : ''} de suite` : 'Pas encore de série'}</span>
-          <span className="flex items-center gap-1 text-[12px] font-semibold opacity-90"><Star size={10} fill="#fff" strokeWidth={0} /> {state.family.stars} étoiles</span>
-          <span className="truncate text-[12px] opacity-80">{ajd ? 'Aujourd’hui, c’est fait' : n > 0 ? 'Passe aujourd’hui pour la garder' : 'Passe à la maison pour commencer'}</span>
-        </Rect>
-      </Verrouille>
-    )
-  }
   if (kind === 'NidooFamille') {
     const autres = state.members.filter((m) => m.id !== state.me.id)
     const aujourdhui = (m: Member) => (isToday(m.mood_at) ? m.mood : null)

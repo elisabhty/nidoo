@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import CLIPS from '../lib/clipsPanda.json'
 
-// Panda et sa flamme, en vrai mouvement (Elisa, 5 déc. : « fais une vidéo… comme avec le chien, mais pour le panda, de
-// manière rigolote : une pour le jour allumé et une pour la série complète »). Deux courtes vidéos faites sur
-// ElevenLabs à partir de son dessin sur fond vert, détourées par scripts/clip_panda.py : chaque image porte en haut ses
-// couleurs et en bas sa transparence, recomposées ici en WebGL sur un canevas posé exactement sur son dessin. La 1re
-// image de la vidéo est son dessin (les pattes vides pour le jour, la flamme dans les pattes pour la semaine), la
-// dernière est son dessin avec la flamme : on passe de l'un à l'autre sans saut. Si l'iPhone refuse la vidéo (WebGL
-// absent, lecture bloquée), on reste sur le dessin et sa flamme qui s'allume en CSS.
+// Panda en vrai mouvement (Elisa, 5 déc. : « fais une vidéo… comme avec le chien, mais pour le panda, de manière
+// rigolote »). De courtes vidéos faites sur ElevenLabs à partir de son dessin sur fond vert, détourées par
+// scripts/clip_panda.py : chaque image porte en haut ses couleurs et en bas sa transparence, recomposées ici en WebGL sur
+// un canevas posé exactement sur son dessin. Si l'iPhone refuse la vidéo (WebGL absent, lecture bloquée), on reste sur
+// le dessin. (La flamme du jour et sa série sont retirées : Elisa, 22 déc.)
 
 export type ClipPanda = {
   src: string
@@ -24,12 +22,12 @@ export type ClipPanda = {
    *  posée comme la vidéo : elle reste après la vidéo, et la remplace quand les animations sont réduites */
   fin?: string
 }
-// jour, semaine : la flamme (serie.tsx) ; coucou : sa tête qui fait coucou au tout premier écran ; victoire : sa danse
+// coucou : sa tête qui fait coucou au tout premier écran ; victoire : sa danse
 // quand on gagne une partie ou le mot mystère ; regal : la fin d'une recette, il goûte et se régale (Elisa, 5 déc. :
 // « est-ce qu'on peut animer d'autres choses » → « Coucou de Panda, Jeu gagné, Bon appétit ») ; anniv : il souffle les
 // bougies ; bienvenue : un câlin à qui arrive dans la maison ; minuteur : il tape sur sa casserole ; photo : clic, le
 // défi photo relevé (Elisa, 6 déc.)
-export type NomClip = 'jour' | 'semaine' | 'coucou' | 'victoire' | 'regal' | 'anniv' | 'bienvenue' | 'minuteur' | 'photo'
+export type NomClip = 'coucou' | 'victoire' | 'regal' | 'anniv' | 'bienvenue' | 'minuteur' | 'photo'
 
 const TOUS = CLIPS as unknown as Partial<Record<NomClip, ClipPanda>>
 export const clipPanda = (nom: NomClip): ClipPanda | null => TOUS[nom] ?? null

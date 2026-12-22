@@ -496,7 +496,6 @@ extension Etat {
             ],
             en_route: true,
             photo: Photo(id: "exemple", de: "lea", q: ilYA(40), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true),
-            serie: Serie(n: 12, ajd: true),
             menus: [
                 Plat(id: "r1", j: jour(0), r: "midi", t: "Salade de lentilles", e: "🥗"),
                 Plat(id: "r2", j: jour(0), r: "soir", t: "Pâtes bolognaise", e: "🍝"),

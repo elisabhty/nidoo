@@ -178,8 +178,6 @@ struct Etat: Codable {
     var en_route: Bool?
     /// absent des états gardés avant « Notre photo »
     var photo: Photo?
-    /// absent des états gardés avant « Notre série » (écran verrouillé, 20 déc.)
-    var serie: Serie?
     /// absent des états gardés avant « Repas de la semaine » (20 déc.)
     var menus: [Plat]?
 
@@ -190,13 +188,6 @@ struct Etat: Codable {
         var r: String
         var t: String?
         var e: String?
-    }
-
-    /// Les jours de suite où j'ai gagné au moins une étoile (jusqu'à aujourd'hui, ou hier tant qu'aujourd'hui n'a pas
-    /// compté), comme dans l'appli.
-    struct Serie: Codable {
-        var n: Int
-        var ajd: Bool
     }
 
     func membre(_ id: String?) -> Membre? {

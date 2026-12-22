@@ -147,23 +147,6 @@ export function carnetBiscuits(id: string): Carnet {
   }
 }
 
-function veille(jour: string) {
-  const [a, m, j] = jour.split('-').map(Number)
-  return new Date(Date.UTC(a, m - 1, j - 1)).toISOString().slice(0, 10)
-}
-
-/** Les jours d'affilée : la série tient encore tant qu'hier compte et qu'on n'a pas ouvert celui d'aujourd'hui. */
-export function serieBiscuits(jours: string[], aujourdhui: string) {
-  const faits = new Set(jours)
-  let jour = faits.has(aujourdhui) ? aujourdhui : veille(aujourdhui)
-  let n = 0
-  while (faits.has(jour)) {
-    n++
-    jour = veille(jour)
-  }
-  return n
-}
-
 /** Le texte publié dans le fil : le billet, sans les numéros (ils sont pour soi). */
 export const DEBUT_FIL = '🥠 Mon biscuit porte-bonheur'
 export function texteFilBiscuit(billet: Billet) {

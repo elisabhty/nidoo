@@ -1,4 +1,4 @@
-import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Flame, Heart, Maximize2, RotateCw, Share, X } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, RotateCw, Share, X } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -130,7 +130,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                   type="button"
                   {...(tournee ? INERTE : {})}
                   onClick={() => (tap(), l.fait ? tourner(l.k) : onOpen(l.k))}
-                  aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé. Retourner la carte' : l.etoiles ? `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner` : l.k === 'biscuit' && biscuit.serie > 1 ? `${biscuit.serie} jours d’affilée` : null].filter(Boolean).join('. ')}
+                  aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé. Retourner la carte' : l.etoiles ? `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner` : null].filter(Boolean).join('. ')}
                   className="rituel-face rituel-recto"
                 >
                   <span className="flex items-start justify-between gap-1">
@@ -142,8 +142,6 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                       </span>
                     ) : l.etoiles ? (
                       <span className="flex shrink-0 items-center gap-0.5 pt-0.5 text-legende font-extrabold" aria-hidden="true">+{l.etoiles} <Art name="picto-etoile" size={15} /></span>
-                    ) : l.k === 'biscuit' && biscuit.serie > 1 ? (
-                      <span className="flex shrink-0 items-center gap-0.5 pt-0.5 text-legende font-extrabold text-[#c2410c]" aria-hidden="true"><Flame size={13} fill="currentColor" />{biscuit.serie}</span>
                     ) : null}
                   </span>
                   <span className="mt-auto block min-w-0">

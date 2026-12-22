@@ -4,16 +4,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 const { CATALOGUE, widgetsDe, taillesTexte } = await loadTs('src/lib/catalogueWidgets.ts')
 
-test('les 12 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l’écran verrouillé', () => {
-  assert.equal(CATALOGUE.length, 12)
-  assert.equal(new Set(CATALOGUE.map((w) => w.kind)).size, 12)
+test('les 11 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l’écran verrouillé', () => {
+  assert.equal(CATALOGUE.length, 11)
+  assert.equal(new Set(CATALOGUE.map((w) => w.kind)).size, 11)
   for (const w of CATALOGUE) assert.ok(w.tailles.length > 0 || w.verrouille, w.kind)
-  // « Notre série » : rien que l'écran verrouillé (20 déc.)
-  assert.equal(taillesTexte(CATALOGUE.find((w) => w.kind === 'NidooSerie')), 'Écran verrouillé')
 })
 
 test('le filtre par taille', () => {
-  assert.equal(widgetsDe('tous').length, 12)
+  assert.equal(widgetsDe('tous').length, 11)
   assert.deepEqual(widgetsDe('petit').map((w) => w.nom), ['Notre maison', 'Notre photo', 'Mon humeur', 'Où sont mes proches ?', 'Urgences', 'Prochaines dates', 'Notre compagnon'])
   assert.ok(widgetsDe('grand').every((w) => w.tailles.includes('grand')))
   assert.equal(taillesTexte(CATALOGUE.find((w) => w.kind === 'NidooDates')), 'Petit · Moyen · Écran verrouillé')

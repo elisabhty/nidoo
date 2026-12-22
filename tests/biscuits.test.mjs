@@ -4,7 +4,7 @@ import { loadTs } from './loadTs.mjs'
 
 const {
   BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, decompteBiscuit, dernierBiscuit,
-  messageBiscuit, msAvantMinuit, ouvrirBiscuit, preparerBoite, serieBiscuits, texteFilBiscuit,
+  messageBiscuit, msAvantMinuit, ouvrirBiscuit, preparerBoite, texteFilBiscuit,
 } = await loadTs('src/lib/biscuits.ts')
 
 function stockage(t) {
@@ -104,15 +104,6 @@ test('un biscuit ouvert avant le carnet compte dans le carnet', t => {
   const local = stockage(t)
   local.setItem(cleBiscuit('ana'), JSON.stringify({ date: '2026-12-05', biscuitIndex: 2, fortuneIndex: 11 }))
   assert.deepEqual(carnetBiscuits('ana'), { vus: [11], jours: ['2026-12-05'] })
-})
-
-test('la série compte les jours d’affilée, et tient jusqu’au soir du lendemain', () => {
-  const jours = ['2026-12-28', '2026-12-30', '2026-12-31', '2027-01-01']
-  assert.equal(serieBiscuits(jours, '2027-01-01'), 3)
-  assert.equal(serieBiscuits(jours, '2027-01-02'), 3)
-  assert.equal(serieBiscuits(jours, '2027-01-03'), 0)
-  assert.equal(serieBiscuits([], '2027-01-03'), 0)
-  assert.equal(serieBiscuits(['2026-02-28', '2026-03-01'], '2026-03-01'), 2)
 })
 
 test('le fil reçoit le billet sans les numéros', () => {

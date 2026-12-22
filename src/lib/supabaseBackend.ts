@@ -1079,16 +1079,9 @@ export function createSupabaseBackend(): Backend {
     async motMesEssais(fid) {
       return check(await sb.rpc('mot_mes_essais', { p_family: fid })) as MotMoi
     },
-    // ───── Revenir chaque jour : la série et l'étoile du jour (supabase/migrations/20261205210000_etoile_du_jour.sql) ─────
-    async joursEtoiles(fid, memberId) {
-      const depuis = new Date(Date.now() - 70 * 864e5).toISOString()
-      const rows = check(
-        await sb.from('star_log').select('created_at').eq('family_id', fid).eq('member_id', memberId).gt('amount', 0).gte('created_at', depuis).order('created_at', { ascending: false }).limit(1000),
-      ) as { created_at: string }[]
-      return rows.map((r) => r.created_at)
-    },
+    // ───── L'étoile du jour (supabase/migrations/20261222193000_sans_serie.sql) ─────
     async etoileDuJour(fid) {
-      return check(await sb.rpc('etoile_du_jour', { p_family: fid })) as { gain: number; serie?: number }
+      return check(await sb.rpc('etoile_du_jour', { p_family: fid })) as { gain: number }
     },
     // ───── « À deux, on porte ! » : les records et les étoiles (supabase/migrations/20261120183500_porte.sql) ─────
     async porteRecords(fid, memberId) {

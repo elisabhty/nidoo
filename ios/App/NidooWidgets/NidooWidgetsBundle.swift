@@ -77,7 +77,6 @@ struct Organisation: WidgetBundle {
         DatesWidget()
         AFaireWidget()
         SondageWidget()
-        SerieWidget()
         RepasWidget()
     }
 }
@@ -91,18 +90,6 @@ struct RepasWidget: Widget {
         .configurationDisplayName("Repas de la semaine")
         .description("Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.")
         .supportedFamilies([.systemMedium, .systemLarge])
-    }
-}
-
-/// « Notre série » : rien que pour l'écran verrouillé (Elisa, 20 déc.).
-struct SerieWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooSerie", provider: Fournisseur()) { e in
-            Selon { f in VueSerie(e: e, f: f) }
-        }
-        .configurationDisplayName("Notre série")
-        .description("Tes jours de suite et les étoiles de la maison, sur l’écran verrouillé.")
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 

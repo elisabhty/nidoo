@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Flame, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle } from 'lucide-react'
 import {
   BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, DEBUT_FIL, dernierBiscuit, messageBiscuit,
-  msAvantMinuit, ouvrirBiscuit, preparerBoite, serieBiscuits, texteFilBiscuit, type Billet, type BiscuitOuvert,
+  msAvantMinuit, ouvrirBiscuit, preparerBoite, texteFilBiscuit, type Billet, type BiscuitOuvert,
 } from '../lib/biscuits'
 import { choc, select, success, tap } from '../lib/haptic'
 import { partagerTexte } from '../lib/share'
@@ -49,15 +49,14 @@ function useRituel(memberId: string) {
   return { ...etat, ouvert: etat.dernier?.date === etat.jour ? etat.dernier : null }
 }
 
-/** Le biscuit du jour, pour le Rituel familial de Maison : ouvert ou non, son billet, et les jours d'affilée. */
+/** Le biscuit du jour, pour le Rituel familial de Maison : ouvert ou non, et son billet. */
 export function useBiscuitDuJour(memberId: string) {
-  const { ouvert, jour } = useRituel(memberId)
-  return { billet: ouvert ? BILLETS[ouvert.fortuneIndex] : null, serie: serieBiscuits(carnetBiscuits(memberId).jours, jour) }
+  const { ouvert } = useRituel(memberId)
+  return { billet: ouvert ? BILLETS[ouvert.fortuneIndex] : null }
 }
 
 export function CarteBiscuits({ memberId, onOpen }: { memberId: string; onOpen: () => void }) {
-  const { ouvert, jour } = useRituel(memberId)
-  const serie = serieBiscuits(carnetBiscuits(memberId).jours, jour)
+  const { ouvert } = useRituel(memberId)
   return (
     <button type="button" onClick={() => { tap(); onOpen() }}
       className="presse mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[26px] bg-[linear-gradient(145deg,#fff5d9,#ffe8dc)] p-3.5 text-left shadow-carte">
@@ -71,10 +70,6 @@ export function CarteBiscuits({ memberId, onOpen }: { memberId: string; onOpen: 
           {ouvert ? 'Relire ton message du jour' : 'Choisis ton biscuit du jour'}
         </span>
       </span>
-      {serie > 1 && (
-        <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-white/80 px-2 py-0.5 text-mini font-extrabold text-[#d9480f]"
-          aria-label={`${serie} jours d’affilée`}><Flame size={13} fill="currentColor" aria-hidden />{serie}</span>
-      )}
       <ChevronRight className="shrink-0 text-brume" size={18} aria-hidden />
     </button>
   )
@@ -108,9 +103,8 @@ function Etincelles() {
 }
 
 /** Le carnet : chaque message découvert, les autres encore cachés. */
-function Carnet({ memberId, jour, actuel }: { memberId: string; jour: string; actuel: number }) {
+function Carnet({ memberId, actuel }: { memberId: string; actuel: number }) {
   const carnet = carnetBiscuits(memberId)
-  const serie = serieBiscuits(carnet.jours, jour)
   const vus = new Set(carnet.vus)
   const [ouvert, setOuvert] = useState(false)
   const [lu, setLu] = useState<number | null>(null)
@@ -132,11 +126,6 @@ function Carnet({ memberId, jour, actuel }: { memberId: string; jour: string; ac
           <span className="biscuit-jauge" aria-hidden><i style={{ width: `${Math.max(part, 4)}%` }} /></span>
           <span className="block text-mini font-semibold text-brume">{vus.size} sur {BILLETS.length} découverts</span>
         </span>
-        {serie > 1 && (
-          <span className="biscuit-serie" aria-label={`${serie} jours d’affilée`}>
-            <Flame size={14} aria-hidden fill="currentColor" />{serie}
-          </span>
-        )}
         <ChevronDown size={18} aria-hidden className={`shrink-0 text-brume transition-transform ${ouvert ? 'rotate-180' : ''}`} />
       </button>
       {ouvert && (
@@ -234,7 +223,7 @@ function Message({ billet, index, memberId, memberName, jour, anime, rejouer, ap
             className="mt-1 w-full select-text rounded-2xl bg-carte p-3 text-encre" />
         </label>
       )}
-      <Carnet memberId={memberId} jour={jour} actuel={index} />
+      <Carnet memberId={memberId} actuel={index} />
       {rejouer && (
         <button type="button" className="presse flex min-h-11 items-center gap-1 text-mini font-semibold text-brume"
           onClick={rejouer}><RotateCcw size={13} aria-hidden />Rejouer en démo</button>

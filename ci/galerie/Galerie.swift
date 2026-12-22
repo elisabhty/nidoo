@@ -573,15 +573,12 @@ struct Planche: View {
         case 28:
             // Six : tout l'écran verrouillé
             Text("9:41").font(.system(size: 76, weight: .semibold, design: .rounded)).foregroundStyle(.white)
-            Cadre(f: .accessoryInline) { VueSerie(e: six, f: .accessoryInline) }
             Cadre(f: .accessoryInline) { VueFamille(e: six, f: .accessoryInline) }
             HStack(spacing: 14) {
-                Cadre(f: .accessoryCircular) { VueSerie(e: six, f: .accessoryCircular) }
                 Cadre(f: .accessoryCircular) { VueHumeur(e: six, f: .accessoryCircular) }
                 Cadre(f: .accessoryCircular) { VueDates(e: six, f: .accessoryCircular) }
             }
             HStack(spacing: 14) {
-                Cadre(f: .accessoryRectangular) { VueSerie(e: six, f: .accessoryRectangular) }
                 Cadre(f: .accessoryRectangular) { VueFamille(e: six, f: .accessoryRectangular) }
             }
             Cadre(f: .accessoryRectangular) { VueDates(e: six, f: .accessoryRectangular) }
@@ -657,19 +654,16 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueAFaire(e: listeVide("tout"), f: .systemMedium) }
             Cadre(f: .systemLarge) { VueFamille(e: tachesMelangees, f: .systemLarge) }
         case 44:
-            // L'écran verrouillé dans les cas limites : seul, série à zéro, humeur « Bof », rendez-vous d'hier, à rebrancher
+            // L'écran verrouillé dans les cas limites : seul, humeur « Bof », rendez-vous d'hier, à rebrancher
             Text("9:41").font(.system(size: 76, weight: .semibold, design: .rounded)).foregroundStyle(.white)
-            Cadre(f: .accessoryInline) { VueSerie(e: toutSeul, f: .accessoryInline) }
             Cadre(f: .accessoryInline) { VueFamille(e: six, f: .accessoryInline) }
             Cadre(f: .accessoryInline) { VueFamille(e: toutSeul, f: .accessoryInline) }
             HStack(spacing: 14) {
                 Cadre(f: .accessoryCircular) { VueHumeur(e: datesPassees, f: .accessoryCircular) }
                 Cadre(f: .accessoryCircular) { VueDates(e: datesPassees, f: .accessoryCircular) }
-                Cadre(f: .accessoryCircular) { VueSerie(e: toutSeul, f: .accessoryCircular) }
             }
             HStack(spacing: 14) {
                 Cadre(f: .accessoryRectangular) { VueFamille(e: toutSeul, f: .accessoryRectangular) }
-                Cadre(f: .accessoryRectangular) { VueSerie(e: aRebrancher, f: .accessoryRectangular) }
             }
             HStack(spacing: 14) {
                 Cadre(f: .accessoryRectangular) { VueDates(e: datesPassees, f: .accessoryRectangular) }

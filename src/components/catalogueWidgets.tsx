@@ -46,7 +46,6 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   if (w.kind === 'NidooUrgences') return <Cadre taille="moyen"><ApercuUrgences /></Cadre>
   if (w.kind === 'NidooSondage') return <Cadre taille="moyen"><ApercuSondage /></Cadre>
   if (w.kind === 'NidooCompagnon') return <Cadre taille="petit"><ApercuCompagnon /></Cadre>
-  if (w.kind === 'NidooSerie') return <ApercuVerrouille kind={w.kind} />
   if (w.kind === 'NidooRepas') return <Cadre taille="moyen"><ApercuRepas /></Cadre>
   if (w.kind === 'NidooDates') {
     const next = upcoming(state.events, 2)

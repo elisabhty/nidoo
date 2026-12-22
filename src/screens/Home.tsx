@@ -25,7 +25,6 @@ import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
 import { Smiley } from '../components/Smiley'
 import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
-import { PastilleSerie, SerieDuJour, SerieSheet, useSerie } from '../components/serie'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, MOODS, nextStage, petStage } from '../lib/data'
@@ -54,7 +53,6 @@ type Open =
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
-  | { k: 'serie' }
   | { k: 'decor' }
   | { k: 'question' }
   | { k: 'defiPhoto' }
@@ -135,10 +133,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   }
   // un rappel touché (la question du soir, la semaine du dimanche) : on l'ouvre
   useEffect(() => surRituel((r) => setSheet({ k: r })), [])
-  // Revenir chaque jour (Elisa, 5 déc., inspirée de Cozy Couples) : la série, et l'étoile du jour, prise toute seule à
-  // la première visite de la maison dans la journée ; le moment s'affiche dès qu'aucune feuille n'est ouverte
-  const serie = useSerie()
-  const [duJour, setDuJour] = useState<{ gain: number; jours: number } | null>(null)
+  // l'étoile du jour, prise toute seule à la première visite de la maison dans la journée : elle monte au compteur, sans
+  // rien d'autre (Elisa, 22 déc. : « supprime la série » ; plus de flamme, plus de jours de suite, plus d'écran)
   // l'étoile du jour est réglée (prise, déjà prise, ou pas de réseau) : les autres moments peuvent passer après
   const [jourRegle, setJourRegle] = useState(false)
   // La salutation, la date et le ciel changent ensemble, même si on laisse la Maison ouverte.
@@ -157,7 +153,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     const t = window.setTimeout(() => {
       api
         .etoileDuJour(family.id)
-        .then(({ gain, serie: jours }) => {
+        .then(({ gain }) => {
           try {
             localStorage.setItem(cle, jour)
           } catch {
@@ -166,7 +162,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           if (!vivant) return
           setJourRegle(true)
           if (!gain) return
-          setDuJour({ gain, jours: jours ?? 1 })
           void reload().catch(() => undefined)
         })
         // pas de réseau, ou pas encore en place dans la base : on réessaiera au prochain lancement
@@ -188,12 +183,12 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   // du jour, quand aucune feuille n'est ouverte ; un seul par lancement, et chacun une seule fois
   const [moment, setMoment] = useState<SceneAccueil | null>(null)
   useEffect(() => {
-    if (!jourRegle || duJour || sheet || moment || momentDejaMontre()) return
+    if (!jourRegle || sheet || moment || momentDejaMontre()) return
     const s = sceneAccueil({ me, members: state.members, events: state.events, monMmjj: naissanceProfil(), vues: sceneVue })
     if (!s) return
     marquerScene(s.cle)
     setMoment(s)
-  }, [jourRegle, duJour, sheet, moment, me, state.members, state.events])
+  }, [jourRegle, sheet, moment, me, state.members, state.events])
   const { simple } = useConfort()
   const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
@@ -333,7 +328,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     <>
       <div className="relative h-full">
         {/* l'en-tête reste en haut : sur le ciel, la salutation ; dès qu'on descend, une barre de verre avec le nom de la
-            maison. Mon avatar, la série et les étoiles ne bougent pas (maquette d'Elisa, 15 déc.). */}
+            maison. Mon avatar et les étoiles ne bougent pas (maquette d'Elisa, 15 déc.). */}
         <header className={`nidoo-home-titre ${scrolled ? 'ios-toolbar-active' : ''}`} data-phase={scrolled ? undefined : phase} data-bande={scrolled ? '#F8F7FC' : HAUT_DU_CIEL[phase]}>
           {/* mon avatar ouvre « Notre famille » : proches, maisons, réglages (l'ancien onglet Famille). La clé dit
               « réglages » d'un coup d'œil, la pastille compte les demandes à examiner (Elisa, 11 déc.). L'humeur du
@@ -360,7 +355,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             <p className={`nidoo-home-maison font-rond font-extrabold ${scrolled ? '' : 'nidoo-home-parti'}`} aria-hidden="true">{familyLabel(family.name)}</p>
           </div>
           <div className="nidoo-home-etoiles flex flex-wrap items-center justify-end gap-1.5">
-            {serie && <PastilleSerie serie={serie} onClick={() => (tap(), setSheet({ k: 'serie' }))} />}
             <button
               type="button"
               onClick={() => (tap(), setSheet({ k: 'etoiles' }))}
@@ -551,8 +545,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           onDecorate={() => setSheet({ k: 'decor' })}
         />
       )}
-      {sheet?.k === 'serie' && serie && <SerieSheet serie={serie} onClose={() => setSheet(null)} />}
-      {moment && !sheet && duJour === null && (
+      {moment && !sheet && (
         <SceneAccueilPanda
           s={moment}
           prenom={me.display_name.split(' ')[0]}
@@ -563,7 +556,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           onClose={() => (tap(), setMoment(null))}
         />
       )}
-      {duJour !== null && !sheet && active && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} prenom={me.display_name.split(' ')[0]} onClose={() => (tap(), setDuJour(null))} />}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onAttached={setSouvenirAccroche} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}

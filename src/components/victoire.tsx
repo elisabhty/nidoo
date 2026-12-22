@@ -5,7 +5,7 @@ import { success, tap } from '../lib/haptic'
 import { jouer } from '../lib/sons'
 import { PandaAnime, type NomClip } from './clipPanda'
 
-// Les grands moments avec Panda en vidéo, sur le violet de l'accueil comme la flamme du jour (serie.tsx) : l'étiquette
+// Les grands moments avec Panda en vidéo, sur le violet de l'accueil : l'étiquette
 // jaune, le titre, ce que gagne la maison, le bouton jaune. Un toucher sur Panda : il rejoue sa scène, et dit un mot.
 //  - Jeu gagné (Elisa, 5 déc. : « Coucou de Panda, Jeu gagné, Bon appétit ») : une partie gagnée, le mot mystère trouvé ;
 //  - l'anniversaire, l'arrivée d'un proche, le minuteur qui sonne, le défi photo relevé (Elisa, 6 déc.).
