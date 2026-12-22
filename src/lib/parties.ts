@@ -477,18 +477,31 @@ export function motif(essai: string, mot: string) {
   return res.join('')
 }
 
-export type MotMoi = { jour: string; mots: string[]; solution: string | null }
-export type MotLigne = { member_id: string; motifs: string[]; trouve: boolean }
+/** La grille du jour, une seule pour toute la maison (Elisa, 22 déc. : « tous ensemble ») : chacun propose un mot à son
+ *  tour. `auteurs` : qui a proposé chaque mot ; `solution` : seulement une fois finie ; `reprise` : quand celui qui
+ *  vient de jouer peut rejouer, si personne d'autre n'a pris la suite. */
+export type MotMaison = { day: string; mots: string[]; motifs: string[]; auteurs: string[]; trouve: boolean; etoiles: number; solution: string | null; reprise: string | null }
+/** Ce que rapporte le mot trouvé à cette ligne (la première : 0) : de 6 étoiles au premier essai à 1 au dernier. */
+export const etoilesDuMot = (ligne: number) => MOT_ESSAIS - ligne
+/** La grille d'aujourd'hui (celle d'hier, gardée à l'écran après minuit, ne compte plus). */
+export const grilleDuJour = (g: MotMaison | null | undefined, jour = jourParis()) => (g && g.day === jour ? g : null)
+export const motFini = (g: MotMaison | null) => !!g && (g.trouve || g.mots.length >= MOT_ESSAIS)
+/** À qui de proposer : à moi, ou aux autres si je viens de jouer. Seul dans la maison, ou si personne n'a pris la suite à
+ *  temps, c'est toujours à moi (la base a le dernier mot : public.mot_proposer). */
+export function tourDuMot(g: MotMaison | null, moi: string, joueurs: number, maintenant = Date.now()): 'fini' | 'moi' | 'autres' {
+  if (motFini(g)) return 'fini'
+  if (!g?.mots.length || joueurs <= 1 || g.auteurs[g.auteurs.length - 1] !== moi) return 'moi'
+  return g.reprise && Date.parse(g.reprise) > maintenant ? 'autres' : 'moi'
+}
 
-const EN_LETTRES = ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième']
 /** Ce qu'on dit du mot trouvé, selon le nombre d'essais. */
-export const motBravo = (essais: number) =>
+export const motBravo = (essais: number, seul = false) =>
   essais <= 1 ? 'Du premier coup, incroyable !'
     : essais === 2 ? 'En 2 essais, quel flair !'
       : essais === 3 ? 'En 3 essais, bien joué !'
         : essais === 4 ? 'En 4 essais, bien vu !'
           : essais < MOT_ESSAIS ? `En ${essais} essais, bien cherché !`
-            : `Au ${EN_LETTRES[essais] ?? 'dernier'} essai, de justesse !`
+            : `${seul ? 'Tu as' : 'Vous avez'} trouvé le mot au dernier essai !`
 /** Et du mot pas trouvé : s'il ne manquait qu'une lettre, on le dit. */
 export const motPresque = (motifs: string[]) => (motifs.some((m) => [...m].filter((c) => c === '2').length >= 4) ? 'Si près : il ne manquait qu’une lettre !' : 'On se rattrape avec le prochain !')
 /** Le temps avant le prochain mot : il change à minuit, heure de Paris, où qu'on soit. */

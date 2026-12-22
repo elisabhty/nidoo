@@ -21,7 +21,10 @@ import {
   MILIEU,
   SUJETS_MOITIE,
   type MoitieState,
-  type MotLigne,
+  etoilesDuMot,
+  motFini,
+  tourDuMot,
+  type MotMaison,
   type PartieKind,
   type QdnState,
   type Secret,
@@ -47,8 +50,7 @@ export type Cache = {
   /** moitié-moitié : pour chaque sujet, la moitié gauche et la droite (null tant qu'elle n'est pas dessinée) */
   moities?: (Dessin | null)[][]
 }
-export type MotDemo = { jour: string; mots: Record<string, string[]> }
-type Fam = { family: { id: string; stars: number }; members: Member[]; parties?: Partie[]; caches?: Record<string, Cache>; motDemo?: MotDemo }
+type Fam = { family: { id: string; stars: number }; members: Member[]; parties?: Partie[]; caches?: Record<string, Cache>; motDemo?: MotMaison }
 type Deps = { award: (f: never, member: string, reason: string, amount: number, cap?: number) => void; save: () => void; myId: (f: never) => string }
 
 const MOTS_A_DESSINER = ['chat', 'soleil', 'maison', 'arbre', 'poisson', 'fleur', 'bateau', 'lune', 'nuage', 'cœur', 'voiture', 'avion', 'gâteau', 'pomme', 'lunettes', 'escargot', 'papillon', 'parapluie', 'fusée', 'château']
@@ -528,46 +530,62 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     const k = Math.round((Date.parse(`${jour}T12:00:00Z`) - Date.parse('2026-01-01T12:00:00Z')) / 86400000)
     return MOTS_DEMO[((k % MOTS_DEMO.length) + MOTS_DEMO.length) % MOTS_DEMO.length]
   }
-  /** Les proches de la démo ont déjà joué : Mamie a trouvé en 4, Léa en 3, Papa cherche encore. */
-  function motDemo(f: Fam): MotDemo {
+  /** La grille de la maison ; dans la maison de démonstration, Mamie a déjà proposé un premier mot. */
+  function motMaison(f: Fam): MotMaison {
     const jour = jourParis()
-    if (f.motDemo?.jour === jour) return f.motDemo
-    const sol = motDuJour(jour)
-    const autres = MOTS_DEMO.filter((m) => m !== sol)
-    const mots: Record<string, string[]> = {}
-    const essais = { 'Mamie Jo': 4, Léa: 3, Papa: 2 } as Record<string, number>
-    for (const m of f.members) {
-      const k = essais[m.display_name]
-      if (!k || !m.user_id) continue
-      mots[m.id] = Array.from({ length: k }, (_, i) => (i === k - 1 && m.display_name !== 'Papa' ? sol : hasard(autres)))
-    }
-    f.motDemo = { jour, mots }
+    if (f.motDemo?.day === jour) return f.motDemo
+    f.motDemo = { day: jour, mots: [], motifs: [], auteurs: [], trouve: false, etoiles: 0, solution: null, reprise: null }
+    const mamie = f.members.find((m) => m.display_name === 'Mamie Jo' && m.user_id)
+    if (mamie && mamie.id !== myId(f)) motPose(f, f.motDemo, mamie.id, hasard(MOTS_DEMO.filter((m) => m !== motDuJour(jour))))
     return f.motDemo
   }
-  function motLignes(f: Fam): MotLigne[] {
-    const d = motDemo(f)
-    const sol = motDuJour(d.jour)
-    return Object.entries(d.mots).map(([member_id, mots]) => ({ member_id, motifs: mots.map((w) => motif(w, sol)), trouve: mots.includes(sol) }))
+  const motJoueurs = (f: Fam) => f.members.filter((m) => m.user_id)
+  /** Un mot dans la grille, avec les règles de la base (public.mot_proposer). */
+  function motPose(f: Fam, g: MotMaison, qui: string, w: string) {
+    const sol = motDuJour(g.day)
+    g.mots.push(w)
+    g.motifs.push(motif(w, sol))
+    g.auteurs.push(qui)
+    g.trouve = w === sol
+    if (g.trouve) {
+      g.etoiles = etoilesDuMot(g.mots.length - 1)
+      award(f as never, qui, 'mot', g.etoiles)
+    }
+    const fini = motFini(g)
+    if (fini) g.solution = sol
+    const [h] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number)
+    g.reprise = fini || motJoueurs(f).length <= 1 ? null : new Date(Date.now() + (h >= 23 ? 0 : 3600000)).toISOString()
   }
-  function motEssai(f: Fam, mot: string) {
+  function motProposer(f: Fam, mot: string, rang: number): MotMaison {
     const w = norm(mot).toUpperCase()
     if (!/^[A-Z]{5}$/.test(w)) throw new Error('MOT_5_LETTRES')
-    const d = motDemo(f)
+    const g = motMaison(f)
     const me = myId(f)
-    const sol = motDuJour(d.jour)
-    const mine = (d.mots[me] ??= [])
-    if (mine.includes(sol) || mine.length >= MOT_ESSAIS) throw new Error('MOT_FINI')
-    mine.push(w)
-    const trouve = w === sol
-    if (trouve) award(f, me, 'mot', 2, 1)
-    return { motif: motif(w, sol), trouve, solution: trouve || mine.length >= MOT_ESSAIS ? sol : null }
+    if (motFini(g)) throw new Error('MOT_ENSEMBLE_FINI')
+    if (g.mots.length !== rang) throw new Error('MOT_GRILLE_CHANGEE')
+    if (g.mots.includes(w)) throw new Error('MOT_DEJA_ESSAYE')
+    if (tourDuMot(g, me, motJoueurs(f).length) !== 'moi') throw new Error('MOT_PAS_TON_TOUR')
+    motPose(f, g, me, w)
+    motProche(f)
+    return motCopie(g)
   }
-  function motMesEssais(f: Fam) {
-    const d = motDemo(f)
-    const mine = d.mots[myId(f)] ?? []
-    const sol = motDuJour(d.jour)
-    return { jour: d.jour, mots: [...mine], solution: mine.includes(sol) || mine.length >= MOT_ESSAIS ? sol : null }
+  const motCopie = (g: MotMaison): MotMaison => ({ ...g, mots: [...g.mots], motifs: [...g.motifs], auteurs: [...g.auteurs] })
+  /** Un proche de la démo prend la suite, avec un mot qui respecte les couleurs déjà connues. */
+  let procheReflechit = false
+  function motProche(f: Fam) {
+    const g = motMaison(f)
+    const autres = motJoueurs(f).filter((m) => m.id !== myId(f))
+    if (procheReflechit || !autres.length || motFini(g) || g.auteurs[g.auteurs.length - 1] !== myId(f)) return
+    procheReflechit = true
+    window.setTimeout(() => {
+      procheReflechit = false
+      if (g !== f.motDemo || motFini(g) || g.auteurs[g.auteurs.length - 1] !== myId(f)) return
+      const possibles = MOTS_DEMO.filter((m) => !g.mots.includes(m) && g.mots.every((w, i) => motif(w, m) === g.motifs[i]))
+      const prudents = possibles.filter((m) => m !== motDuJour(g.day))
+      motPose(f, g, autres[g.mots.length % autres.length].id, hasard(prudents.length ? prudents : possibles.length ? possibles : MOTS_DEMO.filter((m) => !g.mots.includes(m))))
+      save()
+    }, 4200 + Math.random() * 1800)
   }
 
-  return { start, act, secret, bots, quit, motLignes, motEssai, motMesEssais }
+  return { start, act, secret, bots, quit, motMaison: (f: Fam) => motCopie(motMaison(f)), motProposer, motProche }
 }

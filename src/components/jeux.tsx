@@ -328,11 +328,11 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             </button>
           </div>
           {mine.length > 0 && <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />}
-          {/* le mot mystère et le biscuit : les rendez-vous de chaque jour, en solo */}
+          {/* le mot mystère et le biscuit : les rendez-vous de chaque jour, à plusieurs et pour soi */}
           <h2 className={`mx-5 flex items-center gap-2 font-rond text-titre3 text-encre ${mine.length ? 'mt-6' : 'mt-1'}`}>
-            Chaque jour <span className="jeux-solo">Solo</span>
+            Chaque jour
           </h2>
-          <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">Le même mot pour toute la famille, et un biscuit rien qu’à toi.</p>
+          <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">Un mot à trouver tous ensemble, et un biscuit rien qu’à toi.</p>
           <MotCarte onOpen={() => setMot(true)} />
           <CarteBiscuits memberId={me.id} onOpen={() => setBiscuits(true)} />
           <section className="mt-6" aria-labelledby="titre-choisir-jeu">

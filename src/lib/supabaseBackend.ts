@@ -5,7 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { jeuConnu } from './jeux'
-import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
+import { jourParis, type AnneeState, type MotMaison, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { compteGarde, garderCompte, oublierCompte } from './trousseau'
@@ -833,7 +833,7 @@ export function createSupabaseBackend(): Backend {
         sb.from('games').select('*').eq('family_id', fid).or(`status.eq.en_cours,updated_at.gt."${weekAgo}"`).order('updated_at', { ascending: false }).limit(40),
         // Les jeux à plusieurs et le mot mystère : s'ils manquent (base pas encore à jour), l'appli marche sans.
         sb.from('parties').select('*').eq('family_id', fid).or(`status.eq.en_cours,updated_at.gt."${weekAgo}"`).order('updated_at', { ascending: false }).limit(40),
-        sb.from('mot_essais').select('member_id, motifs, trouve').eq('family_id', fid).eq('day', jourParis()),
+        sb.from('mot_maison').select('day, mots, motifs, auteurs, trouve, etoiles, solution, reprise').eq('family_id', fid).eq('day', jourParis()).maybeSingle(),
         // Les interrupteurs à distance et l'Avent : s'ils manquent, l'appli marche quand même (sans calendrier).
         sb.from('app_flags').select('key, enabled, starts_at, ends_at'),
         sb.from('advent_doors').select('year, day, opened_by, opened_at').eq('family_id', fid),
@@ -981,7 +981,7 @@ export function createSupabaseBackend(): Backend {
         cares: (check(cares) ?? []) as HouseCare[],
         games: parties,
         parties: groupes,
-        mot: (motJour.data ?? []) as MotLigne[],
+        mot: (motJour.data ?? null) as MotMaison | null,
         flags: Object.fromEntries(((flags.data ?? []) as ({ key: string } & AppFlag)[]).map(({ key, ...f }) => [key, f])),
         advent: (advent.data ?? []) as AdventDoor[],
         positions: (positions.data ?? []) as Position[],
@@ -1001,7 +1001,7 @@ export function createSupabaseBackend(): Backend {
 
     subscribe(fid, onChange) {
       const ch = sb.channel(`famille:${fid}`)
-      for (const table of ['members', 'join_requests', 'weekly_rewards', 'moments', 'poll_votes', 'folders', 'folder_members', 'folder_items', 'reactions', 'thoughts', 'drawings', 'events', 'list_items', 'daily_answers', 'house_items', 'house_care', 'pets', 'garden_plots', 'family_stock', 'shop_items', 'games', 'parties', 'mot_essais', 'advent_doors', 'positions']) {
+      for (const table of ['members', 'join_requests', 'weekly_rewards', 'moments', 'poll_votes', 'folders', 'folder_members', 'folder_items', 'reactions', 'thoughts', 'drawings', 'events', 'list_items', 'daily_answers', 'house_items', 'house_care', 'pets', 'garden_plots', 'family_stock', 'shop_items', 'games', 'parties', 'mot_maison', 'advent_doors', 'positions']) {
         ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${fid}` }, onChange)
       }
       ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'families', filter: `id=eq.${fid}` }, onChange)
@@ -1073,11 +1073,8 @@ export function createSupabaseBackend(): Backend {
     async quitPartie(id) {
       check(await sb.rpc('quit_partie', { p_partie: id }))
     },
-    async motEssai(fid, mot) {
-      return check(await sb.rpc('mot_essai', { p_family: fid, p_mot: mot })) as { motif: string; trouve: boolean; solution: string | null }
-    },
-    async motMesEssais(fid) {
-      return check(await sb.rpc('mot_mes_essais', { p_family: fid })) as MotMoi
+    async motProposer(fid, mot, rang) {
+      return check(await sb.rpc('mot_proposer', { p_family: fid, p_mot: mot, p_rang: rang })) as MotMaison
     },
     // ───── L'étoile du jour (supabase/migrations/20261222193000_sans_serie.sql) ─────
     async etoileDuJour(fid) {

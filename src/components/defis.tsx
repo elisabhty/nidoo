@@ -7,13 +7,13 @@ import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
 import { dejaPartage } from '../lib/defisFil'
 import { suivreDefisAccueil } from '../lib/defisAccueil'
 import { select, success, tap } from '../lib/haptic'
-import { MOT_ESSAIS } from '../lib/parties'
+import { etoilesDuMot } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, confirmer, Eclat, Nombre, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
 import { useBiscuitDuJour } from './BoiteFortuneCookies'
-import { useMotMoi } from './motmystere'
+import { etatDuMot, useMot } from './motmystere'
 import { PhotoEnGrand } from './photoEnGrand'
 import type { Answer } from '../lib/types'
 
@@ -33,7 +33,7 @@ const INERTE = { inert: '', 'aria-hidden': true }
  *  toucher, et son bouton ouvre le détail. */
 export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible?: boolean; onOpen: (d: Defi) => void; /** ma photo du défi, dans le fil */ onPublication: (id: string) => void }) {
   const { state } = useHome()
-  const { family, me, answers, moments, mot } = state
+  const { family, me, answers, moments } = state
   const q = questionOfDay()
   const photo = challengeOfDay()
   const repondu = answers.some((a) => a.member_id === me.id)
@@ -41,8 +41,8 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
   const maPhoto = moments.find((m) => m.member_id === me.id && m.challenge === photo && todayKey(new Date(m.created_at)) === todayKey())
   const photoFaite = !!maPhoto
   const photosAutres = moments.filter((m) => m.member_id !== me.id && !m.reply_to && m.challenge === photo && !!m.image_url && todayKey(new Date(m.created_at)) === todayKey()).length
-  const monMot = mot.find((l) => l.member_id === me.id)
-  const motFini = !!monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)
+  // une seule grille pour la maison (22 déc.) : la carte est faite quand le mot est trouvé, par qui que ce soit
+  const mot = useMot()
   const biscuit = useBiscuitDuJour(me.id)
 
   const [questionEnBrouillon, setQuestionEnBrouillon] = useState(false)
@@ -70,9 +70,10 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
       // les lettres en carré (MOT / ? ? et la loupe) : la bande d'origine, toute en largeur, devenait minuscule et coupée
       art: 'jeu-mot-carre',
       titre: 'Mot mystère',
-      texte: !monMot ? 'À toi de deviner' : monMot.trouve ? `Trouvé en ${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''}` : motFini ? 'Pas trouvé aujourd’hui, à demain !' : `${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`,
-      fait: motFini,
-      etoiles: 2,
+      texte: etatDuMot(mot, 'À toi de deviner'),
+      fait: mot.fini,
+      // de 6 au premier essai à 1 au dernier : ce qu'il reste à gagner
+      etoiles: mot.fini ? mot.grille?.etoiles ?? 0 : etoilesDuMot(mot.n),
     },
     {
       k: 'biscuit',
@@ -92,7 +93,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
   const faits = lignes.filter((l) => l.fait).length
   const vientDeFinir = (k: Defi) => suivant.nouveaux.includes(k)
   // Un mot épuisé sans victoire est terminé, mais ne rapporte pas d'étoiles.
-  const etoileGagnee = (l: typeof lignes[number]) => vientDeFinir(l.k) && l.etoiles > 0 && (l.k !== 'mot' || monMot?.trouve)
+  const etoileGagnee = (l: typeof lignes[number]) => vientDeFinir(l.k) && l.etoiles > 0 && (l.k !== 'mot' || !!mot.grille?.trouve)
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
   const tousFaits = faits === lignes.length
   // les cartes tournées côté résultat ; un nouveau jour, elles reviennent toutes de face
@@ -191,7 +192,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                       {biscuit.billet && <GrandMot etiquette="Ton mot du jour" mot={biscuit.billet.motCle} coche />}
                     </Verso>
                   ) : (
-                    <Verso action="Voir la grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!monMot?.trouve} essais={monMot?.motifs.length ?? 0} /> : null}</Verso>
+                    <Verso action="Voir la grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!mot.grille?.trouve} essais={mot.n} solution={mot.grille?.solution ?? ''} /> : null}</Verso>
                   )}
                 </div>
               </div>
@@ -236,11 +237,9 @@ function GrandMot({ etiquette, mot, coche }: { etiquette: string; mot: string; c
 }
 
 /** Le mot mystère du jour, en grand comme celui du biscuit (Elisa, 18 déc. : « pareil, si on trouve le mot mystère, on aura
- *  le mot direct dans la carte ») : le mien, ou la solution si je ne l'ai pas trouvé. */
-function MotDuJour({ trouve, essais }: { trouve: boolean; essais: number }) {
-  const { moi } = useMotMoi()
-  const brut = moi?.solution ?? (trouve ? moi?.mots[moi.mots.length - 1] : null) ?? ''
-  const mot = brut ? brut.charAt(0).toUpperCase() + brut.slice(1).toLowerCase() : ''
+ *  le mot direct dans la carte »), trouvé ou non. */
+function MotDuJour({ trouve, essais, solution }: { trouve: boolean; essais: number; solution: string }) {
+  const mot = solution ? solution.charAt(0).toUpperCase() + solution.slice(1).toLowerCase() : ''
   return <GrandMot etiquette={trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Le mot était'} mot={mot} coche={trouve} />
 }
 

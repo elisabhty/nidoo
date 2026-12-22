@@ -291,6 +291,11 @@ const ERRORS: Record<string, string> = {
   CASE_INCONNUE: 'Cette case n’existe pas.',
   CASE_PAS_ENCORE: 'Patience : cette case s’ouvrira le jour venu.',
   RESEAU: 'Impossible de joindre ton proche pour l’instant. Vérifie ta connexion et réessaie.',
+  // (avant PAS_TON_TOUR : la première clé contenue dans le message l'emporte)
+  MOT_PAS_TON_TOUR: 'Laisse la main à un proche pour ce mot.',
+  MOT_GRILLE_CHANGEE: 'Un proche vient de jouer : regarde son mot avant de valider le tien.',
+  MOT_DEJA_ESSAYE: 'Ce mot est déjà dans la grille.',
+  MOT_ENSEMBLE_FINI: 'La grille du jour est finie : rendez-vous demain !',
   PAS_TON_TOUR: 'Patience, c’est à l’autre de jouer.',
   COLONNE_PLEINE: 'Cette colonne est pleine, choisis-en une autre.',
   COUP_INTERDIT: 'Ce coup n’est pas possible.',
@@ -307,7 +312,6 @@ const ERRORS: Record<string, string> = {
   PERSONNE_N_A_REPONDU: 'Personne n’a encore répondu.',
   PAS_ENCORE: 'Pas encore : attends le premier trait du dessin.',
   MOT_5_LETTRES: 'Il faut un mot de 5 lettres.',
-  MOT_FINI: 'Tu as fini le mot du jour : rendez-vous demain !',
   ENDROIT_NOM: 'Donne un nom à cette adresse.',
   ENDROIT_EXISTE: 'Une de vos adresses porte déjà ce nom.',
   // la même règle, dite par la base (un nom ne sert qu'une fois par maison)

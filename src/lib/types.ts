@@ -18,7 +18,7 @@ export type PhotoLue = {
   yeux?: string; rousseur?: boolean; forme?: string; monture?: string; voile?: string; nuance?: 'clair' | 'moyen' | 'fonce'
 }
 import type { GameKind, GameState } from './jeux'
-import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
+import type { MotMaison, PartieKind, PartieState, Secret } from './parties'
 import type { MsgPorte } from './porte'
 import type { WeeklyState } from './weekly'
 
@@ -409,8 +409,8 @@ export type FamilyState = {
   games: Game[]
   /** Les jeux à plusieurs (bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné). */
   parties: Partie[]
-  /** Le mot mystère du jour : les couleurs des essais de chacun (jamais les lettres). */
-  mot: MotLigne[]
+  /** Le mot mystère du jour : la grille de la maison, que tout le monde remplit (null : personne n'a encore joué). */
+  mot: MotMaison | null
   /** Les interrupteurs à distance (table app_flags), par clé. */
   flags: Record<string, AppFlag>
   /** Calendrier de l'Avent : les cases déjà ouvertes par la maison. */
@@ -750,8 +750,8 @@ export interface Backend {
   /** Ce que je suis seul à voir dans une partie. */
   secretPartie(partie: Partie): Promise<Secret>
   quitPartie(partieId: string): Promise<void>
-  motEssai(familyId: string, mot: string): Promise<{ motif: string; trouve: boolean; solution: string | null }>
-  motMesEssais(familyId: string): Promise<MotMoi>
+  /** proposer un mot à la ligne `rang` de la grille de la maison (refusé si un proche a joué entre-temps) */
+  motProposer(familyId: string, mot: string, rang: number): Promise<MotMaison>
   /** L'étoile du jour, une fois par jour, en passant à la maison : +1 (0 si déjà prise). */
   etoileDuJour(familyId: string): Promise<{ gain: number }>
   /** « À deux, on porte ! » : mes records sur le compte, par niveau (e : étoiles, t : temps). */

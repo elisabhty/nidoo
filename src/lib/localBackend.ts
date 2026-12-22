@@ -16,7 +16,8 @@ import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, shopItem
 import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
 import { applyMove, botMorpion, botPuissance4, jeuConnu, newState, type Side } from './jeux'
-import { partiesDemo, type Cache, type MotDemo } from './partiesDemo'
+import type { MotMaison } from './parties'
+import { partiesDemo, type Cache } from './partiesDemo'
 import { DEUX_TEMPS, ecritAuHasard, reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
 import type { AnneeState } from './parties'
 import { etoilesDe, parisToday } from './avent'
@@ -32,7 +33,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 
 type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
-  & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
+  & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
   /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
@@ -1617,6 +1618,7 @@ export function createLocalBackend(): Backend {
       demoCare(f, me.id)
       for (const g of f.games) botTurn(f, g)
       pd.bots(f)
+      pd.motProche(f)
       demoAdvent(f, me.id)
       for (const d of f.folders.filter(d => d.parent_id)) {
         const inherited = f.folderMembers.filter(m => m.folder_id === d.root_id)
@@ -1683,7 +1685,7 @@ export function createLocalBackend(): Backend {
           .map((p) => ({ ...p, photos: p.kind === 'annee' ? (p.state as AnneeState).photos : undefined })),
         caches: undefined,
         motDemo: undefined,
-        mot: pd.motLignes(f),
+        mot: pd.motMaison(f),
         aventDemo: undefined,
         flags: { avent: demoFlag() },
         advent: f.advent ?? [],
@@ -2526,14 +2528,11 @@ export function createLocalBackend(): Backend {
         save()
       }
     },
-    async motEssai(fid, mot) {
+    async motProposer(fid, mot, rang) {
       const f = fam(fid)
-      const r = pd.motEssai(f, mot)
+      const r = pd.motProposer(f, mot, rang)
       save()
       return r
-    },
-    async motMesEssais(fid) {
-      return pd.motMesEssais(fam(fid))
     },
     async quitGame(id) {
       for (const f of Object.values(db.families)) {

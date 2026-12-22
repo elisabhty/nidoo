@@ -1,25 +1,32 @@
-import { Check, Clock, Share } from 'lucide-react'
+import { Check, Clock, HelpCircle, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
+import { elideDe } from '../lib/elision'
 import { select, success, tap, warn } from '../lib/haptic'
-import { MOT_ESSAIS, motBravo, motPresque, msAvantMot, texteAvantMot, type MotLigne, type MotMoi } from '../lib/parties'
+import { etoilesDuMot, grilleDuJour, MOT_ESSAIS, motBravo, motFini, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { animationsCalmes } from '../lib/fete'
 import { retenirEnvols } from '../lib/envol'
+import type { Member } from '../lib/types'
 import { errorText, todayKey } from '../lib/util'
-import { Avatar, Page } from './ui'
+import { Art, Avatar, Btn, Page, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
 import { CompteurEtoiles } from './stars'
 
-// Le mot mystère du jour : le même mot de 5 lettres pour toute la famille, 6 essais.
-// Chacun voit ses lettres ; de la famille, on ne voit que les couleurs (pour ne rien dévoiler).
+// Le mot mystère du jour, tous ensemble (Elisa, 22 déc. : « chaque jour, un nouveau mot à deviner en famille ! ») : une
+// seule grille pour la maison, chacun propose un mot à son tour, six essais en commun. Plus le mot est trouvé vite, plus
+// il rapporte d'étoiles : 6 au premier essai, 1 au dernier. Les règles sont dans la base (public.mot_proposer).
 
 const COULEUR = COULEURS_MOT
 const RANGEES = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN']
 const ECART = 6
+/** de chaque côté de la grille : qui a proposé le mot à gauche, les étoiles à gagner à droite */
+const MARGE = 42
 /** au plus petit (iPhone SE et texte agrandi) : en dessous, la page défile plutôt que de devenir illisible */
 const CASE_MIN = 26
-const LEGENDE = { '2': 'bien placée', '1': 'ailleurs', '0': 'absente' } as const
+const LEGENDE = { '2': 'bien placée', '1': 'mal placée', '0': 'absente' } as const
+const VIDE = '     '
+const prenomDe = (m: Member) => m.display_name.split(' ')[0]
 
 /** Tout tient dans l'écran, sans défiler (Elisa, 27 nov. : « tout doit tenir dans l'écran » ; 22 déc. : « il faut que
  *  tout rentre dans une page », la famille comprise) : la page est une colonne, la grille prend ce que les autres
@@ -33,7 +40,7 @@ function useTaillesQuiTiennent() {
     const ajuster = () => {
       const ecran = z.closest('[role=dialog]')?.clientHeight ?? window.innerHeight
       const parLaHauteur = ((z.clientHeight - 5 * ECART) / 6) * 5 + 4 * ECART
-      setT({ largeur: Math.floor(Math.max(CASE_MIN * 5 + 4 * ECART, Math.min(320, z.clientWidth * 0.8, parLaHauteur))), touche: ecran < 620 ? 38 : ecran < 740 ? 42 : 48 })
+      setT({ largeur: Math.floor(Math.max(CASE_MIN * 5 + 4 * ECART, Math.min(320, z.clientWidth - 2 * MARGE, parLaHauteur))), touche: ecran < 620 ? 38 : ecran < 740 ? 42 : 48 })
     }
     ajuster()
     const ro = new ResizeObserver(ajuster)
@@ -43,58 +50,111 @@ function useTaillesQuiTiennent() {
   return { zone, ...t }
 }
 
-/** Mes lettres du jour, gardées d'une ouverture à l'autre : la grille arrive complète, sans ses couleurs toutes nues d'abord. */
-let gardees: { cle: string; moi: MotMoi } | null = null
-
-export function useMotMoi() {
-  const { state, api } = useHome()
-  const cle = `${state.family.id}·${state.me.id}·${todayKey()}`
-  const [moi, setMoi] = useState<MotMoi | null>(() => (gardees?.cle === cle ? gardees.moi : null))
-  const ligne = state.mot.find((l) => l.member_id === state.me.id)
-  const n = ligne?.motifs.length ?? 0
+/** L'heure, relue de temps en temps (et pile à `a`) : à qui le tour, dans combien de temps. */
+function useMaintenant(a?: string | null) {
+  const [t, setT] = useState(() => Date.now())
   useEffect(() => {
-    let vivant = true
-    api.motMesEssais(state.family.id).then(
-      (m) => {
-        gardees = { cle, moi: m }
-        if (vivant) setMoi(m)
-      },
-      () => undefined,
-    )
+    const relire = () => setT(Date.now())
+    relire()
+    const i = window.setInterval(relire, 10000)
+    const reste = a ? Date.parse(a) - Date.now() : 0
+    const pile = reste > 0 && reste < 2 * 3600000 ? window.setTimeout(relire, reste + 250) : 0
     return () => {
-      vivant = false
+      window.clearInterval(i)
+      window.clearTimeout(pile)
     }
-  }, [api, state.family.id, n]) // eslint-disable-line react-hooks/exhaustive-deps
-  return { moi, ligne }
+  }, [a])
+  return t
+}
+
+/** Où en est le mot du jour pour moi : la page, la carte de l'accueil, celle des jeux et le fil disent la même chose. */
+export function useMot(apres: MotMaison | null = null) {
+  const { state } = useHome()
+  // la grille que la maison vient de relire, ou celle que mon essai a rendue : la plus avancée des deux
+  const lue = grilleDuJour(state.mot)
+  const rendue = grilleDuJour(apres)
+  const grille = rendue && rendue.mots.length > (lue?.mots.length ?? 0) ? rendue : lue
+  const joueurs = useMemo(() => [state.me, ...state.members.filter((m) => m.user_id && m.id !== state.me.id)], [state.me, state.members])
+  const maintenant = useMaintenant(grille?.reprise)
+  const n = grille?.mots.length ?? 0
+  return { grille, joueurs, n, fini: motFini(grille), tour: tourDuMot(grille, state.me.id, joueurs.length, maintenant), maintenant }
 }
 
 /** Le temps que les cinq lettres se retournent (jeuTuile : 0,5 s, une toutes les 0,11 s). */
 const REVELATION = 0.5 + 4 * 0.11
 const pause = (ms: number) => new Promise<void>((ok) => window.setTimeout(ok, ms))
-/** L'essai qu'on vient de valider : ses lettres restent en place, puis se retournent ; le reste attend (`revele`). */
-type Essai = { rang: number; mot: string; motif: string; trouve: boolean; revele: boolean }
 
 export function MotPage({ onClose }: { onClose: () => void }) {
   const { state, api, reload, run } = useHome()
-  const { moi, ligne } = useMotMoi()
-  // la grille, partagée dans le fil : les couleurs seulement, jamais les lettres (Elisa, 4 déc.)
+  const moi = state.me.id
+  // la grille que mon essai a rendue, le temps que la maison se relise
+  const [apres, setApres] = useState<MotMaison | null>(null)
+  const { grille, joueurs, n, fini: grilleFinie, tour, maintenant } = useMot(apres)
+  const seul = joueurs.length <= 1
+  const mots = grille?.mots ?? []
+  const motifs = grille?.motifs ?? []
+  const auteurs = grille?.auteurs ?? []
+  const qui = (id?: string) => state.members.find((m) => m.id === id)
+
+  // ── un mot arrive, le mien ou celui d'un proche : ses lettres se retournent d'abord ; tout le reste (à qui le tour, le
+  // clavier, les étoiles, Panda) attend qu'elles aient fini
+  const vus = useRef(n)
+  const [revelation, setRevelation] = useState<number | null>(null)
+  const enRevelation = revelation !== null || n > vus.current
+  // la rangée du mot trouvé saute de joie, une lettre après l'autre
+  const [joie, setJoie] = useState<number | null>(null)
+  const [fete, setFete] = useState(false)
+  const lacher = useRef(() => {})
+  const suite = useRef<number[]>([])
+  useLayoutEffect(() => {
+    if (n < vus.current) {
+      // minuit est passé : une grille neuve
+      vus.current = n
+      setJoie(null)
+    }
+    if (n === vus.current) return
+    vus.current = n
+    const rang = n - 1
+    const trouve = !!grille?.trouve
+    lacher.current()
+    lacher.current = retenirEnvols()
+    setRevelation(rang)
+    suite.current.forEach((t) => window.clearTimeout(t))
+    suite.current = [window.setTimeout(() => {
+      setRevelation(null)
+      lacher.current()
+      if (!trouve) return
+      // trouvé : la rangée saute, les étoiles filent en haut à droite, puis Panda fait sa danse
+      setJoie(rang)
+      suite.current.push(window.setTimeout(() => setFete(true), animationsCalmes() ? 0 : 950))
+    }, animationsCalmes() ? 0 : REVELATION * 1000 + 120)]
+  }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => {
+    suite.current.forEach((t) => window.clearTimeout(t))
+    lacher.current()
+  }, [])
+  const ligne = enRevelation ? n - 1 : n
+  const fini = grilleFinie && !enRevelation
+  const etapeVraie = grilleFinie ? 'fini' : tour === 'moi' ? 'clavier' : 'attente'
+  const etapeVue = useRef(etapeVraie)
+  if (!enRevelation) etapeVue.current = etapeVraie
+  const etape = etapeVue.current
+  const tourVu = etape === 'fini' ? 'fini' : etape === 'clavier' ? 'moi' : 'autres'
+
+  // la grille, partagée dans le fil : les couleurs seulement, jamais les lettres (Elisa, 4 déc.) ; une fois pour la maison
   const [partage, setPartage] = useState(false)
-  const partagee = dejaPartage(state.moments, state.me.id, MOT_DEFI, todayKey(), (iso) => todayKey(new Date(iso)))
+  const partagee = state.members.some((m) => dejaPartage(state.moments, m.id, MOT_DEFI, todayKey(), (iso) => todayKey(new Date(iso))))
   const partager = async () => {
-    if (!ligne?.motifs.length || partage) return
+    if (!grille || partage) return
     tap()
     setPartage(true)
-    const ok = await run((a) => a.postMoment(state.family.id, state.me.id, { body: texteGrilleMot(ligne.motifs, ligne.trouve), challenge: MOT_DEFI }))
+    const ok = await run((a) => a.postMoment(state.family.id, moi, { body: texteGrilleMot(grille.motifs, grille.trouve, new Set(grille.auteurs).size > 1), challenge: MOT_DEFI }))
     setPartage(false)
     if (ok) success()
   }
+
   const [saisie, setSaisie] = useState('')
   const [busy, setBusy] = useState(false)
-  // le mot, dès que le dernier essai le dévoile (avant que la page le relise)
-  const [solution, setSolution] = useState<string | null>(null)
-  const [fete, setFete] = useState(false)
-  // la rangée du mot trouvé saute de joie, une lettre après l'autre
-  const [joie, setJoie] = useState<number | null>(null)
   // « Valider » trop tôt, ou un essai qui ne part pas : la rangée tremble, et l'explication s'écrit sous la grille
   // (la relecture du 6 déc. : pas de bannière)
   const [refus, setRefus] = useState<{ texte: string | null; n: number } | null>(null)
@@ -108,83 +168,50 @@ export function MotPage({ onClose }: { onClose: () => void }) {
     void r.offsetWidth
     r.classList.add('secoue')
   }
-  // Valider effaçait la rangée, puis la page se relisait, puis les lettres revenaient se retourner : un flash blanc avant
-  // la révélation (Elisa, 22 déc.). L'essai se garde ici dès la réponse, avec ses lettres et ses couleurs : la rangée ne
-  // se vide plus, et ce que la maison relit entre-temps ne change rien à ce qu'on voit.
-  const [essai, setEssai] = useState<Essai | null>(null)
-  const luMotifs = ligne?.motifs ?? []
-  const luMots = moi?.mots ?? []
-  const avecEssai = (lus: string[], v?: string) => (essai && v !== undefined && lus.length <= essai.rang ? [...lus, ...Array<string>(essai.rang - lus.length).fill('     '), v] : lus)
-  const motifs = avecEssai(luMotifs, essai?.motif)
-  const mots = avecEssai(luMots, essai?.mot)
-  const enRevelation = !!essai && !essai.revele
-  // la page a tout relu : elle se suffit de nouveau à elle-même
-  useEffect(() => {
-    if (essai?.revele && luMotifs.length > essai.rang && luMots.length > essai.rang) setEssai(null)
-  }, [essai, luMotifs.length, luMots.length])
-  const trouve = !!ligne?.trouve || !!essai?.trouve
-  const fini = !enRevelation && (trouve || motifs.length >= MOT_ESSAIS || !!moi?.solution)
-  // la famille, au-dessus, ne dit pas « Trouvé » avant les lettres
-  const maLigne = useRef(ligne)
-  if (!enRevelation) maLigne.current = ligne
-  const present = useRef(true)
-  const lacher = useRef(() => {})
-  useEffect(() => {
-    present.current = true
-    return () => { present.current = false; lacher.current() }
-  }, [])
 
   // le clavier se colore quand la rangée a fini de se retourner, pas avant (il ne dévoile plus la réponse en avance)
-  const vusAuClavier = enRevelation ? essai.rang : mots.length
   const touches = useMemo(() => {
     const t: Record<string, string> = {}
-    mots.slice(0, vusAuClavier).forEach((w, i) =>
+    mots.slice(0, ligne).forEach((w, i) =>
       [...w].forEach((ch, k) => {
         const v = motifs[i]?.[k] ?? '0'
         if (!t[ch] || v > t[ch]) t[ch] = v
       }),
     )
     return t
-  }, [mots, motifs, vusAuClavier])
+  }, [grille, ligne]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const peutTaper = etape === 'clavier' && !grilleFinie && !busy
   const tape = (ch: string) => {
-    if (fini || busy) return
+    if (!peutTaper) return
     select()
     setRefus(null)
     setSaisie((s) => (s.length < 5 ? s + ch : s))
   }
   const efface = () => {
+    if (!peutTaper) return
     tap()
     setSaisie((s) => s.slice(0, -1))
   }
   const valide = async () => {
-    if (busy || fini) return
+    if (!peutTaper || enRevelation) return
     if (saisie.length !== 5) return refuser(saisie.length ? `Encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''}` : null)
+    if (mots.includes(saisie)) return refuser('Ce mot est déjà dans la grille.')
     setBusy(true)
     // les étoiles du mot trouvé attendent, elles aussi, que les lettres se soient retournées
-    lacher.current = retenirEnvols()
-    const rang = mots.length
+    const libere = retenirEnvols()
     try {
-      const r = await api.motEssai(state.family.id, saisie)
-      setEssai({ rang, mot: saisie, motif: r.motif, trouve: r.trouve, revele: false })
+      // la grille rendue s'affiche aussitôt : les lettres restent dans leurs cases, et se retournent
+      setApres(await api.motProposer(state.family.id, saisie, n))
       setSaisie('')
       setRefus(null)
-      await Promise.all([reload(), pause(animationsCalmes() ? 0 : REVELATION * 1000 + 120)])
-      if (r.solution && !r.trouve) setSolution(r.solution)
-      setEssai((e) => e && { ...e, revele: true })
-      lacher.current()
-      // trouvé : les étoiles filent en haut à droite, puis Panda fait sa danse (avec le carillon et les confettis)
-      if (r.trouve) {
-        setJoie(rang)
-        await pause(animationsCalmes() ? 0 : 950)
-        if (present.current) setFete(true)
-      }
+      await Promise.all([reload(), pause(animationsCalmes() ? 0 : REVELATION * 1000)])
     } catch (e) {
+      // un proche a joué entre-temps : sa ligne arrive, et mon mot reste écrit
+      void reload()
       refuser(errorText(e))
     } finally {
-      // (même si la page n'a pas pu se relire : l'essai, lui, est parti)
-      setEssai((e) => (e && !e.revele ? { ...e, revele: true } : e))
-      lacher.current()
+      libere()
       setBusy(false)
     }
   }
@@ -200,58 +227,99 @@ export function MotPage({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', k)
   })
 
-  const lignes = Array.from({ length: MOT_ESSAIS }, (_, i) => i)
+  // les règles, au premier jour de la grille commune, puis d'un toucher sur « ? »
+  const [regles, setRegles] = useState(false)
+  useEffect(() => {
+    let vues = false
+    try { vues = localStorage.getItem(REGLES_VUES) === '1' } catch { vues = true }
+    if (vues || grilleFinie) return
+    const t = window.setTimeout(() => setRegles(true), 450)
+    return () => window.clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const fermerRegles = () => {
+    try { localStorage.setItem(REGLES_VUES, '1') } catch { /* rien */ }
+    setRegles(false)
+  }
+
   const { zone, largeur, touche } = useTaillesQuiTiennent()
   const tuile = (largeur - 4 * ECART) / 5
+  const autres = joueurs.slice(1)
+  // qui peut jouer maintenant : moi, ou le proche dont c'est le tour (à deux) ; à plusieurs, n'importe qui d'autre
+  const attendu = fini || enRevelation ? undefined : tour === 'moi' ? state.me : autres.length === 1 ? autres[0] : undefined
+  const trouveur = grille?.trouve ? qui(auteurs[n - 1]) : undefined
 
   return (
-    // les étoiles de la maison en haut à droite : les 2 du mot trouvé y volent depuis « Valider » (Elisa, 19 déc.)
-    <Page title="Mot mystère" onClose={onClose} compact trailing={<CompteurEtoiles />}>
+    // les étoiles de la maison en haut à droite : celles du mot trouvé y volent (Elisa, 19 déc.)
+    <Page
+      title="Mot mystère"
+      onClose={onClose}
+      compact
+      trailing={<CompteurEtoiles />}
+    >
       {fete && (
         <VictoirePanda
-          prenom={state.me.display_name.split(' ')[0]}
+          prenom={trouveur ? prenomDe(trouveur) : prenomDe(state.me)}
           titre={
             <>
               Mot <em>trouvé</em> !
             </>
           }
-          sous={motBravo(motifs.length)}
-          etoiles={2}
+          sous={motBravo(n, seul)}
+          etoiles={grille?.etoiles ?? 0}
           onClose={() => setFete(false)}
         />
       )}
-      {/* la règle, tant qu'on joue ; la grille finie, quand vient le prochain mot */}
-      {fini ? <ProchainMot onArrive={reload} /> : <p className="shrink-0 text-balance px-5 pt-1 text-center text-note text-brume">Le même mot pour toute la famille, en six essais.</p>}
-      <FamilleDuMot maLigne={maLigne.current} />
+      {regles && <ReglesDuMot seul={seul} onClose={fermerRegles} />}
+      {/* tant qu'on joue, ce qu'on fait là (un toucher : les règles) ; la grille finie, quand vient le prochain mot */}
+      {fini ? <ProchainMot onArrive={reload} /> : (
+        <button type="button" onClick={() => (tap(), setRegles(true))} aria-label="Comment on joue" className="presse cible relative mx-auto block shrink-0 text-balance px-4 pt-1 text-center text-note text-brume">
+          Chaque jour, un nouveau mot à deviner{seul ? '' : ' en famille'}{'\u00A0'}!{'\u00A0'}<HelpCircle size={15} strokeWidth={2.5} className="inline-block align-[-2.5px] text-teinte-fonce" aria-hidden="true" />
+        </button>
+      )}
+      <EquipeDuMot joueurs={joueurs} auteurs={auteurs.slice(0, ligne)} fini={fini} trouveur={fini ? trouveur?.id : undefined} tour={tourVu} />
       {/* la grille, au milieu de la place qui reste */}
       <div ref={zone} className="grid flex-1 place-items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART }}>
       {/* (data-sans-place : les cases ont leurs propres mouvements, pas ceux de lib/apparitions.ts) */}
       <div data-sans-place="" className="relative grid gap-1.5" style={{ width: largeur }}>
-        {lignes.map((i) => {
-          const w = i < mots.length ? mots[i] : i === mots.length && !fini ? saisie.padEnd(5, ' ') : '     '
+        {Array.from({ length: MOT_ESSAIS }, (_, i) => {
+          const enCours = i === n && etape === 'clavier'
+          const w = i < n ? mots[i] : enCours ? saisie.padEnd(5, ' ') : VIDE
           const m = motifs[i]
-          const enCours = i === mots.length && !fini
+          const auteur = i < n ? qui(auteurs[i]) : i === ligne ? attendu : undefined
           return (
-            // la rangée qu'on écrit tremble si on valide trop tôt
-            <div key={i} ref={enCours ? rangee : undefined} className="grid grid-cols-5 gap-1.5">
-              {[...w].map((ch, k) => (
-                <span
-                  // une lettre tapée se pose d'un petit pop dans sa case ; validée, la même case se retourne (jamais une autre)
-                  key={k}
-                  className="flex aspect-square items-center justify-center rounded-[10px] font-rond font-bold"
-                  style={{
-                    fontSize: Math.round(Math.min(24, tuile * 0.46)),
-                    ['--mot-fond' as string]: m ? COULEUR[m[k]] : undefined,
-                    ['--mot-encre' as string]: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : undefined,
-                    background: m ? COULEUR[m[k]] : '#FFFFFF',
-                    color: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : '#2B2540',
-                    boxShadow: m ? 'inset 0 -3px 0 rgba(0,0,0,0.1)' : ch.trim() ? 'inset 0 0 0 2px #B9A6F5' : 'inset 0 0 0 1.5px #E4E0EE',
-                    animation: m && i === joie ? `motJoie 0.55s ease-out ${k * 0.07}s both` : m && i === essai?.rang ? `jeuTuile 0.5s ease-in-out ${k * 0.11}s both` : enCours && busy && ch.trim() ? `motAttend 0.9s ease-in-out ${0.25 + k * 0.07}s infinite` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
-                  }}
-                >
-                  {ch.trim()}
+            <div key={i} className="relative">
+              {/* à gauche, la tête de qui a proposé le mot ; sur la ligne à remplir, celle de qui on attend */}
+              {auteur && !seul && (
+                <span key={auteur.id} title={auteur.display_name} className={`mot-auteur ${i < n ? '' : 'mot-auteur-attendu'}`}>
+                  <span className="sr-only">{i < n ? `${prenomDe(auteur)} : ${w}` : `Au tour ${elideDe(prenomDe(auteur))}`}</span>
+                  <Avatar m={auteur} size={24} />
                 </span>
-              ))}
+              )}
+              {/* la rangée qu'on écrit tremble si on valide trop tôt */}
+              <div ref={enCours ? rangee : undefined} className="grid grid-cols-5 gap-1.5">
+                {[...w].map((ch, k) => (
+                  <span
+                    // une lettre tapée se pose d'un petit pop dans sa case ; validée, la même case se retourne (jamais une autre)
+                    key={k}
+                    className="flex aspect-square items-center justify-center rounded-[10px] font-rond font-bold"
+                    style={{
+                      fontSize: Math.round(Math.min(24, tuile * 0.46)),
+                      ['--mot-fond' as string]: m ? COULEUR[m[k]] : undefined,
+                      ['--mot-encre' as string]: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : undefined,
+                      background: m ? COULEUR[m[k]] : '#FFFFFF',
+                      color: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : '#2B2540',
+                      boxShadow: m ? 'inset 0 -3px 0 rgba(0,0,0,0.1)' : ch.trim() ? 'inset 0 0 0 2px #B9A6F5' : 'inset 0 0 0 1.5px #E4E0EE',
+                      animation: m && i === joie ? `motJoie 0.55s ease-out ${k * 0.07}s both` : m && i === revelation ? `jeuTuile 0.5s ease-in-out ${k * 0.11}s both` : enCours && busy && ch.trim() ? `motAttend 0.9s ease-in-out ${0.25 + k * 0.07}s infinite` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
+                    }}
+                  >
+                    {ch.trim()}
+                  </span>
+                ))}
+              </div>
+              {/* à droite, ce que rapporte le mot s'il est trouvé à cette ligne : on voit les étoiles filer essai après essai */}
+              <span className={`mot-gain ${grille?.trouve && !enRevelation && i === n - 1 ? 'mot-gain-gagne' : !fini && i === ligne ? 'mot-gain-enjeu' : i < ligne || fini ? 'mot-gain-perdu' : ''}`}>
+                <span className="sr-only">Essai {i + 1} : </span>{grille?.trouve && !enRevelation && i === n - 1 ? grille.etoiles : etoilesDuMot(i)}<img src="./art/picto-etoile.webp" alt=" étoiles" draggable={false} />
+              </span>
             </div>
           )
         })}
@@ -261,7 +329,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       {/* juste au-dessus du clavier : ce que disent les couleurs ; un essai refusé s'explique à la même place, rien ne bouge */}
       {!fini && <div className="grid min-h-6 shrink-0 place-items-center px-4 py-2">
         {refus?.texte ? (
-          <p key={refus.n} role="status" className="anim-fondu text-center text-note font-semibold leading-tight text-peche-fonce">{refus.texte}</p>
+          <p key={refus.n} role="status" className="anim-fondu text-balance text-center text-note font-semibold leading-tight text-peche-fonce">{refus.texte}</p>
         ) : (
           <p className="flex flex-wrap justify-center gap-x-3 text-mini leading-tight text-brume">
             {(['2', '1', '0'] as const).map((c) => <span key={c} className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR[c] }} aria-hidden="true" /> {LEGENDE[c]}</span>)}
@@ -269,17 +337,12 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         )}
       </div>}
 
-      {/* le clavier ; une fois fini, la carte du mot, à la même place (la grille ne bouge pas) */}
+      {/* le clavier ; mon mot posé, à qui le tour ; une fois fini, la carte du mot : à la même place (la grille ne bouge pas) */}
       <div className="flex shrink-0 flex-col justify-center gap-1.5 px-2" style={{ minHeight: 3 * touche + 2 * ECART + (fini ? 32 : 0) }}>
-        {fini ? (
-          <CarteFinie
-            motifs={motifs}
-            trouve={trouve}
-            solution={solution ?? moi?.solution ?? null}
-            partagee={partagee}
-            partage={partage}
-            onPartager={() => void partager()}
-          />
+        {fini && grille ? (
+          <CarteFinie grille={grille} seul={seul} partagee={partagee} partage={partage} onPartager={() => void partager()} />
+        ) : etape === 'attente' ? (
+          <CarteAttente autres={autres} dans={grille?.reprise ? Date.parse(grille.reprise) - maintenant : 0} />
         ) : RANGEES.map((r, ri) => (
           // vingt colonnes, deux par lettre : les trois rangées s'arrêtent au même bord
           <div key={r} className="grid gap-x-1" style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}>
@@ -314,39 +377,108 @@ export function MotPage({ onClose }: { onClose: () => void }) {
 
 /** La fin de la grille (Elisa, 22 déc. : « mettre bravo, trouvé… de manière UI UX ») : Panda tend les étoiles gagnées, le
  *  bravo dit comment on l'a trouvé, et le partage est juste dessous. Pas trouvé : le mot, et un mot gentil. */
-function CarteFinie({ motifs, trouve, solution, partagee, partage, onPartager }: {
-  motifs: string[]; trouve: boolean; solution: string | null; partagee: boolean; partage: boolean; onPartager: () => void
-}) {
+function CarteFinie({ grille, seul, partagee, partage, onPartager }: { grille: MotMaison; seul: boolean; partagee: boolean; partage: boolean; onPartager: () => void }) {
   return (
     <div className="mot-carte anim-entre">
       <div className="flex items-center gap-3">
         <span className="mot-carte-panda" aria-hidden="true">
           <img src="./art/porte-panda.webp" alt="" width={316} height={386} draggable={false} />
-          {trouve && <img className="mot-carte-etoile" src="./art/picto-etoile.webp" alt="" draggable={false} />}
+          {grille.trouve && <img className="mot-carte-etoile" src="./art/picto-etoile.webp" alt="" draggable={false} />}
         </span>
         <div className="min-w-0 flex-1" role="status">
           <p className="font-rond text-titre2 font-extrabold leading-[1.08] text-encre [text-wrap:balance]">
-            {trouve ? 'Bravo, trouvé !' : solution ? <>C’était <span className="text-teinte-fonce">{solution}</span></> : 'Grille finie'}
+            {grille.trouve ? 'Bravo, trouvé !' : grille.solution ? <>C’était <span className="text-teinte-fonce">{grille.solution}</span></> : 'Grille finie'}
           </p>
-          <p className="mt-1 text-note leading-snug text-brume [text-wrap:balance]">{trouve ? motBravo(motifs.length) : motPresque(motifs)}</p>
-          {trouve && (
-            <p className="mot-carte-gain">+2 <img src="./art/picto-etoile.webp" alt="étoiles" className="h-[17px] w-[17px]" /> pour la maison</p>
+          <p className="mt-1 text-note leading-snug text-brume [text-wrap:balance]">{grille.trouve ? motBravo(grille.mots.length, seul) : motPresque(grille.motifs)}</p>
+          {grille.trouve && (
+            <p className="mot-carte-gain">+{grille.etoiles} <img src="./art/picto-etoile.webp" alt={grille.etoiles > 1 ? 'étoiles' : 'étoile'} className="h-[17px] w-[17px]" /> pour la maison</p>
           )}
         </div>
       </div>
-      {!!motifs.length && (
-        // le même bouton, partagé ou non : il change d'état sans que rien ne bouge
-        <button type="button" onClick={onPartager} disabled={partage || partagee} aria-live="polite"
-          className={`mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-4 text-sous font-bold transition-colors duration-300 ${partagee ? 'bg-white/75 text-vert-fonce' : 'presse ios-primary btn-fondu text-white'}`}>
-          {partagee ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <Share size={18} strokeWidth={2.4} aria-hidden="true" />}
-          {partagee ? 'Ta grille est dans le fil' : partage ? 'Partage…' : 'Partager ma grille'}
-        </button>
-      )}
+      {/* le même bouton, partagé ou non : il change d'état sans que rien ne bouge */}
+      <button type="button" onClick={onPartager} disabled={partage || partagee} aria-live="polite"
+        className={`mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-4 text-sous font-bold transition-colors duration-300 ${partagee ? 'bg-white/75 text-vert-fonce' : 'presse ios-primary btn-fondu text-white'}`}>
+        {partagee ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <Share size={18} strokeWidth={2.4} aria-hidden="true" />}
+        {partagee ? 'La grille est dans le fil familial' : partage ? 'Partage…' : 'Partager la grille'}
+      </button>
     </div>
   )
 }
 
-/** « Prochain mot dans 41 min » ; à minuit, il arrive tout seul. */
+/** Mon mot est posé : à qui le tour, et quand je reprends la main si personne ne joue. Un petit signe, une fois, pour dire
+ *  aux autres que la grille les attend. */
+function CarteAttente({ autres, dans }: { autres: Member[]; dans: number }) {
+  const { state, run } = useHome()
+  const [signe, setSigne] = useState<'non' | 'part' | 'fait'>('non')
+  const un = autres.length === 1 ? prenomDe(autres[0]) : null
+  const faireSigne = async () => {
+    if (signe !== 'non') return
+    tap()
+    setSigne('part')
+    const ok = await run((a) => a.sendThoughts(state.family.id, state.me.id, autres.map((m) => m.id), 'mot', 'À toi de proposer un mot au mot mystère ! 🔍'))
+    setSigne(ok ? 'fait' : 'non')
+    if (ok) success()
+  }
+  return (
+    <div className="mot-carte mot-attente anim-entre">
+      <div className="flex items-center gap-3">
+        <span className="mot-attente-tetes" aria-hidden="true">
+          {autres.slice(0, 3).map((m) => <span key={m.id}><Avatar m={m} size={autres.length === 1 ? 54 : 42} /></span>)}
+        </span>
+        <div className="min-w-0 flex-1" role="status">
+          <p className="font-rond text-titre3 font-extrabold leading-[1.12] text-encre [text-wrap:balance]">{un ? `Au tour ${elideDe(un)}` : 'Au tour des autres'}</p>
+          <p className="mt-1 text-note leading-snug text-brume [text-wrap:pretty]">Si {un ? `${un} ne joue pas` : 'personne ne joue'}, tu reprends la main {texteAvantMot(Math.max(0, dans))}.</p>
+        </div>
+      </div>
+      <button type="button" onClick={() => void faireSigne()} disabled={signe !== 'non'} aria-live="polite"
+        className={`mot-attente-signe mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-white/80 px-4 text-sous font-bold transition-colors duration-300 ${signe === 'fait' ? 'text-vert-fonce' : 'presse text-teinte-fonce'}`}>
+        {signe === 'fait' && <Check size={18} strokeWidth={3} aria-hidden="true" />}
+        {signe === 'fait' ? 'C’est envoyé' : signe === 'part' ? 'Un instant…' : un ? `Faire signe à ${un}` : 'Faire signe à la famille'}
+      </button>
+    </div>
+  )
+}
+
+const REGLES_VUES = 'nidoo.mot-ensemble'
+
+/** Comment on joue, avec les mots d'Elisa (22 déc.). */
+function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) {
+  return (
+    <Sheet title="Mot mystère" onClose={onClose}>
+      <div className="mot-regles">
+        <img src="./art/jeu-mot-carre.webp" alt="" className="mot-regles-image mx-auto h-[84px] w-[84px] object-contain" draggable={false} />
+        <p className="mx-auto mt-2 max-w-[300px] text-center font-rond text-titre3 text-encre [text-wrap:balance]">{seul ? 'Chaque jour, un nouveau mot à deviner !' : 'Chaque jour, un nouveau mot à deviner en famille !'}</p>
+        <p className="mx-auto mt-1.5 max-w-[320px] text-center text-sous text-brume [text-wrap:pretty]">
+          {seul
+            ? 'Tu as 6 essais. Invite des proches dans la maison : vous chercherez ensemble, sur la même grille.'
+            : 'Une seule grille pour toute la famille, et 6 essais à partager. Propose un mot, puis laisse la main à un proche.'}
+        </p>
+        <div className="mt-4 rounded-[22px] bg-carte p-4 shadow-carte">
+          <p className="text-sous font-semibold leading-snug text-encre [text-wrap:pretty]">{seul ? 'Plus tu le trouves vite, plus tu rapportes d’étoiles à la maison.' : 'Plus vous le trouvez vite, plus vous rapportez d’étoiles à la famille.'}</p>
+          <ol className="mt-3 grid grid-cols-6 gap-1.5" aria-label="Les étoiles à gagner, essai par essai">
+            {Array.from({ length: MOT_ESSAIS }, (_, i) => (
+              <li key={i} className="flex flex-col items-center rounded-[12px] pb-1.5 pt-2" style={{ background: `rgba(255, 201, 74, ${0.5 - i * 0.075})` }}>
+                <span className="flex items-center gap-0.5 font-rond text-appel font-extrabold text-[#7A4E00]">{etoilesDuMot(i)}<img src="./art/picto-etoile.webp" alt=" étoiles" className="h-4 w-4" /></span>
+                <span className="mt-0.5 text-[11px] font-semibold text-[#7A4E00]">{i ? `${i + 1}e` : '1er'}<span className="sr-only"> essai</span></span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <ul className="mt-3 grid gap-2.5 rounded-[22px] bg-carte p-4 shadow-carte">
+          {([['2', 'M', 'Lettre bien placée'], ['1', 'O', 'Lettre mal placée'], ['0', 'T', 'Lettre absente du mot']] as const).map(([c, l, t]) => (
+            <li key={c} className="flex items-center gap-3 text-sous font-medium text-encre">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] font-rond text-appel font-bold" style={{ background: COULEUR[c], color: c === '0' ? '#5E5A70' : '#fff', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.1)' }} aria-hidden="true">{l}</span>
+              {t}
+            </li>
+          ))}
+        </ul>
+        <Btn className="mt-4" onClick={onClose}>C’est parti{' '}!</Btn>
+      </div>
+    </Sheet>
+  )
+}
+
+/** La grille finie : « Rendez-vous dans 9 h 12 pour un nouveau mot » ; à minuit, il arrive tout seul. */
 function ProchainMot({ onArrive }: { onArrive: () => unknown }) {
   const [ms, setMs] = useState(() => msAvantMot())
   const arrive = useRef(onArrive)
@@ -363,39 +495,40 @@ function ProchainMot({ onArrive }: { onArrive: () => unknown }) {
   }, [])
   return (
     <p className="anim-fondu flex shrink-0 items-center justify-center gap-1.5 px-5 pt-1 text-note text-brume">
-      <Clock size={14} strokeWidth={2.4} aria-hidden="true" /> Prochain mot {texteAvantMot(ms)}
+      <Clock size={14} strokeWidth={2.4} aria-hidden="true" /> Rendez-vous {texteAvantMot(ms)} pour un nouveau mot
     </p>
   )
 }
 
-/** Qui a joué aujourd'hui, en une rangée au-dessus de la grille : chacun par sa tête (Elisa, 19 déc.), ses essais en
- *  pastille sur son avatar, la coche verte pour qui l'a trouvé ; moi d'abord. Jamais les lettres. Une grande famille
- *  défile sur le côté. */
-function FamilleDuMot({ maLigne }: { maLigne?: MotLigne }) {
+/** L'équipe du jour, en une rangée au-dessus de la grille : chacun par sa tête (Elisa, 19 déc.), ses mots proposés en
+ *  pastille, et à qui le tour ; moi d'abord. Une grande famille défile sur le côté. */
+function EquipeDuMot({ joueurs, auteurs, fini, trouveur, tour }: { joueurs: Member[]; auteurs: string[]; fini: boolean; trouveur?: string; tour: 'fini' | 'moi' | 'autres' }) {
   const { state } = useHome()
-  const autres = state.members.filter((m) => m.user_id && m.id !== state.me.id)
-  if (!autres.length) return <p className="shrink-0 px-5 pb-1 pt-0.5 text-center text-note text-brume">Invite des proches pour jouer au même mot.</p>
+  if (joueurs.length <= 1) return <p className="shrink-0 px-5 pb-1 pt-0.5 text-center text-note text-brume">Invite des proches pour chercher ensemble.</p>
+  const dernier = auteurs[auteurs.length - 1]
   return (
-    <ul className="no-bar mx-4 mb-3 mt-2.5 flex shrink-0 overflow-x-auto rounded-[20px] bg-carte px-1.5 pb-2 pt-2.5 shadow-carte [@media(max-height:619px)]:mb-2 [@media(max-height:619px)]:mt-1.5 [@media(max-height:619px)]:pb-1 [@media(max-height:619px)]:pt-2" aria-label="La famille aujourd’hui">
-      {[state.me, ...autres].map((m) => {
-        const l = m.id === state.me.id ? maLigne : state.mot.find((x) => x.member_id === m.id)
-        const n = l?.motifs.length ?? 0
-        const trouve = !!l?.trouve
-        const rate = !trouve && n >= MOT_ESSAIS
-        const qui = m.id === state.me.id ? 'Moi' : m.display_name.split(' ')[0]
-        const etat = !n ? 'Pas encore joué' : trouve ? `Trouvé en ${n} essai${n > 1 ? 's' : ''}` : rate ? 'Pas trouvé' : `${n} essai${n > 1 ? 's' : ''} sur ${MOT_ESSAIS}`
+    <ul className="no-bar mx-4 mb-3 mt-2.5 flex shrink-0 overflow-x-auto rounded-[20px] bg-carte px-1.5 pb-2 pt-2.5 shadow-carte [@media(max-height:619px)]:mb-2 [@media(max-height:619px)]:mt-1.5 [@media(max-height:619px)]:pb-1 [@media(max-height:619px)]:pt-2" aria-label="L’équipe du jour">
+      {joueurs.map((m) => {
+        const moi = m.id === state.me.id
+        const n = auteurs.filter((a) => a === m.id).length
+        const aTrouve = trouveur === m.id
+        const vientDeJouer = !fini && m.id === dernier && !(moi && tour === 'moi')
+        // à deux, c'est à l'un ou à l'autre ; à plusieurs, tous ceux qui n'ont pas joué le dernier mot peuvent jouer
+        const aSonTour = !fini && !vientDeJouer && (moi ? tour === 'moi' : joueurs.length === 2 && tour === 'autres')
+        const etat = fini ? (aTrouve ? 'A trouvé !' : n ? `${n} mot${n > 1 ? 's' : ''}` : 'Pas joué') : vientDeJouer ? 'A joué' : aSonTour ? (moi ? 'À toi !' : 'À son tour') : 'Peut jouer'
+        const nom = moi ? 'Moi' : prenomDe(m)
         return (
-          <li key={m.id} className="flex min-w-[76px] flex-1 flex-col items-center text-center" aria-label={`${qui} : ${etat}`}>
-            <span className={`relative transition-opacity duration-300 ${n ? '' : 'opacity-50'}`} aria-hidden="true">
+          <li key={m.id} className="flex min-w-[76px] flex-1 flex-col items-center text-center" aria-label={`${nom} : ${etat}${!fini && n ? `, ${n} mot${n > 1 ? 's' : ''} proposé${n > 1 ? 's' : ''}` : ''}`}>
+            <span className={`relative rounded-full ${aSonTour ? 'mot-a-son-tour' : ''}`} aria-hidden="true">
               <Avatar m={m} size={36} />
-              {n > 0 && (
-                <span key={`${n}-${trouve}`} className={`anim-pop absolute -bottom-1 -right-2.5 flex h-5 min-w-5 items-center justify-center gap-px rounded-full px-1 text-[11px] font-extrabold tabular-nums ring-2 ring-carte ${trouve ? 'bg-vert-fonce text-white' : rate ? 'bg-[#DEDAE8] text-encre/65' : 'bg-teinte text-white'}`}>
-                  {trouve && <Check size={11} strokeWidth={3.8} />}{n}
+              {(n > 0 || aTrouve) && (
+                <span key={`${n}-${aTrouve}`} className={`anim-pop absolute -bottom-1 -right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-extrabold tabular-nums ring-2 ring-carte ${aTrouve ? 'bg-vert-fonce text-white' : 'bg-teinte text-white'}`}>
+                  {aTrouve ? <Check size={12} strokeWidth={3.8} /> : n}
                 </span>
               )}
             </span>
-            <span className="mt-1 w-full truncate px-0.5 text-mini font-bold leading-tight" aria-hidden="true">{qui}</span>
-            <span className={`w-full truncate px-0.5 text-mini leading-tight [@media(max-height:619px)]:hidden ${trouve ? 'font-bold text-vert-fonce' : 'text-brume'}`} aria-hidden="true">{!n ? 'Pas encore' : trouve ? 'Trouvé' : rate ? 'Pas trouvé' : 'En cours'}</span>
+            <span className="mt-1 w-full truncate px-0.5 text-mini font-bold leading-tight" aria-hidden="true">{nom}</span>
+            <span className={`w-full truncate px-0.5 text-mini leading-tight [@media(max-height:619px)]:hidden ${aTrouve ? 'font-bold text-vert-fonce' : aSonTour ? 'font-bold text-teinte-fonce' : 'text-brume'}`} aria-hidden="true">{etat}</span>
           </li>
         )
       })}
@@ -403,12 +536,19 @@ function FamilleDuMot({ maLigne }: { maLigne?: MotLigne }) {
   )
 }
 
+/** Où en est la grille, en quelques mots (la carte des jeux, celle de l'accueil). */
+export function etatDuMot(m: ReturnType<typeof useMot>, seul: string): string {
+  const { grille, n, fini, tour, joueurs } = m
+  if (fini) return grille?.trouve ? `Trouvé en ${n} essai${n > 1 ? 's' : ''}` : 'Pas trouvé, à demain !'
+  if (!n) return joueurs.length > 1 ? 'À deviner en famille' : seul
+  if (tour === 'autres') return joueurs.length === 2 ? `Au tour ${elideDe(prenomDe(joueurs[1]))}` : 'Au tour des autres'
+  return `À toi : ${n === MOT_ESSAIS - 1 ? 'dernier essai' : `${MOT_ESSAIS - n} essais restants`}`
+}
+
 /** L'entrée du mot mystère, en haut des jeux. */
 export function MotCarte({ onOpen }: { onOpen: () => void }) {
-  const { state } = useHome()
-  const moi = state.mot.find((l) => l.member_id === state.me.id)
-  const trouves = state.mot.filter((l) => l.trouve && l.member_id !== state.me.id).length
-  const statut = !moi ? 'Le mot du jour t’attend' : moi.trouve ? `Trouvé en ${moi.motifs.length} essai${moi.motifs.length > 1 ? 's' : ''}` : moi.motifs.length >= MOT_ESSAIS ? 'Pas trouvé aujourd’hui' : `${moi.motifs.length} essai${moi.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`
+  const mot = useMot()
+  const gain = mot.fini ? mot.grille?.etoiles ?? 0 : etoilesDuMot(mot.n)
   return (
     <button
       onClick={() => {
@@ -418,14 +558,16 @@ export function MotCarte({ onOpen }: { onOpen: () => void }) {
       className="presse mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[26px] p-3.5 text-left shadow-carte"
       style={{ background: 'linear-gradient(160deg, #F3EEFF, #FFF1EC)' }}
     >
-      <img src="./art/jeu-mot.webp" alt="" className="h-14 w-14 shrink-0 object-contain" />
+      <img src="./art/jeu-mot-carre.webp" alt="" className="h-14 w-14 shrink-0 object-contain" />
       <span className="min-w-0 flex-1">
-        <span className="block font-rond text-titre3">Mot mystère du jour</span>
-        <span className={`block text-note ${!moi ? 'font-semibold text-teinte' : 'text-brume'}`}>
-          {statut}
-          {trouves > 0 && ` · ${trouves} proche${trouves > 1 ? 's l’ont' : ' l’a'} trouvé`}
-        </span>
+        <span className="block font-rond text-titre3">Mot mystère</span>
+        <span className={`block text-note ${mot.tour === 'moi' ? 'font-semibold text-teinte' : 'text-brume'}`}>{etatDuMot(mot, 'Le mot du jour t’attend')}</span>
       </span>
+      {gain > 0 && (
+        <span className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-note font-extrabold ${mot.fini ? 'bg-vert-doux text-vert-fonce' : 'bg-white/85 text-encre'}`}>
+          +{gain} <Art name="picto-etoile" size={16} />
+        </span>
+      )}
     </button>
   )
 }

@@ -14,7 +14,7 @@ import { MotPage } from '../components/motmystere'
 import { ComposeSheet } from '../components/sheets'
 import { challengeOfDay, questionOfDay } from '../lib/data'
 import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib/defisFil'
-import { MOT_ESSAIS } from '../lib/parties'
+import { grilleDuJour, motFini } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
@@ -962,14 +962,13 @@ function Publication({
   // photos, elles se montrent dessous, toutes
   const envieFil = !sorte && !sondage && !verdictFil ? lireEnvieFil(mo.body) : null
   const duJour = !!sorte && todayKey(new Date(mo.created_at)) === todayKey()
-  const monMot = state.mot.find((l) => l.member_id === me.id)
   const aFaire =
     !mien && duJour && !!onDefi &&
     (sorte === 'question'
       ? mo.challenge === questionOfDay().text && !state.answers.some((a) => a.member_id === me.id)
       : sorte === 'photo'
         ? mo.challenge === challengeOfDay() && !state.moments.some((m) => m.member_id === me.id && !m.reply_to && m.challenge === mo.challenge && todayKey(new Date(m.created_at)) === todayKey())
-        : !(monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)))
+        : !motFini(grilleDuJour(state.mot)))
   // sa réponse (ou sa photo du défi) reste floue tant que je n'ai pas fait le défi moi-même : « réponds à ton tour pour
   // voir sa réponse » (Elisa, 4 déc.) ; sur mes propres publications, rien n'est flou
   const voilee = (sorte === 'question' || sorte === 'photo') && aFaire
@@ -1116,7 +1115,7 @@ function Publication({
       {sorte === 'mot' && grille && (
         <Rubrique art="jeu-mot-carre" nom="Mot mystère">
           <div className="mt-3 flex items-center gap-3.5 border-t border-teinte/12 pt-3">
-            <span className="grid shrink-0 gap-[3px] rounded-[10px] bg-carte p-2" role="img" aria-label={`Sa grille : ${grille.lignes.length} essai${grille.lignes.length > 1 ? 's' : ''}, sans les lettres`}>
+            <span className="grid shrink-0 gap-[3px] rounded-[10px] bg-carte p-2" role="img" aria-label={`La grille : ${grille.lignes.length} essai${grille.lignes.length > 1 ? 's' : ''}, sans les lettres`}>
               {grille.lignes.map((l, k) => (
                 <span key={k} className="flex gap-[3px]">
                   {[...l].map((c, j) => (

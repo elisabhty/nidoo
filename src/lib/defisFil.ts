@@ -24,10 +24,10 @@ export const COULEURS_MOT: Record<string, string> = { '2': '#7A5AE0', '1': '#FF8
 const CARRES: Record<string, string> = { '2': '🟪', '1': '🟧', '0': '⬜' }
 const VALEURS: Record<string, string> = { '🟪': '2', '🟧': '1', '⬜': '0' }
 
-/** Le texte de la grille partagée : le résultat, puis une ligne de carrés par essai. */
-export function texteGrilleMot(motifs: string[], trouve: boolean): string {
+/** Le texte de la grille partagée : le résultat, puis une ligne de carrés par essai. `ensemble` : à plusieurs. */
+export function texteGrilleMot(motifs: string[], trouve: boolean, ensemble = false): string {
   const n = motifs.length
-  const titre = trouve ? `Trouvé en ${n} essai${n > 1 ? 's' : ''} !` : 'Pas trouvé aujourd’hui'
+  const titre = trouve ? `Trouvé ${ensemble ? 'ensemble ' : ''}en ${n} essai${n > 1 ? 's' : ''} !` : 'Pas trouvé aujourd’hui'
   return [titre, ...motifs.map((m) => [...m].map((c) => CARRES[c] ?? CARRES['0']).join(''))].join('\n')
 }
 

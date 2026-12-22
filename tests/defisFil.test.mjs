@@ -16,6 +16,7 @@ test('la grille du mot mystère part en carrés, sans les lettres, et se relit',
   assert.equal(t.split('\n')[1], '⬜🟧⬜🟪⬜')
   assert.deepEqual(lireGrilleMot(t), { titre: 'Trouvé en 3 essais !', lignes: ['01020', '22122', '22222'] })
   assert.equal(texteGrilleMot(['22222'], true).split('\n')[0], 'Trouvé en 1 essai !')
+  assert.equal(texteGrilleMot(['01020', '22222'], true, true).split('\n')[0], 'Trouvé ensemble en 2 essais !')
   assert.equal(texteGrilleMot(['00000'], false).split('\n')[0], 'Pas trouvé aujourd’hui')
   assert.equal(lireGrilleMot('Un petit mot\nsans grille'), null)
   assert.equal(lireGrilleMot('Trouvé\n🟪🟪🟪'), null, 'une ligne de 5 carrés, pas moins')

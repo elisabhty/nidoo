@@ -953,7 +953,6 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .game-tile-joueurs span { padding: 0 6px; border: 1.5px solid #111; border-radius: 999px; background: #fff; color: #111;
   font-size: 10px; font-weight: 800; line-height: 15px; letter-spacing: -.01em; white-space: nowrap; }
 .game-tile-joueurs .solo { background: #ffd84d; }
-.jeux-solo { padding: 0 8px; border: 1.5px solid #111; border-radius: 999px; background: #ffd84d; color: #111; font: 800 11px/17px var(--font-sans, inherit); }
 /* le nom sur deux lignes au besoin (plus de « Qui est le plus s… »), ce qu'on y fait sur une */
 .game-tile-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; min-height: 2.5em;
   margin-top: 7px; padding: 0 2px; color: #111; font-size: 12.5px; font-weight: 800; line-height: 1.25; letter-spacing: -.015em;
@@ -3228,3 +3227,22 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes motEtoile { from { opacity: 0; transform: scale(0.2) rotate(-40deg); } to { opacity: 1; transform: none; } }
 @media (max-height: 700px) { .mot-carte { padding-block: 11px; } .mot-carte-panda { width: 70px; height: 74px; } .mot-carte-etoile { width: 27px; height: 27px; margin-left: -13.5px; } }
 @media (prefers-reduced-motion: reduce) { .mot-carte-panda > img:first-child, .mot-carte-etoile { animation: none; } }
+/* ── le mot mystère tous ensemble (Elisa, 22 déc.) : de chaque côté de la grille, qui a proposé le mot, et ce qu'il rapporte ── */
+.mot-auteur { position: absolute; right: calc(100% + 8px); top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 99px; animation: motAuteur 0.4s var(--ressort) both; }
+.mot-auteur-attendu { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-teinte); animation: motAuteur 0.4s var(--ressort) both, motAttendu 1.8s ease-in-out 0.4s infinite; }
+@keyframes motAuteur { from { opacity: 0; transform: translateX(-8px) scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes motAttendu { 0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-teinte); } 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 5.5px rgba(122, 90, 224, 0.35); } }
+.mot-gain { position: absolute; left: calc(100% + 5px); top: 50%; display: flex; align-items: center; gap: 1px; width: max-content; height: 22px; margin-top: -11px; padding: 0 4px; border-radius: 99px; color: #8a7a52; font: 800 12.5px/1 var(--font-rond);
+  transition: opacity 0.35s, transform 0.35s var(--ressort), background-color 0.35s, color 0.35s; }
+.mot-gain img { flex: none; width: 13px; max-width: none; height: 13px; }
+.mot-gain-perdu { opacity: 0.28; filter: grayscale(1); }
+.mot-gain-enjeu { background: #ffe9a8; color: #6b4300; transform: scale(1.06); transform-origin: 0 50%; }
+.mot-gain-gagne { background: #ffc94a; color: #4d2f00; transform: scale(1.1); transform-origin: 0 50%; }
+.mot-a-son-tour { box-shadow: 0 0 0 2.5px var(--color-carte), 0 0 0 5px var(--color-teinte); }
+.mot-attente-tetes { display: flex; flex: none; padding: 4px; }
+.mot-attente-tetes > span { border-radius: 99px; box-shadow: 0 0 0 3px #fff, 0 6px 14px -6px rgba(64, 36, 140, 0.5); animation: bat 1.8s ease-in-out infinite; }
+.mot-attente-tetes > span + span { margin-left: -14px; animation-delay: 0.25s; }
+.mot-attente-tetes > span + span + span { animation-delay: 0.5s; }
+@media (prefers-reduced-motion: reduce) { .mot-auteur, .mot-attente-tetes > span { animation: none; } }
+@media (max-height: 700px) { .mot-regles-image { display: none; } }
+@media (max-height: 619px) { .mot-attente { padding-block: 7px; } .mot-attente-tetes { padding: 2px; } .mot-attente-signe { min-height: 40px; margin-top: 8px; } }

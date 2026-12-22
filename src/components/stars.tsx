@@ -8,7 +8,7 @@ import { Ago } from '../lib/util'
 import { Art, Avatar, Btn, Etoiles, Sheet, Nombre } from './ui'
 import { surEcran } from './surEcran'
 
-const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] = [
+const EARN: { icon: ReactNode; label: string; stars: number | string; limit?: string }[] = [
   { icon: <Art name="maison-maison" size={40} />, label: 'Passer à la maison', stars: 1, limit: 'une fois par jour' },
   { icon: <Art name="picto-photo" size={40} />, label: 'Écrire dans le fil familial (message, photo, sticker, sondage)', stars: 3, limit: 'jusqu’à 5 par jour' },
   { icon: <Art name="picto-bulle" size={40} />, label: 'Répondre à la question du jour', stars: 2 },
@@ -17,7 +17,7 @@ const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] 
   { icon: <DoodleIcon size={34} />, label: 'Envoyer un dessin', stars: 1, limit: 'jusqu’à 5 par jour' },
   { icon: <Art name="picto-missions" size={40} />, label: 'Cocher une tâche terminée', stars: 1 },
   { icon: <img src="./art/jeu-puissance4.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Gagner une partie', stars: 2, limit: 'jusqu’à 5 par jour' },
-  { icon: <img src="./art/jeu-mot.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Trouver le mot mystère', stars: 2, limit: 'une fois par jour' },
+  { icon: <img src="./art/jeu-mot.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Trouver le mot mystère ensemble', stars: '1 à 6', limit: 'une fois par jour · plus vite trouvé, plus d’étoiles' },
   { icon: <img src="./art/jeu-dessin.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Deviner un dessin', stars: 1, limit: 'jusqu’à 10 par jour' },
   { icon: <CareIcon k="chat" size={32} />, label: 'Nourrir le compagnon ou les oiseaux', stars: 3, limit: 'une fois par jour chacun · un repas de croquettes' },
   { icon: <CareIcon k="fleurs" size={32} />, label: 'Arroser les fleurs', stars: 1, limit: 'une fois par jour chacun, pour toute la famille' },
@@ -69,7 +69,7 @@ export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDec
                 {e.limit && <p className="text-note text-brume">{e.limit}</p>}
               </div>
               <span className="flex items-center gap-1 text-appel font-semibold text-teinte">
-                +{e.stars} <Art name="picto-etoile" size={17} />
+                {typeof e.stars === 'number' ? `+${e.stars}` : e.stars} <Art name="picto-etoile" size={17} />
               </span>
             </div>
           </div>
