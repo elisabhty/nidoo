@@ -120,6 +120,15 @@
   .sv-grat b + b { animation-delay:.72s }
 }
 @keyframes grat { 0% { opacity:0; scale:.6 } 6% { opacity:1; scale:1.1 } 26% { opacity:1; scale:1 } 42%,100% { opacity:0; scale:1 } }
+/* chacun arrive et repart en douceur */
+.sv-present { position:absolute; inset:0; pointer-events:none }
+.sv-present > * { pointer-events:auto }
+.sv-present[data-part] { opacity:0; transition:opacity .38s }
+@media (prefers-reduced-motion:no-preference) {
+  .ile-maison > .facade { transform-origin:50% 96%; animation:ile-pose .6s cubic-bezier(.2,.9,.3,1.2) both }
+  .ile-maison[data-sens="1"] > .facade { animation-name:ile-droite }
+  .ile-maison[data-sens="-1"] > .facade { animation-name:ile-gauche }
+}
 /* où chacun se tient */
 .sv .ile-animal[data-arrive] { left:52%; bottom:3%; width:24% }
 /* tout s'allume : plus de bord, la lumière déborde */

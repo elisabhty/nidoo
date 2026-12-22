@@ -9,7 +9,7 @@ import { CompagnonIci, Habitant, IleNid, MA_FENETRE, MochiALaCle, NomDecor, Plaq
 import { Bulle, Parcours, Titre, type Pied } from '../components/parcours'
 import { PetFigure } from '../components/pet'
 import { ProfileStep } from '../components/pickers'
-import { Scene, vueFenetre, type Vue } from '../components/scene'
+import { Present, Scene, vueFenetre, type Vue } from '../components/scene'
 import { TourneCle } from '../components/tourneCle'
 import { Avatar, Sheet } from '../components/ui'
 import { PASSER_POUR_LE_TEST } from '../config'
@@ -1135,22 +1135,22 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const maFenetre = rejoint && !retrouvee ? FENETRES[typeScene][MA_FENETRE[typeScene]] : null
   const scene = <Scene corps={container} vue={vue} type={typeScene} choisir={page === 'nid' || page === 'maison' ? setHouseType : undefined} lumieres={lumieres} mienne={rejoint && !habitee} eclairee={allumee} frappe={frappe} gratte={surPalier} deborde={page === 'construction'}>
     {/* mon nom : au-dessus de la porte de ma maison, ou sous ma fenêtre dans celle d'un proche */}
-    {(page === 'prenom' || page === 'qui' || (page === 'figurine' && !(rejoint && persoPret))) && (
+    <Present la={['prenom', 'qui', 'anniv', 'palier'].includes(page) || (page === 'figurine' && !(rejoint && persoPret))}>
       <span className="sv-nom" data-vide={!prenom || undefined} data-fenetre={maFenetre ? '' : undefined} style={maFenetre ? { left: `${15.5 + 0.69 * maFenetre.cx}%`, top: `${81 - 74.2 * (1 - maFenetre.cy / 100) + 9.4}%` } : undefined}>{prenom || 'Ton nom'}</span>
-    )}
-    {page === 'connexion' && <>
+    </Present>
+    <Present la={page === 'connexion'}>
       <i className="sv-lueur" />
       {!rejoint && <span className="sv-serrure"><img src="./art/accueil/cle-or.webp" alt="" draggable={false} /></span>}
-    </>}
+    </Present>
     {page === 'construction' && <i className="sv-souffle" />}
     {/* moi : pas avant d'avoir choisi mon personnage */}
-    {(retrouvee || quiSuis || (['figurine', 'maison', 'compte', 'connexion'].includes(page) && step !== 'revenir' && persoPret && !enLecture) || step === 'revele') && (
-      <Habitant key={retrouvee ? 'la' : 'moi'} avatar={retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar} />
-    )}
-    {((page === 'maison') || (page === 'connexion' && !rejoint) || step === 'revele') && <CompagnonIci espece={compagnon} nom={nomCompagnon} arrive={page === 'maison'} />}
-    {(page === 'nid' || page === 'prenom' || page === 'qui' || page === 'compte' || (page === 'figurine' && !persoPret)) && <MochiALaCle image={page === 'figurine' ? 'mochi-photo' : undefined} />}
+    <Present la={!!retrouvee || !!quiSuis || (['figurine', 'maison', 'compte', 'connexion'].includes(page) && step !== 'revenir' && persoPret && !enLecture) || step === 'revele'}>
+      <Habitant key={retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar} avatar={retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar} />
+    </Present>
+    <Present la={page === 'maison' || (page === 'connexion' && !rejoint) || step === 'revele'}><CompagnonIci espece={compagnon} nom={nomCompagnon} arrive={page === 'maison'} /></Present>
+    <Present la={['nid', 'prenom', 'qui', 'anniv', 'compte'].includes(page) || (page === 'figurine' && !persoPret)}><MochiALaCle image={page === 'figurine' ? 'mochi-photo' : undefined} /></Present>
     {surCompte && cle.la === 'pret' && <span className="cx-cle" aria-hidden="true"><img src="./art/accueil/cle-or.webp" alt="" draggable={false} /></span>}
-    {page === 'maison' && <Plaque nom={family} actif={plaqueActive} onClick={() => champMaison.current?.focus()} />}
+    <Present la={page === 'maison'}><Plaque nom={family} actif={plaqueActive} onClick={() => champMaison.current?.focus()} /></Present>
   </Scene>
   const decor = (pas: number) => () => { select(); setHouseType(HOUSES[(HOUSES.findIndex((h) => h.key === houseType) + pas + HOUSES.length) % HOUSES.length].key) }
   const fleches = <>

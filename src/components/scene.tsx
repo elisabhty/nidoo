@@ -112,7 +112,8 @@ export function Scene({ corps, vue: voulue, type, choisir, lumieres, mienne, ecl
   const nuit: Nuit = mienne ? { allumees: 'toutes', mienne: Math.min(4, allumees), eclairee } : { allumees, eclairee }
   const lucioles = Math.min(12, (mienne ? 5 : 1) + allumees * 2)
   return (
-    <div ref={cadre} className="sv" data-la={montre || undefined} data-pose={pose || undefined} data-deborde={deborde || undefined} aria-hidden={!montre || undefined}
+    // (data-sans-place : ses habitants ont leurs propres entrées et sorties, pas celles de lib/apparitions.ts)
+    <div ref={cadre} className="sv" data-sans-place="" data-la={montre || undefined} data-pose={pose || undefined} data-deborde={deborde || undefined} aria-hidden={!montre || undefined}
       style={place ? { top: place.haut, height: place.h } : { top: 0, height: 0 }}>
       <div className="sv-camera" style={{ width: L, height: H, transform: `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${s.toFixed(4)})` }}>
         <div ref={secousse} className="sv-secousse" data-gratte={gratte || undefined}>
@@ -127,6 +128,19 @@ export function Scene({ corps, vue: voulue, type, choisir, lumieres, mienne, ecl
       </div>
     </div>
   )
+}
+
+/** Un habitant de la scène : il s'efface en douceur quand la page n'en a plus besoin, au lieu de disparaître. */
+export function Present({ la, children }: { la: boolean; children: ReactNode }) {
+  const [reste, rester] = useState(la)
+  const dernier = useRef(children)
+  if (la) dernier.current = children
+  useEffect(() => {
+    if (la) return rester(true)
+    const t = window.setTimeout(() => rester(false), 420)
+    return () => window.clearTimeout(t)
+  }, [la])
+  return la || reste ? <div className="sv-present" data-part={!la || undefined}>{dernier.current}</div> : null
 }
 
 /** La réponse, devenue lumière : du bouton à la fenêtre, en courbe. */
