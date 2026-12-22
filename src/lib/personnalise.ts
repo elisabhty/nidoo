@@ -503,6 +503,155 @@ export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains |
   return job
 }
 
+/** Le haut des chaussures, une fois le pantalon retiré : leur bord suivait le masque, en marches d'escalier avec une
+ *  pointe de chaque côté (un pantalon blanc sur des baskets blanches). Il est arrondi : chaque pixel du bord prend
+ *  l'opacité moyenne de ses voisins, et ce qui est isolé s'efface. */
+function chaussuresNettes(d: Uint8ClampedArray, m: Uint8ClampedArray, retire: Uint8Array, W: number, H: number, haut: number) {
+  const ya = Math.max(3, haut - 14), yz = Math.min(H - 4, haut + 14)
+  // seulement si le pantalon touchait les chaussures (des jambes déjà nues ou un collant : rien n'a bougé)
+  let touche = 0
+  for (let y = ya; y < yz; y++) for (let x = 0; x < W; x++) if (retire[y * W + x] && !d[(y * W + x) * 4 + 3] && d[((y + 1) * W + x) * 4 + 3] > 0) touche++
+  if (touche < 12) return
+  for (let tour = 0; tour < 2; tour++) {
+    const a = new Float32Array(W * H)
+    for (let k = (ya - 3) * W; k < (yz + 4) * W; k++) a[k] = m[k * 4] >= 128 ? 1 : d[k * 4 + 3] / 255
+    for (let y = ya; y < yz; y++)
+      for (let x = 3; x < W - 3; x++) {
+        const k = y * W + x
+        if (!d[k * 4 + 3] || zoneHabit(m[k * 4 + 2]) !== Z_CHAUSSURES || m[k * 4] >= 128) continue
+        let s = 0, n = 0
+        for (let dy = -3; dy <= 3; dy++)
+          for (let dx = -3; dx <= 3; dx++) {
+            if (dx * dx + dy * dy > 10) continue
+            s += a[k + dy * W + dx]
+            n++
+          }
+        const f = Math.max(0, Math.min(1, (s / n - 0.42) / 0.2))
+        if (f < 1) d[k * 4 + 3] = Math.round(d[k * 4 + 3] * f)
+      }
+  }
+}
+
+/** Le bord des mains, là où elles touchaient le pantalon qu'on vient de retirer : en marches d'escalier, il est arrondi
+ *  (l'opacité moyenne des voisins), et les miettes s'effacent. */
+function mainsNettes(d: Uint8ClampedArray, m: Uint8ClampedArray, retire: Uint8Array, W: number, H: number) {
+  const ya = Math.round(0.55 * H), yz = Math.round(0.82 * H)
+  const a = new Float32Array(W * H)
+  for (let tour = 0; tour < 2; tour++) {
+    for (let k = (ya - 3) * W; k < (yz + 4) * W; k++) a[k] = d[k * 4 + 3] / 255
+    for (let y = ya; y < yz; y++)
+      for (let x = 3; x < W - 3; x++) {
+        const k = y * W + x
+        if (!d[k * 4 + 3] || zoneHabit(m[k * 4 + 2]) || m[k * 4 + 1] >= 128) continue
+        let s = 0, n = 0, pres = false
+        for (let dy = -3; dy <= 3; dy++)
+          for (let dx = -3; dx <= 3; dx++) {
+            if (dx * dx + dy * dy > 10) continue
+            s += a[k + dy * W + dx]
+            n++
+            pres ||= !!retire[k + dy * W + dx]
+          }
+        if (!pres) continue
+        const f = Math.max(0, Math.min(1, (s / n - 0.4) / 0.2))
+        if (f < 1) d[k * 4 + 3] = Math.round(d[k * 4 + 3] * f)
+      }
+  }
+}
+
+/** Dans des chaussures de la boutique : la figurine sans les siennes. Ses jambes (son pantalon, son collant) descendent
+ *  de quelques pixels à leur place, pour entrer dans les nouvelles sans laisser de jour. */
+const sansChaussures = new Map<string, Promise<string>>()
+const sansChaussuresFait = new Map<string, string>()
+/** L'ouverture des nouvelles chaussures (fractions de la toile) : sa hauteur, et leurs bords gauche et droit. */
+export type Ouverture = { y: number; g: number; d: number; m: number }
+const cleSansChaussures = (src: string, o: Ouverture) => `${src}|${o.y.toFixed(3)},${o.g.toFixed(3)},${o.d.toFixed(3)}`
+export const sansChaussuresPret = (src: string, o: Ouverture) => sansChaussuresFait.get(cleSansChaussures(src, o))
+export function renderSansChaussures(p: Perso, src: string, o: Ouverture): Promise<string> {
+  const key = cleSansChaussures(src, o)
+  const hit = sansChaussures.get(key)
+  if (hit) return hit
+  const job = (async () => {
+    const [im, mask] = await Promise.all([load(src), load(`./art/persos/${p.id}-m.webp`)])
+    const W = im.naturalWidth, H = im.naturalHeight
+    const cv = document.createElement('canvas')
+    cv.width = W
+    cv.height = H
+    const ctx = cv.getContext('2d', { willReadFrequently: true })!
+    const m = masqueTenue(ctx, mask, p.id, W, H)
+    ctx.clearRect(0, 0, W, H)
+    ctx.drawImage(im, 0, 0)
+    const img = ctx.getImageData(0, 0, W, H)
+    const d = img.data
+    const haut = Math.round((TENUES[p.id]?.ct ?? 0.9) * H)
+    const retire = new Uint8Array(W * H)
+    for (let y = haut - 24; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const k = y * W + x
+        if (d[k * 4 + 3] && zoneHabit(m[k * 4 + 2]) === Z_CHAUSSURES && m[k * 4] < 128) {
+          d[k * 4 + 3] = 0
+          retire[k] = 1
+        }
+      }
+    sansLisere(d, m, retire, W, H)
+    // un reste de chaussure rangé avec la peau, à côté de la jambe : la jambe ne s'élargit pas en arrivant au pied
+    {
+      const r = haut - 15
+      for (let y = r + 1; y < H; y++)
+        for (let x = 1; x < W - 1; x++) {
+          const k = r * W + x
+          if (d[(y * W + x) * 4 + 3] && d[(k - 1) * 4 + 3] < 128 && d[k * 4 + 3] < 128 && d[(k + 1) * 4 + 3] < 128) d[(y * W + x) * 4 + 3] = 0
+        }
+    }
+    // la jambe continue vers le bas, colonne par colonne (là où elle arrivait bien jusqu'à la chaussure)
+    for (let x = 0; x < W; x++) {
+      let y = haut + 6
+      while (y > haut - 10 && d[(y * W + x) * 4 + 3] < 200) y--
+      if (y <= haut - 10) continue
+      const ok = (v: number) => d[(v * W + x) * 4 + 3] >= 200
+      if (!ok(y - 3) || !ok(y - 6)) continue
+      for (let v = y; v < Math.min(H, haut + 22); v++) {
+        const i = (v * W + x) * 4
+        const j = ((y - 2 - ((v - y) % 4)) * W + x) * 4
+        d[i] = d[j]
+        d[i + 1] = d[j + 1]
+        d[i + 2] = d[j + 2]
+        d[i + 3] = 255
+      }
+    }
+    // … et s'arrête dans la nouvelle : coupée au bord de son ouverture, le bas du pantalon rentrant un peu de chaque côté
+    // (plus large qu'elle, il dépassait d'un coin à angle droit). Les mains d'un bébé, juste à côté, restent.
+    const yc = o.y * H, yh = yc - 0.036 * H
+    // la largeur du bas là où il commence à rentrer (sans les mains)
+    let e0 = W, e1 = -1
+    for (let x = 0; x < W; x++) {
+      const i = (Math.floor(yh) * W + x) * 4
+      if (d[i + 3] < 128 || (m[i] >= 128 && (x < o.g * W + 2 || x > o.d * W - 2))) continue
+      if (x < e0) e0 = x
+      if (x > e1) e1 = x
+    }
+    const f0 = o.g * W + 0.07 * o.m * W, f1 = o.d * W - 0.07 * o.m * W
+    const p0 = Math.min(f0, e0 - 0.5), p1 = Math.max(f1, e1 + 0.5)
+    for (let y = Math.max(0, Math.floor(yh)); y < H; y++) {
+      const t = Math.min(1, (y - yh) / (yc - yh))
+      const g = p0 + (f0 - p0) * t ** 1.7, dr = p1 + (f1 - p1) * t ** 1.7
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4
+        if (!d[i + 3]) continue
+        if (m[i] >= 128 && y < 0.81 * H && (x < o.g * W + 2 || x > o.d * W - 2)) continue
+        const f = y > yc ? 0 : Math.max(0, Math.min(1, Math.min(x - g, dr - x) + 0.5))
+        if (f < 1) d[i + 3] = Math.round(d[i + 3] * f)
+      }
+    }
+    ctx.putImageData(img, 0, 0)
+    const url = await new Promise<string>((ok) => cv.toBlob((bl) => ok(bl ? URL.createObjectURL(bl) : cv.toDataURL()), 'image/png'))
+    sansChaussuresFait.set(key, url)
+    return url
+  })()
+  sansChaussures.set(key, job)
+  job.catch(() => sansChaussures.delete(key))
+  return job
+}
+
 /** Changer de bas (jupe, short, robe) : sous l'ourlet `ourlet` (fraction de la toile), le pantalon ou la jupe de
  *  la figurine est retiré jusqu'aux chaussures, et des jambes nues en feutrine sont redessinées derrière
  *  (public/art/persos/jambe.webp, prise sur une figurine en short, teintée de la couleur de ses mains).
@@ -595,6 +744,10 @@ export function renderJambes(p: Perso, src: string, ourlet: number | null, haut?
       }
     }
     sansLisere(d, m, retire, W, H)
+    if (ourlet != null) {
+      chaussuresNettes(d, m, retire, W, H, hautCh)
+      mainsNettes(d, m, retire, W, H)
+    }
     sansMiettes(d, W, H)
     ctx.putImageData(img, 0, 0)
     if (ourlet != null && peau) {
@@ -603,8 +756,33 @@ export function renderJambes(p: Perso, src: string, ourlet: number | null, haut?
       // derrière ce qui reste (les chaussures passent devant)
       ctx.globalCompositeOperation = 'destination-over'
       for (const { cx, fw, haut } of pieds) {
-        const lw = fw * 0.82 * W
-        ctx.drawImage(tc, cx * W - lw / 2, y0 - 0.01 * H, lw, haut - y0 + 0.02 * H)
+        // dans la largeur de sa chaussure (sur une petite figurine, la jambe dépassait d'un trait à côté)
+        const chaussure = (x: number) => {
+          if (x < 0 || x >= W) return false
+          let n = 0
+          for (let y = haut + 4; y < Math.min(H, haut + 14); y++) if (d[(y * W + x) * 4 + 3] > 200 && zoneHabit(m[(y * W + x) * 4 + 2]) === Z_CHAUSSURES) n++
+          return n >= 7
+        }
+        let c0 = Math.round(cx * W), c1 = c0
+        while (chaussure(c0 - 1)) c0--
+        while (chaussure(c1 + 1)) c1++
+        const lw = c1 - c0 > fw * 0.5 * W ? Math.min(fw * 0.82 * W, c1 - c0 + 1) : fw * 0.82 * W
+        const mil = c1 - c0 > fw * 0.5 * W ? Math.max(c0 + lw * 0.42, Math.min(c1 - lw * 0.42, cx * W)) : cx * W
+        // ses propres jambes, si elle les a déjà nues (un short, une robe) : on ne redessine que ce qui manque au-dessus —
+        // sinon la seconde jambe, pas tout à fait à la même place, dépassait d'un trait à côté de la vraie
+        let bout = haut + 0.018 * H
+        for (let y = Math.min(H - 1, haut - 2); y > y0; y--) {
+          let n = 0
+          for (let x = Math.max(0, Math.round((cx - fw / 2) * W)); x <= Math.min(W - 1, Math.round((cx + fw / 2) * W)); x++) if (m[(y * W + x) * 4] >= 128 && d[(y * W + x) * 4 + 3] > 200) n++
+          if (n < lw * 0.7) break
+          bout = y + 1
+        }
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(0, 0, W, bout)
+        ctx.clip()
+        ctx.drawImage(tc, mil - lw / 2, y0 - 0.01 * H, lw, haut - y0 + 0.028 * H)
+        ctx.restore()
       }
     }
     ctx.globalCompositeOperation = 'source-over'
@@ -1407,6 +1585,17 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
         d[i + 2] = faits[f + 3]
       }
       for (let f = 0; f < faits.length; f += 4) rogne[faits[f]] = 2
+    }
+    // Les bras nus d'une figurine en manches courtes : dans les manches longues du nouvel habit. Ce qui en dépassait, du
+    // haut du bras au poignet, s'en va (Elisa, 22 déc. : un bout de bras de chaque côté du trench).
+    if (e.poignets != null) {
+      const yb = Math.min(yz, Math.round((e.poignets - 0.012) * H))
+      for (let y = Math.round((e.menton + 0.05) * H); y < yb; y++)
+        for (let x = 0; x < W; x++) {
+          if (x >= b0 && x <= b1) continue
+          const i = (y * W + x) * 4
+          if (d[i + 3] && m[i] >= 128 && m[i + 1] < 128 && n[i + 3] < 60) oter(x, y)
+        }
     }
     sansLisere(d, m, vide, W, H)
     sansMiettes(d, W, H)

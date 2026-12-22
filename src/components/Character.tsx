@@ -2,7 +2,7 @@ import { VISAGE_PROCHE } from '../lib/data'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { ACCESSORIES, echelleCarrure, encodeLook, EYES, HAIR_COLORS, HAIRSTYLES, porteA, SKINS, TOPS, type Look } from '../lib/look'
 import { COULEURS_MONTURE, FORMES_LUNETTES, LUNETTES_IMG } from '../lib/lunettes'
-import { ajusterManches, cleManches, cachedSrc, dessusPret, enfilePret, hautSeulPret, jambesPret, labHex, peauOf, persoImg, pixelKey, renderDessus, renderEnfile, renderHautSeul, renderJambes, renderPerso, renderSans, sansPret, skinLab, Z_BAS, Z_CHAUSSURES, Z_JAMBES, type Cou, type Enfile, type HautNu, type Mains, type Remplacement } from '../lib/personnalise'
+import { renderSansChaussures, sansChaussuresPret, ajusterManches, cleManches, cachedSrc, dessusPret, enfilePret, hautSeulPret, jambesPret, labHex, peauOf, persoImg, pixelKey, renderDessus, renderEnfile, renderHautSeul, renderJambes, renderPerso, renderSans, sansPret, skinLab, Z_BAS, Z_JAMBES, type Cou, type Enfile, type HautNu, type Mains, type Ouverture, type Remplacement } from '../lib/personnalise'
 import { TENUES } from '../lib/tenues'
 import { CORPS } from '../lib/corps'
 import { accPieces, accPlace, accTop, CH, CW, HABITS, headCut, menton, persoOf, PIECE_AR, type AccPiece, type Perso } from '../lib/persos'
@@ -93,13 +93,13 @@ function useChargees(urls: string[]) {
 export function prechargerHabits(look: Look, accs: string[]) {
   const p = persoOf(look)
   for (const a of accs)
-    for (const q of accPieces(p, a) ?? []) {
-      const u = `./art/persos/${q.art}.webp`
-      if (chargees.has(u)) continue
-      const im = new Image()
-      im.onload = () => chargees.add(u)
-      im.src = u
-    }
+    for (const q of accPieces(p, a) ?? [])
+      for (const u of [`./art/persos/${q.art}.webp`, ...(AVEC_DOS.includes(q.art) ? [`./art/persos/${q.art}-dos.webp`] : []), ...(/^acc-(botte|basket)$/.test(q.art) ? [`./art/persos/${q.art}-devant.webp`] : [])]) {
+        if (chargees.has(u)) continue
+        const im = new Image()
+        im.onload = () => chargees.add(u)
+        im.src = u
+      }
 }
 
 /** L'image de la figurine (avec la peau choisie), recolorée si on a changé ses cheveux, ses yeux ou sa bouche. */
@@ -145,6 +145,8 @@ function useSans(p: Perso, src: string, r: Remplacement | null) {
 }
 
 const COLS_OUVERTS = ['chemise', 'gilet']
+/** Les habits dont l'intérieur du col est un dessin à part (scripts/banc/habits_cols.py), posé derrière la figurine. */
+const AVEC_DOS = ['torsade', 'sweat', 'chemise', 'gilet', 'mariniere', 'manteau', 'trench'].map((n) => `hab-${n}`)
 
 /** La figurine dont l'ancien haut ne dépasse plus du haut ou de la veste « porté » (src tant que ce n'est pas prêt). */
 function useEnfile(p: Perso, src: string, e: Enfile | null) {
@@ -462,11 +464,14 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
   const srcB = useEnfile(p, srcB1, useMemo(() => (vestePose ? { piece: pVeste[0], mode: 'garde' as const, menton: ment, buste: [b0, b1] as [number, number], poignets: mn ? (mn[1] + mn[3]) / 2 : undefined } : null), [vestePose, b0, b1, pVeste[0]?.art, pVeste[0]?.l, pVeste[0]?.t, pVeste[0]?.w, pVeste[0]?.h, ment])) // eslint-disable-line react-hooks/exhaustive-deps
   // un jean remplace son bas d'origine, qui s'en va tout entier (d'après le masque : plus de bande de l'ancienne jupe au-dessus)
   const srcC = useSans(p, srcB, bas === 'jean' && pBas[0] ? { pieces: pBas, y0: 0, y1: 1, regle: 'etendue', zones: [Z_BAS, Z_JAMBES] } : null)
-  // des chaussures remplacent les siennes ; s'il le faut, des chevilles nues entre le bas et les nouvelles
-  const hautCh = TENUES[p.id]?.ct ?? (corps ? corps[4] - 0.075 : 0.9)
-  const src = useSans(p, srcC, pieds && corps && pPieds.length ? { pieces: pPieds, y0: hautCh - 0.01, y1: corps[4] + 0.01, regle: 'forme', jambes: true, zones: [Z_CHAUSSURES] } : null)
+  const src = srcC
   // sans nouveau haut, son haut d'origine repasse devant le bas de la boutique : le jean se glisse sous son pull
   const hautDevant = !!bas && !haut && !robe
+  // dans des chaussures de la boutique, les siennes s'en vont
+  const ouverture: Ouverture | null = pPieds[0]
+    ? { y: pPieds[0].t + pPieds[0].h * (pieds === 'bottes' ? 0.2 : 0.26), g: Math.min(...pPieds.map((q) => q.l)), d: Math.max(...pPieds.map((q) => q.l + q.w)), m: pPieds[0].w }
+    : null
+  const srcPieds = useCalcul(p.id, ouverture ? `pieds|${src}|${ouverture.y},${ouverture.g}` : null, () => sansChaussuresPret(src, ouverture!), () => renderSansChaussures(p, src, ouverture!), src)
   // (un haut raccourci s'arrête à son ourlet : plus bas, dans son ancienne zone, il n'y a que les jambes nues)
   const basHaut = hautNu?.ourlet ? hautNu.depuis + 0.01 : null
   const calqueHaut = useCalcul(p.id, hautDevant ? `${src}|${basHaut ?? ''}` : null, () => hautSeulPret(src, basHaut), () => renderHautSeul(p, src, basHaut), '')
@@ -514,6 +519,8 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
     useMemo(
       () => [
         ...[...pHaut, ...pRobe, ...pVeste, ...pBas, ...pPieds, ...pOreilles, ...pPoignet].map((q) => `./art/persos/${q.art}.webp`),
+        ...pPieds.map((q) => `./art/persos/${q.art}-devant.webp`),
+        ...[...pHaut, ...pVeste].filter((q) => AVEC_DOS.includes(q.art)).map((q) => `./art/persos/${q.art}-dos.webp`),
         ...(cou ? [`./art/persos/acc-${cou}.webp`] : []),
         ...(tete ? [`./art/persos/acc-${tete}.webp`] : []),
       ],
@@ -546,8 +553,17 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
   // la figurine, ce qu'on porte et les petits signes de l'humeur, dans la toile 300x440
   const figure = (
     <>
-      <img src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />
-      {pieds && pPieds.map((q, i) => <Piece key={i} pc={q} />)}
+      {/* l'intérieur du col passe derrière la figurine : c'est son vrai cou qu'on voit dedans */}
+      {[hautPose ? pHaut[0] : null, vestePose ? pVeste[0] : null].map((q) => q && AVEC_DOS.includes(q.art) && (
+        <span key={q.art} className="absolute inset-0 block" style={vetements}>
+          <Piece pc={{ ...q, art: `${q.art}-dos` }} />
+        </span>
+      ))}
+      {/* les chaussures : entières derrière la jambe, leur devant par-dessus — le pied est dedans. Ses propres chaussures
+          s'arrêtent au bord des nouvelles, elles ne dépassent plus derrière */}
+      {pPieds.map((q, i) => <Piece key={`c${i}`} pc={q} />)}
+      <img src={srcPieds} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />
+      {pPieds.map((q, i) => <Piece key={`d${i}`} pc={{ ...q, art: `${q.art}-devant` }} />)}
       <span className="absolute inset-0 block" style={vetements}>
         {habit(bas, pBas)}
         {hautDevant && calqueHaut && <img src={calqueHaut} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}

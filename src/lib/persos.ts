@@ -239,10 +239,10 @@ export const accessoryOf = (look: Look) => ACCESSORIES[look.v ?? 0] ?? ''
  *  Les repères du corps viennent de scripts/corps_personnages.py (src/lib/corps.ts). */
 export type AccPiece = { art: string; l: number; t: number; w: number; h: number; flip: boolean; manches?: [number, number] }
 export const PIECE_AR: Record<string, number> = {
-  boucle: 159 / 107, manteau: 298 / 300, botte: 255 / 150, basket: 234 / 150,
+  boucle: 159 / 107, manteau: 298 / 300, botte: 255 / 150, basket: 190 / 150,
   fourrure: 384 / 481, trench: 464 / 478, blazer: 414 / 476, robe: 476 / 343, jupe: 404 / 474, short: 402 / 472,
   colroule: 381 / 486, chemise: 381 / 487, mariniere: 324 / 487, torsade: 356 / 486, sweat: 359 / 486, gilet: 353 / 486,
-  jean: 740 / 573, montre: 717 / 514,
+  jean: 740 / 573, montre: 190 / 300,
 }
 /** Les hauts : ils remplacent celui de la figurine (le col sous le menton, les manches jusqu'aux poignets). */
 export const HAUTS = ['colroule', 'chemise', 'mariniere', 'torsade', 'sweat', 'gilet']
@@ -382,14 +382,16 @@ export function accPieces(p: Perso, acc: string): AccPiece[] | null {
     // au poignet gauche de l'image, juste au-dessus de la main
     const mn = MAINS[p.id]
     const [mx, my, , , mw] = mn ?? [bx - bw * 0.42, hy - 0.03, 0, 0, bw * 0.16]
-    // petite : le cadran sur le poignet, le bracelet autour
-    const w = mw * 1.3
+    // le bracelet fait le tour du poignet, le cadran dessus (22 déc. : avant, la montre de la boutique, vue de côté et
+    // fermée sur du vide, était posée contre la main — scripts/banc/montre_portee.py)
+    const w = mw * 1.06
     const hgt = (w * PIECE_AR.montre) / R
-    return [{ art: 'acc-montre', l: mx - w * 0.55, t: my - hgt * 0.5, w, h: hgt, flip: false }]
+    return [{ art: 'acc-montre', l: mx - w / 2, t: my - hgt * 0.42, w, h: hgt, flip: false }]
   }
   if (acc === 'bottes' || acc === 'baskets') {
     const art = acc === 'bottes' ? 'botte' : 'basket'
-    const k = acc === 'bottes' ? 1.12 : 1.2
+    // les bottes, assez larges pour que la jambe tienne dedans (22 déc. : le pantalon dépassait de chaque côté)
+    const k = acc === 'bottes' ? 1.26 : 1.14
     return ([[pl, wl, false], [pr, wr, true]] as const).map(([cx, fw, flip]) => {
       const w = fw * k
       const hgt = (w * PIECE_AR[art]) / R
