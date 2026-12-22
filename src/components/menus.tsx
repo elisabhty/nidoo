@@ -113,6 +113,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const [debut, setDebut] = useState(() => lundiDe())
   const semaine = useMenus(api, fid, debut)
   const { jours, menus } = semaine
+  const portionsBebe = (m: Menu, seul: boolean) => <CompteurPortions clair={seul} large={!seul} nom={nomBebe(m)} n={quantite(m)} changer={(portions) => (select(), semaine.changer(m.id, { portions }))} />
   const convivesDu = (c: Creneau) => nombreAuRepas(menus, c, ages)
   const quantite = (m: Menu) => portionsDe(m, convivesDu(m))
   const maintenant = useMaintenant()
@@ -763,7 +764,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                   </div>
                   {bebes.length > 0 && (
                     <section aria-label="Pour bébé" className={`rounded-[18px] bg-[#F0EAFE] p-3 text-[#382659] dark:bg-teinte-doux dark:text-encre ${plats.length ? 'mt-4' : ''}`}>
-                      <h4 className="flex items-center gap-1.5 text-sous font-bold text-teinte-fonce"><Baby size={18} strokeWidth={2.3} aria-hidden="true" /> Pour bébé</h4>
+                      {/* ses portions en face de son nom, comme les convives en face de « Déjeuner » ; à plusieurs plats, chacun a les siennes */}
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="flex min-w-0 items-center gap-1.5 text-sous font-bold text-teinte-fonce"><Baby size={18} strokeWidth={2.3} className="shrink-0" aria-hidden="true" /> Pour bébé</h4>
+                        {bebes.length === 1 && portionsBebe(bebes[0], true)}
+                      </div>
                       {bebes.map((m) => {
                         const rec = recetteDe(m)
                         const nom = nomBebe(m)
@@ -774,7 +779,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                             className={`plat-menu mt-2.5 select-none rounded-[14px] bg-carte px-2.5 py-2.5 text-encre ${arrive.includes(m.id) ? 'anim-pop' : ''} ${glisse?.m.id === m.id ? 'opacity-30' : ''}`}>
                             <div className="flex items-center gap-2">
                               <button type="button" className="presse flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => rec ? ouvrirRecette(rec, quantite(m)) : void actions(m)}>
-                                {rec && <Vignette r={rec} taille={46} grand />}
+                                {rec && <Vignette r={rec} taille={46} grand batch={m.batch} pret={m.batch && !!m.pret} />}
                                 <span className="min-w-0">
                                   <span className="block break-words text-sous font-bold leading-tight">{nom}</span>
                                   <span className="mt-1 block text-note text-brume">{rec?.age ? desAge(rec.age) : 'Plat saisi à la main'}</span>
@@ -783,26 +788,15 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                               <button type="button" data-sans-glisser onClick={() => void actions(m)} aria-label={`Options : ${nom}`} className="presse cible grid h-9 w-8 shrink-0 place-items-center text-brume"><MoreHorizontal size={19} /></button>
                             </div>
                             {alerte?.grave && <p className="mt-2 text-note font-bold text-[#BF3730]">{alerte.texte}</p>}
-                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-trait pt-2">
-                              <button type="button" data-sans-glisser onClick={() => {
-                                select()
-                                if (m.batch) setFeuille('batch')
-                                else semaine.changer(m.id, { pret: !m.pret })
-                              }} aria-pressed={m.batch ? undefined : !!m.pret} aria-label={m.batch ? `${nom} : ${m.pret ? 'prêt' : 'à préparer'}. Ouvrir Batch` : `Marquer ${nom} comme prêt`}
-                                className={`presse cible grid min-h-9 flex-1 place-items-center whitespace-nowrap rounded-full px-2.5 text-note font-bold transition-[background-color,box-shadow,color] duration-200 ${m.pret ? 'bg-vert-doux text-vert-fonce' : 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#B9A6F5]'}`}>
-                                {/* un rond à cocher, puis ce que le bouton fait : « À faire » se lisait comme une information
-                                    (Elisa, 22 déc. : « on peut pas comprendre qu'il faut cliquer dessus »). La place des mots
-                                    les plus longs est gardée : cocher ne pousse pas les portions à la ligne. */}
-                                {(m.pret ? [false, true] : [false]).map((pret) => (
-                                  <span key={String(pret)} aria-hidden={pret !== !!m.pret || undefined} className={`col-start-1 row-start-1 flex items-center gap-1.5 ${pret !== !!m.pret ? 'invisible' : ''}`}>
-                                    {m.batch && !pret ? <CookingPot size={15} strokeWidth={2.4} aria-hidden="true" /> : (
-                                      <span className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ${pret ? 'coche-saut bg-vert-fonce text-white' : 'shadow-[inset_0_0_0_2px_currentColor]'}`} aria-hidden="true">{pret && <Check size={11} strokeWidth={3.8} />}</span>
-                                    )}
-                                    {pret ? 'Prêt' : m.batch ? <>Préparer <ChevronRight size={14} strokeWidth={2.8} className="-ml-0.5 shrink-0" aria-hidden="true" /></> : 'Marquer prêt'}
-                                  </span>
-                                ))}
-                              </button>
-                              <CompteurPortions large nom={nom} n={quantite(m)} changer={(portions) => { select(); semaine.changer(m.id, { portions }) }} />
+                            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                              <EtatPlat nom={nom} pret={!!m.pret} changer={(pret) => {
+                                // dans le batch, il est préparé pour tous les jours où il revient (comme dans ses options)
+                                if (m.batch) return marquerPret(m.recette ? menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id) : [m.id], pret)
+                                semaine.changer(m.id, { pret })
+                                if (pret) success()
+                                else tap()
+                              }} />
+                              {bebes.length > 1 && portionsBebe(m, false)}
                             </div>
                           </div>
                         )
@@ -1077,12 +1071,34 @@ function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; o
 
 /** « Ajouter au dîner » : on écrit tout de suite (ou on touche une idée toute faite), on choisit une recette, ou on
  *  prend l'idée de Nidoo, déjà nommée. */
-function CompteurPortions({ n, nom, changer, bebe = true, large = false }: { n: number; nom: string; bebe?: boolean; /** il prend la place qui reste, à côté du bouton « Marquer prêt » (ou toute la ligne, sur un petit iPhone) */ large?: boolean; changer: (n: number) => void }) {
+/** Où en est le plat de bébé : « À faire » ou « Prêt », les deux mots sous les yeux et une pastille qui glisse de l'un à
+ *  l'autre (Elisa, 22 déc. : « À faire » seul, « on peut pas comprendre qu'il faut cliquer dessus » ; puis « le marquer
+ *  prêt n'est pas ui ux »). Prêt, la pastille est verte, avec sa coche. */
+function EtatPlat({ nom, pret, changer }: { nom: string; pret: boolean; changer: (pret: boolean) => void }) {
+  const cote = (p: boolean) => (
+    <button type="button" role="radio" aria-checked={pret === p} onClick={() => pret !== p && changer(p)}
+      className={`relative z-10 flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 transition-colors duration-200 ${pret !== p ? 'text-encre/60' : p ? 'text-vert-fonce' : 'text-encre'}`}>
+      {p && pret && <span className="coche-saut grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-vert-fonce text-white" aria-hidden="true"><Check size={11} strokeWidth={3.8} /></span>}
+      {p ? 'Prêt' : 'À faire'}
+    </button>
+  )
   return (
-    <span data-sans-glisser role="group" aria-label={`Portions pour ${bebe ? "bébé" : "la famille"} · ${nom}`} className={`inline-flex shrink-0 items-center rounded-full bg-teinte-doux px-0.5 text-teinte-fonce ${large ? 'flex-1 justify-between' : 'ml-auto'}`}>
-      <button type="button" className="presse cible grid h-9 w-9 place-items-center rounded-full disabled:opacity-35" aria-label={bebe ? "Une portion bébé de moins" : "Une personne de moins"} disabled={n <= 1} onClick={() => changer(n - 1)}><Minus size={15} strokeWidth={2.8} /></button>
-      <span className={`${large ? 'min-w-[58px] whitespace-nowrap' : 'min-w-[67px]'} text-center text-note font-bold tabular-nums`} aria-live="polite">{nbPortions(n)}</span>
-      <button type="button" className="presse cible grid h-9 w-9 place-items-center rounded-full disabled:opacity-35" aria-label={bebe ? "Une portion bébé de plus" : "Une personne de plus"} disabled={n >= 30} onClick={() => changer(n + 1)}><Plus size={15} strokeWidth={2.8} /></button>
+    <div data-sans-glisser role="radiogroup" aria-label={`Où en est ${nom}`} className="ios-segments relative isolate grid min-w-[132px] flex-1 grid-cols-2 rounded-full p-[2px] text-note font-bold">
+      <span className={`absolute bottom-[2px] left-[2px] top-[2px] w-[calc(50%-2px)] rounded-full transition-[transform,background-color] duration-300 motion-reduce:transition-none ${pret ? 'translate-x-full bg-[#CDEBD8]' : 'bg-white dark:bg-carte'} shadow-[0_2px_6px_rgba(29,26,43,0.12)]`} style={{ transitionTimingFunction: 'var(--ressort)' }} aria-hidden="true" />
+      {cote(false)}
+      {cote(true)}
+    </div>
+  )
+}
+
+function CompteurPortions({ n, nom, changer, bebe = true, clair = false, large = false }: { n: number; nom: string; bebe?: boolean; /** au style des convives d'un repas : deux ronds blancs sur une pastille claire */ clair?: boolean; /** sur toute la largeur */ large?: boolean; changer: (n: number) => void }) {
+  const rond = clair ? ROND_COUVERTS : 'presse cible grid h-9 w-9 place-items-center rounded-full disabled:opacity-35'
+  const trait = clair ? 14 : 15
+  return (
+    <span data-sans-glisser role="group" aria-label={`Portions pour ${bebe ? "bébé" : "la famille"} · ${nom}`} className={`inline-flex shrink-0 items-center rounded-full ${clair ? 'bg-white/60 p-1 text-encre dark:bg-carte/60' : `bg-teinte-doux px-0.5 text-teinte-fonce ${large ? 'w-full justify-between' : 'ml-auto'}`}`}>
+      <button type="button" className={rond} aria-label={bebe ? "Une portion bébé de moins" : "Une personne de moins"} disabled={n <= 1} onClick={() => changer(n - 1)}><Minus size={trait} strokeWidth={2.8} /></button>
+      <span className="min-w-[67px] whitespace-nowrap px-1 text-center text-note font-bold tabular-nums" aria-live="polite">{nbPortions(n)}</span>
+      <button type="button" className={rond} aria-label={bebe ? "Une portion bébé de plus" : "Une personne de plus"} disabled={n >= 30} onClick={() => changer(n + 1)}><Plus size={trait} strokeWidth={2.8} /></button>
     </span>
   )
 }
