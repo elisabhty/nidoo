@@ -271,7 +271,7 @@ const ERRORS: Record<string, string> = {
   MEMBRE_INCONNU: 'Ce membre n’est plus dans la famille.',
   DESSIN_VIDE: 'Ajoute une photo ou dessine quelque chose avant d’envoyer.',
   TROP_D_ENFANTS: 'Dix enfants et bébés au maximum par maison.',
-  PROFIL_SANS_COMPTE: 'Un enfant sans téléphone ne peut pas être responsable.',
+  PROFIL_SANS_COMPTE: 'Un proche sans téléphone ne peut pas être responsable.',
   DEFI_INCOMPLET: 'Le défi n’est pas encore relevé : encore un petit effort !',
   DEFI_DEJA_RECU: 'La récompense de cette semaine a déjà été reçue.',
   DEJA_FAIT: 'Quelqu’un de la famille s’en est déjà occupé aujourd’hui.',
@@ -333,4 +333,16 @@ export function familyLabel(name: string) {
   if (/^(de|des|du)\s/.test(n) || /^d[’']/.test(n)) return `Famille ${n}`
   if (!/\s/.test(n) && /^[A-ZÀ-ÖØ-Ý]/.test(n) && !/^(famille|maison|chez|nid|cocon|foyer)/i.test(n)) return `Famille ${n}`
   return n
+}
+
+/** Les mots au-dessus du nom d'une maison (les 20 familles, 22 déc.) : « Bienvenue chez / Les Martin », mais « Bienvenue
+ *  dans / La tribu de Sandra » et « Bienvenue / Chez Élise » : « Bienvenue chez Chez Élise » bégayait, « chez Notre petit
+ *  cocon » ne se dit pas. */
+export function bienvenueA(nom: string) {
+  const n = nom.trim().toLowerCase()
+  if (/^(chez|autour|entre|loin|sous|sur|à|au|aux|en|un|une|ici|bienvenue)(\s|$)/.test(n)) return 'Bienvenue'
+  if (/^(famille|maison|tribu|coloc|colocation)(\s|$)/.test(n)) return 'Bienvenue dans la'
+  if (/^(nid|cocon|foyer|refuge)(\s|$)/.test(n)) return 'Bienvenue dans le'
+  if (/^(notre|votre|mon|ma|le|la|ce|cette)\s|^l[’']/.test(n)) return 'Bienvenue dans'
+  return 'Bienvenue chez'
 }

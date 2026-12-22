@@ -21,10 +21,11 @@ export function presentationDePhoto(l: PhotoLue, avant: Presentation): Presentat
   const rang = (liste: readonly string[], v?: string) => (v ? liste.indexOf(v) : -1)
   const yeux = rang(YEUX_LUS, l.yeux), forme = rang(FORMES_LUES, l.forme), monture = rang(MONTURES_LUES, l.monture), voile = rang(VOILES_LUS, l.voile)
   return {
-    genre: avant.genre ?? l.style, age: l.age, cheveux: l.cheveux, teint: l.teint, lunettes: l.lunettes,
+    // l'anniversaire en sait plus que la photo : Papi André, né en 1948, recevait un jeune (les 20 familles, 22 déc.)
+    genre: avant.genre ?? l.style, age: avant.age ?? l.age, cheveux: l.cheveux, teint: l.teint, lunettes: l.lunettes,
     longueur: l.longueur, texture: l.texture, coiffure: l.coiffure, nuance: l.nuance,
     // une barbe ne se propose qu'à quelqu'un qui en a une, et jamais à une femme ni à un enfant
-    barbe: (avant.genre ?? l.style) === 'femme' || l.age === 'enfant' ? undefined : l.barbe,
+    barbe: (avant.genre ?? l.style) === 'femme' || (avant.age ?? l.age) === 'enfant' ? undefined : l.barbe,
     // les yeux très foncés d'une figurine vont déjà avec des yeux marron ou noirs
     yeux: yeux >= 1 && yeux <= 4 ? yeux + 1 : undefined,
     rousseur: l.rousseur,

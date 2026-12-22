@@ -1,4 +1,5 @@
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
+import { elideDe, elideQue, placePrenom } from '../lib/elision'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, soleilDe, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
@@ -51,9 +52,9 @@ function statusLine(g: Game, members: Member[], me: string) {
     if (!g.winner) return 'Égalité !'
     return g.winner === me ? 'Tu as gagné !' : `${nameOf(members, g.winner, me)} a gagné`
   }
-  if (![g.p1, g.p2].includes(me)) return `Au tour de ${nameOf(members, g.turn, me)}`
+  if (![g.p1, g.p2].includes(me)) return `Au tour ${elideDe(nameOf(members, g.turn, me))}`
   if (g.turn === me) return 'À toi de jouer'
-  return `Au tour de ${nameOf(members, other, me)}`
+  return `Au tour ${elideDe(nameOf(members, other, me))}`
 }
 
 // ───────── La page des jeux ─────────
@@ -465,7 +466,7 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
               <span className="rond-perso">
                 <TeteCompagnon taille={58} />
               </span>
-              <span className={`w-full truncate text-sous ${who === PANDA ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
+              <span className={`prenom-2 text-sous ${who === PANDA ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
             </button>
           )}
           {players.map((m) => (
@@ -476,12 +477,12 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
                 setWho(m.id)
               }}
               aria-pressed={who === m.id}
-              className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1"
+              className={`choix-perso presse flex ${placePrenom(m.display_name, 'w-[70px]', 'w-max min-w-[70px] max-w-[100px]')} shrink-0 flex-col items-center gap-1`}
             >
               <span className="rond-perso">
                 <Avatar m={m} size={58} />
               </span>
-              <span className={`w-full truncate text-sous ${who === m.id ? 'font-semibold text-teinte-fonce' : ''}`}>{m.display_name}</span>
+              <span className={`prenom-2 text-sous ${who === m.id ? 'font-semibold text-teinte-fonce' : ''}`}>{m.display_name}</span>
             </button>
           ))}
         </div>
@@ -539,7 +540,7 @@ function finDeDuel(g: Game, me: string, members: Member[], frais = true): { issu
   const regle = g.kind === 'puissance4' ? 'quatre pions' : 'trois symboles'
   // les chiffres de la partie : les coups joués, et sa durée
   const tuiles: TuileFin[] = [
-    { icone: Hash, label: g.kind === 'puissance4' ? 'Pions posés' : 'Symboles posés', valeur: String(st.g.filter(Boolean).length) },
+    { icone: Hash, label: g.kind === 'puissance4' ? 'Pions posés' : 'Symboles', valeur: String(st.g.filter(Boolean).length) },
     { icone: Timer, label: 'Durée', valeur: dureePartie(g.created_at, g.updated_at) },
   ]
   if (abandon) {
@@ -699,7 +700,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
             <div className="salle-attente" role="status">
               <span className="salle-attente-points" aria-hidden="true"><i /><i /><i /></span>
               <p className="font-rond text-titre3">On attend {nomAutre}</p>
-              <p className="text-note">La partie commence dès que {nomAutre} te rejoint.</p>
+              <p className="text-note">La partie commence dès {elideQue(nomAutre)} te rejoint.</p>
               <button type="button" className="presse mt-1 min-h-11 px-3 text-note font-bold underline underline-offset-2" onClick={() => { tap(); setSansAttendre(true) }}>
                 Jouer mon coup sans attendre
               </button>
@@ -707,7 +708,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           )}
           {/* toujours là, sur deux lignes au plus : le plateau ne monte plus et ne descend plus d'un tour à l'autre
               (Elisa, 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre ») */}
-          <ConsigneDuel texte={g.status !== 'en_cours' ? '' : myTurn ? CONSIGNE_DUEL[g.kind] : playing ? `Au tour de ${nomAutre}…` : `Au tour de ${nameOf(members, g.turn, me.id)}…`} />
+          <ConsigneDuel texte={g.status !== 'en_cours' ? '' : myTurn ? CONSIGNE_DUEL[g.kind] : playing ? `Au tour ${elideDe(nomAutre)}…` : `Au tour ${elideDe(nameOf(members, g.turn, me.id))}…`} />
           {g.kind === 'puissance4' && <Puissance4 st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(c) => void move(c)} />}
           {g.kind === 'morpion' && <Morpion st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} />}
         </div>

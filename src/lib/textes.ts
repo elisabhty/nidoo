@@ -20,7 +20,7 @@ export const ONBOARDING = {
     field_label: 'Nom de la maison',
     placeholder: 'Ex. Notre petit cocon',
     submit: 'Créer la maison',
-    name_too_long: 'Le nom ne peut pas dépasser 32 caractères.',
+    name_too_long: 'Le nom ne peut pas dépasser 40 caractères.',
     create_error: 'La maison n’a pas pu être créée. Réessaie.',
     loading: 'Création…',
   },

@@ -4,6 +4,7 @@
 // entière, à dire aux secours, à copier ou à partager) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
 import { BookOpen, BookUser, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adresseExacte, coordonnees, type AdresseExacte } from '../lib/adresseExacte'
 import { doublonDe, enregistrerContact, ecrireContacts, initiale, LIENS, lireContacts, manqueContact, MAX_CONTACTS, numeroContactValable, retirerContact, sousTitreContact, type ContactUrgence } from '../lib/contactsUrgence'
@@ -317,7 +318,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
   const detail = seul
     ? 'Ton seul contact pour l’instant : il est affiché en premier.'
     : enTete && enPlace
-      ? `Affiché en premier, à la place de ${enPlace.nom}.`
+      ? `Affiché en premier, à la place ${elideDe(enPlace.nom)}.`
       : !enTete && suivant
         ? `${suivant.nom} deviendra le contact principal.`
         : 'Affiché en premier dans tes contacts d’urgence.'

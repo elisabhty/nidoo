@@ -15,15 +15,39 @@ function lire(cle: string): boolean {
 }
 function ecrire(cle: string, on: boolean) {
   try {
-    if (on) localStorage.setItem(cle, '1')
-    else localStorage.removeItem(cle)
+    // « non » se garde aussi : un texte remis petit dans Nidoo le reste, même si l'iPhone écrit en gros
+    localStorage.setItem(cle, on ? '1' : '0')
   } catch {
     /* tant pis : le réglage vaudra pour cette fois */
   }
 }
 
+/** La taille de texte choisie dans les réglages de l'iPhone (17 par défaut, 21 et plus quand on l'a nettement agrandie) ;
+ *  0 ailleurs. */
+function tailleDuTelephone(): number {
+  if (typeof document === 'undefined' || typeof CSS === 'undefined' || !CSS.supports?.('font', '-apple-system-body')) return 0
+  const s = document.createElement('span')
+  s.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'
+  document.documentElement.appendChild(s)
+  const t = parseFloat(getComputedStyle(s).fontSize) || 0
+  s.remove()
+  return t
+}
+/** Grand texte : ce qu'on a choisi dans Nidoo ; sinon, comme l'iPhone (Claire l'agrandit partout : elle ne doit pas le
+ *  redemander ici ; les 20 familles, 22 déc.). */
+export const grandParDefaut = (choix: string | null, taille: number) => (choix === null ? taille >= 21 : choix === '1')
+const lireGrand = () => {
+  let choix: string | null = null
+  try {
+    choix = localStorage.getItem(CLE_GRAND)
+  } catch {
+    /* pas de mémoire : on suit l'iPhone */
+  }
+  return grandParDefaut(choix, tailleDuTelephone())
+}
+
 type Confort = { grand: boolean; simple: boolean }
-let etat: Confort = { grand: lire(CLE_GRAND), simple: lire(CLE_SIMPLE) }
+let etat: Confort = { grand: lireGrand(), simple: lire(CLE_SIMPLE) }
 const abonnes = new Set<() => void>()
 
 function appliquer() {
@@ -35,6 +59,15 @@ function appliquer() {
 /** À l'ouverture de l'appli, avant d'afficher quoi que ce soit (pas de texte qui grossit sous les yeux). */
 export function appliquerConfort() {
   appliquer()
+  // on revient des réglages de l'iPhone, où l'on vient d'agrandir le texte : l'appli suit
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return
+    const grand = lireGrand()
+    if (grand === etat.grand) return
+    etat = { ...etat, grand }
+    appliquer()
+    abonnes.forEach((f) => f())
+  })
 }
 
 function changer(c: Partial<Confort>) {

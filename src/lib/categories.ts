@@ -64,12 +64,13 @@ export const ancienGenre = (k: string): EventKind => (ANCIENS_GENRES.includes(k)
 // Des mots entiers (au pluriel aussi) : « parc » n'est pas dans « parcours », ni « colo » dans « colonel » (l'épreuve du
 // 22 déc.). Une étoile : le début d'un mot (« ortho » n'est pas assez, « orthodont* » dit orthodontiste, orthodontie).
 const MOTS: [EventKind, string[]][] = [
-  ['ecole', ['reunion parents', 'parents profs', 'sortie scolaire', 'classe verte', 'classe de neige', 'rentree', 'conseil de classe', 'cantine', 'portes ouvertes']],
-  ['evenement', ['fete', 'noel', 'reveillon', 'nouvel an', 'mariage', 'bapteme', 'anniv*', 'halloween', 'paques', 'chasse aux oeufs', 'communion', 'soiree', 'carnaval', 'kermesse', 'cremaillere', 'enterrement de vie', 'feu d artifice']],
+  ['ecole', ['reunion parents', 'parents profs', 'sortie scolaire', 'classe verte', 'classe de neige', 'rentree', 'conseil de classe', 'cantine', 'portes ouvertes', 'brevet', 'bac blanc', 'examen blanc', 'partiels', 'controle de math', 'controle de francais', 'controle d anglais', 'controle d histoire']],
+  // les fêtes de toutes les familles : l'Aïd, Hanouka, Diwali… (les 20 familles, 22 déc.)
+  ['evenement', ['fete', 'aid', 'aid el fitr', 'aid el kebir', 'aid el adha', 'ramadan', 'iftar', 'mawlid', 'hanouka', 'hanoucca', 'hanoukka', 'pessah', 'roch hachana', 'kippour', 'pourim', 'bar mitsva', 'bat mitsva', 'bar mitzvah', 'bat mitzvah', 'diwali', 'epiphanie', 'chandeleur', 'saint valentin', 'saint nicolas', 'cousinade', 'baby shower', 'noel', 'reveillon', 'nouvel an', 'mariage', 'bapteme', 'anniv*', 'halloween', 'paques', 'chasse aux oeufs', 'communion', 'soiree', 'carnaval', 'kermesse', 'cremaillere', 'enterrement de vie', 'feu d artifice']],
   // un spectacle de danse, un concert de piano : on y va, on n'y fait pas du sport
   ['sortie', ['spectacle', 'gala', 'concert', 'festival', 'exposition', 'expo']],
-  ['rdv', ['dentiste', 'dentaire', 'detartrage', 'medecin', 'docteur', 'dr', 'generaliste', 'pediatre', 'orthodont*', 'orthophon*', 'orthopt*', 'kine', 'kinesi*', 'ophtalmo*', 'opticien', 'vaccin', 'vaccination', 'vacciner', 'rdv', 'rendez vous', 'coiffeur', 'coiffeuse', 'coiffure', 'pedicure', 'veto', 'veterinaire', 'notaire', 'banque', 'banquier', 'osteo*', 'dermato*', 'gyneco*', 'cardio*', 'allergo*', 'podologue', 'psy', 'psycho*', 'orl', 'radio', 'irm', 'scanner', 'echo', 'echographie', 'prise de sang', 'analyse', 'labo', 'laboratoire', 'hopital', 'clinique', 'maternite', 'sage femme', 'infirmier', 'infirmiere', 'nutritionniste', 'dieteticien*', 'visite medicale', 'plombier', 'electricien', 'chauffagiste', 'serrurier', 'ramoneur', 'ramonage', 'technicien', 'technicienne', 'mecanicien', 'garagiste', 'garage', 'controle technique', 'livraison', 'livreur', 'avocat', 'comptable', 'assureur', 'prefecture', 'mairie', 'passeport', 'entretien', 'estheticienne', 'manucure', 'etat des lieux']],
-  ['vacances', ['vacances', 'voyage', 'sejour', 'camping', 'colo', 'week end a', 'weekend a', 'week end chez', 'weekend chez', 'week end en', 'weekend en']],
+  ['rdv', ['dentiste', 'dentaire', 'detartrage', 'medecin', 'docteur', 'dr', 'generaliste', 'pediatre', 'orthodont*', 'orthophon*', 'orthopt*', 'kine', 'kinesi*', 'ophtalmo*', 'opticien', 'vaccin', 'vaccination', 'vacciner', 'rdv', 'rendez vous', 'coiffeur', 'coiffeuse', 'coiffure', 'pedicure', 'veto', 'veterinaire', 'notaire', 'banque', 'banquier', 'osteo*', 'dermato*', 'gyneco*', 'cardio*', 'neuro*', 'pneumo*', 'rhumato*', 'pmi', 'educateur', 'educatrice', 'assistante sociale', 'assistant social', 'assistante maternelle', 'conduite', 'examen', 'permis', 'visite de l appartement', 'visite d appartement', 'visite de la maison', 'etat des lieux', 'syndic', 'proprietaire', 'agence immobiliere', 'prefecture', 'mairie', 'passeport', 'allergo*', 'podologue', 'psy', 'psycho*', 'orl', 'radio', 'irm', 'scanner', 'echo', 'echographie', 'prise de sang', 'analyse', 'labo', 'laboratoire', 'hopital', 'clinique', 'maternite', 'sage femme', 'infirmier', 'infirmiere', 'nutritionniste', 'dieteticien*', 'visite medicale', 'plombier', 'electricien', 'chauffagiste', 'serrurier', 'ramoneur', 'ramonage', 'technicien', 'technicienne', 'mecanicien', 'garagiste', 'garage', 'controle technique', 'livraison', 'livreur', 'avocat', 'comptable', 'assureur', 'prefecture', 'mairie', 'passeport', 'entretien', 'estheticienne', 'manucure', 'etat des lieux']],
+  ['vacances', ['vacances', 'voyage', 'sejour', 'avion', 'aeroport', 'vol pour', 'vol vers', 'vol retour', 'vol aller', 'train pour', 'train vers', 'tgv', 'camping', 'colo', 'week end a', 'weekend a', 'week end chez', 'weekend chez', 'week end en', 'weekend en']],
   // « Piscine de Noé » : la séance de la semaine, avec son heure (les testeurs, 4 déc.) ; plus une sortie à la journée
   ['activite', ['foot', 'football', 'judo', 'danse', 'tennis', 'basket', 'rugby', 'gym', 'gymnastique', 'natation', 'bebe nageur', 'bebes nageurs', 'equitation', 'poney', 'karate', 'taekwondo', 'escrime', 'escalade', 'athletisme', 'patinage', 'yoga', 'pilates', 'zumba', 'fitness', 'muscu', 'musculation', 'padel', 'badminton', 'ping pong', 'sport', 'entrainement', 'match', 'tournoi', 'competition', 'piano', 'guitare', 'violon', 'batterie', 'solfege', 'chorale', 'musique', 'eveil musical', 'cours de', 'cours d', 'velo', 'course a pied', 'footing', 'running', 'marathon', 'hand', 'handball', 'volley', 'boxe', 'ski', 'surf', 'piscine', 'scout']],
   ['repas', ['diner', 'dejeuner', 'dejeune', 'repas', 'brunch', 'gouter', 'barbecue', 'bbq', 'apero', 'aperitif', 'resto', 'restaurant', 'pique nique', 'raclette', 'fondue', 'crepe', 'galette', 'petit dej']],
@@ -81,6 +82,9 @@ const RE_MOTS = MOTS.map(([k, mots]) => [k, new RegExp(` (?:${mots.map((m) => (m
 const MOTS_FAUTES = [...MOTS.flatMap(([k, l]) => l.filter((m) => !m.includes(' ') && !m.endsWith('*')).map((m) => [k, m] as const)),
   ...(['anniversaire'] as const).map((m) => ['evenement', m] as const), ...(['orthodontiste', 'orthophoniste', 'ophtalmologue', 'osteopathe', 'dermatologue', 'psychologue'] as const).map((m) => ['rdv', m] as const)]
 
+/** « Cousine arrive » n'est pas une cousinade mal tapée, ni Anouka une Hanouka. */
+const PAS_DES_FAUTES = new Set(['cousine', 'cousines', 'partie', 'parties', 'partir', 'anouka', 'hanouna', 'neurone', 'conduire'])
+
 export function suggererCategorie(titre: string): EventKind | null {
   const t = ` ${plat(titre)} `
   if (t.trim().length < 3) return null
@@ -91,7 +95,7 @@ export function suggererCategorie(titre: string): EventKind | null {
   // « aniversaire » se reconnaissent aussi, mot par mot, si un seul mot connu leur ressemble ; mais un vrai mot n'est pas
   // une faute (« malade » n'est pas « balade », « reste » n'est pas « resto »)
   for (const mot of plat(titre).split(' ')) {
-    if (mot.length < 5 || VRAIS_MOTS.has(mot)) continue
+    if (mot.length < 5 || VRAIS_MOTS.has(mot) || PAS_DES_FAUTES.has(mot)) continue
     const trouve = plusProche(mot, MOTS_FAUTES, ([, m]) => m, (a, b) => a[0] === b[0])
     if (trouve) return trouve[0]
   }

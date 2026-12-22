@@ -202,6 +202,8 @@
 .plaque small { font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#86683f }
 .plaque b { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--font-rond); font-size:19px; line-height:1.2; font-weight:650; text-shadow:0 1px 0 #fffc }
 .plaque b[data-vide] { color:#9a7b56 }
+/* un nom long tient sur deux lignes, en entier (« La grande famille Martin-Delacroix ») */
+.plaque b[data-long] { white-space:normal; text-align:center; text-wrap:balance; font-size:16px; line-height:1.15; overflow-wrap:anywhere }
 
 /* ——— Le compagnon ——— */
 .pc-page[data-etape=compagnon] .ob-salon { width:min(100%,312px,36dvh); flex:none; margin:auto }
@@ -214,6 +216,7 @@
 .pc-rangee button:active { transform:scale(.95) }
 .pc-rangee button[aria-pressed=true] { background:var(--verre-clair); box-shadow:inset 0 0 0 2px #fff }
 .pc-rangee button > :first-child { width:52px }
+.pc-rangee-nom { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .pc-nom { position:relative; display:flex; align-items:center; gap:12px; margin-top:10px; padding:9px 10px 9px 17px; border-radius:21px; background:var(--verre); box-shadow:inset 0 0 0 1px var(--filet); text-align:left }
 .pc-nom > span { flex:1 1 0; min-width:0; font-size:14px; line-height:1.3; font-weight:650; color:var(--lavande) }
 .pc-nom > div { position:relative; flex:0 1 150px; min-width:0 }
@@ -351,7 +354,11 @@
   .pc-nom > div { flex:1 }
   .pc-nom { padding-left:10px }
   .pc-page[data-etape=compagnon] .pc-sous { display:none }
-  .pc-page[data-etape=compagnon] .ob-salon { width:min(100%,28vh); margin-top:10px }
+  .pc-page[data-etape=compagnon] .ob-salon { width:min(100%,24vh); margin-top:8px }
+  /* le prénom du compagnon se voit sans défiler */
+  .pc-page[data-etape=compagnon] .pc-rangee button { padding-block:5px }
+  .pc-page[data-etape=compagnon] .pc-rangee button > :first-child { width:44px }
+  .pc-page[data-etape=compagnon] .pc-nom { margin-top:4px; padding-block:6px }
   .pc-page[data-etape=maison] .pc-scene { --mini:140px }
   /* sa pensée à côté de lui, pas devant son visage */
   .pc-portrait .pc-pensee { right:-92%; width:54px; height:54px }

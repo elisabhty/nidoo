@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { placePrenom } from '../lib/elision'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Tag, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
@@ -520,9 +521,9 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
   }
   return <div ref={racine} className="mx-4 pb-5">
     {proches.length > 0 && <div ref={rangee} className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
-      {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
+      {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className={`presse flex shrink-0 flex-col items-center gap-1 ${m.id === me ? 'w-[62px]' : placePrenom(m.display_name, 'w-[62px]', 'w-max min-w-[62px] max-w-[92px]')}`}>
         <span className={`rounded-full p-0.5 transition-shadow duration-200 ${owner.id === m.id ? 'ring-2 ring-teinte' : 'ring-1 ring-transparent'}`}><Avatar m={m} size={44}/></span>
-        <span className={`max-w-full truncate text-note ${owner.id === m.id ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
+        <span className={`line-clamp-2 max-w-full text-center text-note leading-tight wrap-break-word ${owner.id === m.id ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
       </button>)}
     </div>}
     <div ref={entete} className="my-3 flex items-center justify-between gap-2">

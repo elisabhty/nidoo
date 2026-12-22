@@ -1,4 +1,5 @@
 import { Check, CircleHelp, Volume2 } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CARACTERES, PET_COST, SPECIES } from '../lib/data'
 import { select, success, tap } from '../lib/haptic'
@@ -28,7 +29,7 @@ export function CompagnonPage({ onClose, choisir = false }: { choisir?: boolean;
   return (
     <>
       <Page title={avecLui ? state.pet!.name : 'Choisir un compagnon'} onClose={onClose} immersif={avecLui} scrollKey={avecLui ? 'compagnon' : 'adoption'}
-        trailing={avecLui ? <button type="button" onClick={() => (tap(), setRayon('superette'))} className="presse rounded-full" aria-label={`${state.family.stars} étoiles. Ouvrir la boutique de ${state.pet!.name}`}><StarsPill /></button> : <StarsPill />}>
+        trailing={avecLui ? <button type="button" onClick={() => (tap(), setRayon('superette'))} className="presse rounded-full" aria-label={`${state.family.stars} étoiles. Ouvrir la boutique ${elideDe(state.pet!.name)}`}><StarsPill /></button> : <StarsPill />}>
         {avecLui ? <VieCompagnon pet={state.pet!} rayon={rayon} ouvrir={setRayon} /> : <Adopt onAdopte={(x) => { setSelection(false); setBienvenue(x) }} onActive={() => { if (choisir) onClose(); else setSelection(false) }} />}
       </Page>
       {bienvenue && <Bienvenue {...bienvenue} onMaison={onClose} onRester={() => setBienvenue(null)} />}

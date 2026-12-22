@@ -1,4 +1,5 @@
 import { Baby, BellRing, Bookmark, CalendarPlus, House, TriangleAlert, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X, Link2 } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
@@ -1956,7 +1957,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       {l.achat && (
         <span className={`flex min-h-[54px] shrink-0 items-center self-stretch pr-4 ${dernier ? '' : 'border-b border-trait'}`}>
           {enEdition ? (
-            <span className="anim-pop flex h-9 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label={`Quantité de ${l.nom} à acheter`}>
+            <span className="anim-pop flex h-9 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label={`Quantité ${elideDe(l.nom)} à acheter`}>
               <button type="button" onClick={() => pas(-1)} aria-label="Moins" className="presse flex h-8 w-8 items-center justify-center rounded-full text-encre">
                 <Minus size={14} strokeWidth={3} />
               </button>

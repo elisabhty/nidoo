@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { elideDe, elideQue } from '../lib/elision'
 import { Check } from 'lucide-react'
 import { texteCarte, type ContenuDirect, type SalonDirect } from '../lib/soireesDirect'
 import { select } from '../lib/haptic'
@@ -24,11 +25,11 @@ export function JouerConnait({ c, gens, moi, repondre }: { c: ContenuDirect; gen
     <form className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre(t.trim()) }}>
       <span className="mb-2 inline-flex items-center gap-1.5 self-start rounded-full border-2 border-[#111] bg-white py-0.5 pl-0.5 pr-3">
         {vedette && <Avatar m={vedette} size={24} />}
-        <span className="text-[11px] font-extrabold uppercase text-(--accent)">{jeSuis ? 'C’est toi la vedette !' : `Devine la réponse de ${nomDe(vedette, moi)} !`}</span>
+        <span className="text-[11px] font-extrabold uppercase text-(--accent)">{jeSuis ? 'C’est toi la vedette !' : `Devine la réponse ${elideDe(nomDe(vedette, moi))} !`}</span>
       </span>
       <p className="soiree-question mb-3 font-rond font-extrabold leading-snug text-[#111]">{texteCarte(c.q)}</p>
       <div className="soiree-cadre mb-3.5 rounded-2xl bg-[#FEF9EE] p-3">
-        <span className="mb-1.5 block text-[11px] font-extrabold uppercase text-neutral-600">{jeSuis ? 'Ta vraie réponse secrète' : `Ce que ${nomDe(vedette, moi)} va répondre`}</span>
+        <span className="mb-1.5 block text-[11px] font-extrabold uppercase text-neutral-600">{jeSuis ? 'Ta vraie réponse secrète' : `Ce ${elideQue(nomDe(vedette, moi))} va répondre`}</span>
         <input className={champ} maxLength={45} value={t} onChange={(e) => setT(e.target.value)} placeholder="En 1 à 4 mots…" aria-label="Ta réponse" enterKeyHint="done" autoComplete="off" />
       </div>
       <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer ma réponse' : 'Écris ta réponse'}</button>
@@ -47,7 +48,7 @@ export function ValiderConnait({ s, gens, moi, repondre }: { s: SalonDirect; gen
   return (
     <>
       <div className="soiree-cadre mb-3 rounded-2xl bg-[#FDE047] p-3 text-center">
-        <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-800">⭐ Réponse de {jeSuis ? 'toi, la vedette' : nomDe(gens.get(ved), moi)}</span>
+        <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-800">⭐ Réponse {elideDe(jeSuis ? 'toi, la vedette' : nomDe(gens.get(ved), moi))}</span>
         <p className="font-rond text-[22px] font-extrabold text-[#111]">{reponses[ved] ? `« ${reponses[ved]} »` : '(pas de réponse)'}</p>
       </div>
       <p className="mb-2.5 text-center text-note font-extrabold text-[#111]">{jeSuis ? 'Touche les réponses justes, même avec une faute :' : `${nomDe(gens.get(ved), moi)} choisit les bonnes réponses…`}</p>
@@ -87,7 +88,7 @@ export function VerdictConnait({ s, moi, gens }: PropsVerdict) {
   return (
     <>
       <div className="soiree-cadre mb-2.5 rounded-2xl bg-[#FDE047] p-3 text-center">
-        <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-800">⭐ {ved === moi ? 'Ta réponse' : `La réponse de ${nomDe(gens.get(ved), moi)}`}</span>
+        <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-800">⭐ {ved === moi ? 'Ta réponse' : `La réponse ${elideDe(nomDe(gens.get(ved), moi))}`}</span>
         <p className="font-rond text-[22px] font-extrabold text-[#111]">{reponses[ved] ? `« ${reponses[ved]} »` : '(pas de réponse)'}</p>
       </div>
       <div className="space-y-1.5">

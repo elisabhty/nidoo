@@ -353,7 +353,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             )}
           </button>
           <div className="nidoo-home-salut min-w-0">
-            <h1 className={`nidoo-home-nom font-rond font-extrabold ${scrolled ? 'nidoo-home-parti' : ''}`} aria-label={`${greeting(instant)}, ${me.display_name}. ${familyLabel(family.name)}`}>
+            <h1 data-long={me.display_name.length > 10 || undefined} className={`nidoo-home-nom font-rond font-extrabold ${scrolled ? 'nidoo-home-parti' : ''}`} aria-label={`${greeting(instant)}, ${me.display_name}. ${familyLabel(family.name)}`}>
               {salutation}
               <time dateTime={jour} className="mt-0.5 block font-sans font-semibold first-letter:uppercase">{date}</time>
             </h1>

@@ -958,8 +958,8 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .game-tile-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; min-height: 2.5em;
   margin-top: 7px; padding: 0 2px; color: #111; font-size: 12.5px; font-weight: 800; line-height: 1.25; letter-spacing: -.015em;
   text-wrap: balance; display: -webkit-box; align-content: center; }
-.game-tile-aide { display: block; width: 100%; overflow: hidden; padding: 1px 3px 9px; color: var(--color-brume); font-size: 11px; line-height: 14px;
-  white-space: nowrap; text-overflow: ellipsis; }
+/* deux lignes au plus : « Désignez-vous en secret. » ne finit plus en « Désignez-vous en… » (les 20 familles, 22 déc.) */
+.game-tile-aide { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 100%; overflow: hidden; margin-bottom: 9px; padding: 1px 3px 0; color: var(--color-brume); font-size: 11px; line-height: 13px; text-wrap: balance; }
 html.grand-texte .game-tile-nom { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .game-tile { transition: none; } }
 /* Puissance 4 : le jeton qu'on tient flotte au-dessus de la colonne visée */
@@ -1450,6 +1450,10 @@ p.nidoo-home-parti { opacity: 0; transform: translateY(9px); pointer-events: non
 .nidoo-home-titre.ios-toolbar-active .nidoo-home-etoiles button { background: #fff; box-shadow: inset 0 0 0 1px #e9e3f3; }
 .nidoo-home-salut time { font-size: var(--t-legende); line-height: 1.35; opacity: .88; }
 .nidoo-home-nom { font-size: var(--t-titre2); line-height: 1.06; letter-spacing: -.025em; text-wrap: pretty; }
+/* « Marie-Christine », « Nour-El-Houda » : sur une ligne, un cran plus petit, sans la lune ; sur trois lignes, la date passait
+   sous la guirlande (les 20 familles, 22 déc.) */
+.nidoo-home-nom[data-long] { font-size: 18px; }
+.nidoo-home-nom[data-long] > span:first-of-type svg { display: none; }
 .nidoo-home-etoiles { grid-area: etoiles; justify-self: end; max-width: 9.25rem; }
 .nidoo-home-etoiles button {
   min-width: 44px;
@@ -1801,6 +1805,9 @@ html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
 
 /* Choisir un proche (jeux, attentions, agenda…) : l'anneau du choix et celui du clavier suivent le rond du personnage
    (jamais un carré autour du bouton), et la rangée qui défile ne les rogne plus (Elisa, 29 nov.). */
+/* un prénom sous sa tête : en entier, sur deux lignes s'il le faut (« Jean-Philippe », « Papa de Sofiane ») ; il finissait en
+   « Jean-Ph… » dans les listes de joueurs (les 20 familles, 22 déc.) */
+.prenom-2 { display: -webkit-box; width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 .choix-perso .rond-perso { position: relative; display: block; border-radius: 9999px; padding: 3px; transition: box-shadow 0.2s ease; }
 .choix-perso[aria-pressed='true'] .rond-perso { box-shadow: 0 0 0 2.5px #7050d5; }
@@ -2681,6 +2688,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-salon-gamelle { position: absolute; left: 6%; bottom: 8%; width: 13%; }
 .ob-salon-balle { position: absolute; left: 21%; bottom: 7%; width: 7.5%; animation: flotteDoux 3s ease-in-out infinite; }
 .ob-salon-compagnon { position: absolute; left: 50%; bottom: 9%; width: 31%; transform: translateX(-50%); }
+.ob-salon-compagnon { transform-origin: 50% 100%; transition: scale 0.45s cubic-bezier(0.34, 1.3, 0.64, 1); }
+.ob-salon-compagnon[data-danse] { scale: 0.76; }
 .ob-salon-compagnon > span { filter: drop-shadow(0 10px 10px rgba(120, 80, 40, 0.22)); animation: obRespire 2.8s ease-in-out infinite; }
 .ob-salon-bulle { position: absolute; left: 50%; top: 6%; z-index: 1; display: flex; align-items: center; gap: 7px; width: max-content; max-width: 92%; padding: 6px 13px 6px 6px; transform: translateX(-50%); border-radius: 18px; background: #fff; color: var(--color-encre); font-size: 14px; font-weight: 800; line-height: 1.2; text-align: left; text-wrap: balance; box-shadow: 0 10px 22px -12px rgba(60, 30, 20, 0.45); animation: obBulleSalon 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .ob-salon-bulle::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); border-radius: 2px; background: #fff; }

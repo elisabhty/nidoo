@@ -1,4 +1,5 @@
 import { timeLabel } from './util'
+import { elideDe } from './elision'
 import { endroitNomme, nomDuLieu } from './endroits'
 import { lieuCourt } from './lieuEvenement'
 import type { Endroit, FamEvent, FamilyState, Member, Moment } from './types'
@@ -60,7 +61,11 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
     if (delta <= 14) {
       const quand = delta < 0 ? 'En ce moment' : delta === 0 ? 'Aujourd’hui' : delta === 1 ? 'Demain' : next.at.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase())
       const heure = next.e.all_day ? '' : timeLabel(next.at)
-      const avec = (next.e.members ?? []).map((id) => byId.get(id)?.display_name).filter(Boolean) as string[]
+      // qui sera là, vu de moi : jamais mon propre prénom (« Avec Maëlle, Manman et 1 autre », lu par Maëlle), ni celui que
+      // le titre dit déjà (« Anniversaire de Tata Bénédicte · Avec Tata Bénédicte ») ; les 20 familles, 22 déc.
+      const invites = next.e.members ?? []
+      const avec = invites.filter((id) => id !== meId).map((id) => byId.get(id)?.display_name).filter((n): n is string => !!n && !next.e.title.includes(n))
+      const pourMoi = invites.length === 1 && invites[0] === meId
       result.push({
         id: 'event:' + next.e.id,
         kind: 'evenement',
@@ -68,7 +73,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
         title: next.e.title,
         detail:
           (next.e.lieu ? (endroitNomme(nomDuLieu(next.e.lieu), state.endroits ?? [])?.nom ?? lieuCourt(next.e.lieu)) : '') ||
-          (avec.length ? (avec.length > 2 ? `Avec ${avec.slice(0, 2).join(', ')} et ${avec.length - 2} autre${avec.length > 3 ? 's' : ''}` : `Avec ${avec.join(' et ')}`) : '') ||
+          (avec.length ? `Avec ${avec.length > 3 ? `${avec.slice(0, 2).join(', ')} et ${avec.length - 2} autres` : [avec.slice(0, -1).join(', '), avec[avec.length - 1]].filter(Boolean).join(' et ')}` : pourMoi && hasOthers ? 'Pour toi' : '') ||
           (next.e.kind === 'anniversaire' ? 'Pense à lui faire une surprise' : next.e.all_day ? 'Toute la journée, toute la maison' : 'Toute la maison'),
         target: 'organiser',
         event: next.e,
@@ -91,7 +96,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
       id: 'photo:' + photo.id,
       kind: 'photo',
       label: `${qui(photo)} · ${ago(photo.created_at, now)}`,
-      title: photo.body?.trim() ? `« ${extrait(photo.body, 50)} »` : moi ? (video ? 'Ta vidéo est dans le fil' : 'Ta photo est dans le fil') : video ? `Une vidéo de ${qui(photo)}` : `Une photo de ${qui(photo)}`,
+      title: photo.body?.trim() ? `« ${extrait(photo.body, 50)} »` : moi ? (video ? 'Ta vidéo est dans le fil' : 'Ta photo est dans le fil') : video ? `Une vidéo ${elideDe(qui(photo))}` : `Une photo ${elideDe(qui(photo))}`,
       detail: autres ? `Et ${autres} autre${autres > 1 ? 's' : ''} photo${autres > 1 ? 's' : ''} ou vidéo${autres > 1 ? 's' : ''} cette semaine` : moi ? 'Toute la famille peut la voir' : video ? 'Touche pour la regarder' : 'Touche pour la voir en grand',
       target: 'fil',
       publicationId: photo.id,

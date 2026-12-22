@@ -1,4 +1,5 @@
 import { Camera, Pencil, RotateCcw, Trash2 } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { demoDrawing, DRAW_H, DRAW_W, fit, loadPhoto, paint, pointCount, replayParts, strokePath } from '../lib/drawing'
 import { success, tap } from '../lib/haptic'
@@ -209,7 +210,7 @@ export function DrawingWidget({ onOpen, onDraw, compact = false }: { onOpen: (d:
           onOpen(latest)
         }}
         className={`absolute inset-0 ${play ? 'anim-remplace' : ''}`}
-        aria-label={`${whatOf(latest)} de ${fromName} pour ${toName}, ${ago(latest.created_at)}`}
+        aria-label={`${whatOf(latest)} ${elideDe(fromName)} pour ${toName}, ${ago(latest.created_at)}`}
       >
         <DrawingCanvas data={latest.data} id={latest.id} play={play} photo={latest.photo_url} />
       </button>
@@ -250,7 +251,7 @@ export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onC
   return (
     <Sheet title="Nos attentions" onClose={onClose} tall>
       <div className="-mx-1.5 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: d.data.bg }}>
-        <DrawingCanvas data={d.data} id={d.id} play={play} photo={d.photo_url} label={`${whatOf(d)} de ${fromName}`} />
+        <DrawingCanvas data={d.data} id={d.id} play={play} photo={d.photo_url} label={`${whatOf(d)} ${elideDe(fromName)}`} />
       </div>
       <div className="mt-3 flex items-center gap-3 px-1">
         {from && <Avatar m={from} size={40} />}
@@ -339,7 +340,7 @@ export function IncomingDrawing({ d, more, onReply, onSeen, onLater }: { d: Draw
           </p>
         </div>
         <div className="mt-4 overflow-hidden rounded-[24px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: d.data.bg }}>
-          <DrawingCanvas data={d.data} id={d.id} play={1} photo={d.photo_url} label={`${whatOf(d)} de ${fromName}`} />
+          <DrawingCanvas data={d.data} id={d.id} play={1} photo={d.photo_url} label={`${whatOf(d)} ${elideDe(fromName)}`} />
         </div>
         {onLater && <button onClick={onLater} className="mt-2 min-h-11 text-sous text-teinte-fonce">Plus tard</button>}
         <Btn className="mt-4" onClick={onReply}>

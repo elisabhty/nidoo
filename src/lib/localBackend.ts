@@ -2652,6 +2652,9 @@ export function createLocalBackend(): Backend {
     async widgetCle() {
       return ''
     },
+    async widgetFuseau() {
+      /* pas de widgets en démo */
+    },
     async porteFini(fid, niveau, etoiles, temps) {
       const f = fam(fid)
       const me = myId(f)

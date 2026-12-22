@@ -773,6 +773,8 @@ export interface Backend {
   supprimerEndroit(familyId: string, id: string): Promise<void>
   /** La clé des widgets de ce téléphone pour cette maison ('' en démo : pas de widgets). */
   widgetCle(familyId: string): Promise<string>
+  /** Le fuseau de ce téléphone : ses widgets disent l'heure d'ici, pas celle de Paris. */
+  widgetFuseau(familyId: string, fuseau: string): Promise<void>
   /** Mode démo uniquement : installe toutes les décorations, ou revient à la maison de départ. */
   demoDecos?(familyId: string, all: boolean): Promise<void>
 }

@@ -1,4 +1,5 @@
 import { Brush, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CADRES, vignettesCadres } from '../lib/cadres'
@@ -567,7 +568,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         {humeur ? (
           <p className="mb-4 flex items-center gap-2 text-sous text-brume">
             <Avatar m={recipient!} size={26} mood />
-            <span className="min-w-0">Humeur de {recipient!.display_name} aujourd’hui : <span className="font-semibold text-encre">{humeur.label}</span></span>
+            <span className="min-w-0">Humeur {elideDe(recipient!.display_name)} aujourd’hui : <span className="font-semibold text-encre">{humeur.label}</span></span>
           </p>
         ) : (
           <p className="mb-4 text-corps text-brume">Un signe d’un toucher, ou quelque chose fait main.</p>
@@ -623,7 +624,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         <button onClick={() => (tap(), setPhase('format'))} className="presse fleche-retour -ml-1 mb-3 flex min-h-11 items-center gap-0.5 pr-2 text-sous font-semibold text-teinte-fonce">
           <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" /> Retour
         </button>
-        <p className="mb-4 text-corps text-brume">{prenomCarte ? `Le prénom de ${prenomCarte} s’écrit tout seul quand il le faut. ` : ''}Tu pourras tout bouger, ajouter une photo ou dessiner dessus.</p>
+        <p className="mb-4 text-corps text-brume">{prenomCarte ? `Le prénom ${elideDe(prenomCarte)} s’écrit tout seul quand il le faut. ` : ''}Tu pourras tout bouger, ajouter une photo ou dessiner dessus.</p>
         <div className="cascade grid grid-cols-2 gap-3">
           {CARTES.map((c) => {
             const d = c.data(prenomCarte)

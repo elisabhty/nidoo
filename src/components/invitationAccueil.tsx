@@ -26,8 +26,8 @@ export function InvitationAccueil({ code, onInviter, onPetit }: { code: string |
       <button type="button" onClick={onPetit} className="maison-ligne presse w-full border-t border-trait">
         <span className="maison-icone maison-icone-peche" aria-hidden="true"><Baby size={20} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sous font-extrabold leading-snug">Ajouter un enfant ou un bébé</span>
-          <span className="mt-0.5 block text-note text-brume">Pour les petits sans téléphone</span>
+          <span className="block text-sous font-extrabold leading-snug">Ajouter un proche sans téléphone</span>
+          <span className="mt-0.5 block text-note text-brume">Un bébé, un enfant, un grand-parent…</span>
         </span>
         <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
       </button>

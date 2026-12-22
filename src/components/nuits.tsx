@@ -3,6 +3,7 @@
 // Une feuille de nuit, tamisée (rien de blanc qui éblouisse à 3 h) : qui est de garde, noter un réveil d'un toucher,
 // et ce que celui qui prend le relais doit savoir, sans réveiller l'autre. Zéro notification, zéro bandeau.
 import { ArrowLeftRight, Check, ChevronRight, Droplet, Heart, Milk, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { lookOf } from '../lib/look'
 import { nearest } from '../lib/persos'
@@ -26,7 +27,7 @@ export const estAdulte = (m: Member) => m.user_id !== null && lookOf(m.avatar, m
 /** « Lou » plutôt que « Bébé Lou ». */
 export const prenomBebe = (m: Pick<Member, 'display_name'>) => m.display_name.replace(/^b[ée]b[ée]\s+/i, '').trim() || m.display_name
 /** « de Lou », « d’Emma ». */
-export const de = (nom: string) => (/^[aeiouyhàâéèêëîïôöûü]/i.test(nom) ? `d’${nom}` : `de ${nom}`)
+export const de = elideDe
 const prenom = (m: Pick<Member, 'display_name'> | undefined) => m?.display_name.split(' ')[0] ?? 'l’autre'
 
 // ───── Les nuits de la maison, partagées entre la ligne de l'accueil et la feuille ─────
@@ -396,7 +397,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
       <div className="grid grid-cols-2 gap-2.5">
         {genres.map((k) =>
           k === 'tetee' ? (
-            <div key={k} className="nuit-tuile col-span-2 flex items-stretch gap-1 p-1.5" role="group" aria-label={`Tétée de ${nom}`}>
+            <div key={k} className="nuit-tuile col-span-2 flex items-stretch gap-1 p-1.5" role="group" aria-label={`Tétée ${elideDe(nom)}`}>
               {(['g', 'd'] as const).map((c) => (
                 <button
                   key={c}

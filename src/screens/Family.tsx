@@ -1,4 +1,5 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
+import { elideDe } from '../lib/elision'
 import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, KeyRound, LayoutGrid, LocateFixed, LogOut, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
@@ -39,7 +40,7 @@ import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, mettreAJour, VERSION_APPLI } from '../lib/majDistance'
 import Onboarding from './Onboarding'
 import { LettresCode, useCopie } from '../components/copie'
-import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
+import { nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
 import { demanderPartage, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
@@ -268,9 +269,9 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
               <UserRoundPlus size={18} className="shrink-0" aria-hidden="true" />
               <span className="min-w-0">{admin ? 'Inviter un proche' : 'Comment inviter ?'}</span>
             </button>
-            <button type="button" onClick={() => (select(), setPetit(nouveauPetit()))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
+            <button type="button" onClick={() => (select(), setPetit(nouveauProche()))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <Baby size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0">Ajouter un enfant</span>
+              <span className="min-w-0">Proche sans téléphone</span>
             </button>
           </div>
         </section>
@@ -293,7 +294,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
                     else setProcheId(m.id)
                   }}
                   className={`presse-ligne ligne-glisse flex min-w-0 flex-1 items-center gap-3 pl-3.5 text-left ${arrives.includes(m.id) ? 'membre-arrive' : ''}`}
-                  aria-label={m.id === me.id ? 'Modifier mon profil' : `Ouvrir la fiche de ${m.display_name}`}
+                  aria-label={m.id === me.id ? 'Modifier mon profil' : `Ouvrir la fiche ${elideDe(m.display_name)}`}
                 >
                   <span className="vignette flex shrink-0"><Avatar m={m} size={42} mood /></span>
                   {/* toutes les lignes ont la même hauteur, une ligne d'infos ou pas (Elisa, 4 déc. : « l'écart entre les
@@ -695,7 +696,7 @@ function FicheProche({ membre }: { membre: Member }) {
           ) : membre.user_id ? (
             `${nom} n’a pas encore partagé son humeur aujourd’hui.`
           ) : (
-            `Personne n’a encore donné l’humeur de ${nom} aujourd’hui.`
+            `Personne n’a encore donné l’humeur ${elideDe(nom)} aujourd’hui.`
           )}
         </LigneFiche>
       </div>

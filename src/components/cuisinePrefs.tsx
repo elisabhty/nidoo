@@ -28,10 +28,10 @@ const STYLES: { key: Style | 'batch'; label: string; aide: string; icone: ReactN
 function Reponse({ on, onClick, icone, label, aide, petit = false }: { on: boolean; onClick: () => void; icone?: ReactNode; label: string; aide?: string; petit?: boolean }) {
   return (
     <button type="button" role="checkbox" aria-checked={on} onClick={() => (select(), onClick())}
-      className={`presse choix-pop flex w-full items-center gap-3 rounded-[18px] bg-carte text-left transition-shadow duration-200 ${petit ? 'min-h-[54px] px-3.5 py-2 max-[350px]:gap-1.5 max-[350px]:pl-3 max-[350px]:pr-2.5' : 'min-h-[62px] px-4 py-2.5'} ${on ? 'shadow-[inset_0_0_0_2px_#6840CC]' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)]'}`}>
+      className={`presse choix-pop flex w-full items-center gap-3 rounded-[18px] bg-carte text-left transition-shadow duration-200 ${petit ? 'min-h-[54px] px-3.5 py-2 max-[385px]:gap-2 max-[350px]:gap-1.5 max-[350px]:pl-3 max-[350px]:pr-2.5' : 'min-h-[62px] px-4 py-2.5'} ${on ? 'shadow-[inset_0_0_0_2px_#6840CC]' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)]'}`}>
       {icone && <span className={`grid h-6 w-6 shrink-0 place-items-center [&>svg]:h-[22px] [&>svg]:w-[22px] ${on ? 'text-teinte' : 'text-encre'}`} aria-hidden="true">{icone}</span>}
       <span className="min-w-0 flex-1">
-        <span className={`block font-bold leading-snug ${petit ? 'text-[15px] max-[350px]:text-[13.5px]' : 'text-[16.5px]'}`}>{label}</span>
+        <span className={`block font-bold leading-snug ${petit ? 'text-[15px] max-[385px]:text-[14.5px] max-[350px]:text-[13.5px]' : 'text-[16.5px]'}`}>{label}</span>
         {aide && <span className="mt-0.5 block text-note leading-snug text-brume">{aide}</span>}
       </span>
       <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-200 ${petit ? 'max-[350px]:h-5 max-[350px]:w-5' : ''} ${on ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.25)]'}`} aria-hidden="true">
@@ -52,7 +52,7 @@ function Compteur({ icone, label, aide, n, min, set }: { icone: ReactNode; label
         <span className="block text-note text-brume">{aide}</span>
       </span>
       <button type="button" className={rond} disabled={n <= min} onClick={() => (select(), set(n - 1))} aria-label={`${label} : un de moins`}><Minus size={20} strokeWidth={2.8} /></button>
-      <span key={n} className="anim-pop w-8 text-center font-rond text-[28px] font-bold tabular-nums text-teinte-fonce" aria-live="polite" aria-label={`${n} ${label.toLowerCase()}`}>{n}</span>
+      <span key={n} className="anim-pop min-w-8 whitespace-nowrap text-center font-rond text-[28px] font-bold tabular-nums text-teinte-fonce" aria-live="polite" aria-label={`${n} ${label.toLowerCase()}`}>{n}</span>
       <button type="button" className={rond} disabled={n >= 12} onClick={() => (select(), set(n + 1))} aria-label={`${label} : un de plus`}><Plus size={20} strokeWidth={2.8} /></button>
     </div>
   )

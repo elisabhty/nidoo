@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { elideDe } from '../lib/elision'
 import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, DoorOpen, FlaskConical, Heart, Info, Keyboard, KeyRound, ListChecks, Mail, MapPin, Pencil, Plus, Rows3, Share, Sparkles, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Character } from '../components/Character'
@@ -63,7 +64,7 @@ type Step = 'bonjour' | 'moments' | 'widget' | 'nid' | 'prenom' | 'qui' | 'anniv
   /** la clé de la maison : Apple ou Google ; et « J'ai déjà un compte », depuis le film */ | 'compte' | 'revenir'
   | 'choix' | 'code' | 'perso' | 'construction' | 'revele' | 'humeur' | 'invite'
 
-const NAME_MAX = 32
+const NAME_MAX = 40 // comme dans la base, et dans « Notre famille »
 /** Les réponses qui allument une lumière, dans l'ordre. */
 const LUMIERES: Step[] = ['nid', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison']
 const CARREAUX: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
@@ -78,7 +79,7 @@ const REPRISES: Step[] = ['code', 'prenom', 'qui', 'anniv', 'figurine', 'compagn
 const DECOUVERTE: Step[] = ['bonjour', 'moments', 'widget', 'nid', 'revenir']
 
 /** Des idées de nom pour la maison (un toucher remplit le champ). */
-const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom.trim() ? `La tribu de ${prenom.trim()}`.slice(0, NAME_MAX) : 'Notre refuge']
+const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom.trim() ? `La tribu ${elideDe(prenom.trim())}`.slice(0, NAME_MAX) : 'Notre refuge']
 
 /** Une tête de personnage, recadrée dans la figurine entière. */
 function Tete({ id, size = 34 }: { id: string; size?: number }) {
@@ -213,7 +214,10 @@ function RangeeCompagnons({ children }: { children: ReactNode }) {
     if (!z || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const aller = window.setTimeout(() => z.scrollTo({ left: 64, behavior: 'smooth' }), 900)
     const retour = window.setTimeout(() => z.scrollTo({ left: 0, behavior: 'smooth' }), 1600)
-    return () => (window.clearTimeout(aller), window.clearTimeout(retour))
+    // on fait déjà défiler, ou on a choisi : la démonstration ne ramène pas au début
+    const arreter = () => (window.clearTimeout(aller), window.clearTimeout(retour))
+    z.addEventListener('pointerdown', arreter, { once: true })
+    return () => (arreter(), z.removeEventListener('pointerdown', arreter))
   }, [])
   return <div ref={zone} onScroll={lire} data-bout={bout} className="pc-rangee" role="group" aria-label="Choisir le compagnon">{children}</div>
 }
@@ -225,7 +229,7 @@ function RangeeCompagnons({ children }: { children: ReactNode }) {
 const motsCompagnon = (nom: string): { tete: string; texte: string }[] => [
   { tete: 'gf1', texte: `Tu as nourri ${nom} ? ❤️` },
   { tete: 'gi1', texte: 'Je l’ai fait jouer à la balle !' },
-  { tete: 'h02', texte: `Chut, ${nom} fait la sieste 😴` },
+  { tete: 'h02', texte: `${nom} t’attend 💜` },
 ]
 /** Ce que répond le compagnon (maquette « Le rituel du compagnon », 9 déc.) : une caresse, une friandise. */
 const REPONSES_COMPAGNON = {
@@ -239,6 +243,14 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   const [lien, setLien] = useState(35)
   // sa vidéo : rejouée à chaque caresse, et quand on le choisit
   const [joue, setJoue] = useState(0)
+  // tant qu'il saute de joie, il recule d'un pas et les proches se taisent : la bulle lui cachait la tête (les 20 familles)
+  const [danse, setDanse] = useState(false)
+  useEffect(() => {
+    if (!joue) return
+    setDanse(true)
+    const t = window.setTimeout(() => setDanse(false), 6500)
+    return () => window.clearTimeout(t)
+  }, [joue])
   const premier = useRef(true)
   useEffect(() => {
     if (premier.current) {
@@ -289,16 +301,16 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
           <p key={`${geste.k}${geste.n}`} className="ob-salon-bulle ob-salon-bulle-lui" role="status">
             <span>{REPONSES_COMPAGNON[geste.k][geste.n % 3]}</span>
           </p>
-        ) : (
+        ) : !danse && (
           <p key={mot} className="ob-salon-bulle" aria-hidden="true">
             <Tete id={m.tete} size={24} />
             <span>{m.texte}</span>
           </p>
         )}
-        <button type="button" data-calme aria-label={`Caresser ${nom}`} className="ob-salon-compagnon" onClick={(e) => faire('caresse', e.currentTarget)}>
+        <button type="button" data-calme data-danse={danse || undefined} aria-label={`Caresser ${nom}`} className="ob-salon-compagnon" onClick={(e) => faire('caresse', e.currentTarget)}>
           <span className="block">
             <span key={geste?.k === 'nourrir' ? `miam${geste.n}` : 'calme'} className={`block ${geste?.k === 'nourrir' ? 'ob-salon-miam' : ''}`}>
-              <CompagnonAnime espece={espece} joue={joue} />
+              <CompagnonAnime espece={espece} joue={joue} onFin={() => setDanse(false)} />
             </span>
           </span>
         </button>
@@ -1168,7 +1180,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       // on lève les yeux : le toit en bas, le ciel au-dessus
       case 'anniv': return { x: 0.5, y: 0, z: 1.02, ciel: true }
       // un détail à régler : la caméra vient tout près de son visage
-      case 'figurine': return !persoPret || enLecture ? { x: 0.7, y: 0.72, z: 1.6 } : ongletVu === 'moi' || ongletVu === 'peau' ? { x: 0.335, y: 0.76, z: 2.15 } : { x: 0.335, y: 0.685, z: 3.1 }
+      case 'figurine': return !persoPret || enLecture ? { x: prenom.length > 10 ? 0.66 : 0.7, y: 0.72, z: 1.6 } : ongletVu === 'moi' || ongletVu === 'peau' ? { x: 0.335, y: 0.76, z: 2.15 } : { x: 0.335, y: 0.685, z: 3.1 }
       // la plaque dépasse sous l'île
       case 'maison': return { x: 0.5, y: 0.525, z: 0.93, entiere: true, petite: { x: 0.5, y: 0.93, z: 1.3 } }
       case 'palier': return { x: 0.49, y: 0.64, z: 1.75 }
@@ -1181,7 +1193,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const scene = <Scene corps={container} vue={vue} type={typeScene} choisir={page === 'nid' || page === 'maison' ? setHouseType : undefined} lumieres={lumieres} mienne={rejoint && !habitee} eclairee={allumee} frappe={frappe} gratte={surPalier} deborde={page === 'construction'}>
     {/* mon nom : au-dessus de la porte de ma maison, ou sous ma fenêtre dans celle d'un proche */}
     <Present la={['prenom', 'qui', 'anniv', 'palier'].includes(page) || (page === 'figurine' && !persoPret)}>
-      <span className="sv-nom" data-vide={!prenom || undefined} data-fenetre={maFenetre ? '' : undefined} style={maFenetre ? { left: `${15.5 + 0.69 * maFenetre.cx}%`, top: `${81 - 74.2 * (1 - maFenetre.cy / 100) + 9.4}%` } : undefined}>{prenom || 'Ton nom'}</span>
+      <span className="sv-nom" data-long={prenom.length > 10 || undefined} data-vide={!prenom || undefined} data-fenetre={maFenetre ? '' : undefined} style={maFenetre ? { left: `${15.5 + 0.69 * maFenetre.cx}%`, top: `${81 - 74.2 * (1 - maFenetre.cy / 100) + 9.4}%` } : undefined}>{prenom || 'Ton nom'}</span>
     </Present>
     <Present la={page === 'connexion'}>
       <i className="sv-lueur" />
@@ -1193,7 +1205,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       <Habitant key={persoOf(lookOf(retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar)).id} avatar={retrouvee ? retrouvee.me.avatar : quiSuis ?? avatar} />
     </Present>
     <Present la={page === 'maison' || (page === 'connexion' && !rejoint) || step === 'revele'}><CompagnonIci espece={compagnon} nom={nomCompagnon} arrive={page === 'maison'} /></Present>
-    <Present la={['nid', 'prenom', 'qui', 'anniv', 'compte'].includes(page) || (page === 'figurine' && !persoPret)}><MochiALaCle image={page === 'figurine' ? 'mochi-photo' : undefined} /></Present>
+    <Present la={['nid', 'prenom', 'qui', 'compte'].includes(page) || (page === 'figurine' && !persoPret)}><MochiALaCle image={page === 'figurine' ? 'mochi-photo' : undefined} /></Present>
     {surCompte && cle.la === 'pret' && <span className="cx-cle" aria-hidden="true"><img src="./art/accueil/cle-or.webp" alt="" draggable={false} /></span>}
     <Present la={page === 'maison'}><Plaque nom={family} actif={plaqueActive} onClick={() => champMaison.current?.focus()} /></Present>
   </Scene>
@@ -1319,7 +1331,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       {step === 'perso' && <>
         <Titre sous={rejoint && preview ? `Pour « ${familyLabel(preview.nom)} ». Un responsable acceptera ta demande.` : 'Pour cette maison. Tu pourras le changer quand tu veux.'}>Ton personnage</Titre>
         <div className="my-auto py-4"><ProfileStep name={name} setName={setName} avatar={avatar} setAvatar={setAvatar} color={color} setColor={setColor} sansNom pres={pres} /></div>
-        <input id="ob-prenom" className="pc-champ" aria-label="Ton prénom ou ton surnom" placeholder="Ton prénom ou ton surnom" autoComplete="given-name" enterKeyHint="done" maxLength={32} value={name} onChange={(e) => setName(e.target.value)} />
+        <input id="ob-prenom" className="pc-champ" aria-label="Ton prénom ou ton surnom" placeholder="Ton prénom ou ton surnom" autoComplete="given-name" enterKeyHint="done" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
       </>}
 
       {surPalier && <>
@@ -1333,16 +1345,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         {/* tous les compagnons, en une rangée qui défile : on voit qu'il y en a d'autres (Elisa, 12 déc.) */}
         <RangeeCompagnons>
           {SPECIES.map((x) => (
-            <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }}>
+            <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={(e) => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}>
               <PetFigure pet={{ species: x.key, outfit: null }} className="w-full" />
-              {nomsCompagnons[x.key]?.trim() || x.prenom}
+              <span className="pc-rangee-nom">{nomsCompagnons[x.key]?.trim() || x.prenom}</span>
             </button>
           ))}
         </RangeeCompagnons>
         <div className="pc-nom">
-          <span>{caractere.traits.join(' · ')}</span>
+          <span>{caractere.traits.join('\u00a0· ')}</span>
           <div>
-            <input id="ob-compagnon" className="pc-champ" aria-label="Son prénom (facultatif)" enterKeyHint="done" maxLength={20} autoComplete="off" placeholder={animal.prenom} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={(e) => setNomsCompagnons((n) => ({ ...n, [compagnon]: e.target.value }))}
+            <input id="ob-compagnon" className="pc-champ" aria-label="Son prénom (facultatif)" enterKeyHint="done" maxLength={20} autoComplete="off" placeholder={animal.prenom} value={nomsCompagnons[compagnon] ?? animal.prenom}
+              // le prénom proposé se remplace d'un coup ; celui qu'on a écrit se reprend là où on touche
+              onFocus={(e) => { if (nomsCompagnons[compagnon] === undefined) { const c = e.currentTarget; requestAnimationFrame(() => c.select()) } }}
+              onChange={(e) => setNomsCompagnons((n) => ({ ...n, [compagnon]: e.target.value }))}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur() }} />
             <Pencil aria-hidden="true" />
           </div>
@@ -1373,7 +1388,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
       {step === 'connexion' && (rejoint
         ? <>
-          <Titre sous="Un responsable de la maison t’ouvrira.">{preview ? <>Toque chez<br /><em>{familyLabel(preview.nom)}</em></> : 'Toque à la porte'}</Titre>
+          <Titre sous="Un responsable de la maison t’ouvrira.">{preview ? <>Toque à la porte<br /><em>{familyLabel(preview.nom)}</em></> : 'Toque à la porte'}</Titre>
           <div className="pc-scene" data-vue="" />
         </>
         : <>

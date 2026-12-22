@@ -26,6 +26,23 @@ export function penteMax(zoom: number): number {
 /** Le monde de la carte, sans l'Antarctique ni le Grand Nord (de la glace étirée, en grandes bandes blanches) : au
  *  plus loin, il remplit le cadre (jamais de vide autour) ; d'est en ouest, il continue sans fin. */
 export const MONDE: [[number, number], [number, number]] = [[-180, -58], [180, 80]]
+/** Une famille autour du globe (Paris, Tokyo et Montréal) : plus large que ce que le cadre montre d'habitude. On voit alors
+ *  tout le monde, glaces comprises, plutôt que personne. */
+export const MONDE_ENTIER: [[number, number], [number, number]] = [[-180, -84], [180, 84]]
+
+/** Les longitudes dans l'ordre du plus court chemin autour du globe : de Tokyo à Montréal, on passe par le Pacifique (la
+ *  carte se centrait sur l'Europe et ne montrait ni l'un ni l'autre ; les 20 familles, 22 déc.). Certaines dépassent
+ *  180° : MapLibre les comprend. */
+export function deplier(lons: readonly number[]): number[] {
+  const tri = [...lons].sort((a, b) => a - b)
+  if (tri.length < 2 || tri[tri.length - 1] - tri[0] <= 180) return [...lons]
+  let vide = 360 - (tri[tri.length - 1] - tri[0])
+  let coupe = -Infinity
+  for (let i = 1; i < tri.length; i++) if (tri[i] - tri[i - 1] > vide) (vide = tri[i] - tri[i - 1], coupe = tri[i - 1])
+  return lons.map((l) => (l <= coupe ? l + 360 : l))
+}
+/** La même longitude, du côté du globe le plus proche de cette autre. */
+export const autourDe = (lon: number, centre: number) => lon + 360 * Math.round((centre - lon) / 360)
 
 /** Les bâtiments en relief : leur vraie hauteur (5 m quand OpenStreetMap ne la connaît pas), dans le beige du fond
  *  « Rétro », un peu plus soutenu pour les tours. Les tuiles ne donnent la hauteur qu'à partir du zoom 14 : les bâtiments y poussent

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { cadrer, coucheBatiments, MONDE, PENTE, PENTE_MAX, penteMax, SEUIL_3D, ZOOM_PLAT, ZOOM_RELIEF } = await loadTs('src/lib/relief.ts')
+const { autourDe, cadrer, coucheBatiments, deplier, MONDE, PENTE, PENTE_MAX, penteMax, SEUIL_3D, ZOOM_PLAT, ZOOM_RELIEF } = await loadTs('src/lib/relief.ts')
 
 /**
  * Une carte d'essai : une caméra à sténopé comme celle de MapLibre (champ de 36,87°, distance au centre de 1,5 fois
@@ -178,4 +178,14 @@ test('jamais de vide au-delà des pôles : même inclinée au plus fort que perm
       assert.ok(surplus <= 0.8 * Math.min(auNord, auSud) + 0.5, `cadre de ${h} px, zoom ${z.toFixed(2)} : ${surplus.toFixed(0)} px au-delà, ${auNord.toFixed(0)} px de marge`)
     }
   }
+})
+
+test('autour du globe, la carte prend le chemin le plus court (Tokyo et Montréal, 22 déc.)', () => {
+  assert.deepEqual(deplier([139.7, -73.6]), [139.7, 286.4])
+  assert.deepEqual(deplier([2.35, -61.07]), [2.35, -61.07]) // Paris et Fort-de-France : rien ne change
+  assert.deepEqual(deplier([5]), [5])
+  const trois = deplier([2.35, 139.7, -73.6]) // Paris, Tokyo, Montréal : 213° par l'Asie et l'Atlantique
+  assert.ok(Math.abs(Math.max(...trois) - Math.min(...trois) - 213.3) < 0.2)
+  assert.equal(autourDe(139.7, -147), 139.7 - 360)
+  assert.equal(autourDe(2, 10), 2)
 })

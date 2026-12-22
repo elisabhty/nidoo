@@ -146,6 +146,16 @@ async function brancher(api: Backend, famille: string, moi: string): Promise<boo
   return false
 }
 
+/** L'heure des widgets : celle de ce téléphone (en voyage, ou une famille à Tokyo : elle change avec lui). Dite une fois par
+ *  fuseau et par clé. */
+async function donnerFuseau(api: Backend, famille: string, moi: string): Promise<void> {
+  const ici = Intl.DateTimeFormat().resolvedOptions().timeZone
+  if (!ici) return
+  const dit = `${ici}|${lire(`cle.${famille}.${moi}`) ?? ''}`
+  if (lire(`fuseau.${famille}`) === dit) return
+  await api.widgetFuseau(famille, ici).then(() => ecrire(`fuseau.${famille}`, dit)).catch(() => undefined)
+}
+
 /** Les bustes des proches dont le personnage a changé depuis la dernière fois. */
 async function photographierProches(famille: string, membres: Member[]): Promise<void> {
   if (!pont) return
@@ -196,6 +206,7 @@ export function synchroniserWidgets(api: Backend, state: FamilyState) {
     enCours = (async () => {
       try {
         if (!(await brancher(api, s.family.id, s.me.id))) return
+        await donnerFuseau(api, s.family.id, s.me.id)
         await photographierProches(s.family.id, s.members)
       } catch {
         /* pas de réseau, pont absent : on réessaiera au prochain changement */

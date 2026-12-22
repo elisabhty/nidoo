@@ -2,6 +2,7 @@
 // jour, les quatre petits soins, puis son univers. Il n'est jamais malade et ne fait jamais de reproche (Elisa, 3 déc. :
 // « par affection, et non par culpabilité ») ; la nuit, il dort, et un câlin le réveille le temps d'un câlin.
 import { Check, ChevronRight } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { anniversaireAdoption, ilDort } from '../lib/compagnonDates'
 import { BROSSAGE_RECOMPENSE, LOVE, petStage, SHOP, shopItem } from '../lib/data'
@@ -336,7 +337,7 @@ function Univers({ titre, sous, action, fond, onClick, children }: { titre: stri
 function Soigneurs({ membres, nom }: { membres: Member[]; nom: string }) {
   if (!membres.length) return <span className="text-note font-semibold text-brume">Avec toute la famille</span>
   return (
-    <span className="flex items-center gap-1.5 text-note font-semibold text-brume" role="img" aria-label={`${membres.map((m) => m.display_name).join(', ')} : occupé${membres.length > 1 ? 's' : ''} de ${nom} aujourd’hui`}>
+    <span className="flex items-center gap-1.5 text-note font-semibold text-brume" role="img" aria-label={`${membres.map((m) => m.display_name).join(', ')} : occupé${membres.length > 1 ? 's' : ''} ${elideDe(nom)} aujourd’hui`}>
       Aujourd’hui
       <span className="flex -space-x-1.5">{membres.slice(0, 5).map((m) => <span key={m.id} className="anim-pop rounded-full ring-2 ring-fond"><Avatar m={m} size={26} /></span>)}</span>
     </span>

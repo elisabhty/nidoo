@@ -4,6 +4,7 @@
 // (Elisa, 21 déc. : ici c'est forcément Mochi, pas l'animal de compagnie de la famille : c'est le seul qui tient debout).
 // Le moteur est dans src/lib/porte.ts ; ici, l'écran, les commandes et les nouvelles entre les deux téléphones.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { placePrenom } from '../lib/elision'
 import { ArrowRight, Lightbulb, Lock, Pointer, RotateCcw, Smartphone, Star, Timer, Trophy, UsersRound, X } from 'lucide-react'
 import { CORPS } from '../lib/corps'
 import { success, tap, warn } from '../lib/haptic'
@@ -851,10 +852,10 @@ export function PortePage({ onClose }: { onClose: () => void }) {
         tap()
         setAvec(id)
       }}
-      className={`presse flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-groupe px-1 pb-2 pt-2.5 ${avec === id ? 'bg-white shadow-carte ring-2 ring-teinte' : ''}`}
+      className={`presse flex ${placePrenom(label, 'w-[76px]', 'w-max min-w-[76px] max-w-[104px]')} shrink-0 flex-col items-center gap-1.5 rounded-groupe px-1 pb-2 pt-2.5 ${avec === id ? 'bg-white shadow-carte ring-2 ring-teinte' : ''}`}
     >
       {image}
-      <span className="w-full truncate text-center text-legende font-semibold">{label}</span>
+      <span className="prenom-2 text-legende font-semibold">{label}</span>
     </button>
   )
 
@@ -904,8 +905,8 @@ export function PortePage({ onClose }: { onClose: () => void }) {
               >
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${ou === k ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}><Icone size={18} strokeWidth={2.3} /></span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sous font-semibold">{titre}</span>
-                  <span className="block truncate text-mini text-brume">{sous}</span>
+                  <span className="block text-sous font-semibold leading-tight">{titre}</span>
+                  <span className="mt-0.5 block text-mini leading-tight text-brume">{sous}</span>
                 </span>
               </button>
             ))}

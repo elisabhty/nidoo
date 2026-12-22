@@ -1,4 +1,5 @@
 import { RotateCcw, RotateCw } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { select, tap } from '../lib/haptic'
 import { PANDA, type PieceTour, type TourState } from '../lib/parties'
@@ -17,7 +18,7 @@ const RAYON_MAX = Math.max(...FORMES.flatMap((f) => f.pts.map(([x, y]) => Math.h
 const PAS_ANGLE = Math.PI / 4
 const nomDe = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? compagnonJeu().nom : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
 /** « de Mamie », « de toi », « de Biscuit » (le compagnon de la famille) */
-const deQui = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? `de ${compagnonJeu().nom}` : id === me ? 'de toi' : `de ${nomDe(members, id, me)}`)
+const deQui = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? elideDe(compagnonJeu().nom) : id === me ? 'de toi' : elideDe(nomDe(members, id, me)))
 
 type Trace = { k: number; pts: { x: number; y: number }[]; dort?: boolean }
 
@@ -368,7 +369,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           (Elisa, 21 déc. : « le cadre est en haut, après il est en bas, ça saute ») */}
       <p className="mb-1 h-5 truncate px-3 text-center text-note leading-5 text-brume">
         {posees} {posees > 1 ? 'pièces' : 'pièce'} · {haut} cm
-        {dernier && !s0.tombe && ` · dernière : ${FORMES[dernier.k]?.nom ?? 'une forme'} ${deQui(members, dernier.par, me)}`}
+        {dernier && !s0.tombe && ` · ${(FORMES[dernier.k]?.nom ?? 'une forme').replace(/^une? /, '')} ${deQui(members, dernier.par, me)}`}
       </p>
       <div className="mb-2 grid min-h-[3.2rem] place-items-center text-center">
       {aMoi && !tombe && (

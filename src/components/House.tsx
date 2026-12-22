@@ -761,7 +761,7 @@ export default function House({
       {/* la famille dans le jardin : chacun son personnage, sa taille, son humeur sur le visage et dans une bulle */}
       {!bare && people.length > 0 && <Jardin people={people} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} />}
       {!bare && onInviter && people.length === 1 && (
-        <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '87%', bottom: '3%', zIndex: 8 }}>
+        <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex w-max -translate-x-1/2 flex-col items-center" style={{ left: '87%', bottom: '3%', zIndex: 8 }}>
           <span className="mb-1 whitespace-nowrap rounded-full bg-white px-[9px] py-[2px] text-[11px] font-bold leading-[15px] text-teinte-fonce shadow-[0_3px_8px_rgba(29,26,43,0.18)]">+ Inviter</span>
           <span className="grid h-[64px] w-[42px] place-items-center rounded-[16px] border-2 border-dashed border-teinte/55 bg-white/60 text-teinte-fonce">
             <UserRoundPlus size={18} strokeWidth={2.4} aria-hidden="true" />
@@ -1064,7 +1064,8 @@ function Jardin({
         ))}
 
       {extra > 0 && (
-        <span className="absolute bottom-[4%] left-1/2 flex h-[30px] w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-white/90 text-[12px] font-semibold text-encre shadow-[0_2px_8px_rgba(29,26,43,0.2)]" style={{ zIndex: 8 }}>
+        // à la place libre du jardin (76 %) : au milieu, le compagnon le cachait (la famille de 12, 22 déc.)
+        <span aria-label={`et ${extra} autres`} role="img" className="absolute bottom-[10%] left-[76%] flex h-[30px] w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-white/90 text-[12px] font-semibold text-encre shadow-[0_2px_8px_rgba(29,26,43,0.2)]" style={{ zIndex: 8 }}>
           +{extra}
         </span>
       )}

@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { elideDe } from '../lib/elision'
 import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { momentALaPlace } from '../lib/accueil'
@@ -125,7 +126,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
     const m = members.find((x) => x.id === premiere.item.from_member)
     cartes.push({
       k: 'pense',
-      titre: premiere.kind === 'dessin' ? `Une attention de ${m?.display_name ?? 'la famille'}` : `${m?.display_name ?? 'Un proche'} pense à toi`,
+      titre: premiere.kind === 'dessin' ? `Une attention ${elideDe(m?.display_name ?? 'la famille')}` : `${m?.display_name ?? 'Un proche'} pense à toi`,
       texte: attentions.length > 1 ? `${attentions.length} attentions à découvrir` : 'Découvrir cette attention',
       visuel: m ? <Avatar m={m} size={40} /> : <Art name="geste-coeur" size={40} />,
       go: () => onAction({ k: 'recus' }),
@@ -135,7 +136,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
   if (anniv)
     cartes.push({
       k: 'anniv',
-      titre: `C’est l’anniversaire de ${anniv.nom} !`,
+      titre: `C’est l’anniversaire ${elideDe(anniv.nom)} !`,
       texte: anniv.m ? 'Envoie-lui une carte toute prête' : 'Envoie une carte à la famille',
       visuel: anniv.m ? <Avatar m={anniv.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       go: () => onAction({ k: 'carte', to: anniv.m?.id ?? null }),
@@ -144,7 +145,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
   if (annivDemain && vu(`anniv-${annivDemain.e.id}`) !== todayKey())
     cartes.push({
       k: 'anniv-demain',
-      titre: `Demain, c’est l’anniversaire de ${annivDemain.nom}`,
+      titre: `Demain, c’est l’anniversaire ${elideDe(annivDemain.nom)}`,
       texte: 'Prépare une carte pour lui souhaiter son anniversaire.',
       visuel: annivDemain.m ? <Avatar m={annivDemain.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       cta: { label: 'Préparer une carte', go: () => onAction({ k: 'carte', to: annivDemain.m?.id ?? null }) },

@@ -46,3 +46,9 @@ test('une faute de frappe dans le titre : la catégorie se devine quand même (E
   assert.equal(suggererCategorie('Entrainemant de foot'), 'activite')
   assert.equal(suggererCategorie('Zorglub'), null)
 })
+
+test('les 20 familles : les fêtes de chacun, le vol pour Paris, et pas de prénom pris pour une faute', () => {
+  for (const [titre, attendu] of [['Aïd', 'evenement'], ['Repas de l’Aïd', 'evenement'], ['Hanouka', 'evenement'], ['Diwali', 'evenement'], ['Cousinade', 'evenement'],
+    ['Vol pour Paris', 'vacances'], ['Neurologue', 'rdv'], ['Visite de l’éducatrice', 'rdv'], ['Visite de l’appartement', 'rdv'], ['Conduite accompagnée', 'rdv'], ['Brevet blanc', 'ecole'],
+    ['Marie arrive', null], ['Cousine arrive', null], ['Anouka', null], ['Partie de cartes', null], ['Jerry', null]]) assert.equal(suggererCategorie(titre), attendu, titre)
+})

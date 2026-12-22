@@ -18,7 +18,7 @@ const FOND: Record<IssueFin, string> = { gagne: '#FFF3D6', perdu: '#FFE4E1', ega
 /** Une durée de partie, en mots : « 4 min », « 2 h 05 », « 3 jours ». */
 export function dureePartie(debut: string, fin: string): string {
   const s = Math.max(0, (Date.parse(fin) - Date.parse(debut)) / 1000)
-  if (!Number.isFinite(s) || s < 60) return 'moins d’1 min'
+  if (!Number.isFinite(s) || s < 60) return '< 1 min'
   const m = Math.round(s / 60)
   if (m < 60) return `${m} min`
   const h = Math.floor(m / 60)
@@ -95,10 +95,10 @@ export function CarteFin({
           <div className={`mt-3.5 grid gap-2 ${tuiles.length > 1 ? 'grid-cols-2' : ''}`}>
             {tuiles.map((t) => (
               <div key={t.label} className={`rounded-[18px] px-3 py-2 text-left ${t.or ? 'bg-[#FFF3D6]' : 'bg-remplissage'}`}>
-                <p className={`flex items-center gap-1 truncate text-mini font-semibold uppercase tracking-[0.04em] ${t.or ? 'text-[#8A5A00]' : 'text-brume'}`}>
+                <p className={`flex items-center gap-1 text-mini font-semibold uppercase leading-tight tracking-[0.03em] ${t.or ? 'text-[#8A5A00]' : 'text-brume'}`}>
                   <t.icone size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {t.label}
                 </p>
-                <p className={`truncate font-rond text-titre3 leading-tight ${t.or ? 'text-[#8A5A00]' : 'text-encre'}`}>{t.valeur}</p>
+                <p className={`font-rond leading-tight wrap-break-word ${t.valeur.length > 10 ? 'text-corps' : 'text-titre3'} ${t.or ? 'text-[#8A5A00]' : 'text-encre'}`}>{t.valeur}</p>
               </div>
             ))}
           </div>

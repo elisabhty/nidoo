@@ -9,16 +9,17 @@
 // là que l'iPhone demande le micro, la position et les notifications.
 import {
   Baby, Backpack, BookOpen, Briefcase, CalendarPlus, CalendarSync, Check, ChevronRight, GraduationCap, Heart, House, MapPin, Phone, Plus, School, Send,
-  Smartphone, Smile, Sun, UserRoundPlus, Users, X,
+  Smartphone, Smile, Sun, UserRound, UserRoundPlus, Users, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { elideDe } from '../lib/elision'
 import { AgendaTelephoneSheet } from '../components/agendaTelephone'
 import { aDesCours, AjoutCoursSheet, DemanderCours, enfantsDe, useCours } from '../components/cours'
 import { ReponsesCuisine } from '../components/cuisinePrefs'
 import { GarderEnvieSheet } from '../components/boiteEnvies'
 import { Parcours, Titre, type Pied } from '../components/parcours'
 import { Personnalisation } from '../components/personnalisation'
-import { nouvelEleve, PetitSheet, petitDe } from '../components/petit'
+import { estGrand, nouveauGrand, nouvelEleve, PetitSheet, petitDe } from '../components/petit'
 import { EventSheet } from '../components/sheets'
 import { Avatar, Btn, Sheet } from '../components/ui'
 import { ContactsUrgenceSheet, repertoire } from '../components/urgences'
@@ -36,7 +37,7 @@ import {
 import { encodeLook, lookOf, randomLook } from '../lib/look'
 import { reponseNotifications } from '../lib/notifications'
 import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
-import { PERSOS } from '../lib/persos'
+import { PERSOS, persoOf } from '../lib/persos'
 import { enCours as partageEnCours } from '../lib/positions'
 import { shareInvite } from '../lib/share'
 import { useHome } from '../lib/store'
@@ -46,7 +47,7 @@ import type { Member } from '../lib/types'
 
 type Question = Exclude<Page, Scene>
 const TITRES: Record<Question, { titre: string; sous: string }> = {
-  famille: { titre: 'Qui vit avec toi ?', sous: 'Ajoute les enfants maintenant, ou laisse-⁠les arriver plus tard avec leur téléphone.' },
+  famille: { titre: 'Qui vit avec toi ?', sous: 'Ajoute ceux qui n’ont pas de téléphone. Les autres arriveront avec ton invitation.' },
   moi: { titre: 'À quoi ressemblent tes journées ?', sous: 'Pour que Nidoo s’adapte à ton quotidien. Plusieurs réponses possibles.' },
   plannings: { titre: 'Chacun son rythme', sous: 'Ajoute ton emploi du temps ou celui d’un proche pour faciliter l’organisation de toute la famille.' },
   allergies: { titre: 'Des allergies à la maison ?', sous: 'On les écarte complètement des menus. Vérifie toujours les étiquettes : les marques varient.' },
@@ -208,7 +209,7 @@ function PaysSheet({ pays, onChoisir, onClose }: { pays: Pays; onChoisir: (p: Pa
 
 type Feuille =
   | { k: 'enfant'; age: Age } | { k: 'modifier'; m: Member } | { k: 'cours'; m: Member; mode: 'type' | 'menu' } | { k: 'pays' } | { k: 'contacts' }
-  | { k: 'envie' } | { k: 'evenement' } | { k: 'agenda' }
+  | { k: 'envie' } | { k: 'evenement' } | { k: 'agenda' } | { k: 'grand' }
 
 // les mots d'Elisa (19 déc.) : six réponses, sans phrase dessous ; « Je m'occupe d'un ou plusieurs enfants » dit qui
 // tient les horaires des enfants
@@ -220,6 +221,9 @@ const JOURNEES_ADULTE: { key: Journee; icone: ReactNode; label: string; aide?: s
   { key: 'retraite', icone: <Sun />, label: 'Je suis à la retraite' },
   { key: 'enfants', icone: <Users />, label: 'Je m’occupe d’un ou plusieurs enfants' },
 ]
+/** La réponse la plus probable d'abord : la retraite pour un personnage de grand-parent, « Je m'occupe d'enfants » si elle
+ *  est déjà cochée (sur un petit écran, elles se cachaient sous le bouton : les 20 familles, 22 déc.). */
+const journeesDans = (ordre: readonly Journee[]) => [...JOURNEES_ADULTE].sort((a, b) => Number(ordre.includes(b.key)) - Number(ordre.includes(a.key)))
 const JOURNEES_ENFANT: { key: Journee; icone: ReactNode; label: string; aide?: string }[] = [
   { key: 'primaire', icone: <Smile />, label: 'À l’école', aide: 'Maternelle ou primaire' },
   { key: 'college', icone: <School />, label: 'Au collège', aide: 'Ton emploi du temps, juste après' },
@@ -249,6 +253,9 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const enfantsFigurines = enfantsDe(state.members)
   const jeSuisEnfant = enfantsFigurines.some((m) => m.id === moi.id)
   const petits = state.members.filter((m) => !m.user_id && (enfantsFigurines.includes(m) || lookOf(m.avatar, m.id).a === 3))
+  // un grand sans téléphone (Papa à 83 ans, Mamie) : il vit là aussi, sans classe ni emploi du temps à remplir
+  const grands = state.members.filter((m) => m.id !== moi.id && estGrand(m))
+  const sansTelephone = [...petits, ...grands.filter((m) => !petits.includes(m))]
   // un enfant attendu qui est arrivé avec son téléphone n'est plus attendu
   const attendus = d.attendus.filter((a) => !state.members.some((m) => m.display_name.trim().toLowerCase() === a.prenom.toLowerCase()))
 
@@ -288,6 +295,8 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const p = prefs ?? cuisine.prefs
   const changerPrefs = (f: (x: PrefsCuisine) => PrefsCuisine) => setPrefs((x) => f(x ?? cuisine.prefs))
 
+  // l'ordre se fixe en arrivant sur la page : cocher ne fait pas bouger les lignes sous le doigt
+  const reponsesJournees = useMemo(() => (jeSuisEnfant ? JOURNEES_ENFANT : journeesDans([...(persoOf(lookOf(moi.avatar, moi.id)).s ? ['retraite' as const] : []), ...(d.journees.includes('enfants') ? ['enfants' as const] : [])])), [d.page, jeSuisEnfant]) // eslint-disable-line react-hooks/exhaustive-deps
   const pages = pagesDe({ role: d.role, enfant: jeSuisEnfant, plannings: pourMoi || sesEnfants, cuisineFaite: cuisineFaite === true })
   const page = pages.includes(d.page) ? d.page : pageVoisine(pages, d.page, 1) ?? 'debut'
   const rang = pages.indexOf(page)
@@ -380,7 +389,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const pied: Pied = ((): Pied => {
     switch (page) {
       case 'famille':
-        return petits.length + attendus.length ? { label: 'Continuer', go: () => void continuer() } : { label: 'Pas d’enfant à ajouter', contour: true, go: () => void continuer() }
+        return sansTelephone.length + attendus.length ? { label: 'Continuer', go: () => void continuer() } : { label: 'Personne à ajouter', contour: true, go: () => void continuer() }
       case 'moi':
         return d.journees.length ? { label: 'Continuer', go: () => void continuer() } : { ...plusTard, contour: true }
       case 'plannings':
@@ -458,6 +467,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
         )}
         {feuille?.k === 'modifier' && <PetitSheet depart={petitDe(feuille.m)} onClose={fermer} />}
         {feuille?.k === 'cours' && <AjoutCoursSheet enfant0={feuille.m.id} mode0={feuille.mode} onClose={fermer} />}
+        {feuille?.k === 'grand' && <PetitSheet depart={nouveauGrand()} onClose={fermer} />}
         {nouvelEnfant && <PetitSheet depart={nouvelEleve()} onClose={() => setNouvelEnfant(false)} />}
         {feuille?.k === 'contacts' && <ContactsUrgenceSheet onClose={fermer} onChange={() => setContacts(lireContacts())} />}
         {feuille?.k === 'envie' && <GarderEnvieSheet onClose={fermer} onGarde={() => setFaits((x) => ({ ...x, envie: 'Elle est dans la Wishlist' }))} />}
@@ -474,10 +484,10 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
 
           {page === 'famille' && (
             <div className="mt-6">
-              {petits.length + attendus.length > 0 && (
+              {sansTelephone.length + attendus.length > 0 && (
                 <div className="groupe mb-4 shadow-carte" aria-live="polite">
-                  {petits.map((m, i) => (
-                    <button key={m.id} type="button" onClick={() => (tap(), setFeuille({ k: 'modifier', m }))} className={`presse-ligne anim-pop flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left ${i < petits.length + attendus.length - 1 ? 'border-b border-trait' : ''}`}>
+                  {sansTelephone.map((m, i) => (
+                    <button key={m.id} type="button" onClick={() => (tap(), setFeuille({ k: 'modifier', m }))} className={`presse-ligne anim-pop flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left ${i < sansTelephone.length + attendus.length - 1 ? 'border-b border-trait' : ''}`}>
                       <Avatar m={m} size={42} />
                       <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{m.display_name}</span><span className="block text-note text-brume">{libelleNiveau(d.niveaux[m.id]) || 'Sans téléphone'}</span></span>
                       <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />
@@ -495,15 +505,15 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
               <div className="groupe shadow-carte">
                 <Ligne icone={<Baby />} titre="Un bébé" detail="Vous suivrez ses nuits à plusieurs" onClick={() => setFeuille({ k: 'enfant', age: 'bebe' })} />
                 <Ligne icone={<Smile />} titre="Un enfant" detail="Maternelle ou primaire" onClick={() => setFeuille({ k: 'enfant', age: 'enfant' })} />
-                <Ligne icone={<Backpack />} titre="Un ado" detail="Collège ou lycée" onClick={() => setFeuille({ k: 'enfant', age: 'ado' })} dernier />
+                <Ligne icone={<Backpack />} titre="Un ado" detail="Collège ou lycée" onClick={() => setFeuille({ k: 'enfant', age: 'ado' })} />
+                <Ligne icone={<UserRound />} titre="Un adulte" detail="Un parent, un grand-parent sans téléphone" onClick={() => setFeuille({ k: 'grand' })} dernier />
               </div>
-              <p className="mt-3 px-1 text-note leading-snug text-brume">Les grands arrivent avec ton invitation, depuis leur téléphone.</p>
             </div>
           )}
 
           {page === 'moi' && (
             <div className="mt-4 space-y-2" role="group" aria-label="Tes journées">
-              {(jeSuisEnfant ? JOURNEES_ENFANT : JOURNEES_ADULTE).map((j) => (
+              {reponsesJournees.map((j) => (
                 <Choix key={j.key} on={d.journees.includes(j.key)} icone={j.icone} label={j.label} aide={j.aide}
                   onClick={() => changer((x) => ({ ...x, journees: x.journees.includes(j.key) ? x.journees.filter((y) => y !== j.key) : jeSuisEnfant ? [j.key] : [...x.journees, j.key] }))} />
               ))}
@@ -521,7 +531,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
                   <button key={m.id} type="button" onClick={() => (tap(), setFeuille({ k: 'cours', m, mode: 'menu' }))} className="presse flex min-h-[74px] w-full items-center gap-3 rounded-[20px] bg-carte px-3.5 py-3 text-left shadow-carte">
                     <Avatar m={m} size={46} />
                     <span className="min-w-0 flex-1">
-                      <span className="block wrap-break-word text-corps font-bold leading-snug">{mien ? mien.titre : `L’emploi du temps de ${m.display_name}`}</span>
+                      <span className="block wrap-break-word text-corps font-bold leading-snug">{mien ? mien.titre : `L’emploi du temps ${elideDe(m.display_name)}`}</span>
                       <span className={`block text-note leading-snug ${ok ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>{ok ? 'C’est rempli' : mien ? mien.detail : 'École, activités, horaires…'}</span>
                     </span>
                     {ok ? <span className="anim-pop grid h-8 w-8 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={17} strokeWidth={3} /></span>
@@ -534,7 +544,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
                 <div key={m.id} className="rounded-[20px] bg-carte p-3.5 shadow-carte">
                   <div className="flex items-center gap-3">
                     <Avatar m={m} size={46} />
-                    <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-bold leading-snug">L’emploi du temps de {m.display_name}</span><span className="block text-note leading-snug text-brume">{rempli(m) ? 'Il est là' : 'Le remplit depuis son téléphone'}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-bold leading-snug">L’emploi du temps {elideDe(m.display_name)}</span><span className="block text-note leading-snug text-brume">{rempli(m) ? 'Il est là' : 'Le remplit depuis son téléphone'}</span></span>
                   </div>
                   {!rempli(m) && <div className="mt-3"><DemanderCours eleve={m} /></div>}
                 </div>

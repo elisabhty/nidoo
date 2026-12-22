@@ -1,4 +1,5 @@
 import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Flame, Heart, Maximize2, RotateCw, Share, X } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
@@ -493,7 +494,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                   data-place={i}
                   onClick={() => aller(i)}
                   aria-pressed={choisi}
-                  aria-label={reponse ? (membre.id === me.id ? 'Voir ta réponse' : `Voir la réponse de ${membre.display_name}`) : `${membre.display_name} n’a pas encore répondu`}
+                  aria-label={reponse ? (membre.id === me.id ? 'Voir ta réponse' : `Voir la réponse ${elideDe(membre.display_name)}`) : `${membre.display_name} n’a pas encore répondu`}
                   className="presse flex w-[66px] shrink-0 flex-col items-center"
                 >
                   <span className={`relative block rounded-full border-[2.5px] p-[2px] transition-[border-color,transform,scale] duration-300 ease-ressort ${choisi ? 'scale-[1.07] border-teinte' : reponse ? 'border-teinte/25' : 'border-trait'}`}>
@@ -594,7 +595,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                     )}
                   </div>
                   {reponse.photo_url && (
-                    <button type="button" onClick={() => (tap(), setPlein({ urls: photos, i: Math.max(0, photos.indexOf(reponse.photo_url!)) }))} className="presse relative mt-2 block w-full overflow-hidden rounded-[16px] bg-remplissage" aria-label={moi ? 'Voir ta photo en grand' : `Voir la photo de ${membre.display_name} en grand`}>
+                    <button type="button" onClick={() => (tap(), setPlein({ urls: photos, i: Math.max(0, photos.indexOf(reponse.photo_url!)) }))} className="presse relative mt-2 block w-full overflow-hidden rounded-[16px] bg-remplissage" aria-label={moi ? 'Voir ta photo en grand' : `Voir la photo ${elideDe(membre.display_name)} en grand`}>
                       <img src={reponse.photo_url} alt="" className="block max-h-[172px] w-full object-cover" />
                       <span className="verre absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full text-encre" aria-hidden="true">
                         <Maximize2 size={15} strokeWidth={2.4} />
@@ -627,7 +628,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                       type="button"
                       onClick={() => coeur(reponse)}
                       aria-pressed={aime}
-                      aria-label={`${aime ? 'Retirer ton cœur de' : 'Mettre un cœur à'} la réponse de ${membre.display_name}${coeurs.length ? ` · ${coeurs.length} cœur${coeurs.length > 1 ? 's' : ''}` : ''}`}
+                      aria-label={`${aime ? 'Retirer ton cœur de' : 'Mettre un cœur à'} la réponse ${elideDe(membre.display_name)}${coeurs.length ? ` · ${coeurs.length} cœur${coeurs.length > 1 ? 's' : ''}` : ''}`}
                       className="presse -mb-1 -ml-1.5 mt-1.5 flex min-h-10 items-center gap-1.5 rounded-full px-1.5 text-sous font-semibold text-brume"
                     >
                       <span className="relative grid place-items-center">

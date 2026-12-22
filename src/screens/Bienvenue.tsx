@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { Character } from '../components/Character'
-import { ditChez } from '../components/ileNid'
 import { Titre } from '../components/parcours'
 import { Avatar } from '../components/ui'
 import { MOODS } from '../lib/data'
@@ -9,7 +8,7 @@ import { confettis, humeurEnVol } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import type { Dernier } from '../lib/dernierCompte'
 import { lookOf } from '../lib/look'
-import { familyLabel } from '../lib/util'
+import { bienvenueA, familyLabel } from '../lib/util'
 import './bienvenue.css'
 
 const mouvementReduit = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -254,7 +253,7 @@ export function BienvenueChez({ nom, compagnon }: { nom: string; compagnon: stri
     const t = window.setTimeout(() => confettis(), 460)
     return () => window.clearTimeout(t)
   }, [])
-  return <Titre sous={`Toi et ${compagnon} êtes chez vous.`}>{ditChez(nom) ? 'Bienvenue' : 'Bienvenue chez'}<br/><em>{nom}</em></Titre>
+  return <Titre sous={`Toi et ${compagnon} êtes chez vous.`}>{bienvenueA(nom)}<br/><em>{nom}</em></Titre>
 }
 
 const HUMEURS = ['heureux', 'serein', 'motive', 'bof', 'fatigue', 'chagrin']

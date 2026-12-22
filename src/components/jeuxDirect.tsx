@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { elideDe } from '../lib/elision'
 import { BellRing, Check, Plus, RotateCcw } from 'lucide-react'
 import {
   AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, demarrer, manches, pourcentages, prochaine, suivanteDansPartie, texteCarte, thermo, unite,
@@ -7,6 +8,8 @@ import {
 import { EN_LIGNE, useHome } from '../lib/store'
 import { select, success, tap } from '../lib/haptic'
 import { animationsCalmes } from '../lib/fete'
+import { lookOf } from '../lib/look'
+import { persoOf } from '../lib/persos'
 import type { Member } from '../lib/types'
 import { Avatar, Page, choisir } from './ui'
 import { usePrevenir } from './salle'
@@ -47,6 +50,11 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
   )
 }
 
+/** « Steeve, Manman et toi » : moi à la fin, sans majuscule au milieu de la phrase */
+const enPhrase = (noms: string[]) => {
+  const l = [...noms.filter((n) => n !== 'Toi'), ...(noms.includes('Toi') ? [noms.length > 1 ? 'toi' : 'Toi'] : [])]
+  return l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] ?? ''
+}
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
 
 function Salon({ jeu }: { jeu: Def }) {
@@ -167,7 +175,10 @@ function Salon({ jeu }: { jeu: Def }) {
   const aPrevenir = absents.filter((id) => !prevenu(id))
 
   // les réglages, sur mon téléphone, jusqu'au « C'est parti »
-  const ambiances = AMBIANCES_DIRECT[jeu.id]
+  // « Couple » ne se propose qu'entre adultes : Sandra, seule avec Jade (11 ans), le voyait à chaque jeu (les 20 familles)
+  const adulte = (m: Member) => ['femme', 'homme'].includes(persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g)
+  const aDeuxAdultes = adulte(moi) && state.members.some((m) => m.user_id && m.id !== moi.id && adulte(m))
+  const ambiances = AMBIANCES_DIRECT[jeu.id].filter((a) => a.cle !== 'couple' || aDeuxAdultes)
   const [ambChoix, setAmbChoix] = useState<string | null>(null)
   const [longueur, setLongueur] = useState<number>(10)
   const ambReglee = ambChoix ?? (amb && ambiances.some((a) => a.cle === amb) ? amb : ambiances[0].cle)
@@ -363,7 +374,7 @@ function Salon({ jeu }: { jeu: Def }) {
       : 'Cette manche se joue à deux. Invite un proche !'
   }
   else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Invite tes proches à jouer !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
-  else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
+  else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête ${elideDe(nomDe(gens.get(vedette ?? ''), moi.id))} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
   else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Un instant…'
   else if (s && phase === 'attente') bulle = `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
@@ -716,6 +727,8 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
   const distincts = joueurs.length >= 3
   const valides = choix.map((x) => (x && joueurs.includes(x) ? x : null))
   const fait = valides.filter(Boolean).length
+  // un prénom long passe sous la tête, en entier (« Christ… » à quatre joueurs ; les 20 familles)
+  const longs = joueurs.some((j) => nomDe(gens.get(j), moi).length > (joueurs.length <= 2 ? 14 : joueurs.length === 3 ? 8 : 5))
   const donner = (r: number, j: string) => {
     select()
     setChoix((cs) => cs.map((x, k) => (k === r ? (x === j ? null : j) : distincts && x === j ? null : x)))
@@ -726,14 +739,14 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
         {roles.map((role, r) => (
           <div key={r} className="soiree-cadre flex grow flex-col justify-center rounded-2xl bg-[#FEF9EE] px-2.5 py-2">
             <p className="mb-1.5 font-rond text-sous font-extrabold text-[#111]">{texteCarte(role)}</p>
-            <div className={`grid gap-1 ${joueurs.length <= 4 ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(64px,1fr))]'}`}>
+            <div className={`grid gap-1 ${joueurs.length <= 2 ? 'grid-cols-2' : joueurs.length === 3 ? 'grid-cols-3' : joueurs.length === 4 ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(64px,1fr))]'}`}>
               {joueurs.map((j) => {
                 const ici = valides[r] === j
                 const ailleurs = !ici && distincts && valides.includes(j)
                 return (
-                  <button key={j} type="button" aria-pressed={ici} aria-label={`${nomDe(gens.get(j), moi)}${ailleurs ? ' (déjà placé : le toucher ici déplacera son rôle)' : ''}`} onClick={() => donner(r, j)} className={`flex min-h-11 min-w-0 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-1 text-[11.5px] font-extrabold max-[360px]:flex-col max-[360px]:gap-0 max-[360px]:px-0.5 max-[360px]:py-1 max-[360px]:text-[10.5px] ${ici ? 'border-[#111] bg-(--accent) text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
+                  <button key={j} type="button" aria-pressed={ici} aria-label={`${nomDe(gens.get(j), moi)}${ailleurs ? ' (déjà placé : le toucher ici déplacera son rôle)' : ''}`} onClick={() => donner(r, j)} className={`flex min-h-11 min-w-0 items-center rounded-xl border-2 font-extrabold ${longs ? 'flex-col gap-0 px-0.5 py-1 text-[10.5px]' : 'gap-1 py-0.5 pl-0.5 pr-1 text-[11.5px]'} max-[360px]:flex-col max-[360px]:gap-0 max-[360px]:px-0.5 max-[360px]:py-1 max-[360px]:text-[10.5px] ${ici ? 'border-[#111] bg-(--accent) text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
                     {gens.get(j) ? <Avatar m={gens.get(j)!} size={22} /> : null}
-                    <span className="min-w-0 max-w-full truncate">{nomDe(gens.get(j), moi)}</span>
+                    <span className={longs ? 'prenom-2' : 'min-w-0 max-w-full truncate'}>{nomDe(gens.get(j), moi)}</span>
                   </button>
                 )
               })}
@@ -771,7 +784,7 @@ function Perso({ m, nom, etat, bulle, onClick, taille = 46, sous }: { m: Member 
         )}
         {etat === 'la' && <span aria-hidden="true" className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-[#111] bg-[#34D399]" />}
       </span>
-      <span className="mt-1 w-full truncate text-center font-rond text-[12px] font-extrabold leading-tight text-[#111]">{nom}</span>
+      <span className="prenom-2 mt-1 font-rond text-[12px] font-extrabold text-[#111]">{nom}</span>
       <span className={`w-full truncate text-center text-[10.5px] font-bold leading-tight ${etat === 'absent' && !sous ? 'text-(--accent) underline underline-offset-2' : 'text-neutral-500'}`}>{sous ?? SOUS_PERSO[etat]}</span>
     </>
   )
@@ -898,7 +911,7 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
             <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-(--accent)">{texteCarte(role)}</p>
             {max > 0 && (
               <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
-                <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><Visages ids={elus} gens={gens} /><span className="truncate font-rond text-sous font-extrabold text-[#111]">{elus.map((e) => nomDe(gens.get(e), moi)).join(' et ')}</span></span>
+                <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><Visages ids={elus} gens={gens} /><span className={`min-w-0 font-rond font-extrabold leading-tight text-[#111] [text-wrap:balance] ${elus.length > 1 ? 'text-note' : 'text-sous'}`}>{enPhrase(elus.map((e) => nomDe(gens.get(e), moi)))}</span></span>
                 <span className="shrink-0 rounded-full bg-[#111] px-2 py-0.5 text-[10.5px] font-extrabold text-[#FDE047]">{max} / {r.length} voix</span>
               </div>
             )}

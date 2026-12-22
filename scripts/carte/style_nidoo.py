@@ -120,6 +120,11 @@ def retro(style):
     """Bright tel quel, sans son faux relief (et sans 3D à lui : l'appli pose la sienne)."""
     s = json.loads(json.dumps(style))
     s['layers'] = [l for l in s['layers'] if l['id'] != 'building-top' and l['type'] != 'fill-extrusion']
+    # les noms en français d'abord (« Belgique », pas « Belgium »)
+    for l in s['layers']:
+        nom = l.get('layout', {}).get('text-field')
+        if nom and 'name' in json.dumps(nom):
+            l['layout']['text-field'] = ['coalesce', ['get', 'name:fr'], nom]
     s['name'] = 'NIDOO'
     return s
 

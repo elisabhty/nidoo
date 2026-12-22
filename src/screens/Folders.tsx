@@ -1,4 +1,5 @@
 import { ActionModifier } from '../components/ActionModifier'
+import { elideDe } from '../lib/elision'
 import { ProgressiveList } from '../components/listNavigation'
 import {
   Check, Crop, ChevronLeft, ChevronRight, Ellipsis, FolderPlus, ImagePlus, Lock, Mic, Minus, NotebookPen, Plus, Video, Trash2, UsersRound, X,
@@ -769,7 +770,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
           className="mt-2 [&>button]:text-rouge!"
           onClick={async () => {
             const sienne = note!.author_id === state.me.id
-            if (!(await confirmer({ title: 'Supprimer cette note ?', message: sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`, confirm: 'Supprimer', destructive: true }))) return
+            if (!(await confirmer({ title: 'Supprimer cette note ?', message: sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note ${elideDe(by?.display_name ?? 'un proche')} : elle disparaîtra pour tous les membres.`, confirm: 'Supprimer', destructive: true }))) return
             onClose()
             void retirer(note!)
           }}

@@ -321,6 +321,12 @@ enum Temps {
         return "le \(f.string(from: d))"
     }
 
+    /// « 48 min », « 3 h », « hier », « le 12 nov. » ; à l'instant : rien.
+    static func depuisCourt(_ iso: String, maintenant: Date) -> String {
+        let long = ilYA(iso, maintenant: maintenant)
+        return long == "à l’instant" ? "" : long.replacingOccurrences(of: "il y a ", with: "")
+    }
+
     /// « AAAA-MM-JJ » : ce jour-là, à minuit, ici.
     static func jour(_ texte: String) -> Date? {
         let p = texte.split(separator: "-").compactMap { Int($0) }
@@ -398,6 +404,23 @@ enum Mots {
     static let gestes = ["coeur", "calin", "courage", "bisou"]
     /// le petit mot du bouton « Je suis en route » (le même que dans l'appli, sans l'heure)
     static let enRoute = "Je suis en route\u{00A0}🚗"
+
+    /// Un prénom long, là où il n'a presque pas de place (écran verrouillé) : « Jean-Baptiste » → « Jean-B. », « Tata
+    /// Bénédicte » → « Tata B. ». Coupé au milieu, « Jean-B… » ne disait rien de plus.
+    static func prenomCourt(_ n: String) -> String {
+        guard n.count > 8 else { return n }
+        // un seul mot : « Christophe » → « Chris. », « Abdelkader » → « Abdel. », « Clémentine » → « Clém. »
+        guard let i = n.firstIndex(where: { $0 == "-" || $0 == " " }) else {
+            let voyelles = "aeiouyàâäéèêëîïôöûüœæ"
+            var debut = n.prefix(5)
+            while debut.count > 3, let l = debut.last, voyelles.contains(l) { debut = debut.dropLast() }
+            return "\(debut)."
+        }
+        guard n.count > 9 else { return n }
+        let suite = n[n.index(after: i)...].split(whereSeparator: { $0 == " " || $0 == "-" }).filter { $0.first?.isUppercase == true }
+        guard let lettre = suite.last?.first else { return n }
+        return "\(n[..<i])\(n[i])\(lettre)."
+    }
 
     /// « Mamie… t’envoie des bisous »
     static func dit(_ geste: String) -> String {

@@ -48,6 +48,8 @@
 /* le nom au-dessus de la porte, sur une petite planche */
 .sv-nom { position:absolute; left:50%; top:51.5%; z-index:2; transform:translate(-50%,-50%); min-width:92px; max-width:190px; padding:5px 14px 6px; border-radius:11px; color:#5a3e22; background:linear-gradient(145deg,#f7ecdb,#efe0c9 45%,#e2cba9); box-shadow:0 7px 14px -6px #0a062ad9,inset 0 1px 1px #ffffffe6,inset 0 -2px 0 #966e4638; font-family:var(--font-rond); font-size:22px; font-weight:650; line-height:1.15; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .sv-nom[data-vide] { color:#a58863 }
+/* « Marie-Christine », « Nour-El-Houda » : la plaque tient dans l'écran, même de près */
+.sv-nom[data-long] { font-size:17px; padding:6px 11px 7px }
 .sv-nom[data-fenetre] { top:auto; left:auto }
 /* la constellation de l'anniversaire */
 .sv-ciel { position:absolute; left:50%; top:8%; width:min(58%,220px); transform:translateX(-50%) }

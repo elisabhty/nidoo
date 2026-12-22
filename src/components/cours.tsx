@@ -17,6 +17,7 @@
 // téléphone garde le même emploi du temps, rien n'est ressaisi. Dans l'agenda, « Afficher les emplois du temps » glisse
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { elideDe, placePrenom } from '../lib/elision'
 import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { CarteOrganiser } from './CarteOrganiser'
@@ -259,7 +260,7 @@ export function LigneHoraire({ h, moi, onVoir, className = '' }: { h: HoraireAge
   const qui = h.m.id === moi ? 'Moi' : h.m.display_name
   return (
     <button type="button" onClick={() => (tap(), onVoir?.())} className={`presse-ligne flex min-h-[52px] w-full items-center gap-2.5 py-2 pr-2 text-left ${className}`}
-      aria-label={`${h.c.titre}, ${qui === 'Moi' ? 'mon emploi du temps' : `emploi du temps de ${qui}`}, de ${heureDite(h.c.debut)} à ${heureDite(h.c.fin)}`}>
+      aria-label={`${h.c.titre}, ${qui === 'Moi' ? 'mon emploi du temps' : `emploi du temps ${elideDe(qui)}`}, de ${heureDite(h.c.debut)} à ${heureDite(h.c.fin)}`}>
       <span className="shrink-0 opacity-90"><Avatar m={h.m} size={30} /></span>
       <span className="min-w-0 flex-1">
         <span className="block wrap-break-word text-sous text-encre/85">{h.c.titre}</span>
@@ -416,7 +417,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                     ))}
                   </ul>
                   <button type="button" onClick={() => (tap(), onVoir(m.id))} className="presse mt-3 flex min-h-9 items-center gap-1 text-sous font-semibold text-teinte-fonce">
-                    Voir toute la semaine de {m.display_name} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" />
+                    Voir toute la semaine {elideDe(m.display_name)} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" />
                   </button>
                 </div>
               </Volet>
@@ -663,7 +664,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
         // l'emploi du temps de quelqu'un qui a son compte : vide, ou pas montré (on ne dit pas lequel des deux)
         <CarteOrganiser key={e.id} entete={{
           scene: estEnfant(e) ? 'cours' : 'agenda',
-          titre: `L’emploi du temps de ${e.display_name}`,
+          titre: `L’emploi du temps ${elideDe(e.display_name)}`,
           description: `${e.display_name} choisit avec qui partager son emploi du temps. Tu le verras ici dès que tu y auras accès.`,
         }}>
           <div className="mx-auto max-w-sm"><DemanderCours key={e.id} eleve={e} /></div>
@@ -676,7 +677,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
             ? { titre: 'À chacun son rythme', description: 'Ajoute ton emploi du temps ou celui d’un proche pour mieux vous organiser en famille.' }
             : estMoi
               ? { titre: 'Mon emploi du temps', description: 'Cours, travail, formation ou activités… Organise ta semaine à ton rythme.' }
-              : { titre: `L’emploi du temps de ${e.display_name}`, description: 'Retrouve ses horaires de la semaine pour faciliter l’organisation du quotidien.' }),
+              : { titre: `L’emploi du temps ${elideDe(e.display_name)}`, description: 'Retrouve ses horaires de la semaine pour faciliter l’organisation du quotidien.' }),
           compact: true,
         }}>
           {/* les quatre façons, tout de suite : pas de bouton qui ouvre un menu */}
@@ -881,12 +882,12 @@ function RangeeMembres({ membres, choisi, moi, arrive: arrivant = null, onChoisi
       {membres.map((m) => {
         const on = m.id === choisi
         return (
-          <button key={m.id} type="button" onClick={() => !on && onChoisir(m.id)} aria-pressed={on} aria-label={m.id === moi ? 'Mon emploi du temps' : `L’emploi du temps de ${m.display_name}`}
-            className="presse flex w-[66px] shrink-0 flex-col items-center gap-1 rounded-[16px] pb-0.5 pt-1">
+          <button key={m.id} type="button" onClick={() => !on && onChoisir(m.id)} aria-pressed={on} aria-label={m.id === moi ? 'Mon emploi du temps' : `L’emploi du temps ${elideDe(m.display_name)}`}
+            className={`presse flex shrink-0 flex-col items-center gap-1 rounded-[16px] pb-0.5 pt-1 ${m.id === moi ? 'w-[66px]' : placePrenom(m.display_name, 'w-[66px]', 'w-max min-w-[66px] max-w-[96px]')}`}>
             <span data-membre={m.id} className={`relative grid h-[54px] w-[54px] place-items-center rounded-full transition-shadow duration-200 ${on ? 'shadow-[0_0_0_2.5px_var(--color-teinte)]' : ''} ${arrive === m.id ? 'membre-arrive' : ''}`}>
               <Avatar m={m} size={48} />
             </span>
-            <span aria-hidden="true" className={`w-full truncate text-center text-note leading-tight ${on ? 'font-bold text-teinte-fonce' : 'font-medium text-brume'} ${arrive === m.id ? 'anim-pop' : ''}`}>{m.id === moi ? 'Moi' : m.display_name}</span>
+            <span aria-hidden="true" className={`line-clamp-2 w-full text-center text-note leading-tight wrap-break-word ${on ? 'font-bold text-teinte-fonce' : 'font-medium text-brume'} ${arrive === m.id ? 'anim-pop' : ''}`}>{m.id === moi ? 'Moi' : m.display_name}</span>
           </button>
         )
       })}
@@ -914,7 +915,7 @@ function ListeDuJour({ creneaux, date, maintenant, cascade, vacances, prenom, es
   if (vacances) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas d’école : c’est les vacances.</p>
   if (!creneaux.length) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas de cours {nomJour(date)} pour {prenom}.</p>
   return (
-    <ol data-liste-cours="" className="mx-4 flex flex-col gap-2" aria-label={`Les cours de ${prenom}, ${nomJour(date)}`}>
+    <ol data-liste-cours="" className="mx-4 flex flex-col gap-2" aria-label={`Les cours ${elideDe(prenom)}, ${nomJour(date)}`}>
       {creneaux.map((c, i) => {
         const a = apparence(c.titre)
         const coul = COULEURS[a.couleur]
@@ -1187,7 +1188,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
   }
   const retirer = async () => {
     if (!c.cours) return
-    const lui = estMoi ? 'de ton emploi du temps' : `de l’emploi du temps de ${enfant.display_name}`
+    const lui = estMoi ? 'de ton emploi du temps' : `de l’emploi du temps ${elideDe(enfant.display_name)}`
     // déjà retiré ce jour-là : il ne reste qu'à le retirer de toutes les semaines
     const i = c.exception?.annule
       ? ((await confirmer({ title: `Retirer « ${c.titre} » ?`, message: `Le cours du ${JOURS[c.cours.jour - 1].toLowerCase()} ${heureDite(c.cours.debut)} disparaît ${lui}, toutes les semaines.`, confirm: 'Retirer', destructive: true })) ? 1 : -1)
@@ -1506,7 +1507,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
       <div className="flex flex-col items-center text-center">
         <Art name="picto-photo" size={84} className={lit ? 'animate-pulse' : 'anim-pop'} />
         <p className="mt-3 max-w-[320px] text-sous text-brume text-pretty">
-          {lit ? (enfant.id === state.me.id ? 'On lit ton emploi du temps…' : `On lit l’emploi du temps de ${enfant.display_name}…`)
+          {lit ? (enfant.id === state.me.id ? 'On lit ton emploi du temps…' : `On lit l’emploi du temps ${elideDe(enfant.display_name)}…`)
             : estEnfant(enfant) ? 'La feuille de la rentrée, le carnet, ou une capture d’écran de Pronote : bien à plat, toute la semaine dans la photo.'
             : 'Ton planning de travail, de cours ou de formation, ou une capture d’écran : bien à plat, toute la semaine dans la photo.'}
         </p>
@@ -1562,7 +1563,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
   const moi = enfant.id === state.me.id
   // études, formation, reconversion (Elisa, 17 déc.) : le lien vient de l'école ou du centre, pas de Pronote
   const adulte = !estEnfant(enfant)
-  const sonEmploi = moi ? 'Ton emploi du temps' : `L’emploi du temps de ${enfant.display_name}`
+  const sonEmploi = moi ? 'Ton emploi du temps' : `L’emploi du temps ${elideDe(enfant.display_name)}`
   const [url, setUrl] = useState('')
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -1640,7 +1641,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
   const oublier = async () => {
     if (!relie) return
     const titre = relie.fichier ? `Retirer le fichier ${relie.nom} ?` : `Délier ${relie.nom} ?`
-    if (!(await confirmer({ title: titre, message: `Les cours lus dans ${relie.nom} disparaissent ${moi ? 'de ton emploi du temps' : `de l’emploi du temps de ${enfant.display_name}`}. Les cours ajoutés à la main restent.`, confirm: relie.fichier ? 'Retirer' : 'Délier', destructive: true }))) return
+    if (!(await confirmer({ title: titre, message: `Les cours lus dans ${relie.nom} disparaissent ${moi ? 'de ton emploi du temps' : `de l’emploi du temps ${elideDe(enfant.display_name)}`}. Les cours ajoutés à la main restent.`, confirm: relie.fichier ? 'Retirer' : 'Délier', destructive: true }))) return
     try {
       await api.synchroniserCours(state.family.id, enfant.id, { oublier: true })
       signalerCours()
@@ -1657,7 +1658,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
     )
   }
   return (
-    <Sheet title={moi ? 'Synchroniser mon emploi du temps' : `Synchroniser l’emploi du temps de ${enfant.display_name}`} onClose={onClose} retour={onRetour}>
+    <Sheet title={moi ? 'Synchroniser mon emploi du temps' : `Synchroniser l’emploi du temps ${elideDe(enfant.display_name)}`} onClose={onClose} retour={onRetour}>
       {/* trois étapes, les mêmes pour tous (Elisa, 20 déc. : « je simplifierais ainsi ») ; les espaces cités suivent qui */}
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
         {([
@@ -1735,7 +1736,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
     try {
       if (!await garder(api, state, enfant, nouveaux, true)) return
       success()
-      toast(`La semaine de ${enfant.display_name} est prête`)
+      toast(`La semaine ${elideDe(enfant.display_name)} est prête`)
       onClose()
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')
@@ -1815,7 +1816,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
     try {
       if (!await garder(api, state, membre, nouveaux, true)) return
       success()
-      toast(estMoi ? 'Ta semaine est prête' : `La semaine de ${membre.display_name} est prête`)
+      toast(estMoi ? 'Ta semaine est prête' : `La semaine ${elideDe(membre.display_name)} est prête`)
       onClose()
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')

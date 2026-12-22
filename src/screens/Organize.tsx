@@ -1,4 +1,5 @@
 import { accesAgenda, familial } from '../lib/accesAgenda'
+import { elideDe } from '../lib/elision'
 import { ChoixQui, SigneTache } from '../components/choixQui'
 import { ChoixEcheance, Echeance, echeanceDite, jourEcheance } from '../components/choixEcheance'
 import { BarreLien, EvenementDepuisLienSheet } from '../components/lienAgenda'
@@ -500,20 +501,20 @@ function Quantite({ qte, nom, onChange }: { qte: string; nom: string; onChange: 
   const moins = moinsUn(nom, qte)
   const plus = plusUn(nom, qte)
   return (
-    <span className="ml-2.5 mr-2.5 flex shrink-0 items-center rounded-full bg-[#F3EEFB] p-0.5" role="group" aria-label={`Quantité de ${nom}`}>
+    <span className="ml-2.5 mr-2.5 flex shrink-0 items-center rounded-full bg-[#F3EEFB] p-0.5" role="group" aria-label={`Quantité ${elideDe(nom)}`}>
       <button
         type="button"
         onPointerDown={garderLeClavier}
         onClick={() => moins !== null && (select(), onChange(moins))}
         disabled={moins === null}
-        aria-label={`Moins de ${nom}`}
+        aria-label={`Moins ${elideDe(nom)}`}
         className="presse cible flex h-8 w-8 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30"
       >
         <Minus size={16} strokeWidth={3} />
       </button>
       {/* de l'air de chaque côté de la quantité (Elisa, 29 nov. : « le kg est trop rapproché du + ») */}
       <span key={qte} className="anim-pop min-w-[30px] whitespace-nowrap px-2 text-center text-sous font-extrabold text-encre" aria-live="polite">{qteCourte(q)}</span>
-      <button type="button" onPointerDown={garderLeClavier} onClick={() => plus && (select(), onChange(plus))} aria-label={`Plus de ${nom}`} className="presse cible flex h-8 w-8 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)]">
+      <button type="button" onPointerDown={garderLeClavier} onClick={() => plus && (select(), onChange(plus))} aria-label={`Plus ${elideDe(nom)}`} className="presse cible flex h-8 w-8 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)]">
         <Plus size={16} strokeWidth={3} />
       </button>
     </span>
@@ -2980,7 +2981,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                               <div className="flex flex-wrap gap-1.5 pb-3 pl-[70px] pr-3.5">
                                 {wishlists.map((w) => (
                                   <button key={w.membre + w.occasion} type="button" onClick={() => (tap(), demanderEnvies(w))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
-                                    <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {w.membre === state.me.id ? 'Ma wishlist' : fete ? 'Idées cadeaux' : `Wishlist de ${state.members.find((m) => m.id === w.membre)?.display_name}`}
+                                    <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {w.membre === state.me.id ? 'Ma wishlist' : fete ? 'Idées cadeaux' : `Wishlist ${elideDe(state.members.find((m) => m.id === w.membre)?.display_name ?? 'un proche')}`}
                                   </button>
                                 ))}
                                 {pieces && (

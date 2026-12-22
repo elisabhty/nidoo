@@ -1,4 +1,5 @@
 import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
+import { elideDe, placePrenom } from '../lib/elision'
 import { ReactionsJeu } from './reactionsJeu'
 import { Blocks, Check, Crosshair, Crown, Flag, ImagePlus, Lightbulb, LogOut, Palette, RotateCcw, Target, Timer } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -77,13 +78,13 @@ export function statutPartie(p: Partie, members: Member[], me: string) {
     return p.winner === me ? 'Tu as gagné !' : `${nom(members, p.winner, me)} a gagné`
   }
   if (aMoi(p, me)) return 'À toi de jouer'
-  if (p.kind === 'tour' && p.turn === PANDA) return `Au tour de ${compagnonJeu().nom}`
-  if (p.kind === 'tour' && p.turn) return `Au tour de ${nom(members, p.turn, me)}`
-  if (PARTIES[p.kind].max === 2 && p.turn && p.turn !== me) return `Au tour de ${nom(members, p.turn, me)}`
+  if (p.kind === 'tour' && p.turn === PANDA) return `Au tour ${elideDe(compagnonJeu().nom)}`
+  if (p.kind === 'tour' && p.turn) return `Au tour ${elideDe(nom(members, p.turn, me))}`
+  if (PARTIES[p.kind].max === 2 && p.turn && p.turn !== me) return `Au tour ${elideDe(nom(members, p.turn, me))}`
   const att = attendus(p).filter((x) => x !== me)
   if (p.kind === 'moitie' && att.length === 1) return `${nom(members, att[0], me)} dessine sa moitié`
   if (att.length > 1) return `${att.length} joueurs doivent jouer`
-  return att.length ? `Au tour de ${nom(members, att[0], me)}` : 'En cours'
+  return att.length ? `Au tour ${elideDe(nom(members, att[0], me))}` : 'En cours'
 }
 
 // ───────── Nouvelle partie ─────────
@@ -201,13 +202,13 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
                   </span>
                 )}
               </span>
-              <span className={`w-full truncate text-sous ${who.includes(PANDA) ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
+              <span className={`prenom-2 text-sous ${who.includes(PANDA) ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
             </button>
           )}
           {proches.map((m) => {
             const on = who.includes(m.id)
             return (
-              <button key={m.id} onClick={() => toggleWho(m.id)} aria-pressed={on} className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1">
+              <button key={m.id} onClick={() => toggleWho(m.id)} aria-pressed={on} className={`choix-perso presse flex ${placePrenom(m.display_name, 'w-[70px]', 'w-max min-w-[70px] max-w-[100px]')} shrink-0 flex-col items-center gap-1`}>
                 <span className="rond-perso">
                   <Avatar m={m} size={58} />
                   {on && !seul && (
@@ -216,7 +217,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
                     </span>
                   )}
                 </span>
-                <span className={`w-full truncate text-sous ${on ? 'font-semibold text-teinte-fonce' : ''}`}>{m.display_name}</span>
+                <span className={`prenom-2 text-sous ${on ? 'font-semibold text-teinte-fonce' : ''}`}>{m.display_name}</span>
               </button>
             )
           })}
@@ -368,11 +369,11 @@ function finDePartie(p: Partie, me: string, members: Member[], frais = true): { 
     const tirs = plateau.filter(Boolean).length
     const touches = plateau.filter((v) => v === 2).length
     const tuiles: TuileFin[] = [
-      { icone: Crosshair, label: joue ? 'Tes tirs' : `Tirs de ${nomA}`, valeur: `${tirs} · ${coules} coulé${coules > 1 ? 's' : ''}` },
+      { icone: Crosshair, label: joue ? 'Tes tirs' : `Tirs ${elideDe(nomA)}`, valeur: `${tirs} · ${coules} coulé${coules > 1 ? 's' : ''}` },
       { icone: Target, label: 'Précision', valeur: tirs ? `${Math.round((touches / tirs) * 100)} %` : '—', or: tirs > 0 && touches / tirs >= 0.5 },
     ]
-    if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Victoire !' : `${nomA} a gagné !`, texte: `Toute la flotte de ${nomB} est au fond !`, art, ids, gagnant: 0, etoiles: joue && frais ? 2 : undefined, tuiles }
-    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte de ${nomA} est au fond !`, art, ids, gagnant: 1, tuiles }
+    if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Victoire !' : `${nomA} a gagné !`, texte: `Toute la flotte ${elideDe(nomB)} est au fond !`, art, ids, gagnant: 0, etoiles: joue && frais ? 2 : undefined, tuiles }
+    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte ${elideDe(nomA)} est au fond !`, art, ids, gagnant: 1, tuiles }
   }
   if (p.kind === 'dessin') {
     const d = p.state as DessinState
@@ -651,8 +652,8 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
   if (!side) {
     return (
       <div className="flex flex-col gap-4">
-        <Plateau titre={`Les bateaux de ${nom(members ?? [], p.players[0], me)}`} tirs={s.b1} coules={s.s1} />
-        <Plateau titre={`Les bateaux de ${nom(members ?? [], p.players[1], me)}`} tirs={s.b2} coules={s.s2} />
+        <Plateau titre={`Les bateaux ${elideDe(nom(members ?? [], p.players[0], me))}`} tirs={s.b1} coules={s.s1} />
+        <Plateau titre={`Les bateaux ${elideDe(nom(members ?? [], p.players[1], me))}`} tirs={s.b2} coules={s.s2} />
       </div>
     )
   }
@@ -725,7 +726,7 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
       <div className="-mx-1 overflow-hidden px-1 pb-2">
         <div className="bataille-piste flex w-[200%]" style={{ transform: vue === 'lui' ? 'none' : 'translateX(-50%)' }}>
           <div className="w-1/2 shrink-0 pr-1" aria-hidden={vue !== 'lui'}>
-            <Plateau titre={`Les bateaux de ${nomLui}`} tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour && vue === 'lui' ? (c) => void tir(c) : undefined} />
+            <Plateau titre={`Les bateaux ${elideDe(nomLui)}`} tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour && vue === 'lui' ? (c) => void tir(c) : undefined} />
           </div>
           <div className="w-1/2 shrink-0 pl-1" aria-hidden={vue !== 'moi'}>
             <Plateau titre="Tes bateaux" tirs={sesTirs} flotte={sec.flotte} coules={side === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === other ? s.dernier.c : null} />
@@ -1342,7 +1343,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
       <div className="flex flex-col gap-4">
         {s.album.map((carnet, k) => (
           <div key={k} className="groupe p-3 shadow-carte">
-            <p className="text-note font-semibold uppercase tracking-[0.04em] text-brume">{p.players[k] === me ? 'Ton carnet' : `Le carnet de ${nom(members, p.players[k], me)}`}</p>
+            <p className="text-note font-semibold uppercase tracking-[0.04em] text-brume">{p.players[k] === me ? 'Ton carnet' : `Le carnet ${elideDe(nom(members, p.players[k], me))}`}</p>
             {carnet.map((e, j) => {
               const m = members.find((x) => x.id === e.par)
               return (

@@ -1,4 +1,5 @@
 import { Crown, Crosshair, Hash, Heart, Star, Target, Trophy } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { select, success, tap } from '../lib/haptic'
@@ -140,7 +141,7 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
             gagnant={fin === 1 ? 0 : fin === 2 ? 1 : undefined}
             tuiles={[
               { icone: Trophy, label: 'Vos parties', valeur: `Toi ${victoires[0]} · ${c.nom} ${victoires[1]}`, or: victoires[0] > victoires[1] },
-              { icone: Hash, label: kind === 'puissance4' ? 'Pions posés' : 'Symboles posés', valeur: String(st.g.filter(Boolean).length) },
+              { icone: Hash, label: kind === 'puissance4' ? 'Pions posés' : 'Symboles', valeur: String(st.g.filter(Boolean).length) },
             ]}
             principal={{ label: 'Revanche', icone: 'revanche', onClick: revanche }}
             onQuitter={onClose}
@@ -292,7 +293,7 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
               onVoir={() => setCarte('plateau')}
               issue={gagne ? 'gagne' : 'perdu'}
               titre={gagne ? 'Victoire !' : `${c.nom} a gagné !`}
-              texte={gagne ? `Toute la flotte de ${c.nom} est au fond !` : `${c.nom} a coulé tes 4 bateaux avant toi.`}
+              texte={gagne ? `Toute la flotte ${elideDe(c.nom)} est au fond !` : `${c.nom} a coulé tes 4 bateaux avant toi.`}
               art={PARTIES.bataille.art}
               equipe={[<Avatar key="moi" m={me} size={34} />, <TeteCompagnon key="lui" taille={34} />]}
               gagnant={gagne ? 0 : 1}

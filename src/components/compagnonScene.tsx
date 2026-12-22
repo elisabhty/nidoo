@@ -1,6 +1,7 @@
 // La prairie du compagnon (maquette d'Elisa, 15 déc. : une scène en plein écran, jusque sous l'heure, sa bulle, et sa
 // fiche posée dessus). Le même décor sert d'aperçu dans la boutique, quand on lui essaie quelque chose.
 import { useId, type ReactNode, type Ref } from 'react'
+import { elideDe } from '../lib/elision'
 import { nextStage, petStage, shopItem } from '../lib/data'
 import { arriveLe } from '../lib/compagnonDates'
 import type { Pet } from '../lib/types'
@@ -86,7 +87,7 @@ export function SceneCompagnon({ pet, gold, nuit, dort, gestes, mot, fx, onFini,
 }) {
   const stade = petStage(pet.love).key
   return (
-    <section aria-label={`La prairie de ${pet.name}`} data-bande={CIEL[nuit ? 1 : 0]} className="scene-compagnon relative overflow-hidden">
+    <section aria-label={`La prairie ${elideDe(pet.name)}`} data-bande={CIEL[nuit ? 1 : 0]} className="scene-compagnon relative overflow-hidden">
       <Prairie nuit={nuit} />
       <Affaires bed={pet.bed} gold={gold} nuit={nuit} />
       <div className="scene-bulle absolute inset-x-0 z-10 flex justify-center px-6">

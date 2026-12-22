@@ -13,7 +13,7 @@ import type { GeoJSONSource, LngLatLike, Map as CarteML } from 'maplibre-gl'
 import { disposerCarte, signatureDisposition, type Etiquette, type GroupeCarte, type Mesure } from '../lib/dispositionCarte'
 import { cercle, cle, endroitDe, villeDe } from '../lib/endroits'
 import { chargerMapLibre, creditsReplies, urlStyleCarte } from '../lib/fondCarte'
-import { avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments, LUMIERE, MONDE, PENTE, PENTE_MAX, penteMax, reliefChoisi, SEUIL_3D, type Camera } from '../lib/relief'
+import { autourDe, avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments, deplier, LUMIERE, MONDE, MONDE_ENTIER, PENTE, PENTE_MAX, penteMax, reliefChoisi, SEUIL_3D, type Camera } from '../lib/relief'
 import { select, success, tap } from '../lib/haptic'
 import { scenesDejaVues } from '../lib/scenes'
 import { ancienne, arrierePlanVoulu, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, vouloirArrierePlan, type Autorisation } from '../lib/localisation'
@@ -425,7 +425,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       principal
       title={'Où sont mes proches\u00a0?'}
       // le bouton « Urgences » reste en haut à droite, même quand on descend : le titre lui laisse sa place
-      titreClasse="pr-[128px]!"
+      titreClasse="pr-[128px]! [html.grand-texte_&]:pr-[158px]!"
       trailing={<BoutonUrgences onClick={() => setUrgences('appeler')} />}
       // en défilant, la barre garde le titre de la page (Elisa, 3 déc. : plus « Mes proches », le nom d'une rubrique) ;
       // alignée à gauche, comme le grand titre, pour qu'il tienne en entier à côté d'« Urgences »
@@ -968,7 +968,8 @@ const MARGES_LIEUX = { top: 40, bottom: 108, left: 80, right: 80 }
 /** En plein écran : la place des boutons du haut, et celle des puces du bas (« Tout le monde », chacun). */
 const BOUTONS_HAUT = 56
 /** La colonne de boutons, en haut à droite de la carte (et de quoi y loger une tête à côté). */
-const BOUTONS_DROITE = 76
+// (96 : le visage et le prénom à côté des boutons ; à 76, le prénom de Jules n'avait pas la place et disparaissait)
+const BOUTONS_DROITE = 96
 const BANDEAU_BAS = 76
 /** En allant vers quelqu'un, la carte le pose un peu au-dessus du centre : sa tête et son étiquette restent visibles
  *  au-dessus de sa fiche, même sur un petit iPhone. */
@@ -1014,7 +1015,7 @@ function camera(c: CarteML): Camera {
         ...(v.bearing !== undefined ? { bearing: v.bearing } : {}),
       })
     },
-    projeter: (lon, lat) => c.project([lon, lat]),
+    projeter: (lon, lat) => c.project([autourDe(lon, c.getCenter().lng), lat]),
     deprojeter: (x, y) => {
       const p = c.unproject([x, y])
       return { lon: p.lng, lat: p.lat }
@@ -1130,6 +1131,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
   const ajuste = useRef(true)
   // pendant un calcul de cadrage, la carte saute d'essai en essai : ces sauts ne comptent pas
   const calcul = useRef(false)
+  const mondeEntier = useRef(false)
   // en plein écran (Elisa, 26 novembre : « un bouton pour l'afficher en plein écran ») ; la puce touchée en bas
   const [plein, setPlein] = useState(false)
   const pleinVu = useRef(false)
@@ -1168,8 +1170,13 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
     const base = !gens ? MARGES_LIEUX : endroits.length ? { ...MARGES, left: 60, right: BOUTONS_DROITE + 24 } : { ...MARGES, right: BOUTONS_DROITE }
     // en plein écran : sous les boutons du haut, au-dessus des puces du bas
     const marges = pleinVu.current ? { ...base, top: base.top + sur.current.haut + BOUTONS_HAUT, bottom: base.bottom + sur.current.bas + (gens ? BANDEAU_BAS : 0) } : base
-    const lons = pts.map((p) => p.lon)
+    const lons = deplier(pts.map((p) => p.lon))
     const lats = pts.map((p) => p.lat)
+    // le monde d'habitude remplit la hauteur du cadre ; s'il n'y a pas la place d'y mettre toute la famille, on le montre en entier
+    const taille = c.getContainer()
+    const visible = ((taille.clientWidth - marges.left - marges.right) / Math.max(1, taille.clientHeight / 0.586)) * 360
+    const large = Math.max(...lons) - Math.min(...lons) > visible
+    if (large !== mondeEntier.current) (mondeEntier.current = large, c.setMaxBounds(large ? MONDE_ENTIER : MONDE))
     calcul.current = true
     let fin = null
     let p = pitch
@@ -1179,7 +1186,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
         // une première idée : le cadrage à plat de MapLibre ; puis la perspective
         const plat = c.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: marges, maxZoom })
         const centre = versLonLat(plat?.center) ?? { lon: (Math.min(...lons) + Math.max(...lons)) / 2, lat: (Math.min(...lats) + Math.max(...lats)) / 2 }
-        fin = cadrer(camera(c), pts, { depart: { ...centre, zoom: plat?.zoom ?? 13 }, pitch: p, marges, maxZoom })
+        fin = cadrer(camera(c), pts, { depart: { ...centre, zoom: plat?.zoom ?? 13 }, pitch: p, marges, maxZoom, minZoom: -1 })
         // trop loin pour être aussi incliné : on recadre à l'inclinaison permise
         if (!fin || p <= penteMax(fin.zoom) + 0.5) break
         p = penteMax(fin.zoom)
@@ -1233,6 +1240,8 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
           maxPitch: PENTE_MAX,
           // un monde sans bords : au plus loin, il remplit le cadre (ni vide au-dessus, ni glace en dessous)
           maxBounds: MONDE,
+          // (le monde entier dans la carte, pour une famille d'un bout à l'autre du globe)
+          minZoom: -1,
           transformCameraUpdate: incliner,
           cooperativeGestures: BUREAU,
           locale: AIDE_ZOOM,
@@ -1711,7 +1720,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
         vise.current = false
         setPuce(null)
         onChoisir(null)
-        const lons = pts.map((q) => q.lon)
+        const lons = deplier(pts.map((q) => q.lon))
         const lats = pts.map((q) => q.lat)
         c.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 120, bottom: 96, left: 84, right: 104 }, maxZoom: 17, pitch: voulue.current, duration: 800 })
         programme.current = true
@@ -1757,7 +1766,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
     const cadreCarte = el.getBoundingClientRect()
     // l'onglet Carte est caché (on est sur un autre onglet) : rien à mesurer ; la carte se redisposera en revenant
     if (cadreCarte.width < 60 || cadreCarte.height < 60) return
-    const projeter = (p: { lon: number; lat: number }) => c.project([p.lon, p.lat])
+    const projeter = (p: { lon: number; lat: number }) => c.project([autourDe(p.lon, c.getCenter().lng), p.lat])
     // la largeur d'un texte d'étiquette, à peu près (12,5 px ; plus gros avec « Grand texte »)
     const echelle = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t-mini')) || 12.5) / 12.5
     const large = (t: string, gras: boolean) => t.length * (gras ? 7.3 : 6.4) * echelle

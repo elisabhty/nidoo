@@ -23,7 +23,7 @@ export function Prenom({ nom, nommer, continuer, rejoint }: { nom: string; nomme
       <div className="pc-scene" data-vue="" />
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (net) { champ.current?.blur(); continuer() } }}>
         <input ref={champ} id="ob-prenom" className="pc-champ" aria-label="Ton prénom ou ton surnom" autoComplete="nickname" autoCorrect="off" autoCapitalize="words" spellCheck={false}
-          maxLength={32} placeholder="Lili, Tonton Jo…" required value={nom} enterKeyHint="next" onChange={(e) => nommer(e.target.value)} />
+          maxLength={24} placeholder="Lili, Tonton Jo…" required value={nom} enterKeyHint="next" onChange={(e) => nommer(e.target.value)} />
         <button hidden type="submit">Continuer</button>
       </form>
     </>

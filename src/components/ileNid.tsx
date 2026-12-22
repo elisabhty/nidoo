@@ -11,6 +11,7 @@ import { lookOf } from '../lib/look'
 import { FENETRES } from '../lib/maisonNuit'
 import { jouer, sonCompagnon } from '../lib/sons'
 import type { HouseType } from '../lib/types'
+import { bienvenueA } from '../lib/util'
 import { Character } from './Character'
 import { CompagnonAnime } from './clipCompagnon'
 
@@ -119,7 +120,7 @@ export const Habitant = ({ avatar }: { avatar: string }) => <span className="ile
 
 /** Le compagnon : il arrive en trottinant, tout content (Elisa, 12 déc. : « il faut qu'après il y ait une animation quand
  *  il arrive dans la maison, qu'il est content »). Caressé, il rejoue sa joie. `arrive` : il le dit. */
-export function CompagnonIci({ espece, nom, arrive = false }: { espece: string; nom: string; arrive?: boolean }) {
+export function CompagnonIci({ espece, nom, arrive = false, muet = false }: { espece: string; nom: string; arrive?: boolean; /** un simple dessin (dans l'enveloppe) : rien à toucher */ muet?: boolean }) {
   const lui = useRef<HTMLButtonElement>(null)
   const [joue, setJoue] = useState(0)
   const [bulle, setBulle] = useState(false)
@@ -136,6 +137,7 @@ export function CompagnonIci({ espece, nom, arrive = false }: { espece: string; 
     const fin = window.setTimeout(() => setBulle(false), calme ? 3200 : 5200)
     return () => (window.clearTimeout(la), window.clearTimeout(fin))
   }, [arrive]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (muet) return <span className="ile-animal" aria-hidden="true"><CompagnonAnime espece={espece} joue={0} className="relative" /></span>
   return (
     <button ref={lui} type="button" data-calme className="ile-animal" data-arrive={arrive || undefined} aria-label={`Caresser ${nom}`} onClick={(e) => {
       tap()
@@ -149,15 +151,12 @@ export function CompagnonIci({ espece, nom, arrive = false }: { espece: string; 
   )
 }
 
-/** « Chez les Blanchart » se suffit : « Bienvenue chez Chez les Blanchart » bégayait. */
-export const ditChez = (nom: string) => /^chez\b/i.test(nom.trim())
-
 /** La plaque de bois de la porte. */
 export function Plaque({ nom, actif = false, onClick }: { nom: string; actif?: boolean; onClick?: () => void }) {
   const net = nom.trim()
   const dedans = <>
-    <small>{ditChez(net) ? 'Bienvenue' : 'Bienvenue chez'}</small>
-    <b key={net.length} data-vide={!net || undefined}>{net || 'Votre nid'}</b>
+    <small>{net ? bienvenueA(net) : 'Bienvenue dans'}</small>
+    <b key={net.length} data-vide={!net || undefined} data-long={net.length > 20 || undefined}>{net || 'Votre nid'}</b>
   </>
   return (
     <span className="ile-plaque">

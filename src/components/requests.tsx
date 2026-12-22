@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { elideDe } from '../lib/elision'
 import { animationsCalmes } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import { marquerScene } from '../lib/scenesAccueil'
@@ -20,9 +21,7 @@ export function nomsDemandes(demandes: Pick<JoinRequest, 'display_name'>[]): str
 }
 
 /** « d’Ely », « de Noé » */
-export function deNom(nom: string): string {
-  return /^[aeiouyhàâäéèêëîïôöûüœæ]/i.test(nom.trim()) ? `d’${nom}` : `de ${nom}`
-}
+export const deNom = elideDe
 
 /** Le titre de la fenêtre des demandes. */
 export function titreDemandes(demandes: Pick<JoinRequest, 'display_name'>[]): string {

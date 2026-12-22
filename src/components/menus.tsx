@@ -503,7 +503,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           <PastilleSans key={f.k} quoi={f.label} noms={f.sans} alerte={f.alerte} icone={f.icone} onModifier={f.go} />
         ) : (
           <button key={f.k} type="button" onClick={() => (select(), f.go())} aria-label={f.aria}
-            className={`presse flex min-h-9 max-w-[240px] shrink-0 items-center gap-1.5 rounded-full px-3 text-note font-semibold bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]`}>
+            className={`presse flex min-h-9 max-w-[320px] shrink-0 items-center gap-1.5 rounded-full px-3 text-note font-semibold bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]`}>
             {f.icone}
             <span className="truncate">{f.label}</span>
           </button>

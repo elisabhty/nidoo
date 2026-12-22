@@ -116,7 +116,8 @@ export function Ressemblance({ avatar, propositions, photo, depuis, onglet, ouvr
 }
 
 /** La même chose, plus tard, quand on change de personnage : « Partir d'une photo », puis les trois qui lui ressemblent. */
-export function DepuisPhoto({ avatar, choisir }: { avatar: string; choisir: (avatar: string) => void }) {
+/** autre : le personnage de quelqu'un d'autre (un grand-père sans téléphone), pas le mien. */
+export function DepuisPhoto({ avatar, choisir, autre = false }: { avatar: string; choisir: (avatar: string) => void; autre?: boolean }) {
   const { api } = useStore()
   const champ = useRef<HTMLInputElement>(null)
   const [photo, setPhoto] = useState('')
@@ -151,8 +152,8 @@ export function DepuisPhoto({ avatar, choisir }: { avatar: string; choisir: (ava
       <button type="button" className="dp-ligne presse" disabled={etat === 'lit'} onClick={() => { tap(); champ.current?.click() }}>
         <span className="dp-rond" data-lit={etat === 'lit' || undefined}>{photo ? <img src={photo} alt="" draggable={false} /> : <Camera aria-hidden="true" />}</span>
         <span className="min-w-0 flex-1">
-          <b>{etat === 'lit' ? 'Je regarde ta photo…' : etat === 'ok' ? 'Ils te ressemblent' : 'Partir d’une photo'}</b>
-          <small>{msg || (etat === 'ok' ? 'Touche pour changer de photo.' : 'Nidoo trouve ceux qui te ressemblent. La photo n’est pas gardée.')}</small>
+          <b>{etat === 'lit' ? (autre ? 'Je regarde la photo…' : 'Je regarde ta photo…') : etat === 'ok' ? (autre ? 'Ils lui ressemblent' : 'Ils te ressemblent') : 'Partir d’une photo'}</b>
+          <small>{msg || (etat === 'ok' ? 'Touche pour changer de photo.' : `Nidoo trouve ceux qui ${autre ? 'lui' : 'te'} ressemblent. La photo n’est pas gardée.`)}</small>
         </span>
         {etat === 'repos' && <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />}
       </button>

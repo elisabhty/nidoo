@@ -8,6 +8,7 @@
 // La recette et la liste des recettes s'ouvrent ici, sur la Maison ; les courses partent dans la liste et on y va, pour
 // les voir arriver.
 import { BookOpen, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, EllipsisVertical, Leaf, Minus, Moon, Plus, RefreshCw, Refrigerator, ShoppingBasket, Sparkles, Sun, Trash2, TriangleAlert, Utensils } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
@@ -425,10 +426,10 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                       : alerte?.grave && !fait && !passe ? <Etiquette ton="peche" icone={<RefreshCw size={13} strokeWidth={2.5} />} onClick={() => setFeuille({ k: 'recettes', remplace: plat })} label={`Remplacer ${nom} : choisir une recette`}>Remplacer</Etiquette>
                       : plat.batch && fait ? <Etiquette ton="vert" icone={<CookingPot size={13} strokeWidth={2.5} />}>À réchauffer</Etiquette>
                       : plat.batch && !passe ? <Etiquette ton="peche" icone={<CookingPot size={13} strokeWidth={2.5} />} onClick={maSemaine} label="À préparer en batch cooking : ouvrir ma semaine">À préparer</Etiquette>
-                      : achats === 'a-mettre' ? <Etiquette ton="teinte" icone={<ShoppingBasket size={13} strokeWidth={2.5} />} onClick={() => setFeuille({ k: 'courses', plat })} label={`Mettre les ingrédients de ${nom} dans les courses`}>+ Courses</Etiquette>
+                      : achats === 'a-mettre' ? <Etiquette ton="teinte" icone={<ShoppingBasket size={13} strokeWidth={2.5} />} onClick={() => setFeuille({ k: 'courses', plat })} label={`Mettre les ingrédients ${elideDe(nom)} dans les courses`}>+ Courses</Etiquette>
                       : achats === 'dans-la-liste' ? <Etiquette ton="neutre" icone={<ShoppingBasket size={13} strokeWidth={2.5} />} onClick={() => (demanderOrganiser({ seg: 'course' }), go('organiser'))} label="Dans la liste de courses : l’ouvrir">Dans la liste</Etiquette>
                       // mangé : il en reste ? (Elisa, 17 déc. : « avant, tu avais un bouton pour les restes »)
-                      : restes && !plat.batch && (fait || passe) ? <Etiquette ton="teinte" icone={<Refrigerator size={13} strokeWidth={2.5} />} onClick={() => setVersOu({ lot: [restes], restes: true })} label={`Garder les restes de ${nomDe(restes)}`}>Garder les restes</Etiquette>
+                      : restes && !plat.batch && (fait || passe) ? <Etiquette ton="teinte" icone={<Refrigerator size={13} strokeWidth={2.5} />} onClick={() => setVersOu({ lot: [restes], restes: true })} label={`Garder les restes ${elideDe(nomDe(restes))}`}>Garder les restes</Etiquette>
                       : achats === 'faites' ? <Etiquette ton="vert" icone={<Check size={13} strokeWidth={3} />}>Courses faites</Etiquette>
                       : null}
                   </div>

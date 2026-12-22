@@ -155,7 +155,7 @@ function Curseur({ label, gauche, droite, valeur, noms, onChange }: { label: str
 }
 
 /** Tout ce qu'on peut choisir : la figurine (par catégorie et couleur de peau), sa taille, les détails, le fond. */
-function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }: { ed: Perso_; color: string; setColor: (v: string) => void; owned?: string[]; pres?: Presentation; enfant?: boolean }) {
+function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, autre = false }: { ed: Perso_; color: string; setColor: (v: string) => void; owned?: string[]; pres?: Presentation; enfant?: boolean; autre?: boolean }) {
   const { look, mine, group, set, tune, pick } = ed
   // un enfant à ajouter : pas de « Femme » ni d'« Homme » (Elisa, 3 déc.)
   const groupes = enfant ? GROUPS.filter((g) => g.key === 'fille' || g.key === 'garcon' || g.key === 'bebe') : GROUPS
@@ -252,7 +252,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
       </div>
       <div id={`perso-panel-${galerieId}`} role="tabpanel" aria-label={section === 'personnage' ? 'Personnage' : section === 'details' ? 'Détails' : 'Fond'}>
       {section === 'personnage' && <>
-      {!enfant && <DepuisPhoto avatar={encodeLook(look)} choisir={(a) => { ed.set(lookOf(a)); ed.setZoom(false) }} />}
+      {!enfant && <DepuisPhoto autre={autre} avatar={encodeLook(look)} choisir={(a) => { ed.set(lookOf(a)); ed.setZoom(false) }} />}
       <Segments passage value={group} onChange={(g) => ed.setGroup(g)} options={groupes} />
 
       <p className="mb-2 mt-4 px-1 text-sous font-semibold">Teint</p>
@@ -499,12 +499,12 @@ export function ProfilePicker({ name, setName, avatar, setAvatar, color, setColo
         <Portrait ed={ed} color={color} size={typeof window !== 'undefined' && window.innerWidth < 380 ? 112 : 148} enfant={enfant} />
         <div className="min-w-0 flex-1">
           <ChampRequis id={nameId} compact etoile label={enfant || placeholder.startsWith('Son') ? 'Prénom' : 'Ton prénom ou surnom'}>
-            <input id={nameId} required autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={exemplePrenom(placeholder)} maxLength={24} value={name} onChange={e => setName(e.target.value)} />
+            <input id={nameId} required autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={!enfant && placeholder.startsWith('Son') ? 'Ex. : Papi Jo' : exemplePrenom(placeholder)} maxLength={24} value={name} onChange={e => setName(e.target.value)} />
           </ChampRequis>
         </div>
       </div>
       <div>
-        <PersoOptions ed={ed} color={color} setColor={setColor} owned={owned} enfant={enfant} />
+        <PersoOptions ed={ed} color={color} setColor={setColor} owned={owned} enfant={enfant} autre={placeholder.startsWith('Son')} />
       </div>
     </>
   )

@@ -2,6 +2,7 @@
 // le lien, on donne une photo ou un PDF (15 déc. : la page d'un livre, la fiche de Mamie), ou le texte ; on relit ce qui a été compris (le nom, pour combien, les ingrédients, les
 // étapes), on corrige d'un toucher, et elle rejoint « Ajoutées par nous », pour toute la famille.
 import { ArrowDown, ArrowUp, Camera, ClipboardPaste, ExternalLink, FileText, Images, Link2, Minus, Plus, QrCode, Sparkles, Trash2, X } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
 import { preparerDocument } from '../lib/documentALire'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -566,7 +567,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
             {b.ingredients.map((i) => (
               <div key={i.cle} className="flex min-h-[50px] items-center gap-2 rounded-[16px] bg-carte pl-3.5 pr-1 shadow-carte">
                 <input enterKeyHint="next" value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-hidden placeholder:text-brume" />
-                <input enterKeyHint="done" value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité de ${i.nom || 'l’ingrédient'}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
+                <input enterKeyHint="done" value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité ${elideDe(i.nom || 'l’ingrédient')}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
                 <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, ingredients: x.ingredients.filter((y) => y.cle !== i.cle) })))} aria-label={`Retirer ${i.nom || 'cet ingrédient'}`} className="presse grid h-10 w-10 shrink-0 place-items-center text-brume">
                   <X size={17} strokeWidth={2.4} />
                 </button>

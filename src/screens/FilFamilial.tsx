@@ -1,5 +1,6 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
 import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -1068,7 +1069,7 @@ function Publication({
   const nbCommentaires = `${total} commentaire${total > 1 ? 's' : ''}`
   if (!auteur) return null
   return (
-    <article ref={art} data-retire={`publication:${mo.id}`} className={`fil-carte relative ${pose ? 'anim-halo' : ''}`} aria-label={`Publication de ${auteur.display_name}`}>
+    <article ref={art} data-retire={`publication:${mo.id}`} className={`fil-carte relative ${pose ? 'anim-halo' : ''}`} aria-label={`Publication ${elideDe(auteur.display_name)}`}>
       {pose && <Etincelles />}
       {/* un reflet passe sur la publication posée, comme sur une photo qu'on vient de tirer */}
       {pose && <span aria-hidden="true" className="reflet-carte" />}
@@ -1210,7 +1211,7 @@ function Publication({
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
       {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && !verdictFil && !envieFil && (
         <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
-          <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block" />
+          <img src={mo.image_url} alt={mo.body ?? `Photo ${elideDe(auteur.display_name)}`} loading="lazy" className="block" />
         </button>
       )}
       {/* plusieurs photos : la mosaïque, « +N » sur la quatrième ; toucher l'une l'ouvre, on glisse vers les autres */}
@@ -1265,7 +1266,7 @@ function Publication({
 
       {/* (posé et retiré en entier : il se déplie sous la publication, et la suite du fil descend avec lui) */}
       {peutCommenter && discussionOuverte && (
-        <div id={panneau} data-vit className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
+        <div id={panneau} data-vit className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication ${elideDe(auteur.display_name)}`}>
           <>
             {derniers.map((c) => (
               <div key={cleCommentaire(c)} data-com={cleCommentaire(c)} className={`flex items-start gap-2 py-1 ${envoye === cleCommentaire(c) ? 'com-arrive -mx-2 rounded-[14px] px-2' : ''}`}>
@@ -1315,7 +1316,7 @@ function Publication({
                     }
                   }}
                   placeholder="Écrire un commentaire…"
-                  aria-label={`Commenter la publication de ${auteur.display_name}`}
+                  aria-label={`Commenter la publication ${elideDe(auteur.display_name)}`}
                   className="block min-h-[40px] w-full resize-none overflow-y-auto rounded-groupe bg-remplissage py-[9px] pl-3.5 pr-11 text-corps leading-(--l-corps) text-encre outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/25"
                 />
                 {/* la flèche paraît dès qu'il y a un mot ; sa place est gardée : le texte ne bouge pas */}
@@ -1939,7 +1940,7 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
   }, [modifiable, c.created_at])
   if (!auteur) return null
   const extrait = (t?: string | null) => (t ?? '').replace(/\s+/g, ' ').trim() || 'Commentaire'
-  const qui = mien ? 'ton commentaire' : `le commentaire de ${auteur.display_name}`
+  const qui = mien ? 'ton commentaire' : `le commentaire ${elideDe(auteur.display_name)}`
   const actions: { label: string; destructive?: boolean; go: () => void }[] = provisoire
     ? []
     : [

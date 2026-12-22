@@ -1,4 +1,5 @@
 import { ChevronRight, Gift, Images, Plus, Ticket, Utensils } from 'lucide-react'
+import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState } from 'react'
 import { titreCalendrier } from '../lib/calendrier'
 import { demanderAlbum, demanderEnvies, demanderLieuEnvie } from '../lib/demandes'
@@ -178,12 +179,12 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   const cadeau = <Gift size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
   if (office) {
     const mienne = office.membre === me.id
-    lignes.push({ cle: 'office', art: cadeau, titre: office.occasion === 'noel' ? 'Ma wishlist de Noël' : mienne ? 'Ma wishlist' : `La wishlist de ${fete!.display_name}`, agir: () => ouvrirListe(office.membre, office.occasion) })
+    lignes.push({ cle: 'office', art: cadeau, titre: office.occasion === 'noel' ? 'Ma wishlist de Noël' : mienne ? 'Ma wishlist' : `La wishlist ${elideDe(fete!.display_name)}`, agir: () => ouvrirListe(office.membre, office.occasion) })
   }
   for (const l of reliees) {
     const nom = members.find((m) => m.id === l.owner_id)!.display_name
     const label = labelOccasion(l.cle)
-    lignes.push({ cle: l.owner_id + l.cle, art: cadeau, titre: l.owner_id === me.id ? 'Ma wishlist' : `La wishlist de ${nom}`, detail: label === ev.title ? undefined : label, agir: () => ouvrirListe(l.owner_id, l.cle) })
+    lignes.push({ cle: l.owner_id + l.cle, art: cadeau, titre: l.owner_id === me.id ? 'Ma wishlist' : `La wishlist ${elideDe(nom)}`, detail: label === ev.title ? undefined : label, agir: () => ouvrirListe(l.owner_id, l.cle) })
   }
   if (nouvelleListe) lignes.push({ cle: 'liste+', art: cadeau, titre: proprietaire === me.id ? 'Ajouter une wishlist' : `Ajouter une wishlist pour ${members.find((m) => m.id === proprietaire)!.display_name}`, plus: true, agir: () => void ajouterListe(), occupe: occupe === 'liste' })
   for (const f of albums) {

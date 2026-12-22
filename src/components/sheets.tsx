@@ -1,4 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
+import { elideDe } from '../lib/elision'
 import { Loader2, Lock, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
 import { creneauxDuJour, vacancesDu } from '../lib/cours'
@@ -91,7 +92,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
   }
 
   return (
-    <Sheet title={mine ? 'Comment te sens\u2011tu aujourd’hui\u00A0?' : `Humeur de ${who.display_name}`} onClose={onClose}>
+    <Sheet title={mine ? 'Comment te sens\u2011tu aujourd’hui\u00A0?' : `Humeur ${elideDe(who.display_name)}`} onClose={onClose}>
       <p className="text-center text-sous text-brume">{mine ? 'Partage ton humeur avec tes proches, même sans dire un mot.' : `${who.display_name} n’a pas de téléphone : dis à la famille comment il ou elle va aujourd’hui.`}</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {MOODS.map((m) => {
@@ -530,7 +531,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                 const qui = state.members.find((x) => x.id === m.member_id)
                 return (
                   <li key={m.id} className="shrink-0">
-                    <button type="button" onClick={() => (tap(), setPlein(k))} className="presse relative block rounded-[14px]" aria-label={m.member_id === state.me.id ? 'Ta photo du défi' : `Photo de ${qui?.display_name ?? 'ce proche'}`}>
+                    <button type="button" onClick={() => (tap(), setPlein(k))} className="presse relative block rounded-[14px]" aria-label={m.member_id === state.me.id ? 'Ta photo du défi' : `Photo ${elideDe(qui?.display_name ?? 'ce proche')}`}>
                       <img src={m.image_url!} alt="" className="h-16 w-16 rounded-[14px] object-cover ring-2 ring-white" />
                       {qui && (
                         <span className="absolute -bottom-1 -right-1 flex rounded-full ring-2 ring-white" aria-hidden="true">
@@ -820,7 +821,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
                   <span className="rond-perso">
                     <Avatar m={m} size={60} mood />
                   </span>
-                  <span className={`w-full truncate text-center text-legende ${on ? 'font-semibold text-encre' : 'text-brume'}`}>{m.display_name}</span>
+                  <span className={`prenom-2 text-legende ${on ? 'font-semibold text-encre' : 'text-brume'}`}>{m.display_name}</span>
                 </button>
               )
             })}
@@ -829,7 +830,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
             <div className="anim-entre mt-3 flex items-center gap-3 rounded-[18px] bg-carte px-3.5 py-2.5 shadow-carte">
               <Avatar m={target} size={42} mood />
               <p className="min-w-0 flex-1 text-sous">
-                Humeur de {target.display_name} aujourd’hui : <span className="font-semibold">{moodOf(target.mood)!.label}</span>
+                Humeur {elideDe(target.display_name)} aujourd’hui : <span className="font-semibold">{moodOf(target.mood)!.label}</span>
                 {target.mood_note && <span className="block truncate text-note text-brume">« {target.mood_note} »</span>}
               </p>
             </div>

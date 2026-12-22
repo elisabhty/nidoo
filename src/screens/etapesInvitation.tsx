@@ -107,7 +107,7 @@ export function PageEnvoi({ etat, code, maison, compagnon }: { etat: Extract<Eta
       : <Titre key="partie" sous="Dès qu’un proche l’ouvre, tu reçois sa demande. Tu choisis qui entre.">Invitation envoyée</Titre>}
     <div className="pc-scene">
       <Enveloppe etat={etat}>
-        <IleNid type={maison}>{compagnon && <CompagnonIci espece={compagnon.espece} nom={compagnon.nom} />}</IleNid>
+        <IleNid type={maison}>{compagnon && <CompagnonIci muet espece={compagnon.espece} nom={compagnon.nom} />}</IleNid>
       </Enveloppe>
     </div>
     {code && <>
