@@ -193,7 +193,7 @@ def derriere(pid, rgb, a, z, haut, tete):
             if haut[y, int(np.clip(i - cote * 9, 0, W - 1))]:
                 bord[y] = i
         ok = np.nonzero(~np.isnan(bord))[0]
-        if len(ok) < 24:
+        if len(ok) < 6:
             continue
         # une ligne manquée entre deux autres : à mi-chemin
         # (et un peu plus haut, sous la tête, pour que rien ne se voie à la jointure)

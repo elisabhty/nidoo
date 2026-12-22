@@ -405,7 +405,7 @@ function raccourcir(haut: Uint8ClampedArray, zone: (k: number) => number, y0: nu
 // ───────── le rendu ─────────
 
 /** À changer quand on refait les figurines, les habits ou le rendu : les images gardées sur l'appareil sont refaites. */
-const VERSION = '1'
+const VERSION = '2'
 const base = (p: Perso, s = '') => `./art/persos/hd/${p.id}${s}.webp`
 export const figurineHD = (p: Perso) => base(p)
 
