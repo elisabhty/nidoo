@@ -49,11 +49,21 @@ enum SiriReponse {
     /// Écrit ce que le cerveau a compris (tout y est), et ce que Siri dit.
     static func noter(_ c: Compris) async -> IntentDialog {
         // déjà dans l'agenda : rien à écrire, la phrase le dit
-        guard !c.lignes.isEmpty else { return IntentDialog(stringLiteral: c.dit) }
+        guard !c.lignes.isEmpty else { return dire(c.dit, c.court) }
         guard let r = await SiriListe.noter(c.lignes) else { return sansMaison }
         rafraichir()
-        if r.ajoutes.isEmpty, let d = r.deja.first { return IntentDialog(stringLiteral: "\(d) : c’est déjà noté.") }
-        return IntentDialog(stringLiteral: r.attend ? "\(c.dit) \(SiriListe.plusTard)" : c.dit)
+        if r.ajoutes.isEmpty, let d = r.deja.first { return dire("\(d) : c’est déjà noté.", "C’est déjà noté.") }
+        return r.attend ? dire("\(c.dit) \(SiriListe.plusTard)", "\(c.court) \(SiriListe.plusTard)") : dire(c.dit, c.court)
+    }
+
+    /// Sans écran, Siri dit tout ; avec la carte sous les yeux, il ne la relit pas.
+    private static func dire(_ tout: String, _ court: String) -> IntentDialog {
+        court.isEmpty ? IntentDialog(stringLiteral: tout) : IntentDialog(full: LocalizedStringResource(stringLiteral: tout), supporting: LocalizedStringResource(stringLiteral: court))
+    }
+
+    /// Ce qu'on redemande là où une seule réponse remplace tout : le jour seul ne suffirait pas.
+    static func encore(_ c: Compris) -> IntentDialog {
+        IntentDialog(stringLiteral: c.manque == "quand" || c.manque == "heure" ? "Redis-le en entier, avec le jour et l’heure." : c.question)
     }
 
     static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil) throws -> Compris {
@@ -81,8 +91,17 @@ struct AjouterAuxCourses: AppIntent {
 
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$articles) aux courses") }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: await SiriReponse.ajouter(Dit.articles(articles)))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        // sans le cerveau, la lecture simple des courses suffit
+        guard let c = Cerveau.lire("course", articles) else {
+            let l = Dit.articles(articles)
+            return .result(dialog: await SiriReponse.ajouter(l), view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
+        }
+        if c.manque != nil { throw $articles.needsValueError(SiriReponse.encore(c)) }
+        let courses = c.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String }
+        // des courses : Siri dit lesquelles y étaient déjà ; autre chose (« un rendez-vous… ») va à sa place
+        let dialogue = courses.isEmpty ? await SiriReponse.noter(c) : await SiriReponse.ajouter(courses)
+        return .result(dialog: dialogue, view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
 }
 
@@ -189,7 +208,7 @@ struct AjouterUneTache: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let c = try SiriReponse.lire("tache", quoi)
-        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
         return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
 }
@@ -208,7 +227,7 @@ struct AjouterUneEnvie: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let c = try SiriReponse.lire("envie", quoi)
-        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
         return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
 }
@@ -227,7 +246,7 @@ struct AjouterUneSortie: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let c = try SiriReponse.lire("lieu", quoi)
-        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
         return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
 }
@@ -246,7 +265,7 @@ struct AjouterUnRepas: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let c = try SiriReponse.lire("repas", quoi)
-        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
         return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
 }
@@ -265,7 +284,7 @@ struct EcrireALaFamille: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let c = try SiriReponse.lire("mot", quoi)
-        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
         return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
 }
@@ -383,6 +402,10 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Note quelque chose dans \(.applicationName)",
                 "Ajoute dans \(.applicationName)",
                 "Ajoute quelque chose dans \(.applicationName)",
+                "Note \(.applicationName)",
+                "Je veux noter quelque chose dans \(.applicationName)",
+                "Tu peux noter quelque chose dans \(.applicationName)",
+                "Est-ce que tu peux ajouter quelque chose dans \(.applicationName)",
             ],
             shortTitle: "Noter",
             systemImageName: "sparkles"
@@ -406,6 +429,7 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Ajoute aux courses dans \(.applicationName)",
                 "Ajoute à ma liste de courses dans \(.applicationName)",
                 "Il manque quelque chose dans \(.applicationName)",
+                "Est-ce que tu peux ajouter des courses dans \(.applicationName)",
             ],
             shortTitle: "Ajouter aux courses",
             systemImageName: "basket"
@@ -419,6 +443,12 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Nouvel événement dans \(.applicationName)",
                 "Ajoute un anniversaire dans \(.applicationName)",
                 "Ajoute à l’agenda dans \(.applicationName)",
+                "Agenda \(.applicationName)",
+                "Note un rendez-vous dans \(.applicationName)",
+                "Ajoute-moi un rendez-vous dans \(.applicationName)",
+                "Tu peux m’ajouter un rendez-vous dans \(.applicationName)",
+                "Est-ce que tu peux m’ajouter un rendez-vous dans \(.applicationName)",
+                "Est-ce que tu peux ajouter un rendez-vous dans \(.applicationName)",
             ],
             shortTitle: "Ajouter à l’agenda",
             systemImageName: "calendar.badge.plus"
@@ -429,6 +459,8 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Ajoute une tâche dans \(.applicationName)",
                 "Nouvelle tâche dans \(.applicationName)",
                 "J’ai quelque chose à faire dans \(.applicationName)",
+                "Note une tâche dans \(.applicationName)",
+                "Est-ce que tu peux m’ajouter une tâche dans \(.applicationName)",
             ],
             shortTitle: "Ajouter une tâche",
             systemImageName: "checkmark.circle"
@@ -439,6 +471,8 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Ajoute à ma wishlist dans \(.applicationName)",
                 "Ajoute une envie dans \(.applicationName)",
                 "Ajoute un cadeau dans \(.applicationName)",
+                "Note un cadeau dans \(.applicationName)",
+                "Est-ce que tu peux m’ajouter un cadeau dans \(.applicationName)",
                 "Ma wishlist \(.applicationName)",
             ],
             shortTitle: "Ajouter à ma wishlist",
@@ -450,6 +484,7 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Ajoute un resto dans \(.applicationName)",
                 "Ajoute un restaurant dans \(.applicationName)",
                 "Ajoute une sortie dans \(.applicationName)",
+                "Note un resto dans \(.applicationName)",
             ],
             shortTitle: "Ajouter un resto ou une sortie",
             systemImageName: "mappin.and.ellipse"
@@ -460,6 +495,7 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Ajoute un repas dans \(.applicationName)",
                 "Ajoute un plat dans \(.applicationName)",
                 "Ajoute au menu dans \(.applicationName)",
+                "Note un repas dans \(.applicationName)",
             ],
             shortTitle: "Ajouter un repas",
             systemImageName: "fork.knife"

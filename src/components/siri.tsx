@@ -4,7 +4,7 @@ import { Check, ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont } from '../lib/pont'
-import { instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
+import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
 import { IconeArticle } from './iconeArticle'
 import { Btn, Sheet, Volet } from './ui'
@@ -34,6 +34,10 @@ export function SuiviSiri() {
     document.addEventListener('visibilitychange', retour)
     return () => document.removeEventListener('visibilitychange', retour)
   }, [fid, api, reload, toast])
+  useEffect(() => {
+    const t = window.setTimeout(() => void apprendreSiri().catch(() => undefined), 4000)
+    return () => window.clearTimeout(t)
+  }, [])
   // les prénoms, les lieux, l'agenda : Siri les apprend au calme, une fois la maison affichée
   useEffect(() => {
     const t = window.setTimeout(() => instruireSiri(state), 1500)
@@ -50,14 +54,15 @@ type Exemple = { cle: string; titre: string; art: string; dit: string; siri?: st
  *  l'appli, pour le câlin. */
 const exemples = (proche: string | null): Exemple[] => [
   { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue dans Nidoo', ligne: { nom: 'Mangue', detail: 'Dans les courses', article: true } },
-  { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'ajoute un rendez-vous dans Nidoo', siri: 'Quoi, et quand ?', suite: 'Coiffeur samedi à 10 heures', ligne: { nom: 'Coiffeur', detail: 'Samedi à 10 h' } },
+  // (« ajoute un rendez-vous… » peut ouvrir le Calendrier d'Apple : « note dans Nidoo » marche à chaque fois)
+  { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Coiffeur samedi à 10 heures', ligne: { nom: 'Coiffeur', detail: 'Samedi à 10 h' } },
   { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'ajoute une tâche dans Nidoo', siri: 'Qu’est-ce qu’il y a à faire ?', suite: 'Sortir les poubelles demain', ligne: { nom: 'Sortir les poubelles', detail: 'Demain' } },
   { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un cadeau dans Nidoo', siri: 'Qu’est-ce qui te ferait plaisir ?', suite: 'Un casque', ligne: { nom: 'Casque', detail: 'Dans ta wishlist' } },
   { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute un resto dans Nidoo', siri: 'Quel resto, ou quelle sortie ?', suite: 'Chez Marcel à Lyon', ligne: { nom: 'Chez Marcel', detail: 'Resto à tester · Lyon' } },
   { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute un repas dans Nidoo', siri: 'Quel plat, et pour quand ?', suite: 'Des lasagnes samedi soir', ligne: { nom: 'Lasagnes bolognaise', detail: 'Samedi soir' } },
   { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'écris à ma famille dans Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre un peu plus tard', ligne: { nom: 'Je rentre un peu plus tard', detail: 'Dans le fil' } },
   ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Envoyé' } }] : []),
-  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Dentiste de Léa mardi à 15 heures', ligne: { nom: 'Dentiste de Léa', detail: 'Dans l’agenda, mardi à 15\u00a0h', art: 'picto-rdv' } },
+  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Est-ce que tu peux m’ajouter du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Dans les courses', art: 'picto-courses' } },
 ]
 const PAR_MOT = 130
 
@@ -172,7 +177,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <p className="mt-4 text-note leading-snug text-brume">Dis bien « dans Nidoo » : sans ce mot, l’iPhone range tout dans ses Rappels.</p>
+      <p className="mt-4 text-note leading-snug text-brume">Dis bien « dans Nidoo », sinon l’iPhone ouvre ses Rappels ou son Calendrier. La première fois, il demande la permission : touche « Activer ».</p>
       {etat === 'non' && (
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>
       )}

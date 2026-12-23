@@ -22,6 +22,7 @@ import { devinerCategorie } from '../lib/categoriesTaches'
 import { Moteur, type CielPose } from '../lib/ciel/moteur'
 import { CIEL_DU_PAYS, direction } from '../lib/ciel/voute'
 import { lireArticle } from '../lib/courses'
+import { dicteNette } from '../lib/demande'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { select, success, tap } from '../lib/haptic'
 import type { Installation } from '../lib/installation'
@@ -90,7 +91,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   const souffle = useRef(0)
   // « Sortir les poubelles tous les lundis » : elle s'en souvient chaque lundi (Elisa, 22 déc.)
   const repeteOk = useTachesRepetees(api, state.items)
-  const phrase = useMemo(() => (mots.trim() ? lirePhrase(mots, { membres: state.members, moi: moi.id, repete: repeteOk }, 'tache') : null), [mots, state.members, moi.id, repeteOk])
+  const phrase = useMemo(() => (mots.trim() ? lirePhrase(dicteNette(mots), { membres: state.members, moi: moi.id, repete: repeteOk }, 'tache') : null), [mots, state.members, moi.id, repeteOk])
   const compris = phrase ? phraseComprise(phrase, (id) => (id === moi.id ? 'toi' : state.members.find((m) => m.id === id)?.display_name ?? ''), 'tache') : ''
   const parole = useRef<HTMLParagraphElement>(null)
 

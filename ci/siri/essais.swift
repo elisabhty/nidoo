@@ -62,6 +62,9 @@ struct Essais {
             ("lieu", "Chez Marcel à Lyon", nil, nil, "C’est noté dans vos envies : Chez Marcel, à Lyon."),
             ("auto", "Léa doit vider le lave-vaisselle", nil, nil, "C’est noté : vider le lave-vaisselle, pour Léa."),
             ("auto", "un casque", nil, nil, "?C’est pour les courses, l’agenda, les tâches ou la wishlist ?"),
+            ("auto", "Est-ce que tu peux m’ajouter un rendez-vous chez le médecin demain à 14 h", nil, nil, "C’est noté : rendez-vous chez le médecin, demain à 14\u{a0}h."),
+            ("auto", "tu peux me rajouter du lait et des œufs s'il te plaît", nil, nil, "C’est noté : lait et œufs."),
+            ("course", "ajoute un rendez-vous chez le médecin demain à 14 heures", nil, nil, "C’est noté : rendez-vous chez le médecin, demain à 14\u{a0}h."),
         ]
         for (genre, texte, quand, heure, attendu) in lus {
             let c = Cerveau.lire(genre, texte, quand: quand, heure: heure, contexte: maison, le: le)
@@ -69,6 +72,11 @@ struct Essais {
             if dit != attendu { rates += 1; print("::error::« \(texte) » → \(dit), attendu \(attendu)") }
         }
         print("cerveau : \(lus.count) phrases essayées")
+        // un cerveau plus récent, donné par la page : gardé s'il marche, refusé sinon
+        let code = (try? String(contentsOf: Cerveau.fichier!, encoding: .utf8)) ?? ""
+        UserDefaults.standard.removeObject(forKey: "cerveau_empreinte")
+        if Cerveau.apprendre("var lire = 3", empreinte: "faux") || Cerveau.empreinte != nil { rates += 1; print("::error::un cerveau cassé a été gardé") }
+        if !Cerveau.apprendre(code, empreinte: "neuf") || Cerveau.empreinte != "neuf" || Cerveau.lire("auto", "une mangue")?.titre != "Mangue" { rates += 1; print("::error::le nouveau cerveau n'a pas été appris") }
         exit(rates == 0 ? 0 : 1)
     }
 }

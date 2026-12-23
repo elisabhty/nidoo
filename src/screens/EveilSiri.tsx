@@ -11,9 +11,11 @@ import { jouer, note } from '../lib/sons'
 
 type Point = { x: number; y: number }
 const CHOSES = [
-  { nom: 'Mangue', art: null, dit: 'une mangue' },
-  { nom: 'Rendez-vous', art: 'picto-rdv', dit: 'un rendez-vous' },
-  { nom: 'Cadeau', art: 'picto-cadeau', dit: 'un cadeau' },
+  { nom: 'Mangue', art: null, dit: 'Dis Siri, ajoute|*une *mangue dans Nidoo' },
+  // en deux temps : c'est la phrase qui marche à chaque fois (Elisa, 23 déc. : « ajoute un rendez-vous… » peut partir dans le
+  // Calendrier d'Apple)
+  { nom: 'Rendez-vous', art: 'picto-rdv', dit: 'Dis Siri, note dans Nidoo|*Dentiste *demain *à *14\u00a0h' },
+  { nom: 'Cadeau', art: 'picto-cadeau', dit: 'Dis Siri, ajoute|*un *cadeau dans Nidoo' },
 ] as const
 /** L'image de ce qui flotte : l'icône d'un article, ou un pictogramme de l'appli. */
 const Image = ({ nom, art, taille }: { nom: string; art: string | null; taille: number }) =>
@@ -22,15 +24,14 @@ const PAR_MOT = 165
 const attendre = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 const calme = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-/** Les mots de la phrase, sur deux lignes qui ne bougent pas ; `or` : ce qu'on ajoute. */
-const DEBUT = ['Dis', 'Siri,', 'ajoute'].map((m) => ({ m, or: false }))
-const phraseDe = (dit: string) => [...DEBUT, ...dit.split(' ').map((m) => ({ m, or: true })), ...['dans', 'Nidoo'].map((m) => ({ m, or: false }))]
+/** Les mots de la phrase, sur deux lignes (|) qui ne bougent pas ; * : ce qu'on ajoute, en doré. */
+const phraseDe = (dit: string) => dit.split('|').flatMap((l) => l.split(' ')).map((m) => ({ m: m.replace('*', ''), or: m[0] === '*' }))
 function Phrase({ dit, mot, essai }: { dit: string; mot: number; essai?: boolean }) {
-  const l = phraseDe(dit)
+  const l = phraseDe(dit), coupe = dit.split('|')[0].split(' ').length
   const mots = (de: number, a: number) => l.slice(de, a).map((x, i) => (
     <span key={`${dit}-${de + i}`} data-dit={de + i < mot || undefined} data-or={x.or || undefined}>{x.m}{de + i < a - 1 ? ' ' : ''}</span>
   ))
-  return <p className={`es-phrase ${essai ? 'es-essai' : ''}`} aria-hidden={!essai || undefined}><b>{mots(0, DEBUT.length)}</b> <b>{mots(DEBUT.length, l.length)}</b></p>
+  return <p className={`es-phrase ${essai ? 'es-essai' : ''}`} aria-hidden={!essai || undefined}><b>{mots(0, coupe)}</b> <b>{mots(coupe, l.length)}</b></p>
 }
 
 /** Une chose tombe jusqu'à la porte : un petit élan, puis la chute (deux mouvements, x et y : une vraie courbe). */
@@ -141,7 +142,7 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
       <div className="es-choses" role="group" aria-label="Ce qu’on peut demander">
         {CHOSES.map((c, i) => (
           <button key={c.nom} type="button" className="es-chose" data-haptique="non" data-dite={(i === n && mot > 2) || undefined} data-vole={vole === i || undefined} data-dedans={(dedans.includes(i) && vole !== i) || undefined}
-            aria-label={`« Dis Siri, ajoute ${c.dit} dans Nidoo »${dedans.includes(i) ? ', ajouté à la liste' : ''}`}
+            aria-label={`« ${c.dit.replace(/\*/g, '').replace('|', ' ')} »${dedans.includes(i) ? ', ajouté à la liste' : ''}`}
             onClick={() => { seul.current = false; if (vole === i) return; tap(); void dire(i) }}>
             <span ref={(e) => { choses.current[i] = e }} className="es-tombe"><span><Image nom={c.nom} art={c.art} taille={46} /></span></span>
             <i aria-hidden="true"><Check /></i>
@@ -155,7 +156,7 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
 /** Autorisé : on l'essaie pour de vrai. Les barres attendent la voix. */
 export const SiriEssai = () => (
   <div className="es">
-    <Phrase dit="une mangue" mot={99} essai />
+    <Phrase dit={CHOSES[0].dit} mot={99} essai />
     <span className="es-voix" aria-hidden="true"><i /><i /><i /><i /><i /></span>
   </div>
 )

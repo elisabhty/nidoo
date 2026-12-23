@@ -63,6 +63,16 @@ export function instruireSiri(state: FamilyState) {
   void pont!.siriContexte({ json }).catch(() => { donne = '' })
 }
 
+/** Siri comprend comme la page d'aujourd'hui, même si l'appli installée est plus ancienne : quand le cerveau a changé (une
+ *  mise à jour à distance), l'iPhone reçoit le nouveau. Il l'essaie avant de le garder (Cerveau.swift). */
+export async function apprendreSiri() {
+  if (!pontSait('siriCerveau')) return
+  const empreinte = __NIDOO_CERVEAU__
+  if ((await pont!.siriCerveau({ empreinte })).empreinte === empreinte) return
+  const r = await fetch('./siri/cerveau.js')
+  if (r.ok) await pont!.siriCerveau({ empreinte, code: await r.text() })
+}
+
 /** « Dis Siri » en plein écran (App.tsx l'écoute), depuis n'importe quel onglet. */
 export const OUVRIR_SIRI = 'nidoo:siri'
 export const montrerSiri = () => window.dispatchEvent(new Event(OUVRIR_SIRI))

@@ -38,6 +38,7 @@ import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
 import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
+import { dicteNette } from '../lib/demande'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { passerContenu } from '../lib/mouvement'
@@ -1220,7 +1221,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         partie = true
         dit = entendu(e)
         // dans le champ, sans le point final de la dictée
-        setTitle(dit.replace(/\.$/, ''))
+        setTitle(dicteNette(dit.replace(/\.$/, ''), !tache))
       }
       r.onerror = (e) => {
         if (ecoute.current !== r) return
@@ -1233,7 +1234,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         if (ecoute.current !== r) return
         ecoute.current = null
         setDicte((d) => (d === 'ecoute' ? null : d))
-        if (dit.trim() && !ajouterPlusieurs(dit)) champ.current?.focus({ preventScroll: true })
+        if (dit.trim() && !ajouterPlusieurs(dicteNette(dit, !tache))) champ.current?.focus({ preventScroll: true })
       }
       ecoute.current = r
       setDicte('ecoute')

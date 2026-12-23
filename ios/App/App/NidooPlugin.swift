@@ -71,6 +71,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "connexionWeb", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siri", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriContexte", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "siriCerveau", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriAttente", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriFait", returnType: CAPPluginReturnPromise),
     ]
@@ -137,6 +138,12 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             Siri.presenter()
         }
         call.resolve()
+    }
+
+    /// Le cerveau de Siri, en plus récent (src/lib/siri.ts) : sans `code`, dit seulement lequel il a.
+    @objc func siriCerveau(_ call: CAPPluginCall) {
+        if let code = call.getString("code"), let e = call.getString("empreinte"), e != Cerveau.empreinte { _ = Cerveau.apprendre(code, empreinte: e) }
+        call.resolve(["empreinte": Cerveau.empreinte ?? ""])
     }
 
     @objc func siriFait(_ call: CAPPluginCall) {

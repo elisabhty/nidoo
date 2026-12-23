@@ -94,6 +94,43 @@ test('« note dans Nidoo » : la phrase dit où elle va, et dans le doute on dem
   assert.equal(Object.keys(EMOJI_GENRE).length, 7)
 })
 
+// Elisa, 23 déc., à son iPhone : la phrase entière était devenue le titre
+test('on parle à Siri comme à quelqu’un : la demande s’en va, la chose reste', () => {
+  const r = lire('auto', 'Est-ce que tu peux m’ajouter un rendez-vous chez le médecin demain à 14 h')
+  assert.deepEqual([r.titre, r.emoji, sans(r.detail), r.court], ['Rendez-vous chez le médecin', '🩺', 'Demain à 14 h', 'C’est noté dans l’agenda.'])
+  assert.deepEqual([r.lignes[0].kind, r.lignes[0].starts_at], ['rdv', local('2026-12-24T14:00:00')])
+  const choses = [
+    ['evenement', 'un rendez-vous chez le médecin demain à 14 h', ['', ' dans l’agenda', ' à mon agenda', ' dans notre calendrier']], ['evenement', 'l’anniversaire de Mamie le 3 mars', ['', ' dans l’agenda de la famille']],
+    ['evenement', 'dentiste de Léa mardi à 15 heures', ['', ' sur le calendrier familial']], ['course', 'une mangue', ['', ' dans les courses', ' à ma liste de courses', ' sur la liste', ' aux courses']], ['course', 'du lait et des œufs', ['', ' à la liste des courses']],
+    ['envie', 'un casque', [' à ma wishlist', ' dans ma liste de cadeaux']], ['repas', 'des lasagnes samedi soir', ['', ' au menu', ' dans le menu de la semaine']], ['tache', 'une tâche pour sortir les poubelles demain', ['', ' dans les tâches']], ['lieu', 'le resto Chez Marcel', [' à mes restos', '']],
+  ]
+  const debuts = ['ajoute ', 'Ajoute-moi ', 'note ', 'mets ', 'Est-ce que tu peux m’ajouter ', 'est-ce que tu peux ajouter ', "est ce que tu peux me noter ", 'Tu peux m’ajouter ', 'tu peux mettre ', 'Peux-tu me rajouter ', 'pourrais-tu ajouter ', 'tu pourrais m’enregistrer ', 'j’aimerais que tu m’ajoutes ', 'je voudrais ajouter ', 'je veux ajouter ', 'est-ce que c’est possible d’ajouter ', 'est-ce que je peux ajouter ', 'Dis Siri, ajoute ', 'Salut, tu peux nous ajouter ', 'euh ajoute ', 's’il te plaît ajoute ', 'Alors est-ce que tu pourrais m’ajouter aussi ']
+  const fins = ['', ' s’il te plaît', ' dans Nidoo', ' ?', ' merci', ' dans l’appli Nidoo stp']
+  let n = 0
+  for (const [genre, x, ou] of choses) {
+    const seul = lire(genre, x)
+    assert.equal(seul.manque, null, x)
+    for (const d of debuts) for (const o of ou) for (const f of fins) {
+      const dit = d + x + o + f
+      assert.deepEqual(lire('auto', dit).lignes, seul.lignes, dit)
+      if (!o) assert.deepEqual(lire(genre, dit).lignes, seul.lignes, `${genre} : ${dit}`)
+      n++
+    }
+  }
+  assert.ok(n > 2500, String(n))
+})
+
+test('ce qui ressemble à une demande et n’en est pas une', () => {
+  for (const [x, genre, titre] of [['mettre la table', 'tache', 'Mettre la table'], ['noter les devoirs de Léa', 'tache', 'Noter les devoirs de Léa'], ['inscrire Tom au judo', 'tache', 'Inscrire Tom au judo'], ['réserver un restaurant samedi', 'tache', 'Réserver un restaurant'], ['garder les enfants samedi', 'tache', 'Garder les enfants'], ['rappeler Papi', 'tache', 'Rappeler Papi'], ['tu peux me rappeler de sortir le chien', 'tache', 'Sortir le chien'], ['dîner au restaurant samedi à 20 h', 'evenement', 'Dîner au restaurant'], ['je voudrais un calendrier de l’avent', 'envie', 'Calendrier de l’avent'], ['j’ai dentiste demain à 9 h', 'evenement', 'Dentiste'], ['Léa a danse mardi à 17 h', 'evenement', 'Danse de Léa'], ['on n’a plus de lait', 'course', 'Lait'], ['tu peux m’acheter du lait', 'course', 'Lait'], ['prendre rendez-vous chez le dentiste', 'tache', 'Prendre rendez-vous chez le dentiste'], ['est-ce que tu peux me prendre un rendez-vous chez le dentiste demain à 14 h', 'evenement', 'Rendez-vous chez le dentiste'], ['ajoute moi rendez vous médecin demain 14h', 'evenement', 'Médecin']])
+    assert.deepEqual([lire('auto', x).lignes[0]?.genre, lire('auto', x).lignes[0]?.titre], [genre, titre], x)
+  assert.deepEqual(lire('auto', 'il n’y a plus de pain ni de beurre').lignes.map((l) => l.titre), ['Pain', 'Beurre'])
+  // un mot à la famille garde les siens
+  assert.equal(lire('mot', 'Est-ce que tu peux passer au pain').lignes[0].titre, 'Est-ce que tu peux passer au pain')
+  assert.equal(lire('auto', 'est-ce que tu peux dire à la famille que je rentre tard').lignes[0].titre, 'Je rentre tard')
+  assert.equal(lire('course', 'ajoute un rendez-vous chez le médecin demain à 14 h').lignes[0].genre, 'evenement')
+  assert.deepEqual([lire('auto', 'Est-ce que tu peux m’ajouter un rendez-vous').question, lire('auto', 'ajoute').question], ['Quel rendez-vous ?', 'Je t’écoute.'])
+})
+
 test('le cerveau de l’iPhone est à jour, et tourne sans page (node scripts/siri_cerveau.mjs sinon)', async () => {
   const garde = readFileSync(FICHIER, 'utf8')
   assert.ok(garde === (await fabriquer()), 'ios/App/Partage/cerveau.js n’est plus à jour : node scripts/siri_cerveau.mjs')

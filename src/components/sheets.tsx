@@ -30,6 +30,7 @@ import { quandCourt } from '../lib/quandEvenement'
 import { ChampsLieu } from './champLieu'
 import { ChampVisio } from './champVisio'
 import { lireVisio, nomVisio, visioDe, visioDuLieu } from '../lib/visio'
+import { dicteNette } from '../lib/demande'
 import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
@@ -1201,7 +1202,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   }
   const devinerRef = useRef(devinerDuNom)
   devinerRef.current = devinerDuNom
-  const dictee = useDictee((t) => devinerRef.current(t.slice(0, 140)), () => nom.current)
+  const dictee = useDictee((t) => devinerRef.current(dicteNette(t, true).slice(0, 140)), () => nom.current)
   // la dictée finie : le nom se range, comme quand on quitte le champ
   const dictait = useRef(false)
   useEffect(() => {

@@ -54,6 +54,8 @@ export type Pont = {
   siriAttente(): Promise<{ liste: { id: string; ligne: string; famille: string }[] }>
   /** Les prénoms, les lieux, les derniers événements : ce que Siri a besoin de savoir pour comprendre (il reste dans l'iPhone). */
   siriContexte(o: { json: string }): Promise<void>
+  /** Le cerveau de Siri du moment (`code`), gardé s'il marche ; rend celui qu'il a. */
+  siriCerveau(o: { empreinte: string; code?: string }): Promise<{ empreinte: string }>
   siriFait(o: { ids: string[] }): Promise<void>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }

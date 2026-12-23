@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -15,12 +17,15 @@ const git = (cmd: string) => {
 const chiffres = (d: Date) => Number(d.toISOString().slice(0, 19).replace(/[-T:]/g, ''))
 const secondes = Number(git('log -1 --format=%ct'))
 const VERSION = chiffres(secondes ? new Date(secondes * 1000) : new Date())
+// Ce que Siri lit pour comprendre (scripts/siri_cerveau.mjs) : publié avec la page, l'appli le donne à l'iPhone quand il change.
+const cerveau = readFileSync(new URL('./ios/App/Partage/cerveau.js', import.meta.url), 'utf8')
+const CERVEAU = createHash('sha256').update(cerveau).digest('hex').slice(0, 12)
 const COMMIT = git('rev-parse --short HEAD') || 'local'
 
 // base relative : marche sur GitHub Pages (/nidoo/) comme dans Capacitor
 export default defineConfig({
   base: './',
-  define: { __NIDOO_VERSION__: JSON.stringify(VERSION), __NIDOO_COMMIT__: JSON.stringify(COMMIT) },
+  define: { __NIDOO_VERSION__: JSON.stringify(VERSION), __NIDOO_COMMIT__: JSON.stringify(COMMIT), __NIDOO_CERVEAU__: JSON.stringify(CERVEAU) },
   plugins: [
     react(),
     tailwindcss(),
@@ -28,6 +33,7 @@ export default defineConfig({
       name: 'nidoo-version',
       generateBundle() {
         this.emitFile({ type: 'asset', fileName: 'nidoo-version.json', source: JSON.stringify({ version: VERSION, commit: COMMIT }) })
+        this.emitFile({ type: 'asset', fileName: 'siri/cerveau.js', source: cerveau })
       },
     },
   ],
