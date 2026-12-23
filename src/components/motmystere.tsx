@@ -5,12 +5,12 @@ import { elideDe } from '../lib/elision'
 import { select, success, tap, warn } from '../lib/haptic'
 import { etoilesDuMot, grilleDuJour, MOT_ESSAIS, motBravo, motCarteTexte, motEssaisTexte, motFini, motJoueursVus, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
 import { useHome } from '../lib/store'
-import { animationsCalmes } from '../lib/fete'
+import { animationsCalmes, bravo } from '../lib/fete'
+import { jouer } from '../lib/sons'
 import { retenirEnvols } from '../lib/envol'
 import type { Member } from '../lib/types'
 import { errorText, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, Page, Sheet } from './ui'
-import { VictoirePanda } from './victoire'
 import { CompteurEtoiles } from './stars'
 
 // Le mot mystère du jour, tous ensemble (Elisa, 22 déc. : « chaque jour, un nouveau mot à deviner en famille ! ») : une
@@ -105,7 +105,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const enRevelation = revelation !== null || n > vus.current
   // la rangée du mot trouvé saute de joie, une lettre après l'autre
   const [joie, setJoie] = useState<number | null>(null)
-  const [fete, setFete] = useState(false)
+  const lignes = useRef<HTMLDivElement>(null)
   const lacher = useRef(() => {})
   const suite = useRef<number[]>([])
   useLayoutEffect(() => {
@@ -126,9 +126,14 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       setRevelation(null)
       lacher.current()
       if (!trouve) return
-      // trouvé : la rangée saute, les étoiles filent en haut à droite, puis Panda fait sa danse
+      // trouvé : tout se fête dans la page (Elisa, 23 déc. : « je veux pas ça », de l'écran violet qui la recouvrait). La
+      // rangée saute, des confettis en jaillissent, les étoiles filent en haut à droite, et la carte du mot dit bravo.
       setJoie(rang)
-      suite.current.push(window.setTimeout(() => setFete(true), animationsCalmes() ? 0 : 950))
+      success()
+      suite.current.push(window.setTimeout(() => {
+        bravo(lignes.current?.children[rang])
+        jouer('etoiles', 0.6)
+      }, 260))
     }, animationsCalmes() ? 0 : REVELATION * 1000 + 120)]
   }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => {
@@ -258,19 +263,6 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       compact
       trailing={<CompteurEtoiles />}
     >
-      {fete && (
-        <VictoirePanda
-          prenom={trouveur ? prenomDe(trouveur) : prenomDe(state.me)}
-          titre={
-            <>
-              Mot <em>trouvé</em> !
-            </>
-          }
-          sous={motBravo(n, seul)}
-          etoiles={grille?.etoiles ?? 0}
-          onClose={() => setFete(false)}
-        />
-      )}
       {regles && <ReglesDuMot seul={seul} onClose={fermerRegles} />}
       {/* tant qu'on joue, ce qu'on fait là (un toucher : les règles) ; la grille finie, quand vient le prochain mot */}
       {fini ? <ProchainMot onArrive={reload} /> : (
@@ -283,7 +275,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       <div ref={zone} className="flex flex-1 flex-col items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART + LEGENDE_MIN }}>
       <div className="min-h-0 flex-1" aria-hidden="true" />
       {/* (data-sans-place : les cases ont leurs propres mouvements, pas ceux de lib/apparitions.ts) */}
-      <div data-sans-place="" className="relative grid shrink-0 gap-1.5" style={{ width: largeur }}>
+      <div ref={lignes} data-sans-place="" className="relative grid shrink-0 gap-1.5" style={{ width: largeur }}>
         {Array.from({ length: MOT_ESSAIS }, (_, i) => {
           const enCours = i === n && etape === 'clavier'
           const w = i < n ? mots[i] : enCours ? saisie.padEnd(5, ' ') : VIDE

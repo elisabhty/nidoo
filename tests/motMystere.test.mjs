@@ -12,7 +12,10 @@ test('mot mystère : les lettres restent en place jusqu’à leur révélation (
 })
 test('mot mystère : le mien ou celui d’un proche, tout attend que les lettres se soient retournées', () => {
   assert.match(s, /const enRevelation = revelation !== null \|\| n > vus\.current/)
-  assert.ok(s.indexOf('setRevelation(rang)') < s.indexOf('setFete(true)'))
+  assert.ok(s.indexOf('setRevelation(rang)') < s.indexOf('setJoie(rang)'))
+  // le mot trouvé se fête dans la page, jamais sur un écran qui la recouvre (Elisa, 23 déc.)
+  assert.ok(s.indexOf('setJoie(rang)') < s.indexOf('bravo(lignes.current?.children[rang])'))
+  assert.doesNotMatch(s, /VictoirePanda/)
   assert.match(s, /lacher\.current = retenirEnvols\(\)/)
 })
 

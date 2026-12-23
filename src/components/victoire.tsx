@@ -7,7 +7,8 @@ import { PandaAnime, type NomClip } from './clipPanda'
 
 // Les grands moments avec Panda en vidéo, sur le violet de l'accueil : l'étiquette
 // jaune, le titre, ce que gagne la maison, le bouton jaune. Un toucher sur Panda : il rejoue sa scène, et dit un mot.
-//  - Jeu gagné (Elisa, 5 déc. : « Coucou de Panda, Jeu gagné, Bon appétit ») : une partie gagnée, le mot mystère trouvé ;
+//  - Jeu gagné (Elisa, 5 déc. : « Coucou de Panda, Jeu gagné, Bon appétit ») : une partie gagnée (pas le mot mystère, qui se
+//    fête dans sa page, 23 déc.) ;
 //  - l'anniversaire, l'arrivée d'un proche, le minuteur qui sonne, le défi photo relevé (Elisa, 6 déc.).
 
 export function EcranPanda({
@@ -100,7 +101,7 @@ export function EcranPanda({
   )
 }
 
-/** Une partie gagnée, le mot mystère trouvé : Panda fait sa danse de victoire. Quand on peut, la revanche se lance
+/** Une partie gagnée : Panda fait sa danse de victoire. Quand on peut, la revanche se lance
  *  d'ici, d'un toucher (Panda la propose déjà quand on le caresse). */
 export function VictoirePanda({ prenom, titre, sous, etoiles, onClose, onRevanche, revanche = 'Revanche' }: { prenom: string; titre: ReactNode; sous?: string; etoiles?: number; onClose: () => void; onRevanche?: () => void; revanche?: string }) {
   return (
