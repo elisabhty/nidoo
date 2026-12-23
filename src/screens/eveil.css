@@ -16,6 +16,8 @@
 .ev-fond[data-scene=position] { --y:-5%; --s:.76 }
 .ev-fond[data-scene=position]:is([data-ciel=file],[data-ciel=pose]) { --y:calc(-150px - 2.6%); --s:.56 }
 .ev-fond[data-scene=notifs] { --y:0%; --s:1.03 }
+/* Siri : un pas en arrière, ce qui flotte a la place de tomber */
+.ev-fond[data-scene=siri] { --y:0%; --s:.92 }
 /* la petite ligne d'accord tient entre la maison et le bouton */
 .ev-fond[data-accord] { --y:-34px }
 .ev-fond[data-scene=position][data-accord] { --y:calc(-5% - 22px) }
@@ -73,6 +75,33 @@
 .ev-lu { display:flex; align-items:center; justify-content:center; gap:7px; min-height:24px; margin-top:9px; font-size:15.5px; font-weight:700; color:#ffe3ab; text-shadow:0 1px 8px #12083e }
 .ev-accord { flex:none; margin:0 auto; max-width:36ch; font-size:13.5px; line-height:1.3; text-wrap:balance; font-weight:650; color:var(--lavande); text-shadow:0 1px 8px #12083e }
 
+/* ——— « Elle t'entend de loin » (EveilSiri.tsx) : la phrase à dire, trois choses qui flottent, et la chute dans la maison ——— */
+.es { flex:none; position:relative; display:flex; flex-direction:column; align-items:center; margin-top:16px }
+.es-phrase { margin:0; max-width:15em; font-family:var(--font-rond); font-size:clamp(21px,6.1vw,27px); font-weight:600; line-height:1.18; letter-spacing:-.01em; color:#fff; text-wrap:balance; text-shadow:0 0 22px #ffc56a80,0 2px 12px #12083e }
+.es-phrase b { display:block; font-weight:inherit; white-space:nowrap }
+.es-phrase span { display:inline-block; white-space:pre; opacity:0; transform:translateY(10px) scale(.94); transition:opacity .16s ease,transform .16s ease }
+.es-phrase span[data-dit] { opacity:1; transform:none; transition:opacity .3s ease,transform .42s cubic-bezier(.2,1.3,.4,1) }
+.es-phrase span[data-or] { color:#ffdf9e }
+.es-choses { display:flex; gap:20px; margin-top:16px }
+.es-chose { position:relative; display:grid; place-items:center; width:74px; height:74px; border-radius:50%; background:#ffffff17; box-shadow:inset 0 0 0 1.5px #ffffff38; transition:background .4s ease,box-shadow .4s ease,transform .22s cubic-bezier(.32,.72,0,1) }
+.es-chose:active { transform:scale(.92) }
+.es-chose[data-dite] { background:#ffd98b33; box-shadow:inset 0 0 0 2px #ffdf9ecc,0 0 30px 2px #ffbf5e66 }
+.es-chose[data-dedans] { background:#aef5cf21; box-shadow:inset 0 0 0 2px #aef5cfa6 }
+.es-chose[data-vole] { z-index:3; background:#ffffff0d }
+.es-tombe, .es-tombe > span { display:block; will-change:transform }
+.es-tombe img { filter:drop-shadow(0 6px 8px #0d063680) }
+.es-chose > i { position:absolute; right:-3px; bottom:-1px; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:#2f9e62; color:#fff; box-shadow:0 0 0 3px #3a2390; opacity:0; transform:scale(.3); transition:opacity .15s ease,transform .2s ease }
+.es-chose > i svg { width:14px; height:14px; stroke-width:3.6 }
+.es-chose[data-dedans] > i { opacity:1; transform:none; transition:opacity .2s .1s ease,transform .5s .1s cubic-bezier(.3,1.7,.5,1) }
+.es-essai { font-size:clamp(26px,7.8vw,34px) }
+.es-voix { display:flex; align-items:center; gap:6px; height:44px; margin-top:20px; color:#ffdf9e; filter:drop-shadow(0 0 12px #ffbf5e) }
+.es-voix i { width:6px; height:100%; border-radius:9px; background:currentColor; transform:scaleY(.3) }
+.es-arrive { margin-top:22px }
+.es-arrive { align-self:stretch }
+.es-arrive .es-liste { margin-top:0 }
+.es-liste > i { flex:none; display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#2f9e62; color:#fff }
+.es-liste > i svg { width:15px; height:15px; stroke-width:3.6 }
+
 /* sa place sur la carte, et son pays */
 .ev-carte { flex:none; width:100%; max-width:440px; margin:0 auto; padding:4px 15px; border-radius:23px; text-align:left; background:#2d1a74e0; box-shadow:inset 0 0 0 1px #ffffff2b,0 18px 40px -20px #0b0430 }
 .ev-ligne { display:flex; align-items:center; gap:13px; min-height:62px }
@@ -115,6 +144,13 @@
   .ev-exemple { margin-top:10px; font-size:17px }
   .ev-avis { margin-top:12px }
   .ev-ligne { min-height:56px }
+  .es { margin-top:10px }
+  .es-phrase { font-size:20px }
+  .es-essai { font-size:25px }
+  .es-choses { margin-top:10px }
+  .es-chose { width:62px; height:62px }
+  .es-chose img { width:38px !important; height:38px !important }
+  .ev-fond[data-scene=siri] { --s:.8 }
 }
 @media (max-height:600px) {
   .pc[data-etape=eveil] .pc-page { padding-top:10px }
@@ -122,6 +158,7 @@
   .ev-pays { min-height:44px }
   [data-keyboard] .ev-texte .pc-sous { display:none }
   .ev-fond[data-scene=notifs] { --s:.86 }
+  .ev-fond[data-scene=siri] { --s:.72 }
   .ev-fond[data-scene=position]:is([data-ciel=file],[data-ciel=pose]) { --s:.44; --y:calc(-176px - 1%) }
 }
 
@@ -145,6 +182,23 @@
   .ev-accord { animation:ev-parait .8s .8s both }
   .ev-avis[data-fantome] { animation:ev-parait .8s .4s cubic-bezier(.2,.8,.2,1) both }
   .ev-avis:not([data-fantome]) { animation:ev-tombe .75s .55s cubic-bezier(.2,1.1,.3,1.08) both }
+  .es-chose .es-tombe { animation:es-flotte 3.1s ease-in-out infinite alternate }
+  .es-chose:nth-child(2) .es-tombe { animation-duration:3.7s; animation-delay:-1.3s }
+  .es-chose:nth-child(3) .es-tombe { animation-duration:2.8s; animation-delay:-.6s }
+  .es-chose { animation:es-eclot .7s cubic-bezier(.25,1.35,.45,1) both; animation-delay:.45s }
+  .es-chose:nth-child(2) { animation-delay:.57s }
+  .es-chose:nth-child(3) { animation-delay:.69s }
+  .es-chose[data-dedans] .es-tombe > span { animation:es-eclot .5s cubic-bezier(.25,1.35,.45,1) }
+  .es-chose[data-dite]:not([data-vole]) .es-tombe > span { animation:es-bat .5s ease-in-out }
+  .es-voix { animation:ev-parait .7s .3s cubic-bezier(.2,.8,.2,1) both }
+  .es-voix i { animation:ev-barre .62s ease-in-out infinite alternate }
+  .es-voix i:nth-child(2) { animation-duration:.44s; animation-delay:-.2s }
+  .es-voix i:nth-child(3) { animation-duration:.53s; animation-delay:-.35s }
+  .es-voix i:nth-child(4) { animation-duration:.7s; animation-delay:-.1s }
+  .es-voix i:nth-child(5) { animation-duration:.5s; animation-delay:-.45s }
+  .es-arrive .es-liste { animation:es-sort .7s cubic-bezier(.25,1.25,.45,1) both }
+  .es-liste > i { animation:es-eclot .5s .35s cubic-bezier(.3,1.7,.5,1) both }
+  .es-arrive .es-tombe { animation:es-descend .9s cubic-bezier(.2,1.1,.3,1.05) both }
   .ev-barres i { animation:ev-barre .62s ease-in-out infinite alternate }
   .ev-barres i:nth-child(2) { animation-duration:.44s; animation-delay:-.2s }
   .ev-barres i:nth-child(3) { animation-duration:.53s; animation-delay:-.35s }
@@ -160,4 +214,10 @@
 @keyframes ev-point { from { opacity:.4; transform:scale(.7) } to { opacity:1; transform:scale(1.05) } }
 @keyframes ev-part { to { opacity:0; transform:scale(.06); filter:blur(5px) } }
 @keyframes ev-tombe { from { opacity:0; transform:translateY(-120%) scale(.86) } }
+@keyframes es-flotte { from { transform:translateY(3px) rotate(-2.5deg) } to { transform:translateY(-4px) rotate(2.5deg) } }
+@keyframes es-eclot { from { opacity:0; transform:scale(.3) } }
+@keyframes es-bat { 45% { transform:scale(1.2) } }
+/* la ligne remonte de la maison jusque dans le ciel */
+@keyframes es-sort { from { opacity:0; transform:translateY(170px) scale(.4) } }
+@keyframes es-descend { from { opacity:0; transform:translateY(-230px) scale(.5) } }
 @keyframes ev-barre { from { transform:scaleY(.28) } to { transform:scaleY(1) } }

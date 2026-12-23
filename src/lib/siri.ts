@@ -9,6 +9,9 @@ import type { Backend, ListItem } from './types'
 /** L'appli installée sait-elle parler à Siri ? (Pas le web, ni une appli construite avant le 23 déc.) */
 export const siriPossible = () => pontSait('siri')
 
+/** L'autorisation de la phrase libre ; `demander` ouvre la question d'Apple (la première fois seulement). */
+export const autorisationSiri = async (demander = false): Promise<'oui' | 'non' | 'demander'> => (siriPossible() ? (await pont!.siri({ demander })).etat : 'non')
+
 let enCours: Promise<string[]> | null = null
 /** Met dans la liste ce qui attend ; rend ce qui vient d'arriver. Chaque ligne n'est oubliée qu'une fois écrite. */
 export function ramasserSiri(api: Backend, famille: string, moi: string, liste: ListItem[]): Promise<string[]> {
@@ -29,6 +32,10 @@ export function ramasserSiri(api: Backend, famille: string, moi: string, liste: 
   })().finally(() => { enCours = null })
   return enCours
 }
+
+/** « Dis Siri » en plein écran (App.tsx l'écoute), depuis n'importe quel onglet. */
+export const OUVRIR_SIRI = 'nidoo:siri'
+export const montrerSiri = () => window.dispatchEvent(new Event(OUVRIR_SIRI))
 
 const VU = 'nidoo.siri.vu'
 /** L'idée « Dis Siri » de la page Courses : montrée jusqu'à ce qu'on l'ouvre ou la ferme. */

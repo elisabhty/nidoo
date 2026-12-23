@@ -20,7 +20,7 @@ export type Niveau = 'bebe' | 'maternelle' | 'primaire' | 'college' | 'lycee'
  *  en formation » (le nom est resté, pour les réponses déjà gardées) ; « enfants » : je m'occupe d'un ou plusieurs enfants. */
 export type Journee = 'travail' | 'etudes' | 'reconversion' | 'maison' | 'retraite' | 'enfants' | 'primaire' | 'college' | 'lycee'
 export type Role = 'cree' | 'rejoint'
-export type Page = 'famille' | 'moi' | 'plannings' | 'allergies' | 'gouts' | 'contacts' | 'debut' | 'voix' | 'position' | 'notifs'
+export type Page = 'famille' | 'moi' | 'plannings' | 'allergies' | 'gouts' | 'contacts' | 'debut' | 'voix' | 'siri' | 'position' | 'notifs'
 
 /** Un enfant annoncé, qui arrivera avec son téléphone : il n'est pas créé ici (il le serait deux fois). */
 export type Attendu = { id: string; prenom: string; niveau: Niveau }
@@ -67,14 +67,15 @@ export function monEmploiDuTemps(j: readonly Journee[]): { titre: string; detail
   return null
 }
 
-/** L'ordre des pages. Les trois dernières ne font qu'une histoire, « La maison s'éveille » (Elisa, 22 déc. : « prendre en
- *  compte les autorisations, micro, position, etc. […] vraiment immersif ») : ce qu'on dit à sa maison (le micro) monte
+/** L'ordre des pages. Les quatre dernières ne font qu'une histoire, « La maison s'éveille » (Elisa, 22 déc. : « prendre en
+ *  compte les autorisations, micro, position, etc. […] vraiment immersif ») : ce qu'on dit à sa maison (le micro), et même
+ *  de loin, sans ouvrir l'appli (Siri, 23 déc. : « sur l'onboarding, pour qu'il l'autorise »), monte
  *  au ciel, le vrai, celui d'ici (la position), et redescend allumer la lanterne (les notifications). */
-const ORDRE: readonly Page[] = ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'contacts', 'debut', 'voix', 'position', 'notifs']
-export const EVEIL: readonly Page[] = ['voix', 'position', 'notifs']
+const ORDRE: readonly Page[] = ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'contacts', 'debut', 'voix', 'siri', 'position', 'notifs']
+export const EVEIL: readonly Page[] = ['voix', 'siri', 'position', 'notifs']
 
 /** Les pages, dans l'ordre. Elles ne se montrent que si elles ont quelque chose à demander. */
-export function pagesDe(o: { role: Role; enfant: boolean; plannings: boolean; cuisineFaite: boolean }): Page[] {
+export function pagesDe(o: { role: Role; enfant: boolean; plannings: boolean; cuisineFaite: boolean; /** cette version de l'appli sait parler à Siri */ siri?: boolean }): Page[] {
   const non: (Page | false)[] = [
     // celui qui rejoint ne refait pas la maison : elle est déjà remplie par celle qui l'a créée
     o.role !== 'cree' && 'famille',
@@ -83,6 +84,7 @@ export function pagesDe(o: { role: Role; enfant: boolean; plannings: boolean; cu
     (o.role !== 'cree' || o.cuisineFaite) && 'gouts',
     // un enfant ne tient pas les contacts d'urgence de la maison
     o.enfant && 'contacts',
+    !o.siri && 'siri',
   ]
   return ORDRE.filter((p) => !non.includes(p))
 }
@@ -105,7 +107,7 @@ const DEJA: Record<Role, number> = { cree: 8, rejoint: 6 }
 const PREVUES: Record<Role, number> = { cree: 10, rejoint: 6 }
 /** La barre de lumière pendant la création, de 0 à 1 : la même que celle des questions qui suivent, elle ne repart pas de
  *  zéro (Elisa, 17 déc. : « pas homogène »). */
-export const avance = (role: Role, faites: number) => Math.min(faites, DEJA[role]) / (DEJA[role] + PREVUES[role])
+export const avance = (role: Role, faites: number, siri = false) => Math.min(faites, DEJA[role]) / (DEJA[role] + PREVUES[role] + (siri ? 1 : 0))
 /** Où on en est, en vrai : les étapes faites sur toutes les étapes (création comprise). `faites` : les pages passées. */
 export const pourcentage = (role: Role, pages: number, faites: number) => Math.round((100 * (DEJA[role] + Math.min(faites, pages))) / (DEJA[role] + pages))
 
@@ -116,7 +118,7 @@ export function resumeInstallation(o: {
   proches: readonly string[]; attendus: readonly string[]; plannings: number
   /** null : les repas n'ont pas été réglés */
   repas: { allergies: readonly string[]; regimes: readonly string[]; evites: number } | null
-  notifs: boolean; position: boolean; contact: string | null; /** dite à voix haute à sa maison */ dite?: string | null
+  notifs: boolean; position: boolean; siri?: boolean; contact: string | null; /** dite à voix haute à sa maison */ dite?: string | null
 }): string[] {
   const l = ['Ton profil et ton personnage']
   if (o.proches.length) l.push(`Ta famille\u00a0: ${o.proches.length > 3 ? `${o.proches.length + 1} personnes` : `toi, ${enListe(o.proches)}`}`)
@@ -132,6 +134,7 @@ export function resumeInstallation(o: {
     if (!allergies.length && !regimes.length && !evites) l.push('Repas\u00a0: on mange de tout')
   }
   if (o.dite) l.push(`Ta première tâche\u00a0: ${o.dite}`)
+  if (o.siri) l.push('Siri remplit ta liste de courses')
   if (o.notifs) l.push('Tes rappels sont activés')
   if (o.position) l.push('Ta place sur la carte')
   if (o.contact) l.push(`En cas d’urgence\u00a0: ${o.contact}`)

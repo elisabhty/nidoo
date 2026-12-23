@@ -29,6 +29,8 @@ import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
 import { SuiviAgenda } from './components/agendaTelephone'
 import { SuiviSiri } from './components/siri'
+import { OUVRIR_SIRI } from './lib/siri'
+import { SiriSeul } from './screens/Eveil'
 import { enfantsDe } from './components/cours'
 import { lireInstallation, preparerInstallation, reprendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
@@ -521,6 +523,13 @@ export default function App() {
   if (nid === 'seul' && !arrivee && state && porteDAbord) setArrivee({ prenom: state.me.display_name.split(' ')[0], maison: state.family.name })
   if (!nid && arrivee) setArrivee(null)
   const auNid = !!nid && nid !== 'ouvert'
+  // « Dis Siri » en plein écran, pour ceux dont la maison est déjà installée (l'idée de la page Courses)
+  const [siriSeul, setSiriSeul] = useState(false)
+  useEffect(() => {
+    const ouvrir = () => setSiriSeul(true)
+    window.addEventListener(OUVRIR_SIRI, ouvrir)
+    return () => window.removeEventListener(OUVRIR_SIRI, ouvrir)
+  }, [])
   const installer = () => {
     if (!state) return
     if (lireInstallation(state.family.id)) reprendreInstallation(state.family.id)
@@ -664,6 +673,7 @@ export default function App() {
             }} />}
             {guide && !installe && !nid && <Guide onClose={closeGuide} />}
             {installe && <Installation key={`installation-${maison}`} aLaSuite={aLaSuite} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
+            {siriSeul && !installe && !nid && <SiriSeul onClose={() => setSiriSeul(false)} />}
             {nid && maison && state && <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'}
               arrivee={arrivee ?? undefined}
               onOuvre={() => {

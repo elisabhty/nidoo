@@ -42,7 +42,9 @@ test('seules les pages utiles se montrent', () => {
   // celui qui rejoint ne refait pas la maison ; un enfant ne tient pas les contacts d'urgence
   assert.deepEqual(I.pagesDe({ ...tout, role: 'rejoint', enfant: true }), ['moi', 'plannings', 'debut', 'voix', 'position', 'notifs'])
   assert.deepEqual(I.pagesDe({ ...tout, plannings: false, cuisineFaite: true }), ['famille', 'moi', 'contacts', 'debut', 'voix', 'position', 'notifs'])
-  assert.deepEqual(I.EVEIL, I.pagesDe(tout).slice(-3))
+  // une appli qui sait parler à Siri le propose juste après la voix ; les autres n’en voient rien
+  assert.deepEqual(I.EVEIL, I.pagesDe({ ...tout, siri: true }).slice(-4))
+  assert.equal(I.pagesDe(tout).includes('siri'), false)
 })
 
 test('la page d’après, même si celle où l’on était a disparu', () => {
@@ -161,10 +163,10 @@ test('un rendez-vous du téléphone devient un événement de Nidoo', () => {
 })
 
 test('la barre est la même du début à la fin : les questions de la maison repartent où la création s’arrête', () => {
-  for (const [role, pages, etapes] of [['cree', 10, 8], ['rejoint', 6, 6]]) {
-    assert.equal(I.avance(role, 0), 0)
-    for (let k = 1; k <= etapes; k++) assert.ok(I.avance(role, k) > I.avance(role, k - 1))
-    assert.equal(Math.round(100 * I.avance(role, etapes)), I.pourcentage(role, pages, 0))
+  for (const [role, pages, etapes, siri] of [['cree', 10, 8, false], ['rejoint', 6, 6, false], ['cree', 11, 8, true], ['rejoint', 7, 6, true]]) {
+    assert.equal(I.avance(role, 0, siri), 0)
+    for (let k = 1; k <= etapes; k++) assert.ok(I.avance(role, k, siri) > I.avance(role, k - 1, siri))
+    assert.equal(Math.round(100 * I.avance(role, etapes, siri)), I.pourcentage(role, pages, 0))
     // une page de moins que prévu (pas d'emploi du temps, les notifications déjà données) : elle ne recule pas
     assert.ok(I.pourcentage(role, pages - 1, 0) >= I.pourcentage(role, pages, 0))
   }

@@ -2,7 +2,7 @@
 // se pose dans la liste), l'autorisation d'Apple, et la phrase la plus courte. Ouvert depuis Réglages et depuis Courses.
 import { Check, ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { select, success, tap } from '../lib/haptic'
+import { choc, select, success, tap } from '../lib/haptic'
 import { pont } from '../lib/pont'
 import { ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
@@ -54,7 +54,7 @@ const Mots = ({ texte, depart }: { texte: string; depart: number }) => (
 )
 
 /** La scène : la phrase se dit, Siri répond, l'article se pose. */
-function Scene({ e, onFini }: { e: Exemple; onFini: () => void }) {
+function Scene({ e, onFini, main }: { e: Exemple; onFini: () => void; /** choisi du doigt : la phrase se sent dans la main */ main: boolean }) {
   const dire = (t: string) => t.split(' ').length * PAR_MOT
   const finDit = 250 + dire(e.dit)
   const debutSuite = finDit + 900
@@ -64,10 +64,11 @@ function Scene({ e, onFini }: { e: Exemple; onFini: () => void }) {
     const t = [
       window.setTimeout(() => setParle(false), finDit),
       ...(e.suite ? [window.setTimeout(() => setParle(true), debutSuite), window.setTimeout(() => setParle(false), finTout)] : []),
+      ...(main ? [...e.dit.split(' ').map((_, i) => window.setTimeout(select, 250 + i * PAR_MOT)), ...(e.suite ?? '').split(' ').filter(Boolean).map((_, i) => window.setTimeout(select, debutSuite + 200 + i * PAR_MOT)), ...e.articles.map((_, i) => window.setTimeout(choc, finTout + 640 + i * 160))] : []),
       window.setTimeout(onFini, finTout + 3400),
     ]
     return () => t.forEach((x) => window.clearTimeout(x))
-  }, [e, finDit, debutSuite, finTout, onFini])
+  }, [e, finDit, debutSuite, finTout, onFini, main])
   return (
     <>
       <div className="flex items-start gap-2.5">
@@ -132,7 +133,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="Dis Siri" onClose={onClose} footer={etat === 'demander' ? <Btn disabled={attend} onClick={() => void autoriser()}>Autoriser Siri</Btn> : <Btn onClick={onClose}>{etat === 'oui' ? 'C’est prêt' : 'Compris'}</Btn>}>
       <p className="text-sous text-brume">Ajoute à la liste sans ouvrir Nidoo : en cuisine, en voiture, les mains prises.</p>
       <div className="mt-4 flex min-h-[236px] flex-col rounded-[24px] bg-teinte-doux p-4" role="img" aria-label={`Exemple : « Dis Siri, ${EXEMPLES[n].dit} »`}>
-        <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} />
+        <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} main={!seul} />
       </div>
       <div className="mt-3 grid grid-cols-3 gap-1.5" role="group" aria-label="Exemples">
         {EXEMPLES.map((e, i) => (

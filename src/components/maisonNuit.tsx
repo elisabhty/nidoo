@@ -13,15 +13,20 @@ const FENETRES: Record<HouseType, readonly (readonly [number, number, number, nu
   chalet: [[57.5, 59, 75, 77], [32.5, 35.5, 47.5, 52], [50.5, 35.5, 65.5, 52]],
 }
 
+/** Le milieu de la porte (en % de l'image de la maison). */
+const PORTES: Record<HouseType, readonly [number, number]> = { maison: [48.5, 77], appartement: [53, 81], chalet: [44, 75] }
+
 export type Maison = {
   /** 0 éteinte, 1 tout allumée : chaque fenêtre suit à sa façon, comme les barres d'une musique */ eclairer(force: number, t: number): void
   /** où est la lanterne à l'écran (l'étoile vient s'y poser), et le milieu du toit */ lanterne(): { x: number; y: number }
+  /** où est la porte à l'écran (ce qu'on dit à Siri entre par là) */ porte(): { x: number; y: number }
 }
 
 export const MaisonNuit = forwardRef<Maison, { type: HouseType; compagnon?: string | null; lanterne: boolean; reveillee: boolean; attentive?: boolean }>(function MaisonNuit({ type, compagnon, lanterne, reveillee, attentive }, ref) {
   const vitres = useRef<(HTMLSpanElement | null)[]>([])
   const sol = useRef<HTMLSpanElement>(null)
   const lampe = useRef<HTMLSpanElement>(null)
+  const facade = useRef<HTMLSpanElement>(null)
   useImperativeHandle(ref, () => ({
     eclairer(force, t) {
       const n = FENETRES[type].length
@@ -39,6 +44,10 @@ export const MaisonNuit = forwardRef<Maison, { type: HouseType; compagnon?: stri
       const r = lampe.current?.getBoundingClientRect()
       return r ? { x: r.left + r.width * 0.5, y: r.top + r.height * 0.49 } : { x: 0, y: 0 }
     },
+    porte() {
+      const r = facade.current?.getBoundingClientRect(), [x, y] = PORTES[type]
+      return r ? { x: r.left + (r.width * x) / 100, y: r.top + (r.height * y) / 100 } : { x: 0, y: 0 }
+    },
   }), [type])
   // les images de jour, prêtes avant le réveil
   useEffect(() => { for (const x of [`maison-${type}`, 'accueil/ile', 'deco-lanterne', 'deco-arbre', 'deco-fleurs']) new Image().src = `./art/${x}.webp` }, [type])
@@ -53,7 +62,7 @@ export const MaisonNuit = forwardRef<Maison, { type: HouseType; compagnon?: stri
       <span className="mn-terre">{deux('ile', 'accueil/ile')}</span>
       <span ref={sol} className="mn-sol" />
       <span className="mn-arbre">{deux('deco-arbre', 'deco-arbre')}</span>
-      <span className="mn-maison">
+      <span ref={facade} className="mn-maison">
         {deux(`maison-${type}`, `maison-${type}`)}
         {FENETRES[type].map(([g, h, d, b], i) => (
           <span key={i} ref={(e) => { vitres.current[i] = e }} className="mn-vitre">

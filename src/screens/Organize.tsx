@@ -22,8 +22,8 @@ import { MenusSemaine } from '../components/menus'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
-import { IdeeSiri, SiriSheet } from '../components/siri'
-import { ideeSiriVue, siriPossible, vuIdeeSiri } from '../lib/siri'
+import { IdeeSiri } from '../components/siri'
+import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
 import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
@@ -771,7 +771,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [histo, setHisto] = useState<'recents' | 'frequents' | null>(null)
   const [tousRayons, setTousRayons] = useState(false)
   // « Dis Siri, ajoute une mangue » : l'idée se montre une fois, si cet iPhone sait le faire
-  const [siri, setSiri] = useState(false)
   const [ideeSiri, setIdeeSiri] = useState(() => siriPossible() && !ideeSiriVue())
   const rangerSiri = () => (vuIdeeSiri(), setIdeeSiri(false))
   const [replies, setReplies] = useState<string[]>(lireReplies)
@@ -1949,7 +1948,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   </button>
                 ))}
               </div>
-              <Volet ouvert={ideeSiri}><IdeeSiri onOuvrir={() => setSiri(true)} onFermer={rangerSiri} /></Volet>
+              <Volet ouvert={ideeSiri}><IdeeSiri onOuvrir={() => (montrerSiri(), rangerSiri())} onFermer={rangerSiri} /></Volet>
               <Volet ouvert={suggestionsOuvertes} guider="contenu">
               <div id="course-suggestions" className="pt-2">
                 {tuiles.length > 0 && (
@@ -2541,7 +2540,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           )
         })()}
         {/* tous les rayons : on touche ce qu'il faut, on retouche pour l'enlever (avec sa quantité, si on le remet) */}
-        {actif && siri && !tache && <SiriSheet onClose={() => (setSiri(false), rangerSiri())} />}
         {actif && tousRayons && !tache && (
           <RayonsSheet onClose={() => setTousRayons(false)} dansLaListe={dansLaListe}
             onPrendre={(nom) => {

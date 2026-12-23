@@ -27,6 +27,7 @@ import { garderDernier, lireDernier, oublierMaison } from '../lib/dernierCompte'
 import { coeurs, confettis, petille } from '../lib/fete'
 import { choc, select as cran, success, tap, warn } from '../lib/haptic'
 import { avance, preparerInstallation } from '../lib/installation'
+import { siriPossible } from '../lib/siri'
 import { invitationEnAttente, lienVersAppli, oublierInvitation, retenirDemande, SITE_SUR_IPHONE, useInvitationRecue, type InvitationRecue } from '../lib/invitationRecue'
 import { encodeLook, lookOf, randomLook, type Look } from '../lib/look'
 import { FENETRES } from '../lib/maisonNuit'
@@ -959,7 +960,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const reponses = etapes.filter((s) => s !== 'compte').length
   const apres: Partial<Record<Step, number>> = { compte: reponses - 0.4, connexion: reponses, construction: reponses + 0.3, revele: reponses + 0.3, humeur: reponses + 0.6, invite: reponses + 1 }
   const fait = correction ? reponses : apres[step] ?? rang
-  const part = DECOUVERTE.includes(step) ? null : onCancel ? (step === 'invite' ? 1 : rang / etapes.length) : avance(role, fait)
+  const part = DECOUVERTE.includes(step) ? null : onCancel ? (step === 'invite' ? 1 : rang / etapes.length) : avance(role, fait, siriPossible())
   const pas = flow.includes(step) ? flow.indexOf(step) : flow.length + (step === 'invite' ? 2 : step === 'humeur' ? 1 : 0)
 
   const codeInvitation = { label: 'J’ai un code d’invitation', icone: <KeyRound aria-hidden="true" />, go: () => { tap(); avantCode.current = step; setPath('rejoindre'); aller('code') } }

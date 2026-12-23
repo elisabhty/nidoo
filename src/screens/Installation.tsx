@@ -5,7 +5,7 @@
 // fermer l'appli ne perd rien, on reprend à la même page. Les règles (quelles pages, qui remplit quel emploi du temps)
 // sont dans lib/installation.ts.
 //
-// Les trois dernières pages (la voix, le ciel, le signe) sont une seule scène, « La maison s'éveille » (Eveil.tsx) : c'est
+// Les quatre dernières pages (la voix, Siri, le ciel, le signe) sont une seule scène, « La maison s'éveille » (Eveil.tsx) : c'est
 // là que l'iPhone demande le micro, la position et les notifications.
 import {
   Baby, Backpack, BookOpen, Briefcase, CalendarPlus, CalendarSync, Check, ChevronRight, GraduationCap, Heart, House, MapPin, Phone, Plus, School, Send,
@@ -38,6 +38,7 @@ import { encodeLook, lookOf, randomLook } from '../lib/look'
 import { reponseNotifications } from '../lib/notifications'
 import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
 import { PERSOS, persoOf } from '../lib/persos'
+import { siriPossible, vuIdeeSiri } from '../lib/siri'
 import { enCours as partageEnCours } from '../lib/positions'
 import { shareInvite } from '../lib/share'
 import { useHome } from '../lib/store'
@@ -297,7 +298,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
 
   // l'ordre se fixe en arrivant sur la page : cocher ne fait pas bouger les lignes sous le doigt
   const reponsesJournees = useMemo(() => (jeSuisEnfant ? JOURNEES_ENFANT : journeesDans([...(persoOf(lookOf(moi.avatar, moi.id)).s ? ['retraite' as const] : []), ...(d.journees.includes('enfants') ? ['enfants' as const] : [])])), [d.page, jeSuisEnfant]) // eslint-disable-line react-hooks/exhaustive-deps
-  const pages = pagesDe({ role: d.role, enfant: jeSuisEnfant, plannings: pourMoi || sesEnfants, cuisineFaite: cuisineFaite === true })
+  const pages = pagesDe({ role: d.role, enfant: jeSuisEnfant, plannings: pourMoi || sesEnfants, cuisineFaite: cuisineFaite === true, siri: siriPossible() })
   const page = pages.includes(d.page) ? d.page : pageVoisine(pages, d.page, 1) ?? 'debut'
   const rang = pages.indexOf(page)
 
@@ -307,6 +308,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const jePartage = state.positions.some((x) => x.member_id === moi.id && partageEnCours(x))
   // « La maison s'éveille » est passée : ce qui suit reste dans le même ciel, sans fondu
   const [eveillee, setEveillee] = useState(false)
+  const [siriOk, setSiriOk] = useState(false)
 
   // les contacts d'urgence
   const [contacts, setContacts] = useState<ContactUrgence[]>(lireContacts)
@@ -437,7 +439,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
       attendus: attendus.map((a) => a.prenom),
       plannings: [...aRemplir, ...leursComptes].filter(rempli).length,
       repas: cuisine.prefs.fait || cuisine.prefs.allergies.length ? { allergies: noms(cuisine.prefs.allergies, ALLERGENES), regimes: noms(cuisine.prefs.regimes, REGIMES_MAISON), evites: cuisine.prefs.eviter.length } : null,
-      notifs: reponseNotifications() === 'oui', position: jePartage, contact: contacts[0]?.nom ?? null, dite: d.dite?.titre ?? null,
+      notifs: reponseNotifications() === 'oui', position: jePartage, siri: siriOk, contact: contacts[0]?.nom ?? null, dite: d.dite?.titre ?? null,
     })
     return (
       <Parcours {...commun} fond={eveillee && <Matin />} liste etape="fin" pas={depart + pages.length + 1} part={null} pied={arrive ? { label: nid ? 'Continuer' : 'Entrer dans la maison', go: () => (tap(), onFini()) } : null}>
@@ -449,11 +451,11 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
     )
   }
 
-  if (page === 'voix' || page === 'position' || page === 'notifs')
+  if (page === 'voix' || page === 'siri' || page === 'position' || page === 'notifs')
     return (
       <Eveil scene={page} pas={depart + rang + 1} part={pourcentage(d.role, pages.length, rang) / 100} partTexte={`Étape ${rang + 1} sur ${pages.length}`}
         retour={() => (setEveillee(true), aller(-1))} suite={() => (setEveillee(true), aller(1))} dite={d.dite ?? null} onDite={(dite) => changer((x) => ({ ...x, dite }))}
-        pays={pays} onPays={() => confirmerPays(pays)} choisirPays={() => setFeuille({ k: 'pays' })}
+        pays={pays} onPays={() => confirmerPays(pays)} choisirPays={() => setFeuille({ k: 'pays' })} onSiri={(oui) => { setSiriOk(oui); if (oui) vuIdeeSiri() }}
         feuilles={feuille?.k === 'pays' && <PaysSheet pays={pays} onChoisir={confirmerPays} onClose={fermer} />} />
     )
 

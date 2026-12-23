@@ -1,15 +1,17 @@
 // « La maison s'éveille » (Elisa, 22 déc. : « améliore l'onboarding en prenant en compte les autorisations, micro,
 // position, etc., pour faire quelque chose de vraiment immersif, incroyable, jamais vu »). La fin de l'installation : une
-// seule scène, trois moments, et chaque question d'iOS arrive quand on vient de toucher à ce qu'elle permet.
+// seule scène, quatre moments, et chaque question d'iOS arrive quand on vient de toucher à ce qu'elle permet.
 //   1. La voix (le micro) : la maison est éteinte. On lui dit une chose à ne pas oublier ; ses fenêtres s'allument au
 //      rythme de la voix. La phrase est comprise (le jour, la personne), devient sa première tâche, puis une étoile.
-//   2. Le ciel (la position) : la voûte file et s'arrête sur le vrai ciel d'ici, à cette heure (lib/ciel). On le tourne
+//   2. De loin (Siri, 23 déc. : EveilSiri.tsx) : trois choses flottent dans la nuit ; dites à Siri, elles tombent dans la
+//      maison sans ouvrir l'appli. Autorisé, on l'essaie pour de vrai, et ce qu'on a dit arrive sous nos yeux.
+//   3. Le ciel (la position) : la voûte file et s'arrête sur le vrai ciel d'ici, à cette heure (lib/ciel). On le tourne
 //      du doigt. Sa place sur la carte de la famille est un choix à part, juste dessous.
-//   3. Le signe (les notifications) : l'étoile redescend dans la lanterne, la maison se réveille en couleurs, et le
+//   4. Le signe (les notifications) : l'étoile redescend dans la lanterne, la maison se réveille en couleurs, et le
 //      premier signe est une vraie notification, avec ce qu'on lui a dit au début.
 // Un « non » ne ferme aucune porte : on écrit au lieu de parler, on voit le ciel de son pays, la lanterne reste douce.
 // (Un seul bouton avant chaque question d'iOS, sans « Plus tard » à côté : Apple refuse une page qui en détourne.)
-import { Bell, Check, MapPin, Mic, PenLine, RotateCcw, Sparkles } from 'lucide-react'
+import { Bell, Check, MapPin, Mic, PenLine, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MaisonNuit, type Maison } from '../components/maisonNuit'
 import { usePartager } from '../components/ouEst'
@@ -18,12 +20,13 @@ import { Switch } from '../components/ui'
 import { devinerCategorie } from '../lib/categoriesTaches'
 import { Moteur, type CielPose } from '../lib/ciel/moteur'
 import { CIEL_DU_PAYS, direction } from '../lib/ciel/voute'
+import { lireArticle } from '../lib/courses'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { select, success, tap } from '../lib/haptic'
 import type { Installation } from '../lib/installation'
 import { autorisation, lirePosition, messagePosition, PositionErreur, POSITION_DEMO, type Autorisation } from '../lib/localisation'
 import { demanderNotifications, premierSigne } from '../lib/notifications'
-import { dansLePays, deVille } from '../lib/pays'
+import { dansLePays, deVille, paysDuTelephone } from '../lib/pays'
 import { lirePhrase, phraseComprise } from '../lib/phrase'
 import { isoDe } from '../lib/moisGrille'
 import { useTachesRepetees } from '../lib/repeter'
@@ -32,16 +35,20 @@ import { enCours as partageEnCours } from '../lib/positions'
 import { planifierRappels, rappelParDefaut, reglerRappelParDefaut } from '../lib/rappelsEvenements'
 import { planifierRappelsTaches } from '../lib/rappelsTaches'
 import { planifierRituels } from '../lib/rituels'
+import { autorisationSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { jouer, note, precharger } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Pays } from '../lib/telephone'
+import { SiriArrive, SiriCiel, SiriEssai } from './EveilSiri'
 import './eveil.css'
 
-export type Scene = 'voix' | 'position' | 'notifs'
+export type Scene = 'voix' | 'siri' | 'position' | 'notifs'
 type Dite = NonNullable<Installation['dite']>
 /** ce qu'on dit à la maison : au repos, iOS demande, elle écoute, c'est compris, on écrit, la phrase s'envole, gardée */
 type Voix = 'repos' | 'demande' | 'ecoute' | 'compris' | 'ecrire' | 'envol' | 'gardee'
 type Ciel = 'repos' | 'cherche' | 'file' | 'pose'
+/** Siri : elle montre, iOS demande, accordé (on essaie), refusé */
+type Loin = 'repos' | 'demande' | 'oui' | 'non'
 type Signe = 'repos' | 'demande' | 'tombe' | 'oui' | 'non' | 'web'
 
 const calme = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -49,14 +56,16 @@ const attendre = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 const NB = '\u00a0'
 const EXEMPLES = ['Appeler le dentiste demain', 'Sortir les poubelles ce soir', 'Acheter un cadeau pour Mamie samedi']
 
-export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite, pays, onPays, choisirPays, feuilles }: {
-  scene: Scene; part: number; partTexte: string; pas: number
+export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite, pays, onPays, choisirPays, onSiri, seul = false, feuilles }: {
+  scene: Scene; part: number | null; partTexte?: string; pas: number
   retour: () => void; suite: () => void
   dite: Dite | null; onDite: (d: Dite) => void
   pays: Pays; /** le pays affiché est le bon : on le garde */ onPays: () => void; choisirPays: () => void
+  /** Siri a le droit d'écrire dans la liste */ onSiri?: (oui: boolean) => void
+  /** hors de l'installation : cette scène seule, à refermer */ seul?: boolean
   feuilles?: ReactNode
 }) {
-  const { state, run, api } = useHome()
+  const { state, run, api, reload } = useHome()
   const moi = state.me
   const prenom = moi.display_name.split(' ')[0]
   const toile = useRef<HTMLCanvasElement>(null)
@@ -83,6 +92,12 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   const phrase = useMemo(() => (mots.trim() ? lirePhrase(mots, { membres: state.members, moi: moi.id, repete: repeteOk }, 'tache') : null), [mots, state.members, moi.id, repeteOk])
   const compris = phrase ? phraseComprise(phrase, (id) => (id === moi.id ? 'toi' : state.members.find((m) => m.id === id)?.display_name ?? ''), 'tache') : ''
   const parole = useRef<HTMLParagraphElement>(null)
+
+  // ───── de loin (Siri) ─────
+  const [loin, setLoin] = useState<Loin>('repos')
+  const [accordSiri, setAccordSiri] = useState<'oui' | 'non' | 'demander' | null>(null)
+  /** ce qui vient d'être dit à Siri pour de vrai, et qui est arrivé dans la liste */
+  const [venu, setVenu] = useState<string | null>(null)
 
   // ───── le ciel ─────
   const [ciel, setCiel] = useState<Ciel>('repos')
@@ -138,8 +153,9 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // la lumière des fenêtres : elle suit la voix, puis reste
-  const etat = useRef({ voix, scene, reveillee, mots: mots.length })
-  etat.current = { voix, scene, reveillee, mots: mots.length }
+  const entendue = loin === 'oui' || !!venu
+  const etat = useRef({ voix, scene, reveillee, entendue, mots: mots.length })
+  etat.current = { voix, scene, reveillee, entendue, mots: mots.length }
   useEffect(() => {
     let n = 0, force = 0, avant = 0
     const tour = (t: number) => {
@@ -149,7 +165,8 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       const { voix: v, scene: s, reveillee: r } = etat.current
       souffle.current *= Math.exp(-dt / 330)
       const respire = 0.03 * Math.sin(t / 900)
-      const vise = s !== 'voix' ? (r ? 1 : 0.52)
+      const vise = s === 'siri' ? (etat.current.entendue ? 0.62 : 0.3) + 0.02 * Math.sin(t / 900) + souffle.current * 0.8
+        : s !== 'voix' ? (r ? 1 : 0.52)
         : v === 'ecoute' ? 0.16 + respire + souffle.current * 0.95
         : v === 'ecrire' ? 0.2 + souffle.current * 0.8 + Math.min(0.3, etat.current.mots * 0.012)
         : v === 'compris' ? 0.78 : v === 'envol' || v === 'gardee' ? 0.95
@@ -183,7 +200,9 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     const m = moteur.current, c = toile.current
     if (!m || !c || !pret || !dite || scene === 'voix') return
     if (scene === 'notifs' && signe === 'repos') void m.envoler(null, { x: c.offsetWidth * 0.85, y: c.offsetHeight * 0.475 }, 34, 1500)
-    if (scene === 'position') m.placerOr(placeLibre())
+    // de loin : elle se range près du toit, elle laisse la place à ce qui flotte
+    if (scene === 'siri') void m.envoler(null, { x: c.offsetWidth * 0.9, y: c.offsetHeight * 0.5 }, 30, 1500)
+    if (scene === 'position') void m.envoler(null, placeLibre(), 24, 1200)
   }, [scene, pret]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ═════ 1. la voix ═════
@@ -279,7 +298,45 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     if (sceneVue.current === 'voix') suite()
   }
 
-  // ═════ 2. le ciel ═════
+  // ═════ 2. de loin ═════
+  const items = useRef(state.items)
+  items.current = state.items
+  const porte = () => maison.current?.porte() ?? { x: 0, y: 0 }
+  const poser = (p: { x: number; y: number }) => {
+    souffle.current = 1
+    moteur.current?.eclater(dansLeCiel(p), 20)
+  }
+  useEffect(() => {
+    if (scene !== 'siri') return
+    let la = true
+    void autorisationSiri().then((a) => { if (la) setAccordSiri(a) }, () => { if (la) setAccordSiri('non') })
+    // dite pour de vrai pendant qu'on est là : elle arrive sous nos yeux (par le serveur, ou gardée dans l'iPhone)
+    const avant = new Set(items.current.map((i) => i.id))
+    const t = window.setInterval(() => {
+      const neuf = items.current.find((i) => i.kind === 'course' && i.created_by === moi.id && !avant.has(i.id))
+      if (neuf) return (window.clearInterval(t), setVenu(lireArticle(neuf.title).nom))
+      void ramasserSiri(api, state.family.id, moi.id, items.current).then((l) => (l.length ? reload() : undefined), () => undefined)
+    }, 1300)
+    return () => { la = false; window.clearInterval(t) }
+  }, [scene]) // eslint-disable-line react-hooks/exhaustive-deps
+  const autoriserSiri = async () => {
+    if (loin !== 'repos') return
+    // déjà répondu un autre jour : iOS ne redemande pas, l'histoire continue
+    if (accordSiri !== 'demander') return (onSiri?.(accordSiri === 'oui'), suite())
+    tap()
+    setLoin('demande')
+    const r = await autorisationSiri(true).catch(() => 'non' as const)
+    if (!vivant.current) return
+    setAccordSiri(r)
+    setLoin(r === 'oui' ? 'oui' : 'non')
+    onSiri?.(r === 'oui')
+    if (r !== 'oui') return
+    success()
+    jouer('etoiles', 0.5)
+    poser(porte())
+  }
+
+  // ═════ 3. le ciel ═════
   const montrer = async (lat: number, lon: number, nom: string | null, vrai: boolean, raison: string | null, deja = false) => {
     const m = moteur.current
     if (!m) return
@@ -364,7 +421,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     onPointerCancel: () => { doigt.current = null; moteur.current?.lacher() },
   }
 
-  // ═════ 3. le signe ═════
+  // ═════ 4. le signe ═════
   // Ce qu'elle rappellera vraiment (rappelsRegles.ts) : ma tâche, le matin de son jour, à 9 h. Sans jour, pour un autre,
   // ou passé 9 h aujourd'hui, le premier signe à venir est la question du jour, à 19 h (rituels.ts).
   const quandDite = dite?.jour ? phraseComprise({ ...lirePhrase('', { membres: [], moi: '' }, 'tache'), jour: dite.jour }, () => '', 'tache') : ''
@@ -410,7 +467,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     return () => window.clearInterval(t)
   }, [scene, voix])
   const heure = (d: Date) => `${d.getHours()}${' '}h`
-  const accord = scene === 'voix' ? `${NATIF_IOS ? 'Ton iPhone te demandera ton accord. ' : ''}Elle n’écoute que quand tu touches le bouton.` : NATIF_IOS ? 'Ton iPhone te demandera ton accord.' : null
+  const accord = scene === 'voix' ? `${NATIF_IOS ? 'Ton iPhone te demandera ton accord. ' : ''}Elle n’écoute que quand tu touches le bouton.` : NATIF_IOS || (scene === 'siri' && siriPossible()) ? 'Ton iPhone te demandera ton accord.' : null
 
   const texte = ((): { cle: string; titre: ReactNode; sous?: ReactNode } => {
     if (scene === 'voix') switch (voix) {
@@ -422,6 +479,12 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       case 'compris': case 'envol': return { cle: 'v-ecoute', titre: '', sous: voix === 'compris' ? [compris, !phrase?.qui.length && (compris ? 'pour toute la maison' : 'Pour toute la maison')].filter(Boolean).join(' · ') : '' }
       case 'ecrire': return { cle: 'v-ecrire', titre: 'Écris-le-lui', sous: sansMicro ? `Sans le micro, elle lit très bien aussi.${NATIF_IOS ? ' Tu pourras l’autoriser dans les Réglages de l’iPhone.' : ''}` : 'Une chose à ne pas oublier : elle s’en souviendra.' }
       case 'gardee': return { cle: 'v-gardee', titre: 'Elle s’en souviendra', sous: dite ? `« ${dite.titre} »` : '' }
+    }
+    if (scene === 'siri') {
+      if (venu) return { cle: 'l-venu', titre: <><em>{venu}</em>, c’est noté</>, sous: 'Voilà, c’est aussi simple que ça.' }
+      if (loin === 'oui') return { cle: 'l-oui', titre: 'Siri connaît ta maison', sous: 'Essaie tout de suite, à voix haute.' }
+      if (loin === 'non') return { cle: 'l-non', titre: 'Pas de souci', sous: 'Tu peux changer d’avis dans les Réglages de l’iPhone.' }
+      return { cle: 'l', titre: seul ? 'Ta maison t’entend' : 'Elle t’entend de loin', sous: 'Les mains dans la farine ? Dis-\u2060le à Siri, sans ouvrir Nidoo.' }
     }
     if (scene === 'position') {
       if (ciel === 'repos' || ciel === 'cherche') return { cle: 'c', titre: 'Et toi, tu es où ?', sous: 'Pour lever le vrai ciel au-dessus de ta maison, et te donner ta place sur la carte de la famille.' }
@@ -454,6 +517,9 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       case 'envol': return null
       case 'gardee': return { label: 'Continuer', go: suite }
     }
+    if (scene === 'siri') return loin === 'demande' ? { label: 'Un instant…', attente: true, icone: null, go: () => undefined }
+      : loin === 'repos' ? { label: 'Continuer', icone: accordSiri === 'demander' ? <Mic aria-hidden="true" /> : undefined, ok: accordSiri !== null, go: () => void autoriserSiri() }
+      : { label: seul ? 'C’est compris' : 'Continuer', go: suite }
     if (scene === 'position') return ciel === 'repos' || ciel === 'cherche'
       ? { label: ciel === 'cherche' ? 'On te cherche…' : 'Continuer', attente: ciel === 'cherche', icone: ciel === 'cherche' ? null : <MapPin aria-hidden="true" />, go: () => void chercher() }
       : ciel === 'file' ? null
@@ -463,17 +529,17 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       : { label: 'Continuer', go: suite }
   })()
 
-  const avecAccord = !!accord && ((scene === 'voix' && voix === 'repos') || (scene === 'position' && ciel === 'repos') || (scene === 'notifs' && signe === 'repos'))
+  const avecAccord = !!accord && ((scene === 'voix' && voix === 'repos') || (scene === 'siri' && loin === 'repos' && accordSiri === 'demander') || (scene === 'position' && ciel === 'repos') || (scene === 'notifs' && signe === 'repos'))
   const parlee = voix === 'ecoute' || voix === 'compris' || voix === 'envol'
   return (
     <Parcours parDessus="direct" label="La maison s’éveille" etape="eveil" pas={pas} part={part} partTexte={partTexte} retour={() => { oublierEcoute(); if (scene === 'voix' && (voix === 'ecoute' || voix === 'compris' || voix === 'demande' || (voix === 'ecrire' && !sansMicro))) return (tap(), setMots(''), setVoix('repos')); retour() }}
-      retourLabel="Étape précédente" retourOff={voix === 'envol' || ciel === 'file' || signe === 'tombe'} pied={pied} feuilles={feuilles}
+      retourLabel={seul ? 'Fermer' : 'Étape précédente'} retourIcone={seul ? <X aria-hidden="true" /> : undefined} retourOff={voix === 'envol' || ciel === 'file' || signe === 'tombe'} pied={pied} feuilles={feuilles}
       fond={
         <div className="ev-fond" data-bande={reveillee ? '#4528a6' : '#1a0d4e'} data-scene={scene} data-ciel={ciel} data-reveillee={reveillee || undefined} data-pret={pret || undefined} data-accord={avecAccord || undefined} aria-hidden="true">
           <span className="ev-nuit" />
           <span className="ev-aube" />
           <canvas ref={toile} className="ev-ciel" />
-          <div className="ev-monde"><MaisonNuit ref={maison} type={state.family.house_type} compagnon={state.pet?.species} lanterne={lanterne} reveillee={reveillee} attentive={voix === 'ecoute' || voix === 'demande'} /></div>
+          <div className="ev-monde"><MaisonNuit ref={maison} type={state.family.house_type} compagnon={state.pet?.species} lanterne={lanterne} reveillee={reveillee} attentive={scene === 'siri' || voix === 'ecoute' || voix === 'demande'} /></div>
         </div>
       }>
       <div className="ev" data-scene={scene}>
@@ -498,6 +564,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
             <p ref={parole} className="ev-lu" role="status">{compris ? <><Check aria-hidden="true" /> {compris}</> : ' '}</p>
           </div>
         )}
+        {scene === 'siri' && (venu ? <SiriArrive nom={venu} porte={porte} onPose={poser} /> : loin === 'oui' ? <SiriEssai /> : loin !== 'non' && <SiriCiel pause={loin === 'demande'} porte={porte} onMot={() => { souffle.current = Math.min(1, souffle.current + 0.42) }} onPose={poser} />)}
         {scene === 'notifs' && (signe === 'repos' || signe === 'demande') && <Avis {...promis} quand="bientôt" fantome />}
         {scene === 'notifs' && signe === 'web' && <Avis titre={dite ? 'C’est noté' : `Coucou ${prenom}`} texte={dite ? dite.titre : 'Bienvenue chez toi.'} quand="maintenant" />}
         </div>
@@ -528,6 +595,12 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       </div>
     </Parcours>
   )
+}
+
+/** « Dis Siri », pour ceux qui ont déjà installé leur maison : la même scène, depuis l'idée de la page Courses. */
+export function SiriSeul({ onClose }: { onClose: () => void }) {
+  const fermer = () => (tap(), onClose())
+  return <Eveil scene="siri" seul part={null} pas={1} retour={fermer} suite={fermer} dite={null} onDite={() => undefined} pays={paysDuTelephone()} onPays={() => undefined} choisirPays={() => undefined} />
 }
 
 /** « C'est prêt », juste après : la même lumière du matin, sans la maison. */
