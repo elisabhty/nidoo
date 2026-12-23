@@ -389,7 +389,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           </div>
         )}
       </div>
-      <div ref={boite} className="relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: 'clamp(190px, min(135vw, calc(var(--libre, 100svh) - 400px)), 520px)', touchAction: aMoi ? 'none' : 'pan-y' }}>
+      <div ref={boite} className="tour-boite relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: 'clamp(190px, min(135vw, calc(var(--libre, 100svh) - 400px)), 520px)', touchAction: aMoi ? 'none' : 'pan-y' }}>
         <canvas
           ref={canvas}
           style={{ width: '100%', height: '100%', display: 'block' }}
@@ -427,8 +427,8 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
       )}
       {/* la règle, quand on attend : la place sous la tour, sinon, est aux boutons (tout tient dans l'écran, 12 déc.) */}
       {!aMoi && p.status === 'en_cours' && <p className="mt-3 grid h-[54px] place-items-center text-center text-note text-brume">Celui qui fait tomber une pièce a perdu. On te prévient à ton tour.</p>}
-      {/* la partie finie : la même place en bas, pour que la tour reste où elle était */}
-      {p.status !== 'en_cours' && <div className="mt-3 h-[54px]" aria-hidden="true" />}
+      {/* la partie finie : la même place en bas, pour que la tour reste où elle était, jusqu'à ce que la carte de fin arrive */}
+      {p.status !== 'en_cours' && <div className="fin-range mt-3 h-[54px]" aria-hidden="true" />}
     </div>
   )
 }

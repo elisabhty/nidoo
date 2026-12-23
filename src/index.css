@@ -3274,3 +3274,37 @@ html:not(.grand-texte) .maison-defi-mot .rituel-pivot { min-height: 146px; }
 html.grand-texte .mot-essais { justify-content: flex-start; gap: 10px; }
 html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 @media (prefers-reduced-motion: reduce) { .mot-essais-tete, .mot-essais-appel { animation: none; } }
+/* ── la fin d'un jeu (Elisa, 23 déc. : « juste comme le petit message en bas ») : la carte de Panda se fait sa place sous le
+   plateau, qui remonte d'autant, sans saut ; page plus longue que l'écran, elle reste en vue au bas ── */
+.fin-place { position: sticky; bottom: 6px; z-index: 5; display: grid; grid-template-rows: 1fr; margin: 12px 12px 6px; animation: finPlace 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
+.fin-place .mot-carte { margin: 0; border: 3.5px solid #111; box-shadow: 4px 6px 0 #111; }
+/* la partie finie, ce qui ne sert plus se replie (la consigne, la place du jeton tenu) et le plateau rapetisse juste ce qu'il
+   faut : on le voit en entier au-dessus de la carte */
+.fin-range { transition: height 0.46s cubic-bezier(0.32, 0.72, 0, 1), margin 0.46s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s; }
+.game-room:has(.fin-place) .fin-range { height: 0; margin-block: 0; opacity: 0; overflow: hidden; }
+.game-room:has(.fin-place) .fin-range-gap { margin-top: -12px; }
+.game-room:has(.fin-place) > .ligne-sous:empty { min-height: 0; margin: 0; }
+.game-room > .ligne-sous { transition: min-height 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
+.p4-cadre, .morpion-cadre, .bataille-plateau { transition: max-width 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
+.game-room:has(.fin-place) .morpion-cadre { max-width: clamp(190px, calc(var(--libre) - 453px), 340px); }
+/* (avec le compagnon, le score « Toi 0 · Rusty 1 » garde sa ligne) */
+.game-room:has(.fin-place):has(> .ligne-sous:not(:empty)) .morpion-cadre { max-width: clamp(180px, calc(var(--libre) - 477px), 340px); }
+.game-room:has(.fin-place) .p4-cadre { max-width: clamp(220px, calc(var(--libre) * 1.167 - 525px), 420px); }
+.tour-boite { transition: height 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
+.game-room:has(.fin-place) .tour-boite { height: clamp(150px, calc(var(--libre) - 513px), 520px) !important; }
+.game-room:has(.fin-place) .bataille-plateau { max-width: clamp(190px, calc(var(--libre) - 540px), 360px); }
+/* le symbole suit la taille de sa case */
+.morpion-cadre button > span { width: 62%; max-width: 56px; }
+.morpion-cadre button > span > svg { display: block; width: 100%; height: auto; }
+/* un petit iPhone : le nom de la grille (l'onglet le dit), puis le bandeau du haut (la carte le dit) se replient aussi */
+@media (max-height: 700px) {
+  .plateau-titre { height: 20px; transition: height 0.46s cubic-bezier(0.32, 0.72, 0, 1), margin 0.46s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s; }
+  .game-room:has(.fin-place) .plateau-titre { height: 0; margin: 0; opacity: 0; overflow: hidden; }
+  .game-room:has(.fin-place) .bataille-plateau { max-width: clamp(150px, calc(var(--libre) - 500px), 360px); }
+}
+@media (max-height: 620px) {
+  .game-room > .game-status { max-height: 110px; transition: max-height 0.46s cubic-bezier(0.32, 0.72, 0, 1), padding 0.46s, margin 0.46s, opacity 0.2s; }
+  .game-room:has(.fin-place) > .game-status { max-height: 0; min-height: 0; margin-block: 0; padding-block: 0; border-width: 0; opacity: 0; overflow: hidden; }
+}
+@keyframes finPlace { from { grid-template-rows: 0fr; margin-top: 0; } to { grid-template-rows: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .fin-place { animation: none; } .fin-range, .game-room > .ligne-sous, .p4-cadre, .morpion-cadre, .bataille-plateau, .tour-boite { transition: none; } }

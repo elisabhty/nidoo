@@ -11,6 +11,7 @@ import { retenirEnvols } from '../lib/envol'
 import type { Member } from '../lib/types'
 import { errorText, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, Page, Sheet } from './ui'
+import { CartePanda } from './carteFin'
 import { CompteurEtoiles } from './stars'
 
 // Le mot mystère du jour, tous ensemble (Elisa, 22 déc. : « chaque jour, un nouveau mot à deviner en famille ! ») : une
@@ -374,29 +375,19 @@ export function MotPage({ onClose }: { onClose: () => void }) {
  *  bravo dit comment on l'a trouvé, et le partage est juste dessous. Pas trouvé : le mot, et un mot gentil. */
 function CarteFinie({ grille, seul, partagee, partage, onPartager }: { grille: MotMaison; seul: boolean; partagee: boolean; partage: boolean; onPartager: () => void }) {
   return (
-    <div className="mot-carte anim-entre">
-      <div className="flex items-center gap-3">
-        <span className="mot-carte-panda" aria-hidden="true">
-          <img src="./art/porte-panda.webp" alt="" width={316} height={386} draggable={false} />
-          {grille.trouve && <img className="mot-carte-etoile" src="./art/picto-etoile.webp" alt="" draggable={false} />}
-        </span>
-        <div className="min-w-0 flex-1" role="status">
-          <p className="font-rond text-titre2 font-extrabold leading-[1.08] text-encre [text-wrap:balance]">
-            {grille.trouve ? 'Bravo, trouvé !' : grille.solution ? <>C’était <span className="text-teinte-fonce">{grille.solution}</span></> : 'Grille finie'}
-          </p>
-          <p className="mt-1 text-note leading-snug text-brume [text-wrap:balance]">{grille.trouve ? motBravo(grille.mots.length, seul) : motPresque(grille.motifs)}</p>
-          {grille.trouve && (
-            <p className="mot-carte-gain">+{grille.etoiles} <img src="./art/picto-etoile.webp" alt={grille.etoiles > 1 ? 'étoiles' : 'étoile'} className="h-[17px] w-[17px]" /> pour la maison</p>
-          )}
-        </div>
-      </div>
+    <CartePanda
+      gagne={grille.trouve}
+      titre={grille.trouve ? 'Bravo, trouvé !' : grille.solution ? <>C’était <span className="text-teinte-fonce">{grille.solution}</span></> : 'Grille finie'}
+      texte={grille.trouve ? motBravo(grille.mots.length, seul) : motPresque(grille.motifs)}
+      etoiles={grille.trouve ? grille.etoiles : undefined}
+    >
       {/* le même bouton, partagé ou non : il change d'état sans que rien ne bouge */}
       <button type="button" onClick={onPartager} disabled={partage || partagee} aria-live="polite"
         className={`mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-4 text-sous font-bold transition-colors duration-300 ${partagee ? 'bg-white/75 text-vert-fonce' : 'presse ios-primary btn-fondu text-white'}`}>
         {partagee ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <Share size={18} strokeWidth={2.4} aria-hidden="true" />}
         {partagee ? 'La grille est dans le fil familial' : partage ? 'Partage…' : 'Partager la grille'}
       </button>
-    </div>
+    </CartePanda>
   )
 }
 

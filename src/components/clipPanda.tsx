@@ -22,12 +22,11 @@ export type ClipPanda = {
    *  posée comme la vidéo : elle reste après la vidéo, et la remplace quand les animations sont réduites */
   fin?: string
 }
-// coucou : sa tête qui fait coucou au tout premier écran ; victoire : sa danse
-// quand on gagne une partie ou le mot mystère ; regal : la fin d'une recette, il goûte et se régale (Elisa, 5 déc. :
+// coucou : sa tête qui fait coucou au tout premier écran ; regal : la fin d'une recette, il goûte et se régale (Elisa, 5 déc. :
 // « est-ce qu'on peut animer d'autres choses » → « Coucou de Panda, Jeu gagné, Bon appétit ») ; anniv : il souffle les
 // bougies ; bienvenue : un câlin à qui arrive dans la maison ; minuteur : il tape sur sa casserole ; photo : clic, le
-// défi photo relevé (Elisa, 6 déc.)
-export type NomClip = 'coucou' | 'victoire' | 'regal' | 'anniv' | 'bienvenue' | 'minuteur' | 'photo'
+// défi photo relevé (Elisa, 6 déc.). (Sa danse de victoire est partie avec l'écran violet des jeux, 23 déc.)
+export type NomClip = 'coucou' | 'regal' | 'anniv' | 'bienvenue' | 'minuteur' | 'photo'
 
 const TOUS = CLIPS as unknown as Partial<Record<NomClip, ClipPanda>>
 export const clipPanda = (nom: NomClip): ClipPanda | null => TOUS[nom] ?? null

@@ -1370,7 +1370,7 @@ export function Confettis({ derriere = false }: { derriere?: boolean } = {}) {
 
 /** Sous le résultat : une phrase qui garde sa place (le plateau ne saute plus d'un tour à l'autre). */
 export function LigneSous({ children }: { children?: ReactNode }) {
-  return <p className="mt-0.5 min-h-[20px] px-6 text-center text-note text-brume">{children}</p>
+  return <p className="ligne-sous mt-0.5 min-h-[20px] px-6 text-center text-note text-brume">{children}</p>
 }
 
 /** Avant de dépenser les étoiles de toute la famille : une question, pour éviter les achats par erreur. */
