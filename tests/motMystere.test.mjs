@@ -82,3 +82,9 @@ test('mot mystère, sur l’accueil : qui a commencé, à qui le tour, et le nom
 test('mot mystère : les règles disent les mots d’Elisa', () => {
   for (const x of ['Un mot par jour, à', 'Moins vous utilisez d’essais, plus vous gagnez d’étoiles pour votre maison.', 'La lettre est à la bonne place.', 'La lettre est dans le mot, mais ailleurs.', 'La lettre ne fait pas partie du mot.']) assert.ok(s.includes(x), x)
 })
+test('mot mystère : la légende est au milieu, entre la grille et le clavier (Elisa, 23 déc.)', () => {
+  const zone = s.indexOf('<div ref={zone}'), grille = s.indexOf('data-sans-place=""'), legende = s.indexOf('minHeight: LEGENDE_MIN }}'), clavier = s.indexOf('RANGEES.map')
+  assert.ok(zone > 0 && zone < grille && grille < legende && legende < clavier)
+  assert.match(s, /grid w-full place-items-center/)
+  assert.match(s, /z\.clientHeight - LEGENDE_MIN/, 'la grille lui garde sa place')
+})

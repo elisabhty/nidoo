@@ -24,6 +24,8 @@ const ECART = 6
 const MARGE = 42
 /** au plus petit (iPhone SE et texte agrandi) : en dessous, la page défile plutôt que de devenir illisible */
 const CASE_MIN = 26
+/** la place de la légende, sous la grille, au plus petit */
+const LEGENDE_MIN = 32
 const LEGENDE = { '2': 'bonne place', '1': 'ailleurs', '0': 'absente' } as const
 const VIDE = '     '
 const prenomDe = (m: Member) => m.display_name.split(' ')[0]
@@ -39,7 +41,7 @@ function useTaillesQuiTiennent() {
     if (!z) return
     const ajuster = () => {
       const ecran = z.closest('[role=dialog]')?.clientHeight ?? window.innerHeight
-      const parLaHauteur = ((z.clientHeight - 5 * ECART) / 6) * 5 + 4 * ECART
+      const parLaHauteur = ((z.clientHeight - LEGENDE_MIN - 5 * ECART) / 6) * 5 + 4 * ECART
       setT({ largeur: Math.floor(Math.max(CASE_MIN * 5 + 4 * ECART, Math.min(320, z.clientWidth - 2 * MARGE, parLaHauteur))), touche: ecran < 620 ? 38 : ecran < 740 ? 42 : 48 })
     }
     ajuster()
@@ -277,10 +279,11 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         </button>
       )}
       <EquipeDuMot joueurs={joueurs} auteurs={auteurs.slice(0, ligne)} fini={fini} trouveur={fini ? trouveur?.id : undefined} tour={tourVu} />
-      {/* la grille, au milieu de la place qui reste */}
-      <div ref={zone} className="grid flex-1 place-items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART }}>
+      {/* la grille : autant de place au-dessus qu'au-dessous, et la légende au milieu de celle du dessous (Elisa, 23 déc.) */}
+      <div ref={zone} className="flex flex-1 flex-col items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART + LEGENDE_MIN }}>
+      <div className="min-h-0 flex-1" aria-hidden="true" />
       {/* (data-sans-place : les cases ont leurs propres mouvements, pas ceux de lib/apparitions.ts) */}
-      <div data-sans-place="" className="relative grid gap-1.5" style={{ width: largeur }}>
+      <div data-sans-place="" className="relative grid shrink-0 gap-1.5" style={{ width: largeur }}>
         {Array.from({ length: MOT_ESSAIS }, (_, i) => {
           const enCours = i === n && etape === 'clavier'
           const w = i < n ? mots[i] : enCours ? saisie.padEnd(5, ' ') : VIDE
@@ -324,21 +327,21 @@ export function MotPage({ onClose }: { onClose: () => void }) {
           )
         })}
       </div>
-      </div>
-      <style>{'@keyframes jeuTuile { 0%, 49.99% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 50%, 100% { background: var(--mot-fond); color: var(--mot-encre); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.1); } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes motJoie { 0%, 100% { transform: none; } 35% { transform: translateY(-11px) scale(1.04); } 65% { transform: translateY(2px) scale(0.98); } } @keyframes motAttend { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-3px); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"], [style*="motAttend"], [style*="motJoie"], [style*="jeuTuile"] { animation: none !important; } }'}</style>
-      {/* juste au-dessus du clavier : ce que disent les couleurs ; un essai refusé s'explique à la même place, rien ne bouge */}
-      {!fini && <div className="grid min-h-6 shrink-0 place-items-center px-4 py-2">
-        {refus?.texte ? (
+      {/* entre la grille et le clavier, au milieu : ce que disent les couleurs ; un essai refusé s'explique à la même place, rien
+          ne bouge. La grille finie, la place reste (la carte du mot s'y avance) : la grille ne bouge pas. */}
+      <div className="grid w-full place-items-center px-4" style={{ flex: '1 1 12px' /* les 12 px sous l'équipe, en face */, minHeight: LEGENDE_MIN }}>
+        {fini ? null : refus?.texte ? (
           <p key={refus.n} role="status" className="anim-fondu text-balance text-center text-note font-semibold leading-tight text-peche-fonce">{refus.texte}</p>
         ) : (
           <p className="flex flex-wrap justify-center gap-x-3 text-mini leading-tight text-brume">
             {(['2', '1', '0'] as const).map((c) => <span key={c} className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR[c] }} aria-hidden="true" /> {LEGENDE[c]}</span>)}
           </p>
         )}
-      </div>}
-
+      </div>
+      </div>
+      <style>{'@keyframes jeuTuile { 0%, 49.99% { background: #fff; color: #2B2540; box-shadow: inset 0 0 0 2px #B9A6F5; } 50%, 100% { background: var(--mot-fond); color: var(--mot-encre); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.1); } 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } } @keyframes motJoie { 0%, 100% { transform: none; } 35% { transform: translateY(-11px) scale(1.04); } 65% { transform: translateY(2px) scale(0.98); } } @keyframes motAttend { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-3px); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"], [style*="motAttend"], [style*="motJoie"], [style*="jeuTuile"] { animation: none !important; } }'}</style>
       {/* le clavier ; mon mot posé, à qui le tour ; une fois fini, la carte du mot : à la même place (la grille ne bouge pas) */}
-      <div className="flex shrink-0 flex-col justify-center gap-1.5 px-2" style={{ minHeight: 3 * touche + 2 * ECART + (fini ? 32 : 0) }}>
+      <div className="flex shrink-0 flex-col justify-center gap-1.5 px-2" style={{ minHeight: 3 * touche + 2 * ECART + (fini ? LEGENDE_MIN : 0), marginTop: fini ? -LEGENDE_MIN : 0 }}>
         {fini && grille ? (
           <CarteFinie grille={grille} seul={seul} partagee={partagee} partage={partage} onPartager={() => void partager()} />
         ) : etape === 'attente' ? (
