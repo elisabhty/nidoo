@@ -348,7 +348,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
 
   // un texte où les durées sont en gras : coupé en lignes à la main (jsPDF ne sait couper que d'une seule police)
   const enLignes = (texte: string, taille: number, largeur: number): Bout[][] => {
-    const mots = propre(texte).split(RE_TEMPS).flatMap((b, i) => (i % 2 ? [{ t: b, gras: true }] : b.split(/(?<= )/).filter(Boolean).map((t) => ({ t, gras: false }))))
+    const mots = propre(texte).split(RE_TEMPS).flatMap((b, i) => (i % 2 ? [{ t: b, gras: true }] : (b.match(/[^ ]* |[^ ]+$/g) ?? []).map((t) => ({ t, gras: false }))))
     const mesure = (b: Bout) => (police(b.gras ? 'Gras' : 'Texte', taille), doc.getTextWidth(b.t))
     const lignes: Bout[][] = [[]]
     let x = 0

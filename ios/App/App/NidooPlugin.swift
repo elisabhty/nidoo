@@ -70,6 +70,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "connexionApple", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connexionWeb", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siri", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "siriContexte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriAttente", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriFait", returnType: CAPPluginReturnPromise),
     ]
@@ -123,7 +124,18 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Ce qui a été dit à Siri sans réseau : l'appli l'ajoute, puis dit lesquels sont faits.
     @objc func siriAttente(_ call: CAPPluginCall) {
-        call.resolve(["liste": SiriListe.attente.map { ["id": $0.id, "titre": $0.titre, "genre": $0.genre, "famille": $0.famille] }])
+        call.resolve(["liste": SiriListe.attente.map { ["id": $0.id, "ligne": $0.ligne, "famille": $0.famille] }])
+    }
+
+    /// Ce que Siri a besoin de savoir pour comprendre : les prénoms, les lieux, les derniers événements (src/lib/siri.ts). Il
+    /// reste dans l'iPhone, et Siri apprend les prénoms (« envoie un câlin à Léa »).
+    @objc func siriContexte(_ call: CAPPluginCall) {
+        let json = call.getString("json") ?? ""
+        if !json.isEmpty, json != Partage.reglages.string(forKey: "siri_contexte") {
+            Partage.reglages.set(json, forKey: "siri_contexte")
+            Siri.presenter()
+        }
+        call.resolve()
     }
 
     @objc func siriFait(_ call: CAPPluginCall) {
@@ -207,7 +219,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// On quitte la maison ou on efface le compte : les widgets n'ont plus rien à montrer.
     @objc func oublier(_ call: CAPPluginCall) {
         let d = Partage.reglages
-        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente"] { d.removeObject(forKey: k) }
+        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte"] { d.removeObject(forKey: k) }
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         // plus de maison : la position ne suit plus personne
         Suivi.partage.arreter()

@@ -2,44 +2,62 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { aAjouter } = await loadTs('src/lib/ditASiri.ts')
+const { aAjouter, contexteSiri } = await loadTs('src/lib/ditASiri.ts')
 const { rayonDe, iconeDe } = await loadTs('src/lib/courses.ts')
-const dit = (id, titre, genre = 'course', famille = 'f') => ({ id, titre, genre, famille })
+const dit = (id, ligne, famille = 'f') => ({ id, ligne: typeof ligne === 'string' ? ligne : JSON.stringify(ligne), famille })
+const course = (titre) => ({ genre: 'course', titre })
+const tache = (titre, o = {}) => ({ genre: 'tache', titre, echeance: null, repete: null, categorie: null, qui: [], ...o })
+const evt = (titre, starts_at, kind = 'rdv') => ({ genre: 'evenement', titre, kind, starts_at, all_day: false, ends_on: null, repete: null, lieu: null, description: null, members: [] })
 const ligne = (title, kind = 'course', done = false) => ({ title, kind, done })
+const rien = { items: [], events: [] }
 
-test('ce que Siri a gardé s’écrit comme si on l’avait tapé, une seule fois', () => {
-  assert.deepEqual(aAjouter([dit('1', 'Mangue'), dit('2', 'Pommes · 2 kg'), dit('3', 'mangues')], 'f', []), {
-    ecrire: [{ ids: ['1', '3'], genre: 'course', titre: 'Mangue' }, { ids: ['2'], genre: 'course', titre: 'Pommes · 2 kg' }],
+test('ce que Siri a gardé s’écrit une seule fois', () => {
+  assert.deepEqual(aAjouter([dit('1', course('Mangue')), dit('2', course('Pommes · 2 kg')), dit('3', course('Mangues'))], 'f', rien), {
+    ecrire: [{ ids: ['1', '3'], ligne: course('Mangue') }, { ids: ['2'], ligne: course('Pommes · 2 kg') }],
     regles: [],
   })
+  const d = evt('Dentiste de Léa', '2026-12-29T14:00:00.000Z')
+  assert.equal(aAjouter([dit('1', d), dit('2', { ...d, titre: 'dentiste Léa' })], 'f', rien).ecrire.length, 1)
 })
 
-test('déjà dans la liste : réglé, rien à écrire ; déjà acheté : on le remet', () => {
-  assert.deepEqual(aAjouter([dit('1', 'Mangue'), dit('2', 'Lait')], 'f', [ligne('Mangues · 3'), ligne('Lait', 'course', true)]), {
-    ecrire: [{ ids: ['2'], genre: 'course', titre: 'Lait' }],
-    regles: ['1'],
+test('déjà noté : réglé, rien à écrire ; déjà acheté : on le remet', () => {
+  const vu = { items: [ligne('Mangues · 3'), ligne('Lait', 'course', true), ligne('Appeler Papi', 'tache')], events: [{ title: 'Dentiste', kind: 'rdv', starts_at: '2026-12-29T15:00:00.000Z' }] }
+  assert.deepEqual(aAjouter([dit('1', course('Mangue')), dit('2', course('Lait')), dit('3', tache('Appeler papi')), dit('4', evt('Dentiste', '2026-12-29T14:00:00.000Z')), dit('5', evt('Dentiste', '2027-01-29T14:00:00.000Z'))], 'f', vu), {
+    ecrire: [{ ids: ['2'], ligne: course('Lait') }, { ids: ['5'], ligne: evt('Dentiste', '2027-01-29T14:00:00.000Z') }],
+    regles: ['1', '3', '4'],
   })
 })
 
-test('une tâche garde ses mots, une autre maison attend la sienne, un blanc s’oublie', () => {
-  assert.deepEqual(aAjouter([dit('1', 'Appeler Papi et Mamie', 'tache'), dit('2', 'Mangue', 'course', 'g'), dit('3', '  ')], 'f', [ligne('Mangue')]), {
-    ecrire: [{ ids: ['1'], genre: 'tache', titre: 'Appeler Papi et Mamie' }],
-    regles: ['3'],
+test('une autre maison attend la sienne ; une ligne illisible s’oublie', () => {
+  assert.deepEqual(aAjouter([dit('1', tache('Appeler Papi et Mamie')), dit('2', course('Mangue'), 'g'), dit('3', 'abîmé'), dit('4', course('  '))], 'f', rien), {
+    ecrire: [{ ids: ['1'], ligne: tache('Appeler Papi et Mamie') }],
+    regles: ['3', '4'],
   })
 })
 
-test('les articles que Siri connaît d’avance : uniques, moins de 1 000 phrases, chacun son rayon et son icône', () => {
-  const swift = readFileSync('ios/App/App/SiriRaccourcis.swift', 'utf8')
+test('ce que Siri sait de la maison : les prénoms, les lieux, un an d’agenda, et rien d’autre', () => {
+  const membre = (id, display_name, user_id = id) => ({ id, display_name, user_id, avatar: 'x', telephone: '+33600000000', mood: 'triste', mood_note: 'secret' })
+  const e = (id, starts_at) => ({ id, title: id, kind: 'rdv', starts_at, all_day: false, lieu: null, members: [], repete: null, description: 'privé' })
+  const c = contexteSiri({ me: membre('e', 'Elisa'), members: [membre('e', 'Elisa'), membre('t', 'Tom', null)], endroits: [], events: [e('vieux', '2020-01-01T10:00:00Z'), e('proche', '2026-12-29T10:00:00Z')] }, new Date('2026-12-23').getTime())
+  assert.deepEqual(c.membres, [{ id: 'e', nom: 'Elisa', compte: true }, { id: 't', nom: 'Tom', compte: false }])
+  assert.deepEqual(c.evenements.map((x) => x.id), ['proche'])
+  assert.ok(!/secret|privé|33600/.test(JSON.stringify(c)))
+})
+
+const swift = readFileSync('ios/App/App/SiriRaccourcis.swift', 'utf8')
+const phrases = [...swift.matchAll(/phrases: \[([\s\S]*?)\]/g)].map((m) => m[1].split('\n').map((x) => x.trim()).filter((x) => x.startsWith('"')))
+test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appli partout, moins de 1 000 une fois dépliées', () => {
+  assert.equal(phrases.length, 10)
+  for (const l of phrases.flat()) assert.ok(l.includes('\\(.applicationName)'), l)
+  assert.equal(new Set(phrases.flat()).size, phrases.flat().length)
   const tous = swift.match(/static let tous: \[String\] = """\n([\s\S]*?)"""/)[1].replaceAll('\\\n', '').split(',').map((x) => x.trim())
   assert.equal(new Set(tous).size, tous.length)
-  const tournures = (swift.match(/\\\(\\\.\$article\) [^"]*\\\(\.applicationName\)"/g) ?? []).length
-  assert.equal(tournures, 4)
-  assert.ok(tous.length * tournures + 10 < 1000, `${tous.length * tournures} phrases`)
+  const n = phrases.flat().reduce((s, l) => s + (l.includes('$article') ? tous.length : l.includes('$attention') ? 100 : 1), 0)
+  assert.ok(n < 1000, `${n} phrases`)
+  // chaque article a son rayon et son icône
   for (const t of tous) {
     const nom = t.replace(/^(?:des|du|de la|une?|de l’) ?/, '')
     assert.notEqual(rayonDe(nom).key, 'autres', nom)
     assert.ok(iconeDe(nom), nom)
   }
-  // toutes les phrases disent le nom de l'appli (Apple l'exige)
-  for (const p of swift.match(/phrases: \[[\s\S]*?\]/g)) for (const l of p.split('\n').filter((x) => x.includes('"'))) assert.ok(l.includes('\\(.applicationName)'), l)
 })

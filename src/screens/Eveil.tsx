@@ -301,6 +301,8 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   // ═════ 2. de loin ═════
   const items = useRef(state.items)
   items.current = state.items
+  const etatVu = useRef(state)
+  etatVu.current = state
   const porte = () => maison.current?.porte() ?? { x: 0, y: 0 }
   const poser = (p: { x: number; y: number }) => {
     souffle.current = 1
@@ -315,7 +317,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     const t = window.setInterval(() => {
       const neuf = items.current.find((i) => i.kind === 'course' && i.created_by === moi.id && !avant.has(i.id))
       if (neuf) return (window.clearInterval(t), setVenu(lireArticle(neuf.title).nom))
-      void ramasserSiri(api, state.family.id, moi.id, items.current).then((l) => (l.length ? reload() : undefined), () => undefined)
+      void ramasserSiri(api, etatVu.current).then((l) => (l.length ? reload() : undefined), () => undefined)
     }, 1300)
     return () => { la = false; window.clearInterval(t) }
   }, [scene]) // eslint-disable-line react-hooks/exhaustive-deps

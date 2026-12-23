@@ -1,27 +1,25 @@
 import Foundation
 
-// « Dis Siri, ajoute une mangue à ma liste de courses dans NIDOO » (Elisa, 23 déc.). Deux chemins mènent ici : l'extension
-// NidooSiri (la phrase libre de Siri) et les raccourcis de l'appli (SiriRaccourcis.swift). DitSiri.swift relit ce qui a été
-// dit. Rien n'ouvre l'appli : l'article part au serveur avec la clé widget de ce téléphone ; sans réseau (ou si le serveur ne
-// sait pas encore), il attend ici et l'appli l'ajoute dès qu'elle s'ouvre (src/lib/siri.ts).
+// « Dis Siri, ajoute une mangue à ma liste de courses dans Nidoo » (Elisa, 23 déc.), un rendez-vous, une envie, un repas… Deux
+// chemins mènent ici : l'extension NidooSiri (la phrase libre de Siri) et les raccourcis de l'appli (SiriRaccourcis.swift). Ce
+// qui a été dit est lu par DitSiri.swift (les courses) et Cerveau.swift (tout le reste). Rien n'ouvre l'appli : la ligne part au
+// serveur avec la clé widget de ce téléphone ; sans réseau (ou si le serveur ne sait pas encore), elle attend ici et l'appli
+// l'écrit dès qu'elle s'ouvre (src/lib/siri.ts).
 
-/// La liste de la maison, vue de Siri.
 enum SiriListe {
-    enum Genre: String { case course, tache }
-
     struct Reponse {
         var ajoutes: [String] = []
-        /// déjà dans la liste : on ne les met pas deux fois
+        /// déjà notés : on ne les met pas deux fois
         var deja: [String] = []
         /// sans réseau : ils attendent que l'appli s'ouvre
         var attend = false
     }
 
-    /// Un article dit à Siri que l'appli n'a pas encore ajouté.
+    /// Une ligne dite à Siri que l'appli n'a pas encore écrite.
     struct Attente: Codable {
         var id: String
-        var titre: String
-        var genre: String
+        /// la ligne, en JSON (src/lib/siriCerveau.ts, LigneSiri)
+        var ligne: String
         var famille: String
         var le: Double
     }
@@ -39,27 +37,35 @@ enum SiriListe {
         }
     }
 
-    /// Ajoute, et dit ce qui s'est passé ; nil : ce téléphone n'a pas encore de maison (il faut ouvrir l'appli une fois).
-    static func ajouter(_ titres: [String], genre: Genre = .course) async -> Reponse? {
-        guard Partage.branche, !titres.isEmpty else { return nil }
-        if let r = await serveur(titres, genre) { return r }
+    static func courses(_ titres: [String]) async -> Reponse? { await noter(titres.map { ["genre": "course", "titre": $0] }) }
+
+    /// Écrit, et dit ce qui s'est passé ; nil : ce téléphone n'a pas encore de maison (il faut ouvrir l'appli une fois).
+    static func noter(_ lignes: [[String: Any]]) async -> Reponse? {
+        guard Partage.branche, !lignes.isEmpty else { return nil }
+        if let o = await appeler("widget_noter", ["p_lignes": lignes]) {
+            return Reponse(ajoutes: o["ajoutes"] as? [String] ?? [], deja: o["deja"] as? [String] ?? [])
+        }
         let famille = Partage.reglages.string(forKey: "famille") ?? ""
         let maintenant = Date().timeIntervalSince1970
-        attente = Array((attente + titres.map { Attente(id: UUID().uuidString, titre: $0, genre: genre.rawValue, famille: famille, le: maintenant) }).suffix(100))
-        return Reponse(ajoutes: titres, attend: true)
+        let gardees = lignes.compactMap { l -> Attente? in
+            guard let d = try? JSONSerialization.data(withJSONObject: l) else { return nil }
+            return Attente(id: UUID().uuidString, ligne: String(decoding: d, as: UTF8.self), famille: famille, le: maintenant)
+        }
+        attente = Array((attente + gardees).suffix(100))
+        return Reponse(ajoutes: lignes.compactMap { $0["titre"] as? String }, attend: true)
     }
 
-    private static func serveur(_ titres: [String], _ genre: Genre) async -> Reponse? {
-        guard let base = Partage.url, let apikey = Partage.apikey, let cle = Partage.cle, let url = URL(string: base + "/rest/v1/rpc/widget_ajouter") else { return nil }
+    /// Une fonction du serveur, avec la clé widget ; nil : pas de réseau, ou le serveur a dit non.
+    static func appeler(_ fonction: String, _ corps: [String: Any]) async -> [String: Any]? {
+        guard let base = Partage.url, let apikey = Partage.apikey, let cle = Partage.cle, let url = URL(string: base + "/rest/v1/rpc/" + fonction) else { return nil }
         // Siri n'attend que quelques secondes
         var requete = URLRequest(url: url, timeoutInterval: 6)
         requete.httpMethod = "POST"
         requete.setValue("application/json", forHTTPHeaderField: "Content-Type")
         requete.setValue(apikey, forHTTPHeaderField: "apikey")
-        requete.httpBody = try? JSONSerialization.data(withJSONObject: ["p_key": cle, "p_titres": titres, "p_genre": genre.rawValue] as [String: Any])
-        guard let (data, reponse) = try? await envoyer(requete), let http = reponse as? HTTPURLResponse, http.statusCode < 300,
-              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        return Reponse(ajoutes: o["ajoutes"] as? [String] ?? [], deja: o["deja"] as? [String] ?? [])
+        requete.httpBody = try? JSONSerialization.data(withJSONObject: corps.merging(["p_key": cle]) { $1 })
+        guard let (data, reponse) = try? await envoyer(requete), let http = reponse as? HTTPURLResponse, http.statusCode < 300 else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
     private static func envoyer(_ r: URLRequest) async throws -> (Data, URLResponse) {
@@ -70,7 +76,9 @@ enum SiriListe {
         }
     }
 
-    /// Ce que Siri répond : « C'est noté : mangue et pommes. »
+    static let plusTard = "Ta famille le verra dès que tu ouvriras Nidoo."
+
+    /// Ce que Siri répond pour des courses : « C'est noté : mangue et pommes. »
     static func phrase(_ r: Reponse) -> String {
         let nom = { (t: String) -> String in
             let n = t.components(separatedBy: " · ")
@@ -83,7 +91,7 @@ enum SiriListe {
         var mots: [String] = []
         if !r.ajoutes.isEmpty { mots.append("C’est noté : \(suite(r.ajoutes.map(nom))).") }
         if !r.deja.isEmpty { mots.append(r.deja.count > 1 ? "Déjà dans la liste : \(suite(r.deja.map(nom)))." : "\(r.deja[0].components(separatedBy: " · ")[0]) : c’est déjà dans la liste.") }
-        if r.attend { mots.append("Ta famille le verra dès que tu ouvriras NIDOO.") }
+        if r.attend { mots.append(plusTard) }
         return mots.joined(separator: " ")
     }
 }

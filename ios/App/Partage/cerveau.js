@@ -1,0 +1,5781 @@
+(()=>{var U=new Set(`
+  abandonnee abats abba abel able abois aboli abolis abondant abondante abondantes abondants abordons aboutissant aboutissants abreuver abri abris absente
+  absentes abus abyme academia acajou accordee accordees accordons accouche accro accroissant accros accru accrus achat acheton achetons acid acide acides
+  acidulee acoustique acoustiques acquiert acres acrobatique acrobatiques actes actu actus acuite adeline adhesion adieux admirateur adressee adressons
+  adriatique adrienne advienne aere aeriennes affilee affilie affiliee affiliees affilies africain after aftershave agacante agace agate agathon
+  agenouille agent aggrave aggravee aggravees aggraves agiles agissons agite agneaux agre agres agressee agressif agressifs agression agressions agrumes
+  aidee aiden aider aidez aient aigle aiglefin aigles aigrette aigrettes aigri aigrie aigue aigues aiguille aiguiller aiguilles aile ailee ailerons
+  ailettes aiment aimes ainees aines aire aisement aises aisselle aisselles ajoure ajout ajouta ajoutee ajoutees ajoutent ajouter ajoutera ajoutez
+  ajoutons ajouts alarmante albanai albanais albert albertine alcoolo alembert alertes algerien algeriens aligne alignee alimentait alimentee aliments
+  alison alive alle allee allegre allegue allergie alles alliance allison allon allonge allongee allongees allongent allonger allonges allons allouees
+  allumage allumee allumees allument allumer allumez allure alone along alonzo alouette alouettes alourdi alpin alpins aman amanda amandier amandiers
+  amandine amandines amant amante amarrage amber ambiant ambiante amboise ambre ambulance amen amenage amenagees amenager amende amendes amene amer
+  america americaine americaines american americano americans amerique amers ames amiante amiel amin amiraute amis amman amont amore amour ampere amperes
+  amulette amulettes amusante amusantes amusee anais analysee analysees analysent analyser analyseur analysez analysis analyste analystes ancien ancient
+  ancre andalou andalous andalousie andes andre andres anes ange angel angele angeles anges angevine angie angine anglade angle angles anglet anglois
+  angolais angulaire animent anisette anna annale annales anne anneau annee annees annexe annexes annuelle annuelles annule annules antenne antennes
+  anticosti antienne antigene antigenes antillaise antille antilles antimites antin antirides aortique apaisement apelle apercue apero aperos apnee
+  apollon appelees appelles appetits apposition apre aprem apres apte aptes aquariu aquarius aquatique arabe arabes arabique arables aragon aram arborait
+  arbore arceaux archange archie archive ardent ares arete aretes argeles argens argentan argente argentee argentes argentier argentin argon argue
+  argument aride arides aris arlequin arles arlette aromatique arra arracha arrangee arrangees arrangent arranger arrangera arrangeur arras arret arrete
+  arretee arretees arretes arretons arrets arrondir arroser arroseur artagnan arte artisanal artisanat artisanaux arts asiles aspartame asperger asperite
+  asperites aspirait aspirant aspirante aspirants aspire aspirent asse assiege assiegee assieges assignee assis assiste assistee assistes assourdissant
+  assumer assure assuree assurees assurent assurer assurera assures assurez asti asticot asticots atheisme athletique atome atomique atout attachant
+  attachants attendre atterre aube aubepine auberge auberges aubergiste aubert aubes auge aune aupres aura auras aure aurier auteur auteure auteures
+  auteurs automate automates automatique automatiques automatisee autrice autriche auvent auvergnat auvergne avances avant aven avera avere avide avocate
+  avoir avoirs avoisine avon avons avranches azteque azteques babel babies babiole babioles baccarat bache baches bacle bacterie bacterien bacteries bade
+  badin badine bagarres bagel bagne baie baignait baignant baignee baignent bailleul baillon baionnette baionnettes bais baisee baiser baises baisse
+  baisses baissiere baklavas balade baladent balader balades baladeur balaie balancee balances balaye balayee balcon balcons bale bali balkanique ball
+  balla balladur ballet ballon ballot ballotin balls bamba banale banales banalise banana bananier banc bancaire bancs band banda bandage bandante
+  bandeaux bander banque banquet banquets banquette banquettes banquier banquiere banquise barba barbade barbara barbare barbarin barbe barbeau barbecue
+  barbecues barbele barbes barbie barbouze barbouzes barbu barbus barde bareme baremes barges barillet barnes baron baronne baronnie baronnies barons
+  baroques barque barques barquette barrages barras barreau barreaux barree barrees barrent barrer barrett barrettes barrez barrie barrique barton base
+  basee basel baser bases basin basique basque basques bass basse basses basset bassin bassins bassiste bastard bastille baston bataille batarde batavia
+  bateau bateaux baties batista baton batons battante batte batteries battery battes batteuse battista battre baudin baudrier baudruche baule bautista
+  bavard bavards bayard bayer bayle bayonnai bayonnais bazin beacon bearnais beaumont beauport beauvoir beaux beche begle begles beige belette belfort
+  belle belles benef benignes benisse benitier benito bennet bent benton bequille bequilles beranger berceuse bergame berger bergere bergeres bergerie
+  bergers berline berlines berre best bestial betement beton betons bette bettes beurette beurettes biaise bible bibles biche biches bicolore bidon bidons
+  bieres bievre bifteck biftecks bigot bile bill billet billets billie billion billions billon billy binaire binaires bionique bios bipolaire biron
+  biscuit bise biseau bisou bisous bisson bitch bite bizarres blade blain blais blaise blanchet blancheur blanchi blanchie blanchir blanchis blanchit
+  blandine blank blanquer bled bleds blesse blessees blette bleue bleues bleute blin blind blinde blindee blindees blindes bling blink bloch block blois
+  blond blondel blondie bloqueur blot blouson blousons blue blues bobine boca bodies bodin bodys boeuf boeufs boire boisee boises boisseau boisson
+  boissons boit boiteuse boitiers bolets bolide bolton bomb bombee bomber bonbonne bonbonnes bonde bondes bondy bones bonis bonne bonnes bonnets bonte
+  boogie boone borde bordelai bordelais bordereau bordes bore boreales borges boris borne bornes boson bosquet bosquets bossant bosse bosses boston botte
+  bottes bouche boucherie boucheries bouchers bouches bouchet boucle bouclee boucles boude boue bouee bouees boues bouffant bouffe bouffees bouffes bouge
+  bouges bougon bougre bouillant bouillante bouille bouilli bouillir bouilloire bouillon bouillonne bouillons bouin boul boulangerie boulangeries boulard
+  bouleau bouleaux boulet boulets boulette boulimie boulin boulogne boulon boulons boulot boulots bouquin bouquins bourbon bourde bourdes bourdin bourge
+  bourgoin bourguignonne bourre bourreau bourreaux bourres bourses boursier boursiers bouse bouseux bousquet boutade boute bouter boutin boutique
+  boutiques bouygues boxer boyaux boycotte boyd boyle braguette brailler brain braise braises branch branchement brancher branches branchez brandao brando
+  branles branlette braque braqueur braqueurs bras brasier brasil brasilia brass brasse brassee brassens brasses brasseur brasseurs braun brave braver
+  breche breches bredouille bree breme brent bresse bresson brestois bret bretelle bretelles brett breuil breve breves brevete brevetee brevetes briancon
+  briand bribes bric brice bride brides brief briere brigand brigands brigue brillait brillant brillante brillants brillent briller brin brins briochee
+  brique briques bris brisa brise brisee brisees brises brisson brive brochant broche broches brochet brochette brock brode brodes brody broie brome
+  bronche broncher bronzes brossage brosser brothers brouette brouille brouillee brouiller brouilles brouillon brouillons brousse broutille broutilles
+  browning browns bruce bruin bruins bruit bruits brulante bruler brulez brume brune bruneau brunei brunel brunes brunet brunette brussel brussels
+  bruxelloi bruxellois bruyante bruyere bruyeres bruyne bucco buches buchettes buffle buffles bufflonne bugne buick bulbe bull bulle bullet bulls bully
+  bunch bureau bureaux burgess burin burlat burn burne burnes burns burt bush butane buteur buteurs buvette cabale cabas cable cables caca cache cachee
+  cacher caches cachet cachets cachette cachettes cacique caciques cade cadeaux cadence cadences cadette cadettes cadi cadre cadres cafard cafards cafeine
+  cagnes cagnotte cagoules caine caire caisse caisses caissier caissiere caisson caissons calabre calais calcine calcite calcules calderon cale calee
+  caler californie californien calin calins calle calma calmar calme calmer calotte calvaire calvi cambon camille campagnard campagnards campagne
+  campagnes campaign campanie campe campements camu camus canadian canado canaille canailles canal canari canarie canaries canaris candie candy canin
+  canine canneberge cannele cannelloni cannet cannette canoe cantat cantines cantique canton cantona cantonal cantonale cantonales cantonne cantonnes
+  cantons cape capelle capes capitaine capotes capri caprices captation capte capucin capucine capucines capucins cara carambolage caravane caravelle
+  carbon carbonara carbonate carbone carbonise carcasse carcasses card cardan cardin cards care careme carence carences carene caresses carie caries
+  carillon carine carle carles carleton carlotta carlton carly carme carmel carmes carne carnet carnets carney carnival carole caron carotide carpe
+  carpentier carpes carr carre carree carrees carrement carrere carres carrey carrie carrosse carry carson cart carta carte cartel cartels cartes cartier
+  carton cartonne cartons cartoon cartouche carvajal caser casier casiers casilla casillas casque casques casquettes cassage casse cassee cassees cassel
+  casser casses cassette cassettes casseur casseurs cassez cassie cassin cassiu cassius casso cassos caste castes castillan castille castillo castillon
+  catalan catalans catalina catalogne catalyse catane catch cate catin caton caune caunes causee causes causette causeur causse causses caustique caveau
+  caves cebette cebettes cedes cedille cedre cedres ceint ceinture ceintures celerite celestins celle cellier cellophane cendre cendrier centaine centaure
+  centieme centiemes centime centimes centre centree centrees centres centriste cents ceps ceramique ceramiques cerbere cercles cercueil cercueils
+  cerealier cerealiers cerebrale cerebrales ceres cerisier cerisiers cerne cernes certes cerveau cerveaux cervelet cervelle cesare cesson cessons chad
+  chain chaire chais chaise chaleur chaleurs chalon chalons chamane chambon champignon champigny champion champions chance chandelle chandelles chang
+  changea changee changees changent changer changera changez chanoine chanoines chanson chansons chant chantage chantai chantais chantal chante chantes
+  chanteur chantons chantre chantres chapeaux chapelier chapelle chapelles chaperon chapo char chardon charenton charette charge chargea chargee chargees
+  chargent charger chargera charges chargeur chargez chariots charlot charlotte charmante charmantes charmer charmeur charnelle charnue charnues charon
+  charpente charpentes charrette charrettes charron charrue charrues charte charter chartes chartreuse chasse chassee chassent chasser chasses chasseur
+  chasseurs chasseuse chassez chassi chassis chataignier chataigniers chatain chatains chatillon chaton chatons chats chatte chattes chau chaude chaudron
+  chaudrons chauffant chauffants chauffard chauffee chauffees chauffent chauffer chauffeur chaume chausse chaussee chausser chaussette chaussettes
+  chaussure chauve chaux cheat chemise chemises chen chenal chene chenille cherches chere cheres cheri cherry chevalet chevaux chevelu chevelure cheveu
+  cheveux chevreau chevreuse chevrier cheyenne chicanes chicha chichi chichis chics chie chief chient chier chiffre chiffree chiffrees chiffrer chiffres
+  child chill chimere chimeres chimerique chimie chimique chimiques chimiste chin china chine chinese ching chino chinoise chinoises chinon chiotte
+  chiottes chipoter chir chirurgical chirurgicale chloe chlorure choco chocolate chocolatier chocolatine chocolatines choeur choeurs chomeurs choquantes
+  choque choral chorus chouchou chouette chouettes christophine chromatique chromatiques churro chypre cible ciboules ciel ciels cierge ciment ciments
+  cinquante cinque cintree circe circuits cire ciree cirees cirer cirque ciseaux cisse citadine citadines citation cite citeaux citons citrique citroen
+  citrouille cives civique clair claire clairs clamart clameur claque claques claquette claquettes clarinette clarisse clarte class classe classee
+  classees classent classer classes classeur classics classique classiques clau claudel claudette claudie claudine claus clause clemente cliche cliches
+  cligne clin clinique clins clique clisson clive clochers clochette clochettes clone clones clopes cloque clos clotaire cloud clouds cloue cloues cnes
+  coache coaches coagulation coal coast coauteur coche cocher cochet cochin cochonne cochons cocon cocos cocteau code codes coen coffre coffres cogne
+  coherence coherente coherentes cohue coiffe coiffee coiffees coiffer coiffes coiffure coiffures coins cole colere colette coli coliques colis coll colla
+  collabo collabos collage collages collait collant collante collation collations collecte collee collees collegien collegue collegues collent coller
+  collet collez collin collines collins collocation colmar coloc colocation colomb colombe colombes colombie colombier colomier colomiers colon colonies
+  colonne colons color colorado colorant colorants coloree colorees colorer colores colorier colossal coltiner colton coluche columbo colza coma combe
+  combes comble comblee comblement comblent combles combo combos come comeau comes comete cometes comic comics coming comique comiques comite comites
+  commande commandes comme commet commets commette committee commotion communier community comp compacte compactes compagne compagnes compagnie compaore
+  comparable compare comparee compares comparse compas compati compatible compatis compense compensee compenses compere comperes competents competitif
+  competitifs competitive compiler compiles complete completee completees completes complex complexe complexes complexite complexites complices compliment
+  complimente compliments complot comploter compo comporte comporter compos composa compose composee composees composent composer composera composes
+  composez composite composites composition compost comprenne comprennes compresser compresseur compresseurs comprise comprises compta comptage comptai
+  comptais compte comptees comptent comptes comptons computer comtesse concedee concedees concentra concentree concentrees concentrent concentrer
+  concentrez concept concepts concerne concernes concertation concerte concertee concerter concertes concerto concertos concerts concile conciles concour
+  concours concourt concouru concret concrete concrets conde condense conduite conduites conduits cone confere conferee conferencier conferent conferes
+  confia confiait confiante confiants confidence confie confiee confiees confient confier confies confiez config configure configurer confine confinee
+  confiner confines confins confirme confirmes conflit conflits confluence confuse confuses confusion confusions conge congele congeler congeles congenere
+  congeneres conges congestion congregation congres congress conique coniques connasse connasses conne connerie conneries connes connexe connexes conque
+  conques cons consecration conseille conseilles consentie conserva conservee conservees conservent conserver conservera conservez conservon conservons
+  consolation consonne constable constant consternation consterne contacte contactee contacter contactes contactez contant contente contentee contenter
+  conteur conteurs continua continue contourne contract contracte contre contrees contres converge convergence convers conversation converse converti
+  convertis convie convies convive convives cooke coon coordonne copa cope coproduit cops copte coptes coquet coquette coquillage coquillages coquille
+  coquilles coquines coral coran coranique coraniques corbeille corbiere corbieres cordeau cordee cordiale cordiales cordon cordons core coree corinne
+  corne corneille corneilles cornes cornet cornette corniche corniches cornu corogne corona corp corporation corporations corporelle corpus correct
+  corrects correlation correle correlee corrige corriges cors corsa corse corses corso corte cortisol corvette cosaques cosette cosmique cosmiques cosse
+  costa coste costes cotation cote coteau cotee cotees cotes cotiere cotieres cotoyant cotton couchage couche couchee couchent coucher couchers couchette
+  couchettes couchez coucou coucous coude coudes coudre couette couettes couille couilles couillon couillons coula coulant coule couler couleur couleurs
+  couleuvre coulisses country coup coupa coupable coupe coupee couper couperet coupes coupez couple couplee couples couplet couplets coupons cour courage
+  courant courante courants courbe courbes coureur coureurs courges courier couronnee couronnees couronner courre courrier courriers courroie course
+  coursier coursiers courson courte courtes courtier courtiers courtine courts couru courue courut cous cousines coussins cousteau cousu cousus cout couta
+  coute couter couteux couve couvent couvents couver couverte couvertes couvrant couvre couvrent couvreur covers crache cracher crade craie craignez
+  craindre crains craintes crame crane cranes craquant craque craques crase crasse crasses crasseux creant creation creative cree creee creees crees creme
+  creneaux creoles crepu crepus crest crete cretes creusant creuse creuses crevant crevasse crevasses creve crevee crevent creves crevette crie cries
+  crime crique criques criquet criquets crise crises crisse cristal critique critiques croate croates croche croches crochet crochets croco crois croisait
+  croisant croisee croisees croisent croissance croissances croissante croissantes croissent croquer croquette croqui croquis crosse crotte crottes crou
+  croule croupion crous croustillante croustillantes croyable croyante croyon croyons cruche crudites cruelle cruelles cruels crunch crus cubaine cubaines
+  cubs cueille cueillette cuiller cuilleree cuillerees cuir cuirasse cuirasses cuisiniere cuisinieres cuisson cuivre culasse culot culte cultes cupcake
+  curacao curage cute cuves cuvette cynique cypres cyrille dalai dalle dames dance danser dansez dante danube datation date datee datees dates dauphin
+  dauphins davoir debaucher debouche debouchent deboucher debouches debouler debranche deceleration decerner decevant decevants dechaine dechaines
+  decharge decharger decharges deche declaration declarations declasse declasses decocher decoder decoller decoloration decomposee deconfiture deconner
+  decoratif decoratifs decorative decoratives decoree decorees decorer decortique decortiquer decoudre decoule decouler decoupe decoupee decoupees
+  decoupent decoupes decouvert decouverts decouvre decroissance decroissant defaire defilant defile defiles deformation deformations defouler degagees
+  degenerent degouter dejeune dejeuners dejouer delaissant delicieuse delicieuses delle delon demandes demaquiller demarrage demasque demele demeles
+  demenage demenager dement demente demeurant demeurer demie demoniaque demoniaques denature denigrement denis denise dennis denouer dense densement
+  densite dent dentelle dentelles dentier dentifrices denys depeches deplaire deplorant deportation deportations deposition deprimante deraille derangee
+  deranger derogation derogations derouler deroules derouter desert deserte deserts desktop desolant desperados desquels desseins desserte dessertes
+  desservant desservis dessins destine destines detachants detachent detaillant detaille detailles detartrant detenant detendre deteste detonation
+  detonations detruite detruites dette dettes deutsche deux deuxieme developpe developpes devenant deville devinette devisage devorant devouer diabolo
+  didot dieu diffuse diffusee diffusees diffusent diffuser diffusera diffuses diffusez diffusion diffusions digue digues dilatees dine dinner diode diodes
+  dion dios dirigees discutes disette dison disons disputes dissert dites dits dixon docteure doctrine doing doit dolce dolls domaine domaines dommage
+  dommages dompteur donat donataire donateur donneuse dont donut dorian dorsale dorsales doses dotation dotes doubleur douces doucet douche doucher
+  douches doudou doudoune doue douee douille douilles douleur douleurs doute douter douteux douton doutons douzaine douze doyenne drago drague dragues
+  draine dramatique dramatiques drape draps drastique drastiques dresse dressee dressees dressent dressing dreux drian droiture drome dube ducasse duce
+  duchesne dujardin dura duran duras durban dure duree durees dures durocher dynastique early eaton eboueur eboueurs ecaille ecailles ecarlate ecarte
+  ecartee ecartees ecartes echange echangee echanger echangeur echangeurs echarpe echarpes echasse echasses echauffe echauffer echelon echelons eclairci
+  eclaire eclairee eclairees eclairer eclaires eclectique ecoliers economic economics economie economies economise economy ecope ecorcher ecosse ecoule
+  ecouler ecourter ecoute ecoutee ecoutees ecoutent ecouter ecoutera ecoutes ecoutez ecreme ecrevisse ecriture edge edifiant edifie edifies edile ediles
+  effacee effacees effigie effigies effusion eglise eglises egoistes egorge eine einer elaine elastique electricite electronique element elementaire
+  elementaires elements elephant elle elles elon emaux emballage emballee emballent emballer embellie embrasse embuches embuscade embuscades emerveille
+  emerveillee emerveiller emerveilles eminence emmena emmenage emmenager empeches empiler emplette emplettes empressa empresse empresses emulateur
+  emulation encaisse encan encense enchaine enchainement enchaines enchere encheres encombre encore encornet encourent endiable endosser enfantine
+  enfantines enfle enfoires enivre enneigement ennis enracine enracinement enrobe enrobes enrole enroles entaille entailles entasse entasses entendre
+  enter enterre enterree enterrees enterres entiere entieres entiers entite entites entoure entoures entracte entraille entrailles entrainaient entrainent
+  entraineront entrait entrant entrants entraver entre entrecoupe entree entrees entrepose entreposes entrepot entrepots entrer entres entretenu
+  entretient entretuer enumere enumeres enveloppee envelopper envier envisage envolee envolees envoyee envoyees eolienne eoliennes epaisse epaisses
+  epaisseur epaissir epaissit epate epauler epave epeler eperon eperons epicea epicee epicees epicier epiciers epier epinard epines epinette epingler
+  epingles epique epiques epluche eplucher eponger epouses epoux epuisees epuises epuree epurees equateur equation equide equides eradique eres erick erre
+  errone erronee erronees errones escadron escadrons escalade escalader escale escalope escapade escapades escape escargot escarpe esclave escorte
+  escortes escouade eskimo espagne espanol espanyol esperes esport espresso esquisse esquisses essaie essart essarts essentiel essentielles essentiels
+  essouffle essuye estelle estival estivale etables etablies etablis etageres etales etamines etanches etatique etatiques eteindre eteint etendait etendit
+  etendre eternelle eternite ethnique ethnographie etiquetage etiquete etiqueter etiquetes etiquette etirable etire etoilee etole etonnes etouffes
+  etranger etrangle etre etrique etude eustache eveille eveiller eveilles evenement evenements evier evince evocateur evoque evra exageres exchange
+  excitation excroissance exercait exile exiler exiles exotique exotiques expedition expresse expressif expresso extraire extraite extraites eyrolles
+  fable fables fabre fabrique face faces facette fache fachee facher faches facheuse facheuses facie facies facon facons fades faille failles fais faisai
+  faisais faisant faisiez faisions faison faisons faisselles faite faites faits fajita falafel falaises fallon falsifie falsifies famine famines fane
+  fange fans farage farc farci farcie farcies farcis fardeaux farfelue farfelues farid farouches fascination fascine fascines fasse fasses fassions
+  fatigues fauches faucille faune faure faussee faute fautes fauteur fauteurs feat feature features federaliste feerique fees feint felice felicite
+  felicitent feliciter felicites felicity femelle femelles fendre fendue fenetre fenetres fente fenton ferais fermant ferme fermee fermees ferment
+  fermenter fermer fermete fermiere fermiers ferre ferrie ferrier ferriere ferries ferte ferule fervent fervente fervents fessiers festive festives feter
+  fetes fetiches feuillage feuillages feuille feuilles feuillet feuilletee feuilleter feuilleton feuilletons feuillets feuillus feutree ficele fiche
+  fiches fiere fieres fievre fievres fige figee figees figes figure figures filantes filature filatures file filent filer filez filieres filles fillette
+  fillettes filleul filleule filme filment filon filons filou filous filtrage filtrant finance financee financees financer finances financeur financeurs
+  financial financiere financieres finement fines finger fini finie finies finirent finis finish finnois fins fion fitch fitness fixe fixes flacon flacons
+  flamande flamandes flamant flamants flambe flambeau flamber flanc flancs flandres flaque flaques flatterie flatteur flatteurs flemme fleure fleuret
+  fleuri fleuries fleuris fleuriste fleurons fleurus fleury flocon flottait flottant flottants flotte flottent flottes flou flour flous flush focal foire
+  foires foireux folie folies folio folle folles fomente fomenter fonce fonda fondait fondante fonde fondee fondent fondes fondre fondu fondus fons font
+  fontaine fontaines fontana fonte fontenay fonts food foods forages foraine force forces forer forest foresterie forestier forestiers forex forez forge
+  forges forget forme forment formes fouche foudre foudres fouet fouets fouette fougeres fouillee foulard foulards found fouquet fourbe fourbes fourgons
+  fourier fourmi fourmis fourneau fourneaux fourni fournier fournies fournis fourniture fourrage fourrages fourre fourreau fourree fourrer fourres
+  fourrures foutaise foutaises foute foutrai foutrais foutre fracasse fracture fragiles fraisse francai francais france frances francine francise
+  francoise frange franges frangin frangins frankfurt frans frappa frappe frappees fraser frasques fraternelle fraternite frazier freine fret friche
+  friches friend friends fries frime fringues frire frisbee frisquet frissons fritz froideur froissee froisser fromager frottant frousse fruitier
+  fruitiers frustre frustres fugue fugues fuit fuite fuites fument fund funds funeste funestes fuseau fuseaux fusee fusilles fusion fusions fute gabelle
+  gabon gache gachee gacher gachette gachi gachis gaelle gaie gaies gaillarde gainage gaine gaines gaite galante galantes galeres galeries galets galle
+  gallon gallons galon galons gama games gametes gamma gamme gammes gange gangs gant garante garantie garanties garantir garce garces garde gardiens
+  gardiner gardiste gardon gardons gariguette garner garnisons garrett gars gatee gates gatineau gauche gauches gaules gavage gave gavent gazelle gazelles
+  gazette gaziere geant geants gele geler geles gemme gemmes gencive gencives gendre gendron genee generale generalise generalisee generalisees
+  generaliser generalises generalite generalites generant genere geneve gentille gentilles gentilly geoliers george gerable gerance gerante gerbe gerbes
+  gere geree gerees geres germaine germains germe germes ghana giant giants gilet gilets gilles gillette ginette giraumon girofle girolle gites givre
+  glacee glacees glacer glaciaire glaciaires glaciale glacier glaciere glaciers glacis glacon glaise glane glas glass glaucome glee glisse glisses
+  gobelins goelette going gombos gome gomes gommer gommes gones gonzo gordon gore gorge gorgee gorges gorilla gorille gorilles gosier gotta gouffres
+  goulet gourmand gourmande gourmandes gourmandise gourmet gousse gousses goute goutez grace graces gradins graisser graisseux gram graminees gran granby
+  grand grande grandes grandisse grange granger granges grant granulat granulats granville graphe grappe grappes grass gratien gratis grattage grattant
+  gratte grattent grattes grave graver graveurs graviers gravures grece greco grenache grenadier grenadiers grenadine grenelle grenier greniers grenouille
+  grenouilles gressin grevistes griffes griffin griffon grill grilladin grillage grillages grille grillee grillees griller grilles grimes grimpeur
+  griottes grippe grisaille grison grognon gronde gross grosse grosses grossier grossiers grossis grossiste grosso grottes grouille grues guenievre
+  guerande guerisons guette guetter guichets guillon guirlande guirlandes guitar guitares habilles hachette hackers haies haillon haillons hair hall
+  hallal halle hamburgers hanche hanches handi hanna hannibal happe haram haricot hariri harpe haussant hausse hausser hausses haute hautes hauteur
+  hauteurs hava havane havas hectare hedge heine herb herbie herbiers here heretique heretiques herge hermes hermetique heroes heroine heroines herpes
+  herse herve hetre hirsch hoche holden hollandais home homeopathique hommage hommages homologue honey honor honorant honoree honorees honorent honorer
+  honteuse honteuses hopitaux horaire horaires horde hordes horse hospital hotes hotte houda houde houille houillere houilleres houilles houlette houleuse
+  houleux hours house housse housses houx howard huguette huiles huileux hulot humidite humus hurle husson hydratant hygienique iberique iceberg icones
+  iconique identite ides idiot idiots igloo ignace ignare ignares illettre illettres illusion illusions imaginees imagines imbert immeubles implante
+  implantes imposee imposition impriment imprimeur inchange incision inclusion inclusions incolore incomplet incomplete incompletes incomplets incursion
+  incursions inde indes index indie indienne indiennes individu individus indre industriels inegal inegale ines infant infante inference infiltre
+  infiltres infime infimes infirme infirmer infirmerie infirmes infirmite informer infusions inge inique initiee initiees innocent inondable insoluble
+  inspirateur instantane instaurant insucce insucces integrale integrales integrant integre integree integrer integres intimide intimides intimite into
+  intox intrusion intrusions inuit inutile inutiles inutilisable inutilisables invasion invasions ionique ioniques irais irakienne irakiennes iranienne
+  iraniennes irlande ironique irreelle isabelle isole isolee isolees isoles italien italiens ivre ivres ixelle ixelles jacquet jadis jamel james jane
+  janis japonais jaque jaques jardim jardiner jardins jarre jarres jarvi jarvis jaser jatte jauge jaunisse jaure jaures jeuner jeunesse jeunet jockey
+  joelle joker joliette jones jorge josette josue jouable jouables joue jouee jouees jouent jouer joues jouez jouir jouissant jouit journ journaleux
+  journaux joute joutes jouve joyeux judeo julien juliette jullien jumelle jumelles june juree kakis karate karine karite keita keufs king kings kiosques
+  kitsch kleenex klein knack kris labor laboratory lace lacets lache lachee lacher laches lactation lactee lactique lafayette lagrange laide laine laique
+  laiques laird laissa laissee laissees laissent laisser laissera laissez laissons laiterie laitiere laitieres laitiers lalande lamas lambert lame
+  lamelles lampe lampes lance lancee lancees lancement lancements lances lanceur lanceurs lancon lancons lande landes lando landon lane lang lange langer
+  langlois langoureux langoustine language languages languette langueur laniere lanieres lapierre lapine lapis large larges largeur largeurs largue
+  largues larissa larme larmes larousse larron larson larue larve laser lassalle lasse lasser lasses late lateraux latin latine latines latins latitude
+  latte lattes laure laurette lausanne lavait lavallee lavee lavent lavergne lavez lavoie lavoir laye leave lebel lebreton leche lecteur lecteurs legendre
+  leger legerete legue leguee leguer lejeune lelievre lemme lemonde lenteur lenteurs lents leroux letale letales letchi letchis leur leurre leurres leurs
+  levai levais levait levant levees lever levesque levre levres levrette levrier levriers lhomme liaison liait liane liasse liasses libanaise libanaises
+  libelle libelles liberale liberatoire libre libres licorne licornes liee liegeoise lierre lieue lieues lievres ligament ligaments light ligne lignee
+  ligue ligues lille limbe limes limitent limpide limpides line liner lines ling linge lingerie linges linguiste linguistes linne lipide lipides lips
+  liquid liquidite liquidites lire lires lisette lisiere lison lisons lisse lisses lisseur litre litres live lives livra livree livrees livrer livres
+  livret livrets livrez livron livrons local location locations locaux locuteur locuteurs locution locutions lodge loge loger loing loire loiseau lone
+  longe longeant longue longues longuet longueur longueurs lopin loque lorde losanges loss lothaire lotto lotus louables louche louches louis loukoum
+  loulous lounge lourde lourdes louvre loyal loyale loyer lubrique lucette lucienne luminaire lumineuse lunaire lunaires lunch lunette lunettes lupin
+  lutte luttes lutteur lutteurs lyceen lychee lychees lynch lyonnaise lyonnaises mabel macadam macaire macao macaroni mace macedonien macedoniens mach
+  macha machette machettes machin machination machine machines machins macho machos macon macons macro macron macros macs madame madelin madeline madere
+  madison madre mafieuse magasin magasine magasiner magasines magasins magazine magazines magdeleine mage maggie magiques magnat magne magnum magouille
+  magouilles mahe maher maigre maigret maillage maille mailles maillet maillon maillons main mainte maintes maints maire mairesse maison maitrise maizena
+  makrouts malabar malade malades maladie maladies malais males malette malienne maliennes malignes malin maline malines malins mallet mallette malte
+  maman mamba mamelles mamere mamie manager managers manche manches manchot manchots mandant mandarines mande mandement mandoline mandrin manege manette
+  manettes manga mange mangeais mangee mangees mangeon mangeons manger manges mangez mango mania maniant maniaque manie maniement manier manies manif
+  manifs manille manip mann manne manosque manouche manque manquees manquer manques manquon manquons mans manson mante manteau manteaux mantes manuelle
+  manuelles maquettes maquille maquillee maracudja maracuja maraudeur maraudeurs marbre marceau marcelle marcello marcellus march marcha marche marcher
+  marchera marches marcheur marcheurs marchon marchons marcotte marde mare marecage marees margaret margarita marge marginale marginales marguerite
+  mariage mariages marianne marie mariee marielle maries mariette marignane marin marina marinade marine marines marini marino marins marion marissa
+  mariton marlon marmande marmite marmites marmotte marmottes marnes marocaine marocaines marquage marquantes marque marquee marquees marquent marquer
+  marquera marques marquet marquette marqueur marquez marraine marraines marrante marrantes marrants marriage marseillais marseille marshmallow
+  marshmallows marteau martiale martiaux martigny martin martina martine martineau martinet martinez martino martins mascarade mascotte mascottes mason
+  masquee masquees masquent masquer massacre massacres massage massages masse masses masseur masseuse masson massue match matches matchs mateo mater
+  materielle materielles maternel maternels maternise matez matiere matieres matignon matinale matinales matine matinee matinees matins matrices matte
+  maturite maude maur maura maure maurel maures mauro maury maussade mauve maux mayenne mayer mayotte mean means medecine medecines medellin median
+  mediane medians mediatique medicalement medicamenteux medicine mefiant mefiants megere meilleure meilleures melangee melangees melangent melanger
+  melangeur melangez melanie melanine melanome melant melee melees melissa melle melo melun menacant menacants menace menacees menacer menaces menaient
+  menant mendiant meninge meninges menons menstruel mensuelle mensuelles mental mentant mente mention mentions mentor ments meprise meprises mercurochrome
+  merdique mere meres meritees merle merles merlin merveille merveilles merveilleuse merveilleuses mesange message messager messagers messages messin
+  messins mestre metairie metaux metisse metissee metisses metrique metro mette mettes mettrait mettre meublee meubler meufs meule meules meure meurtre
+  meurtres mexicain miche michelle miches micron microns mielleux mignon mignonne mignons migraine migraines migre mikel milanai milanais mile miles
+  milice milicien mill milla mille miller milles millie millot mills milly milne milon mime mimes minage mince minces mine miner minerai minerais mineral
+  mineraux minerve mines minette minettes minimale minister mins minute mirabel mirage mirages mireille miro miron miserable mises mitaine mitaines mitch
+  mixtes mlle mobile mobiles moche moches model modele modeles modeliser modem moderer modernite modique modulation module moduler modules moelleux moeurs
+  moin moindre moindres moins moire moise moisson moissons moite mole molette molins molle molles mollet mollets monastere monastique monastiques monceau
+  monceaux mondaine mondaines monet money monge mongoles moniale moniales monique moniteur monnet monnier monologue monstre monstres monta montage
+  montages montagneux montaigne montana montant montante monte monter monteur month monti montigny montmagny monty moque moques moquette moqueur moqueurs
+  moraine morale morales moraux morbides mordue more moreau morelle moret moretti morgue morin morne morse morte mortelle mortelles mortes mortier
+  mortiers mortimer morton morty morve morveux mosaique mosaiques moselle moses mosquee mosquees motard motards motion motions motta motte mottes mouche
+  moucher mouches mouchoir moudre moue mouette mouettes mouillage mouille mouillee mouillees mouiller mouilles mouise moulages moulant moulin moult moulu
+  moulure mount mourant mouscron mouse moussa mousse mousser mousses mousson moustique mouton moutons mouture mouvant mouvoir much muer muet muets muettes
+  muffin mufti mule mules mulot multicolores multiplie multipliee multipliees multiplies munch mundo muni munich munis munro muraille mural mureaux mures
+  muret muscat museler museo muses musicale musicales musique mutation myriade mystique mystiques nadal nadeau nage nais naisse nana nanas nando nanti
+  naple naples napolitaine napolitains narcisse narine narines narration narre nasa nasale nash nashis nasri nasse natal nation natte nattes natura
+  natural naturelle naval navales navette navettes navire nectaire negation neiger nelle nerveuse nerveuses nettoient neuchatel neufchateau neufs neutre
+  neutres neuville neville niche niches nicoi nicois nicosie nicotine nievre nigerienne nique niques nitrate nitrates nitrique niveaux nivelle noaille
+  noailles nobel noelle noie noire noires noise noisetier nomade nommes nonce noranda nordiste normale norman normand normandie normands norvegien
+  norvegiens notables notaire notaires notarie notation notations notes notion notions notoire notoires notons notre notres nouri nourries nouveaute
+  nouvelle nouvelles novel nuisette nulle nulles nutritionnel nutritionnels oasis observation observe observes odieux oeillet oeillets oeuvre ogive ogives
+  ogre ogres olivet oliviers once oncles onde ones ongle ongles opaques opere operes operette opposee opposition oppresse option options optique optiques
+  orage orangee oranger orangerie orangers ordonnance oreille oreiller oreillers oreilles oreillette oreillettes oreillon oreillons orgie orgies orgue
+  orgues oriental orientale orientant origin original origins orion orleanai orleanais ormesson orne ornes orson oscille osciller osera oses osier osseux
+  othon ouate ouessant ouille ourse oussama outer outre outreau ouvert ouverte ouverts ouverture ouvertures ouvrez ouvrons ovation ovide oxygene packers
+  pacotille pacte pactes paddock pagaille pages pagne pagnol paiement paien paiens paieront paillette paillettes paint paire paires pairie palai palais
+  pale palette palettes palier paliers pallas pallier palm palma palmares palmiers panacee pancarte pancartes panda panel panier paniquer paniques
+  panneaux pannes pans panse panser pantins panzer paon papale paper papes papiers papille papilles papineau paque paques paquet paquets parabole
+  paraboles parai parais paraisse paraitre paralyse parano paras parce parceque parcs pardon pardonnee paree pareille parement parements parfaire parfume
+  parfumee parfumees parfumer parfumerie parfumes parfums pari paria parias parier parion parions parite parks parlante parlement parlements parleron
+  parlerons parleront parlion parlions parmi parmis parois parque parques parquets parrain parraine parrains pars parsemee parsement partante partes parti
+  partielles parties partiron partirons partis partisan partisans partner parton partons parts parue parues parus parution parutions parvis pasque
+  pasquier passable passage passager passages passante passants passation passe passerent passeron passerons passeront passes passeur passeurs passibles
+  passionne passons passport past pasta pasteur pasteurs pastiche pastille pastilles patates patch patchs patel paternelle paternite pathe patin patine
+  patiner patins patissiere patit patronage patti pattinson paturage pature paule paulette pauline paumee paupiere paupieres pavane pavees pavel pavement
+  pavie pavillon pavillons payables payai payais payee payees payement payer payeront payes payne payot paysanne peage pean pearl peaux pecher pecheurs
+  pecho peck pecresse pecule pedestre pediatrie pedigree pedoncule peignent peillon peinard peindre peine peines peint peinte peintes peintre peintres
+  peladeau pelage pelee peler peluches penalise penalises pence penche penches pendant pendants pendre pendu peniche peniches pensant pensants pentecote
+  perce percee percees perces perche perchee perches percu percue percues percus percute perd perde perdrai perdrais perdrait perds perdue pere peres
+  peril perilleuse perilleuses perils perimee perimees periple perit perl perle perles permette permise permises perou perouse perrine perruche perruque
+  perruques persan persans perse persique persiste perte pertes perverse perverses pesanteur peso pesos peste pestes pesto petales petasse petasses petee
+  petes peuplees pharmacie phone phonique phyllis physiologie physiologiste piaule piazza picards picole picture pictures pieces piegee pieger piemontais
+  pierce pierre pierres piete pietonnes pietre pige pigment pigments pignon pignons pilastres pilate pillages pille pillee pillees pilot pilotes pilou
+  pimenter pinard pincee pincees pincement pincette pincettes pine pino pinot pins pinte pintes pioche pioches pion pions pipeau piper pipes piquait
+  piquant piquants piquee piquent piquer piques piquet piquets piqueur piqure piqures pirates pire piree pires pissent pisses pitas pitaya piton pitre
+  pivot placage place placee places placon plage plagie plagne plaie plaies plain plaine plaines plains plainte plaintes plaire plais plait planche
+  plancher plane planer planes planet planete planetes planeur planquer planques plans plant planta plantain plantaire plantait plantant plantations
+  plantee plantees plantent planter plantes planteurs plantez plants plaque plaques plaquette plaquettes plastique plastiques plate plateaux plates
+  platine platines platre player plays pleine pleure pleures pleuron pleurons pleurote pleurs pliage plie pliee pliees plier plies pliez pline plombe
+  plombee plomber plombes plon plonge plonges plongeur plongeurs pluie pluies poche poches pochette pochettes pochoir poele poeles poeme poemes poete
+  poetes pognon poigne poignets poils poincon poincons poing poings pointage pointe pointeur pointeurs points pointue pointues pointure pointures poirier
+  poison poisons poisse poissons poker polarise polarite poles polie polies poliment polis polluant polluants polluee polluees polluent polonaise pommette
+  pommettes pommier pommiers pompe pompes pompier pompiers ponce pondre pondu ponta ponton pontons ponty populaire population porche pores poreuse poreux
+  porno pornos port porta porte portes porteuse porteuses portier portiers portillon portique portons ports posement poses position positions posologie
+  post postale posts potache potence potes potin potins potion potions potirons poto potro pouce pouces poucet poudlard pouet pouille poul poulain poulets
+  poulette poulie poulies poulin pouls pourpre pourpres pourrie pourries pourriez pourrion pourrions pourrir pourriture pourritures poussait poussant
+  poussee poussees pousser poussera pousseront poussez poutine poutre pouvions pouvoirs pouvons pradel prairie prairies pratique pratiques precaire
+  precaires preche preches precieuse precieuses precites prefaces preferee preferees preferes preleves premier preneuse prepara preparatifs prepas
+  preposes pres presages presence preservation presse pressee pressees pressing pression pressions presto pretres prevente prevenue prieur primaire
+  primaires primates primer prince princeps princess print prion prions pris prisee prisees prises priseur prisons probante proc proche proches procurer
+  product products produira produire produis produise produisit produite produites profit profiteront profits projette prologue promenais promenait
+  promenant promene prone prononce propagation propagee propane propre propres prose prost prot protegee protegent proteger protegera protegez proteine
+  proteique proteste prothese proto protons prouesse prouesses provenance provencal provencale provenir proverbe providence provienne province provinces
+  prude prudence prunelle ptain ptit ptite ptits puante puantes puanteur puce pucelle pues puission puissions pulp pulpe pulse punie punies pupilles pure
+  pures purete purge purger purges putin quai quais quarante quarto quartz quatorze quelle quelles quelque quelques querelle querelles ques quete quetes
+  quiberon quiet quil quils quite rabot racaille racailles racer rachete rachetee rachetes rachid rachida rachis raciales racing raclee racolage radeau
+  radeaux radie radin radio radios radis radisson radius raffinee rager raide raides raille railler rainier raisonnee rajoute rajouter rajoutes rajoutez
+  raler rales rallonger rallume rallumer ramassage ramasse ramasses rame ramena ramene ramener ramenes ramer rames rameur ramon ramona rampe rampes rana
+  randall random randonneur randy rang range rangement ranger ranges rangs rapid rappeles raquette raquettes rarete rase rasees rassasie rassi rassis
+  rassurer rateau ratees rater rates raticide ratio ratisser raton ratte ravage ravel raven ravens ravie ravies ravis ravoir rayee rayer rayon rayonne
+  rayonner rayons reagisse realise realisee realisees realises realisme realiste realistes reamenage rebelle rebelles recadrer recette recettes rechange
+  rechauffe rechigne recoupe recouper recourir recouvert recouverts recouvrer recreatif recruter recruteur recruteurs recto recule reculer recupere
+  recuperer recurent recuser redis reducteur reduit reduits refoules regal regale regie regies regine reglee reglees regler reglez reglo regne regnes
+  regresse regrette regule rehaussee rein reina reinvente reis rejette relative relatives relecture reli religieuses religieux relis remariage remballe
+  remballer remette remettez remettre remi remis remodeler remontage remplisse rend rendant rende rendrais rendre rendrons rendront rends rene renie renne
+  renouveau rentable rentables rentier rentiers rentrais rentrait rentre rentrent rentrer rentrera rentres rentrez reouverture reparation reparations
+  repare reparee reparees reparer repares reparez reparle repars reparte repeche repeches reperee reperees reperes replonge reponde repondes reponses
+  repos repousse repousses reprise reprises reproduit reproduits requete requetes requi requis resille resine resource respirateur ressens ressente
+  ressorts rest resta reste resto restos retable retablie retablies retablis retine retranche retranches reussie reussies reveilla reveillant reveille
+  reveillee reveillent reveiller reveilles reveillez revelant revente reves revetement revetements revetue revise revises rhode rhume rhumes riad ricain
+  riche richer riches richesse rick rider riders ries rigby rigole rigoles rime rimes rince rinceaux riner ringo rios riot rioux ripoux rire rires risee
+  risque risquees risques rite rites rituelle rituelles rive rives robes robot robotique rocaille roche rochefort rochelle roches rochet rochette rocheuse
+  rocheux rocker rode roger rogne rogner rogue role roles rolin roll romain romains roman romande romane romantique romantiques rome rondelle rondelles
+  rondes rongee rongeur rongeurs ronronne rookie roque roquettes roseaux rosee rosen rosetta rosie ross rossa rossi rosso rotation roti rotie roties rotir
+  rotis rotule rotules rouage rouages rouble roubles roue roues rouet rougeole rougeurs rough rougis rougit rouillee rouiller roulant roulants rouleau
+  roulee roulees rouler roulette roulettes roulez rouli roulis roulotte roumain roumaine roumaines roumains roumanie round rounds rousse rousseau roussel
+  rousses rousset rousseur routard route routes routeur routeurs routiers rouvert rouverte rouvre rowling royan ruben rubin rubrique ruche rude rudes
+  ruelle ruelles rues ruffin ruine rule rules rumba rune runes rurale rusee ruses russel russo rustique rustiques sabatier saber sableux sablier sabre
+  sabres sache sachent saches sachez sachon sachons sachs sacra sacre sacres saens sage sages saharien saignee saigon saillies sain saines saintete
+  saisisse sait salade salades saladier saladin salaire salaires salam salarie salariee salariees salaries sale salee salees saleh salem sales salete
+  saletes salicornes salin salines salinite salir salis salit sall salle salles sally salmon salon salons salope salt salua saluee saluer salvador salves
+  samba sambre samosa samosas samoussa samson samurai sander sanders sandra sandrine sandro sands sandwiche sandwiches sangle sangles sangs sangsues
+  sanguin sanguine sanguines sanguins sansa sanson sant santal santi saone saper sapeur sapin sapins sardaigne sarde sardes sarin sarrazin sarre sartre
+  sasha sata satan satiete sature saturee saturees sauce sauces sault saupiquet saurai saurin sauron saurons saut sauta saute sauter sautes sauteuse
+  sautez sauve sauvee sauvees sauves sauvetage sauvette savage savant savante savantes savants savent savions savoir savoirs savonneuse savoy saxon saxons
+  scale scander scanne scans sceau sceaux scelle scelles scene scenes sciatique scolaire scolaires scoot scope score scores scorsese scotche scott seals
+  sechage seche seches seconde secondes secouer secretes sectaire sectaires sectes sedentaire seducteur seiches seille seine sejourna sejourne selfies
+  selle selles sellette selon semblant semblants semble sembles seme semee semences semes semis sensible sentier sentiers separation separe separee
+  separees separes sequelle sequelles serbe serbes sereine serenade serieuse serieuses seringue seringues serment serments serpente serrant serre serres
+  serrure serrures serveuse serveuses serviette seuls seum seville sevres sexuelle sexuelles shake shaker share shells shooting short sick sigle signal
+  silicone since singe singer singulier singuliers sint sion sites sketches skoda slade slate slave slide slip smooth snake sobre sobres sobriete
+  sobriquet societal societale society socle socles soeur soeurs softball soirs soissons solde soldes solid solidaire solidite solitaire solitude solvable
+  solvant solvants sommaire sommes sonde sondes songe songer sonic sonja sonnet sonnette sonnettes sonore sorciere sordides sort sorte sorti sortie
+  sorties sortiron sortirons sortis sorton sortons sosie sotte souche souches souchon soucis soude soudee soudees souder soudes souffla soufflent soufflet
+  soufflets souffleur souffre souffres souffrez souille soul soulager souls soumis souper soupers souple souples sourcils sourde sourdes sourdine sourds
+  souriciere sourit sournois sousa sousse soute space spaghettis spain spark sparte speak spec speciale speciales speciaux spectral spectrale specule
+  speculer spin spiral spire spitz spock spot spots stabilise stable stables stack starlette starting station statique stay steam sterile steriles
+  steriliser sterilite stevie stickers stock stocks stone stones stout strabon stranger stressee stresser stresses style styles subisse subisson subissons
+  succes success suce sucer suces sucree sucrees sucrettes sucriere sudistes suedoise suedoises suggere suggeree suggerees suggeres suinte suisse suisses
+  suissesse suite suites suivrons sujette sujettes sulfure sulfureuse sulfurique sundance sunday sunrise super supprime sure sureleve sures surfe
+  surligneur surligneurs surpasse surpri surpris surprit tabac table tabler tables tablette tablettes tabouret tabourets tache tachee tacher taches tacle
+  tactiles tagliatelle tahiti taie taies taille taillee taillent tailler tailles tailleur tailleurs tain taire tais taise takes tale tales tamara tami
+  tamis tampon tamponne tangelo tanne tannerie tanneries tannique tante tantes tantinet tapa tapai tapais tapas tape tapee tapes tapette tapettes tapie
+  tapisserie tapisseries tapissier tappe taquiner tarascon tarbe tarbes tarde tare taree tares tarot tarse tartiflette tartinable tartre tartuffe taser
+  tassement tasser tasses taste tate tati tatie taule taureau taureaux taxation taxi taxis tchat tchou technicite teigne teindre teinte teintee teintees
+  teintes teinturier televise televises telle telles tempe tempes temporal tenaille tenais tenancier tendant tende tender tendon tendue tente tenture
+  tentures terme termine terminee terminees terminer termines terminez terne terra terrains terre terrence terres terreux terri terrible terribles terrien
+  terrienne terriens terrifie terrifies terry tertre testa testeur testeurs teter tetue texte textile textiles texture textures theater theatral theatrale
+  therme thermes therrien thorn thriller thrombose tibre tiendrez tiendrons tiendront tient tier tige tigers tignes tigre tigres timbre timbree times tint
+  tique tiques tirade tirades tirage tirages tiraille tiree tirer tires tiret tirez tisanes tison tisse tisses tissu titane titres toile toilettage
+  toilette toilettes toiture toitures tolerant tolle tombale tombales tombe tombes tombon tombons tome tomes tommy tondre toni topic topics topique toque
+  torche torches tordue tori tornade tornades torpille torpiller torpilles torre torride torse torses tort tortiller torts tortueux torture torturee
+  torturer tortures touche touchee touchees touches touchon touchons touffe touffes touquet touraine tourelle tourelles tourette tournai tournais tournait
+  tourne tournee tournees tournent tourner tournera tournes tournesol tournesols tourneur tournevis tournez tourni tournier tournis tournoi tournois
+  tournon tournons tours tourte tourtereaux toussaint tousse toute toutous toxic toxique toxiques tracasse tracee tracees tracer traces trachee tracker
+  trader traders traduit traduite traduites traduits trafique tragique tragiques traine trainee trainer traines trains traire traite traites traitre
+  traitres trance transfert transparent transpire transporte transportee transporter transportes transpose trappe traqueur travee travees travel traversa
+  traverse traversee traverser traverses traversez treille treilli treillis trempette trepas tresor tresse tresses triade triades triage trice tricheur
+  trick trie tries tringle trip triple tripler triples triplex trips trique trognon trois trolls trombe trombes trombone tromperie tromperies trompeuse
+  trompeuses trompon trompons tronche tronches trond tropicale tropicales tropicaux tropique troque troubles trouille troupeaux trousse trousses trouville
+  trouvons truc truie tubes tueur tueurs tuile tuiles tulle tumeur tumeurs tunique tuniques tupperwares turbines turbo turco turgot turin tuteur typique
+  typiques ultra union unit unitaire urbaines urban uree urgent urinaire usager usines utilisable utilisables utopique vacance vacanciers vacante vacants
+  vacation vaccine vaccinee vaccines vache vacher vaches vacille vaciller vaisselle valables valais valence valencia valentine valets valette valeur valle
+  valley vallon vallonne vallons valse valut vanier vanilla vanne varicelle variees variete varietes vaseux vasque vasseur vaste vastes vegeta vegetalien
+  vegetarienne vegetation veillant veillee veillees veiller veilles veilleur veilleurs veine veines veineuse velocite vendant vende vendeen vendeens
+  vendeuse vendeuses vendez vendront vendue ventes ventiler vepre vepres verbales verbe verbes verde verge verges vergne verifiant verifies verite verites
+  verlaine verlan vermine vermines vermont verne verneuil verra verras verre verres verrez verrier verriere verrieres verriez verron verrons verrue
+  verrues vers versa verse versement versements verses verte vertement vertes vertiges verve veste vestes veufs veuille veuilles vibre vicaire vicaires
+  vichy victime victimes videe video vider vieille vieilles vieillesse vielle vielles viennes viennoise viennoiserie vient vigie vignette vignettes
+  vilaine vilaines ville villes villette villon vince vine violee violees violence violences violent violente violentes violes violet violetta violettes
+  viollet virage virages virale virales vire virement virements vires vison visons visuelle vitae vitalite vite vitree vitrees vitrine vitrines vitro
+  vitrolles vitry vivez vivres vocal vocaux voeu voire voisin voisines voitures volage volant volants volatile voltaire votation votes votons votre votres
+  voulu voulue voyagent voyager voyageur voyagez vraie vraies vrais vrille wales wallon wallonie wallonne wallonnes wallons wanna watch welle welles while
+  whiskey willi williamson willis witch witness wrap write yacine yaourts yassine yates yoghourt yogourt ypres zappe zones
+  `.trim().split(/\s+/));function E(e){return e.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/['’\-_/]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim()}function ne(e,a,i=3){if(e===a)return 0;if(Math.abs(e.length-a.length)>i)return i+1;let s=[],r=Array.from({length:a.length+1},(t,l)=>l);for(let t=1;t<=e.length;t++){let l=[t],u=t;for(let o=1;o<=a.length;o++){let f=e[t-1]===a[o-1]?0:1,m=Math.min(r[o]+1,l[o-1]+1,r[o-1]+f);t>1&&o>1&&e[t-1]===a[o-2]&&e[t-2]===a[o-1]&&(m=Math.min(m,s[o-2]+1)),l[o]=m,u=Math.min(u,m)}if(u>i)return i+1;s=r,r=l}return r[a.length]}var Bs=e=>e<5?0:e<8?1:2,Ms=(e,a)=>{if(e.length!==a.length||e.length<3)return!1;let i=[...e].findIndex((s,r)=>s!==a[r]);return i>=0&&i<e.length-1&&e[i]===a[i+1]&&e[i+1]===a[i]&&e.slice(i+2)===a.slice(i+2)},De=e=>e.replace(/(.)\1+/g,"$1");function ve(e,a){if(e===a)return 0;if(/\d/.test(e)||/\d/.test(a))return null;let i=Bs(Math.max(e.length,a.length));if(!i)return Ms(e,a)?1:null;let s=De(e)!==e||De(a)!==a?ne(De(e),De(a),i)+1:1/0,r=Math.min(ne(e,a,i),s);return r<=i?r:null}function Ge(e,a){if(e===a)return 0;let i=e.split(" "),s=a.split(" ");if(i.length!==s.length)return null;let r=0;for(let t=0;t<i.length;t++){let l=ve(i[t],s[t]);if(l===null)return null;r+=l}return r}function va(e,a){let i=e.split(" "),s=a.split(" ");return i.length===s.length&&i.some((r,t)=>r!==s[t]&&(U.has(r)||U.has(s[t])))}var qa=(e,a)=>{let[i,s]=[E(e),E(a)];return Ge(i,s)!==null&&!va(i,s)};function oe(e,a,i,s=(r,t)=>r===t){let r=E(e);if(!r)return null;let t=null,l=1/0,u=!1;for(let o of a){let f=Ge(r,i(o));f===null||f>l||(f<l?(t=o,l=f,u=!1):t!==null&&!s(t,o)&&(u=!0))}return u?null:t}var Re=class{constructor(a){this.parForme=new Map;this.parLongueur=new Map;for(let i of a)for(let s of i.toLowerCase().split(/[\s'’\-,()/]+/)){let r=E(s);if(r.length<4||/\d/.test(r))continue;let t=s.replace(/[^a-zà-ÿœæ]/g,"");if(this.parForme.has(r)){this.parForme.get(r)!==t&&this.parForme.set(r,null);continue}this.parForme.set(r,t);let l=this.parLongueur.get(r.length)??[];l.push(r),this.parLongueur.set(r.length,l)}}mot(a,i=!1){let s=E(a);if(s.length<4)return null;if(this.parForme.has(s)){let o=this.parForme.get(s)??null;return o&&/ée?s?$/i.test(a)&&!/ée?s?$/.test(o)?null:o}if(i||U.has(s))return null;let r=[];for(let o=s.length-2;o<=s.length+2;o++)for(let f of this.parLongueur.get(o)??[])ve(s,f)!==null&&r.push(f);if(!r.length)return null;let t=Math.min(...r.map(o=>ne(s,o,3))),l=r.filter(o=>ne(s,o,3)===t);if(l.length!==1)return null;let u=this.parForme.get(l[0])??null;return u&&s===`${l[0]}s`?`${u}s`:u&&l[0]===`${s}s`?u.slice(0,-1):u}phrase(a){return a.replace(/[A-Za-zÀ-ÿŒœÆæ]+/g,(s,r)=>{let t=this.mot(s,r>0&&/^[A-ZÀ-ÝŒ][a-zà-ÿœ]/.test(s));return!t||E(t)===E(s)&&t.toLowerCase()===s.toLowerCase()?s:s[0]===s[0].toUpperCase()&&s[0]!==s[0].toLowerCase()?t.charAt(0).toUpperCase()+t.slice(1):t})}};var He=[{key:"anniversaire",label:"Anniversaire",court:"Anniversaire",art:"picto-gateau",couleur:"#F58B5C",exemple:"Son prénom",lieu:"Où se fête-t-il ?",notes:"Ajouter un détail (idée de cadeau…)",journee:!0,heures:["12:00","16:00","19:30"],raccourcis:"aucun"},{key:"evenement",label:"Fête",court:"Fête",art:"picto-fete",couleur:"#7050D5",exemple:"Ex. : Noël, fête de l’école",lieu:"Ex. : Chez Mamie",notes:"Ajouter un détail (qui apporte quoi…)",journee:!1,heures:["19:30","12:00","16:00"],raccourcis:"fetes"},{key:"rdv",label:"Rendez-vous",court:"Rendez-vous",art:"picto-rdv",couleur:"#3E9BE9",exemple:"Ex. : Dentiste de Léa",lieu:"Ex. : Cabinet du Dr Martin",notes:"Ajouter un détail (papiers à apporter…)",journee:!1,heures:["09:00","14:00","17:00"],raccourcis:"semaine"},{key:"activite",label:"Sport",court:"Sport",art:"picto-activite",couleur:"#4C9A2A",exemple:"Ex. : Judo de Léa, foot",lieu:"Ex. : Gymnase Jean-Moulin",notes:"Ajouter un détail (tenue, matériel, qui l’emmène…)",journee:!1,heures:["17:00","14:00","10:00"],raccourcis:"semaine",repete:"semaine"},{key:"repas",label:"Repas en famille",court:"Repas",art:"picto-repas",couleur:"#E9A100",exemple:"Ex. : Déjeuner chez Mamie",lieu:"Ex. : Chez Mamie, à Lyon",notes:"Ajouter un détail (menu, qui apporte quoi…)",journee:!1,heures:["12:00","12:30","19:30"],raccourcis:"fetes"},{key:"sortie",label:"Sortie",court:"Sortie",art:"picto-sortie",couleur:"#12A594",exemple:"Ex. : Zoo, cinéma, parc",lieu:"Ex. : Parc de la Tête d’Or",notes:"Ajouter un détail (billets, goûter…)",journee:!0,heures:["10:00","14:00","16:00"],raccourcis:"weekend"},{key:"vacances",label:"Vacances",court:"Vacances",art:"picto-vacances",couleur:"#D6409F",exemple:"Ex. : Vacances à la mer",lieu:"Ex. : Biarritz",notes:"Ajouter un détail (train, location…)",journee:!0,plusieurs:!0,heures:["08:00","10:00","14:00"],raccourcis:"weekend"},{key:"ecole",label:"École",court:"École",art:"picto-ecole",couleur:"#E5484D",exemple:"Ex. : Réunion parents-profs",lieu:"Ex. : École Jean-Jaurès",notes:"Ajouter un détail (à apporter, qui y va…)",journee:!1,heures:["08:30","16:30","18:00"],raccourcis:"semaine"},{key:"autre",label:"Autre",court:"Autre",art:"picto-autre",couleur:"#8E8AA6",exemple:"Ex. : Réunion de parents",lieu:"Où ?",notes:"Ajouter un détail",journee:!0,heures:["09:00","14:00","18:00"],raccourcis:"weekend"}],Pi=He.filter(e=>!e.cache),Pa=e=>He.find(a=>a.key===e)??He.find(a=>a.key==="evenement");var xa=[["ecole",["reunion parents","parents profs","sortie scolaire","classe verte","classe de neige","rentree","conseil de classe","cantine","portes ouvertes","brevet","bac blanc","examen blanc","partiels","controle de math","controle de francais","controle d anglais","controle d histoire"]],["evenement",["fete","aid","aid el fitr","aid el kebir","aid el adha","ramadan","iftar","mawlid","hanouka","hanoucca","hanoukka","pessah","roch hachana","kippour","pourim","bar mitsva","bat mitsva","bar mitzvah","bat mitzvah","diwali","epiphanie","chandeleur","saint valentin","saint nicolas","cousinade","baby shower","noel","reveillon","nouvel an","mariage","bapteme","anniv*","halloween","paques","chasse aux oeufs","communion","soiree","carnaval","kermesse","cremaillere","enterrement de vie","feu d artifice"]],["sortie",["spectacle","gala","concert","festival","exposition","expo"]],["rdv",["dentiste","dentaire","detartrage","medecin","docteur","dr","generaliste","pediatre","orthodont*","orthophon*","orthopt*","kine","kinesi*","ophtalmo*","opticien","vaccin","vaccination","vacciner","rdv","rendez vous","coiffeur","coiffeuse","coiffure","pedicure","veto","veterinaire","notaire","banque","banquier","osteo*","dermato*","gyneco*","cardio*","neuro*","pneumo*","rhumato*","pmi","educateur","educatrice","assistante sociale","assistant social","assistante maternelle","conduite","examen","permis","visite de l appartement","visite d appartement","visite de la maison","etat des lieux","syndic","proprietaire","agence immobiliere","prefecture","mairie","passeport","allergo*","podologue","psy","psycho*","orl","radio","irm","scanner","echo","echographie","prise de sang","analyse","labo","laboratoire","hopital","clinique","maternite","sage femme","infirmier","infirmiere","nutritionniste","dieteticien*","visite medicale","plombier","electricien","chauffagiste","serrurier","ramoneur","ramonage","technicien","technicienne","mecanicien","garagiste","garage","controle technique","livraison","livreur","avocat","comptable","assureur","prefecture","mairie","passeport","entretien","estheticienne","manucure","etat des lieux"]],["vacances",["vacances","voyage","sejour","avion","aeroport","vol pour","vol vers","vol retour","vol aller","train pour","train vers","tgv","camping","colo","week end a","weekend a","week end chez","weekend chez","week end en","weekend en"]],["activite",["foot","football","judo","danse","tennis","basket","rugby","gym","gymnastique","natation","bebe nageur","bebes nageurs","equitation","poney","karate","taekwondo","escrime","escalade","athletisme","patinage","yoga","pilates","zumba","fitness","muscu","musculation","padel","badminton","ping pong","sport","entrainement","match","tournoi","competition","piano","guitare","violon","batterie","solfege","chorale","musique","eveil musical","cours de","cours d","velo","course a pied","footing","running","marathon","hand","handball","volley","boxe","ski","surf","piscine","scout"]],["repas",["diner","dejeuner","dejeune","repas","brunch","gouter","barbecue","bbq","apero","aperitif","resto","restaurant","pique nique","raclette","fondue","crepe","galette","petit dej"]],["sortie",["cinema","cine","zoo","parc","musee","theatre","cirque","balade","ballade","promenade","randonnee","rando","plage","aquarium","bowling","patinoire","karting","laser game","escape game","accrobranche","disneyland","disney","brocante","vide grenier","vernissage","fete foraine","bibliotheque","mediatheque","ludotheque"]],["ecole",["ecole","college","lycee","creche","maternelle","classe"]]],Ts=xa.map(([e,a])=>[e,new RegExp(` (?:${a.map(i=>i.endsWith("*")?`${i.slice(0,-1)}[a-z]*`:`${i}[sx]?`).join("|")}) `)]),ws=[...xa.flatMap(([e,a])=>a.filter(i=>!i.includes(" ")&&!i.endsWith("*")).map(i=>[e,i])),...["anniversaire"].map(e=>["evenement",e]),...["orthodontiste","orthophoniste","ophtalmologue","osteopathe","dermatologue","psychologue"].map(e=>["rdv",e])],Ls=new Set(["cousine","cousines","partie","parties","partir","anouka","hanouna","neurone","conduire"]);function qe(e){let a=` ${E(e)} `;if(a.trim().length<3)return null;if(/ (?:ski|surf|neige|montagne|mer|campagne) /.test(a)&&/ du .*\d.* au /.test(a))return"vacances";for(let[i,s]of Ts)if(s.test(a))return i;for(let i of E(e).split(" ")){if(i.length<5||U.has(i)||Ls.has(i))continue;let s=oe(i,ws,([,r])=>r,(r,t)=>r[0]===t[0]);if(s)return s[0]}return null}var $s=e=>`perso:${e}`;var Os=e=>e.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[’']/g," "),Ns=[["animaux",["chien","chiens","chat","chats","chaton","chiot","croquettes","patee","litiere","veto","veterinaire","aquarium","poisson rouge","lapin","hamster","cochon d inde","vermifuge","toilettage","promener le chien","sortir le chien"]],["enfants",["ecole","devoirs","creche","nounou","cartable","cantine","sortie scolaire","babysitter","baby sitter","baby sitting","doudou","couches","biberon","pediatre","reunion parents","colo","centre aere","bain des enfants","gouter des enfants","lire une histoire","carnet de liaison","fournitures scolaires","signer le carnet","reviser le controle","reviser la lecon","lecon","lecons","maths","dictee","poesie","expose","donner le bain","coucher les enfants","garder les enfants","baby sit"]],["bricolage",["reparer","bricoler","bricolage","visser","percer","monter le meuble","monter l etagere","peindre","peinture","ampoule","fuite","plombier","electricien","serrure","joint","etagere","tringle","cheville","perceuse","tondre","pelouse","haie","pneu","pneus","vidange","garage","garagiste","reviser la voiture","revision de la voiture","controle technique","deboucher","bricole","desherber","jardiner"]],["admin",["impots","impot","payer","facture","factures","papiers","dossier","formulaire","caf","assurance","banque","mutuelle","secu","securite sociale","carte vitale","passeport","carte d identite","contrat","declaration","virement","rembourser","remboursement","resilier","abonnement","courrier","quittance","loyer","amende","permis","attestation","inscription","inscrire","imprimer","la poste","poster","recommande","timbres","releve","mairie","prefecture","prendre rendez vous","prendre rdv"]],["menage",["menage","aspirateur","aspirer","poussiere","serpillere","serpilliere","laver","lavage","lessive","linge","repasser","repassage","vaisselle","lave vaisselle","nettoyer","nettoyage","ranger","rangement","poubelle","poubelles","draps","salle de bain","toilettes","wc","vitres","balai","balayer","plier","etendre","desinfecter","detartrer","frotter","mettre la table","debarrasser","faire le lit","faire les lits","arroser les plantes","arroser les fleurs","trier"]],["cuisine",["cuisiner","cuisine","recette","preparer le repas","preparer le diner","repas","diner","dejeuner","petit dejeuner","gouter","cuire","four","mariner","batch","batch cooking","menu","menus","eplucher","pates","soupe","gateau maison","faire un gateau","patisserie","congeler","decongeler"]],["achats",["acheter","achat","commander","courses","amazon","cadeau","cadeaux","magasin","supermarche","pharmacie","colis","livraison","retourner le colis","recuperer le colis","drive"]]],Ue=e=>` ${Os(e).replace(/[^a-z0-9]+/g," ").trim()} `,Vs=e=>{let a=Ue(e).trim();return[a,...a.split(" ").slice(1)].filter(i=>i.length>=3)};function ja(e,a=[],i=[]){let s=Ue(e);if(s.trim().length<3)return null;for(let r of a){let t=Ue(r.nom).trim();if(t.length>=3&&s.includes(` ${t} `))return $s(r.id)}for(let[r,t]of Ns)if(t.some(l=>s.includes(` ${l} `)))return r;return i.some(r=>Vs(r).some(t=>s.includes(` ${t} `)))?"enfants":null}var ya=`
+pomme|FL|kg|1|0.5
+poire|FL|kg|1|0.5
+banane|FL|kg|1|0.5
+bananes plantains|FL||2|1
+pousses de soja|FL||1|1
+orange|FL|kg|2|1
+clémentine|FL|kg|1|0.5
+mandarine|FL|kg|1|0.5
+citron|FL||3|1
+citron vert|FL||2|1
+pamplemousse|FL||2|1
+kiwi|FL||6|1
+raisin|FL|kg|0.5|0.5
+fraise|FL||1|1
+framboise|FL||1|1
+myrtille|FL||1|1
+cerise|FL|kg|0.5|0.5
+abricot|FL|kg|1|0.5
+pêche|FL|kg|1|0.5
+nectarine|FL|kg|1|0.5
+prune|FL|kg|0.5|0.5
+melon|FL||1|1
+pastèque|FL||1|1
+ananas|FL||1|1
+mangue|FL||1|1
+avocat|FL||2|1
+fruit de la passion|FL||4|1
+figue|FL||1|1
+fruits|FL||1|1
+légumes|FL||1|1
+pomme de terre|FL|kg|2.5|0.5
+patate douce|FL|kg|1|0.5
+carotte|FL|kg|1|0.5
+oignon|FL|kg|1|0.5
+oignon rouge|FL||2|1
+échalote|FL||1|1
+ail|FL||1|1
+tomate|FL|kg|1|0.5
+tomate cerise|FL||1|1
+concombre|FL||1|1
+courgette|FL|kg|1|0.5
+aubergine|FL||2|1
+poivron|FL||2|1
+salade|FL||1|1
+mâche|FL||1|1
+roquette|FL||1|1
+épinards frais|FL||1|1
+poireau|FL||1|1
+brocoli|FL||1|1
+chou-fleur|FL||1|1
+chou|FL||1|1
+haricots verts|FL|kg|0.5|0.25
+champignons de Paris|FL|g|250|250
+endive|FL|kg|1|0.5
+navet|FL|kg|0.5|0.5
+radis|FL||1|1
+petits pois|FL|kg|0.5|0.5
+rhubarbe|FL|kg|0.5|0.5
+betterave cuite|FL||1|1
+céleri|FL||1|1
+fenouil|FL||1|1
+potimarron|FL||1|1
+potiron|FL|kg|1|0.5
+butternut|FL||1|1
+artichaut|FL||2|1
+asperges|FL||1|1
+maïs épi|FL||4|2
+persil|FL||1|1
+coriandre|FL||1|1
+ciboulette|FL||1|1
+basilic|FL||1|1
+menthe|FL||1|1
+aneth|FL||1|1
+romarin|FL||1|1
+bouquet garni|FL||1|1
+gingembre|FL||1|1
+marrons|FL||1|1
+baguette|BOUL||2|1
+pain|BOUL||1|1
+pain de campagne|BOUL||1|1
+pain complet|BOUL||1|1
+pain de mie|BOUL||1|1
+croissant|BOUL||6|1
+pain au chocolat|BOUL||6|1
+brioche|BOUL||1|1
+pains burger|BOUL||1|1
+pains hot-dog|BOUL||1|1
+tortillas|BOUL||1|1
+pain pita|BOUL||1|1
+biscottes|BOUL||1|1
+pain d’épices|BOUL||1|1
+galette des rois|BOUL||1|1
+blinis|BOUL||1|1
+lait|CREM||2|1
+œufs|CREM||12|6
+beurre|CREM||1|1
+beurre demi-sel|CREM||1|1
+crème fraîche|CREM||1|1
+crème liquide|CREM||1|1
+yaourt nature|CREM||8|4
+yaourt aux fruits|CREM||8|4
+yaourt à boire|CREM||1|1
+fromage blanc|CREM||1|1
+petits-suisses|CREM||1|1
+skyr|CREM||4|1
+crème dessert|CREM||1|1
+crème chantilly|CREM||1|1
+fromage|CREM||1|1
+fromage râpé|CREM|g|200|100
+mozzarella|CREM||2|1
+parmesan|CREM|g|100|50
+comté|CREM|g|250|50
+beaufort|CREM|g|250|50
+emmental|CREM|g|250|50
+camembert|CREM||1|1
+brie|CREM||1|1
+chèvre|CREM||1|1
+feta|CREM||1|1
+reblochon|CREM||1|1
+fromage à raclette|CREM|g|800|200
+fromage à fondue|CREM|g|800|200
+cheddar|CREM||1|1
+fromage en tranches|CREM||1|1
+fromage frais|CREM||1|1
+mascarpone|CREM||1|1
+ricotta|CREM||1|1
+pâte brisée|CREM||1|1
+pâte feuilletée|CREM||1|1
+pâte sablée|CREM||1|1
+pâte à pizza|CREM||1|1
+pâtes fraîches|CREM||1|1
+raviolis|CREM||1|1
+gnocchis|CREM||1|1
+houmous|CREM||1|1
+tarama|CREM||1|1
+tzatziki|CREM||1|1
+guacamole|CREM||1|1
+levure boulangère|CREM||1|1
+lait végétal|CREM||1|1
+compote|CREM||1|1
+jambon|VIA|tr|4|2
+jambon cru|VIA||1|1
+blanc de poulet tranches|VIA||1|1
+lardons|VIA|g|200|100
+dés de jambon|VIA||1|1
+charcuterie|VIA|g|400|100
+saucisson|VIA||1|1
+chorizo|VIA||1|1
+rosette|VIA||1|1
+pâté|VIA||1|1
+rillettes|VIA||1|1
+lard|VIA||1|1
+poitrine de porc|VIA|g|300|100
+chair à saucisse|VIA|g|400|100
+bacon|VIA||1|1
+choucroute|VIA|kg|1|0.5
+saucisses de Strasbourg|VIA||1|1
+saucisses de Montbéliard|VIA||2|1
+saucisses|VIA||1|1
+surimi|VIA||1|1
+poulet entier|VIA||1|1
+poulet|VIA||1|1
+blanc de poulet|VIA|g|300|150
+cuisses de poulet|VIA||4|1
+escalope de dinde|VIA||1|1
+cordon bleu|VIA||1|1
+steak haché|VIA||4|2
+viande hachée|VIA|g|500|250
+steak|VIA||2|1
+entrecôte|VIA||2|1
+rôti de bœuf|VIA|kg|1|0.5
+bœuf à fondue|VIA|kg|1|0.5
+bœuf bourguignon|VIA|kg|1|0.5
+plat de côtes|VIA|kg|1.5|0.5
+os à moelle|VIA||2|1
+veau blanquette|VIA|kg|1|0.5
+escalope de veau|VIA||4|1
+rôti de porc|VIA|kg|1|0.5
+côte de porc|VIA||4|2
+travers de porc|VIA|kg|1|0.5
+filet mignon|VIA||1|1
+merguez|VIA||1|1
+chipolatas|VIA||1|1
+saucisses de Toulouse|VIA||1|1
+brochettes|VIA||1|1
+gigot d’agneau|VIA|kg|2|0.5
+épaule d’agneau|VIA|kg|1.5|0.5
+magret de canard|VIA||2|1
+lapin|VIA||1|1
+chapon|VIA||1|1
+dinde|VIA||1|1
+foie gras|VIA||1|1
+saumon|VIA||4|2
+saumon fumé|VIA||1|1
+thon frais|VIA|g|300|100
+poisson fumé|VIA||1|1
+cabillaud|VIA||4|2
+colin|VIA||4|2
+poisson|VIA||4|2
+truite fumée|VIA||1|1
+crevettes|VIA|g|250|250
+moules|VIA|kg|2|0.5
+huîtres|VIA|dz|1|1
+noix de Saint-Jacques|VIA|g|300|100
+pâtes|EPS||2|1
+spaghetti|EPS||1|1
+lasagnes|EPS||1|1
+cannellonis|EPS||1|1
+riz|EPS||1|1
+riz basmati|EPS||1|1
+riz rond|EPS||1|1
+riz arborio|EPS||1|1
+haricots blancs|EPS||1|1
+citron confit|EPS||1|1
+confit de canard|EPS||1|1
+thym|EPS||1|1
+laurier|EPS||1|1
+origan|EPS||1|1
+curcuma|EPS||1|1
+piment|EPS||1|1
+baies de genièvre|EPS||1|1
+épices paella|EPS||1|1
+semoule|EPS||1|1
+quinoa|EPS||1|1
+boulgour|EPS||1|1
+nouilles|EPS||1|1
+lentilles|EPS||1|1
+pois chiches|EPS||1|1
+haricots rouges|EPS||1|1
+flageolets|EPS||1|1
+maïs|EPS||2|1
+petits pois carottes|EPS||1|1
+thon|EPS||3|1
+sardines|EPS||2|1
+anchois|EPS||1|1
+tomates concassées|EPS||2|1
+coulis de tomate|EPS||1|1
+sauce tomate|EPS||1|1
+sauce bolognaise|EPS||1|1
+pesto|EPS||1|1
+concentré de tomate|EPS||1|1
+huile d’olive|EPS||1|1
+huile de tournesol|EPS||1|1
+huile|EPS||1|1
+vinaigre|EPS||1|1
+vinaigrette|EPS||1|1
+moutarde|EPS||1|1
+mayonnaise|EPS||1|1
+ketchup|EPS||1|1
+sauce barbecue|EPS||1|1
+sauce soja|EPS||1|1
+harissa|EPS||1|1
+sel|EPS||1|1
+gros sel|EPS||1|1
+poivre|EPS||1|1
+herbes de Provence|EPS||1|1
+cumin|EPS||1|1
+frik|EPS||1|1
+câpres|EPS||1|1
+nuoc-mâm|EPS||1|1
+garam masala|EPS||1|1
+feuilles de brick|EPS||1|1
+galettes de riz|EPS||1|1
+vermicelles de riz|EPS||1|1
+nouilles de riz|EPS||1|1
+huile de palme|EPS||1|1
+pâte d’arachide|EPS||1|1
+pâte de noix de palme|EPS||1|1
+attiéké|EPS||1|1
+haricots noirs|EPS||1|1
+curry|EPS||1|1
+paprika|EPS||1|1
+ras el hanout|EPS||1|1
+muscade|EPS||1|1
+épices tex-mex|EPS||1|1
+bouillon cube|EPS||1|1
+bouillon de légumes|EPS||1|1
+bouillon de volaille|EPS||1|1
+bouillon de bœuf|EPS||1|1
+safran|EPS||1|1
+fond de veau|EPS||1|1
+lait de coco|EPS||1|1
+cornichons|EPS||1|1
+oignons grelots|EPS||1|1
+olives|EPS||1|1
+confit d’oignons|EPS||1|1
+chips|EPS||2|1
+cacahuètes|EPS||1|1
+biscuits apéritifs|EPS||1|1
+crackers|EPS||1|1
+chips tortilla|EPS||1|1
+soupe|EPS||1|1
+purée en flocons|EPS||1|1
+chapelure|EPS||1|1
+vermicelles|EPS||1|1
+kirsch|BOI||1|1
+farine|EPSU||1|1
+farine de sarrasin|EPSU||1|1
+fécule de maïs|EPSU||1|1
+sucre|EPSU||1|1
+sucre glace|EPSU||1|1
+cassonade|EPSU||1|1
+sucre vanillé|EPSU||1|1
+vanille|EPSU||1|1
+extrait de vanille|EPSU||1|1
+fleur d’oranger|EPSU||1|1
+extrait d’amande amère|EPSU||1|1
+arôme rhum|EPSU||1|1
+levure chimique|EPSU||1|1
+chocolat pâtissier|EPSU||1|1
+pépites de chocolat|EPSU||1|1
+cannelle|EPSU||1|1
+quatre-épices|EPS||1|1
+fève des rois|EPSU||1|1
+chocolat|EPSU||2|1
+cacao|EPSU||1|1
+chocolat en poudre|EPSU||1|1
+poudre d’amande|EPSU||1|1
+céréales|EPSU||1|1
+flocons d’avoine|EPSU||1|1
+muesli|EPSU||1|1
+confiture|EPSU||1|1
+pâte à tartiner|EPSU||1|1
+miel|EPSU||1|1
+crème de marrons|EPSU||1|1
+sirop d’érable|EPSU||1|1
+caramel|EPSU||1|1
+biscuits|EPSU||2|1
+gâteaux goûter|EPSU||2|1
+madeleines|EPSU||1|1
+biscuits cuillère|EPSU||1|1
+compote bébé|BEBE||1|1
+barres de céréales|EPSU||1|1
+café|EPSU||1|1
+capsules café|EPSU||1|1
+café soluble|EPSU||1|1
+thé|EPSU||1|1
+tisane|EPSU||1|1
+bonbons|EPSU||1|1
+fruits secs|EPSU||1|1
+fruits confits|EPSU||1|1
+amandes|EPSU||1|1
+noix|EPSU||1|1
+pop-corn|EPSU||1|1
+crêpes|EPSU||1|1
+œufs en chocolat|EPSU||1|1
+lapins en chocolat|EPSU||1|1
+bougies d’anniversaire|ENT||1|1
+légumes surgelés|SURG||1|1
+haricots verts surgelés|SURG||1|1
+petits pois surgelés|SURG||1|1
+épinards surgelés|SURG||1|1
+feuilles de manioc|SURG||1|1
+brocolis surgelés|SURG||1|1
+poêlée|SURG||1|1
+frites|SURG||1|1
+pizza surgelée|SURG||1|1
+pizza|SURG||1|1
+poisson pané|SURG||1|1
+nuggets|SURG||1|1
+steaks hachés surgelés|SURG||1|1
+fruits rouges|SURG||1|1
+glace|SURG||1|1
+glace à la vanille|SURG||1|1
+bâtonnets glacés|SURG||1|1
+bûche glacée|SURG||1|1
+glaçons|SURG||1|1
+encornets|SURG||1|1
+croissants surgelés|SURG||1|1
+eau|BOI||1|1
+eau gazeuse|BOI||1|1
+jus d’orange|BOI||2|1
+jus de pomme|BOI||1|1
+jus de fruits|BOI||1|1
+soda|BOI||1|1
+sirop|BOI||1|1
+sirop de Liège|EPSU||1|1
+thé glacé|BOI||1|1
+bière|BOI||1|1
+vin rouge|BOI||1|1
+vin blanc|BOI||1|1
+vin|BOI||1|1
+rosé|BOI||1|1
+champagne|BOI||1|1
+cidre|BOI||1|1
+porto|BOI||1|1
+rhum|BOI||1|1
+amaretto|BOI||1|1
+couches|BEBE||1|1
+lingettes|BEBE||1|1
+lait infantile|BEBE||1|1
+petits pots|BEBE||4|2
+céréales bébé|BEBE||1|1
+liniment|BEBE||1|1
+crème change|BEBE||1|1
+sérum physiologique|BEBE||1|1
+biberon|BEBE||1|1
+papier toilette|HYG||1|1
+mouchoirs|HYG||1|1
+gel douche|HYG||1|1
+shampoing|HYG||1|1
+après-shampoing|HYG||1|1
+savon|HYG||1|1
+dentifrice|HYG||1|1
+brosse à dents|HYG||1|1
+fil dentaire|HYG||1|1
+bain de bouche|HYG||1|1
+déodorant|HYG||1|1
+cotons|HYG||1|1
+coton-tiges|HYG||1|1
+rasoirs|HYG||1|1
+mousse à raser|HYG||1|1
+serviettes hygiéniques|HYG||1|1
+tampons|HYG||1|1
+protège-slips|HYG||1|1
+crème hydratante|HYG||1|1
+crème solaire|HYG||1|1
+pansements|HYG||1|1
+essuie-tout|ENT||1|1
+liquide vaisselle|ENT||1|1
+éponges|ENT||1|1
+pastilles lave-vaisselle|ENT||1|1
+sel régénérant|ENT||1|1
+liquide de rinçage|ENT||1|1
+lessive|ENT||1|1
+adoucissant|ENT||1|1
+détachant|ENT||1|1
+sacs poubelle|ENT||1|1
+nettoyant multi-usage|ENT||1|1
+javel|ENT||1|1
+nettoyant WC|ENT||1|1
+vinaigre ménager|ENT||1|1
+bicarbonate|ENT||1|1
+lingettes ménagères|ENT||1|1
+gants de ménage|ENT||1|1
+papier aluminium|ENT||1|1
+film alimentaire|ENT||1|1
+papier cuisson|ENT||1|1
+sacs congélation|ENT||1|1
+filtres à café|ENT||1|1
+piles|ENT||1|1
+ampoule|ENT||1|1
+allumettes|ENT||1|1
+charbon de bois|ENT||1|1
+allume-feu|ENT||1|1
+bougies|ENT||1|1
+croquettes chat|ANI||1|1
+pâtée chat|ANI||1|1
+litière|ANI||1|1
+friandises chat|ANI||1|1
+croquettes chien|ANI||1|1
+pâtée chien|ANI||1|1
+friandises chien|ANI||1|1
+sacs à crottes|ANI||1|1
+graines oiseaux|ANI||1|1
+`,ka=`
+pq,p q,papier wc,papier toilettes,rouleaux pq,pécu=Papier toilette
+sopalin,essuie tout,papier essuie-tout=Essuie-tout
+pdt,patate,pommes de terres,pomme-de-terre=Pommes de terre
+alu,papier alu=Papier aluminium
+deo,déo=Déodorant
+jus d’o,jus d’orange,jus orange=Jus d’orange
+champi,champis=Champignons de Paris
+croiss=Croissants
+tradi,une tradition,baguette tradition=Baguettes
+pdc=Pain de campagne
+cf=Crème fraîche
+basilique=Basilic
+sossisse,sossisses,socisse,socisses=Saucisses
+raison,raisons=Raisin
+petits poids,petit poids=Petits pois
+`,Ca=`
+oeuf,oeufs bio,douzaine d’oeufs=œufs
+yaourts,yaourt,yogourt,yoghourt,yaourts nature,danone=yaourt nature
+kleenex,mouchoir=mouchoirs
+nutella=pâte à tartiner
+épinards,épinard=épinards frais
+glace vanille=glace à la vanille
+coca,coca-cola,coca cola,pepsi,orangina,fanta,sprite,ice tea=soda
+knacki,saucisses knacki,knack=saucisses de Strasbourg
+kiri,vache qui rit,st moret,saint moret,boursin,philadelphia=fromage frais
+gruyère râpé,emmental râpé,fromage rapé=fromage râpé
+gruyère=emmental
+steack,steak hache,steaks hachés,hachés=steak haché
+jambon blanc,jambon de paris=jambon
+creme,crème=crème fraîche
+champignon,champignons=champignons de Paris
+tomates cerise,tomate cerises=tomate cerise
+coquillettes,penne,tagliatelles,fusilli,macaronis=pâtes
+spaghettis=spaghetti
+cannelloni=cannellonis
+nesquik,banania,poulain=chocolat en poudre
+maïzena,maizena=fécule de maïs
+sucre en poudre,sucre semoule=sucre
+capsules,dosettes,nespresso,tassimo=capsules café
+ricoré=café soluble
+pampers,couche=couches
+danette,crème au chocolat=crème dessert
+actimel=yaourt à boire
+paic,produit vaisselle=liquide vaisselle
+omo,ariel,skip,le chat,x-tra=lessive
+eau de javel=javel
+shampooing=shampoing
+sac poubelle,sacs-poubelle=sacs poubelle
+film étirable,cellophane=film alimentaire
+cristaline,evian,volvic,eau plate,contrex,vittel=eau
+perrier,badoit,san pellegrino,eau pétillante=eau gazeuse
+kro,biere,bières=bière
+chocolatine,chocolatines,pains au chocolat=pain au chocolat
+croissants=croissant
+salade verte,laitue,batavia,iceberg,feuille de chêne=salade
+whiskas,felix,sheba,gourmet=pâtée chat
+croquettes,croquette=croquettes chat
+bouillon de poule,cube de poule,bouillon poule,bouillon de poulet,cube volaille=bouillon de volaille
+bouillon de legumes,cube de legumes,cube legumes,bouillon legumes=bouillon de légumes
+bouillon de boeuf,cube de boeuf,cube boeuf,bouillon boeuf,pot au feu cube=bouillon de bœuf
+gousse de vanille,gousses de vanille,vanille en gousse,vanille bourbon=vanille
+arome vanille,vanille liquide,extrait vanille=extrait de vanille
+eau de fleur d’oranger,eau de fleur d'oranger,fleur d'oranger=fleur d’oranger
+amande amere,arome amande amere,arome amande=extrait d’amande amère
+rhum ambre,rhum brun,rhum blanc=rhum
+lait d’avoine,lait d’amande,lait de soja,lait de riz=lait végétal
+lait demi-écrémé,lait entier,lait écrémé=lait
+petit suisse,petits suisses=petits-suisses
+frites surgelées=frites
+haricots=haricots verts
+jus=jus de fruits
+glaces=glace
+glaçon=glaçons
+saucisse=saucisses
+poissons=poisson
+mandarines=mandarine
+patates douces=patate douce
+huitres=huîtres
+saint jacques,st jacques=noix de Saint-Jacques
+dentifrices=dentifrice
+`,Sa=`
+pain=Beurre,Confiture,Jambon,Camembert
+baguette=Beurre,Camembert,Jambon,Saucisson
+pain de mie=Jambon,Fromage en tranches,Beurre,Pâte à tartiner
+brioche=Pâte à tartiner,Confiture,Lait
+croissant=Pains au chocolat,Jus d’orange,Café
+pain au chocolat=Croissants,Lait,Jus d’orange
+céréales=Lait,Bananes,Yaourts
+lait=Céréales,Café,Chocolat en poudre
+café=Lait,Sucre,Filtres à café,Biscuits
+capsules café=Lait,Sucre,Biscuits
+thé=Citrons,Miel,Biscuits
+chocolat en poudre=Lait,Brioche,Céréales
+confiture=Pain,Beurre,Biscottes
+pâte à tartiner=Pain de mie,Brioche,Crêpes,Bananes
+beurre=Pain,Confiture,Farine
+biscottes=Confiture,Beurre,Thé
+miel=Thé,Citrons,Yaourt nature
+jus d’orange=Croissants,Céréales,Oranges
+œufs=Lait,Farine,Beurre,Jambon
+yaourt nature=Miel,Fruits rouges,Confiture,Céréales
+fromage blanc=Miel,Fruits rouges,Sucre
+compote=Biscuits,Yaourts,Gâteaux goûter
+biscuits=Lait,Compote,Jus de pomme
+madeleines=Compote,Lait,Jus d’orange
+banane=Céréales,Yaourts,Lait,Pâte à tartiner
+chips=Cacahuètes,Bière,Soda,Olives
+saucisson=Cornichons,Pain,Olives,Bière
+olives=Chips,Saucisson,Tomates cerises
+cacahuètes=Chips,Bière,Olives
+tomate cerise=Concombre,Mozzarella,Basilic
+houmous=Carottes,Crackers,Pain pita,Concombre
+guacamole=Chips tortilla,Tomates,Citron vert
+tarama=Blinis,Citron,Pain
+crackers=Fromage frais,Houmous
+bière=Chips,Cacahuètes,Saucisson
+rosé=Chips,Olives,Glaçons
+champagne=Foie gras,Saumon fumé,Blinis
+blinis=Saumon fumé,Crème fraîche,Citron,Aneth
+saumon fumé=Blinis,Citron,Crème fraîche,Aneth
+merguez=Chipolatas,Pain,Moutarde,Ketchup
+chipolatas=Merguez,Moutarde,Charbon de bois
+charbon de bois=Allume-feu,Saucisses,Brochettes
+brochettes=Poivrons,Oignons,Courgettes
+travers de porc=Sauce barbecue,Maïs,Pommes de terre
+sauce barbecue=Travers de porc,Poulet,Maïs
+ketchup=Frites,Steaks hachés,Saucisses,Mayonnaise
+mayonnaise=Frites,Œufs,Thon,Moutarde
+moutarde=Saucisses,Jambon,Cornichons
+fromage à raclette=Pommes de terre,Jambon cru,Cornichons,Oignons grelots
+charcuterie=Fromage à raclette,Cornichons,Pain
+cornichons=Jambon,Fromage à raclette,Saucisson
+oignons grelots=Fromage à raclette,Cornichons
+jambon cru=Melon,Fromage à raclette,Pain
+melon=Jambon cru,Porto,Menthe
+fromage à fondue=Pain,Vin blanc,Ail,Kirsch
+comté=Pain,Vin blanc,Raisin
+reblochon=Pommes de terre,Lardons,Oignons,Crème fraîche
+lardons=Pâtes,Crème fraîche,Œufs,Oignons
+crème fraîche=Lardons,Champignons,Pâtes,Oignons
+pâte brisée=Œufs,Crème fraîche,Lardons,Fromage râpé
+pâte feuilletée=Poudre d’amande,Œufs,Beurre,Sucre
+galette des rois=Cidre
+poudre d’amande=Pâte feuilletée,Beurre,Œufs,Sucre
+farine=Œufs,Lait,Sucre,Beurre
+sucre=Farine,Œufs,Beurre
+levure chimique=Farine,Sucre,Œufs,Sucre vanillé
+chocolat pâtissier=Beurre,Œufs,Sucre,Farine
+crêpes=Pâte à tartiner,Sucre,Confiture,Citron
+farine de sarrasin=Jambon,Fromage râpé,Œufs,Cidre
+cidre=Farine de sarrasin,Crêpes
+mascarpone=Biscuits cuillère,Café,Œufs,Cacao
+crème liquide=Lardons,Champignons,Pâtes,Sucre glace
+pâte à pizza=Sauce tomate,Mozzarella,Jambon,Champignons
+mozzarella=Tomates,Basilic,Huile d’olive,Pâte à pizza
+champignons de Paris=Crème fraîche,Persil,Ail,Lardons
+steak haché=Pains burger,Cheddar,Frites,Ketchup
+pains burger=Steaks hachés,Cheddar,Tomates,Salade
+cheddar=Pains burger,Steaks hachés,Cornichons
+frites=Ketchup,Mayonnaise,Steaks hachés,Nuggets
+nuggets=Frites,Ketchup
+tortillas=Poulet,Poivrons,Fromage râpé,Crème fraîche
+avocat=Citron vert,Tomates,Coriandre
+haricots rouges=Viande hachée,Riz,Tomates concassées,Maïs
+pâtes=Sauce tomate,Fromage râpé,Viande hachée,Lardons
+spaghetti=Viande hachée,Sauce tomate,Parmesan,Oignons
+sauce tomate=Pâtes,Viande hachée,Oignons,Mozzarella
+parmesan=Pâtes,Pesto,Roquette
+pesto=Pâtes,Parmesan,Tomates cerises
+lasagnes=Viande hachée,Coulis de tomate,Fromage râpé
+viande hachée=Pâtes,Sauce tomate,Oignons,Fromage râpé
+fromage râpé=Pâtes,Jambon,Crème fraîche,Pâte à pizza
+raviolis=Parmesan,Sauce tomate
+gnocchis=Sauce tomate,Parmesan,Pesto
+riz=Poulet,Haricots verts,Sauce soja,Œufs
+sauce soja=Riz,Nouilles,Saumon
+curry=Lait de coco,Poulet,Riz,Oignons
+lait de coco=Curry,Poulet,Riz,Crevettes
+nouilles=Sauce soja,Poulet,Poêlée
+semoule=Pois chiches,Merguez,Courgettes,Ras el hanout
+pois chiches=Semoule,Cumin,Citron
+salade=Tomates,Concombre,Vinaigrette
+tomate=Mozzarella,Concombre,Huile d’olive,Basilic
+concombre=Tomates,Feta,Yaourt nature
+feta=Tomates,Concombre,Olives,Oignon rouge
+thon=Riz,Maïs,Tomates,Mayonnaise
+maïs=Thon,Tomates,Salade
+vinaigrette=Salade,Tomates
+huile d’olive=Vinaigre,Sel,Poivre
+poireau=Pommes de terre,Carottes,Crème fraîche
+carotte=Pommes de terre,Oignons,Poireaux
+potimarron=Crème fraîche,Oignons,Pommes de terre,Bouillon cube
+bouillon cube=Poireaux,Carottes,Vermicelles
+plat de côtes=Carottes,Poireaux,Navets,Os à moelle
+os à moelle=Plat de côtes,Gros sel,Pain
+veau blanquette=Champignons,Crème fraîche,Carottes,Riz
+pomme de terre=Beurre,Crème fraîche,Lardons,Fromage râpé
+courgette=Tomates,Oignons,Feta,Ail
+aubergine=Courgettes,Tomates,Poivrons,Mozzarella
+brocoli=Crème fraîche,Fromage râpé,Pâtes
+endive=Jambon,Fromage râpé
+choucroute=Saucisses de Montbéliard,Pommes de terre,Lard,Bière
+lentilles=Saucisses,Lardons,Carottes,Oignons
+saucisses=Moutarde,Lentilles,Pommes de terre
+haricots verts=Steak,Beurre,Ail
+épinards frais=Crème fraîche,Œufs,Saumon
+purée en flocons=Jambon,Steaks hachés,Saucisses
+moules=Frites,Vin blanc,Crème fraîche,Échalotes
+huîtres=Citrons,Échalotes,Vinaigre,Pain de campagne
+jambon=Pâtes,Pain de mie,Fromage râpé,Beurre
+poulet=Pommes de terre,Riz,Citron,Herbes de Provence
+saumon=Riz,Citron,Aneth,Crème fraîche
+cabillaud=Citron,Riz,Pommes de terre,Beurre
+crevettes=Citron,Mayonnaise,Avocats,Riz
+citron=Saumon,Sucre,Miel,Thé
+oignon=Ail,Carottes,Pommes de terre,Tomates
+ail=Oignons,Persil,Huile d’olive
+camembert=Baguette,Vin rouge,Raisin
+fraise=Crème chantilly,Sucre,Bananes
+fruits rouges=Bananes,Yaourts,Lait
+pomme=Cannelle,Pâte brisée,Sucre
+flocons d’avoine=Lait,Bananes,Miel
+foie gras=Pain d’épices,Confit d’oignons,Champagne
+chapon=Marrons,Champignons,Pommes de terre
+dinde=Marrons,Champignons,Pommes de terre
+bûche glacée=Champagne,Chocolat,Clémentines
+gigot d’agneau=Flageolets,Ail,Romarin,Haricots verts
+œufs en chocolat=Lapins en chocolat,Gigot d’agneau
+bougies d’anniversaire=Bonbons,Soda,Chips
+bonbons=Soda,Chips
+couches=Lingettes,Liniment,Lait infantile
+lait infantile=Couches,Petits pots,Biberon
+petits pots=Compote bébé,Couches,Lait infantile
+lingettes=Couches,Cotons,Liniment
+papier toilette=Essuie-tout,Mouchoirs,Gel douche
+dentifrice=Brosse à dents,Bain de bouche,Fil dentaire
+shampoing=Après-shampoing,Gel douche
+gel douche=Shampoing,Déodorant,Savon
+serviettes hygiéniques=Tampons,Protège-slips
+rasoirs=Mousse à raser,Gel douche
+liquide vaisselle=Éponges,Pastilles lave-vaisselle,Essuie-tout
+lessive=Adoucissant,Détachant
+pastilles lave-vaisselle=Sel régénérant,Liquide de rinçage
+éponges=Liquide vaisselle,Nettoyant multi-usage
+sacs poubelle=Essuie-tout,Nettoyant multi-usage
+javel=Nettoyant WC,Gants de ménage
+croquettes chat=Litière,Pâtée chat,Friandises chat
+litière=Croquettes chat,Pâtée chat
+croquettes chien=Friandises chien,Pâtée chien,Sacs à crottes
+`,Ea=`
+FL fruit: mirabelle=kg/0.5/0.5, reine-claude=kg/0.5/0.5, quetsche=kg/1/0.5, groseille, cassis, mûre, litchi=kg/0.5/0.5, kaki, grenade, coing, papaye, goyave, physalis, fruit du dragon, pomelo, nashi, kumquat, noix de coco, datte fraîche, figue de Barbarie, carambole, melon jaune, pomme golden=kg/1/0.5, pomme granny=kg/1/0.5, pomme gala=kg/1/0.5, pomme pink lady=kg/1/0.5, poire conférence=kg/1/0.5, banane bio=kg/1/0.5, citron bio
+FL legume: panais=kg/0.5/0.5, topinambour=kg/0.5/0.5, salsifis, betterave crue, chou rouge, chou blanc, chou kale, chou chinois, pak choï, chou romanesco, chou pointu, chou-rave, céleri-rave, céleri branche, courge spaghetti, pâtisson, cardon, blettes, cresson, pourpier, jeunes pousses, mesclun, laitue, frisée, scarole, trévise, roquette, pois gourmands, haricots plats=kg/0.5/0.5, haricots beurre=kg/0.5/0.5, fèves=kg/0.5/0.5, edamame, radis noir, oignon blanc, oignons nouveaux, ail des ours, grenaille=kg/1/0.5, pommes de terre primeur=kg/1/0.5, pommes de terre à purée=kg/2/1, pommes de terre à frites=kg/2/1, poivron rouge, poivron vert, poivron jaune, piment vert, jalapeño, shiitakés, pleurotes, girolles, cèpes, champignons de saison, truffe, maïs doux, gingembre frais, curcuma frais, citronnelle, ciboule, oseille, estragon, cerfeuil, sauge, thym frais, laurier frais, menthe fraîche, coriandre fraîche, persil plat, persil frisé, herbes fraîches, avocat bio, tomates anciennes, tomates grappe, tomates cœur de bœuf, tomates allongées, concombre bio, mini concombres, carottes fanes, carottes bio=kg/1/0.5, salade de saison, potimarron bio, châtaignes
+BOUL pain: pain aux céréales, pain de seigle, pain sans gluten, pain aux noix, pain aux olives, pain viennois, pain au lait, ficelle, flûte, fougasse, ciabatta, focaccia, bagels, muffins anglais, pain nordique, pain naan, pain azyme, pain polaire, pain bagnat, pain brioché, brioche tressée, pain de mie complet, pain de mie sans croûte, pain à hamburger, pain spécial, pain tranché, demi-baguette, baguette tradition, baguette viennoise, pain de campagne tranché, pain bio, pain complet tranché, pain grillé, toasts
+BOUL gateau: gâteau d’anniversaire, tarte, tarte aux pommes, tarte aux fraises, tarte au citron, tartelettes, flan pâtissier, éclair, éclairs, chouquettes, chausson aux pommes, pain aux raisins, kouign-amann, beignets, donuts, macarons, mille-feuille, paris-brest, fraisier, forêt-noire, opéra, bûche de Noël, bûche pâtissière, viennoiseries, pâtisseries, cookies frais, muffins, brownies frais, gâteau basque, far breton, kugelhof, couronne des rois
+CREM fromage: mont d’or, vacherin, munster, roquefort, bleu d’Auvergne, bleu, fourme d’Ambert, gorgonzola, saint-agur, saint-nectaire, tomme, tomme de Savoie, tomme de brebis, cantal, salers, morbier, abondance, coulommiers, carré de l’Est, pont-l’évêque, livarot, maroilles, langres, époisses, chaource, neufchâtel, brillat-savarin, saint-marcellin, saint-félicien, rocamadour, crottin de chèvre, crottin de Chavignol, bûche de chèvre, sainte-maure, valençay, ossau-iraty, fromage de brebis, manchego, pecorino, grana padano, gouda, edam, mimolette, maasdam, leerdammer, babybel, cancoillotte, burrata, halloumi, provolone, scamorza, gruyère suisse, raclette fumée, fromage à tartiner, fromage de chèvre frais, chèvre frais, emmental en tranches, comté râpé=g/200/100, parmesan râpé=g/100/50, mozzarella râpée=g/200/100, cheddar en tranches, raclette en tranches=g/800/200, plateau de fromages, fromages
+CREM lait: lait fermenté, lait ribot, lait de chèvre, lait sans lactose, lait bio, lait frais, lait UHT, lait d’avoine, lait d’amande, lait de soja, lait de riz, lait de coco frais
+CREM yaourt: yaourt grec, yaourt au soja, yaourt de brebis, yaourt à la vanille, yaourt au chocolat, yaourt brassé, yaourt sans lactose, faisselle, cottage cheese, flan, île flottante, mousse au chocolat, riz au lait, gâteau de riz, semoule au lait, panna cotta, tiramisu, liégeois, crème brûlée, crème anglaise, crème caramel, profiteroles, petits pots de crème, desserts lactés, compote en gourde, gourdes de compote, compote sans sucre
+CREM creme: crème épaisse, crème légère, crème fouettée, crème de soja, crème d’avoine, beurre doux, beurre salé, beurre de baratte, margarine, beurre allégé, œufs bio, œufs plein air, œufs de caille, blancs d’œufs
+CREM: pâte à tarte, pâte à crêpes, pâte à cookies, pâte à pain, pâte filo, pâte à pizza fraîche, galettes de sarrasin, crêpes fraîches, tortellinis, ravioles, quenelles, tofu, tofu fumé, seitan, tempeh, steak végétal, galettes végétales, nuggets végétaux, burger végétarien, saucisses végétales, levure de boulanger, beurre de ghee, ghee
+TRAIT: taboulé, salade piémontaise, salade de pâtes, salade de riz, salade composée, carottes râpées, céleri rémoulade, macédoine, quiche, quiche lorraine, tarte salée, tarte aux poireaux, pizza fraîche, hachis parmentier, gratin dauphinois, gratin de pâtes, lasagnes à la bolognaise, lasagnes préparées, plat cuisiné, plats préparés, poulet rôti, paëlla, couscous préparé, sushis, makis, california rolls, nems, samoussas, accras, falafels, wraps préparés, sandwich, sandwichs, croque-monsieur, croques, feuilletés apéritifs, mini quiches, olives marinées, antipasti, salade de fruits frais, soupe fraîche, velouté frais, gaspacho, purée fraîche, poke bowl, bento, rôti cuit, poulet cuit, !houmous, !tarama, !tzatziki, !guacamole
+VIA steak: côte de bœuf, bavette, onglet, faux-filet, rumsteck, paleron, joue de bœuf, carpaccio, steak tartare, tartare, bœuf haché, bœuf pour pot-au-feu, pot-au-feu, bourguignon, hampe, tournedos, filet de bœuf, rôti de veau, côte de veau, tendron de veau, sauté de veau, osso buco, jarret de veau, paupiettes, rognons, foie de veau, foie de volaille, tête de veau, langue de bœuf, côtelettes d’agneau, carré d’agneau, navarin, souris d’agneau, sauté d’agneau, viande de cheval, chevreuil, sanglier, viande à kebab, boulettes de viande, boulettes de bœuf, haché de veau, sauté de porc, échine de porc, palette de porc, jambonneau, filet de porc, longe de porc, côtes de porc, travers, ribs, spare ribs, porc au caramel
+VIA poulet: filet de poulet, filets de poulet, aiguillettes de poulet, pilons de poulet, ailes de poulet, hauts de cuisse, haut de cuisse de poulet, poulet fermier, poulet label rouge, pintade, caille, cailles, oie, canette, canard, cuisses de canard, aiguillettes de canard, rôti de dinde, sauté de dinde, cuisse de dinde, blanc de dinde, escalope de poulet, poulet mariné, brochettes de poulet, chipolatas de volaille, merguez de volaille, saucisses de volaille
+VIA jambon: jambon de Bayonne, jambon de Parme, jambon sec, jambon fumé, jambon braisé, jambon à l’os, jambon de dinde, jambon de poulet, blanc de dinde tranches, coppa, bresaola, pancetta, mortadelle, salami, chorizo doux, chorizo fort, saucisson sec, saucisson à l’ail, saucisson brioché, saucisse sèche, pâté en croûte, terrine, terrine de campagne, mousse de canard, mousse de foie, galantine, boudin noir, boudin blanc, andouille, andouillette, cervelas, saucisse de Morteau, saucisse fumée, saucisse de Francfort, knackis, lardons fumés, lardons nature, allumettes de jambon, poitrine fumée, lard fumé, viande des Grisons, rillettes de porc, rillettes de canard, rillettes de poulet, magret fumé, gésiers, foie gras de canard
+VIA poisson: bar, loup, dorade, daurade, sole, lieu noir, lieu jaune, merlu, maquereau, maquereaux, sardines fraîches, truite, rouget, raie, lotte, flétan, haddock, hareng, harengs, églefin, tilapia, pangasius, espadon, saumon frais, pavé de saumon, pavés de saumon, filet de saumon, dos de cabillaud, filet de cabillaud, filets de poisson, filet de lieu, thon rouge, crabe, tourteau, homard, langouste, langoustines, gambas, crevettes roses, crevettes grises, crevettes cuites, crevettes crues, calamars, calmars, seiche, poulpe, bulots, coques, palourdes, couteaux de mer, bigorneaux, oursins, œufs de lump, œufs de saumon, caviar, saumon fumé tranches, truite fumée tranches, maquereaux fumés, haddock fumé, anguille fumée, surimi râpé, fruits de mer, plateau de fruits de mer
+EPS pates: pâtes complètes, pâtes sans gluten, macaronis, coquillettes, penne, fusilli, farfalle, tagliatelles, linguine, rigatoni, conchiglie, orzo, pâtes alphabet, pâtes à lasagnes, feuilles de lasagnes, nouilles chinoises, nouilles udon, nouilles soba, ramen, nouilles instantanées, vermicelles chinois
+EPS riz: riz brisé, pois chiches secs, riz complet, riz thaï, riz sauvage, riz parfumé, riz long, riz pour risotto, riz pour paella, riz rouge, riz noir, riz cantonais, riz en sachets, blé, ebly, orge, épeautre, sarrasin, millet, fonio, tapioca, polenta, couscous, graine de couscous, semoule de couscous, purée, flocons de pommes de terre, purée mousseline, lentilles corail, lentilles vertes, lentilles beluga, pois cassés, haricots secs, fèves sèches, haricots mungo, flocons de quinoa
+EPS conserve: conserves, conserve, champignons en conserve, haricots verts en conserve, petits pois en conserve, carottes en conserve, maïs en boîte, ratatouille, cassoulet, raviolis en boîte, chili con carne, lentilles cuisinées, choucroute garnie, petit salé aux lentilles, couscous en boîte, saucisses lentilles, maquereaux en conserve, maquereaux à la tomate, rillettes de thon, rillettes de saumon, miettes de thon, miettes de crabe, thon au naturel, thon à l’huile, sardines à l’huile, tomates pelées, purée de tomates, passata, tomates séchées, poivrons grillés, artichauts marinés, cœurs de palmier, cœurs d’artichaut, asperges en bocal, pickles, oignons frits, piments au vinaigre, salsifis en conserve, betteraves en bocal, fruits au sirop, salade de fruits en boîte, pêches au sirop, ananas au sirop, compote en bocal
+EPS sauce: pâte de tamarin, sauce carbonara, sauce curry, sauce béarnaise, sauce hollandaise, sauce samouraï, sauce algérienne, sauce blanche, sauce burger, sauce piquante, sauce aigre-douce, sauce teriyaki, sauce worcestershire, sauce au poivre, sauce chasseur, sauce napolitaine, sauce arrabbiata, sauce pour pâtes, sauce pizza, sauce salade, sauce tartare, tabasco, sriracha, crème de balsamique, vinaigre balsamique, vinaigre de cidre, vinaigre de vin, vinaigre de riz, vinaigre de framboise, huile de colza, huile de sésame, huile de noix, huile de coco, huile de friture, huile de pépins de raisin, huile pimentée, aïoli, rouille, tapenade, tahini, tamari, gochujang, pâte miso, pâte de curry, pâte de piment, mirin, wasabi, gingembre mariné, algues nori, feuilles de nori, sauce poisson, crème de coco, fond de volaille, fumet de poisson, aide culinaire, sel fin, fleur de sel, sel de Guérande, sel aux herbes, poivre noir, poivre en grains, poivre blanc, mélange cinq baies, gingembre moulu, clou de girofle, clous de girofle, cardamome, anis étoilé, badiane, coriandre moulue, cumin moulu, piment d’Espelette, piment de Cayenne, paprika fumé, cannelle moulue, noix de muscade, ail en poudre, oignon en poudre, ail semoule, herbes séchées, persil séché, ciboulette séchée, estragon séché, aneth séché, sauge séchée, épices à couscous, épices à colombo, colombo, tandoori, zaatar, sumac, mélange d’épices, levure maltée, graines de chia, graines de lin, graines de courge, graines de tournesol, graines de sésame, sésame, graines germées
+EPS apero: noix de cajou, pistaches, mélange apéritif, apéritif, gressins, bretzels, curly, tuc, crackers apéritif, tortillas chips, chips nature, chips au paprika, chips à l’ancienne, biscuits salés, olives vertes, olives noires, olives dénoyautées, croûtons, chapelure panko, panko, cacahuètes grillées, amandes grillées, graines apéritives, pop-corn salé
+EPS soupe: velouté, soupe en brique, soupe déshydratée, soupe miso, bouillon de poule, bouillon déshydraté, cubes de bouillon
+EPSU biscuits: gâteau, gâteaux, gâteaux secs, cookies, galettes bretonnes, palets bretons, sablés, petits beurre, boudoirs, langues de chat, spéculoos, financiers, cakes, quatre-quarts, brownies, gaufres, gaufrettes, pancakes, crêpes industrielles, barres chocolatées, biscuits fourrés, biscuits au chocolat, biscuits petit-déjeuner, biscuits sans gluten, pain d’épices tranché, roulés, madeleines longues, cake aux fruits, panettone, stollen, brioches individuelles, pains au lait, pitch, petits pains au lait, goûters, gâteaux individuels
+EPSU chocolat: chocolat noir, chocolat au lait, chocolat blanc, chocolat noisettes, chocolat à cuire, tablette de chocolat, chocolats, boîte de chocolats, truffes en chocolat, rochers, bouchées chocolat, bonbons chocolat, pâte d’amande, pralin, praliné, noix de coco râpée, vermicelles en chocolat, sucre perlé, colorant alimentaire, gélatine, agar-agar, nappage, coulis de fruits, coulis de framboise, préparation pour gâteau, préparation pancakes, préparation crêpes, préparation brownie, chocolat chaud, poudre de cacao
+EPSU: farine de pois chiche, farine de riz, farine de maïs, sucre roux, sucre de canne, sucre complet, sucre en morceaux, édulcorant, stévia, sirop d’agave, sirop de glucose, mélasse, chewing-gum, chewing-gums, sucettes, guimauve, guimauves, chamallows, nougat, nougats, pâtes de fruits, réglisse, dragées, calissons, marrons glacés, caramels, bonbons acidulés, bonbons gélifiés, fraises Tagada, oursons, sucre d’orge, cotillons, lait concentré, lait concentré sucré, lait en poudre, café moulu, café en grains, café décaféiné, café en dosettes, dosettes café, chicorée, infusion, thé vert, thé noir, thé à la menthe, rooibos, verveine, camomille, cappuccino, marmelade, marmelade d’orange, confiture de fraises, confiture d’abricots, confiture de framboises, gelée, beurre de cacahuète, purée d’amande, purée de noisette, crème de pistache, pruneaux, abricots secs, raisins secs, dattes, figues sèches, cranberries séchées, noisettes, noix de pécan, noix du Brésil, noix de macadamia, mélange de fruits secs, corn flakes, granola, porridge, céréales au chocolat, galettes de riz soufflé, riz soufflé, biscottes complètes, pain grillé suédois, tartines craquantes, compote de pommes en bocal, sirop de grenadine, miel de fleurs, miel d’acacia, sucre glace vanillé
+BOI: eau aromatisée, eau minérale, eau de source, bouteille d’eau, bouteilles d’eau, pack d’eau, limonade, tonic, ginger ale, ginger beer, jus multifruits, jus d’ananas, jus de raisin, jus de pamplemousse, jus de tomate, jus de carotte, jus de citron, nectar, nectar d’abricot, smoothie, kombucha, boisson énergisante, café glacé, thé froid, soda zéro, cola, cola zéro, eau de coco, boisson végétale, whisky, vodka, gin, pastis, liqueur, limoncello, crème de cassis, crémant, prosecco, mousseux, vin rosé, vin pétillant, bière sans alcool, bière blonde, bière blanche, bière ambrée, panaché, martini, apérol, Lillet, cognac, armagnac, calvados, tequila, saké, vin chaud, sangria, spritz, vin de table, bordeaux, bourgogne, côtes-du-rhône, muscadet, beaujolais
+BEBE: lait 1er âge, lait 2e âge, lait 3e âge, lait de croissance, lait bébé, purée bébé, gourdes bébé, compotes bébé, biscuits bébé, petits pots bébé, pots bébé, tétine, tétines, sucette bébé, crème bébé, shampoing bébé, gel lavant bébé, lait de toilette, eau nettoyante bébé, cotons bébé, couches culottes, couches lavables, mouche-bébé, dosettes de sérum, sérum phy, bavoirs, lingettes bébé, liniment oléo-calcaire, eau minérale bébé, céréales infantiles, crème pour le change
+HYG: gel lavant intime, démaquillant, lait démaquillant, eau micellaire, lingettes démaquillantes, cotons démaquillants, disques démaquillants, crème mains, crème pour les mains, baume à lèvres, stick à lèvres, rouge à lèvres, mascara, fond de teint, maquillage, vernis à ongles, dissolvant, laque, gel coiffant, cire coiffante, mousse coiffante, coloration, élastiques à cheveux, chouchous, brosse à cheveux, peigne, lime à ongles, coupe-ongles, pince à épiler, préservatifs, test de grossesse, test d’ovulation, paracétamol, doliprane, ibuprofène, sirop pour la toux, pastilles pour la gorge, vitamines, compléments alimentaires, lames de rasoir, rasoir jetable, rasoirs jetables, crème à raser, gel à raser, après-rasage, baume après-rasage, parfum, eau de toilette, eau de parfum, crème visage, crème de jour, crème de nuit, sérum visage, masque visage, gommage, lait corps, lait pour le corps, huile corps, huile pour le corps, crème corps, savon liquide, savon mains, gel hydroalcoolique, masques chirurgicaux, masques, cup menstruelle, culottes menstruelles, bain moussant, sels de bain, autobronzant, après-soleil, lait solaire, spray solaire, anti-moustique, spray anti-moustiques, crème anti-moustiques, désinfectant, antiseptique, compresses, sparadrap, thermomètre, brosse à dents électrique, recharges brosse à dents, brossettes, pommade, crème dépilatoire, bandes de cire, rasoir femme, mouchoirs en papier, papier toilette humide, serviettes de bain, gants de toilette, éponge de bain, fleur de douche, déodorant spray, déodorant bille, déodorant stick, shampoing sec, après-shampooing, masque cheveux, huile cheveux, sérum cheveux, gel douche homme, savon solide, shampoing solide
+ENT: spray dégraissant, dégraissant, nettoyant vitres, lave-vitres, nettoyant sol, nettoyant salle de bain, nettoyant cuisine, nettoyant four, nettoyant inox, crème à récurer, poudre à récurer, cif, serpillière, balai, balai-brosse, balai espagnol, pelle et balayette, seau, chiffons, chiffon microfibre, microfibres, lingettes désinfectantes, désodorisant, parfum d’ambiance, diffuseur, bougie parfumée, bougie, anticalcaire, déboucheur, destop, sacs aspirateur, insecticide, anti-mites, piège à mouches, raid, ampoules, piles AA, piles AAA, piles bouton, scotch, ruban adhésif, papier cadeau, enveloppes, timbres, stylos, stylo, crayons, cahier, cahiers, cartouches d’encre, ramette de papier, papier imprimante, boîtes de conservation, boîtes hermétiques, gobelets, gobelets en carton, assiettes en carton, couverts jetables, serviettes en papier, serviettes de table, pailles, nappe, cure-dents, briquet, bouteille de gaz, bois de chauffage, granulés de bois, désherbant, terreau, engrais, bouquet de fleurs, fleurs, plante, capsules de lessive, lessive liquide, lessive en poudre, assouplissant, tablettes lave-vaisselle, capsules lave-vaisselle, sel lave-vaisselle, produit lave-vaisselle, liquide lave-vaisselle, savon noir, savon de Marseille, cristaux de soude, percarbonate, vinaigre blanc, alcool ménager, pierre d’argent, cire pour meubles, produit parquet, produit WC, gel WC, bloc WC, brosse WC, pastilles WC, torchons, essuie-mains, gants jetables, sacs zip, sacs congélation zip, papier sulfurisé, moules en papier, caissettes, bougies chauffe-plat, allume-gaz, lave-glace, liquide lave-glace, antigel, sac de courses, sacs réutilisables, cintres, pinces à linge, étendoir, filtre à eau, cartouches filtrantes
+ANI: nourriture chat, nourriture chien, nourriture poisson, nourriture oiseaux, nourriture lapin, granulés lapin, foin, sable à chat, litière agglomérante, os à mâcher, bâtonnets à mâcher, shampoing chien, anti-puces, pipette anti-puces, collier anti-puces, vermifuge, jouet chat, jouet chien, gamelle, laisse, collier, harnais, sachets fraîcheur, croquettes chaton, croquettes chiot, pâtée chaton, lait pour chat, herbe à chat, cage, aquarium, copeaux, graines perroquet, graisse pour oiseaux, boules de graisse
+SURG: crevettes surgelées, poisson surgelé, filets de cabillaud surgelés, saumon surgelé, colin surgelé, moules surgelées, noix de Saint-Jacques surgelées, fruits de mer surgelés, galettes de légumes, plats cuisinés surgelés, lasagnes surgelées, pain surgelé, baguettes surgelées, viennoiseries surgelées, pains au chocolat surgelés, sorbet, sorbets, cônes glacés, esquimaux, glace au chocolat, pot de glace, crème glacée, mochis glacés, tarte surgelée, quiche surgelée, pommes noisettes, pommes dauphines, rösti, croquettes de pommes de terre, potatoes, wedges, frites au four, galettes de pommes de terre, mangue surgelée, avocat surgelé, fruits surgelés, framboises surgelées, myrtilles surgelées, herbes surgelées, oignons surgelés, ail surgelé, échalotes surgelées, wok de légumes, ratatouille surgelée, poêlée de légumes, poêlée de champignons, champignons surgelés, chou-fleur surgelé, carottes surgelées, mélange de légumes, soupe surgelée, nems surgelés, samoussas surgelés, pizzas surgelées, burgers surgelés, cordons bleus surgelés, nuggets surgelés, poulet pané, aiguillettes panées, poisson pané surgelé, bâtonnets de poisson, fish sticks, gratin surgelé, hachis parmentier surgelé, paëlla surgelée, risotto surgelé, légumes pour soupe, purée surgelée, épinards hachés surgelés, petits pois carottes surgelés, glace vanille fraise, bûche glacée chocolat, vacherin glacé, profiteroles surgelées
+FL fruit: jujube, arbouse, bergamote, bigarreau=kg/0.5/0.5, brugnon=kg/1/0.5, canneberges, cédrat, combawa, corossol, durian, feijoa, fruit du jacquier, longane=kg/0.5/0.5, mangoustan, nèfles=kg/0.5/0.5, ramboutan, baies de sureau, tamarillo, tamarin frais, yuzu, aloe vera, main de bouddha, sapotille, tangerine=kg/1/0.5, fruit à pain, kiwi jaune, citron caviar, citron de Menton, airelles, groseilles à maquereau, grenadille, melon charentais, melon vert, melon galia, fraises gariguettes, fraises des bois, pêche plate=kg/1/0.5, pêche blanche=kg/1/0.5, pêche jaune=kg/1/0.5, pêche de vigne=kg/1/0.5, nectarine blanche=kg/1/0.5, orange sanguine=kg/1/0.5, oranges à jus=kg/2/1, clémentines corses=kg/1/0.5, raisin blanc=kg/0.5/0.5, raisin noir=kg/0.5/0.5, raisin rosé=kg/0.5/0.5, noix fraîches=kg/0.5/0.5, noisettes fraîches, amandes fraîches, pomme reinette=kg/1/0.5, pomme boskoop=kg/1/0.5, pomme canada=kg/1/0.5, pomme fuji=kg/1/0.5, pomme jonagold=kg/1/0.5, poire williams=kg/1/0.5, poire comice=kg/1/0.5, prune jaune=kg/0.5/0.5, prune rouge=kg/0.5/0.5, petite banane, banane rose
+FL legume: betterave, brocoletti, brèdes, chayotte, portobello, trompettes de la mort, mousserons, morilles, chanterelles, pieds-de-mouton, pleurotes du panicaut, champignons bruns, chicorée frisée, chicorée rouge, choucroute crue, cornichons frais, crosnes, daïkon, échalion, endives rouges, fanes de radis, fleurs de courgette, gombo, haricots coco=kg/0.5/0.5, haricots à écosser=kg/0.5/0.5, igname=kg/1/0.5, manioc=kg/1/0.5, taro=kg/1/0.5, mini poivrons, piment rouge, piment oiseau, piment antillais, piment doux, piment végétarien, pommes de terre rattes=kg/1/0.5, pommes de terre charlotte=kg/1/0.5, pommes de terre amandine=kg/1/0.5, pommes de terre bintje=kg/2/1, pommes de terre nouvelles=kg/1/0.5, vitelottes=kg/1/0.5, radis rose, rutabaga=kg/0.5/0.5, laitue romaine, sucrine, tétragone, salicorne, ail noir, ail rose, ail nouveau, oignon jaune=kg/0.5/0.5, oignon doux, asperges vertes=kg/0.5/0.5, asperges blanches=kg/0.5/0.5, courgette ronde, courgette jaune, carottes violettes, carottes râpées fraîches, chou vert, chou cabus, chou rouge râpé, blettes à carde, courge musquée, courge patidou, kabocha, tomates olivettes, tomates roma, tomates vertes, tomates noires, cerfeuil tubéreux, persil racine, pissenlit, poireaux crayons, mizuna, haricots mange-tout=kg/0.5/0.5, radis blanc, concombre libanais, oignon rosé, salsifis frais, champignons bio
+FL herbe: marjolaine, sarriette, livèche, feuilles de combava, hysope, shiso, mélisse, verveine fraîche, romarin frais, origan frais, basilic thaï, basilic pourpre, thym citron, lavande, feuilles de curry, feuilles de citronnier, herbes aromatiques, menthe poivrée, salade d’herbes
+EPS epices: cinq épices, cinq baies, massalé, graines de pavot, anis vert, carvi, macis, fenugrec, baies de sumac, berbéré, baharat, dukkah, chimichurri, togarashi, furikake, gomasio, galanga, vadouvan, asa foetida, arôme maggi, viandox, sambal oelek, baies roses, épices à pizza, épices à merguez, épices à poulet, épices à poisson, épices à guacamole, épices à kebab, épices à grillades, épices barbecue, épices à chili, épices à fajitas, épices à tajine, épices à pain d’épices, épices à riz, épices cajun, curry madras, curry de Madras, graines de coriandre, graines de fenouil, graines de moutarde, graines de cumin, graines de nigelle, graines de fenugrec, graines de carvi, herbes italiennes, romarin séché, basilic séché, origan séché, thym séché, menthe séchée, marjolaine séchée, laurier séché, citronnelle séchée, gingembre en poudre, curcuma en poudre, piment en poudre, piment en flocons, piment chipotle, piment séché, paprika doux, poivre de Sichuan, poivre vert, poivre gris, poivre long, poivre moulu, poivre de Timut, sel rose, sel de l’Himalaya, sel iodé, sel fumé, sel de céleri, sel de mer, sel fou, muscade moulue, safran en filaments, échalotes séchées
+EPS pates: capellini, cheveux d’ange, fettuccine, fregola, risoni, spaghettini, pappardelle, orecchiette, torsades, papillons, torti, pâtes farcies, coquilles à farcir, mac and cheese, nouilles yakisoba, nouilles aux œufs, spaghetti complets, vermicelles de soja
+EPS riz: risotto, blé tendre, kasha, riz gluant, riz à sushi, riz blanc, riz étuvé, riz micro-ondable, quinoa rouge, semoule fine, semoule moyenne, semoule de maïs, semoule de blé, lentilles blondes, lentilles noires, haricots azuki, haricots pinto, haricots cornilles, haricots coco secs, petit épeautre, protéines de soja, amarante, feuilles de riz
+EPS conserve: corned beef, foie de morue, fonds d’artichauts, macédoine de légumes, maquereaux au vin blanc, maquereaux à la moutarde, marrons sous vide, marrons en boîte, haricots blancs à la tomate, piments farcis, poivrons marinés, aubergines grillées, aubergines marinées, tomates confites, tomates en dés, pulpe de tomate, tomates cerises en conserve, feuilles de vigne, pousses de bambou, châtaignes d’eau, kimchi, choucroute en bocal, oignons au vinaigre, ail au vinaigre, thon à la tomate, thon à la catalane, saumon en boîte, crabe en boîte, moules à l’escabèche, blanquette en boîte, confit de gésiers, anchois à l’huile, olives farcies, olives kalamata, truffes en bocal, algues
+EPS sauce: sauce, marinade, béchamel, relish, tartinade de légumes, ketjap manis, purée de sésame, purée de piment, sauce andalouse, sauce au fromage, sauce huître, sauce hoisin, sauce miel moutarde, sauce nem, sauce pommes frites, sauce yaourt, sauce roquefort, sauce gribiche, sauce ravigote, sauce ponzu, sauce cocktail, sauce caesar, sauce chili, sauce kebab, sauce fajitas, sauce satay, sauce tikka masala, sauce forestière, sauce bourguignonne, sauce pesto rosso, sauce crevettes, sauce thaï, jus de viande, moutarde à l’ancienne, moutarde de Dijon, moutarde au miel, mayonnaise légère, huile d’arachide, huile de lin, huile d’avocat, huile de truffe, huile de coco vierge, huile de noisette, huile de maïs, huile de soja, vinaigre de Xérès, vinaigre de vin rouge, vinaigre de vin blanc, vinaigre d’alcool, spray d’huile, court-bouillon, fond brun, anchoïade, houmous en bocal, caviar de tomates, levure nutritionnelle, crème de sésame, miso, sel nitrité, graisse végétale, kit fajitas, kit tacos
+EPS apero: allumettes au fromage, soufflés au fromage, chips de légumes, chips de crevettes, chips barbecue, chips au vinaigre, chips au fromage, chips de maïs, monster munch, pois au wasabi, croustilles de maïs, mélange de noix, noix grillées, bâtonnets salés, pistaches grillées, fèves grillées, olives apéritif, cacahuètes enrobées, popcorn sucré, maïs à pop-corn, torsades au fromage, mini toasts, tortillas à garnir
+EPS soupe: soupe de poisson, soupe de légumes, soupe de tomate, soupe à l’oignon, soupe de potiron, soupe chinoise, soupe instantanée, bisque de homard, bouillon de crustacés, soupe froide, velouté de légumes, harira, chorba
+EPSU biscuits: oreo, mikado, biscuits roses de Reims, crêpes dentelle, figolu, napolitain, cigarettes russes, shortbread, cantuccini, amaretti, macarons secs, meringues, barres protéinées, galettes au beurre, moelleux au chocolat individuel, brownie emballé, brioche tranchée, gâteau marbré, savane, financiers aux amandes, rochers coco, tartelettes en sachet, fonds de tarte, fonds de tartelettes
+EPSU chocolat: chocolat praliné, chocolats de Noël, chocolats de Pâques, œufs de Pâques, lapin de Pâques, calendrier de l’avent, papillotes, nougatine, sauce au chocolat, rocher praliné, orangettes, mendiants, mousse au chocolat en poudre, fondue au chocolat, chocolat de couverture, chocolat caramel, spray colorant, pâte à sucre, glaçage, décorations en sucre, billes en sucre, bougies chiffres, pâte de pistache, crème pâtissière en poudre, préparation flan, préparation muffins, préparation cookies, préparation mousse
+EPSU: baies de goji, baies séchées, mangue séchée, ananas séché, bananes séchées, pommes séchées, figues de Barbarie séchées, gingembre confit, écorces d’orange confites, cerises confites, marrons confits, farine complète, farine de blé, farine T45, farine T55, farine T65, farine à pain, farine à pizza, farine de châtaigne, farine d’épeautre, farine de coco, farine de seigle, farine d’avoine, farine sans gluten, fécule de pomme de terre, tapioca express, son d’avoine, sucre brun, sucre muscovado, sucre de coco, sucre candi, sucre gélifiant, sucre blanc, xylitol, sirop de riz, sirop de coco, confiture de lait, confiture de myrtilles, confiture de cerises, confiture de figues, crème de caramel, caramel au beurre salé, caramel liquide, coulis de caramel, thé matcha, thé earl grey, thé blanc, thé oolong, thé en vrac, thé glacé en poudre, infusion verveine, infusion menthe, tilleul, hibiscus, maté, café filtre, café lyophilisé, café en capsules, café moka, loukoums, halva, roudoudous, bonbons au miel, bonbons sans sucre, bonbons au chocolat, sucre pétillant, sucre coloré, bananes en guimauve, protéines en poudre, gelée royale, pollen, eau de rose, arôme citron, arôme pistache, arôme fleur d’oranger, pectine, crème de tartre, poudre de noisette, amandes effilées, amandes entières, noisettes en poudre, pignons de pin, noix décortiquées, noix de coco séchée, purée de cacahuète, compote sans sucre ajouté en pot, muesli croustillant, céréales pour enfants, céréales complètes, blé soufflé, crème de riz, crème de noisette, miel de lavande, miel de châtaignier, miel de montagne, miel liquide
+CREM fromage: labneh, brousse, fontina, picodon, tête de moine, chaussée aux moines, port-salut, saint-paulin, etorki, p’tit basque, caprice des dieux, apéricubes, fromage à burger, fromage en grains, fromage ail et fines herbes, fromage végétal, fromage à griller, raclette au poivre, fromage de vache, fromage pour salade, fromage à la coupe, mozzarella di bufala, mozzarella en billes, stracciatella, stracchino, pavé d’Affinois, brie de Meaux, comté vieux, bleu de Bresse, fourme, laguiole, tomme de chèvre, fromage corse, fromage basque, bûchette de chèvre, emmental en bloc, cheddar râpé, feta en dés, fromage à pizza, mascarpone léger, ricotta salée
+CREM lait: lait de brebis, lait caillé, babeurre, kéfir, kéfir de lait, lait fraise, lait chocolaté, lait demi-écrémé bio, lait de noisette, lait de chanvre, lait d’épeautre, lait microfiltré, lait barista, crème de lait
+CREM yaourt: crème aux œufs, viennois, yaourt vanille, yaourt citron, yaourt framboise, yaourt aux céréales, yaourt végétal, yaourt au lait de coco, yaourt au bifidus, yaourt protéiné, fromage blanc aux fruits, clafoutis frais, café viennois, dessert soja, crème dessert vanille, crème dessert chocolat, crème dessert caramel, œufs à la neige, compote pomme, compote poire, gelée de fruits
+CREM creme: crème entière, crème fleurette, crème allégée, crème végétale, crème à fouetter, beurre tendre, beurre bio, beurre en portions, beurre de cuisson, jaunes d’œufs, œufs frais, œufs de poule, œufs liquides
+CREM: pâte à raviole, pâte à gyoza, pâte à brioche, pâte à burger, pâte à beignets, gnocchis à poêler, tortellini, ravioli frais, tofu soyeux, protéines végétales, falafels végétaux, boulettes végétales, haché végétal
+TRAIT: rouleaux de printemps, rouleaux d’été, samoussas aux légumes, bricks, tartinables, caviar d’aubergine, ktipiti, rillettes de poisson, verrines, terrine de légumes, terrine de poisson, tempura, tortilla espagnole, omelette, œufs durs, œufs mimosa, salade niçoise, salade césar, salade grecque, salade de lentilles, salade de betteraves, salade de choux, salade de riz au thon, coleslaw, salade de quinoa, plateau de sushis, plateau apéritif, cannellonis farcis, moussaka, couscous royal, riz cantonais préparé, nouilles sautées, poulet curry riz, tajine, pastilla, bouchée à la reine, vol-au-vent, crêpes salées, galettes complètes, tarte à l’oignon, tarte au fromage, tarte au saumon, pissaladière, cake salé, feuilletés, friands, pâté lorrain, burger préparé, tacos préparés, burrito, hot-dog, panini, paninis, club sandwich, sandwich triangle, tomates farcies, courgettes farcies, chou farci, gratin de légumes, gratin de choux-fleurs, purée maison, ratatouille fraîche, soupe thaï, raviolis chinois, guacamole frais, sauce fraîche, pâtes à la bolognaise, pâtes carbonara, blanquette préparée, poisson en sauce, acras, plateau de charcuterie
+VIA steak: basse-côte, fricandeau, caillettes, blanquette, blanquette de veau, chair à farcir, farce, viande de mouton, viande de bœuf, viande de porc, viande de veau, viande d’agneau, crépinette, daube, échine, faisan, foie, foie de porc, foies de volaille, foie de génisse, gibier, gigot, tranche de gigot, gîte de bœuf, grillades, grillade de porc, jarret, jarret de porc, joue de porc, joues de bœuf, langue, kefta, kebab, lièvre, macreuse, pied de porc, museau, os, os à soupe, perdrix, pigeon, chevreau, cabri, poitrine de veau, poitrine d’agneau, tripes, wagyu, cervelle, ris de veau, rosbif, tripoux, tripes à la mode de Caen, boulettes, boulettes d’agneau, carbonade, colombo de porc, rouelle de porc, rouelle, quasi de veau, noix de veau, grenadin de veau, foie d’agneau, émincé de bœuf, émincé de porc, émincé de veau, araignée de porc, bavette d’aloyau, tranche de bœuf, gîte à la noix, jumeau, bœuf à braiser, queue de bœuf, viande à fondue, pierrade, viande pour couscous, viande pour tajine, côtelette, côtelettes de porc, côte d’agneau, côtelettes de veau, tomahawk, T-bone, bison, autruche, kangourou, cerf, biche, filet américain
+VIA poulet: magret, aiguillettes, ailes de poulet marinées, pilons, coq, coquelet, poule, poule au pot, poularde, manchons de poulet, manchons de canard, émincé de poulet, émincé de dinde, sauté de poulet, cœurs de canard, dinde farcie, chapon farci, farce de volaille, cordons bleus de dinde, escalope milanaise, escalope panée, poulet jaune, poulet bio, gésiers de volaille, graisse de canard, graisse d’oie
+VIA jambon: jambon de pays, jambon serrano, jambon ibérique, jambon persillé, jambon d’Aoste, jambon de Vendée, jambon aux herbes, jambon végétal, jambon halal, speck, lomo, pastrami, bœuf séché, viande séchée, filet de dinde fumé, pâté de campagne, pâté de foie, pâté de tête, pâté de lapin, pâté Hénaff, fromage de tête, boudin, boudin antillais, mini boudins, saucisses cocktail, saucisse de foie, saucisse aux herbes, saucisse de volaille, saucisson de cheval, saucisses de bœuf, saucisses apéritif, diots, figatelli, lonzo, saindoux, poitrine salée, lard paysan, haggis, chiffonnade de jambon, bœuf des Grisons, rillettes d’oie, rillettes du Mans, mousse de foie de canard, bloc de foie gras, terrine de canard, plateau raclette
+VIA poisson: moules de bouchot, brandade de morue, morue, merlan, lieu, carpe, chinchard, écrevisses, éperlans, grenadier, mulet, perche, perche du Nil, brochet, sandre, silure, congre, rascasse, sabre, saint-pierre, turbot, barbue, vive, mérou, julienne, limande, carrelet, plie, anguille, anchois frais, filets d’anchois frais, ormeaux, praires, amandes de mer, pétoncles, étrille, araignée de mer, œufs de truite, œufs de poisson, tobiko, saumon gravlax, tartare de saumon, crevettes décortiquées, queues de crevettes, cocktail de fruits de mer, coquilles Saint-Jacques, poisson entier, poisson blanc, dos de colin, filet de merlan, filet de sole, filet de truite, filet de perche, filet de poisson, brochettes de poisson, brochettes de crevettes, pain de poisson, requin, bar de ligne, !encornets
+BOUL pain: naan, naans au fromage, pain libanais, pain turc, pain marocain, batbout, msemen, baghrir, matlouh, chapati, pain au levain, pain de maïs, pain suédois, pain intégral, pain au sésame, pain aux graines, pain perdu, boule de pain, bâtard, petits pains, pain ciabatta, pain de Noël, pain surprise, pains ronds, crackers de seigle, chapatis, galettes de blé, wraps
+BOUL gateau: chausson, cramique, craquelin, cupcakes, merveilleux, oranais, pogne, religieuse, saint-honoré, scones, gâche, bugnes, oreillettes, cannelés, navettes, palmier, brioche aux pralines, brioche des rois, galette frangipane, galette, tarte aux fruits, tarte tropézienne, tarte normande, tarte tatin, tarte au chocolat, tarte aux abricots, tarte aux framboises, tarte aux poires, tarte aux myrtilles, cheesecake, charlotte, charlotte aux fraises, baba au rhum, moelleux au chocolat, fondant au chocolat, gâteau au chocolat, gâteau au yaourt, gâteau marocain, gâteaux orientaux, baklava, makrout, cornes de gazelle, strudel, trianon, royal chocolat, succès, financier, sablé, meringue de boulanger, croissant aux amandes, pain suisse, chinois, drops, bretzel frais, beignet aux pommes, tartelette au citron, layer cake, number cake
+BOI: !sirop de grenadine, jus de pomme pétillant, jus de légumes, jus tropical, jus de mangue, jus de poire, jus de grenade, jus de cranberry, jus de gingembre, jus de pruneaux, jus d’abricot, jus ACE, jus frais, citronnade, orangeade, boisson à l’aloe vera, boisson isotonique, kéfir de fruits, eau pétillante aromatisée, eau à la menthe, thé glacé pêche, café froid, sirop de menthe, sirop de fraise, sirop de citron, sirop de pêche, sirop de framboise, sirop d’orgeat, sirop de violette, sirop de cassis, sirop de canne, cocktail, cocktail sans alcool, mojito, punch, kir, planteur, vermouth, liqueur de café, liqueur d’orange, liqueur de poire, eau-de-vie, grappa, absinthe, triple sec, rhum arrangé, hydromel, poiré, clairette, blanquette de limoux, vin cuit, vin doux, vin moelleux, vin blanc sec, vin sans alcool, pineau des Charentes, bière brune, bière rousse, bière artisanale, bière aux fruits, cidre brut, cidre doux, champagne rosé, campari
+BEBE: body bébé, langes, talc, veilleuse, bouillie bébé, coussinets d’allaitement, tire-lait, carrés de coton bébé, eau bébé, thermomètre bébé, hochet, doudou, chauffe-biberon, goupillon à biberon, tétines de biberon, couches de bain, couches taille 1, couches taille 2, couches taille 3, couches taille 4, couches taille 5, couches taille 6, savon bébé, huile de massage bébé, soupe bébé, desserts bébé, assiette bébé, gigoteuse, bain bébé, brosse à dents bébé, dentifrice bébé
+HYG: médicaments, aspirine, antiseptique spray, alcool à 70, eau oxygénée, crème cicatrisante, arnica, homéopathie, collyre, spray nasal, spray gorge, probiotiques, magnésium, mélatonine, vitamine C, vitamine D, spiruline, charbon actif, pilule, tensiomètre, autotest, bouillotte, bouchons d’oreilles, boules quies, lentilles de contact, produit pour lentilles, lunettes de lecture, colle dentaire, bandes, coton hydrophile, ciseaux à ongles, semelles, patchs, crème anti-rides, crème de rasage, crème pieds, crème pour les pieds, crème hydratante corps, crème chauffante, beurre de karité, lait corporel, lotion, tonique visage, eau de rose visage, acide hyaluronique, contour des yeux, patchs yeux, patchs anti-boutons, huile essentielle, huile de ricin, huile d’argan, huile d’amande douce, huile de massage, huile de jojoba, huile sèche, vaseline, baume du tigre, blush, fard à paupières, crayon yeux, eyeliner, gloss, poudre visage, anticernes, pinceaux maquillage, faux cils, faux ongles, éponge maquillage, démêlant, soin cheveux, teinture, gel antibactérien, shampoing anti-poux, produit anti-poux, peigne anti-poux, shampoing antipelliculaire, shampoing enfant, dentifrice enfant, dentifrice blanchiment, brosse, bandeau cheveux, barrettes, bonnet de douche, élastiques, talc corps, tondeuse, épilateur, cire à épiler, lingettes intimes, déodorant sans aluminium, pierre d’alun, déodorant homme, parfum homme, gel douche enfant, bombe de bain, savon noir corps, gants exfoliants, pierre ponce, savonnette
+ENT: !cotillons, aérosol, produits ménagers, spray multi-usage, spray salle de bain, eau de Javel en pastilles, pastilles de javel, eau déminéralisée, ammoniaque, acétone, white spirit, soude, acide citrique, crème pour cuir, cirage, produit antirouille, lubrifiant, lingettes anti-décoloration, lingettes pour lunettes, recharge balai, éponge magique, éponge grattante, paille de fer, brosse à vaisselle, brosse à récurer, raclette vitre, raclette sol, pelle, poubelle, bassine, arrosoir, gants, gants de jardin, sacs plastique, sac cadeau, sacs à vêtements, film plastique, papier bulle, papier A4, papier de soie, papier peint, essuie-tout réutilisable, filtres à thé, ficelle de cuisine, cure-pipes, piques en bois, piques apéritif, barquettes alu, moules à muffins, moule à gâteau, bac à glaçons, tupperware, bocaux, ouvre-boîte, tire-bouchon, économe, couteau, couverts, assiettes, assiettes jetables, verres, verres jetables, tasses, cuillères jetables, poêle, casserole, couvercle, planche à découper, saladier, vase, barbecue jetable, ballons, guirlande, boules de Noël, sapin de Noël, décorations de Noël, décorations d’anniversaire, bougies de Noël, cadeau, carte d’anniversaire, carte cadeau, cartes de vœux, livre, journal, magazine, agenda, calendrier, gomme, crayons de couleur, feutres, marqueurs, règle, compas, taille-crayon, colle, bâton de colle, trombones, agrafes, agrafeuse, punaises, étiquettes, post-it, classeur, pochettes plastiques, peinture, pinceau, pâte à modeler, kit créatif, jouets, jeu de société, jeu de cartes, puzzle, peluche, chaussettes, collants, chaussons, clous, vis, marteau, tournevis, cheville murale, mètre ruban, perceuse, colle forte, rallonge, multiprise, lampe, lampe de poche, ampoule LED, chargeur, câble USB, écouteurs, cadenas, corde, ruban cadeau, essence, chlore piscine, pastilles pour piscine, graines à semer, graines de fleurs, gazon, pot de fleurs, tuteurs, orchidée, rosier, roses, muguet, chrysanthèmes, plante verte, cactus, cyprès, orties en purin, piège à souris, piège à fourmis, mort aux rats, tapette à mouches, spirales anti-moustiques, encens, cigarettes, sel adoucisseur, sel de déneigement, housse de couette, oreiller, draps, serviettes de toilette, tapis, balai à franges, sac à dos, parapluie, sac de sport, sac isotherme, glacière, pains de glace, thermos, gourde, boîte à goûter, lunch box
+ANI: aliment lapin, foin pour lapin, nourriture tortue, nourriture poules, blé pour poules, graines pour poules, nourriture hamster, nourriture cochon d’Inde, nourriture cheval, paille pour lapin, os à ronger, friandises lapin, brosse chien, brosse chat, griffoir, arbre à chat, panier chien, panier chat, transport chat, bac à litière, litière lapin, litière végétale, litière silice, pâtée chiot, croquettes chat stérilisé, croquettes sans céréales, mousse chat, terrine chien, balle pour chien, harnais chat, muselière, tapis éducateur, filtre aquarium, nid, abreuvoir, laisse chien, collier chien, gouttes anti-puces, graines pour canari
+SURG: gyozas, dim sum, bouchées vapeur, raviolis vapeur, brioches vapeur, onion rings, churros, cônes, cornets de glace, cuisses de grenouille, flammekueche, tarte flambée, escargots, omelette norvégienne, beignets de calamar, beignets de crevettes, crevettes panées, calamars à la romaine, croquettes de poisson, croquettes de poulet, croquettes de fromage, bâtonnets de mozzarella, pommes duchesse, pommes de terre rissolées, pommes rissolées, pommes sautées, galettes de pommes de terre râpées, gâteau glacé, glace à l’eau, glace au café, glace au caramel, glace à la fraise, glace à la pistache, glace au citron, glace rhum raisin, bac de glace, sundae, nougat glacé, sorbet citron, sorbet framboise, sorbet mangue, pâte feuilletée surgelée, haricots beurre surgelés, brocoli surgelé, courgettes surgelées, poivrons surgelés, potiron surgelé, fèves surgelées, edamame surgelés, choux de Bruxelles surgelés, cèpes surgelés, basilic surgelé, persil surgelé, ciboulette surgelée, riz surgelé, soupe de poisson surgelée, noix de Saint-Jacques congelées, steak végétal surgelé, pizza 4 fromages, pizza margherita, pizza reine, tarte aux pommes surgelée, pain au chocolat surgelé, gaufres surgelées, pancakes surgelés, macarons surgelés, éclairs surgelés, poêlée campagnarde, poêlée asiatique, fish and chips, tacos surgelés, naans surgelés
+`,za=`
+macaroni,macaronis,macaronni=pâtes
+raclette,fromage raclette,fromage pour raclette=fromage à raclette
+mont d’or chaud,mont dor,boîte chaude=mont d’or
+pommes golden,golden=pomme golden
+granny smith,pomme granny smith=pomme granny
+pink lady=pomme pink lady
+purée en flocons,purée mousseline,mousseline=purée
+levure=levure chimique
+chocolat en tablette,tablettes de chocolat=tablette de chocolat
+kinder,milka,côte d’or,lindt=chocolat au lait
+mars,twix,snickers,kitkat,bounty,lion=barres chocolatées
+haribo,dragibus,carambar=bonbons
+mentos,hollywood,freedent=chewing-gum
+schweppes,indian tonic=tonic
+red bull,monster=boisson énergisante
+ricard,pastis 51=pastis
+coca zéro,coca zero,pepsi max=soda zéro
+doliprane 1000,efferalgan,dafalgan=paracétamol
+advil,nurofen=ibuprofène
+cif crème=crème à récurer
+sanytol,dettol=désinfectant
+st marc=nettoyant sol
+mr propre,monsieur propre=nettoyant multi-usage
+lave vitre=lave-vitres
+sopalin cuisine=essuie-tout
+ebly blé=ebly
+corn flakes kellogg’s,kellogg’s,special k,chocapic,trésor,miel pops=céréales
+ricoré instantané=chicorée
+pom’potes,pompotes=gourdes de compote
+babybell,mini babybel=babybel
+saint nectaire=saint-nectaire
+pont l’évêque=pont-l’évêque
+st agur=saint-agur
+st marcellin=saint-marcellin
+gruyère suisse aop=gruyère suisse
+bleu d’auvergne aop=bleu d’Auvergne
+tagada=fraises Tagada
+petit beurre,lu petit beurre=petits beurre
+prince,pépito,granola biscuit,petits écoliers=biscuits au chocolat
+belvita=biscuits petit-déjeuner
+bonne maman=confiture
+st michel=galettes bretonnes
+pitch brioche=pitch
+harrys,harry’s=pain de mie
+jacquet=pain de mie
+heudebert=biscottes
+cracotte,cracottes=tartines craquantes
+wasa=pain grillé suédois
+knorr=soupe déshydratée
+liebig=soupe en brique
+herta=jambon
+fleury michon=jambon
+justin bridou=saucisson sec
+cochonou=saucisson sec
+daunat=sandwich
+sushi=sushis
+maki=makis
+nem=nems
+samoussa,samosa,samosas=samoussas
+accra=accras
+falafel=falafels
+quiches=quiche
+pizza fraiche,pizza à cuire=pizza fraîche
+poulet rôti cuit,poulet roti=poulet rôti
+crevette=crevettes
+gambas surgelées=crevettes surgelées
+saint-jacques=noix de Saint-Jacques
+bâtonnets de surimi=surimi
+tofu nature=tofu
+yaourt grec nature=yaourt grec
+fromage blanc nature=fromage blanc
+faisselles=faisselle
+crème glacée vanille=glace à la vanille
+magnum,cornetto=cônes glacés
+eskimo=esquimaux
+mochi=mochis glacés
+fraises surgelées=fruits surgelés
+eau en bouteille=bouteille d’eau
+bière pression=bière blonde
+heineken,kronenbourg,1664,leffe,desperados,corona=bière
+vin rose=vin rosé
+sureau=baies de sureau
+tamarin=tamarin frais
+fondant=fondant au chocolat
+cheval=viande de cheval
+mouton=viande de mouton
+gîte,gîte de bœuf à braiser=gîte de bœuf
+aiglefin=églefin
+fallue,fallues=brioche
+monaco=panaché
+sérum=sérum visage
+cire=cire à épiler
+antimites=anti-mites
+cartes=jeu de cartes
+mètre=mètre ruban
+ouate=coton hydrophile
+graines=graines à semer
+colle dentier=colle dentaire
+galettes st michel,galettes saint michel=galettes bretonnes
+galettes de maïs soufflé,galettes de maïs=galettes de riz soufflé
+frites fraîches=frites
+jacque,jaque,jackfruit,jacquier=fruit du jacquier
+burlat,cerises burlat,griottes,cerises noires=cerise
+maracuja,maracudja,passion,fruits de la passion=fruit de la passion
+lychee,lychees,letchi,letchis,litchee=litchi
+pitaya,pitahaya,dragon fruit=fruit du dragon
+nashis,poire asiatique=nashi
+coco,noix coco=noix de coco
+cranberries,cranberry,canneberge=canneberges
+mandarinette,tangelo,minneola=tangerine
+gariguette,gariguettes,mara des bois=fraises gariguettes
+granny=pomme granny
+melon d’eau=pastèque
+corbeille de fruits,panier de fruits,fruits exotiques,fruits de saison,fruits frais,fruits bio=fruits
+légumes de saison,légumes frais,légumes bio,légumes pot-au-feu,légumes pour couscous,panier de légumes,crudités=légumes
+physalys,amour en cage=physalis
+kaki persimon,persimon,kakis=kaki
+raisins blancs=raisin blanc
+raisins noirs=raisin noir
+bettes,bette,blette,côtes de blette,côtes de bette=blettes
+bok choy,pak choi,pak choy=pak choï
+chou de chine,choux chinois=chou chinois
+christophine,chouchou légume=chayotte
+kale,chou frisé=chou kale
+cœur de bœuf,tomate cœur de bœuf=tomates cœur de bœuf
+épis de maïs,épi de maïs,maïs frais=maïs épi
+radis daikon,mooli=daïkon
+germes de soja,soja,soja frais,germes de haricot mungo=pousses de soja
+okra,okras,gombos,gumbo=gombo
+cocos de paimpol,coco de paimpol,cocos plats=haricots coco
+lollo rossa,lollo,feuille de chêne rouge,cœur de laitue,cœurs de laitue,salades=salade
+romaine,cœurs de romaine,salade romaine=laitue romaine
+sucrines,cœurs de sucrine,salade sucrine=sucrine
+radicchio=trévise
+roquettes,salade roquette=roquette
+cébettes,cébette,cives,cive,ciboules,oignon nouveau,oignon vert,oignons verts=oignons nouveaux
+mange-tout,pois mange-tout,pois gourmand=pois gourmands
+rattes,pommes de terre ratte=pommes de terre rattes
+amandines=pommes de terre amandine
+charlotte pomme de terre=pommes de terre charlotte
+piments antillais,piment habanero,habanero=piment antillais
+piments oiseaux=piment oiseau
+madère légume,dachine=taro
+plantain,plantains,banane plantain=bananes plantains
+épinards en branches,pousses d’épinard,jeunes pousses d’épinard,feuilles d’épinard=épinards frais
+citrouille,potirons,giraumon=potiron
+courge,courges,courge butternut,doubeurre=butternut
+panais frais=panais
+oca,oca du pérou=topinambour
+trompettes de la mort fraîches,trompettes=trompettes de la mort
+shiitake,shiitakes,shitake,shitaké=shiitakés
+pleurote=pleurotes
+girolle=girolles
+cèpe,bolets=cèpes
+châtaigne=châtaignes
+kaffir,combava,feuilles de kaffir,citron kaffir,feuilles de citron kaffir=feuilles de combava
+herbes,fines herbes,bouquet d’herbes=herbes aromatiques
+perilla=shiso
+salicornes=salicorne
+aneth frais=aneth
+ail frais=ail nouveau
+tomates mûres,tomates rondes,tomates bio=tomate
+massala,masala,garam=garam masala
+massale=massalé
+cinq parfums,5 épices,5 parfums=cinq épices
+5 baies,mélange 5 baies,quatre baies=cinq baies
+4 épices,mélange 4 épices,mélange quatre épices=quatre-épices
+pavot,graine de pavot,pavot bleu=graines de pavot
+anis,grains d’anis,graines d’anis=anis vert
+graine de carvi=carvi
+girofle,clous girofle=clou de girofle
+genièvre,baie de genièvre=baies de genièvre
+za’atar,zahtar=zaatar
+maggi,aromat,arome maggi=arôme maggi
+sambal=sambal oelek
+baies rouges,poivre rose=baies roses
+nigelle,habba sawda,cumin noir=graines de nigelle
+fleurs d’hibiscus,bissap=hibiscus
+bâton de cannelle,bâtons de cannelle,cannelle en bâton,cannelle en bâtons,cannelle en poudre=cannelle
+noix muscade=noix de muscade
+kub,bouillon kub,kub or,cubes kub,cube or,cube maggi,cubes maggi=bouillon cube
+piments secs=piment séché
+flocons de piment=piment en flocons
+épices guacamole=épices à guacamole
+épices poulet,épices poulet rôti=épices à poulet
+épices merguez=épices à merguez
+épices pizza=épices à pizza
+épices fajitas=épices à fajitas
+épices tajine=épices à tajine
+épices grillades=épices à grillades
+épices kebab=épices à kebab
+épices chili=épices à chili
+épices à barbecue=épices barbecue
+sel rose de l’himalaya=sel rose
+vanille en poudre=vanille
+algues séchées,wakame,kombu,nori,dulse,spaghetti de mer=algues
+avoine,flocon d’avoine=flocons d’avoine
+tagliatelle fraîches=pâtes fraîches
+yakisoba=nouilles yakisoba
+macaroni and cheese,macaroni cheese,mac’n’cheese=mac and cheese
+mousline,purée mousline,purée instantanée=purée en flocons
+sauce béchamel=béchamel
+tacos,taco shells,coquilles à tacos,old el paso=kit tacos
+fajitas,fajita=kit fajitas
+tartinade=tartinade de légumes
+soupe miso instantanée,bouillon miso=soupe miso
+papier de riz,galette de riz pour rouleaux=feuilles de riz
+soja texturé,protéine de soja=protéines de soja
+levure maltée en paillettes=levure nutritionnelle
+haricots azukis=haricots azuki
+pois chiche=pois chiches
+cœur d’artichaut,fond d’artichaut=fonds d’artichauts
+maquereau au vin blanc=maquereaux au vin blanc
+tomates concassées en boîte,polpa,mutti=tomates concassées
+dolmas,feuilles de vigne farcies=feuilles de vigne
+oignons vinaigre=oignons au vinaigre
+maille,amora,savora=moutarde
+heinz=ketchup
+hellmann’s=mayonnaise
+puget=huile d’olive
+lesieur,isio 4,fruit d’or huile=huile de tournesol
+barilla,panzani,lustucru=pâtes
+uncle ben’s,ben’s original,taureau ailé=riz
+tipiak=semoule
+william saurin,buitoni ravioli=raviolis en boîte
+petit navire,saupiquet=thon
+bonduelle=conserves
+belin,monaco belin,triangolini=crackers apéritif
+doritos,nachos,tortilla chips=tortillas chips
+pringles,lay’s,lays,brets,bret’s,vico,croustilles=chips
+popcorn,pop corn,pop-corn sucré=pop-corn
+wasabi peas,pois wasabi=pois au wasabi
+mélange exotique,mendiant fruits secs=mélange de fruits secs
+bâtonnets apéritif=bâtonnets salés
+bn,choco bn,granola,granolas=biscuits fourrés
+lu,biscuit=biscuits
+gerblé=biscuits sans gluten
+speculoos,spéculos,speculos=spéculoos
+gâteau marbré,marbré savane=savane
+napolitains=napolitain
+cake=cakes
+pop tarts=biscuits fourrés
+m&m’s,m&ms,smarties,maltesers=bonbons chocolat
+kinder bueno,kinder country,kinder surprise,kinder maxi=chocolat au lait
+ferrero,ferrero rocher,mon chéri=rochers
+toblerone,ritter sport,lindor=chocolat au lait
+tic tac,ricola,vichy pastilles,krema,krema régal’ad,malabar,skittles,fisherman’s=bonbons
+airwaves,stimorol=chewing-gum
+fève de galette,fève pour galette,fèves des rois=fève des rois
+marshmallow,marshmallows,chamallow=guimauves
+meringue=meringues
+loukoum=loukoums
+halwa=halva
+baklavas,baklawa=baklava
+makroud,makrouts=makrout
+corne de gazelle=cornes de gazelle
+canelés,cannelé,canelé=cannelés
+ballotin,ballotin de chocolats=boîte de chocolats
+chocolats de noel=chocolats de Noël
+pâques,œuf de pâques,oeufs de paques=œufs de Pâques
+calendrier avent=calendrier de l’avent
+bûche,bûches=bûche de Noël
+topping chocolat,nappage chocolat,coulis de chocolat=sauce au chocolat
+pate a sucre,fondant blanc=pâte à sucre
+vermicelles multicolores,vermicelles colorés,billes multicolores=décorations en sucre
+pétales de maïs,pétales de blé=corn flakes
+frosties,weetabix,cheerios,cruesli,country crisp,jordans,fitness,golden grahams,lion céréales=céréales
+aspartame,sucralose,canderel,sucrettes=édulcorant
+dulce de leche=confiture de lait
+ovomaltine,ovaltine,van houten,benco=chocolat en poudre
+matcha=thé matcha
+earl grey=thé earl grey
+senseo,dosettes senseo,l’or,carte noire dosettes=café en dosettes
+carte noire,lavazza,grand mère,malongo,illy=café
+dolce gusto,capsules nespresso=capsules café
+tetley,twinings=thé
+pagès,éléphant=infusion
+infusions,tisanes,tisane nuit=tisane
+alsa,levure alsa=levure chimique
+levure de bière fraîche,levure fraîche=levure boulangère
+mix cookies=préparation cookies
+préparation muffin=préparation muffins
+goji=baies de goji
+gelatine=gélatine
+caprices,caprice=caprice des dieux
+coco râpée,poudre de coco=noix de coco râpée
+whey,protéine en poudre,shaker protéiné=protéines en poudre
+bifidus=yaourt au bifidus
+activia,perle de lait,panier de yoplait,yoplait,la laitière,vrai yaourt,les 2 vaches,mamie nova=yaourt nature
+yop,yakult,danonino à boire,danup=yaourt à boire
+danonino,gervais,petits filous=petits-suisses
+danio,hipro=yaourt protéiné
+jockey,calin,câlin=fromage blanc
+viennoiserie=viennoiseries
+café liégeois,chocolat liégeois,liégeois chocolat=liégeois
+bufflonne,bufala,mozzarella de bufflonne=mozzarella di bufala
+mozza,mozzarela,galbani=mozzarella
+petit billy,chavroux,billy=chèvre frais
+samos,carré frais,madame loïk,tartare fromage,tartare ail et fines herbes,elle & vire=fromage frais
+port salut=port-salut
+petit basque,p’tit basque fromage=p’tit basque
+parmigiano,parmigiano reggiano,parmesan en copeaux=parmesan
+president camembert=camembert
+demi-sel,beurre salé en motte=beurre demi-sel
+saint hubert,planta fin,fruit d’or,proactiv=margarine
+fromages à burger=fromage à burger
+ficello,p’tit louis,pik et croq=babybel
+apéricube,apericube=apéricubes
+halloumi grillé=halloumi
+sauce césar=sauce caesar
+salade de fruits,fruits en salade=salade de fruits frais
+lait vegetal,végétal,bjorg,alpro=lait végétal
+lait 1/2 écrémé=lait
+leben,lben=lait fermenté
+sojasun=yaourt au soja
+bifteck,biftecks,steacks,steaks=steak
+basses côtes,basse côte=basse-côte
+steak de soja,steaks de soja,steak végé,steaks végétaux=steak végétal
+saucisse végé,saucisses végé,saucisse végétale=saucisses végétales
+tofu ferme=tofu
+wings,ailerons de poulet,ailes de poulet épicées=ailes de poulet
+roast beef,roastbeef,roti de boeuf cuit=rosbif
+grilladin=grillades
+chair à saucisses=chair à saucisse
+viande de grison,viande des grisons séchée=viande des Grisons
+brochette=brochettes
+côtelettes=côtelette
+abats=foie
+poitrine=poitrine de porc
+boulette=boulettes
+langue de veau=langue
+poulets,poulet prêt à cuire=poulet entier
+brandade=brandade de morue
+panga=pangasius
+calamar,calmar=calamars
+encornet=encornets
+seiches=seiche
+langoustine=langoustines
+écrevisse=écrevisses
+coquille saint-jacques,coquilles=coquilles Saint-Jacques
+saint-jacques fraîches=noix de Saint-Jacques
+anchois marinés=anchois
+tzatziki frais=tzatziki
+houmos,humus=houmous
+sushi box=plateau de sushis
+rouleau de printemps=rouleaux de printemps
+paella=paëlla
+paninis jambon=panini
+poke,poké,poké bowl=poke bowl
+hot dog,hot dogs=hot-dog
+tartinable=tartinables
+buns,bun,burger buns,buns burger,pain hamburger,pains hamburger,pain burger=pains burger
+pain hot dog,pains hot dog=pains hot-dog
+naans,cheese naan=naan
+pitas,pita=pain pita
+wrap,tortilla,tortilla de blé,tortillas de maïs,tortilla de maïs=tortillas
+krisprolls=pain grillé suédois
+bagel=bagels
+cupcake=cupcakes
+gressin=gressins
+bugne,merveilles,oreillette=bugnes
+scone=scones
+religieuses=religieuse
+palmiers=palmier
+donut,doughnut,doughnuts=donuts
+galette des rois frangipane,galette des rois briochée=galette des rois
+gâteau de fête=gâteau d’anniversaire
+canada dry=ginger ale
+champomy=jus de pomme pétillant
+grand marnier,cointreau,curaçao=liqueur d’orange
+get 27,get 31,jet 27,malibu,manzana,baileys,suze,chartreuse,passoa,soho,amarula,jagermeister,picon=liqueur
+bourbon,whiskey,scotch whisky,jack daniel’s,ballantine’s=whisky
+martini rouge,martini blanc=martini
+ricard anisette,51,anisette=pastis
+havana club,rhum vieux=rhum
+apérol spritz=spritz
+fuze tea,fuzetea,lipton,lipton ice tea,may tea,infusion glacée=thé glacé
+granini,pago,tropicana,joker,innocent,capri-sun,capri sun,pulco,minute maid,rauch=jus de fruits
+oasis,dr pepper,7up,seven up,breizh cola,schweppes agrumes,coca light,coca cherry,pepsi,pepsi max zéro=soda
+diabolo,lorina=limonade
+teisseire,moulin de valdonne=sirop
+grenadine=sirop de grenadine
+saint-yorre,quézac,salvetat,vichy célestins,hépar pétillante=eau gazeuse
+hépar,thonon,courmayeur,mont roucous=eau minérale
+hoegaarden,chouffe,grimbergen,affligem,carlsberg,budweiser,monaco bière=bière
+pineau=pineau des Charentes
+rouge,vin de pays=vin rouge
+lime,limes=citron vert
+powerade,gatorade=boisson isotonique
+yerba maté=maté
+blédina,babybio,hipp,good goût,naturnes=petits pots
+blédine,bledine,céréales blédine=céréales infantiles
+gallia,guigoz,nidal,modilac,bledilait,blédilait,aptamil,novalac,lait maternisé,lait en poudre bébé=lait infantile
+lait 1er age,lait premier âge=lait 1er âge
+lait 2ème âge,lait 2eme age,lait deuxième âge=lait 2e âge
+lait 3ème âge,lait 3eme age=lait 3e âge
+bouillie=bouillie bébé
+body,bodys,bodies=body bébé
+lange=langes
+mitosyl,bepanthen,bepanthène,cicalfate,aloplast=crème change
+mustela,biolane=crème bébé
+coton bébé,carré coton,carrés coton=carrés de coton bébé
+couche piscine,couches piscine=couches de bain
+aftershave,after shave=après-rasage
+apres shampoing,apres-shampooing=après-shampoing
+bétadine,betadine,chlorhexidine,biseptine=antiseptique
+biafine,cicaplast,homéoplasmine=crème cicatrisante
+gaviscon,smecta,spasfon,imodium,maalox,humex,fervex,actifed,rhinadvil,strepsils,pastilles strepsils,toplexil,ordonnance,pharmacie=médicaments
+aspégic=aspirine
+dolipran,doliprane enfant=paracétamol
+durex,capotes,manix=préservatifs
+élastoplast,elastoplast,urgo,compeed=pansements
+gel cheveux=gel coiffant
+gillette,wilkinson,lames=rasoirs
+labello,baume lèvres,baume levres,stick lèvres=baume à lèvres
+listerine=bain de bouche
+nivea,crème nivea,cicalait,neutrogena,mixa=crème hydratante
+signal,colgate,elmex,sensodyne=dentifrice
+dove,le petit marseillais,sanex,axe,monsavon=gel douche
+rexona,narta,ushuaïa=déodorant
+elsève,garnier,head & shoulders,timotei,ultra doux=shampoing
+always,nana,vania,serviette hygiénique=serviettes hygiéniques
+tampax,tampon=tampons
+protège slip,protège slips=protège-slips
+carrés démaquillants,disques à démaquiller,cotons à démaquiller,disques coton,coton démaquillant=disques démaquillants
+coton tige,cotons-tiges,cotons tiges,coton-tige=coton-tiges
+multivitamines,berocca,supradyn=vitamines
+crème anti rides,crème antirides=crème anti-rides
+crème à raser peau sensible=crème à raser
+lait hydratant=lait corporel
+huiles essentielles=huile essentielle
+voltarène,voltarene,gel anti-douleur=pommade
+baume=baume à lèvres
+strips,bandes cire=bandes de cire
+crème depilatoire,dépilatoire,veet=crème dépilatoire
+élastique=élastiques
+bandeau=bandeau cheveux
+lotus,moltonel,papier hygiénique,papier cul=papier toilette
+mercurochrome=pansements
+produit lentilles,liquide lentilles=produit pour lentilles
+masque ffp2,masque chirurgical=masques
+fairy,mir vaisselle,dreft,palmolive=liquide vaisselle
+mir laine,persil lessive,dash,le chat machine,woolite,lessive bébé=lessive
+soupline,cajoline,lenor=adoucissant
+vanish,k2r,eau écarlate,sels détachants=détachant
+calgon,anti-calcaire,détartrant,viakal=anticalcaire
+febreze,air wick,airwick,brise=désodorisant
+harpic,canard wc,cuvette wc,gel toilette=nettoyant WC
+swiffer,lingettes swiffer=lingettes ménagères
+ajax,cillit bang,mir,spray nettoyant=nettoyant multi-usage
+débouche évier,déboucheur évier=déboucheur
+finish,sun tablettes,somat=pastilles lave-vaisselle
+pastille lave vaisselle,pastilles lave vaisselle,tablettes de lave-vaisselle,lave-vaisselle=pastilles lave-vaisselle
+aluminium,feuille d’alu,papier d’alu=papier aluminium
+sac congélation,sacs de congélation,zip,congélation sacs=sacs congélation
+sacs aspirateur aspirateur,sac aspirateur=sacs aspirateur
+papier sulfu,papier four=papier cuisson
+filtre café,filtres café,filtres à cafe=filtres à café
+filtre à thé=filtres à thé
+serviettes,serviette,serviettes papier,serviettes en tissu=serviettes en papier
+batteries,duracell,piles duracell=piles
+lampes=lampe
+bois,bûches de bois,bûchettes=bois de chauffage
+charbon,charbon barbecue=charbon de bois
+barquette alu=barquettes alu
+moule à muffins,moules muffins=moules à muffins
+boîte tupperware,tupperwares,boîte hermétique,boîtes alimentaires=tupperware
+cahier de texte=cahiers
+papier,feuilles a4,ramette=ramette de papier
+cartouche encre,cartouche d’encre,cartouches,encre imprimante=cartouches d’encre
+rouleau adhésif,adhésif,ruban adhésif transparent=scotch
+marqueur,surligneurs,surligneur,stabilo=marqueurs
+colle uhu,uhu,glu=colle
+super glue=colle forte
+crayon de couleur=crayons de couleur
+étiquette=étiquettes
+trombone=trombones
+timbre=timbres
+ballon,ballons de baudruche=ballons
+guirlandes,guirlande lumineuse=guirlande
+sapin,sapin de noel=sapin de Noël
+boule de noël=boules de Noël
+cadeaux=cadeau
+carte anniversaire,carte postale=carte d’anniversaire
+livres=livre
+jouet,jeu,jeux,lego,playmobil=jouets
+gants vaisselle,gants mapa=gants de ménage
+sac de course,cabas,tote bag,sac cabas=sac de courses
+fleur,bouquet=fleurs
+plantes=plante
+semences,semis=graines à semer
+tuteur=tuteurs
+chlore=chlore piscine
+piège souris,souricière=piège à souris
+raticide=mort aux rats
+tapettes=piège à souris
+fly tox,baygon=insecticide
+wd40,wd-40=lubrifiant
+gaz,butane,propane=bouteille de gaz
+tabac,clopes=cigarettes
+sel pour adoucisseur=sel adoucisseur
+lampe torche=lampe de poche
+housse=housse de couette
+bobine,fil à coudre=kit créatif
+frolic,pedigree pâtée,canigou=pâtée chien
+pedigree,royal canin,purina,friskies,ultima,brit,edgard & cooper=croquettes chien
+purina one,royal canin chat,croquettes chats,one chat=croquettes chat
+pâté pour chat,pâté chat,pâté pour chien=pâtée chat
+dreamies,catisfactions=friandises chat
+frontline,advantix=anti-puces
+sable,sable chat,catsan=sable à chat
+aliments lapin,granulés pour lapin=granulés lapin
+os pour chien=os à ronger
+kong=jouet chien
+gyoza,gyosa,raviolis japonais=gyozas
+bao,buns bao,bao buns=brioches vapeur
+oignon rings,rondelles d’oignon=onion rings
+hash brown,hash browns,rostis=rösti
+mister freeze,glaces à l’eau,bâtonnets de glace à l’eau=glace à l’eau
+cône,cornet=cônes
+häagen-dazs,ben & jerry’s,ben and jerry’s,carte d’or=glace
+churro=churros
+escargot,escargots de bourgogne=escargots
+capitaine igloo,findus=poisson pané
+sodebo,buitoni pizza,pizzas=pizza
+steaks surgelés=steaks hachés surgelés
+pomme duchesse=pommes duchesse
+`;var Fa=`
+panier-fruits: fruits, fruit, corbeille de fruits, salade de fruits, salade de fruits frais
+cagette-legumes: légumes, légume, crudités, panier de légumes, brèdes
+abricot: abricot, nèfle
+ail: ail
+ananas: ananas
+asperges: asperge
+aubergine: aubergine
+avocat: avocat, avocats
+banane: banane, bananes plantains, petite banane
+cassis: cassis, baies de sureau, sureau, airelles
+cerise: cerise, bigarreau, burlat, griottes, canneberges, cranberries
+citron: citron, cédrat, yuzu, main de bouddha, bergamote, combawa
+citron-vert: citron vert, lime, citron caviar
+clementine: clémentine, mandarine, tangerine
+coing: coing
+figue: figue
+figue-barbarie: figue de Barbarie
+fraise: fraise, gariguette, arbouse
+framboise: framboise
+fruit-dragon: fruit du dragon, pitaya
+fruit-passion: fruit de la passion, fruits de la passion, grenadille, maracuja, tamarillo
+goyave: goyave, feijoa, corossol
+grenade: grenade
+groseille: groseille
+kaki: kaki
+kiwi: kiwi
+kumquat: kumquat
+carambole: carambole
+litchi: litchi, ramboutan, longane, mangoustan, lychee, letchi
+mangue: mangue
+melon: melon
+pasteque: melon d’eau, pastèque
+mirabelle: mirabelle, prune jaune, prune blanche
+mure: mûre
+myrtille: myrtille
+noix-coco: noix de coco, coco
+orange: orange
+pamplemousse: pamplemousse, pomelo
+papaye: papaye, fruit du jacquier, durian, fruit à pain
+peche: pêche, nectarine, brugnon
+physalis: physalis
+poire: poire, nashi
+pomme: pomme
+prune: prune, reine-claude, quetsche, jujube
+raisin: raisin
+raisin-blanc: raisin blanc
+rhubarbe: rhubarbe
+dattes: datte, sapotille, tamarin frais, pâte de tamarin
+chataigne: châtaigne, marrons, marron
+fruits-rouges: fruit rouge
+artichaut: artichaut, cardon
+betterave: betterave
+blettes: blettes, bettes, tétragone
+brocoli: brocoli, brocoletti
+butternut: butternut, courge, courge butternut, courge musquée, pâtisson, courge spaghetti, chayotte, christophine
+potiron: potiron, potimarron, citrouille, courge patidou, kabocha
+carotte: carotte
+celeri: céleri, céleri branche, livèche
+celeri-rave: céleri-rave, persil racine, cerfeuil tubéreux
+cepes: cèpes, portobello, pieds-de-mouton, morilles, pleurotes du panicaut
+girolles: girolles, chanterelles, mousserons, pleurotes
+champignon: champignon, poêlée de champignons
+shiitake: shiitaké, trompettes de la mort, champignons noirs, champignons bruns
+truffe: truffe, truffes en bocal
+chou: chou, choux, chou vert
+chou-chinois: chou chinois, pak choï, bok choy
+chou-fleur: chou-fleur, choux-fleurs
+chou-rouge: chou rouge, trévise, radicchio, chicorée rouge, endives rouges
+choux-bruxelles: choux de Bruxelles, chou de Bruxelles
+kale: chou kale, kale, chou frisé
+romanesco: chou romanesco, romanesco
+concombre: concombre, mini concombres, gombo
+cornichons: cornichon
+courgette: courgette, fleurs de courgette
+echalote: échalote, échalion
+endive: endive
+epinards: épinard
+fenouil: fenouil
+feves: fèves, edamame, pois gourmands, mange-tout, haricots coco, haricots à écosser
+gingembre: gingembre, galanga, curcuma frais, crosnes
+haricots-beurre: haricots beurre
+haricots-verts: haricots verts, haricot vert, haricots plats, haricots mange-tout, salicorne
+mais: maïs
+manioc: manioc, igname, taro
+navet: navet, chou-rave, rutabaga
+radis: radis, fanes de radis
+oignon: oignon
+oignon-nouveau: oignons nouveaux, oignon nouveau, cébettes, cives, ciboule
+oignon-rouge: oignon rouge, oignon rosé
+panais: panais, salsifis, daïkon, radis blanc
+patate-douce: patate douce
+petits-pois: petits pois, petit pois
+piment: piment, jalapeño
+poireau: poireau
+poivron: poivron, mini poivrons
+pomme-de-terre: pomme de terre, grenaille, vitelottes, rattes, amandines
+pousses-soja: pousses de soja, germes de soja, graines germées, pousses de bambou
+roquette: roquette, cresson, pourpier, pissenlit, oseille, mizuna
+salade: salade, laitue, mâche, mesclun, jeunes pousses, frisée, scarole, batavia, sucrine, romaine, chicorée frisée, iceberg
+tomate: tomate
+tomates-cerises: tomate cerise, tomates cerises, tomates grappe
+topinambour: topinambour, oca
+aneth: aneth, cerfeuil, estragon
+basilic: basilic, herbes fraîches, shiso, bouquet garni, herbes aromatiques, herbes, herbe, salade d’herbes
+ciboulette: ciboulette, citronnelle, ail des ours
+coriandre: coriandre
+laurier: laurier, feuilles de laurier, feuilles de curry, feuilles de combava, feuilles de citronnier, feuilles de manioc
+menthe: menthe, mélisse, verveine fraîche
+persil: persil
+romarin: romarin, lavande, hysope
+sauge: sauge, origan frais, marjolaine, sarriette
+thym: thym
+paprika: paprika, piment d’Espelette, piment de Cayenne, piment en poudre, piment en flocons, piment séché, piment chipotle, épices tex-mex, épices à chili, épices à fajitas, épices cajun, épices à merguez, berbéré, sumac, baies de sumac, togarashi, tandoori, épices à grillades, épices barbecue, épices à kebab, épices à poulet
+curcuma: curcuma, curcuma moulu, curcuma en poudre, curry, colombo, massalé, garam masala, ras el hanout, vadouvan, épices paella, épices à couscous, épices à colombo, épices à tajine, épices à riz, gingembre en poudre, gingembre moulu
+epices: épices, mélange d’épices, quatre-épices, cinq épices, baharat, épices à pain d’épices
+cumin: cumin, carvi, graines de cumin, graines de carvi, anis vert, graines de fenouil, graines de coriandre, graines de fenugrec, fenugrec, coriandre moulue, cumin moulu
+cannelle: cannelle, bâton de cannelle, bâtons de cannelle
+muscade: muscade, noix de muscade, macis
+poivre: poivre, baies roses, mélange cinq baies, cinq baies, baies de genièvre, genièvre
+vanille: vanille, extrait de vanille, sucre vanillé, arôme vanille, gousse de vanille, gousses de vanille
+anis-etoile: anis étoilé, badiane
+clou-girofle: clou de girofle, clous de girofle, girofle, cardamome
+safran: safran
+herbes-sechees: herbes de Provence, herbes séchées, herbes italiennes, origan, origan séché, thym séché, romarin séché, basilic séché, persil séché, ciboulette séchée, estragon séché, aneth séché, sauge séchée, menthe séchée, marjolaine séchée, laurier séché, citronnelle séchée, zaatar, chimichurri, épices à pizza, épices à poisson, épices à guacamole, ail en poudre, oignon en poudre, ail semoule, échalotes séchées, dukkah, furikake, gomasio
+graines: graines, graines de chia, graines de lin, graines de courge, graines de tournesol, graines de sésame, sésame, graines de pavot, pavot, graines de moutarde, graines de nigelle, nigelle, graines apéritives, pignons de pin, sarrasin, millet, fonio, amarante, kasha
+sel: sel, gros sel, fleur de sel, bicarbonate alimentaire
+bouillon: bouillon, cubes de bouillon, fond de volaille, fond de veau, fond brun, fumet de poisson, court-bouillon, aide culinaire, kub, jus de viande, miso, pâte miso
+levure: levure, gélatine, agar-agar, crème de tartre, pectine, sucre gélifiant, préparation flan, préparation mousse, crème pâtissière en poudre, mousse au chocolat en poudre, levure nutritionnelle, levure maltée
+levure-boulangere: levure boulangère, levure de boulanger
+harissa: harissa, sambal oelek, purée de piment, pâte de piment, gochujang, sauce piquante, pâte de curry, curry vert, sauce tikka masala, piments au vinaigre, piments farcis, poivrons grillés, poivrons marinés
+sauce-soja: sauce soja, tamari, nuoc-mâm, sauce poisson, sauce teriyaki, sauce worcestershire, sauce hoisin, sauce huître, ketjap manis, mirin, arôme maggi, viandox, sauce ponzu, sauce nem
+vinaigre: vinaigre, vinaigrette, crème de balsamique, sauce salade
+mayonnaise: mayonnaise, aïoli, sauce tartare, sauce béarnaise, sauce hollandaise, sauce burger, sauce blanche, sauce caesar, sauce samouraï, sauce algérienne, sauce andalouse, sauce cocktail, sauce yaourt, sauce roquefort, sauce gribiche, sauce ravigote, sauce kebab, sauce pommes frites, sauce curry, sauce au fromage, béchamel, sauce carbonara, rouille, sauce crevettes, wasabi, tahini, sauce miel moutarde, sauce mousseline
+pesto: pesto, sauce pesto, tapenade, chimichurri frais, tartinade de légumes, cornichons sucrés, relish, feuilles de vigne
+sauce: sauce, sauce barbecue, marinade, sauce burger barbecue, tabasco, sriracha, sauce piquante bouteille, sauce aigre-douce
+sauce-tomate: sauce tomate, sauce bolognaise, coulis de tomate, passata, sauce napolitaine, sauce arrabbiata, sauce pour pâtes, sauce pizza, purée de tomates, sauce pesto rosso, tomates concassées, tomates pelées, tomates en dés, pulpe de tomate, tomates cerises en conserve
+concentre-tomate: concentré de tomate
+ketchup: ketchup
+moutarde: moutarde
+huile: huile, spray d’huile
+olives: olive
+lentilles: lentille, pois cassés, haricots mungo, haricots azuki, blé tendre
+pois-chiches: pois chiche
+haricots-rouges: haricots rouges, haricots noirs, haricots pinto, chili con carne
+haricots-blancs: haricots blancs, flageolets, haricots secs, fèves sèches, haricots cornilles, haricots coco secs, cassoulet
+semoule: semoule, boulgour, couscous, graine de couscous, polenta, blé, ebly, frik, orge, petit épeautre, épeautre, attiéké, chapelure, panko, protéines de soja, tapioca, crème de riz
+quinoa: quinoa, flocons de quinoa
+riz: riz, risotto
+pates: pâtes, pâte alphabet, cannelloni, spaghetti, spaghettini, coquillettes, penne, tagliatelles, vermicelles, macaronis, fusilli, farfalle, linguine, rigatoni, conchiglie, orzo, capellini, cheveux d’ange, fettuccine, fregola, risoni, pappardelle, orecchiette, torsades, papillons, torti, coquilles à farcir
+nouilles: nouilles, ramen, vermicelles chinois, vermicelles de riz, vermicelles de soja, galettes de riz, feuilles de riz, soupe chinoise, nouilles sautées
+lasagnes: lasagne, pâtes à lasagnes, feuilles de lasagnes, moussaka, cannellonis farcis
+gnocchi: gnocchi, mac and cheese, quenelles
+ravioli: ravioli, tortellini, pâtes farcies, pâtes fraîches, pâte à raviole, raviolis en boîte, raviole
+soupe: soupe, velouté, gaspacho, bisque, harira, chorba
+lait-coco: lait de coco, crème de coco
+conserve: conserve, conserves, macédoine, ratatouille, petit salé aux lentilles, cœurs de palmier, cœurs d’artichaut, fonds d’artichauts, artichauts marinés, châtaignes d’eau, blanquette en boîte, corned beef, couscous en boîte, saucisses lentilles, lentilles cuisinées, aubergines grillées, aubergines marinées, salsifis en conserve, asperges en bocal, betteraves en bocal, fruits au sirop, pêches au sirop, ananas au sirop, salade de fruits en boîte, champignons en conserve, haricots verts en conserve, petits pois en conserve, carottes en conserve, maïs en boîte, petits pois carottes, marrons en boîte, confit de gésiers, confit de canard, tomates cerises en boîte
+thon: thon, miettes de thon, rillettes de thon, crabe en boîte, miettes de crabe, foie de morue, saumon en boîte
+sardines: sardine, anchois, maquereaux en conserve, maquereaux à la tomate, maquereaux au vin blanc, maquereaux à la moutarde, anchoïade, moules à l’escabèche
+algues: algue, feuilles de nori
+cacahuetes: cacahuète, pâte d’arachide, sauce satay
+beurre-cacahuete: beurre de cacahuète, purée de cacahuète, purée d’amande, purée de noisette, purée de sésame, crème de sésame, crème de noisette
+pistaches: pistache
+amandes: amande, poudre d’amande, extrait d’amande amère
+noisettes: noisette, poudre de noisette
+noix-cajou: noix de cajou, mélange apéritif, mélange de noix, noix de macadamia
+noix: noix, cerneaux
+pop-corn: pop-corn, popcorn, maïs à pop-corn
+bretzel: bretzel, apéritif, gressins, bâtonnets salés, torsades au fromage
+crackers: cracker, biscuits apéritifs, biscuits salés, tuc, curly, soufflés au fromage, monster munch, pois au wasabi, mini toasts, croûtons, fèves grillées
+chips: chip, chips, tortillas chips, croustilles
+houmous: houmous, tahin
+guacamole: guacamole
+tarama: tarama, ktipiti, rillettes de poisson, tartinables
+fromage-frais: fromage frais, labneh, tzatziki, fromage à tartiner, fromage ail et fines herbes, ricotta, mascarpone, cottage cheese, brousse, faisselle, verrines, caviar d’aubergine, sauce fraîche, stracciatella
+quiche: quiche, mini quiches, tarte salée, tarte aux poireaux, tarte à l’oignon, tarte au fromage, tarte au saumon, flammekueche, tarte flambée, pissaladière, cake salé, omelette, tortilla espagnole
+sushi: sushi, maki, california rolls, plateau de sushis
+nems: nem, rouleaux de printemps, rouleaux d’été
+samoussa: samoussa, bricks, feuilles de brick, pastilla
+sandwich: sandwich, club sandwich, panini, wraps préparés, burrito, hot-dog, tacos préparés, tacos surgelés, kit tacos, kit fajitas
+croque-monsieur: croque-monsieur, croques, croque
+plat-cuisine: plat cuisiné, plats cuisinés, plats préparés, poulet curry riz, tajine, blanquette préparée, bento, poisson en sauce, wok de légumes, poêlée, tomates farcies, courgettes farcies, chou farci, traiteur, wok, riz cantonais préparé
+gratin: gratin, hachis parmentier, brandade de morue
+burger: burger, burger préparé
+taboule: taboulé, salade composée, salade piémontaise, salade de pâtes, salade de riz, salade de lentilles, salade de quinoa, salade niçoise, salade césar, salade grecque, salade de betteraves, salade de choux, coleslaw, céleri rémoulade, carottes râpées, poke bowl, antipasti, ratatouille fraîche
+paella: paëlla
+couscous: couscous préparé, couscous royal
+falafel: falafel, boulettes végétales, galettes de légumes, galettes végétales
+croquettes-pdt: accras, acras, croquettes de pommes de terre, pommes noisettes, pommes dauphines, pommes duchesse, croquettes de fromage, bâtonnets de mozzarella
+charcuterie: charcuterie, plateau de charcuterie, plateau apéritif, plateau raclette, coppa, bresaola, mortadelle, salami, lonzo, lomo, pastrami, museau, fromage de tête
+choucroute: choucroute, choucroute garnie, kimchi
+fromage: fromage, emmental, comté, gruyère, beaufort, abondance, gouda, edam, mimolette, maasdam, leerdammer, plateau de fromages, cantal, salers, laguiole, fontina, provolone, scamorza, babybel, apéricubes, raclette, fromage à raclette, fromage à fondue
+tomme: tomme, reblochon, saint-nectaire, morbier, munster, pont-l’évêque, livarot, maroilles, mont d’or, vacherin, langres, époisses, port-salut, saint-paulin, chaussée aux moines, tête de moine, etorki, ossau-iraty, p’tit basque, fromage de brebis, manchego, cancoillotte, fromage corse, fromage basque
+camembert: camembert, brie, coulommiers, chaource, neufchâtel, brillat-savarin, saint-marcellin, saint-félicien, caprice des dieux, carré de l’Est, pavé d’Affinois
+chevre: chèvre, bûche de chèvre, bûchette de chèvre, crottin de chèvre, crottin de Chavignol, rocamadour, sainte-maure, valençay, picodon, fromage de chèvre, tomme de chèvre, chèvre frais, fromage de chèvre frais
+feta: feta, halloumi, fromage à griller, fromage en grains, fromage pour salade
+bleu: bleu, roquefort, fourme, gorgonzola, saint-agur
+parmesan: parmesan, pecorino, grana padano
+cheddar: cheddar, fromage en tranches, fromage à burger, emmental en tranches
+mozzarella: mozzarella, burrata, stracchino
+yaourt: yaourt, skyr, fromage blanc, petits-suisses, viennois, dessert soja, desserts lactés, café viennois
+creme-dessert: crème dessert, mousse au chocolat, liégeois, petits pots de crème, tiramisu, profiteroles, sundae, crème aux œufs, dessert
+flan: flan, crème caramel, crème brûlée, panna cotta, île flottante, œufs à la neige, crème anglaise, gâteau de riz, riz au lait, semoule au lait, clafoutis frais
+compote: compote, gourdes de compote, gourde de compote
+oeufs: œuf, jaunes d’œufs, blancs d’œufs, jaune d’œuf, blanc d’œuf
+beurre: beurre, margarine, ghee, saindoux, graisse de canard, graisse d’oie, graisse végétale
+creme: crème
+lait: lait, kéfir, babeurre, petit-lait
+lait-vegetal: lait végétal, lait d’avoine, lait d’amande, lait de soja, lait de riz, lait de noisette, lait de chanvre, lait d’épeautre, boisson végétale, crème de soja, crème d’avoine, crème végétale, lait de coco frais
+tofu: tofu, tempeh, seitan, protéines végétales
+pate-tarte: pâte brisée, pâte feuilletée, pâte sablée, pâte à tarte, pâte filo, pâte à cookies, pâte à crêpes, pâte à pain, pâte à brioche, pâte à burger, pâte à beignets, pâte à gyoza, pâte à sucre, fonds de tarte, fond de tarte, fonds de tartelettes, pâte feuilletée surgelée
+crepes: crêpe, galettes de sarrasin, pancakes, crêpes industrielles, préparation crêpes, préparation pancakes, galettes complètes
+steak: steak, bœuf, viande, entrecôte, bavette, onglet, faux-filet, rumsteck, paleron, tournedos, hampe, tartare, carpaccio, filet de bœuf, basse-côte, macreuse, gîte, jumeau, tranche de bœuf, wagyu, pierrade, tartare de bœuf, bison, autruche, kangourou, filet américain, T-bone, viande de cheval, noix de veau, grenadin de veau, escalope de veau, steak végétal
+viande-hachee: caillettes, viande hachée, bœuf haché, haché de veau, chair à saucisse, chair à farcir, farce, farce de volaille, boulettes, kefta, haché végétal
+roti: fricandeau, rôti, rosbif, filet mignon, palette de porc, échine, épaule d’agneau, gigot, rouelle, quasi de veau, paupiettes, jarret, jambonneau, filet de porc, longe de porc, tendron de veau, poitrine de veau, souris d’agneau, gibier, chevreuil, sanglier, cerf, biche, lièvre, chevreau, cabri, tranche de gigot, agneau, veau, mouton, porc, crépinette, tête de veau, museau de porc
+cotelette: côte, côtes, côtelette, carré d’agneau, travers, ribs, spare ribs, grillades, grillade de porc, tomahawk, araignée de porc, porc au caramel, côte de porc
+magret: magret, aiguillettes de canard, canard, canette
+poulet: poulet, cuisse, cuisses, pilon, pilons, ailes de poulet, haut de cuisse, hauts de cuisse, manchons, coq, coquelet, poule, poularde, pintade, caille, oie, dinde, chapon, lapin, faisan, perdrix, pigeon, volaille
+poulet-roti: poulet rôti, poulet cuit, chapon farci, dinde farcie, poule au pot
+pane: cordon bleu, cordons bleus, escalope milanaise, escalope panée, poulet pané, aiguillettes panées
+brochette: brochette
+jambon: jambon, blanc de dinde tranches, blanc de poulet tranches, rôti cuit, allumettes de jambon, dés de jambon, chiffonnade de jambon, bacon de dinde, filet de dinde fumé
+jambon-cru: jambon cru, jambon de Bayonne, jambon de Parme, jambon sec, jambon fumé, jambon de pays, jambon serrano, jambon ibérique, jambon d’Aoste, jambon de Vendée, viande des Grisons, bœuf des Grisons, bœuf séché, viande séchée, speck, magret fumé
+lardons: lardon, bacon, lard, poitrine, poitrine fumée, poitrine de porc, pancetta, allumettes de lardons, poitrine salée
+saucisses: saucisse, merguez, knackis, cervelas, andouillette, andouille, diots, figatelli, saucisses végétales
+chipolatas: chipolata, saucisses de Toulouse
+saucisson: saucisson, chorizo, rosette, saucisse sèche
+boudin: boudin, mini boudins, haggis
+terrine: terrine, pâté, rillettes, mousse de foie, mousse de canard, galantine, terrine de légumes, terrine de poisson
+foie-gras: foie gras, bloc de foie gras, mousse de foie de canard
+poisson: poisson, truite, bar, loup, dorade, daurade, rouget, maquereau, merlu, hareng, carpe, brochet, sandre, silure, perche, mulet, chinchard, éperlans, sardines fraîches, anchois frais, filets d’anchois frais, anguille, congre, rascasse, saint-pierre, mérou, grenadier, sabre, vive, requin, tilapia, pangasius
+filet-poisson: cabillaud, colin, filet de poisson, filets de poisson, filet de lieu, filet de cabillaud, dos de cabillaud, dos de colin, filet de merlan, filet de sole, filet de truite, filet de perche, lieu, lieu noir, lieu jaune, merlan, églefin, haddock, morue, raie, lotte, flétan, sole, turbot, barbue, limande, julienne, carrelet, plie, espadon, poisson blanc, poisson fumé, filets de cabillaud surgelés, pain de poisson, perche du Nil
+saumon: saumon, pavé de saumon, pavés de saumon, filet de saumon, truite fumée, tartare de saumon
+crevettes: crevette, gambas, langoustines, queues de crevettes, cocktail de fruits de mer
+surimi: surimi, bâtonnets de surimi
+moules: moules, coques, palourdes, praires, amandes de mer, bulots, bigorneaux, ormeaux, oursins, fruits de mer, plateau de fruits de mer, couteaux de mer
+huitres: huître
+saint-jacques: noix de Saint-Jacques, coquilles Saint-Jacques, pétoncles, noix de Saint-Jacques congelées
+crabe: crabe, tourteau, araignée de mer, étrille
+homard: homard, langouste, écrevisses
+calamar: calamar, calmar, seiche, poulpe, encornets
+oeufs-poisson: œufs de lump, œufs de saumon, œufs de truite, œufs de poisson, caviar, tobiko
+escargots: escargot
+baguette: pain, baguette, ficelle, flûte, bâtard, demi-baguette
+pain-campagne: pain de campagne, pain complet, pain aux céréales, pain de seigle, pain aux noix, pain aux olives, boule de pain, pain au levain, pain spécial, pain bio, pain intégral, pain aux graines, pain au sésame, pain nordique, pain de maïs, pain marocain, ciabatta, focaccia, fougasse, pain ciabatta, pain de Noël, petits pains, pain sans gluten, pain tranché, pain complet tranché, pain de campagne tranché, pain bagnat
+pain-de-mie: pain de mie, pain tranché de mie, toasts, pain grillé, pain perdu, muffins anglais, pain surprise
+pain-burger: pains burger, pain à hamburger, pains ronds, brioches vapeur, pains hot-dog
+pain-pita: pain pita, pain naan, naan, naans, pain libanais, pain turc, pain azyme, pain polaire, batbout, msemen, baghrir, matlouh, chapati, blinis, pain suédois, pain d’algue
+tortillas: tortilla, wrap, galettes de blé
+pain-epices: pain d’épices
+pain-chocolat: pain au chocolat, pains au chocolat, viennoiserie, viennoiseries, oranais, pain suisse, pains au chocolat surgelés
+pain-raisins: pain aux raisins, chinois, kouign-amann, palmier, chausson, chausson aux pommes, drops
+pain-au-lait: pain au lait, pains au lait, petits pains au lait, pitch, pain brioché, pain viennois, baguette viennoise, brioches individuelles
+croissant: croissant
+brioche: brioche, cramique, craquelin, pogne, gâche, kugelhof, panettone, stollen, navettes
+bagel: bagel
+biscottes: biscotte, tartines craquantes, pain grillé suédois, crackers de seigle
+galette-rois: galette des rois, couronne des rois, brioche des rois, galette frangipane, galette, fève des rois, kouign, pastis landais
+gateau-anniversaire: gâteau d’anniversaire, layer cake, number cake, fraisier, forêt-noire, saint-honoré, merveilleux, charlotte, bougies d’anniversaire, bougies chiffres
+eclair: éclair, religieuse, paris-brest, mille-feuille, opéra, trianon, royal chocolat, succès, chouquettes, pâtisserie, pâtisseries
+tarte-pommes: tarte, tartelette, pâtissière, tourte
+donut: donut
+beignets: beignet, bugnes, oreillettes, churros, scones
+macarons: macaron
+muffin: muffin, cupcake, préparation muffins, cannelés
+buche: bûche
+gaufre: gaufre, gaufrette
+cookies: cookie, préparation cookies
+brownie: brownie, moelleux au chocolat, fondant au chocolat, gâteau au chocolat, préparation brownie
+nougat: nougat, nougatine, halva, loukoums, pâte d’amande
+biscuits: biscuit, petits beurre, sablé, palets bretons, galettes bretonnes, galettes au beurre, spéculoos, boudoirs, langues de chat, gâteaux secs, goûter, goûters, gâteaux goûter, oreo, mikado, crêpes dentelle, figolu, cigarettes russes, shortbread, cantuccini, amaretti, roulés, fonio soufflé, biscuits fourrés, macarons secs
+madeleines: madeleine, financier
+farine: farine, fécule, préparation
+cereales: céréales, corn flakes, riz soufflé, blé soufflé, céréales au chocolat
+avoine: flocons d’avoine, avoine, muesli, granola, porridge, son d’avoine
+barre-cereales: barre, barres, galettes de riz soufflé
+sucre: sucre, sucre glace, édulcorant, stévia, xylitol
+sucre-roux: sucre roux, cassonade, sucre de canne, sucre complet, sucre brun, sucre muscovado, sucre de coco, sucre candi
+cacao: cacao, chocolat en poudre, chocolat chaud, poudre de cacao, protéines en poudre
+pepites-chocolat: pépites de chocolat, vermicelles en chocolat
+chocolat: chocolat, tablette de chocolat, pralin, praliné, rochers, papillotes, boîte de chocolats, bouchées chocolat, truffes en chocolat, orangettes, mendiants, calendrier de l’avent, nappage, sauce au chocolat, fondue au chocolat, glaçage, bonbons chocolat, bonbons au chocolat, rocher
+oeufs-chocolat: œufs en chocolat, lapins en chocolat, lapin de Pâques, œufs de Pâques, chocolats de Pâques
+bonbons: bonbon, dragées, chewing-gum, oursons, fraises Tagada, sucre pétillant, sucre coloré, décorations en sucre, billes en sucre, colorant alimentaire, spray colorant, sucre perlé, roudoudous
+sucette: sucette, sucre d’orge
+guimauve: guimauve, chamallows, bananes en guimauve
+caramel: caramel, calissons, crème de caramel, coulis de caramel, caramel au beurre salé
+reglisse: réglisse
+pates-fruits: pâtes de fruits, pâte de fruits, fruits confits, marrons glacés, marrons confits, écorces d’orange confites, cerises confites, gingembre confit, gelée de fruits, pâte de coing, citron confit
+meringue: meringue
+fruits-secs: fruits secs, abricots secs, raisins secs, figues sèches, cranberries séchées, mélange de fruits secs, baies de goji, baies séchées, mangue séchée, ananas séché, bananes séchées, pommes séchées, figues de Barbarie séchées
+pruneaux: pruneau
+confiture: confiture, marmelade, gelée, coulis de fruits, coulis de framboise, crème de marrons, confit d’oignons, confit d’oignon
+miel: miel, gelée royale, pollen, mélasse, confiture de lait
+sirop-erable: sirop d’érable, sirop d’agave, sirop de glucose, sirop de riz, sirop de coco, sirop de Liège, caramel liquide, sirop de canne
+lait-concentre: lait concentré, lait en poudre
+pate-a-tartiner: pâte à tartiner, nutella, crème de pistache, pâte de pistache, pâte de noix de palme
+huile-essentielle: huile essentielle, huile d’argan, huile de ricin, huile de jojoba, huile d’amande douce, huile de massage, huile sèche, huile corps, huile pour le corps, huile cheveux, sérum, sérum visage, sérum cheveux, acide hyaluronique, arôme, arôme citron, arôme pistache, arôme rhum, arôme vanille liquide, extrait d’amande, huile de massage bébé
+fleur-oranger: fleur d’oranger, eau de fleur d’oranger, eau de rose, arôme fleur d’oranger, infusion fleur d’oranger
+cafe: café, chicorée, cappuccino
+capsules-cafe: capsules café, café en dosettes, dosettes café, café en capsules, capsules, dosettes
+the: thé
+infusion: infusion, tisane, verveine, camomille, rooibos, tilleul, hibiscus, maté, thé en sachets, infusion verveine
+eau: eau, bouteille d’eau, bouteilles d’eau, pack d’eau
+eau-gazeuse: eau gazeuse, eau pétillante, tonic, ginger ale, ginger beer, eau pétillante aromatisée
+jus-orange: jus, nectar, orangeade, eau aromatisée, boisson énergisante, boisson isotonique, boisson à l’aloe vera
+jus-pomme: jus de pomme, jus de poire, jus de raisin, jus de légumes, jus de carotte
+smoothie: smoothie, jus tropical, jus de mangue, jus de grenade, jus de cranberry, jus de tomate, kéfir de fruits, kombucha
+limonade: limonade, citronnade, jus de citron, liqueur de poire, limoncello, eau de coco
+soda: soda, cola, coca
+sirop: sirop, sirop de grenadine
+the-glace: thé glacé, thé froid, café glacé, café froid
+biere: bière, panaché
+vin: vin, bordeaux, bourgogne, côtes-du-rhône, beaujolais, vin rouge, vin chaud, porto, kirsch, crème de cassis, kir
+vin-blanc: vin blanc, muscadet, vin doux, vin moelleux, pineau des Charentes, blanquette de limoux tranquille, saké, vin cuit
+rose: rosé, vin rosé
+champagne: champagne, crémant, prosecco, mousseux, vin pétillant, clairette, blanquette de limoux, jus de pomme pétillant
+cidre: cidre, hydromel, poiré
+alcool: whisky, rhum, cognac, armagnac, calvados, liqueur, amaretto, tequila, vodka, gin, pastis, eau-de-vie, grappa, absinthe, triple sec, martini, vermouth, Lillet, apérol, campari
+cocktail: cocktail, mojito, punch, sangria, spritz, planteur
+glacons: glaçon, pains de glace, pain de glace
+glace: glace, bac de glace, pot de glace, crème glacée, mochis glacés, gâteau glacé, bûche glacée, vacherin glacé, omelette norvégienne, nougat glacé
+cornet-glace: cônes, cône, cônes glacés, cornets de glace
+esquimau: esquimau, bâtonnets glacés, glace à l’eau, esquimaux
+sorbet: sorbet
+frites: frite, potatoes, wedges, pommes sautées, rösti, galettes de pommes de terre, pommes de terre rissolées, pommes rissolées, pommes de terre à frites
+nuggets: nugget, croquettes de poulet, onion rings, beignets de calamar, beignets de crevettes, tempura, calamars à la romaine, crevettes panées, cuisses de grenouille
+legumes-surgeles: légumes surgelés, poêlée de légumes, mélange de légumes, petits pois carottes surgelés, ratatouille surgelée, haricots verts surgelés, légumes pour soupe, surgelés, plats cuisinés surgelés, herbes surgelées
+poisson-pane: poisson pané, bâtonnets de poisson, fish sticks, croquettes de poisson, fish and chips
+pizza: pizza, pâte à pizza
+couches: couche, langes, tapis éducateur, couches culottes
+biberon: biberon, lait infantile, lait 1er âge, lait 2e âge, lait 3e âge, lait de croissance, tire-lait, chauffe-biberon, goupillon, eau bébé, eau minérale bébé, lait bébé
+petit-pot: petit pot, petits pots, purée bébé, pots bébé, compote bébé, compotes bébé, gourdes bébé, bouillie bébé, céréales bébé, céréales infantiles, soupe bébé, desserts bébé, biscuits bébé, assiette bébé, bébé
+lingettes: lingette
+tetine: tétine, sucette bébé
+creme-soin: crème change, crème pour le change, crème bébé, liniment, crème hydratante, crème visage, crème mains, crème pour les mains, crème de jour, crème de nuit, crème corps, crème anti-rides, crème pieds, crème pour les pieds, crème cicatrisante, crème chauffante, crème hydratante corps, pommade, vaseline, baume du tigre, baume, contour des yeux, masque visage, masque cheveux, gommage, beurre de karité, arnica, crème pour cuir, cirage, soin cheveux, crème dépilatoire, crème anti-moustiques, talc
+creme-solaire: crème solaire, lait solaire, spray solaire, après-soleil, autobronzant
+mousse-raser: mousse à raser, crème à raser, crème de rasage, gel à raser, après-rasage, baume après-rasage, mousse coiffante
+rasoir: rasoir, lames de rasoir, tondeuse, épilateur, cire à épiler, bandes de cire
+deodorant: déodorant, pierre d’alun
+parfum: parfum, eau de toilette, eau de parfum, parfum d’ambiance, diffuseur
+maquillage: maquillage, rouge à lèvres, mascara, fond de teint, blush, fard à paupières, crayon yeux, eyeliner, gloss, poudre visage, anticernes, pinceaux maquillage, faux cils, stick à lèvres, baume à lèvres
+vernis: vernis, dissolvant, lime à ongles, faux ongles, coupe-ongles, ciseaux à ongles, acétone
+brosse-cheveux: brosse à cheveux, peigne, brosse, brosse chat, brosse chien, barrettes, élastiques, chouchous, élastiques à cheveux, bandeau cheveux, pince à épiler
+laque: laque, spray gorge, spray nasal, coloration, teinture, shampoing sec, aérosol, désodorisant, antiseptique spray, bombe
+coton: coton, cotons, disques démaquillants, cotons démaquillants, carrés de coton bébé, coussinets d’allaitement, compresses, éponge maquillage, cotons bébé
+coton-tiges: coton-tige
+serviettes-hygieniques: serviettes hygiéniques, protège-slips, culottes menstruelles
+tampons: tampon, cup menstruelle
+gel-douche: gel douche, gel lavant, bain moussant, gel lavant bébé, lait corps, lait pour le corps, lait corporel, lait de toilette, lait démaquillant, démaquillant, eau micellaire, eau nettoyante bébé, tonique visage, lotion, bain bébé, gel coiffant, cire coiffante
+savon: savon, savonnette, pierre ponce, bombe de bain, sels de bain, savon de Marseille
+savon-liquide: savon liquide, savon mains, gel hydroalcoolique, gel antibactérien, savon noir
+shampoing: shampoing, après-shampoing, après-shampooing, démêlant, shampoing bébé, shampoing chien, produit anti-poux
+dentifrice: dentifrice, brosse à dents, recharges brosse à dents, brossettes, colle dentaire
+fil-dentaire: fil dentaire
+bain-bouche: bain de bouche
+pansements: pansement, sparadrap, bandes, patchs
+medicaments: médicament, paracétamol, doliprane, ibuprofène, aspirine, pilule, homéopathie, préservatifs, antigel médical, charbon actif, sérum physiologique, sérum phy, dosettes de sérum, sirop pour la toux, vermifuge, pipette anti-puces, gouttes anti-puces, anti-puces, pastilles pour la gorge
+vitamines: vitamine, compléments alimentaires, magnésium, probiotiques, mélatonine, spiruline
+thermometre: thermomètre, test de grossesse, test d’ovulation, autotest, tensiomètre
+mouchoirs: mouchoir, masques, masques chirurgicaux
+papier-toilette: papier toilette
+essuie-tout: essuie-tout, papier de soie
+eponge: éponge, paille de fer, éponge de bain, fleur de douche, gants exfoliants
+lessive: lessive, adoucissant, assouplissant, détachant, percarbonate, cristaux de soude, lingettes anti-décoloration, lessive en poudre, bicarbonate, acide citrique, sel régénérant, sel lave-vaisselle, sel adoucisseur, sel de déneigement, produit parquet
+liquide-vaisselle: liquide vaisselle, liquide de rinçage, produit lave-vaisselle, liquide lave-vaisselle
+pastilles-lave-vaisselle: pastilles lave-vaisselle, tablettes lave-vaisselle, capsules lave-vaisselle, capsules de lessive, pastilles WC, pastilles de javel, bloc WC, pastilles pour piscine, eau de Javel en pastilles, chlore piscine
+spray-nettoyant: nettoyant, produit, produits ménagers, spray, lave-vitres, dégraissant, anticalcaire, désinfectant, spray multi-usage, spray salle de bain, antiseptique, lave-glace, détergent, démoustiquant
+javel: javel, eau de javel, eau déminéralisée, eau oxygénée, alcool à 70, alcool ménager, vinaigre ménager, nettoyant WC, gel WC, déboucheur, destop, antigel, liquide lave-glace, crème à récurer, cif, poudre à récurer, ammoniaque, white spirit, soude, lubrifiant, essence, engrais, orties en purin, produit antirouille, pierre d’argent, cire pour meubles, désherbant
+sac-poubelle: sac poubelle, sacs à crottes, poubelle, sacs aspirateur
+sacs-congelation: sacs congélation, sacs zip, sac congélation
+papier-alu: papier aluminium, barquettes alu
+film-alimentaire: film alimentaire, film plastique, papier bulle, housse de protection
+papier-cuisson: papier cuisson, papier sulfurisé, papier peint, moules en papier, caissettes, ficelle de cuisine
+filtres-cafe: filtres à café, filtres à thé, filtre à eau, cartouches filtrantes, filtre aquarium
+boite-conservation: boîtes de conservation, boîtes hermétiques, tupperware, bocaux, boîte à goûter, lunch box, bac à glaçons, glacière, sac isotherme, aquarium
+gobelets: gobelet, assiettes, assiettes en carton, assiettes jetables, verres, verres jetables, tasses, pailles, thermos, gourde, vase, saladier
+serviettes-papier: serviettes en papier, serviettes de table
+torchon: torchon, chiffon, microfibres, essuie-mains, serviettes de bain, serviettes de toilette, gants de toilette, nappe, draps, housse de couette, serpillière, tapis, oreiller, parapluie, bavoirs, bouillotte
+gants-menage: gants de ménage, gants, gants jetables, gants de jardin
+balai: balai, pelle, pelle et balayette, brosse WC, raclette vitre, raclette sol, brosse à vaisselle, brosse à récurer, recharge balai
+seau: seau, bassine, arrosoir, piscine
+piles: pile
+ampoule: ampoule, lampe, lampe de poche, veilleuse, guirlande lumineuse
+allumettes: allumette, allume-feu, allume-gaz, briquet, cure-dents, piques en bois, piques apéritif, cure-pipes, cigarettes, bouteille de gaz
+charbon: charbon, bois de chauffage, granulés de bois, barbecue jetable
+bougie: bougie, encens, bougies chauffe-plat
+papier-cadeau: papier cadeau, cadeau, ruban cadeau, carte cadeau, sac cadeau
+enveloppe: enveloppe, timbre, carte d’anniversaire, cartes de vœux, étiquettes, post-it, carte
+scotch: scotch, ruban adhésif, colle, colle forte, bâton de colle
+cahier: cahier, agenda, gomme, règle, compas, taille-crayon, trombones, agrafes, agrafeuse, punaises, classeur, pochettes plastiques, peinture, calendrier, ramette de papier, papier imprimante, papier A4, cartouches d’encre, kit créatif, pâte à modeler
+journal: journal, magazine
+jouet: jouet, doudou, hochet, peluche, puzzle, jeu
+chaussettes: chaussette, collants, semelles, body bébé, gigoteuse, bonnet de douche
+ballons: ballons, cotillons, décorations d’anniversaire
+sapin: sapin de Noël, boules de Noël, guirlande, décorations de Noël
+poele: poêle, casserole, couvercle, moules à muffins, moule à gâteau, planche à découper, ouvre-boîte, tire-bouchon
+bricolage: clous, vis, marteau, tournevis, cheville murale, mètre ruban, perceuse, rallonge, multiprise, chargeur, câble USB, écouteurs, cadenas, corde
+pinces-linge: pinces à linge, cintres, étendoir
+sac-cabas: sac de courses, sacs réutilisables, sac à dos, sac de sport, sacs plastique, sacs à vêtements
+fleurs: fleur, bouquet de fleurs, roses, muguet, chrysanthèmes, orchidée, rosier
+plante: plante, terreau, pot de fleurs, graines à semer, graines de fleurs, gazon, tuteurs, cactus, cyprès, herbe à chat, aloe vera
+insecticide: insecticide, raid, anti-mites, piège, spray anti-moustiques, anti-moustique, spirales anti-moustiques, mort aux rats, tapette
+croquettes: croquettes, nourriture chat, nourriture chien, nourriture poisson, nourriture tortue, friandises chat, sachets fraîcheur sec
+patee: pâtée, sachets fraîcheur, mousse chat, terrine chien, lait pour chat
+os-chien: friandises chien, os à mâcher, os à ronger, bâtonnets à mâcher, jouet chien, jouet chat, balle pour chien, panier chien, panier chat
+litiere: litière, sable à chat, bac à litière, transport chat, griffoir, arbre à chat
+graines-oiseaux: graines oiseaux, nourriture oiseaux, graines perroquet, graines pour, graisse pour oiseaux, boules de graisse, blé pour poules, nourriture poules, nourriture hamster, nourriture cochon d’Inde, nourriture cheval, cage, nid
+foin: foin, nourriture lapin, granulés lapin, aliment lapin, litière lapin, copeaux, friandises lapin, paille pour, paille chevaux
+escalope: blanc de poulet, filet de poulet, filets de poulet, escalope de poulet, escalope, blanc de dinde, sauté de poulet, émincé de poulet, sauté de dinde, émincé de dinde, aiguillettes de poulet, aiguillettes, poulet mariné
+gyoza: gyozas, dim sum, bouchées vapeur, raviolis vapeur, raviolis chinois
+lentilles-contact: lentilles de contact, produit pour lentilles, collyre
+bouchons-oreilles: bouchons d’oreilles, boules quies
+lunettes: lunettes
+cake: cake, quatre-quarts, gâteau, gâteau au yaourt, gâteau basque, far breton, gâteau marbré, savane, napolitain, gâteaux individuels, baba au rhum, préparation pour gâteau, strudel
+cheesecake: cheesecake
+laisse: laisse, collier, harnais, muselière, collier anti-puces
+gamelle: gamelle, abreuvoir
+capres: câpres
+couverts: couverts, couverts jetables, cuillères jetables, couteau, économe, fourchettes
+baklava: baklava, makrout, cornes de gazelle, gâteaux orientaux, gâteau marocain
+feuilletes: feuilletés, friands, feuilletés apéritifs, vol-au-vent, bouchée à la reine, pâté lorrain, allumettes au fromage
+os-moelle: os à moelle, os à soupe, os, plat de côtes, queue de bœuf, osso buco
+viande-morceaux: bœuf pour pot-au-feu, pot-au-feu, bourguignon, bœuf bourguignon, blanquette, daube, carbonade, navarin, sauté, émincé, veau blanquette, bœuf à fondue, bœuf à braiser, colombo de porc, viande pour, joue, joues, viande à kebab, viande à fondue, kebab
+foie: foie, rognons, tripes, tripoux, cervelle, ris de veau, gésiers, foies de volaille, cœurs de canard, langue, abats
+puree: purée, flocons de pommes de terre, purée fraîche, purée surgelée
+tomates-sechees: tomates séchées, tomates confites, caviar de tomates
+livre: livre
+stylos: stylo, crayon, feutres, marqueurs, pinceau, surligneur
+`;var ae=e=>e&&e.charAt(0).toUpperCase()+e.slice(1);function le(e){let a=e.lastIndexOf(" · ");return a>0?{nom:e.slice(0,a).trim(),qte:e.slice(a+3).trim()}:{nom:e.trim(),qte:""}}function La(e){let a=e.qte.trim(),i=e.nom.trim();return(a&&a!=="1"?`${i} · ${a}`:i).slice(0,80)}var Is=e=>e.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae"),Gs=/(^|[^a-zà-ÿ])(p[âa]t|sabl|ros|poir)és?(?![a-zà-ÿ])/g,h=e=>Is(e.toLowerCase().normalize("NFC").replace(Gs,(a,i,s)=>`${i}${s.startsWith("p")&&s.endsWith("t")?"pat":s}eh`)).replace(/['’]s\b/g,"s").replace(/['’-]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/(eau|eu|ou)x\b/g,"$1").replace(/([a-z0-9]{2})s\b/g,"$1").replace(/\bst(e?)\b/g,"saint$1").replace(/\s+/g," ").trim(),$a={FL:"fruits",BOUL:"boulangerie",VIA:"boucherie",CREM:"cremerie",TRAIT:"traiteur",EPS:"epicerie",EPSU:"sucre",BOI:"boissons",BEBE:"bebe",HYG:"hygiene",ENT:"maison",ANI:"animaux",SURG:"surgeles"},Oa={kg:"kg",g:"g",l:"l",tr:"tranche",dz:"douzaine","":""},B=new Map;for(let e of ya.trim().split(`
+`)){let[a,i,s,r,t]=e.split("|");B.set(h(a),{nom:a,rayon:$a[i]??"autres",u:Oa[s]??"",d:Number(r),p:Number(t)})}var Ti=new Set(B.values()),Na=e=>{let a=new Map;for(let i of e.trim().split(`
+`)){let[s,r]=i.split("=");for(let t of s.split(","))a.set(h(t),r.trim())}return a},Te=Na(`${Ca.trim()}
+${za.trim()}`),xe=Na(ka);for(let e of Ea.trim().split(`
+`)){let a=/^([A-Z]+)(?:\s+([a-z-]+))?\s*:\s*(.+)$/.exec(e.trim());if(!a)continue;let[,i,s,r]=a,t=$a[i]??"autres";for(let l of r.split(",")){let u=l.trim();if(!u)continue;let o=u.startsWith("!");o&&(u=u.slice(1));let[f,m=""]=u.split("="),g=h(f),b=B.get(g);if(b){o?B.set(g,{...b,rayon:t,fam:s??b.fam}):s&&!b.fam&&(b.fam=s);continue}let q=Te.get(g)??xe.get(g);if(q&&h(q)!==g)continue;let[F="",x="1",X="1"]=m.split("/");B.set(g,{nom:f.trim(),rayon:t,u:Oa[F]??"",d:Number(x)||1,p:Number(X)||1,fam:s})}}var wi=[...B.values()],Hs=[...[...B].map(([e,a])=>[e,a]),...[...Te,...xe].map(([e,a])=>[e,B.get(h(a))]).filter(e=>!!e[1])].sort((e,a)=>a[0].length-e[0].length),Us=[...B.keys()].filter(e=>!e.includes(" ")&&e.length>=5),Qs=(e,a)=>e[0]===a[0]&&ve(e,a)!==null,Qe=new Map;function Pe(e){let a=h(e);if(!a)return null;if(Qe.has(a))return Qe.get(a);let i=_e(a);if(!i&&!Ia(a)){let s=h(We(e));i=(s!==a?_e(s):null)??Js(a)}return Qe.set(a,i),i}function _e(e){let a=B.get(e)??null;if(!a){let i=Te.get(e)??xe.get(e);a=B.get(h(i??""))??B.get(e.replace(/\bpate\b/,"pateh"))??null}if(!a){let i=` ${e} `,s=1/0,r=0;for(let[t,l]of Hs){let u=i.indexOf(` ${t} `);u>=0&&(u<s||u===s&&t.length>r)&&(a=l,s=u,r=t.length)}}return a}var Va=e=>B.has(e)||Te.has(e)||xe.has(e);var Be=new Map;for(let e of B.values()){let a=E(e.nom);Be.set(a,Be.has(a)&&Be.get(a)!==e.nom?null:e.nom)}var _s=new Re([...B.values()].map(e=>e.nom)),Aa=new Map;function We(e){let a=e.trim().replace(/\s+/g," ");if(!a)return e;let i=Aa.get(a);if(i!==void 0)return i;let s=Ws(a);return Aa.set(a,s),s}function Ws(e){let a=h(e);if(!a)return e;let i=Be.get(E(e));if(i)return ae(i);if(Va(a))return e;let s=E(e).split(" ").some(r=>U.has(r))?null:oe(a,B.entries(),([r])=>r,(r,t)=>r[1]===t[1]);return ae(s?s[1].nom:_s.phrase(e))}function Js(e){for(let a of e.split(" ")){if(a.length<5||U.has(a))continue;let i=Us.find(s=>Qs(a,s));if(i)return B.get(i)}return null}var Me=[{key:"fruits",label:"Fruits et légumes",emoji:"🍎",mots:["fruit","legume","pomme","poire","banane","orange","citron","fraise","raisin","tomate","salade","carotte","courgette","oignon","ail","champignon","chou","herbe","potiron","courge"]},{key:"boulangerie",label:"Boulangerie",emoji:"🥖",mots:["pain","baguette","viennoiserie","wrap","tarte","brioche","patisserie"]},{key:"boucherie",label:"Viande et poisson",emoji:"🥩",mots:["viande","boeuf","porc","veau","agneau","canard","poisson","charcuterie","saucisse","filet","roti","bacon","escalope"]},{key:"cremerie",label:"Crèmerie",emoji:"🥛",mots:["lait","fromage","yaourt","creme","oeuf","dessert","kefir","tomme","brebis","chevre"]},{key:"traiteur",label:"Traiteur",emoji:"🥗",mots:["traiteur","quiche","plat cuisine","plat prepare","sushi","salade composee"]},{key:"epicerie",label:"Épicerie salée",emoji:"🥫",mots:["sauce","conserve","boite","epice","huile","pate","riz","apero","soupe","bocal"]},{key:"sucre",label:"Épicerie sucrée",emoji:"🍪",mots:["chocolat","biscuit","gateau","gouter","cafe","the","sucre","bonbon","confiserie"]},{key:"boissons",label:"Boissons",emoji:"🧃",mots:["eau","jus","boisson","vin","biere","limonade","sirop"]},{key:"bebe",label:"Bébé",emoji:"🍼",mots:["bebe","tetine","biberon"]},{key:"hygiene",label:"Hygiène et beauté",emoji:"🧴",mots:["savon","douche","shampoing","dent","deodorant","coton","rasoir","creme visage","maquillage","vernis","brosse"]},{key:"maison",label:"Entretien et maison",emoji:"🧽",mots:["nettoyant","menage","lessive","vaisselle","poubelle","ampoule","pile","sac","produit","detergent","desinfectant"]},{key:"animaux",label:"Animaux",emoji:"🐾",mots:["chat","chien","croquette","litiere","patee","oiseau","poisson rouge"]},{key:"surgeles",label:"Surgelés",emoji:"🧊",mots:["surgele","glace","congele","picard"]}],Da={key:"autres",label:"Autres",emoji:"🛒",mots:[]};function Ze(e){let a=h(e);if(!Va(a)){let s=` ${a} `;if(/ (surgelee?|congelee?) /.test(s))return Me.find(r=>r.key==="surgeles");if(/ en (conserve|boite|bocal) /.test(s))return Me.find(r=>r.key==="epicerie")}let i=Pe(e);return i?Me.find(s=>s.key===i.rayon)??Da:Ia(h(e))??Da}function Ia(e){let a=` ${e} `,i=null;for(let s of Me)for(let r of s.mots){let t=h(r);a.includes(` ${t}`)&&(!i||t.length>i.l)&&(i={r:s,l:t.length})}return i?.r??null}var Ga=["kg","g","l","cl","ml"],Ra={kg:"kg",kilo:"kg",kilos:"kg",kilogramme:"kg",kilogrammes:"kg",g:"g",gr:"g",gramme:"g",grammes:"g",l:"l",litre:"l",litres:"l",cl:"cl",ml:"ml",tranche:"tranche",tranches:"tranche",tr:"tranche",douzaine:"douzaine",douzaines:"douzaine",piece:"",pieces:"",pièce:"",pièces:"",unite:"",unites:"",unité:"",unités:"",boite:"boîte",boites:"boîte",boîte:"boîte",boîtes:"boîte",bocal:"bocal",bocaux:"bocal",rouleau:"rouleau",rouleaux:"rouleau",tete:"tête",tetes:"tête",tête:"tête",têtes:"tête"};function Ba(e){let a=e.toLowerCase().replace(/\.$/,"");if(a in Ra)return Ra[a];let i=a.replace(/s$/,"");return/^(paquet|sachet|pot|brique|bouteille|canette|pack|lot|barquette|botte|filet|tube|flacon|tablette|plaquette|bidon|sac|boule|gousse|part|livre|verre|portion|pavé|pave|bouquet|carton|bombe|recharge|dosette|capsule)$/.test(i)?i==="pave"?"pavé":i:null}var Ys={bocal:"bocaux",rouleau:"rouleaux",boîte:"boîtes",tête:"têtes"},Ks=e=>Ys[e]??(/[sx]$/.test(e)?e:`${e}s`),Zs=e=>String(Math.round(e*100)/100).replace(".",",");function Ha(e){let a=Zs(e.n);return e.u?Ga.includes(e.u)?`${a} ${e.u}`:`${a} ${e.n>1?Ks(e.u):e.u}`:a}var Ma={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30},Ua="(?:kg|kilos?|kilogrammes?|g|gr|grammes?|l|litres?|cl|ml|paquets?|sachets?|bo[iî]tes?|pots?|briques?|bouteilles?|canettes?|packs?|lots?|barquettes?|bottes?|filets?|tranches?|rouleaux?|tubes?|flacons?|bocal|bocaux|tablettes?|plaquettes?|bidons?|sacs?|boules?|t[eê]tes?|gousses?|parts?|pi[eè]ces?|unit[eé]s?|douzaines?|livres?|verres?|portions?|pav[eé]s?|bouquets?|cartons?)",Xs=new RegExp(`^(\\d+(?:[.,]\\d+)?)(?:\\s*(${Ua})\\.?(?=\\s|d['’]|$)|(?=\\s))\\s*(?:de\\s+|d['’]\\s*|des\\s+|du\\s+)?(.+)$`,"i"),er=new RegExp(`^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${Ua})\\.?$`,"i"),ar=/(?:^|\s)(?:[x×*]\s?(\d+)|(\d+)\s?[x×*]|\((\d+)\)|(\d+)\s?fois)(?=\s|$)/i,Ta=/(\d+)\s?[x×]\s?(\d+(?:[.,]\d+)?)\s?(l|cl|g|kg)\b/i;function Xe(e){let a=e.trim().replace(/\s+/g," "),i=le(a);if(i.qte)return{nom:We(ae(i.nom)),qte:i.qte};if(Ta.test(a))return{nom:ae(a.replace(Ta,(b,q,F,x)=>`${q} × ${F.replace(".",",")} ${x.toUpperCase()==="L"?"L":x}`)),qte:""};a=a.replace(/^(?:un |une )?demi[- ]kilos?\b/i,"0,5 kg").replace(/^1\/2\s*(kg|l)\b/i,"0,5 $1").replace(/^(?:une )?demi[- ]douzaines?\b/i,"0,5 douzaine").replace(/^(\d+)\s+ou\s+(\d+)\b/,"$2").replace(/^(?:quelques|des|du|de la|les|le|la)\s+|^(?:de l|l)['’]\s*/i,"");let s=/^([a-zéè]+)\b/i.exec(a)?.[1]?.toLowerCase();s&&s in Ma&&a.length>s.length+1&&(a=`${Ma[s]}${a.slice(s.length)}`);let r=1,t=ar.exec(a);t&&(r=Number(t[1]??t[2]??t[3]??t[4]),a=(a.slice(0,t.index)+a.slice(t.index+t[0].length)).trim());let l=a,u=null,o=Xs.exec(a);if(o&&!/^\d+\s*(?:ans?|h|min)\b/i.test(a)?(l=o[3],u={n:Number(o[1].replace(",",".")),u:o[2]?Ba(o[2])??"":""}):(o=er.exec(a))&&(l=o[1],u={n:Number(o[2].replace(",",".")),u:Ba(o[3])??""}),!u&&r===1){let b=/^(.+?)\s+(\d{1,2})$/.exec(l);b&&Number(b[2])>=1&&!/(?:^|\s)(?:taille|t|n°|numéro|numero|pointure|calibre|indice|âge|age|type|force)$/i.test(b[1])&&_e(h(b[1]))&&(l=b[1],u={n:Number(b[2]),u:""})}l=l.replace(/^(?:de |d['’]|des |du )/i,"").trim();let f=xe.get(h(l));f&&(l=f);let m=Pe(l)?.u==="tranche";if(u?(u.u==="livre"&&(u={n:u.n*500,u:"g"}),u.u==="douzaine"&&Pe(l)?.u!=="douzaine"&&(u={n:u.n*12,u:""}),u={n:u.n*r,u:!u.u&&m?"tranche":u.u}):r>1&&(u={n:r,u:m?"tranche":""}),!l)return{nom:ae(a),qte:""};let g=u&&u.n===1&&!Ga.includes(u.u)&&u.u!=="tranche"&&u.u!=="douzaine";return{nom:We(ae(l)),qte:u&&!g?Ha(u):""}}var Li=new Map(Sa.trim().split(`
+`).map(e=>{let[a,i]=e.split("=");return[h(a),i.split(",").map(s=>s.trim())]}));var Je=e=>e===12||e<=2?0:e<=5?1:e<=8?2:3,Ye=[["Carottes","Poireaux","Endives","Potiron","Choux de Bruxelles","Pommes de terre"],["Asperges","Radis","Petits pois","Épinards","Carottes","Salade"],["Tomates","Courgettes","Aubergines","Poivrons","Haricots verts","Concombre"],["Potiron","Champignons","Poireaux","Brocolis","Carottes","Courge butternut"]],sr=["Tomates","Courgettes","Salade","Concombre","Oignons","Pommes de terre"],Ke=[["Clémentines","Oranges","Pommes","Poires","Kiwis","Bananes"],["Fraises","Pommes","Bananes","Kiwis","Rhubarbe","Citrons"],["Pêches","Abricots","Melon","Pastèque","Cerises","Fraises"],["Pommes","Poires","Raisin","Clémentines","Figues","Bananes"]],rr=["Bananes","Pommes","Citrons","Kiwis"],wa=e=>e.filter((a,i)=>e.findIndex(s=>h(s)===h(a))===i),ir=[[["légumes","légume"],e=>wa(["Carottes","Avocats",...Ye[Je(e)],...sr]).slice(0,10)],[["fruits","fruit"],e=>wa([...Ke[Je(e)],...rr]).slice(0,8)],[["légumes surgelés"],()=>["Haricots verts surgelés","Épinards surgelés","Petits pois surgelés","Brocolis surgelés"]],[["viande","viandes"],()=>["Poulet","Viande hachée","Saucisses","Lardons","Jambon"]],[["poisson","poissons"],()=>["Saumon","Cabillaud","Thon","Crevettes"]],[["fromage","fromages"],()=>["Emmental","Mozzarella","Camembert","Comté"]],[["charcuterie"],()=>["Jambon","Saucisson","Lardons","Saucisses"]],[["boisson","boissons"],()=>["Eau","Jus d’orange","Lait","Sirop","Thé"]],[["surgelés","surgelé"],()=>["Haricots verts surgelés","Épinards surgelés","Petits pois surgelés","Pizza surgelée","Glace"]],[["conserves","conserve"],()=>["Thon","Maïs","Tomates concassées"]],[["desserts","dessert"],()=>["Yaourts","Compote","Crème dessert","Glace"]],[["produits laitiers","laitages","laitage"],()=>["Lait","Yaourts","Beurre","Crème fraîche","Emmental"]],[["féculents","féculent"],()=>["Pâtes","Riz","Pommes de terre"]],[["crudités","crudité"],()=>["Carottes","Concombre","Tomates cerises","Radis"]]],$i=Object.fromEntries(ir.flatMap(([e,a])=>e.map(i=>[h(i),a])));function tr(e=new Date().getMonth()+1){let a=Je(e);return["Pain","Lait","Œufs",Ke[a][0],Ye[a][0],"Beurre","Fromage râpé","Yaourts","Café","Pâtes","Riz",Ke[a][1],Ye[a][1],"Papier toilette","Lessive"]}var Oi=tr();function ea(e){return e.split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*|\s+(?:et|puis|plus|aussi)\s+/i).map(a=>a.trim().replace(/^(?:et|puis|plus|aussi)\s+/i,"").replace(/[.!?]+$/,"")).filter(a=>a.length>1)}var nr=[["pain de mie","🍞"],["pain","🥖"],["baguette","🥖"],["brioche","🍞"],["croissant","🥐"],["viennoiserie","🥐"],["wrap","🌯"],["tortilla","🌮"],["lait","🥛"],["oeuf","🥚"],["beurre","🧈"],["fromage","🧀"],["mozzarella","🧀"],["parmesan","🧀"],["emmental","🧀"],["raclette","🧀"],["yaourt","🥄"],["creme","🥛"],["poulet","🍗"],["dinde","🍗"],["viande hachee","🥩"],["steak","🥩"],["boeuf","🥩"],["veau","🥩"],["porc","🥩"],["agneau","🥩"],["jambon","🍖"],["lardon","🥓"],["bacon","🥓"],["saucisse","🌭"],["merguez","🌭"],["saumon","🐟"],["thon","🐟"],["poisson","🐟"],["crevette","🦐"],["moule","🦪"],["huitre","🦪"],["pate","🍝"],["spaghetti","🍝"],["lasagne","🍝"],["riz","🍚"],["farine","🌾"],["semoule","🌾"],["cereale","🥣"],["sucre","🍬"],["sel","🧂"],["poivre","🧂"],["huile","🫒"],["olive","🫒"],["vinaigre","🫙"],["moutarde","🫙"],["mayonnaise","🫙"],["ketchup","🍅"],["sauce tomate","🥫"],["tomate concassee","🥫"],["conserve","🥫"],["haricot","🫘"],["lentille","🫘"],["pois chiche","🫘"],["sauce soja","🍶"],["bouillon","🍲"],["epice","🌶️"],["piment","🌶️"],["herbe","🌿"],["basilic","🌿"],["persil","🌿"],["tomate","🍅"],["carotte","🥕"],["pomme de terre","🥔"],["oignon","🧅"],["ail","🧄"],["echalote","🧅"],["salade","🥬"],["poireau","🥬"],["chou","🥬"],["epinard","🥬"],["concombre","🥒"],["courgette","🥒"],["poivron","🫑"],["aubergine","🍆"],["champignon","🍄"],["brocoli","🥦"],["mai","🌽"],["avocat","🥑"],["potiron","🎃"],["courge","🎃"],["gingembre","🫚"],["citron","🍋"],["pomme","🍎"],["poire","🍐"],["banane","🍌"],["orange","🍊"],["clementine","🍊"],["mandarine","🍊"],["fraise","🍓"],["raisin","🍇"],["cerise","🍒"],["peche","🍑"],["abricot","🍑"],["ananas","🍍"],["mangue","🥭"],["kiwi","🥝"],["melon","🍈"],["pasteque","🍉"],["noix de coco","🥥"],["fruit","🍎"],["legume surgele","🥦"],["legume","🥕"],["cafe","☕"],["the","🍵"],["chocolat","🍫"],["biscuit","🍪"],["cookie","🍪"],["gateau","🍰"],["miel","🍯"],["confiture","🍯"],["pate a tartiner","🍫"],["bonbon","🍬"],["chip","🥔"],["noix","🥜"],["cacahuete","🥜"],["amande","🥜"],["glace","🍨"],["pizza","🍕"],["frite","🍟"],["surgele","🧊"],["eau","💧"],["jus","🧃"],["soda","🥤"],["coca","🥤"],["biere","🍺"],["vin","🍷"],["champagne","🍾"],["sirop","🧃"],["lessive","🧺"],["adoucissant","🧺"],["liquide vaisselle","🧽"],["pastille lave vaisselle","🧽"],["eponge","🧽"],["papier toilette","🧻"],["essuie tout","🧻"],["mouchoir","🧻"],["sac poubelle","🗑️"],["savon","🧼"],["gel douche","🧴"],["shampoing","🧴"],["dentifrice","🪥"],["brosse a dent","🪥"],["coton","☁️"],["couche","👶"],["lingette","🧻"],["petit pot","🍼"],["lait infantile","🍼"],["croquette","🐾"],["patee","🐾"],["litiere","🐈"]].sort((e,a)=>a[0].length-e[0].length),or={fromage:["🧀","fromage"],fruit:["🍎",null],legume:["🥕",null],pain:["🥖","baguette"],gateau:["🍰",null],lait:["🥛","lait"],yaourt:["🥄","yaourt"],creme:["🥛","creme"],steak:["🥩","steak"],poulet:["🍗","poulet"],jambon:["🍖","jambon"],poisson:["🐟","poisson"],pates:["🍝","pates"],riz:["🍚","riz"],conserve:["🥫",null],sauce:["🫙",null],epices:["🌶️","epices"],herbe:["🌿","basilic"],apero:["🥨",null],soupe:["🍲",null],biscuits:["🍪","biscuits"],chocolat:["🍫","chocolat"]};function Qa(e){let a=Pe(e),i=h(a?.nom??e),s=h(e),r=(t,l)=>t===l||t.startsWith(l+" ");for(let[t,l]of nr)if(r(i,t)||r(s,t))return l;return a?.fam&&or[a.fam]?.[0]||Ze(e).emoji}var lr=new Map,ur=new Map;for(let e of Fa.trim().split(`
+`)){let[a,i]=e.split(": ");for(let s of i.split(","))lr.set(h(s),a);ur.set(a,h(i.split(",")[0]))}var cr=e=>/^(?:[aeiouàâäéèêëîïôöûüœæ]|h[eéèêiîoôuy]|y[^aeiouéè])/i.test(e.trim()),_a=e=>/^un proche$/i.test(e.trim())?"d’un proche":cr(e)?`d’${e}`:`de ${e}`;var pr=[{key:"noel",label:"Noël",art:"avent-sapin-mini",color:"#E8F1E7",ink:"#325D49"},{key:"anniversaire",label:"Anniversaire",art:"picto-gateau",color:"#F0E6FA",ink:"#65449A"},{key:"quotidien",label:"Toute l’année",art:"picto-cadeau",color:"#FCEFD9",ink:"#855B29"}];var _i=pr.filter(e=>e.key!=="quotidien");function dr(e=new Date){let a=new Date(e.getFullYear(),11,25);return new Date(e.getFullYear(),e.getMonth(),e.getDate())>a&&a.setFullYear(a.getFullYear()+1),a}var Wa=(e=new Date)=>dr(e).getTime()-e.getTime()<45*864e5?"noel":"anniversaire";function Ja(e){let a=e.trim().replace(/[\s€]/g,"").replace(",",".");return a?!/^\d+(?:\.\d{1,2})?$/.test(a)||!Number.isFinite(Number(a))?null:new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Number(a)):""}function we(e){let a=e%19,i=Math.floor(e/100),s=e%100,r=Math.floor(i/4),t=i%4,l=Math.floor((i+8)/25),u=Math.floor((i-l+1)/3),o=(19*a+i-r-u+15)%30,f=Math.floor(s/4),m=s%4,g=(32+2*t+2*f-o-m)%7,b=Math.floor((a+11*o+22*g)/451),q=Math.floor((o+g-7*b+114)/31),F=(o+g-7*b+114)%31+1;return new Date(e,q-1,F,12)}var D=(e,a,i)=>new Date(e,a,i,12),J=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a,12);function je(e,a,i){if(i<0){let r=D(e,a+1,0);return J(r,-r.getDay())}let s=D(e,a,1);return J(s,(7-s.getDay())%7+7*(i-1))}function aa(e){let a=we(e),i=J(a,49),s=je(e,4,-1),r=s.getTime()===i.getTime()?je(e,5,1):s;return[{nom:"Jour de l’an",date:D(e,0,1),ferie:!0},{nom:"Épiphanie",date:J(D(e,0,1),7-D(e,0,1).getDay()||7),titre:"Galette des rois"},{nom:"Chandeleur",date:D(e,1,2),titre:"Soirée crêpes"},{nom:"Saint-Valentin",date:D(e,1,14)},{nom:"Fête des grands-mères",date:je(e,2,1)},{nom:"Mardi gras",date:J(a,-47)},{nom:"Pâques",date:a,titre:"Repas de Pâques"},{nom:"Lundi de Pâques",date:J(a,1),ferie:!0},{nom:"Fête du Travail",date:D(e,4,1),ferie:!0},{nom:"8 Mai",date:D(e,4,8),ferie:!0},{nom:"Ascension",date:J(a,39),ferie:!0},{nom:"Pentecôte",date:i},{nom:"Lundi de Pentecôte",date:J(a,50),ferie:!0},{nom:"Fête des mères",date:r},{nom:"Fête des pères",date:je(e,5,3)},{nom:"Fête de la musique",date:D(e,5,21)},{nom:"14 Juillet",date:D(e,6,14),ferie:!0},{nom:"Assomption",date:D(e,7,15),ferie:!0},{nom:"Fête des grands-pères",date:je(e,9,1)},{nom:"Halloween",date:D(e,9,31)},{nom:"Toussaint",date:D(e,10,1),ferie:!0},{nom:"11 Novembre",date:D(e,10,11),ferie:!0},{nom:"Réveillon de Noël",date:D(e,11,24)},{nom:"Noël",date:D(e,11,25),ferie:!0,titre:"Noël en famille"},{nom:"Saint-Sylvestre",date:D(e,11,31),titre:"Réveillon du Nouvel An"}]}var mr=[[/^(?:reveillon|soiree) (?:du nouvel an|de la saint[- ]sylvestre|du 31)|^(?:la )?saint[- ]sylvestre/,11,31],[/^(?:le )?(?:nouvel an|jour de l'an|premier de l'an)/,0,1],[/^(?:le )?reveillon/,11,24],[/^noel(?! (?:de|du|des|d') ?)/,11,25],[/^halloween/,9,31],[/^(?:la )?saint[- ]valentin/,1,14],[/^(?:la )?chandeleur/,1,2],[/^(?:la )?saint[- ]nicolas/,11,6]],gr=[[/^(?:la )?fete des (?:mere|maman)s?(?![a-z])/,"Fête des mères"],[/^(?:la )?fete des (?:pere|papa)s?(?![a-z])/,"Fête des pères"],[/^(?:la )?fete des (?:grands?[- ]mere|mamie)s?(?![a-z])/,"Fête des grands-mères"],[/^(?:la )?fete des (?:grands?[- ]pere|papi|papy)s?(?![a-z])/,"Fête des grands-pères"],[/^(?:la )?fete de la musique(?![a-z])/,"Fête de la musique"],[/^mardi[- ]gras(?![a-z])/,"Mardi gras"],[/^(?:l')?ascension(?![a-z])/,"Ascension"],[/^(?:la )?pentecote(?![a-z])/,"Pentecôte"],[/^(?:la )?toussaint(?![a-z])/,"Toussaint"]];function Ya(e,a){let i=e.trim();for(let[s,r,t]of mr){let l=s.exec(i);if(!l||/^[a-z]/.test(i.slice(l[0].length)))continue;let u=new Date(a.getFullYear(),r,t);return u>=a?u:new Date(a.getFullYear()+1,r,t)}for(let[s,r]of gr){if(!s.test(i))continue;let t=[a.getFullYear(),a.getFullYear()+1].map(l=>aa(l).find(u=>u.nom===r)?.date).map(l=>l&&new Date(l.getFullYear(),l.getMonth(),l.getDate())).find(l=>l&&l>=a);if(t)return t}if(/^paques(?![a-z])/.test(i)){let s=we(a.getFullYear());return s>=a?s:we(a.getFullYear()+1)}return null}var W=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],Q="(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)",as=[["janvier",0],["janv",0],["fevrier",1],["fevr",1],["fev",1],["mars",2],["avril",3],["avr",3],["mai",4],["juin",5],["juillet",6],["juil",6],["aout",7],["septembre",8],["sept",8],["octobre",9],["oct",9],["novembre",10],["nov",10],["decembre",11],["dec",11]],sa=`(${as.map(([e])=>e).join("|")})\\.?(?![a-z])`,na={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15},fr=`(\\d{1,3}|${Object.keys(na).join("|")})`,Le=e=>na[e]??Number(e),ra=e=>as.find(([a])=>a===e)[1],ue=e=>[...e].map(a=>{if(a==="’"||a==="ʼ")return"'";if(/\s/.test(a))return" ";let i=a.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();return i.length===a.length?i:a}).join(""),ye=e=>String(e).padStart(2,"0"),L=e=>`${e.getFullYear()}-${ye(e.getMonth()+1)}-${ye(e.getDate())}`,I=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a),_=(e,a,i)=>{let s=new Date(e,a,i);return s.getMonth()===a&&s.getDate()===i?s:null},br=new Set(["rose","marine","olive","prune","violette","pierre","jade","ambre","clementine","melodie","noel","victoire","aurore","parfait","juste","celeste","ange","soleil","iris","capucine","marguerite","cerise","lune","jean","avril","mai","pat","colombe","april","eden","lou","tom","max"]),hr=new Set(["bebe","petit","petite","grand","grande","les","des","mon","mes","de","du","la","le"]);function vr(e){let a=e.map(r=>({id:r.id,nom:ue(r.display_name).trim()})).filter(r=>r.nom.length>=2),i=a.flatMap(r=>r.nom.split(/\s+/).filter(t=>t!==r.nom&&t.length>=3&&!hr.has(t)).map(t=>({id:r.id,nom:t}))),s=i.filter(r=>!a.some(t=>t.nom===r.nom)&&i.filter(t=>t.nom===r.nom&&t.id!==r.id).length===0);return[...a.filter(r=>a.filter(t=>t.nom===r.nom).length===1),...s].sort((r,t)=>t.nom.length-r.nom.length)}var $e=e=>e.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),ke={sort:"Sortir",fait:"Faire",prend:"Prendre",met:"Mettre",va:"Aller",achete:"Acheter",appelle:"Appeler",range:"Ranger",lave:"Laver",nettoie:"Nettoyer",prepare:"Préparer",emmene:"Emmener",amene:"Amener",recupere:"Récupérer",ramene:"Ramener",paie:"Payer",paye:"Payer",repare:"Réparer",commande:"Commander",reserve:"Réserver",arrose:"Arroser",passe:"Passer",vide:"Vider",remplit:"Remplir",depose:"Déposer",cherche:"Chercher",envoie:"Envoyer",cuisine:"Cuisiner",repasse:"Repasser",tond:"Tondre",garde:"Garder",promene:"Promener",rappelle:"Rappeler",plie:"Plier",change:"Changer",apporte:"Apporter",organise:"Organiser",signe:"Signer",nourrit:"Nourrir",imprime:"Imprimer",emballe:"Emballer",choisit:"Choisir",verifie:"Vérifier",installe:"Installer",descend:"Descendre",monte:"Monter",debarrasse:"Débarrasser",charge:"Charger",gonfle:"Gonfler",trouve:"Trouver",bricole:"Bricoler",taille:"Tailler",pose:"Poser",finit:"Finir",termine:"Terminer",contacte:"Contacter",ferme:"Fermer",ouvre:"Ouvrir",accompagne:"Accompagner",conduit:"Conduire",aide:"Aider",surveille:"Surveiller",couche:"Coucher",habille:"Habiller",douche:"Doucher",balaie:"Balayer",essuie:"Essuyer",plante:"Planter",inscrit:"Inscrire",renvoie:"Renvoyer",renouvelle:"Renouveler",remplace:"Remplacer",apprend:"Apprendre",revise:"Réviser",regle:"Régler",recolte:"Récolter",demonte:"Démonter",assemble:"Assembler",peint:"Peindre",rachete:"Racheter",etend:"Étendre",demande:"Demander",previent:"Prévenir",loue:"Louer",baigne:"Baigner",seche:"Sécher",recoud:"Recoudre",gere:"Gérer",invite:"Inviter",decore:"Décorer",telecharge:"Télécharger",confirme:"Confirmer",retire:"Retirer",rapporte:"Rapporter",rend:"Rendre",coupe:"Couper",jette:"Jeter",trie:"Trier",poste:"Poster",ecrit:"Écrire"},qr={sortent:"Sortir",font:"Faire",prennent:"Prendre",mettent:"Mettre",vont:"Aller",remplissent:"Remplir",choisissent:"Choisir",finissent:"Finir",descendent:"Descendre",rendent:"Rendre",ecrivent:"Écrire",conduisent:"Conduire",apprennent:"Apprendre",peignent:"Peindre",inscrivent:"Inscrire",etendent:"Étendre"},Pr={sors:"Sortir",fais:"Faire",prends:"Prendre",mets:"Mettre",vais:"Aller",remplis:"Remplir",choisis:"Choisir",finis:"Finir",descends:"Descendre",rends:"Rendre",ecris:"Écrire",conduis:"Conduire",apprends:"Apprendre",peins:"Peindre",inscris:"Inscrire",etends:"Étendre"},ss=e=>e.endsWith("e")&&/er$/.test(ue(ke[e]??""))?ke[e]:void 0,Ka=e=>qr[e]??(e.endsWith("ent")?ss(e.slice(0,-2)):void 0),Za=e=>Pr[e]??ss(e),xr=new Set(Object.values(ke).map(e=>ue(e))),jr=/(?:^|[^a-z])(?:reserver?|louer?|commander?|prevoir|organiser?|inviter?|trouver?|chercher?|prendre (?:un )?(?:rdv|rendez[- ]vous))(?![a-z])/,yr={lunid:"lundi",ludni:"lundi",lundie:"lundi",lundy:"lundi",madri:"mardi",marid:"mardi",mrdi:"mardi",mardie:"mardi",mardy:"mardi",jeuid:"jeudi",jedui:"jeudi",jeudie:"jeudi",juedi:"jeudi",jeudy:"jeudi",aujourdhui:"aujourd’hui",aujourdui:"aujourd’hui"},Xa=["demain","samedi","mercredi","vendredi","dimanche"],kr=e=>e.replace(/[A-Za-zÀ-ÿ]{4,}/g,a=>{let i=ue(a);return i.length!==a.length||W.includes(i)||Xa.includes(i)||["domain","dedain","denain"].includes(i)?a:yr[i]??Xa.find(s=>i[0]===s[0]&&!i.startsWith(s)&&ne(i,s,1)===1)??a}),Oe=/^(?:se |s'|s’)?[a-z]+(?:er|ir|re|oir)(?![a-z])/;function*ia(e,a,i){let s=new RegExp(`(^|[^${a}])(?:${e})`,"g");for(let r=s.exec(i);r;r=s.exec(i)){let t=r[1].length,l=r.index+r[0].length,u=[r[0].slice(t),...r.slice(2)];u.index=r.index+t,u.input=i,s.lastIndex=Math.max(r.index+1,l-1),yield u}}function rs(e,a,i){let s=kr(e.normalize("NFC").replace(/\s+/g," ")),r=ue(s),t=a.maintenant??new Date,l=new Date(t.getFullYear(),t.getMonth(),t.getDate()),u=i==="tache",o={titre:"",jour:null,heure:null,jusqua:null,fin:null,repete:null,habituel:!1,qui:[],lieu:null},f=[],m=(p,n)=>f.some(d=>p<d.a&&n>d.de),g=p=>{for(let n of ia(`(?:${p})(?![a-z0-9])`,"a-z0-9",r))if(!m(n.index,n.index+n[0].length))return n;return null},b=(p,n)=>f.push({de:p.index,a:p.index+p[0].length,par:n}),q=(p,n=!1)=>{let d=(W.indexOf(p)-l.getDay()+7)%7;return I(l,d||(n?0:7))},F=(p,n,d)=>{if(d)return _(d<100?2e3+d:d,p,n);let P=_(l.getFullYear(),p,n);return P&&P>=l?P:_(l.getFullYear()+1,p,n)??P},x=null,X=p=>p?/matin/.test(p)?"matin":/midi$/.test(p)&&!/apres/.test(p)?"midi":/apres|aprem/.test(p)?"aprem":/soir/.test(p)?"soir":null:null,z="(matin|midi|apres[- ]midi|aprem|soir)",Fe={matin:"le matin",midi:"à midi",aprem:"l’après-midi",soir:"le soir"},c=g(`du (?:${Q} )?(\\d{1,2})(?:er)?(?: ${sa})?(?: (\\d{4}))? au (?:${Q} )?(\\d{1,2})(?:er)? ${sa}(?: (\\d{4}))?`);if(c&&!u){let[,,p,n,d,,P,j,y]=c,k=ra(j),w=n?ra(n):k,he=y?_(Number(y),k,Number(P)):F(k,Number(P)),Ie=he&&_(d?Number(d):he.getFullYear()-(w>k?1:0),w,Number(p));Ie&&he&&he>Ie&&(o.jour=L(Ie),o.fin=L(he),b(c))}if(!o.jour&&!u&&(c=g("du (\\d{1,2})/(\\d{1,2}) au (\\d{1,2})/(\\d{1,2})"))){let p=F(Number(c[4])-1,Number(c[3])),n=p&&_(p.getFullYear()-(Number(c[2])>Number(c[4])?1:0),Number(c[2])-1,Number(c[1]));n&&p&&p>n&&(o.jour=L(n),o.fin=L(p),b(c))}if(!o.jour&&!u&&(c=g(`du ${Q} au ${Q}`))){let p=q(c[1],!0),n=(W.indexOf(c[2])-W.indexOf(c[1])+7)%7;n&&(o.jour=L(p),o.fin=L(I(p,n)),b(c))}if(!o.fin){let p="(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?";if(g(`(?:(?:tous les|chaque|le|les) )?${p}(?:,| et| ou) ?(?:le |les )?${p}`))return{...o,titre:es(s)};let d=[[`(?:un|une) ${p} sur deux(?: (?:au )?${z})?|(?:tous|toutes) les (?:deux|2) ${p}`,"2semaines"],["(?:une semaine sur (?:deux|2)|toutes les (?:deux|2) semaines|tous les (?:quinze|15) jours)","2semaines"],[`(?:tous les|chaque) ${p}(?: (?:au )?${z})?`,"semaine"],["(?:tous les jours|chaque jour|quotidien(?:nement)?)","jour"],[`(?:tous les|toutes les|chaque) ${z}s?`,"jour"],["(?:tous les|chaque) week-?ends?","semaine"],["(?:toutes les semaines|chaque semaine)","semaine"],["(?:tous les mois|chaque mois)","mois"],["(?:tous les ans|chaque annee|toutes les annees)","annee"]];if(c=g("(?:(?:tous les|chaque) (\\d{1,2}|1er|premiers?) (?:du|de chaque) mois|le (\\d{1,2}|1er|premier) de chaque mois)"),c){let P=Number.parseInt(c[1]??c[2],10)||1,j=null;for(let y=0;y<3&&!j;y++){let k=new Date(l.getFullYear(),l.getMonth()+y,1),w=P<=31?_(k.getFullYear(),k.getMonth(),P):null;w&&w>=l&&(j=w)}j&&(o.repete="mois",o.jour=L(j),(!u||a.repete)&&b(c))}for(let[P,j]of o.repete?[]:d){if(c=g(P),!c)continue;o.repete=j;let y=c.slice(1).find(w=>w&&W.includes(w));y?o.jour=L(q(y,!0)):/week/.test(c[0])&&(o.jour=L(l.getDay()===0?l:q("samedi",!0)));let k=X(c.slice(1).find(w=>w&&!W.includes(w)));u||(x=k),(!u||a.repete)&&b(c,u&&k?Fe[k]:void 0);break}u&&!a.repete&&(o.repete=null)}let M="(?:(?:pour|avant|d'ici|des) )?",me=!1,T=(p,n,d)=>{if(!(!n||o.jour||me)&&(o.jour=L(n),x=X(d),!/(?:^|[^a-z])(?:de |du |d')$/.test(r.slice(0,p.index)))){if(u&&/^pour /.test(p[0])&&jr.test(r.slice(0,p.index))){o.jour=null,x=null,me=!0;return}u&&x&&L(n)===L(l)||b(p,u&&x?Fe[x]:void 0)}};if(!o.jour&&(c=g(`${M}(?:le )?(?:${Q} )?(?:le )?(\\d{1,2}|1er|premier) ${sa}(?: (\\d{4}))?(?: (?:au )?${z})?`))){let p=F(ra(c[3]),/^(?:1er|premier)$/.test(c[2])?1:Number(c[2]),c[4]?Number(c[4]):void 0);T(c,p,c[5]),p&&c[1]&&W[p.getDay()]!==c[1]&&(o.pasLe=c[1])}if(!o.jour&&(c=g(`${M}(?:(le) |${Q} |le ${Q} )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?`))&&(c[1]||c[2]||c[3]||c[5].length===2)&&Number(c[5])>=1&&Number(c[5])<=12&&T(c,F(Number(c[5])-1,Number(c[4]),c[6]?Number(c[6]):void 0)),!o.jour&&(c=g(`${M}(?:le )?${Q} (\\d{1,2}|1er)(?! ?(?:h|:|/|\\d|heure))(?: (?:au )?${z})?`))){let p=c[2]==="1er"?1:Number(c[2]),n=null;for(let d=0;d<370&&!n;d++){let P=I(l,d);P.getDate()===p&&W[P.getDay()]===c[1]&&(n=P)}n&&n.getTime()-l.getTime()<190*864e5&&T(c,n,c[3])}if(!o.jour&&(c=g(`${M}le (\\d{1,2}|1er)(?= *(?:$|,|a |a$|vers |chez |avec |pour |au |aux |de \\d|-|\\d{1,2} ?h))(?! ?(?:h|:|/|heure))`))){let p=c[1]==="1er"?1:Number(c[1]);if(p>=1&&p<=31){let n=_(l.getFullYear(),l.getMonth(),p);for(let d=1;(!n||n<l)&&d<4;d++)n=_(l.getFullYear(),l.getMonth()+d>11?l.getMonth()+d-12:l.getMonth()+d,p)&&new Date(l.getFullYear(),l.getMonth()+d,p);T(c,n)}}if(!o.jour&&(c=g(`${M}(?:apres[- ]demain)(?: (?:a )?${z})?`))&&T(c,I(l,2),c[1]),!o.jour&&(c=g(`${M}demain(?: (?:a )?${z})?`))&&T(c,I(l,1),c[1]),!o.jour&&(c=g(`${M}(?:aujourd'?hui|auj)(?: (?:a )?${z})?`))&&T(c,l,c[1]),!o.jour&&(c=g("(?:ce (matin|midi|soir)|cet(?:te)? (apres[- ]midi|aprem))"))&&T(c,l,c[1]??c[2]),!o.jour&&(c=g(`dans ${fr} (jours?|semaines?|mois)`))){let p=/^j/.test(c[2])&&(Le(c[1])===15||Le(c[1])===8)?Le(c[1])-1:Le(c[1]),n=/^j/.test(c[2])?I(l,p):/^s/.test(c[2])?I(l,7*p):(()=>{let d=new Date(l.getFullYear(),l.getMonth()+p,1);return new Date(d.getFullYear(),d.getMonth(),Math.min(l.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))})();p>0&&p<=400&&T(c,n)}if(!o.jour&&(c=g(`${M}(?:(?:le |ce )?week-?end prochain|(?:le )?prochain week-?end)`))&&T(c,I(l,(l.getDay()===0?6:6-l.getDay())+(l.getDay()===0?0:7))),!o.jour&&(c=g(`${M}ce week-?end`))&&T(c,l.getDay()===0||l.getDay()===6?l:I(l,6-l.getDay())),!o.jour&&(c=g(`${M}(?:(ce|le) )?${Q}(?![- ]gras)(?: (prochain|qui vient|en huit|de la semaine prochaine))?(?: (?:a )?${z})?`))){let p=I(l,7-(l.getDay()+6)%7),n=c[3]==="en huit"?I(q(c[2]),7):c[3]==="de la semaine prochaine"?I(p,(W.indexOf(c[2])+6)%7):q(c[2],c[1]==="ce");o.habituel=c[1]==="le"&&!c[3],T(c,n,c[4])}let ge=(p,n,d)=>{if(p>23||n>59)return null;let P=(d==="soir"||d==="aprem")&&p>=1&&p<12?p+12:p;return`${ye(P)}:${ye(n)}`},re="(\\d{1,2}) ?(?:h|heures?|:) ?(\\d{2})?",Ae="(?: (?:du |de l'|l')?(matin|soir|apres[- ]midi|aprem))?";if(c=g(`(?:de |entre )?${re} ?(?:a|-|et|jusqu'a) ?${re}`),c&&!m(c.index,c.index+c[0].length)){let p=ge(Number(c[1]),Number(c[2]??0),x),n=ge(Number(c[3]),Number(c[4]??0),x);p&&n&&n>p&&(o.heure=p,o.jusqua=n,u||b(c))}if(!o.heure){let p=`((?:a|vers|pour|des|a partir de) )?(\\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h|(?: heures?)|:(?=\\d)) ?(\\d{2}(?!\\d)|et demie?|et quart|moins le quart)?${Ae}(?![a-z0-9])`;for(let n of ia(p,"a-z0-9:",r)){if(m(n.index,n.index+n[0].length))continue;let d=r.slice(0,n.index),P=r.slice(n.index+n[0].length);if(/(?:pendant|duree|dure|durant|dans|toutes les|en|environ|moins de|plus de)\s*$/.test(d)||/^ (?:de|d'|par|avant|apres)(?![a-z])|^ d'/.test(P)||!n[1]&&!n[4]&&(!/^\d/.test(n[2])||Number(n[2])<7&&!n[3]))continue;let j=/^\d/.test(n[2])?Number(n[2]):na[n[2]],y=0;n[3]==="et quart"?y=15:n[3]?.startsWith("et demi")?y=30:n[3]==="moins le quart"?(j-=1,y=45):n[3]&&(y=Number(n[3]));let k=X(n[4])??x,w=ge(j,y,k);if(w){o.heure=w,u||b(n);break}}}if(!o.heure&&(c=g("(?:a |vers |pour )(midi|minuit)( et demie?)?"))&&(o.heure=c[1]==="midi"?c[2]?"12:30":"12:00":c[2]?"00:30":"00:00",u||b(c)),!o.heure&&x&&!u){let p={matin:9,midi:12,aprem:15,soir:19}[x];o.heure=`${ye(o.jour===L(l)&&p<=t.getHours()?Math.min(23,t.getHours()+1):p)}:00`}if(!o.jour&&!u){let p=Ya(r,l);p&&(o.jour=L(p))}let ie=[];if(!u)for(let p of[...a.endroits??[]].sort((n,d)=>d.nom.length-n.nom.length)){let n=ue(p.nom).trim();if(n.length<3)continue;let d=g(/^(?:chez|a|au|a la) /.test(n)?$e(n):`(?:a la|a l'|a|au|aux|chez|dans) ?${$e(n)}`);if(d){o.lieu=p,ie.push({de:d.index,a:d.index+d[0].length});break}}let te=vr(a.membres),V=`(${te.map(p=>$e(p.nom)).join("|")}|moi)`,S=p=>p==="moi"?a.moi:te.find(n=>n.nom===p)?.id,ee=(p,n)=>!br.has(n)||s[p]!==r[p],R=0,Ve="";if(u){let p=`${V}(?:(?:, ?| et )${V})?`,n=new RegExp(`^ ?@?${p}(?: ?: ?| doi(?:t|s|vent) | devra(?:it)? | peu(?:t|x) |, ?| va )`).exec(r);if(n&&ee(0,n[1])){let P=r.slice(n[0].length),j=Oe.test(P),y=/ va $/.test(n[0]);(/: ?$/.test(n[0])||j||y)&&(o.qui=[n[1],n[2]].filter(Boolean).map(k=>S(k)).filter(Boolean),R=n[0].length,y&&!j&&(Ve="Aller "))}let d=(P,j,y="")=>{o.qui=P.filter(k=>!!k).map(k=>S(k)).filter(Boolean),R=j[0].length,Ve=y};!R&&(n=new RegExp(`^ ?${V} ([a-z]+) (?=[a-z])`).exec(r))&&ke[n[2]]&&n[1]!=="moi"&&ee(0,n[1])&&d([n[1]],n,`${ke[n[2]]} `),!R&&(n=new RegExp(`^ ?@${p} (?=[a-z])`).exec(r))&&d([n[1],n[2]],n),!R&&(n=new RegExp(`^ ?${V},? (?:est[- ]ce que )?(?:tu (?:peux|pourrais|dois|devrais|veux bien)|(?:peux|pourrais)[- ]tu) (?=[a-z])`).exec(r))&&n[1]!=="moi"&&Oe.test(r.slice(n[0].length))&&d([n[1]],n),!R&&(n=new RegExp(`^ ?${V}(?:, ?| et )${V} ([a-z]+) (?=[a-z])`).exec(r))&&Ka(n[3])&&d([n[1],n[2]],n,`${Ka(n[3])} `),!R&&(n=new RegExp(`^ ?${p} (?=([a-z]+) [a-z])`).exec(r))&&n[1]!=="moi"&&xr.has(n[3])&&ee(0,n[1])&&d([n[1],n[2]],n),!R&&(n=new RegExp(`^ ?${V} s'occupe (?=(?:de|du|des) |d')`).exec(r))&&ee(0,n[1])&&d([n[1]],n,"S’occuper "),!R&&(n=new RegExp(`^ ?${V} (?:ne )?(?:doit|dois) pas (?=[a-z]+(?:er|ir|re) )`).exec(r))&&ee(0,n[1])&&d([n[1]],n,"Ne pas "),!R&&(n=/^ ?(?:je |j')([a-z]+) (?=[a-z])/.exec(r))&&Za(n[1])&&d(["moi"],n,`${Za(n[1])} `),!R&&(n=/^ ?je m'occupe (?=(?:de|du|des) |d')/.exec(r))&&d(["moi"],n,"S’occuper "),!R&&(n=/^ ?(?:je dois|j'ai a|rappelle[- ]moi (?:de |d')) ?/.exec(r))&&Oe.test(r.slice(n[0].length))?(o.qui=[a.moi],R=n[0].length):!R&&(n=/^ ?(?:il faut|faut|il faudra|il faudrait|on doit|nous devons|(?:ne )?(?:pas )?oublier (?:de |d')|n'oubli(?:e|ons|ez) pas (?:de |d')|pense[rz]? a) ?/.exec(r))&&Oe.test(r.slice(n[0].length))&&(R=n[0].length),!o.qui.length&&(n=new RegExp(`(?: par(?![a-z0-9])| ?-| ?—|,)? ?[(@]?${V}\\)? ?$`).exec(r))&&n.index>0&&/^(?: par|.*[(@]| ?[-—])/.test(n[0])&&ee(n.index+n[0].indexOf(n[1]),n[1])&&(o.qui=[S(n[1])],f.push({de:n.index,a:r.length}))}else if(!/(?:^|[^a-z])(?:anniv|anniversaire|cadeaux?|bapteme|mariage|communion|naissance|fete (?:de|des) )/.test(r)&&!/(?:^|[^a-z])(?:tous(?! les)|toutes(?! les)|en famille|toute la famille|tout le monde)(?![a-z])/.test(r)){let p=[],n=!1;for(let d of te)for(let P of ia(`${$e(d.nom)}(?![a-z0-9])`,"a-z0-9",r)){let[j,y]=[P.index,P.index+d.nom.length];m(j,y)||ie.some(k=>j<k.a&&y>k.de)||/(?:chez|maison de|ecole de|bureau de) $/.test(r.slice(0,j))||!ee(j,d.nom)||(ie.push({de:j,a:y}),p.some(k=>k.id===d.id)||p.push({id:d.id,place:j}),/avec (?:[a-z ,]+ et |[a-z]+, ?)?$/.test(r.slice(0,j))&&(n=!0))}o.qui=p.sort((d,P)=>d.place-P.place).map(d=>d.id),n&&o.qui.length&&!o.qui.includes(a.moi)&&p.every(d=>/avec/.test(r.slice(0,d.place)))&&(o.qui=[a.moi,...o.qui]),!o.qui.includes(a.moi)&&o.qui.length&&g("(?:et|avec|pour) moi")&&(o.qui=[a.moi,...o.qui])}let fe="",be=R;for(let p of f.sort((n,d)=>n.de-d.de))p.a<=be||(fe+=`${s.slice(be,Math.max(be,p.de))} ${p.par??""} `,be=p.a);return fe+=s.slice(be),u&&R&&(fe=fe.replace(/[\s,]*(?:stp|svp|s['’]il te pla[iî]t|merci)?[\s?!]*$/i,"")),o.titre=es(Ve+fe),o}function es(e){let a=e.replace(/\s+/g," ").replace(/\s+([,.])/g,"$1").trim();for(let i=0;i<4;i++)a=a.replace(/[\s,;:·\-–—]+$/,"").replace(/^[\s,;:·\-–—.]+/,"").replace(/(?:^|\s)(?:à|a|le|la|les|de|du|des|pour|vers|et|dès|avant)$/i,"").replace(/^(?:à|le|et|pour|vers|dès|avant)\s+(?=\S)/i,s=>/^(?:le|pour)/i.test(s)&&!/^(?:le|pour)\s+$/i.test(e)?s:"").trim();return a?a.charAt(0).toUpperCase()+a.slice(1):""}var Cr=new Set(["de","du","des","la","le","les","l","d","a","au","aux","chez","pour","avec","et","en","un","une","rdv","rendez","vous","the","s","sa","son","ma","mon","mes","ses"]),ta=e=>[...new Set(E(e).split(" ").filter(a=>a&&!Cr.has(a)))].sort();function oa(e,a){let i=ta(e),s=ta(a);return i.length>0&&i.length===s.length&&i.every(r=>s.some(t=>t===r||qa(t,r)))}function is(e,a){return ta(e).some(i=>i.length>=4)?a.filter(i=>i.kind!=="anniversaire"&&oa(i.title,e)).sort((i,s)=>s.starts_at.localeCompare(i.starts_at))[0]??null:null}var ts=`
+
+# Q01 | Pâtes bolognaise | quotidien | pers | 1-12 | 🍝 | bolognaise, bolo, spaghetti bolognaise, spaghettis bolognaise |  | italie
+Spaghetti 100 g
+Viande hachée 100 g
+Tomates concassées 100 g
+Oignons 0.25 pce
+Carottes 0.25 pce
+Ail 0.5 gousse
+Parmesan 10 g
+Huile d’olive 5 ml P
+Herbes de Provence P
+Sel P
+Poivre P
+
+# Q02 | Carbonara | quotidien | pers | 1-12 | 🍝 | pates carbonara, spaghetti carbonara, carbo |  | italie
+Pâtes 100 g
+Lardons 50 g
+Œufs 1 pce B
+Parmesan 20 g
+Poivre P
+
+# Q03 | Gratin de pâtes au jambon | quotidien | pers | 1-12 | 🧀 | gratin de pates, pates au jambon
+Pâtes 90 g
+Jambon 1 tranche
+Crème fraîche 5 cl
+Fromage râpé 40 g
+Lait 5 cl B
+Beurre 5 g B
+Muscade P
+
+# Q04 | Hachis parmentier | quotidien | pers | 1-12 | 🥔 | parmentier, hachis |  | france
+Pommes de terre 250 g
+Viande hachée 125 g
+Oignons 0.25 pce
+Fromage râpé 20 g
+Lait 5 cl B
+Beurre 10 g B
+Muscade P
+Sel P
+Poivre P
+
+# Q05 | Quiche lorraine | quotidien | plat:6 | 1-12 | 🥧 | quiche |  | france
+Pâte brisée 1 rouleau
+Lardons 200 g
+Œufs 3 pce B
+Crème fraîche 20 cl
+Lait 10 cl B
+Muscade P
+Sel P
+Poivre P
+
+# Q06 | Croque-monsieur | quotidien | pers | 1-12 | 🥪 | croque monsieur, croques, croque |  | france
+Pain de mie 4 tranche
+Jambon 1 tranche
+Fromage râpé 40 g
+Salade 40 g
+Beurre 10 g B
+
+# Q07 | Omelette aux champignons | quotidien | pers | 1-12 | 🍳 | omelette
+Œufs 2.5 pce B
+Champignons de Paris 60 g
+Ciboulette 0.1 botte
+Salade 40 g
+Beurre 5 g B
+Sel P
+Poivre P
+
+# Q08 | Poulet rôti et pommes de terre | quotidien | pers | 1-12 | 🍗 | poulet roti, poulet du dimanche
+Poulet entier 0.25 pce
+Pommes de terre 250 g
+Ail 1 gousse
+Beurre 10 g B
+Thym P
+Huile P
+
+# Q09 | Poulet au curry et riz | quotidien | pers | 1-12 | 🍛 | poulet curry, curry de poulet, poulet coco |  | inde
+Blanc de poulet 130 g
+Lait de coco 10 cl
+Riz basmati 70 g
+Oignons 0.25 pce
+Curry 1 cac P
+Huile P
+
+# Q10 | Chili con carne | quotidien | pers | 1-12 | 🌶️ | chili |  | mexique
+Viande hachée 125 g
+Haricots rouges 75 g
+Maïs 50 g
+Tomates concassées 150 g
+Oignons 0.25 pce
+Poivrons 0.25 pce
+Riz 70 g
+Cumin P
+Piment P
+Huile P
+
+# Q11 | Lasagnes bolognaise | quotidien | plat:6 | 1-12 | 🍝 | lasagne, lasagnes |  | italie
+Lasagnes 250 g
+Viande hachée 600 g
+Tomates concassées 800 g
+Oignons 1 pce
+Carottes 1 pce
+Fromage râpé 150 g
+Lait 75 cl B
+Beurre 50 g B
+Farine 50 g P
+Muscade P
+
+# Q12 | Risotto aux champignons | quotidien | pers | 1-12 | 🍚 | risotto |  | italie
+Riz arborio 80 g
+Champignons de Paris 100 g
+Échalotes 0.5 pce
+Vin blanc 3 cl
+Parmesan 20 g
+Beurre 10 g B
+Bouillon de volaille P
+
+# Q13 | Riz cantonais | quotidien | pers | 1-12 | 🍚 | riz cantonnais |  | chine
+Riz 75 g
+Œufs 1 pce B
+Jambon 0.5 tranche
+Petits pois surgelés 40 g
+Oignons 0.25 pce
+Sauce soja P
+Huile P
+
+# Q14 | Saumon en papillote et riz | quotidien | pers | 1-12 | 🐟 | saumon papillote, papillote
+Saumon 1 pce H
+Courgettes 0.5 pce
+Citrons 0.25 pce
+Riz 70 g
+Aneth P
+Huile d’olive P
+
+# Q15 | Poisson pané maison et purée | quotidien | pers | 1-12 | 🐟 | poisson pane, poisson puree
+Colin 130 g
+Pommes de terre 250 g
+Citrons 0.25 pce
+Œufs 0.5 pce B
+Lait 5 cl B
+Beurre 10 g B
+Chapelure 20 g P
+Farine P
+
+# Q16 | Soupe de légumes | quotidien | pers | 10-4 | 🥣 | soupe, soupe maison, potage
+Poireaux 0.5 pce
+Carottes 1 pce
+Pommes de terre 1 pce
+Oignons 0.25 pce
+Crème fraîche 2 cl
+Bouillon de légumes P
+
+# Q17 | Velouté de potiron | quotidien | pers | 10-12 | 🥣 | veloute, soupe de potiron, veloute potiron | halloween
+Potiron 300 g
+Pommes de terre 0.5 pce
+Oignons 0.25 pce
+Crème fraîche 3 cl
+Bouillon de légumes P
+Muscade P
+
+# Q18 | Salade niçoise | quotidien | pers | 5-9 | 🥗 | nicoise
+Salade 50 g
+Tomates 1 pce
+Thon 50 g
+Haricots verts 50 g
+Poivrons 0.25 pce
+Olives 15 g
+Œufs 1 pce B
+Huile d’olive P
+Vinaigre P
+
+# Q19 | Taboulé | quotidien | pers | 5-9 | 🥗 | taboule
+Semoule 60 g
+Tomates 1 pce
+Concombre 0.25 pce
+Menthe 0.2 botte
+Persil 0.2 botte
+Citrons 0.5 pce
+Oignon rouge 0.25 pce
+Huile d’olive P
+
+# Q20 | Tarte à la tomate | quotidien | plat:6 | 6-9 | 🍅 | tarte tomate, tarte a la tomate moutarde
+Pâte brisée 1 rouleau
+Tomates 5 pce
+Fromage râpé 100 g
+Moutarde P
+Herbes de Provence P
+Huile P
+
+# Q21 | Wraps poulet-crudités | quotidien | pers | 4-9 | 🌯 | wrap, wraps
+Tortillas 2 pce
+Blanc de poulet 100 g
+Salade 20 g
+Tomates 0.5 pce
+Fromage frais 30 g
+Épices tex-mex P
+Huile P
+
+# Q22 | Tacos au bœuf | quotidien | pers | 1-12 | 🌮 | tacos, taco |  | mexique
+Tortillas 3 pce
+Viande hachée 100 g
+Tomates 0.5 pce
+Salade 20 g
+Fromage râpé 30 g
+Crème fraîche 2 cl
+Épices tex-mex P
+Huile P
+
+# Q23 | Burgers maison et frites | quotidien | pers | 1-12 | 🍔 | burger, burgers, hamburger, burger maison | anniversaire | usa
+Pains burger 1 pce H
+Steak haché 1 pce H
+Cheddar 1 tranche
+Tomates 0.25 pce
+Salade 10 g
+Oignons 0.25 pce
+Frites 200 g
+Ketchup P
+
+# Q24 | Pizza maison jambon-champignons | quotidien | pers | 1-12 | 🍕 | pizza maison, pizzas maison, soiree pizza, pizza reine | anniversaire | italie
+Pâte à pizza 0.5 rouleau
+Sauce tomate 50 g
+Mozzarella 0.5 boule
+Jambon 1 tranche
+Champignons de Paris 40 g
+Origan P
+Huile d’olive P
+
+# Q25 | Gratin dauphinois | quotidien | pers | 1-12 | 🥔 | gratin, dauphinois |  | france
+Pommes de terre 250 g
+Crème fraîche 5 cl
+Ail 0.25 gousse
+Lait 10 cl B
+Beurre 5 g B
+Muscade P
+
+# Q26 | Endives au jambon | quotidien | pers | 10-4 | 🥬 | endives jambon, chicons au gratin |  | belgique
+Endives 2 pce
+Jambon 2 tranche
+Fromage râpé 25 g
+Lait 15 cl B
+Beurre 10 g B
+Farine 10 g P
+Muscade P
+
+# Q27 | Lentilles-saucisses | quotidien | pers | 10-4 | 🍲 | lentilles saucisse, petit sale
+Lentilles 70 g
+Saucisses de Toulouse 1 pce H
+Lardons 25 g
+Carottes 0.5 pce
+Oignons 0.25 pce
+Bouquet garni P
+Bouillon de légumes P
+
+# Q28 | Cake salé jambon-olives | quotidien | plat:8 | 1-12 | 🍞 | cake sale, cake jambon olives
+Dés de jambon 150 g
+Olives 75 g
+Fromage râpé 100 g
+Œufs 3 pce B
+Lait 12 cl B
+Farine 150 g P
+Levure chimique P
+Huile P
+
+# Q29 | Galettes complètes | quotidien | pers | 1-12 | 🍳 | galette complete, galettes, galettes bretonnes, galette de sarrasin | chandeleur | france
+Farine de sarrasin 50 g
+Jambon 2 tranche
+Fromage râpé 40 g
+Œufs 2 pce B
+Beurre 10 g B
+Gros sel P
+
+# W01 | Couscous poulet-merguez | weekend | pers | 1-12 | 🍲 | couscous |  | maroc,algerie,tunisie
+Semoule 80 g
+Cuisses de poulet 1 pce H
+Merguez 2 pce
+Carottes 1 pce
+Courgettes 0.5 pce
+Navets 0.5 pce
+Pois chiches 50 g
+Oignons 0.25 pce
+Tomates concassées 50 g
+Ras el hanout P
+Bouillon de volaille P
+
+# W02 | Tajine poulet, citron et olives | weekend | pers | 1-12 | 🍋 | tajine, tagine |  | maroc
+Cuisses de poulet 1 pce H
+Oignons 0.5 pce
+Citron confit 0.25 pce
+Olives 25 g
+Semoule 70 g
+Gingembre P
+Curcuma P
+Huile d’olive P
+
+# W03 | Blanquette de veau | weekend | pers | 1-12 | 🍲 | blanquette |  | france
+Veau blanquette 200 g
+Carottes 0.5 pce
+Champignons de Paris 40 g
+Oignons 0.25 pce
+Crème fraîche 3.5 cl
+Citrons 0.1 pce
+Riz 70 g
+Beurre 7 g B
+Œufs 0.2 pce B
+Farine P
+Bouquet garni P
+Fond de veau P
+
+# W04 | Bœuf bourguignon | weekend | pers | 10-3 | 🍲 | bourguignon, boeuf bourguignon |  | france
+Bœuf bourguignon 200 g
+Vin rouge 12.5 cl
+Lardons 25 g
+Champignons de Paris 40 g
+Carottes 0.5 pce
+Oignons 0.33 pce
+Ail 0.5 gousse
+Pommes de terre 200 g
+Farine P
+Bouquet garni P
+Bouillon de bœuf P
+
+# W05 | Pot-au-feu | weekend | pers | 10-3 | 🍲 | pot au feu |  | france
+Plat de côtes 250 g
+Os à moelle 0.5 pce
+Carottes 1.5 pce
+Poireaux 0.5 pce
+Navets 0.5 pce
+Pommes de terre 200 g
+Oignons 0.25 pce
+Bouquet garni P
+Gros sel P
+Moutarde P
+Cornichons P
+
+# W06 | Bœuf carottes | weekend | pers | 10-4 | 🥕 | boeuf carotte, boeuf aux carottes
+Bœuf bourguignon 180 g
+Carottes 250 g
+Oignons 0.25 pce
+Vin blanc 5 cl
+Bouillon de bœuf P
+Thym P
+Laurier P
+
+# W07 | Tartiflette | weekend | pers | 11-3 | 🧀 | tartiflette |  | france
+Pommes de terre 250 g
+Reblochon 0.25 pce
+Lardons 50 g
+Oignons 0.5 pce
+Vin blanc 2.5 cl
+Poivre P
+
+# W08 | Raclette | weekend | pers | 11-3 | 🧀 | raclette, soiree raclette | nouvelan | france
+Fromage à raclette 200 g
+Pommes de terre 250 g
+Jambon cru 2 tranche
+Jambon 2 tranche
+Rosette 50 g
+Cornichons 30 g
+Salade 40 g
+
+# W09 | Fondue savoyarde | weekend | pers | 11-3 | 🫕 | fondue, fondue savoyarde | nouvelan | france
+Fromage à fondue 220 g
+Baguette 0.5 pce
+Vin blanc 10 cl
+Ail 0.25 gousse
+Kirsch P
+Fécule de maïs P
+
+# W10 | Choucroute garnie | weekend | pers | 10-3 | 🥬 | choucroute |  | france,allemagne
+Choucroute 300 g
+Saucisses de Strasbourg 1 pce
+Saucisses de Montbéliard 0.5 pce
+Lard 80 g
+Pommes de terre 250 g
+Vin blanc 5 cl
+Baies de genièvre P
+Moutarde P
+
+# W11 | Moules-frites | weekend | pers | 7-1 | 🦪 | moules frites, moules marinieres, moules |  | belgique
+Moules 700 g
+Frites 200 g
+Échalotes 0.5 pce
+Vin blanc 5 cl
+Persil 0.1 botte
+Beurre 10 g B
+
+# W12 | Paella | weekend | pers | 5-9 | 🥘 | paella |  | espagne
+Riz rond 100 g
+Cuisses de poulet 100 g
+Chorizo 25 g
+Crevettes 60 g
+Moules 100 g
+Encornets 40 g
+Poivrons 0.25 pce
+Petits pois surgelés 25 g
+Tomates 0.5 pce
+Oignons 0.25 pce
+Bouillon de volaille P
+Safran P
+Huile d’olive P
+
+# W13 | Cassoulet | weekend | pers | 10-3 | 🫘 | cassoulet |  | france
+Haricots blancs 80 g
+Saucisses de Toulouse 1 pce H
+Confit de canard 0.5 pce
+Poitrine de porc 40 g
+Tomates concassées 30 g
+Oignons 0.25 pce
+Ail 1 gousse
+Bouquet garni P
+
+# D01 | Crêpes | dessert | plat:5 | 1-12 | 🥞 | crepe, crepes, chandeleur, soiree crepes, pate a crepes | chandeleur,mardigras | france
+Lait 60 cl
+Beurre 50 g
+Œufs 3 pce B
+Farine 300 g P
+Sucre P
+Huile P
+Sucre vanillé P
+Fleur d’oranger P
+Rhum P
+
+# D02 | Gaufres | dessert | plat:5 | 1-12 | 🧇 | gaufre | mardigras,chandeleur | belgique
+Lait 50 cl
+Beurre 100 g
+Œufs 3 pce B
+Farine 250 g P
+Sucre 50 g P
+Levure chimique P
+Sucre vanillé P
+Extrait de vanille P
+
+# D03 | Gâteau au chocolat | dessert | plat:8 | 1-12 | 🍫 | gateau chocolat, fondant au chocolat, moelleux au chocolat | anniversaire
+Chocolat pâtissier 200 g
+Beurre 125 g
+Œufs 4 pce
+Sucre 125 g P
+Farine 50 g P
+Sucre vanillé P
+
+# D04 | Gâteau au yaourt | dessert | plat:8 | 1-12 | 🍰 | gateau yaourt | anniversaire
+Yaourt nature 1 pot
+Œufs 3 pce B
+Sucre 200 g P
+Farine 255 g P
+Huile P
+Levure chimique P
+Sucre vanillé P
+Extrait de vanille P
+
+# D05 | Cookies | dessert | plat:10 | 1-12 | 🍪 | cookie | halloween | usa
+Beurre 125 g
+Pépites de chocolat 150 g
+Œufs 1 pce B
+Farine 250 g P
+Cassonade 125 g P
+Levure chimique P
+Sel P
+Extrait de vanille P
+
+# D06 | Crumble aux pommes | dessert | plat:6 | 9-4 | 🍏 | crumble
+Pommes 6 pce
+Beurre 100 g
+Farine 150 g P
+Cassonade 100 g P
+Cannelle P
+Sucre vanillé P
+
+# D07 | Tarte aux pommes | dessert | plat:8 | 9-4 | 🥧 | tarte pommes |  | france
+Pâte brisée 1 rouleau
+Pommes 5 pce
+Beurre 20 g B
+Sucre 40 g P
+Sucre vanillé P
+Cannelle P
+
+# D08 | Tiramisu | dessert | plat:6 | 1-12 | 🍰 | tiramisu | saintvalentin,parents | italie
+Mascarpone 250 g
+Biscuits cuillère 24 pce
+Œufs 3 pce B
+Sucre 75 g P
+Café P
+Cacao P
+Sucre vanillé P
+Amaretto P
+
+# D09 | Mousse au chocolat | dessert | plat:6 | 1-12 | 🍫 | mousse chocolat | saintvalentin | france
+Chocolat pâtissier 200 g
+Œufs 6 pce
+Sucre P
+Sel P
+
+# D10 | Riz au lait | dessert | plat:6 | 1-12 | 🍚 | riz au lait
+Riz rond 100 g
+Lait 100 cl
+Sucre 80 g P
+Vanille 1 pce P
+Cannelle P
+
+# D11 | Pancakes | dessert | plat:4 | 1-12 | 🥞 | pancake | chandeleur,parents | usa
+Lait 30 cl
+Beurre 40 g
+Sirop d’érable
+Œufs 2 pce B
+Farine 250 g P
+Sucre 30 g P
+Levure chimique P
+Extrait de vanille P
+
+# D12 | Galette des rois | dessert | plat:8 | 1 | 👑 | galette, galette frangipane, epiphanie | epiphanie | france
+Pâte feuilletée 2 rouleau
+Poudre d’amande 125 g
+Beurre 75 g
+Œufs 3 pce
+Sucre 100 g P
+Extrait d’amande amère P
+Rhum P
+Fève des rois P
+
+# D13 | Clafoutis aux cerises | dessert | plat:6 | 6-7 | 🍒 | clafoutis |  | france
+Cerises 500 g
+Lait 40 cl
+Œufs 3 pce B
+Beurre 10 g B
+Sucre 100 g P
+Farine 80 g P
+Sucre vanillé P
+Kirsch P
+
+# F01 | Chapon aux marrons | fete | pers | 12 | 🎄 | chapon, dinde aux marrons, repas de noel, noel | noel | france
+Chapon 450 g
+Marrons 80 g
+Chair à saucisse 50 g
+Échalotes 0.25 pce
+Beurre 10 g B
+Bouillon de volaille P
+
+# F02 | Bûche au chocolat | fete | plat:8 | 12 | 🎄 | buche, buche de noel | noel | france
+Chocolat pâtissier 200 g
+Crème liquide 40 cl
+Œufs 4 pce
+Sucre 120 g P
+Farine 100 g P
+Cacao P
+Extrait de vanille P
+
+# F03 | Gigot d’agneau et flageolets | fete | pers | 3-4 | 🐣 | gigot, paques, repas de paques | paques
+Gigot d’agneau 300 g
+Flageolets 100 g
+Ail 1 gousse
+Beurre 10 g B
+Romarin P
+Thym P
+
+# F04 | Brunch | fete | pers | 1-12 | 🥐 | brunch | paques,parents
+Œufs 2 pce B
+Bacon 2 tranche
+Pain 2 tranche
+Croissant 1 pce
+Avocat 0.5 pce
+Jus d’orange 20 cl
+Fruits rouges 80 g
+Beurre 10 g B
+Citrons 0.25 pce
+
+# F05 | Apéro dînatoire | fete | pers | 1-12 | 🥂 | apero, apero dinatoire, aperitif | nouvelan,anniversaire
+Chips 30 g
+Tomates cerises 60 g
+Carottes 40 g
+Concombre 0.2 pce
+Houmous 40 g
+Saucisson 30 g
+Comté 50 g
+Pâte feuilletée 0.25 rouleau
+Baguette 0.25 pce
+
+# F06 | Goûter d’anniversaire | fete | pers | 1-12 | 🎂 | anniversaire, gouter d anniversaire, anniv | anniversaire,halloween
+Chocolat pâtissier 25 g
+Beurre 16 g
+Œufs 0.5 pce
+Bonbons 40 g
+Chips 20 g
+Jus de fruits 20 cl
+Raisin 60 g
+Bougies d’anniversaire
+
+# E01 | Foie gras et pain d’épices | entree | pers | 12-1 | 🍞 | foie gras | noel,nouvelan
+Foie gras 50 g
+Pain d’épices 30 g
+Confit d’oignons 15 g
+Fleur de sel P
+
+# E02 | Huîtres | entree | pers | 9-4 | 🦪 | huitres, plateau d huitres | noel,nouvelan
+Huîtres 6 pce
+Citrons 0.25 pce
+Échalotes 0.25 pce
+Pain de seigle 1 tranche
+Beurre 10 g B
+Vinaigre P
+
+# E03 | Saumon fumé et blinis | entree | pers | 1-12 | 🐟 | blinis saumon, saumon blinis | noel,nouvelan,paques
+Saumon fumé 50 g
+Blinis 3 pce
+Crème fraîche 3 cl
+Citrons 0.25 pce
+Aneth P
+
+# E04 | Verrines avocat-crevettes | entree | pers | 1-12 | 🥑 | verrines, verrine, avocat crevettes | nouvelan,anniversaire
+Avocat 0.5 pce
+Crevettes 60 g
+Citron vert 0.25 pce
+Tomates cerises 40 g
+Crème fraîche 2 cl
+Ciboulette P
+
+# E05 | Toasts de fête | entree | pers | 12-1 | 🥂 | toasts, canapes, petits fours sales | noel,nouvelan
+Pain de mie 2 tranche
+Saumon fumé 20 g
+Fromage frais 25 g
+Tarama 20 g
+Concombre 0.1 pce
+Ciboulette P
+
+# E06 | Gougères au comté | entree | plat:6 | 1-12 | 🧀 | gougere, gougeres | noel,nouvelan | france
+Comté 75 g
+Beurre 60 g
+Œufs 2 pce B
+Lait 12 cl B
+Farine 75 g P
+Muscade P
+
+# E07 | Feuilletés aux saucisses | entree | plat:6 | 1-12 | 🥐 | feuilletes saucisse, mini friands, friands | anniversaire,nouvelan
+Pâte feuilletée 1 rouleau
+Saucisses de Strasbourg 4 pce
+Œufs 1 pce B
+Moutarde P
+
+# E08 | Œufs mimosa | entree | pers | 3-9 | 🥚 | oeufs mimosa | paques,parents
+Œufs 1.5 pce
+Salade 20 g
+Mayonnaise P
+Persil P
+
+# E09 | Velouté de châtaignes | entree | pers | 11-1 | 🌰 | veloute chataigne, soupe de chataignes, veloute de marrons | noel
+Marrons 80 g
+Crème liquide 3 cl
+Oignons 0.25 pce
+Beurre 10 g B
+Bouillon de volaille P
+
+# E10 | Salade de chèvre chaud | entree | pers | 1-12 | 🥗 | chevre chaud, salade chevre | parents
+Chèvre 40 g
+Baguette 0.25 pce
+Salade 50 g
+Noix 15 g
+Miel P
+Huile d’olive P
+Vinaigre P
+
+# E11 | Champignons farcis | entree | pers | 9-3 | 🍄 | champignons farcis, champignon farci, champignons farcis apero, farcis | noel,nouvelan | france
+Champignons de Paris 100 g
+Chair à saucisse 40 g
+Échalotes 0.25 pce
+Ail 0.5 gousse
+Fromage râpé 10 g
+Persil P
+Chapelure P
+Huile d’olive P
+
+# Q30 | Gratin de courgettes | quotidien | pers | 6-9 | 🥒 | gratin courgette, gratin de courgette
+Courgettes 1 pce
+Crème fraîche 5 cl
+Fromage râpé 30 g
+Œufs 0.5 pce B
+Ail 0.5 gousse
+
+# Q31 | Gnocchis crème et lardons | quotidien | pers | 1-12 | 🥟 | gnocchis, gnocchi |  | italie
+Gnocchis 125 g
+Lardons 50 g
+Crème fraîche 5 cl
+Fromage râpé 20 g
+Oignons 0.25 pce
+Huile P
+
+# Q32 | Dahl de lentilles corail | quotidien | pers | 1-12 | 🍛 | dahl, dal, lentilles corail
+Lentilles corail 75 g
+Lait de coco 10 cl
+Tomates concassées 100 g
+Oignons 0.25 pce
+Ail 0.5 gousse
+Riz 60 g
+Curry P
+Gingembre P
+Huile P
+
+# Q33 | Nuggets de poulet maison | quotidien | pers | 1-12 | 🍗 | nuggets, croquettes de poulet
+Blanc de poulet 125 g
+Pommes de terre 200 g
+Chapelure 30 g
+Œufs 0.5 pce B
+Farine P
+Huile de tournesol P
+
+# Q34 | Pâtes au saumon | quotidien | pers | 1-12 | 🍝 | pates saumon, tagliatelles saumon, pates au saumon
+Pâtes 100 g
+Saumon 0.5 pce
+Crème fraîche 5 cl
+Citrons 0.25 pce
+Aneth P
+
+# Q35 | Ratatouille | quotidien | pers | 6-9 | 🍆 | ratatouille |  | france
+Courgettes 0.5 pce
+Aubergines 0.5 pce
+Poivrons 0.5 pce
+Tomates 1 pce
+Oignons 0.5 pce
+Ail 1 gousse
+Herbes de Provence P
+Huile d’olive P
+
+# Q36 | Salade de pâtes | quotidien | pers | 5-9 | 🥗 | salade pates, pates froides, salade de pates
+Pâtes 80 g
+Tomates cerises 60 g
+Mozzarella 30 g
+Jambon 1 tranche
+Maïs 40 g
+Basilic P
+Huile d’olive P
+Vinaigre P
+
+# Q37 | Pâtes au pesto | quotidien | pers | 1-12 | 🌿 | pesto, pates pesto, pates au pesto |  | italie
+Pâtes 100 g
+Pesto 30 g
+Tomates cerises 40 g
+Parmesan 10 g
+
+# Q38 | Escalopes de dinde à la crème | quotidien | pers | 1-12 | 🍗 | escalope creme, dinde a la creme, escalopes a la creme
+Escalope de dinde 1 pce H
+Champignons 60 g
+Crème fraîche 5 cl
+Oignons 0.25 pce
+Riz 70 g
+Huile P
+
+# Q39 | Gratin de chou-fleur | quotidien | pers | 10-3 | 🥦 | gratin chou fleur, chou fleur gratine
+Chou-fleur 0.25 pce
+Lait 15 cl
+Fromage râpé 30 g
+Beurre 10 g B
+Farine P
+Muscade P
+
+# Q40 | Quiche aux poireaux | quotidien | plat:6 | 10-4 | 🥧 | quiche poireaux, flamiche
+Pâte brisée 1 rouleau
+Poireaux 3 pce
+Œufs 3 pce B
+Crème fraîche 20 cl
+Fromage râpé 80 g
+Beurre 10 g B
+
+# Q41 | Hot-dogs momies | quotidien | pers | 10 | 🌭 | hot dogs momies, momies, saucisses momies | halloween
+Saucisses de Strasbourg 2 pce
+Pâte feuilletée 0.25 rouleau
+Ketchup P
+Moutarde P
+
+# Q42 | Tomates farcies | quotidien | pers | 6-10 | 🍅 | tomates farcies, tomate farcie, farcis, farci, tomates farcies au riz, legumes farcis |  | france
+Tomates 2 pce
+Chair à saucisse 75 g
+Viande hachée 50 g
+Riz 50 g
+Oignons 0.25 pce
+Ail 0.5 gousse
+Œufs 0.25 pce B
+Chapelure P
+Persil P
+Herbes de Provence P
+Huile d’olive P
+
+# Q43 | Poivrons farcis au bœuf | quotidien | pers | 7-10 | 🫑 | poivrons farcis, poivron farci, poivrons farcis viande hachee, farcis
+Poivrons 1 pce
+Viande hachée 100 g
+Riz 30 g
+Oignons 0.25 pce
+Ail 0.5 gousse
+Coulis de tomate 80 g
+Fromage râpé 15 g
+Paprika P
+Huile d’olive P
+
+# Q44 | Courgettes farcies | quotidien | pers | 6-9 | 🥒 | courgettes farcies, courgette farcie, courgettes rondes farcies, farcis |  | france
+Courgettes 1 pce
+Chair à saucisse 100 g
+Riz 50 g
+Oignons 0.25 pce
+Ail 0.5 gousse
+Œufs 0.25 pce B
+Fromage râpé 15 g
+Chapelure P
+Thym P
+Huile d’olive P
+
+# Q45 | Pommes de terre farcies | quotidien | pers | 10-3 | 🥔 | pommes de terre farcies, patates farcies, pomme de terre farcie, farcis |  | france
+Pommes de terre 2 pce
+Viande hachée 80 g
+Oignons 0.25 pce
+Crème fraîche 2 cl
+Fromage râpé 20 g
+Beurre 5 g B
+Persil P
+Huile P
+
+# Q46 | Aubergines farcies | quotidien | pers | 7-9 | 🍆 | aubergines farcies, aubergine farcie, farcis
+Aubergines 0.5 pce
+Viande hachée 100 g
+Tomates 0.5 pce
+Riz 50 g
+Oignons 0.25 pce
+Ail 0.5 gousse
+Fromage râpé 15 g
+Cumin P
+Huile d’olive P
+
+# Q47 | Cannellonis au bœuf | quotidien | plat:6 | 1-12 | 🍝 | cannellonis, cannelloni, cannellonis bolognaise, cannellonis farcis |  | italie
+Cannellonis 250 g
+Viande hachée 500 g
+Tomates concassées 800 g
+Oignons 1 pce
+Ail 1 gousse
+Fromage râpé 100 g
+Lait 50 cl B
+Beurre 40 g B
+Farine 40 g P
+Muscade P
+
+# W14 | Poulet basquaise | weekend | pers | 6-9 | 🫑 | basquaise, poulet basquais
+Cuisses de poulet 1 pce H
+Poivrons 0.75 pce
+Tomates 1 pce
+Oignons 0.5 pce
+Chorizo 20 g
+Ail 1 gousse
+Riz 70 g
+Piment P
+Huile P
+
+# W15 | Rougail saucisses | weekend | pers | 1-12 | 🌶️ | rougail, rougail saucisse
+Saucisses fumées 1 pce H
+Tomates 1.5 pce
+Oignons 0.5 pce
+Ail 1 gousse
+Riz 70 g
+Gingembre P
+Piment P
+
+# W16 | Poulet à la crème et aux champignons | weekend | pers | 1-12 | 🍄 | poulet creme, poulet a la creme, poulet aux champignons
+Cuisses de poulet 1 pce H
+Champignons 100 g
+Crème fraîche 8 cl
+Échalotes 0.5 pce
+Vin blanc 5 cl
+Pâtes 90 g
+Huile P
+
+# W17 | Parmentier de canard | weekend | pers | 10-3 | 🦆 | parmentier canard, hachis de canard
+Confit de canard 0.75 pce
+Pommes de terre 250 g
+Échalotes 0.25 pce
+Lait 5 cl B
+Beurre 10 g B
+Chapelure P
+
+# W18 | Soupe à l’oignon gratinée | weekend | pers | 11-2 | 🧅 | soupe a l oignon, gratinee | nouvelan | france
+Oignons 1.5 pce
+Pain 2 tranche
+Fromage râpé 30 g
+Vin blanc 3 cl
+Beurre 15 g B
+Bouillon de bœuf P
+Farine P
+
+# W19 | Rôti de bœuf et pommes grenaille | weekend | pers | 1-12 | 🥩 | roti de boeuf, roti | parents,paques
+Rôti de bœuf 150 g
+Pommes de terre 250 g
+Ail 1 gousse
+Beurre 10 g B
+Thym P
+
+# W20 | Petits farcis niçois | weekend | pers | 6-9 | 🫑 | petits farcis, farcis nicois, farcis provencaux, petits farcis provencaux, legumes farcis, farcis |  | france
+Tomates 1 pce
+Courgettes 0.5 pce
+Poivrons 0.5 pce
+Oignons 0.5 pce
+Chair à saucisse 80 g
+Jambon 1 tranche
+Parmesan 10 g
+Œufs 0.5 pce B
+Ail 1 gousse
+Chapelure P
+Persil P
+Thym P
+Huile d’olive P
+
+# W21 | Chou farci | weekend | plat:6 | 10-3 | 🥬 | chou farci, chou farci auvergnat, chou farci au porc, farci |  | france
+Chou vert 1 pce
+Chair à saucisse 500 g
+Viande hachée 250 g
+Lardons 200 g
+Carottes 2 pce
+Oignons 1 pce
+Ail 2 gousse
+Œufs 1 pce B
+Pain de mie 2 tranche
+Lait 10 cl B
+Persil P
+Thym P
+Laurier P
+Bouillon de volaille P
+
+# F07 | Dinde farcie aux marrons | fete | pers | 12 | 🦃 | dinde farcie, dinde, dinde de noel, dinde aux marrons, farce aux marrons, farce de noel | noel,nouvelan | france
+Dinde 400 g
+Chair à saucisse 50 g
+Marrons 80 g
+Pain de mie 0.5 tranche
+Lait 2 cl B
+Œufs 0.15 pce B
+Échalotes 0.25 pce
+Pommes de terre 150 g
+Beurre 10 g B
+Persil P
+Thym P
+Bouillon de volaille P
+
+# F08 | Saumon en croûte | fete | pers | 12-1 | 🐟 | saumon croute, saumon en croute, koulibiac | noel,nouvelan
+Saumon 1 pce H
+Pâte feuilletée 0.3 rouleau
+Épinards frais 60 g
+Crème fraîche 3 cl
+Citrons 0.25 pce
+Œufs 0.25 pce B
+Aneth P
+
+# F09 | Filet mignon en croûte | fete | pers | 1-12 | 🥩 | filet mignon, filet mignon en croute | nouvelan,parents
+Filet mignon de porc 150 g
+Pâte feuilletée 0.25 rouleau
+Champignons 60 g
+Jambon cru 1 tranche
+Œufs 0.25 pce B
+Moutarde P
+
+# F10 | Magrets de canard au miel | fete | pers | 1-12 | 🦆 | magret, magrets, magret de canard | nouvelan,saintvalentin,parents
+Magret de canard 0.5 pce
+Pommes de terre 200 g
+Ail 1 gousse
+Miel P
+Persil P
+
+# F11 | Coquilles Saint-Jacques | fete | pers | 11-4 | 🐚 | saint jacques, coquilles saint jacques | noel,nouvelan | france
+Noix de Saint-Jacques 100 g
+Poireaux 0.5 pce
+Crème fraîche 5 cl
+Échalotes 0.25 pce
+Vin blanc 3 cl
+Beurre 10 g B
+
+# F12 | Épaule d’agneau confite | fete | pers | 3-5 | 🍖 | epaule d agneau, agneau de sept heures, agneau de paques | paques
+Épaule d’agneau 300 g
+Carottes 1 pce
+Oignons 0.5 pce
+Ail 2 gousse
+Vin blanc 5 cl
+Romarin P
+Thym P
+
+# F13 | Fondue bourguignonne | fete | pers | 11-3 | 🫕 | fondue bourguignonne, fondue de viande | nouvelan
+Bœuf à fondue 200 g
+Pommes de terre 200 g
+Salade 40 g
+Mayonnaise 20 g
+Huile de tournesol 25 cl
+Cornichons P
+
+# F14 | Dinde farcie aux pommes | fete | pers | 11-1 | 🦃 | dinde farcie aux pommes, dinde aux pommes, dinde au cidre, dinde farcie | noel,nouvelan | france
+Dinde 400 g
+Chair à saucisse 50 g
+Pommes 1 pce
+Échalotes 0.25 pce
+Pain de mie 0.5 tranche
+Lait 2 cl B
+Œufs 0.15 pce B
+Cidre 8 cl
+Beurre 10 g B
+Persil P
+Thym P
+
+# D14 | Bûche aux marrons | dessert | plat:8 | 12 | 🌰 | buche marrons, buche sans cuisson, buche aux marrons | noel
+Crème de marrons 400 g
+Mascarpone 250 g
+Biscuits cuillère 24 pce
+Chocolat pâtissier 50 g
+Lait 10 cl B
+
+# D15 | Truffes au chocolat | dessert | plat:10 | 12 | 🍫 | truffes, truffes chocolat | noel
+Chocolat pâtissier 200 g
+Crème liquide 10 cl
+Beurre 30 g B
+Cacao P
+
+# D16 | Pain d’épices maison | dessert | plat:8 | 11-1 | 🍯 | pain d epices maison | noel
+Miel 250 g
+Cassonade 50 g
+Lait 15 cl B
+Œufs 1 pce B
+Farine 250 g P
+Quatre-épices P
+Cannelle P
+Levure chimique P
+
+# D17 | Sablés de Noël | dessert | plat:10 | 12 | ⭐ | sables, sables de noel, biscuits de noel, bredele | noel
+Beurre 125 g
+Œufs 1 pce B
+Farine 250 g P
+Sucre 100 g P
+Cannelle P
+Sucre vanillé P
+
+# D18 | Chocolat chaud | dessert | pers | 11-2 | ☕ | chocolat chaud, chocolat viennois | noel,epiphanie
+Lait 25 cl
+Chocolat pâtissier 25 g
+Crème chantilly 2 cl
+Cannelle P
+
+# D19 | Brioche des rois | dessert | plat:8 | 1 | 👑 | couronne des rois, gateau des rois, brioche des rois | epiphanie
+Beurre 100 g
+Œufs 3 pce
+Fruits confits 100 g
+Levure boulangère 1 pce
+Lait 10 cl B
+Farine 500 g P
+Sucre 80 g P
+Sucre perlé P
+Fleur d’oranger P
+Fève des rois P
+
+# D20 | Galette poires-chocolat | dessert | plat:8 | 1 | 🍐 | galette poire chocolat, galette chocolat | epiphanie
+Pâte feuilletée 2 rouleau
+Poudre d’amande 100 g
+Poires 2 pce
+Chocolat pâtissier 80 g
+Beurre 75 g
+Œufs 2 pce B
+Sucre 80 g P
+Fève des rois P
+
+# D28 | Galette pomme-frangipane | dessert | plat:8 | 1 | 🍏 | galette pomme, galette aux pommes | epiphanie
+Pâte feuilletée 2 rouleau
+Pommes 2 pce
+Poudre d’amande 100 g
+Beurre 75 g
+Œufs 2 pce B
+Sucre 80 g P
+Cannelle P
+Fève des rois P
+
+# D21 | Salade de fruits exotiques | dessert | pers | 11-3 | 🥭 | salade de fruits, salade exotique | nouvelan
+Ananas 0.15 pce
+Mangue 0.2 pce
+Kiwis 1 pce
+Clémentines 1 pce
+Fruit de la passion 0.25 pce
+Sucre vanillé P
+
+# D22 | Profiteroles | dessert | plat:6 | 1-12 | 🍨 | profiterole, choux | nouvelan,anniversaire
+Glace à la vanille 50 cl
+Chocolat pâtissier 100 g
+Crème liquide 10 cl
+Beurre 60 g
+Œufs 3 pce B
+Farine 75 g P
+Sucre P
+
+# D23 | Beignets de carnaval | dessert | plat:6 | 1-3 | 🎭 | bugnes, merveilles, oreillettes, beignets | mardigras
+Huile de tournesol 1 l
+Œufs 2 pce B
+Beurre 50 g B
+Farine 250 g P
+Sucre 30 g P
+Levure chimique P
+Sucre glace P
+Fleur d’oranger P
+
+# D24 | Cœurs coulants au chocolat | dessert | plat:4 | 1-12 | 🍫 | coeur coulant, coeurs coulants, fondant coulant | saintvalentin
+Chocolat pâtissier 100 g
+Beurre 80 g
+Œufs 2 pce B
+Sucre 50 g P
+Farine 30 g P
+
+# D25 | Charlotte aux fraises | dessert | plat:8 | 5-6 | 🍓 | charlotte, charlotte fraises | parents
+Fraises 500 g
+Biscuits cuillère 24 pce
+Mascarpone 250 g
+Crème liquide 30 cl
+Sucre 80 g P
+Sucre vanillé P
+
+# D26 | Nid de Pâques au chocolat | dessert | plat:8 | 3-4 | 🐣 | nid de paques, gateau de paques | paques
+Chocolat pâtissier 200 g
+Beurre 120 g
+Œufs 4 pce
+Œufs en chocolat 150 g
+Sucre 150 g P
+Farine 60 g P
+
+# D27 | Muffins au chocolat | dessert | plat:12 | 1-12 | 🧁 | muffin, muffins | anniversaire,halloween
+Beurre 100 g
+Pépites de chocolat 100 g
+Œufs 2 pce B
+Lait 20 cl B
+Farine 250 g P
+Sucre 120 g P
+Cacao P
+Levure chimique P
+
+# MA1 | Harira | quotidien | pers | 10-4 | 🥣 | harira, soupe harira | | maroc
+Épaule d’agneau 60 g
+Lentilles 30 g
+Pois chiches 40 g
+Tomates concassées 100 g
+Oignons 0.25 pce
+Céleri 0.25 pce
+Vermicelles 15 g
+Coriandre P
+Persil P
+Gingembre P
+Curcuma P
+Cannelle P
+Farine P
+Huile P
+Citrons 0.25 pce
+
+# MA2 | Pastilla au poulet | weekend | plat:6 | 1-12 | 🥧 | pastilla, bastilla | | maroc
+Feuilles de brick 10 pce
+Cuisses de poulet 4 pce
+Oignons 2 pce
+Amandes 100 g
+Œufs 4 pce
+Beurre 60 g
+Persil P
+Coriandre P
+Cannelle P
+Gingembre P
+Safran P
+Sucre glace P
+
+# MA3 | Tajine de kefta aux œufs | quotidien | pers | 1-12 | 🍳 | kefta, tajine kefta, tajine de kefta | | maroc
+Viande hachée 125 g
+Tomates concassées 100 g
+Œufs 1 pce
+Oignons 0.25 pce
+Baguette 0.25 pce
+Coriandre P
+Cumin P
+Paprika P
+Huile P
+
+# DZ1 | Chorba frik | quotidien | pers | 10-4 | 🥣 | chorba, chorba frik, chorba algerienne | | algerie
+Épaule d’agneau 70 g
+Frik 25 g
+Pois chiches 40 g
+Tomates concassées 80 g
+Oignons 0.25 pce
+Coriandre P
+Menthe P
+Cannelle P
+Paprika P
+Huile P
+
+# DZ2 | Loubia | quotidien | pers | 1-12 | 🫘 | loubia, haricots blancs a la tomate | | algerie
+Haricots blancs 80 g
+Tomates concassées 100 g
+Oignons 0.25 pce
+Ail 1 gousse
+Baguette 0.25 pce
+Cumin P
+Paprika P
+Huile d’olive P
+
+# DZ3 | Bourek à la viande | entree | plat:6 | 1-12 | 🥟 | bourek, boureks, bourak | | algerie
+Feuilles de brick 12 pce
+Viande hachée 300 g
+Oignons 1 pce
+Fromage râpé 60 g
+Œufs 2 pce B
+Persil P
+Huile de tournesol P
+
+# DZ4 | Dolma de courgettes | quotidien | pers | 5-10 | 🥒 | dolma, dolma courgettes, courgettes farcies algeriennes, farcis |  | algerie
+Courgettes 1 pce
+Viande hachée 100 g
+Riz 20 g
+Pois chiches 40 g
+Oignons 0.5 pce
+Ail 0.5 gousse
+Œufs 0.25 pce B
+Persil P
+Cannelle P
+Huile d’olive P
+
+# TN1 | Bricks à l’œuf et au thon | entree | pers | 1-12 | 🥟 | brick, bricks, brick a l oeuf, brick au thon | | tunisie
+Feuilles de brick 1 pce
+Œufs 1 pce
+Thon 30 g
+Citrons 0.25 pce
+Câpres P
+Persil P
+Huile de tournesol P
+
+# TN2 | Ojja aux merguez | quotidien | pers | 1-12 | 🍳 | ojja, ojja merguez | | tunisie
+Merguez 1.5 pce
+Œufs 1.5 pce
+Tomates concassées 100 g
+Poivrons 0.5 pce
+Ail 1 gousse
+Baguette 0.25 pce
+Harissa P
+Cumin P
+
+# TN3 | Chakchouka | quotidien | pers | 5-9 | 🫑 | chakchouka, shakshuka, chakchouka aux oeufs | | tunisie
+Poivrons 1 pce
+Tomates 1.5 pce
+Oignons 0.5 pce
+Œufs 1.5 pce
+Ail 1 gousse
+Cumin P
+Harissa P
+Huile d’olive P
+
+# FR1 | Coq au vin | weekend | pers | 10-3 | 🍲 | coq au vin | | france
+Cuisses de poulet 1 pce H
+Vin rouge 15 cl
+Lardons 40 g
+Champignons 60 g
+Carottes 0.5 pce
+Oignons 0.25 pce
+Beurre 10 g B
+Farine P
+Bouquet garni P
+
+# FR2 | Navarin d’agneau | weekend | pers | 3-6 | 🍲 | navarin, navarin printanier | paques | france
+Épaule d’agneau 200 g
+Carottes 1 pce
+Navets 1 pce
+Petits pois 60 g
+Pommes de terre 150 g
+Oignons 0.25 pce
+Farine P
+Bouquet garni P
+
+# FR3 | Steak-frites | quotidien | pers | 1-12 | 🥩 | steak frites, steak frite | | france
+Steak 1 pce H
+Frites 200 g
+Salade 30 g
+Moutarde P
+
+# BE1 | Carbonnade flamande | weekend | pers | 10-3 | 🍲 | carbonade, carbonnade, carbonade flamande, carbonnades | | belgique
+Bœuf bourguignon 200 g
+Bière 15 cl
+Oignons 0.5 pce
+Pain d’épices 20 g
+Frites 200 g
+Moutarde P
+Cassonade P
+Thym P
+Laurier P
+
+# BE2 | Waterzooi de poulet | weekend | pers | 10-3 | 🍲 | waterzooi | | belgique
+Blanc de poulet 150 g
+Poireaux 0.5 pce
+Carottes 0.5 pce
+Céleri 0.25 pce
+Pommes de terre 150 g
+Crème fraîche 5 cl
+Œufs 0.5 pce B
+Bouillon de volaille P
+Beurre 5 g B
+
+# BE3 | Boulets à la liégeoise | weekend | pers | 1-12 | 🍖 | boulets liegeois, boulets a la liegeoise, boulettes liegeoises | | belgique
+Viande hachée 150 g
+Sirop de Liège 30 g
+Oignons 0.5 pce
+Chapelure 15 g
+Frites 200 g
+Œufs 0.25 pce B
+Vinaigre P
+Cassonade P
+Bouillon de bœuf P
+Baies de genièvre P
+Clous de girofle P
+
+# DE1 | Currywurst | quotidien | pers | 1-12 | 🌭 | currywurst | | allemagne
+Saucisses 1.5 pce
+Ketchup 40 g
+Frites 200 g
+Curry P
+Huile P
+
+# DE2 | Escalope panée façon schnitzel | quotidien | pers | 1-12 | 🥩 | schnitzel, escalope viennoise, escalope panee | | allemagne
+Escalope de dinde 1 pce H
+Pommes de terre 200 g
+Chapelure 30 g
+Citrons 0.25 pce
+Œufs 0.5 pce B
+Oignons 0.25 pce
+Farine P
+Cornichons P
+Moutarde P
+Vinaigre P
+Bouillon de légumes P
+Huile P
+
+# CI1 | Garba (attiéké et thon) | quotidien | pers | 1-12 | 🐟 | garba, attieke thon, attieke | | cotedivoire
+Attiéké 150 g
+Thon frais 120 g
+Tomates 0.5 pce
+Oignons 0.25 pce
+Piment P
+Huile de tournesol P
+
+# CI2 | Kedjenou de poulet | weekend | pers | 1-12 | 🍗 | kedjenou, kedjenou poulet | | cotedivoire
+Cuisses de poulet 1 pce H
+Tomates 1 pce
+Oignons 0.5 pce
+Aubergines 0.25 pce
+Ail 1 gousse
+Attiéké 100 g
+Gingembre P
+Piment P
+Laurier P
+
+# CI3 | Alloco et poulet braisé | quotidien | pers | 1-12 | 🍌 | alloco, allocos, poulet braise | | cotedivoire
+Bananes plantains 1 pce
+Cuisses de poulet 1 pce H
+Tomates 0.5 pce
+Oignons 0.25 pce
+Moutarde P
+Piment P
+Huile de tournesol P
+
+# CD1 | Poulet à la moambé | weekend | pers | 1-12 | 🥜 | moambe, poulet moambe, poulet a la moambe | | congo
+Cuisses de poulet 1 pce H
+Pâte de noix de palme 80 g
+Tomates concassées 60 g
+Oignons 0.25 pce
+Ail 1 gousse
+Riz 70 g
+Piment P
+
+# CD2 | Pondu (saka-saka) | weekend | pers | 1-12 | 🥬 | pondu, saka saka, sakasaka | | congo
+Feuilles de manioc 150 g
+Poisson fumé 60 g
+Aubergines 0.25 pce
+Oignons 0.25 pce
+Ail 1 gousse
+Huile de palme 2 cl
+Riz 70 g
+
+# SN1 | Poulet yassa | quotidien | pers | 1-12 | 🍋 | yassa, poulet yassa | | senegal
+Cuisses de poulet 1 pce H
+Oignons 1.5 pce
+Citrons 1 pce
+Ail 1 gousse
+Riz 70 g
+Moutarde P
+Piment P
+Huile P
+
+# SN2 | Thiéboudienne | weekend | pers | 1-12 | 🐟 | thieboudienne, tieboudienne, tchep, thiep, tieb, ceebu jen, riz au poisson | | senegal
+Bar 0.5 pce H
+Riz brisé 80 g
+Concentré de tomate 20 g
+Carottes 0.5 pce
+Chou 0.1 pce
+Aubergines 0.25 pce
+Oignons 0.25 pce
+Ail 1 gousse
+Persil P
+Piment P
+
+# SN3 | Mafé | weekend | pers | 1-12 | 🥜 | mafe, maffe, sauce arachide | | senegal
+Bœuf bourguignon 150 g
+Pâte d’arachide 40 g
+Concentré de tomate 20 g
+Tomates concassées 80 g
+Carottes 0.5 pce
+Patate douce 100 g
+Oignons 0.25 pce
+Riz 70 g
+Piment P
+Ail 0.5 gousse
+
+# US1 | Mac and cheese | quotidien | pers | 1-12 | 🧀 | mac and cheese, macaroni cheese, mac n cheese | | usa
+Pâtes 90 g
+Cheddar 50 g
+Fromage râpé 30 g
+Lait 15 cl B
+Beurre 10 g B
+Farine P
+
+# US2 | Brownies | dessert | plat:9 | 1-12 | 🍫 | brownie, brownies | anniversaire | usa
+Chocolat pâtissier 200 g
+Beurre 150 g
+Œufs 3 pce
+Noix 60 g
+Sucre 150 g P
+Farine 80 g P
+
+# US3 | Travers de porc barbecue | weekend | pers | 5-9 | 🍖 | ribs, travers de porc, spare ribs | parents | usa
+Travers de porc 300 g
+Sauce barbecue 40 g
+Maïs 60 g
+Pommes de terre 200 g
+
+# UK1 | Fish and chips | quotidien | pers | 1-12 | 🐟 | fish and chips, fish chips, poisson frites | | uk
+Cabillaud 1 pce H
+Frites 200 g
+Bière 10 cl
+Petits pois surgelés 60 g
+Citrons 0.25 pce
+Farine P
+Huile de tournesol P
+
+# AR1 | Empanadas | entree | pers | 1-12 | 🥟 | empanada, empanadas | | argentine
+Pâte brisée 0.5 rouleau
+Viande hachée 80 g
+Oignons 0.25 pce
+Poivrons 0.25 pce
+Œufs 0.5 pce B
+Olives P
+Cumin P
+Paprika P
+
+# BR1 | Feijoada | weekend | pers | 1-12 | 🫘 | feijoada | | bresil
+Haricots noirs 80 g
+Saucisses 1 pce
+Lardons 40 g
+Rôti de porc 100 g
+Oignons 0.25 pce
+Ail 1 gousse
+Riz 70 g
+Oranges 0.25 pce
+Laurier P
+
+# MX1 | Fajitas au poulet | quotidien | pers | 1-12 | 🌮 | fajitas, fajita | | mexique
+Blanc de poulet 125 g
+Tortillas 2 pce
+Poivrons 0.5 pce
+Oignons 0.25 pce
+Avocat 0.25 pce
+Crème fraîche 3 cl
+Épices tex-mex P
+
+# VN1 | Nems au porc | entree | pers | 1-12 | 🥢 | nems, nem, pate imperial | nouvelan | vietnam
+Galettes de riz 3 pce
+Chair à saucisse 60 g
+Vermicelles de riz 10 g
+Carottes 0.25 pce
+Salade 30 g
+Œufs 0.25 pce B
+Menthe P
+Nuoc-mâm P
+Huile de tournesol P
+
+# VN2 | Bo bun | quotidien | pers | 1-12 | 🍜 | bo bun, bobun | | vietnam
+Steak 1 pce H
+Vermicelles de riz 60 g
+Salade 30 g
+Carottes 0.5 pce
+Concombre 0.25 pce
+Cacahuètes 15 g
+Citron vert 0.25 pce
+Menthe P
+Coriandre P
+Nuoc-mâm P
+Sucre P
+
+# IN1 | Poulet tikka masala | quotidien | pers | 1-12 | 🍛 | tikka masala, poulet tikka, butter chicken | | inde
+Blanc de poulet 150 g
+Yaourts 0.5 pce
+Tomates concassées 100 g
+Crème liquide 5 cl
+Oignons 0.25 pce
+Ail 1 gousse
+Riz 70 g
+Gingembre P
+Garam masala P
+
+# TH1 | Pad thaï aux crevettes | quotidien | pers | 1-12 | 🍜 | pad thai, padthai | | thailande
+Nouilles de riz 80 g
+Crevettes 60 g
+Pousses de soja 40 g
+Cacahuètes 15 g
+Citron vert 0.25 pce
+Œufs 1 pce B
+Pâte de tamarin 1 cac
+Cassonade P
+Nuoc-mâm P
+Coriandre P
+
+# ES1 | Tortilla espagnole | quotidien | pers | 1-12 | 🍳 | tortilla espagnole, tortilla de patatas | | espagne
+Œufs 1.5 pce
+Pommes de terre 150 g
+Oignons 0.25 pce
+Huile d’olive P
+
+# L01 | Barbecue | liste | pers | 5-9 | 🔥 | barbecue, bbq, barbec, plancha | parents
+Merguez 1 pce
+Chipolatas 1 pce
+Brochettes 1 pce
+Baguette 0.25 pce
+Chips 30 g
+Tomates 1 pce
+Salade 40 g
+Charbon de bois
+Allume-feu P
+Moutarde P
+Ketchup P
+
+# L02 | Pique-nique | liste | pers | 5-9 | 🧺 | pique nique, picnic, piquenique
+Pain de mie 3 tranche
+Jambon 1 tranche
+Tomates cerises 60 g
+Concombre 0.25 pce
+Chips 30 g
+Comté 40 g
+Pommes 1 pce
+Eau 50 cl
+Œufs 1 pce B
+
+# L03 | Petit-déjeuner | liste | pers | 1-12 | 🥐 | petit dejeuner, petit dej
+Baguette 0.25 pce
+Croissant 1 pce
+Céréales 40 g
+Jus d’orange 15 cl
+Yaourt nature 1 pot
+Confiture
+Lait 20 cl B
+Beurre 10 g B
+Café P
+Thé P
+
+# L04 | Goûter | liste | pers | 1-12 | 🍪 | gouter
+Biscuits 30 g
+Compote 1 pot
+Bananes 1 pce
+Clémentines 1 pce
+Jus de pomme 20 cl
+
+# L05 | Smoothies | liste | pers | 1-12 | 🥤 | smoothie
+Bananes 1 pce
+Fruits rouges 80 g
+Yaourt nature 1 pot
+Flocons d’avoine 20 g
+Miel P
+
+# L06 | Bébé | liste | pers | 1-12 | 🍼 | bebe, liste bebe, naissance
+Couches
+Lingettes
+Liniment
+Lait infantile
+Petits pots
+Compote bébé
+Sérum physiologique
+Cotons
+`,ns=`
+spaghetti|500 g|paquet de 500 g|sec
+pâtes|500 g|paquet de 500 g|sec
+lasagnes|500 g|paquet de 500 g|sec
+cannellonis|250 g|boîte de 250 g|sec
+riz|1000 g|paquet de 1 kg|sec
+riz basmati|1000 g|paquet de 1 kg|sec
+riz brisé|1000 g|paquet de 1 kg|sec
+riz rond|500 g|paquet de 500 g|sec
+riz arborio|500 g|paquet de 500 g|sec
+semoule|500 g|paquet de 500 g|sec
+lentilles|500 g|paquet de 500 g|sec
+haricots blancs|500 g|paquet de 500 g|sec
+farine|1000 g|paquet de 1 kg|sec
+farine de sarrasin|1000 g|paquet de 1 kg|sec
+sucre|1000 g|paquet de 1 kg|sec
+cassonade|500 g|paquet de 500 g|sec
+lait|100 cl|brique de 1 L|sec
+crème fraîche|20 cl|pot de 20 cl|creme
+crème liquide|20 cl|brique de 20 cl|sec
+beurre|250 g|plaquette de 250 g|sec
+tomates concassées|400 g|boîte de 400 g|frais
+sauce tomate|400 g|pot de 400 g|frais
+coulis de tomate|500 g|brique de 500 g|frais
+lait de coco|40 cl|boîte de 40 cl|sec
+mascarpone|250 g|pot de 250 g|sec
+frites|1000 g|sachet de 1 kg|sec
+tortillas|8 pce|paquet de 8|sec
+pains burger|4 pce|sachet de 4|sec
+pain de mie|16 tranche|paquet|sec
+pain|10 tranche|pain|sec
+cheddar|10 tranche|paquet de 10 tranches|sec
+bacon|10 tranche|paquet|sec
+chocolat pâtissier|200 g|tablette de 200 g|sec
+chocolat|200 g|tablette de 200 g|sec
+pépites de chocolat|100 g|sachet de 100 g|sec
+poudre d’amande|125 g|sachet de 125 g|sec
+biscuits cuillère|30 pce|paquet|sec
+dés de jambon|150 g|barquette de 150 g|frais
+olives|150 g|bocal|sec
+cornichons|200 g|bocal|sec
+thon|100 g|boîte|sec
+haricots rouges|250 g|boîte de 400 g|sec
+pois chiches|250 g|boîte de 400 g|sec
+pois chiches secs|500 g|paquet de 500 g|sec
+flageolets|250 g|boîte de 400 g|sec
+maïs|285 g|boîte|sec
+salade|300 g|salade|frais
+échalote|10 pce|sachet|sec
+ail|10 gousse|tête|sec
+citron confit|6 pce|bocal|sec
+chorizo|250 g|pièce|sec
+encornets|400 g|sachet|sec
+confit de canard|4 pce|boîte de 4 cuisses|sec
+marrons|400 g|bocal de 400 g|sec
+chapon|3200 g|pièce|sec
+lard|250 g|morceau|frais
+petits pois surgelés|1000 g|sachet de 1 kg|sec
+vin blanc|75 cl|bouteille|sec
+vin rouge|75 cl|bouteille|sec
+cidre|75 cl|bouteille|sec
+jus d’orange|100 cl|brique de 1 L|sec
+jus de fruits|100 cl|brique de 1 L|sec
+jus de pomme|100 cl|brique de 1 L|sec
+eau|900 cl|pack de 6 × 1,5 L|sec
+bonbons|200 g|sachet|sec
+chips|150 g|paquet|sec
+houmous|175 g|pot|sec
+fromage|200 g|morceau|sec
+fromage frais|150 g|boîte|sec
+céréales|400 g|boîte|sec
+biscuits|200 g|paquet|sec
+compote|4 pce|pack de 4|sec
+fruits rouges|500 g|sachet|sec
+flocons d’avoine|500 g|paquet|sec
+tomate cerise|250 g|barquette de 250 g|frais
+saucisses de Toulouse|4 pce|barquette de 4|sec
+merguez|6 pce|barquette de 6|sec
+chipolatas|6 pce|barquette de 6|sec
+brochettes|4 pce|barquette de 4|sec
+saucisses de Strasbourg|6 pce|paquet de 6|sec
+fruits|150 g|fruit|sec
+colin|130 g|filet|sec
+huîtres|12 pce|bourriche de 12|sec
+saumon fumé|120 g|paquet de 4 tranches|frais
+blinis|16 pce|paquet de 16|sec
+gnocchis|500 g|paquet de 500 g|sec
+crème de marrons|500 g|boîte de 500 g|sec
+fraises|250 g|barquette de 250 g|frais
+feuilles de brick|10 pce|paquet de 10|sec
+galettes de riz|20 pce|paquet de 20|sec
+vermicelles de riz|200 g|paquet de 200 g|sec
+nouilles de riz|250 g|paquet de 250 g|sec
+attiéké|500 g|sachet de 500 g|sec
+haricots noirs|250 g|boîte de 400 g|sec
+pâte d’arachide|350 g|pot de 350 g|sec
+pâte de noix de palme|400 g|boîte de 400 g|sec
+feuilles de manioc|500 g|sachet de 500 g|sec
+frik|500 g|sachet de 500 g|sec
+concentré de tomate|140 g|petite boîte|sec
+`,os=`
+pomme de terre|150
+carotte|125
+oignon|100
+tomate|120
+courgette|250
+endive|125
+navet|150
+pomme|150
+poire|150
+banane|120
+potiron|1500
+cuisses de poulet|200
+filet mignon|500
+clémentine|80
+navet|150
+bananes plantains|250
+`;var ls=`
+
+# VG01 | Pâtes à la feta au four | quotidien | pers | 1-12 | 🍝 | feta pasta, baked feta pasta, pates feta tiktok, pates a la feta |  |  |
+Pâtes 100 g
+Feta 50 g
+Tomates cerises 150 g
+Ail 0.5 gousse
+Basilic 0.1 botte
+Huile d’olive P
+
+# VG02 | Salade de concombre à l’asiatique | entree | pers | 4-9 | 🥒 | salade de concombre, cucumber salad, concombre tiktok, salade de concombre tiktok |  | chine | leger lowcarb keto
+Concombre 0.5 pce
+Tamari 1 cas
+Vinaigre de riz 1 cas
+Huile de sésame P
+Graines de sésame P
+Ail 0.5 gousse
+Piment P
+
+# VG03 | Buddha bowl pois chiches et patate douce | quotidien | pers | 1-12 | 🥗 | buddha bowl, bowl vegetarien, bowl vegan, bol healthy |  |  | reequilibrage fibres equilibre
+Quinoa 60 g
+Pois chiches 100 g
+Patate douce 0.5 pce
+Avocat 0.5 pce
+Chou rouge 0.1 pce
+Tahini 1 cas
+Citrons 0.25 pce
+Paprika P
+Huile d’olive P
+
+# VG04 | Curry de pois chiches aux épinards | quotidien | pers | 1-12 | 🍛 | chana masala, curry de pois chiches, curry vegan |  | inde | reequilibrage fibres equilibre
+Pois chiches 120 g
+Épinards frais 60 g
+Tomates concassées 100 g
+Lait de coco 5 cl
+Oignons 0.25 pce
+Ail 0.5 gousse
+Riz basmati 70 g
+Gingembre P
+Garam masala P
+Huile P
+
+# VG05 | Falafels et houmous en pita | quotidien | pers | 1-12 | 🧆 | falafel, falafels, smash falafel, pita falafel |  | liban | fibres
+Pois chiches secs 70 g
+Farine de pois chiche 10 g
+Oignons 0.25 pce
+Persil 0.1 botte
+Coriandre 0.1 botte
+Pain pita 1 pce
+Houmous 40 g
+Tomates 0.5 pce
+Concombre 0.25 pce
+Cumin P
+Huile de tournesol P
+
+# VG06 | Tofu sauté au gingembre et brocoli | quotidien | pers | 1-12 | 🥦 | tofu saute, wok de tofu, tofu brocoli |  | chine | reequilibrage equilibre
+Tofu 125 g
+Brocoli 0.4 pce
+Tamari 1.5 cas
+Riz 70 g
+Ail 0.5 gousse
+Gingembre P
+Huile de sésame P
+Graines de sésame P
+
+# VG07 | Lasagnes épinards-ricotta | quotidien | pers | 1-12 | 🥬 | lasagnes vegetariennes, lasagnes epinards ricotta, lasagnes aux legumes |  | italie |
+Lasagnes 80 g
+Ricotta 60 g
+Épinards frais 100 g
+Coulis de tomate 100 g
+Mozzarella 40 g
+Parmesan 10 g
+Ail P
+Muscade P
+
+# VG08 | Chili sin carne | quotidien | pers | 1-12 | 🌶️ | chili vegetarien, chili vegan, chili sin carne, chili sans viande |  | mexique | reequilibrage fibres equilibre
+Haricots rouges 120 g
+Maïs 50 g
+Tomates concassées 120 g
+Poivrons 0.25 pce
+Oignons 0.25 pce
+Riz 70 g
+Cumin P
+Paprika P
+Piment P
+Huile P
+
+# VG09 | Pâtes à la sauce cottage cheese | quotidien | pers | 1-12 | 🍅 | cottage cheese pasta, pates cottage cheese, sauce cottage cheese |  | usa | proteines
+Pâtes 80 g
+Cottage cheese 120 g
+Poivrons 0.5 pce
+Tomates cerises 100 g
+Parmesan 10 g
+Ail 0.5 gousse
+Huile d’olive P
+
+# VG10 | Mafé de légumes et pois chiches | quotidien | pers | 1-12 | 🥜 | mafe vegetarien, mafe vegan, sauce arachide legumes |  | senegal | fibres equilibre
+Pâte d’arachide 30 g
+Pois chiches 80 g
+Patate douce 0.5 pce
+Carottes 0.5 pce
+Chou 0.1 pce
+Tomates concassées 80 g
+Oignons 0.25 pce
+Riz 70 g
+Piment P
+
+# VG11 | Bibimbap aux légumes | quotidien | pers | 1-12 | 🍚 | bibimbap, bol coreen |  | coree | equilibre
+Riz rond 80 g
+Œufs 1 pce
+Épinards frais 50 g
+Carottes 0.5 pce
+Courgettes 0.25 pce
+Pousses de soja 40 g
+Champignons 50 g
+Gochujang 1 cac
+Huile de sésame P
+Graines de sésame P
+
+# VG12 | Soupe miso au tofu | entree | pers | 1-12 | 🍜 | soupe miso, miso shiru |  | japon | leger lowcarb
+Pâte miso 1 cas
+Tofu 60 g
+Champignons 30 g
+Oignons nouveaux 0.25 pce
+Algues nori P
+
+# VG13 | Overnight oats aux fruits rouges | dessert | pers | 1-12 | 🥣 | overnight oats, porridge de la veille, porridge froid, flocons d avoine |  |  | reequilibrage fibres
+Flocons d’avoine 40 g
+Lait d’avoine 12 cl
+Graines de chia 1 cas
+Fruits rouges 60 g
+Bananes 0.5 pce
+
+# VG14 | Pancakes banane-avoine | dessert | pers | 1-12 | 🥞 | pancakes healthy, pancakes banane, pancakes 3 ingredients, pancakes avoine |  |  | reequilibrage fibres
+Bananes 0.5 pce
+Œufs 1 pce
+Flocons d’avoine 30 g
+Cannelle P
+Huile P
+
+# VG15 | Chia pudding mangue-coco | dessert | pers | 1-12 | 🥭 | chia pudding, pudding de chia |  |  | fibres lowcarb
+Graines de chia 25 g
+Lait de coco 10 cl
+Mangue 0.25 pce
+
+# VG16 | Boules d’énergie dattes-cacao | dessert | plat:20 | 1-12 | 🍫 | energy balls, bliss balls, boules energie |  |  | fibres
+Dattes 200 g
+Poudre d’amande 80 g
+Cacao 15 g
+Noix de coco râpée 20 g
+
+# VG17 | Gâteau au chocolat vegan | dessert | plat:8 | 1-12 | 🍫 | gateau vegan, gateau sans oeufs, wacky cake, gateau sans lait |  | usa |
+Farine 200 g P
+Sucre 150 g P
+Cacao 30 g
+Huile 8 cl P
+Vinaigre P
+Levure chimique P
+Sucre vanillé P
+Eau P
+
+# VG18 | Velouté de butternut au lait de coco | entree | pers | 9-3 | 🥣 | veloute butternut, soupe butternut, butternut coco |  |  | leger
+Butternut 0.25 pce
+Lait de coco 5 cl
+Oignons 0.25 pce
+Curry P
+Huile d’olive P
+
+# VG19 | Mujaddara (lentilles, riz et oignons) | quotidien | pers | 1-12 | 🧅 | mujaddara, moujadara, lentilles riz oignons |  | liban | fibres equilibre reequilibrage
+Lentilles vertes 60 g
+Riz basmati 40 g
+Oignons 1 pce
+Cumin P
+Huile d’olive P
+
+# VG20 | Socca niçoise | entree | pers | 1-12 | 🫓 | socca, galette de pois chiche, farinata |  | france | fibres
+Farine de pois chiche 50 g
+Huile d’olive P
+Eau P
+
+# VG21 | Salade grecque | entree | pers | 5-9 | 🥗 | horiatiki, salade a la grecque, salade feta |  | grece | leger lowcarb
+Tomates 1 pce
+Concombre 0.33 pce
+Feta 50 g
+Olives 20 g
+Oignon rouge 0.15 pce
+Poivrons 0.25 pce
+Origan P
+Huile d’olive P
+
+# SG01 | Poke bowl au saumon | quotidien | pers | 1-12 | 🍣 | poke bowl, salmon bowl, bol de saumon, salmon rice bowl |  | japon | proteines equilibre reequilibrage
+Saumon 120 g
+Riz rond 70 g
+Avocat 0.5 pce
+Concombre 0.25 pce
+Edamame 40 g
+Tamari 1 cas
+Vinaigre de riz P
+Graines de sésame P
+
+# SG02 | Ceviche de poisson | entree | pers | 1-12 | 🐟 | ceviche, poisson cru au citron |  | perou | leger proteines lowcarb
+Cabillaud 120 g
+Citron vert 1.5 pce
+Oignon rouge 0.25 pce
+Coriandre 0.1 botte
+Piment P
+
+# SG03 | Poulet sauté au basilic thaï | quotidien | pers | 1-12 | 🌿 | pad kra pao, poulet basilic, poulet au basilic thai |  | thailande | proteines equilibre
+Blanc de poulet 130 g
+Basilic 0.1 botte
+Riz 70 g
+Œufs 1 pce
+Ail 1 gousse
+Tamari 1 cas
+Nuoc-mâm P
+Piment P
+Huile P
+
+# SG04 | Curry vert de poulet au lait de coco | quotidien | pers | 1-12 | 🍛 | curry vert, curry thai, green curry |  | thailande | proteines equilibre
+Blanc de poulet 120 g
+Lait de coco 10 cl
+Pâte de curry 1 cac
+Courgettes 0.33 pce
+Poivrons 0.25 pce
+Riz 70 g
+Basilic 0.1 botte
+Nuoc-mâm P
+
+# SG05 | Poulet DG | weekend | pers | 1-12 | 🍌 | poulet dg, poulet directeur general |  | cameroun | equilibre
+Cuisses de poulet 1 pce H
+Bananes plantains 1 pce
+Carottes 0.5 pce
+Haricots verts 50 g
+Poivrons 0.25 pce
+Tomates 0.5 pce
+Oignons 0.25 pce
+Ail 0.5 gousse
+Gingembre P
+Huile de tournesol P
+
+# SG06 | Colombo de poulet | weekend | pers | 1-12 | 🍛 | colombo, colombo de poulet, curry antillais |  |  | proteines equilibre
+Cuisses de poulet 1 pce H
+Pommes de terre 1 pce
+Courgettes 0.33 pce
+Oignons 0.25 pce
+Ail 0.5 gousse
+Citron vert 0.25 pce
+Riz 60 g
+Colombo P
+Huile P
+
+# SG07 | Souvlaki de poulet et tzatziki | quotidien | pers | 4-9 | 🥙 | souvlaki, brochettes grecques, tzatziki |  | grece | proteines equilibre
+Blanc de poulet 130 g
+Yaourt grec 60 g
+Concombre 0.25 pce
+Pain pita 1 pce
+Tomates 0.5 pce
+Oignon rouge 0.1 pce
+Ail 0.5 gousse
+Citrons 0.25 pce
+Origan P
+Huile d’olive P
+
+# SG08 | Soupe de lentilles corail à la turque | entree | pers | 9-4 | 🥣 | mercimek, mercimek corbasi, soupe de lentilles corail, soupe turque |  | turquie | leger fibres reequilibrage
+Lentilles corail 50 g
+Carottes 0.5 pce
+Oignons 0.25 pce
+Citrons 0.25 pce
+Cumin P
+Paprika P
+Huile d’olive P
+
+# KT01 | Riz de chou-fleur sauté aux crevettes | quotidien | pers | 1-12 | 🍤 | riz de chou fleur, cauliflower rice, fried rice de chou-fleur |  |  | keto proteines leger
+Chou-fleur 0.3 pce
+Crevettes 100 g
+Œufs 1 pce
+Oignons nouveaux 0.25 pce
+Ail 0.5 gousse
+Tamari 1 cas
+Huile de sésame P
+
+# KT02 | Saumon au four, brocoli et beurre citronné | quotidien | pers | 1-12 | 🐟 | saumon brocoli, saumon beurre citron |  |  | keto proteines
+Saumon 1 pce H
+Brocoli 0.4 pce
+Beurre 10 g
+Citrons 0.25 pce
+Ail 0.5 gousse
+
+# KT03 | Poulet crémeux à la toscane | quotidien | pers | 1-12 | 🍗 | marry me chicken, poulet toscan, poulet tomates sechees, poulet creme tomates sechees |  | italie | keto proteines
+Blanc de poulet 150 g
+Crème liquide 8 cl
+Tomates séchées 20 g
+Épinards frais 40 g
+Parmesan 15 g
+Ail 0.5 gousse
+Huile d’olive P
+
+# KT04 | Muffins aux œufs et légumes | quotidien | plat:12 | 1-12 | 🧁 | egg muffins, muffins aux oeufs, muffins sales |  |  | keto proteines
+Œufs 8 pce
+Épinards frais 80 g
+Poivrons 1 pce
+Fromage râpé 60 g
+Ciboulette P
+Huile P
+
+# KT05 | Spaghetti de courgettes à la bolognaise | quotidien | pers | 5-10 | 🥒 | zoodles, courgettes spaghetti, spaghetti de courgette |  |  | lowcarb proteines leger
+Courgettes 1 pce
+Viande hachée 120 g
+Tomates concassées 80 g
+Oignons 0.2 pce
+Ail 0.5 gousse
+Parmesan 10 g
+Herbes de Provence P
+Huile d’olive P
+
+# KT06 | Bœuf sauté aux poivrons | quotidien | pers | 1-12 | 🫑 | boeuf saute, boeuf aux poivrons, wok de boeuf |  | chine | keto proteines
+Rumsteck 130 g
+Poivrons 0.5 pce
+Oignons 0.25 pce
+Ail 0.5 gousse
+Tamari 1 cas
+Gingembre P
+Huile de sésame P
+
+# KT07 | Avocats farcis au thon | entree | pers | 1-12 | 🥑 | avocat thon, avocats au thon |  |  | keto proteines
+Avocat 0.5 pce
+Thon 50 g
+Mayonnaise 1 cas
+Citrons 0.25 pce
+Ciboulette P
+
+# KT08 | Salade burger sans pain | quotidien | pers | 1-12 | 🍔 | big mac salad, burger bowl, burger sans pain, salade burger |  | usa | keto proteines
+Viande hachée 130 g
+Salade 60 g
+Tomates 0.5 pce
+Cornichons 20 g
+Cheddar 25 g
+Oignons 0.15 pce
+Mayonnaise 1 cas
+Moutarde P
+
+# EQ01 | Poulet grillé, quinoa et légumes rôtis | quotidien | pers | 1-12 | 🍗 | poulet quinoa, assiette equilibree, meal prep poulet |  |  | reequilibrage equilibre proteines leger
+Blanc de poulet 120 g
+Quinoa 45 g
+Courgettes 0.5 pce
+Poivrons 0.5 pce
+Oignon rouge 0.25 pce
+Herbes de Provence P
+Huile d’olive P
+
+# EQ02 | Papillote de cabillaud et riz complet | quotidien | pers | 1-12 | 🐟 | papillote de poisson, cabillaud papillote, poisson vapeur |  |  | reequilibrage equilibre proteines leger
+Cabillaud 130 g
+Riz complet 60 g
+Carottes 0.5 pce
+Courgettes 0.5 pce
+Citrons 0.25 pce
+Aneth P
+Huile d’olive P
+
+# EQ03 | Salade de lentilles vertes | entree | pers | 1-12 | 🥗 | salade de lentilles, lentilles vinaigrette |  | france | fibres reequilibrage
+Lentilles vertes 50 g
+Échalotes 0.25 pce
+Carottes 0.25 pce
+Persil 0.1 botte
+Moutarde P
+Vinaigre P
+Huile de colza P
+
+# EQ04 | Bowl de skyr aux fruits rouges | dessert | pers | 1-12 | 🫐 | skyr bowl, bol de skyr, yaourt proteine, protein bowl |  |  | proteines reequilibrage
+Skyr 150 g
+Fruits rouges 60 g
+Graines de chia 1 cac
+Amandes 10 g
+
+# EQ05 | Wok de nouilles soba aux légumes | quotidien | pers | 1-12 | 🍜 | soba, nouilles soba, wok de legumes |  | japon | equilibre
+Nouilles soba 80 g
+Edamame 50 g
+Carottes 0.5 pce
+Pak choï 0.5 pce
+Champignons 50 g
+Tamari 1 cas
+Gingembre P
+Huile de sésame P
+
+# EQ06 | Poisson à la chermoula | quotidien | pers | 1-12 | 🐟 | chermoula, poisson chermoula, tajine de poisson |  | maroc | proteines leger equilibre
+Colin 140 g
+Pommes de terre 1 pce
+Poivrons 0.25 pce
+Tomates 0.5 pce
+Citrons 0.25 pce
+Coriandre 0.1 botte
+Persil 0.1 botte
+Ail 0.5 gousse
+Cumin P
+Paprika P
+Huile d’olive P
+
+# EQ07 | Phở express au poulet | quotidien | pers | 10-4 | 🍜 | pho, pho ga, soupe pho |  | vietnam | leger proteines equilibre
+Blanc de poulet 100 g
+Nouilles de riz 60 g
+Pousses de soja 30 g
+Oignons 0.25 pce
+Citron vert 0.25 pce
+Coriandre 0.1 botte
+Menthe P
+Gingembre P
+Anis étoilé P
+Cannelle P
+Nuoc-mâm P
+
+# BB01 | Petites pâtes, saumon et petits pois | bebe | plat:4 | 1-12 | 🐟 | pates bebe, saumon bebe |  |  | bebe age:12 equilibre
+Pâtes alphabet 120 g
+Saumon 100 g
+Petits pois surgelés 200 g
+Huile de colza P
+
+# BB02 | Hachis de patate douce au bœuf | bebe | plat:4 | 1-12 | 🍠 | hachis bebe, parmentier bebe |  |  | bebe age:12 equilibre
+Patate douce 2 pce
+Carottes 1 pce
+Viande hachée 100 g
+Lait 10 cl
+Beurre 10 g
+
+# BB03 | Riz au poulet et courgettes fondantes | bebe | plat:4 | 1-12 | 🍗 | riz poulet bebe |  |  | bebe age:12 equilibre
+Riz 120 g
+Blanc de poulet 100 g
+Courgettes 2 pce
+Carottes 1 pce
+Huile de colza P
+
+# BB04 | Galettes de légumes à croquer | bebe | plat:4 | 1-12 | 🥕 | galettes de legumes, finger food bebe, dme |  |  | bebe age:12
+Courgettes 1 pce
+Carottes 1 pce
+Œufs 2 pce
+Farine 40 g
+Fromage râpé 30 g
+Huile de colza P
+
+# BB05 | Purée de lentilles corail et carottes | bebe | plat:4 | 1-12 | 🧡 | lentilles bebe, puree lentilles bebe |  |  | bebe age:12 fibres
+Lentilles corail 80 g
+Carottes 2 pce
+Pommes de terre 1 pce
+Huile de colza P
+
+# BB06 | Poisson blanc et purée de brocoli | bebe | plat:4 | 1-12 | 🥦 | poisson bebe, puree brocoli bebe |  |  | bebe age:12 equilibre
+Colin 120 g
+Pommes de terre 3 pce
+Brocoli 0.5 pce
+Lait 10 cl
+Beurre 10 g
+
+# BB07 | Pancakes banane pour les petits | bebe | plat:4 | 1-12 | 🥞 | pancakes bebe, pancakes sans sucre bebe |  |  | bebe age:12
+Bananes 1 pce
+Œufs 2 pce
+Flocons d’avoine 60 g
+Huile de colza P
+
+# DV01 | Purée de carottes | bebe | plat:4 | 1-12 | 🥕 | puree carotte bebe, premiere puree |  |  | diversification age:4
+Carottes 4 pce
+Huile de colza P
+
+# DV02 | Purée de courgettes et pommes de terre | bebe | plat:4 | 5-10 | 🥒 | puree courgette bebe |  |  | diversification age:4
+Courgettes 2 pce
+Pommes de terre 1 pce
+Huile de colza P
+
+# DV03 | Purée de patate douce | bebe | plat:4 | 1-12 | 🍠 | puree patate douce bebe |  |  | diversification age:4
+Patate douce 2 pce
+Huile de colza P
+
+# DV04 | Compote pomme-poire sans sucre | bebe | plat:4 | 1-12 | 🍐 | compote bebe, compote sans sucre bebe |  |  | diversification age:4
+Pommes 2 pce
+Poires 2 pce
+
+# DV05 | Purée de brocoli et petits pois | bebe | plat:4 | 1-12 | 🥦 | puree brocoli bebe, puree petits pois bebe |  |  | diversification age:6
+Brocoli 0.5 pce
+Petits pois surgelés 150 g
+Pommes de terre 1 pce
+Huile de colza P
+
+# DV06 | Purée de butternut au poulet | bebe | plat:4 | 9-3 | 🥣 | puree butternut bebe, puree poulet bebe |  |  | diversification age:6
+Butternut 0.5 pce
+Pommes de terre 1 pce
+Blanc de poulet 40 g
+Huile de colza P
+
+# DV07 | Purée de carottes et cabillaud | bebe | plat:4 | 1-12 | 🐟 | puree poisson bebe, puree cabillaud bebe |  |  | diversification age:6
+Carottes 3 pce
+Pommes de terre 1 pce
+Cabillaud 40 g
+Huile de colza P
+
+# DV08 | Purée de courgettes et œuf dur | bebe | plat:4 | 5-10 | 🥚 | puree oeuf bebe |  |  | diversification age:6
+Courgettes 2 pce
+Pommes de terre 1 pce
+Œufs 1 pce
+Huile de colza P
+
+# DV09 | Purée de lentilles corail et patate douce | bebe | plat:4 | 1-12 | 🧡 | dahl bebe, lentilles corail bebe |  |  | diversification age:8 fibres
+Lentilles corail 40 g
+Patate douce 1 pce
+Carottes 1 pce
+Huile de colza P
+
+# DV10 | Semoule, légumes fondants et poulet | bebe | plat:4 | 1-12 | 🍲 | semoule bebe, petits morceaux bebe |  |  | diversification age:9
+Semoule 60 g
+Carottes 2 pce
+Courgettes 1 pce
+Blanc de poulet 60 g
+Huile de colza P
+
+# DV11 | Compote banane-mangue | bebe | plat:4 | 1-12 | 🍌 | compote banane bebe, compote mangue bebe |  |  | diversification age:6
+Bananes 2 pce
+Mangue 1 pce
+
+# DV12 | Porridge bébé avoine et pomme | bebe | plat:4 | 1-12 | 🥣 | porridge bebe, bouillie avoine bebe |  |  | diversification age:8 fibres
+Flocons d’avoine 60 g
+Lait infantile 60 cl
+Pommes 1 pce
+`,us={Q07:"keto lowcarb proteines leger",Q09:"proteines equilibre",Q10:"proteines fibres equilibre",Q14:"proteines equilibre reequilibrage",Q15:"proteines",Q16:"leger fibres reequilibrage",Q17:"leger",Q18:"lowcarb proteines leger reequilibrage",Q19:"leger",Q21:"proteines equilibre",Q26:"lowcarb",Q30:"keto lowcarb",Q32:"fibres equilibre reequilibrage",Q35:"leger lowcarb fibres reequilibrage",Q38:"proteines",Q39:"lowcarb",Q42:"equilibre",Q43:"equilibre",Q46:"equilibre",W01:"fibres equilibre",W02:"proteines equilibre reequilibrage",W05:"proteines equilibre",W06:"proteines lowcarb",W11:"proteines",W14:"proteines equilibre",W16:"proteines",W19:"proteines",F03:"proteines fibres",F12:"proteines",F13:"proteines",E04:"keto lowcarb leger",E08:"keto lowcarb",E11:"lowcarb",MA1:"fibres proteines equilibre",MA3:"proteines",DZ1:"fibres",DZ2:"fibres",DZ4:"equilibre",TN3:"lowcarb leger",SN1:"proteines equilibre",SN2:"equilibre",CI1:"proteines",CI2:"proteines equilibre",CD1:"proteines",VN2:"proteines equilibre",IN1:"proteines",TH1:"proteines",MX1:"proteines equilibre",FR3:"proteines",BE2:"proteines",D21:"leger fibres"};var Sr=[{key:"vegetarien",label:"Végétarien",emoji:"🥕"},{key:"vegan",label:"Vegan",emoji:"🌱"},{key:"pescetarien",label:"Pescétarien",emoji:"🐟"},{key:"sansporc",label:"Sans porc",emoji:"🚫"},{key:"bebe",label:"Bébé",emoji:"🧸"},{key:"reequilibrage",label:"Rééquilibrage",emoji:"⚖️"},{key:"diversification",label:"Diversification",emoji:"🥄"},{key:"sansgluten",label:"Sans gluten",emoji:"🌾"},{key:"lowcarb",label:"Low carb",emoji:"🥩"},{key:"sanslactose",label:"Sans lactose",emoji:"🥛"},{key:"keto",label:"Cétogène",emoji:"🥑"},{key:"grossesse",label:"Grossesse",emoji:"🤰"},{key:"brunch",label:"Brunch",emoji:"🥞"}],Er=[{key:"leger",label:"Léger",emoji:"🪶"},{key:"proteines",label:"Riche en protéines",emoji:"💪"},{key:"fibres",label:"Riche en fibres",emoji:"🫘"},{key:"equilibre",label:"Équilibré",emoji:"🍽️"},{key:"sanssucre",label:"Sans sucres ajoutés",emoji:"🍎"},{key:"antiinflammatoire",label:"Anti-inflammatoire",emoji:"🫚"}],v=e=>new RegExp(`(?:^| )(?:${e})(?: |$)`),cs=v("viande|boeuf|veau|porc|agneau|mouton|poulet|dinde|canard|lapin|jambon|lardon|bacon|lard|saucisse|saucisses de [a-z ]+|merguez|chorizo|saucisson|rosette|steak|rumsteck|roti|filet mignon|gigot|epaule d agneau|plat de cote|o a moelle|travers|escalope|cuisse|magret|foie gra|chapon|chair a saucisse|confit de canard|poitrine|chipolata|fond de veau|bouillon de volaille|bouillon de boeuf|gelatine|bourguignon|blanquette|kefta|haut de cuisse|blanc de poulet|blanc de dinde"),zr=v("poisson|saumon|thon|cabillaud|colin|lieu|merlu|sardine|maquereau|truite|crevette|moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|poulpe|anchoi|surimi|crabe|homard|langoustine|haddock|dorade|daurade|bar|sole|tilapia|tarama|nuoc mam|sauce poisson|oeuf de lump"),Fr=v("porc|jambon|jambon cru|lardon|bacon|lard|saucisson|rosette|chorizo|chipolata|saucisse|chair a saucisse|travers|filet mignon|poitrine|rillette|knacki|gelatine|plat de cote de porc|roti de porc|cervela|boudin|andouille"),Ar=v("jambon de dinde|jambon de poulet|saucisse de volaille|merguez"),Dr=v("lait|creme fraiche|creme liquide|creme chantilly|beurre|fromage|fromage frai|fromage rape|parmesan|mozzarella|comte|emmental|gruyere|chevre|feta|mascarpone|ricotta|reblochon|cheddar|raclette|fondue|yaourt|yaourt nature|yaourt grec|skyr|cottage cheese|petit suisse|ghee|glace a la vanille|pate feuilletee|pate brisee|brioche|croissant|pain de mie|blini|gnocchi|chocolat au lait|lait concentre|creme de marron|biscuit cuillere|lait infantile|lait de croissance"),Rr=v("lait de coco|lait d amande|lait d avoine|lait de soja|lait de riz|lait sans lactose|creme de coco|creme de soja|creme d avoine|yaourt au soja|yaourt sans lactose|beurre de cacahuete"),Br=v("oeuf|mayonnaise"),Mr=v("miel"),Tr=v("saucisse|merguez|chipolata|chair a saucisse|pate|spaghetti|lasagne|cannelloni|coquillette|pate alphabet|vermicelle|farine|pain|baguette|chapelure|semoule|couscou|boulgour|frik|ble|seigle|orge|epeautre|avoine|flocon d avoine|biscuit|biscuit cuillere|brioche|croissant|blini|gnocchi|tortilla|pate a pizza|pate brisee|pate feuilletee|feuille de brick|sauce soja|sauce teriyaki|biere|bouillon|bouillon de legume|bouillon de volaille|bouillon de boeuf|fond de veau|gochujang|pate miso|nouille soba|nouille udon|pain d epice|cereale|cereale infantile|seitan"),wr=v("pate de curry|pate d arachide|pate de noix de palme|pate de datte|nouille de riz|vermicelle de riz|galette de riz|farine de sarrasin|farine de pois chiche|farine de riz|farine de mai|pate sans gluten|pain sans gluten|pate a tartiner"),ms=v("sucre|sucre vanille|sucre glace|sucre perle|cassonade|miel|sirop|sirop d erable|sirop de liege|confiture|chocolat|chocolat patissier|pepite de chocolat|oeuf en chocolat|ketchup|sauce barbecue|biscuit|bonbon|creme de marron|lait concentre|glace a la vanille|pain d epice|fruit confit|datte|creme chantilly|cereale|pain de mie|pain burger|brioche|confit d oignon|sauce teriyaki|amaretto|rhum|kirsch|compote"),gs=v("compote sans sucre|compote bebe"),Lr=[[v("saumon|maquereau|sardine|hareng|truite|thon frai|anchoi"),2],[v("lentille|lentille corail|lentille verte|poi chiche|haricot rouge|haricot blanc|haricot noir|flageolet|edamame|feve"),1],[v("quinoa|riz complet|sarrasin|farine de sarrasin|flocon d avoine|boulgour|riz brun|frik"),1],[v("epinard|epinard frai|brocoli|chou|chou vert|chou rouge|chou fleur|chou kale|pak choi|tomate|tomate cerise|tomate concassee|courgette|poivron|aubergine|patate douce|butternut|potiron|carotte|betterave|avocat|concombre|salade|poireau|fenouil|artichaut|champignon|haricot vert|petit poi|pousse de soja|oignon rouge|algue nori"),1],[v("fruit rouge|myrtille|framboise|fraise|cerise|grenade|kiwi|orange|citron|citron vert|mangue|pomme|poire"),1],[v("ail|persil|coriandre|menthe|basilic|origan|thym|romarin|aneth|ciboulette|herbe de provence"),1],[v("yaourt|yaourt nature|yaourt grec|skyr|kefir|pate miso"),1],[v("noix|amande|poudre d amande|noisette|graine de chia|graine de lin|graine de sesame|graine de courge|tahini"),1],[v("huile d olive|huile de colza|huile de noix"),1],[v("curcuma|gingembre|curry|garam masala"),1]],$r=v("lardon|bacon|lard|jambon|jambon cru|saucisse|saucisses de [a-z ]+|saucisson|rosette|chorizo|merguez|chair a saucisse|poitrine|chipolata|boeuf|veau|agneau|epaule d agneau|gigot|steak|steak hache|viande hachee|rumsteck|roti de boeuf|plat de cote|o a moelle|bourguignon|bœuf a fondue|foie gra|confit de canard|magret|frite|chip|pate feuilletee|pate brisee|pain de mie|pain burger|ketchup|mayonnaise|sauce barbecue|creme fraiche|creme liquide|creme chantilly|fromage rape|cheddar|raclette|reblochon|mascarpone|beurre|huile de tournesol|huile de palme|pate de noix de palme|cube de bouillon|biscuit|glace a la vanille"),Or=e=>$(e,$r)||$(e,ms,gs)?!1:Lr.reduce((i,[s,r])=>i+($(e,s)?r:0),0)>=3,$=(e,a,i)=>e.some(s=>a.test(s)&&!(i&&i.test(s)));function fs(e){let a=e.map(l=>h(l.nom)),i=[],s=!$(a,cs)&&!$(a,zr),r=$(a,Dr,Rr);s&&i.push("vegetarien"),s&&!r&&!$(a,Br)&&!$(a,Mr)&&i.push("vegan"),$(a,cs)||i.push("pescetarien"),$(a,Fr,Ar)||i.push("sansporc"),$(a,Tr,wr)||i.push("sansgluten"),r||i.push("sanslactose");let t=$(a,ms,gs)?[]:["sanssucre"];return Or(a)&&t.push("antiinflammatoire"),{regimes:i,objectifs:t}}function bs(e){let a=e.split(/[\s,]+/).filter(Boolean),i=a.find(s=>s.startsWith("age:"));return{regimes:a.filter(s=>Sr.some(r=>r.key===s)),objectifs:a.filter(s=>Er.some(r=>r.key===s)),age:i?Number(i.slice(4)):null}}var Nr=[[v("reblochon|fromage a raclette|chevre|camembert|brie|roquefort|bleu|munster|maroille|morbier|mont d or|lait cru"),"fromage au lait cru ou à pâte molle"],[v("jambon cru|rosette|saucisson|rillette|pate de campagne"),"charcuterie crue"],[v("foie gra"),"foie gras"],[v("saumon fume|truite fumee|tarama"),"poisson fumé ou cru"],[v("huitre"),"huîtres crues"],[v("pousse de soja"),"graines germées crues"]],ps={Q02:"œufs à peine cuits",D08:"œufs crus",D09:"œufs crus",D24:"œufs peu cuits",SG01:"poisson cru",SG02:"poisson cru",E04:"crevettes cuites servies froides",F13:"viande peu cuite",W04:"vin",FR1:"vin",BE1:"bière",W09:"vin et kirsch"},Y="fais bien cuire les œufs, jaune compris",Ne="fais cuire la viande à cœur, sans la laisser rosée",ds={MA3:Y,TN1:Y,TN2:Y,TN3:Y,Q29:Y,SG03:Y,Q07:Y,F04:Y,FR3:Ne,F03:Ne,W19:Ne,F10:Ne,F09:"fais cuire le filet à cœur, sans le laisser rosé",Q22:"râpe toi-même un comté ou un emmental plutôt qu’un fromage râpé en sachet"},Vr=[[v("vin blanc|vin rouge|vin"),"remplace le vin par du bouillon"],[v("biere|biere brune"),"remplace la bière par de l’eau pétillante bien froide"],[v("rhum"),"sans le rhum"],[v("kirsch"),"sans le kirsch"],[v("amaretto"),"sans l’amaretto"],[v("cidre"),"remplace le cidre par du jus de pomme"]];function hs(e){if(e.cat==="bebe"||e.cat==="liste")return{ok:!1,note:null};let a=e.ingredients.map(r=>h(r.nom)),i=Nr.find(([r],t)=>$(a,r)&&!(e.id==="F09"&&t===1));if(i)return{ok:!1,note:`Pas pendant la grossesse : ${i[1]}.`};if(ps[e.id])return{ok:!1,note:`Pas pendant la grossesse : ${ps[e.id]}.`};let s=[...Vr.filter(([r])=>$(a,r)).map(([,r])=>r),...ds[e.id]?[ds[e.id]]:[]];return{ok:!0,note:s.length?`Enceinte : ${s.join(" ; ")}.`:null}}var vs=new Set(["F04","D01","D02","D04","D11","D18","D19","D21","D27","VG13","VG14","VG15","EQ04","BB07","Q05","Q40","Q06","Q07","Q28","Q29","Q20","E03","E08","ES1","TN3","KT04","KT07"]);var qs=`
+
+# Q01 | 45 | facile
+Pèle et hache finement l'oignon, l'ail et les carottes.
+Fais-les revenir 5 min dans l'huile d'olive, puis ajoute la viande hachée et laisse-la dorer en l'émiettant.
+Verse les tomates concassées et les herbes de Provence, sale, poivre, et laisse mijoter 20 min à feu doux (1 h 30 si tu as le temps, c'est encore meilleur).
+& Fais cuire les spaghetti dans une grande casserole d'eau bouillante salée, le temps indiqué sur le paquet.
+Égoutte-les, nappe de sauce et sers avec le parmesan râpé.
+
+# Q02 | 20 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Fais dorer les lardons à sec dans une poêle.
+& Dans un bol, bats les jaunes d'œufs (et un œuf entier) avec la moitié du parmesan et beaucoup de poivre.
+Égoutte les pâtes en gardant de l'eau de cuisson ; hors du feu, mélange-les avec les lardons et leur gras, puis avec les œufs, en ajoutant un peu d'eau de cuisson jusqu'à ce que la sauce soit crémeuse.
+Sers aussitôt avec le reste de parmesan.
+
+# Q03 | 40 | facile
+Préchauffe le four à 200 °C et fais cuire les pâtes dans une casserole d'eau bouillante salée, 2 min de moins qu'indiqué.
+& Coupe le jambon en dés.
+Dans un saladier, mélange les pâtes égouttées avec le jambon, la crème fraîche, un peu de lait, la muscade, du sel et du poivre.
+Verse dans un plat beurré, couvre de fromage râpé et fais gratiner 20 min.
+
+# Q04 | 60 | facile
+Fais cuire les pommes de terre épluchées 20 min dans une casserole d'eau salée.
+& Dans une poêle, fais revenir l'oignon haché, ajoute la viande hachée et laisse cuire 10 min ; sale et poivre.
+& Préchauffe le four à 200 °C.
+Égoutte les pommes de terre et écrase-les au presse-purée avec le beurre, le lait chaud et une pointe de muscade.
+Étale la viande dans un plat, couvre de purée, parsème de fromage râpé.
+Fais gratiner 20 min.
+
+# Q05 | 55 | facile
+Préchauffe le four à 180 °C, étale la pâte dans un moule et pique-la à la fourchette.
+Fais-la cuire à blanc 15 min.
+Fais rissoler les lardons à sec dans une poêle et répartis-les sur la pâte.
+Dans un saladier, fouette les œufs avec la crème, le lait, la muscade et un peu de poivre.
+Verse sur les lardons et fais cuire 25 à 30 min à 180 °C, jusqu'à ce que la quiche soit prise et dorée.
+
+# Q06 | 20 | facile
+Préchauffe le four à 220 °C (ou le gril).
+Beurre légèrement les tranches de pain de mie.
+Pose une tranche de jambon et du fromage râpé entre deux tranches, puis un peu de fromage sur le dessus.
+Pose-les sur une plaque et fais dorer 10 min au four ; sers avec la salade.
+
+# Q07 | 15 | facile
+Nettoie et émince les champignons, fais-les sauter 5 min au beurre dans une poêle ; sale et poivre.
+Dans un bol, bats les œufs avec la ciboulette ciselée.
+Verse-les dans la poêle chaude sur les champignons et laisse prendre à feu moyen en ramenant les bords vers le centre.
+Plie l'omelette en deux quand le dessus est encore baveux et sers avec la salade.
+
+# Q08 | 90 | facile
+Préchauffe le four à 210 °C.
+Frotte le poulet avec le beurre mou, le thym, du sel et du poivre, et glisse quelques gousses d'ail à l'intérieur.
+Coupe les pommes de terre en quartiers, mélange-les à l'huile et aux gousses d'ail restantes, et dispose-les autour du poulet.
+Fais rôtir environ 1 h 15 en arrosant le poulet de son jus toutes les 20 min.
+Laisse reposer 10 min avant de découper.
+
+# Q09 | 30 | facile
+Coupe le poulet en morceaux et l'oignon en lamelles.
+Dans une sauteuse, fais dorer l'oignon dans l'huile, ajoute le poulet et laisse-le colorer 5 min.
+Saupoudre de curry, verse le lait de coco, sale et laisse mijoter 15 min.
+& Fais cuire le riz dans une casserole d'eau salée.
+Sers le poulet avec le riz.
+
+# Q10 | 50 | facile
+Dans une cocotte, fais revenir l'oignon et le poivron émincés dans un peu d'huile.
+Ajoute la viande hachée, laisse-la dorer, puis le cumin et le piment.
+Verse les tomates concassées, sale, et laisse mijoter 20 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Ajoute les haricots rouges et le maïs égouttés, et laisse chauffer 10 min à feu doux.
+Sers avec le riz.
+
+# Q11 | 90 | moyen
+Dans une sauteuse, prépare une bolognaise : oignon et carottes hachés revenus, viande hachée dorée, tomates concassées, 20 min de mijotage.
+Prépare la béchamel : dans une casserole, fais fondre le beurre, ajoute la farine, puis le lait petit à petit en fouettant jusqu'à ce qu'elle épaississe ; sale, poivre, ajoute la muscade.
+Préchauffe le four à 180 °C.
+Dans un plat, alterne béchamel, feuilles de lasagne et bolognaise, en finissant par la béchamel.
+Couvre de fromage râpé et fais cuire 40 min.
+
+# Q12 | 40 | moyen
+Fais chauffer le bouillon dans une casserole et garde-le frémissant.
+& Dans une poêle, fais sauter les champignons émincés dans un peu de beurre ; réserve.
+Dans une sauteuse, fais revenir les échalotes hachées dans la moitié du beurre, ajoute le riz et remue jusqu'à ce qu'il devienne nacré.
+Verse le vin blanc et laisse-le s'évaporer.
+Ajoute le bouillon louche par louche, en remuant, en attendant qu'il soit absorbé avant la suivante (18 min environ).
+Ajoute les champignons à la fin avec le reste du beurre et le parmesan.
+
+# Q13 | 25 | facile
+Fais cuire le riz la veille dans une casserole d'eau salée, ou laisse-le bien refroidir.
+Dans un wok, fais une omelette fine avec les œufs battus et coupe-la en lanières.
+Dans le même wok, fais revenir l'oignon haché dans l'huile, ajoute les petits pois et le jambon en dés.
+Ajoute le riz, mélange à feu vif 5 min, puis la sauce soja et l'omelette.
+
+# Q14 | 30 | facile
+Préchauffe le four à 200 °C.
+Coupe les courgettes en fines rondelles.
+Pour chaque papillote, pose sur du papier cuisson des courgettes, un pavé de saumon, une rondelle de citron, de l'aneth, un filet d'huile, du sel et du poivre.
+Ferme bien et fais cuire 15 min.
+& Fais cuire le riz.
+Sers avec le reste du citron.
+
+# Q15 | 40 | facile
+Fais cuire les pommes de terre 20 min dans une casserole d'eau salée.
+& Coupe le poisson en bâtonnets, sale-les, et passe-les dans la farine, puis dans l'œuf battu, puis dans la chapelure.
+Égoutte les pommes de terre et écrase-les au presse-purée avec le beurre et le lait chaud.
+Dans une poêle, fais dorer le poisson 3 min de chaque côté dans un peu de beurre ou d'huile.
+Sers avec la purée et des quartiers de citron.
+
+# Q16 | 40 | facile
+Lave et coupe en morceaux les poireaux, les carottes, les pommes de terre et l'oignon.
+Mets-les dans une marmite, couvre d'eau, ajoute le bouillon.
+Laisse cuire 25 min à petits bouillons.
+Mixe au mixeur plongeant, ajoute la crème fraîche, sale et poivre.
+
+# Q17 | 40 | facile
+Épluche le potiron et les pommes de terre et coupe-les en cubes ; émince l'oignon.
+Dans une marmite, fais revenir l'oignon, ajoute les légumes, couvre d'eau et ajoute le bouillon.
+Laisse cuire 25 min.
+Mixe au mixeur plongeant avec la crème, ajoute la muscade, sale et poivre.
+
+# Q18 | 30 | facile
+Fais cuire les œufs 10 min (durs) dans une casserole d'eau bouillante, et les haricots verts 8 min dans une autre, d'eau salée ; refroidis-les.
+Coupe les tomates en quartiers et le poivron en lamelles.
+Dans un grand plat, dispose la salade, les légumes, le thon émietté, les olives et les œufs en quartiers.
+Arrose d'une vinaigrette (huile d'olive, vinaigre, sel, poivre).
+
+# Q19 | 20 | facile | ~Au frais 1 h (conseillé)
+Verse la semoule dans un saladier, arrose-la du jus de citron, d'huile d'olive et d'un peu d'eau, et laisse gonfler 10 min.
+Coupe les tomates et le concombre en petits dés, hache l'oignon rouge, cisèle la menthe et le persil.
+Égraine la semoule à la fourchette et mélange avec le reste.
+Sale, poivre, et laisse reposer 1 h au frais : la semoule finit de gonfler dans le jus.
+
+# Q20 | 45 | facile
+Préchauffe le four à 200 °C et étale la pâte dans un moule.
+Badigeonne le fond de moutarde et parsème de fromage râpé.
+Couvre de rondelles de tomates bien serrées, sale, poivre, ajoute les herbes et un filet d'huile.
+Fais cuire 30 min.
+
+# Q21 | 20 | facile
+Coupe le poulet en lanières et fais-le dorer avec les épices tex-mex.
+Coupe les tomates en dés et émince la salade.
+Réchauffe les tortillas quelques secondes à la poêle.
+Tartine-les de fromage frais, garnis de poulet, de salade et de tomates, puis roule-les bien serré.
+
+# Q22 | 25 | facile
+Dans une poêle, fais dorer la viande hachée avec les épices tex-mex ; sale.
+Coupe les tomates en dés et émince la salade.
+Réchauffe les tortillas à la poêle.
+Garnis-les de viande, de tomates, de salade, de fromage râpé et d'une cuillère de crème.
+
+# Q23 | 35 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Coupe les tomates et l'oignon en rondelles.
+& Fais cuire les steaks à la poêle 2 à 3 min de chaque côté ; pose le cheddar dessus à la fin pour qu'il fonde.
+Toaste les pains, garnis-les de ketchup, de salade, de tomate, d'oignon et du steak.
+Sers avec les frites.
+
+# Q24 | 30 | facile
+Préchauffe le four à 240 °C.
+Étale la pâte sur la plaque et couvre-la de sauce tomate.
+Ajoute le jambon, les champignons émincés et la mozzarella en morceaux, l'origan et un filet d'huile d'olive.
+Fais cuire 12 à 15 min, jusqu'à ce que le bord soit doré.
+
+# Q25 | 115 | facile
+Préchauffe le four à 150 °C ; frotte un plat avec une gousse d'ail coupée, puis beurre-le.
+Coupe les pommes de terre en fines rondelles, sans les rincer.
+Dans une casserole, mélange le lait et la crème avec l'ail écrasé, la muscade, du sel et du poivre.
+Range les pommes de terre dans le plat et couvre-les du mélange, sans fromage.
+Fais cuire 1 h 30, jusqu'à ce que les pommes de terre soient fondantes et le dessus doré.
+
+# Q26 | 60 | facile
+Fais cuire les endives 15 min au cuit-vapeur ou dans une casserole d'eau, puis presse-les pour enlever l'eau.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait petit à petit en fouettant ; ajoute la muscade, sale, poivre.
+Préchauffe le four à 200 °C.
+Roule chaque endive dans une tranche de jambon, range-les dans un plat, nappe de béchamel et parsème de fromage râpé.
+Fais gratiner 25 min.
+
+# Q27 | 60 | facile
+Rince les lentilles sèches sous l'eau froide.
+Dans une cocotte, fais revenir l'oignon haché et les lardons, ajoute les carottes en rondelles.
+Ajoute les lentilles, le bouquet garni et le bouillon, couvre largement d'eau.
+Pique les saucisses et ajoute-les ; laisse cuire 40 min à feu doux.
+
+# Q28 | 60 | facile
+Préchauffe le four à 180 °C et huile un moule à cake.
+Dans un saladier, mélange la farine et la levure, puis ajoute les œufs, le lait et l'huile, et mélange juste assez pour que la pâte soit lisse.
+Ajoute le jambon en dés, les olives et le fromage râpé ; poivre.
+Verse dans le moule et fais cuire 45 min (une lame doit ressortir sèche).
+
+# Q29 | 30 | moyen | Repos de la pâte 1 à 2 h
+Dans un saladier, mélange la farine de sarrasin avec une pincée de gros sel, un œuf et de l'eau froide petit à petit, pour une pâte fluide.
+Laisse reposer la pâte 1 à 2 h (ou une nuit au frais).
+Fais chauffer une poêle beurrée et verse une louche de pâte en l'étalant bien.
+Quand le dessous est cuit, ajoute du fromage râpé, une tranche de jambon et casse un œuf au centre.
+Replie les bords quand le blanc est pris, et sers aussitôt.
+
+# W01 | 120 | moyen
+Fais dorer les morceaux de poulet dans un faitout avec l'oignon émincé et le ras el hanout.
+Ajoute les tomates concassées, le bouillon et de l'eau, puis les carottes et les navets en tronçons ; laisse cuire 40 min.
+Ajoute les courgettes et les pois chiches et poursuis 20 min.
+& Fais griller les merguez.
+& Prépare la semoule : verse dessus le même volume d'eau bouillante salée avec un filet d'huile, couvre 5 min, puis égraine.
+Sers la semoule avec les légumes, le bouillon, le poulet et les merguez.
+
+# W02 | 75 | facile
+Dans un tajine ou une cocotte, fais dorer les morceaux de poulet dans un peu d'huile avec les oignons émincés.
+Ajoute le gingembre et le curcuma, un verre d'eau, sale peu et poivre.
+Couvre et laisse mijoter 40 min.
+Ajoute le citron confit en lamelles et les olives, et poursuis 10 min.
+& Prépare la semoule selon le paquet et égraine-la à la fourchette.
+Sers avec la semoule.
+
+# W03 | 180 | moyen
+Mets la viande dans une cocotte, couvre d'eau froide, porte à ébullition 5 min et écume.
+Ajoute les carottes, l'oignon, le bouquet garni et le fond de veau, et laisse mijoter 1 h 30 à 2 h à feu doux.
+& Vers la fin, fais cuire les champignons avec un peu de beurre et mets le riz à cuire.
+Prépare un roux : beurre fondu et farine, puis du bouillon filtré en fouettant, jusqu'à ce que la sauce nappe.
+Hors du feu, lie avec la crème, le jaune d'œuf et un filet de citron, ajoute la viande et les légumes, et réchauffe sans faire bouillir.
+
+# W04 | 210 | moyen | ~Marinade 10 h (facultatif)
+Si tu as le temps, fais mariner la viande la veille dans un saladier avec le vin rouge, les carottes, l'oignon et le bouquet garni.
+Dans une cocotte, fais dorer les lardons, puis la viande égouttée ; saupoudre de farine et remue 1 min.
+Mouille avec le vin et le bouillon, ajoute l'ail, les carottes et le bouquet garni, et laisse réduire un peu.
+Couvre et laisse mijoter 2 h 30 à feu très doux.
+& Vers la fin, fais cuire les pommes de terre dans une casserole d'eau salée.
+Ajoute les champignons et les oignons en fin de cuisson, et sers avec les pommes de terre.
+
+# W05 | 240 | facile
+Mets le plat de côtes dans une grande marmite, couvre d'eau froide, porte à ébullition et écume.
+Ajoute l'oignon, le bouquet garni et le gros sel, et laisse frémir 2 h à 2 h 30.
+Ajoute les carottes, les navets et les poireaux ficelés, et poursuis 30 min.
+Ajoute les pommes de terre et les os à moelle (bouts salés) pour les 20 dernières minutes.
+Sers la viande et les légumes avec un peu de bouillon, du gros sel, de la moutarde et des cornichons.
+
+# W06 | 180 | facile
+Fais dorer la viande en morceaux dans une cocotte, puis l'oignon émincé.
+Verse le vin blanc et le bouillon, ajoute le thym et le laurier.
+Couvre et laisse mijoter 1 h 30 à feu doux.
+Ajoute les carottes en rondelles et poursuis 1 h à 1 h 30, jusqu'à ce que la viande soit fondante.
+
+# W07 | 60 | facile
+Fais cuire les pommes de terre environ 15 min au cuit-vapeur, épluche-les et coupe-les en rondelles.
+& Préchauffe le four à 200 °C.
+& Dans une poêle, fais revenir les oignons émincés et les lardons, puis déglace avec un peu de vin blanc.
+Dans un plat, alterne pommes de terre et lardons-oignons.
+Coupe le reblochon en deux dans l'épaisseur, pose-le croûte vers le haut, et fais cuire environ 20 min.
+
+# W08 | 30 | facile
+Fais cuire les pommes de terre en robe des champs 25 min dans une casserole d'eau salée, et garde-les au chaud.
+Dispose la charcuterie, les cornichons et la salade sur la table.
+Coupe le fromage en tranches et laisse chacun le faire fondre dans son poêlon de l'appareil à raclette.
+
+# W09 | 30 | moyen
+Coupe la baguette en cubes avec un peu de croûte sur chacun.
+Frotte le caquelon avec l'ail, verse le vin blanc et fais-le chauffer sans bouillir.
+Ajoute le fromage râpé petit à petit en remuant en huit, jusqu'à ce qu'il soit fondu et lisse.
+Délaye la fécule dans le kirsch, ajoute-la et remue jusqu'à ce que la fondue soit crémeuse.
+Pose le caquelon sur le réchaud et trempe le pain avec les piques.
+
+# W10 | 120 | facile
+Rince la choucroute et égoutte-la.
+Mets-la dans une cocotte avec le lard, les baies de genièvre et le vin blanc ; couvre et laisse cuire 1 h à feu doux.
+Ajoute les pommes de terre épluchées et les saucisses de Montbéliard ; poursuis 30 min.
+Ajoute les saucisses de Strasbourg pour les 10 dernières minutes, et sers bien chaud avec de la moutarde.
+
+# W11 | 30 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Gratte et rince les moules, jette celles qui restent ouvertes.
+Fais fondre le beurre dans une grande casserole avec les échalotes hachées.
+Ajoute les moules et le vin blanc, couvre et fais cuire à feu vif 5 à 7 min en secouant, jusqu'à ce qu'elles s'ouvrent ; jette celles qui restent fermées.
+Parsème de persil et sers avec les frites.
+
+# W12 | 70 | moyen
+Fais dorer le poulet dans une grande poêle à l'huile d'olive, puis le chorizo, l'oignon, le poivron et les encornets.
+Ajoute les tomates râpées, le riz, et remue 2 min.
+Verse le bouillon chaud avec le safran, et laisse cuire 15 min sans remuer.
+Dispose les crevettes, les moules et les petits pois, couvre et poursuis 10 min.
+Laisse reposer 5 min hors du feu avant de servir.
+
+# W13 | 240 | moyen | Trempage 1 nuit
+Fais tremper les haricots une nuit dans un grand saladier d'eau froide.
+Fais-les précuire 1 h à 1 h 30 dans une marmite d'eau avec le bouquet garni, sans sel, et garde leur jus.
+Dans une poêle, fais dorer la poitrine, les saucisses, le confit et l'oignon ; ajoute l'ail et les tomates.
+Dans une cassole ou une cocotte, alterne haricots et viandes, et mouille avec le jus des haricots.
+Fais cuire environ 2 h au four à 150 °C, en enfonçant plusieurs fois la croûte qui se forme.
+
+# D01 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
+Dans un saladier, mélange la farine, le sucre et le sucre vanillé, puis ajoute les œufs.
+Verse le lait petit à petit en fouettant pour éviter les grumeaux, puis le beurre fondu, la fleur d'oranger et le rhum.
+Laisse reposer la pâte 1 h si tu peux.
+Fais cuire les crêpes dans une poêle chaude huilée, 1 min de chaque côté.
+
+# D02 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
+Dans un saladier, mélange la farine, la levure, le sucre et le sucre vanillé.
+Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille ; laisse reposer 1 h si tu peux.
+Fais chauffer le gaufrier et huile-le.
+Verse une louche de pâte et fais cuire 3 à 4 min, jusqu'à ce que la gaufre soit dorée.
+
+# D03 | 40 | facile
+Préchauffe le four à 180 °C et beurre un moule.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre et le sucre vanillé, ajoute le chocolat fondu, puis la farine.
+Verse dans le moule et fais cuire 20 à 25 min : le cœur doit rester un peu fondant.
+`;var Ps=`
+
+# D04 | 50 | facile
+Préchauffe le four à 180 °C et huile un moule.
+Verse le yaourt dans un saladier et garde le pot : il sert de mesure.
+Ajoute les œufs, le sucre, le sucre vanillé et la vanille, puis la farine et la levure, et enfin l'huile.
+Verse dans le moule et fais cuire 35 min.
+
+# D05 | 30 | facile
+Préchauffe le four à 180 °C.
+Dans un saladier, mélange le beurre mou avec la cassonade, puis l'œuf et la vanille.
+Ajoute la farine et la levure, puis les pépites de chocolat.
+Forme des boules, espace-les bien sur une plaque et aplatis-les un peu.
+Fais cuire 10 à 12 min : ils durcissent en refroidissant.
+
+# D06 | 45 | facile
+Préchauffe le four à 180 °C.
+Épluche les pommes, coupe-les en dés et mets-les dans un plat avec la cannelle et le sucre vanillé.
+Dans un saladier, sable la farine, la cassonade et le beurre froid du bout des doigts.
+Répartis sur les pommes et fais cuire 30 min.
+
+# D07 | 50 | facile
+Préchauffe le four à 200 °C et étale la pâte dans un moule.
+Épluche les pommes et coupe-les en fines lamelles.
+Dispose-les en rosace sur la pâte, saupoudre de sucre, de sucre vanillé et de cannelle, et parsème de petits morceaux de beurre.
+Fais cuire 35 min.
+
+# D08 | 30 | facile | Au frais 4 h
+Prépare un café fort, laisse-le refroidir et ajoute l'amaretto.
+Sépare les blancs des jaunes ; dans un saladier, fouette les jaunes avec le sucre et le sucre vanillé jusqu'à ce qu'ils blanchissent, puis ajoute le mascarpone.
+Dans un autre saladier, monte les blancs en neige au fouet électrique et incorpore-les délicatement.
+Trempe rapidement les biscuits dans le café et alterne, dans un plat, couches de biscuits et de crème.
+Mets au frais au moins 4 h et saupoudre de cacao au moment de servir.
+
+# D09 | 20 | facile | Au frais 3 à 6 h
+Fais fondre le chocolat au bain-marie et laisse-le tiédir.
+Sépare les blancs des jaunes, et incorpore les jaunes au chocolat.
+Dans un saladier, monte les blancs en neige au fouet électrique avec une pincée de sel, en ajoutant le sucre à la fin.
+Incorpore les blancs au chocolat délicatement, en soulevant la masse.
+Répartis dans des ramequins et mets au frais 3 à 6 h.
+
+# D10 | 50 | facile
+Fais blanchir le riz 2 min dans une casserole d'eau bouillante, sans le rincer ; égoutte.
+Dans une casserole à fond épais, fais chauffer le lait avec la vanille fendue et la cannelle.
+Ajoute le riz et laisse cuire 35 min à feu très doux en remuant souvent.
+Ajoute le sucre à la fin, et sers tiède ou froid.
+
+# D11 | 30 | facile
+Dans un saladier, mélange la farine, la levure et le sucre.
+Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille : la pâte doit être épaisse.
+Fais cuire de petites louches de pâte dans une poêle chaude beurrée ; retourne quand des bulles apparaissent.
+Sers en pile avec le sirop d'érable.
+
+# D12 | 60 | moyen | ~Au frais 45 min (facultatif)
+Dans un saladier, mélange le beurre mou avec le sucre, les œufs (garde-en un pour dorer), la poudre d'amande, l'extrait d'amande amère et le rhum.
+Étale un disque de pâte feuilletée sur une plaque couverte de papier cuisson, garnis-le de crème en laissant 2 cm de bord, et cache la fève.
+Couvre du second disque et soude bien les bords en appuyant.
+Dore au jaune d'œuf, dessine des motifs à la pointe du couteau et fais une petite cheminée ; si tu peux, laisse 45 min au frais.
+Fais cuire 30 à 35 min au four à 200 °C.
+
+# D13 | 50 | facile
+Préchauffe le four à 180 °C et beurre un plat ; dispose les cerises au fond.
+Dans un saladier, fouette les œufs avec le sucre et le sucre vanillé, ajoute la farine, puis le lait et le kirsch.
+Verse sur les cerises et fais cuire 35 min.
+Sers tiède.
+
+# F01 | 210 | moyen
+Préchauffe le four à 180 °C.
+Dans un saladier, mélange la chair à saucisse avec les échalotes hachées et quelques marrons écrasés ; farcis le chapon et ferme-le.
+Frotte-le de beurre, sale, poivre, et mets-le au four avec un peu de bouillon au fond du plat.
+Fais-le rôtir environ 3 h (selon son poids) en l'arrosant souvent.
+Ajoute le reste des marrons dans le plat pour les 30 dernières minutes.
+
+# F02 | 90 | moyen | Au frais 2 h
+Préchauffe le four à 200 °C.
+Biscuit : fouette les œufs avec le sucre jusqu'à ce qu'ils blanchissent, ajoute la farine et le cacao ; étale sur une plaque et fais cuire 8 min.
+Roule le biscuit encore chaud dans un torchon humide et laisse refroidir.
+Ganache : fais chauffer la moitié de la crème, verse-la sur le chocolat et la vanille, mélange ; monte le reste de crème en chantilly et incorpore.
+Déroule le biscuit, étale de la ganache, roule-le, couvre du reste et strie à la fourchette. Au frais 2 h.
+
+# F03 | 90 | moyen
+Préchauffe le four à 200 °C.
+Pique le gigot de gousses d'ail, frotte-le de beurre, de thym, de romarin, de sel et de poivre, et pose-le dans un plat à rôtir.
+Fais-le rôtir environ 15 min par livre, en l'arrosant de son jus.
+Dans une casserole, fais réchauffer les flageolets avec un peu de beurre et d'ail.
+Laisse reposer le gigot 15 min sous un papier aluminium avant de le découper.
+
+# F04 | 30 | facile
+Presse les oranges ou verse le jus, et lave les fruits rouges.
+Fais griller le pain et réchauffe les croissants 5 min au four.
+Fais dorer le bacon à la poêle, puis cuis les œufs brouillés ou au plat.
+Dans une assiette creuse, écrase l'avocat à la fourchette avec un peu de sel et de citron pour les tartines.
+Dresse le tout sur la table avec le beurre.
+
+# F05 | 40 | facile
+Coupe les carottes et le concombre en bâtonnets et dispose-les avec les tomates cerises autour du houmous ; pour les moins de 5 ans, coupe les tomates cerises en quatre dans la longueur.
+Coupe le saucisson et le comté en lamelles ou en dés.
+Roule la pâte feuilletée avec un peu de comté, coupe-la en tranches et fais-les cuire 15 min à 200 °C.
+Coupe la baguette et dispose les chips dans des bols.
+
+# F06 | 60 | facile
+Prépare un gâteau au chocolat : fais fondre le chocolat et le beurre, laisse tiédir, ajoute les œufs battus et fais cuire 25 min à 180 °C.
+Laisse-le refroidir et plante les bougies.
+Dispose les bonbons, les chips, le raisin et les jus de fruits dans des bols et des verres.
+Pour les moins de 5 ans, coupe les grains de raisin en quatre dans la longueur et évite les bonbons durs et ronds.
+
+# E01 | 10 | facile
+Sors le foie gras du réfrigérateur 10 min avant.
+Fais griller légèrement les tranches de pain d'épices.
+Coupe le foie gras en tranches avec un couteau trempé dans l'eau chaude.
+Sers avec le confit d'oignons et un peu de fleur de sel.
+
+# E02 | 20 | moyen
+Ouvre les huîtres avec un couteau à huîtres et un gant, en glissant la lame près de la charnière.
+Jette la première eau, elles en referont.
+Prépare un vinaigre à l'échalote : échalotes très finement hachées dans le vinaigre.
+Sers sur de la glace pilée avec les citrons, le vinaigre et le pain de seigle beurré.
+
+# E03 | 15 | facile
+Fais tiédir les blinis quelques minutes au four.
+Dans un bol, mélange la crème fraîche avec un peu de jus de citron et d'aneth ciselé.
+Garnis chaque blini d'une cuillère de crème et d'un morceau de saumon fumé.
+Décore d'aneth et sers.
+
+# E04 | 20 | facile
+Dans un bol, écrase l'avocat à la fourchette avec le jus du citron vert, du sel et du poivre.
+Coupe les tomates cerises en quatre et décortique les crevettes.
+Dans des verrines, mets l'avocat, puis les tomates, un peu de crème et les crevettes.
+Parsème de ciboulette et garde au frais jusqu'au service.
+
+# E05 | 25 | facile
+Coupe le pain de mie en carrés ou en ronds et fais-les légèrement griller.
+Tartine-en la moitié de fromage frais et ajoute du saumon fumé, des rondelles de concombre et de la ciboulette.
+Tartine les autres de tarama.
+Garde au frais jusqu'au service.
+
+# E06 | 50 | moyen
+Préchauffe le four à 200 °C.
+Dans une casserole, fais chauffer le lait, un peu d'eau, le beurre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
+Hors du feu, ajoute les œufs un à un, puis le comté râpé (garde-en un peu pour le dessus) et la muscade.
+Forme de petites boules sur une plaque, parsème de comté.
+Fais cuire 25 min sans ouvrir le four.
+
+# E07 | 30 | facile
+Préchauffe le four à 200 °C.
+Coupe la pâte en bandes, badigeonne-les d'un peu de moutarde.
+Enroule chaque saucisse coupée en tronçons dans une bande de pâte.
+Pose-les sur une plaque, dore au jaune d'œuf et fais cuire 15 à 20 min au four.
+
+# E08 | 25 | facile
+Fais cuire les œufs 10 min dans une casserole d'eau bouillante, refroidis-les et écale-les.
+Coupe-les en deux, retire les jaunes.
+Dans un bol, écrase la moitié des jaunes avec la mayonnaise, sale, poivre, et garnis les blancs.
+Émiette le reste des jaunes par-dessus, parsème de persil et sers sur la salade.
+
+# E09 | 35 | facile
+Dans une casserole, fais revenir l'oignon émincé dans le beurre.
+Ajoute les marrons et le bouillon, couvre d'eau et laisse cuire 20 min.
+Mixe au mixeur plongeant avec la crème liquide, sale et poivre.
+
+# E10 | 20 | facile
+Préchauffe le four en position gril.
+Coupe la baguette en tranches, pose une rondelle de chèvre sur chacune et un filet de miel.
+Fais gratiner 5 min.
+Sers sur la salade assaisonnée (huile d'olive, vinaigre) avec les noix.
+
+# E11 | 40 | facile
+Préchauffe le four à 200 °C.
+Retire les pieds des champignons et hache-les avec l'échalote, l'ail et le persil.
+Dans un saladier, mélange-les avec la chair à saucisse, sale et poivre.
+Garnis les têtes de champignons, range-les dans un plat, parsème de chapelure et de fromage, arrose d'un filet d'huile.
+Fais cuire 25 min au four.
+
+# Q30 | 45 | facile
+Préchauffe le four à 180 °C.
+Coupe les courgettes en rondelles et fais-les revenir 10 min à la poêle avec l'ail ; égoutte-les bien.
+Dans un saladier, fouette les œufs avec la crème, la moitié du fromage, du sel et du poivre.
+Mets les courgettes dans un plat, verse le mélange et couvre du reste du fromage.
+Fais cuire 25 min.
+
+# Q31 | 20 | facile
+Fais dorer les lardons et l'oignon émincé dans une poêle.
+Ajoute les gnocchis et fais-les dorer 5 min.
+Verse la crème, mélange et laisse chauffer 2 min.
+Parsème de fromage râpé et sers.
+
+# Q32 | 30 | facile
+Dans une cocotte, fais revenir l'oignon, l'ail et le gingembre hachés avec le curry.
+Ajoute les lentilles rincées, les tomates concassées, le lait de coco et un peu d'eau.
+Laisse cuire 15 à 20 min en remuant, jusqu'à ce que les lentilles soient fondantes ; sale.
+& Fais cuire le riz dans une casserole d'eau salée.
+Sers avec le riz.
+
+# Q33 | 40 | facile
+Coupe les pommes de terre en frites et fais-les cuire au four (ou utilise des frites).
+Coupe le poulet en morceaux, sale-les.
+Passe-les dans la farine, puis l'œuf battu, puis la chapelure.
+Fais-les dorer dans un fond d'huile 3 min de chaque côté, ou 15 min au four à 200 °C avec un filet d'huile.
+
+# Q34 | 25 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Coupe le saumon en dés et fais-le cuire 3 min à la poêle.
+& Ajoute la crème, le zeste et un peu de jus de citron, l'aneth, du sel et du poivre.
+Mélange la sauce avec les pâtes égouttées, directement dans la poêle.
+
+# Q35 | 70 | facile
+Coupe les courgettes, les aubergines, les poivrons et les tomates en dés ; émince l'oignon et l'ail.
+Dans une cocotte, fais revenir l'oignon dans l'huile d'olive, puis les poivrons et les aubergines 10 min.
+Ajoute les courgettes, les tomates, l'ail et les herbes ; sale et poivre.
+Couvre et laisse mijoter 40 min à feu doux.
+
+# Q36 | 25 | facile
+Fais cuire les pâtes dans une casserole d'eau bouillante salée, rince-les à l'eau froide et égoutte-les.
+& Coupe les tomates cerises en deux, la mozzarella et le jambon en dés.
+Dans un saladier, mélange le tout avec le maïs, le basilic, l'huile d'olive et le vinaigre ; sale et poivre.
+Garde au frais jusqu'au repas.
+
+# Q37 | 15 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Coupe les tomates cerises en deux.
+Dans un saladier, mélange les pâtes égouttées avec le pesto et un peu d'eau de cuisson.
+Ajoute les tomates et le parmesan.
+
+# Q38 | 30 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Dans une poêle, fais dorer les escalopes 3 min de chaque côté ; sale, poivre et réserve.
+Dans la même poêle, fais revenir l'oignon et les champignons émincés.
+Ajoute la crème, remets les escalopes et laisse mijoter 5 min.
+
+# Q39 | 50 | facile
+Fais cuire le chou-fleur en bouquets 10 min dans une casserole d'eau salée ; égoutte bien.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; ajoute la muscade, sale, poivre.
+Préchauffe le four à 200 °C.
+Mets le chou-fleur dans un plat, nappe de béchamel, couvre de fromage râpé.
+Fais gratiner 25 min.
+
+# Q40 | 55 | facile
+Préchauffe le four à 180 °C et étale la pâte dans un moule.
+Émince les poireaux et fais-les fondre 15 min dans une poêle avec le beurre.
+Dans un saladier, fouette les œufs avec la crème, le fromage, du sel et du poivre ; ajoute les poireaux.
+Verse sur la pâte et fais cuire 35 min.
+
+# Q41 | 25 | facile
+Préchauffe le four à 200 °C.
+Coupe la pâte en fines bandes et enroule-les autour des saucisses comme des bandelettes, en laissant un espace pour le visage.
+Pose-les sur une plaque et fais cuire 15 min au four.
+Dessine les yeux avec un peu de moutarde ou de ketchup.
+
+# Q42 | 75 | facile
+Préchauffe le four à 180 °C.
+Coupe un chapeau à chaque tomate et vide-les ; sale l'intérieur et retourne-les pour qu'elles s'égouttent.
+Dans un saladier, mélange la chair à saucisse, la viande hachée, l'oignon, l'ail, le persil, l'œuf et la chapelure ; ajoute les herbes.
+Farcis les tomates, pose le chapeau, et mets le riz cru au fond d'un plat avec un peu d'eau et la pulpe des tomates.
+Arrose d'huile d'olive et fais cuire 50 min.
+
+# Q43 | 60 | facile
+Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
+& Dans une poêle, fais revenir l'oignon et l'ail, puis la viande hachée avec le paprika.
+& Coupe le haut des poivrons et épépine-les.
+Dans un saladier, mélange la viande avec le riz et la moitié du coulis, et farcis les poivrons.
+Mets-les dans un plat avec le reste du coulis, parsème de fromage et fais cuire 35 min.
+
+# Q44 | 60 | facile
+Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
+& Coupe les courgettes en deux et creuse-les ; hache la chair.
+Dans un saladier, mélange la chair à saucisse, la chair des courgettes, l'oignon, l'ail, le riz, l'œuf et le thym.
+Garnis les courgettes, range-les dans un plat, parsème de chapelure et de fromage, arrose d'huile.
+Fais cuire 35 min au four.
+
+# Q45 | 75 | facile
+Fais cuire les pommes de terre 40 min au four à 200 °C (ou 20 min dans une casserole d'eau).
+& Dans une poêle, fais revenir l'oignon et la viande hachée ; sale et poivre.
+Coupe un chapeau à chaque pomme de terre et creuse-les ; dans un saladier, écrase la chair à la fourchette avec le beurre, la crème et la viande.
+Remplis les pommes de terre, pose-les dans un plat, couvre de fromage et fais gratiner 15 min ; parsème de persil.
+
+# Q46 | 70 | facile
+Préchauffe le four à 200 °C.
+Coupe les aubergines en deux, quadrille la chair, pose-les sur une plaque, arrose d'huile et fais-les cuire 25 min au four.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Dans une poêle, fais revenir l'oignon, l'ail, la viande et le cumin ; ajoute les tomates en dés et le riz cuit.
+Creuse un peu les aubergines, mélange leur chair à la farce et garnis-les.
+Parsème de fromage et fais gratiner 20 min.
+
+# Q47 | 80 | moyen
+Dans une sauteuse, fais revenir l'oignon et l'ail, ajoute la viande hachée puis les tomates ; laisse mijoter 15 min.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; muscade, sel, poivre.
+Préchauffe le four à 180 °C.
+Garnis les cannellonis de farce et range-les dans un plat nappé d'un peu de béchamel.
+Couvre du reste de béchamel et du fromage, et fais cuire 35 min.
+`;var xs=`
+
+# W14 | 70 | facile
+Fais dorer les cuisses de poulet dans une cocotte avec un filet d'huile ; réserve.
+Fais revenir les oignons, les poivrons en lanières, l'ail et le chorizo en rondelles.
+Ajoute les tomates en morceaux et le piment, remets le poulet, sale et poivre.
+Couvre et laisse mijoter 45 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# W15 | 60 | facile
+Pique les saucisses et fais-les blanchir 10 min dans une casserole d'eau bouillante ; coupe-les en rondelles.
+Fais-les dorer dans une cocotte, puis ajoute les oignons émincés, l'ail et le gingembre râpés.
+Ajoute les tomates en dés et le piment, et laisse mijoter 30 min à couvert.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# W16 | 60 | facile
+Fais dorer les cuisses de poulet dans une cocotte ; réserve.
+Fais revenir les échalotes et les champignons émincés.
+Déglace au vin blanc, remets le poulet, couvre et laisse cuire 35 min à feu doux.
+& Vers la fin, fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+Ajoute la crème, sale, poivre et laisse épaissir 5 min.
+Sers avec les pâtes.
+
+# W17 | 60 | facile
+Épluche les pommes de terre, coupe-les en morceaux et fais-les cuire 20 min dans une casserole d'eau salée.
+& Préchauffe le four à 200 °C ; fais réchauffer le confit dans une poêle, retire la peau et les os, effiloche la viande.
+& Dans la même poêle, fais revenir 3 à 5 min les échalotes hachées dans un peu de graisse de canard, et mélange-les à la viande.
+Égoutte les pommes de terre et écrase-les au presse-purée avec le lait chaud et le beurre.
+Mets le canard dans un plat, couvre de purée, parsème de chapelure et fais gratiner 20 min.
+
+# W18 | 75 | facile
+Émince finement les oignons et fais-les fondre 30 min dans une cocotte avec le beurre, à feu doux, jusqu'à ce qu'ils soient bien dorés.
+Saupoudre de farine, mélange, puis verse le vin blanc et le bouillon.
+Laisse cuire 20 min, sale et poivre.
+Verse dans des bols allant au four, pose une tranche de pain grillé et couvre de fromage râpé.
+Fais gratiner sous le gril 5 min.
+
+# W19 | 60 | facile
+Sors le rôti du réfrigérateur 30 min avant et préchauffe le four à 220 °C.
+Lave les pommes de terre et mets-les dans le plat avec l'ail en chemise, le thym et un peu de beurre.
+Pose le rôti au milieu, frotte-le de beurre, sale et poivre.
+Fais cuire 30 à 40 min selon la cuisson voulue, en remuant les pommes de terre à mi-cuisson.
+Laisse reposer le rôti 10 min sous un papier aluminium avant de le trancher.
+
+# W20 | 80 | moyen
+Préchauffe le four à 180 °C.
+Évide les tomates, coupe les courgettes en deux et creuse-les, coupe les poivrons en deux ; garde la chair des légumes.
+Hache la chair avec l'oignon et l'ail, et fais-la revenir 10 min dans une poêle.
+Dans un saladier, mélange-la avec la chair à saucisse, le jambon haché, le parmesan, l'œuf, le persil et le thym.
+Garnis les légumes, range-les dans un plat, parsème de chapelure, arrose d'huile d'olive et fais cuire 50 min au four.
+
+# W21 | 120 | moyen
+Fais blanchir les feuilles du chou 5 min dans une grande casserole d'eau bouillante salée et égoutte-les.
+Dans un bol, trempe le pain de mie dans le lait et essore-le.
+Dans un saladier, mélange la chair à saucisse, la viande hachée, le pain, l'œuf, l'oignon, l'ail et le persil ; sale et poivre.
+Tapisse un grand bol de feuilles, alterne farce et feuilles, et referme avec de grandes feuilles ; ficelle.
+Mets dans une cocotte avec les lardons, les carottes, le thym, le laurier et le bouillon, et laisse cuire 1 h 30 à couvert.
+
+# F07 | 240 | moyen
+Préchauffe le four à 180 °C.
+Trempe le pain de mie dans le lait et essore-le ; mélange-le avec la chair à saucisse, les échalotes, l'œuf, le persil et quelques marrons écrasés.
+Farcis la dinde et ferme-la, frotte-la de beurre, sale et poivre.
+Mets-la au four avec un peu de bouillon et fais-la rôtir environ 3 h (selon son poids) en l'arrosant souvent.
+Ajoute les pommes de terre et le reste des marrons autour pour la dernière heure.
+
+# F08 | 60 | moyen
+Préchauffe le four à 200 °C.
+Fais tomber les épinards à la poêle, égoutte-les bien et mélange-les avec un peu de crème, l'aneth et le zeste de citron.
+Étale une pâte feuilletée, pose le saumon, couvre d'épinards.
+Recouvre de la seconde pâte, soude les bords, dore au jaune d'œuf et perce une petite cheminée.
+Fais cuire 35 min et sers avec des quartiers de citron.
+
+# F09 | 60 | moyen
+Préchauffe le four à 200 °C.
+Dans une poêle, fais dorer le filet mignon sur toutes les faces et laisse-le tiédir ; badigeonne-le de moutarde.
+Hache les champignons et fais-les revenir dans la même poêle jusqu'à ce qu'ils n'aient plus d'eau.
+Étale la pâte, couvre-la de jambon cru et de champignons, pose le filet, enroule et pose le tout sur une plaque.
+Dore au jaune d'œuf et fais cuire 30 min au four ; laisse reposer 5 min avant de trancher.
+
+# F10 | 40 | facile
+Coupe les pommes de terre en dés et fais-les sauter 25 min avec l'ail et le persil.
+Quadrille la peau des magrets sans couper la chair.
+Fais-les cuire côté peau 8 min à feu moyen en retirant la graisse, puis 3 min côté chair.
+Ajoute le miel, arrose les magrets 1 min, puis laisse-les reposer 5 min avant de les trancher.
+
+# F11 | 30 | moyen
+Émince les poireaux et les échalotes et fais-les fondre 15 min dans le beurre.
+Déglace au vin blanc, ajoute la crème, sale et poivre.
+Saisis les noix de Saint-Jacques 1 min de chaque côté dans une poêle très chaude beurrée.
+Dispose la fondue de poireaux dans les coquilles, pose les noix dessus et nappe de sauce.
+
+# F12 | 300 | facile
+Préchauffe le four à 150 °C.
+Frotte l'épaule d'agneau d'ail, de romarin, de thym, de sel et de poivre.
+Mets-la dans une cocotte avec les carottes et les oignons coupés et le vin blanc.
+Couvre et fais cuire 4 à 5 h en l'arrosant de temps en temps : la viande doit se détacher à la cuillère.
+
+# F13 | 30 | facile
+Coupe le bœuf en cubes et garde-le au frais jusqu'au repas.
+Fais cuire les pommes de terre dans une casserole d'eau salée et prépare la salade.
+Dispose la mayonnaise, les cornichons et des sauces dans des bols.
+Fais chauffer l'huile dans le caquelon sur le feu, puis pose-le sur le réchaud, bien stable : chacun fait cuire sa viande à sa pique, et la mange avec une autre fourchette.
+
+# F14 | 240 | moyen
+Préchauffe le four à 180 °C.
+Trempe le pain de mie dans le lait et essore-le ; mélange-le avec la chair à saucisse, les échalotes, l'œuf, le persil et le thym.
+Ajoute une pomme en dés, farcis la dinde et ferme-la.
+Frotte-la de beurre, sale, poivre et fais-la rôtir environ 3 h avec le cidre au fond du plat, en l'arrosant souvent.
+Ajoute les pommes restantes en quartiers pour les 45 dernières minutes.
+
+# D14 | 30 | facile | Au frais 4 h
+Dans un saladier, fouette le mascarpone avec la crème de marrons.
+Dans une petite casserole, fais fondre le chocolat avec un peu de lait.
+Trempe rapidement les biscuits dans le lait versé dans une assiette creuse, et range-les en ligne dans un moule à cake tapissé de film.
+Alterne crème et biscuits, termine par des biscuits et mets au frais au moins 4 h.
+Démoule et nappe de chocolat fondu.
+
+# D15 | 30 | facile | Au frais 2 h
+Fais chauffer la crème dans une casserole et verse-la sur le chocolat en morceaux, dans un saladier ; mélange jusqu'à ce que ce soit lisse.
+Ajoute le beurre et mets au frais 2 h.
+Forme des petites boules entre tes mains.
+Roule-les dans le cacao et garde-les au frais.
+
+# D16 | 75 | facile | ~Repos 24 h (facultatif)
+Préchauffe le four à 160 °C et beurre un moule à cake.
+Dans une casserole, fais tiédir le lait avec le miel et la cassonade jusqu'à ce qu'ils fondent.
+Dans un saladier, mélange la farine, la levure, le quatre-épices et la cannelle, puis ajoute le lait au miel et les œufs.
+Verse dans le moule et fais cuire environ 1 h.
+Il est encore meilleur le lendemain : emballe-le et attends 24 h si tu peux.
+
+# D17 | 40 | facile
+Dans un saladier, mélange le beurre mou avec le sucre, le sucre vanillé et la cannelle, puis l'œuf.
+Ajoute la farine, forme une boule et mets-la au frais 30 min.
+Préchauffe le four à 180 °C.
+Étale la pâte au rouleau, découpe des formes à l'emporte-pièce et pose-les sur une plaque couverte de papier cuisson.
+Fais cuire 10 à 12 min au four, jusqu'à ce que les bords soient dorés.
+
+# D18 | 10 | facile
+Dans une casserole, fais chauffer le lait avec la cannelle sans le faire bouillir.
+Ajoute le chocolat en morceaux et fouette jusqu'à ce qu'il fonde.
+Verse dans les tasses et ajoute la chantilly.
+
+# D19 | 75 | moyen | Pousses 2 h 15
+Dans un bol, délaye la levure dans le lait tiède.
+Dans un grand saladier, mélange la farine, le sucre, les œufs (garde-en un pour dorer), la fleur d'oranger et la levure, puis pétris en ajoutant le beurre mou petit à petit.
+Laisse lever 1 h 30, jusqu'à ce que la pâte double de volume.
+Forme une couronne sur une plaque couverte de papier cuisson, cache la fève, et laisse encore lever 45 min.
+Dore à l'œuf, parsème de sucre perlé et de fruits confits, et fais cuire 25 min au four à 180 °C.
+
+# D20 | 60 | moyen
+Dans un saladier, mélange le beurre mou avec le sucre, la poudre d'amande et un œuf.
+Étale un disque de pâte sur une plaque couverte de papier cuisson, garnis-le de crème, de poires en lamelles et de chocolat en morceaux, et cache la fève.
+Couvre du second disque et soude bien les bords.
+Dore au jaune d'œuf, dessine des motifs à la pointe du couteau.
+Fais cuire 35 min au four à 200 °C.
+
+# D28 | 60 | moyen
+Dans un saladier, mélange le beurre mou avec le sucre, la poudre d'amande, la cannelle et un œuf.
+Étale un disque de pâte sur une plaque couverte de papier cuisson, garnis-le de crème et de pommes en fines lamelles, et cache la fève.
+Couvre du second disque et soude bien les bords.
+Dore au jaune d'œuf, dessine des motifs à la pointe du couteau.
+Fais cuire 35 min au four à 200 °C.
+
+# D21 | 20 | facile
+Épluche l'ananas, la mangue et les kiwis et coupe-les en dés.
+Épluche les clémentines et sépare les quartiers.
+Dans un saladier, mélange les fruits avec la pulpe des fruits de la passion et le sucre vanillé.
+Garde au frais jusqu'au service.
+
+# D22 | 60 | moyen
+Préchauffe le four à 200 °C.
+Dans une casserole, fais bouillir de l'eau avec le beurre, le sucre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
+Hors du feu, ajoute les œufs un à un, jusqu'à ce que la pâte soit souple et garde sa forme, puis forme des petites boules sur une plaque.
+Fais cuire 25 min sans ouvrir le four et laisse refroidir.
+Dans une petite casserole, fais fondre le chocolat dans la crème chaude ; coupe les choux, garnis-les de glace et nappe de sauce.
+
+# D23 | 50 | moyen | Repos de la pâte 1 h
+Dans un saladier, mélange la farine, le sucre et la levure, puis les œufs, le beurre fondu et la fleur d'oranger.
+Laisse reposer la pâte 1 h au frais.
+Étale-la finement au rouleau et découpe des losanges, fends-les au centre.
+Fais-les frire quelques secondes de chaque côté dans une grande casserole d'huile chaude et égoutte-les sur du papier absorbant.
+Saupoudre de sucre glace.
+
+# D24 | 25 | facile
+Préchauffe le four à 200 °C et beurre des ramequins.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat, puis la farine.
+Verse dans les ramequins et fais cuire 8 à 10 min : le cœur doit rester coulant.
+Démoule et sers tout de suite.
+
+# D25 | 40 | facile | Au frais 6 h
+Lave et équeute les fraises ; coupe-en la moitié en morceaux.
+Dans un saladier, fouette le mascarpone avec la crème, le sucre et le sucre vanillé jusqu'à ce que ce soit ferme.
+Trempe rapidement les biscuits dans un sirop refroidi (eau et sucre) versé dans une assiette creuse, et tapisse-en un moule à charlotte.
+Alterne crème et fraises, termine par des biscuits.
+Mets au frais au moins 6 h, démoule et décore avec les fraises entières.
+
+# D26 | 45 | facile
+Préchauffe le four à 180 °C et beurre un moule en couronne.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat puis la farine.
+Verse dans le moule et fais cuire 25 min.
+Laisse refroidir et dépose les œufs en chocolat au centre, comme dans un nid.
+
+# D27 | 35 | facile
+Préchauffe le four à 180 °C.
+Dans un saladier, mélange la farine, le sucre, le cacao et la levure.
+Ajoute les œufs, le lait et le beurre fondu, puis les pépites de chocolat.
+Remplis des caissettes aux deux tiers et fais cuire 20 min.
+
+# MA1 | 120 | moyen | ~Trempage 1 nuit (pois chiches secs)
+Dans une grande marmite, fais revenir l'agneau en petits morceaux avec l'oignon, le céleri, la coriandre, le persil, le gingembre, le curcuma et la cannelle.
+Ajoute les tomates, les lentilles et environ 2 l d'eau, et laisse mijoter 1 h.
+Ajoute les pois chiches (en fin de cuisson s'ils sont en conserve), puis les vermicelles 10 min.
+Dans un bol, délaye la farine dans un peu d'eau froide (la tadouira) et verse-la en remuant pour épaissir la soupe.
+Sers avec un filet de citron.
+
+# MA2 | 120 | moyen
+Dans une cocotte, fais mijoter les cuisses de poulet 30 à 45 min avec les oignons, le safran, le gingembre, la cannelle et un peu d'eau, puis effiloche la viande.
+Fais réduire la sauce dans la cocotte, ajoute les œufs battus et remue jusqu'à ce qu'ils prennent ; ajoute le persil et la coriandre.
+Fais griller les amandes à sec dans une poêle et mixe-les grossièrement au mixeur avec un peu de sucre glace et de cannelle.
+Préchauffe le four à 180 °C ; superpose des feuilles de brick beurrées dans un moule, garnis de poulet, d'œufs et d'amandes, et referme.
+Fais cuire 25 à 35 min, puis saupoudre de sucre glace et de cannelle.
+
+# MA3 | 40 | facile
+Dans un saladier, mélange la viande avec la moitié de l'oignon, la coriandre, le cumin et le paprika ; forme de petites boulettes.
+Fais revenir le reste de l'oignon dans un tajine ou une poêle, ajoute les tomates et les épices.
+Ajoute les boulettes et laisse mijoter 20 min à couvert.
+Casse les œufs dessus et laisse cuire 5 min, jusqu'à ce que les blancs soient pris.
+Sers avec la baguette.
+
+# DZ1 | 80 | facile
+Coupe l'agneau en petits morceaux et fais-le revenir avec l'oignon, le paprika et la cannelle.
+Ajoute les tomates, les pois chiches et 1,5 l d'eau, et laisse cuire 45 min.
+Ajoute le frik et laisse cuire 20 min en remuant de temps en temps.
+Parsème de coriandre et de menthe ciselées.
+
+# DZ2 | 40 | facile | ~Trempage 1 nuit (haricots secs)
+Avec des haricots en conserve, égoutte-les ; avec des secs, fais-les tremper une nuit dans un saladier d'eau puis cuire 1 h à 1 h 30 avant.
+Dans une cocotte, fais revenir l'oignon et l'ail dans l'huile d'olive avec le cumin et le paprika.
+Ajoute les tomates et les haricots, avec un verre d'eau.
+Laisse mijoter 25 min, sale et poivre.
+Sers avec la baguette.
+
+# DZ3 | 40 | facile
+Dans une poêle, fais revenir l'oignon et la viande hachée ; sale, poivre et laisse tiédir.
+Verse dans un saladier et ajoute le persil, le fromage et un œuf battu.
+Roule un peu de farce dans chaque feuille de brick en cigare, en rabattant les côtés.
+Fais-les dorer dans une poêle d'huile chaude et égoutte-les sur du papier absorbant.
+
+# DZ4 | 70 | moyen
+Fais cuire le riz 10 min dans une casserole d'eau salée.
+& Coupe les courgettes en tronçons et creuse-les.
+Dans un saladier, mélange la viande avec le riz, l'oignon, l'ail, le persil, la cannelle et un œuf ; farcis les courgettes.
+Mets-les dans une cocotte avec les pois chiches, un filet d'huile d'olive et un peu d'eau.
+Laisse mijoter 40 min à couvert.
+
+# TN1 | 20 | facile
+Dans un bol, émiette le thon et mélange-le avec les câpres et le persil.
+Pose une feuille de brick, mets un peu de thon au centre et casse un œuf dessus.
+Replie la feuille en deux et fais-la dorer 1 min de chaque côté dans une poêle d'huile chaude : le jaune reste coulant (fais-la cuire plus longtemps pour les petits et pendant la grossesse).
+Égoutte et sers avec des quartiers de citron.
+
+# TN2 | 30 | facile
+Dans une grande poêle, fais dorer les merguez en rondelles et réserve.
+Dans la même poêle, fais revenir les poivrons en lanières et l'ail, ajoute les tomates, l'harissa et le cumin, et laisse mijoter 10 min.
+Remets les merguez, casse les œufs dessus.
+Couvre et laisse cuire 5 min, jusqu'à ce que les blancs soient pris.
+Sers avec la baguette.
+
+# TN3 | 30 | facile
+Dans une grande poêle, fais revenir l'oignon et les poivrons en lanières dans l'huile pendant 10 min.
+Ajoute l'ail, les tomates en dés, le cumin et l'harissa ; laisse mijoter 15 min.
+Creuse des petits puits et casse un œuf dans chacun.
+Couvre et laisse cuire 5 min.
+
+# FR1 | 150 | moyen | ~Marinade 12 h (facultatif)
+Si tu as le temps, fais mariner le poulet la veille dans un saladier avec le vin rouge, les carottes, les oignons et le bouquet garni.
+Dans une cocotte en fonte, fais dorer les lardons, puis le poulet égoutté dans le beurre ; saupoudre de farine.
+Mouille avec le vin rouge, ajoute les légumes et le bouquet garni.
+Couvre et fais cuire environ 1 h 30 au four à 160 °C.
+Ajoute les champignons et poursuis 30 min.
+
+# FR2 | 100 | facile
+Coupe l'agneau en morceaux et fais-les dorer dans une cocotte ; saupoudre de farine.
+Ajoute les oignons, couvre d'eau, ajoute le bouquet garni et laisse cuire 45 min.
+Ajoute les carottes, les navets et les pommes de terre en morceaux, et laisse cuire 30 min.
+Ajoute les petits pois 10 min avant la fin.
+
+# FR3 | 25 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Sors les steaks un peu avant, sale-les juste avant la cuisson.
+Saisis-les dans une poêle très chaude 2 à 3 min de chaque côté selon la cuisson voulue.
+Laisse-les reposer 2 min et sers avec les frites, la salade et la moutarde.
+
+# BE1 | 210 | facile
+Émince beaucoup d'oignons et fais-les suer doucement ; réserve.
+Fais dorer le bœuf en morceaux dans la cocotte.
+Remets les oignons, mouille avec la bière brune, ajoute la cassonade, le thym et le laurier.
+Tartine le pain d'épices de moutarde et pose-le sur le dessus : il fond et épaissit la sauce.
+Laisse mijoter au moins 3 h à feu très doux (ou au four à 150 °C), et sers avec les frites.
+`;var js=`
+
+# BE2 | 60 | facile
+Coupe les poireaux, les carottes et le céleri en fines lanières et les pommes de terre en dés.
+Dans une cocotte, fais-les revenir quelques minutes, puis couvre de bouillon et laisse cuire 15 min.
+Ajoute le poulet en morceaux et laisse pocher 15 min.
+Dans un bol, fouette la crème avec un jaune d'œuf, verse-la hors du feu en remuant et réchauffe sans faire bouillir ; sale et poivre.
+
+# BE3 | 60 | facile
+Dans un saladier, mélange la viande avec l'œuf, la chapelure, sale et poivre ; forme de grosses boulettes.
+Fais-les dorer dans une cocotte ; réserve.
+Dans la même cocotte, fais fondre les oignons émincés, ajoute le sirop de Liège, la cassonade, un trait de vinaigre, le bouillon, les baies de genièvre et les clous de girofle.
+Remets les boulets et laisse mijoter 30 min dans cette sauce « lapin ».
+Sers avec les frites.
+
+# DE1 | 25 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Fais dorer les saucisses à la poêle et coupe-les en tronçons.
+& Fais chauffer le ketchup avec le curry et un peu d'eau.
+Nappe les saucisses de sauce et saupoudre d'un peu de curry.
+
+# DE2 | 45 | facile
+Fais cuire les pommes de terre 20 min dans une casserole d'eau salée.
+& Aplatis les escalopes, sale-les et passe-les dans la farine, l'œuf battu puis la chapelure.
+Épluche les pommes de terre, coupe-les en rondelles dans un saladier et arrose-les tièdes de bouillon chaud et de vinaigre ; ajoute l'oignon haché, un peu de moutarde, d'huile et les cornichons, sans mayonnaise.
+Dans une grande poêle, fais dorer les escalopes dans un bon fond d'huile 3 min de chaque côté.
+Sers avec des quartiers de citron et la salade de pommes de terre.
+
+# CI1 | 30 | facile
+Coupe le thon en tranches, sale et fais-le frire dans une poêle d'huile chaude ; égoutte.
+Réchauffe l'attiéké au cuit-vapeur, ou au micro-ondes dans un bol couvert avec un peu d'eau.
+Coupe les tomates, les oignons et le piment finement.
+Sers l'attiéké arrosé d'un peu d'huile de friture, avec le thon et la garniture.
+
+# CI2 | 75 | facile
+Frotte les cuisses de poulet d'ail, de gingembre et de sel.
+Mets-les à froid au fond d'une cocotte, avec par-dessus les tomates, les oignons, les aubergines, le piment et le laurier.
+N'ajoute ni eau ni matière grasse, et ferme bien la cocotte.
+Laisse cuire 45 min à 1 h 15 à feu très doux, en secouant la cocotte fermée de temps en temps au lieu de remuer.
+Sers avec l'attiéké.
+
+# CI3 | 60 | facile
+Dans un saladier, mélange la moutarde avec l'oignon haché, le piment, du sel et un filet d'huile ; badigeonne le poulet et laisse mariner 30 min si tu as le temps.
+Pose-le sur une plaque et fais-le griller au four à 220 °C 35 min, en le retournant à mi-cuisson.
+Épluche les bananes plantains bien mûres, coupe-les en rondelles et fais-les frire dans une poêle d'huile chaude jusqu'à ce qu'elles soient dorées.
+Sers avec une salade de tomates et d'oignons.
+
+# CD1 | 75 | facile
+Fais dorer les cuisses de poulet avec l'oignon dans une cocotte.
+Ajoute l'ail, les tomates et le piment.
+Délaye la pâte de noix de palme dans de l'eau et verse-la sur le poulet.
+Laisse mijoter 40 à 45 min à couvert, en remuant de temps en temps.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# CD2 | 120 | moyen
+Pile les feuilles de manioc et fais-les bouillir au moins 10 à 15 min dans un grand volume d'eau avant de poursuivre la cuisson.
+Laisse-les cuire encore 45 min à 1 h, jusqu'à ce qu'elles soient tendres.
+Ajoute l'oignon, l'ail et les aubergines en morceaux.
+Ajoute l'huile de palme et le poisson fumé émietté, et laisse mijoter 30 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# SN1 | 90 | facile | Marinade 2 h à 1 nuit
+Émince beaucoup d'oignons et, dans un saladier, mélange-les avec le jus des citrons, l'ail, la moutarde et le piment ; fais mariner le poulet au moins 2 h, idéalement une nuit.
+Égoutte le poulet et fais-le dorer à la poêle, au gril ou au four.
+Dans une cocotte, fais confire longuement les oignons de la marinade à feu doux.
+Remets le poulet avec un peu d'eau et laisse mijoter 30 min, jusqu'à ce que la sauce soit fondante.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# SN2 | 120 | moyen
+Pile le persil, l'ail, le piment et un peu d'oignon (le rof), et glisse-le dans des entailles du poisson.
+Dans une grande marmite, fais dorer le poisson, puis fais revenir l'oignon et le concentré de tomate avec de l'eau pour faire la sauce.
+Fais cuire les légumes dans ce bouillon, des plus fermes aux plus tendres, avec le poisson ; retire-les au fur et à mesure et garde-les au chaud.
+Verse le riz brisé rincé dans le bouillon réduit et laisse-le cuire à couvert à feu doux, environ 25 min.
+Sers le riz avec le poisson et les légumes par-dessus.
+
+# SN3 | 135 | facile
+Dans une cocotte, fais dorer la viande en morceaux.
+Ajoute les oignons, l'ail, le concentré de tomate et les tomates, et laisse cuire 30 min.
+Dans un bol, délaye la pâte d'arachide dans un peu d'eau chaude, ajoute-la avec le piment et laisse mijoter 40 min en remuant souvent : elle accroche.
+Ajoute les carottes et la patate douce en morceaux pour les 30 dernières minutes.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+C'est prêt quand l'huile de l'arachide remonte en surface ; sers avec le riz.
+
+# US1 | 30 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Dans une autre casserole, fais fondre le beurre, ajoute la farine, puis le lait en fouettant jusqu'à ce que ça épaississe.
+& Ajoute le cheddar et le fromage râpé, et remue jusqu'à ce qu'ils fondent.
+Mélange avec les pâtes ; si tu veux, verse dans un plat et fais gratiner 10 min au four.
+
+# US2 | 40 | facile
+Préchauffe le four à 180 °C et beurre un moule carré.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat, puis la farine et les noix concassées.
+Verse dans le moule et fais cuire 20 à 25 min : le centre doit rester fondant.
+Laisse refroidir avant de couper en carrés.
+
+# US3 | 150 | facile
+Préchauffe le four à 150 °C.
+Sale les travers, enveloppe-les dans du papier aluminium, pose-les sur une plaque et fais-les cuire 2 h.
+& Vers la fin, fais cuire les épis de maïs et les pommes de terre dans une grande casserole d'eau salée.
+Ouvre le papier, badigeonne de sauce barbecue et fais caraméliser 15 min à 220 °C.
+
+# UK1 | 35 | moyen
+Fais cuire les frites (au four ou à la friteuse) et les petits pois dans une casserole d'eau salée.
+& Dans un saladier, mélange la farine avec la bière froide et une pincée de sel : la pâte doit être lisse et épaisse.
+& Coupe le poisson en morceaux, sèche-les et passe-les dans un peu de farine, puis dans la pâte.
+Fais-les frire 5 min dans une grande casserole d'huile bien chaude et égoutte-les.
+Sers avec les citrons.
+
+# AR1 | 60 | moyen
+Dans une poêle, fais revenir l'oignon et le poivron, ajoute la viande, le cumin et le paprika ; laisse cuire 10 min.
+Ajoute les olives hachées et un œuf dur en petits dés, et laisse refroidir.
+Préchauffe le four à 200 °C ; découpe des disques de pâte à empanadas (ou de pâte brisée).
+Garnis-les, replie en chausson et ferme les bords en torsade ; pose-les sur une plaque.
+Dore au jaune d'œuf et fais cuire 20 min au four.
+
+# BR1 | 180 | moyen | Trempage 1 nuit
+Fais tremper les haricots une nuit dans un saladier d'eau (et dessale les viandes salées si tu en utilises).
+Dans une grande cocotte, fais dorer les lardons et le porc en morceaux, puis l'oignon et l'ail.
+Ajoute les haricots égouttés, le laurier et de l'eau à hauteur.
+Laisse mijoter 2 h 30 à feu doux, et ajoute les saucisses en rondelles en fin de cuisson.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz et des quartiers d'orange.
+
+# MX1 | 30 | facile
+Coupe le poulet, les poivrons et les oignons en lanières.
+Dans une grande poêle, fais sauter le poulet avec les épices tex-mex, puis ajoute les légumes et laisse cuire 8 min.
+Dans un bol, écrase l'avocat à la fourchette avec un peu de sel.
+Réchauffe les tortillas à la poêle et garnis-les de poulet, d'avocat et de crème.
+
+# VN1 | 80 | moyen
+Fais tremper les vermicelles 5 min dans un bol d'eau chaude et coupe-les.
+Dans un saladier, mélange la chair à saucisse, les vermicelles, les carottes râpées, l'œuf et un peu de nuoc-mâm.
+Trempe chaque galette dans une assiette d'eau tiède, garnis-la d'un peu de farce et roule en serrant, en rabattant les côtés.
+Fais frire les nems 8 min dans une grande casserole d'huile chaude jusqu'à ce qu'ils soient dorés.
+Sers avec la salade, la menthe et du nuoc-mâm.
+
+# VN2 | 30 | facile | Marinade 30 min
+Coupe le bœuf en fines lamelles et fais-le mariner 30 min dans un bol avec un peu de nuoc-mâm.
+Fais cuire les vermicelles dans une casserole d'eau bouillante et rince-les à l'eau froide.
+Prépare la sauce dans un bol : nuoc-mâm, jus de citron vert, un peu de sucre et d'eau.
+Dans un wok ou une poêle, fais sauter le bœuf 2 min à feu vif.
+Dans des bols, mets la salade, les vermicelles, les carottes et le concombre râpés, puis le bœuf ; parsème de cacahuètes concassées (pas pour les moins de 5 ans), de menthe et de coriandre, et arrose de sauce.
+
+# IN1 | 45 | facile | Marinade 1 h à 1 nuit
+Dans un saladier, fais mariner le poulet en morceaux avec le yaourt, la moitié du garam masala et l'ail, au moins 1 h (une nuit, c'est encore mieux).
+Dans une cocotte, fais dorer le poulet ; réserve.
+Dans la même cocotte, fais revenir l'oignon et le gingembre, ajoute le reste des épices et les tomates ; laisse cuire 10 min.
+& Fais cuire le riz dans une casserole d'eau salée.
+Ajoute la crème et le poulet, et laisse mijoter 10 min.
+Sers avec le riz.
+
+# TH1 | 30 | facile
+Fais tremper les nouilles dans un saladier d'eau chaude 10 min et égoutte-les.
+Dans un bol, mélange la pâte de tamarin, le nuoc-mâm et un peu de sucre (de palme, ou de la cassonade) pour la sauce.
+Dans un wok, fais sauter les crevettes 2 min, pousse-les sur le côté et brouille les œufs.
+Ajoute les nouilles et la sauce, et mélange 2 min.
+Ajoute les pousses de soja, puis sers avec les cacahuètes concassées (pas pour les moins de 5 ans), la coriandre et le citron vert.
+
+# ES1 | 45 | facile
+Épluche les pommes de terre et coupe-les en fines lamelles ; émince l'oignon.
+Fais-les cuire 20 min à feu doux dans une poêle avec beaucoup d'huile d'olive, sans les faire dorer ; égoutte.
+Dans un saladier, bats les œufs, sale, ajoute les pommes de terre et laisse reposer 5 min.
+Fais cuire dans une poêle huilée 5 min, retourne à l'aide d'une assiette et fais cuire encore 3 min.
+
+# VG01 | 35 | facile
+Préchauffe le four à 200 °C.
+Mets la feta au centre d'un plat et les tomates cerises et l'ail autour ; arrose d'huile d'olive.
+Fais cuire 25 min.
+& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+Écrase la feta et les tomates dans le plat, mélange avec les pâtes et un peu d'eau de cuisson, et ajoute le basilic.
+
+# VG02 | 10 | facile
+Coupe le concombre en morceaux en l'écrasant un peu avec le plat d'un couteau.
+Dans un bol, mélange le tamari, le vinaigre de riz, l'huile de sésame, l'ail râpé et le piment.
+Mets le concombre dans un saladier, verse la sauce dessus et parsème de sésame.
+
+# VG03 | 40 | facile
+Préchauffe le four à 200 °C.
+Coupe la patate douce en dés, mélange avec les pois chiches égouttés, le paprika et l'huile, étale sur une plaque et fais rôtir 25 min.
+& Fais cuire le quinoa dans une casserole d'eau salée.
+& Dans un bol, mélange le tahini avec le jus de citron et un peu d'eau.
+Dans des bols, mets le quinoa, les légumes rôtis, le chou rouge émincé, l'avocat et la sauce.
+
+# VG04 | 30 | facile
+Dans une cocotte, fais revenir l'oignon, l'ail et le gingembre dans l'huile avec le garam masala.
+Ajoute les pois chiches, les tomates et le lait de coco, et laisse mijoter 15 min.
+& Fais cuire le riz dans une casserole d'eau salée.
+Ajoute les épinards et laisse-les tomber 2 min ; sale.
+
+# VG05 | 50 | moyen | Trempage 12 à 24 h
+Fais tremper les pois chiches secs 12 à 24 h dans un grand saladier d'eau, puis égoutte-les bien, sans les cuire.
+Mixe-les au robot avec l'oignon, le persil, la coriandre, le cumin et un peu de farine de pois chiche.
+Forme de petites boulettes et aplatis-les un peu.
+Fais-les dorer 3 à 4 min dans une poêle d'huile chaude et égoutte-les.
+Garnis les pitas de houmous, de falafels, de tomates et de concombre.
+
+# VG06 | 25 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Coupe le tofu en dés et fais-le dorer dans un wok avec l'huile de sésame ; réserve.
+Dans le même wok, fais sauter le brocoli en petits bouquets avec l'ail et le gingembre 5 min.
+Remets le tofu, ajoute le tamari et mélange.
+Parsème de sésame et sers avec le riz.
+
+# VG07 | 70 | facile
+Préchauffe le four à 180 °C.
+Fais tomber les épinards avec l'ail, égoutte-les bien et mélange-les avec la ricotta et la muscade.
+Dans un plat, alterne coulis, lasagnes et mélange épinards-ricotta.
+Termine par du coulis, la mozzarella et le parmesan.
+Fais cuire 40 min.
+
+# VG08 | 40 | facile
+Dans une cocotte, fais revenir l'oignon et les poivrons dans l'huile avec le cumin, le paprika et le piment.
+Ajoute les tomates, les haricots et le maïs égouttés.
+Laisse mijoter 20 min ; sale.
+& Fais cuire le riz dans une casserole d'eau salée.
+Sers avec le riz.
+
+# VG09 | 25 | facile
+Préchauffe le four à 200 °C et fais rôtir 15 min sur une plaque les poivrons et les tomates cerises, avec l'ail et l'huile d'olive.
+& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+Mixe au blender les légumes rôtis avec le cottage cheese et le parmesan jusqu'à obtenir une sauce lisse.
+Remets les pâtes égouttées dans la casserole et mélange-les avec la sauce et un peu d'eau de cuisson.
+
+# VG10 | 45 | facile
+Dans une cocotte, fais revenir l'oignon, ajoute les tomates, le piment et la pâte d'arachide délayée dans un peu d'eau.
+Ajoute la patate douce, les carottes et le chou en morceaux, et couvre d'eau.
+Laisse mijoter 25 min, puis ajoute les pois chiches 5 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# VG11 | 40 | moyen
+Fais cuire le riz dans une casserole d'eau salée.
+& Dans une poêle, fais sauter séparément les carottes et les courgettes en bâtonnets, les champignons, et fais tomber les épinards.
+& Fais blanchir les pousses de soja 1 min dans une casserole d'eau bouillante.
+Fais cuire les œufs au plat dans la poêle.
+Dans des bols, mets le riz, les légumes en petits tas et l'œuf ; sers avec le gochujang, l'huile et les graines de sésame.
+
+# VG12 | 15 | facile
+Dans une casserole, fais chauffer 1 l d'eau sans la faire bouillir.
+Ajoute les champignons émincés et laisse cuire 3 min.
+Délaye la pâte miso dans un peu de bouillon et verse-la dans la casserole.
+Ajoute le tofu en dés, les oignons nouveaux et la nori en lanières.
+
+# VG13 | 5 | facile | Au frais 1 nuit
+Mélange les flocons d'avoine, les graines de chia et le lait d'avoine dans des bocaux.
+Ajoute la banane écrasée et mélange.
+Ferme et mets au frais toute la nuit.
+Le matin, ajoute les fruits rouges.
+
+# VG14 | 15 | facile
+Dans un saladier, écrase les bananes à la fourchette, ajoute les œufs, les flocons d'avoine et la cannelle.
+Fais chauffer un peu d'huile dans une poêle.
+Fais cuire de petites louches de pâte 2 min de chaque côté.
+
+# VG15 | 10 | facile | Au frais 2 h
+Dans un bocal ou un bol, mélange les graines de chia avec le lait de coco.
+Remue après 10 min pour éviter les grumeaux, puis mets au frais au moins 2 h.
+Mixe la mangue au blender ou coupe-la en dés, et dispose-la sur le pudding.
+
+# VG16 | 15 | facile
+Dénoyaute les dattes.
+Mixe-les au robot avec la poudre d'amande et le cacao jusqu'à obtenir une pâte.
+Forme des petites boules et roule-les dans la noix de coco.
+Garde-les au frais ; pour les moins de 5 ans, coupe-les en petits morceaux.
+
+# VG17 | 45 | facile
+Préchauffe le four à 180 °C et huile un moule.
+Dans un saladier, mélange la farine, le sucre, le cacao, la levure et le sucre vanillé.
+Ajoute l'eau et l'huile, puis le vinaigre en dernier ; mélange juste ce qu'il faut et enfourne aussitôt.
+Verse dans le moule et fais cuire 30 min.
+
+# VG18 | 40 | facile
+Épluche la butternut et coupe-la en cubes.
+Dans une marmite, fais revenir l'oignon dans l'huile d'olive avec le curry.
+Ajoute la butternut, couvre d'eau et laisse cuire 25 min.
+Mixe au mixeur plongeant avec le lait de coco ; sale et poivre.
+
+# VG19 | 50 | facile
+Fais cuire les lentilles 20 min dans une casserole d'eau.
+Émince les oignons et fais-les dorer longuement dans une cocotte avec l'huile d'olive, jusqu'à ce qu'ils soient bien bruns.
+Ajoute le riz rincé, le cumin, les lentilles égouttées et deux fois le volume du riz en eau.
+Laisse cuire 15 min à couvert ; sers avec les oignons frits par-dessus.
+
+# VG20 | 20 | facile | Repos de la pâte 1 à 2 h
+Dans un saladier, fouette la farine de pois chiche avec l'eau, un peu d'huile d'olive et une pincée de sel, et laisse reposer 1 à 2 h.
+Préchauffe le four le plus chaud possible, avec une plaque huilée dedans.
+Verse une fine couche de pâte à la louche et fais cuire 5 à 8 min, jusqu'à ce que ce soit doré et grillé par endroits.
+Coupe en morceaux et poivre généreusement.
+
+# VG21 | 15 | facile
+Coupe les tomates, le concombre et les poivrons en morceaux ; émince l'oignon rouge.
+Ajoute les olives et la feta en gros morceaux.
+Arrose d'huile d'olive et parsème d'origan.
+`;var ys=`
+
+# SG01 | 30 | facile
+Prends un saumon vendu « à consommer cru », ou congèle-le d'abord 7 jours à −18 °C, puis décongèle-le au réfrigérateur.
+Fais cuire le riz dans une casserole d'eau et assaisonne-le tiède avec un peu de vinaigre de riz.
+& Coupe le saumon en dés et mélange-le dans un bol avec un peu de tamari ; coupe l'avocat et le concombre, et fais cuire les edamame 3 min dans une casserole d'eau bouillante.
+Dans des bols, mets le riz, puis le saumon et les légumes en petits tas.
+Arrose de tamari et parsème de sésame.
+
+# SG02 | 20 | facile
+Prends un poisson vendu « à consommer cru », ou congèle-le d'abord 7 jours à −18 °C, puis décongèle-le au réfrigérateur.
+Coupe-le en petits dés.
+Couvre-le de jus de citron vert et mets au frais 15 min : il devient blanc et nacré.
+Ajoute l'oignon rouge émincé, le piment et la coriandre ; sale.
+Sers tout de suite, bien frais.
+
+# SG03 | 25 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Hache le poulet au couteau ou coupe-le en petits morceaux.
+Dans un wok, fais revenir l'ail et le piment dans l'huile, ajoute le poulet et fais sauter 5 min.
+Ajoute le tamari et le nuoc-mâm, puis le basilic hors du feu.
+Sers avec le riz et un œuf au plat bien croustillant.
+
+# SG04 | 30 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Dans une sauteuse, fais chauffer la pâte de curry avec un peu de lait de coco jusqu'à ce qu'elle sente bon.
+Ajoute le poulet en lamelles et fais-le cuire 5 min.
+Verse le reste du lait de coco, ajoute les courgettes et les poivrons, et laisse mijoter 10 min.
+Ajoute le nuoc-mâm et le basilic, et sers avec le riz.
+
+# SG05 | 75 | moyen
+Frotte le poulet d'ail et de gingembre, sale et fais-le dorer dans une cocotte avec l'huile ; réserve.
+Dans une poêle d'huile chaude, fais frire les bananes plantains en rondelles ; réserve.
+Dans la cocotte, fais revenir l'oignon, ajoute les tomates, les carottes, les haricots verts et les poivrons.
+Remets le poulet avec un peu d'eau et laisse mijoter 30 min.
+Ajoute les plantains 5 min avant la fin.
+
+# SG06 | 70 | facile
+Dans un saladier, fais mariner le poulet avec le colombo, l'ail, le jus du citron vert et un peu d'huile, 30 min au réfrigérateur si tu as le temps.
+Fais-le dorer dans une cocotte avec l'oignon.
+Ajoute les pommes de terre en morceaux, couvre d'eau et laisse mijoter 30 min.
+Ajoute les courgettes et laisse cuire 15 min de plus.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# SG07 | 40 | facile | Marinade 1 h
+Coupe le poulet en cubes et fais-le mariner au moins 1 h dans un saladier avec l'huile d'olive, le jus de citron, l'ail et l'origan.
+Tzatziki : râpe le concombre, presse-le, et mélange-le dans un bol avec le yaourt grec, un peu d'ail et du sel.
+Enfile le poulet sur des brochettes et fais-les griller 10 min à la poêle-gril ou au barbecue, en les retournant.
+Garnis les pitas de poulet, de tzatziki, de tomates et d'oignon rouge.
+
+# SG08 | 35 | facile
+Dans une marmite, fais revenir l'oignon et les carottes dans l'huile d'olive avec le cumin et le paprika.
+Ajoute les lentilles rincées et 1 l d'eau.
+Laisse cuire 20 min, jusqu'à ce que les lentilles se défassent.
+Mixe au mixeur plongeant et sers avec un filet de citron.
+
+# KT01 | 20 | facile
+Râpe le chou-fleur ou mixe-le au robot en petits grains.
+Dans un wok, fais sauter les crevettes avec l'ail dans l'huile de sésame ; réserve.
+Dans le même wok, fais sauter le chou-fleur 5 min, pousse-le sur le côté et brouille les œufs.
+Remets les crevettes, ajoute le tamari et les oignons nouveaux.
+
+# KT02 | 25 | facile
+Préchauffe le four à 200 °C.
+Mets le saumon et le brocoli en bouquets sur une plaque, sale et poivre.
+Fais cuire 15 min.
+Fais fondre le beurre avec l'ail et le jus de citron, et verse-le sur le saumon.
+
+# KT03 | 30 | facile
+Dans une sauteuse, fais dorer le poulet dans l'huile d'olive 5 min de chaque côté ; réserve.
+Dans la même sauteuse, fais revenir l'ail et les tomates séchées en morceaux.
+Ajoute la crème et le parmesan, et laisse épaissir 3 min.
+Ajoute les épinards, remets le poulet et laisse mijoter 5 min.
+
+# KT04 | 30 | facile
+Préchauffe le four à 180 °C et huile un moule à muffins.
+Coupe les poivrons en petits dés et hache les épinards et la ciboulette.
+Dans un saladier, bats les œufs, sale, poivre et ajoute les légumes et le fromage.
+Remplis les moules et fais cuire 20 min.
+
+# KT05 | 30 | facile
+Dans une sauteuse, fais revenir l'oignon et l'ail dans l'huile d'olive, puis la viande.
+Ajoute les tomates et les herbes, et laisse mijoter 15 min.
+Taille les courgettes en spaghettis et fais-les sauter 2 min seulement dans une poêle.
+Sers la sauce sur les courgettes avec le parmesan.
+
+# KT06 | 20 | facile
+Coupe le bœuf en fines lamelles, les poivrons et l'oignon en lanières.
+Dans un wok, saisis le bœuf 2 min à feu vif dans l'huile de sésame ; réserve.
+Dans le même wok, fais sauter les légumes avec l'ail et le gingembre 5 min.
+Remets le bœuf, ajoute le tamari et mélange 1 min.
+
+# KT07 | 10 | facile
+Coupe les avocats en deux et retire le noyau.
+Dans un bol, mélange le thon avec la mayonnaise, le jus de citron et la ciboulette.
+Garnis les avocats.
+
+# KT08 | 20 | facile
+Dans une poêle, fais cuire la viande en steaks ou émiettée, avec un peu d'oignon.
+Dans un bol, mélange la mayonnaise avec un peu de moutarde et d'eau pour la sauce.
+Dans des bols, mets la salade, les tomates, les cornichons, l'oignon et le cheddar.
+Ajoute la viande et nappe de sauce.
+
+# EQ01 | 40 | facile
+Préchauffe le four à 200 °C.
+Coupe les courgettes, les poivrons et l'oignon en morceaux, mélange-les avec l'huile et les herbes sur une plaque, et fais rôtir 25 min.
+& Fais cuire le quinoa dans une casserole d'eau salée.
+& Dans une poêle-gril, fais griller le poulet 5 min de chaque côté et coupe-le en tranches.
+
+# EQ02 | 40 | facile
+Fais cuire le riz complet dans une casserole d'eau salée.
+& Préchauffe le four à 200 °C et prépare les papillotes sur des feuilles de papier cuisson : les carottes et les courgettes en fines lanières, le poisson, une rondelle de citron, de l'aneth et un filet d'huile.
+Ferme bien les papillotes, pose-les sur une plaque et fais cuire 15 min.
+
+# EQ03 | 30 | facile
+Fais cuire les lentilles 20 min dans une casserole d'eau avec les carottes en petits dés.
+Dans un saladier, prépare la vinaigrette : moutarde, vinaigre, huile, sel et poivre.
+Verse les lentilles tièdes égouttées dans le saladier et mélange avec les échalotes et le persil hachés.
+
+# EQ04 | 5 | facile
+Mets le skyr dans un bol.
+Ajoute les fruits rouges, les graines de chia et les amandes concassées.
+
+# EQ05 | 20 | facile
+Fais cuire les nouilles soba dans une casserole d'eau bouillante et rince-les à l'eau froide.
+& Dans un wok, fais sauter les champignons, les carottes en lanières et le gingembre dans l'huile de sésame.
+Ajoute le pak choï et les edamame et fais sauter 3 min.
+Ajoute les nouilles et le tamari et mélange.
+
+# EQ06 | 50 | facile | Marinade 30 min
+Chermoula : mixe au blender la coriandre, le persil, l'ail, le cumin, le paprika, le jus de citron et l'huile d'olive.
+Pose le poisson dans une assiette et badigeonne-le avec la moitié de la chermoula et laisse mariner 30 min au frais.
+Préchauffe le four à 200 °C ; mets les pommes de terre en rondelles, les poivrons et les tomates dans un plat avec le reste de chermoula.
+Fais cuire 25 min, puis pose le poisson dessus et fais cuire encore 15 min, jusqu'à ce qu'il soit cuit à cœur.
+
+# EQ07 | 50 | moyen
+Version express : fais griller à sec l'oignon et le gingembre coupés en deux, jusqu'à ce qu'ils noircissent un peu.
+Mets-les dans 1,5 l d'eau avec l'anis étoilé et la cannelle, et laisse frémir 30 min (plusieurs heures pour un bouillon traditionnel).
+Ajoute le poulet et laisse-le pocher 12 min, jusqu'à ce qu'il soit bien cuit à cœur, puis coupe-le en lamelles ; ajoute le nuoc-mâm au bouillon.
+Fais tremper les nouilles et répartis-les dans les bols avec le poulet.
+Verse le bouillon bien chaud et ajoute les pousses de soja, la coriandre, la menthe et le citron vert.
+
+# BB01 | 20 | facile
+Fais cuire les pâtes alphabet bien tendres dans une casserole d'eau, sans sel.
+& Fais cuire le saumon et les petits pois environ 10 min au cuit-vapeur : le saumon doit être opaque à cœur.
+Émiette le saumon en retirant toutes les arêtes, et écrase les petits pois à la fourchette.
+Dans un bol, mélange avec les pâtes, puis ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# BB02 | 40 | facile
+Fais cuire la patate douce et les carottes en morceaux 20 min au cuit-vapeur ou dans une casserole d'eau, sans sel.
+& Dans une poêle, fais cuire la viande en l'émiettant finement, sans sel, jusqu'à ce qu'il n'y ait plus de rose à cœur.
+Écrase les légumes au presse-purée avec le lait (entier ou de croissance) et une noisette de beurre.
+Mets la viande au fond d'un petit plat, couvre de purée et fais dorer 10 min au four.
+
+# BB03 | 30 | facile
+Fais cuire le riz bien tendre dans une casserole d'eau, sans sel.
+& Fais cuire le poulet, les courgettes et les carottes en petits dés 15 min au cuit-vapeur : le poulet doit être bien cuit à cœur.
+Effiloche finement le poulet et écrase un peu les légumes fondants.
+Dans un bol, mélange le tout et ajoute une cuillère à café d'huile de colza crue par portion, hors du feu, au moment de servir.
+
+# BB04 | 30 | facile
+Râpe finement les courgettes et les carottes, et presse-les pour retirer l'eau.
+Dans un saladier, mélange-les avec l'œuf, la farine et le fromage râpé (pasteurisé, pas au lait cru), sans sel.
+Dans une poêle, fais cuire de petites galettes dans un peu d'huile, 4 min de chaque côté : l'œuf doit être bien cuit au centre.
+Laisse tiédir et coupe-les en bâtonnets moelleux, faciles à attraper.
+
+# BB05 | 30 | facile
+Rince les lentilles ; épluche les carottes et la pomme de terre et coupe-les en dés.
+Fais-les cuire ensemble environ 20 min dans une casserole d'eau, sans sel.
+Mixe bien lisse au mixeur plongeant, ou écrase plus grossièrement à la fourchette selon l'âge de bébé.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# BB06 | 25 | facile
+Fais cuire la pomme de terre et le brocoli 15 min au cuit-vapeur, sans sel.
+& Fais cuire le poisson 8 à 10 min au cuit-vapeur, jusqu'à ce qu'il soit bien cuit à cœur, et retire toutes les arêtes.
+Écrase les légumes au presse-purée avec le lait (entier ou de croissance) et une noisette de beurre.
+Émiette le poisson à côté ou mélange-le à la purée.
+
+# BB07 | 15 | facile
+Dans un bol, écrase la banane bien mûre à la fourchette et mélange-la avec l'œuf et les flocons d'avoine mixés, sans sucre.
+Dans une poêle, fais cuire de petits pancakes dans un peu d'huile, 2 min de chaque côté : l'intérieur ne doit plus être coulant.
+Laisse tiédir et coupe-les en lanières.
+
+# DV01 | 25 | facile
+Épluche les carottes et coupe-les en rondelles.
+Fais-les cuire environ 20 min au cuit-vapeur, sans sel, jusqu'à ce qu'elles soient bien tendres.
+Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV02 | 25 | facile
+Épluche la pomme de terre et les courgettes et coupe-les en dés.
+Fais-les cuire 15 à 20 min au cuit-vapeur, sans sel.
+Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV03 | 25 | facile
+Épluche la patate douce et coupe-la en dés.
+Fais-la cuire 15 à 20 min au cuit-vapeur, sans sel.
+Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV04 | 20 | facile
+Épluche les pommes et les poires, retire le cœur et les pépins, et coupe-les en morceaux.
+Fais-les cuire 10 à 15 min dans une casserole couverte, avec 2 cuillères à soupe d'eau.
+Mixe finement au mixeur plongeant, sans ajouter de sucre.
+
+# DV05 | 25 | facile
+Épluche la pomme de terre et coupe-la en dés.
+Fais-la cuire 20 min au cuit-vapeur avec le brocoli en petits bouquets et les petits pois, sans sel.
+Mixe très finement au mixeur plongeant, ou passe au moulin à légumes pour retirer les peaux des petits pois.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV06 | 30 | facile
+Épluche la butternut et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min au cuit-vapeur, sans sel.
+& Fais cuire le poulet au cuit-vapeur, jusqu'à ce qu'il soit bien cuit à cœur.
+Mixe le poulet à part au mixeur, puis mélange-le à la purée de légumes mixée bien lisse.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV07 | 30 | facile
+Épluche les carottes et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min au cuit-vapeur, sans sel.
+Ajoute le poisson les 8 à 10 dernières minutes : il doit être bien cuit à cœur.
+Retire toutes les arêtes, puis mixe le tout bien lisse au mixeur plongeant.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV08 | 25 | facile
+Fais cuire l'œuf au moins 10 min dans une casserole d'eau bouillante : le jaune doit être bien pris.
+& Fais cuire les courgettes et la pomme de terre en dés 15 à 20 min au cuit-vapeur, sans sel.
+Mixe les légumes au mixeur plongeant, puis ajoute la part d'œuf dur adaptée à son âge, hachée ou écrasée.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV09 | 30 | facile
+Rince les lentilles ; épluche la patate douce et les carottes et coupe-les en dés.
+Fais-les cuire environ 20 min dans une casserole d'eau, sans sel.
+Mixe bien lisse au mixeur plongeant.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV10 | 30 | facile
+Fais cuire les carottes et les courgettes en dés et le poulet 20 min au cuit-vapeur, sans sel : le poulet doit être bien cuit à cœur.
+& Dans un bol, fais gonfler la semoule fine dans de l'eau chaude non salée.
+Hache finement le poulet et écrase les légumes à la fourchette.
+Mélange le tout dans le bol de semoule et ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV11 | 5 | facile
+Épluche la banane et la mangue bien mûres.
+Dans un bol, écrase-les à la fourchette ou mixe-les, sans sucre.
+Sers tout de suite pour que la banane ne noircisse pas.
+
+# DV12 | 10 | facile
+Épluche la pomme et râpe-la finement, ou coupe-la en petits dés et fais-la cuire 5 min dans une petite casserole avec un fond d'eau.
+Dans une petite casserole, fais cuire les flocons d'avoine fins dans un peu d'eau environ 5 min en remuant, laisse tiédir, puis ajoute le lait infantile préparé selon son emballage.
+Mélange avec la pomme et mixe au mixeur plongeant selon l'âge de bébé, sans sucre.
+
+# L05 | 10 | facile
+Épluche les bananes et coupe-les en morceaux.
+Mixe-les avec les fruits rouges, les yaourts et les flocons d'avoine ; ajoute un peu d'eau si c'est trop épais.
+Verse dans des verres et sers aussitôt, avec un peu de miel si tu veux (jamais avant 1 an).
+`;var Ir=[["tres-doux",/feu très doux/g,!0],["doux",/feu doux|feu tout doux/g,!0],["moyen",/feu moyen/g,!0],["vif",/feu vif|feu fort|à vif\b/g,!0],["vif",/très chaude|saisis|ébullition|fais bouillir|gros bouillons|fais sauter/g,!1],["moyen",/fais(?:-[a-z]+)? (?:revenir|dorer|rissoler)|fais (?:fondre|suer) [^.;]*(?:poêle|cocotte)/g,!1],["doux",/mijot|frémi|petits bouillons|bain-marie|fais(?:-[a-z]+)? (?:fondre|suer|confire)|confire/g,!1]];function Gr(e){let a=e.toLowerCase(),i=/four|°c|gril\b|sous le gril|plaque/.test(a),s=[];for(let[u,o,f]of Ir)if(!(i&&!f))for(let m of a.matchAll(o))s.push({feu:u,i:m.index??0,dit:f});let r=s.filter(u=>u.dit),l=s.filter(u=>u.dit||!r.some(o=>Math.abs(o.i-u.i)<60)).sort((u,o)=>u.i-o.i).map(u=>u.feu);return l.filter((u,o)=>u!==l[o-1]).slice(0,2)}var Hr=/(\d+(?:h(?:\d{2})?|\smin)\sà\s\d+h(?:\d{2})?|\d+(?:\sà\s\d+)?(?:h(?:\d{2})?|\smin)\b)/,Ur=/(laisse (?:encore )?(?:mijoter|cuire|frémir|lever|reposer|gonfler|réduire)|mets(?:-la|-le|-les)? au frais|au frais|poursuis|fais (?:cuire|gratiner|rôtir|précuire|mijoter)|fais-(?:le|la|les) (?:cuire|rôtir|précuire))/i,Qr=e=>{let a=/^(\d+)(h(\d{2})?|\smin)?/.exec(e);return a[2]?.startsWith("h")?Number(a[1])*60+Number(a[3]??0):a[2]?Number(a[1]):/h(?:\d{2})?$/.test(e)?Number(a[1])*60:Number(a[1])};function _r(e,a=!1){let i=Ur.exec(e);if(!i)return null;let s=e.slice(i.index),r=Hr.exec(s);if(!r||/par livre|louche/.test(s.slice(0,r.index+r[0].length+12)))return null;let t=Qr(r[1]);if(t<5)return null;let l=(s.slice(0,r.index+r[0].length)+s.slice(r.index+r[0].length).split(/[;:.,(]/)[0]).toLowerCase(),u=/au frais|réfrigérateur/.test(l)?"frais":/laisse (?:encore )?lever/.test(l)?"leve":/reposer|gonfler/.test(l)?"repos":/four|gratiner|rôtir|à blanc|°c/.test(l)||a&&/^fais(?:-[a-z]+)? cuire/.test(l)&&!/riz|pâtes|pommes de terre|œufs|eau|vapeur|poêle|cocotte|casserole|faitout|couvert|feu/.test(l)?"four":/mijot|frémir|réduire|couvert|feu (?:très )?doux|poursuis|cocotte/.test(l)?"mijote":"cuit",o=e.replace(new RegExp(`\\s(?:environ |au moins |encore )?${r[1].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}`),"").replace(/\s+([,.])/g,"$1").replace(/\s+([;:])/g," $1");return{minutes:t,libelle:r[1],sans:o,genre:u}}var ks=e=>e.replace(/ ([:;!?»])/g," $1").replace(/« /g,"« ").replace(/(\d) h (\d{2})\b/g,"$1h$2").replace(/(\d) h\b/g,"$1h").replace(/(\d) (min|°C|cl|l|g|ml)\b/g,"$1 $2"),Cs=new Map;for(let e of[qs,Ps,xs,js,ys].join(`
+`).split(/^# /m).slice(1)){let[a,...i]=e.trim().split(`
+`),[s,r,t,l=""]=a.split("|").map(o=>o.trim());Cs.set(s,{minutes:Number(r),difficulte:t==="moyen"?"moyen":"facile",repos:l?ks(l.replace(/^~/,"")):null,reposFacultatif:l.startsWith("~"),etapes:i.map(o=>ks(o.trim().replace(/^& /,""))).filter(Boolean),ensemble:i.map(o=>o.trim()).filter(Boolean).map(o=>o.startsWith("& ")),attentes:[],feux:[]});let u=Cs.get(s);u.attentes=u.etapes.map((o,f)=>_r(o,u.etapes.slice(0,f+1).some(m=>/four|°C/.test(m)))),u.feux=u.etapes.map((o,f)=>u.attentes[f]?.genre==="four"||u.attentes[f]?.genre==="frais"?[]:Gr(o))}var G="pas pour les tout-petits ni pendant la grossesse",ce="Pour les tout-petits et pendant la grossesse : fais bien cuire les œufs, jaune compris.",pe=e=>`${e} : pas entières ni en gros morceaux avant 5 ans, concasse-les finement pour les petits.`,H="Le vin ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, remplace-le par du bouillon.",zt={D08:`Œufs crus et amaretto : ${G}.`,D09:`Œufs crus : ${G}.`,SG01:`Poisson cru : ${G}.`,SG02:`Poisson cru : ${G}.`,E02:`Huîtres crues : ${G}.`,E01:`Foie gras : ${G}.`,D24:`Cœur coulant (œuf peu cuit) : ${G}.`,Q02:`Œufs à peine cuits : ${G}.`,Q07:ce,Q29:ce,MA3:ce,TN1:ce,TN2:ce,TN3:ce,Q23:"Pour les enfants, fais cuire les steaks hachés à cœur, sans les laisser rosés.",E03:`Saumon fumé : ${G}.`,E05:`Saumon fumé et tarama : ${G}.`,VN2:pe("Cacahuètes"),TH1:pe("Cacahuètes"),MA2:pe("Amandes"),EQ04:pe("Amandes"),E10:pe("Noix"),US2:pe("Noix"),F05:"Pour les petits, coupe les tomates cerises en quatre.",F06:"Pour les petits, coupe les grains de raisin en quatre et évite les bonbons durs.",D13:"Les cerises gardent leur noyau : préviens les enfants, ou dénoyaute-les pour les plus petits. Le kirsch est facultatif.",CD2:"Feuilles de manioc : jamais crues. Prends-les vendues pour la cuisine et respecte bien la cuisson.",F13:`Huile très chaude : les enfants restent loin du caquelon. Mayonnaise maison (œufs crus) : ${G}.`,W04:H,W06:H,W07:H,W10:H,W11:H,W16:H,W18:H,FR1:H,Q12:H,F11:H,F12:H,W09:"Le vin et le kirsch restent alcoolisés : pour les enfants, prépare la fondue avec du bouillon, sans kirsch.",BE1:"La bière ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends une bière sans alcool.",UK1:"Pour une pâte sans alcool, remplace la bière par de l’eau pétillante bien froide.",F14:"Le cidre ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends du jus de pomme.",D01:"Le rhum est facultatif : laisse-le de côté pour les enfants.",D12:"Le rhum est facultatif : laisse-le de côté pour les enfants. Pour les tout-petits, retire la fève de leur part."},Ft=`Mayonnaise maison (œufs crus) : ${G} ; celle du commerce convient.`;var Wr=/^(.+?)(?:\s+(\d+(?:\.\d+)?)\s*(g|kg|cl|ml|l|pce|tranche|gousse|botte|rouleau|boule|pot|cas|cac))?((?:\s+[PBH])*)$/;function Jr(e){let a=new Set;for(let i of e.split(",")){let[s,r]=i.trim().split("-").map(Number);if(!r)a.add(s);else for(let t=s;a.add(t),t!==r;t=t%12+1);}return[...a]}var Yr=new Set(["W08","W09","F02","F04","F05","F06","E02"]);function Kr(e){if(e.cat==="liste"||e.cat==="bebe"||Yr.has(e.id))return e;let a=r=>e.ingredients.some(t=>h(t.nom)===h(r)),i=e.ingredients.some(r=>/^(farine|pate)/.test(h(r.nom))),s=[];return!a("Sel")&&(e.cat!=="dessert"||i)&&s.push({nom:"Sel",placard:!0,base:!1,parTete:!1}),!a("Poivre")&&e.cat!=="dessert"&&s.push({nom:"Poivre",placard:!0,base:!1,parTete:!1}),s.length?{...e,ingredients:[...e.ingredients,...s]}:e}var Ss=`${ts.trim()}
+
+${ls.trim()}`.split(/\n(?=# )/).map(e=>{let[a,...i]=e.trim().split(`
+`),[s,r,t,l,u,o,f,m,g,b]=a.replace(/^#\s*/,"").split("|").map(q=>q.trim());return{id:s,nom:r,cat:t,parts:l.startsWith("plat:")?Number(l.slice(5)):null,mois:Jr(u),emoji:o,mots:(f??"").split(",").map(q=>q.trim()).filter(Boolean),occasions:(m??"").split(",").map(q=>q.trim()).filter(Boolean),pays:(g??"").split(",").map(q=>q.trim()).filter(Boolean),ingredients:i.map(q=>q.trim()).filter(Boolean).map(q=>{let F=Wr.exec(q),x=F[4]??"";return{nom:F[1],qty:F[2]?Number(F[2]):void 0,unit:F[3],placard:x.includes("P"),base:x.includes("B"),parTete:x.includes("H")}}),regimes:[],objectifs:[],age:null,tags:b||us[s]||""}}).map(({tags:e,...a})=>{let i=fs(a.ingredients),s=bs(e),r=["vegetarien","vegan","pescetarien","sansporc","sansgluten","sanslactose"],t=[...i.regimes,...s.regimes.filter(u=>!r.includes(u))];t.includes("keto")&&!t.includes("lowcarb")&&t.push("lowcarb"),hs(a).ok&&t.push("grossesse"),vs.has(a.id)&&t.push("brunch");let l=[...i.objectifs.filter(u=>u!=="antiinflammatoire"||a.cat!=="bebe"),...s.objectifs.filter(u=>u!=="sanssucre"&&u!=="antiinflammatoire")];return a.cat==="liste"?{...a,regimes:[],objectifs:[],age:null}:{...a,regimes:t,objectifs:l,age:s.age}}).map(Kr),Gt=new Map(ns.trim().split(`
+`).map(e=>{let[a,i,s,r]=e.split("|"),[t,l]=i.split(" ");return[h(a),{n:Number(t),dim:l,label:s,regle:r}]})),Ht=new Map(os.trim().split(`
+`).map(e=>[h(e.split("|")[0]),Number(e.split("|")[1])]));var Es=e=>e.replace(/^(?:soiree|repas|diner|dejeuner|menu|recette|pack|idee|pour une|pour un|pour de|pour le|pour la|pour|des|de la|du|une|un|le|la|les)\s+/,"");function la(e){let a=Es(Es(h(e)));if(a.length<3)return null;let i=Ss.find(s=>h(s.nom)===a||s.mots.some(r=>h(r)===a));return i||(a.length<5?null:oe(a,Ss.flatMap(s=>[s.nom,...s.mots].map(r=>[s,h(r)])),([,s])=>s,(s,r)=>s[0]===r[0])?.[0]??null)}var zs=" ",O=e=>e&&e[0].toLocaleUpperCase("fr-FR")+e.slice(1),Ee=e=>/^[A-ZÀ-Ý][a-zà-ÿ'’]/.test(e)||/^[ÀÂÉÈÊÎÔŒ][a-zà-ÿ]/.test(e)?e[0].toLocaleLowerCase("fr-FR")+e.slice(1):e,K=e=>e.replace(/[ʼ']/g,"’").replace(/\s+/g," ").trim().replace(/[\s.,;:!]+$/,""),de=(e,a)=>e.length<=a?e:e.slice(0,a+1).replace(/\s+\S*$/,"").slice(0,a),A=(e,...a)=>a.reduce((i,s)=>i.replace(s,""),e).trim(),ua=e=>e.length<2?e[0]??"":`${e.slice(0,-1).join(", ")} et ${e[e.length-1]}`,Ds=[/^(?:s’il te pla[iî]t,?\s+)/i,/^(?:peux[- ]tu\s+|tu peux\s+)?(?:r?ajoute[rz]?|mets|note[rz]?|cr[ée]e[rz]?|inscris|[ée]cris)(?:[- ]moi)?\s+/i,/\s+(?:s’il te pla[iî]t|stp|merci)$/i,/\s+(?:dans|sur|[àa])\s+(?:nidoo?|nidou|(?:l’|mon |notre )(?:agenda|calendrier)|(?:ma |la |notre )wish ?list|(?:ma |la |notre )?liste d[eu] (?:courses|t[âa]ches|cadeaux|no[ëe]l)|(?:les |mes )(?:courses|t[âa]ches)|(?:le |au )menu)$/i,/\s+au menu$/i],ze=/^(?:(?:une?|le|la|les|des|du|de la|mon|ma|mes|notre|nos)\s+|l’|de l’)/i,ga=e=>`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,"0")}-${String(e.getDate()).padStart(2,"0")}`,Se=e=>{let[a,i,s]=e.split("-").map(Number);return new Date(a,i-1,s)},Zr=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],ca=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];function fa(e,a){let i=Se(e),s=Math.round((i.getTime()-Se(ga(a)).getTime())/864e5);if(s===0)return"aujourd’hui";if(s===1)return"demain";if(s===2)return"après-demain";let r=`${Zr[i.getDay()]} ${i.getDate()===1?"1er":i.getDate()} ${ca[i.getMonth()]}`;return s>330||s<0?`${r} ${i.getFullYear()}`:r}var Xr=(e,a)=>{let i=Se(e),s=Se(a),r=t=>t.getDate()===1?"1er":String(t.getDate());return`du ${r(i)}${i.getMonth()===s.getMonth()?"":` ${ca[i.getMonth()]}`} au ${r(s)} ${ca[s.getMonth()]}`},Fs=e=>`${Number(e.slice(0,2))}${zs}h${e.slice(3)==="00"?"":`${zs}${e.slice(3)}`}`,pa={jour:"chaque jour",semaine:"chaque semaine","2semaines":"toutes les deux semaines",mois:"chaque mois",annee:"chaque année"},ei={anniversaire:"🎂",rdv:"📌",activite:"⚽️",repas:"🍽️",sortie:"🎡",vacances:"🏖️",evenement:"🎉",ecole:"🎒",autre:"🗓️"};var N=(e,a,i="✨")=>({lignes:[],manque:e,question:a,emoji:i,titre:"",detail:"",dit:""}),Z=(e,a,i,s,r)=>({lignes:e,manque:null,question:"",emoji:a,titre:i,detail:s,dit:r}),da=/^(?:r?achete[rz]?|r?ach[èe]te|prendre|reprendre|prends)\s+/i,As=e=>{let a=ea(e);return a.length>0&&!/^(?:une? |des |les? )?cadeaux?(?: |$)/i.test(e)&&a.every(i=>{let s=Xe(A(i,ze)).nom;return s.split(" ").length<=5&&Ze(s).key!=="autres"})},Ce=/^(?:il faut(?: qu[e’]\s?(?:je\s|on\s)?)?|(?:n’)?oublie pas d[e’]|(?:pense[rz]?|penser) [àa]|rappelle[- ]moi d[e’]|je dois|on doit|faut|une? t[âa]che(?: ?:)?)\s*/i,ba=/^(?:j’ai (?:tr[èe]s )?envie d[e’]|je (?:voudrais|veux|r[êe]ve d[e’])(?: bien)?|j’aimerais(?: bien)?(?: avoir)?|j’adorerais(?: avoir)?|(?:une )?id[ée]e (?:de )?cadeau(?: ?:)?|un cadeau(?: ?:)?)\s*/i,ma=/(?:^|\s)(?:resto|restau|restaurant|pizz[ée]ria|brasserie|bistrot?|cr[êe]perie|trattoria|bar [àa] |salon de th[ée]|coffee shop)(?=\s|$)/i,Rs=/^(?:dis|[ée]cris|annonce|pr[ée]viens|envoie)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|aux autres)\s*(?:qu[e’]\s?|:\s*)?/i,ai=/(?:^|\s)(?:on mange|on d[îi]ne|au menu|pour (?:le |ce |demain )?(?:d[îi]ner|d[ée]jeuner|soir|midi)|[àa] manger)(?=\s|$)/i,si=/^(?:se |s’|re)?[a-zà-ÿœ-]{2,}(?:er|ir|dre|tre|oir|ire|cre|vre|ure)$/i,ri=new Set(["beurre","sucre","poivre","concombre","gingembre","confiture","diner","gouter","dejeuner","petit-dejeuner","poire","livre","theatre","soir","miroir","couverture","lettre","biere","yaourtiere","hiver","cuir","plaisir","voiture","chaussure","peinture","cancer","laser","poker","papier","panier","cahier","collier","premier","atelier","quartier","hier","fer","mer","ver","levure","friture","epicer","elixir","cidre","coudre","octobre","novembre","decembre","septembre","chambre","montre","ventre","centre","bain","dessert","histoire","memoire","baignoire","rasoir","arrosoir","mouchoir","tiroir","bouilloire"]);function ii(e,a,i=new Date){if(Rs.test(K(e)))return"mot";let s=K(A(K(e),...Ds));if(!s)return null;if(ba.test(s))return ma.test(s)?"lieu":"envie";if(da.test(A(s,Ce))&&As(A(s,Ce,da)))return"course";if(Ce.test(s))return"tache";if(/(?:^|\s)(?:rendez-vous|rdv|anniversaire|r[ée]union)(?=\s|$)/i.test(s))return"evenement";let r=se(s,a,i);if(ai.test(s)||r.jour&&la(A(r.titre,ze)))return"repas";if(ma.test(s)&&!r.jour&&!r.heure)return"lieu";let t=E(s.split(" ")[0]);return si.test(t)&&!ri.has(t)||/\s(?:doit|doivent|devra)\s/i.test(s)?"tache":r.heure||r.fin||r.jour&&(qe(r.titre)||r.titre)?"evenement":As(s)?"course":qe(s)?"evenement":null}var se=(e,a,i,s="evenement")=>rs(e,{maintenant:i,membres:a.membres.map(r=>({id:r.id,display_name:r.nom})),moi:a.moi,endroits:a.endroits,repete:!0},s);function ti(e,a,i){let s=E(e);if(/\bjournee\b|\bsais pas\b|\baucune\b|^non\b|pas d heure|peu importe|n importe/.test(s))return"journee";let r=se(e,a,i).heure??se(`à ${e}`,a,i).heure;if(r)return r;if(/\bmidi\b/.test(s))return"12:00";if(/\bminuit\b/.test(s))return"00:00";let t=/^(?:a |vers )?(\d{1,2})(?: (\d{2}))?$/.exec(s);return t&&Number(t[1])<24?`${t[1].padStart(2,"0")}:${t[2]??"00"}`:null}function ni(e,a,i,s){let r=se(e,i,s),t=a.quand?se(K(a.quand),i,s):null,l=r.jour??t?.jour??null,u=r.fin??t?.fin??null,o=/(?:^|\s|’)anniversaire(?!\s+de\s+(?:mariage|rencontre))/i.test(r.titre),f=o||/anniversaire de (?:mariage|rencontre)/i.test(r.titre),m=A(r.titre,ze),g=[...r.qui];if(o){if(m=A(m,/^anniversaire\s*(?:de\s+la\s+|de\s+l’|de\s+|du\s+|d’)?/i),!m)return N("quoi","L’anniversaire de qui ?","🎂")}else m=A(m,/^(?:rendez-vous|rdv)\s+(?!(?:chez|avec|au|aux|[àa]|pour|de|du|d’)(?:\s|$))/i,/^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i);if(m=de(O(m),60),!m)return N("quoi","Quel rendez-vous ?","🗓️");let b=o?"anniversaire":qe(e)??(r.heure||t?.heure||/rendez-vous|rdv/i.test(e)?"rdv":"autre"),q=ei[b]??"🗓️";if(!l)return{...N("quand",a.quand?"Je n’ai pas compris le jour. C’est quand ?":o?"C’est quel jour ?":"C’est quand ?",q),titre:m};let F=Pa(b),x=o?null:is(m,i.evenements??[]),X=new Set(i.membres.map(S=>S.id));!g.length&&x?.members?.length&&g.push(...x.members.filter(S=>X.has(S)));let z=r.heure??t?.heure??null;if(!z&&x&&!x.all_day&&["activite","repas","ecole"].includes(b)){let S=new Date(x.starts_at);z=`${String(S.getHours()).padStart(2,"0")}:${String(S.getMinutes()).padStart(2,"0")}`}if(!z&&!u&&!f&&!F.journee){let S=a.heure?ti(a.heure,i,s):null;if(!S)return{...N("heure",a.heure?"Je n’ai pas compris l’heure. À quelle heure ?":"À quelle heure ?",q),titre:m};S!=="journee"&&(z=S)}let Fe=o||!z,c=Se(l);z?c.setHours(Number(z.slice(0,2)),Number(z.slice(3))):c.setHours(9);let M=f?"annee":r.repete??t?.repete??((r.habituel||t?.habituel)&&F.repete?F.repete:null),me=r.jusqua??t?.jusqua??null,T=r.lieu?.nom??x?.lieu??null,ge={genre:"evenement",titre:m,kind:b,starts_at:c.toISOString(),all_day:Fe,ends_on:u&&u>l?u:null,repete:M,lieu:T,description:me?`Jusqu’à ${Fs(me)}`:null,members:[...new Set(g)]},re=u&&u>l?Xr(l,u):`${fa(l,s)}${z?` à ${Fs(z)}`:""}`,Ae=O([re,M&&!f?pa[M]:"",T??""].filter(Boolean).join(" · ")),ie=o?`l’anniversaire de ${m}`:Ee(m),te=(i.evenements??[]).filter(S=>ga(new Date(S.starts_at))===l);if(te.some(S=>S.kind==="anniversaire"===o&&oa(S.title,m)))return Z([],q,o?`Anniversaire de ${m}`:m,Ae,`${O(ie)}, ${re} : c’est déjà dans l’agenda.`);let V=z?te.find(S=>!S.all_day&&Math.abs(new Date(S.starts_at).getTime()-c.getTime())<45*6e4):null;return Z([ge],q,o?`Anniversaire de ${m}`:m,Ae,`C’est noté : ${ie}, ${re}${M&&!f?`, ${pa[M]}`:""}.${V?` Attention, il y a aussi « ${V.title} » à ce moment-là.`:""}`)}function oi(e,a,i,s){let r=O(A(e,Ce));if(!r)return N("quoi","Qu’est-ce qu’il y a à faire ?","✅");let t=se(a.quand?`${r} ${K(a.quand)}`:r,i,s,"tache"),l=de(O(t.titre),80);if(!l)return N("quoi","Qu’est-ce qu’il y a à faire ?","✅");let u=t.qui.filter(f=>f!==i.moi).map(f=>i.membres.find(m=>m.id===f)?.nom??"").filter(Boolean),o=[t.jour?fa(t.jour,s):"",t.repete?pa[t.repete]:"",u.length?`pour ${ua(u)}`:""].filter(Boolean);return Z([{genre:"tache",titre:l,echeance:t.jour,repete:t.repete,categorie:ja(l,i.perso??[],i.enfants??[]),qui:t.qui}],"✅",l,O(o.join(" · "))||"Dans les tâches de la maison",`C’est noté : ${[Ee(l),...o].join(", ")}.`)}function li(e){let a=[...new Set(ea(e).map(s=>La(Xe(s))).filter(Boolean))].slice(0,20);if(!a.length)return N("quoi","Qu’est-ce qu’il faut acheter ?","🛒");let i=a.map(s=>{let r=le(s),t=Ee(r.nom);return r.qte?/^\d+$/.test(r.qte)?`${r.qte} ${t}`:`${r.qte} ${_a(t)}`:t});return Z(a.map(s=>({genre:"course",titre:s})),a.length>1?"🛒":Qa(le(a[0]).nom),a.length>1?`${a.length} articles`:le(a[0]).nom,a.length>1?O(ua(i)):le(a[0]).qte||"Dans les courses",`C’est noté : ${ua(i)}.`)}function ui(e,a,i){let s=A(e,ba),r=Wa(i);/\s+pour (?:le )?no[ëe]l$/i.test(s)?(r="noel",s=A(s,/\s+pour (?:le )?no[ëe]l$/i)):/\s+pour (?:mon |l’)anniversaire$/i.test(s)&&(r="anniversaire",s=A(s,/\s+pour (?:mon |l’)anniversaire$/i));let t=a.moi,l=a.membres.find(g=>!g.compte&&g.id!==a.moi&&E(s).endsWith(` pour ${E(g.nom)}`));l&&(t=l.id,s=s.slice(0,s.toLowerCase().lastIndexOf(" pour ")));let u=/\s+(?:[àa]|pour|environ|autour de)\s+(\d+(?:[.,]\d+)?)\s*(?:€|euros?)$/i.exec(s);u&&(s=s.slice(0,u.index));let o=de(O(A(s,ze)),100);if(!o)return N("quoi","Qu’est-ce qui te ferait plaisir ?","🎁");let f=u?Ja(u[1])??"":"",m=t===a.moi?r==="noel"?"ta liste de Noël":r==="anniversaire"?"ta liste d’anniversaire":"ta wishlist":`la liste de ${l.nom}`;return Z([{genre:"envie",titre:o,occasion:r,prix:f,pour:t}],"🎁",o,[O(m),f].filter(Boolean).join(" · "),`C’est noté dans ${m} : ${Ee(o)}${u?`, ${u[1].replace(".",",")} euros`:""}.`)}function ci(e){let a=A(e,ba,/^(?:d’)?(?:aller|manger|tester|essayer|visiter|voir)\s+(?:au |[àa] la |[àa] l’|[àa] |dans |le |la |les |l’)?/i,/\s+[àa] (?:tester|essayer|faire|visiter)$/i),i=ma.test(e)||qe(e)!=="sortie"&&!/\b(?:parc|mus[ée]e|ch[âa]teau|plage|zoo|expo|jardin|for[êe]t|lac|sortie)\b/i.test(e),s=A(a,/^(?:une?|des|mon|ma|notre)\s+/i,/^(?:le |la )?(?:resto|restau|restaurant|sortie)\s+(?=[A-ZÉÈÀÂÎÔ])/,/^(?:le |la )(?=resto|restau|mus[ée]e|parc|zoo|ch[âa]teau|jardin|plage|for[êe]t|lac)/i),r=/\s+[àa]\s+([A-ZÉÈÀÂÎÔ][\p{L}’-]*(?:[ -][A-ZÉÈÀÂÎÔ][\p{L}’-]*)*)$/u.exec(s);r&&(s=s.slice(0,r.index));let t=de(O(s.trim()),80);return t?Z([{genre:"lieu",titre:t,sorte:i?"resto":"lieu",adresse:r?.[1]??""}],i?"🍕":"🎡",t,[i?"Resto à tester":"Sortie à faire",r?.[1]??""].filter(Boolean).join(" · "),`C’est noté dans vos envies : ${t}${r?`, à ${r[1]}`:""}.`):N("quoi","Quel resto, ou quelle sortie ?","🍕")}function pi(e,a,i,s){let r=[e,K(a.quand??"")].filter(Boolean).join(" "),t=se(r,i,s),l=/\bmidi\b|\bdejeuner\b/.test(E(r))||!!t.heure&&t.heure>="10:00"&&t.heure<"16:00",u=A(t.titre,/^(?:on mange|on d[îi]ne|au menu|[àa] manger)\s*:?\s*/i,/\s*(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?: de (?:demain|ce soir|ce midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i,/\s+(?:au menu|[àa] manger)$/i,/^(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)\s*:?\s*/i,ze);if(!u)return N("quoi","Quel plat ?","🍲");let o=la(u),f=de(o?.nom??O(u),80),m=t.jour??ga(l&&s.getHours()>=15?new Date(s.getFullYear(),s.getMonth(),s.getDate()+1):s),g=fa(m,s),b=g==="aujourd’hui"?l?"ce midi":"ce soir":g==="demain"?`demain ${l?"midi":"soir"}`:`${g}${l?" à midi":" au soir"}`;return Z([{genre:"repas",titre:f,jour:m,repas:l?"midi":"soir",recette:o?.id??null}],o?.emoji??"🍲",f,O(b),`C’est au menu : ${Ee(f)}, ${b}.`)}function di(e){let a=O(A(e,Rs));return a?Z([{genre:"mot",titre:de(a,1e3)}],"💬","Dans le fil de la famille",a,`C’est envoyé à la famille : « ${a} »`):N("quoi","Qu’est-ce que tu veux leur dire ?","💬")}function ha(e,a){let i=e.le?new Date(e.le):new Date,s=K(e.texte);if(!s)return N("quoi","Je t’écoute.");let r=e.genre==="auto"?ii(s,a,i):e.genre;if(!r)return{...N("genre","C’est pour les courses, l’agenda, les tâches ou la wishlist ?"),titre:O(s)};let t=r==="mot"?s:K(A(s,...Ds));if(!t)return ha({...e,genre:r,texte:""},a);switch(r){case"course":return li(A(t,Ce,da)||t);case"tache":return oi(t,e,a,i);case"evenement":return ni(t,e,a,i);case"envie":return ui(t,a,i);case"lieu":return ci(t);case"repas":return pi(t,e,a,i);case"mot":return di(t)}}globalThis.lire=(e,a)=>JSON.stringify(ha(JSON.parse(e),JSON.parse(a)));})();

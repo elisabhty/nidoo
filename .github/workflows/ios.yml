@@ -35,8 +35,8 @@ jobs:
       - run: npm ci
       - run: npx vite build
       - run: npx cap sync ios
-      - name: Ce que Siri entend devient de vrais articles
-        run: swiftc ios/App/Partage/DitSiri.swift ci/siri/essais.swift -parse-as-library -o "$RUNNER_TEMP/dit" && "$RUNNER_TEMP/dit"
+      - name: Ce que Siri entend devient de vraies lignes
+        run: swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ci/siri/essais.swift -parse-as-library -o "$RUNNER_TEMP/dit" && TZ=Europe/Paris "$RUNNER_TEMP/dit" ios/App/Partage/cerveau.js
       - name: Compiler (simulateur, sans signature)
         run: |
           cd ios/App
@@ -53,6 +53,7 @@ jobs:
           plutil -p "$A/PlugIns/NidooWidgets.appex/Info.plist" | head -30
           plutil -p "$A/PlugIns/NidooSiri.appex/Info.plist" | grep -A8 NSExtension
           test -f "$A/fr.lproj/AppIntentVocabulary.plist"
+          test -f "$A/cerveau.js" && test -f "$A/PlugIns/NidooSiri.appex/cerveau.js"
       - name: Siri connaît nos phrases, en français
         run: |
           A="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"

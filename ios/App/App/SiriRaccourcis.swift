@@ -1,30 +1,79 @@
 import AppIntents
 import Intents
+import SwiftUI
 import UIKit
 import WidgetKit
 
-// « Dis Siri, ajoute une mangue dans NIDOO » : les phrases que l'iPhone connaît dès l'installation, sans rien régler (App
-// Shortcuts). Apple y exige le nom de l'appli, et seulement des mots connus d'avance : les articles courants sont ci-dessous.
-// Tout le reste passe par « Dis Siri, mes courses dans NIDOO » (Siri demande quoi acheter, la réponse est libre) ou par la
-// phrase libre de l'extension NidooSiri.
+// « Dis Siri, ajoute une mangue dans Nidoo », « ajoute un rendez-vous dans Nidoo »… : les phrases que l'iPhone connaît dès
+// l'installation, sans rien régler (App Shortcuts). Apple y exige le nom de l'appli, dix raccourcis au plus, et dans la phrase
+// seulement des mots connus d'avance : pour le reste Siri demande (« Quel rendez-vous ? »), et la réponse est libre. Elle est
+// lue par le cerveau de l'appli (Partage/Cerveau.swift) ; ce qui manque se redemande (« C'est quand ? »).
 
+/// La petite carte que Siri montre : ce qui vient d'être noté.
 @available(iOS 16.0, *)
-enum SiriReponse {
-    /// Ajoute, prévient les widgets, et dit ce qui s'est passé.
-    static func ajouter(_ titres: [String]) async -> IntentDialog {
-        guard !titres.isEmpty else { return "Je n’ai pas compris quoi ajouter." }
-        guard let r = await SiriListe.ajouter(titres) else { return "Ouvre d’abord NIDOO une fois, et entre dans ta maison." }
-        Partage.reglages.removeObject(forKey: "etat_le")
-        WidgetCenter.shared.reloadAllTimelines()
-        return IntentDialog(stringLiteral: SiriListe.phrase(r))
+struct CarteSiri: View {
+    var emoji: String
+    var titre: String
+    var detail: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Text(emoji).font(.system(size: 34)).frame(width: 56, height: 56).background(Color(red: 0.93, green: 0.90, blue: 0.99), in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(titre).font(.headline).lineLimit(2)
+                if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(3) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
     }
 }
 
-/// « Dis Siri, mes courses dans NIDOO » → « Qu'est-ce qu'il faut acheter ? » → « Une mangue et du lait ».
+@available(iOS 16.0, *)
+enum SiriReponse {
+    /// Ajoute des courses, prévient les widgets, et dit ce qui s'est passé.
+    static func ajouter(_ titres: [String]) async -> IntentDialog {
+        guard !titres.isEmpty else { return "Je n’ai pas compris quoi ajouter." }
+        guard let r = await SiriListe.courses(titres) else { return sansMaison }
+        rafraichir()
+        return IntentDialog(stringLiteral: SiriListe.phrase(r))
+    }
+
+    static let sansMaison: IntentDialog = "Ouvre d’abord Nidoo une fois, et entre dans ta maison."
+
+    static func rafraichir() {
+        Partage.reglages.removeObject(forKey: "etat_le")
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Écrit ce que le cerveau a compris (tout y est), et ce que Siri dit.
+    static func noter(_ c: Compris) async -> IntentDialog {
+        // déjà dans l'agenda : rien à écrire, la phrase le dit
+        guard !c.lignes.isEmpty else { return IntentDialog(stringLiteral: c.dit) }
+        guard let r = await SiriListe.noter(c.lignes) else { return sansMaison }
+        rafraichir()
+        if r.ajoutes.isEmpty, let d = r.deja.first { return IntentDialog(stringLiteral: "\(d) : c’est déjà noté.") }
+        return IntentDialog(stringLiteral: r.attend ? "\(c.dit) \(SiriListe.plusTard)" : c.dit)
+    }
+
+    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil) throws -> Compris {
+        guard let c = Cerveau.lire(genre, texte, quand: quand, heure: heure) else { throw Panne.cerveau }
+        return c
+    }
+
+    enum Panne: Error, CustomLocalizedStringResourceConvertible {
+        case cerveau
+        var localizedStringResource: LocalizedStringResource { "Je n’y arrive pas sur cet iPhone. Ajoute-le dans Nidoo." }
+    }
+}
+
+// ───────── Les courses ─────────
+
+/// « Dis Siri, courses Nidoo » → « Qu'est-ce qu'il faut acheter ? » → « Une mangue et du lait ».
 @available(iOS 16.0, *)
 struct AjouterAuxCourses: AppIntent {
     static var title: LocalizedStringResource = "Ajouter aux courses"
-    static var description = IntentDescription("Ajoute ce que tu dis à la liste de courses de la maison, sans ouvrir NIDOO.")
+    static var description = IntentDescription("Ajoute ce que tu dis à la liste de courses de la maison, sans ouvrir Nidoo.")
     static var openAppWhenRun = false
 
     @Parameter(title: "Articles", description: "Un ou plusieurs articles : « une mangue et du lait »", requestValueDialog: "Qu’est-ce qu’il faut acheter ?")
@@ -37,11 +86,11 @@ struct AjouterAuxCourses: AppIntent {
     }
 }
 
-/// « Dis Siri, ajoute une mangue dans NIDOO » : l'article est dans la phrase.
+/// « Dis Siri, ajoute une mangue dans Nidoo » : l'article est dans la phrase.
 @available(iOS 16.0, *)
 struct AjouterUnArticle: AppIntent {
     static var title: LocalizedStringResource = "Ajouter un article"
-    static var description = IntentDescription("Ajoute un article courant à la liste de courses de la maison, sans ouvrir NIDOO.")
+    static var description = IntentDescription("Ajoute un article courant à la liste de courses de la maison, sans ouvrir Nidoo.")
     static var openAppWhenRun = false
 
     @Parameter(title: "Article", requestValueDialog: "Quel article ?")
@@ -51,6 +100,230 @@ struct AjouterUnArticle: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         .result(dialog: await SiriReponse.ajouter(Dit.articles(article.id)))
+    }
+}
+
+// ───────── Tout le reste ─────────
+
+/// Où ranger une phrase qui ne le dit pas (« un casque »).
+@available(iOS 16.0, *)
+enum Ou: String, AppEnum {
+    case course, evenement, tache, envie, repas, mot
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Endroit"
+    static var caseDisplayRepresentations: [Ou: DisplayRepresentation] = [
+        .course: "Les courses", .evenement: "L’agenda", .tache: "Les tâches", .envie: "La wishlist", .repas: "Le menu", .mot: "Le fil de la famille",
+    ]
+}
+
+/// « Dis Siri, note dans Nidoo » → « Je t'écoute » → « Dentiste de Léa mardi à 15 heures » : la phrase dit elle-même où elle va.
+@available(iOS 16.0, *)
+struct NoterDansNidoo: AppIntent {
+    static var title: LocalizedStringResource = "Noter dans Nidoo"
+    static var description = IntentDescription("Dis ce que tu veux : une course, un rendez-vous, une tâche, une envie, un repas. Nidoo le range au bon endroit.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Quoi", requestValueDialog: "Je t’écoute.")
+    var quoi: String
+    @Parameter(title: "Où")
+    var ou: Ou?
+    @Parameter(title: "Quand")
+    var quand: String?
+    @Parameter(title: "Heure")
+    var heure: String?
+
+    static var parameterSummary: some ParameterSummary { Summary("Noter \(\.$quoi) dans Nidoo") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let c = try SiriReponse.lire(ou?.rawValue ?? "auto", quoi, quand: quand, heure: heure)
+        let question = IntentDialog(stringLiteral: c.question)
+        switch c.manque {
+        case "genre": throw $ou.needsValueError(question)
+        case "quand": throw $quand.needsValueError(question)
+        case "heure": throw $heure.needsValueError(question)
+        case .some: throw $quoi.needsValueError(question)
+        case nil: return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        }
+    }
+}
+
+/// « Dis Siri, ajoute un rendez-vous dans Nidoo » → « Quel rendez-vous ? » → « Dentiste de Léa » → « C'est quand ? »…
+@available(iOS 16.0, *)
+struct AjouterUnRendezVous: AppIntent {
+    static var title: LocalizedStringResource = "Ajouter à l’agenda"
+    static var description = IntentDescription("Ajoute un rendez-vous, un événement ou un anniversaire à l’agenda de la famille.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Quoi", description: "« Dentiste de Léa mardi à 15 heures », « l’anniversaire de Mamie le 3 mars »", requestValueDialog: "Quoi, et quand ?")
+    var quoi: String
+    @Parameter(title: "Quand")
+    var quand: String?
+    @Parameter(title: "Heure")
+    var heure: String?
+
+    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) à l’agenda") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let c = try SiriReponse.lire("evenement", quoi, quand: quand, heure: heure)
+        let question = IntentDialog(stringLiteral: c.question)
+        switch c.manque {
+        case "quand": throw $quand.needsValueError(question)
+        case "heure": throw $heure.needsValueError(question)
+        case .some: throw $quoi.needsValueError(question)
+        case nil: return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        }
+    }
+}
+
+/// « Dis Siri, ajoute une tâche dans Nidoo ».
+@available(iOS 16.0, *)
+struct AjouterUneTache: AppIntent {
+    static var title: LocalizedStringResource = "Ajouter une tâche"
+    static var description = IntentDescription("Ajoute une chose à faire, pour la maison ou pour quelqu’un : « Léa doit vider le lave-vaisselle demain ».")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Quoi", requestValueDialog: "Qu’est-ce qu’il y a à faire ?")
+    var quoi: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) aux tâches") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let c = try SiriReponse.lire("tache", quoi)
+        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+    }
+}
+
+/// « Dis Siri, ajoute à ma wishlist dans Nidoo ».
+@available(iOS 16.0, *)
+struct AjouterUneEnvie: AppIntent {
+    static var title: LocalizedStringResource = "Ajouter à ma wishlist"
+    static var description = IntentDescription("Ajoute une idée de cadeau à ta wishlist : « un casque pour Noël ».")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Quoi", requestValueDialog: "Qu’est-ce qui te ferait plaisir ?")
+    var quoi: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) à ma wishlist") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let c = try SiriReponse.lire("envie", quoi)
+        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+    }
+}
+
+/// « Dis Siri, ajoute un resto dans Nidoo ».
+@available(iOS 16.0, *)
+struct AjouterUneSortie: AppIntent {
+    static var title: LocalizedStringResource = "Ajouter un resto ou une sortie"
+    static var description = IntentDescription("Garde une adresse à essayer en famille : « Chez Marcel à Lyon », « le musée des Confluences ».")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Quoi", requestValueDialog: "Quel resto, ou quelle sortie ?")
+    var quoi: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Garder \(\.$quoi) dans nos envies") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let c = try SiriReponse.lire("lieu", quoi)
+        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+    }
+}
+
+/// « Dis Siri, ajoute un repas dans Nidoo ».
+@available(iOS 16.0, *)
+struct AjouterUnRepas: AppIntent {
+    static var title: LocalizedStringResource = "Ajouter un repas au menu"
+    static var description = IntentDescription("Met un plat au menu de la semaine : « des lasagnes samedi soir ».")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Quoi", requestValueDialog: "Quel plat, et pour quand ?")
+    var quoi: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Mettre \(\.$quoi) au menu") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let c = try SiriReponse.lire("repas", quoi)
+        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+    }
+}
+
+/// « Dis Siri, écris à ma famille dans Nidoo ».
+@available(iOS 16.0, *)
+struct EcrireALaFamille: AppIntent {
+    static var title: LocalizedStringResource = "Écrire à la famille"
+    static var description = IntentDescription("Publie un mot dans le fil de la famille.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Quoi", requestValueDialog: "Qu’est-ce que tu veux leur dire ?")
+    var quoi: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Écrire \(\.$quoi) à la famille") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let c = try SiriReponse.lire("mot", quoi)
+        if c.manque != nil { throw $quoi.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+    }
+}
+
+// ───────── Une attention ─────────
+
+/// « Un câlin à Léa » : le geste et la personne ensemble (Apple n'accepte qu'un mot variable par phrase).
+@available(iOS 16.0, *)
+struct AttentionPour: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Attention"
+    static var defaultQuery = AttentionsPossibles()
+
+    /// « calin:<id du proche> »
+    var id: String
+    var nom: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(nom)") }
+
+    static let gestes: [(cle: String, dit: String, fait: String, emoji: String)] = [
+        ("calin", "un câlin à", "Câlin envoyé à", "🤗"), ("bisou", "un bisou à", "Bisou envoyé à", "😘"),
+        ("coeur", "un cœur à", "Cœur envoyé à", "💜"), ("courage", "du courage à", "Courage envoyé à", "💪"),
+    ]
+
+    /// Mes proches qui ont l'appli (Cerveau.contexte, donné par l'appli).
+    static var toutes: [AttentionPour] {
+        struct Contexte: Decodable { struct M: Decodable { var id: String; var nom: String; var compte: Bool? }; var moi: String; var membres: [M] }
+        guard let c = try? JSONDecoder().decode(Contexte.self, from: Data(Cerveau.contexte.utf8)) else { return [] }
+        return c.membres.filter { $0.id != c.moi && $0.compte == true }.prefix(25).flatMap { m in gestes.map { AttentionPour(id: "\($0.cle):\(m.id)", nom: "\($0.dit) \(m.nom)") } }
+    }
+}
+
+@available(iOS 16.0, *)
+struct AttentionsPossibles: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [AttentionPour] { AttentionPour.toutes.filter { identifiers.contains($0.id) } }
+    func suggestedEntities() async throws -> [AttentionPour] { AttentionPour.toutes }
+}
+
+/// « Dis Siri, envoie un câlin à Léa dans Nidoo ».
+@available(iOS 16.0, *)
+struct EnvoyerUneAttention: AppIntent {
+    static var title: LocalizedStringResource = "Envoyer une attention"
+    static var description = IntentDescription("Envoie un câlin, un bisou, un cœur ou du courage à un proche.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Attention", requestValueDialog: "Quoi, et à qui ?")
+    var attention: AttentionPour
+
+    static var parameterSummary: some ParameterSummary { Summary("Envoyer \(\.$attention)") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let m = attention.id.split(separator: ":", maxSplits: 1).map(String.init)
+        let geste = AttentionPour.gestes.first { $0.cle == m.first }
+        let prenom = geste.map { attention.nom.replacingOccurrences(of: $0.dit + " ", with: "") } ?? attention.nom
+        guard Partage.branche, m.count == 2, let geste else { return .result(dialog: SiriReponse.sansMaison, view: CarteSiri(emoji: "🏡", titre: "Nidoo", detail: "")) }
+        let ok = await SiriListe.appeler("widget_agir", ["p_action": "attention", "p_args": ["a": m[1], "k": geste.cle]]) != nil
+        if ok { SiriReponse.rafraichir() }
+        return .result(dialog: IntentDialog(stringLiteral: ok ? "\(geste.fait) \(prenom)." : "Je n’ai pas pu l’envoyer. Réessaie dans un instant."),
+                       view: CarteSiri(emoji: geste.emoji, titre: attention.nom.prefix(1).uppercased() + attention.nom.dropFirst(), detail: ok ? "Envoyé" : "Pas envoyé"))
     }
 }
 
@@ -98,11 +371,22 @@ struct ArticlesCourants: EntityStringQuery {
     func suggestedEntities() async throws -> [ArticleCourant] { ArticleCourant.tous.map { ArticleCourant(id: $0) } }
 }
 
-/// Les phrases que Siri, Spotlight et le bouton Action connaissent sans réglage. (1 000 phrases au plus une fois les articles
-/// dépliés : quatre tournures × 136 articles.)
+/// Les phrases que Siri, Spotlight et le bouton Action connaissent sans réglage, le plus utile d'abord. Dix raccourcis au plus,
+/// et 1 000 phrases une fois les mots variables dépliés (quatre tournures × 136 articles, deux × les attentions).
 @available(iOS 16.0, *)
 struct NidooRaccourcis: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: NoterDansNidoo(),
+            phrases: [
+                "Note dans \(.applicationName)",
+                "Note quelque chose dans \(.applicationName)",
+                "Ajoute dans \(.applicationName)",
+                "Ajoute quelque chose dans \(.applicationName)",
+            ],
+            shortTitle: "Noter",
+            systemImageName: "sparkles"
+        )
         AppShortcut(
             intent: AjouterUnArticle(),
             phrases: [
@@ -117,15 +401,87 @@ struct NidooRaccourcis: AppShortcutsProvider {
         AppShortcut(
             intent: AjouterAuxCourses(),
             phrases: [
-                "Mes courses dans \(.applicationName)",
                 "Courses \(.applicationName)",
+                "Mes courses dans \(.applicationName)",
                 "Ajoute aux courses dans \(.applicationName)",
-                "Ajoute un article dans \(.applicationName)",
                 "Ajoute à ma liste de courses dans \(.applicationName)",
                 "Il manque quelque chose dans \(.applicationName)",
             ],
             shortTitle: "Ajouter aux courses",
             systemImageName: "basket"
+        )
+        AppShortcut(
+            intent: AjouterUnRendezVous(),
+            phrases: [
+                "Ajoute un rendez-vous dans \(.applicationName)",
+                "Nouveau rendez-vous dans \(.applicationName)",
+                "Ajoute un événement dans \(.applicationName)",
+                "Nouvel événement dans \(.applicationName)",
+                "Ajoute un anniversaire dans \(.applicationName)",
+                "Ajoute à l’agenda dans \(.applicationName)",
+            ],
+            shortTitle: "Ajouter à l’agenda",
+            systemImageName: "calendar.badge.plus"
+        )
+        AppShortcut(
+            intent: AjouterUneTache(),
+            phrases: [
+                "Ajoute une tâche dans \(.applicationName)",
+                "Nouvelle tâche dans \(.applicationName)",
+                "J’ai quelque chose à faire dans \(.applicationName)",
+            ],
+            shortTitle: "Ajouter une tâche",
+            systemImageName: "checkmark.circle"
+        )
+        AppShortcut(
+            intent: AjouterUneEnvie(),
+            phrases: [
+                "Ajoute à ma wishlist dans \(.applicationName)",
+                "Ajoute une envie dans \(.applicationName)",
+                "Ajoute un cadeau dans \(.applicationName)",
+                "Ma wishlist \(.applicationName)",
+            ],
+            shortTitle: "Ajouter à ma wishlist",
+            systemImageName: "gift"
+        )
+        AppShortcut(
+            intent: AjouterUneSortie(),
+            phrases: [
+                "Ajoute un resto dans \(.applicationName)",
+                "Ajoute un restaurant dans \(.applicationName)",
+                "Ajoute une sortie dans \(.applicationName)",
+            ],
+            shortTitle: "Ajouter un resto ou une sortie",
+            systemImageName: "mappin.and.ellipse"
+        )
+        AppShortcut(
+            intent: AjouterUnRepas(),
+            phrases: [
+                "Ajoute un repas dans \(.applicationName)",
+                "Ajoute un plat dans \(.applicationName)",
+                "Ajoute au menu dans \(.applicationName)",
+            ],
+            shortTitle: "Ajouter un repas",
+            systemImageName: "fork.knife"
+        )
+        AppShortcut(
+            intent: EcrireALaFamille(),
+            phrases: [
+                "Écris à ma famille dans \(.applicationName)",
+                "Écris à la famille dans \(.applicationName)",
+                "Publie dans \(.applicationName)",
+            ],
+            shortTitle: "Écrire à la famille",
+            systemImageName: "bubble.left.and.bubble.right"
+        )
+        AppShortcut(
+            intent: EnvoyerUneAttention(),
+            phrases: [
+                "Envoie \(\.$attention) dans \(.applicationName)",
+                "Envoie \(\.$attention) avec \(.applicationName)",
+            ],
+            shortTitle: "Envoyer une attention",
+            systemImageName: "heart"
         )
     }
 
@@ -158,8 +514,8 @@ enum Siri {
         }
     }
 
-    /// Le nom de nos deux listes, pour que Siri les reconnaisse.
+    /// Le nom de nos listes, pour que Siri les reconnaisse.
     private static func vocabulaire() {
-        INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: ["Courses", "Liste de courses", "Liste des courses", "À faire", "Liste de tâches"]), of: .notebookItemGroupName)
+        INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: ["Courses", "Liste de courses", "Liste des courses", "À faire", "Liste de tâches", "Agenda", "Wishlist", "Liste de cadeaux", "Menu", "Restos"]), of: .notebookItemGroupName)
     }
 }

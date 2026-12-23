@@ -1,6 +1,11 @@
 import Foundation
 
-// Ce que Siri peut entendre → ce qui doit s'écrire dans la liste. swiftc ios/App/Partage/DitSiri.swift ci/siri/essais.swift
+// Ce que Siri peut entendre → ce qui doit s'écrire. Les courses (DitSiri.swift), et le reste par le cerveau de l'appli lu comme
+// sur l'iPhone (Cerveau.swift, JavaScriptCore) :
+//     swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ci/siri/essais.swift && ./essais ios/App/Partage/cerveau.js
+
+/// Le vrai (Partage.swift) parle à l'iPhone ; ici, juste de quoi compiler.
+enum Partage { static let reglages = UserDefaults.standard }
 @main
 struct Essais {
     static func main() {
@@ -42,6 +47,28 @@ struct Essais {
             if lu != attendu { rates += 1; print("::error::« \(dit) » → \(lu), attendu \(attendu)") }
         }
         print("\(cas.count - rates) phrases sur \(cas.count)")
+
+        Cerveau.fichier = URL(fileURLWithPath: CommandLine.arguments[1])
+        let maison = #"{"moi":"e","membres":[{"id":"e","nom":"Elisa","compte":true},{"id":"l","nom":"Léa","compte":true}]}"#
+        let le = ISO8601DateFormatter().date(from: "2026-12-23T14:30:00Z")!
+        let lus: [(String, String, String?, String?, String)] = [
+            ("evenement", "Dentiste de Léa mardi à 15 heures", nil, nil, "C’est noté : dentiste de Léa, mardi 29 décembre à 15\u{a0}h."),
+            ("evenement", "Coiffeur", nil, nil, "?C’est quand ?"),
+            ("evenement", "Coiffeur", "samedi", nil, "?À quelle heure ?"),
+            ("evenement", "Coiffeur", "samedi", "dix heures et demie", "C’est noté : coiffeur, samedi 26 décembre à 10\u{a0}h\u{a0}30."),
+            ("evenement", "l’anniversaire de Mamie le 3 mars", nil, nil, "C’est noté : l’anniversaire de Mamie, mercredi 3 mars."),
+            ("envie", "un casque pour Noël", nil, nil, "C’est noté dans ta liste de Noël : casque."),
+            ("repas", "des lasagnes demain soir", nil, nil, "C’est au menu : lasagnes bolognaise, demain soir."),
+            ("lieu", "Chez Marcel à Lyon", nil, nil, "C’est noté dans vos envies : Chez Marcel, à Lyon."),
+            ("auto", "Léa doit vider le lave-vaisselle", nil, nil, "C’est noté : vider le lave-vaisselle, pour Léa."),
+            ("auto", "un casque", nil, nil, "?C’est pour les courses, l’agenda, les tâches ou la wishlist ?"),
+        ]
+        for (genre, texte, quand, heure, attendu) in lus {
+            let c = Cerveau.lire(genre, texte, quand: quand, heure: heure, contexte: maison, le: le)
+            let dit = c.map { $0.manque == nil ? $0.dit : "?" + $0.question } ?? "le cerveau n'a pas démarré"
+            if dit != attendu { rates += 1; print("::error::« \(texte) » → \(dit), attendu \(attendu)") }
+        }
+        print("cerveau : \(lus.count) phrases essayées")
         exit(rates == 0 ? 0 : 1)
     }
 }

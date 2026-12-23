@@ -99,7 +99,7 @@ const verbeJe = (v: string) => PREMIERE[v] ?? enER(v)
 /** « Papa acheter le pain » : un infinitif de la maison, pas un nom qui finit pareil (« Noé cahier de maths »). */
 const SONT_INFINITIFS = new Set(Object.values(INFINITIFS).map((v) => aplatir(v)))
 /** Réserver, commander, trouver… « pour samedi » : c'est le jour de la fête, pas celui où il faut s'en occuper. */
-const RE_POUR_CE_JOUR = /(?<![a-z])(?:reserver?|louer?|commander?|prevoir|organiser?|inviter?|trouver?|chercher?|prendre (?:un )?(?:rdv|rendez[- ]vous))(?![a-z])/
+const RE_POUR_CE_JOUR = /(?:^|[^a-z])(?:reserver?|louer?|commander?|prevoir|organiser?|inviter?|trouver?|chercher?|prendre (?:un )?(?:rdv|rendez[- ]vous))(?![a-z])/
 
 /** Un jour mal tapé (« demin », « mecredi ») se lit quand même. Les mots courts seulement en toutes lettres : « mari »
  *  n'est pas « mardi », « jedi » n'est pas « jeudi ». */
@@ -114,6 +114,20 @@ const corrigerJours = (t: string) =>
   })
 
 const RE_INFINITIF = /^(?:se |s'|s’)?[a-z]+(?:er|ir|re|oir)(?![a-z])/
+
+/** Chaque endroit de `p` où `motif` se lit sans être collé derrière un caractère de `colle`. (Un « (?<!…) » le dirait plus
+ *  court, mais un iPhone d'avant iOS 16.4 ne le connaît pas : l'appli entière restait blanche.) */
+function* lectures(motif: string, colle: string, p: string): Generator<RegExpExecArray> {
+  const re = new RegExp(`(^|[^${colle}])(?:${motif})`, 'g')
+  for (let m = re.exec(p); m; m = re.exec(p)) {
+    const n = m[1].length, fin = m.index + m[0].length
+    const x = [m[0].slice(n), ...m.slice(2)] as unknown as RegExpExecArray
+    x.index = m.index + n
+    x.input = p
+    re.lastIndex = Math.max(m.index + 1, fin - 1)
+    yield x
+  }
+}
 
 type Piece = { de: number; a: number; /** ce qui reste à la place, dans le nom d'une tâche */ par?: string }
 
@@ -132,11 +146,7 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
   const prise = (de: number, a: number) => pieces.some((x) => de < x.a && a > x.de)
   /** Le premier morceau qui correspond, entier (pas au milieu d'un mot) et pas déjà lu. */
   const chercher = (motif: string): RegExpExecArray | null => {
-    const re = new RegExp(`(?<![a-z0-9])(?:${motif})(?![a-z0-9])`, 'g')
-    for (let m = re.exec(p); m; m = re.exec(p)) {
-      if (!prise(m.index, m.index + m[0].length)) return m
-      if (!m[0]) re.lastIndex++
-    }
+    for (const m of lectures(`(?:${motif})(?![a-z0-9])`, 'a-z0-9', p)) if (!prise(m.index, m.index + m[0].length)) return m
     return null
   }
   const lu = (m: RegExpExecArray, par?: string) => pieces.push({ de: m.index, a: m.index + m[0].length, par })
@@ -250,7 +260,7 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
     r.jour = iso(d)
     moment = momentDe(quand)
     // « le repas de dimanche » : le jour fait partie du nom, il y reste
-    if (/(?<![a-z])(?:de |du |d')$/.test(p.slice(0, x.index))) return
+    if (/(?:^|[^a-z])(?:de |du |d')$/.test(p.slice(0, x.index))) return
     // « Réserver le resto pour samedi » : à faire avant ; ni le samedi, ni un nom qui l'oublierait
     if (tache && /^pour /.test(x[0]) && RE_POUR_CE_JOUR.test(p.slice(0, x.index))) {
       r.jour = null
@@ -340,8 +350,8 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
   }
   // une heure : « 14h30 », « à 8h », « 14:30 », « 8 heures et demie » ; une durée (« 2h de ménage ») n'en est pas une
   if (!r.heure) {
-    const re = new RegExp(`(?<![a-z0-9:])((?:a|vers|pour|des|a partir de) )?(\\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h|(?: heures?)|:(?=\\d)) ?(\\d{2}(?!\\d)|et demie?|et quart|moins le quart)?${DU}(?![a-z0-9])`, 'g')
-    for (let x = re.exec(p); x; x = re.exec(p)) {
+    const motif = `((?:a|vers|pour|des|a partir de) )?(\\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h|(?: heures?)|:(?=\\d)) ?(\\d{2}(?!\\d)|et demie?|et quart|moins le quart)?${DU}(?![a-z0-9])`
+    for (const x of lectures(motif, 'a-z0-9:', p)) {
       if (prise(x.index, x.index + x[0].length)) continue
       const avant = p.slice(0, x.index)
       const apres = p.slice(x.index + x[0].length)
@@ -440,16 +450,15 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
     } else if (!debut && (x = /^ ?(?:il faut|faut|il faudra|il faudrait|on doit|nous devons|(?:ne )?(?:pas )?oublier (?:de |d')|n'oubli(?:e|ons|ez) pas (?:de |d')|pense[rz]? a) ?/.exec(p)) && RE_INFINITIF.test(p.slice(x[0].length))) {
       debut = x[0].length
     }
-    if (!r.qui.length && (x = new RegExp(`(?: par| ?-| ?—|,)? ?[(@]?(?<![a-z0-9])${unNom}\\)? ?$`).exec(p)) && x.index > 0 && /^(?: par|.*[(@]| ?[-—])/.test(x[0]) && majuscule(x.index + x[0].indexOf(x[1]), x[1])) {
+    if (!r.qui.length && (x = new RegExp(`(?: par(?![a-z0-9])| ?-| ?—|,)? ?[(@]?${unNom}\\)? ?$`).exec(p)) && x.index > 0 && /^(?: par|.*[(@]| ?[-—])/.test(x[0]) && majuscule(x.index + x[0].indexOf(x[1]), x[1])) {
       r.qui = [idDe(x[1])!]
       pieces.push({ de: x.index, a: p.length })
     }
-  } else if (!/(?<![a-z])(?:anniv|anniversaire|cadeaux?|bapteme|mariage|communion|naissance|fete (?:de|des) )/.test(p) && !/(?<![a-z])(?:tous(?! les)|toutes(?! les)|en famille|toute la famille|tout le monde)(?![a-z])/.test(p)) {
+  } else if (!/(?:^|[^a-z])(?:anniv|anniversaire|cadeaux?|bapteme|mariage|communion|naissance|fete (?:de|des) )/.test(p) && !/(?:^|[^a-z])(?:tous(?! les)|toutes(?! les)|en famille|toute la famille|tout le monde)(?![a-z])/.test(p)) {
     const trouves: { id: string; place: number }[] = []
     let avec = false
     for (const n of noms) {
-      const re = new RegExp(`(?<![a-z0-9])${echappe(n.nom)}(?![a-z0-9])`, 'g')
-      for (let x = re.exec(p); x; x = re.exec(p)) {
+      for (const x of lectures(`${echappe(n.nom)}(?![a-z0-9])`, 'a-z0-9', p)) {
         const [de, a] = [x.index, x.index + n.nom.length]
         // « chez Mamie » est un lieu ; un nom déjà lu plus long (« Mamie Jo ») passe devant « Mamie »
         if (prise(de, a) || occupes.some((o) => de < o.a && a > o.de) || /(?:chez|maison de|ecole de|bureau de) $/.test(p.slice(0, de)) || !majuscule(de, n.nom)) continue

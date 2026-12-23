@@ -1,29 +1,70 @@
-// Ce que Siri a gardé (src/lib/siri.ts) → ce qu'il reste à écrire dans la liste. À part : rien ici ne touche à l'iPhone.
-import { comprendre, ecrireArticle, lireArticle, memeArticle } from './courses'
-import type { ListItem } from './types'
+// Ce que Siri a gardé dans l'iPhone (src/lib/siri.ts) → ce qu'il reste à écrire ; et ce que Siri sait de la maison. À part :
+// rien ici ne touche à l'iPhone.
+import { cle, lireArticle, memeArticle } from './courses'
+import { presqueMeme } from './orthographe'
+import { memeEvenement } from './phrase'
+import type { ContexteSiri, LigneSiri } from './siriCerveau'
+import type { FamEvent, FamilyState, ListItem } from './types'
 
-export type DitASiri = { id: string; titre: string; genre: 'course' | 'tache'; famille: string }
+export type DitASiri = { id: string; ligne: string; famille: string }
+type Vu = { items: readonly Pick<ListItem, 'kind' | 'title' | 'done'>[]; events: readonly Pick<FamEvent, 'title' | 'starts_at' | 'kind'>[] }
 
-/** Ce qu'il reste à écrire, et ce qui est réglé d'avance (déjà dans la liste). Les mots d'une autre maison attendent la leur. */
-export function aAjouter(dits: DitASiri[], famille: string, liste: Pick<ListItem, 'kind' | 'title' | 'done'>[]): { ecrire: { ids: string[]; genre: 'course' | 'tache'; titre: string }[]; regles: string[] } {
-  const ecrire: { ids: string[]; genre: 'course' | 'tache'; titre: string }[] = []
+const lire = (d: DitASiri): LigneSiri | null => {
+  try {
+    const l = JSON.parse(d.ligne) as LigneSiri
+    return l && typeof l.titre === 'string' && l.titre.trim() ? l : null
+  } catch {
+    return null
+  }
+}
+const jour = (iso: string) => new Date(iso).toDateString()
+/** La même chose, dite deux fois ou déjà notée. */
+const pareilles = (a: LigneSiri, b: LigneSiri) => {
+  if (a.genre !== b.genre) return false
+  if (a.genre === 'course') return memeArticle(lireArticle(a.titre).nom, lireArticle(b.titre).nom)
+  if (a.genre === 'evenement' && b.genre === 'evenement') return jour(a.starts_at) === jour(b.starts_at) && memeEvenement(a.titre, b.titre)
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/** Ce qu'il reste à écrire, et ce qui est réglé d'avance (déjà noté, illisible). Les mots d'une autre maison attendent la leur. */
+export function aAjouter(dits: readonly DitASiri[], famille: string, vu: Vu): { ecrire: { ids: string[]; ligne: LigneSiri }[]; regles: string[] } {
+  const ecrire: { ids: string[]; ligne: LigneSiri }[] = []
   const regles: string[] = []
   for (const d of dits) {
     if (d.famille && d.famille !== famille) continue
-    const brut = d.titre.trim()
-    if (!brut) {
+    const l = lire(d)
+    const deja = !l
+      || (l.genre === 'course' && vu.items.some((i) => i.kind === 'course' && !i.done && memeArticle(lireArticle(i.title).nom, lireArticle(l.titre).nom)))
+      || (l.genre === 'tache' && vu.items.some((i) => i.kind === 'tache' && !i.done && presqueMeme(i.title, l.titre)))
+      || (l.genre === 'evenement' && vu.events.some((e) => jour(e.starts_at) === jour(l.starts_at) && (e.kind === 'anniversaire') === (l.kind === 'anniversaire') && memeEvenement(e.title, l.titre)))
+    if (deja) {
       regles.push(d.id)
       continue
     }
-    const titre = d.genre === 'course' ? ecrireArticle(comprendre(brut)) : brut.slice(0, 80)
-    const pareil = (t: string) => (d.genre === 'course' ? memeArticle(lireArticle(t).nom, lireArticle(titre).nom) : t.toLowerCase() === titre.toLowerCase())
-    if (liste.some((i) => i.kind === d.genre && !i.done && pareil(i.title))) {
-      regles.push(d.id)
-      continue
-    }
-    const deja = ecrire.find((e) => e.genre === d.genre && pareil(e.titre))
-    if (deja) deja.ids.push(d.id)
-    else ecrire.push({ ids: [d.id], genre: d.genre, titre })
+    const meme = ecrire.find((e) => pareilles(e.ligne, l))
+    if (meme) meme.ids.push(d.id)
+    else ecrire.push({ ids: [d.id], ligne: l })
   }
   return { ecrire, regles }
 }
+
+/** Ce que Siri sait de la maison pour comprendre une phrase : les prénoms, les lieux, et les événements d'un an autour
+ *  d'aujourd'hui (« comme la dernière fois », « déjà dans l'agenda »). Le reste ne sort pas de l'appli. */
+export function contexteSiri(s: Pick<FamilyState, 'me' | 'members' | 'endroits' | 'events'>, now = Date.now()): ContexteSiri {
+  const an = 370 * 864e5
+  return {
+    moi: s.me.id,
+    membres: s.members.map((m) => ({ id: m.id, nom: m.display_name, compte: !!m.user_id })),
+    endroits: s.endroits,
+    evenements: s.events
+      .filter((e) => Math.abs(new Date(e.starts_at).getTime() - now) < an)
+      .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
+      .slice(0, 250)
+      .map(({ id, title, kind, starts_at, all_day, lieu, members, repete }) => ({ id, title, kind, starts_at, all_day, lieu, members, repete })),
+    enfants: s.members.filter((m) => !m.user_id).map((m) => m.display_name),
+  }
+}
+
+/** Ce que la famille voit arriver : « Mangue », « Dentiste de Léa ». */
+export const nomDeLigne = (l: LigneSiri) => (l.genre === 'course' ? lireArticle(l.titre).nom : l.titre)
+export const cleDeLigne = (l: LigneSiri) => `${l.genre}:${cle(nomDeLigne(l))}`

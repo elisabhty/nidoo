@@ -4,7 +4,7 @@ import { Check, ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont } from '../lib/pont'
-import { ramasserSiri, siriPossible } from '../lib/siri'
+import { instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
 import { IconeArticle } from './iconeArticle'
 import { Btn, Sheet, Volet } from './ui'
@@ -21,10 +21,10 @@ export function SuiviSiri() {
     const relire = async () => {
       if (document.visibilityState !== 'visible' || vu.current.family.id !== fid) return
       try {
-        const noms = await ramasserSiri(api, fid, vu.current.me.id, vu.current.items)
+        const noms = await ramasserSiri(api, vu.current)
         if (!noms.length) return
         await reload()
-        toast(noms.length > 1 ? `Siri a noté ${noms.length} lignes pour toi` : `Siri a noté « ${noms[0]} »`, 'info')
+        toast(noms.length > 1 ? `Siri a noté ${noms.length} choses pour toi` : `Siri a noté « ${noms[0]} »`, 'info')
       } catch {
         /* pas de réseau : les mots restent dans l'iPhone jusqu'à la prochaine ouverture */
       }
@@ -34,6 +34,11 @@ export function SuiviSiri() {
     document.addEventListener('visibilitychange', retour)
     return () => document.removeEventListener('visibilitychange', retour)
   }, [fid, api, reload, toast])
+  // les prénoms, les lieux, l'agenda : Siri les apprend au calme, une fois la maison affichée
+  useEffect(() => {
+    const t = window.setTimeout(() => instruireSiri(state), 1500)
+    return () => window.clearTimeout(t)
+  }, [state])
   return null
 }
 
