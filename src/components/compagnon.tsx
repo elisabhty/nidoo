@@ -15,6 +15,7 @@ import { VieCompagnon } from './compagnonVie'
 import { PetFigure, useGestes } from './pet'
 import { StarsSheet } from './stars'
 import { Art, Avatar, Btn, Etoiles, Page, Sheet, Nombre } from './ui'
+import { MemberStack } from './folder'
 
 // Le compagnon de la famille : on le choisit parmi huit animaux, qui ont chacun leur prénom (Moka, Biscuit, Glaçon…),
 // et il grandit avec l'amour qu'on lui donne (bébé, puis jeune, puis adulte).
@@ -147,13 +148,7 @@ function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: 
         </div>
         {/* à qui il sera : à toute la maison */}
         <p className="mt-3 flex items-center gap-2 border-t border-black/6 pt-2.5 text-note font-semibold text-encre/75">
-          <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
-            {famille.map((m) => (
-              <span key={m.id} className="rounded-full ring-2 ring-white">
-                <Avatar m={m} size={22} />
-              </span>
-            ))}
-          </span>
+          <span className="shrink-0" aria-hidden="true"><MemberStack ids={famille.map((m) => m.id)} size={22} max={famille.length > 5 ? 4 : 5} /></span>
           Le compagnon de toute la famille
         </p>
       </section>

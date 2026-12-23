@@ -17,6 +17,7 @@ import { dayLabel, nextOccurrence, todayKey } from '../lib/util'
 import { WIDGETS } from '../lib/widgets'
 import { useUnseenDrawings } from './drawing'
 import { Art, Avatar, Btn, Sheet, Volet } from './ui'
+import { ToutesLesTetes } from './rangee'
 
 // La carte du moment (réunion UX du 29 novembre) : en haut de l'accueil, une seule chose à faire, choisie selon
 // le moment — un proche pense à toi, un anniversaire aujourd'hui ou demain, la semaine de la famille le dimanche,
@@ -320,14 +321,14 @@ export function SemaineSheet({ onClose, onFil }: { onClose: () => void; onFil: (
       {qui.length > 0 && (
         <>
           <p className="mb-2 mt-5 px-1 text-sous font-semibold">Ils ont donné des nouvelles</p>
-          <div className="no-bar flex gap-4 overflow-x-auto px-1 pb-1">
+          <ToutesLesTetes n={qui.length} large={64} className="gap-y-2.5 pb-1">
             {qui.map((m) => (
-              <span key={m.id} className="flex w-[60px] shrink-0 flex-col items-center gap-1">
+              <span key={m.id} className="flex max-w-[78px] flex-col items-center gap-1">
                 <Avatar m={m} size={50} />
-                <span className="w-full truncate text-center text-note font-semibold">{m.id === state.me.id ? 'Toi' : m.display_name}</span>
+                <span className="w-full truncate px-0.5 text-center text-note font-semibold">{m.id === state.me.id ? 'Toi' : m.display_name}</span>
               </span>
             ))}
-          </div>
+          </ToutesLesTetes>
         </>
       )}
       {bientot.length > 0 && (

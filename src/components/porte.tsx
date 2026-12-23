@@ -21,6 +21,7 @@ import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
 import { Avatar, Btn, Confettis, Page } from './ui'
+import { Rangee } from './rangee'
 import { CompteurEtoiles } from './stars'
 
 // ───────── Les records : sur le compte (la base), avec une copie sur l'appareil ─────────
@@ -880,10 +881,10 @@ export function PortePage({ onClose }: { onClose: () => void }) {
         <p className="mx-5 -mt-1 mb-2.5 text-note text-brume">Fais équipe avec qui tu veux ou relève le défi avec Mochi ! À vous de trouver le bon rythme pour avancer ensemble.</p>
         {/* la rangée défile d'un bord à l'autre, avec sa marge dedans : le contour violet du choix n'est plus coupé à
             gauche (Elisa, 21 déc. : « soucis de contour ») */}
-        <div className="no-bar -my-1 flex gap-1 overflow-x-auto px-4 py-2" style={{ scrollbarWidth: 'none' }}>
+        <Rangee ecart={4} choisi={proche ? proche.id : 'panda'} className="-my-1 px-4 py-2">
           {choix('panda', MOCHI, <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[52px] w-[52px] rounded-full bg-[#FFEDE2]" />)}
           {autres.map((m) => choix(m.id, m.display_name, <Avatar m={m} size={52} />))}
-        </div>
+        </Rangee>
 
         {proche ? (
           <div className="mx-4 mt-3 grid grid-cols-2 gap-2.5">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { placePrenom } from '../lib/elision'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Tag, X, type LucideIcon } from 'lucide-react'
 import { accompagnerDepli, Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
+import { Rangee } from './rangee'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
@@ -254,17 +255,6 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
   const racine = useRef<HTMLDivElement>(null)
   const rangee = useRef<HTMLDivElement>(null)
   const entete = useRef<HTMLDivElement>(null)
-  // la tête de la personne qu'on regarde se voit toujours dans la rangée (une liste ouverte depuis l'agenda : la sienne
-  // peut être plus loin que le bord de l'écran)
-  const rangeePosee = useRef(false)
-  useEffect(() => {
-    const r = rangee.current, t = r?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (!r || !t) return
-    const a = t.getBoundingClientRect(), b = r.getBoundingClientRect()
-    // (touchée au bord de l'écran, elle vient au milieu en glissant ; à l'ouverture, elle y est déjà)
-    if (a.left < b.left || a.right > b.right) r.scrollTo({ left: r.scrollLeft + a.left - b.left - (b.width - a.width) / 2, behavior: rangeePosee.current && !animationsCalmes() ? 'smooth' : 'auto' })
-    rangeePosee.current = true
-  }, [ownerId])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Envie | null>(null)
@@ -520,12 +510,12 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
     setChoixOuvert(false)
   }
   return <div ref={racine} className="mx-4 pb-5">
-    {proches.length > 0 && <div ref={rangee} className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
+    {proches.length > 0 && <Rangee boite={rangee} ecart={12} choisi={ownerId} className="-mx-4 mt-4 px-4 py-1" role="group" aria-label="Choisir la liste d’un proche">
       {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className={`presse flex shrink-0 flex-col items-center gap-1 ${m.id === me ? 'w-[62px]' : placePrenom(m.display_name, 'w-[62px]', 'w-max min-w-[62px] max-w-[92px]')}`}>
         <span className={`rounded-full p-0.5 transition-shadow duration-200 ${owner.id === m.id ? 'ring-2 ring-teinte' : 'ring-1 ring-transparent'}`}><Avatar m={m} size={44}/></span>
         <span className={`line-clamp-2 max-w-full text-center text-note leading-tight wrap-break-word ${owner.id === m.id ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
       </button>)}
-    </div>}
+    </Rangee>}
     <div ref={entete} className="my-3 flex items-center justify-between gap-2">
       <button type="button" onClick={() => { tap(); setChoixOuvert(true) }} aria-label={`Changer d’occasion, ${labelOccasion(occasion)} ${delai}`.trim()} className="presse flex min-h-11 min-w-0 items-center gap-2 rounded-2xl px-1 text-left">
         <ImageListe key={occasion} cle={occasion} className="anim-pop size-8 shrink-0" />
@@ -1161,7 +1151,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       {/* le secret tient : on ne dit pas si quelqu'un l'avait réservé, seulement ce qui se passe dans ce cas */}
       {initial && pour !== initial.owner_id && avecCompte.length > 0 && <p role="status" className="anim-fondu px-1 text-note text-brume">Si ce cadeau était réservé, sa réservation sera annulée.</p>}
       {ouvert === 'pour' && <div className="anim-fondu">
-        <div role="radiogroup" aria-label="Pour qui ?" className="no-bar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+        <Rangee ecart={8} choisi={pour} role="radiogroup" aria-label="Pour qui ?" className="-mx-1 px-1 py-1">
           {personnes.map((m) => {
             const choisi = m.id === pour
             return <button key={m.id} type="button" role="radio" aria-checked={choisi} disabled={busy} onClick={() => { select(); setPour(m.id); setOuvert('') }}
@@ -1174,7 +1164,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
             className="presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full py-1 pl-3 pr-3.5 text-note font-bold text-teinte-fonce shadow-[inset_0_0_0_1.5px_#CFC4EC]">
             <Plus size={16} strokeWidth={2.6} className="text-teinte" aria-hidden="true" /> Un enfant
           </button>
-        </div>
+        </Rangee>
         <p className="mt-1 px-1 text-note text-brume">{avecCompte.length === 0 ? 'Un proche qui a l’appli remplit sa propre liste.'
           : `${nomsEnsemble(avecCompte.map((m) => m.display_name))} ${avecCompte.length > 1 ? 'remplissent leur' : 'remplit sa'} propre liste.`}</p>
       </div>}

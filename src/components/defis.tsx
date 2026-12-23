@@ -11,6 +11,7 @@ import { etoilesDuMot, motEssaisTexte } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, confirmer, Eclat, Nombre, Sheet, Switch } from './ui'
+import { ToutesLesTetes } from './rangee'
 import { prendrePhoto } from './appareil'
 import { useBiscuitDuJour } from './BoiteFortuneCookies'
 import { EssaisDuMot, TetesDuMot, texteCarteMot, useMot } from './motmystere'
@@ -271,11 +272,6 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   // les petits cœurs qui jaillissent du cœur qu'on vient de toucher
   const [eclat, setEclat] = useState<{ id: string; k: number } | null>(null)
   const depart = useRef<{ x: number; y: number } | null>(null)
-  const rangee = useRef<HTMLDivElement>(null)
-  // l'avatar choisi reste visible quand la famille est grande (la rangée défile)
-  useEffect(() => {
-    rangee.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
-  }, [vuId])
   const brouillonPresent = useRef(false)
   const enCours = useRef(false)
   const picker = useRef<HTMLInputElement>(null)
@@ -453,6 +449,8 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
     : []
   const ici = Math.max(0, places.findIndex((p) => p.membre.id === vuId))
   const place = places[ici]
+  // deux rangées de têtes : la carte leur laisse la place, « Partager » reste à l'écran
+  const haut = places.length > 5 ? 'min-h-[280px]' : 'min-h-[318px]'
   const aller = (i: number) => {
     if (i < 0 || i >= places.length || i === ici) return
     select()
@@ -482,8 +480,9 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             <div className="h-full rounded-full bg-teinte transition-[width] duration-500" style={{ width: `${(answers.length / Math.max(1, total)) * 100}%` }} />
           </div>
 
-          {/* les avatars, comme des stories : toucher l'un d'eux montre sa réponse */}
-          <div ref={rangee} className={`-mx-1 mt-3 flex overflow-x-auto px-1 pb-1 pt-1 scrollbar-none [&::-webkit-scrollbar]:hidden ${places.length <= 5 ? 'justify-between gap-1' : 'gap-2.5'}`}>
+          {/* les avatars, comme des stories : toucher l'un d'eux montre sa réponse. Toute la famille à l'écran, même à dix : la
+              rangée défilait, et on ne voyait pas qui manquait (23 déc.) */}
+          <ToutesLesTetes n={places.length} large={62} className="-mx-1 mt-3 gap-y-2 px-1 pb-1 pt-1">
             {places.map(({ membre, reponse }, i) => {
               const choisi = i === ici
               const nom = membre.id === me.id ? 'Toi' : membre.display_name
@@ -495,11 +494,11 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                   onClick={() => aller(i)}
                   aria-pressed={choisi}
                   aria-label={reponse ? (membre.id === me.id ? 'Voir ta réponse' : `Voir la réponse ${elideDe(membre.display_name)}`) : `${membre.display_name} n’a pas encore répondu`}
-                  className="presse flex w-[66px] shrink-0 flex-col items-center"
+                  className="presse flex max-w-[78px] flex-col items-center"
                 >
                   <span className={`relative block rounded-full border-[2.5px] p-[2px] transition-[border-color,transform,scale] duration-300 ease-ressort ${choisi ? 'scale-[1.07] border-teinte' : reponse ? 'border-teinte/25' : 'border-trait'}`}>
                     <span className={`block ${reponse ? '' : 'opacity-45 grayscale'}`}>
-                      <Avatar m={membre} size={48} />
+                      <Avatar m={membre} size={places.length > 5 ? 42 : 48} />
                     </span>
                     {!reponse && (
                       <span className="absolute -bottom-0.5 -right-0.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-carte text-brume shadow-carte" aria-hidden="true">
@@ -507,11 +506,11 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                       </span>
                     )}
                   </span>
-                  <span className={`mt-1 w-full truncate text-center text-note ${choisi ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{nom}</span>
+                  <span className={`prenom-2 mt-1 ${places.length > 5 ? 'text-[12px]' : 'px-0.5 text-note'} ${choisi ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{nom}</span>
                 </button>
               )
             })}
-          </div>
+          </ToutesLesTetes>
 
           {/* la réponse de la personne choisie ; glisser à gauche ou à droite passe à la suivante ou à la précédente */}
           <div
@@ -565,7 +564,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
               const anim = sens === 'g' ? 'anim-glisse-g' : sens === 'd' ? 'anim-glisse-d' : ''
               if (!reponse) {
                 return (
-                  <div key={membre.id} className={`flex min-h-[318px] flex-col items-center justify-center rounded-[22px] bg-carte px-5 py-6 text-center shadow-carte ${anim}`}>
+                  <div key={membre.id} className={`flex ${haut} flex-col items-center justify-center rounded-[22px] bg-carte px-5 py-6 text-center shadow-carte ${anim}`}>
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-remplissage text-brume" aria-hidden="true">
                       <Clock size={22} strokeWidth={2.2} />
                     </span>
@@ -581,7 +580,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                 // toutes les cartes ont la même hauteur (ou presque) : la feuille ne saute pas d'une réponse à l'autre
                 // sans photo, la carte devient une story (Elisa, 11 déc. : la carte blanche, presque vide, autour
                 // d'un seul mot) : un fond pastel à la couleur de chacun, un grand guillemet, les mots qui arrivent
-                <div key={membre.id} className={`relative flex min-h-[318px] flex-col overflow-hidden rounded-[22px] p-3.5 shadow-carte ${reponse.photo_url ? 'bg-carte' : 'histoire-carte'} ${anim}`} style={reponse.photo_url ? undefined : { ['--histoire' as string]: HISTOIRES[ici % HISTOIRES.length] }}>
+                <div key={membre.id} className={`relative flex ${haut} flex-col overflow-hidden rounded-[22px] p-3.5 shadow-carte ${reponse.photo_url ? 'bg-carte' : 'histoire-carte'} ${anim}`} style={reponse.photo_url ? undefined : { ['--histoire' as string]: HISTOIRES[ici % HISTOIRES.length] }}>
                   {!reponse.photo_url && <span className="histoire-guillemet" aria-hidden="true">“</span>}
                   <div className="flex min-h-9 items-center gap-2">
                     <p className="min-w-0 flex-1 truncate">

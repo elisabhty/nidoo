@@ -4,6 +4,8 @@ import { pourcentages, texteCarte, type ContenuDirect, type JeuDirect, type Salo
 import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar } from './ui'
+import { GrilleJoueurs, NOMBREUX, Visages } from './joueursNombreux'
+import { nomsEnsemble } from '../lib/personnes'
 
 // Les anciens jeux « sur un seul téléphone » (Elisa, 12 déc. : « soit en solo, soit à plusieurs en même temps, dans
 // des salles en temps réel ») : « Qui de nous… ? » (l'ancien « Qui est le plus susceptible de… ») et « Tu
@@ -15,14 +17,6 @@ export const JEUX_FAMILLE: JeuDirect[] = ['probable', 'dilemme']
 type Gens = Map<string, Member>
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
-
-function Visages({ ids, gens }: { ids: string[]; gens: Gens }) {
-  return (
-    <span className="flex -space-x-1.5">
-      {ids.slice(0, 6).map((id) => { const m = gens.get(id); return m ? <span key={id} className="rounded-full ring-2 ring-white"><Avatar m={m} size={22} /></span> : null })}
-    </span>
-  )
-}
 
 /** « de dire… », mais « d’avoir… » */
 const deQ = (q: string) => (/^[aeiouyàâéèêëîïôœùûh]/i.test(q.trim()) ? `d’${q.trim()}` : `de ${q.trim()}`)
@@ -36,7 +30,12 @@ export function JouerProbable({ c, joueurs, gens, moi, repondre }: { c: ContenuD
   const elu = choix && joueurs.includes(choix) ? choix : null
   return (
     <>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      {/* à sept et plus : les têtes, cinq par rangée ; les cases à deux par ligne poussaient le bouton sous l'écran */}
+      {joueurs.length > NOMBREUX ? (
+        <div className="soiree-cadre mt-3 rounded-2xl bg-[#FEF9EE] px-1.5 py-2">
+          <GrilleJoueurs joueurs={[...joueurs.filter((j) => j === moi), ...joueurs.filter((j) => j !== moi)]} gens={gens} moi={moi} choisi={elu} onChoisir={(j) => { select(); setChoix(j) }} dit="Pour qui votes-tu ?" />
+        </div>
+      ) : <div className="mt-3 grid grid-cols-2 gap-2">
         {joueurs.map((j) => (
           <button key={j} type="button" aria-pressed={elu === j} onClick={() => { select(); setChoix(j) }}
             className={`soiree-petit flex min-h-12 min-w-0 items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-3 text-left font-rond text-note font-extrabold ${elu === j ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>
@@ -44,7 +43,7 @@ export function JouerProbable({ c, joueurs, gens, moi, repondre }: { c: ContenuD
             <span className="min-w-0 truncate">{nomDe(gens.get(j), moi)}</span>
           </button>
         ))}
-      </div>
+      </div>}
       <button type="button" disabled={!elu} onClick={() => elu && repondre(elu)} className={`${gros} mt-3.5 ${elu ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>
         {elu ? `Voter pour ${nomDe(gens.get(elu), moi)}` : 'Touche une personne'}
       </button>
@@ -62,9 +61,12 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
   const max = tri[0]?.[1].length ?? 0
   // trois personnes ou plus : une ligne chacune (les votants en visages à droite), pour que tout tienne dans la carte
   const serre = tri.length >= 3
+  // à six et plus, celles qui n'ont eu aucune voix partagent la dernière ligne : à dix, la liste cachait la suite
+  const sansVoix = tri.length >= NOMBREUX ? tri.filter(([, v]) => !v.length).map(([k]) => k).sort((a, b) => Number(b === moi) - Number(a === moi)) : []
+  const lignes = sansVoix.length > 1 ? tri.filter(([, v]) => v.length) : tri
   if (serre) return (
     <div className="space-y-1.5">
-      {tri.map(([cible, votants], i) => {
+      {lignes.map(([cible, votants], i) => {
         const tete = max > 0 && votants.length === max
         const pct = pcts[i]
         return (
@@ -74,12 +76,19 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
             {tete && <Crown size={14} className="shrink-0 text-[#111]" fill="#FB7185" aria-hidden />}
             <span className="ml-auto flex shrink-0 items-center gap-1.5">
               {s.reponses?.[moi] === cible && <span className="shrink-0 whitespace-nowrap rounded-full bg-[#111] px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase text-[#FDE047]">Ton vote</span>}
-              <Visages ids={votants} gens={gens} />
+              <Visages ids={votants} gens={gens} max={3} />
               <span className="w-[44px] text-right font-rond text-[17px] font-extrabold leading-none text-[#111]">{pct}%</span>
             </span>
           </div>
         )
       })}
+      {sansVoix.length > 1 && (
+        <div className="soiree-cadre flex min-h-[40px] items-center gap-2 rounded-2xl bg-white/80 py-1 pl-2 pr-2.5" aria-label={`Aucune voix : ${sansVoix.map((j) => nomDe(gens.get(j), moi)).join(', ')}`}>
+          <Visages ids={sansVoix} gens={gens} max={5} />
+          <span className="min-w-0 flex-1 text-[12px] font-bold leading-tight text-neutral-700">{nomsEnsemble(sansVoix.map((j) => nomDe(gens.get(j), moi)))}</span>
+          <span className="shrink-0 font-rond text-[13px] font-extrabold leading-none text-[#111]">Aucune voix</span>
+        </div>
+      )}
     </div>
   )
   return (
@@ -145,7 +154,7 @@ export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; 
               <span className="shrink-0 font-rond text-[24px] font-extrabold leading-none text-[#111]">{pct}%</span>
             </span>
             <span className="relative mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] font-bold text-[#111]">
-              {ids.length > 0 && <><Visages ids={ids} gens={gens} />{ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</>}
+              {ids.length > 0 && <><Visages ids={ids} gens={gens} max={12} /><span className="min-w-0 leading-snug">{ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span></>}
               {s.reponses?.[moi] === i && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
             </span>
           </div>

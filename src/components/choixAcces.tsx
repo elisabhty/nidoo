@@ -4,6 +4,7 @@
 import type { PointerEvent } from 'react'
 import { House, Lock, Users } from 'lucide-react'
 import { Avatar } from './ui'
+import { Rangee } from './rangee'
 import { select } from '../lib/haptic'
 import { listeDeNoms } from '../lib/cours'
 import { couleurPuce } from '../lib/puces'
@@ -38,6 +39,22 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
     `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold ${couleurPuce(on, surFond)}`
   const { prive, aussi } = indicationsAccesTache(acces, members, moi, pour ?? [])
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
+  const tetes = proches.map((m) => {
+    const on = acces.visible_par.includes(m.id)
+    return (
+      <button
+        key={m.id}
+        type="button"
+        aria-pressed={on}
+        disabled={disabled}
+        onPointerDown={onPointerDown}
+        onClick={() => (select(), onChange({ ...acces, visible_par: on ? acces.visible_par.filter((x) => x !== m.id) : [...acces.visible_par, m.id] }))}
+        className={`${puce(on)} max-w-full pl-1 pr-3`}
+      >
+        <Avatar m={m} size={28} /> <span className="truncate">{m.display_name}</span>
+      </button>
+    )
+  })
   return (
     <>
       {/* les trois choix en entier, à la ligne s'il le faut : « Certaines personnes » était coupé au bord (Elisa, 14 déc.) */}
@@ -65,24 +82,9 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
       </div>
       {acces.visibilite === 'selection' && (
         proches.length ? (
-          <div role="group" aria-label="Avec qui" className={`no-bar anim-pop mt-1.5 flex gap-1.5 ${grand ? 'flex-wrap' : 'overflow-x-auto'} ${bord}`}>
-            {proches.map((m) => {
-              const on = acces.visible_par.includes(m.id)
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={disabled}
-                  onPointerDown={onPointerDown}
-                  onClick={() => (select(), onChange({ ...acces, visible_par: on ? acces.visible_par.filter((x) => x !== m.id) : [...acces.visible_par, m.id] }))}
-                  className={`${puce(on)} max-w-full pl-1 pr-3`}
-                >
-                  <Avatar m={m} size={28} /> <span className="truncate">{m.display_name}</span>
-                </button>
-              )
-            })}
-          </div>
+          grand
+            ? <div role="group" aria-label="Avec qui" className={`anim-pop mt-1.5 flex flex-wrap gap-1.5 ${bord}`}>{tetes}</div>
+            : <Rangee ecart={6} choisi={acces.visible_par.join()} role="group" aria-label="Avec qui" className={`anim-pop mt-1.5 ${bord}`}>{tetes}</Rangee>
         ) : (
           <p className="mt-1.5 px-1 text-note text-brume">Invite un proche à rejoindre ta maison pour activer le partage.</p>
         )

@@ -1817,6 +1817,9 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 .rangee-persos { padding-top: 6px; padding-bottom: 6px; }
 .rangee-persos > :first-child { margin-left: auto; }
 .rangee-persos > :last-child { margin-right: auto; }
+/* toute la famille à l'écran, sur des rangées égales (rangee.tsx) : une largeur par tête, jamais plus large que ce qu'il lui faut */
+.toutes-tetes { display: flex; flex-wrap: wrap; justify-content: center; }
+.toutes-tetes > * { width: calc(100% / var(--par-rangee, 5)); max-width: 84px; }
 
 /* Qui de nous : les marches du podium montent du sol, l'une après l'autre (Elisa, 29 nov.) */
 @keyframes podiumMonte { from { transform: scaleY(0); } to { transform: scaleY(1); } }

@@ -3,16 +3,21 @@
 import type { PointerEvent } from 'react'
 import { Check, House, Lock, UsersRound } from 'lucide-react'
 import { Avatar } from './ui'
+import { Rangee } from './rangee'
 import { select } from '../lib/haptic'
 import { basculerDans } from '../lib/ajoutTache'
 import { couleurPuce } from '../lib/puces'
-import { useVoirChoisi } from '../lib/voirChoisi'
+import { useHome } from '../lib/store'
+import { devant } from '../lib/personnes'
 import type { Member } from '../lib/types'
 
 /** Les têtes de celles à qui une tâche est confiée, l'une sur l'autre (trois au plus, sinon deux et « +n »). `faitPar` :
  *  qui l'a faite, une petite coche verte sur sa tête ; `juste` : elle vient de l'être, la coche saute. */
-export function Tetes({ membres, taille, faitPar, juste = false, dit }: { membres: Member[]; taille: number; faitPar?: string; juste?: boolean; dit?: string }) {
-  if (!membres.length) return null
+export function Tetes({ membres: tous, taille, faitPar, juste = false, dit }: { membres: Member[]; taille: number; faitPar?: string; juste?: boolean; dit?: string }) {
+  const { state } = useHome()
+  if (!tous.length) return null
+  // moi d'abord : dans un « +4 », on ne savait pas si la tâche était aussi pour soi (23 déc.)
+  const membres = devant(tous, state.me.id)
   const vus = membres.slice(0, membres.length > 3 ? 2 : 3)
   // cachée dans le « +n », la personne qui l'a faite se montre quand même
   const auteur = membres.find((m) => m.id === faitPar)
@@ -61,7 +66,7 @@ export function SigneTache({ pour, voient, acces, taille = 28, faitPar, juste }:
         <span className="relative flex shrink-0">
           <Tetes membres={tetes} taille={taille} faitPar={faitPar?.id} juste={juste} dit={faitPar && `Pour ${prevues.map((m) => m.display_name).join(', ')}, faite par ${faitPar.display_name}`} />
           {acces === 'famille' && (
-            <span className="absolute -bottom-1 -right-1 z-10 grid place-items-center rounded-full bg-teinte-doux text-teinte-fonce ring-2 ring-carte" style={{ width: Math.round(taille * 0.58), height: Math.round(taille * 0.58) }} role="img" aria-label="Toute la maison la voit">
+            <span className={`absolute z-10 grid place-items-center rounded-full bg-teinte-doux text-teinte-fonce ring-2 ring-carte ${tetes.length > 3 ? '-bottom-2 -right-2' : '-bottom-1 -right-1'}`} style={{ width: Math.round(taille * 0.58), height: Math.round(taille * 0.58) }} role="img" aria-label="Toute la maison la voit">
               <House size={Math.round(taille * 0.36)} strokeWidth={2.6} aria-hidden="true" />
             </span>
           )}
@@ -98,11 +103,11 @@ export function ChoixQui({ qui, onChange, members, moi, grand = false, entier = 
    *  sens, le choix vide dit « Personne en particulier » (Elisa, 21 déc. : « il prend pas la confidentialité ») */
   restreinte?: boolean
 }) {
-  const rangee = useVoirChoisi<HTMLDivElement>(qui.join())
   const puce = (on: boolean) =>
     `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${couleurPuce(on)}`
-  return (
-    <div className={`flex gap-1.5 ${entier ? 'flex-wrap' : 'no-bar overflow-x-auto'} ${grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'}`} role="group" aria-label="Pour qui" ref={rangee}>
+  const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
+  const choix = (
+    <>
       <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange([]))} aria-pressed={!qui.length} className={`${puce(!qui.length)} px-3`}>
         {restreinte
           ? <><UsersRound size={15} strokeWidth={2.4} aria-hidden="true" /> Personne en particulier</>
@@ -124,6 +129,9 @@ export function ChoixQui({ qui, onChange, members, moi, grand = false, entier = 
           </button>
         )
       })}
-    </div>
+    </>
   )
+  return entier
+    ? <div className={`flex flex-wrap gap-1.5 ${bord}`} role="group" aria-label="Pour qui">{choix}</div>
+    : <Rangee ecart={6} choisi={qui.join()} className={bord} role="group" aria-label="Pour qui">{choix}</Rangee>
 }

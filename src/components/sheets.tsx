@@ -65,6 +65,9 @@ import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappel
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
 import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet } from './ui'
+import { Rangee, ToutesLesTetes } from './rangee'
+import { MemberStack } from './folder'
+import { devant, quiParticipe } from '../lib/personnes'
 import { ChoixDate } from './choixDate'
 import { PhotoEnGrand } from './photoEnGrand'
 import { prendrePhoto } from './appareil'
@@ -805,7 +808,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
         <p className="px-4 py-8 text-center text-sous text-brume">Invite d’abord un proche dans la maison pour lui envoyer une attention.</p>
       ) : (
         <>
-          <div className="no-bar rangee-persos -mx-5 flex gap-4 overflow-x-auto px-5">
+          <Rangee ecart={16} choisi={target?.id} className="rangee-persos -mx-5 px-5">
             {others.map((m) => {
               const on = target?.id === m.id
               return (
@@ -825,7 +828,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
                 </button>
               )
             })}
-          </div>
+          </Rangee>
           {target && isToday(target.mood_at) && moodOf(target.mood) && (
             <div className="anim-entre mt-3 flex items-center gap-3 rounded-[18px] bg-carte px-3.5 py-2.5 shadow-carte">
               <Avatar m={target} size={42} mood />
@@ -982,7 +985,7 @@ export const WhoPicker = memo(function WhoPicker({ value, onChange, famille, onF
   const { state } = useHome()
   const all = famille ?? value.length === 0
   return (
-    <div className="no-bar -mx-4 flex gap-1 overflow-x-auto px-3 pb-0.5 pt-1" role="group" aria-label="Les personnes concernées">
+    <ToutesLesTetes n={state.members.length + 1} large={66} className="-mx-4 gap-y-0.5 px-3 pb-0.5 pt-1" role="group" aria-label="Les personnes concernées">
       <Bulle on={all} nom="Toute la maison" onClick={() => (select(), onFamille ? onFamille() : onChange([]))}>
         <span className="flex h-full w-full items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
           <House size={22} strokeWidth={2.3} />
@@ -996,7 +999,7 @@ export const WhoPicker = memo(function WhoPicker({ value, onChange, famille, onF
           </Bulle>
         )
       })}
-    </div>
+    </ToutesLesTetes>
   )
 })
 
@@ -1654,7 +1657,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         {birthday ? (
           <div className="flex items-center gap-2.5 border-t border-trait py-2.5">
             <p className="shrink-0 text-note font-semibold text-brume">Pour</p>
-            <div className="no-bar -mr-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5 pr-4" role="group" aria-label="Personne concernée">
+            <Rangee ecart={6} choisi={who.join()} className="-mr-4 min-w-0 flex-1 py-0.5 pr-4" role="group" aria-label="Personne concernée">
               {[...sansAnniv, ...avecAnniv.map((x) => x.m)].map((m) => {
                 const on = who.includes(m.id)
                 return (
@@ -1675,7 +1678,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                   </button>
                 )
               })}
-            </div>
+            </Rangee>
           </div>
         ) : (
           <div className="border-t border-trait">
@@ -1981,6 +1984,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const [modif, setModif] = useState(false)
   const [copie, setCopie] = useState(false)
   const [toutLire, setToutLire] = useState(false)
+  const [tousLesGens, setTousLesGens] = useState(false)
   // les choses à faire pour cet événement (Elisa, 21 novembre) : tout le monde peut en ajouter et en cocher
   const peutLier = useLienTaches(api, state.items)
   const taches = uneParSerie(state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id))
@@ -2042,9 +2046,10 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   if (modif && peutModifier) return <EventSheet event={ev} onClose={() => setModif(false)} />
   // « Dupliquer » : la même fiche, à enregistrer comme un nouvel événement (avec ses choses à préparer)
   if (copie) return <EventSheet modele={ev} prep0={taches.filter(familial).map((t) => t.title)} onClose={() => setCopie(false)} />
-  const concernes = (ev.members ?? []).length ? state.members.filter((m) => ev.members!.includes(m.id)) : []
-  const noms = concernes.map((m) => (m.id === state.me.id ? 'toi' : m.display_name))
-  const qui = !concernes.length ? 'Tous les membres de la maison' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
+  const concernes = (ev.members ?? []).length ? devant(state.members.filter((m) => ev.members!.includes(m.id)), state.me.id) : []
+  // à neuf, la liste des prénoms prenait cinq lignes : « Tout le monde sauf Papi et toi », et tous d'un toucher (23 déc.)
+  const qui = quiParticipe(state.members, ev.members, state.me.id)
+  const beaucoup = concernes.length > 4
   // l'anniversaire d'un membre : sa tête à la place de l'image
   const fete = birthday ? state.members.find((m) => anniversaireDe(m, [ev])) : undefined
   // plus de « Supprimer ? » à confirmer : la fiche redescend, l'événement se barre à sa place et « Annuler » le rend (Elisa,
@@ -2233,18 +2238,29 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           </a>
         )}
         <Info icone={concernes.length ? <Users size={18} strokeWidth={2.3} /> : <House size={18} strokeWidth={2.3} />} dernier={!notes.morceaux.length && !notes.seuls.length}>
-          <span className="flex items-center gap-2">
-            {concernes.length > 0 && (
-              <span className="flex shrink-0 -space-x-2">
-                {concernes.slice(0, 4).map((m) => (
-                  <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
-                    <Avatar m={m} size={26} />
-                  </span>
-                ))}
-              </span>
-            )}
-            <span className="min-w-0">{qui}</span>
-          </span>
+          {beaucoup ? (
+            <>
+              <button type="button" onClick={() => (tap(), setTousLesGens((x) => !x))} aria-expanded={tousLesGens} aria-label={`${qui} : ${tousLesGens ? 'replier la liste' : `voir les ${concernes.length} personnes`}`} className="presse -my-2 flex min-h-11 w-full items-center gap-2.5 text-left">
+                <span className="shrink-0 max-[379px]:hidden" aria-hidden="true"><MemberStack ids={concernes.map((m) => m.id)} size={26} max={2} /></span>
+                <span className="min-w-0 flex-1">{qui}</span>
+                <ChevronRight size={17} className={`shrink-0 text-pale transition-transform duration-200 ${tousLesGens ? 'rotate-90' : ''}`} aria-hidden="true" />
+              </button>
+              <Volet ouvert={tousLesGens}>
+                <ul className="flex flex-wrap gap-1.5 pt-3" aria-label="Les participants">
+                  {concernes.map((m) => (
+                    <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-doux py-1 pl-1 pr-3 text-note font-semibold">
+                      <Avatar m={m} size={26} /> {m.id === state.me.id ? 'Toi' : m.display_name}
+                    </li>
+                  ))}
+                </ul>
+              </Volet>
+            </>
+          ) : (
+            <span className="flex items-center gap-2">
+              {concernes.length > 0 && <span className="shrink-0"><MemberStack ids={concernes.map((m) => m.id)} size={26} /></span>}
+              <span className="min-w-0">{qui}</span>
+            </span>
+          )}
         </Info>
         {notes.morceaux.length > 0 && (
           <Info icone={<AlignLeft size={18} strokeWidth={2.3} />} dernier={!notes.seuls.length}>

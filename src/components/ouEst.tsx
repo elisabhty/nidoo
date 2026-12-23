@@ -17,6 +17,7 @@ import { autourDe, avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, couche
 import { select, success, tap } from '../lib/haptic'
 import { scenesDejaVues } from '../lib/scenes'
 import { ancienne, arrierePlanVoulu, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, vouloirArrierePlan, type Autorisation } from '../lib/localisation'
+import { nomsGroupe } from '../lib/personnes'
 import { enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
 import { NATIF_IOS } from '../lib/pont'
 import { useHome } from '../lib/store'
@@ -31,6 +32,8 @@ import type { ModeUrgences } from '../lib/urgences'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
 import { Avatar, Btn, Screen, Volet } from './ui'
+import { MemberStack } from './folder'
+import { Rangee } from './rangee'
 import type { EnvieLieu } from '../lib/envies'
 
 /** De la place en haut pour les têtes (le repère est accroché par sa pointe, en bas). */
@@ -127,7 +130,7 @@ export function usePartager() {
 export function OuEstApercu({ onOuvrir }: { onOuvrir: () => void }) {
   const { state } = useHome()
   const { points, moi } = useFamillePositions()
-  const autres = points.filter((x) => x.m.id !== state.me.id).slice(0, 3)
+  const autres = points.filter((x) => x.m.id !== state.me.id)
   useReprendreSuivi(!!moi)
   return (
     <button onClick={() => (tap(), onOuvrir())} className="presse groupe mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 p-3.5 text-left shadow-carte">
@@ -146,13 +149,7 @@ export function OuEstApercu({ onOuvrir }: { onOuvrir: () => void }) {
       </span>
       {/* deux têtes au plus (et aucune sur les petits iPhone) : « Où sont mes proches ? » tient sur une ligne */}
       {autres.length > 0 && (
-        <span className="flex shrink-0 -space-x-2.5 max-[379px]:hidden">
-          {autres.slice(0, 2).map((x) => (
-            <span key={x.m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
-              <Avatar m={x.m} size={30} />
-            </span>
-          ))}
-        </span>
+        <span className="shrink-0 max-[379px]:hidden"><MemberStack ids={autres.map((x) => x.m.id)} size={30} max={autres.length > 3 ? 1 : 2} /></span>
       )}
       <ChevronRight size={18} className="shrink-0 text-pale" />
     </button>
@@ -657,13 +654,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                   </span>
                   {/* qui y est en ce moment */}
                   {la.length > 0 && (
-                    <span className="flex shrink-0 -space-x-2">
-                      {la.slice(0, 3).map((m) => (
-                        <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
-                          <Avatar m={m} size={26} />
-                        </span>
-                      ))}
-                    </span>
+                    <span className="shrink-0"><MemberStack ids={la.map((m) => m.id)} size={26} max={la.length > 3 ? 2 : 3} /></span>
                   )}
                   <IndiceModifier />
                 </span>
@@ -1747,7 +1738,8 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
     const e = xs.length ? endroitDe(xs[0].p, endroits) : null
     if (e && xs.every((x) => endroitDe(x.p, endroits)?.id === e.id)) return { texte: e.nom, lieu: e.nom }
     const noms = xs.map(nomDe)
-    return { texte: noms.length > 2 ? `${noms.slice(0, 2).join(', ')} +${noms.length - 2}` : noms.join(' et '), lieu: null }
+    // l'étiquette est courte : « Jean-Philippe, Anne-… » ne disait plus combien ils sont (23 déc.)
+    return { texte: nomsGroupe(noms), lieu: null }
   }
   // les repères à dessiner : ceux que la carte a calculés ; une tête qu'elle ne connaît pas encore reste seule
   const places = new Set(disposition.groupes.flatMap((g) => g.ids))
@@ -2023,7 +2015,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
         {/* en plein écran, en bas : chacun d'un toucher (comme la liste de la page), et « Tout le monde » */}
         {bandeau && (
           <div data-obstacle className="absolute inset-x-0 bottom-0 z-7" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
-            <div className="no-bar flex gap-2 overflow-x-auto px-3 pb-1 pt-2" style={{ touchAction: 'pan-x', overscrollBehaviorX: 'contain' }} role="group" aria-label="Aller vers">
+            <Rangee ecart={8} choisi={puce ?? undefined} className="px-3 pb-1 pt-2" style={{ touchAction: 'pan-x', overscrollBehaviorX: 'contain' }} role="group" aria-label="Aller vers">
               {points.length > 1 && (
                 <PuceCarte actif={puce === 'tous'} onClick={() => aller('tous')}>
                   <span className={`flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full ${puce === 'tous' ? 'bg-white/20 text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>
@@ -2045,7 +2037,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
                   </PuceCarte>
                 )
               })}
-            </div>
+            </Rangee>
           </div>
         )}
       </div>

@@ -18,6 +18,7 @@ import { MotCarte, MotPage } from './motmystere'
 import { NewPartie, PartieView, statutPartie } from './parties'
 import { ago, errorText } from '../lib/util'
 import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
+import { Rangee } from './rangee'
 import { CompteurEtoiles } from './stars'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
@@ -451,7 +452,7 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
       </div>
       <p className="text-center text-sous text-brume">Avec qui ?</p>
       {players.length || avecCompagnon ? (
-        <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
+        <Rangee ecart={16} choisi={who ?? undefined} className="rangee-persos -mx-5 mt-1.5 px-5">
           {avecCompagnon && (
             // le compagnon de la famille, avec sa tête : toujours là pour jouer, même seul
             <button
@@ -484,7 +485,7 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
               <span className={`prenom-2 text-sous ${who === m.id ? 'font-semibold text-teinte-fonce' : ''}`}>{m.display_name}</span>
             </button>
           ))}
-        </div>
+        </Rangee>
       ) : (
         <p className="mt-3 text-center text-note text-brume">Invite d’abord un proche dans la maison (Famille › Inviter) : il faut l’appli sur son téléphone pour jouer.</p>
       )}

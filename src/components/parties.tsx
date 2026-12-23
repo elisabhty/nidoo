@@ -43,6 +43,7 @@ import { Ardoise, DessinVue, MoitiesVue } from './ardoise'
 import { souvenirsDeTous } from '../lib/accesAlbums'
 import { TourJeu } from './tourJeu'
 import { Art, Avatar, Btn, confirmer, Confettis, Page, Sheet } from './ui'
+import { Rangee } from './rangee'
 import { inviterDansSalle, RelancerJoueur, useSalle } from './salle'
 import { CompteurEtoiles } from './stars'
 import { TeteCompagnon } from './teteCompagnon'
@@ -189,7 +190,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
       )}
       <p className="text-center text-sous text-brume">{couple ? 'Avec qui veux-tu jouer ?' : kind === 'bataille' || tour ? 'Qui veux-tu affronter ?' : seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
       {proches.length || avecCompagnon ? (
-        <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
+        <Rangee ecart={16} choisi={who.join()} className="rangee-persos -mx-5 mt-1.5 px-5">
           {avecCompagnon && (
             // le compagnon de la famille, avec sa tête : toujours là pour jouer, même seul
             <button onClick={() => toggleWho(PANDA)} aria-pressed={who.includes(PANDA)} className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1">
@@ -220,7 +221,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
               </button>
             )
           })}
-        </div>
+        </Rangee>
       ) : (
         <p className="mt-3 text-center text-note text-brume">Invite d’abord des proches dans la maison (Famille › Inviter) : il faut l’appli sur son téléphone pour jouer.</p>
       )}

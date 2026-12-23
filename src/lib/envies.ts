@@ -1,3 +1,4 @@
+export { nomsEnsemble } from './personnes'
 export type Envie = {
   id: string
   family_id: string
@@ -85,12 +86,6 @@ export async function enregistrerEnvie(api: BaseEnvies, fid: string, avant: Envi
     throw e
   }
   return id
-}
-/** « Toi, Papa et Léa » ; au-delà de trois : « Toi, Papa et 2 autres ». */
-export function nomsEnsemble(noms: string[]): string {
-  if (noms.length <= 1) return noms[0] ?? ''
-  if (noms.length <= 3) return `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
-  return `${noms.slice(0, 2).join(', ')} et ${noms.length - 2} autres`
 }
 /** La part de chacun, arrondie à l'euro du dessus, quand le prix est un seul montant en euros ; sinon null. */
 export function partDeChacun(prix: string, n: number): number | null {

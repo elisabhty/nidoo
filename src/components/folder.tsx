@@ -1,4 +1,5 @@
 import { useHome } from '../lib/store'
+import { devant } from '../lib/personnes'
 import { folderArt, gradientOf } from '../lib/folders'
 import type { Folder } from '../lib/types'
 import { Avatar } from './ui'
@@ -26,16 +27,16 @@ export function FolderCover({ folder, url, size = 'md' }: { folder: Pick<Folder,
   )
 }
 
-/** Avatars qui se chevauchent, avec « +N » au-delà de max. */
-export function MemberStack({ ids, size = 28, max = 4, ring = 'white' }: { ids: string[]; size?: number; max?: number; ring?: string }) {
+/** Avatars qui se chevauchent, avec « +N » au-delà de max. Moi d'abord : dans un « +7 », on ne savait pas si on y était. */
+export function MemberStack({ ids, size = 28, max = 4, ring = 'white', pop = false }: { ids: string[]; size?: number; max?: number; ring?: string; /** une tête qui arrive rebondit */ pop?: boolean }) {
   const { state } = useHome()
-  const people = ids.map((id) => state.members.find((m) => m.id === id)).filter((m): m is NonNullable<typeof m> => !!m)
+  const people = devant(ids.map((id) => state.members.find((m) => m.id === id)).filter((m): m is NonNullable<typeof m> => !!m), state.me.id)
   const shown = people.slice(0, max)
   const extra = people.length - shown.length
   return (
     <span className="flex items-center">
       {shown.map((m, i) => (
-        <span key={m.id} className="flex shrink-0 rounded-full" style={{ marginLeft: i ? -size * 0.3 : 0, boxShadow: `0 0 0 2px ${ring}` }}>
+        <span key={m.id} className={`flex shrink-0 rounded-full ${pop ? 'anim-pop' : ''}`} style={{ marginLeft: i ? -size * 0.3 : 0, boxShadow: `0 0 0 2px ${ring}` }}>
           <Avatar m={m} size={size} />
         </span>
       ))}

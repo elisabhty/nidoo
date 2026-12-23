@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { elideDe, placePrenom } from '../lib/elision'
 import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
+import { Rangee } from './rangee'
 import { CarteOrganiser } from './CarteOrganiser'
 import { cleLigne, ListeEcrite } from './listeEcrite'
 import { ScanQr } from './scanQr'
@@ -870,15 +871,8 @@ function RangeeMembres({ membres, choisi, moi, arrive: arrivant = null, onChoisi
     // (une fois par arrivée)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrivant])
-  useEffect(() => {
-    const parent = rangee.current
-    const actif = parent?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (!parent || !actif) return
-    const x = actif.getBoundingClientRect().left - parent.getBoundingClientRect().left
-    if (x < 0 || x + actif.offsetWidth > parent.clientWidth) parent.scrollLeft += x - (parent.clientWidth - actif.offsetWidth) / 2
-  }, [choisi])
   return (
-    <div ref={rangee} role="group" aria-label="De qui voir l’emploi du temps"  className="no-bar mb-3 flex gap-1 overflow-x-auto px-3 pb-1 pt-0.5">
+    <Rangee boite={rangee} ecart={4} choisi={choisi} role="group" aria-label="De qui voir l’emploi du temps" className="mb-3 px-3 pb-1 pt-0.5">
       {membres.map((m) => {
         const on = m.id === choisi
         return (
@@ -898,7 +892,7 @@ function RangeeMembres({ membres, choisi, moi, arrive: arrivant = null, onChoisi
         <span className="w-full truncate text-center text-note font-semibold leading-tight text-teinte-fonce" aria-hidden="true">Ajouter</span>
       </button>
       <span className="w-1 shrink-0" aria-hidden="true" />
-    </div>
+    </Rangee>
   )
 }
 
@@ -1375,13 +1369,13 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
       {enfants.length > 1 && (
         <>
           <p className="mb-1.5 text-sous font-semibold">Pour qui ?</p>
-          <div className="no-bar -mx-1 mb-4 flex gap-2 overflow-x-auto px-1 py-1">
+          <Rangee ecart={8} choisi={enfant.id} className="-mx-5 mb-4 px-5 py-1">
             {enfants.map((m) => (
               <button key={m.id} type="button" onClick={() => (select(), setEnfantId(m.id))} aria-pressed={m.id === enfant.id} className={`presse flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sous font-semibold ${m.id === enfant.id ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-fond text-encre'}`}>
                 <Avatar m={m} size={32} /> {m.id === state.me.id ? 'Moi' : m.display_name}
               </button>
             ))}
-          </div>
+          </Rangee>
         </>
       )}
       <OptionsAjout onChoisir={setMode} adulte={!estEnfant(enfant)} />

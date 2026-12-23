@@ -2954,11 +2954,11 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                 {/* les têtes, et l'image de la catégorie en petit dans leur coin (plus côte à côte : la place va au
                                     titre) ; sans personne, l'image seule sur un rond à sa couleur */}
                                 {fete || e.members?.length ? (
-                                  <span className="relative mb-1 mr-1 flex shrink-0 items-center">
+                                  <span className={`relative mb-1 flex shrink-0 items-center ${(e.members?.length ?? 0) > 2 ? 'mr-2' : 'mr-1'}`}>
                                     {/* la même taille partout (Elisa, 20 déc. : « ça fait bizarre ») : une tête, comme l'image d'une
                                         catégorie, en 40 ; deux têtes un peu plus petites, sur la même hauteur */}
                                     {fete ? <Avatar m={fete} size={40} /> : <span className="flex h-10 items-center"><MemberStack ids={e.members!} size={e.members!.length > 1 ? 34 : 40} max={2} /></span>}
-                                    <span className="absolute -bottom-1.5 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-carte shadow-[0_1px_3px_rgba(29,26,43,0.2)]">
+                                    <span className={`absolute flex h-[22px] w-[22px] items-center justify-center rounded-full bg-carte shadow-[0_1px_3px_rgba(29,26,43,0.2)] ${!fete && (e.members?.length ?? 0) > 2 ? '-bottom-2.5 -right-2.5' : '-bottom-1.5 -right-1.5'}`}>
                                       <EventIcon event={e} size={15} />
                                     </span>
                                   </span>

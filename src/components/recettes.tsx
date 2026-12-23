@@ -16,6 +16,7 @@ import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
 import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet } from './ui'
+import { Rangee } from './rangee'
 import { aDesContraintes, avertissement, conflitsDe, contraintes, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { PandaAnime } from './clipPanda'
 import { MenusSemaine, PlanifierSheet } from './menus'
@@ -1771,31 +1772,7 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
   )
 }
 
-/** Une bande qui défile de côté : un fondu sur le bord où il reste quelqu'un à voir, pour qu'on devine qu'elle glisse
- *  (sur la capture d'Elisa, le dernier avatar était coupé net). Rien quand tout tient. */
-function useBordsQuiDefilent() {
-  // une ref à rappel : la bande n'existe que sous l'onglet Ingrédients, elle va et vient
-  const [el, ref] = useState<HTMLDivElement | null>(null)
-  const [bords, setBords] = useState({ g: false, d: false })
-  const suivre = () => {
-    if (!el) return
-    const g = el.scrollLeft > 2
-    const d = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
-    setBords((x) => (x.g === g && x.d === d ? x : { g, d }))
-  }
-  useEffect(() => {
-    if (!el) return
-    suivre()
-    const o = new ResizeObserver(suivre)
-    o.observe(el)
-    return () => o.disconnect()
-  }, [el]) // eslint-disable-line react-hooks/exhaustive-deps
-  const fondu = [bords.d ? 'mask-r-from-[calc(100%-36px)]' : '', bords.g ? 'mask-l-from-[calc(100%-36px)]' : ''].join(' ')
-  return { ref, suivre, fondu }
-}
-
 export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn, dejaDansLaListe, ongletInitial = 'ingredients', pour }: { /** au menu pour tant de personnes : la fiche s'ouvre sur ce nombre */ pour?: number; recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; onAjouterUn?: (nom: string) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
-  const bande = useBordsQuiDefilent()
   // pour qui : toute la famille d'office ; on retire ou on remet quelqu'un, et on ajoute des invités (pour cette recette)
   const convives = useConvives()
   const { state, api } = useHome()
@@ -2187,7 +2164,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
           </div>
         </div>
         {/* de la place au-dessus et au-dessous : le cercle autour de l’avatar n’est plus coupé par la bande qui défile */}
-        <div ref={bande.ref} onScroll={bande.suivre} className={`no-bar -mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 py-1.5 ${bande.fondu}`} role="group" aria-label="Qui mange">
+        <Rangee ecart={8} className="-mx-3.5 mt-2 px-3.5 py-1.5" role="group" aria-label="Qui mange">
           {convives.map(({ m }) => {
             const la = !absents.includes(m.id)
             return (
@@ -2212,7 +2189,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
               </button>
             )
           })}
-        </div>
+        </Rangee>
         {/* des invités en plus : sur leur propre ligne, plus au bout de la bande qui défile (le + y sortait de la carte
             dès quatre personnes, et rien ne disait qu'il fallait faire glisser) */}
         <div className="mt-2 flex items-center justify-between gap-3 border-t border-trait pt-3">

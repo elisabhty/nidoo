@@ -5,6 +5,7 @@ import { texteCarte, type ContenuDirect, type SalonDirect } from '../lib/soirees
 import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar } from './ui'
+import { NOMBREUX } from './joueursNombreux'
 
 // Le jeu de soirée en direct en deux temps, « Qui me connaît ? » (Elisa, 10 déc.) : étape 1, chacun écrit en secret ;
 // étape 2, la vedette touche les bonnes réponses. Pas de chrono : on joue en famille, à son rythme. (« Qui l’a écrit ? »
@@ -38,6 +39,22 @@ export function JouerConnait({ c, gens, moi, repondre }: { c: ContenuDirect; gen
 }
 
 // ───────────── Étape 2 : voter ─────────────
+/** Une réponse dans une demi-ligne (à six et plus : neuf réponses en pleine largeur faisaient deux écrans). */
+function ReponseCourte({ m, nom, texte, ok }: { m: Member | undefined; nom: string; texte: string; ok: boolean }) {
+  return (
+    <>
+      <span className="relative shrink-0">
+        {m && <Avatar m={m} size={28} />}
+        {ok && <span aria-hidden="true" className="anim-pop absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border-[1.5px] border-[#111] bg-white text-[#111]"><Check size={10} strokeWidth={4} /></span>}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[10.5px] font-extrabold text-neutral-600">{nom}</span>
+        <span className="line-clamp-3 wrap-anywhere font-rond text-[12.5px] font-extrabold leading-tight text-[#111]">« {texte} »</span>
+      </span>
+    </>
+  )
+}
+
 /** La vedette touche les bonnes réponses ; les autres regardent. */
 export function ValiderConnait({ s, gens, moi, repondre }: { s: SalonDirect; gens: Gens; moi: string; repondre: (v: string[]) => void }) {
   const ved = s.contenu.vedette ?? ''
@@ -52,9 +69,14 @@ export function ValiderConnait({ s, gens, moi, repondre }: { s: SalonDirect; gen
         <p className="font-rond text-[22px] font-extrabold text-[#111]">{reponses[ved] ? `« ${reponses[ved]} »` : '(pas de réponse)'}</p>
       </div>
       <p className="mb-2.5 text-center text-note font-extrabold text-[#111]">{jeSuis ? 'Touche les réponses justes, même avec une faute :' : `${nomDe(gens.get(ved), moi)} choisit les bonnes réponses…`}</p>
-      <div className="space-y-2">
+      <div className={autres.length >= NOMBREUX - 1 ? 'grid grid-cols-2 gap-2' : 'space-y-2'}>
         {autres.map(([k, t]) => {
           const on = ok.includes(k)
+          if (autres.length >= NOMBREUX - 1) return (
+            <button key={k} type="button" disabled={!jeSuis} aria-pressed={on} onClick={() => { select(); setOk(on ? ok.filter((x) => x !== k) : [...ok, k]) }} className={`soiree-carte flex min-h-[52px] min-w-0 items-center gap-2 rounded-2xl p-2 text-left ${on ? 'bg-[#6EE7B7]' : 'bg-white'}`}>
+              <ReponseCourte m={gens.get(k)} nom={nomDe(gens.get(k), moi)} texte={t} ok={on} />
+            </button>
+          )
           return (
             <button key={k} type="button" disabled={!jeSuis} aria-pressed={on} onClick={() => { select(); setOk(on ? ok.filter((x) => x !== k) : [...ok, k]) }} className={`soiree-carte flex w-full items-center justify-between gap-2 rounded-2xl p-2.5 text-left ${on ? 'bg-[#6EE7B7]' : 'bg-white'}`}>
               <span className="flex min-w-0 items-center gap-2">
@@ -84,16 +106,24 @@ export function VerdictConnait({ s, moi, gens }: PropsVerdict) {
   const ved = s.contenu.vedette ?? ''
   const reponses = s.vue?.reponses ?? {}
   const justes = (votesDe(s)[ved] ?? []) as string[]
-  const autres = Object.entries(reponses).filter(([k]) => k !== ved)
+  // les bonnes réponses d'abord, puis la mienne : à dix, on ne les cherche pas dans la liste
+  const rang = (k: string) => (justes.includes(k) ? 0 : k === moi ? 1 : 2)
+  const autres = Object.entries(reponses).filter(([k]) => k !== ved).sort(([a], [b]) => rang(a) - rang(b))
+  const nombreux = autres.length >= NOMBREUX - 1
   return (
     <>
       <div className="soiree-cadre mb-2.5 rounded-2xl bg-[#FDE047] p-3 text-center">
         <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-800">⭐ {ved === moi ? 'Ta réponse' : `La réponse ${elideDe(nomDe(gens.get(ved), moi))}`}</span>
         <p className="font-rond text-[22px] font-extrabold text-[#111]">{reponses[ved] ? `« ${reponses[ved]} »` : '(pas de réponse)'}</p>
       </div>
-      <div className="space-y-1.5">
+      <div className={nombreux ? 'grid grid-cols-2 gap-1.5' : 'space-y-1.5'}>
         {autres.map(([k, t]) => {
           const ok = justes.includes(k)
+          if (nombreux) return (
+            <div key={k} role="group" aria-label={`${nomDe(gens.get(k), moi)} : ${ok ? 'juste' : 'raté'}`} className={`flex min-h-[50px] min-w-0 items-center gap-2 rounded-2xl border-[2.5px] border-[#111] p-1.5 ${ok ? 'bg-[#6EE7B7] shadow-[2px_3px_0_#111]' : 'bg-white/85'}`}>
+              <ReponseCourte m={gens.get(k)} nom={nomDe(gens.get(k), moi)} texte={t} ok={ok} />
+            </div>
+          )
           return (
             <div key={k} className={`flex items-center justify-between gap-2 rounded-2xl border-[2.5px] border-[#111] p-2.5 shadow-[2px_3px_0_#111] ${ok ? 'bg-[#6EE7B7]' : 'bg-white'}`}>
               <span className="flex min-w-0 items-center gap-2">

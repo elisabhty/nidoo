@@ -19,6 +19,9 @@ import {
   JouerConnait, ValiderConnait, VerdictConnait, bulleDeux,
 } from './jeuxDirectDeux'
 import { CompteurEtoiles } from './stars'
+import { GrilleJoueurs, NOMBREUX, TeteDeBarre, Visages } from './joueursNombreux'
+import { nomsEnsemble } from '../lib/personnes'
+import { ToutesLesTetes } from './rangee'
 
 // Les jeux de soirée en direct (Elisa, 10 déc. : ses maquettes « T’avoues ou pas ? », « Classe-moi ça ! »,
 // « Donne les rôles », « C’est grave ou pas ? », et « Temps réel ») : chacun répond sur son téléphone, on voit qui a
@@ -56,6 +59,7 @@ const enPhrase = (noms: string[]) => {
   return l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] ?? ''
 }
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
+const devantMoi = (ids: string[], moi: string) => [...ids.filter((j) => j === moi), ...ids.filter((j) => j !== moi)]
 
 function Salon({ jeu }: { jeu: Def }) {
   const { state, api } = useHome()
@@ -245,12 +249,11 @@ function Salon({ jeu }: { jeu: Def }) {
     const partis = avant.ids.filter((j) => j !== moi.id && !s.joueurs.includes(j)).map((j) => nomDe(gens.get(j), moi.id))
     const venus = s.joueurs.filter((j) => j !== moi.id && !avant.ids.includes(j)).map((j) => nomDe(gens.get(j), moi.id))
     if (!partis.length && !venus.length) return
-    const et = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} et ${n[n.length - 1]}` : n[0])
     setAnnonce({
       k: Date.now(),
       texte: partis.length
-        ? `${et(partis)} ${partis.length > 1 ? 'ont' : 'a'} quitté la partie. ${s.joueurs.length < 2 ? 'Continue en solo, ou invite quelqu’un (en haut) !' : 'On continue sans attendre !'}`
-        : `${et(venus)} ${venus.length > 1 ? 'rejoignent' : 'rejoint'} la partie ! 👋`,
+        ? `${nomsEnsemble(partis)} ${partis.length > 1 ? 'ont' : 'a'} quitté la partie. ${s.joueurs.length < 2 ? 'Continue en solo, ou invite quelqu’un (en haut) !' : 'On continue sans attendre !'}`
+        : `${nomsEnsemble(venus)} ${venus.length > 1 ? 'rejoignent' : 'rejoint'} la partie ! 👋`,
     })
   }, [cleJoueurs]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -344,10 +347,9 @@ function Salon({ jeu }: { jeu: Def }) {
     if (prevenu(id) || (couple && (invitationEnCours || !seul))) return
     void prevenir(id)
   }
-  const listeNoms = (ids: string[]) => {
-    const n = ids.map((id) => nomDe(gens.get(id), moi.id))
-    return n.length <= 1 ? (n[0] ?? '') : n.length === 2 ? `${n[0]} et ${n[1]}` : `${n.slice(0, -1).join(', ')} et ${n[n.length - 1]}`
-  }
+  // à neuf, la phrase prenait quatre lignes : « Jean-Philippe, Papi et 7 autres » (les têtes, juste au-dessus, disent qui)
+  const listeNoms = (ids: string[]) => nomsEnsemble(ids.map((id) => nomDe(gens.get(id), moi.id)))
+  const nombreux = joueurs.length >= NOMBREUX
   // pendant la connexion, la salle montre déjà mon personnage : l'écran ne change pas quand elle arrive
   const dansSalle = duoDemo || !s ? [moi.id] : joueurs
   let statutSalle = ''
@@ -376,7 +378,7 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Invite tes proches à jouer !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
   else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête ${elideDe(nomDe(gens.get(vedette ?? ''), moi.id))} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
   else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Un instant…'
-  else if (s && phase === 'attente') bulle = `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
+  else if (s && phase === 'attente') bulle = attendus.length > 3 ? `On attend ${listeNoms(attendus)}… Envoie-leur une réaction !` : `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
   else if (s && suspense) bulle = 'Roulement de tambour… 🥁'
   else if (manquants.includes(moi.id)) bulle = 'Le verdict est tombé avant ta réponse. Tu te rattrapes à la prochaine !'
@@ -422,27 +424,33 @@ function Salon({ jeu }: { jeu: Def }) {
 
         {/* qui est dans le salon : un ✓ sur ceux qui ont répondu (aux réglages, c'est la salle d'attente qui les montre) */}
         {phase !== 'reglages' && phase !== 'charge' && (
-        <div className="mt-2.5 flex w-full flex-wrap items-center justify-center gap-1.5" aria-label="Joueurs de la partie" aria-live="polite">
-          {(duoDemo ? [moi.id] : joueurs).map((j) => {
+        <div className={`mt-2.5 flex w-full items-center justify-center ${nombreux ? 'pb-1.5' : 'flex-wrap gap-1.5'}`} aria-label="Joueurs de la partie" aria-live="polite">
+          {(duoDemo ? [moi.id] : nombreux ? devantMoi(joueurs, moi.id) : joueurs).map((j) => {
             const m = gens.get(j)
             // connait : reponses = { votes: { vedette: [...] } } ; qui a répondu se lit dans ont_repondu (étape 1)
             // puis dans vue.reponses (étape 2 et verdict, ont_repondu ne contient plus que la vedette)
             const fait = !!s && (jeu.id === 'connait' ? s.ont_repondu.includes(j) || j in (s.vue?.reponses ?? {}) : s.reponses ? j in s.reponses : s.ont_repondu.includes(j))
             const etat = jeu.id === 'connait' && etape === 2 ? (j === vedette ? (fait ? 'a choisi' : 'vedette') : fait ? 'a répondu' : 'réfléchit') : fait ? 'a répondu' : jeu.id === 'connait' && j === vedette ? 'vedette' : manquants.includes(j) ? 'n’a pas répondu' : 'réfléchit'
+            const signe = jeu.id === 'connait' && j === vedette ? '⭐' : manquants.includes(j) ? '–' : '…'
+            // à six et plus : toute la famille sur une ligne, sans les prénoms (à dix, ils prenaient trois lignes)
+            if (nombreux) return <TeteDeBarre key={j} m={m} etat={etat} signe={signe} fait={fait} bulle={bulles[j]} moi={j === moi.id} />
             return (
               <span key={j} className="soiree-petit flex min-w-0 max-w-[132px] items-center gap-1.5 rounded-full bg-[#FEF9EE] py-0.5 pl-0.5 pr-2.5" aria-label={`${nomDe(m, moi.id)} : ${etat}`}>
                 <span className="relative shrink-0">
                   {bulles[j] && <span key={bulles[j].k} aria-hidden="true" className="reac-pop pointer-events-none absolute -top-8 left-1/2 z-30 text-[26px] leading-none drop-shadow-[0_2px_0_rgba(17,17,17,0.35)]">{bulles[j].e}</span>}
                   {m ? <Avatar m={m} size={28} /> : <span className="block h-7 w-7 rounded-full bg-neutral-300" />}
                   <span aria-hidden="true" className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-[#111] text-[9px] font-black ${fait ? 'bg-[#34D399] text-[#111]' : 'bg-white text-neutral-500'}`}>
-                    {fait ? <Check size={10} strokeWidth={4} /> : jeu.id === 'connait' && j === vedette ? '⭐' : manquants.includes(j) ? '–' : '…'}
+                    {fait ? <Check size={10} strokeWidth={4} /> : signe}
                   </span>
                 </span>
                 <span className="truncate font-rond text-[12px] font-extrabold text-[#111]">{nomDe(m, moi.id)}</span>
               </span>
             )
           })}
-          {absents.length > 0 && !duoDemo && (!couple || seul) && (
+          {nombreux && aPrevenir.length > 0 && !couple && (
+            <button type="button" onClick={() => void prevenir(aPrevenir)} aria-label="Inviter le reste de la famille" className="presse relative ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#111] bg-white text-[#111] after:absolute after:-inset-1.5"><Plus size={16} strokeWidth={3.2} aria-hidden="true" /></button>
+          )}
+          {!nombreux && absents.length > 0 && !duoDemo && (!couple || seul) && (
             <button type="button" disabled={couple ? invitationEnCours : !aPrevenir.length} onClick={() => couple ? void inviterUnePersonne() : void prevenir(aPrevenir)} className="soiree-petit flex min-h-10 items-center rounded-full bg-white px-3 text-[12px] font-extrabold text-[#111] disabled:opacity-70">
               {couple ? (invitationEnCours ? '✓ Invitation envoyée' : '+ Inviter une personne') : aPrevenir.length ? '+ Inviter la famille' : '✓ Invitations envoyées'}
             </button>
@@ -455,7 +463,7 @@ function Salon({ jeu }: { jeu: Def }) {
             place qui reste, au lieu de flotter au milieu avec du vide au-dessus et en dessous (Elisa, 19 déc.) */}
         {/* même marge et même hauteur à chaque étape (répondre, attendre, découvrir) : la carte se retourne sur place, sans
             sauter (Elisa, 21 déc. : « le passage de j'appuie et la réponse saute ») */}
-        <div className={`relative mt-3 flex w-full flex-col pt-3 ${phase === 'reglages' || phase === 'charge' ? '' : 'max-h-[720px] grow'}`}>
+        <div className={`relative mt-3 flex w-full flex-col pt-3 ${phase === 'reglages' || phase === 'charge' ? '' : nombreux ? 'grow' : 'max-h-[720px] min-h-fit grow'}`}>
           {phase !== 'reglages' && phase !== 'charge' && (
             <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
               {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? (seul && jeu.id === 'grave' ? '🌡️ Ta note' : RUBAN_VERDICT[jeu.id]) : phase === 'vote' ? RUBAN_VOTE[jeu.id] : RUBAN[jeu.id]}
@@ -475,13 +483,13 @@ function Salon({ jeu }: { jeu: Def }) {
                   )}
                   <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} onRecu={reagi} petit />
                 </div>
-                <div className="mt-1.5 flex flex-wrap justify-center gap-x-1.5 gap-y-2" aria-live="polite">
+                <ToutesLesTetes n={dansSalle.length + (duoDemo ? 0 : absents.length)} large={62} className="mt-1.5 gap-y-2" aria-live="polite">
                   {dansSalle.map((j) => <Perso key={j} taille={40} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat="la" bulle={bulles[j]} />)}
                   {!duoDemo && absents.map((id) => (
                     <Perso key={id} taille={40} m={gens.get(id)} nom={nomDe(gens.get(id), moi.id)} etat={prevenu(id) ? 'invite' : 'absent'} sous={!s ? 'En attente' : undefined}
                       onClick={!s || prevenu(id) || (couple && (invitationEnCours || !seul)) ? undefined : () => inviterUn(id)} />
                   ))}
-                </div>
+                </ToutesLesTetes>
                 <p className="mt-2 text-center text-[12px] font-bold leading-snug text-neutral-600" aria-live="polite">{statutSalle}</p>
                 {erreur && !s && rpc && (
                   <button type="button" onClick={() => { tap(); setErreur(''); setTentative((t) => t + 1) }} className="soiree-petit mx-auto mt-2 flex min-h-10 items-center rounded-full bg-[#FDE047] px-4 text-[12.5px] font-extrabold text-[#111]">Réessayer</button>
@@ -581,7 +589,9 @@ function Salon({ jeu }: { jeu: Def }) {
                 <div key={`jeu-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col justify-end">
                   {jeu.id === 'avoues' && <JouerAvoues c={s.contenu} repondre={repondre} />}
                   {jeu.id === 'grave' && <JouerGrave c={s.contenu} repondre={repondre} />}
-                  {jeu.id === 'roles' && <JouerRoles c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
+                  {jeu.id === 'roles' && (nombreux
+                    ? <JouerRolesNombreux c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />
+                    : <JouerRoles c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />)}
                   {jeu.id === 'connait' && <JouerConnait c={s.contenu} gens={gens} moi={moi.id} repondre={repondre} />}
                   {jeu.id === 'probable' && <JouerProbable c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
                   {jeu.id === 'dilemme' && <JouerDilemme c={s.contenu} repondre={repondre} />}
@@ -595,7 +605,8 @@ function Salon({ jeu }: { jeu: Def }) {
                 <div key={`suspense-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col items-center justify-center text-center" role="status">
                   <p className="font-rond text-titre3 font-extrabold text-[#111]">{jeu.id === 'connait' ? 'La vedette a choisi !' : deux ? 'Tous les votes sont là !' : 'Tout le monde a répondu !'}</p>
                   <span className="mt-3 flex -space-x-2" aria-hidden="true">
-                    {joueurs.slice(0, 8).map((j) => { const m = gens.get(j); return m ? <span key={j} className="rounded-full ring-[2.5px] ring-[#111]"><Avatar m={m} size={34} /></span> : null })}
+                    {joueurs.slice(0, joueurs.length > 8 ? 7 : 8).map((j) => { const m = gens.get(j); return m ? <span key={j} className="rounded-full ring-[2.5px] ring-[#111]"><Avatar m={m} size={34} /></span> : null })}
+                    {joueurs.length > 8 && <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#FDE047] font-rond text-[13px] font-extrabold text-[#111] ring-[2.5px] ring-[#111]">+{joueurs.length - 7}</span>}
                   </span>
                   <span key={decompte} className="soiree-chiffre soiree-cadre mt-6 flex h-28 w-28 items-center justify-center rounded-full bg-white font-rond text-[64px] font-extrabold leading-none text-[#111]" aria-label={`Révélation dans ${decompte}`}>{decompte}</span>
                   <p className="mt-5 font-rond text-sous font-extrabold uppercase tracking-wide text-[#111]">Le verdict arrive…</p>
@@ -608,14 +619,14 @@ function Salon({ jeu }: { jeu: Def }) {
                   {!seul && etape !== 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{s.ont_repondu.filter((j) => joueurs.includes(j)).length} / {joueurs.length} ont répondu</p>}
                   {!seul && etape === 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">La vedette a choisi : le verdict arrive…</p>}
                   {!seul && (
-                    <div className="mt-4 flex flex-wrap justify-center gap-x-2 gap-y-3">
-                      {joueurs.map((j) => <Perso key={j} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat={etape === 2 ? (j === vedette ? 'vote' : 'la') : s.ont_repondu.includes(j) ? 'fait' : 'pense'} bulle={bulles[j]} />)}
-                    </div>
+                    <ToutesLesTetes n={joueurs.length} large={66} className="mt-4 w-full gap-y-3">
+                      {devantMoi(joueurs, moi.id).map((j) => <Perso key={j} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat={etape === 2 ? (j === vedette ? 'vote' : 'la') : s.ont_repondu.includes(j) ? 'fait' : 'pense'} bulle={bulles[j]} />)}
+                    </ToutesLesTetes>
                   )}
                   <p className="mt-4 text-note font-bold text-neutral-600">{deux && etape === 1 ? (jeu.id === 'connait' ? 'Les réponses s’affichent dès que tout le monde a écrit.' : 'Les votes commencent dès que tout le monde a écrit.') : 'Le verdict s’affiche chez tout le monde en même temps, dès la dernière réponse.'}</p>
                   {patience && peutForcer && (
                     <button type="button" onClick={() => { tap(); void agir('reveler') }} className="presse mt-2 min-h-11 px-2 text-note font-extrabold text-(--accent) underline underline-offset-2">
-                      Ne plus attendre {attendus.map((j) => nomDe(gens.get(j), moi.id)).join(', ')}
+                      Ne plus attendre {attendus.length > 2 ? `les ${attendus.length} autres` : listeNoms(attendus)}
                     </button>
                   )}
                 </div>
@@ -721,7 +732,54 @@ function JouerGrave({ c, repondre }: { c: ContenuDirect; repondre: (v: number) =
 }
 
 
-function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; joueurs: string[]; gens: Map<string, Member>; moi: string; repondre: (v: string[]) => void }) {
+type PropsRoles = { c: ContenuDirect; joueurs: string[]; gens: Map<string, Member>; moi: string; repondre: (v: string[]) => void }
+
+/** À six et plus : les trois rôles, et une seule fois toute la famille dessous (à dix, trente cases débordaient de
+ *  l'écran et cachaient le bouton). On touche une tête : elle prend le rôle allumé, et on passe au suivant. */
+function JouerRolesNombreux({ c, joueurs, gens, moi, repondre }: PropsRoles) {
+  const roles = c.roles ?? []
+  const [choix, setChoix] = useState<(string | null)[]>([null, null, null])
+  const [actif, setActif] = useState(0)
+  const valides = choix.map((x) => (x && joueurs.includes(x) ? x : null))
+  const fait = valides.filter(Boolean).length
+  const donner = (j: string) => {
+    select()
+    // déjà à ce rôle : on le lui retire ; à un autre rôle : elle change de rôle
+    const apres = valides.map((x, k) => (k === actif ? (x === j ? null : j) : x === j ? null : x))
+    setChoix(apres)
+    if (!apres[actif]) return
+    const libre = [1, 2].map((d) => (actif + d) % 3).find((k) => !apres[k])
+    if (libre !== undefined) setActif(libre)
+  }
+  return (
+    <>
+      <div className="-mt-1 flex flex-col gap-2" role="group" aria-label="Les trois rôles">
+        {roles.map((role, r) => {
+          const m = gens.get(valides[r] ?? '')
+          const on = actif === r
+          return (
+            <button key={r} type="button" aria-pressed={on} onClick={() => { tap(); setActif(r) }} aria-label={`${texteCarte(role)} : ${m ? nomDe(m, moi) : 'personne pour l’instant'}`}
+              className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border-[2.5px] border-[#111] py-1.5 pl-2 pr-3 text-left transition-[background-color,box-shadow] duration-150 ${on ? 'bg-white shadow-[0_0_0_3px_var(--accent)]' : 'bg-[#FEF9EE] shadow-[2px_3px_0_#111]'}`}>
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 ${m ? 'border-[#111] bg-white' : `border-dashed ${on ? 'border-(--accent) text-(--accent)' : 'border-neutral-400 text-neutral-500'}`} font-rond text-sous font-extrabold`} aria-hidden="true">
+                {m ? <span key={m.id} className="anim-pop"><Avatar m={m} size={36} /></span> : r + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-rond text-sous font-extrabold leading-tight text-[#111]">{texteCarte(role)}</span>
+                <span className={`block truncate text-[12px] font-bold ${m || on ? 'text-(--accent)' : 'text-neutral-600'}`}>{m ? nomDe(m, moi) : on ? 'Touche une personne' : 'À attribuer'}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-3">
+        <GrilleJoueurs joueurs={devantMoi(joueurs, moi)} gens={gens} moi={moi} choisi={valides[actif]} ailleurs={(j) => (valides.includes(j) ? valides.indexOf(j) + 1 : null)} onChoisir={donner} dit={`Qui : ${texteCarte(roles[actif] ?? '')}`} />
+      </div>
+      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-3 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
+    </>
+  )
+}
+
+function JouerRoles({ c, joueurs, gens, moi, repondre }: PropsRoles) {
   const roles = c.roles ?? []
   const [choix, setChoix] = useState<(string | null)[]>([null, null, null])
   const distincts = joueurs.length >= 3
@@ -794,14 +852,6 @@ function Perso({ m, nom, etat, bulle, onClick, taille = 46, sous }: { m: Member 
     : <div className={cls} role="img" aria-label={`${nom} : ${(sous ?? SOUS_PERSO[etat]).toLowerCase()}`}>{contenu}</div>
 }
 
-function Visages({ ids, gens }: { ids: string[]; gens: Map<string, Member> }) {
-  return (
-    <span className="flex -space-x-1.5">
-      {ids.slice(0, 6).map((id) => { const m = gens.get(id); return m ? <span key={id} className="rounded-full ring-2 ring-white"><Avatar m={m} size={22} /></span> : null })}
-    </span>
-  )
-}
-
 function VerdictAvoues({ s, moi, gens }: PropsVerdict) {
   const r = entrees(s)
   const oui = r.filter(([, v]) => v === true).map(([k]) => k)
@@ -827,7 +877,7 @@ function VerdictAvoues({ s, moi, gens }: PropsVerdict) {
               </span>
               <span className="font-rond text-[26px] font-extrabold leading-none text-[#111]">{pct}%</span>
             </span>
-            {l.ids.length > 0 && <span className="relative mt-1.5 flex items-center gap-2 text-[11.5px] font-bold text-[#111]"><Visages ids={l.ids} gens={gens} />{l.ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span>}
+            {l.ids.length > 0 && <span className={`relative mt-1.5 flex items-center gap-x-2 gap-y-1 text-[11.5px] font-bold leading-snug text-[#111] ${l.ids.length > 4 ? 'flex-wrap' : ''}`}><Visages ids={l.ids} gens={gens} max={12} /><span className="min-w-0">{l.ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span></span>}
           </div>
         )
       })}
@@ -882,7 +932,7 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
             const m = gens.get(x.id)
             return (
               <span key={x.id} className="flex min-w-0 items-center gap-1.5 rounded-full border-2 border-[#111] bg-white py-0.5 pl-2 pr-0.5">
-                <span className="max-w-[88px] truncate font-rond text-[12.5px] font-extrabold text-[#111]">{nomDe(m, moi)}</span>
+                <span className="max-w-[112px] truncate font-rond text-[12.5px] font-extrabold text-[#111]">{nomDe(m, moi)}</span>
                 <span className="shrink-0 rounded-full border border-[#111] px-1.5 font-rond text-[12px] font-extrabold text-[#111]" style={{ background: thermo(x.n).fond }}>{x.n}/10</span>
               </span>
             )
@@ -911,7 +961,7 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
             <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-(--accent)">{texteCarte(role)}</p>
             {max > 0 && (
               <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
-                <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><Visages ids={elus} gens={gens} /><span className={`min-w-0 font-rond font-extrabold leading-tight text-[#111] [text-wrap:balance] ${elus.length > 1 ? 'text-note' : 'text-sous'}`}>{enPhrase(elus.map((e) => nomDe(gens.get(e), moi)))}</span></span>
+                <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><span className={elus.length > 1 ? 'max-[360px]:hidden' : ''}><Visages ids={elus} gens={gens} max={4} /></span><span className={`min-w-0 font-rond font-extrabold leading-tight text-[#111] [text-wrap:balance] ${elus.length > 1 ? 'text-note' : 'text-sous max-[360px]:text-note'}`}>{enPhrase(elus.map((e) => nomDe(gens.get(e), moi)))}</span></span>
                 <span className="shrink-0 rounded-full bg-[#111] px-2 py-0.5 text-[10.5px] font-extrabold text-[#FDE047]">{max} / {r.length} voix</span>
               </div>
             )}
