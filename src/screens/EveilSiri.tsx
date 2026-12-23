@@ -14,7 +14,7 @@ const CHOSES = [
   { nom: 'Mangue', art: null, dit: 'Dis Siri, ajoute|*une *mangue dans Nidoo' },
   // en deux temps : c'est la phrase qui marche à chaque fois (Elisa, 23 déc. : « ajoute un rendez-vous… » peut partir dans le
   // Calendrier d'Apple)
-  { nom: 'Rendez-vous', art: 'picto-rdv', dit: 'Dis Siri, note dans Nidoo|*Dentiste *demain *à *14\u00a0h' },
+  { nom: 'Rendez-vous', art: 'picto-rdv', dit: 'Dis Siri, note dans Nidoo|… *dentiste *demain *à *14\u00a0h' },
   { nom: 'Cadeau', art: 'picto-cadeau', dit: 'Dis Siri, ajoute|*un *cadeau dans Nidoo' },
 ] as const
 /** L'image de ce qui flotte : l'icône d'un article, ou un pictogramme de l'appli. */
@@ -76,7 +76,8 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
   const dire = async (i: number) => {
     const moi = ++rang.current
     const encore = () => vivant.current && rang.current === moi
-    const total = phraseDe(CHOSES[i].dit).length
+    const dit: string = CHOSES[i].dit, total = phraseDe(dit).length
+    const coupe = dit.includes('|…') ? dit.split('|')[0].split(' ').length : 0
     setN(i)
     setMot(calme() ? total : 0)
     if (!calme()) {
@@ -87,7 +88,8 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
         select()
         note(k - 1, 0, 0.045)
         dernieres.current.onMot()
-        await attendre(PAR_MOT)
+        // « … » : on laisse Siri répondre avant de continuer
+        await attendre(coupe && k === coupe ? 900 : PAR_MOT)
       }
       await attendre(190)
     }

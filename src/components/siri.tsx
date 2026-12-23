@@ -177,7 +177,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <p className="mt-4 text-note leading-snug text-brume">Dis bien « dans Nidoo », sinon l’iPhone ouvre ses Rappels ou son Calendrier. La première fois, il demande la permission : touche « Activer ».</p>
+      <p className="mt-4 text-note leading-snug text-brume">Attends « Je t’écoute » avant de dire la suite : d’une traite, l’iPhone ouvre Plans ou son Calendrier. La première fois, touche « Activer ».</p>
       {etat === 'non' && (
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>
       )}

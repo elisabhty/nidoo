@@ -5,11 +5,12 @@ import WidgetKit
 /// libre de Siri (SiriKit, listes et notes). C'est le seul chemin où la chose peut être n'importe quoi, sans liste apprise
 /// d'avance. Apple conseille désormais les App Intents, mais son nouveau Siri n'est pas ouvert sur iPhone dans l'Union
 /// européenne (déc. 2026) : ici, c'est celui-ci qui comprend. Le nom de la liste dit où ranger.
-final class IntentHandler: INExtension, INAddTasksIntentHandling {
+final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIntentHandling {
     override func handler(for intent: INIntent) -> Any { self }
 
-    /// « ma wishlist » → les envies, « mes tâches » → à faire, « l'agenda », « le menu », « mes restos » ; sinon les courses.
-    private func genre(_ liste: INTaskList?) -> String {
+    /// « ma wishlist » → les envies, « mes tâches » → à faire, « l'agenda », « le menu », « mes restos ». Sans liste
+    /// (« rappelle-moi d'aller à la CPAM demain dans Nidoo »), la phrase dit elle-même où elle va.
+    private func genre(_ liste: INTaskList?, _ dits: [INSpeakableString]? = nil) -> String {
         let nom = (liste?.title.spokenPhrase ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
         let dit = { (mots: [String]) in mots.contains { nom.contains($0) } }
         if dit(["course"]) { return "course" }
@@ -18,16 +19,17 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling {
         if dit(["menu", "repas"]) { return "repas" }
         if dit(["resto", "sortie", "adresse"]) { return "lieu" }
         if dit(["tache", "faire", "todo"]) { return "tache" }
-        return "course"
+        guard nom.isEmpty, let premier = dits?.first?.spokenPhrase else { return "course" }
+        return libre(premier, nil).first?["genre"] as? String ?? "tache"
     }
 
     private func liste(_ g: String, _ taches: [INTask] = []) -> INTaskList {
-        let noms = ["course": "Courses", "envie": "Wishlist", "evenement": "Agenda", "repas": "Menu", "lieu": "Restos et sorties", "tache": "À faire"]
+        let noms = ["course": "Courses", "envie": "Wishlist", "evenement": "Agenda", "repas": "Menu", "lieu": "Restos et sorties", "tache": "À faire", "mot": "Fil de la famille"]
         return INTaskList(title: INSpeakableString(spokenPhrase: noms[g] ?? "Courses"), tasks: taches, groupName: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: g)
     }
 
     func resolveTargetTaskList(for intent: INAddTasksIntent, with completion: @escaping (INAddTasksTargetTaskListResolutionResult) -> Void) {
-        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList)))))
+        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles)))))
     }
 
     func resolveTaskTitles(for intent: INAddTasksIntent, with completion: @escaping ([INSpeakableStringResolutionResult]) -> Void) {
@@ -54,9 +56,53 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling {
         }
     }
 
+    /// Une phrase qui ne dit pas où la ranger. Ici on ne peut pas redemander : sans heure, toute la journée ; sans jour, ou si on
+    /// ne sait pas, une chose à faire. Rien ne se perd.
+    private func libre(_ dit: String, _ quand: String?) -> [[String: Any]] {
+        if let c = Cerveau.lire("auto", dit, quand: quand, heure: quand ?? "toute la journée"), c.manque == nil { return c.lignes }
+        if let c = Cerveau.lire("tache", dit, quand: quand), c.manque == nil { return c.lignes }
+        return []
+    }
+
+    // ───────── « Crée une note dans Nidoo : rendez-vous à la CPAM demain à 14 h » ─────────
+    // Tout d'une traite (Elisa, 23 déc. : Siri avait ouvert Plans). Une note est le seul texte libre que Siri donne en entier à
+    // une appli ; Nidoo la lit et la range : l'agenda, les courses, les tâches…
+
+    func resolveTitle(for intent: INCreateNoteIntent, with completion: @escaping (INSpeakableStringResolutionResult) -> Void) {
+        completion(intent.title.map { .success(with: $0) } ?? .notRequired())
+    }
+
+    func resolveContent(for intent: INCreateNoteIntent, with completion: @escaping (INNoteContentResolutionResult) -> Void) {
+        if let c = intent.content { return completion(.success(with: c)) }
+        completion(intent.title == nil ? .needsValue() : .notRequired())
+    }
+
+    func resolveGroupName(for intent: INCreateNoteIntent, with completion: @escaping (INSpeakableStringResolutionResult) -> Void) {
+        completion(intent.groupName.map { .success(with: $0) } ?? .notRequired())
+    }
+
+    func handle(intent: INCreateNoteIntent, completion: @escaping (INCreateNoteIntentResponse) -> Void) {
+        guard Partage.branche else { return completion(INCreateNoteIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil)) }
+        // Siri coupe parfois la phrase en un titre et un contenu
+        let titre = intent.title?.spokenPhrase ?? "", contenu = (intent.content as? INTextNoteContent)?.text ?? ""
+        let dit = contenu.isEmpty ? titre : titre.isEmpty || contenu.localizedCaseInsensitiveContains(titre) ? contenu : "\(titre) \(contenu)"
+        let aEcrire = libre(dit, nil)
+        guard !aEcrire.isEmpty else { return completion(INCreateNoteIntentResponse(code: .failure, userActivity: nil)) }
+        let c = Cerveau.lire("auto", dit, heure: "toute la journée")
+        Task {
+            guard await SiriListe.noter(aEcrire) != nil else { return completion(INCreateNoteIntentResponse(code: .failure, userActivity: nil)) }
+            let nom = c?.manque == nil ? c?.titre ?? "" : aEcrire.first?["titre"] as? String ?? ""
+            let r = INCreateNoteIntentResponse(code: .success, userActivity: nil)
+            r.createdNote = INNote(title: INSpeakableString(spokenPhrase: nom.isEmpty ? dit : nom), contents: [INTextNoteContent(text: c?.detail ?? "")],
+                                   groupName: self.liste(aEcrire.first?["genre"] as? String ?? "tache").title, createdDateComponents: nil, modifiedDateComponents: nil, identifier: nil)
+            WidgetCenter.shared.reloadAllTimelines()
+            completion(r)
+        }
+    }
+
     func handle(intent: INAddTasksIntent, completion: @escaping (INAddTasksIntentResponse) -> Void) {
         guard Partage.branche else { return completion(INAddTasksIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil)) }
-        let g = genre(intent.targetTaskList)
+        let g = genre(intent.targetTaskList, intent.taskTitles)
         let aEcrire = lignes(g, (intent.taskTitles ?? []).map(\.spokenPhrase), moment(intent))
         Task {
             guard let r = await SiriListe.noter(aEcrire) else {

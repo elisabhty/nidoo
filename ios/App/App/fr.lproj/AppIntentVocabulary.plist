@@ -15,6 +15,16 @@
 				<string>Ajoute un casque à ma wishlist dans NIDOO</string>
 			</array>
 		</dict>
+		<dict>
+			<key>IntentName</key>
+			<string>INCreateNoteIntent</string>
+			<key>IntentExamples</key>
+			<array>
+				<string>Crée une note dans NIDOO : rendez-vous à la CPAM demain à 14 h</string>
+				<string>Prends une note dans NIDOO : dentiste de Léa mardi à 15 h</string>
+				<string>Nouvelle note dans NIDOO : on n’a plus de lait</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

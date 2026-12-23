@@ -174,7 +174,9 @@ struct AjouterUnRendezVous: AppIntent {
     static var openAppWhenRun = false
 
     @Parameter(title: "Quoi", description: "« Dentiste de Léa mardi à 15 heures », « l’anniversaire de Mamie le 3 mars »", requestValueDialog: "Quoi, et quand ?")
-    var quoi: String
+    var quoi: String?
+    @Parameter(title: "Chez qui, ou où")
+    var chez: RendezVousCourant?
     @Parameter(title: "Quand")
     var quand: String?
     @Parameter(title: "Heure")
@@ -183,7 +185,8 @@ struct AjouterUnRendezVous: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) à l’agenda") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("evenement", quoi, quand: quand, heure: heure)
+        guard let dit = quoi ?? chez.map({ "rendez-vous \($0.id)" }) else { throw $quoi.needsValueError("Quoi, et quand ?") }
+        let c = try SiriReponse.lire("evenement", dit, quand: quand, heure: heure)
         let question = IntentDialog(stringLiteral: c.question)
         switch c.manque {
         case "quand": throw $quand.needsValueError(question)
@@ -346,6 +349,41 @@ struct EnvoyerUneAttention: AppIntent {
     }
 }
 
+/// « Ajoute un rendez-vous à la CPAM dans Nidoo » : là où on a rendez-vous d'habitude, dit dans la phrase ; Siri demande le reste
+/// (« C'est quand ? »).
+@available(iOS 16.0, *)
+struct RendezVousCourant: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Rendez-vous"
+    static var defaultQuery = RendezVousCourants()
+
+    /// « chez le médecin », « à la CPAM »
+    var id: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
+
+    static let tous: [String] = """
+    chez le médecin, chez le docteur, chez le dentiste, chez l’orthodontiste, chez le pédiatre, chez le kiné, chez l’ostéo, chez l’orthophoniste, \
+    chez l’ophtalmo, chez l’opticien, chez le dermato, chez le gynéco, chez la gynéco, chez la sage-femme, chez le cardiologue, chez le psy, \
+    chez la psychologue, chez le podologue, chez l’allergologue, chez le radiologue, chez le vétérinaire, chez le coiffeur, chez la coiffeuse, \
+    chez l’esthéticienne, chez le garagiste, chez le notaire, chez l’avocat, à l’hôpital, à la clinique, au laboratoire, à la PMI, \
+    à la CPAM, à la CAF, à la mairie, à la préfecture, à la banque, à France Travail, aux impôts, à l’école, à la crèche, au collège, au lycée, \
+    au garage, avec la maîtresse, avec le maître, avec le professeur
+    """.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+@available(iOS 16.0, *)
+struct RendezVousCourants: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [RendezVousCourant] { identifiers.map { RendezVousCourant(id: $0) } }
+
+    func entities(matching string: String) async throws -> [RendezVousCourant] {
+        let t = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        let vus = RendezVousCourant.tous.filter { $0.localizedStandardContains(t) }
+        return (vus.isEmpty && !t.isEmpty ? [t] : vus).map { RendezVousCourant(id: $0) }
+    }
+
+    func suggestedEntities() async throws -> [RendezVousCourant] { RendezVousCourant.tous.map { RendezVousCourant(id: $0) } }
+}
+
 /// Un article courant, tel qu'on le dit : « une mangue ».
 @available(iOS 16.0, *)
 struct ArticleCourant: AppEntity {
@@ -391,7 +429,8 @@ struct ArticlesCourants: EntityStringQuery {
 }
 
 /// Les phrases que Siri, Spotlight et le bouton Action connaissent sans réglage, le plus utile d'abord. Dix raccourcis au plus,
-/// et 1 000 phrases une fois les mots variables dépliés (quatre tournures × 136 articles, deux × les attentions).
+/// et 1 000 phrases une fois les mots variables dépliés (quatre tournures × 136 articles, deux × 46 rendez-vous, deux × les
+/// attentions, quatre par proche).
 @available(iOS 16.0, *)
 struct NidooRaccourcis: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -444,6 +483,8 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Ajoute un anniversaire dans \(.applicationName)",
                 "Ajoute à l’agenda dans \(.applicationName)",
                 "Agenda \(.applicationName)",
+                "Ajoute un rendez-vous \(\.$chez) dans \(.applicationName)",
+                "Note un rendez-vous \(\.$chez) dans \(.applicationName)",
                 "Note un rendez-vous dans \(.applicationName)",
                 "Ajoute-moi un rendez-vous dans \(.applicationName)",
                 "Tu peux m’ajouter un rendez-vous dans \(.applicationName)",
