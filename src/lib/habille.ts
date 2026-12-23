@@ -18,10 +18,10 @@ import { MAINS } from './mains'
 import { PEAUX } from './peaux'
 import { accPlace, accTop, CH, CW, menton, persoOf, PERSOS, type Perso } from './persos'
 import { TENUES } from './tenues'
-import { lab2rgb, rgb2lab, teindreCheveux, type Lab } from './teinture'
+import { bordsDePeau, lab2rgb, rgb2lab, teindreCheveux, type Lab } from './teinture'
 import { garderTenue, lireTenue } from './tenuesGardees'
 import { VISAGES } from './visages'
-import { CHEVEUX, peauOf, VOILES, YEUX } from './personnalise'
+import { CHEVEUX, peauOf, VOILES, YEUX, type Teinte } from './personnalise'
 
 export const LW = 600, LH = 880
 const N = LW * LH
@@ -143,17 +143,35 @@ export function peauDe(p: Perso, look: Look): { de: Lab; vers: Lab } {
 }
 
 /** Passer la peau d'une couleur à une autre en gardant son relief et ses joues. `w` : combien c'est de la peau (0 à 255). */
-export function teindrePeau(d: Uint8ClampedArray, w: (k: number) => number, n: number, de: Lab, vers: Lab) {
+/** `d0` : l'image d'avant, quand autre chose a déjà été teint dans `d` (les cheveux) ; la peau n'ajoute que son écart. */
+export function teindrePeau(d: Uint8ClampedArray, w: (k: number) => number, n: number, de: Lab, vers: Lab, d0 = d) {
   const k = borne((vers[0] / de[0]) ** 0.75, 0.45, 1.35)
+  // sur une peau foncée, un relief clair ne devient pas gris : ses écarts de couleur suivent la vivacité de la nouvelle peau
+  const c = 0.85 * (vers[0] < de[0] ? borne(Math.hypot(vers[1], vers[2]) / Math.max(1, Math.hypot(de[1], de[2])), 0.45, 1) : 1)
+  const plus = borne((vers[0] - de[0]) / 18, 0, 1)
   for (let j = 0; j < n; j++) {
     const i = j * 4
     const f = d[i + 3] ? w(j) / 255 : 0
     if (f <= 0.01) continue
-    const [L, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
-    const [r, g, bl] = lab2rgb(vers[0] + (L - de[0]) * k, vers[1] + (a - de[1]) * 0.85, vers[2] + (b - de[2]) * 0.85)
-    d[i] += (r - d[i]) * f
-    d[i + 1] += (g - d[i + 1]) * f
-    d[i + 2] += (bl - d[i + 2]) * f
+    const p0 = d0[i], p1 = d0[i + 1], p2 = d0[i + 2]
+    const [L, a, b] = rgb2lab(p0, p1, p2)
+    let nL = vers[0] + (L - de[0]) * k
+    let nA = vers[1] + (a - de[1]) * c, nB = vers[2] + (b - de[2]) * c
+    // une peau claire tirée d'une peau foncée : ses reflets de laine devenaient des points blancs, et ses ombres (l'oreille, le
+    // cou) grises et presque noires. Une peau claire a des reflets discrets, et des ombres plus douces et chaudes
+    if (plus) {
+      const e = nL - vers[0], doux = e > 0 ? 7 * (1 - Math.exp(-e / 7)) : -58 * (1 - Math.exp(e / 58))
+      nL = vers[0] + e + (doux - e) * plus
+      if (nL < vers[0]) {
+        const s = borne(nL / vers[0], 0, 1) ** 0.2
+        nA += Math.max(0, vers[1] * s - nA) * plus
+        nB += Math.max(0, vers[2] * s - nB) * plus
+      }
+    }
+    const [r, g, bl] = lab2rgb(nL, nA, nB)
+    d[i] += (r - p0) * f
+    d[i + 1] += (g - p1) * f
+    d[i + 2] += (bl - p2) * f
   }
 }
 
@@ -416,7 +434,7 @@ function raccourcir(haut: Uint8ClampedArray, zone: (k: number) => number, y0: nu
 // ───────── le rendu ─────────
 
 /** À changer quand on refait les figurines, les habits ou le rendu : les images gardées sur l'appareil sont refaites. */
-const VERSION = '4'
+const VERSION = '5'
 const base = (p: Perso, s = '') => `./art/persos/hd/${p.id}${s}.webp`
 export const figurineHD = (p: Perso) => base(p)
 
@@ -479,10 +497,48 @@ function coloris(d: Uint8ClampedArray, m: Uint8ClampedArray, p: Perso, look: Loo
   const teinte = x && tete ? (p.c === 'voile' ? VOILES : CHEVEUX)[x - 1] : undefined
   const hT = teinte?.lab ?? null
   const eT = y && tete ? YEUX[y - 1]?.lab : null
-  if (de !== vers) teindrePeau(d, (k) => m[k * 4], N, de, vers)
-  const teints = hT && v.ha ? teindreCheveux(d, m, LW, LH, { vers: hT, ombre: teinte!.ombre, reflet: teinte!.reflet, racine: p.c === 'voile' ? 0.2 : teinte!.racine, yeux: [[v.e[0] * LW, v.e[1] * LH, v.e[4] * LW], [v.e[2] * LW, v.e[3] * LH, v.e[4] * LW]], lunettes: !!p.l, cheveux: v.ha, peau: vers, ySep: Math.round(((v.e[1] + v.e[3]) / 2) * LH + (v.e[2] - v.e[0]) * LW * 0.25), barbe: !!p.b, ech: 2 }) : null
+  // chacun se lit dans l'image d'origine : des cheveux teints sur une peau déjà changée prenaient l'ombre d'une joue pour des
+  // mèches, et la marquaient d'une ligne
+  const peau = de !== vers
+  const avant = peau || (hT && v.ha) ? d.slice() : null
+  const part = peau && hT ? new Float32Array(N) : undefined
+  const teints = hT && v.ha ? teindreCheveux(d, m, LW, LH, { vers: hT, ombre: teinte!.ombre, reflet: teinte!.reflet, racine: p.c === 'voile' ? 0.2 : teinte!.racine, yeux: [[v.e[0] * LW, v.e[1] * LH, v.e[4] * LW], [v.e[2] * LW, v.e[3] * LH, v.e[4] * LW]], lunettes: !!p.l, cheveux: v.ha, peau: de, part, ySep: Math.round(((v.e[1] + v.e[3]) / 2) * LH + (v.e[2] - v.e[0]) * LW * 0.25), barbe: !!p.b, ech: 2 }) : null
+  if (avant && peau) teindrePeau(d, part ? (k) => m[k * 4] * (1 - part[k]) : (k) => m[k * 4], N, de, vers, avant)
   if (hT && v.ha && teints && hT[0] > v.ha[0] + 6) ombrer(d, m, hT[0], fond, teints)
-  if (!hT && !eT) return
+  if (hT || eT) regard(d, m, p, hT, eT, teinte)
+  if (avant) {
+    if (peau && vers[0] < 45) sourcilsFonces(d, m, vers)
+    bordsDePeau(d, avant, m, LW, LH)
+  }
+}
+
+/** Sur une peau foncée, des sourcils plus clairs qu'elle ressortaient comme deux traits de craie : ils restent plus sombres. */
+function sourcilsFonces(d: Uint8ClampedArray, m: Uint8ClampedArray, peau: Lab) {
+  const haut = peau[0] * 0.66
+  // ceux d'un papi, gris ou blancs, vont avec ses cheveux : ils restent comme ils sont
+  let n0 = 0, l0 = 0, a0 = 0, b0 = 0
+  for (let i = 0; i < d.length; i += 4) {
+    if (m[i + 2] < 60 || m[i + 2] >= 110 || !d[i + 3]) continue
+    const [L, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
+    n0++; l0 += L; a0 += a; b0 += b
+  }
+  if (n0 && l0 / n0 > 50 && Math.hypot(a0, b0) / n0 < 19) return
+  for (let i = 0; i < d.length; i += 4) {
+    const z = m[i + 2]
+    if (z < 60 || z >= 110 || !d[i + 3]) continue
+    const [L, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
+    if (L <= haut) continue
+    const n = haut + Math.min(4, (L - haut) * 0.12)
+    const [r, g, bl] = lab2rgb(n, a * 0.8, b * 0.8)
+    d[i] = r
+    d[i + 1] = g
+    d[i + 2] = bl
+  }
+}
+
+/** Ses sourcils et ses iris. */
+function regard(d: Uint8ClampedArray, m: Uint8ClampedArray, p: Perso, hT: Lab | null, eT: Lab | null | undefined, teinte?: Teinte) {
+  const v = VISAGES[p.id]
   const oeil = eT ? irisDe(m) : null
   for (let k = 0; k < N; k++) {
     const i = k * 4, z = m[i + 2]

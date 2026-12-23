@@ -154,6 +154,8 @@ export type Teinture = {
   ySep: number
   /** la figurine a une barbe : la peau se voit au travers, plus loin du bord */
   barbe: boolean
+  /** où écrire, pour chaque pixel, sa part de cheveux teints (0 à 1) : la peau ne se teint que sur le reste */
+  part?: Float32Array
   /** l'échelle de l'image par rapport à la toile de 300 px (2 pour les figurines HD) : les distances suivent */
   ech?: number
 }
@@ -250,14 +252,53 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
     }
     return borne((1.3 - v) / 0.3, 0, 1)
   }
-  const fait = new Uint8Array(N)
-  for (let y = 0; y < H; y++) {
-    // d'une zone à l'autre en douceur (les cheveux longs passent la ligne sans couture)
+  // le mélange d'un pixel que le masque n'a pas donné aux cheveux : 0, une mèche ; 1, de la peau
+  const partDe = (k: number, l: number, a: number, b: number, z: { zA: number; zB: number; zp50: number; axA: number; axB: number; ax2: number }) => {
+    const { zA, zB, zp50, axA, axB, ax2 } = z
+    // loin de la peau, rien à démêler : c'est un bout de mèche si c'en est la couleur (le contour d'un chignon, une boucle)
+    const seule = m[k * 4] <= 128 && !presPeau[k]
+    const teint = ax2 > 100 ? borne(((a - zA) * axA + (b - zB) * axB) / ax2, 0, 1) : 1
+    const clair = borne((l - zp50) / (sL - zp50 || 1), 0, 1)
+    // de la peau dans l'ombre des cheveux est plus sombre, mais garde sa couleur : ce n'est pas un brin
+    const v0 = long2(zA, zB)
+    // (une mèche dans l'ombre est plus terne, dans la même teinte)
+    const meche = long2(a - zA, b - zB) < 15 || (v0 >= 12 && Math.abs((a * zB - b * zA) / v0) < 7 && (a * zA + b * zB) / v0 > 2 && (a * zA + b * zB) / v0 < v0 + 8)
+    if (seule) return meche ? 0 : 1
+    const part = Math.abs(sL - zp50) > 16 ? clair * 0.65 + (ax2 > 100 ? teint : clair) * 0.35 : teint
+    // une oreille dans l'ombre est aussi sombre qu'une mèche, mais sa teinte reste celle de la peau
+    return m[k * 4] > 128 && ax2 > 100 ? Math.max(part, borne((teint - 0.3) / 0.35, 0, 1)) : part
+  }
+  // d'une zone à l'autre en douceur (les cheveux longs passent la ligne sans couture)
+  const ligne = (y: number) => {
     const wz = borne((y - (o.ySep - 6 * e)) / (12 * e), 0, 1)
-    const zp10 = haut.p10 + (bas.p10 - haut.p10) * wz, zp50 = haut.p50 + (bas.p50 - haut.p50) * wz, zp90 = haut.p90 + (bas.p90 - haut.p90) * wz
     const zA = haut.a + (bas.a - haut.a) * wz, zB = haut.b + (bas.b - haut.b) * wz
     const axA = sA - zA, axB = sB - zB
-    const ax2 = axA * axA + axB * axB
+    return { wz, zA, zB, axA, axB, ax2: axA * axA + axB * axB, zp50: haut.p50 + (bas.p50 - haut.p50) * wz }
+  }
+  // dans la peau, seule une moustache (ou la barbe, autour de la bouche) a des brins que le masque oublie. Ailleurs, le bord
+  // d'une joue ou une oreille dans l'ombre passaient pour des mèches et prenaient une bande de leur couleur : leur bord se
+  // mélange après coup (bordsDePeau)
+  const bouche = (x: number, y: number) => {
+    if (!o.barbe || !o.yeux?.length) return false
+    const [cx, cy, r] = o.yeux[0]
+    return y > cy + r * 1.1 && Math.abs(x - milieu) < Math.abs(cx - milieu) + r
+  }
+  const brins = chev.slice()
+  for (let y = by0; y <= by1; y++) {
+    const z = ligne(y)
+    for (let x = bx0; x <= bx1; x++) {
+      const k = y * W + x, i = k * 4
+      if (m[i] <= 128 || !presBrins[k] || chev[k] || d[i + 3] < 8 || !bouche(x, y)) continue
+      const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
+      if (partDe(k, l, a, b, z) < 0.35) brins[k] = 1
+    }
+  }
+  const contreBrins = autour(brins, W, H, e)
+  const fait = new Uint8Array(N)
+  for (let y = 0; y < H; y++) {
+    const z = ligne(y)
+    const { wz, zA, zB, axA, axB, ax2 } = z
+    const zp10 = haut.p10 + (bas.p10 - haut.p10) * wz, zp50 = haut.p50 + (bas.p50 - haut.p50) * wz, zp90 = haut.p90 + (bas.p90 - haut.p90) * wz
     const f50 = haut.f50 + (bas.f50 - haut.f50) * wz
     const monte = Math.max(3, haut.f96 + (bas.f96 - haut.f96) * wz - f50), descend = Math.max(3, f50 - haut.f4 - (bas.f4 - haut.f4) * wz)
     const det = Math.max(1.5, haut.det + (bas.det - haut.det) * wz)
@@ -279,17 +320,9 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
         if (long2(a - zA, b - zB) < 16) w = 0.9
       }
       let melange = -1
-      if (w < 0.5 && !frange && m[i + 2] < 5 && (m[i] > 128 ? presBrins[k] : presTrous[k])) {
+      if (w < 0.5 && !frange && m[i + 2] < 5 && (m[i] > 128 ? contreBrins[k] && bouche(x, y) : presTrous[k])) {
         const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
-        // loin de la peau, rien à démêler : c'est un bout de mèche si c'en est la couleur (le contour d'un chignon, une boucle)
-        const seule = m[i] <= 128 && !presPeau[k]
-        const teint = ax2 > 100 ? borne(((a - zA) * axA + (b - zB) * axB) / ax2, 0, 1) : 1
-        const clair = borne((l - zp50) / (sL - zp50 || 1), 0, 1)
-        // de la peau dans l'ombre des cheveux est plus sombre, mais garde sa couleur : ce n'est pas un brin
-        const v0 = long2(zA, zB)
-        // (une mèche dans l'ombre est plus terne, dans la même teinte)
-        const meche = long2(a - zA, b - zB) < 15 || (v0 >= 12 && Math.abs((a * zB - b * zA) / v0) < 7 && (a * zA + b * zB) / v0 > 2 && (a * zA + b * zB) / v0 < v0 + 8)
-        const part = seule ? (meche ? 0 : 1) : Math.abs(sL - zp50) > 16 ? clair * 0.65 + (ax2 > 100 ? teint : clair) * 0.35 : teint
+        const part = partDe(k, l, a, b, z)
         // des cheveux gris clair sur une peau claire se ressemblent trop : il faut en être bien plus sûr (la tempe d'un papi
         // prenait une bande de couleur)
         const oui = borne(((Math.abs(sL - zp50) < 30 ? 0.5 : 0.88) - part) / 0.16, 0, 1) * (1 - regard(x, y))
@@ -353,7 +386,121 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
       d[i + 1] = G
       d[i + 2] = Bl
       fait[k] = Math.round(w * 255)
+      if (o.part) o.part[k] = w * (1 - t)
     }
   }
   return fait
+}
+
+/**
+ * Le bord de la peau, quand elle ou les cheveux changent de couleur (Elisa, 23 déc. : un liseré orange autour du visage, des sourcils et des
+ * mains d'une figurine passée à la peau foncée). Sur ce bord, un pixel est un mélange : un peu de peau, un peu de cheveux
+ * (ou de manche, de sourcil…). Le masque le donnait tout entier à l'un des deux, et il gardait de l'ancienne peau. Ici on
+ * mesure sa part de peau dans l'image d'origine (`d0`), entre la peau et l'autre matière prises juste à côté, et on refait
+ * le même mélange avec leurs nouvelles couleurs (dans `d`, modifié sur place).
+ */
+export function bordsDePeau(d: Uint8ClampedArray, d0: Uint8ClampedArray, m: Uint8ClampedArray, W: number, H: number) {
+  const N = W * H, R = 5
+  const peau = new Uint8Array(N), autre = new Uint8Array(N), iris = new Uint8Array(N)
+  for (let k = 0; k < N; k++) {
+    const i = k * 4
+    if (d0[i + 3] < 40) continue
+    if (m[i + 2] > 230) iris[k] = 1
+    if (m[i] > 128) peau[k] = 1
+    else autre[k] = 1
+  }
+  const presAutre = autour(autre, W, H, 2), presPeau = autour(peau, W, H, 2)
+  const contrePeau = autour(peau, W, H, 1), oeil = autour(iris, W, H, 7)
+  // d'abord la part de peau de chaque pixel du bord, et les couleurs de ses deux matières ; ensuite seulement on écrit
+  const part = new Float32Array(N).fill(-1)
+  const ou: number[] = [], matieres: number[] = []
+  const f0 = [0, 0, 0], f1 = [0, 0, 0], g0 = [0, 0, 0], g1 = [0, 0, 0]
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x
+      if (!(peau[k] ? presAutre[k] : autre[k] && presPeau[k])) continue
+      let nf = 0, ng = 0, nm = 0, ns = 0
+      f0.fill(0); f1.fill(0); g0.fill(0); g1.fill(0)
+      const ya = Math.max(0, y - R), yb = Math.min(H - 1, y + R), xa = Math.max(0, x - R), xb = Math.min(W - 1, x + R)
+      // l'autre matière : sa moyenne juste à côté ; un trait trop fin (la bouche, un cil) : son pixel le plus loin de la peau
+      for (let v = ya; v <= yb; v++)
+        for (let u = xa; u <= xb; u++) {
+          const q = v * W + u, j = q * 4
+          const d2 = (u - x) * (u - x) + (v - y) * (v - y), p = 1 / (d2 + 1)
+          if (d2 <= 4 && (peau[q] || autre[q])) { ns++; nm += peau[q] }
+          if (peau[q]) {
+            if (presAutre[q]) continue
+            nf += p
+            for (let c = 0; c < 3; c++) { f0[c] += d0[j + c] * p; f1[c] += d[j + c] * p }
+          } else if (autre[q] && !contrePeau[q] && d0[j + 3] > 200) {
+            ng += p
+            for (let c = 0; c < 3; c++) { g0[c] += d0[j + c] * p; g1[c] += d[j + c] * p }
+          }
+        }
+      if (!nf) continue
+      for (let c = 0; c < 3; c++) { f0[c] /= nf; f1[c] /= nf }
+      // les candidats : la moyenne d'à côté, le pixel le plus loin de la peau, le plus clair (le blanc d'un œil)
+      let loin = -1, la = -1, lum = -1, clair = -1
+      for (let v = Math.max(0, y - 3); v <= Math.min(H - 1, y + 3); v++)
+        for (let u = Math.max(0, x - 3); u <= Math.min(W - 1, x + 3); u++) {
+          const q = v * W + u, j = q * 4
+          if (!autre[q]) continue
+          const e = (d0[j] - f0[0]) ** 2 + (d0[j + 1] - f0[1]) ** 2 + (d0[j + 2] - f0[2]) ** 2
+          if (e > loin) { loin = e; la = j }
+          const l = d0[j] + d0[j + 1] + d0[j + 2]
+          // (seulement s'il est vraiment blanc : un pixel déjà mêlé de peau ne dit rien de l'œil)
+          if (l > lum && l > 420 && Math.max(d0[j], d0[j + 1], d0[j + 2]) - Math.min(d0[j], d0[j + 1], d0[j + 2]) < l * 0.09) { lum = l; clair = j }
+        }
+      const i = k * 4
+      if (ng) for (let c = 0; c < 3; c++) { g0[c] /= ng; g1[c] /= ng }
+      if (la < 0 && !ng) continue
+      // le bon est celui dont le mélange avec la peau redonne le mieux ce pixel
+      let t = 0, n2 = 0, reste = 1e9
+      const b0 = [0, 0, 0], b1 = [0, 0, 0]
+      for (const c of [ng ? -2 : -1, la, clair]) {
+        if (c === -1) continue
+        const r0 = c < 0 ? g0[0] : d0[c], v0 = c < 0 ? g0[1] : d0[c + 1], u0 = c < 0 ? g0[2] : d0[c + 2]
+        const ex = f0[0] - r0, ey = f0[1] - v0, ez = f0[2] - u0
+        const m2 = ex * ex + ey * ey + ez * ez
+        const p = m2 ? borne(((d0[i] - r0) * ex + (d0[i + 1] - v0) * ey + (d0[i + 2] - u0) * ez) / m2, 0, 1) : 0
+        const e = long2(long2(d0[i] - r0 - p * ex, d0[i + 1] - v0 - p * ey), d0[i + 2] - u0 - p * ez) + (c < 0 ? 0 : c === la ? 5 : 9)
+        if (e >= reste) continue
+        reste = e; t = p; n2 = m2
+        b0[0] = r0; b0[1] = v0; b0[2] = u0
+        for (let q = 0; q < 3; q++) b1[q] = c < 0 ? g1[q] : d[c + q]
+      }
+      // ni l'un, ni l'autre, ni leur mélange (un bijou) : on n'y touche pas (autour d'un œil, un trait brun-orange n'en est pas un)
+      if (autre[k] && reste > (oeil[k] ? 90 : 46)) continue
+      // deux matières presque de la même couleur (des cheveux blonds contre une peau claire) : c'est le masque qui sait
+      const s = n2 / (n2 + 2600)
+      part[k] = t * s + (nm / ns) * (1 - s)
+      ou.push(k)
+      matieres.push(f0[0], f0[1], f0[2], f1[0], f1[1], f1[2], b0[0], b0[1], b0[2], b1[0], b1[1], b1[2])
+    }
+  for (let n = 0; n < ou.length; n++) {
+    const k = ou[n], i = k * 4, o = n * 12, x = k % W
+    // ni la peau ni ce qui la touche n'a changé (une manche, quand seuls les cheveux se teignent) : rien à refaire
+    let ecart = 0
+    for (let c = 0; c < 6; c++) ecart += Math.abs(matieres[o + c + (c < 3 ? 0 : 3)] - matieres[o + c + (c < 3 ? 3 : 6)])
+    if (ecart < 6) continue
+    // un bord est continu : un pixel tout seul ne décide pas contre ses voisins
+    let som = part[k] * 3, nb = 3
+    const serie: number[] = m[i + 1] > 128 || m[i] > 128 ? [] : [part[k]]
+    for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
+      const q = k + v * W + u
+      if ((!u && !v) || x + u < 0 || x + u >= W || q < 0 || q >= N) continue
+      if (part[q] >= 0) { som += part[q]; nb++; if (serie.length) serie.push(part[q]) }
+    }
+    if (serie.length) {
+      // l'œil, la bouche, un vêtement : rien n'y change que la peau qui s'y mêle, le dessin reste
+      const t = serie.sort((a, b) => a - b)[serie.length >> 1]
+      for (let c = 0; c < 3; c++) d[i + c] = d0[i + c] + t * (matieres[o + 3 + c] - matieres[o + c]) + (1 - t) * (matieres[o + 9 + c] - matieres[o + 6 + c])
+      continue
+    }
+    const t = som / nb
+    let relief = 0
+    for (let c = 0; c < 3; c++) relief += d0[i + c] - (matieres[o + 6 + c] + part[k] * (matieres[o + c] - matieres[o + 6 + c]))
+    relief = borne(relief / 3, -22, 22) * 0.4
+    for (let c = 0; c < 3; c++) d[i + c] = matieres[o + 9 + c] + t * (matieres[o + 3 + c] - matieres[o + 9 + c]) + relief
+  }
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { teindreCheveux, rgb2lab, lab2rgb, amplitude } = await loadTs('src/lib/teinture.ts')
+const { bordsDePeau, teindreCheveux, rgb2lab, lab2rgb, amplitude } = await loadTs('src/lib/teinture.ts')
 const { PERSOS, accPlace, accTop, menton } = await loadTs('src/lib/persos.ts')
 const { TENUES } = await loadTs('src/lib/tenues.ts')
 const { poseDe, porteDe, cleHabille, LW, LH } = await loadTs('src/lib/habille.ts')
@@ -183,4 +183,31 @@ test('un bout de mèche oublié par le masque prend la couleur, mais pas les sou
   teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], peau: [76, 12, 28], ySep: 30, barbe: false, yeux: [[24, 28, 2]] })
   assert.ok(rgb2lab(d[meche], d[meche + 1], d[meche + 2])[2] < -10, 'la mèche est bleue')
   assert.deepEqual([d[sourcil], d[sourcil + 1], d[sourcil + 2]], noir, 'le sourcil n’a pas bougé')
+})
+
+test('la peau change de couleur sans garder un liseré de l’ancienne (Elisa, 23 déc.) : le bord se mélange aux nouvelles couleurs', () => {
+  // une joue claire (à gauche) contre des cheveux bruns, avec un pixel moitié-moitié entre les deux
+  const W = 20, H = 12, d0 = new Uint8ClampedArray(W * H * 4), m = new Uint8ClampedArray(W * H * 4)
+  const peau = lab2rgb(78, 12, 28), brun = lab2rgb(18, 6, 10), foncee = lab2rgb(24, 13, 15), roux = lab2rgb(52, 34, 46)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4
+    for (let c = 0; c < 3; c++) d0[i + c] = x < 10 ? peau[c] : x === 10 ? (peau[c] + brun[c]) / 2 : brun[c]
+    d0[i + 3] = m[i + 3] = 255
+    if (x < 10) m[i] = 255
+    else m[i + 1] = 255
+  }
+  // la peau et les cheveux déjà passés à leurs couleurs : le pixel du milieu, rangé avec les cheveux, garde de l'ancienne joue
+  const d = d0.slice()
+  for (let k = 0; k < W * H; k++) {
+    const x = k % W
+    if (x === 10) continue
+    for (let c = 0; c < 3; c++) d[k * 4 + c] = x < 10 ? foncee[c] : roux[c]
+  }
+  bordsDePeau(d, d0, m, W, H)
+  const i = (6 * W + 10) * 4
+  for (let c = 0; c < 3; c++) {
+    const milieu = (foncee[c] + roux[c]) / 2
+    assert.ok(Math.abs(d[i + c] - milieu) < 26, `canal ${c} : ${d[i + c]} pour ${Math.round(milieu)}`)
+  }
+  assert.ok(d[i] < peau[0] - 60, 'plus rien de l’ancienne joue')
 })
