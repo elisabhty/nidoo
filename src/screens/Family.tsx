@@ -435,7 +435,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           {agendaPossible() && <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" value={lireSync(state.family.id, state.me.id) ? 'Activé' : undefined} onClick={() => setSheet('agenda')} />}
           <DirectRow />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets" hint="Ta famille sur l’écran d’accueil" onClick={() => setSheet('widgets')} />}
-          {siriPossible() && <Row icon={<Mic size={17} strokeWidth={2.4} />} tint="#C2569B" label="Dis Siri" hint="Ajouter aux courses en parlant" onClick={() => setSheet('siri')} />}
+          {siriPossible() && <Row icon={<Mic size={17} strokeWidth={2.4} />} tint="#C2569B" label="Dis Siri" hint="Ajouter en parlant, sans ouvrir Nidoo" onClick={() => setSheet('siri')} />}
         </GroupeReglages>
         {/* « Gestion du compte » ouvre une fenêtre : quitter la maison, supprimer son compte */}
         <GroupeReglages titre="Mon compte">

@@ -1,5 +1,6 @@
 // « Elle t'entend de loin » (Elisa, 23 déc. : l'explication de Siri « vraiment UX, animée, avec haptique, sur l'onboarding,
-// pour qu'il l'autorise »). Un moment de « La maison s'éveille » (Eveil.tsx) : trois choses flottent dans la nuit. On en
+// pour qu'il l'autorise »). Un moment de « La maison s'éveille » (Eveil.tsx) : trois choses flottent dans la nuit, une
+// course, un rendez-vous, un cadeau (« pareil pour le reste de l'application »). On en
 // touche une : la phrase à dire s'écrit mot à mot (chaque mot se sent dans la main et allume les fenêtres), puis la chose
 // tombe dans la maison, par la porte. Sans rien toucher, la première part toute seule : on a compris sans lire.
 import { Check } from 'lucide-react'
@@ -10,10 +11,13 @@ import { jouer, note } from '../lib/sons'
 
 type Point = { x: number; y: number }
 const CHOSES = [
-  { nom: 'Mangue', dit: 'une mangue' },
-  { nom: 'Lait', dit: 'du lait' },
-  { nom: 'Œufs', dit: 'six œufs' },
+  { nom: 'Mangue', art: null, dit: 'une mangue' },
+  { nom: 'Rendez-vous', art: 'picto-rdv', dit: 'un rendez-vous' },
+  { nom: 'Cadeau', art: 'picto-cadeau', dit: 'un cadeau' },
 ] as const
+/** L'image de ce qui flotte : l'icône d'un article, ou un pictogramme de l'appli. */
+const Image = ({ nom, art, taille }: { nom: string; art: string | null; taille: number }) =>
+  art ? <img src={`./art/${art}.webp`} alt="" draggable={false} style={{ width: taille, height: taille }} className="object-contain" /> : <IconeArticle nom={nom} taille={taille} />
 const PAR_MOT = 165
 const attendre = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 const calme = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -139,7 +143,7 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
           <button key={c.nom} type="button" className="es-chose" data-haptique="non" data-dite={(i === n && mot > 2) || undefined} data-vole={vole === i || undefined} data-dedans={(dedans.includes(i) && vole !== i) || undefined}
             aria-label={`« Dis Siri, ajoute ${c.dit} dans Nidoo »${dedans.includes(i) ? ', ajouté à la liste' : ''}`}
             onClick={() => { seul.current = false; if (vole === i) return; tap(); void dire(i) }}>
-            <span ref={(e) => { choses.current[i] = e }} className="es-tombe"><span><IconeArticle nom={c.nom} taille={46} /></span></span>
+            <span ref={(e) => { choses.current[i] = e }} className="es-tombe"><span><Image nom={c.nom} art={c.art} taille={46} /></span></span>
             <i aria-hidden="true"><Check /></i>
           </button>
         ))}
@@ -157,7 +161,7 @@ export const SiriEssai = () => (
 )
 
 /** Dit pour de vrai, et arrivé : la chose descend du ciel jusque dans la maison. */
-export function SiriArrive({ nom, porte, onPose }: { nom: string; porte: () => Point; onPose: (p: Point) => void }) {
+export function SiriArrive({ nom, art, ou, porte, onPose }: { nom: string; /** son image, si ce n'est pas une course */ art: string | null; /** « Dans l'agenda » */ ou: string; porte: () => Point; onPose: (p: Point) => void }) {
   const e = useRef<HTMLSpanElement>(null)
   const [dedans, setDedans] = useState(false)
   useEffect(() => {
@@ -180,11 +184,11 @@ export function SiriArrive({ nom, porte, onPose }: { nom: string; porte: () => P
     <div className="es es-arrive">
       {dedans ? (
         <div className="ev-avis es-liste" role="status">
-          <IconeArticle nom={nom} taille={38} />
-          <span><b>{nom}</b><small>Dans les courses de la maison</small></span>
+          <Image nom={nom} art={art} taille={38} />
+          <span><b>{nom}</b><small>{ou}</small></span>
           <i aria-hidden="true"><Check /></i>
         </div>
-      ) : <span ref={e} className="es-tombe" aria-hidden="true"><span><IconeArticle nom={nom} taille={92} /></span></span>}
+      ) : <span ref={e} className="es-tombe" aria-hidden="true"><span><Image nom={nom} art={art} taille={92} /></span></span>}
     </div>
   )
 }

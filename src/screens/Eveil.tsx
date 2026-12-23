@@ -17,6 +17,7 @@ import { MaisonNuit, type Maison } from '../components/maisonNuit'
 import { usePartager } from '../components/ouEst'
 import { Parcours, Titre, type Pied } from '../components/parcours'
 import { Switch } from '../components/ui'
+import { categorieDe } from '../lib/categories'
 import { devinerCategorie } from '../lib/categoriesTaches'
 import { Moteur, type CielPose } from '../lib/ciel/moteur'
 import { CIEL_DU_PAYS, direction } from '../lib/ciel/voute'
@@ -97,7 +98,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   const [loin, setLoin] = useState<Loin>('repos')
   const [accordSiri, setAccordSiri] = useState<'oui' | 'non' | 'demander' | null>(null)
   /** ce qui vient d'être dit à Siri pour de vrai, et qui est arrivé dans la liste */
-  const [venu, setVenu] = useState<string | null>(null)
+  const [venu, setVenu] = useState<{ nom: string; art: string | null; ou: string } | null>(null)
 
   // ───── le ciel ─────
   const [ciel, setCiel] = useState<Ciel>('repos')
@@ -299,8 +300,6 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   }
 
   // ═════ 2. de loin ═════
-  const items = useRef(state.items)
-  items.current = state.items
   const etatVu = useRef(state)
   etatVu.current = state
   const porte = () => maison.current?.porte() ?? { x: 0, y: 0 }
@@ -313,10 +312,14 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     let la = true
     void autorisationSiri().then((a) => { if (la) setAccordSiri(a) }, () => { if (la) setAccordSiri('non') })
     // dite pour de vrai pendant qu'on est là : elle arrive sous nos yeux (par le serveur, ou gardée dans l'iPhone)
-    const avant = new Set(items.current.map((i) => i.id))
+    const avant = new Set([...etatVu.current.items, ...etatVu.current.events].map((i) => i.id))
     const t = window.setInterval(() => {
-      const neuf = items.current.find((i) => i.kind === 'course' && i.created_by === moi.id && !avant.has(i.id))
-      if (neuf) return (window.clearInterval(t), setVenu(lireArticle(neuf.title).nom))
+      const { items, events } = etatVu.current
+      const i = items.find((x) => x.created_by === moi.id && !avant.has(x.id))
+      const e = events.find((x) => x.created_by === moi.id && !avant.has(x.id))
+      const neuf = i ? (i.kind === 'course' ? { nom: lireArticle(i.title).nom, art: null, ou: 'Dans les courses de la maison' } : { nom: i.title, art: 'picto-missions', ou: 'Dans les tâches de la maison' })
+        : e ? { nom: e.title, art: categorieDe(e.kind).art, ou: 'Dans l’agenda de la famille' } : null
+      if (neuf) return (window.clearInterval(t), setVenu(neuf))
       void ramasserSiri(api, etatVu.current).then((l) => (l.length ? reload() : undefined), () => undefined)
     }, 1300)
     return () => { la = false; window.clearInterval(t) }
@@ -483,10 +486,10 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       case 'gardee': return { cle: 'v-gardee', titre: 'Elle s’en souviendra', sous: dite ? `« ${dite.titre} »` : '' }
     }
     if (scene === 'siri') {
-      if (venu) return { cle: 'l-venu', titre: <><em>{venu}</em>, c’est noté</>, sous: 'Voilà, c’est aussi simple que ça.' }
+      if (venu) return { cle: 'l-venu', titre: <><em>{venu.nom}</em>, c’est noté</>, sous: 'Voilà, c’est aussi simple que ça.' }
       if (loin === 'oui') return { cle: 'l-oui', titre: 'Siri connaît ta maison', sous: 'Essaie tout de suite, à voix haute.' }
       if (loin === 'non') return { cle: 'l-non', titre: 'Pas de souci', sous: 'Tu peux changer d’avis dans les Réglages de l’iPhone.' }
-      return { cle: 'l', titre: seul ? 'Ta maison t’entend' : 'Elle t’entend de loin', sous: 'Les mains dans la farine ? Dis-\u2060le à Siri, sans ouvrir Nidoo.' }
+      return { cle: 'l', titre: seul ? 'Ta maison t’entend' : 'Elle t’entend de loin', sous: 'Une course, un rendez-vous, une envie\u00a0: dis-\u2060le à Siri, sans ouvrir Nidoo.' }
     }
     if (scene === 'position') {
       if (ciel === 'repos' || ciel === 'cherche') return { cle: 'c', titre: 'Et toi, tu es où ?', sous: 'Pour lever le vrai ciel au-dessus de ta maison, et te donner ta place sur la carte de la famille.' }
@@ -566,7 +569,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
             <p ref={parole} className="ev-lu" role="status">{compris ? <><Check aria-hidden="true" /> {compris}</> : ' '}</p>
           </div>
         )}
-        {scene === 'siri' && (venu ? <SiriArrive nom={venu} porte={porte} onPose={poser} /> : loin === 'oui' ? <SiriEssai /> : loin !== 'non' && <SiriCiel pause={loin === 'demande'} porte={porte} onMot={() => { souffle.current = Math.min(1, souffle.current + 0.42) }} onPose={poser} />)}
+        {scene === 'siri' && (venu ? <SiriArrive {...venu} porte={porte} onPose={poser} /> : loin === 'oui' ? <SiriEssai /> : loin !== 'non' && <SiriCiel pause={loin === 'demande'} porte={porte} onMot={() => { souffle.current = Math.min(1, souffle.current + 0.42) }} onPose={poser} />)}
         {scene === 'notifs' && (signe === 'repos' || signe === 'demande') && <Avis {...promis} quand="bientôt" fantome />}
         {scene === 'notifs' && signe === 'web' && <Avis titre={dite ? 'C’est noté' : `Coucou ${prenom}`} texte={dite ? dite.titre : 'Bienvenue chez toi.'} quand="maintenant" />}
         </div>
