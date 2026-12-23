@@ -17,7 +17,7 @@ let suivant = 0
 
 /** Le bouton 😀 et ses émojis ; session : l'identifiant de la partie (null : pas de partie, pas de réactions) ;
  *  onRecu : chaque réaction (la mienne comprise), pour la faire jaillir au-dessus du personnage de son auteur. */
-export function ReactionsJeu({ session, clair = false, onRecu, petit = false }: { session: string | null; clair?: boolean; onRecu?: (qui: string, emoji: string) => void; petit?: boolean }) {
+export function ReactionsJeu({ session, clair = false, onRecu, petit = false, versLeHaut = false }: { session: string | null; clair?: boolean; onRecu?: (qui: string, emoji: string) => void; petit?: boolean; /** en bas de l'écran : la rangée s'ouvre au-dessus du bouton */ versLeHaut?: boolean }) {
   const { state, api } = useHome()
   const moi = state.me
   const [ouvert, setOuvert] = useState(false)
@@ -74,7 +74,7 @@ export function ReactionsJeu({ session, clair = false, onRecu, petit = false }: 
         <SmilePlus size={petit ? 17 : 20} strokeWidth={2.4} />
       </button>
       {ouvert && (
-        <div role="group" aria-label="Réactions" className="reac-rangee absolute right-0 top-full z-30 mt-2 flex gap-0.5 rounded-full border-2 border-[#111] bg-white p-1 shadow-[2px_3px_0_#111]">
+        <div role="group" aria-label="Réactions" className={`reac-rangee absolute right-0 z-30 flex gap-0.5 rounded-full border-2 border-[#111] bg-white p-1 shadow-[2px_3px_0_#111] ${versLeHaut ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
           {REACTIONS.map((e) => (
             <button key={e} type="button" aria-label={`Réagir ${e}`} onClick={() => envoyer(e)} className="presse flex h-10 w-10 items-center justify-center rounded-full text-[24px] leading-none active:scale-90">
               {e}

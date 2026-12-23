@@ -23,7 +23,8 @@ import { CompteurEtoiles } from './stars'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
 import { TeteCompagnon } from './teteCompagnon'
-import { CarteFin, type Fin } from './carteFin'
+import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
+import { gainDeDuel, victoiresDuJour } from '../lib/gainDePartie'
 
 // Jouer ensemble : Puissance 4 et morpion, avec un proche de la famille (le memory photos est retiré : Elisa, 21 déc.).
 // Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
@@ -518,12 +519,14 @@ export const JEUX_CSS = `
 `
 
 /** Ce que dit la carte de fin d'un duel (Puissance 4, morpion) : vu par un joueur, ou par un proche qui regarde. */
-function finDeDuel(g: Game, me: string, members: Member[], frais = true): Fin {
+function finDeDuel(g: Game, me: string, members: Member[], gain: number | null): Fin {
   const joue = g.p1 === me || g.p2 === me
   const [a, b] = joue ? [me, g.p1 === me ? g.p2 : g.p1] : [g.p1, g.p2]
   const nomB = nameOf(members, b, me)
   const nomA = joue ? 'Toi' : nameOf(members, a, me)
-  const regle = g.kind === 'puissance4' ? 'quatre pions' : 'trois symboles'
+  const regle = g.kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'
+  // les étoiles sont pour la maison : le gagnant, le perdant et celui qui regarde lisent le même nombre
+  const etoiles = gain || undefined
   if (g.state.abandon) {
     const parti = g.winner === a ? nomB : joue ? 'Tu' : nomA
     return { issue: 'arret', titre: parti === 'Tu' ? 'Partie arrêtée' : `${parti} a arrêté la partie`, texte: parti === 'Tu' ? 'Tu as arrêté la partie avant la fin.' : g.winner === a && joue ? 'La victoire te revient.' : 'La partie s’est arrêtée avant la fin.' }
@@ -531,10 +534,10 @@ function finDeDuel(g: Game, me: string, members: Member[], frais = true): Fin {
   if (!g.winner) return { issue: 'egal', titre: 'Égalité !', texte: g.kind === 'puissance4' ? 'La grille est pleine, sans quatre pions alignés.' : 'Toutes les cases sont prises, sans alignement.' }
   if (!joue) {
     const nomG = g.winner === a ? nomA : nomB
-    return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: `${nomG} a aligné ${regle} en premier.` }
+    return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: `${regle} alignés en premier.`, etoiles }
   }
-  if (g.winner === a) return { issue: 'gagne', titre: 'Bravo, gagné !', texte: `${regle.charAt(0).toUpperCase()}${regle.slice(1)} alignés, bien joué !`, etoiles: frais ? 2 : undefined }
-  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: `${nomB} a aligné ${regle} juste avant toi.` }
+  if (g.winner === a) return { issue: 'gagne', titre: 'Bravo, gagné !', texte: `${regle} alignés, bien joué !`, etoiles, note: gain === 0 ? PLUS_D_ETOILES : undefined }
+  return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: `${regle} alignés. Bien joué quand même !`, etoiles }
 }
 
 function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose: () => void; onRematch: (k: GameKind, against?: string) => void; onOpen: (id: string) => void }) {
@@ -610,6 +613,9 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     }
   }
 
+  // la partie finie, les pastilles comptent les victoires du jour entre nous (« Victoire » et « Tu as gagné ! » répétaient
+  // la carte du bas)
+  const score = victoiresDuJour(state.games.map((x) => ({ ...x, joueurs: [x.p1, x.p2] })), { ...g, joueurs: [g.p1, g.p2] })
   const chip = (m: Member | undefined, side: 1 | 2) => {
     const turn = g.status === 'en_cours' && g.turn === m?.id
     const fini = g.status === 'fini'
@@ -622,11 +628,11 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sous font-semibold">{m ? (m.id === me.id ? 'Toi' : m.display_name) : 'Un proche'}</span>
           <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-mini text-brume">
-            {g.kind === 'morpion' ? (side === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color(side) }} />}
-            {absent ? 'Pas encore là' : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend'}
+            {g.kind === 'morpion' ? (side === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color(side) }} />}
+            {absent ? 'Pas encore là' : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? `Score : ${score[m?.id ?? ''] ?? 0}` : 'Attend'}
           </span>
         </span>
-        {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800]" fill="#FFD766" aria-hidden="true" />}
+        {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800] max-[350px]:hidden" fill="#FFD766" aria-hidden="true" />}
         {absent && m && <RelancerJoueur partie={g.id} nom={GAMES[g.kind].name} id={m.id} />}
       </div>
     )
@@ -645,7 +651,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       ) : null}</>}>
       <style>{JEUX_CSS}</style>
       <GamePresentation kind={g.kind}>
-        <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} extra={playing ? <ReactionsJeu session={g.id} /> : undefined} />
+        <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} extra={playing && !(g.status === 'fini' && carte) ? <ReactionsJeu session={g.id} /> : undefined} />
         <div className="game-players">
           {chip(p1, 1)}
           {chip(p2, 2)}
@@ -674,7 +680,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         </div>
 
         {g.status === 'fini' && carte && (
-          <CarteFin {...finDeDuel(g, me.id, members, !finiAuDebut.current)} revanche={playing ? { label: 'Revanche', onClick: () => void rematch(), disabled: busy } : undefined} />
+          <CarteFin {...finDeDuel(g, me.id, members, gainDeDuel(g, state.starLog))} revanche={playing ? { label: 'Revanche', onClick: () => void rematch(), disabled: busy } : undefined} reactions={<ReactionsJeu session={g.id} versLeHaut />} />
         )}
         {!playing && <p className="mx-8 mt-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>

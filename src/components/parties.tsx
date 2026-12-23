@@ -48,7 +48,8 @@ import { inviterDansSalle, RelancerJoueur, useSalle } from './salle'
 import { CompteurEtoiles } from './stars'
 import { TeteCompagnon } from './teteCompagnon'
 import { compagnonJeu } from '../lib/compagnonJeu'
-import { CarteFin, type Fin } from './carteFin'
+import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
+import { gainDePartie, victoiresDuJour } from '../lib/gainDePartie'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
 // Chaque partie a sa salle (salle.tsx) : on joue en même temps, on voit qui est là, on prévient d'un toucher
@@ -328,8 +329,11 @@ function AnneePicker({ value, onChange, max }: { value: number; onChange: (y: nu
 
 /** Ce que dit la carte de fin d'une partie (carteFin.tsx) : la tour, la bataille navale, Dessine et devine, Moitié-moitié ;
  *  vu par un joueur (moi d'abord), ou par un proche qui regarde. */
-function finDePartie(p: Partie, me: string, members: Member[], frais = true): Fin {
+function finDePartie(p: Partie, me: string, members: Member[], gain: number | null): Fin {
   const joue = p.players.includes(me)
+  // les étoiles sont pour la maison : tout le monde lit le même nombre, celui qui a perdu aussi
+  const etoiles = gain || undefined
+  const plein = gain === 0 ? PLUS_D_ETOILES : undefined
   const a = joue ? me : p.players[0]
   const b = p.players.find((x) => x !== a) ?? p.players[1] ?? a
   const nomB = nom(members, b, me)
@@ -350,20 +354,20 @@ function finDePartie(p: Partie, me: string, members: Member[], frais = true): Fi
   if (p.kind === 'tour') {
     const t = p.state as TourState
     const n = t.pieces.length
-    if (t.perdant === a && joue) return { issue: 'perdu', titre: `${nomB} a tenu bon !`, texte: 'Ta pièce a fait tomber la tour.' }
-    return { issue: 'gagne', titre: joue ? 'Bravo, tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${nom(members, t.perdant, me)} a fait tomber la tour${n > 1 ? `, après ${n} pièces` : ''}.`, etoiles: joue && frais ? 1 : undefined }
+    if (t.perdant === a && joue) return { issue: 'perdu', titre: `${nomB} a tenu bon !`, texte: 'Ta pièce a fait tomber la tour.', etoiles }
+    return { issue: 'gagne', titre: joue ? 'Bravo, tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${nom(members, t.perdant, me)} a fait tomber la tour${n > 1 ? `, après ${n} pièces` : ''}.`, etoiles, note: joue ? plein : undefined }
   }
   if (p.kind === 'bataille') {
-    if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Bravo, gagné !' : `${nomA} a gagné !`, texte: `Toute la flotte ${elideDe(nomB)} est au fond !`, etoiles: joue && frais ? 2 : undefined }
-    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? `${nomB} a coulé tes 4 bateaux avant toi.` : `Toute la flotte ${elideDe(nomA)} est au fond !` }
+    if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Bravo, gagné !' : `${nomA} a gagné !`, texte: `Toute la flotte ${elideDe(nomB)} est au fond !`, etoiles, note: joue ? plein : undefined }
+    return { issue: joue ? 'perdu' : 'gagne', titre: `${nomB} a gagné !`, texte: joue ? 'Tes 4 bateaux sont au fond. Bien joué quand même !' : `Toute la flotte ${elideDe(nomA)} est au fond !`, etoiles }
   }
   if (p.kind === 'dessin') {
     const d = p.state as DessinState
-    return { issue: 'ensemble', titre: d.trouves >= d.n ? 'Sans faute !' : d.trouves * 2 >= d.n ? 'Bien deviné !' : 'Partie terminée', texte: `${d.trouves} dessin${d.trouves > 1 ? 's' : ''} trouvé${d.trouves > 1 ? 's' : ''} sur ${d.n}, à deux.` }
+    return { issue: 'ensemble', titre: d.trouves >= d.n ? 'Sans faute !' : d.trouves * 2 >= d.n ? 'Bien deviné !' : 'Partie terminée', texte: `${d.trouves} dessin${d.trouves > 1 ? 's' : ''} trouvé${d.trouves > 1 ? 's' : ''} sur ${d.n}, à deux.`, etoiles }
   }
-  if (p.kind === 'moitie') return { issue: 'ensemble', titre: 'Chefs-d’œuvre terminés !', texte: 'Trois dessins à quatre mains, recollés.', etoiles: joue && frais ? 1 : undefined }
+  if (p.kind === 'moitie') return { issue: 'ensemble', titre: 'Chefs-d’œuvre terminés !', texte: 'Trois dessins à quatre mains, recollés.', etoiles, note: joue && gain === 0 ? 'Vous avez déjà gagné toutes vos étoiles de jeu pour aujourd’hui.' : undefined }
   const gagne = p.winner === a
-  return { issue: p.winner ? (gagne ? 'gagne' : 'perdu') : 'egal', titre: p.winner ? (gagne ? (joue ? 'Bravo, gagné !' : `${nomA} a gagné !`) : `${nomB} a gagné !`) : 'Partie terminée', etoiles: gagne && joue && frais ? 2 : undefined }
+  return { issue: p.winner ? (gagne ? 'gagne' : 'perdu') : 'egal', titre: p.winner ? (gagne ? (joue ? 'Bravo, gagné !' : `${nomA} a gagné !`) : `${nomB} a gagné !`) : 'Partie terminée', etoiles }
 }
 
 export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie: Partie; onClose: () => void; onOpen: (id: string) => void; onNouvelle: (k: PartieKind, avec: string[]) => void }) {
@@ -444,6 +448,9 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   const att = attendus(p)
   const deux = PARTIES[p.kind].max === 2
   const enCours = p.status === 'en_cours'
+  // dessiner ensemble : ni gagnant ni perdant, on ne parle ni de score ni de revanche
+  const aDeux = p.kind === 'dessin' || p.kind === 'moitie'
+  const score = victoiresDuJour(state.parties.map((x) => ({ ...x, joueurs: x.players, winner: x.winner ?? (x.kind === 'tour' && (x.state as TourState).perdant ? x.players.find((y) => y !== (x.state as TourState).perdant) ?? null : null) })), { ...p, joueurs: p.players })
   // la salle de la partie : qui est là en ce moment (salle.tsx)
   const { presents } = useSalle(playing && enCours ? p.id : null, autres)
   const finiAuDebut = useRef(p.status === 'fini')
@@ -478,7 +485,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" aria-label={deux ? 'Abandonner la partie' : 'Sortir de la partie'} className="jeu-barre-bouton w-10 justify-center" onClick={() => void arreter()}>{deux ? <Flag size={18} strokeWidth={2.6} /> : <LogOut size={18} strokeWidth={2.6} />}</button> : null}</>}>
       <style>{PARTIES_CSS}</style>
       <GamePresentation kind={p.kind}>
-        <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 ? <ReactionsJeu session={p.id} /> : undefined} />
+        <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 && !(p.status === 'fini' && carte) ? <ReactionsJeu session={p.id} /> : undefined} />
         <div className="game-players game-players-family">
           {p.players.map((x) => {
             const m = members.find((y) => y.id === x)
@@ -488,8 +495,10 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             const gagne = fini && !abandon && (p.kind === 'tour' ? (p.state as TourState).perdant !== x : p.winner === x)
             const la = presents.has(x)
             const enSalle = playing && enCours
+            // la partie finie : ce que la carte du bas ne dit pas (les victoires du jour entre nous, les mots de chacun)
+            const mots = p.kind === 'dessin' ? (p.state as DessinState).rondes.filter((r) => r.trouve && r.par !== x).length : 0
             const ligne = fini
-              ? gagne ? (p.kind === 'tour' ? 'A tenu bon' : 'Victoire') : abandon ? 'Partie arrêtée' : 'Bien joué'
+              ? aDeux ? (p.kind === 'dessin' && mots ? `${mots} mot${mots > 1 ? 's' : ''} trouvé${mots > 1 ? 's' : ''}` : abandon ? 'Partie arrêtée' : 'Bien joué') : `Score : ${score[x] ?? 0}`
               : x === me.id
                 ? doit ? 'À toi' : 'A joué'
                 : enSalle && !la ? 'Pas encore là' : doit ? (p.kind === 'moitie' ? 'Dessine…' : 'Réfléchit…') : 'A joué'
@@ -505,7 +514,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
                   {/* toujours sur une ligne : la pastille garde sa hauteur quand un joueur arrive ou repart */}
                   <span className="block truncate text-mini text-brume">{ligne}</span>
                 </span>
-                {gagne && p.kind !== 'tour' && <Crown size={16} className="shrink-0 text-[#D99A16]" fill="currentColor" aria-hidden />}
+                {gagne && p.kind !== 'tour' && <Crown size={16} className="shrink-0 text-[#D99A16] max-[350px]:hidden" fill="currentColor" aria-hidden />}
                 {/* pas encore là : on le relance d'un toucher, dans sa pastille (rien ne bouge au-dessus du plateau) */}
                 {enSalle && !la && x !== me.id ? (
                   <RelancerJoueur partie={p.id} nom={PARTIES[p.kind].name} id={x} />
@@ -539,7 +548,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
         </div>
 
         {p.status === 'fini' && carte && (
-          <CarteFin {...finDePartie(p, me.id, members, !finiAuDebut.current)} revanche={playing ? { label: deux ? 'Revanche' : 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
+          <CarteFin {...finDePartie(p, me.id, members, gainDePartie(p, state.starLog))} reactions={autres.some((x) => x !== PANDA) ? <ReactionsJeu session={p.id} versLeHaut /> : undefined} revanche={playing ? { label: deux && !aDeux ? 'Revanche' : 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
         )}
         {!playing && <p className="mx-8 mb-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>

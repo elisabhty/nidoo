@@ -7,11 +7,15 @@ import { tap } from '../lib/haptic'
 // posée sur le plateau : on voit toujours comment la partie s'est finie. Gagné, Panda tend l'étoile.
 
 export type IssueFin = 'gagne' | 'perdu' | 'egal' | 'ensemble' | 'arret'
-/** Ce que dit la carte : le titre, une phrase, et ce que gagne la maison. */
-export type Fin = { issue: IssueFin; titre: string; texte?: string; etoiles?: number }
+/** Ce que dit la carte : le titre, une phrase, ce que la maison a reçu (le même nombre chez tous les joueurs), et un mot en
+ *  petit quand il n'y a pas d'étoile alors qu'on en attend une. */
+export type Fin = { issue: IssueFin; titre: string; texte?: string; etoiles?: number; note?: string }
+
+/** Au-delà du plafond du jour, la maison ne reçoit plus rien : on le dit, au lieu d'annoncer des étoiles qui n'arrivent pas. */
+export const PLUS_D_ETOILES = 'Tu as déjà gagné toutes tes étoiles de jeu pour aujourd’hui.'
 
 /** Panda, un titre, une phrase, les étoiles gagnées ; en dessous, un seul bouton. */
-export function CartePanda({ gagne, titre, texte, etoiles, children }: { gagne: boolean; titre: ReactNode; texte?: string; etoiles?: number; children?: ReactNode }) {
+export function CartePanda({ gagne, titre, texte, etoiles, note, children }: { gagne: boolean; titre: ReactNode; texte?: string; etoiles?: number; note?: string; children?: ReactNode }) {
   return (
     <div className="mot-carte anim-entre">
       <div className="flex items-center gap-3">
@@ -25,6 +29,7 @@ export function CartePanda({ gagne, titre, texte, etoiles, children }: { gagne: 
           {!!etoiles && (
             <p className="mot-carte-gain">+{etoiles} <img src="./art/picto-etoile.webp" alt={etoiles > 1 ? 'étoiles' : 'étoile'} className="h-[17px] w-[17px]" /> pour la maison</p>
           )}
+          {note && <p className="mt-1.5 text-mini font-semibold leading-snug text-teinte-fonce [text-wrap:balance]">{note}</p>}
         </div>
       </div>
       {children}
@@ -34,15 +39,23 @@ export function CartePanda({ gagne, titre, texte, etoiles, children }: { gagne: 
 
 /** La carte au bas d'un jeu : elle se fait sa place en douceur (le plateau remonte un peu), et reste en vue si la page est
  *  plus longue que l'écran. */
-export function CarteFin({ issue, titre, texte, etoiles, revanche }: Fin & { /** rejouer ; sans, on regarde la partie d'un proche */ revanche?: { label: string; onClick: () => void; disabled?: boolean } }) {
+export function CarteFin({ issue, titre, texte, etoiles, note, revanche, reactions }: Fin & {
+  /** rejouer ; sans, on regarde la partie d'un proche */
+  revanche?: { label: string; onClick: () => void; disabled?: boolean }
+  /** le bouton des réactions, à côté : le bandeau du haut, où il était, se replie (la carte dit déjà qui a gagné) */
+  reactions?: ReactNode
+}) {
   return (
     <div className="fin-place">
       <div className="min-h-0">
-        <CartePanda gagne={issue === 'gagne' || issue === 'ensemble'} titre={titre} texte={texte} etoiles={etoiles}>
+        <CartePanda gagne={issue === 'gagne' || issue === 'ensemble'} titre={titre} texte={texte} etoiles={etoiles} note={note}>
           {revanche && (
-            <button type="button" disabled={revanche.disabled} onClick={() => (tap(), revanche.onClick())} className="presse ios-primary btn-fondu mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-4 text-sous font-bold text-white disabled:opacity-60">
-              <RotateCcw size={18} strokeWidth={2.4} aria-hidden="true" /> {revanche.label}
-            </button>
+            <div className="mt-3 flex items-center gap-2.5">
+              <button type="button" disabled={revanche.disabled} onClick={() => (tap(), revanche.onClick())} className="presse ios-primary btn-fondu flex min-h-[46px] min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sous font-bold text-white disabled:opacity-60">
+                <RotateCcw size={18} strokeWidth={2.4} aria-hidden="true" /> {revanche.label}
+              </button>
+              {reactions}
+            </div>
           )}
         </CartePanda>
       </div>
