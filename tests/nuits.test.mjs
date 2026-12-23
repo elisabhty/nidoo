@@ -95,3 +95,86 @@ test('les mots : heures et durées', () => {
   assert.equal(N.ilYA(le(10, 1, 40).toISOString(), le(10, 3)), 'il y a 1 h 20')
   assert.deepEqual(N.genresPour('mixte'), ['tetee', 'biberon', 'couche', 'calin'])
 })
+
+const reveil = (id, qui, at, kind = 'tetee', cote = 'g') => ({ id, family_id: 'f', bebe_id: 'lou', member_id: qui, kind, cote, at: at.toISOString() })
+const net = ({ parents, debut, releve, fin, premier, ref, repas, allaite }) => ({ parents, debut, releve, fin, premier, ref, repas, allaite })
+const change = (id, par, at, avant, apres) => ({ id, bebe_id: 'lou', par, at: at.toISOString(), avant: net(avant), apres: net(apres) })
+
+test('les nuits d’un bébé ne sont que pour ses deux parents (24 déc.)', () => {
+  const tout = { reglages: [base], reveils: [reveil('a', 'paul', le(9, 23))], changements: [change('c', 'paul', le(9, 20), base, { ...base, releve: 180 })] }
+  for (const parent of ['elisa', 'paul']) {
+    const n = N.pourMoi(tout, parent)
+    assert.deepEqual([n.reglages.length, n.reveils.length, n.changements.length], [1, 1, 1])
+  }
+  for (const autre of ['tom', 'mamie']) {
+    const n = N.pourMoi(tout, autre)
+    assert.deepEqual([n.reglages.length, n.reveils.length, n.changements.length], [0, 0, 0])
+    assert.deepEqual(n.prises, ['lou'], 'on sait seulement que c’est déjà réglé')
+  }
+  assert.deepEqual(N.pourMoi({ reglages: [], reveils: [], prises: ['lou'] }, 'tom').prises, ['lou'])
+})
+
+test('des heures changées en pleine nuit attendent le lendemain, et la nuit d’avant garde les siennes', () => {
+  const apres = { ...base, debut: 20 * 60, releve: 60, fin: 6 * 60 }
+  const c = [change('c', 'elisa', le(10, 3), base, apres)]
+  // la nuit en cours (commencée à 21 h, changée à 3 h) : elle finit toujours à 7 h
+  assert.equal(N.reglageDuMoment(apres, c, le(10, 3, 5)).fin, 7 * 60)
+  assert.equal(N.etatNuit(N.reglageDuMoment(apres, c, le(10, 6, 30)), le(10, 6, 30)).enCours, true)
+  // le soir suivant : les nouvelles
+  assert.equal(N.reglageDuMoment(apres, c, le(10, 20, 30)).debut, 20 * 60)
+  assert.equal(N.reglageDeLaNuit(apres, c, '2026-12-09').debut, 21 * 60)
+  assert.equal(N.reglageDeLaNuit(apres, c, '2026-12-10').debut, 20 * 60)
+  // changées dans la journée : elles valent dès ce soir
+  assert.equal(N.reglageDuMoment(apres, [change('c', 'elisa', le(9, 15), base, apres)], le(9, 20, 30)).debut, 20 * 60)
+  // deux changements la même nuit : ce sont les heures du début qui comptent
+  const encore = { ...apres, fin: 8 * 60 }
+  assert.equal(N.reglageDuMoment(encore, [change('d', 'paul', le(10, 4), apres, encore), ...c], le(10, 4, 30)).fin, 7 * 60)
+  // sans trace (l'ancienne base) : les réglages tels quels
+  assert.equal(N.reglageDuMoment(base, [], le(10, 3)), base)
+})
+
+test('une nuit trop courte pour deux gardes de 3 h n’est jamais acceptée', () => {
+  assert.equal(N.nuitPossible({ debut: 23 * 60 + 30, fin: 5 * 60 }), false)
+  assert.equal(N.nuitPossible({ debut: 23 * 60, fin: 5 * 60 }), true)
+  for (const debut of N.DEBUTS) for (const fin of N.FINS) {
+    const r = N.ajuster({ ...base, debut, fin })
+    const { premier, second } = N.blocs(r)
+    assert.ok(Math.min(premier, second) >= N.GARDE_MIN, `${N.heure(debut)} – ${N.heure(fin)}`)
+  }
+})
+
+test('un parent a quitté la maison : on le voit, et un autre prend sa place partout', () => {
+  assert.deepEqual(N.parentsPartis(base, [{ id: 'elisa' }, { id: 'lou' }]), ['paul'])
+  assert.deepEqual(N.parentsPartis(base, [{ id: 'elisa' }, { id: 'paul' }]), [])
+  const r = N.remplacer(base, 'paul', 'mamie')
+  assert.deepEqual([r.parents, r.premier, r.allaite, r.releve], [['elisa', 'mamie'], 'mamie', 'elisa', base.releve])
+  // celle qui allaitait est partie : on redemande, on ne devine pas
+  assert.equal(N.remplacer(base, 'elisa', 'mamie').allaite, null)
+})
+
+test('un réveil noté en retard se recule, jamais dans le futur ni trop loin', () => {
+  const now = le(10, 4)
+  assert.equal(N.decaler(le(10, 3, 50).toISOString(), -30, now), le(10, 3, 20).toISOString())
+  assert.equal(N.decaler(le(10, 3, 58).toISOString(), 5, now), now.toISOString())
+  assert.equal(N.decaler(le(9, 17).toISOString(), -120, now), le(9, 16).toISOString())
+})
+
+test('un parent en voyage voit les gardes à l’heure de la maison', () => {
+  const ici = N.fuseauDici()
+  const d = new Date(Date.UTC(2026, 11, 10, 2, 0))
+  assert.equal(N.aLHeureDe(d, ici), d)
+  assert.equal(N.aLHeureDe(d, null), d)
+  const tokyo = N.aLHeureDe(d, ici === 'Asia/Tokyo' ? 'Europe/Paris' : 'Asia/Tokyo')
+  assert.equal(tokyo.getHours(), ici === 'Asia/Tokyo' ? 3 : 11)
+  assert.equal(N.aLHeureDe(d, 'n’importe quoi'), d)
+})
+
+test('ce qui a changé se dit en mots', () => {
+  const nom = (id) => ({ elisa: 'toi', paul: 'Paul', mamie: 'Mamie' })[id]
+  const dit = (x) => N.direChangement({ avant: net(base), apres: net({ ...base, ...x }) }, nom)
+  assert.deepEqual(dit({ releve: 180 }), ['relève à 3 h (avant : 2 h)'])
+  assert.deepEqual(dit({ premier: 'elisa' }), ['le tour échangé'])
+  assert.deepEqual(dit({ parents: ['elisa', 'mamie'], premier: 'mamie' }), ['Mamie à la place de Paul'])
+  assert.deepEqual(dit({ repas: 'biberon', allaite: null }), ['au biberon'])
+  assert.deepEqual(dit({}), [])
+})

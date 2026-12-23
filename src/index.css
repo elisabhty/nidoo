@@ -2567,6 +2567,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 
 .nuit-doux { color: #B9B5DA; }
 .nuit-clair { color: #ECEAF7; }
+/* une heure notée par moi : elle se touche pour la corriger */
+.nuit-heure { padding-bottom: 1px; border-bottom: 1.5px dotted rgba(245, 194, 107, 0.7); }
 .nuit-ambre { color: #F5C26B; }
 .nuit-carte { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 22px; }
 .nuit-ligne { background: rgba(255, 255, 255, 0.06); transition: background-color 0.2s ease, transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1); }

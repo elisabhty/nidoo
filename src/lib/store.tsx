@@ -5,6 +5,7 @@ import { createLocalBackend } from './localBackend'
 import { createSupabaseBackend } from './supabaseBackend'
 import { retenirCompagnon } from './compagnonJeu'
 import type { Fournisseur } from './connexionRegles'
+import { rangerNuits } from './copieNuits'
 import type { Backend, Circle, FamilyState, MyRequest } from './types'
 import { errorText } from './util'
 
@@ -131,6 +132,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // de notification en haut », « pas de messages verts »)
     }
     setCircles((prev) => (pareil(prev, cs) ? prev : cs))
+    rangerNuits(cs)
     const wanted = current.current && cs.some((c) => c.family.id === current.current) ? current.current : (cs[0]?.family.id ?? null)
     current.current = wanted
     if (!wanted) {

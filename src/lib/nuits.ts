@@ -24,6 +24,8 @@ export type ReglageNuits = {
   repas: Repas
   /** qui allaite (au sein ou les deux) */
   allaite: string | null
+  /** où dort le bébé : ses heures se lisent dans ce fuseau, même quand un parent est loin (absent : celui du téléphone) */
+  fuseau?: string | null
 }
 
 export type Reveil = {
@@ -36,7 +38,32 @@ export type Reveil = {
   at: string
 }
 
-export type Nuits = { reglages: ReglageNuits[]; reveils: Reveil[] }
+/** Un changement des gardes : qui, quand, avant et après. C'est la base qui l'écrit, pas l'appli. */
+type Reglables = Pick<ReglageNuits, 'parents' | 'debut' | 'releve' | 'fin' | 'premier' | 'ref' | 'repas' | 'allaite'>
+export type Changement = { id: string; bebe_id: string; par: string | null; at: string; avant: Reglables; apres: Reglables }
+export type Nuits = {
+  reglages: ReglageNuits[]
+  reveils: Reveil[]
+  changements?: Changement[]
+  /** les bébés dont les nuits sont déjà partagées, même par d'autres que moi (on sait que c'est réglé, rien de plus) */
+  prises?: string[]
+  /** la base garde la trace des changements (supabase/migrations/20261224010000_nuits_parents.sql) */
+  trace?: boolean
+}
+
+/** Ce qui me regarde : les nuits que je partage. L'allaitement, le journal et les heures d'un bébé ne sont que pour ses
+ *  deux parents : ni un enfant avec son téléphone, ni un grand-parent, ni un invité ne les voit (la relecture de Muse, 24 déc.). */
+export function pourMoi(n: Nuits, moi: string): Nuits {
+  const reglages = n.reglages.filter((r) => r.parents.includes(moi))
+  const ici = new Set(reglages.map((r) => r.bebe_id))
+  return {
+    ...n,
+    reglages,
+    reveils: n.reveils.filter((x) => ici.has(x.bebe_id)),
+    changements: (n.changements ?? []).filter((x) => ici.has(x.bebe_id)),
+    prises: [...new Set([...(n.prises ?? []), ...n.reglages.map((r) => r.bebe_id)])],
+  }
+}
 
 /** Une garde dure au moins 3 h ; en dessous de 4 h d'affilée, le sommeil répare mal. */
 export const GARDE_MIN = 180
@@ -139,9 +166,65 @@ export function relevesPossibles(r: Pick<ReglageNuits, 'debut' | 'fin'>): number
 /** La relève au milieu de la nuit (à la demi-heure). */
 export const releveAuMilieu = (r: Pick<ReglageNuits, 'debut' | 'fin'>) => (r.debut + Math.round(longueur(r) / 2 / PAS) * PAS) % JOUR
 
+/** Une nuit assez longue pour deux gardes de 3 h : 23 h 30 – 5 h ne l'est pas. */
+export const nuitPossible = (r: Pick<ReglageNuits, 'debut' | 'fin'>) => longueur(r) >= 2 * GARDE_MIN
+
 /** Après un changement de début ou de fin : la relève reste possible, sinon elle revient au milieu. */
 export function ajuster<T extends Pick<ReglageNuits, 'debut' | 'fin' | 'releve'>>(r: T): T {
+  if (!nuitPossible(r)) r = { ...r, fin: (r.debut + 2 * GARDE_MIN) % JOUR }
   return relevesPossibles(r).includes(r.releve) ? r : { ...r, releve: releveAuMilieu(r) }
+}
+
+// ───── Un changement ne réécrit pas le passé ─────
+
+/** Les heures de la nuit `cle` : celles qui valaient quand elle a commencé. Changées à 3 h du matin, elles ne bougent pas
+ *  la garde de celui qui dort : elles valent à partir du soir suivant ; et la nuit dernière garde les siennes. */
+export function reglageDeLaNuit(r: ReglageNuits, changements: readonly Changement[], cle: string): ReglageNuits {
+  let v = r
+  for (const c of changements.filter((x) => x.bebe_id === r.bebe_id).sort((a, b) => b.at.localeCompare(a.at))) {
+    if (Date.parse(c.at) <= aLaNuit(cle, c.avant.debut, 0).getTime()) break
+    v = { ...v, debut: c.avant.debut, releve: c.avant.releve, fin: c.avant.fin }
+  }
+  return v
+}
+/** Les réglages de maintenant : si une nuit est en cours, les heures avec lesquelles elle a commencé. */
+export function reglageDuMoment(r: ReglageNuits, changements: readonly Changement[], now: Date): ReglageNuits {
+  for (const jours of [0, 1]) {
+    const cle = cleDuJour(new Date(now.getFullYear(), now.getMonth(), now.getDate() - jours, 12))
+    const v = reglageDeLaNuit(r, changements, cle)
+    const n = nuitConcernee(v, now)
+    if (n.enCours && n.cle === cle) return v
+  }
+  return r
+}
+
+// ───── Loin l'un de l'autre ─────
+
+export const fuseauDici = () => {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null } catch { return null }
+}
+/** Le même instant, écrit à l'heure de là où dort le bébé : un parent en voyage voit les gardes à l'heure de la maison. */
+export function aLHeureDe(d: Date, fuseau: string | null | undefined): Date {
+  if (!fuseau || fuseau === fuseauDici()) return d
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: fuseau, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(d).map((x) => [x.type, Number(x.value)]))
+    return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, d.getMilliseconds())
+  } catch {
+    return d
+  }
+}
+
+// ───── Un parent est parti ─────
+
+/** Ceux qui partageaient ces nuits et ne sont plus dans la maison. */
+export const parentsPartis = (r: Pick<ReglageNuits, 'parents'>, membres: readonly { id: string }[]) => r.parents.filter((p) => !membres.some((m) => m.id === p))
+
+/** L'autre parent change : le nouveau prend sa place partout (qui commence, qui allaite). */
+export function remplacer(r: ReglageNuits, ancien: string, nouveau: string): ReglageNuits {
+  if (ancien === nouveau) return r
+  const m = (id: string) => (id === ancien ? nouveau : id)
+  // (qui allaitait n'est plus là : on le redemande, on ne le devine pas)
+  return { ...r, parents: r.parents.map(m), premier: m(r.premier), allaite: r.allaite === ancien ? null : r.allaite }
 }
 
 /** Les réglages de départ : 21 h – 7 h, relève à 2 h (5 h chacun). Au sein, l'autre parent prend la première
@@ -155,7 +238,29 @@ export function reglageDeDepart(i: { family_id: string; bebe_id: string; parents
 /** Échanger cette nuit : l'autre commence, et on alterne de nouveau à partir d'elle. */
 export const echanger = (r: ReglageNuits, cle: string): ReglageNuits => ({ ...r, premier: autre(r, quiCommence(r, cle)), ref: cle })
 
+/** Ce qui a changé, en mots : « la relève à 3 h (avant : 2 h) ». */
+export function direChangement(c: Pick<Changement, 'avant' | 'apres'>, nom: (id: string) => string): string[] {
+  const { avant: a, apres: b } = c
+  const out: string[] = []
+  const de = (id: string) => (/^[aeiouyhàâéèêëîïôöûü]/i.test(id) ? `d’${id}` : `de ${id}`)
+  const partis = a.parents.filter((p) => !b.parents.includes(p)), venus = b.parents.filter((p) => !a.parents.includes(p))
+  if (venus.length) out.push(partis.length ? `${nom(venus[0])} à la place ${de(nom(partis[0]))}` : `avec ${nom(venus[0])}`)
+  if (a.debut !== b.debut) out.push(`début à ${heure(b.debut)} (avant : ${heure(a.debut)})`)
+  if (a.releve !== b.releve) out.push(`relève à ${heure(b.releve)} (avant : ${heure(a.releve)})`)
+  if (a.fin !== b.fin) out.push(`fin à ${heure(b.fin)} (avant : ${heure(a.fin)})`)
+  if (a.repas !== b.repas) out.push(b.repas === 'sein' ? 'au sein' : b.repas === 'biberon' ? 'au biberon' : 'sein et biberon')
+  if (!out.length && !venus.length && (a.premier !== b.premier || a.ref !== b.ref)) out.push('le tour échangé')
+  if (!out.length && a.allaite !== b.allaite) out.push('qui allaite')
+  return out
+}
+
 // ───── Les réveils ─────
+
+/** Noté en retard : on recule l'heure, de 12 h au plus, et jamais dans le futur. */
+export function decaler(at: string, minutes: number, now: Date): string {
+  const t = Date.parse(at) + minutes * 60000
+  return new Date(Math.min(now.getTime(), Math.max(now.getTime() - 12 * 3600000, t))).toISOString()
+}
 
 const parDate = (a: Reveil, b: Reveil) => b.at.localeCompare(a.at)
 /** Les réveils notés pour ce bébé entre deux moments, du plus récent au plus ancien. */

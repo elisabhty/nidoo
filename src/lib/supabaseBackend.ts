@@ -15,7 +15,7 @@ import type { PrefsCuisine } from './cuisine'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
-import type { ReglageNuits, Reveil } from './nuits'
+import type { Changement, ReglageNuits, Reveil } from './nuits'
 import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
@@ -103,6 +103,8 @@ const versAssignesBase = (pour: string | readonly string[] | null | undefined) =
 const tableAbsente = (e: { code?: string; message: string }) => /PGRST205|42P01/.test(e.code ?? '') || /schema cache|does not exist/i.test(e.message)
 const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST204/.test(e.code ?? '') || /column .* does not exist/i.test(e.message)
 const fonctionAbsente = (e: { code?: string; message: string }) => /PGRST202|42883/.test(e.code ?? '') || /could not find the function/i.test(e.message)
+/** La base garde la trace des gardes de nuit, et ne les montre qu'aux deux parents (null : on ne sait pas encore). */
+let nuitsEnTrace: boolean | null = null
 /** La base sait mettre des cœurs sur les réponses et laisser modifier la sienne (migration
  *  20261204090000_reponses_vivantes) : null tant qu'on ne sait pas ; on redemande toutes les quinze minutes. */
 let coeursEnBase: boolean | null = null
@@ -634,16 +636,24 @@ export function createSupabaseBackend(): Backend {
     // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────
     async nuits(fid) {
       const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
-      const [r, v] = await Promise.all([
-        sb.from('nuits').select('bebe_id, family_id, parents, debut, releve, fin, premier, ref, repas, allaite').eq('family_id', fid),
+      // (la base d'avant 20261224010000_nuits_parents.sql ne connaît ni la trace, ni « déjà prises » : on s'en passe)
+      const neuve = nuitsEnTrace !== false
+      const [r, v, p, c] = await Promise.all([
+        sb.from('nuits').select('*').eq('family_id', fid),
         sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at').eq('family_id', fid).gte('at', depuis).order('at', { ascending: false }).limit(400),
+        neuve ? sb.rpc('nuits_prises', { p_family: fid }) : null,
+        neuve ? sb.from('nuit_changements').select('id, bebe_id, par, at, avant, apres').eq('family_id', fid).order('at', { ascending: false }).limit(30) : null,
       ])
       if (r.error && tableAbsente(r.error)) return null
       if (r.error || v.error) throw new Error(r.error?.message ?? v.error?.message)
-      return { reglages: (r.data ?? []) as ReglageNuits[], reveils: (v.data ?? []) as Reveil[] }
+      if (p?.error && !fonctionAbsente(p.error)) throw new Error(p.error.message)
+      if (p) nuitsEnTrace = !p.error
+      const reglages = ((r.data ?? []) as (ReglageNuits & { updated_at?: string })[]).map(({ updated_at: _, ...x }) => x)
+      return { reglages, reveils: (v.data ?? []) as Reveil[], prises: (p?.data ?? []) as string[], changements: (c?.data ?? []) as Changement[], trace: !!nuitsEnTrace }
     },
     async reglerNuits(fid, r) {
-      const { error } = await sb.from('nuits').upsert({ ...r, family_id: fid, updated_at: new Date().toISOString() }, { onConflict: 'bebe_id' })
+      const { fuseau, ...sans } = r
+      const { error } = await sb.from('nuits').upsert({ ...sans, ...(nuitsEnTrace ? { fuseau: fuseau ?? null } : {}), family_id: fid, updated_at: new Date().toISOString() }, { onConflict: 'bebe_id' })
       if (error) throw new Error(error.message)
     },
     async noterReveil(fid, r) {

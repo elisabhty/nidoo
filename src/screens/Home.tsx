@@ -39,7 +39,7 @@ import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { FeuilleDate, PileMaison } from '../components/pileMaison'
-import { de, estAdulte, estBebe, NuitsSheet, prenomBebe, resumeNuits, useMaintenant, useNuits } from '../components/nuits'
+import { de, estAdulte, estBebe, lireNuit, NuitsSheet, prenomBebe, resumeNuits, useMaintenant, useNuits } from '../components/nuits'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
@@ -599,10 +599,11 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
   return (
     <>
       {bebes.map((b) => {
-        const r = nuits?.reglages.find((x) => x.bebe_id === b.id)
-        // pas encore réglées : on le propose aux adultes, pas aux enfants
-        if (!r && !estAdulte(me)) return null
-        const s = resumeNuits(r, nuits?.reveils ?? [], me, members, now)
+        const n = lireNuit(nuits, b.id, now)
+        // les nuits d'un bébé ne sont que pour ses deux parents : déjà partagées par d'autres, rien ne s'affiche ; pas encore
+        // réglées, on le propose aux adultes (et à celui qui a ajouté le bébé), pas aux enfants
+        if (!n.r && (!nuits || nuits.prises?.includes(b.id) || !(estAdulte(me) || b.managed_by === me.id))) return null
+        const s = resumeNuits(n.r, n.reveils, me, members, n.now)
         return (
           <LigneMaison
             key={b.id}

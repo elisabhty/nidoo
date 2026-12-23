@@ -6,7 +6,7 @@ import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces }
 import { isoDe } from './moisGrille'
 import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
-import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
+import { etatNuit, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
@@ -1429,15 +1429,22 @@ export function createLocalBackend(): Backend {
     async nuits(fid) {
       const f = fam(fid)
       const n = f.nuits ?? { reglages: [], reveils: [] }
-      return { reglages: n.reglages.map((r) => ({ ...r, parents: [...r.parents] })), reveils: n.reveils.map((r) => ({ ...r })) }
+      // les mêmes règles que la base : ses deux parents, personne d'autre
+      return pourMoi({ reglages: n.reglages.map((r) => ({ ...r, parents: [...r.parents] })), reveils: n.reveils.map((r) => ({ ...r })), changements: [...(n.changements ?? [])], trace: true }, myId(f))
     },
     async reglerNuits(fid, r) {
       const f = fam(fid)
       const bebe = f.members.find((m) => m.id === r.bebe_id && m.user_id === null)
       const parents = r.parents.filter((p) => f.members.some((m) => m.id === p && m.user_id))
-      if (!bebe || parents.length !== 2 || parents[0] === parents[1] || !parents.includes(r.premier)) throw new Error('Non autorisé')
+      const ancien = f.nuits?.reglages.find((x) => x.bebe_id === r.bebe_id)
+      if (!bebe || parents.length !== 2 || parents[0] === parents[1] || !parents.includes(r.premier) || !parents.includes(myId(f)) || (ancien && !ancien.parents.includes(myId(f)))) throw new Error('Non autorisé')
       f.nuits ??= { reglages: [], reveils: [] }
-      const premiere = !f.nuits.reglages.some((x) => x.bebe_id === r.bebe_id)
+      const premiere = !ancien
+      if (ancien) {
+        const net = ({ parents, debut, releve, fin, premier, ref, repas, allaite }: typeof r) => ({ parents: [...parents], debut, releve, fin, premier, ref, repas, allaite })
+        const avant = net(ancien), apres = net(r)
+        if (JSON.stringify(avant) !== JSON.stringify(apres)) f.nuits.changements = [{ id: uid(), bebe_id: r.bebe_id, par: myId(f), at: new Date().toISOString(), avant, apres }, ...(f.nuits.changements ?? [])].slice(0, 30)
+      }
       f.nuits.reglages = [...f.nuits.reglages.filter((x) => x.bebe_id !== r.bebe_id), { ...r, family_id: fid }]
       if (premiere) {
         const now = new Date()
@@ -1461,7 +1468,8 @@ export function createLocalBackend(): Backend {
     },
     async noterReveil(fid, r) {
       const f = fam(fid)
-      if (r.member_id !== myId(f) || !f.members.some((m) => m.id === r.bebe_id && m.user_id === null)) throw new Error('Non autorisé')
+      const t = Date.parse(r.at) - Date.now()
+      if (r.member_id !== myId(f) || !f.nuits?.reglages.some((x) => x.bebe_id === r.bebe_id && x.parents.includes(r.member_id)) || t > 600000 || t < -36 * 3600000) throw new Error('Non autorisé')
       f.nuits ??= { reglages: [], reveils: [] }
       if (!f.nuits.reveils.some((x) => x.id === r.id)) f.nuits.reveils.push({ ...r, family_id: fid })
       save()
