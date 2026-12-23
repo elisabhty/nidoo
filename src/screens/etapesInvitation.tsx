@@ -101,12 +101,15 @@ export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueu
 /** La page de celui qui invite : sa maison dans l'enveloppe, et le code dessous. */
 export function PageEnvoi({ etat, code, maison, compagnon }: { etat: Extract<EtatPli, 'dedans' | 'partie' | 'posee'>; code: string; maison: HouseType; compagnon: { espece: string; nom: string } | null }) {
   const { copie, vague, copier } = useCopie(2200)
+  // envolée, puis « Inviter quelqu'un d'autre » : la maison, restée seule, rentre dans une nouvelle enveloppe
+  const dehors = useRef(false)
+  if (etat === 'posee') dehors.current = true
   return <>
     {etat === 'dedans'
       ? <Titre key="dedans" sous={code ? 'Ta maison est dans l’enveloppe. Envoie-⁠la à tes proches.' : 'Tu retrouveras ton invitation dans « Notre famille ».'}>Invite ta famille</Titre>
       : <Titre key="partie" sous="Dès qu’un proche l’ouvre, tu reçois sa demande. Tu choisis qui entre.">Invitation envoyée</Titre>}
     <div className="pc-scene">
-      <Enveloppe etat={etat}>
+      <Enveloppe etat={etat} rentre={dehors.current}>
         <IleNid type={maison}>{compagnon && <CompagnonIci muet espece={compagnon.espece} nom={compagnon.nom} />}</IleNid>
       </Enveloppe>
     </div>

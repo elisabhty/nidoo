@@ -152,6 +152,14 @@ export function confettis() {
   if (etoile) window.setTimeout(() => t({ particleCount: 12, spread: 100, startVelocity: 30, ticks: 140, scalar: 1.6, flat: true, shapes: [etoile], origin: { x: 0.5, y: 0.4 } }), 180)
 }
 
+/** On change de page pendant qu'ils tombent encore : ils s'effacent, ils ne pleuvent pas sur la suivante. */
+export function balayerConfettis() {
+  const c = toile, t = tir
+  if (!c?.animate || !t) return
+  const a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' })
+  a.onfinish = () => (t.reset(), a.cancel())
+}
+
 /** Des confettis discrets, en deux petites gerbes (l'arrivée d'un proche, Elisa, 21 déc.). */
 export function confettisDoux() {
   if (calme()) return

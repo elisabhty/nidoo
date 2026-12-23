@@ -18,7 +18,8 @@ export function Prenom({ nom, nommer, continuer, rejoint }: { nom: string; nomme
   const net = nom.trim()
   return (
     <>
-      <Titre sous={<>Quelques questions pour personnaliser ton expérience et préparer ton entrée dans la maison.<br />{rejoint ? 'La fenêtre encore éteinte, c’est la tienne. Tes réponses vont l’allumer.' : 'Ton nom s’écrit au-dessus de la porte.'}</>}>Comment ta famille t’appelle ?</Titre>
+      {/* (Elisa, 23 déc. : « quelques questions pour personnaliser ton expérience, rien de plus, c'est trop long ») */}
+      <Titre sous="Quelques questions pour personnaliser ton expérience.">Comment ta famille t’appelle ?</Titre>
       {/* la maison est dessous (components/scene.tsx) */}
       <div className="pc-scene" data-vue="" />
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (net) { champ.current?.blur(); continuer() } }}>

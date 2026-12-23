@@ -65,8 +65,11 @@
   .env[data-etat=sortie]:not([data-direct]) .env-lumiere { animation:env-lumiere 1.9s .34s ease-out both }
   .env[data-etat=sortie] .env-coeurs i img { animation:env-coeur .6s calc(1.75s + var(--i) * .19s) cubic-bezier(.2,1.5,.4,1) both,env-berce 3.1s calc(2.6s + var(--i) * .3s) ease-in-out infinite alternate }
   .env[data-direct] .env-coeurs i img { animation:env-berce 3.1s calc(var(--i) * .3s) ease-in-out infinite alternate }
-  .env[data-etat=dedans]:not([data-direct]) .env-pli { animation:env-arrive .8s .1s cubic-bezier(.2,.9,.3,1.12) both }
-  .env[data-etat=dedans]:not([data-direct]) .env-maison { animation:env-entre 1s .55s cubic-bezier(.4,0,.3,1) both }
+  /* l'enveloppe arrive avec la maison déjà dedans, puis la maison pointe son toit (avant, la maison arrivait seule, énorme,
+     et l'enveloppe lui passait devant : Elisa, 23 déc.) */
+  .env[data-etat=dedans]:not([data-direct],[data-rentre]) .env-maison { animation:env-pointe .8s .34s cubic-bezier(.2,.85,.3,1.14) both }
+  .env[data-etat=dedans][data-rentre] .env-pli { animation:env-arrive .8s .1s cubic-bezier(.2,.9,.3,1.12) both }
+  .env[data-etat=dedans][data-rentre] .env-maison { animation:env-entre 1s .55s cubic-bezier(.4,0,.3,1) both }
   .env[data-etat=partie] .env-sceau { animation:env-cachet .46s 1.02s cubic-bezier(.5,0,.6,1) both }
   .env[data-etat=partie] .env-pli { animation:env-envol 1.25s 1.66s cubic-bezier(.5,-.12,.75,.6) forwards }
   .env[data-etat=partie] .env-halo { opacity:0; transition:opacity .5s 1.9s }
@@ -92,6 +95,7 @@
 @keyframes env-coeur { from { opacity:0; transform:translateY(120%) scale(.2) } }
 @keyframes env-berce { to { translate:0 -13% } }
 @keyframes env-arrive { from { opacity:0; transform:translateY(58%) scale(.86) } }
+@keyframes env-pointe { from { transform:translateY(9%) scale(.5) } }
 @keyframes env-entre { from { transform:translateY(-6%) } }
 @keyframes env-cachet { 0% { opacity:0; transform:translateY(-16%) scale(1.75) } 55% { opacity:1 } 82% { opacity:1; transform:scale(.94) } 100% { opacity:1; transform:none } }
 @keyframes env-envol {

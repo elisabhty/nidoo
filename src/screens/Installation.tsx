@@ -8,34 +8,39 @@
 // Les quatre dernières pages (la voix, Siri, le ciel, le signe) sont une seule scène, « La maison s'éveille » (Eveil.tsx) : c'est
 // là que l'iPhone demande le micro, la position et les notifications.
 import {
-  Baby, Backpack, BookOpen, Briefcase, CalendarPlus, CalendarSync, Check, ChevronRight, GraduationCap, Heart, House, MapPin, Phone, Plus, School, Send,
-  Smartphone, Smile, Sun, UserRound, UserRoundPlus, Users, X,
+  Backpack, BookOpen, Briefcase, Cake, CalendarPlus, CalendarSync, Check, ChevronRight, GraduationCap, Heart, House, MapPin, Phone, Plus, School, Send,
+  Smartphone, Smile, Sun, UserRoundPlus, Users, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { elideDe } from '../lib/elision'
+import { Character } from '../components/Character'
 import { AgendaTelephoneSheet } from '../components/agendaTelephone'
 import { aDesCours, AjoutCoursSheet, DemanderCours, enfantsDe, useCours } from '../components/cours'
 import { ReponsesCuisine } from '../components/cuisinePrefs'
 import { GarderEnvieSheet } from '../components/boiteEnvies'
 import { Parcours, Titre, type Pied } from '../components/parcours'
 import { Personnalisation } from '../components/personnalisation'
-import { estGrand, nouveauGrand, nouvelEleve, PetitSheet, petitDe } from '../components/petit'
+import { MonAnniversaireSheet } from '../components/monAnniversaire'
+import { PersonnageSheet } from '../components/monPersonnage'
+import { MaisonSheet } from '../components/notreMaison'
+import { estGrand, nouveauGrand, PetitSheet, petitDe } from '../components/petit'
 import { EventSheet } from '../components/sheets'
-import { Avatar, Btn, Sheet } from '../components/ui'
+import { Avatar, Btn, confirmer, Sheet } from '../components/ui'
 import { ContactsUrgenceSheet, repertoire } from '../components/urgences'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { ecrireContacts, enregistrerContact, lireContacts, manqueContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { ALLERGENES, REGIMES_MAISON, useCuisine, type PrefsCuisine } from '../lib/cuisine'
-import { petille } from '../lib/fete'
+import { coeurs, petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import {
-  aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, monEmploiDuTemps, pagesDe, pageVoisine, pourcentage, resumeInstallation, suspendreInstallation, telephoneParDefaut,
+  aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, monEmploiDuTemps, pagesDe, pageVoisine, pourcentage, prochesAOrganiser, resumeInstallation, suspendreInstallation, telephoneParDefaut,
   type Attendu, type Installation as Donnees, type Journee, type Niveau, type Page,
 } from '../lib/installation'
-import { encodeLook, lookOf, randomLook } from '../lib/look'
+import { AGE_SCALE, encodeLook, lookOf, randomLook } from '../lib/look'
 import { reponseNotifications } from '../lib/notifications'
+import { jourMois, monAnniversaire } from '../lib/naissance'
 import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
 import { PERSOS, persoOf } from '../lib/persos'
 import { siriPossible, vuIdeeSiri } from '../lib/siri'
@@ -99,6 +104,39 @@ const Puce = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   <button type="button" aria-pressed={on} onClick={() => (select(), onClick())} className={`presse btn-fondu choix-pop min-h-11 rounded-full px-4 text-sous font-semibold ${couleurPuce(on, true)}`}>{children}</button>
 )
 
+// ───────── Ceux qui vivent là, debout ─────────
+
+/** Quelqu'un de la maison, debout et en entier (Elisa, 23 déc. : « bien voir le bébé debout »). La taille suit l'âge. */
+function Debout({ avatar, id, haut, silhouette = false }: { avatar: string; id?: string; haut: number; /** il arrivera avec son téléphone : son ombre l'attend */ silhouette?: boolean }) {
+  const look = lookOf(avatar, id)
+  const h = Math.round(haut * AGE_SCALE[look.a])
+  return (
+    <span className="pc-debout-corps" data-ombre={silhouette || undefined} style={{ height: h, width: Math.round(h * 300 / 440) }}>
+      <Character look={look} className="block h-full w-full" />
+    </span>
+  )
+}
+
+type Ajoutable = Age | 'grand'
+/** Qui on peut ajouter ici : quatre petites cartes, toutes visibles sans défiler. */
+const AJOUTS: { k: Ajoutable; perso: string; titre: string; detail: string }[] = [
+  { k: 'bebe', perso: 'b1', titre: 'Un bébé', detail: 'Jusqu’à 3 ans' },
+  { k: 'enfant', perso: 'fi1', titre: 'Un enfant', detail: 'Maternelle, primaire' },
+  { k: 'ado', perso: 'ga2', titre: 'Un ado', detail: 'Collège, lycée' },
+  { k: 'grand', perso: 'gm1', titre: 'Un adulte', detail: 'Sans téléphone' },
+]
+const Ajouts = ({ onAjouter }: { onAjouter: (k: Ajoutable) => void }) => (
+  <div className="pc-ajouts" role="group" aria-label="Ajouter quelqu’un">
+    {AJOUTS.map((a) => (
+      <button key={a.k} type="button" onClick={() => (tap(), onAjouter(a.k))}>
+        <img src={`./art/persos/${a.perso}.webp`} alt="" draggable={false} />
+        <span className="min-w-0 flex-1"><b>{a.titre}</b><small>{a.detail}</small></span>
+        <Plus aria-hidden="true" />
+      </button>
+    ))}
+  </div>
+)
+
 // ───────── Ajouter un enfant ─────────
 
 type Age = 'bebe' | 'enfant' | 'ado'
@@ -144,6 +182,8 @@ function EnfantSheet({ age, onClose, onAjoute, onAttendu }: { age: Age; onClose:
   return (
     <Sheet title={age === 'bebe' ? 'Un bébé' : age === 'enfant' ? 'Un enfant' : 'Un ado'} onClose={onClose}
       footer={<Btn disabled={envoi} manque={nom ? null : 'son prénom'} onClick={() => void ajouter()}>{envoi ? 'Un instant…' : nom ? `Ajouter ${nom}` : 'Ajouter'}</Btn>}>
+      {/* le voilà, debout ; il change sous les yeux quand on en choisit un autre */}
+      {!telephone && <div className="pc-podium" aria-hidden="true"><i className="pc-ombre" /><span key={perso.id} className="pc-perso"><Debout avatar={avatarDe(perso.id)} haut={age === 'bebe' ? 224 : 182} /></span></div>}
       <label className="mb-1.5 block px-1 text-sous font-semibold" htmlFor="enfant-prenom">Son prénom</label>
       <input id="enfant-prenom" className="champ w-full" maxLength={24} autoComplete="off" autoCapitalize="words" enterKeyHint="done" placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur() }} />
@@ -171,8 +211,8 @@ function EnfantSheet({ age, onClose, onAjoute, onAttendu }: { age: Age; onClose:
           <div className="no-bar -mx-5 flex gap-2.5 overflow-x-auto px-5 py-1.5" role="radiogroup" aria-label="Son personnage">
             {choisies.map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={p.id === perso.id} aria-label={`${p.g === 'fille' ? 'Fille' : p.g === 'garcon' ? 'Garçon' : 'Bébé'}, ${p.label.toLowerCase()}`} onClick={() => (select(), setFigurine(p.id))}
-                className={`presse choix-pop shrink-0 rounded-full p-[3px] transition-shadow duration-200 ${p.id === perso.id ? 'shadow-[0_0_0_3px_var(--color-teinte)]' : ''}`}>
-                <Avatar m={{ avatar: avatarDe(p.id), color: 'lavande' }} size={58} />
+                className="pc-choix-perso presse choix-pop">
+                <Debout avatar={avatarDe(p.id)} haut={p.g === 'bebe' ? 116 : 96} />
               </button>
             ))}
           </div>
@@ -210,7 +250,8 @@ function PaysSheet({ pays, onChoisir, onClose }: { pays: Pays; onChoisir: (p: Pa
 
 type Feuille =
   | { k: 'enfant'; age: Age } | { k: 'modifier'; m: Member } | { k: 'cours'; m: Member; mode: 'type' | 'menu' } | { k: 'pays' } | { k: 'contacts' }
-  | { k: 'envie' } | { k: 'evenement' } | { k: 'agenda' } | { k: 'grand' }
+  | { k: 'envie' } | { k: 'evenement' } | { k: 'agenda' } | { k: 'grand' } | { k: 'ajouter' }
+  /** ses réponses d'avant, à revoir */ | { k: 'reponses' } | { k: 'perso' } | { k: 'anniversaire' } | { k: 'maison' }
 
 // les mots d'Elisa (19 déc.) : six réponses, sans phrase dessous ; « Je m'occupe d'un ou plusieurs enfants » dit qui
 // tient les horaires des enfants
@@ -233,7 +274,7 @@ const JOURNEES_ENFANT: { key: Journee; icone: ReactNode; label: string; aide?: s
 ]
 
 export default function Installation({ onFini, nid = false, aLaSuite = false }: { /** juste après la création : le ciel est déjà là, pas de fondu */ aLaSuite?: boolean; /** Panda ouvre la porte juste après (« Découvrir mon nid ») */ nid?: boolean; /** termine : l'écran se retire ; `fini` : il ne reviendra pas */ onFini: () => void }) {
-  const { state, api, toast, reload } = useHome()
+  const { state, api, run, toast, reload } = useHome()
   const fid = state.family.id
   const moi = state.me
   const [d, setD] = useState<Donnees>(() => ({ ...(lireInstallation(fid) ?? installationVide('cree')), ...(lireJournees(moi.id).length ? { journees: lireJournees(moi.id) } : {}) }))
@@ -242,6 +283,8 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   // à la fin, avec ce qu'on a réglé
   const [phase, setPhase] = useState<'depart' | 'questions' | 'fin'>(() => (d.commence ? 'questions' : 'depart'))
   const [pret, setPret] = useState(false)
+  // les personnages de « Qui vit avec toi ? » : là dès que la page arrive
+  useEffect(() => { for (const x of ['gi4', 'b1', 'fa4', ...AJOUTS.map((a) => a.perso)]) new Image().src = `./art/persos/${x}.webp` }, [])
   // l'affiche du film qui suit : prête avant qu'on y arrive
   useEffect(() => { if (nid && phase === 'fin') new Image().src = './video/nid-porte.jpg' }, [nid, phase])
   const [arrive, setArrive] = useState(false)
@@ -280,10 +323,18 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const enfantsMaison = petits.filter((m) => enfantsFigurines.includes(m) && m.id !== moi.id && aUnPlanning(d.niveaux[m.id]))
   const comptesEnfants = enfantsFigurines.filter((m) => m.user_id && m.id !== moi.id)
   const sesEnfants = !jeSuisEnfant && (d.journees.includes('enfants') || (!d.journees.length && d.role === 'cree' && enfantsMaison.length + comptesEnfants.length + attendus.length > 0))
-  const aRemplir = [...(pourMoi ? [moi] : []), ...(sesEnfants ? enfantsMaison : [])]
+  const aRemplir = [...(pourMoi ? [moi] : []), ...prochesAOrganiser({ role: d.role, moi: moi.id, enfant: jeSuisEnfant, sesEnfants, enfants: enfantsMaison, sansTelephone })]
   const leursComptes = sesEnfants ? comptesEnfants : []
-  const attendusIci = sesEnfants ? attendus : []
-  const [nouvelEnfant, setNouvelEnfant] = useState(false)
+  const attendusIci = sesEnfants || d.role === 'cree' ? attendus : []
+  const horairesDe = (m: Member) => (lookOf(m.avatar, m.id).a === 3 ? 'Crèche, nounou…' : estGrand(m) ? 'Rendez-vous, aides…' : 'École, activités…')
+  /** Ajouté par erreur : on le retire, après confirmation. */
+  const retirer = async (m: Member) => {
+    tap()
+    if (!(await confirmer({ title: `Retirer ${m.display_name} ?`, message: 'Tu pourras l’ajouter à nouveau quand tu veux.', confirm: 'Retirer', destructive: true }))) return
+    if (await run((a) => a.removeMember(m.id))) fermer()
+  }
+  const peutRetirer = (m: Member) => !m.user_id && (moi.role === 'responsable' || m.managed_by === moi.id)
+  const ajouter = (k: Ajoutable) => setFeuille(k === 'grand' ? { k: 'grand' } : { k: 'enfant', age: k })
   const rempli = (m: Member) => !!donnees && (aDesCours(donnees, m.id) || donnees.enfants.some((e) => e.member_id === m.id && !!e.ical_nom))
 
   // la cuisine : déjà remplie quand on est entré (une autre personne de la maison l'a fait) : pas reposée
@@ -298,7 +349,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
 
   // l'ordre se fixe en arrivant sur la page : cocher ne fait pas bouger les lignes sous le doigt
   const reponsesJournees = useMemo(() => (jeSuisEnfant ? JOURNEES_ENFANT : journeesDans([...(persoOf(lookOf(moi.avatar, moi.id)).s ? ['retraite' as const] : []), ...(d.journees.includes('enfants') ? ['enfants' as const] : [])])), [d.page, jeSuisEnfant]) // eslint-disable-line react-hooks/exhaustive-deps
-  const pages = pagesDe({ role: d.role, enfant: jeSuisEnfant, plannings: pourMoi || sesEnfants, cuisineFaite: cuisineFaite === true, siri: siriPossible() })
+  const pages = pagesDe({ role: d.role, enfant: jeSuisEnfant, plannings: aRemplir.length + leursComptes.length + attendusIci.length > 0 || sesEnfants, cuisineFaite: cuisineFaite === true, siri: siriPossible() })
   const page = pages.includes(d.page) ? d.page : pageVoisine(pages, d.page, 1) ?? 'debut'
   const rang = pages.indexOf(page)
 
@@ -344,7 +395,6 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
 
   // la page change : on la voit du haut (son titre est lu par VoiceOver : components/parcours.tsx)
   const corps = useRef<HTMLDivElement>(null)
-  useEffect(() => { corps.current?.scrollTo({ top: 0 }) }, [page, phase])
 
   const aller = (s: 1 | -1) => {
     const suite = pageVoisine(pages, page, s)
@@ -358,8 +408,10 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
         void Promise.race([Promise.allSettled([ecritures.current, reload()]), attendre]).then(() => setPret(true))
         return
       }
-      suspendreInstallation(fid)
-      return onFini()
+      // la première question : la flèche ramène à la page d'avant, elle ne fait plus entrer dans la maison (Elisa, 23 déc.)
+      tap()
+      setSens(-1)
+      return setPhase('depart')
     }
     tap()
     setSens(s)
@@ -417,14 +469,22 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
 
   if (phase === 'depart') {
     const cuisineAFaire = pages.includes('gouts')
+    const revoir = () => (tap(), setFeuille({ k: 'reponses' }))
     return (
-      <Parcours {...commun} liste etape="depart" pas={depart} part={pourcentage(d.role, pages.length, 0) / 100} retour={plusTardTout} retourLabel="Finir plus tard" retourIcone={<X aria-hidden="true" />}
-        pied={{ label: 'C’est parti', go: () => (tap(), changer((x) => ({ ...x, commence: true })), setPhase('questions')) }}>
-        <Personnalisation moi={moi} jusqua={pourcentage(d.role, pages.length, 0)} duree={1900} onFini={() => select()}
+      <Parcours {...commun} liste etape="depart" sens={sens === 1 ? 'suite' : 'retour'} pas={depart} part={pourcentage(d.role, pages.length, 0) / 100}
+        // on peut remettre à plus tard, mais on le dit : une croix en haut faisait entrer sans prévenir (Elisa, 23 déc.)
+        pied={{ label: 'C’est parti', go: () => (tap(), setSens(1), changer((x) => ({ ...x, commence: true })), setPhase('questions')), second: { label: 'Entrer, et finir plus tard', go: plusTardTout } }}
+        feuilles={<>
+          {feuille?.k === 'reponses' && <ReponsesSheet cree={d.role === 'cree'} onClose={fermer} onOuvrir={(k) => setFeuille({ k })} />}
+          {feuille?.k === 'perso' && <PersonnageSheet onClose={fermer} />}
+          {feuille?.k === 'anniversaire' && <MonAnniversaireSheet onClose={fermer} />}
+          {feuille?.k === 'maison' && <MaisonSheet onClose={fermer} />}
+        </>}>
+        <Personnalisation moi={moi} jusqua={pourcentage(d.role, pages.length, 0)} duree={sens === 1 ? 1900 : 700} onFini={() => select()}
           titre="On personnalise ton expérience" sous="Le début est fait. Quelques questions courtes, et Nidoo vous ressemblera."
           lignes={[
-            { texte: 'Ton profil et ton personnage', fait: true },
-            ...(d.role === 'cree' ? [{ texte: 'Ta maison', fait: true }, { texte: 'Ta famille et les emplois du temps', fait: false }] : [{ texte: jeSuisEnfant ? 'Ton emploi du temps' : 'Tes journées', fait: false }]),
+            { texte: d.role === 'cree' ? 'Ton profil et ta maison' : 'Ton profil et ton personnage', fait: true, modifier: revoir },
+            ...(d.role === 'cree' ? [{ texte: 'Ta famille et les emplois du temps', fait: false }] : [{ texte: jeSuisEnfant ? 'Ton emploi du temps' : 'Tes journées', fait: false }]),
             ...(cuisineAFaire ? [{ texte: 'Vos repas et vos allergies', fait: false }] : []),
             { texte: 'Ta maison, qui s’éveille', fait: false },
           ]} />
@@ -462,15 +522,24 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   const image = IMAGES[page]
   return (
     <Parcours {...commun} liste etape={page} pas={depart + rang + 1} part={pourcentage(d.role, pages.length, rang) / 100} partTexte={`Question ${rang + 1} sur ${pages.length}`} sens={sens === 1 ? 'suite' : 'retour'}
-      retour={() => aller(-1)} retourLabel={rang <= 0 ? 'Finir plus tard' : 'Question précédente'} retourIcone={rang <= 0 ? <X aria-hidden="true" /> : undefined} pied={pied}
+      retour={() => aller(-1)} retourLabel={rang <= 0 ? 'Retour' : 'Question précédente'} pied={pied}
       feuilles={<>
         {feuille?.k === 'enfant' && (
-          <EnfantSheet age={feuille.age} onClose={fermer} onAttendu={(a) => changer((x) => ({ ...x, attendus: [...x.attendus, a] }))} onAjoute={(prenom, niveau) => setAClasser((l) => [...l, { prenom, niveau }])} />
+          <EnfantSheet age={feuille.age} onClose={fermer} onAttendu={(a) => changer((x) => ({ ...x, attendus: [...x.attendus, a] }))} onAjoute={(prenom, niveau) => {
+            setAClasser((l) => [...l, { prenom, niveau }])
+            // un enfant ajouté depuis « Chacun son rythme » : c'est qu'on s'en occupe, sa ligne vient se mettre au-dessus
+            if (page === 'plannings' && !d.journees.includes('enfants')) changer((x) => { const y = { ...x, journees: [...x.journees, 'enfants' as const] }; garderJournees(moi.id, y.journees); return y })
+          }} />
         )}
-        {feuille?.k === 'modifier' && <PetitSheet depart={petitDe(feuille.m)} onClose={fermer} />}
+        {feuille?.k === 'ajouter' && (
+          <Sheet title="Ajouter quelqu’un" onClose={fermer}>
+            <p className="-mt-1 mb-3 text-center text-sous text-brume">Ceux qui n’ont pas de téléphone. Les autres arriveront avec ton invitation.</p>
+            <Ajouts onAjouter={ajouter} />
+          </Sheet>
+        )}
+        {feuille?.k === 'modifier' && <PetitSheet depart={petitDe(feuille.m)} onClose={fermer} onRetirer={peutRetirer(feuille.m) ? () => void retirer(feuille.m) : undefined} />}
         {feuille?.k === 'cours' && <AjoutCoursSheet enfant0={feuille.m.id} mode0={feuille.mode} onClose={fermer} />}
         {feuille?.k === 'grand' && <PetitSheet depart={nouveauGrand()} onClose={fermer} />}
-        {nouvelEnfant && <PetitSheet depart={nouvelEleve()} onClose={() => setNouvelEnfant(false)} />}
         {feuille?.k === 'contacts' && <ContactsUrgenceSheet onClose={fermer} onChange={() => setContacts(lireContacts())} />}
         {feuille?.k === 'envie' && <GarderEnvieSheet onClose={fermer} onGarde={() => setFaits((x) => ({ ...x, envie: 'Elle est dans la Wishlist' }))} />}
         {feuille?.k === 'evenement' && <EventSheet onClose={fermer} />}
@@ -480,38 +549,12 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
         {page === 'plannings' && jeSuisEnfant ? 'Ton emploi du temps' : TITRES[page].titre}
       </Titre>
       {page === 'famille'
-        ? <div className="pc-scene" data-dessin aria-hidden="true"><div className="pc-trio"><i className="pc-halo" />{['gi4', 'b1', 'fa4'].map((x) => <img key={x} src={`./art/persos/${x}.webp`} alt="" draggable={false} />)}</div></div>
+        ? sansTelephone.length + attendus.length > 0 ? <Gens moi={moi} proches={sansTelephone} attendus={attendus} niveaux={d.niveaux} onOuvrir={(m) => (tap(), setFeuille({ k: 'modifier', m }))} peutRetirer={peutRetirer} onRetirer={(m) => void retirer(m)}
+            onRetirerAttendu={(a) => (select(), changer((x) => ({ ...x, attendus: x.attendus.filter((y) => y.id !== a.id) })))} /> : <div className="pc-scene" data-dessin aria-hidden="true"><div className="pc-trio"><i className="pc-halo" />{['gi4', 'b1', 'fa4'].map((x) => <img key={x} src={`./art/persos/${x}.webp`} alt="" draggable={false} />)}</div></div>
         : image && <div className="pc-scene" data-dessin aria-hidden="true"><span className="pc-dessin"><i className="pc-halo" /><img src={`./art/${image}.webp`} alt="" draggable={false} /></span></div>}
       <div className="pc-contenu">
 
-          {page === 'famille' && (
-            <div className="mt-6">
-              {sansTelephone.length + attendus.length > 0 && (
-                <div className="groupe mb-4 shadow-carte" aria-live="polite">
-                  {sansTelephone.map((m, i) => (
-                    <button key={m.id} type="button" onClick={() => (tap(), setFeuille({ k: 'modifier', m }))} className={`presse-ligne anim-pop flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left ${i < sansTelephone.length + attendus.length - 1 ? 'border-b border-trait' : ''}`}>
-                      <Avatar m={m} size={42} />
-                      <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{m.display_name}</span><span className="block text-note text-brume">{libelleNiveau(d.niveaux[m.id]) || 'Sans téléphone'}</span></span>
-                      <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />
-                    </button>
-                  ))}
-                  {attendus.map((a, i) => (
-                    <div key={a.id} className={`anim-pop flex min-h-[62px] items-center gap-3 pl-3.5 pr-1.5 ${i < attendus.length - 1 ? 'border-b border-trait' : ''}`}>
-                      <span aria-hidden="true" className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-neutre text-brume"><Smartphone size={20} strokeWidth={2.2} /></span>
-                      <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{a.prenom}</span><span className="block text-note text-brume">{libelleNiveau(a.niveau)} · arrivera avec son téléphone</span></span>
-                      <button type="button" aria-label={`Retirer ${a.prenom}`} onClick={() => (select(), changer((x) => ({ ...x, attendus: x.attendus.filter((y) => y.id !== a.id) })))} className="presse grid h-11 w-11 shrink-0 place-items-center text-pale"><X size={18} strokeWidth={2.5} /></button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="groupe shadow-carte">
-                <Ligne icone={<Baby />} titre="Un bébé" detail="Vous suivrez ses nuits à plusieurs" onClick={() => setFeuille({ k: 'enfant', age: 'bebe' })} />
-                <Ligne icone={<Smile />} titre="Un enfant" detail="Maternelle ou primaire" onClick={() => setFeuille({ k: 'enfant', age: 'enfant' })} />
-                <Ligne icone={<Backpack />} titre="Un ado" detail="Collège ou lycée" onClick={() => setFeuille({ k: 'enfant', age: 'ado' })} />
-                <Ligne icone={<UserRound />} titre="Un adulte" detail="Un parent, un grand-parent sans téléphone" onClick={() => setFeuille({ k: 'grand' })} dernier />
-              </div>
-            </div>
-          )}
+          {page === 'famille' && <Ajouts onAjouter={ajouter} />}
 
           {page === 'moi' && (
             <div className="mt-4 space-y-2" role="group" aria-label="Tes journées">
@@ -523,18 +566,18 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
           )}
 
           {page === 'plannings' && (
-            <div className="mt-6 space-y-3">
+            <div className="mt-5 space-y-2.5">
               {/* une ligne par emploi du temps proposé ; les façons d'importer viennent après « + Ajouter », selon la
                   personne (pas un mot de Pronote ici : Elisa, 19 déc.) */}
               {aRemplir.map((m) => {
                 const ok = rempli(m)
                 const mien = m.id === moi.id ? (jeSuisEnfant ? { titre: 'Mon emploi du temps', detail: 'Cours, activités, horaires…' } : monEmploiDuTemps(d.journees)) : null
                 return (
-                  <button key={m.id} type="button" onClick={() => (tap(), setFeuille({ k: 'cours', m, mode: 'menu' }))} className="presse flex min-h-[74px] w-full items-center gap-3 rounded-[20px] bg-carte px-3.5 py-3 text-left shadow-carte">
+                  <button key={m.id} type="button" onClick={() => (tap(), setFeuille({ k: 'cours', m, mode: 'menu' }))} aria-label={`${ok ? 'Revoir' : 'Ajouter'} ${mien ? mien.titre.toLowerCase() : `l’emploi du temps ${elideDe(m.display_name)}`}`} className="presse flex min-h-[70px] w-full items-center gap-3 rounded-[20px] bg-carte px-3.5 py-2.5 text-left shadow-carte">
                     <Avatar m={m} size={46} />
                     <span className="min-w-0 flex-1">
-                      <span className="block wrap-break-word text-corps font-bold leading-snug">{mien ? mien.titre : `L’emploi du temps ${elideDe(m.display_name)}`}</span>
-                      <span className={`block text-note leading-snug ${ok ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>{ok ? 'C’est rempli' : mien ? mien.detail : 'École, activités, horaires…'}</span>
+                      <span className="block wrap-break-word text-corps font-bold leading-snug">{mien ? mien.titre : m.display_name}</span>
+                      <span className={`block text-note leading-snug ${ok ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>{ok ? 'C’est rempli' : mien ? mien.detail : horairesDe(m)}</span>
                     </span>
                     {ok ? <span className="anim-pop grid h-8 w-8 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={17} strokeWidth={3} /></span>
                       // sur un petit iPhone, le + seul : le titre garde sa place
@@ -546,19 +589,15 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
                 <div key={m.id} className="rounded-[20px] bg-carte p-3.5 shadow-carte">
                   <div className="flex items-center gap-3">
                     <Avatar m={m} size={46} />
-                    <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-bold leading-snug">L’emploi du temps {elideDe(m.display_name)}</span><span className="block text-note leading-snug text-brume">{rempli(m) ? 'Il est là' : 'Le remplit depuis son téléphone'}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-bold leading-snug">{m.display_name}</span><span className="block text-note leading-snug text-brume">{rempli(m) ? 'Son emploi du temps est là' : 'Le remplit depuis son téléphone'}</span></span>
                   </div>
                   {!rempli(m) && <div className="mt-3"><DemanderCours eleve={m} /></div>}
                 </div>
               ))}
               {attendusIci.length > 0 && <Attendus attendus={attendusIci} />}
+              {/* on n'avait pas compris « Qui vit avec toi ? » : on peut encore ajouter quelqu'un ici */}
               {!jeSuisEnfant && (
-                <button type="button" onClick={() => {
-                  tap()
-                  // un enfant ajouté ici : c'est qu'on s'en occupe, sa ligne vient se mettre au-dessus
-                  if (!d.journees.includes('enfants')) changer((x) => { const y = { ...x, journees: [...x.journees, 'enfants' as const] }; garderJournees(moi.id, y.journees); return y })
-                  setNouvelEnfant(true)
-                }} className="presse flex min-h-[58px] w-full items-center gap-3 rounded-[20px] px-3.5 text-left text-corps font-semibold text-teinte-fonce shadow-[inset_0_0_0_1.5px_rgba(112,80,213,0.28)]">
+                <button type="button" onClick={() => (tap(), setFeuille({ k: 'ajouter' }))} className="presse flex min-h-[58px] w-full items-center gap-3 rounded-[20px] px-3.5 text-left text-corps font-semibold text-teinte-fonce shadow-[inset_0_0_0_1.5px_rgba(112,80,213,0.28)]">
                   <span aria-hidden="true" className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-teinte-doux"><Plus size={22} strokeWidth={2.6} /></span>
                   Ajouter un autre membre
                 </button>
@@ -615,6 +654,60 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
           )}
       </div>
     </Parcours>
+  )
+}
+
+/** La photo de famille : moi, et tous ceux qu'on vient d'ajouter, debout. On touche quelqu'un pour le changer ; sa croix le
+ *  retire (Elisa, 23 déc. : « pouvoir supprimer un personnage si on s'est trompé »). */
+function Gens({ moi, proches, attendus, niveaux, onOuvrir, peutRetirer, onRetirer, onRetirerAttendu }: {
+  moi: Member; proches: Member[]; attendus: Attendu[]; niveaux: Record<string, Niveau>
+  onOuvrir: (m: Member) => void; peutRetirer: (m: Member) => boolean; onRetirer: (m: Member) => void; onRetirerAttendu: (a: Attendu) => void
+}) {
+  const n = 1 + proches.length + attendus.length
+  // (un petit iPhone : plus petits, pour voir aussi de quoi en ajouter)
+  const haut = Math.round((n <= 3 ? 158 : n === 4 ? 128 : 104) * (window.innerHeight < 700 ? 0.78 : 1))
+  const zone = useRef<HTMLUListElement>(null)
+  // quelqu'un de plus : des cœurs au-dessus de lui
+  const avant = useRef(n)
+  useEffect(() => {
+    if (n > avant.current) { const l = zone.current?.querySelectorAll<HTMLElement>('.pc-debout'); if (l?.length) coeurs(l[l.length - 1], 6) }
+    avant.current = n
+  }, [n])
+  const note = (m: Member) => libelleNiveau(niveaux[m.id]) || (lookOf(m.avatar, m.id).a === 3 ? 'Bébé' : 'Sans téléphone')
+  return (
+    <ul ref={zone} className="pc-gens" data-n={Math.min(n, 5)} aria-live="polite">
+      <li><span className="pc-debout"><Debout avatar={moi.avatar} id={moi.user_id ?? moi.id} haut={haut} /><b>Toi</b></span></li>
+      {proches.map((m) => (
+        <li key={m.id} className="anim-pop">
+          <button type="button" className="pc-debout" aria-label={`Modifier ${m.display_name}`} onClick={() => onOuvrir(m)}>
+            <Debout avatar={m.avatar} id={m.id} haut={haut} /><b>{m.display_name}</b><small>{note(m)}</small>
+          </button>
+          {peutRetirer(m) && <button type="button" className="pc-retirer" aria-label={`Retirer ${m.display_name}`} onClick={() => onRetirer(m)}><X aria-hidden="true" /></button>}
+        </li>
+      ))}
+      {attendus.map((a) => (
+        <li key={a.id} className="anim-pop">
+          <span className="pc-debout"><Debout silhouette avatar={avatarDe(figurinesDe(a.niveau)[0].id)} haut={haut} /><b>{a.prenom}</b><small>{libelleNiveau(a.niveau)}, avec son téléphone</small></span>
+          <button type="button" className="pc-retirer" aria-label={`Retirer ${a.prenom}`} onClick={() => onRetirerAttendu(a)}><X aria-hidden="true" /></button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** « Tes réponses » : ce qu'on a dit pendant la création se revoit d'ici (Elisa, 23 déc. : « on ne peut pas revenir en
+ *  arrière pour changer ses réponses »). */
+function ReponsesSheet({ cree, onOuvrir, onClose }: { cree: boolean; onOuvrir: (k: 'perso' | 'anniversaire' | 'maison') => void; onClose: () => void }) {
+  const { state } = useHome()
+  const anniv = monAnniversaire(state.me, state.events)
+  return (
+    <Sheet title="Tes réponses" onClose={onClose}>
+      <div className="groupe bg-fond">
+        <Ligne icone={<Smile />} titre="Ton prénom et ton personnage" detail={state.me.display_name} onClick={() => onOuvrir('perso')} />
+        <Ligne icone={<Cake />} titre="Ton anniversaire" detail={anniv ? jourMois(anniv.mmjj) : 'Pas encore donné'} onClick={() => onOuvrir('anniversaire')} dernier={!cree} />
+        {cree && <Ligne icone={<House />} titre="Ta maison" detail={state.family.name} onClick={() => onOuvrir('maison')} dernier />}
+      </div>
+    </Sheet>
   )
 }
 

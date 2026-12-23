@@ -1787,7 +1787,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
   // le nom qui va de soi, d'après mes journées (on peut le changer)
   const [titre, setTitre] = useState(() => {
     const j = estMoi ? lireJournees(membre.id) : []
-    return j.includes('travail') ? 'Travail' : j.includes('reconversion') ? 'Formation' : j.includes('etudes') ? 'Cours' : ''
+    return j.includes('travail') ? 'Travail' : j.includes('reconversion') ? 'Formation' : j.includes('etudes') ? 'Cours' : lookOf(membre.avatar, membre.id).a === 3 ? 'Crèche' : ''
   })
   const [jours, setJours] = useState<number[]>([1, 2, 3, 4, 5])
   const [debut, setDebut] = useState('09:00')

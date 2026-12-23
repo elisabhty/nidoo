@@ -22,7 +22,7 @@ import type { Compte, Drawing, HouseType, Member, ReglagesNotifications } from '
 import { reglagesPushVisibles } from '../lib/push'
 import { AGES, lookOf } from '../lib/look'
 import { ago, errorText, familyLabel, isToday } from '../lib/util'
-import { HousePicker } from '../components/pickers'
+import { MaisonSheet } from '../components/notreMaison'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { MonNumeroSheet } from '../components/appeler'
@@ -80,11 +80,8 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   })
   const [dessin, setDessin] = useState<{ to: string | null } | null>(null)
   const [dessins, setDessins] = useState<Drawing | null>(null)
-  const [famName, setFamName] = useState(family.name)
-  const [houseType, setHouseType] = useState<HouseType>(family.house_type)
-  // « Notre maison » : enregistrer se voit (Elisa, 3 déc. : « il n'y a pas de micro-interaction ») — le bouton dit
-  // « Enregistré », la feuille redescend, puis la vignette de la maison fait un petit bond (et pétille si le style a changé)
-  const [enregMaison, setEnregMaison] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
+  // « Notre maison » (components/notreMaison.tsx) : enregistrer se voit (Elisa, 3 déc. : « il n'y a pas de
+  // micro-interaction ») — le bouton dit « Enregistré », la feuille redescend, puis la vignette de la maison fait un petit bond (et pétille si le style a changé)
   const [hopMaison, setHopMaison] = useState(0)
   const vignette = useRef<HTMLSpanElement>(null)
   // à quoi mon compte est relié (Apple, Google) : components/compteSheet.tsx
@@ -106,31 +103,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
       if (c.fournisseur && lireDernier()?.chez !== c.fournisseur) garderDernier({ chez: c.fournisseur, prenom: me.display_name, avatar: me.avatar, maison: family.name, type: family.house_type, responsable: me.role === 'responsable' })
     }).catch(() => undefined)
   }, [api]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    setFamName(family.name)
-    setHouseType(family.house_type)
-  }, [family.name, family.house_type])
-
   const admin = voitLeCode(me)
-
-  const enregistrerMaison = async () => {
-    if (enregMaison !== 'non') return
-    const nouveauStyle = houseType !== family.house_type
-    setEnregMaison('envoi')
-    if (!(await run((a) => a.updateFamily(family.id, { name: famName.trim(), house_type: houseType })))) {
-      setEnregMaison('non')
-      return
-    }
-    success()
-    setEnregMaison('fait')
-    window.setTimeout(() => setEnregMaison('ferme'), 700)
-    window.setTimeout(() => {
-      setSheet(null)
-      setEnregMaison('non')
-      setHopMaison((n) => n + 1)
-      if (nouveauStyle) window.setTimeout(() => petille(vignette.current), 120)
-    }, 1040)
-  }
 
   const [section, setSectionEtat] = useState<'proches' | 'maison' | 'reglages'>('proches')
   // changer d'onglet (la relecture du 6 déc.) : la page arrive du côté de l'onglet touché, en glissant
@@ -498,33 +471,10 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
       {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet === 'numero' && <MonNumeroSheet onClose={() => setSheet(null)} />}
 
-      {sheet === 'maison' && (
-        <Sheet
-          title="Notre maison"
-          ferme={enregMaison === 'ferme'}
-          onClose={() => {
-            // fermer sans enregistrer : on oublie le nom et le style essayés
-            setSheet(null)
-            setFamName(family.name)
-            setHouseType(family.house_type)
-          }}
-        >
-          <ChampRequis id="nom-maison-modif" label="Nom de la maison" aide="Toute la famille le voit en haut de l’accueil.">
-            <input enterKeyHint="done" id="nom-maison-modif" required aria-describedby="nom-maison-modif-aide" className={`${CHAMP_REQUIS} font-semibold`} maxLength={40} placeholder="Notre maison" value={famName} onChange={(e) => setFamName(e.target.value)} />
-          </ChampRequis>
-          <HousePicker value={houseType} onChange={(v) => enregMaison === 'non' && setHouseType(v)} />
-          {/* rien de changé (le même nom, la même maison) : rien à enregistrer, le bouton reste pâle */}
-          <Btn
-            className="mt-5"
-            disabled={enregMaison === 'non' && famName.trim() === family.name && houseType === family.house_type}
-            manque={!famName.trim() ? 'le nom de la maison' : null}
-            onManque={() => document.getElementById('nom-maison-modif')?.focus()}
-            onClick={() => void enregistrerMaison()}
-          >
-            {enregMaison === 'fait' || enregMaison === 'ferme' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Enregistré</> : 'Enregistrer'}
-          </Btn>
-        </Sheet>
-      )}
+      {sheet === 'maison' && <MaisonSheet onClose={() => setSheet(null)} onSaved={(nouveauStyle) => {
+        setHopMaison((n) => n + 1)
+        if (nouveauStyle) window.setTimeout(() => petille(vignette.current), 120)
+      }} />}
 
       {sheet === 'plus' && (
         <Sheet title="Famille+" onClose={() => setSheet(null)}>

@@ -1,7 +1,7 @@
 // Un proche sans téléphone : un enfant, un bébé, ou un grand (Papa à 83 ans, Mamie). On l'ajoute depuis Famille, ou dès
 // l'accueil quand on est encore seul (Elisa, 26 novembre, les cinq familles : les Martin et leurs deux petits, Inès et la
 // petite Lou ; les 20 familles, 22 déc. : Hélène et Marc n'avaient aucun moyen d'ajouter leur papa).
-import { Check } from 'lucide-react'
+import { Check, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { coeurs } from '../lib/fete'
 import { success } from '../lib/haptic'
@@ -39,7 +39,7 @@ export const petitDe = (m: Member): Petit => ({ m, name: m.display_name, avatar:
 /** Un adulte sans téléphone (ni un enfant, ni un bébé), d'après son personnage. */
 export const estGrand = (m: Pick<Member, 'id' | 'user_id' | 'avatar'>) => !m.user_id && !['fille', 'garcon', 'bebe'].includes(persoOf(lookOf(m.avatar, m.id)).g)
 
-export function PetitSheet({ depart, onClose }: { depart: Petit; onClose: () => void }) {
+export function PetitSheet({ depart, onClose, onRetirer }: { depart: Petit; onClose: () => void; /** ajouté par erreur : on peut le retirer d'ici */ onRetirer?: () => void }) {
   const { state, run } = useHome()
   const [petit, setPetit] = useState(depart)
   // (la relecture du 6 déc. : sans bannière) le bouton dit « Ajouté », la feuille redescend, et sa ligne s'allume dans
@@ -97,6 +97,11 @@ export function PetitSheet({ depart, onClose }: { depart: Petit; onClose: () => 
         owned={state.owned}
         enfant={!petit.grand}
       />
+      {petit.m && onRetirer && (
+        <button type="button" disabled={etape !== 'non'} onClick={onRetirer} className="presse mx-auto mt-5 flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-sous font-semibold text-rouge">
+          <Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Retirer de la maison
+        </button>
+      )}
     </Sheet>
   )
 }

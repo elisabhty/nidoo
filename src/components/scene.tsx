@@ -17,6 +17,7 @@ const H = L * 0.93
 export type Vue = {
   x: number; y: number; z: number
   /** la maison entière, même dans une petite place (sinon, une place basse en montre un morceau, à bonne taille) */ entiere?: boolean
+  /** cette part de l'île reste toujours visible en hauteur, du toit à leurs pieds (petits écrans) */ tient?: number
   /** le clavier est ouvert : ce qu'on regarde dans la petite place qui reste */ petite?: Vue
   /** on lève les yeux : le toit dépasse en bas, sous la constellation et sa légende */ ciel?: boolean
 }
@@ -72,12 +73,18 @@ export function Scene({ corps, vue: voulue, type, choisir, lumieres, mienne, ecl
     if (!frappe || calme()) return
     secousse.current?.animate([{ transform: 'none' }, { transform: 'translate(3px,1px) scale(1.013)' }, { transform: 'translate(-2px,0)' }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(.3,0,.3,1)' })
   }, [frappe])
-  // la première fois, elle est déjà en place : la caméra ne vient pas du coin de l'écran
+  // chaque fois qu'elle revient, elle est déjà en place : la caméra ne voyage pas depuis la page où on l'a laissée (elle
+  // apparaissait énorme, puis rétrécissait : Elisa, 23 déc.)
   const [pose, poser] = useState(false)
-  useEffect(() => { if (place) { const t = window.setTimeout(() => poser(true), 60); return () => window.clearTimeout(t) } }, [!place]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!montre) return poser(false)
+    const t = window.setTimeout(() => poser(true), 60)
+    return () => window.clearTimeout(t)
+  }, [montre])
 
   const vue = voulue.petite && place && place.h < 132 ? voulue.petite : voulue
-  const s = place ? Math.min((place.l - 24) / L, ((vue.entiere ? place.h : Math.max(196, place.h)) - 14) / H, 352 / L) * vue.z : 1
+  const z = place ? Math.min((place.l - 24) / L, ((vue.entiere ? place.h : Math.max(196, place.h)) - 14) / H, 352 / L) * vue.z : 1
+  const s = place && vue.tient ? Math.min(z, (place.h - 12) / (H * vue.tient)) : z
   const tx = place ? place.l / 2 - vue.x * L * s : 0
   // (scene.css : la constellation prend 44 % de la hauteur, sa légende 58 points)
   const ty = !place ? 0 : vue.ciel ? place.h * 0.44 + 62 - 0.05 * H * s : place.h / 2 - vue.y * H * s

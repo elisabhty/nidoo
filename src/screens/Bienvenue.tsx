@@ -234,11 +234,12 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
 }
 
 /** La maison est prête : ses habitants arrivent sur l'île, et on dit son nom. */
-export function BienvenueChez({ nom, compagnon }: { nom: string; compagnon: string }) {
+export function BienvenueChez({ nom, compagnon, deja = false }: { nom: string; compagnon: string; /** on y revient : pas de confettis une deuxième fois */ deja?: boolean }) {
   useEffect(() => {
+    if (deja) return
     const t = window.setTimeout(() => confettis(), 460)
     return () => window.clearTimeout(t)
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <Titre sous={`Toi et ${compagnon} êtes chez vous.`}>{bienvenueA(nom)}<br/><em>{nom}</em></Titre>
 }
 

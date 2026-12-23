@@ -5,7 +5,7 @@
 //
 // Qui remplit l'emploi du temps ? (Elisa : « normalement c'est l'enfant qui doit mettre son planning, ça dépend de
 // l'âge aussi ») :
-//   • bébé : personne, il n'en a pas ;
+//   • bébé : pas d'école, mais sa crèche ou sa nounou peuvent s'y noter (Elisa, 23 déc.) ;
 //   • maternelle, primaire : le parent, avec une journée type (pas de Pronote à cet âge) ;
 //   • collège, lycée : lui-même, quand il arrive avec son téléphone ; le parent, s'il n'en a pas (Pronote, photo) ;
 //   • un adulte en études ou en formation : lui-même.
@@ -62,9 +62,18 @@ export function monEmploiDuTemps(j: readonly Journee[]): { titre: string; detail
   const travail = j.includes('travail')
   const cours = jeSuisEnCours(j)
   if (travail && cours) return { titre: 'Mes horaires et mes cours', detail: 'Travail, études, formation…' }
-  if (travail) return { titre: 'Mes horaires de travail', detail: 'Tes jours et tes heures de travail' }
+  if (travail) return { titre: 'Mes horaires de travail', detail: 'Tes jours, tes heures' }
   if (cours) return { titre: 'Mon emploi du temps', detail: 'Cours, études, formation…' }
   return null
+}
+
+/** « Chacun son rythme » : de qui on propose l'emploi du temps, en plus du mien. Dans la maison que je crée, tous ceux que
+ *  je viens d'ajouter, le bébé (la crèche, la nounou) et le grand-parent (ses rendez-vous) aussi, les enfants d'abord
+ *  (Elisa, 23 déc. : « on ne voit pas les gens qu'on a ajoutés avant »). Dans celle que je rejoins : les enfants, si je m'en occupe. */
+export function prochesAOrganiser<T extends { id: string }>(o: { role: Role; moi: string; /** je suis un enfant */ enfant: boolean; /** je m'occupe d'enfants */ sesEnfants: boolean; enfants: readonly T[]; sansTelephone: readonly T[] }): T[] {
+  if (o.enfant) return []
+  if (o.role !== 'cree') return o.sesEnfants ? [...o.enfants] : []
+  return [...o.enfants, ...o.sansTelephone.filter((m) => m.id !== o.moi && !o.enfants.some((e) => e.id === m.id))]
 }
 
 /** L'ordre des pages. Les quatre dernières ne font qu'une histoire, « La maison s'éveille » (Elisa, 22 déc. : « prendre en

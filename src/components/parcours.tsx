@@ -2,8 +2,8 @@
 // niveau couleur, niveau tout »). Toutes ses pages, de la découverte à « C'est prêt », sont posées dans ce cadre : le
 // même ciel étoilé, la même barre de lumière, le titre et le bouton toujours au même endroit. Seul le milieu change.
 import { ArrowRight, ChevronLeft, Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { coeurs } from '../lib/fete'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { balayerConfettis, coeurs } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { DansLeParcours } from './ui'
@@ -59,11 +59,12 @@ export type Pied = {
   /** il écoute : le bouton bat au rythme de la voix */ ecoute?: boolean
   /** le lien sous le bouton (« Plus tard », « J’ai un code »…) */
   second?: { label: ReactNode; icone?: ReactNode; go: () => void; off?: boolean; classe?: string } | null
+  /** une petite phrase à la place du lien */ mot?: ReactNode
   /** autre chose à la place du bouton (« Continuer avec Apple », « Continuer avec Google ») */
   remplace?: ReactNode
 }
 
-export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, corps, recit = false, parDessus, label, feuilles, liste = false, fond, scene, nuit = 0, children }: {
+type PropsParcours = {
   /** change : la page glisse, le ciel avance */ etape: string
   pas: number
   /** la barre de lumière, de 0 à 1 ; sans elle, le nom de Nidoo */ part?: number | null
@@ -79,39 +80,77 @@ export function Parcours({ etape, pas, part, partTexte, sens = 'suite', retour, 
   label?: string
   /** une scène derrière la page, devant le ciel (« La maison s'éveille ») */ fond?: ReactNode
   /** la maison, qui reste d'une page à l'autre (components/scene.tsx) */ scene?: ReactNode
+  /** cette page-ci la montre (sinon elle s'efface avec la page qu'on quitte) */ enScene?: boolean
   /** la nuit noire, de 0 à 1 */ nuit?: number
   /** les feuilles ouvertes depuis la page */ feuilles?: ReactNode
   children: ReactNode
-}) {
+}
+
+/** Le temps qu'une page met à s'effacer avant que la suivante arrive (parcours.css : .pc[data-part]). */
+const EFFACE = 130
+const calme = () => typeof window === 'undefined' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Le passage d'une page à l'autre (Elisa, 23 déc., en captures : « on ne voit rien et bug au début », « avant cet écran on a
+ *  un bug ») : la suivante se posait sur la précédente, encore là : deux titres l'un sur l'autre, une maison qui
+ *  apparaissait énorme derrière le personnage. Une seule page à la fois maintenant : celle qu'on quitte s'efface, telle
+ *  qu'elle était (sa scène et son bouton avec elle), puis la suivante arrive, du haut. */
+function usePassage<T>(etape: string, vue: T, corps?: RefObject<HTMLDivElement>): { vue: T; part: boolean } {
+  const [posee, poser] = useState(etape)
+  const garde = useRef(vue)
+  const part = posee !== etape && !calme()
+  if (!part) garde.current = vue
+  useEffect(() => {
+    if (posee === etape) return
+    balayerConfettis()
+    const t = window.setTimeout(() => poser(etape), calme() ? 0 : EFFACE)
+    return () => window.clearTimeout(t)
+  }, [etape, posee])
+  const la = part ? posee : etape
+  const premiere = useRef(true)
+  useLayoutEffect(() => {
+    if (premiere.current) { premiere.current = false; return }
+    if (corps?.current) corps.current.scrollTop = 0
+  }, [la]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { vue: garde.current, part }
+}
+
+export function Parcours(voulu: PropsParcours) {
+  const { etape, pas, part, partTexte, corps, parDessus, label, feuilles, liste = false, fond, nuit = 0 } = voulu
+  const passage = usePassage(etape, voulu, corps)
+  // ce qui se voit : la page qu'on quitte, le temps qu'elle s'efface, puis la nouvelle
+  const { etape: page, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, recit = false, scene, children } = passage.vue
   const cadre = parDessus ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } as const : {}
   return (
     <DansLeParcours.Provider value>
-    <div data-feuilles data-parcours data-etape={etape} data-liste={liste || undefined} data-fond-clavier={nuit > 0.5 ? '#17104a' : '#2e1b7b'} className={`pc ${parDessus ? 'pc-par-dessus' : ''} ${parDessus === 'fondu' ? 'anim-fondu' : ''}`} {...cadre}>
+    <div data-feuilles data-parcours data-etape={page} data-part={passage.part || undefined} data-sans-scene={!voulu.enScene || undefined} data-liste={liste || undefined} data-fond-clavier={nuit > 0.5 ? '#17104a' : '#2e1b7b'} className={`pc ${parDessus ? 'pc-par-dessus' : ''} ${parDessus === 'fondu' ? 'anim-fondu' : ''}`} {...cadre}>
       <Ciel pas={pas} nuit={nuit} />
       {fond}
-      <header className="pc-tete">
+      <header className="pc-tete" data-sans-place="">
         {retour
           ? <button type="button" className="pc-rond" onClick={retour} disabled={retourOff} aria-label={retourLabel}>{retourIcone ?? <ChevronLeft aria-hidden="true" />}</button>
           : <span aria-hidden="true" />}
         {part === null || part === undefined
           ? <img className="pc-logo" src="./art/accueil/nidoo.svg" alt="Nidoo" />
           : <div className="pc-barre" role="progressbar" aria-label="Ton arrivée dans Nidoo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)} aria-valuetext={partTexte}>
-              <i key={`${etape}`} style={{ width: `${Math.max(2, part * 100)}%` }} />
+              {/* la même barre d'une page à l'autre : elle avance ; seule sa lumière bat à chaque étape */}
+              <i style={{ width: `${Math.max(2, part * 100)}%` }}><b key={etape} /></i>
             </div>}
         <BoutonSon />
       </header>
-      <div ref={corps} className="pc-corps">
+      {/* (data-sans-place : les pages ont leur propre passage, pas celui de lib/apparitions.ts, qui laissait l'ancienne dessus) */}
+      <div ref={corps} className="pc-corps" data-sans-place="ici">
         {scene}
-        <div key={etape} className={`pc-page ${recit ? 'pc-recit' : ''}`} data-etape={etape} data-sens={sens}>{children}</div>
+        <div key={page} className={`pc-page ${recit ? 'pc-recit' : ''}`} data-etape={page} data-sens={sens}>{children}</div>
       </div>
       {pied !== undefined && (
-        <footer className="pc-pied">
+        <footer className="pc-pied" data-sans-place="">
           {piedAvant}
-          {pied ? pied.remplace ?? <Suite {...pied} /> : <div aria-hidden="true" style={{ minHeight: 60 }} />}
+          {pied ? pied.remplace ?? <Suite key={page} {...pied} /> : <div aria-hidden="true" style={{ minHeight: 60 }} />}
           <div className="pc-second">
             {pied?.second && (
               <button type="button" className={`pc-lien ${pied.second.classe ?? ''}`} disabled={pied.second.off} onClick={pied.second.go}>{pied.second.icone}{pied.second.label}</button>
             )}
+            {pied?.mot && !pied.second && <p className="pc-mot">{pied.mot}</p>}
           </div>
         </footer>
       )}
@@ -137,13 +176,16 @@ export function Suite({ label, ok = true, go, icone, contour, attente, ecoute }:
   )
 }
 
+/** « : », « ? », « ! » et les guillemets ne passent jamais seuls à la ligne. */
+const colle = (x: ReactNode) => (typeof x === 'string' ? x.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : x)
+
 /** Le titre d'une page et sa ligne d'aide. Le titre prend le focus en arrivant : VoiceOver le lit. */
 export function Titre({ children, sous }: { children: ReactNode; sous?: ReactNode }) {
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { h.current?.focus({ preventScroll: true }) }, [])
   return <>
-    <h1 ref={h} tabIndex={-1} className="pc-titre">{children}</h1>
-    {sous && <p className="pc-sous">{sous}</p>}
+    <h1 ref={h} tabIndex={-1} className="pc-titre">{colle(children)}</h1>
+    {sous && <p className="pc-sous">{colle(sous)}</p>}
   </>
 }
 

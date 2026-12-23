@@ -11,9 +11,10 @@ export const CALQUES_PLI = ['dos', 'rabat-leve', 'poche', 'rabat', 'sceau'].map(
  *  envolée ; posee : la maison seule, l'enveloppe est en route. */
 export type EtatPli = 'scellee' | 'sortie' | 'dedans' | 'partie' | 'posee'
 
-export function Enveloppe({ etat, direct, lueur = 0, cherche, secoue = 0, personnes = 0, onSceau, sceauDit = 'Ouvrir l’invitation', children }: {
+export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0, personnes = 0, onSceau, sceauDit = 'Ouvrir l’invitation', children }: {
   etat: EtatPli
   /** déjà dans cet état en arrivant (on revient sur la page) : pas de mouvement */ direct?: boolean
+  /** la maison était dehors : elle rentre dans l'enveloppe (sinon l'enveloppe arrive avec elle dedans) */ rentre?: boolean
   /** de 0 à 1 : le code s'écrit, le sceau se réveille */ lueur?: number
   /** on vérifie : elle frémit */ cherche?: boolean
   /** change à chaque code refusé : elle fait non */ secoue?: number
@@ -29,7 +30,7 @@ export function Enveloppe({ etat, direct, lueur = 0, cherche, secoue = 0, person
   }, [secoue])
   const n = Math.min(personnes, 9)
   return (
-    <div ref={racine} className="env" data-etat={etat} data-direct={direct || undefined} data-cherche={cherche || undefined} style={{ '--lueur': lueur } as React.CSSProperties}>
+    <div ref={racine} className="env" data-etat={etat} data-direct={direct || undefined} data-rentre={rentre || undefined} data-cherche={cherche || undefined} style={{ '--lueur': lueur } as React.CSSProperties}>
       <div className="env-flotte">
         <i className="env-halo" aria-hidden="true" />
         <span className="env-pli env-arriere" aria-hidden="true">

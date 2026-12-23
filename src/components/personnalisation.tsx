@@ -3,7 +3,7 @@
 // passage. Deux fois dans l'installation de la maison : avant les questions (ce qui est déjà fait : le profil, le
 // personnage, la maison), puis à la fin, de 0 à 100 %, avec ce qu'on vient de régler. Les nombres sont vrais
 // (lib/installation.ts) et les 100 % attendent que la maison soit enregistrée et relue.
-import { Check } from 'lucide-react'
+import { Check, Pencil } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Member } from '../lib/types'
 import { Titre } from './parcours'
@@ -13,7 +13,7 @@ const calme = () => typeof window === 'undefined' || !!window.matchMedia?.('(pre
 const R = 96
 const TOUR = 2 * Math.PI * R
 
-export type LigneReglee = { texte: string; /** déjà fait (il se coche quand le nombre y passe), ou encore à demander */ fait: boolean }
+export type LigneReglee = { texte: string; /** déjà fait (il se coche quand le nombre y passe), ou encore à demander */ fait: boolean; /** revoir ses réponses */ modifier?: () => void }
 
 export function Personnalisation({ moi, jusqua, duree, retenu = false, titre, sous, lignes, onFini, children }: {
   moi: Member
@@ -89,6 +89,7 @@ export function Personnalisation({ moi, jusqua, duree, retenu = false, titre, so
             <li key={l.texte} data-coche={coche || undefined}>
               <span aria-hidden="true">{coche && <Check className="anim-pop" />}</span>
               <span className="min-w-0 flex-1 wrap-break-word">{l.texte}{l.fait ? null : <span className="sr-only"> (à venir)</span>}</span>
+              {l.modifier && <button type="button" className="pc-modifier" onClick={l.modifier}><Pencil aria-hidden="true" /> Modifier<span className="sr-only"> : {l.texte}</span></button>}
             </li>
           )
         })}

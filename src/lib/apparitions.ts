@@ -307,6 +307,10 @@ function traiter(changements: MutationRecord[]) {
   const suite = t - touche < SUITE_DU_TOUCHER
   const deplaces = new Set<Node>()
   for (const m of changements) for (const n of m.removedNodes) if (n.isConnected) deplaces.add(n)
+  // arrivé et reparti dans le même souffle : personne ne l'a vu, sa sortie n'a pas à se jouer (l'ancien guide passait en
+  // fantôme entre « Invite ta famille » et les questions : Elisa, 23 déc.)
+  const passagers = new Set<Node>()
+  for (const m of changements) for (const n of m.addedNodes) if (!n.isConnected) passagers.add(n)
   const lots = new Map<HTMLElement, Lot>()
   const lotDe = (p: HTMLElement) => {
     let l = lots.get(p)
@@ -326,7 +330,7 @@ function traiter(changements: MutationRecord[]) {
       continue
     }
     for (const n of m.removedNodes) {
-      if (!(n instanceof HTMLElement) || aNous.has(n) || deplaces.has(n) || calme || n.classList.contains('fantome')) continue
+      if (!(n instanceof HTMLElement) || aNous.has(n) || deplaces.has(n) || passagers.has(n) || calme || n.classList.contains('fantome')) continue
       const x = { n, avant: m.previousSibling, apres: m.nextSibling }
       if (n.dataset.sortie) partir(x, p)
       else {
@@ -350,7 +354,8 @@ function traiter(changements: MutationRecord[]) {
     if (p.matches('select, optgroup, datalist, textarea') || estEnMain(p) || p.dataset.sansPlace === 'ici' || p.closest('.fantome, .maplibregl-map, [data-sans-place]:not([data-sans-place="ici"]), [aria-hidden="true"]') || nouveaux.some((n) => n.contains(p))) continue
     // une feuille, une page ou une fenêtre posée par-dessus a sa propre entrée : seulement ce qui est rangé dans la page
     // (ce qui est parti n'a plus de style : sa classe le dit)
-    const range = (n: HTMLElement) => n.matches(CHOISIS) || (n.isConnected ? !flotte(n) : !/(^|\s)(absolute|fixed)(\s|$)/.test(n.className))
+    // (l'arrivée, un cadre plein écran, a son propre passage : components/parcours.tsx)
+    const range = (n: HTMLElement) => !n.matches('[data-parcours]') && (n.matches(CHOISIS) || (n.isConnected ? !flotte(n) : !/(^|\s)(absolute|fixed)(\s|$)/.test(n.className)))
     const lot = { ajoutes: l.ajoutes.filter(range), masques: l.masques.filter(range), retires: l.retires.filter((x) => range(x.n)) }
     if (lot.ajoutes.length || lot.masques.length || lot.retires.length) garde.push([p, lot])
   }

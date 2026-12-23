@@ -575,7 +575,7 @@ export function HousePicker({ value, onChange }: { value: HouseType; onChange: (
               </span>
             )}
             <span className={`mt-1.5 block w-full whitespace-nowrap px-1 text-[13px] font-extrabold leading-[17px] tracking-[-0.1px] ${on ? 'text-teinte-fonce' : 'text-encre'}`}>{h.label}</span>
-            <span className="block w-full flex-1 px-1.5 pb-2.5 pt-0.5 text-[11.5px] font-semibold leading-[14px] text-[#625A75]">{h.hint}</span>
+            <span className="block w-full flex-1 px-1.5 pb-2.5 pt-0.5 text-[11.5px] font-semibold leading-[14px] text-brume">{h.hint}</span>
           </button>
         )
       })}

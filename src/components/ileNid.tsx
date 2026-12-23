@@ -11,7 +11,6 @@ import { lookOf } from '../lib/look'
 import { FENETRES } from '../lib/maisonNuit'
 import { jouer, sonCompagnon } from '../lib/sons'
 import type { HouseType } from '../lib/types'
-import { bienvenueA } from '../lib/util'
 import { Character } from './Character'
 import { CompagnonAnime } from './clipCompagnon'
 
@@ -49,6 +48,15 @@ function Facade({ type, nuit }: { type: HouseType; nuit: Nuit }) {
   )
 }
 
+/** Un morceau du jardin : la nuit, son dessin de nuit ; le jour se lève par-dessus quand la maison s'allume (scene.css). Pas
+ *  de filtre animé : l'iPhone recalculait l'île entière à chaque image. */
+const Jardin = ({ ou, jour, nuit }: { ou: string; jour: string; nuit?: string }) => (
+  <span className={ou}>
+    {nuit && <img src={`./art/nuit/jardin-${nuit}.webp`} alt="" draggable={false} />}
+    <img className="ile-jour" src={`./art/${jour}.webp`} alt="" draggable={false} />
+  </span>
+)
+
 export function IleNid({ type, choisir, nuit, children }: {
   type: HouseType
   /** on peut changer de décor : en glissant le doigt, ou avec les flèches */ choisir?: (t: HouseType) => void
@@ -70,13 +78,13 @@ export function IleNid({ type, choisir, nuit, children }: {
       <div className="ile-flotte">
         <span className="ile-halo" aria-hidden="true" />
         <img className="ile-ballon" src="./art/deco-montgolfiere.webp" alt="" draggable={false} />
-        <img className="ile-terre" src="./art/accueil/ile.webp" alt="" draggable={false} />
-        <img className="ile-arbre" src="./art/deco-arbre.webp" alt="" draggable={false} />
+        <Jardin ou="ile-terre" jour="accueil/ile" nuit={nuit && 'ile'} />
+        <Jardin ou="ile-arbre" jour="deco-arbre" nuit={nuit && 'arbre'} />
         <div key={type} className="ile-maison" data-sens={sens || undefined}>
           {type !== 'appartement' && <span className="ile-fumee" aria-hidden="true"><i /><i /><i /></span>}
           {nuit ? <Facade type={type} nuit={nuit} /> : <img src={`./art/maison-${type}.webp`} alt="" draggable={false} />}
         </div>
-        <img className="ile-fleurs" src="./art/deco-fleurs.webp" alt="" draggable={false} />
+        <Jardin ou="ile-fleurs" jour="deco-fleurs" nuit={nuit && 'fleurs'} />
         <img className="ile-coeur" style={{ left: '4%', top: '17%' }} src="./art/accueil/coeur-or-1.webp" alt="" draggable={false} />
         <img className="ile-coeur" style={{ right: '3%', top: '34%', '--r': '-2s' } as React.CSSProperties} src="./art/accueil/coeur-or-2.webp" alt="" draggable={false} />
         <div className="ile-devant">{children}</div>
@@ -119,23 +127,20 @@ export function MochiALaCle({ image = 'accueil/panda-cle' }: { image?: string })
 export const Habitant = ({ avatar }: { avatar: string }) => <span className="ile-habitant"><Character look={lookOf(avatar)} pose="calin" className="w-full" /></span>
 
 /** Le compagnon : il arrive en trottinant, tout content (Elisa, 12 déc. : « il faut qu'après il y ait une animation quand
- *  il arrive dans la maison, qu'il est content »). Caressé, il rejoue sa joie. `arrive` : il le dit. */
+ *  il arrive dans la maison, qu'il est content »). Caressé, il rejoue sa joie. `arrive` : il le montre. */
 export function CompagnonIci({ espece, nom, arrive = false, muet = false }: { espece: string; nom: string; arrive?: boolean; /** un simple dessin (dans l'enveloppe) : rien à toucher */ muet?: boolean }) {
   const lui = useRef<HTMLButtonElement>(null)
   const [joue, setJoue] = useState(0)
-  const [bulle, setBulle] = useState(false)
   useEffect(() => {
     if (!arrive) return
     const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const la = window.setTimeout(() => {
       success()
       jouer(sonCompagnon(espece))
-      if (lui.current) coeurs(lui.current, 8)
+      // sa joie suffit : la bulle passait devant tout le monde, et les cœurs devant le titre (Elisa, 23 déc.)
       setJoue(1)
-      setBulle(true)
     }, calme ? 200 : 1250)
-    const fin = window.setTimeout(() => setBulle(false), calme ? 3200 : 5200)
-    return () => (window.clearTimeout(la), window.clearTimeout(fin))
+    return () => window.clearTimeout(la)
   }, [arrive]) // eslint-disable-line react-hooks/exhaustive-deps
   if (muet) return <span className="ile-animal" aria-hidden="true"><CompagnonAnime espece={espece} joue={0} className="relative" /></span>
   return (
@@ -145,24 +150,17 @@ export function CompagnonIci({ espece, nom, arrive = false, muet = false }: { es
       jouer(sonCompagnon(espece), 0.65)
       setJoue((j) => j + 1)
     }}>
-      {bulle && arrive && <span className="ile-mot" role="status">{nom} est chez lui !</span>}
       <CompagnonAnime espece={espece} joue={joue} className="relative" />
     </button>
   )
 }
 
-/** La plaque de bois de la porte. */
-export function Plaque({ nom, actif = false, onClick }: { nom: string; actif?: boolean; onClick?: () => void }) {
+/** Le nom de la maison, sur l'enseigne au-dessus de sa porte : il s'y grave à mesure qu'on l'écrit. */
+export function Enseigne({ nom, actif = false, onClick }: { nom: string; actif?: boolean; onClick?: () => void }) {
   const net = nom.trim()
-  const dedans = <>
-    <small>{net ? bienvenueA(net) : 'Bienvenue dans'}</small>
-    <b key={net.length} data-vide={!net || undefined} data-long={net.length > 20 || undefined}>{net || 'Votre nid'}</b>
-  </>
   return (
-    <span className="ile-plaque">
-      {onClick
-        ? <button type="button" tabIndex={-1} aria-hidden="true" className="plaque" data-actif={actif || undefined} onClick={onClick}>{dedans}</button>
-        : <span className="plaque">{dedans}</span>}
-    </span>
+    <button type="button" tabIndex={-1} aria-hidden="true" className="sv-enseigne" data-actif={actif || undefined} data-vide={!net || undefined} data-long={net.length > 17 || undefined} onClick={onClick}>
+      <span key={net.length} className="sv-grave">{net || 'Ton nid'}</span>
+    </button>
   )
 }

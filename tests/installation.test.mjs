@@ -171,3 +171,21 @@ test('la barre est la même du début à la fin : les questions de la maison rep
     assert.ok(I.pourcentage(role, pages - 1, 0) >= I.pourcentage(role, pages, 0))
   }
 })
+
+test('« Chacun son rythme » : tous ceux qu’on vient d’ajouter, le bébé et le grand-parent aussi (Elisa, 23 déc.)', () => {
+  const [ely, noe, kiki, papi] = ['ely', 'noe', 'kiki', 'papi'].map((id) => ({ id }))
+  const o = { moi: 'ely', enfant: false, sesEnfants: false, enfants: [noe], sansTelephone: [kiki, noe, papi, ely] }
+  const qui = (x) => I.prochesAOrganiser({ ...o, ...x }).map((m) => m.id)
+  assert.deepEqual(qui({ role: 'cree' }), ['noe', 'kiki', 'papi'], 'les enfants d’abord, chacun une seule fois, et pas moi')
+  assert.deepEqual(qui({ role: 'cree', enfants: [], sansTelephone: [kiki] }), ['kiki'], 'un bébé seul se voit aussi')
+  assert.deepEqual(qui({ role: 'rejoint' }), [], 'une maison qu’on rejoint : rien, si on ne s’occupe pas des enfants')
+  assert.deepEqual(qui({ role: 'rejoint', sesEnfants: true }), ['noe'])
+  assert.deepEqual(qui({ role: 'cree', enfant: true }), [], 'un enfant ne remplit que le sien')
+})
+
+test('la flèche de la première question ne fait pas entrer dans la maison : seul « finir plus tard » le fait', async () => {
+  const { readFileSync } = await import('node:fs')
+  const code = readFileSync('src/screens/Installation.tsx', 'utf8')
+  assert.equal(code.match(/suspendreInstallation\(/g).length, 1, 'on ne sort des questions que par le lien qui le dit')
+  assert.match(code, /label: 'Entrer, et finir plus tard', go: plusTardTout/)
+})
