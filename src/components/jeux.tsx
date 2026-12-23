@@ -536,7 +536,7 @@ function finDeDuel(g: Game, me: string, members: Member[], gain: number | null):
     const nomG = g.winner === a ? nomA : nomB
     return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: `${regle} alignés en premier.`, etoiles }
   }
-  if (g.winner === a) return { issue: 'gagne', titre: 'Bravo, gagné !', texte: `${regle} alignés, bien joué !`, etoiles, note: gain === 0 ? PLUS_D_ETOILES : undefined }
+  if (g.winner === a) return { issue: 'gagne', titre: 'Bravo, gagné !', texte: `${regle} alignés.`, etoiles, note: gain === 0 ? PLUS_D_ETOILES : undefined }
   return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: `${regle} alignés. Bien joué quand même !`, etoiles }
 }
 

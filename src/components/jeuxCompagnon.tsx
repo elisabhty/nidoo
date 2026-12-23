@@ -135,7 +135,7 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
           <CarteFin
             issue={fin === 1 ? 'gagne' : fin === 2 ? 'perdu' : 'egal'}
             titre={fin === 1 ? 'Bravo, gagné !' : fin === 2 ? `${c.nom} a gagné !` : 'Égalité !'}
-            texte={fin === 1 ? `${kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'} alignés, bien joué !` : fin === 2 ? `${kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'} alignés. Bien joué quand même !` : kind === 'puissance4' ? 'La grille est pleine, sans quatre pions alignés.' : 'Toutes les cases sont prises, sans alignement.'}
+            texte={fin === 1 ? `${kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'} alignés.` : fin === 2 ? `${kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'} alignés. Bien joué quand même !` : kind === 'puissance4' ? 'La grille est pleine, sans quatre pions alignés.' : 'Toutes les cases sont prises, sans alignement.'}
             note={fin === 1 ? NOTE_COMPAGNON : undefined}
             revanche={{ label: 'Revanche', onClick: revanche }}
           />

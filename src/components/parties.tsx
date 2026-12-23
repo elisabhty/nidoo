@@ -356,7 +356,7 @@ function finDePartie(p: Partie, me: string, members: Member[], gain: number | nu
     const t = p.state as TourState
     const n = t.pieces.length
     if (t.perdant === a && joue) return { issue: 'perdu', titre: `${nomB} a tenu bon !`, texte: 'Ta pièce a fait tomber la tour.', etoiles }
-    return { issue: 'gagne', titre: joue ? 'Bravo, tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${nom(members, t.perdant, me)} a fait tomber la tour${n > 1 ? `, après ${n} pièces` : ''}.`, etoiles, note: joue ? plein : undefined }
+    return { issue: 'gagne', titre: joue ? 'Bravo, tu as tenu bon !' : `${t.perdant === a ? nomB : nomA} a tenu bon !`, texte: `${nom(members, t.perdant, me)} a fait tomber la tour ${n > 1 ? `à la ${n}e pièce` : 'dès la 1re pièce'}.`, etoiles, note: joue ? plein : undefined }
   }
   if (p.kind === 'bataille') {
     if (p.winner === a) return { issue: 'gagne', titre: joue ? 'Bravo, gagné !' : `${nomA} a gagné !`, texte: `Toute la flotte ${elideDe(nomB)} est au fond !`, etoiles, note: joue ? plein : undefined }
@@ -364,7 +364,9 @@ function finDePartie(p: Partie, me: string, members: Member[], gain: number | nu
   }
   if (p.kind === 'dessin') {
     const d = p.state as DessinState
-    return { issue: 'ensemble', titre: d.trouves >= d.n ? 'Sans faute !' : d.trouves * 2 >= d.n ? 'Bien deviné !' : 'Partie terminée', texte: `${d.trouves} dessin${d.trouves > 1 ? 's' : ''} trouvé${d.trouves > 1 ? 's' : ''} sur ${d.n}, à deux.`, etoiles }
+    // rien trouvé : pas d'étoile dans les mains de Panda, et un mot gentil (« Partie terminée » était sec)
+    if (!d.trouves) return { issue: 'egal', titre: 'Pas facile, ces dessins !', texte: `Aucun dessin trouvé sur ${d.n}. La prochaine sera la bonne !` }
+    return { issue: 'ensemble', titre: d.trouves >= d.n ? 'Sans faute !' : d.trouves * 2 >= d.n ? 'Bien deviné !' : 'Pas facile, ces dessins !', texte: `${d.trouves} dessin${d.trouves > 1 ? 's' : ''} trouvé${d.trouves > 1 ? 's' : ''} sur ${d.n}, à deux.`, etoiles }
   }
   if (p.kind === 'moitie') return { issue: 'ensemble', titre: 'Chefs-d’œuvre terminés !', texte: 'Trois dessins à quatre mains, recollés.', etoiles, note: joue && gain === 0 ? 'Vous avez déjà gagné toutes vos étoiles de jeu pour aujourd’hui.' : undefined }
   const gagne = p.winner === a
