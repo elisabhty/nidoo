@@ -34,3 +34,11 @@ test('une adresse inconnue est retenue comme telle, une page illisible non (Elis
   assert.equal(siteIntrouvable('https://refuse.fr/'), false)
   assert.equal(siteIntrouvable('https://jamais-vu.fr/'), false)
 })
+test('ce qui n’avait pas d’image avant le 23 décembre se redemande une fois', async () => {
+  const { aRedemander } = await loadTs('src/lib/apercuLien.ts')
+  const avant = Date.UTC(2026, 11, 22), apres = Date.UTC(2026, 11, 24)
+  assert.equal(aRedemander({ x: 1, at: avant }), true)
+  assert.equal(aRedemander({ i: null, at: avant }), true)
+  assert.equal(aRedemander({ i: 'data:image/jpeg;base64,x', at: avant }), false)
+  assert.equal(aRedemander({ x: 1, at: apres }), false)
+})

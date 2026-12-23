@@ -23,11 +23,18 @@ export function elaguer(g: Record<string, Garde>, maintenant: number, max = MAX)
   return Object.fromEntries(vivants.slice(0, max))
 }
 
+// depuis le 23 déc., le serveur trouve une image à presque tous les sites (sinon leur logo) et reconnaît une adresse qui
+// n'existe pas : ce qui avait échoué, ou n'avait pas d'image, se redemande une fois
+const MIEUX_DEPUIS = Date.UTC(2026, 11, 23, 6, 58)
+/** Pure : testée à part. */
+export const aRedemander = (v: { at: number; x?: 1; i?: string | null }) => v.at < MIEUX_DEPUIS && ('x' in v || !v.i)
+
 let memoire: Record<string, Garde> | null = null
 function tout(): Record<string, Garde> {
   if (!memoire) {
     try {
-      memoire = elaguer(JSON.parse(localStorage.getItem(CLE) || '{}') as Record<string, Garde>, Date.now())
+      const gardes = JSON.parse(localStorage.getItem(CLE) || '{}') as Record<string, Garde>
+      memoire = elaguer(Object.fromEntries(Object.entries(gardes).filter(([, v]) => v && !aRedemander(v))), Date.now())
     } catch {
       memoire = {}
     }
