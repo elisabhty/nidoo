@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { elideDe } from '../lib/elision'
 import { select, success, tap, warn } from '../lib/haptic'
-import { etoilesDuMot, grilleDuJour, MOT_ESSAIS, motBravo, motCarteTexte, motEssaisTexte, motFini, motJoueursVus, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
+import { etoilesDuMot, grilleDuJour, MOT_ESSAIS, motBravo, motCarteTexte, motEquipe, motEssaisTexte, motFini, motJoueursVus, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { animationsCalmes, bravo } from '../lib/fete'
 import { jouer } from '../lib/sons'
@@ -497,39 +497,89 @@ function ProchainMot({ onArrive }: { onArrive: () => unknown }) {
   )
 }
 
+/** Combien de personnes tiennent côte à côte au-dessus de la grille, sans défiler. */
+const placesEquipe = () => (window.innerWidth < 360 || document.documentElement.classList.contains('grand-texte') ? 4 : 5)
+
 /** L'équipe du jour, en une rangée au-dessus de la grille : chacun par sa tête (Elisa, 19 déc.), ses mots proposés en
- *  pastille, et à qui le tour ; moi d'abord. Une grande famille défile sur le côté. */
+ *  pastille, et à qui le tour ; moi d'abord. Une grande famille tient aussi : qui a trouvé et qui vient de jouer restent
+ *  devant, les autres sont ensemble au bout, et un toucher montre tout le monde. */
 function EquipeDuMot({ joueurs, auteurs, fini, trouveur, tour }: { joueurs: Member[]; auteurs: string[]; fini: boolean; trouveur?: string; tour: 'fini' | 'moi' | 'autres' }) {
   const { state } = useHome()
+  const [liste, setListe] = useState(false)
   if (joueurs.length <= 1) return <p className="shrink-0 px-5 pb-1 pt-0.5 text-center text-note text-brume">Invite des proches pour chercher ensemble.</p>
   const dernier = auteurs[auteurs.length - 1]
+  const { devant, autres } = motEquipe(joueurs.map((m) => m.id), auteurs, trouveur, placesEquipe())
+  const membre = (id: string) => joueurs.find((m) => m.id === id)!
+  const infos = (m: Member) => {
+    const moi = m.id === state.me.id
+    const n = auteurs.filter((a) => a === m.id).length
+    const aTrouve = trouveur === m.id
+    const vientDeJouer = !fini && m.id === dernier && !(moi && tour === 'moi')
+    // à deux, c'est à l'un ou à l'autre ; à plusieurs, tous ceux qui n'ont pas joué le dernier mot peuvent jouer
+    const aSonTour = !fini && !vientDeJouer && (moi ? tour === 'moi' : joueurs.length === 2 && tour === 'autres')
+    const mots = `${n} mot${n > 1 ? 's' : ''}`
+    const etat = fini ? (aTrouve ? (moi ? 'J’ai trouvé !' : 'A trouvé !') : n ? mots : 'Pas joué') : vientDeJouer ? (moi ? 'J’ai joué' : 'A joué') : aSonTour ? (moi ? 'À toi !' : 'À son tour') : 'Peut jouer'
+    return { moi, n, aTrouve, aSonTour, etat, mots, nom: moi ? 'Moi' : prenomDe(m) }
+  }
+  const tete = (m: Member, taille: number) => {
+    const { n, aTrouve, aSonTour } = infos(m)
+    return (
+      <span className={`relative shrink-0 rounded-full ${aSonTour ? 'mot-a-son-tour' : ''}`} aria-hidden="true">
+        <Avatar m={m} size={taille} />
+        {(n > 0 || aTrouve) && (
+          <span key={`${n}-${aTrouve}`} className={`anim-pop absolute -bottom-1 -right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-extrabold tabular-nums ring-2 ring-carte ${aTrouve ? 'bg-vert-fonce text-white' : 'bg-teinte text-white'}`}>
+            {aTrouve ? <Check size={12} strokeWidth={3.8} /> : n}
+          </span>
+        )}
+      </span>
+    )
+  }
+  const ontJoue = autres.filter((id) => auteurs.includes(id)).length
+  const etatAutres = fini ? (ontJoue ? `${ontJoue} ${ontJoue > 1 ? 'ont' : 'a'} joué` : 'Pas joué') : 'Peuvent jouer'
   return (
-    <ul className="no-bar mx-4 mb-3 mt-2.5 flex shrink-0 overflow-x-auto rounded-[20px] bg-carte px-1.5 pb-2 pt-2.5 shadow-carte [@media(max-height:619px)]:mb-2 [@media(max-height:619px)]:mt-1.5 [@media(max-height:619px)]:pb-1 [@media(max-height:619px)]:pt-2" aria-label="L’équipe du jour">
-      {joueurs.map((m) => {
-        const moi = m.id === state.me.id
-        const n = auteurs.filter((a) => a === m.id).length
-        const aTrouve = trouveur === m.id
-        const vientDeJouer = !fini && m.id === dernier && !(moi && tour === 'moi')
-        // à deux, c'est à l'un ou à l'autre ; à plusieurs, tous ceux qui n'ont pas joué le dernier mot peuvent jouer
-        const aSonTour = !fini && !vientDeJouer && (moi ? tour === 'moi' : joueurs.length === 2 && tour === 'autres')
-        const etat = fini ? (aTrouve ? 'A trouvé !' : n ? `${n} mot${n > 1 ? 's' : ''}` : 'Pas joué') : vientDeJouer ? 'A joué' : aSonTour ? (moi ? 'À toi !' : 'À son tour') : 'Peut jouer'
-        const nom = moi ? 'Moi' : prenomDe(m)
-        return (
-          <li key={m.id} className="flex min-w-[76px] flex-1 flex-col items-center text-center" aria-label={`${nom} : ${etat}${!fini && n ? `, ${n} mot${n > 1 ? 's' : ''} proposé${n > 1 ? 's' : ''}` : ''}`}>
-            <span className={`relative rounded-full ${aSonTour ? 'mot-a-son-tour' : ''}`} aria-hidden="true">
-              <Avatar m={m} size={36} />
-              {(n > 0 || aTrouve) && (
-                <span key={`${n}-${aTrouve}`} className={`anim-pop absolute -bottom-1 -right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-extrabold tabular-nums ring-2 ring-carte ${aTrouve ? 'bg-vert-fonce text-white' : 'bg-teinte text-white'}`}>
-                  {aTrouve ? <Check size={12} strokeWidth={3.8} /> : n}
-                </span>
-              )}
-            </span>
-            <span className="mt-1 w-full truncate px-0.5 text-mini font-bold leading-tight" aria-hidden="true">{nom}</span>
-            <span className={`w-full truncate px-0.5 text-mini leading-tight [@media(max-height:619px)]:hidden ${aTrouve ? 'font-bold text-vert-fonce' : aSonTour ? 'font-bold text-teinte-fonce' : 'text-brume'}`} aria-hidden="true">{etat}</span>
+    <>
+      <ul className="mx-4 mb-3 mt-2.5 flex shrink-0 rounded-[20px] bg-carte px-1.5 pb-2 pt-2.5 shadow-carte [@media(max-height:619px)]:mb-2 [@media(max-height:619px)]:mt-1.5 [@media(max-height:619px)]:pb-1 [@media(max-height:619px)]:pt-2" aria-label="L’équipe du jour">
+        {devant.map((id) => {
+          const m = membre(id)
+          const { n, aTrouve, aSonTour, etat, mots, nom } = infos(m)
+          return (
+            <li key={id} className="flex min-w-0 flex-1 basis-0 flex-col items-center text-center" aria-label={`${nom} : ${etat}${!fini && n ? `, ${mots} proposé${n > 1 ? 's' : ''}` : ''}`}>
+              {tete(m, 36)}
+              <span className="mt-1 w-full truncate px-0.5 text-mini font-bold leading-tight" aria-hidden="true">{nom}</span>
+              <span className={`w-full truncate px-0.5 text-mini leading-tight [@media(max-height:619px)]:hidden ${aTrouve ? 'font-bold text-vert-fonce' : aSonTour ? 'font-bold text-teinte-fonce' : 'text-brume'}`} aria-hidden="true">{etat}</span>
+            </li>
+          )
+        })}
+        {autres.length > 0 && (
+          <li className="flex min-w-0 flex-1 basis-0">
+            <button type="button" onClick={() => (tap(), setListe(true))} aria-label={`${autres.length} autres : ${etatAutres}. Voir toute l’équipe`} className="presse cible relative flex min-w-0 flex-1 flex-col items-center text-center">
+              <span className="mot-equipe-tas" aria-hidden="true">
+                {autres.slice(0, 3).map((id) => <span key={id}><Avatar m={membre(id)} size={24} /></span>)}
+              </span>
+              <span className="mt-1 w-full truncate px-0.5 text-mini font-bold leading-tight text-teinte-fonce" aria-hidden="true">+{autres.length} autres</span>
+              <span className="w-full truncate px-0.5 text-mini leading-tight text-brume [@media(max-height:619px)]:hidden" aria-hidden="true">Voir tout</span>
+            </button>
           </li>
-        )
-      })}
-    </ul>
+        )}
+      </ul>
+      {liste && (
+        <Sheet title="L’équipe du jour" onClose={() => setListe(false)}>
+          <ul className="groupe shadow-carte">
+            {[...devant, ...autres].map((id, i) => {
+              const m = membre(id)
+              const { n, aTrouve, aSonTour, etat, mots, nom } = infos(m)
+              return (
+                <li key={id} className={`flex min-h-[58px] items-center gap-3.5 px-4 py-2 ${i ? 'border-t border-trait' : ''}`}>
+                  {tete(m, 38)}
+                  <span className="min-w-0 flex-1 truncate pl-1 text-corps font-semibold text-encre">{nom === 'Moi' ? 'Moi' : m.display_name}</span>
+                  <span className={`shrink-0 text-note ${aTrouve ? 'font-bold text-vert-fonce' : aSonTour ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{!fini && n && etat === 'Peut jouer' ? mots : etat}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </Sheet>
+      )}
+    </>
   )
 }
 

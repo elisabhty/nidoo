@@ -513,6 +513,14 @@ export function motJoueursVus(auteurs: string[]): string[] {
   const autre = [...auteurs].reverse().find((a) => a !== premier)
   return autre ? [premier, autre] : [premier]
 }
+/** L'équipe, quand elle ne tient pas sur la rangée (Elisa, 23 déc. : « ça fait quoi s'il y a 10 personnes ? ») : moi, qui a
+ *  trouvé, puis qui vient de jouer ; les autres se regroupent dans la dernière place. `places` : combien tiennent. */
+export function motEquipe(ids: string[], auteurs: string[], trouveur: string | undefined, places: number): { devant: string[]; autres: string[] } {
+  const joues = [...new Set([...auteurs].reverse())].filter((a) => ids.includes(a))
+  const ordre = [...new Set([ids[0], ...(trouveur && ids.includes(trouveur) ? [trouveur] : []), ...joues, ...ids])]
+  if (ids.length <= places) return { devant: ids, autres: [] }
+  return { devant: ordre.slice(0, places - 1), autres: ordre.slice(places - 1) }
+}
 /** Ce qu'on dit du mot trouvé, selon le nombre d'essais. */
 export const motBravo = (essais: number, seul = false) =>
   essais <= 1 ? 'Du premier coup, incroyable !'

@@ -91,3 +91,15 @@ test('mot mystère : la légende est au milieu, entre la grille et le clavier (E
   assert.match(s, /grid w-full place-items-center/)
   assert.match(s, /z\.clientHeight - LEGENDE_MIN/, 'la grille lui garde sa place')
 })
+test('mot mystère : à dix, qui a trouvé et qui vient de jouer restent devant, les autres se regroupent (Elisa, 23 déc.)', async () => {
+  const { loadTs } = await import('./loadTs.mjs')
+  const { motEquipe } = await loadTs('src/lib/parties.ts')
+  const dix = ['moi', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']
+  assert.deepEqual(motEquipe(dix.slice(0, 5), [], undefined, 5), { devant: ['moi', 'b', 'c', 'd', 'e'], autres: [] }, 'à cinq, tout le monde, dans l’ordre de la maison')
+  assert.deepEqual(motEquipe(dix, ['h', 'd', 'j', 'h'], 'h', 5), { devant: ['moi', 'h', 'j', 'd'], autres: ['b', 'c', 'e', 'f', 'g', 'i'] })
+  assert.deepEqual(motEquipe(dix, ['h', 'd', 'j'], undefined, 5).devant, ['moi', 'j', 'd', 'h'], 'le dernier qui a joué juste après moi')
+  assert.deepEqual(motEquipe(dix, ['moi'], 'moi', 5).devant, ['moi', 'b', 'c', 'd'])
+  assert.equal(motEquipe(dix, ['parti'], undefined, 5).devant.includes('parti'), false, 'quelqu’un qui a quitté la maison')
+  const tous = motEquipe(dix, ['h', 'd', 'j', 'c', 'b', 'e'], undefined, 5)
+  assert.equal(new Set([...tous.devant, ...tous.autres]).size, 10, 'personne ne manque')
+})

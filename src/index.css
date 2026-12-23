@@ -3308,3 +3308,7 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 }
 @keyframes finPlace { from { grid-template-rows: 0fr; margin-top: 0; } to { grid-template-rows: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .fin-place { animation: none; } .fin-range, .game-room > .ligne-sous, .p4-cadre, .morpion-cadre, .bataille-plateau, .tour-boite { transition: none; } }
+/* le mot mystère à dix (Elisa, 23 déc.) : les autres de l'équipe, ensemble au bout de la rangée */
+.mot-equipe-tas { display: flex; align-items: center; justify-content: center; height: 36px; }
+.mot-equipe-tas > span { border-radius: 99px; box-shadow: 0 0 0 2px var(--color-carte); }
+.mot-equipe-tas > span + span { margin-left: -9px; }
