@@ -48,6 +48,11 @@ export type Pont = {
   connexionApple(o: { nonce: string }): Promise<{ jeton?: string; code?: string; annule?: boolean }>
   /** Une page de connexion (Google) dans la fenêtre sûre d'iOS, jusqu'à l'adresse de retour `schema:/…`. */
   connexionWeb(o: { url: string; schema: string }): Promise<{ url?: string; annule?: boolean }>
+  /** « Dis Siri » : l'autorisation de la phrase libre (`demander` : la question d'Apple, la première fois seulement), et ce
+   *  qui a été dit à Siri sans réseau, que l'appli ajoute à son ouverture (src/lib/siri.ts). */
+  siri(o: { demander: boolean }): Promise<{ etat: 'oui' | 'non' | 'demander' }>
+  siriAttente(): Promise<{ liste: { id: string; titre: string; genre: 'course' | 'tache'; famille: string }[] }>
+  siriFait(o: { ids: string[] }): Promise<void>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }
 

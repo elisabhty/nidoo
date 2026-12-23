@@ -1,6 +1,6 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
-import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, KeyRound, LayoutGrid, LocateFixed, LogOut, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, KeyRound, LayoutGrid, LocateFixed, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -48,12 +48,14 @@ import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { AgendaTelephoneSheet } from '../components/agendaTelephone'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
+import { SiriSheet } from '../components/siri'
+import { siriPossible } from '../lib/siri'
 import { lireInstallation } from '../lib/installation'
 import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from '../lib/rappelsTaches'
 import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'agenda' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
+type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
@@ -433,6 +435,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           {agendaPossible() && <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" value={lireSync(state.family.id, state.me.id) ? 'Activé' : undefined} onClick={() => setSheet('agenda')} />}
           <DirectRow />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets" hint="Ta famille sur l’écran d’accueil" onClick={() => setSheet('widgets')} />}
+          {siriPossible() && <Row icon={<Mic size={17} strokeWidth={2.4} />} tint="#C2569B" label="Dis Siri" hint="Ajouter aux courses en parlant" onClick={() => setSheet('siri')} />}
         </GroupeReglages>
         {/* « Gestion du compte » ouvre une fenêtre : quitter la maison, supprimer son compte */}
         <GroupeReglages titre="Mon compte">
@@ -570,6 +573,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
       {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
       {sheet === 'agenda' && <AgendaTelephoneSheet onClose={() => setSheet(null)} />}
+      {sheet === 'siri' && <SiriSheet onClose={() => setSheet(null)} />}
       {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
       {sheet === 'partagerLien' && (
         <Sheet title="Partager vers Nidoo" onClose={() => setSheet(null)}>

@@ -28,6 +28,7 @@ import { urgenceDuChemin } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
 import { SuiviAgenda } from './components/agendaTelephone'
+import { SuiviSiri } from './components/siri'
 import { enfantsDe } from './components/cours'
 import { lireInstallation, preparerInstallation, reprendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
@@ -596,6 +597,8 @@ export default function App() {
             <SuiviPosition key={`suivi-${state.family.id}`} />
             {/* mon agenda de l'iPhone, s'il est synchronisé : relu à l'ouverture */}
             <SuiviAgenda key={`agenda-${state.family.id}`} />
+            {/* ce qui a été dit à Siri sans réseau */}
+            <SuiviSiri key={`siri-${state.family.id}`} />
             <div ref={panes} data-sans-place="ici" className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
               <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison' && !installe && !auNid} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>

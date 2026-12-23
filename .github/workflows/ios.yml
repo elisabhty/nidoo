@@ -58,8 +58,7 @@ jobs:
           A="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           find "$A/Metadata.appintents" -type f | head -20
           mkdir -p "$RUNNER_TEMP/siri" && cp -R "$A/Metadata.appintents" "$RUNNER_TEMP/siri/"
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps(d.get('autoShortcuts', d.get('autoShortcutProviderMangledName')), ensure_ascii=False, indent=1)[:6000])" "$A/Metadata.appintents/extract.actionsdata"
-          grep -iE "appshortcut|appintents.*(warning|error)|ssu" "$RUNNER_TEMP/appli.log" | cut -c1-300 | sort -u | head -40 || true
+          python3 ci/siri/phrases.py "$A" "$RUNNER_TEMP/appli.log"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

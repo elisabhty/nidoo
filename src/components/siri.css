@@ -1,0 +1,19 @@
+/* « Dis Siri » : la phrase se dit mot à mot, puis l'article se pose dans la liste. Transform et opacité seulement. */
+.siri-mot { display: inline-block; white-space: pre; animation: siri-mot 0.34s var(--ease-ressort) backwards; }
+@keyframes siri-mot { from { opacity: 0; transform: translateY(5px); } }
+.siri-pose { animation: siri-pose 0.5s var(--ease-ressort) backwards; }
+@keyframes siri-pose { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+.siri-coche { animation: siri-coche 0.42s var(--ease-rebond) backwards; }
+@keyframes siri-coche { from { opacity: 0; transform: scale(0.3); } }
+/* la voix : cinq barres qui respirent pendant qu'on parle, puis se posent */
+.siri-voix > i { display: block; width: 3px; height: 16px; border-radius: 3px; background: currentColor; transform: scaleY(0.25); transition: transform 0.3s var(--ease-ressort); }
+.siri-voix[data-parle] > i { animation: siri-voix 0.62s ease-in-out infinite alternate; }
+.siri-voix > i:nth-child(2) { animation-delay: -0.24s !important; }
+.siri-voix > i:nth-child(3) { animation-delay: -0.44s !important; }
+.siri-voix > i:nth-child(4) { animation-delay: -0.12s !important; }
+.siri-voix > i:nth-child(5) { animation-delay: -0.36s !important; }
+@keyframes siri-voix { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .siri-mot, .siri-pose, .siri-coche { animation: none; }
+  .siri-voix[data-parle] > i { animation: none; transform: scaleY(0.6); }
+}
