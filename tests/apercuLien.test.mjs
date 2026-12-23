@@ -23,3 +23,14 @@ test('un titre de lien court pour la wishlist : avant l’émoji, la première p
   assert.equal(titreCourt('Le meilleur gâteau au chocolat du monde, fondant et rapide. Il vous faut seulement cinq ingrédients pour le réussir.'), 'Le meilleur gâteau au chocolat du monde, fondant et rapide.')
   assert.equal(titreCourt('Une très longue légende sans aucune ponctuation qui continue encore et encore pour voir comment elle se coupe'), 'Une très longue légende sans aucune ponctuation qui continue encore et encore…')
 })
+
+test('une adresse inconnue est retenue comme telle, une page illisible non (Elisa, 23 déc.)', async () => {
+  const { chargerApercu, siteIntrouvable, apercuGarde } = await loadTs('src/lib/apercuLien.ts')
+  const non = (raison) => () => Promise.reject(new Error(raison))
+  assert.equal(await chargerApercu('https://sjjsjsjzk.fr/', non('introuvable')), null)
+  assert.equal(siteIntrouvable('https://sjjsjsjzk.fr/'), true)
+  assert.equal(apercuGarde('https://sjjsjsjzk.fr/'), null)
+  await chargerApercu('https://refuse.fr/', non('page'))
+  assert.equal(siteIntrouvable('https://refuse.fr/'), false)
+  assert.equal(siteIntrouvable('https://jamais-vu.fr/'), false)
+})

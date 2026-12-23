@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ExternalLink, Globe, Play, X } from 'lucide-react'
 import { titreAdresse, type InfoLienMedia, type PlateformeMedia } from '../lib/lienMedia'
-import { apercuGarde, chargerApercu, type ApercuLien } from '../lib/apercuLien'
+import { apercuGarde, chargerApercu, siteIntrouvable, type ApercuLien } from '../lib/apercuLien'
 import { useHome } from '../lib/store'
 import { tap } from '../lib/haptic'
 import { Volet } from './ui'
@@ -81,6 +81,8 @@ export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: 
   // une page qui ne dit rien (un site qui bloque, une adresse qui n'existe pas) : ce que dit son adresse, plus « Lien partagé »
   const titreVu = titre || distant?.titre || (lien.plateforme === 'web' ? titreAdresse(lien.url) : lien.sousTitre)
   const site = new URL(lien.url).hostname.replace(/^www\./, '')
+  // aucun site à cette adresse : on ne propose pas de l'ouvrir
+  const introuvable = lien.plateforme === 'web' && distant === null && siteIntrouvable(lien.url)
   const auteur = lien.auteur || distant?.auteur
   const video = lien.plateforme === 'tiktok' || lien.plateforme === 'youtube' || lien.typeContenu === 'Reel' || lien.typeContenu === 'Vidéo'
   const [imageEtat, setImageEtat] = useState<'charge'|'pret'|'echec'>('charge')
@@ -95,7 +97,7 @@ export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: 
         <iframe src={src} title={lien.sousTitre} className={`block w-full border-0 ${lien.youtubeId ? 'aspect-video' : 'h-[440px]'}`} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
       )}
       <div className={`flex min-w-0 items-center gap-2 p-3 ${onRetirer ? 'pr-2' : ''}`}>
-        <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${titreVu}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-teinte">
+        <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={introuvable ? `${titreVu} : site introuvable` : `Ouvrir sur ${lien.titrePlateforme} : ${titreVu}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-teinte">
           <span className={`relative grid h-[68px] w-[68px] shrink-0 place-items-center overflow-hidden rounded-[13px] motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:scale-110 ${theme.icone}`} aria-hidden="true">
             <PictoPlateforme plateforme={lien.plateforme} />
             {imageVue && imageEtat !== 'echec' && <>
@@ -113,9 +115,9 @@ export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: 
                 lire les liens web »). Pas pendant qu'on écrit la publication. */}
             <span className={`min-w-0 items-center gap-1 text-legende font-medium text-brume ${onRetirer && !auteur && titreVu === site ? 'hidden' : 'flex'}`}>
               {auteur && <span className="min-w-0 truncate">{auteur} ·</span>}
-              <span className={`flex min-w-0 items-center gap-1 ${onRetirer ? '' : 'font-bold text-teinte-fonce'}`}>
-                <span className="truncate">{!onRetirer && titreVu === site ? 'Ouvrir le site' : site}</span>
-                {!onRetirer && action && <ExternalLink size={13} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />}
+              <span className={`flex min-w-0 items-center gap-1 ${onRetirer || introuvable ? '' : 'font-bold text-teinte-fonce'}`}>
+                <span className="truncate">{!onRetirer && introuvable ? 'Site introuvable' : !onRetirer && titreVu === site ? 'Ouvrir le site' : site}</span>
+                {!onRetirer && !introuvable && action && <ExternalLink size={13} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />}
               </span>
             </span>
           </span>
@@ -132,7 +134,7 @@ export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: 
       </div>
       {/* pendant qu'on écrit : la page ne se lit pas (une faute dans l'adresse, un site qui bloque), on le dit avant de publier */}
       {onRetirer && !titre && distant === null && lien.plateforme === 'web' && (
-        <p role="status" className="anim-entre -mt-1 px-3 pb-3 text-note text-brume">Nidoo n’arrive pas à lire cette page. Vérifie l’adresse, ou donne-lui un titre.</p>
+        <p role="status" className="anim-entre -mt-1 px-3 pb-3 text-note text-brume">{introuvable ? 'Ce site n’existe pas. Vérifie l’adresse.' : 'Nidoo n’arrive pas à lire cette page. Vérifie l’adresse, ou donne-lui un titre.'}</p>
       )}
       {src && !onRetirer && (
         <button type="button" onClick={() => (tap(), setLecture((v) => !v))} aria-expanded={lecture} className="presse mx-3 mb-3 flex min-h-10 w-[calc(100%-1.5rem)] items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-sous font-bold text-teinte-fonce">

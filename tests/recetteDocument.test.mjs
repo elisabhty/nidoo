@@ -14,7 +14,7 @@ const lue = (plus = {}) => ({
 })
 
 test('une photo et un lien suivent les mêmes règles de recette, mot pour mot', () => {
-  const lien = readFileSync('supabase/functions/lire-lien/index.ts', 'utf8')
+  const lien = readFileSync('supabase/functions/lire-lien/gemini.ts', 'utf8')
   const regles = (s) => s.slice(s.indexOf('"titre" : le nom du plat'), s.indexOf('ni « abonne-toi ».'))
   assert.ok(regles(CONSIGNE_RECETTE).length > 1500)
   assert.equal(regles(CONSIGNE_RECETTE), regles(lien.slice(lien.indexOf('const CONSIGNE_RECETTE'))))

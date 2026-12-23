@@ -25,377 +25,15 @@
 // Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens lus par heure et par personne, 1500 par jour en tout
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
-import { admin, aGemini, appelGemini, CORS, lienSur, quiAppelle } from './acces.ts'
+import { admin, CORS, lienSur, quiAppelle } from './acces.ts'
 import { adresseDuPoint, carteIntegree, estCarte, genreDuLieu, lieuDansLaPage, lieuDeLaCarte, lieuDuRepere, memeLieu, pointDuRepere, repereGoogle, villeDuPoint, type LieuCarte } from './lieuCarte.ts'
-import { decoder, donnees, estDeType, ingredientSimple, recetteDeLaPage, texteUtile } from './pageRecette.ts'
-import { choisirProduit, imageParasite, imagesProduit, indicesVariante, photoProduitValide, preuveProduit, titreProduit } from './imagesProduit.ts'
+import { donnees, estDeType, ingredientSimple, recetteDeLaPage, texteUtile } from './pageRecette.ts'
+import { imagesDeLaPage, logosDuSite, siteInconnu } from './imagesPage.ts'
+import { choisirProduit, imagesProduit, indicesVariante, preuveProduit, titreProduit } from './imagesProduit.ts'
+import { type Pour, type Resultat, FRANCAIS_PROPRE, demanderGemini, UNITES, CONSIGNE_RECETTE, SCHEMA_RECETTE, type IngredientLu, type RecetteLue, geminiJson } from './gemini.ts'
+import { NAVIGATEUR, APERCU, BUREAU, chercher, enTexte, propre, metas, type Objet, imageDe, texteVisible, descriptionYoutube, videoTiktok, oembed, imageEnDonnees } from './reseau.ts'
 
 const rendre = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8' } })
-
-type Pour = 'courses' | 'wishlist'
-type Article = { nom: string; qte: string }
-type Cadeau = { nom: string; prix: string }
-/** devine : les ingrédients habituels du plat nommé (la vidéo ne les donne pas) — l'appli invite à vérifier. */
-type Resultat = { pour: Pour | 'rien'; titre: string; site: string; lien: string; image: string | null; articles: Article[]; cadeaux: Cadeau[]; via: 'ia' | 'page'; devine?: boolean }
-
-const NAVIGATEUR = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
-const APERCU = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
-const BUREAU = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-
-async function lireAuPlus(r: Response, max: number): Promise<Uint8Array> {
-  const lecteur = r.body?.getReader()
-  if (!lecteur) return new Uint8Array()
-  const morceaux: Uint8Array[] = []
-  let n = 0
-  while (n < max) {
-    const { done, value } = await lecteur.read()
-    if (done || !value) break
-    morceaux.push(value)
-    n += value.length
-  }
-  await lecteur.cancel().catch(() => undefined)
-  const out = new Uint8Array(Math.min(n, max))
-  let k = 0
-  for (const m of morceaux) {
-    const part = m.subarray(0, Math.min(m.length, out.length - k))
-    out.set(part, k)
-    k += part.length
-    if (k >= out.length) break
-  }
-  return out
-}
-
-/** Une page (ou une image), en suivant au plus 5 redirections, chacune vérifiée. `passe` : à chaque adresse traversée. */
-async function chercher(u: URL, o: { ua?: string; accept?: string; max?: number; passe?: (u: URL) => void } = {}): Promise<{ url: URL; type: string; corps: Uint8Array } | null> {
-  let ici = u
-  for (let i = 0; i < 6; i++) {
-    const ctrl = new AbortController()
-    const minuterie = setTimeout(() => ctrl.abort(), 8000)
-    try {
-      const r = await fetch(ici, {
-        redirect: 'manual',
-        signal: ctrl.signal,
-        headers: { 'user-agent': o.ua ?? NAVIGATEUR, accept: o.accept ?? 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8', 'accept-language': 'fr-FR,fr;q=0.9,en;q=0.6' },
-      })
-      if (r.status >= 300 && r.status < 400) {
-        const ou = r.headers.get('location')
-        await r.body?.cancel().catch(() => undefined)
-        const suite = ou ? lienSur(new URL(ou, ici).href) : null
-        if (!suite) return null
-        ici = suite
-        o.passe?.(suite)
-        continue
-      }
-      if (!r.ok) {
-        console.log('page', r.status, ici.hostname)
-        await r.body?.cancel().catch(() => undefined)
-        return null
-      }
-      return { url: ici, type: r.headers.get('content-type') ?? '', corps: await lireAuPlus(r, o.max ?? 1_500_000) }
-    } catch (e) {
-      console.log('page', ici.hostname, String(e).slice(0, 120))
-      return null
-    } finally {
-      clearTimeout(minuterie)
-    }
-  }
-  return null
-}
-
-function enTexte(corps: Uint8Array, type: string): string {
-  const tete = new TextDecoder('latin1').decode(corps.subarray(0, 3000))
-  const charset = (type.match(/charset=([\w-]+)/i)?.[1] ?? tete.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ?? 'utf-8').toLowerCase()
-  try {
-    return new TextDecoder(charset).decode(corps)
-  } catch {
-    return new TextDecoder().decode(corps)
-  }
-}
-
-// ───── Ce que la page dit d'elle-même ─────
-const propre = (s: unknown, max = 400) => (typeof s === 'string' ? decoder(s).replace(/\s+/g, ' ').trim().slice(0, max) : '')
-
-function metas(html: string): Map<string, string> {
-  const m = new Map<string, string>()
-  for (const balise of html.match(/<meta\s[^>]*>/gi) ?? []) {
-    const cle = balise.match(/\s(?:property|name|itemprop)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase()
-    const valeur = balise.match(/\scontent\s*=\s*"([^"]*)"/i)?.[1] ?? balise.match(/\scontent\s*=\s*'([^']*)'/i)?.[1]
-    if (cle && valeur && !m.has(cle)) m.set(cle, decoder(valeur).trim())
-  }
-  return m
-}
-
-type Objet = Record<string, unknown>
-const imageDe = (x: unknown): string => {
-  if (typeof x === 'string') return x
-  if (Array.isArray(x)) return imageDe(x[0])
-  if (x && typeof x === 'object') return imageDe((x as Objet).url ?? (x as Objet).contentUrl)
-  return ''
-}
-
-function texteVisible(html: string, max = 7000): string {
-  return decoder(
-    html
-      .replace(/<(script|style|noscript|svg|template|iframe|head|nav|footer|form)\b[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<br\s*\/?>|<\/(p|li|h[1-6]|div|tr)>/gi, '\n')
-      .replace(/<[^>]+>/g, ' '),
-  )
-    .replace(/[ \t\f\r]+/g, ' ')
-    .replace(/\n\s*\n+/g, '\n')
-    .trim()
-    .slice(0, max)
-}
-
-/** La description d'une vidéo YouTube (souvent la liste des ingrédients), dans la page. */
-const descriptionYoutube = (html: string) => {
-  const m = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/)
-  if (!m) return ''
-  try {
-    return (JSON.parse(`"${m[1]}"`) as string).slice(0, 4000)
-  } catch {
-    return ''
-  }
-}
-/** Une vidéo (ou des photos) TikTok, dans la page : sa légende, son auteur, sa couverture. L'oEmbed de TikTok ne donne
- *  plus rien de tout ça (déc. 2026) ; la page d'un téléphone, si, dans ses données (« webapp.reflow.video.detail »). */
-type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean; lieu: string }
-function videoTiktok(html: string, id = ''): Tiktok {
-  const bloc = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/)?.[1]
-  try {
-    // deno-lint-ignore no-explicit-any
-    const portee = ((JSON.parse(bloc ?? '') as any)?.__DEFAULT_SCOPE__ ?? {}) as Record<string, any>
-    // deno-lint-ignore no-explicit-any
-    const item = Object.values(portee).map((x: any) => x?.itemInfo?.itemStruct).find((x) => x && (!id || String(x.id) === id))
-    if (item) {
-      const s = (x: unknown) => (typeof x === 'string' ? x : '')
-      const v = item.video ?? {}
-      const zoom = v.zoomCover ?? {}
-      const photo = item.imagePost?.cover?.imageURL?.urlList?.[0] ?? item.imagePost?.images?.[0]?.imageURL?.urlList?.[0]
-      // la couverture carrée de 480 px (~30 Ko) plutôt que l'originale (un PNG de 1,5 Mo)
-      const image = s(zoom['480']) || s(zoom['720']) || s(zoom['240']) || s(photo) || s(v.cover) || s(v.originCover)
-      // le lieu tagué sur la vidéo (un restaurant, un musée…), quand il y en a un
-      const poi = item.poi ?? item.poiInfo ?? {}
-      const lieu = [s(poi.name), s(poi.address), s(poi.city) || s(poi.cityName)].filter(Boolean).join(', ')
-      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost, lieu }
-    }
-  } catch {
-    /* pas de bloc, ou mal formé : les valeurs qui suivent l'identifiant de la vidéo dans la page */
-  }
-  const i = id ? html.indexOf(`"id":"${id}"`) : -1
-  const apres = i >= 0 ? html.slice(i) : html
-  const champ = (k: string) => {
-    const m = apres.match(new RegExp(`"${k}":"((?:[^"\\\\]|\\\\.)*)"`))
-    if (!m) return ''
-    try {
-      return JSON.parse(`"${m[1]}"`) as string
-    } catch {
-      return ''
-    }
-  }
-  return { desc: champ('desc'), pseudo: i >= 0 ? champ('uniqueId') : '', nom: i >= 0 ? champ('nickname') : '', image: champ('cover') || champ('originCover'), photos: false, lieu: '' }
-}
-
-async function oembed(point: string, lien: URL): Promise<Objet | null> {
-  const u = new URL(point)
-  u.searchParams.set('url', lien.href)
-  if (!point.includes('noembed')) u.searchParams.set('format', 'json')
-  const r = await chercher(u, { accept: 'application/json', max: 200_000, ua: BUREAU })
-  if (!r) return null
-  try {
-    const o = JSON.parse(new TextDecoder().decode(r.corps)) as Objet
-    return o && !o.error && (o.title || o.thumbnail_url) ? o : null
-  } catch {
-    return null
-  }
-}
-
-async function imageEnDonnees(src: string, base: URL, max = 1_200_000, estProduit = false): Promise<string | null> {
-  let u: URL | null = null
-  try {
-    u = lienSur(new URL(src, base).href)
-  } catch {
-    return null
-  }
-  if (!u || (estProduit && imageParasite(u))) return null
-  // une vignette : au-delà de 1,2 Mo, on s'en passe (l'appli la réduit de toute façon)
-  const r = await chercher(u, { accept: 'image/webp,image/jpeg,image/png,image/*;q=0.8', max })
-  if (!r || !/^image\/(jpeg|jpg|png|webp|gif)/i.test(r.type) || r.corps.length < 200 || r.corps.length >= max) return null
-  if (estProduit && (imageParasite(r.url) || !photoProduitValide(r.corps))) return null
-  let s = ''
-  for (let i = 0; i < r.corps.length; i += 0x8000) s += String.fromCharCode(...r.corps.subarray(i, i + 0x8000))
-  return `data:${r.type.split(';')[0].trim()};base64,${btoa(s)}`
-}
-
-// ───── Gemini : une liste propre, comme on l'écrirait à la main ─────
-// les légendes TikTok et Instagram s'écrivent souvent sans accents, ou en capitales (« MARCHE DE NOEL ») : Nidoo les
-// rétablit (Elisa, 21 déc. : « corrige les accents quand c'est un import TikTok, Insta… »)
-const FRANCAIS_PROPRE = `Écris toujours en bon français : remets les accents et les majuscules justes qui manquent souvent dans
-les légendes (« MARCHE DE NOEL DE LA VILLETTE » → « Marché de Noël de la Villette », « avenue Jean-Jaures » → « avenue
-Jean-Jaurès », « Creperie du chateau » → « Crêperie du Château »). Un nom de marque ou un nom étranger reste tel qu'il
-s'écrit (« Big Mamma », « Five Guys »).`
-const CONSIGNE = `Tu aides une famille française à remplir sa liste de courses et sa liste de cadeaux (wishlist), à partir d'une page web : une recette, une vidéo TikTok, Instagram ou YouTube (sa légende, sa description), un article de blog ou une fiche produit.
-
-Décide ce que la page permet :
-- "courses" si on peut y lire une recette ou des ingrédients à acheter. Dans "articles", liste les ingrédients à acheter, un par élément :
-  • "nom" : court, comme sur une liste de courses, en français, une majuscule, sans article ni détail de préparation (« Farine », « Œufs », « Crème fraîche épaisse », « Parmesan », « Citron vert », « Huile d'olive »).
-  • "qte" : la quantité de la recette, simple (« 500 g », « 20 cl », « 3 », « 1 botte », « 2 c. à soupe ») ou "" si la page n'en dit rien. Les mesures américaines (cups, tbsp, tsp, oz, lb) deviennent des mesures françaises (g, cl, c. à soupe, c. à café).
-  • N'invente rien qui ne soit pas dans la page. Pas d'ustensiles, pas d'eau du robinet. Regroupe les doublons (en additionnant les quantités quand c'est possible). Garde l'ordre de la recette.
-  • Seule exception : une vidéo (ou un article) qui nomme clairement un plat sans en donner les ingrédients. Donne alors les ingrédients habituels de ce plat, sans quantités, et mets "devine" à true. Sinon "devine" vaut false.
-- "wishlist" si la page présente un objet à acheter ou à offrir (un produit, une idée cadeau). Dans "cadeaux", le ou les produits : "nom" clair et court (marque et modèle si on les connaît, coloris seulement si confirmé ; retire les suffixes de boutique et répétitions comme « chaussures unisexe »), "prix" en euros comme « 29,99 € », ou "" si absent ou incertain.
-- "rien" sinon (ou si la page est vide, bloquée, ou demande de se connecter).
-
-"titre" : le nom de la recette ou du produit, court (60 caractères au plus), en français si possible, sans hashtag ni émoji.
-${FRANCAIS_PROPRE}`
-
-const SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    pour: { type: 'STRING', enum: ['courses', 'wishlist', 'rien'] },
-    titre: { type: 'STRING' },
-    devine: { type: 'BOOLEAN' },
-    articles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { nom: { type: 'STRING' }, qte: { type: 'STRING' } }, required: ['nom', 'qte'] } },
-    cadeaux: { type: 'ARRAY', items: { type: 'OBJECT', properties: { nom: { type: 'STRING' }, prix: { type: 'STRING' } }, required: ['nom', 'prix'] } },
-  },
-  required: ['pour', 'titre', 'devine', 'articles', 'cadeaux'],
-}
-// les modèles changent : on essaie dans l'ordre, et on passe au suivant s'il est retiré (404) ou surchargé (429, 503)
-const MODELES = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest']
-
-async function demanderGemini(contexte: string, prefere: Pour): Promise<{ pour: Pour | 'rien'; titre: string; devine: boolean; articles: Article[]; cadeaux: Cadeau[] } | null> {
-  if (!(await aGemini())) return null
-  const requete = (reflechir: boolean) =>
-    JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: `${CONSIGNE}\n\n(Si les deux sont possibles, préfère « ${prefere} ».)\n\n--- LA PAGE ---\n${contexte}` }] }],
-      // une extraction, pas un raisonnement : le moins de réflexion possible, pour répondre vite
-      generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: 'application/json', responseSchema: SCHEMA, ...(reflechir ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) },
-    })
-  let reflechir = false
-  for (let n = 0; n < MODELES.length; n++) {
-    const modele = MODELES[n]
-    const corps = requete(reflechir)
-    const ctrl = new AbortController()
-    const minuterie = setTimeout(() => ctrl.abort(), 12000)
-    try {
-      const r = await appelGemini(modele, corps, ctrl.signal)
-      if (!r) return null
-      if (!r.ok) {
-        const pourquoi = (await r.text().catch(() => '')).slice(0, 300)
-        console.error('Gemini', modele, r.status, pourquoi)
-        // un réglage que ce modèle ne connaît pas (la réflexion) : le même modèle, sans lui
-        if (r.status === 400 && !reflechir && /thinking/i.test(pourquoi)) {
-          reflechir = true
-          n--
-          continue
-        }
-        if (r.status === 400 || r.status === 401 || r.status === 403) return null
-        continue // 404 (modèle retiré), 429 (quota), 5xx : on essaie le suivant
-      }
-      const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
-      const texte = d.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
-      const v = JSON.parse(texte) as { pour?: string; titre?: string; devine?: boolean; articles?: Article[]; cadeaux?: Cadeau[] }
-      const pour = v.pour === 'courses' || v.pour === 'wishlist' ? v.pour : 'rien'
-      return {
-        pour,
-        titre: propre(v.titre, 80),
-        devine: v.devine === true,
-        articles: (v.articles ?? []).map((a) => ({ nom: propre(a.nom, 70), qte: propre(a.qte, 24) })).filter((a) => a.nom).slice(0, 40),
-        cadeaux: (v.cadeaux ?? []).map((c) => ({ nom: propre(c.nom, 100), prix: propre(c.prix, 30) })).filter((c) => c.nom).slice(0, 10),
-      }
-    } catch (e) {
-      console.error('Gemini', modele, String(e))
-    } finally {
-      clearTimeout(minuterie)
-    }
-  }
-  return null
-}
-
-// ───── Une recette complète (le mode « recette ») ─────
-const UNITES = ['g', 'kg', 'cl', 'ml', 'l', 'pce', 'tranche', 'gousse', 'botte', 'rouleau', 'boule', 'pot', 'cas', 'cac', 'aucune']
-const CONSIGNE_RECETTE = `Tu aides une famille française à garder une recette dans son application de cuisine, à partir d'une page web
-(un site de recettes, la légende d'une vidéo TikTok, Instagram ou YouTube) ou d'un texte collé à la main.
-
-"assez" : true seulement si on peut vraiment cuisiner le plat avec ce qui est écrit (des ingrédients ET une façon de
-faire, même courte). Une légende du genre « recette en vidéo 👇 » ou un simple titre : false (le reste n'a alors pas
-d'importance). N'invente jamais d'ingrédient ni d'étape absents du texte ; tu peux seulement compléter une évidence
-(« sel, poivre »).
-
-"titre" : le nom du plat, court (50 caractères au plus), en français, une majuscule, sans hashtag ni émoji.
-"emoji" : un seul émoji qui représente le plat.
-"cat" : "quotidien" (plat de tous les jours), "weekend" (plat qui prend du temps), "entree" (entrée, apéro, salade,
-soupe), "dessert" (dessert, gâteau, goûter, boisson sucrée) ou "fete" (plat de fête).
-"plat" : true pour ce qui se fait en un plat entier qu'on partage (gâteau, tarte, quiche, cake, pizza, lasagnes au
-plat) ; false pour ce qui se sert à l'assiette (pâtes, curry, salade, soupe…).
-"parts" : pour combien de personnes (ou de parts) sont les quantités du texte ; 4 si le texte ne le dit pas.
-"minutes" : le temps total, cuisson comprise. "difficulte" : "facile" ou "moyen".
-"ingredients" : dans l'ordre de la recette, un par élément :
-  • "nom" : comme sur une liste de courses, une majuscule, sans article (« Farine », « Œufs », « Crème fraîche
-    épaisse », « Citron vert », « Huile d'olive ») ;
-  • "qty" et "unit" : la quantité du texte pour "parts" personnes ; unit parmi g, kg, cl, ml, l, pce (à la pièce),
-    tranche, gousse, botte, rouleau, boule, pot, cas (cuillère à soupe), cac (cuillère à café) ; les mesures
-    américaines (cups, tbsp, tsp, oz, lb) deviennent g, cl, cas ou cac ; qty 0 et unit "aucune" si le texte n'en dit rien ;
-  • "placard" : true pour ce qu'on a d'habitude chez soi (sel, poivre, huile, sucre, farine, épices, levure).
-"etapes" : 3 à 12 étapes, chacune une seule action claire, au tutoiement et à l'impératif, comme « Fais revenir
-l'oignon 5 min dans l'huile d'olive. » ou « Préchauffe le four à 180 °C. ». Chaque cuisson ou attente se dit avec
-l'un de ces verbes, suivi de sa durée en chiffres, en « min » ou en « h » : « fais cuire 25 min au four », « fais
-gratiner 10 min », « laisse mijoter 20 min », « laisse cuire 8 min », « laisse reposer 1h », « laisse lever 1h30 »,
-« mets au frais 2h » (jamais « enfourne pour… » ni « 1 heure »). Pas de quantités (elles sont dans les ingrédients),
-sauf une proportion utile ; ni hashtag, ni émoji, ni « abonne-toi ».
-${FRANCAIS_PROPRE}`
-const SCHEMA_RECETTE = {
-  type: 'OBJECT',
-  properties: {
-    assez: { type: 'BOOLEAN' },
-    titre: { type: 'STRING' },
-    emoji: { type: 'STRING' },
-    cat: { type: 'STRING', enum: ['quotidien', 'weekend', 'entree', 'dessert', 'fete'] },
-    plat: { type: 'BOOLEAN' },
-    parts: { type: 'INTEGER' },
-    minutes: { type: 'INTEGER' },
-    difficulte: { type: 'STRING', enum: ['facile', 'moyen'] },
-    ingredients: { type: 'ARRAY', items: { type: 'OBJECT', properties: { nom: { type: 'STRING' }, qty: { type: 'NUMBER' }, unit: { type: 'STRING', enum: UNITES }, placard: { type: 'BOOLEAN' } }, required: ['nom', 'qty', 'unit', 'placard'] } },
-    etapes: { type: 'ARRAY', items: { type: 'STRING' } },
-  },
-  required: ['assez', 'titre', 'emoji', 'cat', 'plat', 'parts', 'minutes', 'difficulte', 'ingredients', 'etapes'],
-}
-type IngredientLu = { nom: string; qty: number; unit: string; placard: boolean }
-type RecetteLue = { titre: string; emoji: string; cat: string; plat: boolean; parts: number; minutes: number; difficulte: 'facile' | 'moyen'; ingredients: IngredientLu[]; etapes: string[]; image: string | null; lien: string; site: string }
-
-/** Gemini en JSON, avec un schéma : les modèles dans l'ordre, sans réflexion d'abord (une extraction, pas un problème). */
-async function geminiJson(texte: string, schema: unknown, maxTokens: number): Promise<Record<string, unknown> | null> {
-  if (!(await aGemini())) return null
-  let reflechir = false
-  for (let n = 0; n < MODELES.length; n++) {
-    const modele = MODELES[n]
-    const ctrl = new AbortController()
-    const minuterie = setTimeout(() => ctrl.abort(), 20000)
-    try {
-      const r = await appelGemini(modele, JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: texte }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens, responseMimeType: 'application/json', responseSchema: schema, ...(reflechir ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) },
-      }), ctrl.signal)
-      if (!r) return null
-      if (!r.ok) {
-        const pourquoi = (await r.text().catch(() => '')).slice(0, 300)
-        console.error('Gemini', modele, r.status, pourquoi)
-        if (r.status === 400 && !reflechir && /thinking/i.test(pourquoi)) {
-          reflechir = true
-          n--
-          continue
-        }
-        if (r.status === 400 || r.status === 401 || r.status === 403) return null
-        continue
-      }
-      const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
-      return JSON.parse(d.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '') as Record<string, unknown>
-    } catch (e) {
-      console.error('Gemini', modele, String(e))
-    } finally {
-      clearTimeout(minuterie)
-    }
-  }
-  return null
-}
 
 async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue | { erreur: string }> {
   let contexte = ''
@@ -825,6 +463,8 @@ async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
   let titre = ''
   let auteur = ''
   let imageSrc = ''
+  // les autres images à essayer si la première manque ou ne se charge pas, puis le logo du site
+  let secours: string[] = []
   let ici = lien
 
   if (estCarte(lien)) {
@@ -853,13 +493,19 @@ async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
 
   if (!titre && !imageSrc) {
     // les réseaux ne montrent leurs balises qu'aux aperçus de liens ; un site, à un téléphone
-    const page = await chercher(lien, { ua: SOCIAUX.test(hote) || tiktok ? APERCU : NAVIGATEUR, max: 500_000 })
+    let inconnu = false
+    const page = await chercher(lien, { ua: SOCIAUX.test(hote) || tiktok ? APERCU : NAVIGATEUR, max: 500_000, rate: (e) => (inconnu = siteInconnu(e)) })
+    // aucun site à cette adresse (une faute de frappe) : l'appli le dit
+    if (inconnu) return { erreur: 'introuvable' }
     if (page) {
       ici = page.url
       const html = /html|xml/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
       const m = metas(html)
       titre = m.get('og:title') || m.get('twitter:title') || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 300)
-      imageSrc = m.get('og:image:secure_url') || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || m.get('twitter:image:src') || ''
+      const reseauSocial = SOCIAUX.test(hote) || tiktok
+      const candidates = imagesDeLaPage(html, m, reseauSocial ? [] : donnees(html).map((o) => imageDe(o.image)))
+      imageSrc = candidates[0] ?? ''
+      if (!reseauSocial) secours = [...candidates.slice(1, 3), ...logosDuSite(html).slice(0, 2)]
       const tiktokNom = titre.match(/TikTok\s*·\s*(.+)$/)
       if (tiktok && tiktokNom) {
         auteur = auteur || propre(tiktokNom[1], 60)
@@ -884,7 +530,14 @@ async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
     }
   }
   if (GENERIQUE.test(titre)) titre = ''
-  const image = imageSrc ? await imageEnDonnees(imageSrc, ici, 900_000) : null
+  let image = imageSrc ? await imageEnDonnees(imageSrc, ici, 1_800_000) : null
+  // le site refuse sa page, ou n'a pas d'image à montrer : une autre, sinon son logo (dix secondes en tout, pas plus)
+  const limite = Date.now() + 10_000
+  if (!secours.length && !yt && !tiktok && !SOCIAUX.test(hote)) secours = ['/apple-touch-icon.png']
+  for (const src of secours) {
+    if (image || Date.now() > limite) break
+    image = await imageEnDonnees(src, ici, 1_800_000)
+  }
   if (!titre && !image) return { erreur: 'page' }
   return { titre: propre(titre, 200), auteur, image, lien: ici.href }
 }

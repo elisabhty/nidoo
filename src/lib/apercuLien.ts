@@ -9,7 +9,7 @@ export type ApercuDistant = { titre: string; auteur: string; image: string | nul
 /** Ce que la carte affiche (la vignette déjà réduite). */
 export type ApercuLien = { titre: string; auteur: string; image: string | null }
 
-type Garde = { t: string; a: string; i: string | null; at: number } | { x: 1; at: number }
+type Garde = { t: string; a: string; i: string | null; at: number } | { x: 1; at: number; /** aucun site à cette adresse */ n?: 1 }
 const CLE = 'nidoo-apercus-liens'
 const MAX = 60
 const GARDE_MS = 30 * 86400000
@@ -49,6 +49,12 @@ export function apercuGarde(url: string): ApercuLien | null | undefined {
   const v = tout()[url]
   if (!v || Date.now() - v.at >= ('x' in v ? ECHEC_MS : GARDE_MS)) return undefined
   return 'x' in v ? null : { titre: v.t, auteur: v.a, image: v.i }
+}
+
+/** Aucun site à cette adresse (une faute de frappe), d'après le serveur : la carte et le composeur le disent. */
+export function siteIntrouvable(url: string): boolean {
+  const v = tout()[url]
+  return !!v && 'x' in v && v.n === 1 && Date.now() - v.at < ECHEC_MS
 }
 
 /** La vignette du serveur, réduite pour une carte de 68 px (x3) : ~15 Ko au lieu de ~150. */
@@ -99,7 +105,8 @@ export function chargerApercu(url: string, demander: (url: string) => Promise<Ap
       } catch (e) {
         const raison = e instanceof Error ? e.message : ''
         // une panne passagère compte moins longtemps qu'une page qui ne dit rien
-        garder(url, { x: 1, at: Date.now() - (raison === 'page' || raison === 'lien' ? 0 : ECHEC_MS - PASSAGER_MS) })
+        const inconnu = raison === 'introuvable'
+        garder(url, { x: 1, at: Date.now() - (inconnu || raison === 'page' || raison === 'lien' ? 0 : ECHEC_MS - PASSAGER_MS), ...(inconnu ? { n: 1 as const } : {}) })
         return null
       }
     }).finally(() => enCours.delete(url))
