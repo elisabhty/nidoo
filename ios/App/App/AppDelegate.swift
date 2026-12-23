@@ -10,6 +10,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // « Où est la famille » : si on partage sa position, le suivi reprend (aussi quand iOS relance l'appli
         // en arrière-plan après un déplacement, sans écran)
         Suivi.partage.reprendre()
+        // « Dis Siri, ajoute une mangue dans NIDOO »
+        Siri.presenter()
         return true
     }
 

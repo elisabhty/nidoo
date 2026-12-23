@@ -38,6 +38,16 @@
 		A1D0D6B358B7DF8B750F829C /* VuesTendresse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0A7AE37399237217AC37E /* VuesTendresse.swift */; };
 		A1D097ED9D0966C7C50BC71D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1D063744C4C2ED4E7AFEF17 /* Assets.xcassets */; };
 		A1D0CBDAD97A1C19490E73F5 /* NidooWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1D0522FFF92C5389DEF873C /* NidooWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1D03FD9342E66536D44814E /* SiriRaccourcis.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0587E185059E4C06E3A5D /* SiriRaccourcis.swift */; };
+		A1D04B7B8BF72CA240E91056 /* SiriListe.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */; };
+		A1D091C2429A4C6A0D87EAEE /* SiriListe.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */; };
+		A1D06A4491CE4A71D020722D /* DitSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09A6879C255F3EC4766AC /* DitSiri.swift */; };
+		A1D0F38823F12F642AF9BE7D /* DitSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09A6879C255F3EC4766AC /* DitSiri.swift */; };
+		A1D05275579242A4536C973A /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D08745DA8706DFB10AFC2C /* IntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AE105815B91BD101B6C6 /* IntentHandler.swift */; };
+		A1D080E8A26FCD6BED5C66E2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D09AEE093F185DB440A95A /* PrivacyInfo.xcprivacy */; };
+		A1D0CF2D356303DB1F45A7AC /* AppIntentVocabulary.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1D0E9963846EB51A6D82649 /* AppIntentVocabulary.plist */; };
+		A1D08F9019FE0D1271597F33 /* NidooSiri.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1D0579B2C98DE4AC8DC61CB /* NidooSiri.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,6 +57,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A1D0166262BAF892DF9004CD;
 			remoteInfo = NidooWidgets;
+		};
+		A1D0F6A5F3B8E774526BA3D9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1D093C5509B955C5B3A7321;
+			remoteInfo = NidooSiri;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -58,6 +75,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				A1D0CBDAD97A1C19490E73F5 /* NidooWidgets.appex in Embed Foundation Extensions */,
+				A1D08F9019FE0D1271597F33 /* NidooSiri.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -100,6 +118,15 @@
 		A1D0C3DC20B965370B0F85AB /* NidooWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NidooWidgets.entitlements; sourceTree = "<group>"; };
 		A1D01664B27B4A99793898E4 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A1D0522FFF92C5389DEF873C /* NidooWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NidooWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1D0587E185059E4C06E3A5D /* SiriRaccourcis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriRaccourcis.swift; sourceTree = "<group>"; };
+		A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriListe.swift; sourceTree = "<group>"; };
+		A1D09A6879C255F3EC4766AC /* DitSiri.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DitSiri.swift; sourceTree = "<group>"; };
+		A1D0AE105815B91BD101B6C6 /* IntentHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentHandler.swift; sourceTree = "<group>"; };
+		A1D05D6E7DEA4740A77C7A59 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1D07B07769D16DF7A44D6B4 /* NidooSiri.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NidooSiri.entitlements; sourceTree = "<group>"; };
+		A1D09AEE093F185DB440A95A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1D0A228E277EB974AB40927 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = fr; path = fr.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
+		A1D0579B2C98DE4AC8DC61CB /* NidooSiri.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NidooSiri.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,6 +145,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0D2F56DF846279634B26B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -129,6 +163,7 @@
 				504EC3051FED79650016851F /* Products */,
 				A1D01B608A4F2BE75555BD7D /* Partage */,
 				A1D0894F82A0EB94D28D0F8C /* NidooWidgets */,
+				A1D072F2CBF09434868DAC15 /* NidooSiri */,
 			);
 			sourceTree = "<group>";
 		};
@@ -137,6 +172,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				A1D0522FFF92C5389DEF873C /* NidooWidgets.appex */,
+				A1D0579B2C98DE4AC8DC61CB /* NidooSiri.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -160,6 +196,8 @@
 				B2E1C8D5F6A71829304B5C6D /* NidooTele.swift */,
 				A1D0F9469105D442FF5638E5 /* NidooViewController.swift */,
 				A1D01664B27B4A99793898E4 /* App.entitlements */,
+				A1D0587E185059E4C06E3A5D /* SiriRaccourcis.swift */,
+				A1D0E9963846EB51A6D82649 /* AppIntentVocabulary.plist */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -190,8 +228,21 @@
 			isa = PBXGroup;
 			children = (
 				A1D0651E5753A09CCA810AD8 /* Partage.swift */,
+				A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */,
+				A1D09A6879C255F3EC4766AC /* DitSiri.swift */,
 			);
 			path = Partage;
+			sourceTree = "<group>";
+		};
+		A1D072F2CBF09434868DAC15 /* NidooSiri */ = {
+			isa = PBXGroup;
+			children = (
+				A1D0AE105815B91BD101B6C6 /* IntentHandler.swift */,
+				A1D09AEE093F185DB440A95A /* PrivacyInfo.xcprivacy */,
+				A1D05D6E7DEA4740A77C7A59 /* Info.plist */,
+				A1D07B07769D16DF7A44D6B4 /* NidooSiri.entitlements */,
+			);
+			path = NidooSiri;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -210,6 +261,7 @@
 			);
 			dependencies = (
 				A1D05A5757FC04E546AC5D31 /* PBXTargetDependency */,
+				A1D0DD184F69B8BF3332ED8C /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -236,6 +288,23 @@
 			productReference = A1D0522FFF92C5389DEF873C /* NidooWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A1D093C5509B955C5B3A7321 /* NidooSiri */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1D0DF70B39375B420DB9D45 /* Build configuration list for PBXNativeTarget "NidooSiri" */;
+			buildPhases = (
+				A1D0104D87F3CFFEEBB769C1 /* Sources */,
+				A1D0D2F56DF846279634B26B /* Frameworks */,
+				A1D04E2A4943C5635D306898 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NidooSiri;
+			productName = NidooSiri;
+			productReference = A1D0579B2C98DE4AC8DC61CB /* NidooSiri.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -254,11 +323,15 @@
 						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
+					A1D093C5509B955C5B3A7321 = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
 			compatibilityVersion = "Xcode 8.0";
-			developmentRegion = en;
+			developmentRegion = fr;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
@@ -275,6 +348,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				A1D0166262BAF892DF9004CD /* NidooWidgets */,
+				A1D093C5509B955C5B3A7321 /* NidooSiri */,
 			);
 		};
 /* End PBXProject section */
@@ -291,6 +365,7 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				A1D0CF2D356303DB1F45A7AC /* AppIntentVocabulary.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -300,6 +375,14 @@
 			files = (
 				A1D097ED9D0966C7C50BC71D /* Assets.xcassets in Resources */,
 				A1D0C0DE00000000000000B2 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1D04E2A4943C5635D306898 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1D080E8A26FCD6BED5C66E2 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -318,6 +401,9 @@
 				B2E1D9E6A7182930415B6C7D /* NidooTele.swift in Sources */,
 				A1D06FDE67DEF3161A37EC74 /* NidooViewController.swift in Sources */,
 				A1D071564B0E84EB5C545655 /* Partage.swift in Sources */,
+				A1D03FD9342E66536D44814E /* SiriRaccourcis.swift in Sources */,
+				A1D04B7B8BF72CA240E91056 /* SiriListe.swift in Sources */,
+				A1D06A4491CE4A71D020722D /* DitSiri.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,6 +426,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0104D87F3CFFEEBB769C1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1D08745DA8706DFB10AFC2C /* IntentHandler.swift in Sources */,
+				A1D05275579242A4536C973A /* Partage.swift in Sources */,
+				A1D091C2429A4C6A0D87EAEE /* SiriListe.swift in Sources */,
+				A1D0F38823F12F642AF9BE7D /* DitSiri.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -347,6 +444,11 @@
 			isa = PBXTargetDependency;
 			target = A1D0166262BAF892DF9004CD /* NidooWidgets */;
 			targetProxy = A1D0431387EB7262E1CFC79B /* PBXContainerItemProxy */;
+		};
+		A1D0DD184F69B8BF3332ED8C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1D093C5509B955C5B3A7321 /* NidooSiri */;
+			targetProxy = A1D0F6A5F3B8E774526BA3D9 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -365,6 +467,14 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		A1D0E9963846EB51A6D82649 /* AppIntentVocabulary.plist */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1D0A228E277EB974AB40927 /* fr */,
+			);
+			name = AppIntentVocabulary.plist;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -582,6 +692,57 @@
 			};
 			name = Release;
 		};
+		A1D0CC0FE62EB87E74C2D64B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NidooSiri/NidooSiri.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RN77C85JG4;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NidooSiri/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.getupworkspace.nidoo.siri;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A1D0F46B0C5BDA75F3784ADD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NidooSiri/NidooSiri.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RN77C85JG4;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NidooSiri/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.getupworkspace.nidoo.siri;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -608,6 +769,15 @@
 			buildConfigurations = (
 				A1D068EB10A6BE9B2796BD78 /* Debug */,
 				A1D0ED6704AA85BC51D24B74 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1D0DF70B39375B420DB9D45 /* Build configuration list for PBXNativeTarget "NidooSiri" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1D0CC0FE62EB87E74C2D64B /* Debug */,
+				A1D0F46B0C5BDA75F3784ADD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

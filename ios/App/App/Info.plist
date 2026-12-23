@@ -10,6 +10,23 @@
 	<string>Nidoo n'écoute que quand tu touches le micro : pour noter ce que tu lui dis, et pour garder tes souvenirs vocaux et le son de tes vidéos.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Pour transformer ta voix en texte (une tâche, ta liste de courses, un événement), avec la reconnaissance vocale d'Apple.</string>
+	<key>NSSiriUsageDescription</key>
+	<string>Pour ajouter une course ou une tâche en parlant : « Dis Siri, ajoute une mangue à ma liste de courses dans NIDOO ».</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Nidou</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>nidou</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Nido</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>nido</string>
+		</dict>
+	</array>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Nidoo ajoute à ton calendrier les événements de la famille que tu choisis.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

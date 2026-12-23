@@ -69,6 +69,9 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "compteOublier", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connexionApple", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connexionWeb", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "siri", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "siriAttente", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "siriFait", returnType: CAPPluginReturnPromise),
     ]
 
     private static weak var actif: NidooPlugin?
@@ -110,6 +113,23 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// regarde seulement si cette méthode existe ; elle ne fait rien d'autre que le confirmer.
     @objc func ecouteDirecte(_ call: CAPPluginCall) {
         call.resolve(["ok": Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil])
+    }
+
+    /// « Dis Siri » : l'autorisation de la phrase libre (`demander` ouvre la question d'Apple, la première fois seulement).
+    @objc func siri(_ call: CAPPluginCall) {
+        guard call.getBool("demander") ?? false, Siri.etat == "demander" else { return call.resolve(["etat": Siri.etat]) }
+        Siri.demander { call.resolve(["etat": $0]) }
+    }
+
+    /// Ce qui a été dit à Siri sans réseau : l'appli l'ajoute, puis dit lesquels sont faits.
+    @objc func siriAttente(_ call: CAPPluginCall) {
+        call.resolve(["liste": SiriListe.attente.map { ["id": $0.id, "titre": $0.titre, "genre": $0.genre, "famille": $0.famille] }])
+    }
+
+    @objc func siriFait(_ call: CAPPluginCall) {
+        let faits = Set(call.getArray("ids", String.self) ?? [])
+        if !faits.isEmpty { SiriListe.attente = SiriListe.attente.filter { !faits.contains($0.id) } }
+        call.resolve()
     }
 
     /// Le compte de cet iPhone, dans le trousseau d'Apple (Elisa, 22 déc.) : il survit à une réinstallation de l'appli.
@@ -187,7 +207,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// On quitte la maison ou on efface le compte : les widgets n'ont plus rien à montrer.
     @objc func oublier(_ call: CAPPluginCall) {
         let d = Partage.reglages
-        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee"] { d.removeObject(forKey: k) }
+        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente"] { d.removeObject(forKey: k) }
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         // plus de maison : la position ne suit plus personne
         Suivi.partage.arreter()

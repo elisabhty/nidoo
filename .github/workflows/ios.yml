@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   appli:
-    name: Compiler l'appli et ses widgets
+    name: Compiler l'appli, ses widgets et Siri
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -35,6 +35,8 @@ jobs:
       - run: npm ci
       - run: npx vite build
       - run: npx cap sync ios
+      - name: Ce que Siri entend devient de vrais articles
+        run: swiftc ios/App/Partage/DitSiri.swift ci/siri/essais.swift -parse-as-library -o "$RUNNER_TEMP/dit" && "$RUNNER_TEMP/dit"
       - name: Compiler (simulateur, sans signature)
         run: |
           cd ios/App
@@ -44,15 +46,27 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/appli.log" | grep -E "error|warning: unused|BUILD (SUCCEEDED|FAILED)|^\*\*" || true
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appli.log"
-      - name: L'extension est bien dans l'appli
+      - name: Les extensions sont bien dans l'appli
         run: |
-          ls "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app/PlugIns"
-          plutil -p "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app/PlugIns/NidooWidgets.appex/Info.plist" | head -30
+          A="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          ls "$A/PlugIns"
+          plutil -p "$A/PlugIns/NidooWidgets.appex/Info.plist" | head -30
+          plutil -p "$A/PlugIns/NidooSiri.appex/Info.plist" | grep -A8 NSExtension
+          test -f "$A/fr.lproj/AppIntentVocabulary.plist"
+      - name: Siri connaît nos phrases, en français
+        run: |
+          A="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          find "$A/Metadata.appintents" -type f | head -20
+          mkdir -p "$RUNNER_TEMP/siri" && cp -R "$A/Metadata.appintents" "$RUNNER_TEMP/siri/"
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps(d.get('autoShortcuts', d.get('autoShortcutProviderMangledName')), ensure_ascii=False, indent=1)[:6000])" "$A/Metadata.appintents/extract.actionsdata"
+          grep -iE "appshortcut|appintents.*(warning|error)|ssu" "$RUNNER_TEMP/appli.log" | cut -c1-300 | sort -u | head -40 || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: journal-appli
-          path: ${{ runner.temp }}/appli.log
+          path: |
+            ${{ runner.temp }}/appli.log
+            ${{ runner.temp }}/siri
 
   galerie:
     name: Dessiner les widgets
