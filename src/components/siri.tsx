@@ -130,7 +130,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet title="Dis Siri" onClose={onClose} footer={etat === 'demander' ? <Btn disabled={attend} onClick={() => void autoriser()}>Autoriser Siri</Btn> : <Btn onClick={onClose}>{etat === 'oui' ? 'C’est prêt' : 'Compris'}</Btn>}>
-      <p className="text-sous text-brume">Ajoute à la liste sans ouvrir Nidoo : en cuisine, en voiture, les mains prises.</p>
+      <p className="text-sous text-brume">Ajoute à la liste sans ouvrir Nidoo : en cuisine, en voiture, les mains prises.</p>
       <div className="mt-4 flex min-h-[236px] flex-col rounded-[24px] bg-teinte-doux p-4" role="img" aria-label={`Exemple : « Dis Siri, ${EXEMPLES[n].dit} »`}>
         <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} />
       </div>
@@ -142,19 +142,19 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <p className="mt-4 text-note leading-snug text-brume">Dis bien « dans Nidoo » : sans ce mot, l’iPhone range l’article dans ses Rappels.</p>
+      <p className="mt-4 text-note leading-snug text-brume">Dis bien « dans Nidoo » : sans ce mot, l’iPhone range l’article dans ses Rappels.</p>
       {etat === 'non' && (
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>
       )}
       <div className="mt-4 overflow-hidden rounded-[20px] bg-carte shadow-carte">
-        <button type="button" aria-expanded={court} onClick={() => (select(), setCourt((x) => !x))} className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left active:bg-doux">
-          <span className="min-w-0 flex-1 text-corps font-semibold text-encre">Dire seulement « Dis Siri, courses »</span>
+        <button type="button" aria-expanded={court} onClick={() => (select(), setCourt((x) => !x))} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left active:bg-doux">
+          <span className="min-w-0 flex-1 text-corps font-semibold text-encre">Dire seulement « Dis Siri, courses »</span>
           <ChevronDown size={18} className={`shrink-0 text-brume transition-transform duration-300 ${court ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         <Volet ouvert={court} guider="contenu">
           <div className="px-4 pb-4">
             <ol className="space-y-2.5">
-              {['Dans l’appli Raccourcis, touche le + en haut.', 'Cherche Nidoo et choisis « Ajouter aux courses ».', 'Appelle le raccourci « Courses », puis touche OK.'].map((t, i) => (
+              {['Dans l’appli Raccourcis, touche le + en haut.', 'Cherche Nidoo et choisis « Ajouter aux courses ».', 'Appelle le raccourci « Courses », puis touche OK.'].map((t, i) => (
                 <li key={t} className="flex gap-3 text-sous text-encre">
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teinte-doux text-note font-bold text-teinte-fonce" aria-hidden="true">{i + 1}</span>
                   <span className="min-w-0 flex-1 pt-0.5">{t}</span>
@@ -176,7 +176,7 @@ export function IdeeSiri({ onOuvrir, onFermer }: { onOuvrir: () => void; onFerme
       <button type="button" onClick={() => (select(), onOuvrir())} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte text-white" aria-hidden="true"><Mic size={19} strokeWidth={2.4} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sous font-bold text-encre">« Dis Siri, ajoute une mangue dans Nidoo »</span>
+          <span className="block text-sous font-bold text-encre">« Dis Siri, ajoute une mangue dans Nidoo »</span>
           <span className="block text-note text-teinte-fonce">Sans ouvrir l’appli</span>
         </span>
       </button>
