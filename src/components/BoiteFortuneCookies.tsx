@@ -304,8 +304,8 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
         <div className="biscuit-choix">
           <img className="biscuit-panda" src="./art/jeu-biscuit-panda-ombre.webp" alt="" />
           <div className="biscuit-plateau">
-            <h3 className="font-rond text-titre2 text-encre">Ton biscuit du jour</h3>
-            <p className="mt-1 text-balance text-sous text-brume">Six biscuits, six messages. Lequel t’appelle&nbsp;?</p>
+            <h3 className="font-rond text-titre2 text-encre">Lequel t’appelle&nbsp;?</h3>
+            <p className="mt-1 text-balance text-sous text-brume">Six biscuits, six messages.</p>
             <div className={`biscuit-boite ${pris !== null ? 'a-choisi' : ''}`}>
               {boite.map((numero, i) => (
                 <button key={numero} type="button" aria-label={`Choisir le biscuit ${i + 1} sur 6`}
@@ -399,5 +399,5 @@ export function BoiteFortuneCookies({ memberId = 'famille', memberName, onClose 
       jour={jour} dernier={dernier} simulation={essai > 0}
       rejouer={import.meta.env.MODE === 'demo' ? () => setEssai(e => e + 1) : undefined} apresPartage={partir} />
   )
-  return onClose ? <Sheet title="Rituel du jour" tall ferme={ferme} onClose={onClose}>{jeu}</Sheet> : jeu
+  return onClose ? <Sheet title="Biscuit porte-bonheur" tall ferme={ferme} onClose={onClose}>{jeu}</Sheet> : jeu
 }

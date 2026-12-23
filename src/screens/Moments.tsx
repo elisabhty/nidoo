@@ -275,7 +275,8 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
     <div className="sondage-bulle" style={{ width: pleine ? '100%' : 'min(62vw, 300px)' }} onClick={(e) => e.stopPropagation()}>
       {!sansQuestion && (
         <>
-          <p className={`mb-1 text-note font-bold ${mine ? 'text-white/80' : 'text-teinte-fonce'}`}>Sondage</p>
+          {/* dans le fil, l'en-tête dit déjà « a lancé un sondage » */}
+          {!pleine && <p className={`mb-1 text-note font-bold ${mine ? 'text-white/80' : 'text-teinte-fonce'}`}>Sondage</p>}
           <div className="mb-3 font-semibold"><Texte body={texteSansLien(mo.body ?? '', lien)} mine={mine} taille="text-corps" />{lien && <CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={metaLien?.vignette ? mo.image_url : undefined} />}</div>
         </>
       )}

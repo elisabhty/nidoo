@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { surEcran } from './surEcran'
 import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, SmilePlus, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
-import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
+import { Art, AuDessus, Avatar, Btn, Nombre, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
 import { PartagerEnvieSheet, publierEnvie } from './partagerEnvie'
@@ -256,17 +256,11 @@ function ListeLieux({ genre, vue, onGarde, cible }: { genre: GenreLieu; vue: boo
   const filtres = faits.length >= 3 && verdictsDonnes.length > 0
   const filtreActif: FiltreFaits = filtres && (filtre === 'tout' || verdictsDonnes.some((v) => v.cle === filtre)) ? filtre : 'tout'
   const faitsVus = filtreActif === 'tout' ? faits : faits.filter((x) => x.verdict === filtreActif)
-  // (la dernière vient d'être retirée : on ne dit pas « 0 sortie faite » pendant qu'on peut encore l'annuler)
-  const resume = !nombre && !faits.length ? '\u00a0' : resto
-    ? nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'adresses testées' : 'adresse testée'}` : `${nombre} ${nombre === 1 ? 'adresse' : 'adresses'} à essayer`
-    : nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'sorties faites' : 'sortie faite'}` : `${nombre} ${nombre === 1 ? 'idée' : 'idées'} de sortie`
-
   return (
     <div ref={racine} className="mx-4 mt-5 pb-5">
-      {miens.length > 0 && <div className="mb-1 px-1">
-        <h2 className="font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}</h2>
-        <p className="mt-0.5 text-note text-brume">{resume}</p>
-      </div>}
+      {/* le nombre à côté du titre, comme « Déjà testés 2 » (« Restos », « Restos à tester », « 1 adresse à essayer » le
+          disaient trois fois) */}
+      {miens.length > 0 && <h2 className="mb-1 px-1 font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}{nombre > 0 && <span className="ml-1.5 text-sous font-semibold text-brume"><Nombre n={nombre} /></span>}</h2>}
       {aFaire.length >= 2 && <Repli glisse="roulette" ferme={nombre < 2}><Roulette genre={genre} lieux={nombre < 2 ? aFaire : aFaireVraiment} /></Repli>}
       {erreur && <div className="groupe mt-3 p-4 text-sous text-brume" role="alert">Impossible de charger la liste.<button className="ml-2 font-bold text-teinte" onClick={() => void recharger()}>Réessayer</button></div>}
       {!liste && !erreur && <div role="status" aria-label="Chargement" className="mt-3 space-y-2">{[0, 1].map((n) => <div key={n} className="groupe flex items-center gap-3 p-3 shadow-carte" aria-hidden="true"><div className="h-[76px] w-[76px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none" /><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none" /><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" /></div></div>)}</div>}

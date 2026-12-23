@@ -278,7 +278,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       game: partieAttendue?.id,
       attend: tours.length > 0,
     },
-    { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={68} />, etat: family.stars ? `${family.stars} ★ à dépenser` : 'Faire un tour', court: family.stars ? `${family.stars} ★` : 'Visiter', attend: false },
+    { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={68} />, etat: family.stars ? `${family.stars} ★ à dépenser` : 'Faire un tour', court: 'Visiter', attend: false },
   ]
   const gone = useGone()
   // Un câlin envoyé ou reçu se joue dans le jardin : l'un va voir l'autre et le fait vraiment.

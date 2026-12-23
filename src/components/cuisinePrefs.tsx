@@ -234,7 +234,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
                 </p>
               )}
               <p className="px-1 pt-1 text-note leading-snug text-brume">
-                {personnes === 1 ? 'Chaque plat est prévu pour une personne.' : `Chaque plat est prévu pour ${personnes} personnes.`} Tu pourras changer pour un repas (des invités, un absent). Un bébé de moins d’un an ? Ses recettes sont dans Recettes, genre « Bébé », par âge.
+                {personnes === 1 ? 'Chaque plat est prévu pour une personne.' : `Chaque plat est prévu pour ${personnes} personnes.`} Tu pourras changer pour un repas (des invités, un absent). Un bébé de moins d’un an ? Ses recettes sont dans Recettes, genre « Bébé », par âge.
               </p>
             </div>
           )}

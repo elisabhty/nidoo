@@ -1,29 +1,18 @@
 import { useState, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import { DECOS, STAR_REASONS } from '../lib/data'
+import { elideDe } from '../lib/elision'
+import { dejaRecu, GAINS, type Geste } from '../lib/etoilesDuJour'
+import { grilleDuJour } from '../lib/parties'
+import type { StarEntry } from '../lib/types'
 import { tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { CareIcon, HandIcon } from './care'
+import { BrosseIcon } from './compagnonScene'
 import { DoodleIcon } from './drawing'
-import { Ago } from '../lib/util'
+import { Ago, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, Etoiles, Sheet, Nombre } from './ui'
 import { surEcran } from './surEcran'
-
-const EARN: { icon: ReactNode; label: string; stars: number | string; limit?: string }[] = [
-  { icon: <Art name="maison-maison" size={40} />, label: 'Passer à la maison', stars: 1, limit: 'une fois par jour' },
-  { icon: <Art name="picto-photo" size={40} />, label: 'Écrire dans le fil familial (message, photo, sticker, sondage)', stars: 3, limit: 'jusqu’à 5 par jour' },
-  { icon: <Art name="picto-bulle" size={40} />, label: 'Répondre à la question du jour', stars: 2 },
-  { icon: <Art name="humeur-heureux" size={40} />, label: 'Partager mon humeur', stars: 1, limit: 'une fois par jour' },
-  { icon: <Art name="geste-calin" size={40} />, label: 'Envoyer un câlin', stars: 1, limit: 'jusqu’à 5 par jour' },
-  { icon: <DoodleIcon size={34} />, label: 'Envoyer un dessin', stars: 1, limit: 'jusqu’à 5 par jour' },
-  { icon: <Art name="picto-missions" size={40} />, label: 'Cocher une tâche terminée', stars: 1 },
-  { icon: <img src="./art/jeu-puissance4.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Gagner une partie', stars: 2, limit: 'jusqu’à 5 par jour' },
-  { icon: <img src="./art/jeu-mot.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Trouver le mot mystère ensemble', stars: '1 à 6', limit: 'une fois par jour · plus vite trouvé, plus d’étoiles' },
-  { icon: <img src="./art/jeu-dessin.webp" alt="" className="h-9 w-9 object-contain" />, label: 'Deviner un dessin', stars: 1, limit: 'jusqu’à 10 par jour' },
-  { icon: <CareIcon k="chat" size={32} />, label: 'Nourrir le compagnon ou les oiseaux', stars: 3, limit: 'une fois par jour chacun · un repas de croquettes' },
-  { icon: <CareIcon k="fleurs" size={32} />, label: 'Arroser les fleurs', stars: 1, limit: 'une fois par jour chacun, pour toute la famille' },
-  { icon: <HandIcon size={32} />, label: 'Caresser le compagnon ou les oiseaux', stars: 1, limit: 'une fois par jour, pour chacun' },
-  { icon: <Art name="jeu-balle" size={36} />, label: 'Jouer avec le compagnon, le brosser', stars: 1, limit: 'chacun une fois par jour, pour chaque soin' },
-]
 
 /** Les étoiles de la maison, en haut à droite de chaque écran où l'on en gagne (Elisa, 19 déc. : « à chaque fois qu'il y
  *  a des étoiles à gagner, il y aura le compteur et l'animation vers le compteur ») : celles qu'on gagne y volent depuis
@@ -44,41 +33,106 @@ export function CompteurEtoiles({ jeu = false }: { jeu?: boolean }) {
   )
 }
 
-/** Le système d'étoiles, expliqué simplement. */
-export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDecorate?: () => void }) {
-  const { state } = useHome()
-  const { family, houseItems, members, me } = state
-  const next = DECOS.find((d) => !houseItems.includes(d.key))
-  const log = state.starLog.filter((s) => s.amount > 0).slice(0, 5)
-  return (
-    <Sheet title="Les étoiles" onClose={onClose}>
-      <div className="flex flex-col items-center text-center">
-        <Art name="picto-etoile" size={64} className="anim-flotte" />
-        <p className="mt-1 font-rond text-titre1"><Nombre n={family.stars} /> étoile{family.stars > 1 ? 's' : ''}</p>
-        <p className="mt-1 max-w-[290px] text-sous text-brume">Elles appartiennent à toute la famille : chaque petit geste en rapporte, et on les dépense ensemble pour décorer la maison.</p>
-      </div>
+/** Ce qui rapporte des étoiles, avec ce qu'on a déjà reçu aujourd'hui : la feuille disait « une fois par jour chacun, pour
+ *  toute la famille », oubliait le plafond des tâches et la moitié des jeux, et ne disait jamais où l'on en est (23 déc.). */
+type Ligne = { icon: ReactNode; label: string; detail?: string; stars: number | string } & ({ geste: Geste } | { fait: boolean } | { libre: true })
 
-      <p className="entete mt-5 px-1!">Comment en gagner</p>
+/** Où j'en suis aujourd'hui, sous l'étoile : « 5 par jour », puis « 2/5 », et un vu vert quand il n'y a plus rien à gagner. */
+function Avancee({ l, journal, moi }: { l: Ligne; journal: StarEntry[]; moi: string }) {
+  if ('libre' in l) return null
+  const max = 'geste' in l ? GAINS[l.geste].max : 1
+  const n = 'geste' in l ? dejaRecu(journal, moi, l.geste) : Number(l.fait)
+  const fini = n >= max
+  if (max === 1 && !fini) return null
+  return (
+    <span className={`flex items-center gap-0.5 text-note font-semibold tabular-nums ${fini ? 'text-vert-fonce' : 'text-brume'}`}>
+      <span className="sr-only">{max === 1 ? 'Fait aujourd’hui' : n ? `${n} sur ${max} aujourd’hui` : `jusqu’à ${max} par jour`}</span>
+      {fini && <Check size={13} strokeWidth={3.2} aria-hidden="true" />}<span aria-hidden="true">{max === 1 ? 'Fait' : n ? `${n}/${max}` : `${max} par jour`}</span>
+    </span>
+  )
+}
+
+function Lignes({ titre, lignes, journal, moi }: { titre: string; lignes: Ligne[]; journal: StarEntry[]; moi: string }) {
+  return (
+    <>
+      <p className="entete mt-5 px-1!">{titre}</p>
       <div className="groupe">
-        {EARN.map((e, i) => (
+        {lignes.map((e, i) => (
           <div key={e.label} className="flex items-center gap-3 pl-3">
             <span className="flex w-10 shrink-0 justify-center">{e.icon}</span>
-            <div className={`flex min-h-[56px] flex-1 items-center gap-2 py-2 pr-4 ${i < EARN.length - 1 ? 'border-b border-trait' : ''}`}>
+            <div className={`flex min-h-[56px] flex-1 items-center gap-2 py-2 pr-4 ${i < lignes.length - 1 ? 'border-b border-trait' : ''}`}>
               <div className="min-w-0 flex-1">
                 <p className="text-corps">{e.label}</p>
-                {e.limit && <p className="text-note text-brume">{e.limit}</p>}
+                {e.detail && <p className="text-note text-brume">{e.detail}</p>}
               </div>
-              <span className="flex items-center gap-1 text-appel font-semibold text-teinte">
-                {typeof e.stars === 'number' ? `+${e.stars}` : e.stars} <Art name="picto-etoile" size={17} />
+              <span className="flex shrink-0 flex-col items-end gap-0.5">
+                <span className="flex items-center gap-1 text-appel font-semibold text-teinte">
+                  {typeof e.stars === 'number' ? `+${e.stars}` : e.stars} <Art name="picto-etoile" size={17} />
+                </span>
+                <Avancee l={e} journal={journal} moi={moi} />
               </span>
             </div>
           </div>
         ))}
       </div>
+    </>
+  )
+}
+
+const jeu = (art: string) => <img src={`./art/${art}.webp`} alt="" className="h-9 w-9 object-contain" />
+
+/** Le système d'étoiles, expliqué simplement. */
+export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDecorate?: () => void }) {
+  const { state } = useHome()
+  const { family, houseItems, members, me, pet, cares } = state
+  const next = DECOS.find((d) => !houseItems.includes(d.key))
+  const log = state.starLog.filter((s) => s.amount > 0).slice(0, 5)
+  const soigne = (k: string) => cares.some((c) => c.item_key === k && c.day === todayKey())
+  const lui = pet?.name
+  const uneFois: Ligne[] = [
+    { icon: <Art name="maison-maison" size={40} />, label: 'Passer à la maison', stars: 1, geste: 'jour' },
+    { icon: <Art name="picto-bulle" size={40} />, label: 'Répondre à la question du jour', stars: 2, geste: 'question' },
+    { icon: jeu('jeu-mot'), label: 'Trouver le mot mystère ensemble', detail: 'Plus vite trouvé, plus d’étoiles', stars: '1 à 6', fait: !!grilleDuJour(state.mot)?.trouve },
+    { icon: <Art name="humeur-heureux" size={40} />, label: 'Partager mon humeur', stars: 1, geste: 'humeur' },
+    // un seul repas par jour pour toute la maison ; les autres soins, chacun le sien
+    ...(lui ? [
+      { icon: <CareIcon k="chat" size={32} />, label: `Nourrir ${lui}`, detail: 'Un seul repas pour toute la famille', stars: 3, fait: soigne('compagnon') },
+      { icon: <HandIcon size={32} />, label: `Caresser ${lui}`, stars: 1, geste: 'caresse' as const },
+      { icon: <Art name="jeu-balle" size={36} />, label: `Jouer avec ${lui}`, stars: 1, geste: 'jeu' as const },
+      { icon: <BrosseIcon size={34} />, label: `Brosser ${lui}`, stars: 1, geste: 'brossage' as const },
+    ] : []),
+    ...(houseItems.includes('cabane') ? [{ icon: <CareIcon k="cabane" size={32} />, label: 'Nourrir les oiseaux', detail: 'Un seul repas pour toute la famille', stars: 3, fait: soigne('cabane') }] : []),
+    ...(houseItems.includes('fleurs') ? [{ icon: <CareIcon k="fleurs" size={32} />, label: 'Arroser les fleurs', detail: 'Une seule fois pour toute la famille', stars: 1, fait: soigne('fleurs') }] : []),
+  ]
+  const plusieurs: Ligne[] = [
+    { icon: <Art name="picto-photo" size={40} />, label: 'Partager dans le fil', detail: 'Message, photo, sondage, commentaire', stars: 3, geste: 'moment' },
+    { icon: <Art name="geste-calin" size={40} />, label: 'Envoyer une attention', stars: 1, geste: 'attention' },
+    { icon: <DoodleIcon size={34} />, label: 'Envoyer un dessin ou une carte', stars: 1, geste: 'dessin' },
+    { icon: <Art name="picto-missions" size={40} />, label: 'Terminer une tâche', stars: 1, geste: 'mission' },
+  ]
+  const jeux: Ligne[] = [
+    { icon: jeu('jeu-puissance4'), label: 'Gagner au Puissance 4, au morpion ou à la bataille navale', detail: 'Contre un proche', stars: 2, geste: 'partie' },
+    { icon: jeu('jeu-dessin'), label: 'Deviner un dessin', stars: 1, geste: 'trouve' },
+    { icon: jeu('jeu-moitie'), label: 'Finir un Moitié-moitié', detail: 'Une étoile chacun', stars: 1, geste: 'moitie' },
+    { icon: jeu('jeu-tour'), label: 'Tenir bon à La tour', stars: 1, geste: 'tour' },
+    { icon: jeu('jeu-porte'), label: 'Porter sans rien casser', detail: 'Pour chaque nouvelle étoile d’un niveau', stars: '1 à 3', libre: true },
+  ]
+  return (
+    <Sheet title="Les étoiles" onClose={onClose}>
+      <div className="flex flex-col items-center text-center">
+        <Art name="picto-etoile" size={64} className="anim-flotte" />
+        <p className="mt-1 font-rond text-titre1"><Nombre n={family.stars} /> étoile{family.stars > 1 ? 's' : ''}</p>
+        <p className="mt-1 max-w-[300px] text-sous text-brume">Elles sont à toute la famille : chacun en gagne, et on les dépense ensemble.</p>
+      </div>
+
+      <Lignes titre="Une fois par jour" lignes={uneFois} journal={state.starLog} moi={me.id} />
+      <Lignes titre="Plusieurs fois par jour" lignes={plusieurs} journal={state.starLog} moi={me.id} />
+      <Lignes titre="En jouant" lignes={jeux} journal={state.starLog} moi={me.id} />
 
       <p className="entete mt-5 px-1!">À quoi elles servent</p>
       <div className="groupe space-y-2 p-4 text-sous">
-        <p>Chaque décoration installée embellit la maison et la fait monter d’un niveau (vous êtes au niveau {houseItems.length + 1}).</p>
+        <p>À la boutique : {lui ? `les croquettes, les jouets et les habits ${elideDe(lui)}, et ` : ''}des tenues pour ton personnage.</p>
+        <p>À la maison : chaque décoration la fait monter d’un niveau (vous êtes au niveau {houseItems.length + 1}).</p>
         {next && (
           <p className="text-brume">
             Prochaine décoration : {next.name}, {next.cost} étoiles{family.stars >= next.cost ? ', vous pouvez l’installer.' : '.'}
@@ -97,14 +151,14 @@ export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDec
           <div className="groupe">
             {log.map((s, i) => {
               const m = members.find((x) => x.id === s.member_id)
-              const what = STAR_REASONS[s.reason] ?? ''
+              const what = STAR_REASONS[s.reason] ?? 'a gagné des étoiles'
               return (
                 <div key={s.id} className="flex items-center gap-3 pl-3.5">
                   {m ? <Avatar m={m} size={34} /> : <span className="h-[34px] w-[34px] rounded-full bg-remplissage" />}
                   <div className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-4 ${i < log.length - 1 ? 'border-b border-trait' : ''}`}>
                     <p className="min-w-0 flex-1 text-sous">
                       <span className="font-semibold">{m ? (m.id === me.id ? 'Tu' : m.display_name) : 'Un proche'}</span>{' '}
-                      {m?.id === me.id ? what.replace(/^a /, 'as ').replace('son humeur', 'ton humeur') : what}
+                      {m?.id === me.id ? what.replace(/^a /, 'as ').replace(/\bson\b/, 'ton') : what}
                       <span className="block text-note text-brume">{Ago(s.created_at)}</span>
                     </p>
                     <span className="flex items-center gap-1 text-sous font-semibold text-brume">

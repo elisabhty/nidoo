@@ -319,7 +319,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         {section === 'maison' && <div className={vue}>
         {/* « Mes maisons » (Elisa, 3 déc. : « l'onglet mélange la gestion des maisons, l'abonnement et le catalogue des
             widgets ») : les maisons, puis la personnalisation, puis Famille+, en petit ; les widgets ont leur page */}
-        <h2 className="mx-5 mb-2 font-rond text-titre3">Mes maisons</h2>
+        <h2 className="sr-only">Mes maisons</h2>
         <div className="groupe mx-4 shadow-carte">
           {circles.map((c) => {
             const active = c.family.id === family.id
@@ -969,7 +969,7 @@ function ConfortRows() {
         icon={<Saute n={sautGrand}><ALargeSmall size={18} strokeWidth={2.4} /></Saute>}
         tint="#5AA3E0"
         label="Texte agrandi"
-        hint={simple ? 'Déjà compris dans le mode simplifié' : 'Agrandir les textes'}
+        hint={simple ? 'Déjà compris dans le mode simplifié' : 'Plus facile à lire'}
         value={<Switch on={grand || simple} disabled={simple} label="Texte agrandi" onChange={(v) => (sauterGrand(), reglerGrandTexte(v))} />}
       />
       <Row

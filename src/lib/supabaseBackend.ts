@@ -825,7 +825,8 @@ export function createSupabaseBackend(): Backend {
         sb.from('list_items').select('*').eq('family_id', fid).order('created_at'),
         sb.from('daily_answers').select('id, member_id, day, question_key, answer, photo_path, created_at').eq('family_id', fid).eq('day', todayKey()),
         sb.from('house_items').select('item_key, unlocked_at').eq('family_id', fid),
-        sb.from('star_log').select('id, member_id, reason, amount, created_at').eq('family_id', fid).order('created_at', { ascending: false }).limit(30),
+        // (assez pour toute une journée d'une grande famille : on y lit ce qu'il reste à gagner, etoilesDuJour.ts)
+        sb.from('star_log').select('id, member_id, reason, amount, created_at').eq('family_id', fid).order('created_at', { ascending: false }).limit(120),
         sb.from('house_care').select('item_key, day, member_id, created_at').eq('family_id', fid).gte('day', daysAgoKey(6)),
         sb.from('pets').select('species, name, love, outfit, bed, adopted_at, collection').eq('family_id', fid),
         sb.from('family_stock').select('item_key, qty').eq('family_id', fid),

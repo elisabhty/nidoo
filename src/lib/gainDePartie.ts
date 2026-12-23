@@ -2,21 +2,20 @@
 // partir de la sixième victoire du jour (la base plafonne), et « +1 » à Moitié-moitié, qui en rapporte deux. Le nombre se
 // lit maintenant dans le journal des étoiles (star_log) : l'étoile y est notée au moment même où la partie se termine.
 import { PANDA, type DessinState, type TourState } from './parties'
+import { GAINS, type Geste } from './etoilesDuJour'
 import type { Game, Partie, StarEntry } from './types'
 
 type Ligne = Pick<StarEntry, 'member_id' | 'reason' | 'amount' | 'created_at'>
-/** Combien de fois par jour chacun peut être récompensé (comme private.award dans la base ; le jour y est en temps universel). */
-export const PLAFOND = 5
 const jour = (iso: string) => new Date(iso).toISOString().slice(0, 10)
 
 /** Les étoiles reçues : un nombre, 0 si le plafond du jour était atteint, null si on ne peut pas le savoir (partie ancienne,
  *  journal pas encore à jour) ; dans ce cas la carte n'annonce rien. */
-export function gainRecu(raison: string, recompenses: readonly string[], fin: string, journal: readonly Ligne[]): number | null {
+export function gainRecu(raison: Geste, recompenses: readonly string[], fin: string, journal: readonly Ligne[]): number | null {
   if (!recompenses.length) return null
   const t = Date.parse(fin)
   const lignes = journal.filter((s) => s.reason === raison && !!s.member_id && recompenses.includes(s.member_id))
   const recues = lignes.filter((s) => Math.abs(Date.parse(s.created_at) - t) < 2000)
-  const plein = (id: string) => lignes.filter((s) => s.member_id === id && jour(s.created_at) === jour(fin) && Date.parse(s.created_at) < t).length >= PLAFOND
+  const plein = (id: string) => lignes.filter((s) => s.member_id === id && jour(s.created_at) === jour(fin) && Date.parse(s.created_at) < t).length >= GAINS[raison].max
   const sans = recompenses.filter((id) => !recues.some((s) => s.member_id === id))
   return sans.every(plein) ? recues.reduce((n, s) => n + s.amount, 0) : null
 }

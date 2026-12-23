@@ -68,6 +68,7 @@ import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, m
 import { Rangee, ToutesLesTetes } from './rangee'
 import { MemberStack } from './folder'
 import { devant, quiParticipe } from '../lib/personnes'
+import { gainPrevu } from '../lib/etoilesDuJour'
 import { ChoixDate } from './choixDate'
 import { PhotoEnGrand } from './photoEnGrand'
 import { prendrePhoto } from './appareil'
@@ -210,6 +211,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   // le défi se relève en photo, et seulement en photo (Elisa, 27 novembre : « ne pas mettre le petit mot »)
   const duJour = challenge ? state.moments.filter((m) => !m.reply_to && m.challenge === challenge && isToday(m.created_at)) : []
   const dejaFait = releve || duJour.some((m) => m.member_id === state.me.id)
+  const gainPhoto = gainPrevu(state.starLog, state.me.id, 'moment')
   // les photos du défi, de toute la famille (aussi celles gardées hors du fil) : on les regarde ici
   const photosDuDefi = duJour.filter((m) => !!m.image_url)
   const ontReleve = [...new Set(duJour.map((m) => m.member_id).filter((id) => id !== state.me.id))]
@@ -465,7 +467,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
 
   return (
     <Sheet
-      title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? 'Défi photo' : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
+      title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? 'Défi photo du jour' : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
       onClose={souvenir ? () => { if (!verrou.current) onClose() } : onClose}
       tall={!!preview}
       footer={
@@ -507,15 +509,14 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
     >
       {challenge && !preview && (
         <div className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#F6F2FF] via-[#EFE9FF] to-[#E7DEFF] px-5 pb-5 pt-4 text-center">
-          <div className="flex items-center justify-between">
-            <span className="text-note font-bold uppercase tracking-[0.04em] text-teinte-fonce">Défi du jour</span>
+          <div className="flex min-h-5 items-center justify-end">
             {dejaFait ? (
               <span className="flex items-center gap-1 text-note font-bold text-teinte-fonce">
                 <Check size={14} strokeWidth={3} /> Relevé
               </span>
-            ) : (
+            ) : gainPhoto > 0 && (
               <span className="flex items-center gap-1 text-note font-bold text-teinte-fonce">
-                +3 <Art name="picto-etoile" size={15} />
+                +{gainPhoto} <Art name="picto-etoile" size={15} />
               </span>
             )}
           </div>
@@ -526,7 +527,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           </span>
           <p className="mx-auto mt-2 max-w-[300px] font-rond text-titre2 text-encre">{challenge}</p>
           {/* un défi par jour et par personne (Elisa, 4 déc.) : relevé, on attend celui de demain */}
-          <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Tu l’as relevé aujourd’hui. Rendez-vous demain pour le prochain défi !' : 'Une photo prise maintenant, là où tu es.'}</p>
+          <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Rendez-vous demain pour le prochain défi !' : 'Une photo prise maintenant, là où tu es.'}</p>
           {/* les photos déjà prises pour ce défi : on les voit ici, même gardées hors du fil */}
           {photosDuDefi.length > 0 && (
             <ul className="no-bar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [&>li:first-child]:ml-auto [&>li:last-child]:mr-auto" aria-label="Les photos du défi">

@@ -2036,9 +2036,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               onChange={(v) => { setTacheRevelee(null); setFiltre(v) }}
               options={[
                 // les nombres changent sous les yeux quand on coche (Elisa, 4 déc. : les micro-interactions)
-                { key: 'toutes', label: todo.length ? <>À faire · <Nombre n={todo.length} /></> : 'À faire' },
-                { key: 'moi', label: pourMoi ? <>Pour moi · <Nombre n={pourMoi} /></> : 'Pour moi' },
-                { key: 'terminees', label: done.length ? <>Terminées · <Nombre n={done.length} /></> : 'Terminées' },
+                // (« À faire » est déjà le nom de l'onglet, avec son nombre)
+                { key: 'toutes', label: 'En cours' },
+                { key: 'moi', label: pourMoi ? <>Pour moi{'\u00a0'}·{'\u00a0'}<Nombre n={pourMoi} /></> : 'Pour moi' },
+                { key: 'terminees', label: done.length ? <>Terminées{'\u00a0'}·{'\u00a0'}<Nombre n={done.length} /></> : 'Terminées' },
               ]}
             />
             </div>
@@ -2048,7 +2049,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               <FiltreCategories utilisees={categoriesIci} total={choisiesSansCategorie.filter((i) => !retraitDe(i)).length} valeur={categorieVue?.cle ?? null} onChange={(c) => { setTacheRevelee(null); setCategorieFiltre(c) }} onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }} />
             )}
             <div className="mt-2 flex min-h-11 items-center justify-between pl-1">
-              <h2 className="text-note font-semibold text-brume">{categorieVue ? `${categorieVue.emoji} ${categorieVue.nom}` : filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Tâches en cours'}</h2>
+              <h2 className="text-note font-semibold text-brume">{categorieVue ? `${categorieVue.emoji} ${categorieVue.nom}` : filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Toute la maison'}</h2>
               {editing ? (
                 <button onClick={() => (tap(), setEditing(false))} aria-pressed className="presse anim-pop flex min-h-9 items-center rounded-full bg-teinte px-3.5 text-sous font-bold text-white">
                   OK
@@ -2775,7 +2776,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           {seg === 'agenda' && lienEcole && !lienEcole.ok && <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />}
           <span className="min-w-0 truncate">
             {/* le mot de l'onglet qu'on regarde (21 déc. : « 4 événements à venir » restait affiché sur les courses) */}
-            {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de la semaine, pour toute la maison'
+            {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de la semaine, pour toute la maison' : vue === 'cours' ? 'Les horaires de chacun'
               : nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : 'Rien de prévu pour l’instant'}
             {seg === 'agenda' && lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
           </span>

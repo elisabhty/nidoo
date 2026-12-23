@@ -12,6 +12,8 @@ import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, confirmer, Eclat, Nombre, Sheet, Switch } from './ui'
 import { ToutesLesTetes } from './rangee'
+import { Gain } from './gains'
+import { gainPrevu } from '../lib/etoilesDuJour'
 import { prendrePhoto } from './appareil'
 import { useBiscuitDuJour } from './BoiteFortuneCookies'
 import { EssaisDuMot, TetesDuMot, texteCarteMot, useMot } from './motmystere'
@@ -45,6 +47,9 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
   // une seule grille pour la maison (22 déc.) : la carte est faite quand le mot est trouvé, par qui que ce soit
   const mot = useMot()
   const biscuit = useBiscuitDuJour(me.id)
+  // ce que chaque défi rapportera vraiment : une réponse retirée puis refaite, ou une sixième photo du jour, ne rapportent plus
+  const gainQuestion = gainPrevu(state.starLog, me.id, 'question')
+  const gainPhoto = gainPrevu(state.starLog, me.id, 'moment')
 
   const [questionEnBrouillon, setQuestionEnBrouillon] = useState(false)
   const idBrouillon = idBrouillonQuestion(family.id, me.id)
@@ -64,8 +69,8 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
 
   // texte : en quelques mots sur la carte (Elisa, 3 déc.) ; entier : la question ou le défi complet, pour VoiceOver
   const lignesActuelles: { k: Defi; art: string; titre: string; texte: string; entier?: string; fait: boolean; etoiles: number; aide?: string }[] = [
-    { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.court, entier: q.text, fait: repondu, etoiles: 2, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Réponse envoyée') : questionEnBrouillon ? 'Reprendre ta réponse' : undefined },
-    { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: DEFI_PHOTO_COURT[photo] ?? photo, entier: photo, fait: photoFaite, etoiles: 3, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
+    { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.court, entier: q.text, fait: repondu, etoiles: repondu ? 2 : gainQuestion, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Réponse envoyée') : questionEnBrouillon ? 'Reprendre ta réponse' : undefined },
+    { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: DEFI_PHOTO_COURT[photo] ?? photo, entier: photo, fait: photoFaite, etoiles: photoFaite ? 3 : gainPhoto, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
     {
       k: 'mot',
       // les lettres en carré (MOT / ? ? et la loupe) : la bande d'origine, toute en largeur, devenait minuscule et coupée
@@ -96,6 +101,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
   const vientDeFinir = (k: Defi) => suivant.nouveaux.includes(k)
   // Un mot épuisé sans victoire est terminé, mais ne rapporte pas d'étoiles.
   const etoileGagnee = (l: typeof lignes[number]) => vientDeFinir(l.k) && l.etoiles > 0 && (l.k !== 'mot' || !!mot.grille?.trouve)
+  // (« jusqu'à » : le mot mystère rapporte moins à chaque essai)
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
   const tousFaits = faits === lignes.length
   // les cartes tournées côté résultat ; un nouveau jour, elles reviennent toutes de face
@@ -120,7 +126,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
         <h2 id="home-defis" className="font-rond text-titre3">Rituel familial</h2>
         <span key={String(tousFaits)} className={`shrink-0 rounded-full px-2.5 py-1 text-mini font-bold ${tousFaits ? 'anim-pop bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`} aria-live="polite">
-          {tousFaits ? `${faits}/${lignes.length} · Tout est fait${'\u202F'}!` : faits ? <><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</> : `${aGagner} étoiles à gagner`}
+          {tousFaits ? `${faits}/${lignes.length} · Tout est fait${'\u202F'}!` : faits ? <><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</> : aGagner ? (lignes.some((l) => l.k === 'mot' && !l.fait) ? `Jusqu’à ${aGagner} étoiles` : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`) : `0/${lignes.length} réalisé`}
         </span>
       </div>
       <div className="rituel">
@@ -259,6 +265,10 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   const [action, setAction] = useState<'envoyer' | 'garder' | 'garde' | 'partager' | null>(null)
   // aussi dans le fil : la réponse y part avec la question (Elisa, 4 déc.), comme le défi photo
   const [dansFil, setDansFil] = useState(true)
+  // la réponse rapporte, et la publication du fil aussi : le bouton annonce le total (il disait « +2 » et la maison en
+  // recevait 5)
+  const gainFil = gainPrevu(state.starLog, me.id, 'moment')
+  const gainEnvoi = gainPrevu(state.starLog, me.id, 'question') + (dansFil ? gainFil : 0)
   // modifier sa réponse : le même formulaire, rempli ; la photo d'avant reste tant qu'on ne la retire pas
   const [edition, setEdition] = useState(false)
   const [garderPhoto, setGarderPhoto] = useState(false)
@@ -744,13 +754,13 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
           {/* où va la réponse : avec les autres réponses, toujours ; dans le fil, si on veut (même carte que le défi photo) */}
           <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
             <span className="min-w-0 flex-1">
-              <span className="block text-sous font-semibold">Aussi dans le fil</span>
+              <span className="flex items-center gap-2 text-sous font-semibold">Aussi dans le fil {gainFil > 0 && <span className={`transition-opacity duration-200 ${dansFil ? '' : 'opacity-45'}`}><Gain etoiles={gainFil} /></span>}</span>
               <span className="block text-note text-brume">{dansFil ? 'La famille la verra dans le fil, avec la question' : 'Seulement avec les réponses de la famille'}</span>
             </span>
             <Switch on={dansFil} label="Partager aussi dans le fil" disabled={!!action} onChange={setDansFil} />
           </div>
           <Btn type="submit" className="mt-3" disabled={!pret || !!action || !aConserver}>
-            {action === 'envoyer' ? 'Envoi…' : <>Envoyer ma réponse · +2 <Art key={String(aConserver)} name="picto-etoile" size={19} alt="étoiles" className={`-ml-0.5 ${aConserver ? 'icone-saute' : ''}`} /></>}
+            {action === 'envoyer' ? 'Envoi…' : gainEnvoi > 0 ? <>Envoyer ma réponse · +{gainEnvoi} <Art key={String(aConserver)} name="picto-etoile" size={19} alt="étoiles" className={`-ml-0.5 ${aConserver ? 'icone-saute' : ''}`} /></> : 'Envoyer ma réponse'}
           </Btn>
           {aConserver && (
             <>

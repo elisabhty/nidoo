@@ -122,6 +122,7 @@ export const STAR_REASONS: Record<string, string> = {
   porte: 'a porté sans rien casser',
   accord: 'était d’accord avec toute la famille',
   trouve: 'a deviné un dessin',
+  moitie: 'a fini un Moitié-moitié',
   mot: 'a trouvé le mot mystère',
   album: 'a fini un téléphone dessiné',
   avent: 'a ouvert une case du calendrier de l’Avent',

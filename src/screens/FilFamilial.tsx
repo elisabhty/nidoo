@@ -1198,7 +1198,6 @@ function Publication({
       {/* un sondage sur une photo ou une vidéo : la question, la photo (ou la vidéo), puis les réponses */}
       {sondage && (mo.image_url || mo.video_path) && (
         <div className="px-3.5 pt-1.5">
-          <p className="text-note font-bold text-teinte-fonce">Sondage</p>
           <div className="font-semibold"><Texte body={texteAffiche} mine={false} taille="text-titre3" />{lien && <CarteLienFil key={lien.url} lien={lien} />}</div>
         </div>
       )}

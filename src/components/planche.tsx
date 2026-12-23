@@ -469,8 +469,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               : live
                 ? `Votre dessin est envoyé à ${recipient?.display_name ?? 'ton proche'}.`
                 : recipient
-                  ? `Ton attention est envoyée à ${recipient.display_name}.`
-                  : 'Ton attention est envoyée à toute la famille.'}
+                  ? recipient.user_id ? `${recipient.display_name} la verra en ouvrant Nidoo.` : `Montre-la à ${recipient.display_name} !`
+                  : 'Chacun la verra en ouvrant Nidoo.'}
           </p>
         </div>
         <Btn onClick={onClose}>C’est fait</Btn>

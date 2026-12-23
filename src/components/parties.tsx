@@ -50,6 +50,7 @@ import { TeteCompagnon } from './teteCompagnon'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
 import { gainDePartie, victoiresDuJour } from '../lib/gainDePartie'
+import { gainPrevu } from '../lib/etoilesDuJour'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
 // Chaque partie a sa salle (salle.tsx) : on joue en même temps, on voit qui est là, on prévient d'un toucher
@@ -883,6 +884,7 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
 // ───────── Dessine et devine ─────────
 
 function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
+  const { starLog } = useHome().state
   const { api } = useHome()
   const s = p.state as DessinState
   const [d, setD] = useState<Dessin>([])
@@ -964,7 +966,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
     rondesVues.current = s.rondes.length
     const r = s.rondes[s.rondes.length - 1]
     if (r.par !== me) return
-    if (r.trouve) feter(`${nom(members, autre, me)} a trouvé !`, r.mot, false)
+    if (r.trouve) feter(`${nom(members, autre, me)} a trouvé !`, r.mot, starLog.some((x) => x.reason === 'trouve' && x.member_id === autre && Date.now() - Date.parse(x.created_at) < 60000))
     else dire?.(`Pas trouvé… c’était « ${r.mot} »`)
   }, [s.rondes.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const dessiner = (v: Dessin) => {
@@ -987,10 +989,11 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
 
   const devine = async () => {
     if (!essai.trim()) return
+    const gain = gainPrevu(starLog, me, 'trouve')
     const r = await act({ t: 'devine', mot: essai })
     setEssai('')
     if (!r) return
-    if (r.trouve) feter('Trouvé !', String(r.mot), true)
+    if (r.trouve) feter('Trouvé !', String(r.mot), gain > 0)
     else {
       setSecoue((n) => n + 1)
       if (r.mot) dire?.(`Raté… c’était « ${String(r.mot)} »`)
