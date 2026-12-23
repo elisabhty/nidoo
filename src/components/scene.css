@@ -15,8 +15,10 @@
 .pc-page:has([data-vue]) { pointer-events:none }
 .pc-page:has([data-vue]) > :not([data-vue]) { pointer-events:auto }
 .pc-page > [data-vue] { align-items:flex-start }
-[data-vue] > * { pointer-events:none }
-[data-vue] button { pointer-events:auto }
+/* (`.pc-scene` : le fil et les albums ont aussi un « data-vue » ; sans lui, cette règle leur coupait le toucher : on ne pouvait
+   plus y défiler ni ouvrir un lien, Elisa, 23 déc.) */
+:where(.pc-scene)[data-vue] > * { pointer-events:none }
+:where(.pc-scene)[data-vue] button { pointer-events:auto }
 
 /* ——— La façade ——— */
 .facade { display:block; position:relative }
