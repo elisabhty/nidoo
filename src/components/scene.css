@@ -10,7 +10,7 @@
 .sv .ile-fleche { display:none }
 /* le nom de la maison, gravé au-dessus de sa porte : personne n'est caché derrière, et il se lit (Elisa, 23 déc. : « on ne
    voit rien ») */
-.sv-enseigne { position:absolute; left:50%; top:51.5%; z-index:2; transform:translate(-50%,-50%); width:max-content; min-width:118px; max-width:264px; padding:5px 18px 7px; border-radius:12px; color:#5a3e22;
+.sv-enseigne { position:absolute; left:50%; top:51.5%; transform:translate(-50%,-50%); width:max-content; min-width:118px; max-width:264px; padding:5px 18px 7px; border-radius:12px; color:#5a3e22;
   background:linear-gradient(145deg,#f7ecdb,#efe0c9 45%,#e2cba9); box-shadow:0 8px 16px -6px #0a062ad9,inset 0 1px 1px #ffffffe6,inset 0 -2px 0 #966e4638; font-family:var(--font-rond); font-size:26px; font-weight:650; line-height:1.12; text-align:center; text-wrap:balance; overflow-wrap:anywhere; transition:box-shadow .25s }
 .sv-enseigne[data-actif] { box-shadow:0 8px 16px -6px #0a062ad9,inset 0 1px 1px #ffffffe6,inset 0 -2px 0 #966e4638,0 0 0 3px #ffdc94,0 0 26px 2px #ffdc9466 }
 .sv-enseigne[data-vide] { color:#8f7045 }
