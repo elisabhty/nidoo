@@ -34,33 +34,19 @@ function Slogan({ fixe }: { fixe: boolean }) {
     return () => window.clearTimeout(t)
   }, [fixe, tape, titreFini])
 
-  // le verbe : il s'écrit, reste un instant, s'efface lettre à lettre (plus vite), puis le suivant s'écrit
-  const [verbe, avancer] = useState({ mot: 0, n: 0, efface: false })
+  // le verbe : ses lettres s'allument une à une, il reste un instant, puis s'envole pendant que le suivant arrive dessous.
+  // Elisa, 23 déc. : écrit lettre à lettre, il laissait un trou devant « ensemble. » (« Pro        ensemble. ») ; la fin du
+  // mot est maintenant là dès le début, en transparence.
+  const [verbe, avancer] = useState({ mot: 0, n: 0 })
   useEffect(() => {
     if (fixe || !titreFini) return
-    const mot = VERBES[verbe.mot]
-    const dernier = verbe.mot === VERBES.length - 1
-    let attente: number
-    let suite: typeof verbe
-    if (!verbe.efface && verbe.n < mot.length) {
-      attente = verbe.n ? 62 : verbe.mot ? 90 : 520
-      suite = { ...verbe, n: verbe.n + 1 }
-    } else if (!verbe.efface) {
-      if (dernier) return
-      attente = 1050
-      suite = { ...verbe, efface: true }
-    } else if (verbe.n > 0) {
-      attente = 34
-      suite = { ...verbe, n: verbe.n - 1 }
-    } else {
-      attente = 260
-      suite = { mot: verbe.mot + 1, n: 0, efface: false }
-    }
-    const t = window.setTimeout(() => avancer(suite), attente)
+    const ecrit = verbe.n === VERBES[verbe.mot].length
+    if (ecrit && verbe.mot === VERBES.length - 1) return
+    const t = window.setTimeout(() => avancer(ecrit ? { mot: verbe.mot + 1, n: 0 } : { ...verbe, n: verbe.n + 1 }), ecrit ? 1050 : verbe.n ? 62 : verbe.mot ? 320 : 520)
     return () => window.clearTimeout(t)
   }, [fixe, titreFini, verbe])
 
-  // la place du verbe prend la largeur du mot à venir, en glissant : « ensemble. » reste immobile pendant qu'on tape
+  // la place du verbe prend la largeur du mot à venir, en glissant : « ensemble. » reste immobile pendant qu'il s'allume
   const gabarit = useRef<HTMLSpanElement>(null)
   const [largeur, mesurer] = useState<number>()
   useLayoutEffect(() => {
@@ -89,7 +75,7 @@ function Slogan({ fixe }: { fixe: boolean }) {
         <span className="sr-only">{SOUS_TITRE}</span>
         <span aria-hidden="true">
           <span ref={gabarit} className="cinema-gabarit">{VERBES[verbe.mot]}</span>
-          <span className="cinema-verbe" style={{ width: largeur }}>{VERBES[verbe.mot].slice(0, verbe.n) || '\u200b'}<span className="cinema-curseur"/></span>
+          <span className="cinema-verbe" style={{ width: largeur }}>{verbe.mot > 0 && <b key={`part-${verbe.mot}`}>{VERBES[verbe.mot - 1]}</b>}<span key={verbe.mot}>{[...VERBES[verbe.mot]].map((l, i) => <i key={i} data-la={i < verbe.n || undefined}>{l}</i>)}</span></span>
           {'\u00a0'}ensemble.
         </span>
       </>}

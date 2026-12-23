@@ -45,7 +45,11 @@
 .cinema-gabarit { position:absolute; visibility:hidden; pointer-events:none; white-space:pre }
 /* la fin d'une ligne du slogan pas encore écrite : elle garde sa place, sans se voir (ni son ombre) */
 .cinema-a-venir { visibility:hidden }
-.cinema-verbe { display:inline-block; text-align:left; white-space:pre }
+.cinema-verbe { display:inline-block; position:relative; text-align:left; white-space:pre }
+.cinema-verbe > span { display:inline-block }
+.cinema-verbe > b { position:absolute; left:0; top:0; font-weight:inherit; opacity:0 }
+.cinema-verbe i { font-style:normal; opacity:.34 }
+.cinema-verbe i[data-la] { opacity:1 }
 .cinema-curseur::after { content:""; position:absolute; left:.04em; bottom:-.1em; width:.075em; height:1em; background:white; border-radius:2px }
 .cinema p { margin:12px auto clamp(20px,3.8cqh,32px) }
 .cinema .entree-outils svg { width:18px; height:18px }
@@ -76,13 +80,18 @@
   .cinema { animation:cinema-arrive .45s ease-out both }
   .cinema-curseur { animation:cinema-curseur 1.05s steps(1) infinite }
   .cinema-slogan, .cinema-signature, .cinema p { transition:opacity .42s }
-  .cinema-verbe { transition:width .24s cubic-bezier(.2,.8,.2,1) }
+  .cinema-verbe { transition:width .26s .1s cubic-bezier(.2,.8,.2,1) }
+  .cinema-verbe > span { animation:cinema-verbe .26s .1s ease-out backwards }
+  .cinema-verbe > b { animation:cinema-part .17s ease-out }
+  .cinema-verbe i { transition:opacity .2s ease-out }
   .cinema[data-phase=fin] .cinema-signature { transition-delay:.4s }
   .cinema:not([data-phase=fin]) .cinema-slogan { transition-delay:.4s }
   .cinema-logo { transition:opacity .36s, width .6s cubic-bezier(.2,.8,.2,1), top .6s cubic-bezier(.2,.8,.2,1) }
   .entree-actions { animation:entree-leve .4s ease-out both }
 }
 @keyframes cinema-curseur { 50% { opacity:0 } }
+@keyframes cinema-verbe { from { opacity:0; transform:translateY(.45em) } }
+@keyframes cinema-part { from { opacity:1 } to { opacity:0; transform:translateY(-.45em) } }
 @keyframes cinema-arrive { from { opacity:0 } }
 @keyframes entree-leve { from { opacity:0; transform:translateY(12px) } }
 /* il revient : son personnage et le nom de sa maison dans le bouton, le reste en dessous */
