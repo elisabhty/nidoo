@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ExternalLink, Globe, Play, X } from 'lucide-react'
-import type { InfoLienMedia, PlateformeMedia } from '../lib/lienMedia'
+import { titreAdresse, type InfoLienMedia, type PlateformeMedia } from '../lib/lienMedia'
 import { apercuGarde, chargerApercu, type ApercuLien } from '../lib/apercuLien'
 import { useHome } from '../lib/store'
 import { tap } from '../lib/haptic'
@@ -78,7 +78,9 @@ export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: 
   // un titre et une photo choisis par l'auteur du message passent avant ceux du lien
   const distant = useApercu(lien.url, !(titre && image), carte)
   const imageVue = image || distant?.image || null
-  const titreVu = titre || distant?.titre || lien.sousTitre
+  // une page qui ne dit rien (un site qui bloque, une adresse qui n'existe pas) : ce que dit son adresse, plus « Lien partagé »
+  const titreVu = titre || distant?.titre || (lien.plateforme === 'web' ? titreAdresse(lien.url) : lien.sousTitre)
+  const site = new URL(lien.url).hostname.replace(/^www\./, '')
   const auteur = lien.auteur || distant?.auteur
   const video = lien.plateforme === 'tiktok' || lien.plateforme === 'youtube' || lien.typeContenu === 'Reel' || lien.typeContenu === 'Vidéo'
   const [imageEtat, setImageEtat] = useState<'charge'|'pret'|'echec'>('charge')
@@ -107,7 +109,15 @@ export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: 
             {/* la plateforme en simple texte (la vignette et son picto la montrent déjà) : plus de pastille noire */}
             <span className="block truncate text-legende font-bold text-brume">{[lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme, lien.typeContenu].filter(Boolean).join(' · ')}</span>
             <span key={titreVu} title={titreVu} className={`mt-0.5 line-clamp-2 min-w-0 text-sous font-semibold leading-snug text-encre wrap-anywhere ${!titre && distant?.titre ? 'anim-fondu' : ''}`}>{titreVu}</span>
-            <span className="block truncate text-legende font-medium text-brume">{[auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
+            {/* le site, en couleur, avec sa petite flèche : on voit qu'on peut l'ouvrir (Elisa, 23 déc. : « on ne peut pas
+                lire les liens web »). Pas pendant qu'on écrit la publication. */}
+            <span className={`min-w-0 items-center gap-1 text-legende font-medium text-brume ${onRetirer && !auteur && titreVu === site ? 'hidden' : 'flex'}`}>
+              {auteur && <span className="min-w-0 truncate">{auteur} ·</span>}
+              <span className={`flex min-w-0 items-center gap-1 ${onRetirer ? '' : 'font-bold text-teinte-fonce'}`}>
+                <span className="truncate">{!onRetirer && titreVu === site ? 'Ouvrir le site' : site}</span>
+                {!onRetirer && action && <ExternalLink size={13} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />}
+              </span>
+            </span>
           </span>
           {!onRetirer && !action && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true">
             <ExternalLink size={18} strokeWidth={2.3} className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:-translate-y-0.5 motion-safe:group-active:translate-x-0.5" />
@@ -120,6 +130,10 @@ export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: 
           </button>
         )}
       </div>
+      {/* pendant qu'on écrit : la page ne se lit pas (une faute dans l'adresse, un site qui bloque), on le dit avant de publier */}
+      {onRetirer && !titre && distant === null && lien.plateforme === 'web' && (
+        <p role="status" className="anim-entre -mt-1 px-3 pb-3 text-note text-brume">Nidoo n’arrive pas à lire cette page. Vérifie l’adresse, ou donne-lui un titre.</p>
+      )}
       {src && !onRetirer && (
         <button type="button" onClick={() => (tap(), setLecture((v) => !v))} aria-expanded={lecture} className="presse mx-3 mb-3 flex min-h-10 w-[calc(100%-1.5rem)] items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-sous font-bold text-teinte-fonce">
           {!lecture && <Play size={16} />} {lecture ? 'Réduire le lecteur' : 'Lire la vidéo'}

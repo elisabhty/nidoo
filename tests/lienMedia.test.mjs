@@ -113,3 +113,12 @@ test('aperçu social : type, créateur, note et métadonnées liées à la bonne
   assert.equal(apercuPersonnalise(l,{url:'https://example.com',titre:'Non'}),null)
   assert.equal(apercuPersonnalise(l,{url:l.url,titre:'Mon titre'}).titre,'Mon titre')
 })
+
+test('une page qui ne se lit pas prend les mots de son adresse, sinon le nom du site', async () => {
+  const { titreAdresse } = await loadTs('src/lib/lienMedia.ts')
+  assert.equal(titreAdresse('https://www.marmiton.org/recettes/recette_pate-a-crepes_12372.aspx'), 'Recette pate a crepes')
+  assert.equal(titreAdresse('https://www.lemonde.fr/planete/article/2026/12/20/la-neige-arrive-en-plaine_6512345_3244.html'), 'La neige arrive en plaine')
+  assert.equal(titreAdresse('https://sjjsjsjzk.fr/'), 'sjjsjsjzk.fr')
+  assert.equal(titreAdresse('https://www.exemple.com/p/B08N5WRWNW'), 'exemple.com')
+  assert.equal(titreAdresse('https://exemple.com/%E0%A4%A'), 'Lien partagé')
+})

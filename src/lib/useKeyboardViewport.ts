@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard'
 import { useEffect, useState } from 'react'
+import { defilePilote } from './defilementVolet'
 import { toucheDuClavier } from './validerChamp'
 
 /** Dans l'appli iPhone, le clavier est géré comme dans Requête (13 novembre ; Elisa, 21 novembre : « ça bug au niveau
@@ -126,7 +127,8 @@ function recaler(box: HTMLElement | null) {
  *  du clavier, sans jamais dépasser le bas du contenu (Elisa, 21 novembre : un grand vide restait sous la fiche).
  *  On s'arrête à la première zone qui défile : jamais la page derrière une fenêtre. */
 export function montrer(el: Element | null) {
-  if (!(el instanceof HTMLElement) || onDefile()) return
+  // (une ligne qui s'ajoute fait déjà descendre la page jusqu'à elle)
+  if (!(el instanceof HTMLElement) || onDefile() || defilePilote()) return
   let box = el.parentElement
   while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
   if (!box) return

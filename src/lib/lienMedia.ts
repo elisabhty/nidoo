@@ -52,6 +52,21 @@ export function liensMedia(texte: string): InfoLienMedia[] {
   }
   return resultat
 }
+/** Ce qu'une adresse dit d'elle-même, quand la page ne se laisse pas lire : les mots de son dernier morceau
+ *  (« /recettes/pate-a-crepes_12372.aspx » : « Pate a crepes »), sinon le nom du site. */
+export function titreAdresse(url: string): string {
+  try {
+    const u = new URL(url)
+    const bout = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() ?? '')
+    const mots = bout.replace(/\.[a-z]{2,5}$/i, '').split(/[-_+\s]+/).filter((m) => m && !/^\d+$/.test(m) && !/^(?=.*\d)[a-z0-9]{6,}$/i.test(m))
+    const t = mots.join(' ')
+    if (mots.length >= 2 && t.length >= 8 && t.length <= 90) return t[0].toUpperCase() + t.slice(1)
+    return u.hostname.replace(/^www\./, '')
+  } catch {
+    return 'Lien partagé'
+  }
+}
+
 export const extraireLienMedia = (texte: string) => liensMedia(texte)[0] ?? null
 
 // Seul le lien représenté par la carte disparaît visuellement ; le texte original reste intact en base.

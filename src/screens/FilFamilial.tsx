@@ -2,7 +2,7 @@
 import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { photoBlob } from '../components/folderSouvenirs'
@@ -17,7 +17,7 @@ import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib
 import { grilleDuJour, motFini } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
-import { Art, Avatar, Btn, choisir, clavierRange, confirmer, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Etage, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -2118,6 +2118,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
   const vignetteActive = !!lien && lien.url === vignetteUrl && photos.length === 1
   const [sticker, setSticker] = useState<string | null>(brouillon?.sticker ?? null)
   const [tiroir, setTiroir] = useState(outil === 'sticker')
+  const tiroirBas = useRef<HTMLDivElement>(null)
   // la photo qu'on décore (sa place dans la publication)
   const [decorer, setDecorer] = useState<{ i: number; file: File } | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -2126,7 +2127,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
   const input = useRef<HTMLInputElement>(null)
   const videoInput = useRef<HTMLInputElement>(null)
   const filmerInput = useRef<HTMLInputElement>(null)
-  const zone = useRef<HTMLTextAreaElement>(null)
+  const zone = useRef<HTMLTextAreaElement | null>(null)
   // la carte qu'on écrit est la publication telle que la famille la verra
   const carte = useRef<HTMLDivElement>(null)
   // tout le monde dans la famille voit tout (Elisa, 28 nov.) : une publication va toujours dans le fil
@@ -2281,13 +2282,30 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
   // celle qui reste (tout tient dans l'écran) ; chaque photo y prend sa forme, sans être rognée.
   const largeurMax = photos.length > 1 ? '78%' : '100%'
   const cadre = useHauteurQuiTient(!!photo && !tiroir, 0.4, 170, [joint, album?.id, photos.length], { x: 48, y: 16 })
-  useEffect(() => {
+  const jointRef = useRef(joint)
+  jointRef.current = joint
+  const mesurerTexte = useCallback(() => {
     const z = zone.current
     if (!z) return
+    // vide, une ligne (les idées juste dessous) ; elle grandit avec ce qu'on écrit (Elisa, 29 nov.), et se resserre en
+    // douceur quand un sticker ou une photo arrive
+    const avant = z.style.height ? z.offsetHeight : 0
+    z.style.transition = 'none'
     z.style.height = 'auto'
-    // vide, une ligne (les idées juste dessous) ; elle grandit avec ce qu'on écrit (Elisa, 29 nov.)
-    z.style.height = `${Math.min(z.scrollHeight, joint ? 120 : 260)}px`
-  }, [texte, joint])
+    const h = Math.max(jointRef.current ? 0 : 76, Math.min(z.scrollHeight, jointRef.current ? 120 : 260))
+    if (avant && avant !== h) {
+      z.style.height = `${avant}px`
+      void z.offsetHeight
+    }
+    z.style.transition = ''
+    z.style.height = `${h}px`
+  }, [])
+  useEffect(mesurerTexte, [texte, joint, mesurerTexte])
+  // (la feuille se pose d'abord : le champ arrive après, un brouillon a déjà son texte)
+  const poserZone = useCallback((el: HTMLTextAreaElement | null) => {
+    zone.current = el
+    mesurerTexte()
+  }, [mesurerTexte])
 
   const choisirPhoto = async () => {
     tap()
@@ -2404,13 +2422,12 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
     ...(videoPossible ? [{ cle: 'video', teinte: 'corail' as const, label: 'Vidéo', icone: <Video size={22} strokeWidth={2.2} />, actif: !!video, go: () => void choisirVideo() }] : []),
     ...(!album ? [{ cle: 'sticker', teinte: 'miel' as const, label: 'Sticker', icone: <Smile size={21} strokeWidth={2.2} />, actif: tiroir || !!sticker, go: () => {
       tap()
-      void clavierRange().then(() => {
-        setTiroir((t) => !t)
-        window.setTimeout(() => {
-          const boite = zone.current?.closest('.overflow-y-auto')
-          boite?.scrollTo({ top: boite.scrollHeight, behavior: 'smooth' })
-        }, 60)
-      })
+      // le tiroir monte pendant que le clavier descend, à sa place (avant : la feuille tombait avec le clavier, puis sautait
+      // tout en haut pour montrer le tiroir)
+      zone.current?.blur()
+      setTiroir((t) => !t)
+      // (un long texte : le tiroir vient à l'écran)
+      if (!tiroir) window.setTimeout(() => montrerDans(tiroirBas.current, 'nearest'), 320)
     } }] : []),
     ...(!album ? [{ cle: 'lien', teinte: 'violet' as const, label: 'Lien', icone: <Link2 size={21} strokeWidth={2.2} />, actif: champLien || !!lien, go: () => void ouvrirLien() }] : []),
     ...(!album && !video ? [{ cle: 'sondage', teinte: 'bleu' as const, label: 'Sondage', icone: <ChartNoAxesColumn size={20} strokeWidth={2.4} />, actif: false, go: () => { tap(); if (texte.trim().length > 200) return toast('La question du sondage ne doit pas dépasser 200 caractères.', 'err'); void clavierRange().then(() => onSondage({ question: texte.trim(), photo: photo?.blob, masque: masqueLien })) } }] : []),
@@ -2436,8 +2453,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
       <Sheet
         title="Nouvelle publication"
         // une fenêtre à la taille de ce qu'on écrit (Elisa, 6 déc. : « je veux réduire la fenêtre ») ; elle ne prend
-        // toute la hauteur que pour une photo (qui s'y adapte) ou le tiroir des stickers
-        tall={!!photo || tiroir}
+        // toute la hauteur que pour une photo (qui s'y adapte)
+        tall={!!photo}
         sansFilet
         ferme={partie}
         onClose={() => void fermer()}
@@ -2526,7 +2543,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
           </div>
 
           <textarea
-            ref={zone}
+            ref={poserZone}
             value={texte}
             maxLength={1000}
             onChange={(e) => {
@@ -2536,8 +2553,9 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             placeholder={lien ? 'Ton petit mot sur ce lien…' : photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
             aria-label="Texte de la publication"
             rows={1}
-            onFocus={remonter}
-            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-hidden placeholder:text-brume ${tailleTexte} ${seul ? 'min-h-[76px]' : ''}`}
+            // on se remet à écrire : le clavier reprend la place du tiroir
+            onFocus={() => { setTiroir(false); remonter() }}
+            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-hidden placeholder:text-brume ${tailleTexte} compose-texte`}
           />
 
           {champLien && (
@@ -2592,7 +2610,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
           )}
 
           {/* pas d'idée ? des débuts de phrase, à toucher ; elles se replient en douceur dès qu'on écrit la suite */}
-          <Volet ouvert={inspirer}>
+          <Etage ouvert={inspirer}>
             <div data-pas-envol role="group" aria-label="Besoin d’inspiration ?" className="pb-3.5">
               <p className="flex items-center gap-1.5 px-4 text-note text-brume"><Lightbulb size={15} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Besoin d’inspiration ?</p>
               <div className="no-bar mt-2 flex gap-2 overflow-x-auto px-4 py-0.5">
@@ -2614,7 +2632,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
                 })}
               </div>
             </div>
-          </Volet>
+          </Etage>
 
           {/* ce qu'on joint */}
           {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} onAffiche={vid.changerAffiche} /></div>}
@@ -2671,20 +2689,20 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
               </div>
             </div>
           )}
-          {sticker && (
-            <div className="px-4 pb-4">
+          <Etage ouvert={!!sticker}>
+            {sticker && <div className="px-4 pb-4 pt-2">
               <div key={sticker} className="anim-colle relative inline-block">
                 <StickerImg cle={sticker} className="block h-[120px] w-[120px] object-contain" />
                 <button data-pas-envol onClick={() => { tap(); setSticker(null) }} className="presse absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full bg-carte text-encre shadow-carte" aria-label="Retirer le sticker">
                   <X size={16} />
                 </button>
               </div>
-            </div>
-          )}
+            </div>}
+          </Etage>
         </div>
 
-        {tiroir && !album && (
-          <div className="mt-3 [&>div]:mt-0!">
+        <Etage ouvert={tiroir && !album}>
+          <div ref={tiroirBas} className="pb-1 pt-3 [&>div]:mt-0!">
             <StickerTray
               start="emojis"
               onPick={(key, t, c) => {
@@ -2696,7 +2714,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
               onClose={() => setTiroir(false)}
             />
           </div>
-        )}
+        </Etage>
       </Sheet>
       {vid.coupe && <CoupeVideo {...vid.coupe} />}
       {decorer && (

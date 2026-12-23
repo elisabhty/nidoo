@@ -10,7 +10,7 @@ import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
 import { isToday } from '../lib/util'
-import { deltaVolet, DUREE_DEPLI, rythmeDepli } from '../lib/defilementVolet'
+import { deltaVolet, glisserZone } from '../lib/defilementVolet'
 import { Character } from './Character'
 import { ouvrirChoixPhoto, photothequeDirecte } from '../lib/phototheque'
 import { Smiley } from './Smiley'
@@ -460,6 +460,35 @@ type ProprietesFeuille = Omit<Parameters<typeof FeuilleIci>[0], 'hors' | 'onglet
  *  surgit au milieu (Elisa, 17 déc. : « pas homogène niveau couleur »). */
 export const DansLeParcours = createContext(false)
 
+/** Pendant ce temps, ce qui grandit ou rapetisse dans une feuille a son propre mouvement (un étage qui s'ouvre, le clavier
+ *  qui descend) : la feuille suit, image par image, au lieu de rejouer le sien par-dessus. */
+let feuilleSuitJusqua = 0
+const feuilleSuit = (ms: number) => { feuilleSuitJusqua = performance.now() + ms }
+
+/** Un étage d'une feuille (le tiroir des stickers, le sticker choisi) qui s'ouvre et se ferme exactement au rythme du
+ *  clavier d'iOS : le tiroir prend la place du clavier pendant qu'il descend, et le haut de la feuille ne bouge pas. Un
+ *  étage qui s'ouvre pendant qu'un autre se ferme : la feuille va droit à sa nouvelle hauteur (Elisa, 23 déc. : « saut
+ *  quand on met un sticker, ça passe de bas en haut »). */
+export function Etage({ ouvert, children }: { ouvert: boolean; children: ReactNode }) {
+  const dernier = useRef<ReactNode>(null)
+  if (ouvert) dernier.current = children
+  const [reste, setReste] = useState(ouvert)
+  const debut = useRef(true)
+  useLayoutEffect(() => {
+    if (debut.current) return void (debut.current = false)
+    feuilleSuit(420)
+    if (ouvert) return setReste(true)
+    const t = window.setTimeout(() => setReste(false), animationsCalmes() ? 0 : 340)
+    return () => window.clearTimeout(t)
+  }, [ouvert])
+  return (
+    // @ts-expect-error l'attribut inert est connu des navigateurs, pas encore des types de React 18
+    <div data-sans-place="" className="etage" data-ouvert={ouvert || undefined} aria-hidden={!ouvert || undefined} inert={ouvert ? undefined : ''}>
+      <div className="min-h-0 overflow-hidden">{ouvert || reste ? dernier.current : null}</div>
+    </div>
+  )
+}
+
 export function Sheet(props: ProprietesFeuille) {
   // dans une autre feuille, on se pose dans son cadre ; sinon on regarde d'abord où on serait posée (avant d'afficher
   // quoi que ce soit : rien ne bouge à l'écran)
@@ -574,6 +603,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       if (enCours && !duContenu) return
       const apres = p.getBoundingClientRect().height
       hauteurVue.current = apres
+      if (performance.now() < feuilleSuitJusqua) return
       if (!duContenu || avant < 0 || reduit || Math.abs(apres - avant) < 2) return
       animHauteur.current = p.animate([{ height: `${avant}px` }, { height: `${apres}px` }], { duration: 280, easing: SORTIE })
     })
@@ -1485,22 +1515,7 @@ export function accompagnerDepli(el: HTMLElement | null, vers: 'voir' | 'debut' 
     zone.scrollTop = but
     return rien
   }
-  let image = 0
-  let debut = 0
-  const arreter = () => {
-    cancelAnimationFrame(image)
-    for (const e of ['pointerdown', 'touchstart', 'wheel']) window.removeEventListener(e, arreter)
-  }
-  const pas = (t: number) => {
-    debut ||= t
-    // (le bas de la page n'est pas encore là au début : elle va aussi loin que le bloc déplié le permet)
-    zone.scrollTop = depart + (but - depart) * rythmeDepli((t - debut) / DUREE_DEPLI)
-    if (t - debut < DUREE_DEPLI + 80) image = requestAnimationFrame(pas)
-    else arreter()
-  }
-  image = requestAnimationFrame(pas)
-  for (const e of ['pointerdown', 'touchstart', 'wheel']) window.addEventListener(e, arreter, { passive: true })
-  return arreter
+  return glisserZone(zone, depart, but)
 }
 
 /** Le volet est déjà déplié : montre son cadre sans déplacer la page entière, ni passer sous les barres flottantes. */

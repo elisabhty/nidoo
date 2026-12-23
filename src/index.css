@@ -2477,6 +2477,15 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .nidoo-pills { scroll-padding-inline: 8px; overscroll-behavior-x: contain; }
 .nidoo-pills > button { transition: color 200ms ease, background-color 200ms ease, box-shadow 200ms ease, transform 150ms ease; }
 .nidoo-nav-bouton { min-height: 44px; min-width: 44px; }
+/* un étage d'une feuille : la courbe et la durée du clavier (« .app-clavier ») */
+.etage { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), opacity 0.16s ease-out; }
+.etage[data-ouvert] { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), opacity 0.2s ease 0.04s; }
+/* le texte se resserre quand un sticker ou une photo arrive : au même rythme */
+.compose-texte { transition: height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1); }
+@media (prefers-reduced-motion: reduce) { .etage, .etage[data-ouvert], .compose-texte { transition: none; } }
+/* une page qui défile de haut en bas ne glisse jamais de côté : quelques pixels qui dépassent (le halo du biscuit) suffisaient
+   pour qu'on puisse la tirer vers la droite et voir un vide (Elisa, 23 déc.) */
+.overflow-y-auto:not(.overflow-x-auto) { overflow-x: hidden; }
 .nidoo-scroll-verrouille { overflow-y: hidden !important; overscroll-behavior: none; }
 .feuille-voile { touch-action: none; }
 .nidoo-toasts { bottom: var(--nidoo-toast-bottom, calc(var(--nidoo-nav-bottom) + var(--nidoo-nav-height) + 9px)); top: auto; }

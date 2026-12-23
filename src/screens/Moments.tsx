@@ -2,7 +2,8 @@ import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Vi
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre } from '../components/ui'
+import { accompagnerDepli, Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre } from '../components/ui'
+import { defilePilote } from '../lib/defilementVolet'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -380,6 +381,10 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
   const prochainLien = extraireLienMedia(question)
   useEffect(() => { setMasque(m => masqueLienActuel(prochainLien, m)) }, [prochainLien?.url])
   const [options, setOptions] = useState(['', ''])
+  // chaque réponse a son nom à elle : quand on en retire une au milieu, c'est bien celle-là qui se replie
+  const [cles, setCles] = useState([0, 1])
+  const suite = useRef(2)
+  const fin = useRef<HTMLDivElement>(null)
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(() => (photo0 ? { blob: photo0, url: URL.createObjectURL(photo0) } : null))
   const [ratio, setRatio] = useState(4 / 3)
   const [loading, setLoading] = useState(false)
@@ -420,12 +425,23 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
     if (options.length >= 6) return
     tap()
     const n = options.length
-    setOptions((x) => [...x, ''])
-    // le clavier reste ouvert (pas de flash) : on passe le curseur à la nouvelle réponse sans laisser iOS faire défiler
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      reponse(n)?.focus({ preventScroll: true })
-      enBas()
-    }))
+    // la nouvelle réponse est là tout de suite, dans le même geste : le curseur y passe (le clavier ne bouge pas) et la page
+    // descend avec elle, au même rythme. (Avant : elle surgissait, puis la page défilait, en deux temps ; Elisa, 23 déc. :
+    // « saut à ajouter une réponse »)
+    flushSync(() => {
+      setOptions((x) => [...x, ''])
+      setCles((x) => [...x, suite.current++])
+    })
+    reponse(n)?.focus({ preventScroll: true })
+    accompagnerDepli(fin.current)
+  }
+  const retirerReponse = (i: number) => {
+    tap()
+    // on écrivait dedans : le curseur passe à sa voisine, le clavier reste
+    const champ = reponse(i)
+    if (champ && champ === document.activeElement) reponse(i ? i - 1 : 1)?.focus({ preventScroll: true })
+    setOptions((x) => x.filter((_, j) => j !== i))
+    setCles((x) => x.filter((_, j) => j !== i))
   }
   // la photo passe en vignette quand la place manque (clavier ouvert, petit écran) ; un peu de marge avant de
   // repasser en grand, pour qu'elle ne saute pas d'une taille à l'autre à chaque réponse ajoutée
@@ -569,7 +585,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
       {/* les réponses, comme on les verra dans le fil */}
       <div ref={liste} className="mt-3 space-y-2">
         {options.map((option, i) => (
-          <div key={i} className="flex min-h-[50px] items-center gap-3 rounded-[16px] bg-carte pl-4 pr-1 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
+          <div key={cles[i]} className="flex min-h-[50px] items-center gap-3 rounded-[16px] bg-carte pl-4 pr-1 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
             <span className="h-[18px] w-[18px] shrink-0 rounded-full border-2 border-teinte/35" aria-hidden="true" />
             <input
               aria-label={`Réponse ${i + 1}`}
@@ -579,7 +595,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
               onChange={(e) => setOptions((x) => x.map((v, j) => (j === i ? e.target.value : v)))}
               // la dernière réponse : on descend tout en bas, pour voir aussi « Ajouter une réponse » juste dessous
               // (montrer seulement le champ arrêtait la descente lancée par « Ajouter », et le bouton restait caché)
-              onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => (i === options.length - 1 ? enBas() : montrerDans(el, 'nearest')), 320) }}
+              onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => { if (!defilePilote()) (i === options.length - 1 ? enBas() : montrerDans(el, 'nearest')) }, 320) }}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter') return
                 e.preventDefault()
@@ -590,7 +606,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
               className="min-h-[50px] min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-brume/80"
             />
             {options.length > 2 && (
-              <button aria-label={`Retirer la réponse ${i + 1}`} onPointerDown={(e) => e.preventDefault()} onClick={() => { tap(); setOptions((x) => x.filter((_, j) => j !== i)) }} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brume">
+              <button aria-label={`Retirer la réponse ${i + 1}`} onPointerDown={(e) => e.preventDefault()} onClick={() => retirerReponse(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brume">
                 <X size={18} />
               </button>
             )}
@@ -608,6 +624,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
           {doublon ? 'Deux réponses sont identiques.' : 'Chacun vote une fois et peut changer d’avis.'}
         </p>
       )}
+      <div ref={fin} className="h-px" aria-hidden="true" />
     </Sheet>
   )
 }

@@ -27,3 +27,9 @@ test('la feuille d’un écran ne coupe le toucher que chez elle', () => {
     }
   }
 })
+
+test('une page qui défile vers le bas ne glisse jamais de côté', async () => {
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  assert.match(css, /\.overflow-y-auto:not\(\.overflow-x-auto\)\s*\{\s*overflow-x:\s*hidden/)
+})

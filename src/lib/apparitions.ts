@@ -10,6 +10,7 @@
 // (mouvement.ts), les jeux le leur (data-sans-place ; « ici » : seulement ses enfants directs) : on n'y touche pas.
 // Animations réduites : tout change tout de suite.
 import { animationsCalmes } from './fete'
+import { glisserZone } from './defilementVolet'
 import { copier, estEnMain, finirEntrees, poserCopie, type Copie } from './mouvement'
 
 const COURBE = 'cubic-bezier(0.32, 0.72, 0, 1)'
@@ -294,7 +295,9 @@ function animer({ boite, o0, h0, h1, avant, voisins, dedans, partis, ajoutes, zo
   if (Math.abs(h1 - h0) > 1) {
     boite.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: DUREE, easing: COURBE, id: NOM })
     // (seulement si c'est la page trop courte qui l'a remontée : un retour en haut voulu reste un retour en haut)
-    if (zone && butee && h1 < h0 && haut > zone.scrollTop + 1) zone.scrollTop = haut
+    // elle remonte au même rythme que le bloc se replie. (Avant, on la laissait buter contre le bas de la page : elle
+    // restait sur place, puis sautait d'un coup à la fin : le carnet des biscuits, Elisa, 23 déc.)
+    if (zone && butee && h1 < h0 && haut > zone.scrollTop + 1) glisserZone(zone, haut, zone.scrollTop)
   }
 }
 
