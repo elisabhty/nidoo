@@ -22,7 +22,7 @@ export function motAnniversaire(jour: number, mois: number, nomMois: string, mai
   const prochain = date(an) < auj ? date(an + 1) : date(an)
   const dans = Math.round((prochain.getTime() - auj.getTime()) / 86400e3)
   if (dans === 0) return 'C’est aujourd’hui ? Joyeux anniversaire !'
-  if (dans === 1) return 'Mais c’est demain ! Vite, le gâteau !'
-  if (dans <= 60) return `Plus que ${dans} jours ! Je sors la farine.`
-  return `Le ${jour === 1 ? '1er' : jour} ${nomMois} ? Je prépare le gâteau !`
+  if (dans === 1) return 'Mais c’est demain ! Je préviens la maison !'
+  if (dans <= 60) return `Plus que ${dans} jours, on a hâte !`
+  return `Le ${jour === 1 ? '1er' : jour} ${nomMois} ? Noté, je n’oublierai pas !`
 }
