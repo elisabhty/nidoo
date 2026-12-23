@@ -69,7 +69,6 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling {
             let reponse = INAddTasksIntentResponse(code: .success, userActivity: nil)
             reponse.addedTasks = taches
             reponse.modifiedTaskList = self.liste(g, taches)
-            Partage.reglages.removeObject(forKey: "etat_le")
             WidgetCenter.shared.reloadAllTimelines()
             completion(reponse)
         }

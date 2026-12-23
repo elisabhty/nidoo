@@ -58,6 +58,22 @@ def appel(methode: str, url: str, tok: str):
         return r.status, (json.loads(texte) if texte else None)
 
 
+def identifiants(tok: str) -> None:
+    """Ce qu'Apple connaît de Nidoo (lecture seule) : l'appli, ses extensions, et ce que chacune a le droit de faire. Quand la
+    signature échoue, c'est la première chose à regarder."""
+    try:
+        _, page = appel("GET", f"{API}/bundleIds?limit=200&include=bundleIdCapabilities&limit[bundleIdCapabilities]=50", tok)
+    except urllib.error.HTTPError as e:
+        print(f"::warning::Impossible de lire les identifiants ({e.code}).")
+        return
+    droits = {x["id"]: x["attributes"].get("capabilityType") for x in page.get("included", []) if x.get("type") == "bundleIdCapabilities"}
+    for b in page.get("data", []):
+        nom = b["attributes"].get("identifier", "")
+        if nom.startswith("com.getupworkspace.nidoo"):
+            siens = [droits.get(d["id"]) for d in (b.get("relationships", {}).get("bundleIdCapabilities", {}).get("data") or [])]
+            print(f"  identifiant : {nom} · {', '.join(sorted(x for x in siens if x)) or 'aucun droit particulier'}")
+
+
 def main() -> int:
     cle = os.environ.get("ASC_KEY", "")
     issuer = os.environ.get("ASC_ISSUER", "")
@@ -89,6 +105,7 @@ def main() -> int:
         except urllib.error.HTTPError as e:
             print(f"::warning::Certificat {cid} non révoqué ({e.code}).")
     print(f"{revoques} certificat(s) de développement « {MARQUE} » révoqué(s).")
+    identifiants(tok)
     return 0
 
 

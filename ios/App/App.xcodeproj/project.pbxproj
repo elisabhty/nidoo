@@ -52,6 +52,8 @@
 		A1D07E487F73B3DE84B23FC6 /* cerveau.js in Resources */ = {isa = PBXBuildFile; fileRef = A1D0767AD8E9B48D2B0D1357 /* cerveau.js */; };
 		A1D00F41A18B452DB7DA1EC4 /* Cerveau.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0D601B3C9BCC2784C055B /* Cerveau.swift */; };
 		A1D00F685AE2F2927F3EED7D /* cerveau.js in Resources */ = {isa = PBXBuildFile; fileRef = A1D0767AD8E9B48D2B0D1357 /* cerveau.js */; };
+		A1D0FE1AFD7FDC285C9ED76F /* Coffre.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0209D5173F3E74168C9B2 /* Coffre.swift */; };
+		A1D04D7FF3F47BBF913C6258 /* Coffre.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0209D5173F3E74168C9B2 /* Coffre.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -125,6 +127,7 @@
 		A1D0587E185059E4C06E3A5D /* SiriRaccourcis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriRaccourcis.swift; sourceTree = "<group>"; };
 		A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriListe.swift; sourceTree = "<group>"; };
 		A1D09A6879C255F3EC4766AC /* DitSiri.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DitSiri.swift; sourceTree = "<group>"; };
+		A1D0209D5173F3E74168C9B2 /* Coffre.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coffre.swift; sourceTree = "<group>"; };
 		A1D0D601B3C9BCC2784C055B /* Cerveau.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cerveau.swift; sourceTree = "<group>"; };
 		A1D0767AD8E9B48D2B0D1357 /* cerveau.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = cerveau.js; sourceTree = "<group>"; };
 		A1D0AE105815B91BD101B6C6 /* IntentHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentHandler.swift; sourceTree = "<group>"; };
@@ -236,6 +239,7 @@
 				A1D0651E5753A09CCA810AD8 /* Partage.swift */,
 				A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */,
 				A1D09A6879C255F3EC4766AC /* DitSiri.swift */,
+				A1D0209D5173F3E74168C9B2 /* Coffre.swift */,
 				A1D0D601B3C9BCC2784C055B /* Cerveau.swift */,
 				A1D0767AD8E9B48D2B0D1357 /* cerveau.js */,
 			);
@@ -414,6 +418,7 @@
 				A1D03FD9342E66536D44814E /* SiriRaccourcis.swift in Sources */,
 				A1D04B7B8BF72CA240E91056 /* SiriListe.swift in Sources */,
 				A1D06A4491CE4A71D020722D /* DitSiri.swift in Sources */,
+				A1D0FE1AFD7FDC285C9ED76F /* Coffre.swift in Sources */,
 				A1D0AB65696B1DB20C71FDA6 /* Cerveau.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -445,6 +450,7 @@
 				A1D05275579242A4536C973A /* Partage.swift in Sources */,
 				A1D091C2429A4C6A0D87EAEE /* SiriListe.swift in Sources */,
 				A1D0F38823F12F642AF9BE7D /* DitSiri.swift in Sources */,
+				A1D04D7FF3F47BBF913C6258 /* Coffre.swift in Sources */,
 				A1D00F41A18B452DB7DA1EC4 /* Cerveau.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -723,7 +729,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.getupworkspace.nidoo.siri;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG NIDOO_SIRI";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -749,6 +755,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.getupworkspace.nidoo.siri;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = NIDOO_SIRI;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;

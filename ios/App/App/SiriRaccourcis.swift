@@ -492,6 +492,7 @@ struct NidooRaccourcis: AppShortcutsProvider {
 enum Siri {
     /// Les articles et les phrases sont donnés à Siri (à chaque lancement, comme le veut Apple).
     static func presenter() {
+        Coffre.deposer()
         if #available(iOS 16.0, *) { NidooRaccourcis.updateAppShortcutParameters() }
         if INPreferences.siriAuthorizationStatus() == .authorized { vocabulaire() }
     }

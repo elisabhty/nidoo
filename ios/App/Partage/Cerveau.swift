@@ -28,7 +28,7 @@ enum Cerveau {
     }()
 
     /// Ce que l'appli sait de la maison (src/lib/siri.ts) : les prénoms, les lieux, les derniers événements.
-    static var contexte: String { Partage.reglages.string(forKey: "siri_contexte") ?? #"{"moi":"","membres":[]}"# }
+    static var contexte: String { Partage.texte("siri_contexte") ?? #"{"moi":"","membres":[]}"# }
 
     /// `genre` : "auto", "course", "tache", "evenement", "envie", "lieu", "repas", "mot". nil : le cerveau n'a pas pu démarrer.
     static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, contexte: String? = nil, le: Date = Date()) -> Compris? {

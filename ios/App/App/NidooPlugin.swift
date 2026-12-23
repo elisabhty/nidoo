@@ -133,6 +133,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         let json = call.getString("json") ?? ""
         if !json.isEmpty, json != Partage.reglages.string(forKey: "siri_contexte") {
             Partage.reglages.set(json, forKey: "siri_contexte")
+            Coffre.deposer()
             Siri.presenter()
         }
         call.resolve()
@@ -140,7 +141,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func siriFait(_ call: CAPPluginCall) {
         let faits = Set(call.getArray("ids", String.self) ?? [])
-        if !faits.isEmpty { SiriListe.attente = SiriListe.attente.filter { !faits.contains($0.id) } }
+        if !faits.isEmpty { SiriListe.oublier(faits) }
         call.resolve()
     }
 
@@ -178,6 +179,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             // une autre maison (ou un autre compte) : ce que les widgets avaient en mémoire n'est plus le bon
             for k in ["etat", "etat_le", "local", "cle_refusee"] { d.removeObject(forKey: k) }
         }
+        Coffre.deposer()
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve(["refusee": false])
     }
@@ -220,6 +222,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func oublier(_ call: CAPPluginCall) {
         let d = Partage.reglages
         for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte"] { d.removeObject(forKey: k) }
+        Coffre.deposer()
+        Coffre.ecrire("siri_attente", nil)
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         // plus de maison : la position ne suit plus personne
         Suivi.partage.arreter()

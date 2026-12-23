@@ -26,15 +26,42 @@ enum SiriListe {
 
     private static let cle = "siri_attente"
 
+    private static func lire(_ d: Data?) -> [Attente] { d.flatMap { try? JSONDecoder().decode([Attente].self, from: $0) } ?? [] }
+
+    /// Dans l'extension Siri, le trousseau partagé ; dans l'appli, ses réglages (elle ramasse aussi ce que l'extension a laissé).
+    private static func ranger(_ l: [Attente]) {
+        let d = l.isEmpty ? nil : try? JSONEncoder().encode(Array(l.suffix(100)))
+        #if NIDOO_SIRI
+        Coffre.ecrire(cle, d)
+        #else
+        if let d { Partage.reglages.set(d, forKey: cle) } else { Partage.reglages.removeObject(forKey: cle) }
+        #endif
+    }
+
     static var attente: [Attente] {
-        get {
-            guard let d = Partage.reglages.data(forKey: cle), let l = try? JSONDecoder().decode([Attente].self, from: d) else { return [] }
-            return l
-        }
-        set {
-            if newValue.isEmpty { Partage.reglages.removeObject(forKey: cle) }
-            else if let d = try? JSONEncoder().encode(newValue) { Partage.reglages.set(d, forKey: cle) }
-        }
+        #if NIDOO_SIRI
+        return lire(Coffre.lire(cle))
+        #else
+        return lire(Partage.reglages.data(forKey: cle)) + lire(Coffre.lire(cle))
+        #endif
+    }
+
+    /// Écrites par l'appli : elles n'attendent plus.
+    static func oublier(_ ids: Set<String>) {
+        let reste = attente.filter { !ids.contains($0.id) }
+        ranger(reste)
+        #if !NIDOO_SIRI
+        Coffre.ecrire(cle, nil)
+        #endif
+    }
+
+    private static func ajouterEnAttente(_ l: [Attente]) {
+        #if NIDOO_SIRI
+        ranger(attente + l)
+        #else
+        // (seulement les siennes : celles de l'extension restent dans le trousseau jusqu'à ce que l'appli les écrive)
+        ranger(lire(Partage.reglages.data(forKey: cle)) + l)
+        #endif
     }
 
     static func courses(_ titres: [String]) async -> Reponse? { await noter(titres.map { ["genre": "course", "titre": $0] }) }
@@ -45,13 +72,13 @@ enum SiriListe {
         if let o = await appeler("widget_noter", ["p_lignes": lignes]) {
             return Reponse(ajoutes: o["ajoutes"] as? [String] ?? [], deja: o["deja"] as? [String] ?? [])
         }
-        let famille = Partage.reglages.string(forKey: "famille") ?? ""
+        let famille = Partage.texte("famille") ?? ""
         let maintenant = Date().timeIntervalSince1970
         let gardees = lignes.compactMap { l -> Attente? in
             guard let d = try? JSONSerialization.data(withJSONObject: l) else { return nil }
             return Attente(id: UUID().uuidString, ligne: String(decoding: d, as: UTF8.self), famille: famille, le: maintenant)
         }
-        attente = Array((attente + gardees).suffix(100))
+        ajouterEnAttente(gardees)
         return Reponse(ajoutes: lignes.compactMap { $0["titre"] as? String }, attend: true)
     }
 

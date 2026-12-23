@@ -5,7 +5,7 @@ import Foundation
 //     swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ci/siri/essais.swift && ./essais ios/App/Partage/cerveau.js
 
 /// Le vrai (Partage.swift) parle à l'iPhone ; ici, juste de quoi compiler.
-enum Partage { static let reglages = UserDefaults.standard }
+enum Partage { static func texte(_ k: String) -> String? { nil } }
 @main
 struct Essais {
     static func main() {

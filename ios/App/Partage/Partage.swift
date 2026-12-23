@@ -26,9 +26,18 @@ enum Partage {
         return dossierPersos.appendingPathComponent(propre + ".png")
     }
 
-    static var url: String? { reglages.string(forKey: "url") }
-    static var apikey: String? { reglages.string(forKey: "apikey") }
-    static var cle: String? { reglages.string(forKey: "cle") }
+    /// Un réglage : dans le groupe d'apps (l'appli, les widgets), ou dans le trousseau partagé (l'extension Siri : Coffre.swift).
+    static func texte(_ k: String) -> String? {
+        #if NIDOO_SIRI
+        return Coffre.reglages[k]
+        #else
+        return reglages.string(forKey: k)
+        #endif
+    }
+
+    static var url: String? { texte("url") }
+    static var apikey: String? { texte("apikey") }
+    static var cle: String? { texte("cle") }
     /// L'appli a-t-elle déjà donné sa clé aux widgets ?
     static var branche: Bool { !(cle ?? "").isEmpty && !(url ?? "").isEmpty && !(apikey ?? "").isEmpty }
 
