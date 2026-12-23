@@ -1,0 +1,30 @@
+name: État TestFlight
+
+# Où en sont les derniers envois chez Apple : traitement, ouverture aux testeurs. Lecture seule (scripts/etat_testflight.py).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  etat:
+    name: Lire l'état des builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Demander à App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/cles"
+          export ASC_KEY="$RUNNER_TEMP/cles/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY"
+          python3 scripts/etat_testflight.py
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/cles"
