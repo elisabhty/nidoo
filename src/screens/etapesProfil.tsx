@@ -18,7 +18,7 @@ export function Prenom({ nom, nommer, continuer, rejoint }: { nom: string; nomme
   const net = nom.trim()
   return (
     <>
-      <Titre sous={rejoint ? 'La fenêtre encore éteinte, c’est la tienne. Tes réponses vont l’allumer.' : 'Ton nom s’écrit au-dessus de la porte.'}>Comment ta famille t’appelle ?</Titre>
+      <Titre sous={<>Quelques questions pour personnaliser ton expérience et préparer ton entrée dans la maison.<br />{rejoint ? 'La fenêtre encore éteinte, c’est la tienne. Tes réponses vont l’allumer.' : 'Ton nom s’écrit au-dessus de la porte.'}</>}>Comment ta famille t’appelle ?</Titre>
       {/* la maison est dessous (components/scene.tsx) */}
       <div className="pc-scene" data-vue="" />
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (net) { champ.current?.blur(); continuer() } }}>
@@ -39,7 +39,7 @@ export function Genre({ prenom, genre, choisir }: { prenom: string; genre?: stri
     : accorder(genre, `Entre, ${prenom}, tu es attendue !`, `Entre, ${prenom}, tu es attendu !`, `Entre, ${prenom}, on t’attend !`)
   return (
     <>
-      <Titre sous="Pour bien te parler, et préparer la suite.">{prenom ? `${prenom}, tu es…` : 'Tu es…'}</Titre>
+      <Titre sous="Pour accorder les mots et te proposer un personnage qui te ressemble.">{prenom ? `${prenom}, tu es…` : 'Tu es…'}</Titre>
       <div className="pc-scene" data-vue=""><Bulle key={dit} texte={dit} className="sv-bulle" /></div>
       <div className="pc-choix" role="radiogroup" aria-label="Tu es">
         {GENRES.map(([cle, texte]) => (
