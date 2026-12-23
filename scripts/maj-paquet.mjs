@@ -82,6 +82,9 @@ const SANS_EFFET_WEB = [
   // Siri : une extension à part, et ce qu'il lit pour comprendre, que la page donne elle-même à l'iPhone (src/lib/siri.ts)
   'ios/App/NidooSiri',
   'ios/App/Partage/cerveau.js',
+  // les phrases que Siri connaît d'avance (les méthodes du plugin, elles, comptent toujours : NidooPlugin.swift)
+  'ios/App/App/SiriRaccourcis.swift',
+  'ios/App/App/fr.lproj/AppIntentVocabulary.plist',
 ].map((c) => `':(exclude)${c}'`).join(' ')
 // Un ajout natif dont l'appli web se passe (17 déc. : la lecture des calendriers, cachée tant que l'appli installée ne la
 // connaît pas) ne doit pas priver les iPhone de la version : son commit est noté dans natifFacultatif (maj/regles.json).
