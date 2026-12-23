@@ -7,13 +7,13 @@ import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
 import { dejaPartage } from '../lib/defisFil'
 import { suivreDefisAccueil } from '../lib/defisAccueil'
 import { select, success, tap } from '../lib/haptic'
-import { etoilesDuMot } from '../lib/parties'
+import { etoilesDuMot, motEssaisTexte } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, confirmer, Eclat, Nombre, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
 import { useBiscuitDuJour } from './BoiteFortuneCookies'
-import { etatDuMot, useMot } from './motmystere'
+import { EssaisDuMot, TetesDuMot, texteCarteMot, useMot } from './motmystere'
 import { PhotoEnGrand } from './photoEnGrand'
 import type { Answer } from '../lib/types'
 
@@ -70,7 +70,8 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
       // les lettres en carré (MOT / ? ? et la loupe) : la bande d'origine, toute en largeur, devenait minuscule et coupée
       art: 'jeu-mot-carre',
       titre: 'Mot mystère',
-      texte: etatDuMot(mot, 'À toi de deviner'),
+      texte: texteCarteMot(mot, state.members, me.id),
+      entier: `${texteCarteMot(mot, state.members, me.id)}. ${motEssaisTexte(mot.n, mot.fini)}`,
       fait: mot.fini,
       // de 6 au premier essai à 1 au dernier : ce qu'il reste à gagner
       etoiles: mot.fini ? mot.grille?.etoiles ?? 0 : etoilesDuMot(mot.n),
@@ -145,11 +146,13 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                       <span className="flex shrink-0 items-center gap-0.5 pt-0.5 text-legende font-extrabold" aria-hidden="true">+{l.etoiles} <Art name="picto-etoile" size={15} /></span>
                     ) : null}
                   </span>
+                  {/* qui a commencé, l'inconnu, et le nombre d'essais (Elisa, 23 déc.) */}
+                  {l.k === 'mot' && <EssaisDuMot mot={mot} />}
                   <span className="mt-auto block min-w-0">
                     <span className="maison-defi-titre">{l.titre}</span>
                     {l.fait
                       ? <span className="mt-0.5 flex items-center gap-1 text-legende font-bold leading-snug opacity-85"><RotateCw size={12} strokeWidth={2.8} className="shrink-0" aria-hidden="true" /> Retourner</span>
-                      : <span className="mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>}
+                      : <span className={`mt-0.5 text-legende font-semibold leading-snug ${l.k === 'mot' ? 'line-clamp-3' : 'line-clamp-2'}`}>{l.aide ?? l.texte}</span>}
                   </span>
                 </button>
                 <div className="rituel-face rituel-verso" {...(tournee ? {} : INERTE)}>
@@ -192,7 +195,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                       {biscuit.billet && <GrandMot etiquette="Ton mot du jour" mot={biscuit.billet.motCle} coche />}
                     </Verso>
                   ) : (
-                    <Verso action="Voir la grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!mot.grille?.trouve} essais={mot.n} solution={mot.grille?.solution ?? ''} /> : null}</Verso>
+                    <Verso action="Voir la grille" onAction={() => onOpen('mot')} extra={tournee ? <TetesDuMot mot={mot} size={22} /> : undefined}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!mot.grille?.trouve} essais={mot.n} solution={mot.grille?.solution ?? ''} /> : null}</Verso>
                   )}
                 </div>
               </div>

@@ -3258,3 +3258,19 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @media (prefers-reduced-motion: reduce) { .mot-auteur, .mot-attente-tetes > span { animation: none; } }
 @media (max-height: 700px) { .mot-regles-image { display: none; } }
 @media (max-height: 619px) { .mot-attente { padding-block: 7px; } .mot-attente-tetes { padding: 2px; } .mot-attente-signe { min-height: 40px; margin-top: 8px; } }
+/* sur la carte de l'accueil (Elisa, 23 déc.) : qui a commencé, l'inconnu, le nombre d'essais */
+/* une ou deux lignes de texte dessous : la carte garde sa hauteur, la page ne bouge pas quand un proche joue */
+html:not(.grand-texte) .maison-defi-mot .rituel-pivot { min-height: 146px; }
+.mot-essais { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.mot-essais-tetes { display: flex; flex: none; padding-left: 2px; }
+.mot-essais-tete { position: relative; border-radius: 99px; box-shadow: 0 0 0 2px #fff6f1; animation: motAuteur 0.4s var(--ressort) both; }
+.mot-essais-tete + .mot-essais-tete { margin-left: -7px; }
+.mot-essais-appel { animation: motAuteur 0.4s var(--ressort) both, motInconnu 2.4s ease-in-out 0.6s infinite; }
+@keyframes motInconnu { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-9deg) scale(1.08); } 86% { transform: rotate(8deg) scale(1.08); } 93% { transform: rotate(-3deg); } }
+.mot-essais-coche { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 99px; background: var(--color-vert-fonce); color: #fff; box-shadow: 0 0 0 1.5px #fff6f1; }
+.mot-essais-nombre { min-width: 0; padding: 3px 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.72); font-size: 11px; font-weight: 800; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mot-essais-court { display: none; }
+@media (max-width: 350px) { html:not(.grand-texte) .mot-essais-long { display: none; } html:not(.grand-texte) .mot-essais-court { display: inline; } }
+html.grand-texte .mot-essais { justify-content: flex-start; gap: 10px; }
+html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
+@media (prefers-reduced-motion: reduce) { .mot-essais-tete, .mot-essais-appel { animation: none; } }

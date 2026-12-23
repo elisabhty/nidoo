@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { elideDe } from '../lib/elision'
 import { select, success, tap, warn } from '../lib/haptic'
-import { etoilesDuMot, grilleDuJour, MOT_ESSAIS, motBravo, motFini, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
+import { etoilesDuMot, grilleDuJour, MOT_ESSAIS, motBravo, motCarteTexte, motEssaisTexte, motFini, motJoueursVus, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { animationsCalmes } from '../lib/fete'
 import { retenirEnvols } from '../lib/envol'
@@ -24,7 +24,7 @@ const ECART = 6
 const MARGE = 42
 /** au plus petit (iPhone SE et texte agrandi) : en dessous, la page défile plutôt que de devenir illisible */
 const CASE_MIN = 26
-const LEGENDE = { '2': 'bien placée', '1': 'mal placée', '0': 'absente' } as const
+const LEGENDE = { '2': 'bonne place', '1': 'ailleurs', '0': 'absente' } as const
 const VIDE = '     '
 const prenomDe = (m: Member) => m.display_name.split(' ')[0]
 
@@ -273,7 +273,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       {/* tant qu'on joue, ce qu'on fait là (un toucher : les règles) ; la grille finie, quand vient le prochain mot */}
       {fini ? <ProchainMot onArrive={reload} /> : (
         <button type="button" onClick={() => (tap(), setRegles(true))} aria-label="Comment on joue" className="presse cible relative mx-auto block shrink-0 text-balance px-4 pt-1 text-center text-note text-brume">
-          Chaque jour, un nouveau mot à deviner{seul ? '' : ' en famille'}{'\u00A0'}!{'\u00A0'}<HelpCircle size={15} strokeWidth={2.5} className="inline-block align-[-2.5px] text-teinte-fonce" aria-hidden="true" />
+          {seul ? 'Chaque jour, un nouveau mot à deviner' : 'Un mot par jour, à trouver ensemble'}{'\u00A0'}!{'\u00A0'}<HelpCircle size={15} strokeWidth={2.5} className="inline-block align-[-2.5px] text-teinte-fonce" aria-hidden="true" />
         </button>
       )}
       <EquipeDuMot joueurs={joueurs} auteurs={auteurs.slice(0, ligne)} fini={fini} trouveur={fini ? trouveur?.id : undefined} tour={tourVu} />
@@ -441,38 +441,49 @@ function CarteAttente({ autres, dans }: { autres: Member[]; dans: number }) {
 
 const REGLES_VUES = 'nidoo.mot-ensemble'
 
-/** Comment on joue, avec les mots d'Elisa (22 déc.). */
+/** Ce que disent les couleurs, avec les mots d'Elisa. */
+const INDICES = [
+  ['2', 'M', 'Violet', '#5B3CC4', 'La lettre est à la bonne place.'],
+  ['1', 'O', 'Corail', '#B9402F', 'La lettre est dans le mot, mais ailleurs.'],
+  ['0', 'T', 'Gris', '#5E5A70', 'La lettre ne fait pas partie du mot.'],
+] as const
+
+/** Comment on joue, avec les mots d'Elisa (23 déc.) ; seul dans la maison, les mêmes, dits à une personne. */
 function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) {
   return (
-    <Sheet title="Mot mystère" onClose={onClose}>
+    // le bouton reste en bas, toujours en vue : on commence sans avoir à défiler
+    <Sheet title="Mot mystère" onClose={onClose} footer={<Btn onClick={onClose}>C’est parti{'\u00A0'}!</Btn>}>
       <div className="mot-regles">
-        <img src="./art/jeu-mot-carre.webp" alt="" className="mot-regles-image mx-auto h-[84px] w-[84px] object-contain" draggable={false} />
-        <p className="mx-auto mt-2 max-w-[300px] text-center font-rond text-titre3 text-encre [text-wrap:balance]">{seul ? 'Chaque jour, un nouveau mot à deviner !' : 'Chaque jour, un nouveau mot à deviner en famille !'}</p>
-        <p className="mx-auto mt-1.5 max-w-[320px] text-center text-sous text-brume [text-wrap:pretty]">
+        <img src="./art/jeu-mot-carre.webp" alt="" className="mot-regles-image mx-auto h-[68px] w-[68px] object-contain" draggable={false} />
+        <p className="mx-auto mt-1 text-center font-rond text-titre3 text-encre [text-wrap:balance]">{seul ? 'Un mot par jour, à\u00A0trouver\u00A0!' : 'Un mot par jour, à\u00A0trouver ensemble\u00A0!'}</p>
+        <p className="mx-auto mt-1.5 max-w-[340px] text-center text-sous leading-snug text-brume [text-wrap:pretty]">
           {seul
-            ? 'Tu as 6 essais. Invite des proches dans la maison : vous chercherez ensemble, sur la même grille.'
-            : 'Une seule grille pour toute la famille, et 6 essais à partager. Propose un mot, puis laisse la main à un proche.'}
+            ? 'Tu disposes de 6\u00A0essais pour découvrir le mot du jour. Propose un mot et aide-toi des indices pour trouver la réponse. Invite des proches : vous partagerez la même grille.'
+            : 'Vous partagez une même grille et disposez de 6\u00A0essais pour découvrir le mot du jour. À tour de rôle, proposez un mot et aidez-vous des indices pour trouver la réponse.'}
         </p>
-        <div className="mt-4 rounded-[22px] bg-carte p-4 shadow-carte">
-          <p className="text-sous font-semibold leading-snug text-encre [text-wrap:pretty]">{seul ? 'Plus tu le trouves vite, plus tu rapportes d’étoiles à la maison.' : 'Plus vous le trouvez vite, plus vous rapportez d’étoiles à la famille.'}</p>
+        <section className="mt-3.5 rounded-[22px] bg-carte px-4 py-3.5 shadow-carte">
+          <h3 className="flex items-start gap-1.5 font-rond text-appel font-extrabold leading-tight text-encre"><img src="./art/picto-etoile.webp" alt="" className="-mt-0.5 h-[21px] w-[21px] shrink-0" draggable={false} />{seul ? 'À toi' : 'À vous'} de décrocher les 6 étoiles{'\u00A0'}!</h3>
+          <p className="mt-1 text-note leading-snug text-brume [text-wrap:pretty]">{seul ? 'Moins tu utilises d’essais, plus tu gagnes d’étoiles pour ta maison.' : 'Moins vous utilisez d’essais, plus vous gagnez d’étoiles pour votre maison.'}</p>
           <ol className="mt-3 grid grid-cols-6 gap-1.5" aria-label="Les étoiles à gagner, essai par essai">
             {Array.from({ length: MOT_ESSAIS }, (_, i) => (
-              <li key={i} className="flex flex-col items-center rounded-[12px] pb-1.5 pt-2" style={{ background: `rgba(255, 201, 74, ${0.5 - i * 0.075})` }}>
-                <span className="flex items-center gap-0.5 font-rond text-appel font-extrabold text-[#7A4E00]">{etoilesDuMot(i)}<img src="./art/picto-etoile.webp" alt=" étoiles" className="h-4 w-4" /></span>
-                <span className="mt-0.5 text-[11px] font-semibold text-[#7A4E00]">{i ? `${i + 1}e` : '1er'}<span className="sr-only"> essai</span></span>
+              <li key={i} className="flex min-w-0 flex-col items-center rounded-[12px] pb-2 pt-1.5 text-[#6b4300]" style={{ background: `rgba(255, 201, 74, ${0.5 - i * 0.075})` }}>
+                <span className="text-center text-[11px] font-semibold leading-[1.15]">{i + 1}<sup className="text-[8px]">{i ? 'e' : 'er'}</sup><br />essai</span>
+                <span className="mt-1 flex items-center gap-0.5 font-rond text-appel font-extrabold leading-none">{etoilesDuMot(i)}<img src="./art/picto-etoile.webp" alt={i < MOT_ESSAIS - 1 ? ' étoiles' : ' étoile'} className="h-4 w-4" draggable={false} /></span>
               </li>
             ))}
           </ol>
-        </div>
-        <ul className="mt-3 grid gap-2.5 rounded-[22px] bg-carte p-4 shadow-carte">
-          {([['2', 'M', 'Lettre bien placée'], ['1', 'O', 'Lettre mal placée'], ['0', 'T', 'Lettre absente du mot']] as const).map(([c, l, t]) => (
-            <li key={c} className="flex items-center gap-3 text-sous font-medium text-encre">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] font-rond text-appel font-bold" style={{ background: COULEUR[c], color: c === '0' ? '#5E5A70' : '#fff', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.1)' }} aria-hidden="true">{l}</span>
-              {t}
-            </li>
-          ))}
-        </ul>
-        <Btn className="mt-4" onClick={onClose}>C’est parti{' '}!</Btn>
+        </section>
+        <section className="mt-2.5 rounded-[22px] bg-carte px-4 py-3.5 shadow-carte">
+          <h3 className="font-rond text-appel font-extrabold leading-tight text-encre">Comment lire les indices{'\u00A0'}?</h3>
+          <ul className="mt-2 grid gap-2">
+            {INDICES.map(([c, l, nom, encre, t]) => (
+              <li key={c} className="flex items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] font-rond text-appel font-bold" style={{ background: COULEUR[c], color: c === '0' ? '#5E5A70' : '#fff', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.1)' }} aria-hidden="true">{l}</span>
+                <span className="min-w-0 leading-snug"><b className="block text-note font-extrabold leading-tight" style={{ color: encre }}>{nom}</b><span className="block text-note text-encre [text-wrap:pretty]">{t}</span></span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </Sheet>
   )
@@ -540,9 +551,72 @@ function EquipeDuMot({ joueurs, auteurs, fini, trouveur, tour }: { joueurs: Memb
 export function etatDuMot(m: ReturnType<typeof useMot>, seul: string): string {
   const { grille, n, fini, tour, joueurs } = m
   if (fini) return grille?.trouve ? `Trouvé en ${n} essai${n > 1 ? 's' : ''}` : 'Pas trouvé, à demain !'
-  if (!n) return joueurs.length > 1 ? 'À deviner en famille' : seul
+  if (!n) return joueurs.length > 1 ? 'À trouver ensemble' : seul
   if (tour === 'autres') return joueurs.length === 2 ? `Au tour ${elideDe(prenomDe(joueurs[1]))}` : 'Au tour des autres'
   return `À toi : ${n === MOT_ESSAIS - 1 ? 'dernier essai' : `${MOT_ESSAIS - n} essais restants`}`
+}
+
+/** L'inconnu : la silhouette de la personne qui n'a pas encore joué (Elisa, 23 déc. : « genre avec l'inconnu »). */
+function Inconnu({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className="block" aria-hidden="true">
+      <defs><clipPath id="mot-inconnu"><circle cx="12" cy="12" r="12" /></clipPath></defs>
+      <g clipPath="url(#mot-inconnu)">
+        <rect width="24" height="24" fill="#E3DAFF" />
+        <circle cx="12" cy="9.6" r="6" fill="#8C6BE8" />
+        <ellipse cx="12" cy="24.4" rx="10" ry="8" fill="#8C6BE8" />
+      </g>
+      <text x="12" y="16.6" textAnchor="middle" fill="#fff" style={{ font: '800 13.5px var(--font-rond)' }}>?</text>
+    </svg>
+  )
+}
+
+/** Qui a commencé, qui a joué en dernier, puis l'inconnu tant que le mot n'est pas trouvé (sera-ce toi ?). Le mot trouvé,
+ *  l'inconnu s'en va et une coche dit qui l'a trouvé. */
+export function TetesDuMot({ mot, size = 24 }: { mot: ReturnType<typeof useMot>; size?: number }) {
+  const { state } = useHome()
+  const auteurs = mot.grille?.auteurs ?? []
+  const trouveur = mot.grille?.trouve ? auteurs[mot.n - 1] : undefined
+  return (
+    <span className="mot-essais-tetes" aria-hidden="true">
+      {motJoueursVus(auteurs).map((id) => {
+        const m = state.members.find((x) => x.id === id)
+        return (
+          <span key={id} className="mot-essais-tete" style={id === trouveur ? { zIndex: 1 } : undefined}>
+            {m ? <Avatar m={m} size={size} /> : <Inconnu size={size} />}
+            {id === trouveur && <span className="mot-essais-coche"><Check size={9} strokeWidth={4.4} /></span>}
+          </span>
+        )
+      })}
+      {!mot.fini && <span key="inconnu" className={`mot-essais-tete ${mot.tour === 'moi' ? 'mot-essais-appel' : ''}`}><Inconnu size={size} /></span>}
+    </span>
+  )
+}
+
+/** Sur la carte de l'accueil : ces têtes, et le nombre d'essais (en chiffres sur un tout petit écran). */
+export function EssaisDuMot({ mot }: { mot: ReturnType<typeof useMot> }) {
+  return (
+    <span className="mot-essais" aria-hidden="true">
+      <TetesDuMot mot={mot} />
+      <span className="mot-essais-nombre"><span className="mot-essais-long">{motEssaisTexte(mot.n, mot.fini)}</span><span className="mot-essais-court">{mot.n}/{MOT_ESSAIS}</span></span>
+    </span>
+  )
+}
+
+/** Et ce qu'elle dit : qui a commencé, à qui le tour. */
+export function texteCarteMot(mot: ReturnType<typeof useMot>, membres: Member[], moi: string): string {
+  if (mot.fini) return etatDuMot(mot, '')
+  const auteurs = mot.grille?.auteurs ?? []
+  const premier = membres.find((m) => m.id === auteurs[0])
+  return motCarteTexte({
+    n: mot.n,
+    seul: mot.joueurs.length <= 1,
+    premier: auteurs[0] === moi ? 'moi' : premier ? prenomDe(premier) : 'Un proche',
+    tour: mot.tour,
+    jeViensDeJouer: auteurs[auteurs.length - 1] === moi,
+    tourDe: mot.joueurs.length === 2 ? elideDe(prenomDe(mot.joueurs[1])) : undefined,
+    sonTour: mot.joueurs.length === 2 && auteurs[0] === mot.joueurs[1].id,
+  })
 }
 
 /** L'entrée du mot mystère, en haut des jeux. */

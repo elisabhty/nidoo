@@ -494,6 +494,25 @@ export function tourDuMot(g: MotMaison | null, moi: string, joueurs: number, mai
   return g.reprise && Date.parse(g.reprise) > maintenant ? 'autres' : 'moi'
 }
 
+/** Sur la carte de l'accueil (Elisa, 23 déc. : « le nombre d'essais et celui qui a joué en premier ») : qui a commencé, et
+ *  à qui le tour. `premier` : son prénom, « moi » si c'est moi ; `tourDe` : « de Paul » quand on n'attend que lui (`sonTour` :
+ *  c'est aussi lui qui a commencé). */
+export function motCarteTexte(x: { n: number; seul: boolean; premier: string; tour: 'fini' | 'moi' | 'autres'; jeViensDeJouer?: boolean; tourDe?: string; sonTour?: boolean }): string {
+  if (x.seul) return x.n ? 'À toi de continuer' : 'À toi de deviner'
+  if (!x.n) return 'Qui va commencer ?'
+  const debut = x.premier === 'moi' ? 'Tu as commencé' : `${x.premier} a commencé`
+  if (x.tour === 'autres') return x.sonTour ? `${debut}, c’est son tour` : `${debut}, au tour ${x.tourDe ?? 'des autres'}`
+  return `${debut}, ${x.jeViensDeJouer ? 'à toi de rejouer' : 'à toi'}\u00A0!`
+}
+/** Le nombre d'essais, à côté des têtes ; quand il n'en reste qu'un, on le dit. */
+export const motEssaisTexte = (n: number, fini = false) => (n === MOT_ESSAIS - 1 && !fini ? 'Dernier essai' : n ? `${n} essai${n > 1 ? 's' : ''} sur ${MOT_ESSAIS}` : `${MOT_ESSAIS} essais`)
+/** Les têtes de la carte : celui qui a commencé, puis la dernière autre personne à avoir joué. */
+export function motJoueursVus(auteurs: string[]): string[] {
+  const premier = auteurs[0]
+  if (!premier) return []
+  const autre = [...auteurs].reverse().find((a) => a !== premier)
+  return autre ? [premier, autre] : [premier]
+}
 /** Ce qu'on dit du mot trouvé, selon le nombre d'essais. */
 export const motBravo = (essais: number, seul = false) =>
   essais <= 1 ? 'Du premier coup, incroyable !'
