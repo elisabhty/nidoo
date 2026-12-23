@@ -79,6 +79,9 @@ const SANS_EFFET_WEB = [
   'ios/App/App/Assets.xcassets/Splash.imageset',
   'ios/App/App/Assets.xcassets/AppIcon.appiconset',
   'ios/App/NidooWidgets',
+  // Siri : une extension à part, et ce qu'il lit pour comprendre, que la page donne elle-même à l'iPhone (src/lib/siri.ts)
+  'ios/App/NidooSiri',
+  'ios/App/Partage/cerveau.js',
 ].map((c) => `':(exclude)${c}'`).join(' ')
 // Un ajout natif dont l'appli web se passe (17 déc. : la lecture des calendriers, cachée tant que l'appli installée ne la
 // connaît pas) ne doit pas priver les iPhone de la version : son commit est noté dans natifFacultatif (maj/regles.json).
