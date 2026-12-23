@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
+const { lireSiri } = await loadTs('src/lib/siriCerveau.ts')
 const { aAjouter, contexteSiri } = await loadTs('src/lib/ditASiri.ts')
 const { rayonDe, iconeDe } = await loadTs('src/lib/courses.ts')
 const dit = (id, ligne, famille = 'f') => ({ id, ligne: typeof ligne === 'string' ? ligne : JSON.stringify(ligne), famille })
@@ -50,14 +51,20 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   assert.equal(phrases.length, 10)
   for (const l of phrases.flat()) assert.ok(l.includes('\\(.applicationName)'), l)
   assert.equal(new Set(phrases.flat()).size, phrases.flat().length)
-  const tous = swift.match(/static let tous: \[String\] = """\n([\s\S]*?)"""/)[1].replaceAll('\\\n', '').split(',').map((x) => x.trim())
-  assert.equal(new Set(tous).size, tous.length)
-  const n = phrases.flat().reduce((s, l) => s + (l.includes('$article') ? tous.length : l.includes('$attention') ? 100 : 1), 0)
+  const liste = (nom) => swift.slice(swift.indexOf(`struct ${nom}`)).match(/static let tous: \[String\] = """\n([\s\S]*?)"""/)[1].replaceAll('\\\n', '').split(',').map((x) => x.trim())
+  const tous = liste('ArticleCourant'), rdv = liste('RendezVousCourant')
+  for (const l of [tous, rdv]) assert.equal(new Set(l).size, l.length)
+  const n = phrases.flat().reduce((s, l) => s + (l.includes('$article') ? tous.length : l.includes('$attention') ? 100 : l.includes('$chez') ? rdv.length : 1), 0)
   assert.ok(n < 1000, `${n} phrases`)
   // chaque article a son rayon et son icône
   for (const t of tous) {
     const nom = t.replace(/^(?:des|du|de la|une?|de l’) ?/, '')
     assert.notEqual(rayonDe(nom).key, 'autres', nom)
     assert.ok(iconeDe(nom), nom)
+  }
+  // et chaque rendez-vous se lit comme un rendez-vous : il ne manque que le jour
+  for (const x of rdv) {
+    const r = lireSiri({ genre: 'evenement', texte: `rendez-vous ${x}`, le: '2026-12-23T15:30:00' }, { moi: 'e', membres: [] })
+    assert.deepEqual([r.manque, r.titre], ['quand', `Rendez-vous ${x}`], x)
   }
 })

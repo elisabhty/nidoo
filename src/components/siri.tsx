@@ -164,7 +164,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet title="Dis Siri" onClose={onClose} footer={etat === 'demander' ? <Btn disabled={attend} onClick={() => void autoriser()}>Autoriser Siri</Btn> : <Btn onClick={onClose}>{etat === 'oui' ? 'C’est prêt' : 'Compris'}</Btn>}>
-      <p className="text-sous text-brume">Touche une image pour voir quoi dire. Siri l’ajoute sans ouvrir Nidoo.</p>
+      <p className="text-sous text-brume">Touche une image pour voir quoi dire. S’il y a deux phrases, attends que Siri réponde entre les deux.</p>
       <div ref={scene} className="mt-4 flex min-h-[256px] scroll-mt-3 flex-col rounded-[24px] bg-teinte-doux p-4" role="img" aria-label={`Exemple : « Dis Siri, ${EXEMPLES[n].dit} »`}>
         <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} main={!seul} />
       </div>
@@ -177,7 +177,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <p className="mt-4 text-note leading-snug text-brume">Attends « Je t’écoute » avant de dire la suite : d’une traite, l’iPhone ouvre Plans ou son Calendrier. La première fois, touche « Activer ».</p>
+      <p className="mt-4 text-note leading-snug text-brume">Dis bien « dans Nidoo », sinon l’iPhone ouvre Plans, ses Rappels ou son Calendrier. La première fois, touche « Activer ».</p>
       {etat === 'non' && (
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>
       )}
