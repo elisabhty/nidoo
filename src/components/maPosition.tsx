@@ -252,7 +252,7 @@ export function PartageSheet({ moi: maPosition, ici, reglable, nbEndroits, endro
               icone={<EyeOff size={17} strokeWidth={2.4} />}
               teinte={TEINTES.ardoise}
               titre="Position approximative"
-              detail="Tes proches voient la ville, pas la rue (à 1 km près)."
+              detail="Tes proches voient la ville, pas la rue (à 1 km près)."
               on={!!moi.approx}
               onChange={(v) => onRegler({ approx: v })}
             />
@@ -288,7 +288,7 @@ export function ConfidentialiteSheet({ reglable, endroitsPartages, onClose }: { 
     { icone: <Users size={18} strokeWidth={2.4} />, teinte: TEINTES.bleu, titre: 'Qui peut voir ta position ?', detail: 'Uniquement les membres de ta maison Nidoo.' },
     { icone: <History size={18} strokeWidth={2.4} />, teinte: TEINTES.miel, titre: 'Ta dernière position, jamais ton trajet', detail: 'Chaque nouvelle position remplace la précédente. Nidoo ne conserve pas ton historique.' },
     { icone: <Eye size={18} strokeWidth={2.4} />, teinte: TEINTES.vert, titre: 'Ce que voient tes proches', detail: 'Où tu es, depuis quand, et si ta batterie est presque vide.' },
-    ...(reglable ? [{ icone: <EyeOff size={18} strokeWidth={2.4} />, teinte: TEINTES.ardoise, titre: 'Pour un temps, ou approximative', detail: 'Une heure, ce soir ou toujours ; précise, ou à 1 km près.' }] : []),
+    ...(reglable ? [{ icone: <EyeOff size={18} strokeWidth={2.4} />, teinte: TEINTES.ardoise, titre: 'Pour un temps, ou approximative', detail: 'Une heure, ce soir ou toujours ; précise, ou à 1 km près.' }] : []),
     { icone: <Power size={18} strokeWidth={2.4} />, teinte: TEINTES.corail, titre: 'Tu arrêtes quand tu veux', detail: 'Ta position disparaît de la carte tout de suite.' },
     {
       icone: <House size={18} strokeWidth={2.4} />,

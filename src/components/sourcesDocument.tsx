@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FileText, Images, QrCode, X } from 'lucide-react'
 import { ScanQr } from './scanQr'
-import { accompagnerDepli } from './ui'
+import { accompagnerDepli, Etage } from './ui'
 import { tap } from '../lib/haptic'
 
 export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr, introduction = 'Ou bien', compact = false, scan0 = false }: { scan0?: boolean; introduction?: string; onFichier: (f: File) => void; onQr: (texte: string) => void; disabled?: boolean; consigneQr: string; compact?: boolean }) {
@@ -41,14 +41,14 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
       </div>
       <input ref={photo} type="file" accept="image/*" className="hidden" onChange={choisi} />
       <input ref={pdf} type="file" accept={compact ? 'application/pdf,image/*' : 'application/pdf'} className="hidden" onChange={choisi} />
-      {scan && !disabled && (
-        <div className={`anim-fondu relative mt-3 ${compact ? 'pb-3' : ''}`}>
+      <Etage ouvert={!!(scan && !disabled)}>{scan && !disabled && (
+        <div className={`relative mt-3 ${compact ? 'pb-3' : ''}`}>
           {!compact && <button type="button" onClick={() => (tap(), setScan(false))} aria-label="Fermer l’appareil photo" className="presse absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white">
             <X size={18} strokeWidth={2.6} />
           </button>}
           <ScanQr consigne={consigneQr} onLu={(t) => (setScan(false), onQr(t))} />
         </div>
-      )}
+      )}</Etage>
     </div>
   )
 }

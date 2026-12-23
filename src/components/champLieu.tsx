@@ -6,7 +6,7 @@ import { select, tap } from '../lib/haptic'
 import type { Endroit } from '../lib/types'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { BoutonAnnuler } from './gestes'
-import { HauteurDouce, montrerDans, Volet } from './ui'
+import { HauteurDouce, montrerDans, Volet, Etage } from './ui'
 import { LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 
 const AUCUN: readonly Endroit[] = []
@@ -299,8 +299,8 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
       </div>
 
       {/* nos adresses (Elisa, 26 novembre : « ne pas mettre l'adresse complète mais école ») : d'un toucher */}
-      {focus && !choisi && noms.length > 0 && (
-        <div className="anim-entre mt-2">
+      <Etage ouvert={!!(focus && !choisi && noms.length > 0)}>{focus && !choisi && noms.length > 0 && (
+        <div className="mt-2">
           <p className="mb-1.5 flex items-center gap-1 px-1 text-note font-semibold text-brume"><Bookmark size={13} aria-hidden="true" /> Nos lieux</p>
           {/* une seule rangée, qui défile (deux lignes passaient sous le clavier) */}
           <div className="no-bar -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5">
@@ -313,18 +313,18 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
             ))}
           </div>
         </div>
-      )}
+      )}</Etage>
       {/* une de nos adresses est écrite : son adresse en dessous, pour savoir de laquelle on parle */}
-      {!focus && ecrite?.adresse && (
-        <p className="anim-entre mt-1.5 flex items-center gap-1.5 px-1 text-note text-brume">
+      <Etage ouvert={!!(!focus && ecrite?.adresse)}>{!focus && ecrite?.adresse && (
+        <p className="mt-1.5 flex items-center gap-1.5 px-1 text-note text-brume">
           <IconeEndroit nom={ecrite.nom} size={14} />
           <span className="min-w-0 flex-1 truncate">{ecrite.adresse}</span>
         </p>
-      )}
+      )}</Etage>
 
       {/* champ vide : les lieux déjà utilisés par la famille */}
-      {focus && !value.trim() && deja.length > 0 && (
-        <div className="anim-entre mt-2">
+      <Etage ouvert={!!(focus && !value.trim() && deja.length > 0)}>{focus && !value.trim() && deja.length > 0 && (
+        <div className="mt-2">
           <p className="mb-1.5 flex items-center gap-1 px-1 text-note font-semibold text-brume"><Clock size={13} aria-hidden="true" /> Déjà utilisés</p>
           <div className="no-bar -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5">
             {deja.map((r, i) => (
@@ -334,7 +334,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
             ))}
           </div>
         </div>
-      )}
+      )}</Etage>
 
       {/* le code postal trouvé tout seul */}
       <Volet ouvert={!focus && !!ajoutCp && ajoutCp.apres === value}>

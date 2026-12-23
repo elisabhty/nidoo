@@ -97,6 +97,10 @@ export const CARE: Record<string, Care> = {
 /** Les croquettes : un stock commun au chat et aux oiseaux. */
 export const FOOD = { meals: 10, cost: 15, max: 100 }
 export const ANIMALS = ['compagnon', 'cabane']
+/** Pour qui sont les croquettes : le compagnon par son prénom, et les oiseaux seulement s'ils ont leur cabane. */
+export const pourQuiCroquettes = (nom: string | undefined, decos: readonly string[]) =>
+  [nom || (decos.includes('cabane') ? '' : 'le compagnon'), decos.includes('cabane') ? 'les oiseaux' : ''].filter(Boolean).join(' et ')
+
 /** Un animal oublié : triste (pas mangé hier), déprimé (deux jours), parti au 4e jour sans repas. */
 export const GONE_AFTER = 4
 

@@ -15,7 +15,7 @@ import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pas
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
-import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet } from './ui'
+import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet, Etage } from './ui'
 import { Rangee } from './rangee'
 import { aDesContraintes, avertissement, conflitsDe, contraintes, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { PandaAnime } from './clipPanda'
@@ -2816,13 +2816,13 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
         </button>
       </div>
       {/* un lien écrit dans la recherche (sans passer par « Coller ») : un geste pour le faire lire */}
-      {lienCherche && (
-        <button type="button" onClick={() => analyser(lienCherche)} className="presse anim-entre mt-2.5 flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-teinte-doux py-2 pl-3 pr-2.5 text-left">
+      <Etage ouvert={!!lienCherche}>{lienCherche && (
+        <button type="button" onClick={() => analyser(lienCherche)} className="presse mt-2.5 flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-teinte-doux py-2 pl-3 pr-2.5 text-left">
           <Sparkles size={18} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
           <span className="min-w-0 flex-1 text-sous font-bold text-teinte-fonce">Lire cette recette</span>
           <ChevronRight size={18} className="shrink-0 text-teinte" aria-hidden="true" />
         </button>
-      )}
+      )}</Etage>
       {!q.trim() && (
         <div ref={rangGenres} className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Genres de recettes">
           {/* les sauvegardées : un genre comme les autres, en icône (avec leur nombre) */}
@@ -2884,8 +2884,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           })}
         </div>
       )}
-      {filtre && (
-        <p className="anim-entre mt-1.5 flex items-center gap-2 px-1 text-note text-brume">
+      <Etage ouvert={!!filtre}>{filtre && (
+        <p className="mt-1.5 flex items-center gap-2 px-1 text-note text-brume">
           <span className="min-w-0 flex-1">
             <span key={nVu} className="anim-pop inline-block font-bold text-encre">{nVu}</span> recette{nVu > 1 ? 's' : ''}
           </span>
@@ -2893,7 +2893,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
             Réinitialiser
           </button>
         </p>
-      )}
+      )}</Etage>
       {filtresOuverts && (
         <FiltresSheet
           depart={filtres}

@@ -4,7 +4,7 @@
 // téléphone : l'image ne part nulle part. Sans caméra ou sans autorisation : une photo du QR code.
 import { useEffect, useRef, useState } from 'react'
 import { Images } from 'lucide-react'
-import { Btn } from './ui'
+import { Btn, Etage } from './ui'
 import { success, warn } from '../lib/haptic'
 
 type Decodeur = (typeof import('jsqr'))['default']
@@ -160,16 +160,20 @@ export function ScanQr({ consigne, onLu, codes = false }: {
 
   return (
     <div className="flex flex-col items-center">
-      {etat !== 'sans-camera' ? (
-        <div className="relative aspect-square w-full max-w-[340px] overflow-hidden rounded-[24px] bg-black">
-          <video ref={video} playsInline muted className="h-full w-full object-cover" />
-          {/* le cadre où viser */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-[14%] rounded-[18px] shadow-[0_0_0_999px_rgba(20,12,40,0.45)] ring-[3px] ring-white/90" />
-          {etat === 'demarre' && <p className="absolute inset-x-0 bottom-3 text-center text-note font-semibold text-white/90">Ouverture de l’appareil photo…</p>}
-        </div>
-      ) : (
-        <p role="alert" className="w-full rounded-2xl bg-creme px-3.5 py-3 text-sous">Pas d’accès à l’appareil photo ici. Prends le {codes ? 'code' : 'QR code'} en photo, puis choisis-la ci-dessous.</p>
-      )}
+      {/* sans appareil photo, le cadre noir se replie pendant que le message se déplie (la feuille sautait d'un coup) */}
+      <div className="w-full">
+        <Etage ouvert={etat !== 'sans-camera'}>
+          <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden rounded-[24px] bg-black">
+            <video ref={video} playsInline muted className="h-full w-full object-cover" />
+            {/* le cadre où viser */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-[14%] rounded-[18px] shadow-[0_0_0_999px_rgba(20,12,40,0.45)] ring-[3px] ring-white/90" />
+            {etat === 'demarre' && <p className="absolute inset-x-0 bottom-3 text-center text-note font-semibold text-white/90">Ouverture de l’appareil photo…</p>}
+          </div>
+        </Etage>
+        <Etage ouvert={etat === 'sans-camera'}>
+          <p role="alert" className="w-full rounded-2xl bg-creme px-3.5 py-3 text-sous">Pas d’accès à l’appareil photo ici. Prends le {codes ? 'code' : 'QR code'} en photo, puis choisis-la ci-dessous.</p>
+        </Etage>
+      </div>
       <p className="mt-3 max-w-[320px] text-center text-sous text-brume text-pretty">{consigne}</p>
       {rate && <p role="alert" className="mt-3 w-full rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{codes ? 'Pas de code lisible sur cette photo. Essaie de plus près, le code bien net.' : 'Pas de QR code lisible sur cette photo. Essaie de plus près, l’écran bien en face.'}</p>}
       <div className="mt-4 w-full">

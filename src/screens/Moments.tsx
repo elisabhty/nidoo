@@ -569,13 +569,14 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
           <ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} onAffiche={vid.changerAffiche} />
         ) : (
           // une photo ou une vidéo (si la base sait garder les vidéos du fil)
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button onPointerDown={(e) => e.preventDefault()} onClick={() => void ajouterPhoto()} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux py-2 pl-3 pr-4 text-sous font-semibold text-teinte-fonce">
-              <ImagePlus size={18} strokeWidth={2.4} /> Ajouter une photo
+          // (côte à côte : l'une sous l'autre, elles repoussaient les réponses)
+          <div className="mt-3 flex gap-2">
+            <button onPointerDown={(e) => e.preventDefault()} onClick={() => void ajouterPhoto()} aria-label="Ajouter une photo" className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux py-2 pl-3 pr-4 text-sous font-semibold text-teinte-fonce">
+              <ImagePlus size={18} strokeWidth={2.4} aria-hidden="true" /> Photo
             </button>
             {state.videos && (
-              <button onPointerDown={(e) => e.preventDefault()} onClick={() => void ajouterVideo()} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux py-2 pl-3 pr-4 text-sous font-semibold text-teinte-fonce">
-                <Video size={18} strokeWidth={2.4} /> Ajouter une vidéo
+              <button onPointerDown={(e) => e.preventDefault()} onClick={() => void ajouterVideo()} aria-label="Ajouter une vidéo" className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux py-2 pl-3 pr-4 text-sous font-semibold text-teinte-fonce">
+                <Video size={18} strokeWidth={2.4} aria-hidden="true" /> Vidéo
               </button>
             )}
           </div>

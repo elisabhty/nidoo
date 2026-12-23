@@ -16,7 +16,7 @@ import { useHome } from '../lib/store'
 import type { RecetteAjoutee, RecetteEcrite } from '../lib/types'
 import { photoDuLien } from './importerLien'
 import { ScanQr } from './scanQr'
-import { Btn, Sheet } from './ui'
+import { Btn, Sheet, Etage } from './ui'
 
 type Brouillon = {
   nom: string; emoji: string; cat: RecetteEcrite['cat']; plat: boolean; parts: number; minutes: number; difficulte: RecetteEcrite['difficulte']
@@ -430,8 +430,9 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
               <button type="button" aria-pressed={scan} onClick={() => (tap(), setScan(!scan))} className="presse flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-carte px-2 text-note font-bold text-encre shadow-carte transition-colors duration-200 aria-pressed:bg-teinte-doux aria-pressed:text-teinte-fonce">
                 {scan ? <X size={19} strokeWidth={2.2} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <QrCode size={19} strokeWidth={2.2} className="shrink-0 text-teinte-fonce" aria-hidden="true" />} {scan ? 'Fermer' : 'QR code'}
               </button>
-              {scan && (
-                <div className="anim-fondu col-span-2 mt-1">
+              {/* (l'étage tient sur les deux colonnes, l'interstice de la grille compris) */}
+              <div className="col-span-2 -mt-2"><Etage ouvert={scan}>{scan && (
+                <div className="mt-3">
                   <ScanQr consigne="Vise le QR code du livre, du magazine ou de la boîte." onLu={(t) => {
                     setScan(false)
                     const l = lienDuCode(t)
@@ -439,7 +440,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
                     void lire(l || t)
                   }} />
                 </div>
-              )}
+              )}</Etage></div>
             </div>
           )}
 

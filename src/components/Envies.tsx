@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { placePrenom } from '../lib/elision'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Tag, X, type LucideIcon } from 'lucide-react'
-import { accompagnerDepli, Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
+import { accompagnerDepli, Art, AuDessus, Avatar, Btn, confirmer, Sheet, Etage } from './ui'
 import { Rangee } from './rangee'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -1213,9 +1213,9 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
           ))}
         </div>
         <input ref={fichier} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importer(f) }} />
-        {scan && !occupe && <div className="anim-fondu mt-3">
+        <Etage ouvert={scan && !occupe}>{scan && !occupe && <div className="mt-3">
           <ScanQr codes consigne="Vise le code-barres de l’article, ou un QR code." onLu={(t, genre) => { setScan(false); void (genre === 'code' ? importerCode(t) : importer(t)) }} />
-        </div>}
+        </div>}</Etage>
       </div>}
 
       {/* 3. Le cadeau : son nom et sa photo, puis son prix et le coup de cœur */}

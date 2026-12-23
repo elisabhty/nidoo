@@ -10,7 +10,7 @@ import { cle } from '../lib/courses'
 import { ALLERGENES, APPAREILS, estLibre, EVITER, labelEviter, libre, REGIMES_MAISON, type Appareil, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { LES_RECETTES } from '../lib/recettes'
 import type { Regime } from '../lib/regimes'
-import { Btn } from './ui'
+import { Btn, Etage } from './ui'
 
 const ICONE_REGIME: Partial<Record<Regime, ReactNode>> = {
   vegetarien: <Carrot />, vegan: <Sprout />, pescetarien: <Fish />, sansporc: <Ham />, sansgluten: <WheatOff />, sanslactose: <MilkOff />, grossesse: <Baby />, lowcarb: <Scale />,
@@ -226,13 +226,13 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
               <Compteur icone={<Smile />} label="Enfants" aide="De 4 à 10 ans" n={p.enfants} min={0} set={(n) => setP((x) => ({ ...x, enfants: n }))} />
               <Compteur icone={<Baby />} label="Tout-petits" aide="De 1 à 3 ans" n={p.petits} min={0} set={(n) => setP((x) => ({ ...x, petits: n }))} />
               {/* ce que ça change, dit tout de suite */}
-              {p.enfants + p.petits > 0 && (
+              <Etage ouvert={!!(p.enfants + p.petits > 0)}>{p.enfants + p.petits > 0 && (
                 <p key={p.petits > 0 ? 'petits' : 'enfants'} className="anim-fondu rounded-[16px] bg-teinte-doux px-3.5 py-3 text-note font-semibold leading-snug text-teinte-fonce">
                   {p.petits > 0
                     ? 'Avec un tout-petit : rien de piquant ni de cru, pas d’alcool, et pas de fruits à coque entiers. Sa part est toute petite.'
                     : 'Avec des enfants : rien de piquant ni de cru, pas d’alcool. Ils mangent une plus petite part.'}
                 </p>
-              )}
+              )}</Etage>
               <p className="px-1 pt-1 text-note leading-snug text-brume">
                 {personnes === 1 ? 'Chaque plat est prévu pour une personne.' : `Chaque plat est prévu pour ${personnes} personnes.`} Tu pourras changer pour un repas (des invités, un absent). Un bébé de moins d’un an ? Ses recettes sont dans Recettes, genre « Bébé », par âge.
               </p>

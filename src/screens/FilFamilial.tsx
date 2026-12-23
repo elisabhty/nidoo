@@ -2557,7 +2557,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-hidden placeholder:text-brume ${tailleTexte} compose-texte`}
           />
 
-          {champLien && (
+          {/* un étage : le champ s'ouvre au rythme de la feuille (le haut remontait puis redescendait d'un coup) */}
+          <Etage ouvert={champLien}>
             <div className="mx-4 mb-3 rounded-[14px] bg-doux p-2">
               <label htmlFor="publication-lien" className="block px-1 pb-1 text-note font-semibold text-brume">Coller un lien TikTok, Instagram, YouTube…</label>
               <div className="flex items-center gap-2">
@@ -2570,7 +2571,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
               <ApercuLienCompose lien={lienAvantAjout} onRetirer={() => lienSaisi && setMasqueSaisie(lienSaisi.url)} />
               {lienSaisi && !lienAvantAjout && <button type="button" onClick={() => (tap(), setMasqueSaisie(null))} className="presse min-h-11 px-1 text-left text-note font-bold text-teinte-fonce">Afficher l’aperçu du lien</button>}
             </div>
-          )}
+          </Etage>
+          <Etage ouvert={!!lien && !(champLien && lienSaisi)}>
           <ApercuLienCompose className="mx-4" lien={champLien && lienSaisi ? null : lien} onRetirer={() => lien && setMasqueLien(lien.url)} titre={titreActuel} image={vignetteActive ? photo?.url : null}/>
           {lien && !champLien && <div className="mx-4 mb-3 space-y-2">
             <label className="block text-note font-semibold text-brume">Titre du lien (facultatif)<input enterKeyHint="done" value={titreActuel} onChange={e => {setUrlTitreLien(lien.url);setTitreLien(e.target.value)}} maxLength={100} placeholder="Ex. Idée rangement cuisine" className="mt-1 min-h-11 w-full rounded-xl border border-trait bg-carte px-3 text-appel text-encre outline-hidden focus:ring-2 focus:ring-teinte/40"/></label>
@@ -2581,11 +2583,12 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             </div>
             <div className="no-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Idées de petit mot">{NOTES_LIEN.map(tag => <button key={tag} type="button" aria-pressed={texteSansLien(texte,lien).startsWith(tag+' :')} onClick={() => {select();setTexte(t => amorceLien(t,lien,tag));zone.current?.focus()}} className="presse min-h-9 shrink-0 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">{tag}</button>)}</div>
           </div>}
+          </Etage>
           {lienDetecte && !lien && !(champLien && lienSaisi) && <button type="button" onClick={() => (tap(), setMasqueLien(null))} className="presse mx-4 mb-2 min-h-11 text-left text-note font-bold text-teinte-fonce">Afficher l’aperçu du lien</button>}
 
           {/* la dictée : on écoute (sur le site), ou on montre le micro du clavier (dans l'appli) */}
-          {dictee && (
-            <div className="anim-entre mx-4 mb-3 flex items-center gap-2.5 rounded-[14px] bg-teinte-doux py-1.5 pl-3 pr-1.5" role="status">
+          <Etage ouvert={!!dictee}>
+            <div className="mx-4 mb-3 flex items-center gap-2.5 rounded-[14px] bg-teinte-doux py-1.5 pl-3 pr-1.5" role="status">
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${dictee === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'bg-carte text-teinte-fonce'}`} aria-hidden="true">
                 <Mic size={16} strokeWidth={2.6} />
               </span>
@@ -2606,7 +2609,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
                 {dictee === 'ecoute' ? 'Arrêter' : <X size={16} strokeWidth={2.6} />}
               </button>
             </div>
-          )}
+          </Etage>
 
           {/* pas d'idée ? des débuts de phrase, à toucher ; elles se replient en douceur dès qu'on écrit la suite */}
           <Etage ouvert={inspirer}>

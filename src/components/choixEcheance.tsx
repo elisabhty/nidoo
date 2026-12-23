@@ -65,7 +65,8 @@ export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false
   const puce = (on: boolean) =>
     `presse flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${couleurPuce(on)}`
   return (
-    <div role="group" aria-label="Échéance" className="flex flex-wrap gap-1.5">
+    // dans la fiche, quatre pastilles : deux rangées égales (« Autre jour » restait seul en dessous)
+    <div role="group" aria-label="Échéance" className={sansDate ? 'grid grid-cols-2 gap-1.5 [&>*]:justify-center' : 'flex flex-wrap gap-1.5'}>
       {sansDate && (
         <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} aria-pressed={!value} className={puce(!value)}>Pas de date</button>
       )}

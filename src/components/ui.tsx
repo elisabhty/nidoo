@@ -468,8 +468,10 @@ const feuilleSuit = (ms: number) => { feuilleSuitJusqua = performance.now() + ms
 /** Un étage d'une feuille (le tiroir des stickers, le sticker choisi) qui s'ouvre et se ferme exactement au rythme du
  *  clavier d'iOS : le tiroir prend la place du clavier pendant qu'il descend, et le haut de la feuille ne bouge pas. Un
  *  étage qui s'ouvre pendant qu'un autre se ferme : la feuille va droit à sa nouvelle hauteur (Elisa, 23 déc. : « saut
- *  quand on met un sticker, ça passe de bas en haut »). */
-export function Etage({ ouvert, children }: { ouvert: boolean; children: ReactNode }) {
+ *  quand on met un sticker, ça passe de bas en haut »). `deborde` : la place (px) qu'une ombre peut prendre autour sans être
+ *  coupée. Sert aussi hors d'une feuille, pour une ligne qui arrive pendant qu'on remplit : ce qui suit glisse au lieu de
+ *  sauter. */
+export function Etage({ ouvert, deborde = 0, children }: { ouvert: boolean; deborde?: number; children: ReactNode }) {
   const dernier = useRef<ReactNode>(null)
   if (ouvert) dernier.current = children
   const [reste, setReste] = useState(ouvert)
@@ -484,7 +486,7 @@ export function Etage({ ouvert, children }: { ouvert: boolean; children: ReactNo
   return (
     // @ts-expect-error l'attribut inert est connu des navigateurs, pas encore des types de React 18
     <div data-sans-place="" className="etage" data-ouvert={ouvert || undefined} aria-hidden={!ouvert || undefined} inert={ouvert ? undefined : ''}>
-      <div className="min-h-0 overflow-hidden">{ouvert || reste ? dernier.current : null}</div>
+      <div className="min-h-0 overflow-hidden" style={deborde ? { marginInline: -deborde, paddingInline: deborde, marginBottom: -deborde, paddingBottom: deborde } : undefined}>{ouvert || reste ? dernier.current : null}</div>
     </div>
   )
 }

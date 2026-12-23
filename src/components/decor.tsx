@@ -1,6 +1,6 @@
 import { Check, Lock, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { ANIMALS, CARE, DECOS, FOOD, type Deco } from '../lib/data'
+import { ANIMALS, CARE, DECOS, FOOD, pourQuiCroquettes, type Deco } from '../lib/data'
 import { success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { StarEntry } from '../lib/types'
@@ -118,7 +118,7 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
                 <div className="min-w-0 flex-1">
                   <p className="text-corps font-semibold">Sac de croquettes</p>
                   <p className={`text-note ${family.food ? 'text-brume' : 'font-semibold text-rouge'}`}>
-                    {family.food ? `Il reste ${family.food} repas` : 'Le placard est vide'} · pour le compagnon et les oiseaux
+                    {family.food ? `Il reste ${family.food} repas` : 'Le placard est vide'} · pour {pourQuiCroquettes(state.pet?.name, state.houseItems)}
                   </p>
                   <span className="mt-1.5 flex gap-[3px]" aria-hidden>
                     {Array.from({ length: FOOD.meals }).map((_, i) => (

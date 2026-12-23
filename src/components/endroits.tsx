@@ -18,7 +18,7 @@ import { ChampLieu } from './champLieu'
 import { ChampNumero } from './appeler'
 import { numeroCanonique, numeroPropre, numeroValable } from '../lib/telephone'
 import { PastilleEndroit } from './iconeEndroit'
-import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet, Volet } from './ui'
+import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet, Volet, Etage } from './ui'
 
 /** L'événement d'un proche qu'on n'a pas le droit de changer : on passe au suivant (comme avant, sans bruit). */
 const sautAuteur = (e: unknown) => {
@@ -303,11 +303,11 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           label="Adresse"
           remonter
         />
-        {introuvable && (
-          <p role="alert" className="anim-entre mt-2 px-1 text-note font-semibold text-peche-fonce">
+        <Etage ouvert={!!introuvable}>{introuvable && (
+          <p role="alert" className="mt-2 px-1 text-note font-semibold text-peche-fonce">
             Je ne trouve pas cette adresse. Choisis-la dans la liste en tapant, ou prends ta position juste en dessous.
           </p>
-        )}
+        )}</Etage>
 
         {/* on y est : l'adresse d'un toucher */}
         <button
@@ -407,8 +407,8 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           </section>
         </Volet>
       </div>
-      {voisin && (
-        <p className="anim-entre mt-2.5 flex gap-2 rounded-[12px] bg-carte px-3 py-2 text-note text-encre">
+      <Etage ouvert={!!voisin}>{voisin && (
+        <p className="mt-2.5 flex gap-2 rounded-[12px] bg-carte px-3 py-2 text-note text-encre">
           <Info size={15} strokeWidth={2.4} className="mt-[2px] shrink-0 text-brume" aria-hidden="true" />
           <span>
             {voisin.d < 40
@@ -416,7 +416,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
               : `Sa zone touche celle de « ${voisin.e.nom} » : entre les deux, on lira le lieu le plus proche.`}
           </span>
         </p>
-      )}
+      )}</Etage>
 
       {!state.endroitsPartages && (
         <p className="mt-3 px-1 text-note text-brume">Pour l’instant, vos lieux restent sur ce téléphone : les autres ne les voient pas encore.</p>

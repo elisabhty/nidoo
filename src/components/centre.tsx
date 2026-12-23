@@ -1,6 +1,6 @@
 import { Check, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { FOOD, SHOP, shopItem, type Shop, type ShopItem } from '../lib/data'
+import { FOOD, pourQuiCroquettes, SHOP, shopItem, type Shop, type ShopItem } from '../lib/data'
 import { success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { BagIcon } from './care'
@@ -74,7 +74,8 @@ function useBuyFood() {
 }
 
 function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onClose: () => void; onBrowse: () => void }) {
-  const { state: { family, stock } } = useHome()
+  const { state } = useHome()
+  const { family, stock } = state
   const acheter = useBuy()
   const acheterCroquettes = useBuyFood()
   const [enCours, setEnCours] = useState(false)
@@ -110,7 +111,7 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
             </span>
             <div className="min-w-0">
               <h2 id="article-superette" className="font-rond text-titre3">{nom}</h2>
-              <p className="mt-0.5 text-note text-brume"><Pictos>{produit?.text ?? `${FOOD.meals} repas pour le compagnon et les oiseaux`}</Pictos></p>
+              <p className="mt-0.5 text-note text-brume"><Pictos>{produit?.text ?? `${FOOD.meals} repas pour ${pourQuiCroquettes(state.pet?.name, state.houseItems)}`}</Pictos></p>
             </div>
           </div>
           {reserve > 0 ? (
@@ -179,7 +180,7 @@ function Superette() {
         <Line
           art={<BagIcon size={46} empty={family.food === 0} />}
           name="Sac de croquettes"
-          text={`${FOOD.meals} repas · pour le compagnon et les oiseaux`}
+          text={`${FOOD.meals} repas · pour ${pourQuiCroquettes(state.pet?.name, state.houseItems)}`}
           have={family.food ? <>Il en reste <Nombre n={family.food} /></> : 'Le placard est vide'}
           n={family.food}
           price={

@@ -64,7 +64,7 @@ import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet, Etage } from './ui'
 import { Rangee, ToutesLesTetes } from './rangee'
 import { MemberStack } from './folder'
 import { devant, quiParticipe } from '../lib/personnes'
@@ -830,15 +830,15 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
               )
             })}
           </Rangee>
-          {target && isToday(target.mood_at) && moodOf(target.mood) && (
-            <div className="anim-entre mt-3 flex items-center gap-3 rounded-[18px] bg-carte px-3.5 py-2.5 shadow-carte">
+          <Etage ouvert={!!(target && isToday(target.mood_at) && moodOf(target.mood))}>{target && isToday(target.mood_at) && moodOf(target.mood) && (
+            <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-carte px-3.5 py-2.5 shadow-carte">
               <Avatar m={target} size={42} mood />
               <p className="min-w-0 flex-1 text-sous">
                 Humeur {elideDe(target.display_name)} aujourd’hui : <span className="font-semibold">{moodOf(target.mood)!.label}</span>
                 {target.mood_note && <span className="block truncate text-note text-brume">« {target.mood_note} »</span>}
               </p>
             </div>
-          )}
+          )}</Etage>
           <div className="mt-4 grid grid-cols-4 gap-2">
             {THOUGHTS.map((t) => {
               const on = kind === t.key && !message.trim()
@@ -1645,15 +1645,15 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           </div>
         </div>
         {comprisDit && <Compris className="-mt-0.5 mb-2.5 px-0.5" texte={comprisDit} onPointerDown={(e) => e.preventDefault()} onAnnuler={annulerPhrase} />}
-        {dictee.etat === 'clavier' && (
-          <p className="anim-entre -mt-1.5 mb-2.5 flex items-center gap-2 px-0.5 text-note font-semibold text-teinte-fonce" role="status">
+        <Etage ouvert={!!(dictee.etat === 'clavier')}>{dictee.etat === 'clavier' && (
+          <p className="-mt-1.5 mb-2.5 flex items-center gap-2 px-0.5 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={14} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">Touche le micro du clavier et dis le nom.</span>
             <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.fermer())} aria-label="Fermer l’aide de la dictée" className="presse -my-2 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
               <X size={14} strokeWidth={2.6} />
             </button>
           </p>
-        )}
+        )}</Etage>
         {/* un anniversaire : la personne, sur une ligne (la toucher écrit aussi son prénom) */}
         {birthday ? (
           <div className="flex items-center gap-2.5 border-t border-trait py-2.5">
@@ -1745,7 +1745,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               <ChevronDown size={17} className="shrink-0 text-teinte" />
             </button>
           ) : (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="La date">
+            // quatre jours : deux rangées égales (« Autre » restait seul en dessous)
+            <div className={`grid gap-1.5 [&>button]:justify-center ${jours.length === 3 ? 'grid-cols-2' : 'grid-cols-3'}`} role="group" aria-label="La date">
               {jours.map((j) => (
                 <button key={j.v} type="button" aria-pressed={date === j.v} onClick={() => choisirJour(j)} className={puce(date === j.v)}>{j.label}</button>
               ))}
@@ -1787,13 +1788,13 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           {ko && <p role="alert" className="mt-2 px-0.5 text-note text-rouge">La fin doit être le même jour ou après le début.</p>}
           {verification && <p role="status" className="mt-2 text-note text-brume">Vérification des horaires…</p>}
           {avecHeure && erreurHoraires && <p role="status" className="mt-2 text-note text-peche-fonce">Emplois du temps indisponibles. Seuls les événements visibles ont été vérifiés.</p>}
-          {dejaNote && (
+          <Etage ouvert={!!dejaNote}>{dejaNote && (
             <p key={dejaNote.id} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5 text-note text-encre">
               <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" aria-hidden="true" />
               <span className="min-w-0 wrap-anywhere"><span className="block font-bold">Déjà dans l’agenda ce jour-là</span>{dejaNote.title}{!dejaNote.all_day && ` · ${timeLabel(new Date(dejaNote.starts_at))}`}</span>
             </p>
-          )}
-          {conflit && !(conflitPareil && dejaNote) && (
+          )}</Etage>
+          <Etage ouvert={!!(conflit && !(conflitPareil && dejaNote))}>{conflit && !(conflitPareil && dejaNote) && (
             <div key={conflit.jour.getTime()} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5">
               <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" />
               <p className="min-w-0 wrap-anywhere text-note text-encre">
@@ -1802,7 +1803,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                 {conflit.details.length > 3 && <span>+ {conflit.details.length - 3} {conflit.details.length === 4 ? 'autre conflit' : 'autres conflits'}</span>}
               </p>
             </div>
-          )}
+          )}</Etage>
         </div>
 
         {/* les options, repliées : un « + » les déplie ; une fois remplies, on lit ce qu'on a choisi */}

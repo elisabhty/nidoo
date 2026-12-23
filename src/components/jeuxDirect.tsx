@@ -490,7 +490,8 @@ function Salon({ jeu }: { jeu: Def }) {
                       onClick={!s || prevenu(id) || (couple && (invitationEnCours || !seul)) ? undefined : () => inviterUn(id)} />
                   ))}
                 </ToutesLesTetes>
-                <p className="mt-2 text-center text-[12px] font-bold leading-snug text-neutral-600" aria-live="polite">{statutSalle}</p>
+                {/* (toujours la place de deux lignes : la phrase change à chaque invitation, et les thèmes sautaient dessous) */}
+                <p className="mt-2 grid min-h-[2.75em] place-items-center text-center text-[12px] font-bold leading-snug text-neutral-600" aria-live="polite"><span>{statutSalle}</span></p>
                 {erreur && !s && rpc && (
                   <button type="button" onClick={() => { tap(); setErreur(''); setTentative((t) => t + 1) }} className="soiree-petit mx-auto mt-2 flex min-h-10 items-center rounded-full bg-[#FDE047] px-4 text-[12.5px] font-extrabold text-[#111]">Réessayer</button>
                 )}

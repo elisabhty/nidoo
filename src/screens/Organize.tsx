@@ -32,7 +32,7 @@ import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
-import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
 import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
@@ -1782,14 +1782,17 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       )}
       <div className={repas ? 'hidden' : 'contents'}>
       {/* (le rappel « Repas de la semaine » est parti, Elisa, 15 déc. : l'onglet « Repas » est juste au-dessus) */}
-      <CarteOrganiser entete={items.length === 0 ? {
+      <CarteOrganiser entete={{
         scene: kind,
         titre: tache ? 'Qui fait quoi ?' : 'Qu’est-ce qu’il nous manque ?',
         description: tache ? 'Note une tâche et choisis qui s’en occupe.' : 'Écris ou dicte ta liste. En magasin, chacun peut cocher les articles.',
         compact: !tache,
         replie: !premiereSaisie,
-      } : undefined}>
-        <label htmlFor={`organiser-saisie-${kind}`} className={premiereSaisie ? 'sr-only' : 'mb-2 block px-0.5 text-corps font-extrabold'}>{titreSaisie}</label>
+      }}>
+        {/* (le titre se déplie pendant que l'illustration se replie : le champ ne saute plus à la première lettre) */}
+        <div className="grid transition-[grid-template-rows,opacity] duration-[400ms] ease-[cubic-bezier(0.3,0.05,0.2,1)] motion-reduce:transition-none" style={{ gridTemplateRows: premiereSaisie ? '0fr' : '1fr', opacity: premiereSaisie ? 0 : 1 }}>
+          <label htmlFor={`organiser-saisie-${kind}`} className="block min-h-0 overflow-hidden px-0.5 text-corps font-extrabold"><span className="block pb-2">{titreSaisie}</span></label>
+        </div>
         <form
           className="flex min-h-11 items-center gap-2 rounded-[14px] bg-doux pl-3 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]"
           onSubmit={(e) => {
@@ -1848,8 +1851,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         </form>
         {/* « Dis-moi… » plutôt que « Touche le micro » (Elisa, 14 déc. : on vient de le toucher). Dans l'appli iPhone, c'est
             encore le micro du clavier qui écoute : on le précise, en plus discret, tant que c'est vrai. */}
-        {(dicte === 'clavier' || dicte === 'ecoute') && (
-          <p className="anim-entre mt-1.5 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
+        <Etage ouvert={dicte === 'clavier' || dicte === 'ecoute'}>
+          <p className="mt-1.5 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={15} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               {tache ? 'Dis-moi la tâche que tu veux ajouter' : 'Dis-moi ce qu’il faut acheter'}
@@ -1859,18 +1862,18 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               <X size={15} strokeWidth={2.6} />
             </button>
           </p>
-        )}
+        </Etage>
         {compris && <Compris className="mt-1.5 px-1" texte={compris} onPointerDown={garderLeClavier} onAnnuler={() => setCorrige({ tout: true })} />}
-        {saisie && !lesquels?.length && dicte !== 'clavier' && (
-          <p className="anim-entre mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
+        <Etage ouvert={!!saisie && !lesquels?.length && dicte !== 'clavier'}>
+          {saisie && <p className="mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
             <span aria-hidden="true">{rayonDe(saisie.nom).emoji}</span>
             {saisie.nom}
-            {saisie.qte && <span className="rounded-full bg-teinte-doux px-2 py-0.5">{saisie.qte}</span>}
+            {saisie.qte && <span className="shrink-0 whitespace-nowrap rounded-full bg-teinte-doux px-2 py-0.5">{saisie.qte}</span>}
             <span className="font-medium text-brume">· {rayonDe(saisie.nom).label}</span>
-          </p>
-        )}
-        {lesquels && (
-          <div className="anim-entre mt-2">
+          </p>}
+        </Etage>
+        <Etage ouvert={!!lesquels}>{lesquels && (
+          <div className="mt-2">
             <p key={secoue} className={`mb-1.5 px-1 text-note font-semibold ${secoue ? 'adieu text-peche-fonce' : 'text-brume'}`}>{secoue ? 'Lesquels ? Touche ceux qu’il te faut' : 'Lesquels ?'}</p>
             <div className="flex flex-wrap gap-1.5">
               {lesquels.map((x, n) => (
@@ -1880,9 +1883,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               ))}
             </div>
           </div>
-        )}
-        {!tache && lienDans(title) && (
-          <button type="button" onPointerDown={garderLeClavier} onClick={() => { select(); const u = lienDans(title); setTitle(''); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); setLienImport({ url: u ?? undefined }) }} className="presse anim-entre mt-3 flex w-full items-center gap-3 rounded-[18px] bg-[#E6F3F1] p-2.5 pr-3 text-left">
+        )}</Etage>
+        <Etage ouvert={!!(!tache && lienDans(title))}>{!tache && lienDans(title) && (
+          <button type="button" onPointerDown={garderLeClavier} onClick={() => { select(); const u = lienDans(title); setTitle(''); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); setLienImport({ url: u ?? undefined }) }} className="presse mt-3 flex w-full items-center gap-3 rounded-[18px] bg-[#E6F3F1] p-2.5 pr-3 text-left">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-[#2E7D73] shadow-carte" aria-hidden="true"><Link2 size={21} strokeWidth={2.3} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-sous font-bold text-encre">Lire ce lien</span>
@@ -1890,9 +1893,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             </span>
             <ChevronRight size={18} className="shrink-0 text-[#2B6B63]" />
           </button>
-        )}
-        {recetteTapee && (
-          <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setRecette(recetteTapee))} className="presse anim-entre mt-3 flex w-full items-center gap-3 rounded-[18px] bg-peche-doux p-2.5 pr-3 text-left">
+        )}</Etage>
+        <Etage ouvert={!!recetteTapee}>{recetteTapee && (
+          <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setRecette(recetteTapee))} className="presse mt-3 flex w-full items-center gap-3 rounded-[18px] bg-peche-doux p-2.5 pr-3 text-left">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-[24px] shadow-carte" aria-hidden="true">{recetteTapee.emoji}</span>
             <span className="min-w-0 flex-1">
               <span className="block text-sous font-bold text-encre">Recette : {recetteTapee.nom}</span>
@@ -1900,7 +1903,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             </span>
             <ChevronRight size={18} className="shrink-0 text-peche-fonce" />
           </button>
-        )}
+        )}</Etage>
         {/* courses (Elisa, 21 novembre : « plus réfléchi ») : plus d'onglets dans l'onglet. Des tuiles à toucher, ce qui
             va avec la liste d'abord (« avec riz »), puis ce qu'on prend souvent ; « Recettes › » à part ; et une seule
             idée de repas, celle que la liste permet presque. Liste longue : une rangée de tuiles, la liste reste proche. */}

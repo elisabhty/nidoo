@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { animationsCalmes } from '../lib/fete'
 import { Volet } from './ui'
 
 // Une seule image pour les quatre vues. Chaque scène occupe un quart de la planche.
@@ -20,10 +21,13 @@ export function CarteOrganiser({ entete, children }: Props) {
   const ouvert = !!entete && !entete.replie
   const taille = entete?.compact ? 'w-[clamp(105px,18svh,160px)]' : 'w-[clamp(124px,23svh,204px)]'
   return (
+    // l'illustration se replie, et le cadre se resserre en même temps qu'elle (ses marges changeaient d'un coup à la première
+    // lettre : le champ sautait sous le doigt) ; le fond coloré s'efface au lieu de s'éteindre
     <div
-      className={`mx-4 rounded-groupe bg-carte shadow-carte ${ouvert ? 'px-4 py-5' : 'p-3.5'}`}
-      style={scene && ouvert ? { backgroundImage: `radial-gradient(ellipse 75% 55% at 50% 20%, ${scene.teinte}, transparent)` } : undefined}
+      className="relative isolate mx-4 rounded-groupe bg-carte shadow-carte"
+      style={{ padding: ouvert ? '20px 16px' : '14px', transition: animationsCalmes() ? 'none' : `padding ${ouvert ? '380ms cubic-bezier(0.32, 0.72, 0, 1)' : '400ms cubic-bezier(0.3, 0.05, 0.2, 1)'}` }}
     >
+      {scene && <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 rounded-[inherit] transition-opacity duration-300 ${ouvert ? '' : 'opacity-0'}`} style={{ backgroundImage: `radial-gradient(ellipse 75% 55% at 50% 20%, ${scene.teinte}, transparent)` }} />}
       {entete && scene && (
         <Volet ouvert={ouvert}>
           <div className="flex flex-col items-center pb-5 text-center">

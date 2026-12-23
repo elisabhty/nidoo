@@ -590,7 +590,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             </button>
           ))}
         </div>
-        <p className="mb-2 mt-5 text-note font-bold text-brume">Ou {recipient ? 'crée-lui' : 'créez-leur'} quelque chose</p>
+        <p className="mb-2 mt-5 text-note font-bold text-brume">Ou crée-{recipient ? 'lui' : 'leur'} quelque chose</p>
         <div className="grid grid-cols-2 gap-2.5">
           {tuiles.map((t) => (
             <button
