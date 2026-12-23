@@ -3,7 +3,7 @@
 import { Check, ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
-import { pont } from '../lib/pont'
+import { pont, pontSait } from '../lib/pont'
 import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
 import { IconeArticle } from './iconeArticle'
@@ -62,7 +62,7 @@ const exemples = (proche: string | null): Exemple[] => [
   { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute un repas dans Nidoo', siri: 'Quel plat, et pour quand ?', suite: 'Des lasagnes samedi soir', ligne: { nom: 'Lasagnes bolognaise', detail: 'Samedi soir' } },
   { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'écris à ma famille dans Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre un peu plus tard', ligne: { nom: 'Je rentre un peu plus tard', detail: 'Dans le fil' } },
   ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Envoyé' } }] : []),
-  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Est-ce que tu peux m’ajouter du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Dans les courses', art: 'picto-courses' } },
+  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Dans les courses', art: 'picto-courses' } },
 ]
 const PAR_MOT = 130
 

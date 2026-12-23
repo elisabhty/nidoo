@@ -244,8 +244,8 @@ function courses(texte: string): ComprisSiri {
   if (!l.length) return vide('quoi', 'Qu’est-ce qu’il faut acheter ?', '🛒')
   // « 6 œufs », « 2 kg de pommes » : comme on le dit
   const noms = l.map((x) => { const a = lireArticle(x), n = minuscule(a.nom); return !a.qte ? n : /^\d+$/.test(a.qte) ? `${a.qte} ${n}` : `${a.qte} ${elideDe(n)}` })
-  return rendre(l.map((titre) => ({ genre: 'course', titre })), l.length > 1 ? '🛒' : emojiDe(lireArticle(l[0]).nom), l.length > 1 ? `${l.length} articles` : lireArticle(l[0]).nom,
-    l.length > 1 ? majuscule(liste(noms)) : lireArticle(l[0]).qte || 'Dans les courses', `C’est noté : ${liste(noms)}.`, 'C’est noté dans les courses.')
+  return rendre(l.map((titre) => ({ genre: 'course', titre })), l.length > 1 ? '🛒' : emojiDe(lireArticle(l[0]).nom), l.length > 3 ? `${l.length} articles` : l.length > 1 ? majuscule(liste(noms)) : lireArticle(l[0]).nom,
+    l.length > 3 ? majuscule(liste(noms)) : (l.length === 1 && lireArticle(l[0]).qte) || 'Dans les courses', `C’est noté : ${liste(noms)}.`, 'C’est noté dans les courses.')
 }
 
 function envie(texte: string, ctx: ContexteSiri, now: Date): ComprisSiri {
