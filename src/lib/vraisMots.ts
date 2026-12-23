@@ -1,230 +1,395 @@
 // Les vrais mots du français (et des prénoms) qui ressemblent, à une ou deux lettres près, à un mot que l'appli connaît :
 // ce ne sont pas des fautes de frappe. Sans cette liste, « Magazine » devenait « Margarine » dans les courses, « Lunettes »
 // des « Lingettes », « Couches taille 4 » des « Couches caille », et « Léa malade » une sortie (« balade ») dans l'agenda.
-// Tirée des 60 000 mots les plus courants (l'épreuve du 22 déc.) : ceux que la correction changeait, sous leur forme plate
+// Tirée des 60 000 mots les plus courants (l'épreuve du 22 déc., refaite le 23 avec 3 200 articles) : ceux que la correction changeait, sous leur forme plate
 // (orthographe.ts). Un mot mal tapé (« dentite », « carrote ») n'y est pas : il se corrige toujours. Quelques vrais mots n'y
 // sont pas exprès, parce que dans une liste de courses ce sont des fautes : « petits poids », « pattes », « basilique ».
 export const VRAIS_MOTS: ReadonlySet<string> = new Set(
   `
-  abandonnee abel able abois aboli abolis abondant abondante abondantes abondants abordons aboutissant aboutissants abyme academia acajou accordons
-  accouche accro accros accru accrus achat acide acides acoustique acoustiques acres actes acuite adeline adhesion admirateur adressee adressons
-  adrienne advienne aere aeriennes agace agathon agent agiles agissons agressee agressif agressifs agression agressions aiden aigle aigles aigri aigue
-  aigues aiguille aiguiller aiguilles aile ailettes aiment aimes ainees aines aire aisement aises aisselle aisselles ajoutons albert albertine alembert
-  alertes algerien algeriens alimentee aliments alison alive alle allee allegre allegue allergie alles alliance allison allongent allouees allumage
-  allumee allumees allument allure along alouette alouettes alpin alpins aman amanda amandine amant amante amarrage amber ambiant ambiante amboise
-  ambulance amen amenage amenagees amenager amende amendes amene amer ames amiante amiel amis amman amont amore ampere amusee anais analysee analysees
-  analysent analyser analyseur analysez analysis analyste analystes ancien ancient ancre andes anes anglade angles anglet anglois angolais angulaire
-  animent anna anne anneau annuelle annuelles antenne antennes anticosti antigene antilles antin aortique apaisement apelle apero aperos appelees
-  appelles appetits apposition apre aprem apres apte aptes aquarius arabe arabes arables aragon aram arborait archange archie archive ardent ares
-  argeles argens argentin argument aride aris arles arlette aromatique arrangee arrangees arranger arret arretons artagnan arte asiles assieges assis
-  assistes assourdissant assumer assure assuree assurees assurent assurer assurera assures assurez asti atheisme athletique atome atout attachant
-  attachants atterre auberge auberges aubergiste aubert aubes auge aune aupres aure aurier automate automates automatisee auvergnat auvergne avances
-  avant avere avide avocate avoir avoirs avoisine avon avons avranches azteque azteques babel babies bache baches bacterie bacterien bacteries badine
-  bagarres baie baignant baignent baillon baisee baises baisse baisses balade baladent balader balades baladeur balaie balances balaye balayee balcon
-  balcons bali balkanique balladur bamba banale banales banalise banana bananier banc bancaire bancs bandeaux banque banquet banquets banquette
-  banquettes banquiere banquise barbade barbara barbare barbarin barbeau barbele barbes barbie barges barillet barnes baron baronne baronnie barons
-  baroques barque barquette barrages barras barreaux barrettes barrie barrique barton basel baser bases basique basque basques basse basses basset
-  bastille bateau bateaux baties baton batons batte battery battes batteuse battre baudin baule bazin beacon bearnais beaumont beauport beauvoir beche
-  belette belfort benignes benito bent benton bequille bequilles beranger berger bergeres bergers berre best bestial beton betons bette biaise bible
-  biche biches bievre bigot bile bill billie billon billy binaire binaires bios bipolaire bise bisson bitch bite bizarres blade blain blais blaise
-  blanchet blancheur blanchi blanchir blanchit blank blanquer blessees blin blind blinde bling blink bloch block blois blondel blondie bloqueur blot
-  blue blues boca bodin boeuf boeufs boire boisee boises boisson boissons boit boitiers bolide bolton bonde bondes bones bonis bonnets bonte boogie
-  bordelais bordereau bore boreales borges boris bosquet bosquets bossant bosse boston botte bottes bouche boucheries bouchers bouches bouchet boucle
-  bouclee boucles boude bouees boues bouffees bouge bouges bougon bougre bouillant bouille bouilli bouillir bouillon bouillonne bouin boulangerie
-  boulangeries boulet boulets boulogne boulon boulot boulots bourde bourdes bourdin bourgoin bourguignonne bourre bourreau bourreaux bourres bourses
-  boursier boursiers bouseux bousquet boutade boute bouter boutique boutiques bouygues boxer boycotte braguette brain braise braises branch brando
-  branles branlette braque bras brasier brasil brasilia brass brassens brave braver breche breches breme brent bresson brestois bret brett breuil
-  brevete bribes bric brice bride brides brief briere brigue brillait brillant brillante brillants brillent brique briques bris brisa brise brisee
-  brisees brises brisson brive brochant broche broches brochet brock broie brome bronche broncher bronzes brossage brothers brouille brouiller brouilles
-  brouillon brouillons brousse browning browns bruit bruits brulante brume brune bruneau brunes bruyante bruyere bruyeres bucco buick bulle bunch
-  bureaux burgess buvette cable cables caca cache cachee cacher caches cachets cachette cachettes cadette cadres cafard cafards cafeine cagnes cagoules
-  caine caire caisse caisses caissier caissiere caisson caissons calabre calais calcules calderon calee caler californie californien calin calins calle
-  calma calme calmer calotte calvaire cambon camille campagne campagnes campaign campanie campe campements canal canari canaris canine cannet canoe
-  cantat cantines cantique canton cantona cantonal cantonale cantonales cantonne cantonnes cantons cape capelle capes capotes capri caprices captation
-  capte capucin capucine capucins carbon carbonate cardan cardin care careme carene caresses carillon carine carleton carlotta carlton carly carmel
-  carnet carney carnival carole caron carotide carpe carpentier carpes carr carre carres carrey carrie carrosse carry carson carte cartes cartier carton
-  cartonne cartons cartoon carvajal caser casier casiers casque casques casquettes casse cassel casses cassette cassettes casseur cassin cassius cassos
-  castes castille castillon catalyse catch caton causes causeur causses caustique caveau caves cedes cedre cedres ceint ceinture ceintures celerite
-  celle cellier centaine centaure centre centree centrees centres centriste cents cercles cercueil cercueils cerealiers cerebrale cerebrales ceres
-  cerisier cerisiers cerne certes cerveau cervelle cesson cessons chad chain chais chaleur chalon chalons chambon champigny champion champions chance
-  chandelle chandelles changea changent changera chanoine chanoines chanson chant chantage chantal chante chanteur chantons chantres chapeaux chapelier
-  chapelle chapelles chaperon chapo char chardon charge chargent charges chargeur chariots charlotte charmeur charnelle charon charron chasse chassee
-  chassent chasser chasses chasseuse chassez chassis chataignier chataigniers chatain chatillon chaton chatons chaudron chauffant chauffard chauffent
-  chauffeur chausse chaussee chaussette chaussettes chaux cheat chen chenal cherches chere cheres chevalet chevaux chevelure chevreau chevreuse chevrier
-  cheyenne chicanes chichi chichis chics chie chief chient chier chiffre chiffree chiffrees chiffres child chill chimie chimique chimiste chin china
-  chine ching chir chirurgical chirurgicale choco chocolatier choeur choeurs chomeurs choquantes choque choral chorus chouette chouettes ciment ciments
-  cinquante cinque circe circuits cire ciree cirees ciseaux cisse citadine citadines citation cite citeaux citons citrique citroen civique clair claire
-  clairs clamart claque claques claquettes clarisse class classee classees classent classer classes classeur classics classiques claudel claudie
-  claudine clause clemente cliche cliches clin clinique clins clique clisson clive clochers clochette clochettes clones clotaire cloud cnes coaches
-  coagulation coal coast coche cocher cochonne cochons cocon cocteau coffre coherence cohue coiffe coiffee coiffees coiffer coiffes coins colette coli
-  coliques colis colla collage collages collant collation collations collecte collee collegien collegue collegues coller collin collines collins colmar
-  coloc colocation colomb colombe colombes colombie colombier colomiers colon colonies colonne colons color colorado colorier colton coluche columbo
-  colza combe combes come comeau comes comete cometes coming comique comiques comite comites commande commandes committee commotion communier community
-  compacte compactes compagne compagnes compagnie compaore comparable comparee compas compatible compense compensee compenses comperes competents
-  competitif competitifs competitive compiler compiles complete completes complex complexes complices compliment compliments complot comporte comporter
-  compos composa compose composee composees composent composer composes composez composite composites composition compost comprenne comprennes
-  compresseur compresseurs comprise comprises comptage comptees comptent comptes comptons computer comtesse concentrent concept concepts concerne
-  concernes concertation concerte concertee concerter concertes concerto concertos concerts concourt concret concrete concrets conduits cone confere
-  conferencier conferent conferes confia confiait confiante confiants confidence confie confiees confient confies config configure configurer confines
-  confins conflit conflits confluence confusion confusions conge congeles conges congestion congregation conique coniques conne connerie conneries
-  connes conques cons consecration conseille conseilles consentie conserva conservent conservera conservons consolation consonne constable consternation
-  consterne contente contentee contenter conteurs continue contre contrees contres converge convergence convers conversation converse converti convertis
-  cooke coon coordonne copa cope coproduit cops copte coptes coquet coquette coquillage coquillages coquille coquilles coquines coral coran corbiere
-  corbieres cordon cordons corinne cornes cornet corniche corniches cornu corogne corp corporation corporations corpus correlation corrige corriges cors
-  corses corte corvette cosaques cosette cosmique costa coste costes cotation cote coteau cotes cotton couchage couchent couchers couchette couchettes
-  coucou coudre couille couilles couillon couillons coula coule couleurs coulisses coup coupa coupable coupe coupes couple couplet coupons cour courage
-  courant courante courbe courbes coureurs courier courre courrier courriers courroie coursier coursiers courson courte courtes courtier courtiers
-  courts courue cousines coussins cousteau coute couter couteux couve couvent couvents couver couvrant covers crache cracher crade craindre crains
-  craintes crame crane cranes craque craques crase crasse crasseux creant cree creee creees crees creme creneaux creoles crepus crest crete cretes
-  creusant crevant creve crevee crevent creves crie cries crime crique criquet criquets crise crises crisse cristal critique croate croates croche
-  croches crochets croco crois croisait croisant croisent croissance croissent croquis crosse crotte crottes croule croyante croyons cruche crudites
-  cruels crunch crus cubs cuiller cuir cuirasse cuirasses cuisson cuivre culasse culot culte cultes cute cuves cuvette cynique cypres cyrille dalai
-  dalle dames dance danser dansez dante datation date datee datees dates davoir debaucher debouche debouchent deboucher debouches debranche decerner
-  dechaine decharge decharger decharges deche declasse decoloration deconfiture decouverts decroissance defaire degagees degouter dejeuners dejouer
-  delaissant delle delon demandes demarrage demasque demenage demenager demeurer denature denis denise dennis dense densement densite dent dentelle
-  dentelles dentier denys depeches deplaire deplorant deposition deprimante derangee deranger deroules desert deserte deserts desktop desquels desseins
-  desservant desservis dessins detachent detaillant deteste detruite detruites dette dettes deutsche developpe developpes devorant diffuse diffusee
-  diffusees diffusent diffuser diffusera diffuses diffusion diffusions digue digues dilatees dine dinner diode diodes dirigees discutes disette disputes
-  dissert dites docteure doctrine doing dolce dolls dommage dommages dompteur donat donataire donateur dont doses dotation dotes doucet douche douches
-  doudou doue douee douille douilles doute douter douteux douze drago drague dragues draine drape draps drastiques dressee dressees dressent dressing
-  droiture drome duree durees durocher dynastique ecaille ecailles echange echangee echanger echarpes echauffe echauffer eclairci eclectique ecope
-  ecoule ecreme ecriture edge effusion eglise eglises egoistes egorge eine einer elaine electricite electronique elementaire elementaires elle elon
-  embrasse embuches embuscade emmena emmenage emmenager empeches empiler empresse emulation encaisse enchaine enchainement encombre encore enfantine
-  enfantines enfoires ennis enracinement entaille entailles enter entiere entieres entiers entite entracte entrainaient entrainent entraineront entrait
-  entraver entre entrecoupe entree entreposes entrepot entrepots entrer entretenu entretient entretuer envier envisage epaisse epaisses epaisseur
-  epaissit epate epave epier epines epingler epingles epouses epuisees epuises epuree equation erick erre escadron escadrons escalade escalader escale
-  escalope escapade escapades escape escarpe esclave escouade espagne espanol espanyol esperes esport esquisse esquisses essaie essouffle essuye estival
-  estivale etables etablies etablis etageres etales etamines etanches etatiques eteint etendait etendit eternelle eternite ethnographie etole etonnes
-  etouffes etranger eustache evoque exageres exchange excitation exercait exiler expedition extraire eyrolles fable fables fabrique faces facette fache
-  fachee facher faches facon facons fades faille failles fais faisiez faisions faite faites faits falaises falsifie famine famines fane fans farage
-  farfelue farfelues farouches fascination fasses fassions fatigues fauches faucille faune faure faute fautes feat federaliste fees feint felice
-  felicite felicitent feliciter felicity femelles fendue fente ferais fermant ferme fermee fermees fermer fermete fermiere fermiers ferre ferrier
-  ferriere ferte ferule fervent fervente fervents fessiers festive festives feter fetes fetiches feuillage feuilletons feuillus ficele fiches fiere
-  fieres fige figee figees figes figure figures filantes filature filatures file filent filer filez filieres filles fillette fillettes filon filons
-  filou filtrage finance financee financees financer finances financial finement fines finger finirent finnois fion fitch flacon flacons flamande
-  flamandes flanc flancs flandres flaque flaques flatterie flemme fleuri fleuries fleuris fleurons fleurus fleury flottait flotte flottent flottes flour
-  focal foire foires foireux folie folio fonda fonde fondee fondre fondu fondus forages foraine forer forest forex forez forge forges forget forme
-  forment fouche foudre foudres fouets fouette fougeres found fouquet fourbe fourbes fourgons fourier fourmi fourneau fourneaux fournier fournies
-  fourniture fourreau fourrures foutaise foutaises foute fracture fragiles fraisse francoise frange franges frankfurt frans frappe frappees fraser
-  frasques fraternelle fraternite frazier freine fret friche friches fries fringues frire frisbee frissons fritz froisser frottant fruitier fruitiers
-  fugue fugues fuit fuite fuites fument fusee fusilles fusion fusions fute gache gachee gacher gachette gachis gaelle gainage gaine gaines galante
-  galeres galeries galets galle gama games gametes gamma gangs gant garantie garanties gardiens gardiner gardiste gardons garnisons gars gatee gates
-  gatineau gaules gavage gave gazelle gazelles gazette geants gemme gendron genee generale generalise generalisee generalisees generaliser generalises
-  generalite generalites generant genere geneve gentille gentilles gentilly geoliers george gerable gerance gerante gerbe gerbes geree gerees germaine
-  germains ghana giants gilet gilets gilles gillette ginette girofle gites glaciere glaciers glacis glane glaucome glee glisse gobelins goelette going
-  gommes gones gordon gore gorge gorges gorilla gorille gorilles gosier gotta gouffres goulet gourmandise gousse gousses goute goutez grace graces
-  gradins graisser graisseux gram graminees gran granby grand grande grandes grandisse grange granger granges grant granville graphe grass gratien
-  gratis grave graver graveurs graviers gravures greco grenache grenadier grenadiers grenadine grenelle greniers grenouille grenouilles grevistes
-  griffes grillage grimes grimpeur grippe grognon gross grosse grosses grossis grossiste grottes grouille grues guenievre guerisons guette guichets
-  guillon guirlande guitar guitares habilles hachette hackers haies hair halle hamburgers hanche hanches handi hanna hannibal haram harpe hectare hedge
-  heine herb herbie herbiers here heretique heretiques herge hermes heroes herpes herse herve hirsch hoche holden hollandais home hommage hommages
-  homologue honey hopitaux hospital hotes hotte houda houde houille houilles houleuse hours housse housses howard huguette hulot humidite hurle husson
-  iberique icones identite illettre illettres illusion illusions imaginees imagines imbert immeubles implante implantes imposee imposition impriment
-  imprimeur inchange incision inclusion inclusions incomplet incompletes incursion incursions inde indes indienne indiennes individus industriels
-  inegale infante infiltre infiltres infime infirme infirmer infirmerie infirmes infirmite informer inique insoluble inspirateur instaurant intimide
-  intimite intox intrusion intrusions inuit inutilisables invasion invasions irais isabelle isole isoles jadis jamel james jane janis jaques jardiner
-  jardins jaser jauge jeuner jeunesse joelle joliette jones jorge josette josue jouent jouir jouissant jouit journ jouve judeo june juree karine karite
-  keufs kiosques kitsch klein labor laboratory lace lacets lache lachee lacher laches lactation lafayette laide laique laiques laird laissa laissent
-  laissera laissons laiterie laitiere laitieres laitiers lamas lambert lame lamelles lampe lampes lancement lancements landes lando landon lange langer
-  langlois language languages lanieres lapierre lapis largue largues larissa larme larmes larson larue larve laser lasse lasses lateraux latin latine
-  latines latins laure laurette lausanne lavait lavallee lavent lavergne lavoie lavoir leave lebel lebreton leche legendre leger legerete legue leguee
-  lejeune lelievre lemme lemonde lents leur leurre leurres leurs levant levees levesque lhomme liaison liait liasse liasses liberale liberatoire liee
-  liegeoise lierre lievres ligament ligaments ligne ligue ligues lille limbe limitent line liner ling lingerie linguiste linguistes linne lips liquidite
-  lisette lisiere lisse lisses litres live lives livrer livres local locuteur lodge loge loing loire lone longuet longueur longueurs lopin loque
-  losanges lothaire lotto louables louche louches loulous lounge lourde lourdes lucette lucienne luminaire lunette lunettes lupin lutte luttes lyceen
-  lyonnaise lyonnaises mabel macadam macaire macao mace macedonien macedoniens mach macha machette machination machines macho machos macon macons macron
-  macros madelin madeline madre magasine magazine magazines magdeleine magiques magnat magouille magouilles mahe maher maigre maigret maillage mailles
-  maillet main mainte maintes maints maire maison maitrise malade malades malais males malette malignes maline malines malins mallet mallette mamelles
-  mamere manager manche manches manchots mande mandement mandoline mandrin manette manettes mange mangeais mangee mangees manges mango maniement manille
-  mann manne manosque manouche manque manquees manquer manques mans manteaux manuelle manuelles maquettes maquille maquillee marceau marcelle marcello
-  marcellus march marche marcher marchera marches marcheur marcotte mare marecage marees margaret margarita marianne marie mariee marielle maries marin
-  marina marinade marine marines marini marino marins marion marissa mariton marlon marmande marmotte marnes marquage marquantes marque marquent marques
-  marquet marraine marrants marriage marseille marteau martiale martigny martin martina martine martinet martinez martino martins mascarade mascotte
-  mascottes masquent masses masseur massue matches materielle materielles maternel maternels matignon matinale matinee matinees matins matrices matte
-  maturite maude maur maura maure maurel maures mauro maury maussade mauve mayenne medecine medecines medellin mediatique medicine megere melangent
-  melanie melanome melee melees melo melun menace menacees menacer menons mensuelle mensuelles mental mente ments merdique mere meritees merle merveille
-  messager metairie mettes mettrait meufs meule meules meure michelle miches microns mignon mignonne mignons migraine migraines migre mikel mile miles
-  milicien mill milla mille miller milles millie millot milly milne milon mince minces miner minerai minerais mineraux minerve mines minette minimale
-  minister mins mirabel miron miserable mises mitaine mitch mixtes mlle moche moches modernite modique modulation module modules moelleux moeurs moins
-  moire moisson moissons moite mole molette molins molle molles mollet mollets monastique monastiques monceau mondaine mondaines monet money monge
-  mongoles moniteur monnier monologue monta monteur month monti monty moque moques moquette moraux morbides moreau moret morin mortelles mortier
-  mortiers mortimer morveux mosaique mosaiques moselle moses mosquees motard motards motta motte mottes mouche moucher mouches moudre moue mouette
-  mouettes mouillage mouille mouillees mouilles moulages moulant moult moulu mount mourant mouse moussa mousse mousser mousses mousson moustique mouton
-  moutons mouture mouvant mouvoir muettes mufti mule mules mundo munro muraille mureaux muret muscat museo muses musicale musicales musique mutation
-  mystique mystiques nadeau nais naisse nana nanas nando naples narcisse narine narines narration narre nash nasri nation natte nattes natura natural
-  naturelle navales navette navettes nectaire negation nelle nettoient neuchatel neufchateau neufs neuville nievre niveaux noailles nobel noelle noie
-  noire noires noise nommes nordiste normands notables notaire notaires notarie notation notations notes notoire notoires notons notre notres nouri
-  nourries nouveaute nouvelle nouvelles novel nulles observation observe observes ogive ogives ogre ogres olivet oliviers oncles ones ongle ongles
-  opaques opere operes opposee opposition orangerie oreille oreiller oreillers oreilles oreillette oreillettes orgie orgies orgue orgues origin origins
-  ormesson orson oscille osciller osera oses osseux othon ouessant ouille ourse outer outreau ouvert ouverte ouverts ouvrons ovation packers pacte
-  pactes paddock pagaille pages pagne pagnol paiement paien paiens paieront paillettes paint paire paires pairie palais pale palette palettes pallas
-  pallier palm palma palmares palmiers panacee pancarte pancartes panda panel panier paniques panneaux pannes pans panse pantins papale paper papes
-  papiers papilles paque paques paquet paquets parabole paraboles parais paraisse paralyse parano paras parce parceque parcs pardon pardonnee paree
-  pareille parement parfumerie pari paria parias parier parks parlante parlement parlements parlerons parleront parmi parmis parois parque parques
-  parquets parrain parraine parrains pars parsemee parsement partante partes parti partielles parties partirons partis partisan partisans partner parts
-  parue parues parus parvis pasque pasquier passante passants passation passerent passerons passeront passes passeur passibles passionne passons
-  passport pasta pasteur pasteurs pastiche pastille pastilles patch patchs patel paternelle paternite pathe patin patine patiner patins patissiere
-  patronage patti pattinson paturage pature paule paulette paumee paupiere paupieres pavees pavel pavie payables payais payee payees payement payeront
-  payes payne peage pecheurs pecho pecule pedestre pediatrie peinard peine peines peint peintre peintres peladeau pelage peluches pence penche penches
-  pentecote perce perche perches perde pere peril perils perit perl permette perrine perruque perruques perse perte pertes peso pesos peste pesto
-  petales petee petes peuplees phone phyllis physiologie piazza picards picole pieces piemontais pierce piete pietonnes pietre pige pigment pigments
-  pignon pignons pilastres pilate pillages pillee pilotes pinard pincement pincettes pine pins pinte pintes pions pipes piquait piquent piques piqueur
-  pirates pire piree pires pisses place placee places plagie plagne plaie plain plains plainte plaintes plaire plais plait planche plancher plane planes
-  planet planete planetes planques plans planta plantaire plantant plantations plantent planteurs plaque plaques plaquette plastique plastiques plate
-  plates platine platines plays pleure pleures pleurs pliage plie plies plombe plombee plomber plombes plonge plonges poche poches pochette pochettes
-  poele poeles poeme poemes pognon poigne poignets poils poing poings pointage pointe pointeur points pointure poirier poison poisons poisse polarise
-  polarite poles poliment polis polonaise pommier pommiers pompe pompes pompier pompiers ponce pondre ponty populaire population pores poreux porno
-  pornos port porta porte portes portier portillon portique portons ports poses position posologie post posts potache potence potion potions poto potro
-  pouce pouces poucet pouet pouille poulette poulie poulies pourpre pourpres pourrie pourries pourriez pourrir pourriture pourritures poussait poussant
-  poussera poutine poutre pouvions pouvoirs pouvons pradel precaire precaires preche preches precites prefaces preferees preferes preleves prepara
-  preparatifs prepas preposes pres presages presence preservation pressee pressees pressing pressions presto pretres prevenue prieur primates primer
-  princeps princess pris prisee prisees prises priseur prisons probante proc proches procurer product products produira produire produis produise
-  produisit profiteront projette prologue promenais promenait promenant promene prone prononce propagation propres prose protegent protegera proteine
-  proteste prothese proto protons prouesses provenance provencal provencale provenir proverbe providence province provinces prude prudence prunelle
-  ptain ptit ptits puante puce pucelle pues puissions pulpe pupilles pure purete purge purger purges quartz quatorze quelle quelles querelle querelles
-  quiberon quite rabot racaille racailles racer rachete rachetee rachetes rachid rachida rachis raciales raclee racolage radeau radie radin radio radios
-  radis radisson radius rager raille rainier raisonnee raler rales rallume rallumer rame ramena ramener ramer rames rameur ramon ramona rampe rampes
-  rana randall random randonneur randy range rangement ranger ranges rapid rappeles raquette raquettes rase rasees rassurer rateau ratees rater rates
-  ratio ratisser ravage ravel raven ravens ravie ravis ravoir rayee rayer rayon rayonne rayonner rayons reagisse realise realisee realisees realises
-  realisme realiste realistes reamenage recadrer recette recettes rechauffe rechigne recouper recourir recouverts recouvrer recruter recto recule
-  reculer recupere recuperer recurent redis refoules regine regne regresse rein reina rejette relative relatives relecture remariage remette remettez
-  remettre remontage remplisse rendrais rendrons rendront rene renie renne rentable rentables rentier rentiers rentrais rentrait rentre rentrent rentrer
-  rentrera rentres rentrez reparation reparations repare reparer repares reparez repars reperees reperes replonge reponses repos repousse repousses
-  reproduit requete requetes resine resource ressens ressorts rest resta reste resto restos retable retablie retablis retine retranche retranches
-  reveilla reveillant reveille reveillee reveillent reveiller reveilles reveillez revente reves revetue revise revises rhode riad richer rick rigby
-  rince riner rios riot rioux risee risquees risques rite rites robes robot roche rochefort roches rochette rocheuse rocheux rocker rogue role roles
-  rolin roll romain romains rome rookie roque rosen rosetta rosie ross rossi rosso rotation rotir rotule rotules rouage rouages rouble roubles roue
-  roues rouet rougeurs rough rougis rougit roulette roulettes roulis round rousse rousseau rousses rousseur route routes routeurs routiers rouvert
-  rouverte rowling ruben rubin rubrique ruche rues ruffin ruine rule rules rumba rune runes rusee ruses rustique rustiques saber sableux sablier sabre
-  sabres sache saches sachs sacre sacres saens sage sages saigon saillies sain saines saintete saisisse sait salade saladier salaire salaires salam
-  salee salees saleh salem salete saletes salines salinite salir salis sall salle salles sally salmon salon salons salope saluee saluer salvador salves
-  samba samson samurai sandrine sands sangle sangles sangs sangsues sanguine sanguines sansa sanson sant santi saper sapin sapins sardaigne sardes
-  sarrazin sarre sature sauce sauces saurai sauron saurons saut sauta saute sautes sauve sauves sauvetage savage savant savions savoir savoirs savoy
-  saxon saxons scale scander scanne scans sceau sceaux scolaire scolaires scoot scott seals secretes sectaire sectaires sectes sedentaire seille seine
-  sejourna sejourne selfies sellette selon sentier sentiers separation separe separees separes serbe serbes sereine serenade serment serments serpente
-  serre serrure serrures seuls seum sevres shake share shooting short sick sigle since singe singer singulier singuliers sint sites sketches skoda slade
-  slave slide slip smooth snake sobriquet socle socles soeur soeurs softball soirs soissons solde soldes solidaire solidite solitaire solitude sommaire
-  sommes sonde songe sonic sonja sordides sotte souche souches soucis soude soudes soufflent soufflet souffleur souffre souffres souffrez souille
-  soulager soumis soupers souple souples sourcils sourdes sourdine sourds sourit sournois sousse soute space spain spark sparte speak speciale speciaux
-  spectrale speculer spire spitz spots stable stables stack starlette starting station steam stevie stickers stock stocks stout strabon stranger
-  stressee stresser stresses style styles subisse subissons succes suce sucer suces sudistes suedoise suedoises suggeree suisse suisses suite suites
-  suivrons sujette sujettes sulfure sulfureuse sulfurique sure sureleve sures surfe table tables tablette tablettes tabouret tabourets tache tacher
-  taches tacle tactiles tahiti taille tailles takes tale tales tamara tanne tante tantes tantinet tapette tapisserie tapisseries tapissier tappe
-  taquiner tarascon tarbes tarde tare taree tares tarse tartuffe taser tassement tasses taste tate taule taureau taureaux taxation tchat tchou
-  technicite teigne televise televises telle tempe tempes tenaille tenais tendon tente terme termine terminee terminees terminer termines terminez terne
-  terra terrains terrence terreux terri terrible terribles terrien terrienne terriens terrifie terrifies terry tertre testa tetue texte theater theatral
-  theatrale therrien thorn tibre tiendrons tiendront tient tige tigers tignes tigre tigres times tint tires titane titres toile toilette toilettes
-  tolerant tombe tombes tomes tommy toni topic topics toque torches torpille torpilles torre torride touche touchee touchees touches touchons touffe
-  touffes touquet touraine tourelle tourette tournai tournais tournait tourne tournee tournees tournent tourner tournera tournes tournesol tourneur
-  tournevis tournez tournier tournon tournons tours tourte tourtereaux toussaint tousse toutous toxic tracees tracer traces trachee tracker trader
-  traders traduite traduites traine trainer trains traite traites trance trappe travee travees travel traversa traverse traversee traverser traverses
-  traversez trepas tricheur trick trique trois trolls tronche trond troubles trouille trousses trouville trouvons truie tubes tuile tuiles turbines unit
-  unitaire urbaines urban uree urgent urinaire usines utilisables vacance vacanciers vacante vacants vacation vaccine vaccinee vaccines vache vaches
-  vacille vaciller vaisselle valables valais valence valencia valentine valets valette valle valley vanilla vanne varicelle variees vasque vasseur
-  vegeta vegetalien vegetarienne vegetation veillant veillees veilles veine velocite ventes verbales verbe verges vergne verifies verites verlaine
-  vermine verneuil verre verres vers verses vertiges vestes veufs veuille veuilles vicaire viennes vignette vignettes vilaine vilaines villette villon
-  vince violes violettes virage vires visuelle vitalite vitrine vitrines vitrolles vivres vocal voire voisines voitures volage volatile voltaire
-  votation votes votons votres voulu voulue voyagent voyager voyageur voyagez vraie vraies vrais vrille wales wanna watch whiskey witch witness wrap
-  write yates ypres zappe zones
+  abandonnee abats abba abel able abois aboli abolis abondant abondante abondantes abondants abordons aboutissant aboutissants abreuver abri abris absente
+  absentes abus abyme academia acajou accordee accordees accordons accouche accro accroissant accros accru accrus achat acheton achetons acid acide acides
+  acidulee acoustique acoustiques acquiert acres acrobatique acrobatiques actes actu actus acuite adeline adhesion adieux admirateur adressee adressons
+  adriatique adrienne advienne aere aeriennes affilee affilie affiliee affiliees affilies africain after aftershave agacante agace agate agathon
+  agenouille agent aggrave aggravee aggravees aggraves agiles agissons agite agneaux agre agres agressee agressif agressifs agression agressions agrumes
+  aidee aiden aider aidez aient aigle aiglefin aigles aigrette aigrettes aigri aigrie aigue aigues aiguille aiguiller aiguilles aile ailee ailerons
+  ailettes aiment aimes ainees aines aire aisement aises aisselle aisselles ajoure ajout ajouta ajoutee ajoutees ajoutent ajouter ajoutera ajoutez
+  ajoutons ajouts alarmante albanai albanais albert albertine alcoolo alembert alertes algerien algeriens aligne alignee alimentait alimentee aliments
+  alison alive alle allee allegre allegue allergie alles alliance allison allon allonge allongee allongees allongent allonger allonges allons allouees
+  allumage allumee allumees allument allumer allumez allure alone along alonzo alouette alouettes alourdi alpin alpins aman amanda amandier amandiers
+  amandine amandines amant amante amarrage amber ambiant ambiante amboise ambre ambulance amen amenage amenagees amenager amende amendes amene amer
+  america americaine americaines american americano americans amerique amers ames amiante amiel amin amiraute amis amman amont amore amour ampere amperes
+  amulette amulettes amusante amusantes amusee anais analysee analysees analysent analyser analyseur analysez analysis analyste analystes ancien ancient
+  ancre andalou andalous andalousie andes andre andres anes ange angel angele angeles anges angevine angie angine anglade angle angles anglet anglois
+  angolais angulaire animent anisette anna annale annales anne anneau annee annees annexe annexes annuelle annuelles annule annules antenne antennes
+  anticosti antienne antigene antigenes antillaise antille antilles antimites antin antirides aortique apaisement apelle apercue apero aperos apnee
+  apollon appelees appelles appetits apposition apre aprem apres apte aptes aquariu aquarius aquatique arabe arabes arabique arables aragon aram arborait
+  arbore arceaux archange archie archive ardent ares arete aretes argeles argens argentan argente argentee argentes argentier argentin argon argue
+  argument aride arides aris arlequin arles arlette aromatique arra arracha arrangee arrangees arrangent arranger arrangera arrangeur arras arret arrete
+  arretee arretees arretes arretons arrets arrondir arroser arroseur artagnan arte artisanal artisanat artisanaux arts asiles aspartame asperger asperite
+  asperites aspirait aspirant aspirante aspirants aspire aspirent asse assiege assiegee assieges assignee assis assiste assistee assistes assourdissant
+  assumer assure assuree assurees assurent assurer assurera assures assurez asti asticot asticots atheisme athletique atome atomique atout attachant
+  attachants attendre atterre aube aubepine auberge auberges aubergiste aubert aubes auge aune aupres aura auras aure aurier auteur auteure auteures
+  auteurs automate automates automatique automatiques automatisee autrice autriche auvent auvergnat auvergne avances avant aven avera avere avide avocate
+  avoir avoirs avoisine avon avons avranches azteque azteques babel babies babiole babioles baccarat bache baches bacle bacterie bacterien bacteries bade
+  badin badine bagarres bagel bagne baie baignait baignant baignee baignent bailleul baillon baionnette baionnettes bais baisee baiser baises baisse
+  baisses baissiere baklavas balade baladent balader balades baladeur balaie balancee balances balaye balayee balcon balcons bale bali balkanique ball
+  balla balladur ballet ballon ballot ballotin balls bamba banale banales banalise banana bananier banc bancaire bancs band banda bandage bandante
+  bandeaux bander banque banquet banquets banquette banquettes banquier banquiere banquise barba barbade barbara barbare barbarin barbe barbeau barbecue
+  barbecues barbele barbes barbie barbouze barbouzes barbu barbus barde bareme baremes barges barillet barnes baron baronne baronnie baronnies barons
+  baroques barque barques barquette barrages barras barreau barreaux barree barrees barrent barrer barrett barrettes barrez barrie barrique barton base
+  basee basel baser bases basin basique basque basques bass basse basses basset bassin bassins bassiste bastard bastille baston bataille batarde batavia
+  bateau bateaux baties batista baton batons battante batte batteries battery battes batteuse battista battre baudin baudrier baudruche baule bautista
+  bavard bavards bayard bayer bayle bayonnai bayonnais bazin beacon bearnais beaumont beauport beauvoir beaux beche begle begles beige belette belfort
+  belle belles benef benignes benisse benitier benito bennet bent benton bequille bequilles beranger berceuse bergame berger bergere bergeres bergerie
+  bergers berline berlines berre best bestial betement beton betons bette bettes beurette beurettes biaise bible bibles biche biches bicolore bidon bidons
+  bieres bievre bifteck biftecks bigot bile bill billet billets billie billion billions billon billy binaire binaires bionique bios bipolaire biron
+  biscuit bise biseau bisou bisous bisson bitch bite bizarres blade blain blais blaise blanchet blancheur blanchi blanchie blanchir blanchis blanchit
+  blandine blank blanquer bled bleds blesse blessees blette bleue bleues bleute blin blind blinde blindee blindees blindes bling blink bloch block blois
+  blond blondel blondie bloqueur blot blouson blousons blue blues bobine boca bodies bodin bodys boeuf boeufs boire boisee boises boisseau boisson
+  boissons boit boiteuse boitiers bolets bolide bolton bomb bombee bomber bonbonne bonbonnes bonde bondes bondy bones bonis bonne bonnes bonnets bonte
+  boogie boone borde bordelai bordelais bordereau bordes bore boreales borges boris borne bornes boson bosquet bosquets bossant bosse bosses boston botte
+  bottes bouche boucherie boucheries bouchers bouches bouchet boucle bouclee boucles boude boue bouee bouees boues bouffant bouffe bouffees bouffes bouge
+  bouges bougon bougre bouillant bouillante bouille bouilli bouillir bouilloire bouillon bouillonne bouillons bouin boul boulangerie boulangeries boulard
+  bouleau bouleaux boulet boulets boulette boulimie boulin boulogne boulon boulons boulot boulots bouquin bouquins bourbon bourde bourdes bourdin bourge
+  bourgoin bourguignonne bourre bourreau bourreaux bourres bourses boursier boursiers bouse bouseux bousquet boutade boute bouter boutin boutique
+  boutiques bouygues boxer boyaux boycotte boyd boyle braguette brailler brain braise braises branch branchement brancher branches branchez brandao brando
+  branles branlette braque braqueur braqueurs bras brasier brasil brasilia brass brasse brassee brassens brasses brasseur brasseurs braun brave braver
+  breche breches bredouille bree breme brent bresse bresson brestois bret bretelle bretelles brett breuil breve breves brevete brevetee brevetes briancon
+  briand bribes bric brice bride brides brief briere brigand brigands brigue brillait brillant brillante brillants brillent briller brin brins briochee
+  brique briques bris brisa brise brisee brisees brises brisson brive brochant broche broches brochet brochette brock brode brodes brody broie brome
+  bronche broncher bronzes brossage brosser brothers brouette brouille brouillee brouiller brouilles brouillon brouillons brousse broutille broutilles
+  browning browns bruce bruin bruins bruit bruits brulante bruler brulez brume brune bruneau brunei brunel brunes brunet brunette brussel brussels
+  bruxelloi bruxellois bruyante bruyere bruyeres bruyne bucco buches buchettes buffle buffles bufflonne bugne buick bulbe bull bulle bullet bulls bully
+  bunch bureau bureaux burgess burin burlat burn burne burnes burns burt bush butane buteur buteurs buvette cabale cabas cable cables caca cache cachee
+  cacher caches cachet cachets cachette cachettes cacique caciques cade cadeaux cadence cadences cadette cadettes cadi cadre cadres cafard cafards cafeine
+  cagnes cagnotte cagoules caine caire caisse caisses caissier caissiere caisson caissons calabre calais calcine calcite calcules calderon cale calee
+  caler californie californien calin calins calle calma calmar calme calmer calotte calvaire calvi cambon camille campagnard campagnards campagne
+  campagnes campaign campanie campe campements camu camus canadian canado canaille canailles canal canari canarie canaries canaris candie candy canin
+  canine canneberge cannele cannelloni cannet cannette canoe cantat cantines cantique canton cantona cantonal cantonale cantonales cantonne cantonnes
+  cantons cape capelle capes capitaine capotes capri caprices captation capte capucin capucine capucines capucins cara carambolage caravane caravelle
+  carbon carbonara carbonate carbone carbonise carcasse carcasses card cardan cardin cards care careme carence carences carene caresses carie caries
+  carillon carine carle carles carleton carlotta carlton carly carme carmel carmes carne carnet carnets carney carnival carole caron carotide carpe
+  carpentier carpes carr carre carree carrees carrement carrere carres carrey carrie carrosse carry carson cart carta carte cartel cartels cartes cartier
+  carton cartonne cartons cartoon cartouche carvajal caser casier casiers casilla casillas casque casques casquettes cassage casse cassee cassees cassel
+  casser casses cassette cassettes casseur casseurs cassez cassie cassin cassiu cassius casso cassos caste castes castillan castille castillo castillon
+  catalan catalans catalina catalogne catalyse catane catch cate catin caton caune caunes causee causes causette causeur causse causses caustique caveau
+  caves cebette cebettes cedes cedille cedre cedres ceint ceinture ceintures celerite celestins celle cellier cellophane cendre cendrier centaine centaure
+  centieme centiemes centime centimes centre centree centrees centres centriste cents ceps ceramique ceramiques cerbere cercles cercueil cercueils
+  cerealier cerealiers cerebrale cerebrales ceres cerisier cerisiers cerne cernes certes cerveau cerveaux cervelet cervelle cesare cesson cessons chad
+  chain chaire chais chaise chaleur chaleurs chalon chalons chamane chambon champignon champigny champion champions chance chandelle chandelles chang
+  changea changee changees changent changer changera changez chanoine chanoines chanson chansons chant chantage chantai chantais chantal chante chantes
+  chanteur chantons chantre chantres chapeaux chapelier chapelle chapelles chaperon chapo char chardon charenton charette charge chargea chargee chargees
+  chargent charger chargera charges chargeur chargez chariots charlot charlotte charmante charmantes charmer charmeur charnelle charnue charnues charon
+  charpente charpentes charrette charrettes charron charrue charrues charte charter chartes chartreuse chasse chassee chassent chasser chasses chasseur
+  chasseurs chasseuse chassez chassi chassis chataignier chataigniers chatain chatains chatillon chaton chatons chats chatte chattes chau chaude chaudron
+  chaudrons chauffant chauffants chauffard chauffee chauffees chauffent chauffer chauffeur chaume chausse chaussee chausser chaussette chaussettes
+  chaussure chauve chaux cheat chemise chemises chen chenal chene chenille cherches chere cheres cheri cherry chevalet chevaux chevelu chevelure cheveu
+  cheveux chevreau chevreuse chevrier cheyenne chicanes chicha chichi chichis chics chie chief chient chier chiffre chiffree chiffrees chiffrer chiffres
+  child chill chimere chimeres chimerique chimie chimique chimiques chimiste chin china chine chinese ching chino chinoise chinoises chinon chiotte
+  chiottes chipoter chir chirurgical chirurgicale chloe chlorure choco chocolate chocolatier chocolatine chocolatines choeur choeurs chomeurs choquantes
+  choque choral chorus chouchou chouette chouettes christophine chromatique chromatiques churro chypre cible ciboules ciel ciels cierge ciment ciments
+  cinquante cinque cintree circe circuits cire ciree cirees cirer cirque ciseaux cisse citadine citadines citation cite citeaux citons citrique citroen
+  citrouille cives civique clair claire clairs clamart clameur claque claques claquette claquettes clarinette clarisse clarte class classe classee
+  classees classent classer classes classeur classics classique classiques clau claudel claudette claudie claudine claus clause clemente cliche cliches
+  cligne clin clinique clins clique clisson clive clochers clochette clochettes clone clones clopes cloque clos clotaire cloud clouds cloue cloues cnes
+  coache coaches coagulation coal coast coauteur coche cocher cochet cochin cochonne cochons cocon cocos cocteau code codes coen coffre coffres cogne
+  coherence coherente coherentes cohue coiffe coiffee coiffees coiffer coiffes coiffure coiffures coins cole colere colette coli coliques colis coll colla
+  collabo collabos collage collages collait collant collante collation collations collecte collee collees collegien collegue collegues collent coller
+  collet collez collin collines collins collocation colmar coloc colocation colomb colombe colombes colombie colombier colomier colomiers colon colonies
+  colonne colons color colorado colorant colorants coloree colorees colorer colores colorier colossal coltiner colton coluche columbo colza coma combe
+  combes comble comblee comblement comblent combles combo combos come comeau comes comete cometes comic comics coming comique comiques comite comites
+  commande commandes comme commet commets commette committee commotion communier community comp compacte compactes compagne compagnes compagnie compaore
+  comparable compare comparee compares comparse compas compati compatible compatis compense compensee compenses compere comperes competents competitif
+  competitifs competitive compiler compiles complete completee completees completes complex complexe complexes complexite complexites complices compliment
+  complimente compliments complot comploter compo comporte comporter compos composa compose composee composees composent composer composera composes
+  composez composite composites composition compost comprenne comprennes compresser compresseur compresseurs comprise comprises compta comptage comptai
+  comptais compte comptees comptent comptes comptons computer comtesse concedee concedees concentra concentree concentrees concentrent concentrer
+  concentrez concept concepts concerne concernes concertation concerte concertee concerter concertes concerto concertos concerts concile conciles concour
+  concours concourt concouru concret concrete concrets conde condense conduite conduites conduits cone confere conferee conferencier conferent conferes
+  confia confiait confiante confiants confidence confie confiee confiees confient confier confies confiez config configure configurer confine confinee
+  confiner confines confins confirme confirmes conflit conflits confluence confuse confuses confusion confusions conge congele congeler congeles congenere
+  congeneres conges congestion congregation congres congress conique coniques connasse connasses conne connerie conneries connes connexe connexes conque
+  conques cons consecration conseille conseilles consentie conserva conservee conservees conservent conserver conservera conservez conservon conservons
+  consolation consonne constable constant consternation consterne contacte contactee contacter contactes contactez contant contente contentee contenter
+  conteur conteurs continua continue contourne contract contracte contre contrees contres converge convergence convers conversation converse converti
+  convertis convie convies convive convives cooke coon coordonne copa cope coproduit cops copte coptes coquet coquette coquillage coquillages coquille
+  coquilles coquines coral coran coranique coraniques corbeille corbiere corbieres cordeau cordee cordiale cordiales cordon cordons core coree corinne
+  corne corneille corneilles cornes cornet cornette corniche corniches cornu corogne corona corp corporation corporations corporelle corpus correct
+  corrects correlation correle correlee corrige corriges cors corsa corse corses corso corte cortisol corvette cosaques cosette cosmique cosmiques cosse
+  costa coste costes cotation cote coteau cotee cotees cotes cotiere cotieres cotoyant cotton couchage couche couchee couchent coucher couchers couchette
+  couchettes couchez coucou coucous coude coudes coudre couette couettes couille couilles couillon couillons coula coulant coule couler couleur couleurs
+  couleuvre coulisses country coup coupa coupable coupe coupee couper couperet coupes coupez couple couplee couples couplet couplets coupons cour courage
+  courant courante courants courbe courbes coureur coureurs courges courier couronnee couronnees couronner courre courrier courriers courroie course
+  coursier coursiers courson courte courtes courtier courtiers courtine courts couru courue courut cous cousines coussins cousteau cousu cousus cout couta
+  coute couter couteux couve couvent couvents couver couverte couvertes couvrant couvre couvrent couvreur covers crache cracher crade craie craignez
+  craindre crains craintes crame crane cranes craquant craque craques crase crasse crasses crasseux creant creation creative cree creee creees crees creme
+  creneaux creoles crepu crepus crest crete cretes creusant creuse creuses crevant crevasse crevasses creve crevee crevent creves crevette crie cries
+  crime crique criques criquet criquets crise crises crisse cristal critique critiques croate croates croche croches crochet crochets croco crois croisait
+  croisant croisee croisees croisent croissance croissances croissante croissantes croissent croquer croquette croqui croquis crosse crotte crottes crou
+  croule croupion crous croustillante croustillantes croyable croyante croyon croyons cruche crudites cruelle cruelles cruels crunch crus cubaine cubaines
+  cubs cueille cueillette cuiller cuilleree cuillerees cuir cuirasse cuirasses cuisiniere cuisinieres cuisson cuivre culasse culot culte cultes cupcake
+  curacao curage cute cuves cuvette cynique cypres cyrille dalai dalle dames dance danser dansez dante danube datation date datee datees dates dauphin
+  dauphins davoir debaucher debouche debouchent deboucher debouches debouler debranche deceleration decerner decevant decevants dechaine dechaines
+  decharge decharger decharges deche declaration declarations declasse declasses decocher decoder decoller decoloration decomposee deconfiture deconner
+  decoratif decoratifs decorative decoratives decoree decorees decorer decortique decortiquer decoudre decoule decouler decoupe decoupee decoupees
+  decoupent decoupes decouvert decouverts decouvre decroissance decroissant defaire defilant defile defiles deformation deformations defouler degagees
+  degenerent degouter dejeune dejeuners dejouer delaissant delicieuse delicieuses delle delon demandes demaquiller demarrage demasque demele demeles
+  demenage demenager dement demente demeurant demeurer demie demoniaque demoniaques denature denigrement denis denise dennis denouer dense densement
+  densite dent dentelle dentelles dentier dentifrices denys depeches deplaire deplorant deportation deportations deposition deprimante deraille derangee
+  deranger derogation derogations derouler deroules derouter desert deserte deserts desktop desolant desperados desquels desseins desserte dessertes
+  desservant desservis dessins destine destines detachants detachent detaillant detaille detailles detartrant detenant detendre deteste detonation
+  detonations detruite detruites dette dettes deutsche deux deuxieme developpe developpes devenant deville devinette devisage devorant devouer diabolo
+  didot dieu diffuse diffusee diffusees diffusent diffuser diffusera diffuses diffusez diffusion diffusions digue digues dilatees dine dinner diode diodes
+  dion dios dirigees discutes disette dison disons disputes dissert dites dits dixon docteure doctrine doing doit dolce dolls domaine domaines dommage
+  dommages dompteur donat donataire donateur donneuse dont donut dorian dorsale dorsales doses dotation dotes doubleur douces doucet douche doucher
+  douches doudou doudoune doue douee douille douilles douleur douleurs doute douter douteux douton doutons douzaine douze doyenne drago drague dragues
+  draine dramatique dramatiques drape draps drastique drastiques dresse dressee dressees dressent dressing dreux drian droiture drome dube ducasse duce
+  duchesne dujardin dura duran duras durban dure duree durees dures durocher dynastique early eaton eboueur eboueurs ecaille ecailles ecarlate ecarte
+  ecartee ecartees ecartes echange echangee echanger echangeur echangeurs echarpe echarpes echasse echasses echauffe echauffer echelon echelons eclairci
+  eclaire eclairee eclairees eclairer eclaires eclectique ecoliers economic economics economie economies economise economy ecope ecorcher ecosse ecoule
+  ecouler ecourter ecoute ecoutee ecoutees ecoutent ecouter ecoutera ecoutes ecoutez ecreme ecrevisse ecriture edge edifiant edifie edifies edile ediles
+  effacee effacees effigie effigies effusion eglise eglises egoistes egorge eine einer elaine elastique electricite electronique element elementaire
+  elementaires elements elephant elle elles elon emaux emballage emballee emballent emballer embellie embrasse embuches embuscade embuscades emerveille
+  emerveillee emerveiller emerveilles eminence emmena emmenage emmenager empeches empiler emplette emplettes empressa empresse empresses emulateur
+  emulation encaisse encan encense enchaine enchainement enchaines enchere encheres encombre encore encornet encourent endiable endosser enfantine
+  enfantines enfle enfoires enivre enneigement ennis enracine enracinement enrobe enrobes enrole enroles entaille entailles entasse entasses entendre
+  enter enterre enterree enterrees enterres entiere entieres entiers entite entites entoure entoures entracte entraille entrailles entrainaient entrainent
+  entraineront entrait entrant entrants entraver entre entrecoupe entree entrees entrepose entreposes entrepot entrepots entrer entres entretenu
+  entretient entretuer enumere enumeres enveloppee envelopper envier envisage envolee envolees envoyee envoyees eolienne eoliennes epaisse epaisses
+  epaisseur epaissir epaissit epate epauler epave epeler eperon eperons epicea epicee epicees epicier epiciers epier epinard epines epinette epingler
+  epingles epique epiques epluche eplucher eponger epouses epoux epuisees epuises epuree epurees equateur equation equide equides eradique eres erick erre
+  errone erronee erronees errones escadron escadrons escalade escalader escale escalope escapade escapades escape escargot escarpe esclave escorte
+  escortes escouade eskimo espagne espanol espanyol esperes esport espresso esquisse esquisses essaie essart essarts essentiel essentielles essentiels
+  essouffle essuye estelle estival estivale etables etablies etablis etageres etales etamines etanches etatique etatiques eteindre eteint etendait etendit
+  etendre eternelle eternite ethnique ethnographie etiquetage etiquete etiqueter etiquetes etiquette etirable etire etoilee etole etonnes etouffes
+  etranger etrangle etre etrique etude eustache eveille eveiller eveilles evenement evenements evier evince evocateur evoque evra exageres exchange
+  excitation excroissance exercait exile exiler exiles exotique exotiques expedition expresse expressif expresso extraire extraite extraites eyrolles
+  fable fables fabre fabrique face faces facette fache fachee facher faches facheuse facheuses facie facies facon facons fades faille failles fais faisai
+  faisais faisant faisiez faisions faison faisons faisselles faite faites faits fajita falafel falaises fallon falsifie falsifies famine famines fane
+  fange fans farage farc farci farcie farcies farcis fardeaux farfelue farfelues farid farouches fascination fascine fascines fasse fasses fassions
+  fatigues fauches faucille faune faure faussee faute fautes fauteur fauteurs feat feature features federaliste feerique fees feint felice felicite
+  felicitent feliciter felicites felicity femelle femelles fendre fendue fenetre fenetres fente fenton ferais fermant ferme fermee fermees ferment
+  fermenter fermer fermete fermiere fermiers ferre ferrie ferrier ferriere ferries ferte ferule fervent fervente fervents fessiers festive festives feter
+  fetes fetiches feuillage feuillages feuille feuilles feuillet feuilletee feuilleter feuilleton feuilletons feuillets feuillus feutree ficele fiche
+  fiches fiere fieres fievre fievres fige figee figees figes figure figures filantes filature filatures file filent filer filez filieres filles fillette
+  fillettes filleul filleule filme filment filon filons filou filous filtrage filtrant finance financee financees financer finances financeur financeurs
+  financial financiere financieres finement fines finger fini finie finies finirent finis finish finnois fins fion fitch fitness fixe fixes flacon flacons
+  flamande flamandes flamant flamants flambe flambeau flamber flanc flancs flandres flaque flaques flatterie flatteur flatteurs flemme fleure fleuret
+  fleuri fleuries fleuris fleuriste fleurons fleurus fleury flocon flottait flottant flottants flotte flottent flottes flou flour flous flush focal foire
+  foires foireux folie folies folio folle folles fomente fomenter fonce fonda fondait fondante fonde fondee fondent fondes fondre fondu fondus fons font
+  fontaine fontaines fontana fonte fontenay fonts food foods forages foraine force forces forer forest foresterie forestier forestiers forex forez forge
+  forges forget forme forment formes fouche foudre foudres fouet fouets fouette fougeres fouillee foulard foulards found fouquet fourbe fourbes fourgons
+  fourier fourmi fourmis fourneau fourneaux fourni fournier fournies fournis fourniture fourrage fourrages fourre fourreau fourree fourrer fourres
+  fourrures foutaise foutaises foute foutrai foutrais foutre fracasse fracture fragiles fraisse francai francais france frances francine francise
+  francoise frange franges frangin frangins frankfurt frans frappa frappe frappees fraser frasques fraternelle fraternite frazier freine fret friche
+  friches friend friends fries frime fringues frire frisbee frisquet frissons fritz froideur froissee froisser fromager frottant frousse fruitier
+  fruitiers frustre frustres fugue fugues fuit fuite fuites fument fund funds funeste funestes fuseau fuseaux fusee fusilles fusion fusions fute gabelle
+  gabon gache gachee gacher gachette gachi gachis gaelle gaie gaies gaillarde gainage gaine gaines gaite galante galantes galeres galeries galets galle
+  gallon gallons galon galons gama games gametes gamma gamme gammes gange gangs gant garante garantie garanties garantir garce garces garde gardiens
+  gardiner gardiste gardon gardons gariguette garner garnisons garrett gars gatee gates gatineau gauche gauches gaules gavage gave gavent gazelle gazelles
+  gazette gaziere geant geants gele geler geles gemme gemmes gencive gencives gendre gendron genee generale generalise generalisee generalisees
+  generaliser generalises generalite generalites generant genere geneve gentille gentilles gentilly geoliers george gerable gerance gerante gerbe gerbes
+  gere geree gerees geres germaine germains germe germes ghana giant giants gilet gilets gilles gillette ginette giraumon girofle girolle gites givre
+  glacee glacees glacer glaciaire glaciaires glaciale glacier glaciere glaciers glacis glacon glaise glane glas glass glaucome glee glisse glisses
+  gobelins goelette going gombos gome gomes gommer gommes gones gonzo gordon gore gorge gorgee gorges gorilla gorille gorilles gosier gotta gouffres
+  goulet gourmand gourmande gourmandes gourmandise gourmet gousse gousses goute goutez grace graces gradins graisser graisseux gram graminees gran granby
+  grand grande grandes grandisse grange granger granges grant granulat granulats granville graphe grappe grappes grass gratien gratis grattage grattant
+  gratte grattent grattes grave graver graveurs graviers gravures grece greco grenache grenadier grenadiers grenadine grenelle grenier greniers grenouille
+  grenouilles gressin grevistes griffes griffin griffon grill grilladin grillage grillages grille grillee grillees griller grilles grimes grimpeur
+  griottes grippe grisaille grison grognon gronde gross grosse grosses grossier grossiers grossis grossiste grosso grottes grouille grues guenievre
+  guerande guerisons guette guetter guichets guillon guirlande guirlandes guitar guitares habilles hachette hackers haies haillon haillons hair hall
+  hallal halle hamburgers hanche hanches handi hanna hannibal happe haram haricot hariri harpe haussant hausse hausser hausses haute hautes hauteur
+  hauteurs hava havane havas hectare hedge heine herb herbie herbiers here heretique heretiques herge hermes hermetique heroes heroine heroines herpes
+  herse herve hetre hirsch hoche holden hollandais home homeopathique hommage hommages homologue honey honor honorant honoree honorees honorent honorer
+  honteuse honteuses hopitaux horaire horaires horde hordes horse hospital hotes hotte houda houde houille houillere houilleres houilles houlette houleuse
+  houleux hours house housse housses houx howard huguette huiles huileux hulot humidite humus hurle husson hydratant hygienique iberique iceberg icones
+  iconique identite ides idiot idiots igloo ignace ignare ignares illettre illettres illusion illusions imaginees imagines imbert immeubles implante
+  implantes imposee imposition impriment imprimeur inchange incision inclusion inclusions incolore incomplet incomplete incompletes incomplets incursion
+  incursions inde indes index indie indienne indiennes individu individus indre industriels inegal inegale ines infant infante inference infiltre
+  infiltres infime infimes infirme infirmer infirmerie infirmes infirmite informer infusions inge inique initiee initiees innocent inondable insoluble
+  inspirateur instantane instaurant insucce insucces integrale integrales integrant integre integree integrer integres intimide intimides intimite into
+  intox intrusion intrusions inuit inutile inutiles inutilisable inutilisables invasion invasions ionique ioniques irais irakienne irakiennes iranienne
+  iraniennes irlande ironique irreelle isabelle isole isolee isolees isoles italien italiens ivre ivres ixelle ixelles jacquet jadis jamel james jane
+  janis japonais jaque jaques jardim jardiner jardins jarre jarres jarvi jarvis jaser jatte jauge jaunisse jaure jaures jeuner jeunesse jeunet jockey
+  joelle joker joliette jones jorge josette josue jouable jouables joue jouee jouees jouent jouer joues jouez jouir jouissant jouit journ journaleux
+  journaux joute joutes jouve joyeux judeo julien juliette jullien jumelle jumelles june juree kakis karate karine karite keita keufs king kings kiosques
+  kitsch kleenex klein knack kris labor laboratory lace lacets lache lachee lacher laches lactation lactee lactique lafayette lagrange laide laine laique
+  laiques laird laissa laissee laissees laissent laisser laissera laissez laissons laiterie laitiere laitieres laitiers lalande lamas lambert lame
+  lamelles lampe lampes lance lancee lancees lancement lancements lances lanceur lanceurs lancon lancons lande landes lando landon lane lang lange langer
+  langlois langoureux langoustine language languages languette langueur laniere lanieres lapierre lapine lapis large larges largeur largeurs largue
+  largues larissa larme larmes larousse larron larson larue larve laser lassalle lasse lasser lasses late lateraux latin latine latines latins latitude
+  latte lattes laure laurette lausanne lavait lavallee lavee lavent lavergne lavez lavoie lavoir laye leave lebel lebreton leche lecteur lecteurs legendre
+  leger legerete legue leguee leguer lejeune lelievre lemme lemonde lenteur lenteurs lents leroux letale letales letchi letchis leur leurre leurres leurs
+  levai levais levait levant levees lever levesque levre levres levrette levrier levriers lhomme liaison liait liane liasse liasses libanaise libanaises
+  libelle libelles liberale liberatoire libre libres licorne licornes liee liegeoise lierre lieue lieues lievres ligament ligaments light ligne lignee
+  ligue ligues lille limbe limes limitent limpide limpides line liner lines ling linge lingerie linges linguiste linguistes linne lipide lipides lips
+  liquid liquidite liquidites lire lires lisette lisiere lison lisons lisse lisses lisseur litre litres live lives livra livree livrees livrer livres
+  livret livrets livrez livron livrons local location locations locaux locuteur locuteurs locution locutions lodge loge loger loing loire loiseau lone
+  longe longeant longue longues longuet longueur longueurs lopin loque lorde losanges loss lothaire lotto lotus louables louche louches louis loukoum
+  loulous lounge lourde lourdes louvre loyal loyale loyer lubrique lucette lucienne luminaire lumineuse lunaire lunaires lunch lunette lunettes lupin
+  lutte luttes lutteur lutteurs lyceen lychee lychees lynch lyonnaise lyonnaises mabel macadam macaire macao macaroni mace macedonien macedoniens mach
+  macha machette machettes machin machination machine machines machins macho machos macon macons macro macron macros macs madame madelin madeline madere
+  madison madre mafieuse magasin magasine magasiner magasines magasins magazine magazines magdeleine mage maggie magiques magnat magne magnum magouille
+  magouilles mahe maher maigre maigret maillage maille mailles maillet maillon maillons main mainte maintes maints maire mairesse maison maitrise maizena
+  makrouts malabar malade malades maladie maladies malais males malette malienne maliennes malignes malin maline malines malins mallet mallette malte
+  maman mamba mamelles mamere mamie manager managers manche manches manchot manchots mandant mandarines mande mandement mandoline mandrin manege manette
+  manettes manga mange mangeais mangee mangees mangeon mangeons manger manges mangez mango mania maniant maniaque manie maniement manier manies manif
+  manifs manille manip mann manne manosque manouche manque manquees manquer manques manquon manquons mans manson mante manteau manteaux mantes manuelle
+  manuelles maquettes maquille maquillee maracudja maracuja maraudeur maraudeurs marbre marceau marcelle marcello marcellus march marcha marche marcher
+  marchera marches marcheur marcheurs marchon marchons marcotte marde mare marecage marees margaret margarita marge marginale marginales marguerite
+  mariage mariages marianne marie mariee marielle maries mariette marignane marin marina marinade marine marines marini marino marins marion marissa
+  mariton marlon marmande marmite marmites marmotte marmottes marnes marocaine marocaines marquage marquantes marque marquee marquees marquent marquer
+  marquera marques marquet marquette marqueur marquez marraine marraines marrante marrantes marrants marriage marseillais marseille marshmallow
+  marshmallows marteau martiale martiaux martigny martin martina martine martineau martinet martinez martino martins mascarade mascotte mascottes mason
+  masquee masquees masquent masquer massacre massacres massage massages masse masses masseur masseuse masson massue match matches matchs mateo mater
+  materielle materielles maternel maternels maternise matez matiere matieres matignon matinale matinales matine matinee matinees matins matrices matte
+  maturite maude maur maura maure maurel maures mauro maury maussade mauve maux mayenne mayer mayotte mean means medecine medecines medellin median
+  mediane medians mediatique medicalement medicamenteux medicine mefiant mefiants megere meilleure meilleures melangee melangees melangent melanger
+  melangeur melangez melanie melanine melanome melant melee melees melissa melle melo melun menacant menacants menace menacees menacer menaces menaient
+  menant mendiant meninge meninges menons menstruel mensuelle mensuelles mental mentant mente mention mentions mentor ments meprise meprises mercurochrome
+  merdique mere meres meritees merle merles merlin merveille merveilles merveilleuse merveilleuses mesange message messager messagers messages messin
+  messins mestre metairie metaux metisse metissee metisses metrique metro mette mettes mettrait mettre meublee meubler meufs meule meules meure meurtre
+  meurtres mexicain miche michelle miches micron microns mielleux mignon mignonne mignons migraine migraines migre mikel milanai milanais mile miles
+  milice milicien mill milla mille miller milles millie millot mills milly milne milon mime mimes minage mince minces mine miner minerai minerais mineral
+  mineraux minerve mines minette minettes minimale minister mins minute mirabel mirage mirages mireille miro miron miserable mises mitaine mitaines mitch
+  mixtes mlle mobile mobiles moche moches model modele modeles modeliser modem moderer modernite modique modulation module moduler modules moelleux moeurs
+  moin moindre moindres moins moire moise moisson moissons moite mole molette molins molle molles mollet mollets monastere monastique monastiques monceau
+  monceaux mondaine mondaines monet money monge mongoles moniale moniales monique moniteur monnet monnier monologue monstre monstres monta montage
+  montages montagneux montaigne montana montant montante monte monter monteur month monti montigny montmagny monty moque moques moquette moqueur moqueurs
+  moraine morale morales moraux morbides mordue more moreau morelle moret moretti morgue morin morne morse morte mortelle mortelles mortes mortier
+  mortiers mortimer morton morty morve morveux mosaique mosaiques moselle moses mosquee mosquees motard motards motion motions motta motte mottes mouche
+  moucher mouches mouchoir moudre moue mouette mouettes mouillage mouille mouillee mouillees mouiller mouilles mouise moulages moulant moulin moult moulu
+  moulure mount mourant mouscron mouse moussa mousse mousser mousses mousson moustique mouton moutons mouture mouvant mouvoir much muer muet muets muettes
+  muffin mufti mule mules mulot multicolores multiplie multipliee multipliees multiplies munch mundo muni munich munis munro muraille mural mureaux mures
+  muret muscat museler museo muses musicale musicales musique mutation myriade mystique mystiques nadal nadeau nage nais naisse nana nanas nando nanti
+  naple naples napolitaine napolitains narcisse narine narines narration narre nasa nasale nash nashis nasri nasse natal nation natte nattes natura
+  natural naturelle naval navales navette navettes navire nectaire negation neiger nelle nerveuse nerveuses nettoient neuchatel neufchateau neufs neutre
+  neutres neuville neville niche niches nicoi nicois nicosie nicotine nievre nigerienne nique niques nitrate nitrates nitrique niveaux nivelle noaille
+  noailles nobel noelle noie noire noires noise noisetier nomade nommes nonce noranda nordiste normale norman normand normandie normands norvegien
+  norvegiens notables notaire notaires notarie notation notations notes notion notions notoire notoires notons notre notres nouri nourries nouveaute
+  nouvelle nouvelles novel nuisette nulle nulles nutritionnel nutritionnels oasis observation observe observes odieux oeillet oeillets oeuvre ogive ogives
+  ogre ogres olivet oliviers once oncles onde ones ongle ongles opaques opere operes operette opposee opposition oppresse option options optique optiques
+  orage orangee oranger orangerie orangers ordonnance oreille oreiller oreillers oreilles oreillette oreillettes oreillon oreillons orgie orgies orgue
+  orgues oriental orientale orientant origin original origins orion orleanai orleanais ormesson orne ornes orson oscille osciller osera oses osier osseux
+  othon ouate ouessant ouille ourse oussama outer outre outreau ouvert ouverte ouverts ouverture ouvertures ouvrez ouvrons ovation ovide oxygene packers
+  pacotille pacte pactes paddock pagaille pages pagne pagnol paiement paien paiens paieront paillette paillettes paint paire paires pairie palai palais
+  pale palette palettes palier paliers pallas pallier palm palma palmares palmiers panacee pancarte pancartes panda panel panier paniquer paniques
+  panneaux pannes pans panse panser pantins panzer paon papale paper papes papiers papille papilles papineau paque paques paquet paquets parabole
+  paraboles parai parais paraisse paraitre paralyse parano paras parce parceque parcs pardon pardonnee paree pareille parement parements parfaire parfume
+  parfumee parfumees parfumer parfumerie parfumes parfums pari paria parias parier parion parions parite parks parlante parlement parlements parleron
+  parlerons parleront parlion parlions parmi parmis parois parque parques parquets parrain parraine parrains pars parsemee parsement partante partes parti
+  partielles parties partiron partirons partis partisan partisans partner parton partons parts parue parues parus parution parutions parvis pasque
+  pasquier passable passage passager passages passante passants passation passe passerent passeron passerons passeront passes passeur passeurs passibles
+  passionne passons passport past pasta pasteur pasteurs pastiche pastille pastilles patates patch patchs patel paternelle paternite pathe patin patine
+  patiner patins patissiere patit patronage patti pattinson paturage pature paule paulette pauline paumee paupiere paupieres pavane pavees pavel pavement
+  pavie pavillon pavillons payables payai payais payee payees payement payer payeront payes payne payot paysanne peage pean pearl peaux pecher pecheurs
+  pecho peck pecresse pecule pedestre pediatrie pedigree pedoncule peignent peillon peinard peindre peine peines peint peinte peintes peintre peintres
+  peladeau pelage pelee peler peluches penalise penalises pence penche penches pendant pendants pendre pendu peniche peniches pensant pensants pentecote
+  perce percee percees perces perche perchee perches percu percue percues percus percute perd perde perdrai perdrais perdrait perds perdue pere peres
+  peril perilleuse perilleuses perils perimee perimees periple perit perl perle perles permette permise permises perou perouse perrine perruche perruque
+  perruques persan persans perse persique persiste perte pertes perverse perverses pesanteur peso pesos peste pestes pesto petales petasse petasses petee
+  petes peuplees pharmacie phone phonique phyllis physiologie physiologiste piaule piazza picards picole picture pictures pieces piegee pieger piemontais
+  pierce pierre pierres piete pietonnes pietre pige pigment pigments pignon pignons pilastres pilate pillages pille pillee pillees pilot pilotes pilou
+  pimenter pinard pincee pincees pincement pincette pincettes pine pino pinot pins pinte pintes pioche pioches pion pions pipeau piper pipes piquait
+  piquant piquants piquee piquent piquer piques piquet piquets piqueur piqure piqures pirates pire piree pires pissent pisses pitas pitaya piton pitre
+  pivot placage place placee places placon plage plagie plagne plaie plaies plain plaine plaines plains plainte plaintes plaire plais plait planche
+  plancher plane planer planes planet planete planetes planeur planquer planques plans plant planta plantain plantaire plantait plantant plantations
+  plantee plantees plantent planter plantes planteurs plantez plants plaque plaques plaquette plaquettes plastique plastiques plate plateaux plates
+  platine platines platre player plays pleine pleure pleures pleuron pleurons pleurote pleurs pliage plie pliee pliees plier plies pliez pline plombe
+  plombee plomber plombes plon plonge plonges plongeur plongeurs pluie pluies poche poches pochette pochettes pochoir poele poeles poeme poemes poete
+  poetes pognon poigne poignets poils poincon poincons poing poings pointage pointe pointeur pointeurs points pointue pointues pointure pointures poirier
+  poison poisons poisse poissons poker polarise polarite poles polie polies poliment polis polluant polluants polluee polluees polluent polonaise pommette
+  pommettes pommier pommiers pompe pompes pompier pompiers ponce pondre pondu ponta ponton pontons ponty populaire population porche pores poreuse poreux
+  porno pornos port porta porte portes porteuse porteuses portier portiers portillon portique portons ports posement poses position positions posologie
+  post postale posts potache potence potes potin potins potion potions potirons poto potro pouce pouces poucet poudlard pouet pouille poul poulain poulets
+  poulette poulie poulies poulin pouls pourpre pourpres pourrie pourries pourriez pourrion pourrions pourrir pourriture pourritures poussait poussant
+  poussee poussees pousser poussera pousseront poussez poutine poutre pouvions pouvoirs pouvons pradel prairie prairies pratique pratiques precaire
+  precaires preche preches precieuse precieuses precites prefaces preferee preferees preferes preleves premier preneuse prepara preparatifs prepas
+  preposes pres presages presence preservation presse pressee pressees pressing pression pressions presto pretres prevente prevenue prieur primaire
+  primaires primates primer prince princeps princess print prion prions pris prisee prisees prises priseur prisons probante proc proche proches procurer
+  product products produira produire produis produise produisit produite produites profit profiteront profits projette prologue promenais promenait
+  promenant promene prone prononce propagation propagee propane propre propres prose prost prot protegee protegent proteger protegera protegez proteine
+  proteique proteste prothese proto protons prouesse prouesses provenance provencal provencale provenir proverbe providence provienne province provinces
+  prude prudence prunelle ptain ptit ptite ptits puante puantes puanteur puce pucelle pues puission puissions pulp pulpe pulse punie punies pupilles pure
+  pures purete purge purger purges putin quai quais quarante quarto quartz quatorze quelle quelles quelque quelques querelle querelles ques quete quetes
+  quiberon quiet quil quils quite rabot racaille racailles racer rachete rachetee rachetes rachid rachida rachis raciales racing raclee racolage radeau
+  radeaux radie radin radio radios radis radisson radius raffinee rager raide raides raille railler rainier raisonnee rajoute rajouter rajoutes rajoutez
+  raler rales rallonger rallume rallumer ramassage ramasse ramasses rame ramena ramene ramener ramenes ramer rames rameur ramon ramona rampe rampes rana
+  randall random randonneur randy rang range rangement ranger ranges rangs rapid rappeles raquette raquettes rarete rase rasees rassasie rassi rassis
+  rassurer rateau ratees rater rates raticide ratio ratisser raton ratte ravage ravel raven ravens ravie ravies ravis ravoir rayee rayer rayon rayonne
+  rayonner rayons reagisse realise realisee realisees realises realisme realiste realistes reamenage rebelle rebelles recadrer recette recettes rechange
+  rechauffe rechigne recoupe recouper recourir recouvert recouverts recouvrer recreatif recruter recruteur recruteurs recto recule reculer recupere
+  recuperer recurent recuser redis reducteur reduit reduits refoules regal regale regie regies regine reglee reglees regler reglez reglo regne regnes
+  regresse regrette regule rehaussee rein reina reinvente reis rejette relative relatives relecture reli religieuses religieux relis remariage remballe
+  remballer remette remettez remettre remi remis remodeler remontage remplisse rend rendant rende rendrais rendre rendrons rendront rends rene renie renne
+  renouveau rentable rentables rentier rentiers rentrais rentrait rentre rentrent rentrer rentrera rentres rentrez reouverture reparation reparations
+  repare reparee reparees reparer repares reparez reparle repars reparte repeche repeches reperee reperees reperes replonge reponde repondes reponses
+  repos repousse repousses reprise reprises reproduit reproduits requete requetes requi requis resille resine resource respirateur ressens ressente
+  ressorts rest resta reste resto restos retable retablie retablies retablis retine retranche retranches reussie reussies reveilla reveillant reveille
+  reveillee reveillent reveiller reveilles reveillez revelant revente reves revetement revetements revetue revise revises rhode rhume rhumes riad ricain
+  riche richer riches richesse rick rider riders ries rigby rigole rigoles rime rimes rince rinceaux riner ringo rios riot rioux ripoux rire rires risee
+  risque risquees risques rite rites rituelle rituelles rive rives robes robot robotique rocaille roche rochefort rochelle roches rochet rochette rocheuse
+  rocheux rocker rode roger rogne rogner rogue role roles rolin roll romain romains roman romande romane romantique romantiques rome rondelle rondelles
+  rondes rongee rongeur rongeurs ronronne rookie roque roquettes roseaux rosee rosen rosetta rosie ross rossa rossi rosso rotation roti rotie roties rotir
+  rotis rotule rotules rouage rouages rouble roubles roue roues rouet rougeole rougeurs rough rougis rougit rouillee rouiller roulant roulants rouleau
+  roulee roulees rouler roulette roulettes roulez rouli roulis roulotte roumain roumaine roumaines roumains roumanie round rounds rousse rousseau roussel
+  rousses rousset rousseur routard route routes routeur routeurs routiers rouvert rouverte rouvre rowling royan ruben rubin rubrique ruche rude rudes
+  ruelle ruelles rues ruffin ruine rule rules rumba rune runes rurale rusee ruses russel russo rustique rustiques sabatier saber sableux sablier sabre
+  sabres sache sachent saches sachez sachon sachons sachs sacra sacre sacres saens sage sages saharien saignee saigon saillies sain saines saintete
+  saisisse sait salade salades saladier saladin salaire salaires salam salarie salariee salariees salaries sale salee salees saleh salem sales salete
+  saletes salicornes salin salines salinite salir salis salit sall salle salles sally salmon salon salons salope salt salua saluee saluer salvador salves
+  samba sambre samosa samosas samoussa samson samurai sander sanders sandra sandrine sandro sands sandwiche sandwiches sangle sangles sangs sangsues
+  sanguin sanguine sanguines sanguins sansa sanson sant santal santi saone saper sapeur sapin sapins sardaigne sarde sardes sarin sarrazin sarre sartre
+  sasha sata satan satiete sature saturee saturees sauce sauces sault saupiquet saurai saurin sauron saurons saut sauta saute sauter sautes sauteuse
+  sautez sauve sauvee sauvees sauves sauvetage sauvette savage savant savante savantes savants savent savions savoir savoirs savonneuse savoy saxon saxons
+  scale scander scanne scans sceau sceaux scelle scelles scene scenes sciatique scolaire scolaires scoot scope score scores scorsese scotche scott seals
+  sechage seche seches seconde secondes secouer secretes sectaire sectaires sectes sedentaire seducteur seiches seille seine sejourna sejourne selfies
+  selle selles sellette selon semblant semblants semble sembles seme semee semences semes semis sensible sentier sentiers separation separe separee
+  separees separes sequelle sequelles serbe serbes sereine serenade serieuse serieuses seringue seringues serment serments serpente serrant serre serres
+  serrure serrures serveuse serveuses serviette seuls seum seville sevres sexuelle sexuelles shake shaker share shells shooting short sick sigle signal
+  silicone since singe singer singulier singuliers sint sion sites sketches skoda slade slate slave slide slip smooth snake sobre sobres sobriete
+  sobriquet societal societale society socle socles soeur soeurs softball soirs soissons solde soldes solid solidaire solidite solitaire solitude solvable
+  solvant solvants sommaire sommes sonde sondes songe songer sonic sonja sonnet sonnette sonnettes sonore sorciere sordides sort sorte sorti sortie
+  sorties sortiron sortirons sortis sorton sortons sosie sotte souche souches souchon soucis soude soudee soudees souder soudes souffla soufflent soufflet
+  soufflets souffleur souffre souffres souffrez souille soul soulager souls soumis souper soupers souple souples sourcils sourde sourdes sourdine sourds
+  souriciere sourit sournois sousa sousse soute space spaghettis spain spark sparte speak spec speciale speciales speciaux spectral spectrale specule
+  speculer spin spiral spire spitz spock spot spots stabilise stable stables stack starlette starting station statique stay steam sterile steriles
+  steriliser sterilite stevie stickers stock stocks stone stones stout strabon stranger stressee stresser stresses style styles subisse subisson subissons
+  succes success suce sucer suces sucree sucrees sucrettes sucriere sudistes suedoise suedoises suggere suggeree suggerees suggeres suinte suisse suisses
+  suissesse suite suites suivrons sujette sujettes sulfure sulfureuse sulfurique sundance sunday sunrise super supprime sure sureleve sures surfe
+  surligneur surligneurs surpasse surpri surpris surprit tabac table tabler tables tablette tablettes tabouret tabourets tache tachee tacher taches tacle
+  tactiles tagliatelle tahiti taie taies taille taillee taillent tailler tailles tailleur tailleurs tain taire tais taise takes tale tales tamara tami
+  tamis tampon tamponne tangelo tanne tannerie tanneries tannique tante tantes tantinet tapa tapai tapais tapas tape tapee tapes tapette tapettes tapie
+  tapisserie tapisseries tapissier tappe taquiner tarascon tarbe tarbes tarde tare taree tares tarot tarse tartiflette tartinable tartre tartuffe taser
+  tassement tasser tasses taste tate tati tatie taule taureau taureaux taxation taxi taxis tchat tchou technicite teigne teindre teinte teintee teintees
+  teintes teinturier televise televises telle telles tempe tempes temporal tenaille tenais tenancier tendant tende tender tendon tendue tente tenture
+  tentures terme termine terminee terminees terminer termines terminez terne terra terrains terre terrence terres terreux terri terrible terribles terrien
+  terrienne terriens terrifie terrifies terry tertre testa testeur testeurs teter tetue texte textile textiles texture textures theater theatral theatrale
+  therme thermes therrien thorn thriller thrombose tibre tiendrez tiendrons tiendront tient tier tige tigers tignes tigre tigres timbre timbree times tint
+  tique tiques tirade tirades tirage tirages tiraille tiree tirer tires tiret tirez tisanes tison tisse tisses tissu titane titres toile toilettage
+  toilette toilettes toiture toitures tolerant tolle tombale tombales tombe tombes tombon tombons tome tomes tommy tondre toni topic topics topique toque
+  torche torches tordue tori tornade tornades torpille torpiller torpilles torre torride torse torses tort tortiller torts tortueux torture torturee
+  torturer tortures touche touchee touchees touches touchon touchons touffe touffes touquet touraine tourelle tourelles tourette tournai tournais tournait
+  tourne tournee tournees tournent tourner tournera tournes tournesol tournesols tourneur tournevis tournez tourni tournier tournis tournoi tournois
+  tournon tournons tours tourte tourtereaux toussaint tousse toute toutous toxic toxique toxiques tracasse tracee tracees tracer traces trachee tracker
+  trader traders traduit traduite traduites traduits trafique tragique tragiques traine trainee trainer traines trains traire traite traites traitre
+  traitres trance transfert transparent transpire transporte transportee transporter transportes transpose trappe traqueur travee travees travel traversa
+  traverse traversee traverser traverses traversez treille treilli treillis trempette trepas tresor tresse tresses triade triades triage trice tricheur
+  trick trie tries tringle trip triple tripler triples triplex trips trique trognon trois trolls trombe trombes trombone tromperie tromperies trompeuse
+  trompeuses trompon trompons tronche tronches trond tropicale tropicales tropicaux tropique troque troubles trouille troupeaux trousse trousses trouville
+  trouvons truc truie tubes tueur tueurs tuile tuiles tulle tumeur tumeurs tunique tuniques tupperwares turbines turbo turco turgot turin tuteur typique
+  typiques ultra union unit unitaire urbaines urban uree urgent urinaire usager usines utilisable utilisables utopique vacance vacanciers vacante vacants
+  vacation vaccine vaccinee vaccines vache vacher vaches vacille vaciller vaisselle valables valais valence valencia valentine valets valette valeur valle
+  valley vallon vallonne vallons valse valut vanier vanilla vanne varicelle variees variete varietes vaseux vasque vasseur vaste vastes vegeta vegetalien
+  vegetarienne vegetation veillant veillee veillees veiller veilles veilleur veilleurs veine veines veineuse velocite vendant vende vendeen vendeens
+  vendeuse vendeuses vendez vendront vendue ventes ventiler vepre vepres verbales verbe verbes verde verge verges vergne verifiant verifies verite verites
+  verlaine verlan vermine vermines vermont verne verneuil verra verras verre verres verrez verrier verriere verrieres verriez verron verrons verrue
+  verrues vers versa verse versement versements verses verte vertement vertes vertiges verve veste vestes veufs veuille veuilles vibre vicaire vicaires
+  vichy victime victimes videe video vider vieille vieilles vieillesse vielle vielles viennes viennoise viennoiserie vient vigie vignette vignettes
+  vilaine vilaines ville villes villette villon vince vine violee violees violence violences violent violente violentes violes violet violetta violettes
+  viollet virage virages virale virales vire virement virements vires vison visons visuelle vitae vitalite vite vitree vitrees vitrine vitrines vitro
+  vitrolles vitry vivez vivres vocal vocaux voeu voire voisin voisines voitures volage volant volants volatile voltaire votation votes votons votre votres
+  voulu voulue voyagent voyager voyageur voyagez vraie vraies vrais vrille wales wallon wallonie wallonne wallonnes wallons wanna watch welle welles while
+  whiskey willi williamson willis witch witness wrap write yacine yaourts yassine yates yoghourt yogourt ypres zappe zones
   `.trim().split(/\s+/),
 )

@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
+import { existsSync, readdirSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte, corrigerArticle, memeArticle } = await loadTs('src/lib/courses.ts')
+const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte, corrigerArticle, memeArticle, iconeDe, iconeDuRayon, CATALOGUE, coinsDuRayon, chercherArticles, RAYONS } = await loadTs('src/lib/courses.ts')
+const { ICONES_ARTICLES, ICONES_RAYONS, COINS } = await loadTs('src/lib/coursesIcones.ts')
 
 test('comprend la quantité tapée, devant ou derrière', () => {
   assert.deepEqual(comprendre('2 lait'), { nom: 'Lait', qte: '2' })
@@ -144,3 +146,76 @@ test('le même article, même avec une faute : on le fusionne', () => {
   assert.ok(!memeArticle('Riz', 'Ris'))
 })
 
+test('chaque aliment a son rayon et sa vraie icône (Elisa, 23 déc. : « paprika, thym, mangue, litchi, est-ce que tout est catégorisé ? »)', () => {
+  const attendus = {
+    'Paprika': ['epicerie', 'paprika'], 'Thym': ['epicerie', 'thym'], 'Mangue': ['fruits', 'mangue'], 'Litchis': ['fruits', 'litchi'], 'Lychee': ['fruits', 'litchi'],
+    'Betteraves': ['fruits', 'betterave'], 'Citrouille': ['fruits', 'potiron'], 'Gombo': ['fruits', 'concombre'], 'Brugnon': ['fruits', 'peche'], 'Rattes': ['fruits', 'pomme-de-terre'],
+    'Menthe': ['fruits', 'menthe'], 'Laurier': ['epicerie', 'laurier'], 'Curcuma': ['epicerie', 'curcuma'], 'Noix de muscade': ['epicerie', 'muscade'], 'Clous de girofle': ['epicerie', 'clou-girofle'],
+    'Baies roses': ['epicerie', 'poivre'], 'Épices à merguez': ['epicerie', 'paprika'], 'Doritos': ['epicerie', 'chips'], 'Oreo': ['sucre', 'biscuits'], 'Meringues': ['sucre', 'meringue'],
+    'Malabar': ['sucre', 'bonbons'], 'Mozza': ['cremerie', 'mozzarella'], 'St Nectaire': ['cremerie', 'tomme'], 'Côtelettes': ['boucherie', 'cotelette'], 'Langue': ['boucherie', 'foie'],
+    'Merlan': ['boucherie', 'filet-poisson'], 'Noix de Saint-Jacques': ['boucherie', 'saint-jacques'], 'Boulettes': ['boucherie', 'viande-hachee'], 'Naan': ['boulangerie', 'pain-pita'],
+    'Bourbon': ['boissons', 'alcool'], 'Lipton': ['boissons', 'the-glace'], 'Gyoza': ['surgeles', 'gyoza'], 'Croquettes de pommes de terre': ['surgeles', 'croquettes-pdt'],
+    'Talc': ['bebe', 'creme-soin'], 'Spasfon': ['hygiene', 'medicaments'], 'Crème de rasage': ['hygiene', 'mousse-raser'], 'Lentilles de contact': ['hygiene', 'lentilles-contact'],
+    'Lait corporel': ['hygiene', 'gel-douche'], 'Moules en papier': ['maison', 'papier-cuisson'], 'Moules à muffins': ['maison', 'poele'], 'Capsules lave-vaisselle': ['maison', 'pastilles-lave-vaisselle'],
+    'Sapin de Noël': ['maison', 'sapin'], 'Charbon': ['maison', 'charbon'], 'Royal Canin': ['animaux', 'croquettes'], 'Sable': ['animaux', 'litiere'], 'Salade de fruits': ['traiteur', 'panier-fruits'],
+    'Beurre de cacahuète': ['sucre', 'beurre-cacahuete'], 'Coulis de framboise': ['sucre', 'confiture'], 'Truc bizarre': ['autres', 'sac-courses'],
+  }
+  for (const [nom, [rayon, icone]] of Object.entries(attendus)) assert.deepEqual([rayonDe(nom).key, iconeDe(nom)], [rayon, icone], nom)
+})
+
+test('un accent change l’article : pâté et pâtes, sablés et sable, rosé et roses, poiré et poire', () => {
+  assert.deepEqual([iconeDe('Pâté'), rayonDe('Pâté').key], ['terrine', 'boucherie'])
+  assert.deepEqual([iconeDe('Pâtes'), rayonDe('Pâtes').key], ['pates', 'epicerie'])
+  assert.equal(iconeDe('Pâté en croûte'), 'terrine')
+  assert.equal(iconeDe('Pâte feuilletée'), 'pate-tarte')
+  assert.equal(iconeDe('Pâtée chat'), 'patee')
+  assert.ok(!memeArticle('Pâté', 'Pâtes'))
+  assert.equal(rayonDe('Sablés').key, 'sucre')
+  assert.equal(rayonDe('Rosé').key, 'boissons')
+  assert.equal(rayonDe('Roses').key, 'maison')
+  assert.equal(iconeDe('Poire'), 'poire')
+})
+
+test('tout le référentiel a une icône qui existe, et aucune icône ne se perd', () => {
+  const fichiers = new Set(readdirSync('public/art/courses').map((f) => f.replace('.webp', '')))
+  assert.ok(CATALOGUE.length > 3000)
+  const connus = new Set(RAYONS.map((r) => r.key))
+  for (const f of CATALOGUE) {
+    assert.ok(connus.has(f.rayon), f.nom)
+    assert.ok(fichiers.has(iconeDe(f.nom)), f.nom)
+    assert.notEqual(iconeDe(f.nom), 'sac-courses', f.nom)
+  }
+  const table = new Map(ICONES_ARTICLES.trim().split('\n').map((l) => l.split(': ')))
+  for (const k of [...table.keys(), ...Object.values(ICONES_RAYONS), ...Object.values(COINS).flatMap((c) => c.flatMap(([, i]) => i.split(' '))).filter((i) => i !== '*')]) assert.ok(existsSync(`public/art/courses/${k}.webp`), k)
+  for (const k of fichiers) assert.ok(table.has(k) || Object.values(ICONES_RAYONS).includes(k), k)
+  // deux lignes de la table ne se disputent pas le même nom
+  const vus = new Map()
+  for (const [icone, noms] of table) for (const n of noms.split(',')) {
+    const nom = n.trim().toLowerCase()
+    assert.ok(!vus.has(nom) || vus.get(nom) === icone, `${nom} : ${vus.get(nom)} et ${icone}`)
+    vus.set(nom, icone)
+  }
+})
+
+test('« Tous les rayons » : chaque article une seule fois, et la recherche trouve aussi les marques', () => {
+  for (const r of RAYONS) {
+    const coins = coinsDuRayon(r.key)
+    const noms = coins.flatMap((c) => c.articles.map((a) => a.nom))
+    assert.equal(new Set(noms).size, noms.length, r.label)
+    assert.equal(noms.length, CATALOGUE.filter((f) => f.rayon === r.key).length, r.label)
+    for (const c of coins) assert.ok(c.articles.some((a) => a.courant), `${r.label} : ${c.titre}`)
+    assert.ok(existsSync(`public/art/courses/${iconeDuRayon(r.key)}.webp`))
+  }
+  assert.equal(coinsDuRayon('fruits')[0].articles[1].nom, 'Pomme')
+  assert.equal(chercherArticles('papri')[0].nom, 'Paprika')
+  assert.equal(chercherArticles('mangue')[0].nom, 'Mangue')
+  assert.deepEqual(chercherArticles('doritos').map((x) => [x.nom, x.rayon.key]), [['doritos'.replace('d', 'D'), 'epicerie']])
+  assert.equal(chercherArticles('p').length, 0)
+  assert.equal(chercherArticles('zorglub').length, 0)
+})
+
+test('un nom de marque ou de lieu n’est pas une faute', () => {
+  for (const x of ['Biscuits Prince', 'Moules de bouchot', 'Boudin blanc truffé', 'Toasts briochés', 'Presse', 'Chaise', 'Veste']) assert.equal(corrigerArticle(x), x)
+  assert.equal(corrigerArticle('Yaourt à la framboize'), 'Yaourt à la framboise')
+  for (const [faute, rayon] of [['Tomatte', 'fruits'], ['Consombre', 'fruits'], ['Epinnard', 'fruits'], ['Papricka', 'epicerie'], ['Litchie', 'fruits'], ['Fromaje', 'cremerie'], ['Shampoin', 'hygiene']]) assert.equal(rayonDe(faute).key, rayon, faute)
+})

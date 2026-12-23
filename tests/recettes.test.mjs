@@ -78,7 +78,7 @@ test('jamais « Légumes » : on précise (de saison), et chaque suggestion a sa
   assert.equal(iconeDe('Pommes de terre'), 'pomme-de-terre')
   assert.equal(iconeDe('Pommes'), 'pomme')
   assert.equal(iconeDe('Choux de Bruxelles'), 'choux-bruxelles')
-  assert.equal(iconeDe('Pain d’épices'), null)
+  assert.equal(iconeDe('Pain d’épices'), 'pain-epices')
   assert.equal(iconeDe('Jus d’orange'), 'jus-orange')
   assert.equal(iconeDe('Essuie-tout'), 'essuie-tout')
   assert.equal(iconeDe('Mouchoirs'), 'mouchoirs')

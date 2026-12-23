@@ -10,7 +10,8 @@
 //   (environ 180 associations). Les recettes, avec leurs quantités pour la famille : recettes.ts.
 
 import { ABREGES, ALIAS, ALIAS_PLUS, ARTICLES, AVEC, PLUS } from './coursesDonnees'
-import { autreMot, fautes, plat, plusProche, Vocabulaire } from './orthographe'
+import { COINS, ICONES_ARTICLES, ICONES_RAYONS } from './coursesIcones'
+import { autreMot, fautes, fautesMot, plat, plusProche, Vocabulaire } from './orthographe'
 import { VRAIS_MOTS } from './vraisMots'
 
 export type Article = { nom: string; qte: string }
@@ -32,13 +33,19 @@ export function ecrireArticle(a: Article): string {
 }
 
 const sansAccent = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae')
-/** La forme qui sert à comparer : minuscules, sans accents, sans pluriel (« Œufs » → « oeuf », « Gâteaux » → « gateau »). */
+/** Les mots dont l'accent change tout : « pâté » n'est pas « pâtes », ni « sablé » du « sable », « rosé » des « roses »,
+ *  « poiré » une « poire ». */
+const ACCENTS = /(^|[^a-zà-ÿ])(p[âa]t|sabl|ros|poir)és?(?![a-zà-ÿ])/g
+/** La forme qui sert à comparer : minuscules, sans accents, sans pluriel (« Œufs » → « oeuf », « Gâteaux » → « gateau »),
+ *  « St » écrit en entier (« St Nectaire » → « saint nectaire »). */
 export const cle = (nom: string) =>
-  sansAccent(nom)
+  sansAccent(nom.toLowerCase().normalize('NFC').replace(ACCENTS, (_, avant: string, mot: string) => `${avant}${mot.startsWith('p') && mot.endsWith('t') ? 'pat' : mot}eh`))
+    .replace(/['’]s\b/g, 's')
     .replace(/['’-]/g, ' ')
     .replace(/[^a-z0-9 ]/g, '')
     .replace(/(eau|eu|ou)x\b/g, '$1')
-    .replace(/s\b/g, '')
+    .replace(/([a-z0-9]{2})s\b/g, '$1')
+    .replace(/\bst(e?)\b/g, 'saint$1')
     .replace(/\s+/g, ' ')
     .trim()
 
@@ -56,6 +63,8 @@ for (const ligne of ARTICLES.trim().split('\n')) {
   const [nom, code, u, d, p] = ligne.split('|')
   FICHES.set(cle(nom), { nom, rayon: CODES[code] ?? 'autres', u: UNITES_REF[u] ?? '', d: Number(d), p: Number(p) })
 }
+/** Les articles de tous les jours : ceux qu'on montre d'abord dans un rayon. */
+const COURANTS = new Set(FICHES.values())
 const lireCorrespondances = (texte: string) => {
   const m = new Map<string, string>()
   for (const ligne of texte.trim().split('\n')) {
@@ -93,6 +102,8 @@ for (const ligne of PLUS.trim().split('\n')) {
     FICHES.set(k, { nom: nom.trim(), rayon, u: UNITES_REF[u] ?? '', d: Number(d) || 1, p: Number(pas) || 1, fam })
   }
 }
+/** Tout le référentiel, un article par nom. */
+export const CATALOGUE: readonly Fiche[] = [...FICHES.values()]
 /** Toutes les façons connues de nommer un article, des plus longues aux plus courtes (« lait de coco » avant « lait »). */
 const TOUTES: [string, Fiche][] = [
   ...[...FICHES].map(([k, f]) => [k, f] as [string, Fiche]),
@@ -100,24 +111,9 @@ const TOUTES: [string, Fiche][] = [
 ].sort((a, b) => b[0].length - a[0].length)
 const MOTS_SEULS = [...FICHES.keys()].filter((k) => !k.includes(' ') && k.length >= 5)
 
-/** Distance d'édition (lettres ajoutées, retirées ou changées), arrêtée au-delà de `max`. */
-function distance(a: string, b: string, max: number): number {
-  if (Math.abs(a.length - b.length) > max) return max + 1
-  let avant = Array.from({ length: b.length + 1 }, (_, j) => j)
-  for (let i = 1; i <= a.length; i++) {
-    const ligne = [i]
-    let mini = i
-    for (let j = 1; j <= b.length; j++) {
-      ligne[j] = Math.min(avant[j] + 1, ligne[j - 1] + 1, avant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
-      mini = Math.min(mini, ligne[j])
-    }
-    if (mini > max) return max + 1
-    avant = ligne
-  }
-  return avant[b.length]
-}
-/** Une faute de frappe : une lettre d'écart (deux pour les mots de 7 lettres et plus) : « carrote » → carotte. */
-const presque = (a: string, b: string) => distance(a, b, a.length >= 7 ? 2 : 1) <= (a.length >= 7 ? 2 : 1)
+/** Une faute de frappe (les règles d'orthographe.ts) sans toucher à la première lettre, qu'on tape presque toujours juste :
+ *  « carrote » → carotte, mais « langue » n'est pas une mangue, ni « rattes » des dattes. */
+const presque = (a: string, b: string) => a[0] === b[0] && fautesMot(a, b) !== null
 
 const cache = new Map<string, Fiche | null>()
 /** Ce qu'on sait d'un article : son rayon, son unité, sa quantité habituelle, son pas.
@@ -126,7 +122,12 @@ export function fiche(nom: string): Fiche | null {
   const k = cle(nom)
   if (!k) return null
   if (cache.has(k)) return cache.get(k)!
-  const f = ficheExacte(k) ?? (motDeRayon(k) ? null : ficheFloue(k))
+  let f = ficheExacte(k)
+  if (!f && !motDeRayon(k)) {
+    // une faute de frappe : le nom corrigé d'abord (« Epinnards »), sinon un mot qui ressemble
+    const mieux = cle(corrigerArticle(nom))
+    f = (mieux !== k ? ficheExacte(mieux) : null) ?? ficheFloue(k)
+  }
   cache.set(k, f)
   return f
 }
@@ -134,7 +135,8 @@ function ficheExacte(k: string): Fiche | null {
   let f: Fiche | null = FICHES.get(k) ?? null
   if (!f) {
     const v = ALIAS_MAP.get(k) ?? ABREGES_MAP.get(k)
-    if (v) f = FICHES.get(cle(v)) ?? null
+    // (« pate en croute », sans ses accents : c'est bien du pâté)
+    f = FICHES.get(cle(v ?? '')) ?? FICHES.get(k.replace(/\bpate\b/, 'pateh')) ?? null
   }
   if (!f) {
     // un article connu dans le nom : le premier qui vient (en français, le nom d'abord : « Yaourt à la fraise » est un
@@ -242,7 +244,7 @@ export const RAYONS: Rayon[] = [
   { key: 'hygiene', label: 'Hygiène et beauté', emoji: '🧴', mots: ['savon', 'douche', 'shampoing', 'dent', 'deodorant', 'coton', 'rasoir', 'creme visage', 'maquillage', 'vernis', 'brosse'] },
   { key: 'maison', label: 'Entretien et maison', emoji: '🧽', mots: ['nettoyant', 'menage', 'lessive', 'vaisselle', 'poubelle', 'ampoule', 'pile', 'sac', 'produit', 'detergent', 'desinfectant'] },
   { key: 'animaux', label: 'Animaux', emoji: '🐾', mots: ['chat', 'chien', 'croquette', 'litiere', 'patee', 'oiseau', 'poisson rouge'] },
-  { key: 'surgeles', label: 'Surgelés', emoji: '🧊', mots: ['surgele', 'glace', 'congele'] },
+  { key: 'surgeles', label: 'Surgelés', emoji: '🧊', mots: ['surgele', 'glace', 'congele', 'picard'] },
 ]
 export const AUTRES: Rayon = { key: 'autres', label: 'Autres', emoji: '🛒', mots: [] }
 
@@ -684,7 +686,7 @@ const FAMILLES: Record<string, [string, string | null]> = {
   fromage: ['🧀', 'fromage'], fruit: ['🍎', null], legume: ['🥕', null], pain: ['🥖', 'baguette'], gateau: ['🍰', null],
   lait: ['🥛', 'lait'], yaourt: ['🥄', 'yaourt'], creme: ['🥛', 'creme'], steak: ['🥩', 'steak'], poulet: ['🍗', 'poulet'],
   jambon: ['🍖', 'jambon'], poisson: ['🐟', 'poisson'], pates: ['🍝', 'pates'], riz: ['🍚', 'riz'], conserve: ['🥫', null],
-  sauce: ['🫙', null], apero: ['🥨', null], soupe: ['🍲', null], biscuits: ['🍪', 'biscuits'], chocolat: ['🍫', 'chocolat'],
+  sauce: ['🫙', null], epices: ['🌶️', 'epices'], herbe: ['🌿', 'basilic'], apero: ['🥨', null], soupe: ['🍲', null], biscuits: ['🍪', 'biscuits'], chocolat: ['🍫', 'chocolat'],
 }
 export function emojiDe(nom: string): string {
   const f = fiche(nom)
@@ -696,46 +698,82 @@ export function emojiDe(nom: string): string {
 }
 
 // Les vraies icônes (des articles en feutrine, public/art/courses) : Elisa, 21 novembre, « faire des vrais icônes,
-// là c'est le bordel, on a des répétitions ». null : pas d'icône (on garde l'emoji, et pas de tuile).
-const ICONES: [string, string | null][] = ([
-  ['pain de mie', 'pain-de-mie'], ['pain d epice', null], ['pain', 'baguette'], ['baguette', 'baguette'], ['croissant', 'croissant'], ['brioche', 'brioche'],
-  ['lait de coco', null], ['lait', 'lait'], ['oeuf en chocolat', null], ['oeuf', 'oeufs'], ['beurre', 'beurre'], ['fromage blanc', 'yaourt'], ['fromage frai', null], ['fromage', 'fromage'],
-  ['emmental', 'fromage'], ['comte', 'fromage'], ['gruyere', 'fromage'], ['raclette', 'fromage'], ['mozzarella', 'mozzarella'], ['chevre', 'mozzarella'], ['yaourt', 'yaourt'],
-  ['creme de marron', null], ['creme', 'creme'], ['camembert', 'camembert'], ['brie', 'camembert'],
-  ['poulet', 'poulet'], ['blanc de poulet', 'poulet'], ['cuisse de poulet', 'poulet'], ['dinde', 'poulet'], ['escalope', 'poulet'], ['chapon', 'poulet'],
-  ['steak', 'steak'], ['viande hachee', 'steak'], ['boeuf', 'steak'], ['roti', 'steak'], ['veau', 'steak'], ['agneau', 'steak'], ['gigot', 'steak'], ['epaule d agneau', 'steak'],
-  ['jambon', 'jambon'], ['chair a saucisse', 'steak'], ['lardon', 'lardons'], ['bacon', 'lardons'], ['saucisse', 'saucisses'], ['merguez', 'saucisses'], ['chipolata', 'saucisses'], ['saucisson', 'saucisson'], ['chorizo', 'saucisson'],
-  ['saumon', 'saumon'], ['poisson', 'poisson'], ['cabillaud', 'poisson'], ['colin', 'poisson'], ['crevette', 'crevettes'], ['thon', 'thon'],
-  ['pate', 'pates'], ['cannelloni', 'pates'], ['spaghetti', 'pates'], ['coquillette', 'pates'], ['penne', 'pates'], ['tagliatelle', 'pates'], ['riz', 'riz'], ['farine', 'farine'], ['sucre', 'sucre'], ['sel', 'sel'],
-  ['huile', 'huile'], ['cafe', 'cafe'], ['capsule', 'cafe'], ['the', 'the'], ['cereale', 'cereales'], ['chocolat', 'chocolat'], ['biscuit', 'biscuits'], ['cookie', 'biscuits'],
-  ['confiture', 'confiture'], ['miel', 'miel'], ['pate a tartiner', 'pate-a-tartiner'], ['nutella', 'pate-a-tartiner'],
-  ['carotte', 'carotte'], ['poireau', 'poireau'], ['pomme de terre', 'pomme-de-terre'], ['oignon', 'oignon'], ['echalote', 'oignon'], ['ail', 'ail'], ['tomate', 'tomate'],
-  ['salade', 'salade'], ['laitue', 'salade'], ['mache', 'salade'], ['courgette', 'courgette'], ['aubergine', 'aubergine'], ['poivron', 'poivron'], ['brocoli', 'brocoli'],
-  ['champignon', 'champignon'], ['concombre', 'concombre'], ['haricot vert', 'haricots-verts'], ['epinard', 'epinards'], ['potiron', 'potiron'], ['courge', 'potiron'],
-  ['butternut', 'potiron'], ['citrouille', 'potiron'], ['endive', 'endive'], ['asperge', 'asperges'], ['pomme', 'pomme'], ['poire', 'poire'], ['banane', 'banane'],
-  ['orange', 'orange'], ['citron', 'citron'], ['fraise', 'fraise'], ['raisin', 'raisin'], ['kiwi', 'kiwi'], ['avocat', 'avocat'], ['cerise', 'cerise'], ['peche', 'peche'],
-  ['nectarine', 'peche'], ['melon', 'melon'], ['eau de javel', null], ['eau', 'eau'], ['jus', 'jus-orange'], ['papier toilette', 'papier-toilette'], ['lessive', 'lessive'],
-  ['liquide vaisselle', 'liquide-vaisselle'], ['eponge', 'eponge'], ['mouchoir', 'mouchoirs'], ['essuie tout', 'essuie-tout'], ['gel douche', 'gel-douche'],
-  ['shampoing', 'shampoing'], ['dentifrice', 'dentifrice'], ['brosse a dent', 'dentifrice'], ['savon', 'savon'], ['couche', 'couches'], ['sac poubelle', 'sac-poubelle'],
-  ['croquette', 'croquettes'], ['patee', 'croquettes'], ['biere', 'biere'], ['vin', 'vin'], ['chip', 'chips'], ['compote', 'compote'], ['glace', 'glace'],
-  ['pizza', 'pizza'], ['pate a pizza', 'pizza'], ['sauce tomate', 'sauce-tomate'], ['tomate concassee', 'sauce-tomate'], ['coulis', 'sauce-tomate'], ['conserve', 'sauce-tomate'],
-  ['moutarde', 'moutarde'], ['ketchup', 'ketchup'], ['petit poi', 'petits-pois'], ['radi', 'radis'], ['chou de bruxelle', 'choux-bruxelles'], ['figue', 'figue'],
-  ['abricot', 'abricot'], ['pasteque', 'pasteque'], ['olive', 'olives'], ['basilic', 'basilic'], ['herbe', 'basilic'], ['persil', 'basilic'], ['coriandre', 'basilic'],
-  ['epice', 'epices'], ['paprika', 'epices'], ['curry', 'epices'], ['piment', 'epices'], ['cornichon', 'cornichons'], ['soda', 'soda'], ['coca', 'soda'], ['sirop', 'sirop'],
-  ['fruit rouge', 'fruits-rouges'], ['framboise', 'fruits-rouges'], ['myrtille', 'fruits-rouges'], ['mai', 'mais'], ['noix', 'noix'], ['amande', 'noix'], ['noisette', 'noix'],
-  ['madeleine', 'madeleines'], ['clementine', 'clementine'], ['mandarine', 'clementine'], ['rhubarbe', 'rhubarbe'],
-] as [string, string | null][])
-  .map(([m, f]) => [cle(m), f] as [string, string | null])
-  .sort((a, b) => b[0].length - a[0].length)
-
-/** L'icône en feutrine d'un article (le nom du fichier dans public/art/courses), ou null. */
-export function iconeDe(nom: string): string | null {
+// là c'est le bordel, on a des répétitions ». Tout le référentiel en a une (coursesIcones.ts).
+const ICONES = new Map<string, string>()
+/** Le premier nom de sa ligne : celui que l'icône montre vraiment. */
+const NOM_ICONE = new Map<string, string>()
+for (const ligne of ICONES_ARTICLES.trim().split('\n')) {
+  const [fichier, noms] = ligne.split(': ')
+  for (const n of noms.split(',')) ICONES.set(cle(n), fichier)
+  NOM_ICONE.set(fichier, cle(noms.split(',')[0]))
+}
+/** Le début le plus long d'un nom qui a son icône : « noix de muscade moulue » → « noix de muscade » (jamais « noix »). */
+function iconeDuDebut(k: string): string | null {
+  const mots = k.split(' ')
+  for (let n = mots.length; n > 0; n--) {
+    const f = ICONES.get(mots.slice(0, n).join(' '))
+    if (f) return f
+  }
+  return null
+}
+const icones = new Map<string, string>()
+/** L'icône en feutrine d'un article (le nom du fichier dans public/art/courses). Le nom écrit d'abord (« choux de Bruxelles »),
+ *  puis celui du référentiel, puis sa famille ; sinon l'icône de son rayon, et un sac de courses pour ce qu'on ne connaît pas. */
+export function iconeDe(nom: string): string {
   const kk = cle(nom)
-  const k = cle(fiche(nom)?.nom ?? nom)
-  const debut = (x: string, m: string) => x === m || x.startsWith(m + ' ')
-  // le nom écrit d'abord (« choux de Bruxelles »), puis celui du référentiel
-  for (const [m, f] of ICONES) if (debut(kk, m)) return f
-  for (const [m, f] of ICONES) if (debut(k, m)) return f
-  const fam = fiche(nom)?.fam
-  return (fam && FAMILLES[fam]?.[1]) ?? null
+  const deja = icones.get(kk)
+  if (deja) return deja
+  const fi = fiche(nom)
+  const f = iconeDuDebut(kk) ?? (fi && (iconeDuDebut(cle(fi.nom)) ?? (fi.fam && FAMILLES[fi.fam]?.[1]))) ?? ICONES_RAYONS[rayonDe(nom).key]
+  icones.set(kk, f || ICONES_RAYONS.autres)
+  return f || ICONES_RAYONS.autres
+}
+export const iconeDuRayon = (cleRayon: string): string => ICONES_RAYONS[cleRayon] ?? ICONES_RAYONS.autres
+
+// ───────── Tous les rayons (Elisa, 23 décembre : « une page sur les courses, est-ce que tout est catégorisé ? ») ─────────
+
+/** Un article du référentiel, prêt à montrer. `courant` : un article de tous les jours, ou celui qui donne son nom à l'icône. */
+export type ArticleRayon = { nom: string; icone: string; courant: boolean }
+export type CoinDeRayon = { titre: string; articles: ArticleRayon[] }
+const parRayon = new Map<string, CoinDeRayon[]>()
+/** Tout ce qu'on trouve dans un rayon, coin par coin : dans l'ordre des icônes, les articles de tous les jours d'abord. */
+export function coinsDuRayon(cleRayon: string): CoinDeRayon[] {
+  const deja = parRayon.get(cleRayon)
+  if (deja) return deja
+  const ici = CATALOGUE.filter((f) => f.rayon === cleRayon).map((f) => ({ f, icone: iconeDe(f.nom) }))
+  // l'article qui donne son nom à l'icône (« Betterave »), sinon le premier qui la porte dans ce rayon
+  const simple = new Map<string, Fiche>()
+  for (const { f, icone } of ici) if (!simple.has(icone) || cle(f.nom) === NOM_ICONE.get(icone)) simple.set(icone, f)
+  const articles = ici.map(({ f, icone }) => ({ nom: majuscule(f.nom), icone, courant: COURANTS.has(f) || simple.get(icone) === f }))
+  const plan = (COINS[cleRayon] ?? [['', '*']]).map(([titre, icones]) => ({ titre, icones: icones.split(' ') }))
+  const range = (i: string) => plan.findIndex((c) => c.icones.includes(i))
+  const reste = range('*')
+  const coins = plan.map(({ titre, icones }, n) => {
+    const place = (a: ArticleRayon) => { const i = icones.indexOf(a.icone); return i < 0 ? icones.length : i }
+    return {
+      titre,
+      articles: articles
+        .filter((a) => { const r = range(a.icone); return r === n || (r < 0 && n === reste) })
+        // dans l'ordre du coin ; ce qui se ressemble reste ensemble, le nom le plus simple en premier
+        .sort((a, b) => place(a) - place(b) || a.icone.localeCompare(b.icone) || Number(cle(b.nom) === NOM_ICONE.get(b.icone)) - Number(cle(a.nom) === NOM_ICONE.get(a.icone)) || Number(b.courant) - Number(a.courant) || a.nom.length - b.nom.length),
+    }
+  })
+  const out = coins.filter((c) => c.articles.length)
+  parRayon.set(cleRayon, out)
+  return out
+}
+
+/** Chercher dans tout le référentiel : les noms qui commencent par ce qu'on tape, puis ceux qui le contiennent. Un autre
+ *  nom d'un article (« Doritos ») se trouve aussi, sous le nom qu'on a écrit. */
+export function chercherArticles(texte: string, max = 40): { nom: string; rayon: Rayon }[] {
+  const k = cle(texte)
+  if (k.length < 2) return []
+  const note = (c: string) => (c === k ? 0 : c.startsWith(k) ? 1 : c.includes(` ${k}`) ? 2 : -1)
+  const trouves: { nom: string; rang: number }[] = []
+  for (const [c, f] of FICHES) {
+    const n = note(c)
+    if (n >= 0) trouves.push({ nom: majuscule(f.nom), rang: n * 100 + (COURANTS.has(f) ? 0 : 40) + Math.min(c.length, 39) })
+  }
+  if (!FICHES.has(k) && ALIAS_MAP.has(k)) trouves.push({ nom: majuscule(texte.trim()), rang: -1 })
+  return trouves.sort((a, b) => a.rang - b.rang).slice(0, max).map(({ nom }) => ({ nom, rayon: rayonDe(nom) }))
 }

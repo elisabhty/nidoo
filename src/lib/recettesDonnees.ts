@@ -532,7 +532,7 @@ Beurre 75 g
 Sucre 100 g P
 Extrait d’amande amère P
 Rhum P
-Fève P
+Fève des rois P
 
 # D13 | Clafoutis aux cerises | dessert | plat:6 | 6-7 | 🍒 | clafoutis |  | france
 Cerises 500 g
@@ -1057,7 +1057,7 @@ Farine 500 g P
 Sucre 80 g P
 Sucre perlé P
 Fleur d’oranger P
-Fève P
+Fève des rois P
 
 # D20 | Galette poires-chocolat | dessert | plat:8 | 1 | 🍐 | galette poire chocolat, galette chocolat | epiphanie
 Pâte feuilletée 2 rouleau
@@ -1067,7 +1067,7 @@ Chocolat pâtissier 80 g
 Beurre 75 g
 Œufs 2 pce B
 Sucre 80 g P
-Fève P
+Fève des rois P
 
 # D28 | Galette pomme-frangipane | dessert | plat:8 | 1 | 🍏 | galette pomme, galette aux pommes | epiphanie
 Pâte feuilletée 2 rouleau
@@ -1077,7 +1077,7 @@ Beurre 75 g
 Œufs 2 pce B
 Sucre 80 g P
 Cannelle P
-Fève P
+Fève des rois P
 
 # D21 | Salade de fruits exotiques | dessert | pers | 11-3 | 🥭 | salade de fruits, salade exotique | nouvelan
 Ananas 0.15 pce

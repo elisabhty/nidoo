@@ -149,12 +149,17 @@ export class Vocabulaire {
     }
   }
 
-  /** Le mot bien écrit, ou null si on ne sait pas (un nom propre, une marque…). */
-  mot(saisi: string): string | null {
+  /** Le mot bien écrit, ou null si on ne sait pas (un nom propre, une marque…). `nomPropre` : on lui rend ses accents, mais
+   *  on n'y cherche pas de faute de frappe (« Biscuits Prince », « Moules de Bouchot »). */
+  mot(saisi: string, nomPropre = false): string | null {
     const k = plat(saisi)
     if (k.length < 4) return null
-    if (this.parForme.has(k)) return this.parForme.get(k) ?? null
-    if (VRAIS_MOTS.has(k)) return null
+    if (this.parForme.has(k)) {
+      const connu = this.parForme.get(k) ?? null
+      // « truffé » n'est pas « truffe », ni « briochés » des « brioches » : ce qui finit par é est un autre mot
+      return connu && /ée?s?$/i.test(saisi) && !/ée?s?$/.test(connu) ? null : connu
+    }
+    if (nomPropre || VRAIS_MOTS.has(k)) return null
     const proches: string[] = []
     for (let n = k.length - 2; n <= k.length + 2; n++) for (const x of this.parLongueur.get(n) ?? []) if (fautesMot(k, x) !== null) proches.push(x)
     if (!proches.length) return null
@@ -170,8 +175,8 @@ export class Vocabulaire {
 
   /** Une saisie, mot par mot (la ponctuation et les petits mots ne bougent pas) ; la majuscule du début est gardée. */
   phrase(saisie: string): string {
-    const out = saisie.replace(/[A-Za-zÀ-ÿŒœÆæ]+/g, (m) => {
-      const bon = this.mot(m)
+    const out = saisie.replace(/[A-Za-zÀ-ÿŒœÆæ]+/g, (m, ou: number) => {
+      const bon = this.mot(m, ou > 0 && /^[A-ZÀ-ÝŒ][a-zà-ÿœ]/.test(m))
       if (!bon || plat(bon) === plat(m) && bon.toLowerCase() === m.toLowerCase()) return m
       return m[0] === m[0].toUpperCase() && m[0] !== m[0].toLowerCase() ? bon.charAt(0).toUpperCase() + bon.slice(1) : bon
     })

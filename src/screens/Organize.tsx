@@ -8,7 +8,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
+import { LayoutGrid, Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -21,6 +21,7 @@ import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MenusSemaine } from '../components/menus'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
+import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
@@ -638,12 +639,6 @@ function Glisser({ actif, onRetirer, children }: { actif: boolean; onRetirer: ()
   )
 }
 
-/** Une couleur pastel par rayon (Elisa, 30 nov.) : vert les fruits et légumes, bleu le frais, pêche la boulangerie… */
-const COULEUR_RAYON: Record<string, string> = {
-  fruits: '#E2F2DF', boulangerie: '#FCE7D9', boucherie: '#FBE3E4', cremerie: '#E1EDFB', traiteur: '#E6F3EC', epicerie: '#F4ECDD',
-  sucre: '#FFF0D2', boissons: '#DDF2F4', bebe: '#FCE8F1', hygiene: '#EEE6FA', maison: '#E9E8F7', animaux: '#F3EAE2', surgeles: '#E3ECFA', autres: '#EFEDF5',
-}
-
 /** Les rayons qu'on a repliés (sur cet appareil). */
 const CLE_REPLIES = 'nidoo.courses.rayons-replies'
 const lireReplies = (): string[] => {
@@ -772,6 +767,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // courses (la revue du 30 nov.) : le mode courses en magasin, l'historique, les rayons repliés, la dictée
   const [enMagasin, setEnMagasin] = useState(false)
   const [histo, setHisto] = useState<'recents' | 'frequents' | null>(null)
+  const [tousRayons, setTousRayons] = useState(false)
   const [replies, setReplies] = useState<string[]>(lireReplies)
   const [dicte, setDicte] = useState<'clavier' | 'ecoute' | null>(null)
   const ecoute = useRef<Reconnaissance | null>(null)
@@ -1626,6 +1622,16 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       if (timers.vivant) setSortants((o) => o.filter((y) => y !== x))
     }, 220, true)
   }
+  // dans « Tous les rayons », un deuxième toucher enlève l'article ; tout juste ajouté, on attend qu'il ait vraiment sa ligne
+  const retiresDuRayon = useRef<Record<string, string>>({})
+  const listeVue = useRef(todo)
+  listeVue.current = todo
+  const retirerDuRayon = (nom: string, essais = 8) => {
+    const i = listeVue.current.find((x) => memeArticle(lireArticle(x.title).nom, nom))
+    if (i) retiresDuRayon.current[cle(nom)] = i.title
+    if (i && !i.id.startsWith('attente-')) return void retirer([i.id])
+    if (essais) timers.planifier(() => retirerDuRayon(nom, essais - 1), 250)
+  }
   const idee = (x: string, k: string, n = 0) => (
     <button key={k} type="button" onPointerDown={garderLeClavier} onClick={() => prendre(x)} className={`presse ligne-arrive-pop flex min-h-[36px] items-center gap-1 rounded-full bg-doux px-3 text-sous font-semibold text-encre ${sortants.includes(x) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
       <Plus size={14} strokeWidth={2.8} className="text-teinte" /> {x}
@@ -1688,6 +1694,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           ) : (
             <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
               {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
+              {/* son icône, comme dans le mode courses : maintenant chaque article a la sienne (Elisa, 23 déc.) */}
+              {!tache && <IconeArticle nom={art.nom} taille={34} className="-mx-0.5 max-[350px]:hidden" />}
               <span className="min-w-0 flex-1">
                 {/* (un long mot se coupe avec un tiret, à la française, plutôt que de passer sous la tête d'à côté) */}
                 <span className="block text-corps hyphens-auto"><span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
@@ -1866,7 +1874,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {compris && <Compris className="mt-1.5 px-1" texte={compris} onPointerDown={garderLeClavier} onAnnuler={() => setCorrige({ tout: true })} />}
         <Etage ouvert={!!saisie && !lesquels?.length && dicte !== 'clavier'}>
           {saisie && <p className="mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
-            <span aria-hidden="true">{rayonDe(saisie.nom).emoji}</span>
+            {/* l'icône de l'article lui-même : on voit tout de suite s'il a bien compris (Elisa, 23 déc.) */}
+            <IconeArticle nom={saisie.nom} taille={26} className="-my-1" />
             {saisie.nom}
             {saisie.qte && <span className="shrink-0 whitespace-nowrap rounded-full bg-teinte-doux px-2 py-0.5">{saisie.qte}</span>}
             <span className="font-medium text-brume">· {rayonDe(saisie.nom).label}</span>
@@ -1913,8 +1922,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <div className="pt-3">
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
               {/* des pastilles, plus des cadres (Elisa, 14 déc.) : l'icône et le mot sur une ligne, chacun à sa largeur, en entier */}
-              <div className="flex gap-1.5">
+              {/* « Rayons » les rejoint (Elisa, 23 déc. : « une page sur les courses ») : deux par deux, toutes de la même largeur */}
+              <div className="grid grid-cols-2 gap-1.5">
                 {[
+                  { k: 'rayons', couleur: 'text-[#3F8A4B]', label: 'Tous les rayons', icone: <LayoutGrid size={16} strokeWidth={2.4} />, actif: false, go: () => setTousRayons(true) },
                   { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={16} strokeWidth={2.4} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
                   { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={16} strokeWidth={2.4} />, actif: false, go: () => setHisto('recents') },
                   { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={16} strokeWidth={2.4} />, actif: false, go: () => setToutesRecettes(true) },
@@ -2157,7 +2168,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             // le rayon se referme avec son dernier article (Elisa, 17 déc. : « c'est brutal »)
             <Pli key={r.key} ferme={dans.every((i) => quitte(i.id))}>
               <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse mb-1 mt-3 flex min-h-11 w-full items-center gap-2 px-5 text-left">
-                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] text-[15px]" style={{ background: COULEUR_RAYON[r.key] ?? '#EFEDF5' }} aria-hidden="true">{r.emoji}</span>
+                <PastilleRayon rayon={r.key} />
                 <span className="flex-1 text-sous font-bold">{r.label}</span>
                 <span className="text-note font-semibold text-brume"><Nombre n={dans.filter((i) => !retraitDe(i)).length} /></span>
                 <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
@@ -2463,7 +2474,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 {rayons.map(({ r, items }) => ({ r, items: items.filter((i) => !retraitDe(i)) })).filter((x) => x.items.length).map(({ r, items: dans }) => (
                   <div key={r.key}>
                     <p className="mb-1.5 mt-3 flex items-center gap-2 px-1 text-sous font-bold text-brume">
-                      <span aria-hidden="true">{r.emoji}</span> {r.label}
+                      <PastilleRayon rayon={r.key} taille={26} /> {r.label}
                     </p>
                     <div className="groupe overflow-hidden shadow-carte">
                       {dans.map((i, k) => {
@@ -2522,6 +2533,16 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             </div>
           )
         })()}
+        {/* tous les rayons : on touche ce qu'il faut, on retouche pour l'enlever (avec sa quantité, si on le remet) */}
+        {actif && tousRayons && !tache && (
+          <RayonsSheet onClose={() => setTousRayons(false)} dansLaListe={dansLaListe}
+            onPrendre={(nom) => {
+              const avant = retiresDuRayon.current[cle(nom)]
+              if (avant) void ajouter(avant, { exact: true, discret: true })
+              else void ajouter(nom, { discret: true })
+            }}
+            onRetirer={retirerDuRayon} />
+        )}
         {/* l'historique : ce qu'on a déjà ajouté (sur ce téléphone), pour le remettre d'un toucher */}
         {actif && histo && !tache && (() => {
           const l = historique(family.id, histo).slice(0, 60)

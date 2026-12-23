@@ -25,15 +25,29 @@ def centres(vals, k):
     return [g.mean() for g in np.split(v, np.array(coupes) + 1)]
 cy = centres([cen[i][0] for i in gros], R)
 cx = centres([cen[i][1] for i in gros], C)
-by = [0] + [int((cy[i] + cy[i + 1]) / 2) for i in range(R - 1)] + [H]
-bx = [0] + [int((cx[i] + cx[i + 1]) / 2) for i in range(C - 1)] + [W]
-session = new_session('isnet-general-use')
+# les coupes passent là où il n'y a rien (un bocal plus haut que ses voisins gardait son couvercle dans la case du dessus)
+encre = dE > 9
+def creux(profil, a, b):
+    z = profil[a:b].astype(float) + np.abs(np.arange(a, b) - (a + b) / 2) * 1e-3
+    vides = np.flatnonzero(profil[a:b] <= 1)
+    if len(vides):  # le milieu du plus large passage vide
+        groupes = np.split(vides, np.flatnonzero(np.diff(vides) > 1) + 1)
+        g = max(groupes, key=len)
+        return a + int((g[0] + g[-1]) / 2)
+    return a + int(np.argmin(z))
+bx = [0] + [creux(encre.sum(0), int(cx[i]), int(cx[i + 1])) for i in range(C - 1)] + [W]
+bys = []
+for c in range(C):
+    bande = encre[:, bx[c]:bx[c + 1]].sum(1)
+    bys.append([0] + [creux(bande, int(cy[i]), int(cy[i + 1])) for i in range(R - 1)] + [H])
+import os
+session = new_session(os.environ.get('MODELE', 'isnet-general-use'))
 P = 24  # du blanc autour de la case : le modèle voit l'objet entier, bien isolé
 for k, nom in enumerate(names):
     r, c = divmod(k, C)
     if nom == '-':
         continue
-    y0, y1, x0, x1 = by[r], by[r + 1], bx[c], bx[c + 1]
+    y0, y1, x0, x1 = bys[c][r], bys[c][r + 1], bx[c], bx[c + 1]
     case = np.full((y1 - y0 + 2 * P, x1 - x0 + 2 * P, 3), 255, np.uint8)
     case[P:-P, P:-P] = rgb[y0:y1, x0:x1].astype(np.uint8)
     masque = np.array(remove(Image.fromarray(case), session=session, only_mask=True, post_process_mask=False)).astype(np.float32) / 255
