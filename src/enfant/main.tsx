@@ -139,7 +139,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
                 <Carte className="p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">{d.suite}</h2></div></div><Chemin x={x} maisons={MAISONS} m={maintenant} /></Carte>
                 <Mois r={r} g={g} className="mt-3" />
                 <Titre3>À venir</Titre3><Passages r={r} g={g} />
-                <div className="mx-4 mt-4"><Bouton vert onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Demander une nuit</Bouton></div>
+                <div className="mx-4 mt-4"><Bouton vert onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Proposer un changement</Bouton></div>
               </>
             ) : (
               <><div className="pe-paysage"><Paysage fiche={x.fiche} maisons={[MAISONS[1], MAISONS[0]]} h={210} /></div>
@@ -158,7 +158,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
           </>
         )}
       </main>
-      {vue && <Panneau titre={{ echanger: 'Demander une nuit', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Vos demandes', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} onClose={() => setVue(null)}>
+      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Vos demandes', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} onClose={() => setVue(null)}>
         {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}

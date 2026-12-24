@@ -91,7 +91,7 @@ export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => v
 
 // ───── Sa page ─────
 type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'agenda' | 'lien' | 'histoire'
-const TITRES: Record<Vue, (x: Deux) => string> = { echanger: () => 'Demander une nuit', repondre: () => 'Ta réponse', regler: () => 'Votre planning de garde', traces: () => 'Vos demandes', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), histoire: () => 'Comment ça fonctionne' }
+const TITRES: Record<Vue, (x: Deux) => string> = { echanger: (x) => { const d = enAttente(x, 'echange'); return d && d.par !== x.cote ? 'Proposer une autre date' : 'Proposer un changement' }, repondre: () => 'Ta réponse', regler: () => 'Votre planning de garde', traces: () => 'Vos demandes', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), histoire: () => 'Comment ça fonctionne' }
 
 export function DeuxPage({ enfant: depart, onClose }: { enfant: string; onClose: () => void }) {
   // (et ses frères et sœurs reliés, d'une touche)
@@ -173,7 +173,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
               <Titre3>À venir</Titre3>
               <Passages r={r} g={g} />
               {/* sans accès, personne ne recevrait la demande : on propose d'abord de le lui rendre */}
-              {x.decide && (x.relie ? <div className="mx-4 mt-4"><Bouton onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Demander une nuit</Bouton></div> : !conf && (
+              {x.decide && (x.relie ? <div className="mx-4 mt-4"><Bouton onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Proposer un changement</Bouton></div> : !conf && (
                 <Carte className="mt-4 p-4"><b className="block text-[17px] leading-snug">{retire ? 'Partage suspendu' : expire ? 'Ton lien a expiré' : attendu}</b><p className="mb-3 mt-1 text-[15px] leading-snug text-brume">{retire || expire ? `Ton planning est conservé. Pour reprendre les échanges avec ${a}, crée une nouvelle invitation : tu confirmeras son accès comme la première fois.` : `Ton planning est conservé. Les échanges reprendront dès ${elideQue(a)} aura de nouveau accès.`}</p>
                   <Bouton genre="doux" onClick={() => (expire ? fait(() => agir(x.id, 'changer'), 'Nouveau lien prêt') : invite())}>{expire ? <><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</> : <><Send size={18} strokeWidth={2.4} />{partager}</>}</Bouton></Carte>
               ))}

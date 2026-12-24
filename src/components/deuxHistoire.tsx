@@ -30,7 +30,7 @@ const scenesDe = ({ enfant, autre, invite, court }: PourHistoire): Scene[] => {
   const p = enfant.prenom, lui = autre || 'L’autre parent'
   // les textes d'Elisa (24 déc., puis sa relecture du film : l'essentiel d'abord, l'agenda et le détail plus tard)
   const deux: Scene = { k: 'deux', titre: 'Deux maisons, un même planning', texte: `Retrouve où ${p} dort ce soir et quand ${sujet(enfant)} change de maison.`, ms: 6800 }
-  const echange: Scene = { k: 'echange', titre: 'Un changement de programme ?', texte: 'Un imprévu ? Tu envoies ta demande, et le planning change si vous êtes d’accord tous les deux.', ms: 6200 }
+  const echange: Scene = { k: 'echange', titre: 'La date ne lui convient pas ? Il peut en proposer une autre.', texte: 'Nidoo vous aide à réorganiser le planning en douceur, tout en respectant le rythme de votre enfant.', ms: 6200 }
   const agenda: Scene = { k: 'agenda', titre: 'Les changements dans ton agenda', texte: `Si tu le souhaites, ajoute les arrivées et les départs ${elideDe(p)} à ton calendrier Apple ou Google.`, ms: 7600 }
   const espace: Scene = { k: 'lien', titre: 'Chacun garde son espace', texte: `Vous partagez le planning ${elideDe(p)} et vos demandes de changement. Tes photos, tes messages et ta position restent privés.`, ms: 6400 }
   if (invite) return court ? [deux, echange] : [deux, echange, agenda]

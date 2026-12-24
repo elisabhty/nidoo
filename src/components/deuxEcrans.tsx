@@ -192,23 +192,23 @@ export function Echanger({ r, g, vert, onFini }: { r: Regard; g: Garde; vert?: b
   return (
     <div className="pb-4">
       <div ref={haut} />
-      {sienne && <p className="mx-4 mb-4 rounded-[20px] bg-[#fff3db] px-4 py-3 text-[15px] leading-snug text-[#5b4210]"><b className="block text-[15.5px]">Sa demande</b>{direEchange(sienne)}</p>}
-      <h2 className="mx-5 font-rond text-[23px] font-extrabold leading-tight">Quelle nuit {colle('souhaites-tu')} {sienne ? 'proposer à la place' : 'demander'}&nbsp;?</h2>
-      <p className="mx-5 mb-3.5 mt-2 text-[16px] leading-snug text-brume">Touche une nuit prévue chez {a} : {p} la passerait chez toi.</p>
+      {sienne && <div className="mx-4 mb-4 rounded-[20px] bg-[#fff3db] px-4 py-3 text-[15px] leading-snug text-[#5b4210]"><b className="block text-[15.5px]">La proposition de {a}</b>{[{ j: sienne.prend, c: sienne.pour }, ...(sienne.rend ? [{ j: sienne.rend, c: autreCote(sienne.pour) }] : [])].sort((x, y) => x.j.localeCompare(y.j)).map((n) => <span key={n.j} className="block">Nuit {direNuit(n.j)} {chez(r, n.c)}</span>)}</div>}
+      <h2 className="mx-5 font-rond text-[23px] font-extrabold leading-tight">{sienne ? <>Quelle autre date te conviendrait&nbsp;?</> : <>Quelle nuit {colle('souhaites-tu')} demander&nbsp;?</>}</h2>
+      <p className="mx-5 mb-3.5 mt-2 text-[16px] leading-snug text-brume">{sienne ? `Sélectionne une nuit en violet dans le calendrier. ${p} passerait cette nuit chez toi à la place du ${direDate(sienne.rend ?? sienne.prend)}.` : `Touche une nuit prévue chez ${a} : ${p} la passerait chez toi.`}</p>
       <Mois r={r} g={g} sansConges onJour={toucher} peut={(j) => nuitDemandable(g, c, j, r.auj) || rendable(j)} marques={{ ...(prend ? { [prend]: 'veut' as const } : {}), ...(rend ? { [rend]: 'rend' as const } : {}) }} />
       <div ref={suite}>
         {prend && (
           <div className="dm-vue" style={{ ['--sens' as string]: 1 }}>
             <Carte className="mt-3 px-4 py-3.5">
               <p className="flex items-center gap-2.5 text-[16.5px] font-bold"><Img n={maison(r, c)} size={34} />Nuit {direNuit(prend)}, chez toi</p>
-              <h3 className="mb-2.5 mt-4 text-[16px] font-bold leading-tight">{colle('Souhaites-tu')} proposer une autre nuit en échange&nbsp;?</h3>
-              <Choix vert={vert} label="Une nuit en échange" v={contre ? 'oui' : 'non'} options={[{ k: 'oui', t: 'Oui, une autre nuit' }, { k: 'non', t: 'Non, juste cette nuit' }]} onChange={(k) => { setContre(k === 'oui'); setRend(k === 'oui' ? choix[0]?.jour ?? null : null) }} />
+              <h3 className="mb-2.5 mt-4 text-[16px] font-bold leading-tight">{colle('Souhaites-tu')} proposer une autre date pour que {p} passe une nuit chez {a}&nbsp;?</h3>
+              <Choix vert={vert} label="Proposer une autre date" v={contre ? 'oui' : 'non'} options={[{ k: 'oui', t: 'Oui, proposer une date' }, { k: 'non', t: 'Non, uniquement cette nuit' }]} onChange={(k) => { setContre(k === 'oui'); setRend(k === 'oui' ? choix[0]?.jour ?? null : null) }} />
               {contre && <>
-                <h3 className="mb-2.5 mt-4 text-[16px] font-bold leading-tight">Quelle nuit {colle('proposes-tu')} à {a}&nbsp;?</h3>
+                <h3 className="mb-2.5 mt-4 text-[16px] font-bold leading-tight">Quelle nuit {p} {inverse(r.x.fiche, 'pourrait')} passer chez {a}&nbsp;?</h3>
                 <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={`La nuit proposée à ${a}`}>
                   {cartes.map((x) => <button key={x.jour} type="button" role="radio" aria-checked={rend === x.jour} aria-label={direJour(x.jour)} onClick={() => (tap(), setRend(x.jour))} className="presse flex min-w-0 flex-col items-center rounded-[18px] px-1 py-2.5 transition-[background-color,box-shadow] duration-200" style={rend === x.jour ? { background: 'var(--la-doux)', boxShadow: 'inset 0 0 0 2.5px var(--la-vif)' } : { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #e6e0f1' }}><span className="text-[14px] font-semibold text-brume">{direCourt(x.jour).split(' ')[0]}</span><b className="font-rond text-[21px] font-extrabold leading-tight">{direDate(x.jour).replace(/ .*/, '')}</b><span className="text-[13.5px] text-brume">{direDate(x.jour).split(' ')[1]}</span></button>)}
                 </div>
-                <p className="mt-2.5 text-[14.5px] leading-snug text-brume">{cartes.length ? `Les plus simples pour ${p}. Tu peux aussi toucher une autre nuit dans le calendrier.` : 'Aucune nuit à proposer pour l’instant.'}</p>
+                <p className="mt-2.5 text-[14.5px] leading-snug text-brume">{cartes.length ? `Nidoo te suggère les dates qui préservent au mieux le rythme ${elideDe(p)}. Tu peux aussi choisir une autre date dans le calendrier.` : 'Aucune nuit à proposer pour l’instant.'}</p>
               </>}
             </Carte>
           </div>
@@ -306,7 +306,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
   return (
     <div className="pb-4">
       {avis}
-      {tete(e.rend ? `${a} propose d’échanger deux nuits` : `${a} demande la nuit du ${direDate(e.prend)}`, direEffet(r, e, fiches))}
+      {tete(e.rend ? `${a} propose deux changements` : `${a} propose un changement`, direEffet(r, e, fiches))}
       {mienne && mienne.genre === 'echange' && <p className="mx-4 mt-4 rounded-[18px] bg-white px-4 py-3 text-center text-[15px] leading-snug text-brume shadow-(--shadow-carte)">En réponse à ta demande :<b className="block text-encre">{direEchange(mienne.contenu)}</b></p>}
       <div className="mt-5"><AvantApres r={r} e={e} /></div>
       {passe ? <p className="mx-4 mt-3 rounded-[18px] bg-[#fff3db] px-4 py-3 text-center text-[15px] font-semibold leading-snug text-[#5b4210]">Cette date est passée. Tu peux fermer la demande.</p> : <>
@@ -353,8 +353,10 @@ export function Attente({ r, d, vert, court, onRappeler, onModifier, onRetirer }
       ) : (
         <>
           {!court && <p className="mb-0.5 flex items-center gap-1.5 text-[14.5px] font-semibold text-brume"><Check size={16} strokeWidth={3} className="text-[#2f7d57]" />{d.genre === 'rythme' ? 'Proposition envoyée' : 'Demande envoyée'} à {r.x.autre}</p>}
-          <b className="block text-[16.5px] leading-snug">{direDemande(d)}</b>
-          <p className="mt-0.5 text-[15px] leading-snug text-brume">En attente de réponse.{d.genre === 'echange' ? ' Le planning reste inchangé.' : ''}</p>
+          {d.genre === 'echange'
+            ? [{ j: d.contenu.prend, c: d.contenu.pour }, ...(d.contenu.rend ? [{ j: d.contenu.rend, c: autreCote(d.contenu.pour) }] : [])].sort((x, y) => x.j.localeCompare(y.j)).map((n) => <b key={n.j} className="block text-[16.5px] leading-snug">Nuit {direNuit(n.j)} {chez(r, n.c)}</b>)
+            : <b className="block text-[16.5px] leading-snug">{direDemande(d)}</b>}
+          <p className="mt-0.5 text-[15px] leading-snug text-brume">{d.genre === 'echange' ? 'En attendant sa réponse, le planning reste inchangé.' : 'En attente de réponse.'}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {onRappeler && <Petit onClick={onRappeler}>Envoyer un rappel</Petit>}
             {onModifier && <Petit onClick={onModifier}>Modifier</Petit>}
