@@ -6,7 +6,7 @@ import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces }
 import { isoDe } from './moisGrille'
 import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
-import { demoAgir, demoHistorique, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
+import { demoAgir, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
 import { etatNuit, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
@@ -1449,6 +1449,15 @@ export function createLocalBackend(): Backend {
     },
     async deuxHistorique(id) {
       return demoHistorique(id)
+    },
+    async deuxDocument(id, du, au) {
+      return demoDocument(id, Object.keys(db.families), du, au)
+    },
+    async deuxCopies() {
+      return demoCopies(Object.keys(db.families))
+    },
+    async effacerCopieDeux(id) {
+      demoEffacerCopie(id, Object.keys(db.families))
     },
     async deuxApercu(jeton) {
       return demoApercu(jeton, Object.keys(db.families))

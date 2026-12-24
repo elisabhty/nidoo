@@ -16,7 +16,7 @@ import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import type { Changement, ReglageNuits, Reveil } from './nuits'
-import type { ApercuDeux, Deux, Historique } from './deuxMaisons'
+import type { ApercuDeux, Deux, CopieDeux, Historique, Piece } from './deuxMaisons'
 import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
@@ -687,6 +687,21 @@ export function createSupabaseBackend(): Backend {
       if (error && fonctionAbsente(error)) return null
       if (error) throw new Error(error.message)
       return data as Historique
+    },
+    async deuxDocument(id, du, au) {
+      const { data, error } = await sb.rpc('deux_document', { p_enfant: id, p_du: du, p_au: au })
+      if (error && fonctionAbsente(error)) return null
+      if (error) throw new Error(error.message)
+      return data as Piece
+    },
+    async deuxCopies() {
+      const { data, error } = await sb.rpc('mes_copies_deux')
+      if (error && fonctionAbsente(error)) return []
+      if (error) throw new Error(error.message)
+      return (data ?? []) as CopieDeux[]
+    },
+    async effacerCopieDeux(id) {
+      check(await sb.rpc('effacer_copie_deux', { p_id: id }))
     },
     async deuxApercu(jeton) {
       return (check(await sb.rpc('deux_apercu', { p_jeton: jeton })) as ApercuDeux | null) ?? null

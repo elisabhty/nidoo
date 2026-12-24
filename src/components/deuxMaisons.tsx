@@ -1,10 +1,10 @@
 // Dans l'appli : un enfant et ses deux maisons (Elisa, 24 déc.). La carte de l'accueil dit où il dort et dans combien de
 // nuits ça change ; sa page montre le mois, les arrivées et les départs, les demandes ; depuis sa fiche, on relie l'autre maison.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarPlus, Check, House, KeyRound, ChevronDown, ChevronRight, CircleHelp, Eye, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
 import { direDate, direRythme, jourDe, ouEnEst } from '../lib/garde'
 import { cleNidoo, codeAcces } from '../lib/codeAcces'
-import { aConfirmer, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, enReponseA, aGarder, estPrive, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type AppareilLien, type Deux } from '../lib/deuxMaisons'
+import { aConfirmer, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, enReponseA, aGarder, estPrive, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type AppareilLien, type CopieDeux, type Deux } from '../lib/deuxMaisons'
 import { elideDe, elideQue } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
 import { direProposition, inverse, messageCode, messageInvitation, pronom } from '../lib/deuxMots'
@@ -17,6 +17,7 @@ import { useDeux } from '../lib/useDeux'
 import type { Zone } from '../lib/cours'
 import { Bandeau, Bascule, Bouton, Carte, Choix, Code, Entree, Img, Lequel, Nombre, Paysage, SaisirCode, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces } from './deuxEcrans'
+import { Copies, Document, sourceDe } from './deuxDocument'
 import { Histoire, type PourHistoire } from './deuxHistoire'
 import { Avatar, confirmer, Page } from './ui'
 
@@ -91,8 +92,8 @@ export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => v
 }
 
 // ───── Sa page ─────
-type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'agenda' | 'lien' | 'voir' | 'histoire'
-const TITRES: Record<Vue, (x: Deux) => string> = { echanger: (x) => { const d = enAttente(x, 'echange'); return d && d.par !== x.cote ? 'Proposer une autre date' : 'Proposer un changement' }, repondre: () => 'Ta réponse', regler: () => 'Votre planning de garde', traces: () => 'Vos demandes', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), voir: () => 'Qui voit ce planning ?', histoire: () => 'Comment ça fonctionne' }
+type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'agenda' | 'lien' | 'voir' | 'histoire'
+const TITRES: Record<Vue, (x: Deux) => string> = { echanger: (x) => { const d = enAttente(x, 'echange'); return d && d.par !== x.cote ? 'Proposer une autre date' : 'Proposer un changement' }, repondre: () => 'Ta réponse', regler: () => 'Votre planning de garde', traces: () => 'Vos demandes', document: () => 'Ton document', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), voir: () => 'Qui voit ce planning ?', histoire: () => 'Comment ça fonctionne' }
 
 export function DeuxPage({ enfant: depart, onClose }: { enfant: string; onClose: () => void }) {
   // (et ses frères et sœurs reliés, d'une touche)
@@ -125,7 +126,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
     // le tout premier rythme part avec les vacances de sa zone : l'autre voit déjà le bon calendrier
     agir: async (action, { vacances, ...y }, pour = x.id) => { try { if (vacances && !tous.find((z) => z.id === pour)?.rythme) await api.deuxAgir(pour, state.family.id, 'vacances', { vacances }); await agir(pour, action, y) } catch (e) { throw new Error(direErreur(e)) } },
     prevenir: !x.maison && x.cote === 'a' && url ? (t) => void envoyer(t) : undefined,
-    historique: () => api.deuxHistorique(x.id),
+    historique: () => api.deuxHistorique(x.id), document: (du, au) => api.deuxDocument(x.id, du, au), monPrenom: state.me.display_name,
   }
   const conf = aConfirmer(x), attendues = aRepondreTout(x), rep = attendues.find((d) => d.id === laquelle) ?? attendues[0], mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
   // ses demandes, sous mes yeux : s'il les retire ensuite, elles restent dans l'historique
@@ -139,7 +140,8 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   const partager = envoyee ? 'Renvoyer le lien' : 'Partager le lien', invite = () => envoyer(messageInvitation(eux, elideDe))
   const retirer = (d: Deux['demandes'][number]) => fait(() => agir(x.id, 'repondre', { demande: d.id, oui: false }), d.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée')
   const rappel = (d: Deux['demandes'][number]) => (r.prevenir && x.relie ? () => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${p}. Tu peux répondre ici :` : `Je t’ai proposé un changement dans le planning ${elideDe(p)}. Tu peux y répondre ici :`) : undefined)
-  const fermer = () => setVue(null)
+  // (« Ton document » s'ouvre depuis « Vos demandes » : on y revient)
+  const fermer = () => setVue(vue === 'document' ? 'traces' : null)
   const d = dire(x, maintenant)
   const histoire: PourHistoire = { enfant: x.fiche, autre: a, moi: state.me, lui: persoDe(a), maisons }
   return (
@@ -189,14 +191,15 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
         </div>
       </Page>
       {vue && (
-        <Page title={TITRES[vue](x)} compact={vue === 'histoire'} back={p.length <= 6 ? p : 'Retour'} onClose={fermer}>
+        <Page title={TITRES[vue](x)} compact={vue === 'histoire'} back={vue === 'document' ? 'Retour' : p.length <= 6 ? p : 'Retour'} scrollKey={vue} onClose={fermer}>
           <div className={`deux ${vue === 'histoire' ? 'flex min-h-0 flex-1 flex-col px-4 pt-2' : ''}`}>
             {vue === 'histoire' && <Histoire pour={histoire} fin="C’est compris" onFin={fermer} />}
             {vue === 'echanger' && g && <Echanger r={r} g={g} onFini={(e) => { fermer(); toast(`Demande envoyée à ${a}`, 'info'); r.prevenir?.(e.rend ? `Je te propose de modifier deux dates pour ${p}. Tu peux répondre ici :` : `J’aimerais passer une nuit de plus avec ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => setVue(rep.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { fermer(); toast(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée', oui ? 'ok' : 'info') }} />}
             {vue === 'repondre' && !rep && <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>}
             {vue === 'regler' && <Regler r={r} zoneConnue={zone} onFini={() => { fermer(); toast(x.relie ? `Proposition envoyée à ${a}` : `${a} la verra en ouvrant ton lien`, 'info'); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
-            {vue === 'traces' && <Traces r={r} />}
+            {vue === 'traces' && <Traces r={r} onDocument={() => setVue('document')} />}
+            {vue === 'document' && <Document s={sourceDe(r)} />}
             {vue === 'voir' && <QuiVoit x={x} eux={eux} montrer={(oui) => fait(() => agir(x.id, 'montrer', { oui }), oui ? 'Toute ta maison voit ce planning' : 'Ce planning est de nouveau privé')} />}
             {vue === 'agenda' && x.agenda && <Abonner r={r} g={g} ouvrir={ouvrir} />}
             {vue === 'lien' && <LeLien x={x} eux={eux} seul={!fratrie.length} maisons={maisons} expire={expire} envoyee={envoyee} agir={agir} fait={fait} envoyer={invite} />}
@@ -288,7 +291,7 @@ function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }:
       <Titre3>Arrêter le partage</Titre3>
       <Carte className="px-4 py-1">
         {page && x.relie && <Arret icone={<Link2Off size={19} strokeWidth={2.3} />} titre={`Retirer l’accès ${elideDe(a)}`} dit="Tu gardes ton planning et l’historique." onClick={() => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning ${elideDe(eux)}, et son calendrier ne se mettra plus à jour. Tu garderas ton planning et l’historique.`, confirm: 'Retirer l’accès' }, 'fermer', 'Accès retiré')} />}
-        <Arret rouge icone={<Trash2 size={19} strokeWidth={2.3} />} titre="Supprimer le planning partagé" dit={`Il s’efface pour vous deux. ${p} reste dans ta maison.`} onClick={() => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `Vous perdrez tous les deux ce planning et l’historique de vos demandes. Pour le garder, télécharge-le d’abord dans « Vos demandes ». ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé')} />
+        <Arret rouge icone={<Trash2 size={19} strokeWidth={2.3} />} titre="Supprimer le planning partagé" dit={x.piece ? `Il s’arrête pour vous deux. Chacun garde sa copie de l’historique.` : `Il s’efface pour vous deux. ${p} reste dans ta maison.`} onClick={() => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `${x.piece ? `Vous n’aurez plus ce planning, ni l’un ni l’autre. Chacun garde une copie de l’historique : la tienne sera dans Notre famille, Réglages.` : 'Vous perdrez tous les deux ce planning et l’historique de vos demandes. Pour le garder, télécharge-le d’abord dans « Vos demandes ».'} ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé')} />
       </Carte>
     </div>
   )
@@ -426,6 +429,27 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
             </>
           )}
       </div>
+    </Page>
+  )
+}
+
+// ───── Les historiques gardés, quand un planning partagé a été supprimé ─────
+/** Mes copies (vide tant qu'aucun planning n'a été supprimé : la ligne des réglages n'apparaît pas). */
+export function useCopiesDeux(): { copies: CopieDeux[]; relire: () => void } {
+  const { api, state } = useHome(), { liste } = useDeux(), [copies, setCopies] = useState<CopieDeux[]>([])
+  const relire = useCallback(() => void api.deuxCopies().then(setCopies, () => undefined), [api])
+  useEffect(relire, [relire, state.family.id, liste.length])
+  return { copies, relire }
+}
+export function HistoriquesDeux({ copies, relire, onClose }: { copies: CopieDeux[]; relire: () => void; onClose: () => void }) {
+  const { api, state, toast } = useHome()
+  useEffect(() => { if (!copies.length) onClose() }, [copies.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Page title={copies.length > 1 ? 'Historiques de garde' : 'Historique de garde'} onClose={onClose}>
+      <div className="deux"><Copies copies={copies} monPrenom={state.me.display_name} editer={(id, du, au) => api.deuxDocument(id, du, au)} effacer={async (c) => {
+        if (!(await confirmer({ title: 'Effacer ta copie de l’historique ?', message: `Tu ne pourras plus télécharger cet historique. ${c.autre} garde sa copie. Les documents déjà téléchargés restent valables.`, confirm: 'Effacer ma copie', destructive: true }))) return
+        try { await api.effacerCopieDeux(c.id); toast('Copie effacée', 'info'); relire() } catch (e) { toast(direErreur(e), 'err') }
+      }} /></div>
     </Page>
   )
 }

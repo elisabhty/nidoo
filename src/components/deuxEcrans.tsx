@@ -1,7 +1,7 @@
 // Ce qu'on fait à deux pour un enfant : lire le mois, proposer un changement, répondre, régler le rythme, l'avoir dans son
 // agenda. Les mêmes écrans dans l'appli et sur la page du lien (enfant.html) ; `Regard` dit qui regarde.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeftRight, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, Download, MapPin, Mic, MoveRight, Send, Square, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, MapPin, Mic, MoveRight, Send, Square, Undo2 } from 'lucide-react'
 import { appliquerPhrase, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitDemandable, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
 import { adresseAgenda, adresseIphone, aGarder, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
@@ -9,7 +9,7 @@ import { useDictee } from '../lib/dictee'
 import { colle, congeDe, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
-import { partager } from '../lib/pdfBase'
+import { Motif, MotifDit } from './deuxDocument'
 import { copy } from '../lib/share'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import { Bouton, Carte, chez, Choix, Img, lautre, Maj, PourQui, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
@@ -156,6 +156,7 @@ export function Echanger({ r, g, vert, onFini }: { r: Regard; g: Garde; vert?: b
   const [erreur, setErreur] = useState('')
   const [avec, setAvec] = useState<string[]>([])
   const [relire, setRelire] = useState(false)
+  const [motif, setMotif] = useState('')
   const haut = useRef<HTMLDivElement>(null)
   const suite = useRef<HTMLDivElement>(null)
   const pourQui: Cote = donne ? lautre(r) : c
@@ -184,10 +185,11 @@ export function Echanger({ r, g, vert, onFini }: { r: Regard; g: Garde; vert?: b
       <AvantApres r={r} e={e} />
       <Bilan e={e} t={t} />
       <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Pour qui fais-tu cette demande ?" />
+      {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta demande" />}
       <div className="mx-4 mt-5 flex flex-col gap-2">
         <Bouton vert={vert} onClick={async () => {
           setErreur('')
-          try { for (const y of [r.x, ...pour]) await r.agir('proposer', { genre: 'echange', contenu: e }, y.id); success(); onFini(e) } catch (x) { setErreur((x as Error).message || 'Réessaie.') }
+          try { for (const y of [r.x, ...pour]) await r.agir('proposer', { genre: 'echange', contenu: motif.trim() ? { ...e, motif: motif.trim() } : e }, y.id); success(); onFini(e) } catch (x) { setErreur((x as Error).message || 'Réessaie.') }
         }}><Send size={18} strokeWidth={2.4} />{sienne ? (e.rend ? 'Envoyer ces nouvelles dates' : 'Envoyer cette nouvelle date') : aussi.length ? `Envoyer pour ${nomsDe(eux)}` : `Envoyer à ${a}`}</Bouton>
         <Bouton vert={vert} genre="doux" onClick={() => etape(false)}>Modifier</Bouton>
       </div>
@@ -251,6 +253,7 @@ const Bouge = ({ r, g, b }: { r: Regard; g: Garde; b: { avant: Passage | null; a
 export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demande; vert?: boolean; onAutre: () => void; onFini: (oui: boolean, eux: string) => void }) {
   const [voir, setVoir] = useState(false)
   const [erreur, setErreur] = useState('')
+  const [motif, setMotif] = useState('')
   // la même demande pour son frère ou sa sœur : une seule réponse
   const aussi = r.fratrie.filter((y) => memeDemande(y, d)), fiches = [r.x.fiche, ...aussi.map((y) => y.fiche)], p = nomsDe(fiches), a = r.x.autre
   // l'autre a changé sa proposition pendant qu'on la lisait : on remonte, et on le dit, au lieu de laisser le nouveau
@@ -266,7 +269,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
   const avis = <div ref={haut}>{neuve && <p role="status" className="dm-vue mx-4 mb-4 rounded-[20px] bg-[#fff3db] px-4 py-3 text-center text-[15px] leading-snug text-[#5b4210]"><b className="block text-[15.5px]">{a} vient de changer sa {d.genre === 'rythme' ? 'proposition' : 'demande'}</b>Voici la nouvelle.</p>}</div>
   const repondre = async (oui: boolean) => {
     setErreur('')
-    try { await r.agir('repondre', { demande: d.id, oui }); for (const y of aussi) await r.agir('repondre', { demande: memeDemande(y, d)!.id, oui }, y.id); if (oui) success(); onFini(oui, p) } catch (x) { if (lue.current === d.id) setErreur((x as Error).message || 'Réessaie.') }
+    try { const plus_ = motif.trim() ? { motif: motif.trim() } : {}; await r.agir('repondre', { demande: d.id, oui, ...plus_ }); for (const y of aussi) await r.agir('repondre', { demande: memeDemande(y, d)!.id, oui, ...plus_ }, y.id); if (oui) success(); onFini(oui, p) } catch (x) { if (lue.current === d.id) setErreur((x as Error).message || 'Réessaie.') }
   }
   const tete = (t: ReactNode, s?: ReactNode) => <div className="flex flex-col items-center px-6 pt-1 text-center"><TeteDe m={r.lui} maison={r.maisons[1]} size={68} ring /><h2 className="mt-4 font-rond text-[25px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2>{s && <p className="mt-2.5 max-w-[330px] text-[16.5px] leading-snug text-brume [text-wrap:pretty]">{s}</p>}</div>
   // plusieurs enfants : on le redit juste au-dessus du bouton
@@ -274,6 +277,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
   const tousDit = fiches.length > 1 ? ` pour ${fiches.length === 2 ? 'les deux' : 'tous'}` : ''
   const alerte = erreur && <p role="alert" className="text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>
   const mienne = enReponseA(r.x.demandes, d)
+  const sonMotif = d.motif && <Carte className="mt-4 px-4 py-3.5"><MotifDit de={a}>{d.motif}</MotifDit></Carte>
   const vac = useVacances(d.genre === 'rythme' ? d.contenu.zone : undefined, r.x.vacances)
   if (d.genre === 'rythme') {
     const g: Garde = { rythme: d.contenu, vacances: vac, echanges: r.x.echanges }
@@ -297,10 +301,12 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
             ))}
           </Carte>
         )}
+        {sonMotif}
         {l.length > 0 && <Titre3>Tout le planning</Titre3>}
         <div className={l.length ? '' : 'mt-5'}><Resume r={r} rythme={d.contenu} g={g} /></div>
         <Depli ouvert={voir} onOuvrir={() => setVoir(!voir)} titre="Voir le calendrier complet"><Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} className="!mx-0 !shadow-none" /></Depli>
         {pourEux}
+        {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta réponse" />}
         <div className="mx-4 mt-5 flex flex-col gap-2">
           <Bouton vert={vert} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />Accepter ce planning{tousDit}</Bouton>
           <Bouton vert={vert} genre="doux" onClick={onAutre}>Faire une autre proposition</Bouton>
@@ -316,6 +322,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
       {avis}
       {tete(e.rend ? `${a} propose deux changements` : `${a} propose un changement`, direEffet(r, e, fiches))}
       {mienne && mienne.genre === 'echange' && <p className="mx-4 mt-4 rounded-[18px] bg-white px-4 py-3 text-center text-[15px] leading-snug text-brume shadow-(--shadow-carte)">En réponse à ta demande :<b className="block text-encre">{Maj(direChangement(mienne.contenu, vu(r)))}</b></p>}
+      {sonMotif}
       <div className="mt-5"><AvantApres r={r} e={e} /></div>
       {passe ? <p className="mx-4 mt-3 rounded-[18px] bg-[#fff3db] px-4 py-3 text-center text-[15px] font-semibold leading-snug text-[#5b4210]">Cette date est passée. Tu peux fermer la demande.</p> : <>
         <Bilan e={e} t={trajetsEnPlus(g, e, r.auj)} />
@@ -324,6 +331,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
           <Mois r={r} g={apres} depart={e.prend} marques={{ [e.prend]: 'neuf', ...(e.rend ? { [e.rend]: 'neuf' as const } : {}) }} sansConges className="!mx-0 !shadow-none" />
         </Depli></>}
       {pourEux}
+      {r.x.piece && !passe && <Motif v={motif} onChange={setMotif} pour="ta réponse" />}
       <div className="mx-4 mt-5 flex flex-col gap-2">
         {!passe && <Bouton vert={vert} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />{fiches.length > 1 ? `Accepter${tousDit}` : e.rend ? 'Accepter les deux changements' : 'Accepter ce changement'}</Bouton>}
         <div className="grid grid-cols-2 gap-2">
@@ -364,6 +372,7 @@ export function Attente({ r, d, vert, court, onRappeler, onModifier, onRetirer }
           {d.genre === 'echange'
             ? <Nuits r={r} e={d.contenu} className="block text-[16.5px] font-bold leading-snug" />
             : <b className="block text-[16.5px] leading-snug">{direDemande(r, d)}</b>}
+          {d.motif && <MotifDit de={r.x.moi} className="my-2">{d.motif}</MotifDit>}
           <p className="mt-0.5 text-[15px] leading-snug text-brume">{d.genre === 'echange' ? 'En attendant sa réponse, le planning reste inchangé.' : 'En attente de réponse.'}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {onRappeler && <Petit onClick={onRappeler}>Envoyer un rappel</Petit>}
@@ -415,6 +424,7 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
   const [gestes, setGestes] = useState<(Rythme & { zone?: string })[]>([])
   const vac = useVacances(v.zone, r.x.vacances)
   const [erreur, setErreur] = useState('')
+  const [motif, setMotif] = useState('')
   const champ = useRef<HTMLTextAreaElement>(null)
   const g = useMemo<Garde>(() => ({ rythme: v, vacances: vac, echanges: [] }), [v, vac])
   // « ce soir, il dort chez… » ; pendant des vacances partagées, ce soir ne dit rien du rythme : on demande pour la rentrée ;
@@ -511,10 +521,11 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
       {!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Ce planning de garde, pour qui ?" />}
       {!!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Changer le planning de garde de qui ?" />}
       {pj && <Carte className="mt-4 flex items-center gap-3 px-4 py-3"><Img n={maison(r, premier!.vers)} size={42} className="flex-none" /><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><span className="block text-[13.5px] font-semibold">Prochain relais</span><b className="block text-[16px] text-encre">{pj.quand}</b>{premier!.vers === r.x.cote ? `${p} quittera la maison de ${a} pour te rejoindre.` : `${p} quittera ta maison pour rejoindre ${a}.`}</p></Carte>}
+      {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta proposition" />}
       <div className="mx-4 mt-4"><Bouton vert={vert} desactive={!touche && !phrase && !!base} onClick={async () => {
         if (auCalendrier) return setErreur('Choisis d’abord la zone scolaire.')
         setErreur('')
-        const contenu = { ...v, ou: v.ou, adresse: v.ou === 'autre' ? v.adresse?.trim() || undefined : undefined }
+        const contenu = { ...v, ou: v.ou, adresse: v.ou === 'autre' ? v.adresse?.trim() || undefined : undefined, ...(motif.trim() ? { motif: motif.trim() } : {}) }
         try { for (const y of [r.x, ...aussi.filter((z) => avec.includes(z.id))]) await r.agir('proposer', { genre: 'rythme', contenu, vacances: vac }, y.id); success(); onFini() } catch (x) { setErreur((x as Error).message || 'Réessaie.') }
       }}><Send size={18} strokeWidth={2.4} />{eux.length > 1 ? `Envoyer ma proposition pour ${nomsDe(eux)} à ${a}` : `Envoyer ma proposition à ${a}`}</Bouton></div>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
@@ -528,7 +539,7 @@ const dateHeure = (s: string) => { const d = new Date(s); return `${new Intl.Dat
 const ETATS = { oui: ['Acceptée', '#e2f0e7', '#236345'], non: ['Déclinée', '#efecf4', '#5b5669'], attend: ['En attente', '#fff3db', '#6b4a0e'], annule: ['Retirée', '#efecf4', '#5b5669'] } as const
 /** « Une semaine sur deux, le dimanche à 18 h », « Le 17 février chez toi et le 26 chez Papa » */
 export const direDemande = (r: Pick<Regard, 'x'>, d: Demande) => Maj(d.genre === 'rythme' ? direPlanning(d.contenu) : direChangement(d.contenu, vu(r)))
-export function Traces({ r, vert }: { r: Regard; vert?: boolean }) {
+export function Traces({ r, vert, onDocument }: { r: Regard; vert?: boolean; onDocument: () => void }) {
   // une demande retirée avant d'avoir été vue n'a existé pour personne : elle n'est pas dans l'historique
   const tout = aGarder(r.x.demandes), a = r.x.autre
   const Ligne = ({ c, quand: q, children }: { c: Cote; quand: string; children: ReactNode }) => <li className="flex items-start gap-2.5 text-[15px] leading-snug"><TeteDe m={c === r.x.cote ? r.moi : r.lui} maison={maison(r, c)} size={28} /><span className="min-w-0 flex-1 pt-0.5">{children}<span className="block text-[13.5px] text-brume">{dateHeure(q)}</span></span></li>
@@ -551,51 +562,21 @@ export function Traces({ r, vert }: { r: Regard; vert?: boolean }) {
           <Carte key={d.id} className="px-4 py-3.5">
             <div className="flex items-start gap-2"><b className="min-w-0 flex-1 text-[16.5px] leading-snug">{d.genre === 'rythme' ? direDemande(r, d) : <Nuits r={r} e={d.contenu} className="block" />}</b><span className="flex-none rounded-full px-3 py-1.5 text-[13.5px] font-bold" style={{ background: fond, color: encre }}>{t}</span></div>
             <ul className="mt-3 flex flex-col gap-2.5">
-              {l.map((z, i) => <Ligne key={z.id} c={z.par} quand={z.created_at}>{qui(z.par)} {dire1(l, i)}</Ligne>)}
-              {d.repondu_at && d.etat !== 'attend' && <Ligne c={d.etat === 'annule' ? d.par : autreCote(d.par)} quand={d.repondu_at}>{d.etat === 'annule' ? `${qui(d.par)} retiré ${d.par === r.x.cote ? 'ta' : 'sa'} ${d.genre === 'rythme' ? 'proposition' : 'demande'}.` : `${qui(autreCote(d.par))} ${d.etat === 'oui' ? 'accepté' : 'décliné'}.`}</Ligne>}
+              {l.map((z, i) => <Ligne key={z.id} c={z.par} quand={z.created_at}>{qui(z.par)} {dire1(l, i)}{z.motif && <MotifDit de={z.par === r.x.cote ? r.x.moi : a} className="my-1.5">{z.motif}</MotifDit>}</Ligne>)}
+              {d.repondu_at && d.etat !== 'attend' && <Ligne c={d.etat === 'annule' ? d.par : autreCote(d.par)} quand={d.repondu_at}>{d.etat === 'annule' ? `${qui(d.par)} retiré ${d.par === r.x.cote ? 'ta' : 'sa'} ${d.genre === 'rythme' ? 'proposition' : 'demande'}.` : `${qui(autreCote(d.par))} ${d.etat === 'oui' ? 'accepté' : 'décliné'}.`}{d.motif_reponse && <MotifDit de={d.par === r.x.cote ? a : r.x.moi} className="my-1.5">{d.motif_reponse}</MotifDit>}</Ligne>}
             </ul>
           </Carte>
         )
       })}
-      <Garder r={r} vert={vert} />
-      <p className="mx-8 text-center text-[14.5px] leading-snug text-brume">Cet historique est le même pour vous deux. Il s’efface si le planning partagé est supprimé.</p>
+      <Carte className="px-4 py-4">
+        <h2 className="text-[17px] font-bold leading-tight">Garder une trace</h2>
+        <p className="mb-3 mt-1 text-[15px] leading-snug text-brume">Un document daté, avec chaque demande et chaque réponse. Utile pour une médiation, un avocat ou un juge.</p>
+        <Bouton vert={vert} genre="doux" onClick={onDocument}><FileText size={18} strokeWidth={2.4} />Préparer le document</Bouton>
+      </Carte>
+      <p className="mx-8 text-center text-[14.5px] leading-snug text-brume">{r.x.piece ? 'Cet historique est le même pour vous deux, et personne ne peut le modifier. Si le planning partagé est supprimé, chacun garde sa copie.' : 'Cet historique est le même pour vous deux. Il s’efface si le planning partagé est supprimé.'}</p>
     </div>
   )
 }
-/** L'historique en PDF (Elisa, 24 déc. : « qu'on peut télécharger, en cas de conflit »). Les noms complets sont facultatifs :
- *  « Papa » et « Maman » ne disent rien à quelqu'un d'extérieur. Ils restent sur ce téléphone. */
-function Garder({ r, vert }: { r: Regard; vert?: boolean }) {
-  const cle = `nidoo.noms-pdf.${r.x.lien}`
-  const [noms, setNoms] = useState<{ moi: string; autre: string }>(() => { try { return { moi: '', autre: '', ...(JSON.parse(localStorage.getItem(cle) ?? '{}') as object) } } catch { return { moi: '', autre: '' } } })
-  const [ouvert, setOuvert] = useState(false)
-  const [pret, setPret] = useState<File | null>(null)
-  const [erreur, setErreur] = useState(false)
-  const ecrire = (n: typeof noms) => { setNoms(n); setPret(null); try { localStorage.setItem(cle, JSON.stringify(n)) } catch { /* privé */ } }
-  useEffect(() => setPret(null), [r.x.demandes])
-  const telecharger = async () => {
-    setErreur(false)
-    try {
-      const f = pret ?? await (async () => {
-        const [{ pdfHistorique }, h] = await Promise.all([import('../lib/deuxPdf'), r.historique()])
-        return pdfHistorique(r.x, h ?? { demandes: r.x.demandes, acces: [] }, r.x.cote === 'a' ? { a: noms.moi, b: noms.autre } : { a: noms.autre, b: noms.moi })
-      })()
-      // l'iPhone veut parfois un nouveau toucher : le fichier est prêt, le bouton le dit
-      setPret((await partager(f)) ? null : f)
-    } catch { setErreur(true) }
-  }
-  const Champ = ({ k, t }: { k: 'moi' | 'autre'; t: string }) => <label className="block"><span className="mb-1 block text-[14.5px] font-semibold text-brume">{t}</span><input value={noms[k]} onChange={(e) => ecrire({ ...noms, [k]: e.target.value })} maxLength={60} placeholder="Prénom et nom" autoComplete={k === 'moi' ? 'name' : 'off'} enterKeyHint="done" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="h-12 w-full rounded-[16px] bg-white px-3.5 text-[16.5px] font-semibold shadow-[inset_0_0_0_1.5px_#e2daf1] outline-hidden placeholder:font-medium placeholder:text-brume focus:shadow-[inset_0_0_0_2px_var(--ici-vif)]" /></label>
-  return (
-    <Carte className="px-4 py-4">
-      <h2 className="text-[17px] font-bold leading-tight">Garder une trace</h2>
-      <p className="mb-3 mt-1 text-[15px] leading-snug text-brume">Un document daté, avec chaque demande et chaque réponse. Utile pour une médiation, un avocat ou un juge.</p>
-      <Bouton vert={vert} genre="doux" onClick={telecharger}><Download size={18} strokeWidth={2.4} />{pret ? 'Ton PDF est prêt : l’enregistrer' : 'Télécharger en PDF'}</Bouton>
-      {erreur && <p role="alert" className="mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">Le PDF n’a pas pu être préparé. Vérifie ta connexion et réessaie.</p>}
-      <button type="button" aria-expanded={ouvert} onClick={() => (tap(), setOuvert(!ouvert))} className="presse mx-auto mt-1 flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-(--ici-encre)">{noms.moi || noms.autre ? 'Vos noms complets' : 'Ajouter vos noms complets'}<ChevronDown size={16} strokeWidth={2.6} className={`transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} /></button>
-      <div className="deux-depli" data-ouvert={ouvert || undefined}><div {...(ouvert ? {} : { inert: '' })}><div className="flex flex-col gap-3 pt-1">{Champ({ k: 'moi', t: `Le tien (${r.x.moi})` })}{Champ({ k: 'autre', t: `Celui ${elideDe(r.x.autre)}` })}<p className="text-[13.5px] leading-snug text-brume">Ils sont écrits seulement dans ton PDF.</p></div></div></div>
-    </Carte>
-  )
-}
-
 // ───── Dans l'agenda du téléphone ─────
 const IPHONE = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
 const ORDINATEUR = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches

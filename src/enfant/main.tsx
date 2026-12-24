@@ -2,14 +2,15 @@
 // et il a l'essentiel : où dort l'enfant, quand ça change, proposer, répondre, son agenda (Elisa, 24 déc.).
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, History, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
+import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, FileText, History, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
 import '../index.css'
 import './enfant.css'
 import { Bandeau, Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, Repondre, Traces, useMinute, useVacances } from '../components/deuxEcrans'
+import { Copies, Document, sourceDe } from '../components/deuxDocument'
 import { Histoire } from '../components/deuxHistoire'
 import { codeAcces } from '../lib/codeAcces'
-import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type Deux, type VuePage } from '../lib/deuxMaisons'
+import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type CopieDeux, type Deux, type Piece, type VuePage } from '../lib/deuxMaisons'
 import { messageCode, sujet, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { direHeure, direRythme, jourDe } from '../lib/garde'
@@ -63,6 +64,8 @@ function Lien({ jeton }: { jeton: string }) {
 
   if (!vue) return horsLigne ? <Message titre="Pas de connexion" bas={<Bouton vert onClick={relire}><RefreshCw size={18} strokeWidth={2.4} />Réessayer</Bouton>}>La page s’ouvrira dès que tu auras du réseau.</Message> : <Cadre logo={false}><div className="pe-charge" role="status" aria-label="La page s’ouvre"><i /><i /><i /></div></Cadre>
   if (vue.etat === 'ferme') return <Message titre="Ce planning n’est plus accessible avec ce lien">Si besoin, demande une nouvelle invitation.</Message>
+  // le planning partagé est supprimé : cet appareil garde l'historique
+  if (vue.etat === 'fini') return <Cadre><main className="pe-jour"><header><h1>{vue.copies.length > 1 ? 'Ces plannings ont été supprimés' : `Le planning ${elideDe(vue.copies[0]?.prenom || 'ton enfant')} a été supprimé`}</h1></header><p className="mx-5 mb-5 text-[16px] leading-snug text-brume">Tu gardes ta copie de l’historique. Pour la garder longtemps, télécharge-la : elle ne s’ouvre que depuis cet appareil.</p><Copies vert copies={vue.copies} editer={documentDe(jeton)} /></main></Cadre>
   const a = vue.autre, fiches = vue.etat === 'oui' ? vue.enfants.map((e) => e.fiche) : vue.enfants, p = nomsDe(fiches), premier = fiches[0], pron = fiches.length > 1 ? Sujet(fiches).toLowerCase() : premier && sujet(premier)
   if (!premier) return <Message titre="Ce planning n’est plus accessible avec ce lien">Si besoin, demande une nouvelle invitation.</Message>
   if (vue.etat === 'non') return <Message titre="Accès non accordé">Ce lien ne permet pas de consulter le planning. Tu peux fermer cette page.</Message>
@@ -96,14 +99,16 @@ function Lien({ jeton }: { jeton: string }) {
       </main>
     </Cadre>
   )
-  return <Chaque enfants={vue.enfants} jeton={jeton} lu={lu} horsLigne={horsLigne} recevoir={recevoir} relire={relire} />
+  return <Chaque enfants={vue.enfants} copies={vue.copies} jeton={jeton} lu={lu} horsLigne={horsLigne} recevoir={recevoir} relire={relire} />
 }
 
 /** « Ce soir, Noé dort chez Maman » */
 const ceSoir = (t: string) => (t.endsWith(' ce soir') ? `Ce soir, ${t.slice(0, -8)}` : t)
 // ───── Tous les jours ─────
-type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'agenda' | 'histoire'
-function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: Deux[]; jeton: string; lu: Date | null; horsLigne: boolean; recevoir: (v: VuePage) => void; relire: () => Promise<void> }) {
+type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'copies' | 'agenda' | 'histoire'
+/** Un document écrit par la base, pour un planning en cours ou pour ma copie d'un planning supprimé. */
+const documentDe = (jeton: string) => async (enfant: string, du: string | null, au: string | null): Promise<Piece | null> => { const v = await appelerPage(jeton, cleAppareil, 'document', { enfant, du, au }); return ((v.etat === 'oui' || v.etat === 'fini') && v.document) || null }
+function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { enfants: Deux[]; copies?: CopieDeux[]; jeton: string; lu: Date | null; horsLigne: boolean; recevoir: (v: VuePage) => void; relire: () => Promise<void> }) {
   // tant qu'on n'a pas choisi : d'abord l'enfant pour qui une réponse est attendue
   const [qui, setQui] = useState<string | null>(null)
   const brut = enfants.find((e) => e.id === qui) ?? enfants.find(aRepondre) ?? enfants[0]
@@ -122,6 +127,8 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
     x, g, auj: jourDe(maintenant), maintenant, maisons: MAISONS, moi: persoDe(x.moi), lui: persoDe(a), invite: true, fratrie: enfants.filter((e) => e.id !== x.id),
     agir: async (action, { vacances: _v, ...y }, pour = x.id) => { setQui(x.id); try { recevoir(await appelerPage(jeton, cleAppareil, action, { ...y, enfant: pour })) } catch (e) { void relire(); throw new Error(direErreur(e)) } },
     historique: async () => { const v = await appelerPage(jeton, cleAppareil, 'historique', { enfant: x.id }); return (v.etat === 'oui' && v.historique) || null },
+    // (tant que la base ne sait pas écrire un document, elle répond sans, et la page l'écrit elle-même)
+    document: (du, au) => (x.piece ? documentDe(jeton)(x.id, du, au) : Promise.resolve(null)),
   }
   const attendues = aRepondreTout(x), attendue = attendues.find((d) => d.id === laquelle) ?? attendues[0], mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
   // la demande de l'autre, sous ses yeux : s'il la retire ensuite, elle reste dans l'historique
@@ -160,18 +167,21 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
               {aGarder(x.demandes).length > 0 && <Entree vert nombre={attendues.length} icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={attendue ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
+              {!!copies?.length && <Entree vert icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setVue('copies')} />}
               <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('histoire')} />
             </Carte>
             {g && <section className="pe-maison"><div><Img n="autre-maison" size={118} /><span className="-ml-4"><Tete m={x.fiche} size={52} ring /></span></div><h2>Une maison Nidoo pour {nomsDe(enfants.map((e) => e.fiche))} chez toi</h2><p>Tes photos, tes repas, vos jeux en famille. Cette maison reste privée, {a} n’y a pas accès.</p><button type="button" className="presse" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>{IPHONE ? 'Ouvrir dans l’application Nidoo' : 'Créer ma maison Nidoo'}</button>{IPHONE && <a href={`./index.html#enfant=${jeton}`}>Je n’ai pas encore l’application</a>}</section>}
           </>
         )}
       </main>
-      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Vos demandes', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} onClose={() => setVue(null)}>
+      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Vos demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} key={vue === 'document' ? 'document' : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : setVue(null))}>
         {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}
         {vue === 'regler' && <Regler r={r} zoneConnue={(enAttente(x, 'rythme')?.contenu.zone as 'A' | undefined) ?? null} vert onFini={() => { setVue(null); setDit(`Proposition envoyée à ${a}`) }} />}
-        {vue === 'traces' && <Traces r={r} vert />}
+        {vue === 'traces' && <Traces r={r} vert onDocument={() => setVueBrut('document')} />}
+        {vue === 'document' && <Document s={sourceDe(r)} vert />}
+        {vue === 'copies' && copies && <Copies vert copies={copies} editer={documentDe(jeton)} />}
         {vue === 'agenda' && x.agenda && <Abonner r={r} g={g} vert ouvrir={ouvrir} />}
       </Panneau>}
       {dit && <p role="status" className="pe-dit" key={dit}>{dit}</p>}

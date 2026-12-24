@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, LoaderCircle } from 'lucide-react'
 import { autreCote, type Cote, type Garde } from '../lib/garde'
 import { direCode } from '../lib/codeAcces'
-import { aConfirmer, aRepondre, enReponseA, type Demande, type Deux, type FicheEnfant, type Historique } from '../lib/deuxMaisons'
+import { aConfirmer, aRepondre, enReponseA, type Demande, type Deux, type FicheEnfant, type Historique, type Piece } from '../lib/deuxMaisons'
 import { direProposition } from '../lib/deuxMots'
 import { COLORS } from '../lib/data'
 import { success, tap, warn } from '../lib/haptic'
@@ -32,6 +32,10 @@ export type Regard = {
   prevenir?: (texte: string) => void
   /** tout l'historique, depuis le début (null : la base ne sait pas encore le donner) */
   historique: () => Promise<Historique | null>
+  /** un document à télécharger, avec sa référence (null : la base ne sait pas encore) */
+  document: (du: string | null, au: string | null) => Promise<Piece | null>
+  /** mon prénom dans l'appli */
+  monPrenom?: string
 }
 export const lautre = (r: Pick<Regard, 'x'>): Cote => autreCote(r.x.cote)
 export const chez = (r: Pick<Regard, 'x'>, c: Cote) => (c === r.x.cote ? 'chez toi' : `chez ${r.x.autre}`)

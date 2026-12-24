@@ -1,6 +1,6 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
-import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, KeyRound, LayoutGrid, LocateFixed, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LocateFixed, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -41,7 +41,7 @@ import { dateVersion, etatMaj, mettreAJour, VERSION_APPLI } from '../lib/majDist
 import Onboarding from './Onboarding'
 import { LettresCode, useCopie } from '../components/copie'
 import { estGrand, nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
-import { DeuxPage, direDeux, direSoir } from '../components/deuxMaisons'
+import { DeuxPage, direDeux, direSoir, HistoriquesDeux, useCopiesDeux } from '../components/deuxMaisons'
 import { useDeux } from '../lib/useDeux'
 import { demanderPartage, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
@@ -156,6 +156,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   // un enfant qui a une autre maison (Elisa, 24 déc.) : seulement si la base sait relier
   const deux = useDeux()
   const [deuxId, setDeux] = useState<string | null>(null)
+  const copiesDeux = useCopiesDeux(), [historiques, setHistoriques] = useState(false)
   // (un autre parent de la maison garde le planning de cet enfant pour lui : rien ne s'affiche)
   const relierPossible = (m: Member) => deux.possible && !estGrand(m) && !deux.caches.includes(m.id)
   const [recherche, setRecherche] = useState('')
@@ -402,6 +403,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         <GroupeReglages titre="Sécurité et confidentialité">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
           <Row icon={<LocateFixed size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Partage de position" value={jePartage ? 'Activé' : 'Désactivé'} onClick={() => demanderPartage()} />
+          {copiesDeux.copies.length > 0 && <Row icon={<History size={17} strokeWidth={2.4} />} tint="#4F9A73" label={copiesDeux.copies.length > 1 ? 'Historiques de garde' : 'Historique de garde'} hint="D’un planning partagé supprimé" onClick={() => setHistoriques(true)} />}
           <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité" onClick={() => setSheet('confidentialite')} last />
         </GroupeReglages>
         <GroupeReglages titre="Apparence et accessibilité">
@@ -476,6 +478,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         </Sheet>
       )}
       {deuxId && <DeuxPage enfant={deuxId} onClose={() => setDeux(null)} />}
+      {historiques && <HistoriquesDeux {...copiesDeux} onClose={() => setHistoriques(false)} />}
       {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet === 'numero' && <MonNumeroSheet onClose={() => setSheet(null)} />}

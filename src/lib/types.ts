@@ -3,7 +3,7 @@ import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLi
 import type { CoursLu, CoursNouveau, DonneesCours, ExceptionCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { CategoriePerso } from './categoriesTaches'
-import type { ActionDeux, ApercuDeux, Deux, Historique } from './deuxMaisons'
+import type { ActionDeux, ApercuDeux, Deux, CopieDeux, Historique, Piece } from './deuxMaisons'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
@@ -571,6 +571,11 @@ export interface Backend {
   deuxAgir(id: string, familyId: string, action: ActionDeux, x?: Record<string, unknown>): Promise<void>
   /** Toutes les demandes et les accès, depuis le début (null : la base ne sait pas encore les donner). */
   deuxHistorique(id: string): Promise<Historique | null>
+  /** Un document à télécharger, avec sa référence ; sans dates : depuis le début (null : la base ne sait pas encore le faire). */
+  deuxDocument(id: string, du: string | null, au: string | null): Promise<Piece | null>
+  /** Mes copies d'historique, quand un planning partagé a été supprimé. */
+  deuxCopies(): Promise<CopieDeux[]>
+  effacerCopieDeux(id: string): Promise<void>
   /** Ce qu'ouvre un lien reçu, puis, pour chaque enfant, qui il est chez moi (null : il arrive). L'autre confirme ensuite. */
   deuxApercu(jeton: string): Promise<ApercuDeux | null>
   deuxRejoindre(jeton: string, familyId: string, enfants: Record<string, string | null>): Promise<string>

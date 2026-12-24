@@ -4,7 +4,7 @@ import { PUBLIC_URL, SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { Cote, Echange, Garde, Rythme, Vacance } from './garde'
 
 export type FicheEnfant = { prenom: string; avatar: string; color: string }
-export type Demande = { id: string; par: Cote; etat: 'attend' | 'oui' | 'non' | 'annule'; created_at: string; repondu_at: string | null; /** l'autre parent l'a eue sous les yeux (absent : la base ne le sait pas encore) */ vu_at?: string | null } & ({ genre: 'rythme'; contenu: Rythme & { zone?: string } } | { genre: 'echange'; contenu: Echange })
+export type Demande = { id: string; par: Cote; etat: 'attend' | 'oui' | 'non' | 'annule'; created_at: string; repondu_at: string | null; /** l'autre parent l'a eue sous les yeux (absent : la base ne le sait pas encore) */ vu_at?: string | null; /** ce que chacun a voulu expliquer, gardé mot pour mot (celui qui propose, puis celui qui répond) */ motif?: string | null; motif_reponse?: string | null } & ({ genre: 'rythme'; contenu: Rythme & { zone?: string } } | { genre: 'echange'; contenu: Echange })
 export type AppareilLien = { id: string; etat: 'attend' | 'oui' | 'non'; cree: string; vu: string; nidoo: boolean; /** tant qu'il attend : les trois chiffres affichés aussi sur son téléphone */ code?: string | null }
 export type Deux = {
   id: string
@@ -17,6 +17,8 @@ export type Deux = {
   /** dans la maison d'où l'on regarde : le parent uniquement (par défaut), ou toute la maison (absent : la base ne le sait
    *  pas encore, le planning reste privé) */
   partage?: 'prive' | 'maison'
+  /** la base garde les motifs, et donne à chaque document une référence qu'on peut vérifier (absent : pas encore) */
+  piece?: boolean
   cree: string
   /** l'enfant, dans la maison d'où l'on regarde */
   enfant: string | null
@@ -42,12 +44,29 @@ export type Deux = {
 export type Acces = { quoi: 'autorise' | 'retire' | 'lien'; quand: string }
 /** Tout ce qui s'est passé pour un enfant, depuis le début (l'écran n'en garde que les dernières demandes). */
 export type Historique = { demandes: Demande[]; acces: Acces[] }
+/** Ce qu'un document contient : écrit par la base au moment du téléchargement, et relu tel quel par la page de vérification.
+ *  Les prénoms et les noms que le parent ajoute n'y sont pas : ils restent dans son fichier. */
+export type Numerotee = Demande & { n: number }
+export type Piece = {
+  /** la référence du document, et qui l'a téléchargé (absents : la base ne les donne pas encore) */
+  ref?: string; par?: Cote
+  prenom: string; a: string; b: string
+  cree: string; du: string | null; au: string | null; quand: string
+  rythme: (Rythme & { zone?: string }) | null
+  /** combien de demandes en tout, même hors de la période */
+  total: number
+  /** la proposition acceptée qui fait le planning d'aujourd'hui, la toute première, et celle d'avant la période */
+  actuel: Numerotee | null; initial: Numerotee | null; avant: Numerotee | null
+  demandes: Numerotee[]; acces: Acces[]
+}
+/** L'historique gardé quand l'autre parent (ou moi) a supprimé le planning partagé. */
+export type CopieDeux = { id: string; fini: string; cote: Cote; prenom: string; moi: string; autre: string; piece: Piece }
 export type EnfantDuLien = FicheEnfant & { id: string }
 export type ApercuDeux = { enfants: EnfantDuLien[]; de: string; moi: string; ma_maison: boolean; deja: boolean }
 export type ActionDeux = 'proposer' | 'repondre' | 'vacances' | 'couper' | 'changer' | 'fermer' | 'confirmer' | 'vu' | 'montrer'
 /** Ce que voit la page du lien : fermé, pas encore ouvert par cet appareil, en attente, refusé, ou tout. */
 type Court = { enfants: EnfantDuLien[]; autre: string; moi: string }
-export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau' } & Court) | ({ etat: 'attend' } & Court) | ({ etat: 'non' } & Court) | { etat: 'oui'; autre: string; moi: string; enfants: Deux[]; historique?: Historique }
+export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau' } & Court) | ({ etat: 'attend' } & Court) | ({ etat: 'non' } & Court) | { etat: 'oui'; autre: string; moi: string; enfants: Deux[]; historique?: Historique; document?: Piece | null; copies?: CopieDeux[] } | { etat: 'fini'; copies: CopieDeux[]; document?: Piece | null }
 
 /** Le planning de garde est privé (Elisa, 24 déc. : « personne d'autre ne le voit… à part si on le rend public ») : ni Papy, ni
  *  ceux qui arriveront dans la maison ne voient qu'il existe, sauf si le parent l'a montré à toute la maison. */
@@ -70,15 +89,7 @@ export function compterDeux(liste: Deux[]): number {
   }
   return vues.size
 }
-/** L'historique : tout, sauf ce qui a été retiré avant que l'autre l'ait vu (Elisa, 24 déc.). */
-export const aGarder = (l: Demande[]) => l.filter((d) => d.etat !== 'annule' || !!d.vu_at)
-
-/** Deux gestes faits d'un coup : « proposer autre chose » répond à la demande et en crée une, à la même heure. */
-const memeInstant = (a: string | null, b: string) => !!a && Math.abs(Date.parse(a) - Date.parse(b)) < 3000
-/** La demande qui a remplacé celle-ci : une autre date proposée par l'autre, ou la mienne que j'ai changée. */
-export const remplaceePar = (l: Demande[], d: Demande) => (d.etat === 'non' || d.etat === 'annule' ? l.find((z) => z.id !== d.id && z.genre === d.genre && memeInstant(d.repondu_at, z.created_at) && (z.par === d.par) === (d.etat === 'annule')) : undefined)
-/** Celle à laquelle celle-ci répond. */
-export const enReponseA = (l: Demande[], d: Demande) => l.find((z) => z.etat === 'non' && remplaceePar(l, z)?.id === d.id)
+export { aGarder, enReponseA, remplaceePar } from './deuxDemandes'
 
 // ───── Les adresses ─────
 /** Le jeton est après le # : il ne part jamais au site qui héberge la page. */
@@ -90,6 +101,8 @@ export function jetonDuLien(t: string): string | null {
   const m = /(?:^|[^0-9a-f])([0-9a-f]{64})(?![0-9a-f])/.exec(t)
   return m ? m[1] : null
 }
+/** Là où l'on vérifie un document : la référence est après le #. */
+export const lienVerifier = (ref: string, base = BASE) => `${base}verifier.html#${ref}`
 export const adresseAgenda = (agenda: string) => `${SUPABASE_URL || 'https://demo.nidoo'}/functions/v1/agenda-enfant?a=${agenda}`
 export const adresseIphone = (agenda: string) => adresseAgenda(agenda).replace(/^https:/, 'webcal:')
 export const adresseGoogle = (agenda: string) => `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(adresseIphone(agenda))}`
@@ -114,6 +127,13 @@ export const persoDe = (nom: string) => (/^(papa|papounet|p[eè]re|papi|tonton)/
 
 // ───── La page de l'autre parent : ni compte ni appli, un appel direct à la base ─────
 export class LienCoupe extends Error {}
+/** Un document retrouvé par sa référence (page de vérification) ; null : inconnu, ou trop ancien. */
+export async function verifierDocument(ref: string): Promise<Piece | null> {
+  if (!SUPABASE_URL) return (await import('./deuxDemo')).demoVerifier(ref)
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verifier_document`, { method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ p_ref: ref }) })
+  if (!r.ok) throw new Error('reseau')
+  return (await r.json()) as Piece | null
+}
 export async function appelerPage(jeton: string, cle: string, action = 'voir', x: Record<string, unknown> = {}): Promise<VuePage> {
   if (!SUPABASE_URL) return (await import('./deuxDemo')).pageDemo(jeton, cle, action, x)
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/page_enfant`, {

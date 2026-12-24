@@ -11,7 +11,9 @@ export const POLICES = [
 
 /** Ce que les polices du PDF savent écrire ; le reste garde sa lettre de base (« Phở » s'écrit « Pho ») ou s'en va
  *  (un emoji dans le nom d'une recette ajoutée). Les apostrophes deviennent les vraies. */
-const ECRIT = /[\u0020-\u007E\u00A0-\u00FF\u0131\u0152\u0153\u2013\u2014\u2018-\u201D\u2022\u2026\u20AC]/
+const ECRIT = /[\u0020-\u007E\u00A0-\u00FF\u0131\u0152\u0153\u2013\u2014\u2018-\u201D\u2022\u2026\u20AC]|(?![\u0108\u0109\u0114\u0115\u011C\u011D\u0124\u0125\u012C\u012D\u0134\u0135\u0138\u013F\u0140\u0149\u014E\u014F\u015C\u015D\u0162\u0163\u0166\u0167\u017F])[\u0100-\u017F\u0218-\u021B]/
+/** Tout ce texte s'écrit-il avec les polices du PDF ? (les noms turcs, polonais, tchèques, roumains : oui ; un emoji : non) */
+export const ecritDansLePdf = (t: string) => [...t.normalize('NFC')].every((c) => /\s/.test(c) || ECRIT.test(c))
 export const propre = (t: string) =>
   [...t.normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
     .map((c) => (ECRIT.test(c) ? c : [...c.normalize('NFD')].filter((x) => ECRIT.test(x)).join('')))
