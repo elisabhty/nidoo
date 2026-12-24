@@ -10,7 +10,7 @@ import { Abonner, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, R
 import { Histoire } from '../components/deuxHistoire'
 import { appelerPage, aRepondre, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type Deux, type VuePage } from '../lib/deuxMaisons'
 import { elideDe } from '../lib/elision'
-import { direRythme, jourDe } from '../lib/garde'
+import { direHeure, direRythme, jourDe } from '../lib/garde'
 import { partagerTexte } from '../lib/share'
 
 const MAISONS: [string, string] = ['autre-maison', 'maison-maison']
@@ -118,7 +118,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
   const d = dire(x, maintenant)
   // le tout premier rythme : on y répond d'abord, la page de tous les jours vient après
   const premier = !g && attendue?.genre === 'rythme'
-  const heure = lu ? `${lu.getHours()} h ${String(lu.getMinutes()).padStart(2, '0')}` : ''
+  const heure = lu ? direHeure(`${String(lu.getHours()).padStart(2, '0')}:${String(lu.getMinutes()).padStart(2, '0')}`).replace(/ /g, '\u00a0') : ''
   return (
     <Cadre>
       <main className="pe-jour">

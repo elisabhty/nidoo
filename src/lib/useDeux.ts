@@ -21,6 +21,11 @@ const poser = (k: string, e: Etat) => {
 const vacancesVues = new Set<string>()
 const lectures = new Map<string, { t: number; p: Promise<void> }>()
 
+/** Papa vient de répondre à une invitation depuis son Nidoo : tant que l'autre n'a pas confirmé, on va voir souvent. */
+const cleAttente = (k: string) => `${k}.attend`
+export const attendreDeux = (family: string, moi: string) => { try { sessionStorage.setItem(cleAttente(cle(family, moi)), String(Date.now())) } catch { /* privé */ } }
+const enAttenteDeux = (k: string) => { try { const t = Number(sessionStorage.getItem(cleAttente(k)) ?? 0); return t > 0 && Date.now() - t < 864e5 } catch { return false } }
+
 export function useDeux(souvent = false) {
   const { state, api, reload } = useHome()
   const k = cle(state.family.id, state.me.id), fid = state.family.id
@@ -36,6 +41,7 @@ export function useDeux(souvent = false) {
       const l = await api.deuxMaisons(fid)
       const avant = etats.get(k)?.liste ?? []
       poser(k, { liste: l ?? [], possible: l !== null })
+      if (l?.some((x) => x.cote === 'b' && !avant.some((z) => z.id === x.id))) try { sessionStorage.removeItem(cleAttente(k)) } catch { /* privé */ }
       // l'enfant arrivé dans ma maison (l'autre parent vient de confirmer), ou sa fiche changée en face
       if (l?.some((x) => { const y = avant.find((z) => z.id === x.id); return (!y && x.cote === 'b') || (y && JSON.stringify(y.fiche) !== JSON.stringify(x.fiche)) })) void reload().catch(() => undefined)
       // les vacances de sa zone, une fois par ouverture : celui qui décide les met à jour pour les deux
@@ -55,8 +61,9 @@ export function useDeux(souvent = false) {
   }, [api, fid, k, reload])
   // l'accueil, la maison et la page lisent la même chose : une seule demande pour tous
   const relire = useCallback((tout_de_suite = false) => {
-    const d = lectures.get(k)
-    if (d && !tout_de_suite && Date.now() - d.t < 4000) return d.p
+    // (un âge négatif : l'heure du téléphone a reculé, on relit)
+    const d = lectures.get(k), age = d ? Date.now() - d.t : -1
+    if (d && !tout_de_suite && age >= 0 && age < 4000) return d.p
     const p = lire()
     lectures.set(k, { t: Date.now(), p })
     return p
@@ -65,8 +72,9 @@ export function useDeux(souvent = false) {
     void relire()
     const retour = () => { if (document.visibilityState === 'visible') void relire() }
     document.addEventListener('visibilitychange', retour)
-    // personne de relié : rien à surveiller
-    const t = window.setInterval(() => { if (souvent || etats.get(k)?.liste.length) retour() }, souvent ? 12000 : 90000)
+    // personne de relié : rien à surveiller, sauf si une confirmation est attendue
+    let n = 0
+    const t = window.setInterval(() => { n++; if (souvent || enAttenteDeux(k) || (n % 6 === 0 && etats.get(k)?.liste.length)) retour() }, souvent ? 12000 : 15000)
     return () => { document.removeEventListener('visibilitychange', retour); window.clearInterval(t) }
   }, [k, relire, souvent])
   const agir = useCallback(async (id: string, action: ActionDeux, x: Record<string, unknown> = {}) => {

@@ -109,6 +109,14 @@ test('le calendrier officiel : les dates de Paris, sans les lignes des enseignan
   assert.equal(v.length, 1)
   assert.equal(v[0].nom, 'Vacances de Noël')
 })
+test('vacances : les saisons sans majuscule, les fêtes avec', () => {
+  const nom = (description) => lireVacances([{ description, start_date: '2027-02-05T23:00:00+00:00', end_date: '2027-02-21T23:00:00+00:00', population: '-' }])[0].nom
+  assert.equal(nom("Vacances d'Hiver"), "Vacances d'hiver")
+  assert.equal(nom("Vacances d'Été"), "Vacances d'été")
+  assert.equal(nom('Vacances de Printemps'), 'Vacances de printemps')
+  assert.equal(nom('Vacances de Noël'), 'Vacances de Noël')
+  assert.equal(nom('Vacances de la Toussaint'), 'Vacances de la Toussaint')
+})
 test('les vacances commencent le samedi et finissent à la reprise (heure de Paris)', () => {
   const [v] = lireVacances([{ description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: '-' }])
   assert.deepEqual(v, { nom: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04' })

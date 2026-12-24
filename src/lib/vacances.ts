@@ -34,7 +34,8 @@ export function lireVacances(records: { description?: string; start_date?: strin
     if (!r.start_date || !r.end_date || r.population === 'Enseignants') continue
     const debut = jourDeParis(r.start_date)
     const fin = jourDeParis(r.end_date)
-    const nom = (r.description ?? 'Vacances').trim()
+    // les saisons s'écrivent sans majuscule : « Vacances d'hiver »
+    const nom = (r.description ?? 'Vacances').trim().replace(/Hiver|Printemps|Été|Ete|Automne/g, (m) => m.toLowerCase().replace('ete', 'été'))
     // un « pont » ou une fin d'année sans date de reprise : on garde quand même (fin = début + 1 jour au moins)
     if (fin <= debut || res.some((v) => v.debut === debut && v.nom === nom)) continue
     res.push({ nom, debut, fin })
