@@ -128,7 +128,7 @@ test('les mots de « Deux maisons » : il, elle, un bébé, plusieurs enfants, l
   assert.equal(net(M.direQuand({ jour: '2027-02-13', heure: '10:00' }, '2027-02-02')), 'samedi 13 février à 10 h'); assert.equal(net(M.direQuand({ jour: '2027-02-03', heure: '18:00' }, '2027-02-02')), 'demain à 18 h')
 })
 test('la phrase donnée en exemple est comprise', () => {
-  const l = G.lirePhrase('Noé passe une semaine chez chacun de nous et change de maison le vendredi à 18 h, à l’école.', 'Papa')
+  const l = G.lirePhrase('Noé est une semaine chez moi, une semaine chez son papa, à partir du vendredi 18 h, après l’école.', 'Papa')
   assert.equal(l.heure, '18:00'); assert.equal(l.heureSupposee, undefined); assert.equal(l.modele, 'semaine'); assert.equal(l.jour, 4); assert.equal(l.lieu, 'ecole'); assert.equal(l.ceSoir, undefined)
 })
 
