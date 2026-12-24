@@ -209,7 +209,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
       cartes.push({
         k: 'perso',
         titre: 'Peaufine ton personnage',
-        texte: 'Cheveux, tenue, lunettes : qu’il te ressemble vraiment.',
+        texte: 'Cheveux, tenue, lunettes : c’est toi qui choisis.',
         visuel: <Avatar m={me} size={40} />,
         cta: { label: 'Personnaliser', go: () => (ranger('perso'), onAction({ k: 'perso' })) },
         plusTard: () => ranger('perso'),
