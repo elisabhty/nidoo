@@ -10,7 +10,7 @@ import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, 
 import { Histoire } from '../components/deuxHistoire'
 import { codeAcces } from '../lib/codeAcces'
 import { appelerPage, aRepondre, direErreur, enAttente, enReponseA, gardeDe, jetonDuLien, nomsDe, persoDe, type Deux, type VuePage } from '../lib/deuxMaisons'
-import { messageCode } from '../lib/deuxMots'
+import { messageCode, sujet, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { direHeure, direRythme, jourDe } from '../lib/garde'
 import { partagerTexte } from '../lib/share'
@@ -63,7 +63,7 @@ function Lien({ jeton }: { jeton: string }) {
 
   if (!vue) return horsLigne ? <Message titre="Pas de connexion" bas={<Bouton vert onClick={relire}><RefreshCw size={18} strokeWidth={2.4} />Réessayer</Bouton>}>La page s’ouvrira dès que tu auras du réseau.</Message> : <Cadre logo={false}><div className="pe-charge" role="status" aria-label="La page s’ouvre"><i /><i /><i /></div></Cadre>
   if (vue.etat === 'ferme') return <Message titre="Ce planning n’est plus accessible avec ce lien">Si besoin, demande une nouvelle invitation.</Message>
-  const a = vue.autre, fiches = vue.etat === 'oui' ? vue.enfants.map((e) => e.fiche) : vue.enfants, p = nomsDe(fiches), premier = fiches[0]
+  const a = vue.autre, fiches = vue.etat === 'oui' ? vue.enfants.map((e) => e.fiche) : vue.enfants, p = nomsDe(fiches), premier = fiches[0], pron = fiches.length > 1 ? Sujet(fiches).toLowerCase() : premier && sujet(premier)
   if (!premier) return <Message titre="Ce planning n’est plus accessible avec ce lien">Si besoin, demande une nouvelle invitation.</Message>
   if (vue.etat === 'non') return <Message titre="Accès non accordé">Ce lien ne permet pas de consulter le planning. Tu peux fermer cette page.</Message>
   if (quelquun && vue.etat !== 'oui') return <Message titre="Tu as reçu ce lien par erreur ?" bas={<Bouton vert genre="doux" onClick={() => setQuelquun(false)}>Revenir à l’invitation</Bouton>}>Tu peux fermer cette page. Le planning reste masqué.</Message>
@@ -72,7 +72,7 @@ function Lien({ jeton }: { jeton: string }) {
       <main className="pe-arrivee">
         <div className="pe-paysage"><Paysage fiche={premier} maisons={[MAISONS[1], MAISONS[0]]} h={250} /></div>
         <h1>{a} t’invite à partager le planning {elideDe(p)}</h1>
-        <p>Retrouve {fiches.length > 1 ? 'leurs' : 'ses'} jours de présence, {fiches.length > 1 ? 'leurs' : 'ses'} prochaines arrivées et {fiches.length > 1 ? 'leurs' : 'ses'} départs. {a} devra d’abord confirmer ton accès.</p>
+        <p>Tu verras quand {p} {fiches.length > 1 ? 'sont' : 'est'} chez toi, quand {pron} {fiches.length > 1 ? 'arrivent' : 'arrive'} et quand {pron} {fiches.length > 1 ? 'repartent' : 'repart'}. {a} doit valider ton accès pour que tu puisses le voir.</p>
         <div className="pe-bas">
           <Bouton vert onClick={() => appelerPage(jeton, cleAppareil, 'moi').then(recevoir, () => setHorsLigne(true))}>Continuer sans installer Nidoo</Bouton>
           <Bouton vert genre="doux" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>Ouvrir dans Nidoo</Bouton>
@@ -91,7 +91,7 @@ function Lien({ jeton }: { jeton: string }) {
         <span className="pe-attend"><TeteDe m={persoDe(a)} maison={MAISONS[1]} size={88} ring /></span>
         <h1>En attente de confirmation</h1>
         <Code code={code} titre="Ton code" className="mt-4 w-full max-w-[320px]" />
-        <p>Donne-le à {a} : c’est ce qui prouve que c’est bien toi. Dès que ton accès est autorisé, le planning {elideDe(p)} s’affichera ici.</p>
+        <p>Communique ce code à {a} pour valider ton accès. Le planning {elideDe(p)} s’affichera ensuite ici.</p>
         <div className="pe-bas"><Bouton vert onClick={() => partagerTexte(messageCode(p, code, elideDe))}><Share size={18} strokeWidth={2.4} />Envoyer mon code à {a}</Bouton><Bouton genre="texte" onClick={() => setQuelquun(true)}>Ce lien ne m’est pas destiné</Bouton></div>
       </main>
     </Cadre>
