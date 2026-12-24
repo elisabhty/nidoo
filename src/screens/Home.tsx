@@ -124,7 +124,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   // un bébé dans la maison : ses nuits, à deux (Elisa, 9 déc.)
   const bebes = members.filter(estBebe)
   const loin = useLoin()
-  useEnfantRecu((r) => setSheet('jeton' in r ? { k: 'enfantRecu', jeton: r.jeton } : { k: 'deux', enfant: r.enfant }))
+  useEnfantRecu((r) => setSheet('jeton' in r ? { k: 'enfantRecu', jeton: r.jeton } : { k: 'deux', enfant: r.enfant }), active)
   const inviter = async () => {
     tap()
     // un code expiré se remplace tout seul avant le partage ; sinon (pas responsable, pas de réseau) : la page Famille

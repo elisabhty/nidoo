@@ -4,10 +4,10 @@ import { rythmeValable, type Cote, type Echange, type Rythme, type Vacance } fro
 import { cleNidoo, codeAcces } from './codeAcces'
 import type { ActionDeux, ApercuDeux, AppareilLien, Demande, Deux, FicheEnfant, VuePage } from './deuxMaisons'
 
-type App = AppareilLien & { cle: string; family?: string; enfants?: Record<string, string | null> }
+type App = AppareilLien & { cle: string; family?: string; parent?: string; enfants?: Record<string, string | null> }
 type Enfant = { id: string; cree: string; a: string; b: string | null; fiche: FicheEnfant; rythme: Rythme | null; vacances: Vacance[]; agenda_a: string; agenda_b: string; demandes: Demande[] }
 /** Deux parents, leur lien, et tous les enfants qu'ils ont ensemble. */
-type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[] }
+type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[] }
 const CLE = 'nidoo.demo.deux'
 const lire = (): Lien[] => { try { const l = JSON.parse(localStorage.getItem(CLE) ?? '[]') as Lien[]; return Array.isArray(l) ? l.filter((x) => Array.isArray(x.enfants)) : [] } catch { return [] } }
 const ecrire = (l: Lien[]) => localStorage.setItem(CLE, JSON.stringify(l.filter((x) => x.enfants.length)))
@@ -17,12 +17,12 @@ const dit = () => new Date().toISOString()
 const dans7 = () => new Date(Date.now() + 7 * 864e5).toISOString()
 const jet = (m: string): never => { throw new Error(m) }
 
-const etat = (l: Lien, e: Enfant, cote: Cote): Deux => ({
-  id: e.id, lien: l.id, cote, decide: true, cree: e.cree, enfant: cote === 'a' ? e.a : e.b, moi: cote === 'a' ? l.a_nom : l.b_nom, autre: cote === 'a' ? l.b_nom : l.a_nom,
+const etat = (l: Lien, e: Enfant, cote: Cote, decide = true): Deux => ({
+  id: e.id, lien: l.id, cote, decide, cree: e.cree, enfant: cote === 'a' ? e.a : e.b, moi: cote === 'a' ? l.a_nom : l.b_nom, autre: cote === 'a' ? l.b_nom : l.a_nom,
   fiche: e.fiche, rythme: e.rythme, vacances: e.vacances,
   echanges: e.demandes.filter((d) => d.genre === 'echange' && d.etat === 'oui').sort((x, y) => (x.repondu_at ?? '').localeCompare(y.repondu_at ?? '')).map((d) => d.contenu as Echange),
-  relie: !!l.b_family || l.appareils.some((a) => a.etat === 'oui'), demandes: [...e.demandes].reverse(), agenda: cote === 'a' ? e.agenda_a : e.agenda_b,
-  ...(cote === 'a' ? { jeton: l.jeton, jeton_fin: l.jeton_fin, maison: !!e.b, appareils: l.appareils.map(({ cle, family: _f, enfants: _e, ...a }) => ({ ...a, code: a.etat === 'attend' && l.jeton ? codeAcces(cle, l.jeton) : null })) } : {}),
+  relie: !!l.b_family || l.appareils.some((a) => a.etat === 'oui'), demandes: decide ? [...e.demandes].reverse() : [], agenda: !decide ? null : cote === 'a' ? e.agenda_a : e.agenda_b,
+  ...(cote === 'a' && decide ? { jeton: l.jeton, jeton_fin: l.jeton_fin, maison: !!e.b, appareils: l.appareils.map(({ cle, family: _f, parent: _p, enfants: _e, ...a }) => ({ ...a, code: a.etat === 'attend' && l.jeton ? codeAcces(cle, l.jeton) : null })) } : {}),
 })
 function proposer(e: Enfant, par: Cote, genre: Demande['genre'], contenu: unknown) {
   if (genre === 'rythme' ? !rythmeValable(contenu) : !(contenu as Echange)?.prend) jet('CONTENU')
@@ -38,17 +38,17 @@ function repondre(e: Enfant, par: Cote, demande: string, oui: boolean) {
   d.repondu_at = dit()
   if (d.etat === 'oui' && d.genre === 'rythme') e.rythme = d.contenu
 }
-export const demoListe = (family: string, fiche: (enfant: string) => FicheEnfant | null): Deux[] => {
+export const demoListe = (family: string, fiche: (enfant: string) => FicheEnfant | null, moi?: string): Deux[] => {
   const tous = lire()
   for (const l of tous) for (const e of l.enfants) { const f = l.a_family === family ? fiche(e.a) : l.b_family === family && e.b ? fiche(e.b) : null; if (f) e.fiche = f }
   if (tous.length) ecrire(tous)
-  return tous.flatMap((l) => (l.a_family === family || l.b_family === family ? l.enfants.filter((e) => l.a_family === family || e.b).map((e) => etat(l, e, l.a_family === family ? 'a' : 'b')) : []))
+  return tous.flatMap((l) => (l.a_family === family || l.b_family === family ? l.enfants.filter((e) => l.a_family === family || e.b).map((e) => { const a = l.a_family === family, parent = a ? l.a_parent : l.b_parent; return etat(l, e, a ? 'a' : 'b', !parent || !moi || parent === moi) }) : []))
 }
-export function demoRelier(family: string, enfant: string, fiche: FicheEnfant, moi: string, autre: string, lien: string | undefined, ajouter: (family: string, f: FicheEnfant) => string): string {
+export function demoRelier(family: string, enfant: string, fiche: FicheEnfant, moi: string, autre: string, lien: string | undefined, ajouter: (family: string, f: FicheEnfant) => string, parent?: string): string {
   const tous = lire()
   if (tous.some((l) => l.enfants.some((e) => e.a === enfant || e.b === enfant))) jet('DEJA')
   let l = tous.find((x) => x.id === lien)
-  if (!l) { l = { id: id(), a_family: family, b_family: null, a_nom: moi, b_nom: autre, jeton: jeton(), jeton_fin: dans7(), appareils: [], enfants: [] }; tous.push(l) }
+  if (!l) { l = { id: id(), a_family: family, b_family: null, a_nom: moi, b_nom: autre, a_parent: parent, jeton: jeton(), jeton_fin: dans7(), appareils: [], enfants: [] }; tous.push(l) }
   const b = l.b_family === family
   const e: Enfant = { id: id(), cree: dit(), a: b ? ajouter(l.a_family, fiche) : enfant, b: b ? enfant : l.b_family ? ajouter(l.b_family, fiche) : null, fiche, rythme: null, vacances: [], agenda_a: jeton(), agenda_b: jeton(), demandes: [] }
   l.enfants.push(e)
@@ -67,7 +67,7 @@ export function demoAgir(enfant: string, family: string, action: ActionDeux, x: 
   else if (action === 'confirmer') {
     const a = l.appareils.find((y) => y.id === x.appareil) ?? jet('INCONNUE')
     a.etat = x.oui ? 'oui' : 'non'
-    if (x.oui && a.family) { l.b_family = a.family; for (const y of l.enfants) y.b = a.enfants?.[y.id] || ajouter(a.family, y.fiche) }
+    if (x.oui && a.family) { l.b_family = a.family; l.b_parent = a.parent; for (const y of l.enfants) y.b = a.enfants?.[y.id] || ajouter(a.family, y.fiche) }
     if (x.oui) l.jeton_fin = null
   }
   ecrire(tous)
@@ -82,7 +82,7 @@ export function demoRejoindre(j: string, family: string, moi: string, enfants: R
   // refusé : il le reste, même s'il redemande
   if (l.appareils.some((a) => a.cle === cleNidoo(moi) && a.etat === 'non')) return 'non'
   l.appareils = l.appareils.filter((a) => a.cle !== cleNidoo(moi))
-  l.appareils.push({ id: id(), cle: cleNidoo(moi), etat: 'attend', cree: dit(), vu: dit(), nidoo: true, family, enfants })
+  l.appareils.push({ id: id(), cle: cleNidoo(moi), etat: 'attend', cree: dit(), vu: dit(), nidoo: true, family, parent: moi, enfants })
   ecrire(tous)
   return 'attend'
 }

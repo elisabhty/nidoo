@@ -1,7 +1,7 @@
 // Le lien d'un enfant, reçu de son autre parent, quand on a (ou qu'on crée) sa maison Nidoo : « nidoo://ouvrir/enfant/JETON »
 // ouvre l'appli iPhone, « #enfant=JETON » le site. Il attend ici, même le temps de créer sa maison, que l'accueil l'ouvre.
-import { useEffect, useRef } from 'react'
-import { jetonDuLien, jetonValable } from './deuxMaisons'
+import { useEffect, useRef, useState } from 'react'
+import { appelerPage, jetonDuLien, jetonValable, nomsDe, type FicheEnfant } from './deuxMaisons'
 
 const CLE = 'nidoo.enfant-recu'
 export type EnfantRecu = { jeton: string } | { enfant: string }
@@ -33,18 +33,39 @@ export function oublierEnfant() {
   enAttente = null
   try { localStorage.removeItem(CLE) } catch { /* rien */ }
 }
-export function useEnfantRecu(f: (r: EnfantRecu) => void) {
+/** `actif` : l'accueil se voit. Pendant les questions de départ ou la porte, l'invitation patiente (Elisa, 24 déc. : elle
+ *  s'ouvrait par-dessus) ; un court instant laisse aussi la maison apparaître d'abord. */
+export function useEnfantRecu(f: (r: EnfantRecu) => void, actif = true) {
   const actuelle = useRef(f)
   actuelle.current = f
   useEffect(() => {
+    if (!actif) return
     const prendre = () => {
       const j = garde(), r = enAttente ?? (j ? { jeton: j } : null)
       if (!r) return
       enAttente = null
       actuelle.current(r)
     }
-    prendre()
-    ecoutes.add(prendre)
-    return () => void ecoutes.delete(prendre)
+    const t = window.setTimeout(() => { prendre(); ecoutes.add(prendre) }, 350)
+    return () => { window.clearTimeout(t); ecoutes.delete(prendre) }
+  }, [actif])
+}
+/** Pas encore de maison : de qui vient le lien qui attend, et pour quels enfants, pour que l'arrivée le dise. Une simple
+ *  lecture, avec un secret jetable : elle n'inscrit aucun appareil et ne prévient personne. */
+export type InvitationEnfant = { de: string; noms: string; fiche: FicheEnfant }
+export function useInvitationEnfant(): InvitationEnfant | null {
+  const [x, dire] = useState<InvitationEnfant | null>(null)
+  useEffect(() => {
+    let la = true
+    const voir = () => {
+      const j = garde()
+      if (!j) return
+      const secret = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('')
+      void appelerPage(j, secret).then((v) => { if (la) dire(v.etat === 'nouveau' && v.enfants[0] ? { de: v.autre, noms: nomsDe(v.enfants), fiche: v.enfants[0] } : null) }, () => undefined)
+    }
+    voir()
+    ecoutes.add(voir)
+    return () => { la = false; ecoutes.delete(voir) }
   }, [])
+  return x
 }

@@ -189,3 +189,16 @@ test('deux téléphones attendent : le premier reste affiché, dans quelque ordr
   for (const appareils of [[a('b', '17:05'), a('a', '16:40')], [a('a', '16:40'), a('b', '17:05')]]) assert.equal(aConfirmer({ decide: true, appareils }).id, 'a')
   assert.equal(aConfirmer({ decide: true, appareils: [a('b', '17:05'), a('a', '16:40', 'non')] }).id, 'b'); assert.equal(aConfirmer({ decide: false, appareils: [a('a', '16:40')] }), undefined)
 })
+
+test('la démo : seuls les deux parents décident ; un proche de la maison voit le planning, sans lien, ni demandes, ni code', async () => {
+  const garde = new Map(); globalThis.localStorage = { getItem: (k) => garde.get(k) ?? null, setItem: (k, v) => void garde.set(k, String(v)), removeItem: (k) => void garde.delete(k) }
+  try {
+    const { demoRelier, demoListe, demoRejoindre, demoAgir } = await loadTs('src/lib/deuxDemo.ts'), noe = { prenom: 'Noé', avatar: 'x', color: 'rose' }
+    const id = demoRelier('fa', 'noe', noe, 'Maman', 'Papa', undefined, () => 'jamais', 'maman'), vu = (qui) => demoListe('fa', () => noe, qui)[0]
+    const j = vu('maman').jeton; assert.equal(vu('maman').decide, true); assert.equal(demoRejoindre(j, 'fb', 'papa', { [id]: 'noe-b' }), 'attend')
+    assert.match(vu('maman').appareils[0].code, /^[1-9]\d\d$/)
+    const papi = vu('papi'); assert.equal(papi.decide, false); for (const k of ['jeton', 'appareils']) assert.equal(papi[k], undefined, k); assert.deepEqual(papi.demandes, []); assert.equal(papi.agenda, null)
+    demoAgir(id, 'fa', 'confirmer', { appareil: vu('maman').appareils[0].id, oui: true }, () => 'jamais')
+    assert.equal(demoListe('fb', () => noe, 'papa')[0].decide, true); assert.equal(demoListe('fb', () => noe, 'julie')[0].decide, false)
+  } finally { delete globalThis.localStorage }
+})

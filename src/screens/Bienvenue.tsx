@@ -4,6 +4,8 @@ import { Character } from '../components/Character'
 import { Titre } from '../components/parcours'
 import { Avatar } from '../components/ui'
 import { MOODS } from '../lib/data'
+import { elideDe } from '../lib/elision'
+import { useInvitationEnfant } from '../lib/enfantRecu'
 import { confettis, humeurEnVol } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import type { Dernier } from '../lib/dernierCompte'
@@ -94,6 +96,8 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
   /** ce téléphone y habitait, et s'est déconnecté : on l'accueille par son nom */ dernier?: Dernier | null
 }) {
   const film = useRef<HTMLVideoElement>(null)
+  /** l'autre parent d'un enfant l'a envoyé ici : on le lui dit tout de suite (Elisa, 24 déc.) */
+  const invite = useInvitationEnfant()
   const [lecture, lire] = useState(false)
   const [son, entendre] = useState(true)
   const [sonBloque, indiquerBlocage] = useState(false)
@@ -215,6 +219,10 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
           <div className="cinema-slogan"><Slogan key={tour} fixe={calme || indisponible}/></div>
           <img className="cinema-signature" src="./art/accueil/nidoo.svg" alt=""/>
         </div>
+        {invite && <div className="cinema-invite" role="status">
+          <Avatar m={invite.fiche} size={46} ring />
+          <p><b>{invite.de} t’invite à partager le planning {elideDe(invite.noms)}</b>{dernier && dejaCompte ? 'Rentre chez toi : il t’y attend.' : 'Crée ta maison : il t’y attendra.'}</p>
+        </div>}
         {/* le même bouton, au même endroit, que sur toutes les pages qui suivent (components/parcours.css) */}
         {dernier && dejaCompte ? <>
           <button type="button" className="pc-suite cinema-retour" onClick={() => quitter(dejaCompte)}>

@@ -1437,12 +1437,12 @@ export function createLocalBackend(): Backend {
     // Un enfant, deux maisons : les règles de la base, sur l'appareil (deuxDemo.ts).
     async deuxMaisons(fid) {
       const f = db.families[fid]
-      return f ? demoListe(fid, (id) => { const m = f.members.find((x) => x.id === id); return m ? { prenom: m.display_name, avatar: m.avatar, color: m.color } : null }) : []
+      return f ? demoListe(fid, (id) => { const m = f.members.find((x) => x.id === id); return m ? { prenom: m.display_name, avatar: m.avatar, color: m.color } : null }, myId(f)) : []
     },
     async relierEnfant(fid, enfant, moi, autre, lien) {
       const m = fam(fid).members.find((x) => x.id === enfant)
       if (!m || m.user_id) throw new Error('A_UN_COMPTE')
-      return demoRelier(fid, enfant, { prenom: m.display_name, avatar: m.avatar, color: m.color }, moi, autre, lien, arrive)
+      return demoRelier(fid, enfant, { prenom: m.display_name, avatar: m.avatar, color: m.color }, moi, autre, lien, arrive, myId(fam(fid)))
     },
     async deuxAgir(id, fid, action, x = {}) {
       demoAgir(id, fid, action, x, arrive)
