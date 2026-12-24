@@ -571,9 +571,9 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
               <span className="flex items-center gap-2 pr-3.5">
                 {/* une petite attention, pas un appel (Elisa, 21 déc. : « le téléphone, c'est juste pour les contacts
                     d'urgence ; nous, c'est attention ») */}
-                <button onClick={() => (tap(), setAttention(m.id))} aria-label={`Envoyer une attention à ${m.display_name}`} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+                {m.user_id && <button onClick={() => (tap(), setAttention(m.id))} aria-label={`Envoyer une attention à ${m.display_name}`} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
                   <Heart size={17} strokeWidth={2.5} fill="currentColor" aria-hidden="true" />
-                </button>
+                </button>}
                 {p && (
                   <a href={versDe(p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${m.display_name}`} className="presse cible flex h-9 w-9 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
                     <Navigation size={16} strokeWidth={2.6} />
@@ -1997,7 +1997,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
                   </>
                 ) : (
                   <>
-                    {onAttention && (
+                    {onAttention && fiche.m.user_id && (
                       <button onClick={() => (tap(), plein && agrandir(false), onAttention(fiche.m.id))} aria-label={`Envoyer une attention à ${fiche.m.display_name}`} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
                         <Heart size={15} strokeWidth={2.6} fill="currentColor" aria-hidden="true" /> <span className="truncate">Attention</span>
                       </button>

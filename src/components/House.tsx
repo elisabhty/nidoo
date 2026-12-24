@@ -941,7 +941,7 @@ function Jardin({
           ? md ? `Moi : ${md.label}. Changer mon humeur` : 'Partager mon humeur'
           : p.attention
             ? `${p.label} pense à toi. Découvrir son attention`
-            : `${p.label}${at.where === 'fenetre' ? ', à la fenêtre' : at.where === 'porte' ? ', sur le pas de la porte' : ''} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. Lui envoyer un câlin`
+            : `${p.label}${at.where === 'fenetre' ? ', à la fenêtre' : at.where === 'porte' ? ', sur le pas de la porte' : ''} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. ${p.loin ? 'Voir ses deux maisons' : p.m.user_id ? 'Lui envoyer un câlin' : 'Donner son humeur du jour'}`
         const bubble = p.loin ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#7cc39a,0_3px_8px_rgba(40,110,75,.35)]" style={{ animation: 'flotte 3.8s ease-in-out infinite' }}>
             <img src={`./art/${p.loin}.webp`} alt="" className="block object-contain" style={{ width: 21, height: 21 }} />

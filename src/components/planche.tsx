@@ -1,4 +1,5 @@
 import { Brush, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { joignables } from '../lib/attentions'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -50,15 +51,16 @@ type Phase = 'destinataire' | 'format' | 'cartes' | 'coloriages' | 'edition'
 export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
   const { me, members, family } = state
-  const others = members.filter((m) => m.id !== me.id)
+  const others = joignables(members, me.id)
   const draftKey = `${family.id}:${me.id}:${initialTo ?? (pourTous ? 'famille' : 'choisir')}`
   const draft = liveInit || carte ? undefined : attentionDrafts.get(draftKey)
   const nomDe = (id: string | null) => (id ? members.find((m) => m.id === id)?.display_name : undefined)
   const modele = carte ? carteDe(carte)?.data(initialTo ? prenom(nomDe(initialTo) ?? '') : undefined) : undefined
 
-  const [to, setTo] = useState<string | null>(liveInit?.partner ?? draft?.to ?? initialTo)
+  // (quelqu'un sans téléphone : la carte garde son prénom, et part à toute la maison)
+  const [to, setTo] = useState<string | null>(() => { const id = liveInit?.partner ?? draft?.to ?? initialTo; return liveInit || !id || others.some((m) => m.id === id) ? id : null })
   const [phase, setPhase] = useState<Phase>(() =>
-    liveInit || modele || draft?.strokes.length || draft?.stickers.length || draft?.pic ? 'edition' : initialTo || pourTous ? 'format' : 'destinataire',
+    liveInit || modele || draft?.strokes.length || draft?.stickers.length || draft?.pic ? 'edition' : to || pourTous ? 'format' : 'destinataire',
   )
   const [sent, setSent] = useState<false | 'moi' | 'partenaire'>(false)
   // un signe d'un toucher (un câlin, des bisous…) ou un petit mot, envoyés tout de suite : l'image qui s'envole
@@ -469,7 +471,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               : live
                 ? `Votre dessin est envoyé à ${recipient?.display_name ?? 'ton proche'}.`
                 : recipient
-                  ? recipient.user_id ? `${recipient.display_name} la verra en ouvrant Nidoo.` : `Montre-la à ${recipient.display_name} !`
+                  ? `${recipient.display_name} la verra en ouvrant Nidoo.`
                   : 'Chacun la verra en ouvrant Nidoo.'}
           </p>
         </div>

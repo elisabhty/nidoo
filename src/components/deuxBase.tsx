@@ -1,12 +1,13 @@
 // Les petites pièces communes à l'appli et à la page du lien (enfant.html) : sans le magasin de la maison, pour que la page
 // de l'autre parent s'ouvre vite, même en 4G.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, LoaderCircle } from 'lucide-react'
 import { autreCote, type Cote, type Garde } from '../lib/garde'
 import { direCode } from '../lib/codeAcces'
-import { aConfirmer, aRepondre, type Deux, type FicheEnfant } from '../lib/deuxMaisons'
+import { aConfirmer, aRepondre, enReponseA, type Demande, type Deux, type FicheEnfant, type Historique } from '../lib/deuxMaisons'
+import { direProposition } from '../lib/deuxMots'
 import { COLORS } from '../lib/data'
-import { tap } from '../lib/haptic'
+import { success, tap, warn } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { Character } from './Character'
 import './deux.css'
@@ -29,6 +30,8 @@ export type Regard = {
   agir: (action: 'proposer' | 'repondre', x: Record<string, unknown>, pour?: string) => Promise<void>
   /** l'autre n'a pas l'appli : un message prêt à lui envoyer */
   prevenir?: (texte: string) => void
+  /** tout l'historique, depuis le début (null : la base ne sait pas encore le donner) */
+  historique: () => Promise<Historique | null>
 }
 export const lautre = (r: Pick<Regard, 'x'>): Cote => autreCote(r.x.cote)
 export const chez = (r: Pick<Regard, 'x'>, c: Cote) => (c === r.x.cote ? 'chez toi' : `chez ${r.x.autre}`)
@@ -57,18 +60,57 @@ export function Bouton({ children, onClick, genre = 'plein', vert, desactive, cl
 }
 export const Titre3 = ({ children, droite }: { children: ReactNode; droite?: ReactNode }) => <div className="mx-5 mb-1.5 mt-6 flex items-baseline justify-between gap-3"><h2 className="font-rond text-[20px] font-extrabold leading-tight">{children}</h2>{droite}</div>
 export const Carte = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`mx-4 rounded-[24px] bg-white shadow-(--shadow-carte) ${className}`}>{children}</div>
+/** « 1 », « 2 » : des demandes attendent ma réponse (Elisa, 24 déc.). */
+export const Nombre = ({ n }: { n: number }) => (n > 0 ? <b className="grid h-[23px] min-w-[23px] flex-none place-items-center rounded-full bg-rouge px-1.5 text-[13.5px] font-bold leading-none tabular-nums text-white">{n}</b> : null)
 /** Une ligne qui mène quelque part. */
-export function Entree({ icone, titre, dit, onClick, vert, pastille }: { icone: ReactNode; titre: string; dit?: ReactNode; onClick: () => void; vert?: boolean; pastille?: boolean }) {
+export function Entree({ icone, titre, dit, onClick, vert, nombre = 0 }: { icone: ReactNode; titre: string; dit?: ReactNode; onClick: () => void; vert?: boolean; nombre?: number }) {
   return (
     <button type="button" onClick={() => (tap(), onClick())} className="deux-entree presse flex w-full items-center gap-3 px-4 py-2.5 text-left">
       <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? { background: '#dff1e5', color: '#236345' } : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }}>{icone}</span>
       <span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{titre}</span>{dit && <span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{dit}</span>}</span>
-      {pastille && <i className="h-2.5 w-2.5 flex-none rounded-full bg-[#e5484d]" />}
+      <Nombre n={nombre} />
       <ChevronRight size={18} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" />
     </button>
   )
 }
-/** Le code de vérification : les mêmes trois chiffres sur les deux téléphones. */
+/** La demande de l'autre, en haut de la page : ce qu'il propose, et « Voir ». La même chez les deux parents. */
+export const Bandeau = ({ x, d, lui, maison, dit, onClick }: { x: Deux; d: Demande; lui: Perso | null; maison: string; dit: string; onClick: () => void }) => (
+  <button type="button" onClick={() => (tap(), onClick())} className="presse mx-4 mb-3 flex w-[calc(100%-32px)] items-center gap-3 rounded-[24px] bg-[#fff3db] p-3.5 text-left text-[#5b4210]">
+    <TeteDe m={lui} maison={maison} size={46} />
+    <span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{direProposition(d, x.autre, { reponse: !!enReponseA(x.demandes, d), premier: !x.rythme })}</b><span className="mt-0.5 block text-[14.5px] leading-snug">{dit}</span></span>
+    <span className="flex-none rounded-full bg-[#5b4210] px-4 py-2.5 text-[15px] font-bold text-white">Voir</span>
+  </button>
+)
+const CASE = 'grid h-[58px] w-[48px] place-items-center rounded-[15px] font-rond text-[33px] font-extrabold leading-none text-encre transition-[background-color,box-shadow] duration-200'
+/** Elle écrit le code que l'autre parent lit sur son téléphone (Elisa, 24 déc. : « c'est mieux si elle rentre le code ») :
+ *  impossible d'autoriser quelqu'un sans lui avoir parlé. `bons` : les codes des téléphones qui attendent. */
+export function SaisirCode({ bons, titre, faux: dit, onCode }: { bons: string[]; titre: string; faux: string; onCode: (code: string | null) => void }) {
+  const [v, setV] = useState('')
+  const [faux, setFaux] = useState(false)
+  const champ = useRef<HTMLInputElement>(null), cases = useRef<HTMLLabelElement>(null)
+  const bon = v.length === 3 && bons.includes(v)
+  const ecrire = (t: string) => {
+    // un message collé (« Mon code : 949. ») : on n'en garde que le code
+    const n = /(?<!\d)\d{3}(?!\d)/.exec(t)?.[0] ?? t.replace(/\D/g, '').slice(0, 3)
+    setV(n)
+    if (n.length < 3) { if (n) setFaux(false); return onCode(null) }
+    if (bons.includes(n)) { setFaux(false); success(); onCode(n); champ.current?.blur(); return }
+    warn(); setFaux(true); onCode(null)
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) cases.current?.animate?.([0, -7, 7, -6, 5, -2, 0].map((d) => ({ transform: `translateX(${d}px)` })), { duration: 400, easing: 'ease-out' })
+    window.setTimeout(() => setV((x) => (x === n ? '' : x)), 900)
+  }
+  return (
+    <div className="rounded-[22px] bg-[#fff3db] px-4 pb-3 pt-3 text-center text-[#5b4210]">
+      <span className="block text-[14.5px] font-semibold leading-snug" aria-hidden="true">{titre}</span>
+      <label ref={cases} className="group relative mx-auto mt-2 flex w-fit justify-center gap-2">
+        {[0, 1, 2].map((i) => <b key={i} aria-hidden="true" className={`${CASE} ${bon ? 'bg-vert-doux shadow-[inset_0_0_0_2px_#5fb585]' : faux && v ? 'bg-white shadow-[inset_0_0_0_2px_#e5484d]' : `bg-white shadow-[inset_0_0_0_1.5px_#e8d3a4] ${i === v.length ? 'group-focus-within:shadow-[inset_0_0_0_2.5px_#a58ce8]' : ''}`}`}>{v[i] ?? ''}</b>)}
+        <input ref={champ} value={v} onChange={(e) => ecrire(e.target.value)} inputMode="numeric" autoComplete="off" enterKeyHint="done" aria-label={titre} className="absolute inset-0 h-full w-full cursor-pointer bg-transparent text-[16px] text-transparent caret-transparent opacity-0 outline-hidden" />
+      </label>
+      <p role="alert" className={`mt-2 flex h-[22px] items-center justify-center text-[14.5px] font-semibold leading-none ${bon ? 'text-vert-fonce' : 'text-[#b3261e]'}`}>{bon ? <span className="inline-flex items-center gap-1.5"><Check size={16} strokeWidth={3.2} />C’est le bon code</span> : faux ? dit : ''}</p>
+    </div>
+  )
+}
+/** Le code de vérification, à lire sur son téléphone. */
 export const Code = ({ code, titre, className = '' }: { code: string; titre: string; className?: string }) => (
   <div className={`rounded-[22px] bg-[#fff3db] px-4 pb-4 pt-3 text-center text-[#5b4210] ${className}`} role="group" aria-label={`${titre} : ${direCode(code)}`}>
     <span className="block text-[14.5px] font-semibold leading-snug" aria-hidden="true">{titre}</span>

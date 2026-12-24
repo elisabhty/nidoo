@@ -8,7 +8,8 @@ import { ChoixAcces } from './choixAcces'
 import { accesAgenda, accesCreation, familial, libelleAcces } from '../lib/accesAgenda'
 import { conflitsAgenda } from '../lib/conflitsAgenda'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { attentionsEnAttente } from '../lib/attentions'
+import { attentionsEnAttente, joignables } from '../lib/attentions'
+import { sujet } from '../lib/deuxMots'
 import { rebond } from '../lib/rebond'
 import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
@@ -98,7 +99,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 
   return (
     <Sheet title={mine ? 'Comment te sens\u2011tu aujourd’hui\u00A0?' : `Humeur ${elideDe(who.display_name)}`} onClose={onClose}>
-      <p className="text-center text-sous text-brume">{mine ? 'Partage ton humeur avec tes proches, même sans dire un mot.' : `${who.display_name} n’a pas de téléphone : dis à la famille comment il ou elle va aujourd’hui.`}</p>
+      <p className="text-center text-sous text-brume">{mine ? 'Partage ton humeur avec tes proches, même sans dire un mot.' : `${who.display_name} n’a pas de téléphone : dis à la famille comment ${sujet({ prenom: who.display_name, avatar: who.avatar })} va aujourd’hui.`}</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {MOODS.map((m) => {
           const on = mood === m.key
@@ -762,7 +763,7 @@ const thoughtDrafts = new Map<string, {target?: string; kind: ThoughtKind; messa
 
 export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member }) {
   const { state, run } = useHome()
-  const others = state.members.filter((m) => m.id !== state.me.id)
+  const others = joignables(state.members, state.me.id)
   const draftKey = `${state.family.id}:${state.me.id}:${to?.id ?? 'libre'}`
   const draft = thoughtDrafts.get(draftKey)
   const [target, setTarget] = useState<Member | undefined>(to ?? others.find(m => m.id === draft?.target) ?? (others.length === 1 ? others[0] : undefined))

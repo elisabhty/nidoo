@@ -4,7 +4,7 @@ import { PUBLIC_URL, SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { Cote, Echange, Garde, Rythme, Vacance } from './garde'
 
 export type FicheEnfant = { prenom: string; avatar: string; color: string }
-export type Demande = { id: string; par: Cote; etat: 'attend' | 'oui' | 'non' | 'annule'; created_at: string; repondu_at: string | null } & ({ genre: 'rythme'; contenu: Rythme & { zone?: string } } | { genre: 'echange'; contenu: Echange })
+export type Demande = { id: string; par: Cote; etat: 'attend' | 'oui' | 'non' | 'annule'; created_at: string; repondu_at: string | null; /** l'autre parent l'a eue sous les yeux (absent : la base ne le sait pas encore) */ vu_at?: string | null } & ({ genre: 'rythme'; contenu: Rythme & { zone?: string } } | { genre: 'echange'; contenu: Echange })
 export type AppareilLien = { id: string; etat: 'attend' | 'oui' | 'non'; cree: string; vu: string; nidoo: boolean; /** tant qu'il attend : les trois chiffres affichés aussi sur son téléphone */ code?: string | null }
 export type Deux = {
   id: string
@@ -35,19 +35,36 @@ export type Deux = {
   maison?: boolean
   appareils?: AppareilLien[]
 }
+/** Un accès donné, retiré, ou un lien changé. */
+export type Acces = { quoi: 'autorise' | 'retire' | 'lien'; quand: string }
+/** Tout ce qui s'est passé pour un enfant, depuis le début (l'écran n'en garde que les dernières demandes). */
+export type Historique = { demandes: Demande[]; acces: Acces[] }
 export type EnfantDuLien = FicheEnfant & { id: string }
 export type ApercuDeux = { enfants: EnfantDuLien[]; de: string; moi: string; ma_maison: boolean; deja: boolean }
-export type ActionDeux = 'proposer' | 'repondre' | 'vacances' | 'couper' | 'changer' | 'fermer' | 'confirmer'
+export type ActionDeux = 'proposer' | 'repondre' | 'vacances' | 'couper' | 'changer' | 'fermer' | 'confirmer' | 'vu'
 /** Ce que voit la page du lien : fermé, pas encore ouvert par cet appareil, en attente, refusé, ou tout. */
 type Court = { enfants: EnfantDuLien[]; autre: string; moi: string }
-export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau' } & Court) | ({ etat: 'attend' } & Court) | ({ etat: 'non' } & Court) | { etat: 'oui'; autre: string; moi: string; enfants: Deux[] }
+export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau' } & Court) | ({ etat: 'attend' } & Court) | ({ etat: 'non' } & Court) | { etat: 'oui'; autre: string; moi: string; enfants: Deux[]; historique?: Historique }
 
 export const gardeDe = (x: Pick<Deux, 'rythme' | 'vacances' | 'echanges'>): Garde | null => (x.rythme ? { rythme: x.rythme, vacances: x.vacances, echanges: x.echanges } : null)
 export const enAttente = <G extends Demande['genre']>(x: Pick<Deux, 'demandes'>, genre: G) => x.demandes.find((d) => d.genre === genre && d.etat === 'attend') as Extract<Demande, { genre: G }> | undefined
 /** Ce qui m'attend : quelqu'un a ouvert le lien, une proposition de l'autre. */
 /** Le premier téléphone qui attend : si un autre ouvre le lien entre-temps, le code affiché ne change pas sous les yeux. */
 export const aConfirmer = (x: Deux) => (x.decide ? x.appareils?.filter((a) => a.etat === 'attend').sort((a, b) => Date.parse(a.cree) - Date.parse(b.cree))[0] : undefined)
-export const aRepondre = (x: Deux) => (x.decide ? x.demandes.find((d) => d.etat === 'attend' && d.par !== x.cote) : undefined)
+export const aRepondre = (x: Deux) => aRepondreTout(x)[0]
+/** Deux au plus : un nouveau planning, et un changement de date. */
+export const aRepondreTout = (x: Deux) => (x.decide ? x.demandes.filter((d) => d.etat === 'attend' && d.par !== x.cote) : [])
+/** Ce qui m'attend, pour la pastille « 1 » ou « 2 » : la même demande pour deux frères et sœurs ne compte qu'une fois. */
+export function compterDeux(liste: Deux[]): number {
+  const vues = new Set<string>()
+  for (const x of liste) {
+    if (aConfirmer(x)) vues.add(`acces ${x.lien}`)
+    for (const d of aRepondreTout(x)) vues.add(`${x.lien} ${d.genre} ${trier(d.contenu)}`)
+  }
+  return vues.size
+}
+/** L'historique : tout, sauf ce qui a été retiré avant que l'autre l'ait vu (Elisa, 24 déc.). */
+export const aGarder = (l: Demande[]) => l.filter((d) => d.etat !== 'annule' || !!d.vu_at)
 
 /** Deux gestes faits d'un coup : « proposer autre chose » répond à la demande et en crée une, à la même heure. */
 const memeInstant = (a: string | null, b: string) => !!a && Math.abs(Date.parse(a) - Date.parse(b)) < 3000

@@ -10,33 +10,9 @@ import { CATEGORIES, FONDS_PLATS, PAYS, photoDe, qteAcote, type Ligne, type Rece
 import { desAge } from './regimes'
 import { DIFFICULTES, difficulteDe, euros, reperesSurs } from './reperesRecettes'
 import { choisir } from '../components/ui'
+import { logo, partager, POLICES, prechargerPdf } from './pdfBase'
+export { prechargerPdf }
 
-// les polices de l'appli (Bricolage Grotesque et Plus Jakarta Sans, licence libre), au format que jsPDF sait lire
-const POLICES = [
-  { fichier: 'Bricolage_800.ttf', famille: 'Titre', style: 'bold' },
-  { fichier: 'Jakarta_500.ttf', famille: 'Texte', style: 'normal' },
-  { fichier: 'Jakarta_700.ttf', famille: 'Texte', style: 'bold' },
-] as const
-
-let pret: Promise<{ jsPDF: typeof JsPDF; polices: string[] }> | null = null
-function base64(buf: ArrayBuffer): string {
-  const octets = new Uint8Array(buf)
-  let s = ''
-  for (let i = 0; i < octets.length; i += 0x8000) s += String.fromCharCode(...octets.subarray(i, i + 0x8000))
-  return btoa(s)
-}
-/** jsPDF et les polices, chargés une fois (appelé quand une fiche s'ouvre : l'export part ensuite tout de suite). */
-export function prechargerPdf() {
-  pret ??= Promise.all([
-    import('jspdf'),
-    ...POLICES.map((p) => fetch(`./fonts/pdf/${p.fichier}`).then((r) => {
-      if (!r.ok) throw new Error('police')
-      return r.arrayBuffer()
-    }).then(base64)),
-  ]).then(([mod, ...polices]) => ({ jsPDF: mod.jsPDF, polices }))
-  pret.catch(() => (pret = null))
-  return pret
-}
 
 // ───────── Couleurs et mesures (mm) ─────────
 const ENCRE = '#1D1A2B'
@@ -59,33 +35,6 @@ const BAS = 281
 /** un point typographique, en millimètres */
 const PT = 0.3528
 
-/** Le logo « nidoo » et son cœur, d'après art/accueil/nidoo.svg (viewBox 428 × 160), à la largeur voulue. */
-function logo(doc: JsPDF, x: number, y: number, largeur: number, couleur = VIOLET) {
-  const k = largeur / 428
-  const X = (u: number) => x + u * k
-  const Y = (u: number) => y + u * k
-  doc.setDrawColor(couleur)
-  doc.setLineWidth(28 * k)
-  doc.setLineCap('round')
-  doc.setLineJoin('round')
-  doc.line(X(22), Y(131), X(22), Y(72))
-  doc.lines([[0, -36 * k, 56 * k, -38 * k, 56 * k, -2 * k], [0, 36 * k]], X(22), Y(97), [1, 1], 'S')
-  doc.line(X(117), Y(73), X(117), Y(131))
-  doc.circle(X(184), Y(102), 30 * k, 'S')
-  doc.line(X(214), Y(35), X(214), Y(131))
-  doc.circle(X(280), Y(102), 30 * k, 'S')
-  doc.circle(X(376), Y(102), 30 * k, 'S')
-  doc.setFillColor(PECHE)
-  doc.lines(
-    [
-      [-4 * k, -2 * k, -22 * k, -14 * k, -22 * k, -26 * k],
-      [0, -13 * k, 15 * k, -17 * k, 22 * k, -6 * k],
-      [7 * k, -11 * k, 22 * k, -7 * k, 22 * k, 6 * k],
-      [0, 12 * k, -18 * k, 24 * k, -22 * k, 26 * k],
-    ],
-    X(117), Y(51), [1, 1], 'F', true,
-  )
-}
 
 const dateDuJour = () => new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -559,29 +508,13 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   return new File([doc.output('blob')], `${nomFichier}.pdf`, { type: 'application/pdf' })
 }
 
-/** Partager le PDF (la feuille de partage de l'iPhone : Enregistrer dans Fichiers, Imprimer, Messages…) ; sur un
- *  ordinateur, le télécharger. Si l'iPhone refuse le partage (le temps de préparer le PDF a fait passer le toucher),
- *  une question le propose d'un nouveau toucher. */
+
+/** Si l'iPhone refuse le partage (le temps de préparer le PDF a fait passer le toucher), une question le propose d'un nouveau
+ *  toucher. */
 async function partagerFichier(f: File): Promise<void> {
-  const peut = typeof navigator.canShare === 'function' && navigator.canShare({ files: [f] })
-  if (!peut) {
-    const url = URL.createObjectURL(f)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = f.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    return
-  }
-  try {
-    await navigator.share({ files: [f], title: f.name.replace(/\.pdf$/, '') })
-  } catch (e) {
-    if ((e as Error)?.name !== 'NotAllowedError') return
-    const i = await choisir({ title: 'Ton PDF est prêt', message: f.name, actions: [{ label: 'Partager ou enregistrer' }] })
-    if (i === 0) await navigator.share({ files: [f], title: f.name.replace(/\.pdf$/, '') }).catch(() => {})
-  }
+  if (await partager(f)) return
+  const i = await choisir({ title: 'Ton PDF est prêt', message: f.name, actions: [{ label: 'Partager ou enregistrer' }] })
+  if (i === 0) await partager(f)
 }
 
 export async function exporterRecettePdf(recette: Recette, o: { personnes: number; lignes: Ligne[]; famille?: string }): Promise<void> {

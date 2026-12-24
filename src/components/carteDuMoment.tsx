@@ -138,7 +138,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
     cartes.push({
       k: 'anniv',
       titre: `C’est l’anniversaire ${elideDe(anniv.nom)} !`,
-      texte: anniv.m ? 'Envoie-lui une carte toute prête' : 'Envoie une carte à la famille',
+      texte: anniv.m?.user_id ? 'Envoie-lui une carte toute prête' : 'Partage une carte avec toute la famille',
       visuel: anniv.m ? <Avatar m={anniv.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       go: () => onAction({ k: 'carte', to: anniv.m?.id ?? null }),
     })

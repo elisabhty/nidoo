@@ -299,7 +299,9 @@ export function agendaIcs(g: Garde, o: { prenom: string; cote: Cote; id: string;
     const debut = heureUtc(p.jour, p.heure)
     L.push('BEGIN:VEVENT', `UID:${o.id}-${p.jour}@nidoo`, `DTSTAMP:${z(o.maintenant)}`, `DTSTART:${z(debut)}`, `DTEND:${z(new Date(debut.getTime() + 1800000))}`,
       `SUMMARY:${t(p.vers === o.cote ? `${o.prenom} arrive` : `${o.prenom} part`)}`, ...(p.lieu === 'ecole' ? ['LOCATION:À l’école'] : []),
-      ...(o.lien ? [`DESCRIPTION:${t(`Pour demander un changement : ${o.lien}`)}`, `URL:${o.lien}`] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT')
+      ...(o.lien ? [`DESCRIPTION:${t(`Pour demander un changement : ${o.lien}`)}`, `URL:${o.lien}`] : []), 'TRANSP:TRANSPARENT',
+      // la veille, à la même heure : le rappel du parent qui n'a pas Nidoo (Elisa, 24 déc.)
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${t(p.vers === o.cote ? `Demain, ${o.prenom} arrive` : `Demain, ${o.prenom} part`)}`, 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT')
   }
   return [...L, 'END:VCALENDAR'].map(plie).join('\r\n') + '\r\n'
 }

@@ -2,12 +2,12 @@
 // onglets du même navigateur, se répondent pour de vrai.
 import { rythmeValable, type Cote, type Echange, type Rythme, type Vacance } from './garde'
 import { cleNidoo, codeAcces } from './codeAcces'
-import type { ActionDeux, ApercuDeux, AppareilLien, Demande, Deux, FicheEnfant, VuePage } from './deuxMaisons'
+import type { Acces, ActionDeux, ApercuDeux, AppareilLien, Demande, Deux, FicheEnfant, Historique, VuePage } from './deuxMaisons'
 
 type App = AppareilLien & { cle: string; family?: string; parent?: string; enfants?: Record<string, string | null> }
 type Enfant = { id: string; cree: string; a: string; b: string | null; fiche: FicheEnfant; rythme: Rythme | null; vacances: Vacance[]; agenda_a: string; agenda_b: string; demandes: Demande[] }
 /** Deux parents, leur lien, et tous les enfants qu'ils ont ensemble. */
-type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[] }
+type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[]; acces?: Acces[] }
 const CLE = 'nidoo.demo.deux'
 const lire = (): Lien[] => { try { const l = JSON.parse(localStorage.getItem(CLE) ?? '[]') as Lien[]; return Array.isArray(l) ? l.filter((x) => Array.isArray(x.enfants)) : [] } catch { return [] } }
 const ecrire = (l: Lien[]) => localStorage.setItem(CLE, JSON.stringify(l.filter((x) => x.enfants.length)))
@@ -27,8 +27,8 @@ const etat = (l: Lien, e: Enfant, cote: Cote, decide = true): Deux => ({
 function proposer(e: Enfant, par: Cote, genre: Demande['genre'], contenu: unknown) {
   if (genre === 'rythme' ? !rythmeValable(contenu) : !(contenu as Echange)?.prend) jet('CONTENU')
   if (genre === 'echange' && !e.rythme) jet('SANS_RYTHME')
-  for (const d of e.demandes) if (d.genre === genre && d.etat === 'attend') { d.etat = d.par === par ? 'annule' : 'non'; d.repondu_at = dit() }
-  e.demandes.push({ id: id(), par, genre, contenu, etat: 'attend', created_at: dit(), repondu_at: null } as Demande)
+  for (const d of e.demandes) if (d.genre === genre && d.etat === 'attend') { d.etat = d.par === par ? 'annule' : 'non'; d.repondu_at = dit(); if (d.par !== par) d.vu_at ??= d.repondu_at }
+  e.demandes.push({ id: id(), par, genre, contenu, etat: 'attend', created_at: dit(), repondu_at: null, vu_at: null } as Demande)
 }
 function repondre(e: Enfant, par: Cote, demande: string, oui: boolean) {
   const d = e.demandes.find((x) => x.id === demande) ?? jet('INCONNUE')
@@ -36,8 +36,13 @@ function repondre(e: Enfant, par: Cote, demande: string, oui: boolean) {
   if (d.par === par && oui) jet('PAS_A_TOI')
   d.etat = d.par === par ? 'annule' : oui ? 'oui' : 'non'
   d.repondu_at = dit()
+  if (d.par !== par) d.vu_at ??= d.repondu_at
   if (d.etat === 'oui' && d.genre === 'rythme') e.rythme = d.contenu
 }
+const voir = (e: Enfant, qui: Cote) => { for (const d of e.demandes) if (d.par !== qui && d.etat === 'attend') d.vu_at ??= dit() }
+const noter = (l: Lien, quoi: Acces['quoi']) => { (l.acces ??= []).push({ quoi, quand: dit() }) }
+const histoire = (l: Lien, e: Enfant): Historique => ({ demandes: e.demandes, acces: l.acces ?? [] })
+export const demoHistorique = (enfant: string): Historique | null => { const l = lire().find((y) => y.enfants.some((e) => e.id === enfant)), e = l?.enfants.find((y) => y.id === enfant); return l && e ? histoire(l, e) : null }
 export const demoListe = (family: string, fiche: (enfant: string) => FicheEnfant | null, moi?: string): Deux[] => {
   const tous = lire()
   for (const l of tous) for (const e of l.enfants) { const f = l.a_family === family ? fiche(e.a) : l.b_family === family && e.b ? fiche(e.b) : null; if (f) e.fiche = f }
@@ -60,15 +65,16 @@ export function demoAgir(enfant: string, family: string, action: ActionDeux, x: 
   const l = tous.find((y) => y.enfants.some((e) => e.id === enfant)) ?? jet('PAS_AUTORISE'), e = l.enfants.find((y) => y.id === enfant)!, c: Cote = l.a_family === family ? 'a' : 'b'
   if (action === 'proposer') proposer(e, c, x.genre as Demande['genre'], x.contenu)
   else if (action === 'repondre') repondre(e, c, x.demande as string, !!x.oui)
+  else if (action === 'vu') voir(e, c)
   else if (action === 'vacances') e.vacances = x.vacances as Vacance[]
   else if (action === 'couper') l.enfants = l.enfants.filter((y) => y !== e)
   else if (c !== 'a') jet('PAS_AUTORISE')
-  else if (action === 'changer' || action === 'fermer') { Object.assign(l, { jeton: action === 'changer' ? jeton() : null, jeton_fin: action === 'changer' ? dans7() : null, appareils: [] }); for (const y of l.enfants) y.agenda_b = jeton() }
+  else if (action === 'changer' || action === 'fermer') { if (action === 'fermer') noter(l, 'retire'); else if (l.appareils.some((a) => a.etat === 'oui')) noter(l, 'lien'); Object.assign(l, { jeton: action === 'changer' ? jeton() : null, jeton_fin: action === 'changer' ? dans7() : null, appareils: [] }); for (const y of l.enfants) y.agenda_b = jeton() }
   else if (action === 'confirmer') {
     const a = l.appareils.find((y) => y.id === x.appareil) ?? jet('INCONNUE')
     a.etat = x.oui ? 'oui' : 'non'
     if (x.oui && a.family) { l.b_family = a.family; l.b_parent = a.parent; for (const y of l.enfants) y.b = a.enfants?.[y.id] || ajouter(a.family, y.fiche) }
-    if (x.oui) l.jeton_fin = null
+    if (x.oui) { l.jeton_fin = null; noter(l, 'autorise') }
   }
   ecrire(tous)
 }
@@ -98,9 +104,11 @@ export async function pageDemo(j: string, cle: string, action: string, x: Record
     l.appareils.push(a)
   }
   a.vu = dit()
-  if (a.etat === 'oui' && (action === 'proposer' || action === 'repondre')) {
+  if (a.etat === 'oui' && ['proposer', 'repondre', 'vu', 'historique'].includes(action)) {
     const e = l.enfants.find((y) => y.id === x.enfant) ?? jet('INCONNUE')
-    if (action === 'proposer') proposer(e, 'b', x.genre as Demande['genre'], x.contenu)
+    if (action === 'historique') return { etat: 'oui', autre: l.a_nom, moi: l.b_nom, enfants: l.enfants.map((y) => etat(l, y, 'b')), historique: histoire(l, e) }
+    if (action === 'vu') voir(e, 'b')
+    else if (action === 'proposer') proposer(e, 'b', x.genre as Demande['genre'], x.contenu)
     else repondre(e, 'b', x.demande as string, !!x.oui)
   }
   ecrire(tous)

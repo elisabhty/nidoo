@@ -2,7 +2,7 @@
 // ce téléphone (sans réseau, on sait quand même chez qui il dort). Relue au retour dans l'appli, et souvent quand une page
 // de l'enfant est ouverte.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { gardeDe, nomsDe, type ActionDeux, type Deux, type FicheEnfant } from './deuxMaisons'
+import { compterDeux, gardeDe, nomsDe, type ActionDeux, type Deux, type FicheEnfant } from './deuxMaisons'
 import { ouQuand } from './deuxMots'
 import { passages, type Passage } from './garde'
 import { useHome } from './store'
@@ -76,9 +76,9 @@ export function useDeux(souvent = false) {
     void relire()
     const retour = () => { if (document.visibilityState === 'visible') void relire() }
     document.addEventListener('visibilitychange', retour)
-    // personne de relié : rien à surveiller, sauf si une confirmation est attendue
-    let n = 0
-    const t = window.setInterval(() => { n++; if (souvent || Date.now() - (lireAttente(ka)?.t ?? 0) < 864e5 || (n % 6 === 0 && etats.get(k)?.liste.length)) retour() }, souvent ? 12000 : 15000)
+    // personne de relié : rien à surveiller, sauf si une confirmation est attendue ; sinon, une demande de l'autre parent se
+    // voit dans la demi-minute, où qu'on soit dans l'appli (Elisa, 24 déc. : « la demande n'apparaît pas »)
+    const t = window.setInterval(() => { if (souvent || Date.now() - (lireAttente(ka)?.t ?? 0) < 864e5 || (etats.get(k)?.liste.length && Date.now() - (lectures.get(k)?.t ?? 0) > 28000)) retour() }, souvent ? 12000 : 15000)
     return () => { document.removeEventListener('visibilitychange', retour); window.clearInterval(t) }
   }, [k, ka, relire, souvent])
   const agir = useCallback(async (id: string, action: ActionDeux, x: Record<string, unknown> = {}) => {
@@ -86,6 +86,13 @@ export function useDeux(souvent = false) {
   }, [api, fid, relire])
   const attendre = useCallback((x: AttenteDeux | null) => poserAttente(ka, x), [ka])
   return { ...etats.get(k)!, relire, agir, attente: lireAttente(ka), attendre }
+}
+
+/** « 1 », « 2 » sur l'onglet Maison : les demandes de l'autre parent qui attendent ma réponse. */
+export function useDemandesDeux(maison: string | undefined, moi: string | undefined): number {
+  const [, rendre] = useState(0)
+  useEffect(() => { const f = () => rendre((n) => n + 1); ecoutes.add(f); return () => void ecoutes.delete(f) }, [])
+  return maison && moi ? compterDeux(etats.get(cle(maison, moi))?.liste ?? []) : 0
 }
 
 /** Une arrivée ou un départ, rangé dans l'agenda de la maison comme un rendez-vous (Elisa, 24 déc. : « Rien de prévu » alors

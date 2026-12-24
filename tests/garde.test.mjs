@@ -164,7 +164,7 @@ test('les mots d’une nuit, d’un lieu, d’un jour touché', async () => {
   const M = await loadTs('src/lib/deuxMots.ts'), net = (s) => s.replace(/\u00a0/g, ' '), v = { moi: 'a', autre: 'Papa' }
   assert.equal(M.direNuit('2027-02-06'), 'du 6 au 7 février'); assert.equal(M.direNuit('2027-02-28'), 'du 28 février au 1er mars')
   assert.equal(net(M.direAttente(58, false)), 'Départ dans 58 min'); assert.equal(net(M.direAttente(120, true)), 'Arrivée dans 2 h'); assert.equal(M.direAttente(0, true), 'C’est maintenant')
-  assert.equal(net(M.direChangements(2)), '2 changements de maison en plus'); assert.equal(net(M.direChangements(-1)), '1 changement de maison en moins'); assert.equal(net(M.direChangements(0)), 'aucun changement de maison en plus')
+  assert.equal(net(M.direChangements(2)), '2 relais en plus'); assert.equal(net(M.direChangements(-1)), '1 relais en moins'); assert.equal(net(M.direChangements(0)), 'aucun relais en plus')
   assert.equal(M.direLieu({ ou: 'b' }, 'maison', v), 'chez Papa'); assert.equal(M.direLieu({ ou: 'b' }, 'maison', { moi: 'b', autre: 'Maman' }), 'chez toi'); assert.equal(M.direLieu({ ou: 'autre', adresse: ' devant la gare ' }, 'maison', v), 'devant la gare'); assert.equal(M.direLieu({}, 'maison', v), '')
   assert.equal(net(M.direHabitude({ ...base }, v)), 'Le vendredi à 18 h, à l’école'); assert.equal(net(M.direPlanning(base)), 'une semaine sur deux, le vendredi à 18 h')
   for (const modele of ['semaine', 'weekend', '2255', '223', 'perso']) for (const moi of ['a', 'b']) { const t = M.expliquer({ ...base, modele, cycle: G.cycleDe(modele === 'perso' ? 'semaine' : modele) }, { moi, autre: 'Papa' }, 'Noé'); assert.match(t, /^[A-ZÀ-Ü].*\.$/, t); assert.doesNotMatch(t, /undefined|\d-\d/, t) }

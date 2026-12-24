@@ -16,7 +16,7 @@ import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import type { Changement, ReglageNuits, Reveil } from './nuits'
-import type { ApercuDeux, Deux } from './deuxMaisons'
+import type { ApercuDeux, Deux, Historique } from './deuxMaisons'
 import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
@@ -681,6 +681,12 @@ export function createSupabaseBackend(): Backend {
     },
     async deuxAgir(id, _fid, action, x = {}) {
       check(await sb.rpc('deux_agir', { p_enfant: id, p_action: action, p_x: x }))
+    },
+    async deuxHistorique(id) {
+      const { data, error } = await sb.rpc('deux_historique', { p_enfant: id })
+      if (error && fonctionAbsente(error)) return null
+      if (error) throw new Error(error.message)
+      return data as Historique
     },
     async deuxApercu(jeton) {
       return (check(await sb.rpc('deux_apercu', { p_jeton: jeton })) as ApercuDeux | null) ?? null

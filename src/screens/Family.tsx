@@ -460,9 +460,9 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
               jour, en une vraie phrase. Pas de téléphone ici (Elisa : « on est dans l'app, le téléphone c'est juste pour
               les contacts d'urgence ; nous, c'est attention ») */}
           <FicheProche membre={proche} />
-          <Btn className="mt-4" onClick={() => (setProcheId(null), setDessin({ to: proche.id }))}>
+          {proche.user_id && <Btn className="mt-4" onClick={() => (setProcheId(null), setDessin({ to: proche.id }))}>
             <Heart size={18} aria-hidden="true" /> Lui envoyer une petite attention
-          </Btn>
+          </Btn>}
           {!proche.user_id && (
             <div className="groupe mt-3">
               {relierPossible(proche) && <Row label="Ses deux maisons" hint={direDeux(deux.liste.find((x) => x.enfant === proche.id), proche.display_name)} onClick={() => (setProcheId(null), setDeux(proche.id))} />}

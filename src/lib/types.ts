@@ -3,7 +3,7 @@ import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLi
 import type { CoursLu, CoursNouveau, DonneesCours, ExceptionCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { CategoriePerso } from './categoriesTaches'
-import type { ActionDeux, ApercuDeux, Deux } from './deuxMaisons'
+import type { ActionDeux, ApercuDeux, Deux, Historique } from './deuxMaisons'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
@@ -569,6 +569,8 @@ export interface Backend {
   relierEnfant(familyId: string, enfantId: string, moi: string, autre: string, lien?: string): Promise<string>
   /** `id` : l'enfant relié (Deux.id) */
   deuxAgir(id: string, familyId: string, action: ActionDeux, x?: Record<string, unknown>): Promise<void>
+  /** Toutes les demandes et les accès, depuis le début (null : la base ne sait pas encore les donner). */
+  deuxHistorique(id: string): Promise<Historique | null>
   /** Ce qu'ouvre un lien reçu, puis, pour chaque enfant, qui il est chez moi (null : il arrive). L'autre confirme ensuite. */
   deuxApercu(jeton: string): Promise<ApercuDeux | null>
   deuxRejoindre(jeton: string, familyId: string, enfants: Record<string, string | null>): Promise<string>

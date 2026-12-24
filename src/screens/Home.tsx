@@ -50,7 +50,8 @@ import { SCENES_JOUEES } from '../lib/scenes'
 
 type Open =
   | null
-  | { k: 'humeur' }
+  /** la mienne, ou celle d'un proche sans téléphone (`de`) */
+  | { k: 'humeur'; de?: Member }
   | { k: 'pensee'; to?: Member }
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean }
   | { k: 'dessins'; start?: Drawing }
@@ -411,7 +412,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 phase={phase}
                 season={season(instant)}
                 people={members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.id === me.id ? 'Moi' : m.display_name, me: m.id === me.id, attention: pensent.has(m.id), loin: loin.has(m.id) ? autreMaison(family.house_type) : undefined }))}
-                onPerson={(m) => (m.id !== me.id && pensent.has(m.id) ? go('recus') : setSheet(m.id === me.id ? { k: 'humeur' } : loin.has(m.id) ? { k: 'deux', enfant: m.id } : { k: 'dessin', to: m.id }))}
+                onPerson={(m) => (m.id !== me.id && pensent.has(m.id) ? go('recus') : setSheet(m.id === me.id ? { k: 'humeur' } : loin.has(m.id) ? { k: 'deux', enfant: m.id } : m.user_id ? { k: 'dessin', to: m.id } : { k: 'humeur', de: m }))}
                 scene={scene}
                 onSceneEnd={() => setScene(null)}
                 cares={state.cares}
@@ -521,9 +522,9 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */
             <section className={`mx-4 mt-[17px] grid grid-cols-2 gap-3 ${cascade(3).className}`} style={cascade(3).style} aria-label="L’essentiel">
               {[
-                ...(others.length ? [{ k: 'bisou', art: 'geste-bisou', label: 'Faire un bisou', go: () => setSheet({ k: 'pensee' }) }] : []),
+                ...(actifs ? [{ k: 'bisou', art: 'geste-bisou', label: 'Faire un bisou', go: () => setSheet({ k: 'pensee' }) }] : []),
                 { k: 'photos', art: 'picto-photo', label: 'Voir les photos', go: () => go('fil') },
-                ...(others.length ? [{ k: 'carte', art: 'picto-cadeau', label: 'Envoyer une carte', go: () => setSheet({ k: 'dessin' }) }] : []),
+                ...(actifs ? [{ k: 'carte', art: 'picto-cadeau', label: 'Envoyer une carte', go: () => setSheet({ k: 'dessin' }) }] : []),
                 { k: 'question', art: 'picto-bulle', label: 'La question du jour', go: () => setSheet({ k: 'question' }) },
               ].map((x) => (
                 <button key={x.k} onClick={() => (tap(), x.go())} className="presse flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-[24px] bg-carte p-3 text-center shadow-carte">
@@ -537,7 +538,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
         </div>
       </div>
 
-      {sheet?.k === 'humeur' && <MoodSheet onClose={() => setSheet(null)} />}
+      {sheet?.k === 'humeur' && <MoodSheet member={sheet.de} onClose={() => setSheet(null)} />}
       {sheet?.k === 'pensee' && <ThoughtSheet to={sheet.to} onClose={() => setSheet(null)} />}
       {sheet?.k === 'dessin' && (
         <DrawSheet

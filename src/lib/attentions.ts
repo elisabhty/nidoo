@@ -1,4 +1,8 @@
-import type { Drawing, Thought } from './types'
+import type { Drawing, Member, Thought } from './types'
+
+/** À qui envoyer une attention : mes proches qui ont Nidoo sur leur téléphone. Un enfant (ou un aîné) sans téléphone ne la
+ *  recevrait jamais (Elisa, 24 déc. : « on ne peut pas lui envoyer d'attention, donc enlève »). */
+export const joignables = (membres: Member[], moi: string) => membres.filter((m) => m.id !== moi && !!m.user_id)
 
 type Attention = { kind: 'geste'; item: Thought } | { kind: 'dessin'; item: Drawing }
 

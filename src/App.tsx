@@ -17,6 +17,7 @@ import { select } from './lib/haptic'
 import { majDernier } from './lib/dernierCompte'
 import { useStore } from './lib/store'
 import { enfantDuChemin, recevoirEnfant } from './lib/enfantRecu'
+import { useDemandesDeux } from './lib/useDeux'
 import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
@@ -569,6 +570,8 @@ export default function App() {
     navigate('organiser')
   }, [partage, state, status, guide, installe, nid]) // eslint-disable-line react-hooks/exhaustive-deps
   const drawingsUnseen = useUnseenDrawings(state).length
+  // la garde alternée : les demandes de l'autre parent, comptées sur Maison elles aussi
+  const demandesDeux = useDemandesDeux(state?.family.id, state?.me.id)
   // du nouveau dans le fil depuis la dernière fois qu'on l'a ouvert
   const [filVu, setFilVu] = useState(() => {
     try {
@@ -640,10 +643,10 @@ export default function App() {
               <span aria-hidden="true" className="ios-tab-selection" style={{width:`calc((100% - 12px) / ${TABS.length})`,transform:`translateX(${TABS.findIndex(t => t.key === courant) * 100}%)`}} />
               {TABS.map((t) => {
                 const on = courant === t.key
-                const n = on ? 0 : t.key === 'maison' ? unseen : 0
+                const n = on ? 0 : t.key === 'maison' ? unseen + demandesDeux : 0
                 const nouveau = !on && t.key === 'fil' && filNonLus > 0
                 const annonce = n && t.key === 'maison'
-                  ? `${n} attention${n === 1 ? '' : 's'} à découvrir`
+                  ? [unseen && `${unseen} attention${unseen === 1 ? '' : 's'} à découvrir`, demandesDeux && `${demandesDeux} demande${demandesDeux === 1 ? '' : 's'} pour la garde`].filter(Boolean).join(', ')
                   : n ? `${n} demande${n === 1 ? '' : 's'} en attente` : nouveau ? 'Du nouveau dans le fil' : ''
                 return (
                   <button

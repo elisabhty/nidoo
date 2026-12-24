@@ -30,12 +30,14 @@ const scenesDe = ({ enfant, autre, invite, court }: PourHistoire): Scene[] => {
   const p = enfant.prenom, lui = autre || 'L’autre parent'
   // les textes d'Elisa (24 déc., puis sa relecture du film : l'essentiel d'abord, l'agenda et le détail plus tard)
   const deux: Scene = { k: 'deux', titre: 'Deux maisons, un même planning', texte: `Retrouve où ${p} dort ce soir et quand ${sujet(enfant)} change de maison.`, ms: 6800 }
-  const echange: Scene = { k: 'echange', titre: 'La date ne lui convient pas ? Il peut en proposer une autre.', texte: 'Nidoo vous aide à réorganiser le planning en douceur, tout en respectant le rythme de votre enfant.', ms: 6200 }
-  const agenda: Scene = { k: 'agenda', titre: 'Les changements dans ton agenda', texte: `Si tu le souhaites, ajoute les arrivées et les départs ${elideDe(p)} à ton calendrier Apple ou Google.`, ms: 7600 }
+  // celui qui reçoit la proposition ; un prénom ne dit pas « il » ou « elle »
+  const qui = /^(papa|papounet|p[eè]re|papi|tonton)/i.test(autre.trim()) ? 'Il' : /^(maman|m[eè]re|mamie|tata)/i.test(autre.trim()) ? 'Elle' : null
+  const echange: Scene = { k: 'echange', titre: invite ? 'La date ne te convient pas ? Tu peux en proposer une autre.' : qui ? `La date ne lui convient pas ? ${qui} peut en proposer une autre.` : 'La date ne convient pas ? Chacun peut en proposer une autre.', texte: 'Nidoo vous aide à réorganiser le planning en douceur, tout en respectant le rythme de votre enfant.', ms: 6200 }
+  const agenda: Scene = { k: 'agenda', titre: 'Les relais dans ton agenda', texte: `Si tu le souhaites, ajoute les arrivées et les départs ${elideDe(p)} à ton calendrier Apple ou Google.`, ms: 7600 }
   const espace: Scene = { k: 'lien', titre: 'Chacun garde son espace', texte: `Vous partagez le planning ${elideDe(p)} et vos demandes de changement. Tes photos, tes messages et ta position restent privés.`, ms: 6400 }
   if (invite) return court ? [deux, echange] : [deux, echange, agenda]
-  if (court) return [deux, { ...espace, titre: 'Un lien suffit', texte: `${lui} répond sans installer Nidoo, une fois son accès confirmé. Tes photos, tes messages et ta position restent privés.` }, echange]
-  return [deux, espace, { k: 'page', titre: 'Un lien suffit', texte: `${lui} peut répondre sans installer Nidoo. Tu confirmes son accès avant que le planning s’affiche.`, ms: 6800 }, echange, agenda]
+  if (court) return [deux, { ...espace, titre: 'Un lien suffit', texte: `${lui} répond sans installer Nidoo, une fois son accès validé. Tes photos, tes messages et ta position restent privés.` }, echange]
+  return [deux, espace, { k: 'page', titre: 'Un lien suffit', texte: `${lui} peut répondre sans installer Nidoo. Tu valides son accès avant que le planning s’affiche.`, ms: 6800 }, echange, agenda]
 }
 const calme = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -60,7 +62,7 @@ function Dessin({ s, o }: { s: Scene['k']; o: PourHistoire }) {
     const lui = o.lui ?? persoDe(o.autre)
     return (
       <span className="dh-pile">
-        <span className="dh-pastille"><ArrowLeftRight size={16} strokeWidth={2.6} />Une nuit chacun</span>
+        <span className="dh-pastille"><ArrowLeftRight size={16} strokeWidth={2.6} />D’accord tous les deux</span>
         <span className="dh-semaine">{[...'LMMJVSD'].map((l, i) => <span key={i}><i data-c={i < 4 ? 'ici' : 'la'} data-x={i === 1 ? '4' : i === 5 ? '-4' : undefined} /><b>{l}</b></span>)}</span>
         <span className="flex gap-7">{[o.moi, lui].map((m, i) => <span key={i} className="dh-tete"><TeteDe m={m} maison={o.maisons[i]} size={66} ring /><em style={{ ['--i' as string]: i }}><Check size={16} strokeWidth={3.6} /></em></span>)}</span>
       </span>

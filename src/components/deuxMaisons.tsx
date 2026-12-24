@@ -1,13 +1,13 @@
 // Dans l'appli : un enfant et ses deux maisons (Elisa, 24 déc.). La carte de l'accueil dit où il dort et dans combien de
-// nuits ça change ; sa page montre le mois, les arrivées et les départs, les échanges ; depuis sa fiche, on relie l'autre maison.
+// nuits ça change ; sa page montre le mois, les arrivées et les départs, les demandes ; depuis sa fiche, on relie l'autre maison.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarPlus, Check, ChevronDown, ChevronRight, CircleHelp, Eye, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
 import { direDate, direRythme, jourDe, ouEnEst } from '../lib/garde'
 import { cleNidoo, codeAcces } from '../lib/codeAcces'
-import { aConfirmer, aRepondre, direErreur, enAttente, enReponseA, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type Deux } from '../lib/deuxMaisons'
+import { aConfirmer, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, enReponseA, aGarder, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type AppareilLien, type Deux } from '../lib/deuxMaisons'
 import { elideDe, elideQue } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
-import { inverse, messageCode, messageInvitation, pronom } from '../lib/deuxMots'
+import { direProposition, inverse, messageCode, messageInvitation, pronom } from '../lib/deuxMots'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { partagerTexte } from '../lib/share'
@@ -15,7 +15,7 @@ import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { useDeux } from '../lib/useDeux'
 import type { Zone } from '../lib/cours'
-import { Bascule, Bouton, Carte, Choix, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
+import { Bandeau, Bascule, Bouton, Carte, Choix, Code, Entree, Img, Lequel, Nombre, Paysage, SaisirCode, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces } from './deuxEcrans'
 import { Histoire, type PourHistoire } from './deuxHistoire'
 import { confirmer, Page } from './ui'
@@ -65,23 +65,24 @@ export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => v
     <div className="deux flex flex-col gap-3">
       {attente && (
         <button type="button" onClick={() => (tap(), onAttente(attente.jeton))} className="deux-carte presse">
-          <span className="flex items-center gap-3"><TeteDe m={persoDe(attente.de)} maison={maisons[1]} size={46} /><span className="min-w-0 flex-1"><span className="block text-[17px] font-bold leading-tight">{attente.de} doit confirmer ton accès</span><span className="mt-0.5 block text-[15px] leading-snug text-brume">Pour le planning {elideDe(attente.noms)}</span></span><ChevronRight size={19} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" /></span>
-          <span className="mt-2.5 flex items-center gap-2.5 rounded-[18px] bg-[#fff3db] px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#5b4210]"><span className="min-w-0 flex-1">Ton code, à lui donner</span><span className="flex-none font-rond text-[21px] font-extrabold leading-none tracking-[.12em]">{codeAcces(cleNidoo(state.me.id), attente.jeton)}</span></span>
+          <span className="flex items-center gap-3"><TeteDe m={persoDe(attente.de)} maison={maisons[1]} size={46} /><span className="min-w-0 flex-1"><span className="block text-[17px] font-bold leading-tight">{attente.de} doit valider ton accès</span><span className="mt-0.5 block text-[15px] leading-snug text-brume">Pour le planning {elideDe(attente.noms)}</span></span><ChevronRight size={19} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" /></span>
+          <span className="mt-2.5 flex items-center gap-2.5 rounded-[18px] bg-[#fff3db] px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#5b4210]"><span className="min-w-0 flex-1">Ton code</span><span className="flex-none font-rond text-[21px] font-extrabold leading-none tracking-[.12em]">{codeAcces(cleNidoo(state.me.id), attente.jeton)}</span></span>
         </button>
       )}
       {groupes.map((l) => {
-        const x = l[0], conf = aConfirmer(x), rep = aRepondre(x)
-        const d = conf ? { titre: 'Quelqu’un a ouvert ton lien', suite: `Vérifie que c’est bien ${x.autre}.` } : dire(x, m, l.map((y) => y.fiche))
+        const x = l[0], conf = aConfirmer(x), rep = aRepondre(x), n = compterDeux(l)
+        const d = conf ? { titre: 'Quelqu’un a ouvert ton lien', suite: `Écris le code ${elideDe(x.autre)} pour valider son accès.` } : dire(x, m, l.map((y) => y.fiche))
         const titre = d.titre
         return (
           <button key={x.id} type="button" onClick={() => (tap(), onOpen(x.enfant!))} className="deux-carte presse">
             <span className="flex items-center gap-3">
               <span className="flex flex-none">{l.slice(0, 3).map((y, i) => <span key={y.id} className={i ? '-ml-4 rounded-full shadow-[0_0_0_2.5px_#fff]' : ''}><Tete m={y.fiche} size={46} /></span>)}</span>
               <span className="min-w-0 flex-1"><span className="block text-[17px] font-bold leading-tight">{titre}</span><span className="mt-0.5 block text-[15px] leading-snug text-brume">{d.suite}</span></span>
+              <Nombre n={n} />
               <ChevronRight size={19} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" />
             </span>
             {x.rythme && <Chemin x={x} maisons={maisons} m={m} plusieurs={l.length > 1} />}
-            {(conf || rep) && <span className="mt-2.5 flex items-center gap-2.5 rounded-[18px] bg-[#fff3db] py-2 pl-3.5 pr-2 text-[15px] font-bold leading-snug text-[#5b4210]"><span className="min-w-0 flex-1">{conf ? 'À confirmer une seule fois' : rep!.genre === 'echange' ? (rep!.contenu.rend ? `${x.autre} propose d’échanger deux nuits` : `${x.autre} demande une nuit`) : x.rythme ? `${x.autre} propose un nouveau planning` : 'Tu peux l’accepter, ou proposer autre chose'}</span><span className="flex-none rounded-full bg-[#5b4210] px-3.5 py-2 text-[14.5px] text-white">{conf ? 'Vérifier' : rep!.genre === 'echange' ? 'Voir la demande' : 'Voir la proposition'}</span></span>}
+            {(conf || rep) && <span className="mt-2.5 flex items-center gap-2.5 rounded-[18px] bg-[#fff3db] py-2 pl-3.5 pr-2 text-[15px] font-bold leading-snug text-[#5b4210]"><span className="min-w-0 flex-1">{conf ? 'À faire une seule fois' : n > 1 ? `${n} demandes ${elideDe(x.autre)} t’attendent` : rep!.genre === 'rythme' && !x.rythme ? 'Tu peux l’accepter, ou proposer autre chose' : direProposition(rep!, x.autre, { reponse: !!enReponseA(x.demandes, rep!), premier: !x.rythme })}</span><span className="flex-none rounded-full bg-[#5b4210] px-3.5 py-2 text-[14.5px] text-white">{conf ? 'Écrire le code' : 'Voir'}</span></span>}
           </button>
         )
       })}
@@ -108,6 +109,8 @@ export function DeuxPage({ enfant: depart, onClose }: { enfant: string; onClose:
 function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfant: (id: string) => void; onClose: () => void }) {
   const { state, toast, api } = useHome(), { agir } = useDeux(true), maintenant = useMinute()
   const [vue, setVue] = useState<Vue | null>(null)
+  /** la demande ouverte : il peut y en avoir deux (un planning, un changement de date) */
+  const [laquelle, setLaquelle] = useState<string | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
   const maisons = maisonsDe(state.family.house_type), g = gardeDe(x), p = x.fiche.prenom, a = x.autre
   const fratrie = tous.filter((y) => y.lien === x.lien && y.id !== x.id && y.decide), eux = nomsDe([x, ...fratrie].map((y) => y.fiche)), nidoo = x.cote === 'b' || !!x.maison
@@ -122,8 +125,12 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
     // le tout premier rythme part avec les vacances de sa zone : l'autre voit déjà le bon calendrier
     agir: async (action, { vacances, ...y }, pour = x.id) => { try { if (vacances && !tous.find((z) => z.id === pour)?.rythme) await api.deuxAgir(pour, state.family.id, 'vacances', { vacances }); await agir(pour, action, y) } catch (e) { throw new Error(direErreur(e)) } },
     prevenir: !x.maison && x.cote === 'a' && url ? (t) => void envoyer(t) : undefined,
+    historique: () => api.deuxHistorique(x.id),
   }
-  const conf = aConfirmer(x), autresTel = (x.appareils ?? []).filter((y) => y.etat === 'attend').length - 1, rep = aRepondre(x), mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
+  const conf = aConfirmer(x), attendues = aRepondreTout(x), rep = attendues.find((d) => d.id === laquelle) ?? attendues[0], mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
+  // ses demandes, sous mes yeux : s'il les retire ensuite, elles restent dans l'historique
+  const neuves = attendues.filter((d) => d.vu_at === null).map((d) => d.id).join()
+  useEffect(() => { if (neuves) void api.deuxAgir(x.id, state.family.id, 'vu').catch(() => undefined) }, [neuves]) // eslint-disable-line react-hooks/exhaustive-deps
   const expire = !x.relie && x.cote === 'a' && (!x.jeton || (!!x.jeton_fin && Date.parse(x.jeton_fin) < maintenant.getTime()))
   const retire = expire && !x.jeton
   // (les étoiles seulement pour une bonne nouvelle : un refus, un retrait ou une séparation s'écrivent, sans fête)
@@ -131,7 +138,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   const attendu = envoyee ? `Ton invitation attend ${a}` : 'Ton invitation est prête', jusque = x.jeton_fin ? `Le lien est valable jusqu’au ${direDate(jourDe(new Date(x.jeton_fin)))}. ` : ''
   const partager = envoyee ? 'Renvoyer le lien' : 'Partager le lien', invite = () => envoyer(messageInvitation(eux, elideDe))
   const retirer = (d: Deux['demandes'][number]) => fait(() => agir(x.id, 'repondre', { demande: d.id, oui: false }), d.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée')
-  const rappel = (d: Deux['demandes'][number]) => (r.prevenir && x.relie ? () => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${p}. Tu peux répondre ici :` : `Je t’ai envoyé une demande pour ${p}. Tu peux y répondre ici :`) : undefined)
+  const rappel = (d: Deux['demandes'][number]) => (r.prevenir && x.relie ? () => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${p}. Tu peux répondre ici :` : `Je t’ai proposé un changement dans le planning ${elideDe(p)}. Tu peux y répondre ici :`) : undefined)
   const fermer = () => setVue(null)
   const d = dire(x, maintenant)
   const histoire: PourHistoire = { enfant: x.fiche, autre: a, moi: state.me, lui: persoDe(a), maisons }
@@ -140,25 +147,13 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
       <Page title="Ses deux maisons" onClose={onClose}>
         <div className="deux pb-6">
           <Lequel liste={tous} v={x.id} onChange={onEnfant} />
-          {conf && (
-            <Carte className="mb-4 p-4">
-              <div className="flex items-center gap-3"><span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-[#fff3db] text-[#6b4a0e]">{conf.nidoo ? <Img n={maisons[1]} size={34} /> : <Smartphone size={23} strokeWidth={2.2} />}</span><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">Quelqu’un a ouvert ton lien{conf.nidoo ? ' dans Nidoo' : ''}</h2><p className="mt-0.5 text-[14.5px] text-brume">{direMoment(conf.cree)}</p></div></div>
-              {conf.code ? <>
-                <p className="mb-3 mt-3 text-[16px] leading-snug">Appelle ou écris à {a}, et demande-lui le code affiché sur son téléphone.</p>
-                <Code code={conf.code} titre="Il doit être le même" className="mb-3.5" />
-              </> : <p className="mb-3.5 mt-3 text-[16px] leading-snug">Appelle ou écris à {a} pour vérifier que c’est bien son téléphone, avant de partager le planning {elideDe(eux)}.</p>}
-              <Bouton onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: true }), `${a} a maintenant accès au planning`, true)}><Check size={19} strokeWidth={3} />Autoriser l’accès</Bouton>
-              <div className="mt-2 grid grid-cols-2 gap-2"><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={onClose}>Plus tard</Bouton><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: false }), 'Accès refusé')}>Refuser l’accès</Bouton></div>
-              <p className="mt-3 text-center text-[14.5px] leading-snug text-brume">{conf.code && <b className="block font-semibold text-encre">Un autre code, ou pas de code ? Refuse l’accès.</b>}En attendant, le planning reste masqué.</p>
-              {autresTel > 0 && <p className="mt-2 text-center text-[14.5px] font-semibold leading-snug text-[#5b4210]">{autresTel === 1 ? 'Un autre téléphone attend aussi' : `${autresTel} autres téléphones attendent aussi`} : tu verras son code juste après.</p>}
-            </Carte>
-          )}
-          {rep && <button type="button" onClick={() => (tap(), setVue('repondre'))} className="presse mx-4 mb-4 flex w-[calc(100%-32px)] items-center gap-3 rounded-[24px] bg-[#fff3db] p-3.5 text-left text-[#5b4210]"><TeteDe m={r.lui} maison={maisons[1]} size={46} /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{enReponseA(x.demandes, rep) ? (rep.genre === 'rythme' ? `${a} propose autre chose` : `${a} propose d’autres dates`) : rep.genre === 'rythme' ? `${a} te propose un planning` : rep.contenu.rend ? `${a} propose d’échanger deux nuits` : `${a} demande une nuit`}</b><span className="mt-0.5 block text-[14.5px] leading-snug">{direDemande(rep)}</span></span><span className="flex-none rounded-full bg-[#5b4210] px-4 py-2.5 text-[15px] font-bold text-white">Voir</span></button>}
+          {conf && <Verifier key={x.lien} x={x} conf={conf} maison={maisons[1]} agir={agir} fait={fait} onPlusTard={onClose} />}
+          {attendues.map((d) => <Bandeau key={d.id} x={x} d={d} lui={r.lui} maison={maisons[1]} dit={direDemande(r, d)} onClick={() => (setLaquelle(d.id), setVue('repondre'))} />)}
           {!g ? conf ? null : (
             <>
               <div className="mx-4 overflow-hidden rounded-[28px]"><Paysage fiche={x.fiche} maisons={maisons} h={210} /></div>
               <div className="px-7 pt-5 text-center"><h2 className="font-rond text-[23px] font-extrabold leading-tight [text-wrap:balance]">{retire ? 'Partage suspendu' : expire ? 'Ton lien a expiré' : !x.relie ? attendu : mienne ? `Proposition envoyée à ${a}` : rep ? `${a} attend ta réponse` : x.cote === 'b' ? 'Vos deux maisons sont reliées' : `${a} a maintenant accès`}</h2>
-                <p className="mx-auto mt-2 max-w-[320px] text-[16px] leading-snug text-brume">{retire ? `${a} n’a plus accès. Tu peux créer une nouvelle invitation quand tu veux.` : expire ? 'Il était valable 7 jours. Tu peux en créer un nouveau.' : !x.relie ? `${jusque}Quand ${a} l’ouvrira, tu pourras confirmer son accès ici.` : mienne ? 'Le calendrier s’affichera dès que vous serez d’accord.' : rep ? 'Le calendrier s’affichera dès que vous serez d’accord.' : `Propose une première répartition des nuits ${elideDe(p)}. ${a} pourra l’accepter ou suggérer un changement.`}</p></div>
+                <p className="mx-auto mt-2 max-w-[320px] text-[16px] leading-snug text-brume">{retire ? `${a} n’a plus accès. Tu peux créer une nouvelle invitation quand tu veux.` : expire ? 'Il était valable 7 jours. Tu peux en créer un nouveau.' : !x.relie ? `${jusque}Quand ${a} l’ouvrira, tu valideras son accès ici, avec son code.` : mienne ? 'Le calendrier s’affichera dès que vous serez d’accord.' : rep ? 'Le calendrier s’affichera dès que vous serez d’accord.' : `Propose une première répartition des nuits ${elideDe(p)}. ${a} pourra l’accepter ou suggérer un changement.`}</p></div>
               {mienne && <Attente r={r} d={mienne} court onRappeler={rappel(mienne)} onModifier={() => setVue('regler')} onRetirer={() => retirer(mienne)} />}
               <div className="mx-4 mt-5 flex flex-col gap-2">
                 {expire && <Bouton onClick={() => fait(() => agir(x.id, 'changer'), 'Nouveau lien prêt')}><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</Bouton>}
@@ -169,12 +164,12 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           ) : (
             <>
               <Carte className="mb-3 p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17.5px] font-bold leading-tight">{d.titre}</h2><p className="mt-0.5 text-[15px] leading-snug text-brume">{d.suite}</p></div></div><Chemin x={x} maisons={maisons} m={maintenant} /><p className="mt-2.5 text-center text-[13.5px] text-brume">D’après votre planning partagé</p></Carte>
-              <Mois r={r} g={g} />
+              <Mois r={r} g={g} demande={enAttente(x, 'echange')?.contenu} />
               <Titre3>À venir</Titre3>
               <Passages r={r} g={g} />
               {/* sans accès, personne ne recevrait la demande : on propose d'abord de le lui rendre */}
               {x.decide && (x.relie ? <div className="mx-4 mt-4"><Bouton onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Proposer un changement</Bouton></div> : !conf && (
-                <Carte className="mt-4 p-4"><b className="block text-[17px] leading-snug">{retire ? 'Partage suspendu' : expire ? 'Ton lien a expiré' : attendu}</b><p className="mb-3 mt-1 text-[15px] leading-snug text-brume">{retire || expire ? `Ton planning est conservé. Pour reprendre les échanges avec ${a}, crée une nouvelle invitation : tu confirmeras son accès comme la première fois.` : `Ton planning est conservé. Les échanges reprendront dès ${elideQue(a)} aura de nouveau accès.`}</p>
+                <Carte className="mt-4 p-4"><b className="block text-[17px] leading-snug">{retire ? 'Partage suspendu' : expire ? 'Ton lien a expiré' : attendu}</b><p className="mb-3 mt-1 text-[15px] leading-snug text-brume">{retire || expire ? `Ton planning est conservé. Pour le partager de nouveau avec ${a}, crée une nouvelle invitation : tu valideras son accès comme la première fois.` : `Ton planning est conservé. Vous pourrez de nouveau proposer des changements dès ${elideQue(a)} y aura accès.`}</p>
                   <Bouton genre="doux" onClick={() => (expire ? fait(() => agir(x.id, 'changer'), 'Nouveau lien prêt') : invite())}>{expire ? <><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</> : <><Send size={18} strokeWidth={2.4} />{partager}</>}</Bouton></Carte>
               ))}
               {mienne && <Attente r={r} d={mienne} onRappeler={rappel(mienne)} onRetirer={() => retirer(mienne)} />}
@@ -183,9 +178,9 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           {x.decide && (
             <Carte className="mt-5 py-1">
               {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
-              {x.demandes.length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={rep ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
+              {aGarder(x.demandes).length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} nombre={attendues.length} titre="Vos demandes" dit={rep ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {g && x.agenda && <Entree icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
-              <Entree icone={<Link2 size={19} strokeWidth={2.3} />} titre={nidoo ? `Toi et ${a}` : `L’accès ${elideDe(a)}`} dit={nidoo ? 'Vos deux maisons Nidoo' : conf ? 'À confirmer' : x.relie ? 'Confirmé' : retire ? 'Partage suspendu' : expire ? 'Lien expiré' : envoyee ? 'Lien envoyé' : 'Lien prêt à partager'} onClick={() => setVue('lien')} />
+              <Entree icone={<Link2 size={19} strokeWidth={2.3} />} titre={nidoo ? `Toi et ${a}` : `L’accès ${elideDe(a)}`} dit={nidoo ? 'Vos deux maisons Nidoo' : conf ? 'À valider' : x.relie ? 'Validé' : retire ? 'Partage suspendu' : expire ? 'Lien expiré' : envoyee ? 'Lien envoyé' : 'Lien prêt à partager'} onClick={() => setVue('lien')} />
               {g && <Bascule icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche sur l’accueil' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               <Entree icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('histoire')} />
             </Carte>
@@ -196,7 +191,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
         <Page title={TITRES[vue](x)} compact={vue === 'histoire'} back={p.length <= 6 ? p : 'Retour'} onClose={fermer}>
           <div className={`deux ${vue === 'histoire' ? 'flex min-h-0 flex-1 flex-col px-4 pt-2' : ''}`}>
             {vue === 'histoire' && <Histoire pour={histoire} fin="C’est compris" onFin={fermer} />}
-            {vue === 'echanger' && g && <Echanger r={r} g={g} onFini={(e) => { fermer(); toast(`Demande envoyée à ${a}`, 'info'); r.prevenir?.(e.rend ? `J’aimerais échanger deux nuits pour ${p}. Tu peux répondre ici :` : `J’aimerais passer une nuit de plus avec ${p}. Tu peux répondre ici :`) }} />}
+            {vue === 'echanger' && g && <Echanger r={r} g={g} onFini={(e) => { fermer(); toast(`Demande envoyée à ${a}`, 'info'); r.prevenir?.(e.rend ? `Je te propose de modifier deux dates pour ${p}. Tu peux répondre ici :` : `J’aimerais passer une nuit de plus avec ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => setVue(rep.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { fermer(); toast(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée', oui ? 'ok' : 'info') }} />}
             {vue === 'repondre' && !rep && <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>}
             {vue === 'regler' && <Regler r={r} zoneConnue={zone} onFini={() => { fermer(); toast(x.relie ? `Proposition envoyée à ${a}` : `${a} la verra en ouvrant ton lien`, 'info'); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
@@ -210,6 +205,26 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   )
 }
 type Agir = ReturnType<typeof useDeux>['agir']
+/** Quelqu'un a ouvert le lien : on demande son code à l'autre parent, et on l'écrit ici. Plusieurs téléphones attendent ? Le
+ *  code dit lequel est le sien. */
+function Verifier({ x, conf, maison, agir, fait, onPlusTard }: { x: Deux; conf: AppareilLien; maison: string; agir: Agir; fait: Fait; onPlusTard: () => void }) {
+  const a = x.autre, attendent = (x.appareils ?? []).filter((y) => y.etat === 'attend')
+  const [code, setCode] = useState<string | null>(null)
+  const lui = conf.code ? attendent.find((y) => y.code === code) : conf
+  return (
+    <Carte className="mb-4 p-4">
+      <div className="flex items-center gap-3"><span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-[#fff3db] text-[#6b4a0e]">{conf.nidoo ? <Img n={maison} size={34} /> : <Smartphone size={23} strokeWidth={2.2} />}</span><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">Quelqu’un a ouvert ton lien{conf.nidoo ? ' dans Nidoo' : ''}</h2><p className="mt-0.5 text-[14.5px] text-brume">{direMoment(conf.cree)}</p></div></div>
+      {conf.code ? <>
+        <p className="mb-3 mt-3 text-[16px] leading-snug">Demande à {a} le code affiché sur son téléphone, puis écris-le ici.</p>
+        <div className="mb-3.5"><SaisirCode bons={attendent.flatMap((y) => (y.code ? [y.code] : []))} titre={`Le code ${elideDe(a)}`} faux="Ce n’est pas le bon code" onCode={setCode} /></div>
+      </> : <p className="mb-3.5 mt-3 text-[16px] leading-snug">Appelle ou écris à {a} pour vérifier que c’est bien son téléphone, avant de partager le planning {elideDe(x.fiche.prenom)}.</p>}
+      <Bouton desactive={!lui} onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: lui!.id, oui: true }), `${a} a maintenant accès au planning`, true)}><Check size={19} strokeWidth={3} />Valider l’accès</Bouton>
+      <div className="mt-2 grid grid-cols-2 gap-2"><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={onPlusTard}>Plus tard</Bouton><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: false }), 'Accès refusé')}>Refuser l’accès</Bouton></div>
+      <p className="mt-3 text-center text-[14.5px] leading-snug text-brume">{conf.code && <b className="block font-semibold text-encre">Ce n’est pas {a} ? Refuse l’accès.</b>}En attendant, le planning reste masqué.</p>
+      {attendent.length > 1 && <p className="mt-2 text-center text-[14.5px] font-semibold leading-snug text-[#5b4210]">{attendent.length} téléphones attendent. Le code dira lequel est celui {elideDe(a)}.</p>}
+    </Carte>
+  )
+}
 type Fait = (f: () => Promise<unknown>, ok: string, fete?: boolean) => Promise<void>
 const Voit = ({ icone, t, non }: { icone: ReactNode; t: string; non?: boolean }) => <p className="deux-ligne flex items-center gap-3 py-2.5 text-[16px] font-semibold leading-snug"><span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={non ? { background: '#f1eff5', color: '#625e70' } : { background: '#dcf0e3', color: '#236345' }}>{icone}</span>{t}</p>
 function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }: { x: Deux; eux: string; seul: boolean; maisons: [string, string]; expire: boolean; envoyee: boolean; agir: Agir; fait: Fait; envoyer: () => void }) {
@@ -229,7 +244,7 @@ function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }:
           <button type="button" aria-expanded={gerer} onClick={() => (tap(), setGerer(!gerer))} className="presse flex min-h-[54px] w-full items-center gap-3 px-4 text-left text-[16.5px] font-bold"><Link2 size={19} strokeWidth={2.4} className="text-teinte-fonce" /><span className="flex-1">Gérer le lien</span><ChevronDown size={18} strokeWidth={2.6} className={`transition-transform duration-300 ${gerer ? 'rotate-180' : ''}`} /></button>
           <div className="deux-depli" data-ouvert={gerer || undefined}><div {...(gerer ? {} : { inert: '' })}><div className="flex flex-col gap-2 px-4 pb-4">
             <Bouton genre="doux" onClick={envoyer}><Send size={18} strokeWidth={2.4} />Renvoyer le lien</Bouton>
-            <Bouton genre="doux" onClick={() => demander({ title: 'Créer un nouveau lien ?', message: `L’ancien ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras le nouveau, et tu confirmeras son accès.`, confirm: 'Créer le lien' }, 'changer', 'Nouveau lien prêt')}><RefreshCw size={18} strokeWidth={2.4} />Créer un nouveau lien</Bouton>
+            <Bouton genre="doux" onClick={() => demander({ title: 'Créer un nouveau lien ?', message: `L’ancien ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras le nouveau, et tu valideras son accès.`, confirm: 'Créer le lien' }, 'changer', 'Nouveau lien prêt')}><RefreshCw size={18} strokeWidth={2.4} />Créer un nouveau lien</Bouton>
           </div></div></div>
         </Carte>
       ) : (
@@ -241,8 +256,8 @@ function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }:
       {/* deux gestes bien distincts (Elisa, 24 déc.) : retirer l'accès garde les dates ; supprimer efface tout, pour les deux */}
       <Titre3>Arrêter le partage</Titre3>
       <Carte className="px-4 py-1">
-        {page && x.relie && <Arret icone={<Link2Off size={19} strokeWidth={2.3} />} titre={`Retirer l’accès ${elideDe(a)}`} dit="Tu gardes ton planning et l’historique." onClick={() => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning ${elideDe(eux)}, et son calendrier ne se mettra plus à jour. Tu garderas ton planning et l’historique. Les échanges seront suspendus.`, confirm: 'Retirer l’accès' }, 'fermer', 'Accès retiré')} />}
-        <Arret rouge icone={<Trash2 size={19} strokeWidth={2.3} />} titre="Supprimer le planning partagé" dit={`Il s’efface pour vous deux. ${p} reste dans ta maison.`} onClick={() => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `Vous perdrez tous les deux ce planning et vos demandes. ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé')} />
+        {page && x.relie && <Arret icone={<Link2Off size={19} strokeWidth={2.3} />} titre={`Retirer l’accès ${elideDe(a)}`} dit="Tu gardes ton planning et l’historique." onClick={() => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning ${elideDe(eux)}, et son calendrier ne se mettra plus à jour. Tu garderas ton planning et l’historique.`, confirm: 'Retirer l’accès' }, 'fermer', 'Accès retiré')} />}
+        <Arret rouge icone={<Trash2 size={19} strokeWidth={2.3} />} titre="Supprimer le planning partagé" dit={`Il s’efface pour vous deux. ${p} reste dans ta maison.`} onClick={() => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `Vous perdrez tous les deux ce planning et l’historique de vos demandes. Pour le garder, télécharge-le d’abord dans « Vos demandes ». ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé')} />
       </Carte>
     </div>
   )
@@ -308,7 +323,7 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
           {pareil && <p role="alert" className="mt-2.5 rounded-[18px] bg-[#fff3db] px-4 py-3 text-[15px] font-semibold leading-snug text-[#5b4210]">Les deux maisons s’appelleraient pareil. Choisis deux noms différents, par exemple vos prénoms.</p>}
           <h2 className="mb-2.5 mt-6 text-[17px] font-bold">Comment ça fonctionne&nbsp;?</h2>
           <Carte className="!mx-0 px-4 py-1">
-            {([[<Smartphone size={20} strokeWidth={2.3} />, 'Sans Nidoo', `${a || 'L’autre parent'} accède au planning depuis un simple lien.`], [<Img n={maisons[1]} size={34} />, 'Avec Nidoo', `${p} apparaît également dans sa maison sur Nidoo.`], [<Lock size={19} strokeWidth={2.4} />, 'Un accès personnel', `Tu confirmes l’accès ${a ? elideDe(a) : 'de l’autre parent'} avant que le planning s’affiche.`]] as [ReactNode, string, string][]).map(([k, t, d]) => <div key={t} className="deux-ligne flex items-center gap-3 py-3"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px] bg-[#f3eefb] text-teinte-fonce">{k}</span><span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{t}</span><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{d}</span></span></div>)}
+            {([[<Smartphone size={20} strokeWidth={2.3} />, 'Sans Nidoo', `${a || 'L’autre parent'} accède au planning depuis un simple lien.`], [<Img n={maisons[1]} size={34} />, 'Avec Nidoo', `${p} apparaît également dans sa maison sur Nidoo.`], [<Lock size={19} strokeWidth={2.4} />, 'Un accès personnel', `Tu valides l’accès ${a ? elideDe(a) : 'de l’autre parent'} avec un code, avant que le planning s’affiche.`]] as [ReactNode, string, string][]).map(([k, t, d]) => <div key={t} className="deux-ligne flex items-center gap-3 py-3"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px] bg-[#f3eefb] text-teinte-fonce">{k}</span><span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{t}</span><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{d}</span></span></div>)}
           </Carte>
           <div className="mt-5"><Bouton desactive={!a || !moi.trim() || pareil} onClick={creer}><Send size={18} strokeWidth={2.4} />{a ? `Envoyer l’invitation à ${a}` : 'Envoyer l’invitation'}</Bouton></div>
         </div>
@@ -348,12 +363,12 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
         {ap === undefined ? <p role="status" className="mt-16 text-center text-[16px] text-brume">On ouvre ton invitation…</p>
           : !ap ? dit('Ce lien ne fonctionne plus', 'Si besoin, demande une nouvelle invitation.')
           : ap.ma_maison ? dit('Cette invitation vient de ta maison', `Elle est destinée à l’autre parent ${elideDe(noms)}.`)
-          : liste.some((x) => x.cote === 'b' && ap.enfants.some((e) => e.id === x.id)) ? dit('C’est confirmé', `Le planning ${elideDe(noms)} est sur ton accueil.`, 'Retour à l’accueil')
+          : liste.some((x) => x.cote === 'b' && ap.enfants.some((e) => e.id === x.id)) ? dit('C’est validé', `Le planning ${elideDe(noms)} est sur ton accueil.`, 'Retour à l’accueil')
           : refuse ? dit('Accès non accordé', 'Ce lien ne permet pas de consulter le planning.')
           : envoye && !ap.deja ? (
-            <div className="px-7 pt-6 text-center"><div className="flex justify-center"><TeteDe m={persoDe(ap.de)} maison={maisons[1]} size={84} ring /></div><h2 className="mt-5 font-rond text-[24px] font-extrabold leading-tight [text-wrap:balance]">En attente de confirmation</h2>
+            <div className="px-7 pt-6 text-center"><div className="flex justify-center"><TeteDe m={persoDe(ap.de)} maison={maisons[1]} size={84} ring /></div><h2 className="mt-5 font-rond text-[24px] font-extrabold leading-tight [text-wrap:balance]">En attente de validation</h2>
               <Code code={code} titre="Ton code" className="mt-4" />
-              <p className="mx-auto mt-4 max-w-[320px] text-[16px] leading-snug text-brume">Donne-le à {ap.de} : c’est ce qui prouve que c’est bien toi. Le planning {elideDe(noms)} arrivera ensuite sur ton accueil.</p>
+              <p className="mx-auto mt-4 max-w-[320px] text-[16px] leading-snug text-brume">Communique ce code à {ap.de} pour valider ton accès. Le planning {elideDe(noms)} arrivera ensuite sur ton accueil.</p>
               <div className="mt-6 flex flex-col gap-2"><Bouton onClick={() => { void partagerTexte(messageCode(noms, code, elideDe)).then((o) => { if (o === 'copie') toast('Message copié', 'info') }); void redemander() }}><Send size={18} strokeWidth={2.4} />Envoyer mon code à {ap.de}</Bouton><Bouton genre="doux" onClick={onClose}>Retour à l’accueil</Bouton></div></div>
           )
           : ap.deja ? dit('Cette invitation a déjà été utilisée', `Demande à ${ap.de} de t’en envoyer une nouvelle.`)
@@ -368,7 +383,7 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
                   <section key={e.id}>
                     {/* aucun enfant ici : rien à choisir, on dit qui arrive (Elisa, 24 déc.) */}
                     {!chezMoi.length ? <Titre3>{`${e.prenom} rejoint ta maison`}</Titre3> : <Titre3>{`Quelle fiche correspond à ${e.prenom} ?`}</Titre3>}
-                    {!chezMoi.length ? <Carte className="flex items-center gap-3 p-3.5"><Tete m={e} size={54} /><p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug">Dès que {ap.de} confirme, {e.prenom} arrive chez toi avec son personnage.</p></Carte> : <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Quelle fiche correspond à ${e.prenom}`}>
+                    {!chezMoi.length ? <Carte className="flex items-center gap-3 p-3.5"><Tete m={e} size={54} /><p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug">Dès que {ap.de} valide ton accès, {e.prenom} arrive chez toi avec son personnage.</p></Carte> : <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Quelle fiche correspond à ${e.prenom}`}>
                       {[...libres.map((m) => ({ id: m.id as string | null, t: m.display_name, m: m as { avatar: string; color: string } })), { id: null, t: `${e.prenom} n’est pas encore ici`, m: e }].map((o) => <button key={o.id ?? 'neuf'} type="button" role="radio" aria-checked={qui[e.id] === o.id} onClick={() => (tap(), setQui({ ...qui, [e.id]: o.id }))} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-2.5 text-left"><Tete m={o.m} size={46} /><span className="min-w-0 flex-1 text-[16.5px] font-bold leading-snug">{o.t}</span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${qui[e.id] === o.id ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{qui[e.id] === o.id && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>}
                     {chezMoi.length > 0 && <p className="mx-7 mt-3 text-center text-[15px] leading-snug text-brume">{choisi ? 'Son prénom et son personnage seront communs aux deux maisons. Ses photos et ses tâches resteront ici.' : qui[e.id] === null ? `${e.prenom} arrivera chez toi avec son personnage.` : `Choisis sa fiche, ou ajoute ${e.prenom} à ta maison.`}</p>}
                     {choisi && choisi.avatar !== e.avatar && <p className="mx-auto mt-2.5 flex w-fit items-center gap-3 rounded-full bg-white py-1.5 pl-2 pr-4 text-[14.5px] font-semibold shadow-(--shadow-carte)"><Tete m={choisi} size={36} /><MoveRight size={17} strokeWidth={2.5} className="text-brume" aria-hidden="true" /><Tete m={e} size={36} />Son nouveau personnage</p>}

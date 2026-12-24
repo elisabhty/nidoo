@@ -5,11 +5,11 @@ import { createRoot } from 'react-dom/client'
 import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, History, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
 import '../index.css'
 import './enfant.css'
-import { Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
+import { Bandeau, Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, Repondre, Traces, useMinute, useVacances } from '../components/deuxEcrans'
 import { Histoire } from '../components/deuxHistoire'
 import { codeAcces } from '../lib/codeAcces'
-import { appelerPage, aRepondre, direErreur, enAttente, enReponseA, gardeDe, jetonDuLien, nomsDe, persoDe, type Deux, type VuePage } from '../lib/deuxMaisons'
+import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type Deux, type VuePage } from '../lib/deuxMaisons'
 import { messageCode, sujet, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { direHeure, direRythme, jourDe } from '../lib/garde'
@@ -89,7 +89,7 @@ function Lien({ jeton }: { jeton: string }) {
     <Cadre>
       <main className="pe-centre">
         <span className="pe-attend"><TeteDe m={persoDe(a)} maison={MAISONS[1]} size={88} ring /></span>
-        <h1>En attente de confirmation</h1>
+        <h1>En attente de validation</h1>
         <Code code={code} titre="Ton code" className="mt-4 w-full max-w-[320px]" />
         <p>Communique ce code à {a} pour valider ton accès. Le planning {elideDe(p)} s’affichera ensuite ici.</p>
         <div className="pe-bas"><Bouton vert onClick={() => partagerTexte(messageCode(p, code, elideDe))}><Share size={18} strokeWidth={2.4} />Envoyer mon code à {a}</Bouton><Bouton genre="texte" onClick={() => setQuelquun(true)}>Ce lien ne m’est pas destiné</Bouton></div>
@@ -111,6 +111,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
   const vac = useVacances(brut.rythme?.zone, brut.vacances), x = brut.vacances.length ? brut : { ...brut, vacances: vac }
   const maintenant = useMinute(), g = gardeDe(x), p = x.fiche.prenom, a = x.autre
   const [vue, setVueBrut] = useState<Vue | null>(null)
+  const [laquelle, setLaquelle] = useState<string | null>(null)
   const [dit, setDit] = useState<string | null>(null)
   const [compte, setCompte] = useDecompte()
   // le bouton « retour » du téléphone referme l'écran, pas la page
@@ -120,8 +121,15 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
   const r: Regard = {
     x, g, auj: jourDe(maintenant), maintenant, maisons: MAISONS, moi: persoDe(x.moi), lui: persoDe(a), invite: true, fratrie: enfants.filter((e) => e.id !== x.id),
     agir: async (action, { vacances: _v, ...y }, pour = x.id) => { setQui(x.id); try { recevoir(await appelerPage(jeton, cleAppareil, action, { ...y, enfant: pour })) } catch (e) { void relire(); throw new Error(direErreur(e)) } },
+    historique: async () => { const v = await appelerPage(jeton, cleAppareil, 'historique', { enfant: x.id }); return (v.etat === 'oui' && v.historique) || null },
   }
-  const attendue = x.demandes.find((d) => d.etat === 'attend' && d.par !== x.cote), mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
+  const attendues = aRepondreTout(x), attendue = attendues.find((d) => d.id === laquelle) ?? attendues[0], mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
+  // la demande de l'autre, sous ses yeux : s'il la retire ensuite, elle reste dans l'historique
+  const neuves = attendues.filter((d) => d.vu_at === null).map((d) => d.id).join()
+  useEffect(() => { if (neuves) void appelerPage(jeton, cleAppareil, 'vu', { enfant: x.id }).then(recevoir, () => undefined) }, [neuves]) // eslint-disable-line react-hooks/exhaustive-deps
+  // « (1) » dans l'onglet du navigateur : une demande attend
+  const n = compterDeux(enfants)
+  useEffect(() => { document.title = `${n ? `(${n}) ` : ''}Ses deux maisons · Nidoo` }, [n])
   const d = dire(x, maintenant)
   // le tout premier rythme : on y répond d'abord, la page de tous les jours vient après
   const premier = !g && attendue?.genre === 'rythme'
@@ -133,11 +141,11 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
         {premier ? <div className="pt-3"><Repondre r={r} d={attendue} vert onAutre={() => setVue('regler')} onFini={(oui) => setDit(oui ? 'Planning accepté' : 'Demande déclinée')} /></div> : (
           <>
             <header><p>{maintenant.getHours() < 5 || maintenant.getHours() >= 18 ? 'Bonsoir' : 'Bonjour'} {x.moi} <span aria-hidden="true">👋</span></p><h1>{g ? ceSoir(d.titre) : mienne ? `Proposition envoyée à ${a}` : `${a} prépare le planning ${elideDe(p)}`}</h1><p className="pe-frais" data-hors={horsLigne || undefined}>{horsLigne ? 'Pas de connexion : ce que tu vois peut avoir changé' : heure ? <><RefreshCw size={14} strokeWidth={2.4} />À jour à {heure}</> : 'On vérifie…'}</p></header>
-            {attendue && <button type="button" onClick={() => setVue('repondre')} className="presse mx-4 mb-3 flex w-[calc(100%-32px)] items-center gap-3 rounded-[24px] bg-[#fff3db] p-3.5 text-left text-[#5b4210]"><TeteDe m={r.lui} maison={MAISONS[1]} size={46} /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{enReponseA(x.demandes, attendue) ? (attendue.genre === 'rythme' ? `${a} propose autre chose` : `${a} propose d’autres dates`) : attendue.genre === 'rythme' ? `${a} te propose un nouveau planning` : attendue.contenu.rend ? `${a} propose d’échanger deux nuits` : `${a} demande une nuit`}</b><span className="mt-0.5 block text-[14.5px] leading-snug">{direDemande(attendue)}</span></span><span className="flex-none rounded-full bg-[#5b4210] px-4 py-2.5 text-[15px] font-bold text-white">Voir</span></button>}
+            {attendues.map((d) => <Bandeau key={d.id} x={x} d={d} lui={r.lui} maison={MAISONS[1]} dit={direDemande(r, d)} onClick={() => (setLaquelle(d.id), setVue('repondre'))} />)}
             {g ? (
               <>
                 <Carte className="p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">{d.suite}</h2></div></div><Chemin x={x} maisons={MAISONS} m={maintenant} /></Carte>
-                <Mois r={r} g={g} className="mt-3" />
+                <Mois r={r} g={g} demande={enAttente(x, 'echange')?.contenu} className="mt-3" />
                 <Titre3>À venir</Titre3><Passages r={r} g={g} />
                 <div className="mx-4 mt-4"><Bouton vert onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Proposer un changement</Bouton></div>
               </>
@@ -149,7 +157,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
             {mienne && <Attente r={r} d={mienne} vert court={!g} onRappeler={() => partagerTexte(`Je t’ai fait une proposition pour ${p}. Tu peux y répondre dans Nidoo.`)} onModifier={!g ? () => setVue('regler') : undefined} onRetirer={() => r.agir('repondre', { demande: mienne.id, oui: false }).then(() => setDit(mienne.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée'), (e: Error) => setDit(e.message))} />}
             <Carte className="mt-5 py-1">
               {g && <Entree vert icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
-              {x.demandes.length > 0 && <Entree vert icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={attendue ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
+              {aGarder(x.demandes).length > 0 && <Entree vert nombre={attendues.length} icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={attendue ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('histoire')} />
@@ -163,7 +171,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}
         {vue === 'regler' && <Regler r={r} zoneConnue={(enAttente(x, 'rythme')?.contenu.zone as 'A' | undefined) ?? null} vert onFini={() => { setVue(null); setDit(`Proposition envoyée à ${a}`) }} />}
-        {vue === 'traces' && <Traces r={r} />}
+        {vue === 'traces' && <Traces r={r} vert />}
         {vue === 'agenda' && x.agenda && <Abonner r={r} g={g} vert ouvrir={ouvrir} />}
       </Panneau>}
       {dit && <p role="status" className="pe-dit" key={dit}>{dit}</p>}
