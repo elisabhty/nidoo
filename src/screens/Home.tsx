@@ -441,7 +441,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           {/* la pile du moment : l'agenda, les tâches, le repas (maquette d'Elisa, 15 déc.) */}
           {!simple && (
             <div className={`pile-place mx-4 ${cascade(2).className}`} style={cascade(2).style}>
-              <PileMaison go={go} prochains={prochains} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onAjouter={() => setSheet({ k: 'nouvelEvenement' })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
+              <PileMaison go={go} prochains={prochains} onChangement={(enfant) => setSheet({ k: 'deux', enfant })} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onAjouter={() => setSheet({ k: 'nouvelEvenement' })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
             </div>
           )}
 

@@ -55,6 +55,10 @@ import { useVoirChoisi } from '../lib/voirChoisi'
 import { couleurPuce } from '../lib/puces'
 import { useTachesRepetees } from '../lib/repeter'
 import { dort, jourDit, revientDit, rythmeTache, tachesAFaire } from '../lib/tachesRepetees'
+import { DeuxPage } from '../components/deuxMaisons'
+import { Tete } from '../components/deuxBase'
+import { useChangements, type Changement } from '../lib/useDeux'
+import { quand as quandChange } from '../lib/garde'
 import { evenementDont, lirePhrase, phraseComprise } from '../lib/phrase'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
@@ -143,11 +147,12 @@ function LigneEvt({ id, onOpen, className, children }: { id: string; onOpen: () 
 /** Les jours de l'agenda (la Semaine, et le jour touché dans Mois), dans une carte (Elisa, 30 nov. : « améliore l'UI
  *  UX ») : à gauche le jour (son nom court et sa date ; aujourd'hui en violet plein), au milieu ses événements ou
  *  « Rien de prévu », à droite « + » pour en ajouter un ce jour-là. Un jour vide se touche en entier pour ajouter. */
-function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horaires, onVoirHoraire }: {
+function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horaires, onVoirHoraire, changements, onChangement }: {
   jours: { day: Date; list: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void
   /** la Semaine : un jour passé où il n'y a rien eu n'a pas de ligne */ sansPasseVide?: boolean
   /** les emplois du temps affichés : leurs créneaux du jour, rangés à leur heure parmi les rendez-vous */
   horaires?: (day: Date) => HoraireAgenda[]; onVoirHoraire?: (memberId: string) => void
+  /** un enfant qui change de maison ce jour-là */ changements?: Changement[]; onChangement?: (enfant: string) => void
 }) {
   const { state } = useHome()
   const retraits = useRetraits()
@@ -159,7 +164,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
   const nouveaux = state.events.filter((e) => !evtsConnus.has(e.id)).map((e) => e.id)
   if (nouveaux.length) window.setTimeout(() => nouveaux.forEach((id) => evtsConnus.add(id)), 1500)
   const today = todayKey()
-  const jours = sansPasseVide ? tous.filter(({ day, list }) => list.length > 0 || todayKey(day) >= today || !!horaires?.(day).length || !!ferie(day)) : tous
+  const jours = sansPasseVide ? tous.filter(({ day, list }) => list.length > 0 || todayKey(day) >= today || !!horaires?.(day).length || !!ferie(day) || !!changements?.some((c) => c.jour === todayKey(day))) : tous
   // une semaine passée où il ne s'est rien passé
   if (!jours.length) return <p role="status" className="groupe mx-4 px-4 py-4 text-sous text-pale shadow-carte">Rien cette semaine-là</p>
   return (
@@ -193,10 +198,11 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
         const hs = horaires?.(day) ?? []
         const minutesDe = (x: Ouvert) => (x.e.all_day || x.e.kind === 'anniversaire' ? -1 : x.at.getHours() * 60 + x.at.getMinutes())
         const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5))
-        const rangees: ({ t: 'e'; x: Ouvert } | { t: 'h'; h: HoraireAgenda })[] = [...list.map((x) => ({ t: 'e' as const, x, k: minutesDe(x) })), ...hs.map((h) => ({ t: 'h' as const, h, k: hm(h.c.debut) + 0.5 }))]
+        const cs = (changements ?? []).filter((c) => c.jour === k)
+        const rangees: ({ t: 'e'; x: Ouvert } | { t: 'h'; h: HoraireAgenda } | { t: 'c'; c: Changement })[] = [...cs.map((c) => ({ t: 'c' as const, c, k: c.at.getHours() * 60 + c.at.getMinutes() + 0.2 })), ...list.map((x) => ({ t: 'e' as const, x, k: minutesDe(x) })), ...hs.map((h) => ({ t: 'h' as const, h, k: hm(h.c.debut) + 0.5 }))]
           .sort((a, b) => a.k - b.k)
         // un jour vide (à venir) : toute la ligne ajoute un événement ce jour-là
-        if (!list.length && !hs.length && !past)
+        if (!list.length && !hs.length && !cs.length && !past)
           return (
             <div key={k} className={ligne}>
               <button onClick={() => (tap(), onAdd(day))} className="presse-ligne flex min-h-[60px] w-full items-center pr-2.5 text-left" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''} : rien de prévu. Ajouter un événement`}>
@@ -220,6 +226,12 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
               {ferieLigne}
               {rangees.length ? (
                 rangees.map((r, i) => {
+                  if (r.t === 'c') return (
+                    <button key={r.c.cle} type="button" onClick={() => (tap(), onChangement?.(r.c.enfant))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''}`}>
+                      <span className="flex shrink-0">{r.c.fiches.slice(0, 3).map((f, n) => <span key={f.prenom} className={n ? '-ml-3 rounded-full shadow-[0_0_0_2px_#fff]' : ''}><Tete m={f} size={30} /></span>)}</span>
+                      <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps">{r.c.titre}</span><span className="block text-note text-brume">{r.c.detail}</span></span>
+                    </button>
+                  )
                   if (r.t === 'h') return <LigneHoraire key={`h-${r.h.c.cle}-${r.h.m.id}`} h={r.h} moi={state.me.id} onVoir={() => onVoirHoraire?.(r.h.m.id)} className={i || fe ? 'border-t border-trait' : ''} />
                   const { e, at } = r.x
                   const notes = lireNotes(e.description)
@@ -268,10 +280,32 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
   )
 }
 
+const dansNJours = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return todayKey(d) }
+/** « Deux maisons », dans « À venir », comme « L'école » : quand l'enfant change de maison. Une touche ouvre son planning. */
+function DeuxAVenir({ liste, onOpen }: { liste: Changement[]; onOpen: (enfant: string) => void }) {
+  return (
+    <section aria-label="Deux maisons" className="pb-3.5">
+      <h2 className="entete">Deux maisons</h2>
+      <div className="groupe mx-4 shadow-carte">
+        {liste.map((c, i) => {
+          const q = quandChange(c.jour, todayKey())
+          return (
+            <button key={c.cle} type="button" onClick={() => (tap(), onOpen(c.enfant))} className={`presse-ligne flex w-full items-center gap-3 px-3.5 py-3 text-left ${i ? 'border-t border-trait' : ''}`}>
+              <span className={`flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${c.arrive ? 'bg-teinte-doux text-teinte-fonce' : 'bg-vert-doux text-vert-fonce'}`} aria-hidden="true"><span className="text-[11px] font-bold uppercase tracking-[0.03em]">{c.at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span><span className="mt-0.5 font-rond text-[19px] font-semibold">{c.at.getDate()}</span></span>
+              <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps leading-snug">{c.titre}</span><span className="mt-0.5 block text-note text-brume">{q[0].toUpperCase()}{q.slice(1)}, {c.detail}</span></span>
+              <span className="flex shrink-0">{c.fiches.slice(0, 3).map((f, n) => <span key={f.prenom} className={n ? '-ml-3 rounded-full shadow-[0_0_0_2px_#fff]' : ''}><Tete m={f} size={34} /></span>)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 /** Un seul calendrier. Le mois détaille une date et la semaine aligne les journées sans second ruban. */
-function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onVoirHoraire }: {
+function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onVoirHoraire, onChangement }: {
   choisi: string; setChoisi: (iso: string) => void; semaine: boolean; setSemaine: (s: boolean) => void
-  onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void; onVoirHoraire: (memberId: string) => void
+  onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void; onVoirHoraire: (memberId: string) => void; onChangement: (enfant: string) => void
 }) {
   const { state } = useHome()
   const retraits = useRetraits()
@@ -282,6 +316,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
   const glisse = useRef<{ x: number; y: number } | null>(null)
   const ancre = semaine ? choisi : choisi.slice(0, 7) + '-01'
   const cases = useMemo(() => casesAgenda(ancre, semaine), [ancre, semaine])
+  const vus = cases.filter((iso): iso is string => !!iso), changements = useChangements(vus[0], vus[vus.length - 1])
   const parJour = useMemo(() => {
     const groupes = new Map<string, Ouvert[]>()
     for (const iso of cases) {
@@ -356,7 +391,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
                     }}
                     aria-pressed={on}
                     aria-current={ajd ? 'date' : undefined}
-                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}`}
+                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}${changements.filter((c) => c.jour === iso).map((c) => `, ${c.titre.toLowerCase()}`).join('')}`}
                     className="group flex h-11 flex-col items-center justify-start gap-[3px] pt-1"
                   >
                     <span
@@ -368,6 +403,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
                       {l.filter((x) => !retraits.has(cleEvenement(x.e.id))).slice(0, 3).map((x) => (
                         <span key={x.e.id} className="h-[5px] w-[5px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
                       ))}
+                      {changements.some((c) => c.jour === iso) && <span className="h-[5px] w-[5px] rounded-full bg-[#5fb585]" />}
                     </span>
                   </button>
                 )
@@ -402,7 +438,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
         </div>
       </div>
       <div key={`${semaine}-${choisi}`} className="anim-entre mt-3">
-        <JoursAgenda jours={jours} sansPasseVide={semaine} onOpen={onOpen} onAdd={onAdd} horaires={horaires.actifs.length ? horaires.du : undefined} onVoirHoraire={onVoirHoraire} />
+        <JoursAgenda jours={jours} sansPasseVide={semaine} onOpen={onOpen} onAdd={onAdd} horaires={horaires.actifs.length ? horaires.du : undefined} onVoirHoraire={onVoirHoraire} changements={changements} onChangement={onChangement} />
       </div>
     </>
   )
@@ -2700,6 +2736,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const lienEcole = useLienScolaire(state.me.id)
   const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
+  /** l'enfant dont on ouvre « Ses deux maisons » */
+  const [deux, setDeux] = useState<string | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
   const [raccourciCourses, setRaccourciCourses] = useState<DemandeOrganiser>()
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
@@ -2750,6 +2788,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   // supprimé : il se barre à sa place le temps de changer d'avis, puis se replie (avec sa carte, et le titre de son mois,
   // quand il y était seul) : rien ne saute (Elisa, 17 déc.)
   const retraits = useRetraits()
+  // un enfant entre ses deux maisons : ses deux prochains changements (Elisa, 24 déc.)
+  const changementsAVenir = useChangements(todayKey(), dansNJours(30)).filter((c) => c.at.getTime() > Date.now()).slice(0, 2)
   const nbAVenir = tout.filter((x) => !retraits.has(cleEvenement(x.e.id))).length
   const sEnVa = (x: Ouvert) => retraits.get(cleEvenement(x.e.id))?.phase === 'part'
   const preparations = progressionParEvenement(state.items)
@@ -2808,7 +2848,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           <span className="min-w-0 truncate">
             {/* le mot de l'onglet qu'on regarde (21 déc. : « 4 événements à venir » restait affiché sur les courses) */}
             {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de la semaine, pour toute la maison' : vue === 'cours' ? 'Les horaires de chacun'
-              : nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : 'Rien de prévu pour l’instant'}
+              : nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : changementsAVenir.length ? `${changementsAVenir[0].titre.replace(/ chez .*/, '')} ${quandChange(changementsAVenir[0].jour, todayKey())}` : 'Rien de prévu pour l’instant'}
             {seg === 'agenda' && lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
           </span>
         </p>
@@ -2855,7 +2895,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           <VueCours enfant0={enfantDemande} onEnfant={setEnfantCours} onRaccourci={setRaccourciCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />
         ) : seg === 'agenda' && vue === 'calendrier' ? (
           <Calendrier choisi={dateCalendrier ?? todayKey()} setChoisi={setDateCalendrier} semaine={semaine} setSemaine={setSemaine}
-            onOpen={setOpen} onAdd={(day) => setAdding({ day })} onVoirHoraire={voirEmploiDuTemps} />
+            onOpen={setOpen} onAdd={(day) => setAdding({ day })} onVoirHoraire={voirEmploiDuTemps} onChangement={setDeux} />
         ) : seg === 'agenda' ? (
           <>
           {/* la journée de classe des enfants, et ce qu'il faut glisser dans le sac (maquette d'Elisa, 10 déc.) */}
@@ -2866,6 +2906,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
               <CartesCoursAVenir onVoir={voirEmploiDuTemps} />
             </div>
           )}
+          {!filtreAnniv && changementsAVenir.length > 0 && <DeuxAVenir liste={changementsAVenir} onOpen={setDeux} />}
           {agendaVide ? (
             <div className="pb-4">
               <CarteOrganiser entete={{
@@ -3070,6 +3111,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           </div>
         ))}
       </Screen>
+      {/* (hors de l'écran qui défile : elle le couvre en entier) */}
+      {deux && <DeuxPage enfant={deux} onClose={() => setDeux(null)} />}
       {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} mode0={ajoutCours.mode} onClose={() => setAjoutCours(null)} />}
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
       {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setIdEvenementEnEdition(null)} />}

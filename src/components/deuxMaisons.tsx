@@ -1,9 +1,9 @@
 // Dans l'appli : un enfant et ses deux maisons (Elisa, 24 déc.). La carte de l'accueil dit où il dort et dans combien de
 // nuits ça change ; sa page montre le mois, les arrivées et les départs, les échanges ; depuis sa fiche, on relie l'autre maison.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowLeftRight, CalendarPlus, Check, ChevronRight, CircleHelp, Eye, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Pencil, RefreshCw, Send, Smartphone, Unlink, Users } from 'lucide-react'
-import { direRythme, jourDe, ouEnEst } from '../lib/garde'
-import { aConfirmer, aRepondre, direErreur, enAttente, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type Deux } from '../lib/deuxMaisons'
+import { ArrowLeftRight, CalendarPlus, Check, ChevronDown, ChevronRight, CircleHelp, Eye, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
+import { direDate, direRythme, jourDe, ouEnEst } from '../lib/garde'
+import { aConfirmer, aRepondre, direErreur, enAttente, enReponseA, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type Deux } from '../lib/deuxMaisons'
 import { elideDe, elideQue } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
 import { inverse, messageInvitation, pronom } from '../lib/deuxMots'
@@ -14,8 +14,8 @@ import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { useDeux, attendreDeux } from '../lib/useDeux'
 import type { Zone } from '../lib/cours'
-import { Bouton, Carte, Choix, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, type Regard } from './deuxBase'
-import { Abonner, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces } from './deuxEcrans'
+import { Bascule, Bouton, Carte, Choix, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
+import { Abonner, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces } from './deuxEcrans'
 import { Histoire, type PourHistoire } from './deuxHistoire'
 import { confirmer, Page } from './ui'
 
@@ -25,11 +25,27 @@ const maisonsDe = (type: string): [string, string] => [`maison-${type in AUTRE ?
 export const autreMaison = (type: string) => maisonsDe(type)[1]
 const ouvrir = (url: string) => { if (url.startsWith('http')) window.open(url, '_blank', 'noopener'); else location.href = url }
 
+/** L'invitation est-elle partie ? On ne dit « envoyée » que si la feuille de partage est allée au bout (ou si le message est copié). */
+const cleEnvoi = (jeton: string) => `nidoo.invitation.${jeton.slice(0, 12)}`
+const partie = (jeton?: string | null) => { try { return !!jeton && localStorage.getItem(cleEnvoi(jeton)) === '1' } catch { return false } }
+const noterEnvoi = (jeton: string) => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('nidoo.invitation.')) localStorage.removeItem(k); localStorage.setItem(cleEnvoi(jeton), '1') } catch { /* sans gravité */ } }
+
 /** Les enfants qui dorment en ce moment dans leur autre maison : leur fenêtre reste allumée ici. */
 export function useLoin(): Map<string, Deux> {
   const { liste } = useDeux(), m = useMinute(liste.length > 0)
   return useMemo(() => new Map(liste.flatMap((x) => { const g = gardeDe(x); return g && x.enfant && ouEnEst(g, m).ici !== x.cote ? [[x.enfant, x] as const] : [] })), [liste, m])
 }
+
+/** Sous « Ses deux maisons », dans la fiche de l'enfant : où on en est. */
+export function direDeux(x: Deux | undefined, prenom: string): string {
+  if (!x) return `Organiser les nuits ${elideDe(prenom)}`
+  if (aConfirmer(x)) return 'Quelqu’un a ouvert ton lien'
+  const rep = aRepondre(x)
+  if (rep) return `${x.autre} attend ta réponse`
+  return x.rythme ? `Voir le planning ${elideDe(prenom)}` : enAttente(x, 'rythme') ? 'Proposition en attente de réponse' : x.relie ? 'Planning à préparer' : 'Invitation en attente'
+}
+/** « chez Papa ce soir », dans la liste de la famille. */
+export const direSoir = (x: Deux | undefined): string | null => { const g = x && gardeDe(x); return g ? `${ouEnEst(g, new Date()).ceSoir === x.cote ? 'chez toi' : `chez ${x.autre}`} ce soir` : null }
 
 // ───── La carte de l'accueil ─────
 export function CarteDeux({ onOpen }: { onOpen: (enfant: string) => void }) {
@@ -48,7 +64,7 @@ export function CarteDeux({ onOpen }: { onOpen: (enfant: string) => void }) {
     <div className="deux flex flex-col gap-3">
       {groupes.map((l) => {
         const x = l[0], conf = aConfirmer(x), rep = aRepondre(x)
-        const d = conf ? { titre: 'Ton invitation a été ouverte', suite: `Est-ce bien ${x.autre} ?` } : dire(x, m, l.map((y) => y.fiche))
+        const d = conf ? { titre: 'Quelqu’un a ouvert ton lien', suite: `Vérifie que c’est bien ${x.autre}.` } : dire(x, m, l.map((y) => y.fiche))
         const titre = d.titre
         return (
           <button key={x.id} type="button" onClick={() => (tap(), onOpen(x.enfant!))} className="deux-carte presse">
@@ -58,7 +74,7 @@ export function CarteDeux({ onOpen }: { onOpen: (enfant: string) => void }) {
               <ChevronRight size={19} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" />
             </span>
             {x.rythme && <Chemin x={x} maisons={maisons} m={m} plusieurs={l.length > 1} />}
-            {(conf || rep) && <span className="mt-2.5 flex items-center gap-2.5 rounded-[18px] bg-[#fff3db] py-2 pl-3.5 pr-2 text-[15px] font-bold leading-snug text-[#5b4210]"><span className="min-w-0 flex-1">{conf ? 'À confirmer une seule fois' : rep!.genre === 'echange' ? (rep!.contenu.rend ? `${x.autre} souhaite échanger une nuit` : `${x.autre} souhaite une nuit de plus`) : `${x.autre} te propose un planning`}</span><span className="flex-none rounded-full bg-[#5b4210] px-3.5 py-2 text-[14.5px] text-white">{conf ? 'Vérifier' : rep!.genre === 'echange' ? 'Voir la demande' : 'Voir le planning'}</span></span>}
+            {(conf || rep) && <span className="mt-2.5 flex items-center gap-2.5 rounded-[18px] bg-[#fff3db] py-2 pl-3.5 pr-2 text-[15px] font-bold leading-snug text-[#5b4210]"><span className="min-w-0 flex-1">{conf ? 'À confirmer une seule fois' : rep!.genre === 'echange' ? (rep!.contenu.rend ? `${x.autre} propose d’échanger deux nuits` : `${x.autre} demande une nuit`) : x.rythme ? `${x.autre} propose un nouveau planning` : 'Tu peux l’accepter, ou proposer autre chose'}</span><span className="flex-none rounded-full bg-[#5b4210] px-3.5 py-2 text-[14.5px] text-white">{conf ? 'Vérifier' : rep!.genre === 'echange' ? 'Voir la demande' : 'Voir la proposition'}</span></span>}
           </button>
         )
       })}
@@ -68,7 +84,7 @@ export function CarteDeux({ onOpen }: { onOpen: (enfant: string) => void }) {
 
 // ───── Sa page ─────
 type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'agenda' | 'lien' | 'histoire'
-const TITRES: Record<Vue, (x: Deux) => string> = { echanger: () => 'Échanger une nuit', repondre: () => 'Ta réponse', regler: () => 'Votre organisation', traces: () => 'Vos demandes', agenda: () => 'Dans ton agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), histoire: () => 'Comment ça fonctionne' }
+const TITRES: Record<Vue, (x: Deux) => string> = { echanger: () => 'Demander une nuit', repondre: () => 'Ta réponse', regler: () => 'Votre planning', traces: () => 'Vos demandes', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), histoire: () => 'Comment ça fonctionne' }
 
 export function DeuxPage({ enfant: depart, onClose }: { enfant: string; onClose: () => void }) {
   // (et ses frères et sœurs reliés, d'une touche)
@@ -90,7 +106,10 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   const fratrie = tous.filter((y) => y.lien === x.lien && y.id !== x.id && y.decide), eux = nomsDe([x, ...fratrie].map((y) => y.fiche)), nidoo = x.cote === 'b' || !!x.maison
   useEffect(() => { if (!x.rythme) void api.cours(state.family.id).then((d) => setZone(d.zone ?? null)).catch(() => undefined) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const url = x.jeton ? lienPage(x.jeton) : null
-  const envoyer = async (texte: string) => { if (!url) return; if ((await partagerTexte(`${texte}\n${url}`)) === 'copie') toast('Message copié', 'info') }
+  const [envoyee, setEnvoyee] = useState(() => partie(x.jeton))
+  useEffect(() => setEnvoyee(partie(x.jeton)), [x.jeton])
+  const envoyer = async (texte: string) => { if (!url) return; const o = await partagerTexte(`${texte}\n${url}`); if (o !== 'annule') { noterEnvoi(x.jeton!); setEnvoyee(true) } if (o === 'copie') toast('Message copié', 'info') }
+  const [compte, setCompte] = useDecompte()
   const r: Regard = {
     x, g, auj: jourDe(maintenant), maintenant, maisons, moi: state.me, lui: persoDe(a), fratrie,
     // le tout premier rythme part avec les vacances de sa zone : l'autre voit déjà le bon calendrier
@@ -102,7 +121,10 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   const retire = expire && !x.jeton
   // (les étoiles seulement pour une bonne nouvelle : un refus, un retrait ou une séparation s'écrivent, sans fête)
   const fait: Fait = async (f, ok, fete) => { try { await f(); if (fete) success(); toast(ok, fete ? 'ok' : 'info') } catch (e) { toast(direErreur(e), 'err') } }
-  const jours = x.jeton_fin ? Math.min(7, Math.max(1, Math.ceil((Date.parse(x.jeton_fin) - maintenant.getTime()) / 864e5))) : 0
+  const attendu = envoyee ? `Ton invitation attend ${a}` : 'Ton invitation est prête', jusque = x.jeton_fin ? `Le lien est valable jusqu’au ${direDate(jourDe(new Date(x.jeton_fin)))}. ` : ''
+  const partager = envoyee ? 'Renvoyer le lien' : 'Partager le lien', invite = () => envoyer(messageInvitation(eux, elideDe))
+  const retirer = (d: Deux['demandes'][number]) => fait(() => agir(x.id, 'repondre', { demande: d.id, oui: false }), d.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée')
+  const rappel = (d: Deux['demandes'][number]) => (r.prevenir && x.relie ? () => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${p}. Tu peux répondre ici :` : `Je t’ai envoyé une demande pour ${p}. Tu peux y répondre ici :`) : undefined)
   const fermer = () => setVue(null)
   const d = dire(x, maintenant)
   const histoire: PourHistoire = { enfant: x.fiche, autre: a, moi: state.me, lui: persoDe(a), maisons }
@@ -113,46 +135,47 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           <Lequel liste={tous} v={x.id} onChange={onEnfant} />
           {conf && (
             <Carte className="mb-4 p-4">
-              <div className="flex items-center gap-3"><span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-[#fff3db] text-[#6b4a0e]">{conf.nidoo ? <Img n={maisons[1]} size={34} /> : <Smartphone size={23} strokeWidth={2.2} />}</span><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">{conf.nidoo ? 'Ton invitation a été ouverte dans Nidoo' : 'Ton invitation a été ouverte'}</h2><p className="mt-0.5 text-[14.5px] text-brume">{direMoment(conf.cree)}</p></div></div>
-              <p className="mb-3 mt-3 text-[16px] font-medium leading-snug">Est-ce bien {a}&nbsp;? Confirme son identité pour lui donner accès au planning {elideDe(eux)}.</p>
-              <p className="mb-3 text-[14.5px] leading-snug text-brume">Tant que tu n’as pas confirmé, le planning reste masqué.</p>
-              <Bouton onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: true }), `${a} a maintenant accès au planning`, true)}><Check size={19} strokeWidth={3} />Oui, c’est bien {a}</Bouton>
-              <Bouton genre="texte" onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: false }), 'Accès refusé')}>Refuser l’accès</Bouton>
+              <div className="flex items-center gap-3"><span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-[#fff3db] text-[#6b4a0e]">{conf.nidoo ? <Img n={maisons[1]} size={34} /> : <Smartphone size={23} strokeWidth={2.2} />}</span><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">Quelqu’un a ouvert ton lien{conf.nidoo ? ' dans Nidoo' : ''}</h2><p className="mt-0.5 text-[14.5px] text-brume">{direMoment(conf.cree)}</p></div></div>
+              <p className="mb-3.5 mt-3 text-[16px] leading-snug">Appelle ou écris à {a} pour vérifier que c’est bien son téléphone, avant de partager le planning {elideDe(eux)}.</p>
+              <Bouton onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: true }), `${a} a maintenant accès au planning`, true)}><Check size={19} strokeWidth={3} />Autoriser l’accès</Bouton>
+              <div className="mt-2 grid grid-cols-2 gap-2"><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={onClose}>Plus tard</Bouton><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: false }), 'Accès refusé')}>Refuser l’accès</Bouton></div>
+              <p className="mt-3 text-center text-[14.5px] leading-snug text-brume">En attendant, le planning reste masqué.</p>
             </Carte>
           )}
-          {rep && <button type="button" onClick={() => (tap(), setVue('repondre'))} className="presse mx-4 mb-4 flex w-[calc(100%-32px)] items-center gap-3 rounded-[24px] bg-[#fff3db] p-3.5 text-left text-[#5b4210]"><TeteDe m={r.lui} maison={maisons[1]} size={46} /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{rep.genre === 'rythme' ? `${a} te propose un planning` : rep.contenu.rend ? `${a} souhaite échanger une nuit` : `${a} souhaite une nuit de plus`}</b><span className="mt-0.5 block text-[14.5px] leading-snug">{direDemande(rep)}</span></span><span className="flex-none rounded-full bg-[#5b4210] px-4 py-2.5 text-[15px] font-bold text-white">Voir</span></button>}
+          {rep && <button type="button" onClick={() => (tap(), setVue('repondre'))} className="presse mx-4 mb-4 flex w-[calc(100%-32px)] items-center gap-3 rounded-[24px] bg-[#fff3db] p-3.5 text-left text-[#5b4210]"><TeteDe m={r.lui} maison={maisons[1]} size={46} /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{enReponseA(x.demandes, rep) ? (rep.genre === 'rythme' ? `${a} propose autre chose` : `${a} propose d’autres dates`) : rep.genre === 'rythme' ? `${a} te propose un planning` : rep.contenu.rend ? `${a} propose d’échanger deux nuits` : `${a} demande une nuit`}</b><span className="mt-0.5 block text-[14.5px] leading-snug">{direDemande(rep)}</span></span><span className="flex-none rounded-full bg-[#5b4210] px-4 py-2.5 text-[15px] font-bold text-white">Voir</span></button>}
           {!g ? conf ? null : (
             <>
               <div className="mx-4 overflow-hidden rounded-[28px]"><Paysage fiche={x.fiche} maisons={maisons} h={210} /></div>
-              <div className="px-7 pt-5 text-center"><h2 className="font-rond text-[23px] font-extrabold leading-tight">{retire ? `${a} n’a plus accès au planning` : expire ? 'Ton invitation a expiré' : !x.relie ? `Ton invitation attend ${a}` : mienne ? `${a} n’a pas encore répondu` : rep ? `${a} attend ta réponse` : x.cote === 'b' ? 'Vos deux maisons sont reliées' : `${a} a rejoint le planning`}</h2>
-                <p className="mx-auto mt-2 max-w-[310px] text-[16px] leading-snug text-brume">{retire ? 'Tu peux lui envoyer une nouvelle invitation quand tu veux.' : expire ? 'Elle était valable 7 jours. Tu peux en envoyer une nouvelle.' : !x.relie ? `${x.jeton_fin ? `Elle est encore valable ${jours > 1 ? `${jours} jours` : 'aujourd’hui'}. ` : ''}Dès ${elideQue(a)} l’ouvre, tu confirmes son identité ici.` : mienne ? 'Le calendrier s’affichera dès sa réponse.' : rep ? 'Le calendrier s’affichera dès que vous serez d’accord.' : `Il reste à choisir ensemble comment se répartissent les nuits ${elideDe(p)}.`}</p></div>
+              <div className="px-7 pt-5 text-center"><h2 className="font-rond text-[23px] font-extrabold leading-tight [text-wrap:balance]">{retire ? 'Partage suspendu' : expire ? 'Ton lien a expiré' : !x.relie ? attendu : mienne ? `Proposition envoyée à ${a}` : rep ? `${a} attend ta réponse` : x.cote === 'b' ? 'Vos deux maisons sont reliées' : `${a} a maintenant accès`}</h2>
+                <p className="mx-auto mt-2 max-w-[320px] text-[16px] leading-snug text-brume">{retire ? `${a} n’a plus accès. Tu peux créer une nouvelle invitation quand tu veux.` : expire ? 'Il était valable 7 jours. Tu peux en créer un nouveau.' : !x.relie ? `${jusque}Quand ${a} l’ouvrira, tu pourras confirmer son accès ici.` : mienne ? 'Le calendrier s’affichera dès que vous serez d’accord.' : rep ? 'Le calendrier s’affichera dès que vous serez d’accord.' : `Propose une première répartition des nuits ${elideDe(p)}. ${a} pourra l’accepter ou suggérer un changement.`}</p></div>
+              {mienne && <Attente r={r} d={mienne} court onRappeler={rappel(mienne)} onModifier={() => setVue('regler')} onRetirer={() => retirer(mienne)} />}
               <div className="mx-4 mt-5 flex flex-col gap-2">
-                {expire && <Bouton onClick={() => fait(() => agir(x.id, 'changer'), 'Nouvelle invitation prête')}><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</Bouton>}
-                {!rep && !mienne && x.decide && <Bouton genre={expire ? 'doux' : 'plein'} onClick={() => setVue('regler')}><ArrowLeftRight size={19} strokeWidth={2.4} />Choisir votre organisation</Bouton>}
-                {!x.relie && !expire && x.decide && url && <Bouton genre={mienne ? 'plein' : 'doux'} onClick={() => envoyer(messageInvitation(eux, elideDe))}><Send size={18} strokeWidth={2.4} />Renvoyer l’invitation</Bouton>}
+                {expire && <Bouton onClick={() => fait(() => agir(x.id, 'changer'), 'Nouveau lien prêt')}><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</Bouton>}
+                {!x.relie && !expire && x.decide && url && <Bouton genre={envoyee && !mienne ? 'doux' : 'plein'} onClick={invite}><Send size={18} strokeWidth={2.4} />{partager}</Bouton>}
+                {!rep && !mienne && x.decide && <Bouton genre={expire || (!x.relie && !envoyee) ? 'doux' : 'plein'} onClick={() => setVue('regler')}><Pencil size={18} strokeWidth={2.4} />Préparer le planning</Bouton>}
               </div>
-              {mienne && <Attente r={r} d={mienne} agir={agir} fait={fait} onVoir={() => setVue('regler')} />}
             </>
           ) : (
             <>
-              <Carte className="mb-3 p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17.5px] font-bold leading-tight">{d.titre}</h2><p className="mt-0.5 text-[15px] leading-snug text-brume">{d.suite}</p></div></div><Chemin x={x} maisons={maisons} m={maintenant} /></Carte>
+              <Carte className="mb-3 p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17.5px] font-bold leading-tight">{d.titre}</h2><p className="mt-0.5 text-[15px] leading-snug text-brume">{d.suite}</p></div></div><Chemin x={x} maisons={maisons} m={maintenant} /><p className="mt-2.5 text-center text-[13.5px] text-brume">D’après votre planning partagé</p></Carte>
               <Mois r={r} g={g} />
-              <Titre3>Prochaines arrivées et départs</Titre3>
+              <Titre3>À venir</Titre3>
               <Passages r={r} g={g} />
               {/* sans accès, personne ne recevrait la demande : on propose d'abord de le lui rendre */}
-              {x.decide && (x.relie ? <div className="mx-4 mt-4"><Bouton onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Échanger une nuit</Bouton></div> : !conf && (
-                <Carte className="mt-4 p-4"><b className="block text-[16.5px] leading-snug">{retire ? `${a} n’a plus accès au planning` : expire ? 'Ton invitation a expiré' : `Ton invitation attend ${a}`}</b><p className="mb-3 mt-1 text-[15px] leading-snug text-brume">Vous pourrez échanger des nuits dès {elideQue(a)} aura accès au planning.</p>
-                  <Bouton genre="doux" onClick={() => (expire ? void fait(() => agir(x.id, 'changer'), 'Nouvelle invitation prête') : envoyer(messageInvitation(eux, elideDe)))}>{expire ? <><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</> : <><Send size={18} strokeWidth={2.4} />Renvoyer l’invitation</>}</Bouton></Carte>
+              {x.decide && (x.relie ? <div className="mx-4 mt-4"><Bouton onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Demander une nuit</Bouton></div> : !conf && (
+                <Carte className="mt-4 p-4"><b className="block text-[17px] leading-snug">{retire ? 'Partage suspendu' : expire ? 'Ton lien a expiré' : attendu}</b><p className="mb-3 mt-1 text-[15px] leading-snug text-brume">{retire || expire ? `Ton planning est conservé. Pour reprendre les échanges avec ${a}, crée une nouvelle invitation : tu confirmeras son accès comme la première fois.` : `Ton planning est conservé. Les échanges reprendront dès ${elideQue(a)} aura de nouveau accès.`}</p>
+                  <Bouton genre="doux" onClick={() => (expire ? fait(() => agir(x.id, 'changer'), 'Nouveau lien prêt') : invite())}>{expire ? <><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</> : <><Send size={18} strokeWidth={2.4} />{partager}</>}</Bouton></Carte>
               ))}
-              {mienne && <Attente r={r} d={mienne} agir={agir} fait={fait} />}
+              {mienne && <Attente r={r} d={mienne} onRappeler={rappel(mienne)} onRetirer={() => retirer(mienne)} />}
             </>
           )}
           {x.decide && (
             <Carte className="mt-5 py-1">
-              {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre organisation" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
-              {x.demandes.length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={direDemande(x.demandes[0])} onClick={() => setVue('traces')} />}
-              {g && x.agenda && <Entree icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Dans ton agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
-              <Entree icone={<Link2 size={19} strokeWidth={2.3} />} titre={nidoo ? `Toi et ${a}` : `L’accès ${elideDe(a)}`} dit={nidoo ? 'Vos deux maisons Nidoo' : conf ? 'À confirmer' : x.relie ? 'Accès confirmé' : retire ? 'Accès retiré' : expire ? 'Invitation expirée' : 'Invitation envoyée'} onClick={() => setVue('lien')} />
+              {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
+              {x.demandes.length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={rep ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
+              {g && x.agenda && <Entree icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
+              <Entree icone={<Link2 size={19} strokeWidth={2.3} />} titre={nidoo ? `Toi et ${a}` : `L’accès ${elideDe(a)}`} dit={nidoo ? 'Vos deux maisons Nidoo' : conf ? 'À confirmer' : x.relie ? 'Confirmé' : retire ? 'Partage suspendu' : expire ? 'Lien expiré' : envoyee ? 'Lien envoyé' : 'Lien prêt à partager'} onClick={() => setVue('lien')} />
+              {g && <Bascule icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche sur l’accueil' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               <Entree icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('histoire')} />
             </Carte>
           )}
@@ -162,13 +185,13 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
         <Page title={TITRES[vue](x)} compact={vue === 'histoire'} back={p.length <= 6 ? p : 'Retour'} onClose={fermer}>
           <div className={`deux ${vue === 'histoire' ? 'flex min-h-0 flex-1 flex-col px-4 pt-2' : ''}`}>
             {vue === 'histoire' && <Histoire pour={histoire} fin="C’est compris" onFin={fermer} />}
-            {vue === 'echanger' && g && <Echanger r={r} g={g} onFini={(e) => { fermer(); toast(`Demande envoyée à ${a}`); r.prevenir?.(`J’aimerais ${e.rend ? 'échanger une nuit' : 'passer une nuit de plus'} avec ${p}. Tu peux répondre ici :`) }} />}
-            {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => setVue(rep.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui) => { fermer(); toast(oui ? 'Le planning est à jour pour vous deux' : 'Demande déclinée', oui ? 'ok' : 'info') }} />}
+            {vue === 'echanger' && g && <Echanger r={r} g={g} onFini={(e) => { fermer(); toast(`Demande envoyée à ${a}`, 'info'); r.prevenir?.(e.rend ? `J’aimerais échanger deux nuits pour ${p}. Tu peux répondre ici :` : `J’aimerais passer une nuit de plus avec ${p}. Tu peux répondre ici :`) }} />}
+            {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => setVue(rep.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { fermer(); toast(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée', oui ? 'ok' : 'info') }} />}
             {vue === 'repondre' && !rep && <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>}
-            {vue === 'regler' && <Regler r={r} zoneConnue={zone} onFini={() => { fermer(); toast(x.relie ? `Planning proposé à ${a}` : `${a} le verra en ouvrant ton invitation`, x.relie ? 'ok' : 'info'); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
+            {vue === 'regler' && <Regler r={r} zoneConnue={zone} onFini={() => { fermer(); toast(x.relie ? `Proposition envoyée à ${a}` : `${a} la verra en ouvrant ton lien`, 'info'); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'traces' && <Traces r={r} />}
             {vue === 'agenda' && x.agenda && <Abonner r={r} g={g} ouvrir={ouvrir} />}
-            {vue === 'lien' && <LeLien x={x} eux={eux} seul={!fratrie.length} maisons={maisons} expire={expire} agir={agir} fait={fait} envoyer={() => envoyer(messageInvitation(eux, elideDe))} />}
+            {vue === 'lien' && <LeLien x={x} eux={eux} seul={!fratrie.length} maisons={maisons} expire={expire} envoyee={envoyee} agir={agir} fait={fait} envoyer={invite} />}
           </div>
         </Page>
       )}
@@ -177,42 +200,43 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
 }
 type Agir = ReturnType<typeof useDeux>['agir']
 type Fait = (f: () => Promise<unknown>, ok: string, fete?: boolean) => Promise<void>
-/** Ma demande, tant que l'autre n'a pas répondu : la relancer, la changer, la retirer. */
-function Attente({ r, d, agir, fait, onVoir }: { r: Regard; d: Deux['demandes'][number]; agir: Agir; fait: Fait; onVoir?: () => void }) {
-  return (
-    <Carte className="mt-4 p-4">
-      {r.g && <p className="mb-0.5 text-[14.5px] font-semibold text-brume">{r.x.autre} n’a pas encore répondu</p>}<b className="block text-[16.5px] leading-snug">{direDemande(d)}</b>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {r.prevenir && r.x.relie && <Petit onClick={() => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${r.x.fiche.prenom}. Tu peux répondre ici :` : `Je t’ai proposé d’échanger une nuit avec ${r.x.fiche.prenom}. Tu peux répondre ici :`)}>Rappeler</Petit>}
-        {onVoir && <Petit onClick={onVoir}>Modifier</Petit>}
-        <Petit onClick={() => void fait(() => agir(r.x.id, 'repondre', { demande: d.id, oui: false }), 'Demande retirée')}>Retirer</Petit>
-      </div>
-    </Carte>
-  )
-}
-const Petit = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => <button type="button" onClick={() => (tap(), onClick())} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-[#f3eefb] px-4 text-[15px] font-bold text-teinte-fonce">{children}</button>
-
 const Voit = ({ icone, t, non }: { icone: ReactNode; t: string; non?: boolean }) => <p className="deux-ligne flex items-center gap-3 py-2.5 text-[16px] font-semibold leading-snug"><span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={non ? { background: '#f1eff5', color: '#625e70' } : { background: '#dcf0e3', color: '#236345' }}>{icone}</span>{t}</p>
-function LeLien({ x, eux, seul, maisons, expire, agir, fait, envoyer }: { x: Deux; eux: string; seul: boolean; maisons: [string, string]; expire: boolean; agir: Agir; fait: Fait; envoyer: () => void }) {
-  const p = x.fiche.prenom, a = x.autre, vus = (x.appareils ?? []).filter((y) => y.etat === 'oui')
+function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }: { x: Deux; eux: string; seul: boolean; maisons: [string, string]; expire: boolean; envoyee: boolean; agir: Agir; fait: Fait; envoyer: () => void }) {
+  const [gerer, setGerer] = useState(false)
+  const p = x.fiche.prenom, a = x.autre, acces = (x.appareils ?? []).some((y) => y.etat === 'oui')
   const page = x.cote === 'a' && !x.maison
   const demander = async (o: Parameters<typeof confirmer>[0], action: 'changer' | 'fermer' | 'couper', ok: string) => { if (await confirmer(o)) await fait(() => agir(x.id, action), ok) }
   return (
     <div className="pb-4">
-      <Carte className="px-4 py-3.5"><div className="flex items-center gap-3"><Img n={maisons[1]} size={52} /><div className="min-w-0 flex-1"><b className="block text-[17px] leading-tight">{!page ? `${eux} ${seul ? 'a sa' : 'ont leur'} place dans vos deux maisons Nidoo` : vus.length ? `${a} a accès au planning` : !x.jeton ? `${a} n’a plus accès au planning` : expire ? 'Ton invitation a expiré' : `Ton invitation attend ${a}`}</b>{vus[0] && page && <span className="mt-0.5 block text-[14.5px] text-brume">Dernière visite : {direMoment(vus[0].vu).toLowerCase()}</span>}</div></div></Carte>
-      <Titre3>Ce que {a} {!page || vus.length ? 'voit' : 'verra'}</Titre3>
+      <Carte className="px-4 py-3.5"><div className="flex items-center gap-3"><Img n={maisons[1]} size={52} /><b className="min-w-0 flex-1 text-[17px] leading-tight">{!page ? `${eux} ${seul ? 'a sa' : 'ont leur'} place dans vos deux maisons Nidoo` : acces ? `${a} a accès au planning ${elideDe(eux)}` : !x.jeton ? `Partage suspendu : ${a} n’a plus accès` : expire ? 'Ton lien a expiré' : envoyee ? `Ton invitation attend ${a}` : 'Ton invitation est prête'}</b></div></Carte>
+      <Titre3>Ce que {a} {!page || acces ? 'voit' : 'verra'}</Titre3>
       <Carte className="px-4 py-1"><Voit icone={<Eye size={19} strokeWidth={2.3} />} t={`Le planning ${elideDe(eux)}, les arrivées et les départs`} /><Voit icone={<ArrowLeftRight size={19} strokeWidth={2.3} />} t="Vos demandes et vos réponses" /></Carte>
       <Titre3>Ce qui reste privé</Titre3>
-      <Carte className="px-4 py-1"><Voit non icone={<MapPin size={19} strokeWidth={2.3} />} t="Ta localisation" /><Voit non icone={<Images size={19} strokeWidth={2.3} />} t="Tes photos et le fil" /><Voit non icone={<MessageCircle size={19} strokeWidth={2.3} />} t="Tes messages" /><Voit non icone={<Users size={19} strokeWidth={2.3} />} t="Qui vit avec toi" /></Carte>
-      <div className="mx-4 mt-5 flex flex-col gap-2">
-        {page && !expire && x.jeton && <Bouton onClick={envoyer}><Send size={18} strokeWidth={2.4} />Renvoyer l’invitation</Bouton>}
-        {page && <Bouton genre="doux" onClick={() => demander({ title: 'Créer une nouvelle invitation ?', message: `L’ancienne ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras la nouvelle.`, confirm: 'Créer l’invitation' }, 'changer', 'Nouvelle invitation prête')}><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</Bouton>}
-        {page && x.relie && <Bouton genre="doux" onClick={() => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning. Tu gardes le tien et l’historique de vos demandes.`, confirm: 'Retirer l’accès' }, 'fermer', 'Accès retiré')}><Link2Off size={18} strokeWidth={2.4} />Retirer l’accès {elideDe(a)}</Bouton>}
-        <button type="button" onClick={() => (tap(), void demander({ title: `Ne plus relier les deux maisons ${elideDe(p)} ?`, message: `${p} reste dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}. Son planning et vos demandes s’effacent pour vous deux.`, confirm: 'Ne plus relier', destructive: true }, 'couper', 'Les deux maisons ne sont plus reliées'))} className="presse mt-1 flex min-h-12 w-full items-center justify-center gap-2 text-[16.5px] font-bold text-[#b3261e]"><Unlink size={18} strokeWidth={2.4} />Ne plus relier {p}</button>
-      </div>
+      <Carte className="px-4 py-1"><Voit non icone={<MapPin size={19} strokeWidth={2.3} />} t="Ta position" /><Voit non icone={<Images size={19} strokeWidth={2.3} />} t="Tes photos et le fil" /><Voit non icone={<MessageCircle size={19} strokeWidth={2.3} />} t="Tes messages" /><Voit non icone={<Users size={19} strokeWidth={2.3} />} t="Qui vit avec toi" /></Carte>
+      {page && (acces ? (
+        <Carte className="mt-5 overflow-hidden">
+          <button type="button" aria-expanded={gerer} onClick={() => (tap(), setGerer(!gerer))} className="presse flex min-h-[54px] w-full items-center gap-3 px-4 text-left text-[16.5px] font-bold"><Link2 size={19} strokeWidth={2.4} className="text-teinte-fonce" /><span className="flex-1">Gérer le lien</span><ChevronDown size={18} strokeWidth={2.6} className={`transition-transform duration-300 ${gerer ? 'rotate-180' : ''}`} /></button>
+          <div className="deux-depli" data-ouvert={gerer || undefined}><div {...(gerer ? {} : { inert: '' })}><div className="flex flex-col gap-2 px-4 pb-4">
+            <Bouton genre="doux" onClick={envoyer}><Send size={18} strokeWidth={2.4} />Renvoyer le lien</Bouton>
+            <Bouton genre="doux" onClick={() => demander({ title: 'Créer un nouveau lien ?', message: `L’ancien ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras le nouveau, et tu confirmeras son accès.`, confirm: 'Créer le lien' }, 'changer', 'Nouveau lien prêt')}><RefreshCw size={18} strokeWidth={2.4} />Créer un nouveau lien</Bouton>
+          </div></div></div>
+        </Carte>
+      ) : (
+        <div className="mx-4 mt-5 flex flex-col gap-2">
+          {!expire && x.jeton && <Bouton onClick={envoyer}><Send size={18} strokeWidth={2.4} />{envoyee ? 'Renvoyer le lien' : 'Partager le lien'}</Bouton>}
+          <Bouton genre={expire ? 'plein' : 'doux'} onClick={() => (expire ? fait(() => agir(x.id, 'changer'), 'Nouveau lien prêt') : demander({ title: 'Créer un nouveau lien ?', message: 'L’ancien ne fonctionnera plus.', confirm: 'Créer le lien' }, 'changer', 'Nouveau lien prêt'))}><RefreshCw size={18} strokeWidth={2.4} />{expire ? 'Créer une nouvelle invitation' : 'Créer un nouveau lien'}</Bouton>
+        </div>
+      ))}
+      {/* deux gestes bien distincts (Elisa, 24 déc.) : retirer l'accès garde les dates ; supprimer efface tout, pour les deux */}
+      <Titre3>Arrêter le partage</Titre3>
+      <Carte className="px-4 py-1">
+        {page && x.relie && <Arret icone={<Link2Off size={19} strokeWidth={2.3} />} titre={`Retirer l’accès ${elideDe(a)}`} dit="Tu gardes ton planning et l’historique." onClick={() => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning ${elideDe(eux)}, et son calendrier ne se mettra plus à jour. Tu garderas ton planning et l’historique. Les échanges seront suspendus.`, confirm: 'Retirer l’accès' }, 'fermer', 'Accès retiré')} />}
+        <Arret rouge icone={<Trash2 size={19} strokeWidth={2.3} />} titre="Supprimer le planning partagé" dit={`Il s’efface pour vous deux. ${p} reste dans ta maison.`} onClick={() => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `Vous perdrez tous les deux ce planning et vos demandes. ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé')} />
+      </Carte>
     </div>
   )
 }
+const Arret = ({ icone, titre, dit, rouge, onClick }: { icone: ReactNode; titre: string; dit: string; rouge?: boolean; onClick: () => void }) => <button type="button" onClick={() => (tap(), onClick())} className="deux-ligne presse flex w-full items-center gap-3 py-3 text-left"><span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={rouge ? { background: '#fdeceb', color: '#b3261e' } : { background: '#f1eff5', color: '#625e70' }}>{icone}</span><span className="min-w-0 flex-1"><b className={`block text-[16.5px] leading-tight ${rouge ? 'text-[#b3261e]' : ''}`}>{titre}</b><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{dit}</span></span></button>
 
 // ───── Relier l'autre maison ─────
 const nomDe = (m: Member) => { const g = persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g; return g === 'homme' ? 'Papa' : 'Maman' }
@@ -232,14 +256,14 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
   const [etape, setEtape] = useState<'deja' | 'histoire' | 'qui'>(connus.length ? 'deja' : 'histoire')
   const [moi, setMoi] = useState(() => nomDe(state.me))
   const [autre, setAutre] = useState(() => (nomDe(state.me) === 'Papa' ? 'Maman' : 'Papa'))
-  const maisons = maisonsDe(state.family.house_type), p = m.display_name, a = autre.trim()
+  const maisons = maisonsDe(state.family.house_type), p = m.display_name, a = autre.trim(), pareil = !!a && a.toLowerCase() === moi.trim().toLowerCase()
   const creer = async () => {
     try {
       const id = await api.relierEnfant(state.family.id, m.id, moi.trim(), a)
       const l = await api.deuxMaisons(state.family.id), x = l?.find((y) => y.id === id)
       success()
       // le message part tout de suite, puis sa page s'ouvre
-      if (x?.jeton && (await partagerTexte(`${messageInvitation(p, elideDe)}\n${lienPage(x.jeton)}`)) === 'copie') toast('Invitation copiée : colle-la dans un message', 'info')
+      if (x?.jeton) { const o = await partagerTexte(`${messageInvitation(p, elideDe)}\n${lienPage(x.jeton)}`); if (o !== 'annule') noterEnvoi(x.jeton); if (o === 'copie') toast('Invitation copiée : colle-la dans un message', 'info') }
     } catch (e) { toast(direErreur(e), 'err') } finally { await relire(true) }
   }
   const avec = async (x: Deux) => {
@@ -250,11 +274,11 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
     <Page title="Deux maisons" compact onClose={onClose}>
       <div className="deux px-4 pb-6">
         <div className="overflow-hidden rounded-[28px]"><Paysage fiche={fiche} maisons={maisons} h={230} /></div>
-        <h2 className="mt-6 text-center font-rond text-[25px] font-extrabold leading-tight [text-wrap:balance]">{p} {inverse(fiche, 'partage')} aussi son temps avec {connus[0].autre}&nbsp;?</h2>
-        <p className="mx-auto mt-2 max-w-[310px] text-center text-[16px] leading-snug text-brume">Pas besoin d’une nouvelle invitation. {p} peut suivre le même planning, ou avoir le sien.</p>
+        <h2 className="mt-6 text-center font-rond text-[25px] font-extrabold leading-tight [text-wrap:balance]">{p} partage aussi son temps avec {connus.length > 1 ? 'l’un d’eux' : connus[0].autre}&nbsp;?</h2>
+        <p className="mx-auto mt-2 max-w-[310px] text-center text-[16px] leading-snug text-brume">Pas besoin d’un nouveau lien. Tu choisiras ensuite le planning {elideDe(p)}, le même ou un autre.</p>
         <div className="mt-6 flex flex-col gap-2">
-          {connus.map((x) => <Bouton key={x.lien} onClick={() => avec(x)}>Oui, avec {x.autre}, comme {nomsDe(liste.filter((y) => y.lien === x.lien).map((y) => y.fiche))}</Bouton>)}
-          <Bouton genre="doux" onClick={() => setEtape('qui')}>Non, une autre maison</Bouton>
+          {connus.map((x) => <Bouton key={x.lien} onClick={() => avec(x)}>Oui, avec {x.autre}</Bouton>)}
+          <Bouton genre="doux" onClick={() => setEtape('qui')}>Choisir une autre personne</Bouton>
         </div>
       </div>
     </Page>
@@ -262,19 +286,20 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
   return (
     <Page title={etape === 'histoire' ? 'Deux maisons' : `L’autre maison ${elideDe(p)}`} compact={etape === 'histoire'} scrollKey={etape} onClose={etape === 'histoire' ? onClose : () => setEtape(connus.length ? 'deja' : 'histoire')}>
       {etape === 'histoire' ? (
-        <div className="deux flex min-h-0 flex-1 flex-col px-4 pt-2"><Histoire pour={{ enfant: fiche, autre: a || 'Papa', moi: state.me, lui: persoDe(a || 'Papa'), maisons }} fin="Relier les deux maisons" onFin={() => (select(), setEtape('qui'))} onPasser={() => setEtape('qui')} /></div>
+        <div className="deux flex min-h-0 flex-1 flex-col px-4 pt-2"><Histoire pour={{ enfant: fiche, autre: '', moi: state.me, lui: persoDe(a || 'Papa'), maisons, court: true }} fin="Préparer l’invitation" onFin={() => (select(), setEtape('qui'))} onPasser={() => setEtape('qui')} /></div>
       ) : (
         <div className="deux px-4 pb-6">
-          <h2 className="mb-2.5 text-[17px] font-bold leading-snug">Avec qui {p} {inverse(fiche, 'partage')} son temps&nbsp;?</h2>
+          <h2 className="mb-2.5 text-[17px] font-bold leading-snug">{pronom(fiche) ? `Comment ${p} ${inverse(fiche, 'appelle')} l’autre parent ?` : `Comment ${p} appelle l’autre parent ?`}</h2>
           <Nom v={autre} onChange={setAutre} label="L’autre parent" />
           <h2 className="mb-2.5 mt-6 text-[17px] font-bold leading-snug">{pronom(fiche) ? `Et toi, comment ${p} ${inverse(fiche, 't’appelle')} ?` : `Et toi, comment t’appelle ${p} ?`}</h2>
           <Nom v={moi} onChange={setMoi} label="Ton nom pour ton enfant" />
-          <div className="mt-6 overflow-hidden rounded-[28px]"><Paysage fiche={fiche} maisons={maisons} h={196} /></div>
+          <div className="mt-6 overflow-hidden rounded-[28px]"><Paysage fiche={fiche} maisons={maisons} h={196}><span className="dpay-noms"><b>{moi.trim() ? `Chez ${moi.trim()}` : '…'}</b><b>{a ? `Chez ${a}` : '…'}</b></span></Paysage></div>
+          {pareil && <p role="alert" className="mt-2.5 rounded-[18px] bg-[#fff3db] px-4 py-3 text-[15px] font-semibold leading-snug text-[#5b4210]">Les deux maisons s’appelleraient pareil. Choisis deux noms différents, par exemple vos prénoms.</p>}
           <h2 className="mb-2.5 mt-6 text-[17px] font-bold">Comment ça fonctionne&nbsp;?</h2>
           <Carte className="!mx-0 px-4 py-1">
-            {([[<Smartphone size={20} strokeWidth={2.3} />, 'Sans Nidoo', `${a || 'L’autre parent'} accède au planning depuis un simple lien.`], [<Img n={maisons[1]} size={34} />, 'Avec Nidoo', `${p} apparaît également dans sa maison sur Nidoo.`], [<Lock size={19} strokeWidth={2.4} />, 'Un accès personnel', `Tu confirmes l’identité ${a ? elideDe(a) : 'de l’autre parent'} avant de partager le planning.`]] as [ReactNode, string, string][]).map(([k, t, d]) => <div key={t} className="deux-ligne flex items-center gap-3 py-3"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px] bg-[#f3eefb] text-teinte-fonce">{k}</span><span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{t}</span><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{d}</span></span></div>)}
+            {([[<Smartphone size={20} strokeWidth={2.3} />, 'Sans Nidoo', `${a || 'L’autre parent'} accède au planning depuis un simple lien.`], [<Img n={maisons[1]} size={34} />, 'Avec Nidoo', `${p} apparaît également dans sa maison sur Nidoo.`], [<Lock size={19} strokeWidth={2.4} />, 'Un accès personnel', `Tu confirmes l’accès ${a ? elideDe(a) : 'de l’autre parent'} avant que le planning s’affiche.`]] as [ReactNode, string, string][]).map(([k, t, d]) => <div key={t} className="deux-ligne flex items-center gap-3 py-3"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px] bg-[#f3eefb] text-teinte-fonce">{k}</span><span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{t}</span><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{d}</span></span></div>)}
           </Carte>
-          <div className="mt-5"><Bouton desactive={!a || !moi.trim()} onClick={creer}><Send size={18} strokeWidth={2.4} />{a ? `Envoyer l’invitation à ${a}` : 'Envoyer l’invitation'}</Bouton></div>
+          <div className="mt-5"><Bouton desactive={!a || !moi.trim() || pareil} onClick={creer}><Send size={18} strokeWidth={2.4} />{a ? `Envoyer l’invitation à ${a}` : 'Envoyer l’invitation'}</Bouton></div>
         </div>
       )}
     </Page>
@@ -286,38 +311,41 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
   const { state, api, toast } = useHome(), { liste, relire } = useDeux()
   const [ap, setAp] = useState<ApercuDeux | null | undefined>(undefined)
   /** pour chaque enfant du lien : qui il est chez moi (null : il arrive) */
-  const [qui, setQui] = useState<Record<string, string | null>>({})
+  const [qui, setQui] = useState<Record<string, string | null | undefined>>({})
   const [envoye, setEnvoye] = useState(false)
   const chezMoi = state.members.filter((m) => !m.user_id && !liste.some((x) => x.enfant === m.id))
   const net = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   useEffect(() => {
-    void api.deuxApercu(jeton).then((v) => { setAp(v); setQui(Object.fromEntries((v?.enfants ?? []).map((e) => [e.id, chezMoi.find((m) => net(m.display_name) === net(e.prenom))?.id ?? null]))) }).catch(() => setAp(null))
+    void api.deuxApercu(jeton).then((v) => { setAp(v); setQui(Object.fromEntries((v?.enfants ?? []).map((e) => [e.id, chezMoi.length ? undefined : null]))) }).catch(() => setAp(null))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const maisons = maisonsDe(state.family.house_type), noms = ap ? nomsDe(ap.enfants) : '', plusieurs = (ap?.enfants.length ?? 0) > 1
-  const dit = (t: string, s: string) => <div className="px-7 pt-10 text-center"><div className="flex justify-center"><Img n={maisons[1]} size={110} /></div><h2 className="mt-4 font-rond text-[24px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2><p className="mx-auto mt-2 max-w-[310px] text-[16px] leading-snug text-brume">{s}</p><div className="mt-6"><Bouton onClick={onClose}>D’accord</Bouton></div></div>
+  const dit = (t: string, s: string, bouton = 'D’accord') => <div className="px-7 pt-10 text-center"><div className="flex justify-center"><Img n={maisons[1]} size={110} /></div><h2 className="mt-4 font-rond text-[24px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2><p className="mx-auto mt-2 max-w-[310px] text-[16px] leading-snug text-brume">{s}</p><div className="mt-6"><Bouton onClick={onClose}>{bouton}</Bouton></div></div>
   return (
     <Page title={ap ? 'Deux maisons' : 'Une invitation'} compact onClose={onClose}>
       <div className="deux pb-6">
         {ap === undefined ? <p role="status" className="mt-16 text-center text-[16px] text-brume">On ouvre ton invitation…</p>
-          : !ap ? dit('Cette invitation n’est plus valable', 'Demande qu’on t’en envoie une nouvelle.')
+          : !ap ? dit('Ce lien ne fonctionne plus', 'Si besoin, demande une nouvelle invitation.')
           : ap.ma_maison ? dit('Cette invitation vient de ta maison', `Elle est destinée à l’autre parent ${elideDe(noms)}.`)
-          : envoye ? dit(`${ap.de} doit confirmer ton identité`, `Le planning ${elideDe(noms)} apparaîtra ensuite sur ton accueil.`)
+          : envoye ? dit('En attente de confirmation', `Une fois ton accès confirmé par ${ap.de}, tu retrouveras le planning ${elideDe(noms)} sur ton accueil.`, 'Retour à l’accueil')
           : ap.deja ? dit('Cette invitation a déjà été utilisée', `Demande à ${ap.de} de t’en envoyer une nouvelle.`)
           : (
             <>
               <div className="flex flex-col items-center px-6 pt-4 text-center"><TeteDe m={persoDe(ap.de)} maison={maisons[1]} size={66} ring /><h2 className="mt-4 font-rond text-[25px] font-extrabold leading-tight [text-wrap:balance]">{ap.de} t’invite à partager le planning {elideDe(noms)}</h2></div>
               {ap.enfants.map((e) => {
-                const choisi = chezMoi.find((m) => m.id === qui[e.id]), libres = chezMoi.filter((m) => m.id === qui[e.id] || !Object.values(qui).includes(m.id))
+                const choisi = chezMoi.find((m) => m.id === qui[e.id]), pareilNom = (m: Member) => net(m.display_name) === net(e.prenom)
+                // le même prénom d'abord ; mais c'est lui qui choisit (il peut y avoir deux Noé)
+                const libres = chezMoi.filter((m) => m.id === qui[e.id] || !Object.values(qui).includes(m.id)).sort((x, y) => +pareilNom(y) - +pareilNom(x))
                 return (
                   <section key={e.id}>
-                    <Titre3>{`Qui est ${e.prenom} dans ta maison ?`}</Titre3>
-                    <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Qui est ${e.prenom} dans ta maison`}>
-                      {[...libres.map((m) => ({ id: m.id as string | null, t: m.display_name, m: m as { avatar: string; color: string } })), { id: null, t: `${e.prenom} n’y est pas encore`, m: e }].map((o) => <button key={o.id ?? 'neuf'} type="button" role="radio" aria-checked={qui[e.id] === o.id} onClick={() => (tap(), setQui({ ...qui, [e.id]: o.id }))} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-2.5 text-left"><Tete m={o.m} size={46} /><span className="min-w-0 flex-1 text-[16.5px] font-bold leading-snug">{o.t}</span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${qui[e.id] === o.id ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{qui[e.id] === o.id && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>
-                    <p className="mx-7 mt-3 text-center text-[15px] leading-snug text-brume">{choisi ? `Son prénom et son personnage seront les mêmes que chez ${ap.de}. Ses photos et ses tâches restent ici.` : `${e.prenom} arrivera chez toi avec son personnage.`}</p>
+                    <Titre3>{`Quelle fiche correspond à ${e.prenom} ?`}</Titre3>
+                    <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Quelle fiche correspond à ${e.prenom}`}>
+                      {[...libres.map((m) => ({ id: m.id as string | null, t: m.display_name, m: m as { avatar: string; color: string } })), { id: null, t: chezMoi.length ? `${e.prenom} n’est pas encore ici` : `Ajouter ${e.prenom} à ta maison`, m: e }].map((o) => <button key={o.id ?? 'neuf'} type="button" role="radio" aria-checked={qui[e.id] === o.id} onClick={() => (tap(), setQui({ ...qui, [e.id]: o.id }))} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-2.5 text-left"><Tete m={o.m} size={46} /><span className="min-w-0 flex-1 text-[16.5px] font-bold leading-snug">{o.t}</span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${qui[e.id] === o.id ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{qui[e.id] === o.id && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>
+                    <p className="mx-7 mt-3 text-center text-[15px] leading-snug text-brume">{choisi ? 'Son prénom et son personnage seront communs aux deux maisons. Ses photos et ses tâches resteront ici.' : qui[e.id] === null ? `${e.prenom} arrivera chez toi avec son personnage.` : `Choisis sa fiche, ou ajoute ${e.prenom} à ta maison.`}</p>
+                    {choisi && choisi.avatar !== e.avatar && <p className="mx-auto mt-2.5 flex w-fit items-center gap-3 rounded-full bg-white py-1.5 pl-2 pr-4 text-[14.5px] font-semibold shadow-(--shadow-carte)"><Tete m={choisi} size={36} /><MoveRight size={17} strokeWidth={2.5} className="text-brume" aria-hidden="true" /><Tete m={e} size={36} />Son nouveau personnage</p>}
                   </section>
                 )
               })}
-              <div className="mx-4 mt-5 flex flex-col gap-1"><Bouton onClick={async () => { try { await api.deuxRejoindre(jeton, state.family.id, qui); attendreDeux(state.family.id, state.me.id); success(); setEnvoye(true); void relire(true) } catch (e) { toast(direErreur(e), 'err') } }}>Relier {noms}</Bouton><Bouton genre="texte" onClick={onClose}>Pas maintenant</Bouton></div>
+              <div className="mx-4 mt-5 flex flex-col gap-1"><Bouton desactive={ap.enfants.some((e) => qui[e.id] === undefined)} onClick={async () => { try { await api.deuxRejoindre(jeton, state.family.id, qui as Record<string, string | null>); attendreDeux(state.family.id, state.me.id); success(); setEnvoye(true); void relire(true) } catch (e) { toast(direErreur(e), 'err') } }}>{plusieurs ? `Relier ${noms}` : qui[ap.enfants[0]?.id] ? 'Relier cette fiche' : `Relier ${noms}`}</Bouton><Bouton genre="texte" onClick={onClose}>Pas maintenant</Bouton></div>
             </>
           )}
       </div>

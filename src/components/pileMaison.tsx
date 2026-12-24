@@ -20,17 +20,21 @@ import { CeSoir } from './ceSoir'
 import { echeanceDite } from './choixEcheance'
 import { SigneTache } from './choixQui'
 import { BoutonAnnuler, LigneRetiree, Repli } from './gestes'
+import { useChangements, type Changement } from '../lib/useDeux'
+import { jourDe as isoLocal, quand as quandJour } from '../lib/garde'
 import { Avatar, Nombre } from './ui'
 
 type Onglet = 'agenda' | 'taches' | 'menu'
 // l'onglet qu'on regardait, gardé tant que l'appli reste ouverte
 let dernier: Onglet = 'agenda'
 
+/** « Demain, », « Samedi 13, » */
+const quandDit = (j: string) => { const q = quandJour(j, isoLocal(new Date())); return `${q[0].toUpperCase()}${q.slice(1)}, ` }
 const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, onTaches }: {
+export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter, onAgenda, onTaches }: {
   go: (t: Go) => void; /** les rendez-vous à venir, du plus proche au plus lointain */ prochains: { e: FamEvent; at: Date }[]
-  onEvenement: (e: FamEvent, at: Date) => void; /** la fiche « Nouvel événement », sans quitter la Maison */ onAjouter: () => void; onAgenda: () => void; /** l'onglet « À faire » : une tâche précise, ou le champ pour en écrire une */ onTaches: (id?: string, saisir?: boolean) => void
+  onEvenement: (e: FamEvent, at: Date) => void; /** un enfant qui change de maison : sa page */ onChangement: (enfant: string) => void; /** la fiche « Nouvel événement », sans quitter la Maison */ onAjouter: () => void; onAgenda: () => void; /** l'onglet « À faire » : une tâche précise, ou le champ pour en écrire une */ onTaches: (id?: string, saisir?: boolean) => void
 }) {
   const { state } = useHome()
   const { me } = state
@@ -48,9 +52,12 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
   // (supprimé : il se barre ici même, puis se replie pendant que le suivant arrive)
   const retraits = useRetraits()
   const sEnVa = (x: { e: FamEvent }) => retraits.get(cleEvenement(x.e.id))?.phase === 'part'
-  const restent = visibles.filter((x) => !sEnVa(x)).slice(0, 3)
+  // les arrivées et les départs d'un enfant entre ses deux maisons, à leur date parmi les rendez-vous
+  const auj = isoLocal(new Date()), bouge = useChangements(auj, isoLocal(new Date(Date.now() + 14 * 864e5))).filter((c) => c.at.getTime() > Date.now())
+  const premiers = [...visibles.filter((x) => !sEnVa(x)).map((x) => ({ at: x.at.getTime(), x, c: null })), ...bouge.map((c) => ({ at: c.at.getTime(), x: null, c }))].sort((a, b) => a.at - b.at).slice(0, 3)
+  const restent = premiers.flatMap((y) => (y.x ? [y.x] : [])), changements = premiers.flatMap((y) => (y.c ? [y.c] : []))
   const montres = visibles.filter((x) => sEnVa(x) || restent.includes(x))
-  const vue = onglet === 'agenda' ? `agenda ${montres.length ? restent.map((x) => x.e.id).join() : 'vide'}` : onglet
+  const vue = onglet === 'agenda' ? `agenda ${montres.length || changements.length ? [...restent.map((x) => x.e.id), ...changements.map((c) => c.cle)].join() : 'vide'}` : onglet
   // (la hauteur d'avant est celle qu'on voyait : une ligne a pu se replier depuis)
   useEffect(() => {
     if (!contenu.current || typeof ResizeObserver === 'undefined') return
@@ -73,7 +80,7 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
   })
 
   const onglets: { k: Onglet; nom: string; icone: ReactNode; n?: number }[] = [
-    { k: 'agenda', nom: 'Agenda', icone: <CalendarDays size={15} strokeWidth={2.4} />, n: visibles.filter((x) => !retraits.has(cleEvenement(x.e.id))).length },
+    { k: 'agenda', nom: 'Agenda', icone: <CalendarDays size={15} strokeWidth={2.4} />, n: visibles.filter((x) => !retraits.has(cleEvenement(x.e.id))).length + bouge.length },
     { k: 'taches', nom: 'Tâches', icone: <ListChecks size={16} strokeWidth={2.4} />, n: taches.length },
     { k: 'menu', nom: quand.startsWith('demain') ? 'Menu demain' : `Menu du ${quand.endsWith('midi') ? 'midi' : 'soir'}`, icone: <Utensils size={15} strokeWidth={2.4} /> },
   ]
@@ -114,7 +121,7 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
             {/* le repas reste monté : ses menus ne se rechargent pas à chaque passage */}
             <div role="tabpanel" id="pile-vue-menu" aria-labelledby="pile-menu" hidden={onglet !== 'menu'} className={onglet === 'menu' ? 'pile-vue' : undefined}><CeSoir go={go} onQuand={setQuand} /></div>
             {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue"><VueTaches taches={taches} onTaches={onTaches} /></div>}
-            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={montres} onEvenement={onEvenement} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
+            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={montres} changements={changements} onChangement={onChangement} onEvenement={onEvenement} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
           </div>
         </div>
       </div>
@@ -227,7 +234,7 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
 }
 
 /** Les trois prochains rendez-vous (quinze jours) : la date se lit d'un coup d'œil, un toucher ouvre la fiche. */
-function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
+function VueAgenda({ prochains, changements, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; changements: Changement[]; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
   const { state } = useHome()
   const prep = progressionParEvenement(state.items)
   // un rendez-vous qui vient d'arriver (ajouté ici, ou par un proche) s'illumine ; trop loin pour être sur la carte, la
@@ -254,7 +261,7 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
   useEffect(() => {
     if (!unPart) dejaLa.current = new Set(prochains.map((x) => x.e.id))
   })
-  if (!prochains.length)
+  if (!prochains.length && !changements.length)
     return (
       <div className="flex items-center gap-3 py-1">
         {loin
@@ -271,7 +278,19 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
   return (
     <>
       <ul className="-mb-2">
-        {prochains.map(({ e, at }) => {
+        {[...prochains.map((x) => ({ ...x, c: null })), ...changements.map((c) => ({ e: null, at: c.at, c }))].sort((a, b) => a.at.getTime() - b.at.getTime()).map(({ e, at, c }) => {
+          if (c || !e) return c && (
+            <li key={c.cle} className="pb-2">
+              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className={`presse flex w-full items-center gap-3 rounded-[18px] p-2.5 text-left ${c.arrive ? 'bg-teinte-doux/45' : 'bg-vert-doux/70'}`}>
+                <span data-reste="date" className={`feuille-date grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white shadow-[0_1px_4px_rgba(43,30,70,0.1)] ${c.arrive ? 'text-teinte-fonce' : 'text-vert-fonce'}`} aria-hidden="true"><FeuilleDate d={at} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
+                  <span className="line-clamp-2 text-note leading-snug text-brume">{quandDit(c.jour)}{c.detail}</span>
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+              </button>
+            </li>
+          )
           const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
           const p = prep.get(e.id)
           const retrait = retraits.get(cleEvenement(e.id))

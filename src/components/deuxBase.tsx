@@ -1,6 +1,6 @@
 // Les petites pièces communes à l'appli et à la page du lien (enfant.html) : sans le magasin de la maison, pour que la page
 // de l'autre parent s'ouvre vite, même en 4G.
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, LoaderCircle } from 'lucide-react'
 import { autreCote, type Cote, type Garde } from '../lib/garde'
 import { aConfirmer, aRepondre, type Deux, type FicheEnfant } from '../lib/deuxMaisons'
@@ -85,21 +85,43 @@ export function Lequel({ liste, v, onChange, className = '' }: { liste: Deux[]; 
     </div>
   )
 }
-/** « Pour Lou aussi » : coché d'avance, une touche l'enlève. */
-export function Aussi({ liste, sans, onChange }: { liste: Deux[]; sans: string[]; onChange: (sans: string[]) => void }) {
+const Coche = ({ oui }: { oui: boolean }) => <span className={`grid h-7 w-7 flex-none place-items-center rounded-full transition-colors duration-200 ${oui ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={oui ? { background: 'var(--ici-vif)' } : undefined}>{oui && <Check size={16} strokeWidth={3.4} />}</span>
+/** « Pour qui ? » : l'enfant de cette page, et ses frères et sœurs à ajouter d'une touche. Jamais cochés d'avance (Elisa,
+ *  24 déc. : « laisser le parent choisir explicitement »). */
+export function PourQui({ lui, liste, avec, onChange, titre }: { lui: FicheEnfant; liste: Deux[]; avec: string[]; onChange: (avec: string[]) => void; titre: string }) {
   if (!liste.length) return null
   return (
-    <div className="mx-4 mt-3 flex flex-col gap-2">
-      {liste.map((y) => { const oui = !sans.includes(y.id); return <button key={y.id} type="button" role="checkbox" aria-checked={oui} onClick={() => (tap(), onChange(oui ? [...sans, y.id] : sans.filter((z) => z !== y.id)))} className="presse flex min-h-[56px] w-full items-center gap-3 rounded-[20px] bg-white px-3.5 py-2 text-left text-[16.5px] font-bold shadow-(--shadow-carte)"><Tete m={y.fiche} size={38} /><span className="min-w-0 flex-1">Pour {y.fiche.prenom} aussi</span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full transition-colors duration-200 ${oui ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={oui ? { background: 'var(--ici-vif)' } : undefined}>{oui && <Check size={16} strokeWidth={3.4} />}</span></button> })}
+    <div className="mt-5">
+      <h3 className="mx-5 mb-2 text-[16.5px] font-bold">{titre}</h3>
+      <Carte className="px-3.5 py-1">
+        <div className="flex min-h-[56px] items-center gap-3 py-2"><Tete m={lui} size={38} /><b className="min-w-0 flex-1 text-[16.5px]">{lui.prenom}</b><Coche oui /></div>
+        {liste.map((y) => { const oui = avec.includes(y.id); return <button key={y.id} type="button" role="checkbox" aria-checked={oui} aria-label={`Ajouter ${y.fiche.prenom}`} onClick={() => (tap(), onChange(oui ? avec.filter((z) => z !== y.id) : [...avec, y.id]))} className="presse flex min-h-[56px] w-full items-center gap-3 border-t border-trait py-2 text-left"><Tete m={y.fiche} size={38} /><span className="min-w-0 flex-1 text-[16.5px] font-bold">{oui ? y.fiche.prenom : `Ajouter ${y.fiche.prenom}`}</span><Coche oui={oui} /></button> })}
+      </Carte>
     </div>
   )
 }
+/** Un réglage qu'on allume ou qu'on éteint. */
+export const Bascule = ({ icone, titre, dit, oui, onChange, vert }: { icone: ReactNode; titre: string; dit?: string; oui: boolean; onChange: (v: boolean) => void; vert?: boolean }) => (
+  <button type="button" role="switch" aria-checked={oui} onClick={() => (tap(), onChange(!oui))} className="deux-entree presse flex w-full items-center gap-3 px-4 py-2.5 text-left">
+    <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? { background: '#dff1e5', color: '#236345' } : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }}>{icone}</span>
+    <span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{titre}</span>{dit && <span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{dit}</span>}</span>
+    <span className="relative h-[31px] w-[51px] flex-none rounded-full transition-colors duration-200" style={{ background: oui ? (vert ? '#2f7d57' : 'var(--color-teinte)') : '#dcd6e8' }}><i className="absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_5px_rgba(40,30,80,.25)] transition-transform duration-200" style={oui ? { transform: 'translateX(20px)' } : undefined} /></span>
+  </button>
+)
+// Le décompte des nuits peut peser à l'un des deux parents : chacun le garde ou l'enlève, sur son appareil. La date reste.
+const CLE_DECOMPTE = 'nidoo.decompte', ecoutes = new Set<() => void>()
+export function useDecompte(): [boolean, (v: boolean) => void] {
+  const lu = () => { try { return localStorage.getItem(CLE_DECOMPTE) !== 'non' } catch { return true } }
+  const [v, setV] = useState(lu)
+  useEffect(() => { const f = () => setV(lu()); ecoutes.add(f); return () => void ecoutes.delete(f) }, [])
+  return [v, (n) => { try { if (n) localStorage.removeItem(CLE_DECOMPTE); else localStorage.setItem(CLE_DECOMPTE, 'non') } catch { /* navigation privée */ } setV(n); for (const f of ecoutes) f() }]
+}
 /** Des choix côte à côte, une seule réponse. */
-export function Choix<T extends string>({ v, options, onChange, vert, label }: { v: T | null; options: { k: T; t: string }[]; onChange: (k: T) => void; vert?: boolean; label: string }) {
+export function Choix<T extends string>({ v, options, onChange, vert, label }: { v: T | null; options: { k: T; t: string; dit?: string }[]; onChange: (k: T) => void; vert?: boolean; label: string }) {
   const c = vert ? ['#dff1e5', '#5fb585'] : ['#ede6fb', '#a58ce8']
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((o) => <button key={o.k} type="button" role="radio" aria-checked={v === o.k} onClick={() => (tap(), onChange(o.k))} className="presse min-h-11 rounded-full px-4 py-2 text-[15.5px] font-bold leading-tight transition-[background-color,box-shadow] duration-200" style={v === o.k ? { background: c[0], boxShadow: `inset 0 0 0 2px ${c[1]}` } : { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{o.t}</button>)}
+      {options.map((o) => <button key={o.k} type="button" role="radio" aria-checked={v === o.k} aria-label={o.dit} onClick={() => (tap(), onChange(o.k))} className="presse min-h-11 rounded-full px-4 py-2 text-[15.5px] font-bold leading-tight transition-[background-color,box-shadow] duration-200" style={v === o.k ? { background: c[0], boxShadow: `inset 0 0 0 2px ${c[1]}` } : { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{o.t}</button>)}
     </div>
   )
 }

@@ -20,23 +20,22 @@ export type PourHistoire = {
   lui?: Perso | null
   /** la page du lien : c'est l'autre parent qui regarde */
   invite?: boolean
+  /** à l'arrivée : l'essentiel seulement */
+  court?: boolean
   maisons: [string, string]
 }
 type Scene = { k: 'deux' | 'lien' | 'page' | 'echange' | 'agenda'; titre: string; texte: string; ms: number }
 
-const scenesDe = ({ enfant, autre, invite }: PourHistoire): Scene[] => {
-  const p = enfant.prenom
-  // les textes d'Elisa (24 déc.)
-  const deux: Scene = { k: 'deux', titre: 'Deux maisons, un même planning', texte: `Retrouve en un coup d’œil où ${p} passe la nuit et quand ${sujet(enfant)} change de maison. Une couleur pour chaque maison, pour te repérer facilement.`, ms: 6800 }
-  const echange: Scene = { k: 'echange', titre: 'Un changement de programme ?', texte: 'Propose un échange de nuits en quelques clics. Le planning se met à jour uniquement lorsque vous êtes tous les deux d’accord.', ms: 6200 }
-  const agenda: Scene = { k: 'agenda', titre: 'Tout se synchronise avec ton agenda', texte: `Les arrivées et les départs ${elideDe(p)} s’ajoutent automatiquement à ton calendrier Apple ou Google. Pour les changements de dernière minute, pense à consulter ${invite ? 'cette page' : 'Nidoo'}.`, ms: 7600 }
-  if (invite) return [deux, echange, agenda]
-  return [
-    deux,
-    { k: 'lien', titre: 'Chacun garde son intimité', texte: `Partage le planning ${elideDe(p)} avec ${autre} en toute simplicité. Tes photos, tes messages et ta localisation restent privés.`, ms: 6400 },
-    { k: 'page', titre: 'Même sans Nidoo', texte: `${autre} peut consulter le planning et répondre à tes propositions depuis un simple lien, sans installer l’application ni créer de compte.`, ms: 6800 },
-    echange, agenda,
-  ]
+const scenesDe = ({ enfant, autre, invite, court }: PourHistoire): Scene[] => {
+  const p = enfant.prenom, lui = autre || 'L’autre parent'
+  // les textes d'Elisa (24 déc., puis sa relecture du film : l'essentiel d'abord, l'agenda et le détail plus tard)
+  const deux: Scene = { k: 'deux', titre: 'Deux maisons, un même planning', texte: `Retrouve où ${p} dort ce soir et quand ${sujet(enfant)} change de maison.`, ms: 6800 }
+  const echange: Scene = { k: 'echange', titre: 'Un changement de programme ?', texte: 'Tu peux demander une nuit ou proposer un échange. Le planning change quand vous êtes tous les deux d’accord.', ms: 6200 }
+  const agenda: Scene = { k: 'agenda', titre: 'Les changements dans ton agenda', texte: `Si tu le souhaites, ajoute les arrivées et les départs ${elideDe(p)} à ton calendrier Apple ou Google.`, ms: 7600 }
+  const espace: Scene = { k: 'lien', titre: 'Chacun garde son espace', texte: `Vous partagez le planning ${elideDe(p)} et vos demandes de changement. Tes photos, tes messages et ta position restent privés.`, ms: 6400 }
+  if (invite) return court ? [deux, echange] : [deux, echange, agenda]
+  if (court) return [deux, { ...espace, titre: 'Un lien suffit', texte: `${lui} répond sans installer Nidoo, une fois son accès confirmé. Tes photos, tes messages et ta position restent privés.` }, echange]
+  return [deux, espace, { k: 'page', titre: 'Un lien suffit', texte: `${lui} peut répondre sans installer Nidoo. Tu confirmes son accès avant que le planning s’affiche.`, ms: 6800 }, echange, agenda]
 }
 const calme = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

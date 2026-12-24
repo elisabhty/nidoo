@@ -41,7 +41,7 @@ import { dateVersion, etatMaj, mettreAJour, VERSION_APPLI } from '../lib/majDist
 import Onboarding from './Onboarding'
 import { LettresCode, useCopie } from '../components/copie'
 import { estGrand, nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
-import { DeuxPage } from '../components/deuxMaisons'
+import { DeuxPage, direDeux, direSoir } from '../components/deuxMaisons'
 import { useDeux } from '../lib/useDeux'
 import { demanderPartage, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
@@ -283,7 +283,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
                   <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-2`}>
                     <span className="min-w-0 flex-1">
                       <span className="block wrap-break-word text-corps font-semibold">{m.display_name}{m.id === me.id && <span className="font-normal text-brume"> (toi)</span>}</span>
-                      <InfosMembre membre={m} />
+                      <InfosMembre membre={m} soir={direSoir(deux.liste.find((x) => x.enfant === m.id))} />
                     </span>
                     {m.id === me.id && <IndiceModifier />}
                     {m.id !== me.id && m.user_id && <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-brume" aria-hidden="true" />}
@@ -465,7 +465,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           </Btn>
           {!proche.user_id && (
             <div className="groupe mt-3">
-              {relierPossible(proche) && <Row label="Ses deux maisons" hint={`Organiser le quotidien ${elideDe(proche.display_name)} entre ses deux maisons`} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
+              {relierPossible(proche) && <Row label="Ses deux maisons" hint={direDeux(deux.liste.find((x) => x.enfant === proche.id), proche.display_name)} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
               <Row label="Donner son humeur du jour" onClick={() => (setProcheId(null), setHumeurDe(proche))} />
               <Row label="Modifier son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last={!(admin || proche.managed_by === me.id)} />
               {(admin || proche.managed_by === me.id) && <Row label="Retirer de la maison" danger last onClick={() => void retirerPetit(proche)} />}
@@ -680,7 +680,7 @@ function LigneFiche({ titre, teinte, icone, last, children }: { titre: string; t
   )
 }
 
-function InfosMembre({ membre, fiche = false }: { membre: Member; fiche?: boolean }) {
+function InfosMembre({ membre, fiche = false, soir }: { membre: Member; fiche?: boolean; /** un enfant qui a deux maisons : où il dort ce soir */ soir?: string | null }) {
   const humeur = isToday(membre.mood_at) ? moodOf(membre.mood) : null
   if (!fiche && membre.user_id && membre.role !== 'responsable' && !humeur) return null
   return (
@@ -688,7 +688,7 @@ function InfosMembre({ membre, fiche = false }: { membre: Member; fiche?: boolea
     // violet avec son bouclier, « Enfant · sans téléphone » en gris, puis l'humeur
     <span className="mt-0.5 block text-note leading-snug text-brume wrap-break-word">
       {membre.role === 'responsable' && membre.user_id && <span className="font-semibold text-teinte-fonce"><ShieldCheck size={13} className="-mt-0.5 mr-0.5 inline align-middle" aria-hidden="true" />Responsable</span>}
-      {!membre.user_id && <span>{AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone</span>}
+      {!membre.user_id && <span>{AGES[lookOf(membre.avatar, membre.id).a]} · {soir ?? 'sans téléphone'}</span>}
       {(humeur || fiche) && (membre.role === 'responsable' && membre.user_id || !membre.user_id) && ' · '}
       {humeur ? `${humeur.label}${membre.mood_note ? ` · ${membre.mood_note}` : ''}` : fiche && 'Pas d’humeur partagée aujourd’hui'}
     </span>

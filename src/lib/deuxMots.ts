@@ -1,8 +1,9 @@
 // Les mots de « Deux maisons » (Elisa, 24 déc. : naturels et rassurants, moins enfantins ; « dodo » est gardé pour une vue
-// d'enfant). On dit : le planning, l'invitation, les arrivées et les départs, changer de maison, encore 11 nuits.
+// d'enfant ; puis sa relecture du film, écran par écran). On dit : le planning, l'invitation, les arrivées et les départs,
+// changer de maison, encore 11 nuits, demander une nuit (l'échange, c'est seulement quand deux nuits changent).
 import { lookOf } from './look'
 import { persoOf } from './persos'
-import { direHeure, direJour, ecart, type Passage } from './garde'
+import { autreCote, direDate, direHeure, direJour, direPassages, direRythme, ecart, jourDuPassage, jourSemaine, nuit, passages, plus, soirEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Passage, type Rythme } from './garde'
 
 type Fiche = { prenom: string; avatar: string }
 /** « il », « elle », d'après son personnage ; null pour un bébé : on répète alors son prénom. */
@@ -21,13 +22,107 @@ export function Sujet(l: Fiche[]): string {
 export const inverse = (f: Fiche, verbe: string) => { const p = pronom(f); return p ? colle(`${verbe}-t-${p}`) : verbe }
 /** Un mot à traits d'union qui ne se coupe pas en fin de ligne (« aimerais-tu »). */
 export const colle = (s: string) => s.replace(/-/g, '\u2060-\u2060')
+const lie = (s: string) => s.replace(/ /g, '\u00a0')
 
 /** « demain à 18 h », « samedi 13 février à 10 h » */
-export const direQuand = (p: Pick<Passage, 'jour' | 'heure'>, aujourdhui: string) => `${ecart(aujourdhui, p.jour) === 1 ? 'demain' : direJour(p.jour)} à\u00a0${direHeure(p.heure).replace(/ /g, '\u00a0')}`
-/** « Encore 11 nuits chez toi », « Plus qu'une nuit avant son retour » */
+export const direQuand = (p: Pick<Passage, 'jour' | 'heure'>, aujourdhui: string) => `${ecart(aujourdhui, p.jour) === 1 ? 'demain' : direJour(p.jour)} à\u00a0${lie(direHeure(p.heure))}`
+/** « Encore 11 nuits ensemble », « Plus qu'une nuit avant son retour » */
 export function direNuits(n: number, ici: boolean, plusieurs = false): string {
   if (n <= 0) return 'C’est aujourd’hui'
-  return `${n === 1 ? 'Plus qu’une nuit' : `Encore ${n} nuits`} ${ici ? 'chez toi' : `avant ${plusieurs ? 'leur' : 'son'} retour`}`
+  return `${n === 1 ? 'Plus qu’une nuit' : `Encore ${n} nuits`} ${ici ? 'ensemble' : `avant ${plusieurs ? 'leur' : 'son'} retour`}`
+}
+/** Le jour même : « Départ dans 2 h », « Arrivée dans 20 min » (le titre dit déjà « aujourd'hui »). */
+export function direAttente(minutes: number, arrive: boolean): string {
+  const quoi = arrive ? 'Arrivée' : 'Départ'
+  return minutes < 2 ? 'C’est maintenant' : minutes < 60 ? `${quoi} dans ${minutes}\u00a0min` : `${quoi} dans ${Math.round(minutes / 60)}\u00a0h`
+}
+/** « du 6 au 7 février » : une nuit va d'un jour au lendemain. */
+export function direNuit(j: string): string {
+  const k = plus(j, 1)
+  return j.slice(5, 7) === k.slice(5, 7) ? `du ${direDate(j).replace(/ .*/, '')} au ${direDate(k)}` : `du ${direDate(j)} au ${direDate(k)}`
 }
 /** Le message qui part avec l'invitation. */
 export const messageInvitation = (noms: string, elide: (s: string) => string) => `Je t’invite à partager le planning ${elide(noms)}. Rien à installer, il suffit d’ouvrir ce lien :`
+
+// ───── Où l'on se retrouve ─────
+type Vu = { moi: Cote; autre: string }
+/** L'endroit d'un changement, vu de celui qui regarde : « à l'école », « chez Papa », « devant la gare », ou rien si on ne l'a pas dit. */
+export const direLieu = (r: Pick<Rythme, 'ou' | 'adresse'>, lieu: 'ecole' | 'maison', v: Vu) =>
+  lieu === 'ecole' ? 'à l’école' : r.ou === 'autre' ? (r.adresse?.trim().slice(0, 60) ?? '') : r.ou ? (r.ou === v.moi ? 'chez toi' : `chez ${v.autre}`) : ''
+/** « 18 h, à l'école » (il arrive chez toi, et ça se passe chez toi : l'heure suffit) */
+export const ouQuand = (p: Pick<Passage, 'heure' | 'lieu' | 'vers'>, r: Pick<Rythme, 'ou' | 'adresse'>, v: Vu) => { const l = direLieu(r, p.lieu, v); return `${lie(direHeure(p.heure))}${l && !(l === 'chez toi' && p.vers === v.moi) ? `, ${l}` : ''}` }
+/** Le changement habituel : « Le vendredi à 18 h, à l'école » */
+export function direHabitude(r: Rythme, v: Vu): string {
+  const j = jourDuPassage(r), ecole = r.lieu === 'ecole' && (j == null || j < 5), l = ecole ? 'à l’école' : direLieu(r, 'maison', v)
+  return `${direPassages({ ...r, lieu: 'maison' })}${l ? `, ${l}` : ''}`
+}
+/** « une semaine sur deux, le dimanche à 18 h » */
+export const direPlanning = (r: Rythme) => { const t = direRythme(r), j = jourDuPassage(r); return `${t[0].toLowerCase()}${t.slice(1)}${j == null ? '' : `, ${direPassages({ ...r, lieu: 'maison' }).toLowerCase()}`}` }
+
+// ───── Le rythme, en toutes lettres ─────
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+/** Ce que le rythme veut dire pour lui, sans le nom technique. */
+export function expliquer(r: Rythme, v: Vu, prenom: string): string {
+  const ou = (c: string) => (c === v.moi ? 'chez toi' : `chez ${v.autre}`), Ou = (c: string) => ou(c).replace('c', 'C'), c = r.cycle
+  if (r.modele === 'semaine') return `Une semaine chez toi, puis une semaine chez ${v.autre}.`
+  if (r.modele === 'weekend') {
+    const p = [...c].filter((x) => x === 'a').length >= 7 ? 'a' : 'b', s = soirEnPlus(c)
+    return `${Ou(p)} la semaine, ${ou(autreCote(p))} un week-end sur deux${s ? ` et ${s.chaque ? `chaque ${JOURS[s.nuit]} soir` : `un ${JOURS[s.nuit]} soir sur deux`}` : ''}.`
+  }
+  if (r.modele === '2255') return `Lundi et mardi ${ou(c[0])}. Mercredi et jeudi ${ou(c[2])}. Du vendredi au dimanche, vous alternez.`
+  if (r.modele === '223') return `Deux nuits ${ou(c[0])}, deux ${ou(c[2])}, puis trois ${ou(c[4])}. La semaine suivante, vous inversez.`
+  return `Les nuits ${/^[aeiouyhéèêâîôû]/i.test(prenom) ? 'd’' : 'de '}${prenom} se répètent toutes les deux semaines.`
+}
+/** « chez lui », « chez elle » ; un prénom : on ne devine pas, on dit « là-bas ». */
+const chezLui = (nom: string) => (/^(papa|papounet|p[eè]re|papi|tonton)/i.test(nom.trim()) ? 'chez lui' : /^(maman|m[eè]re|mamie|tata)/i.test(nom.trim()) ? 'chez elle' : 'là-bas')
+/** Ce qui se passe un jour donné : le changement s'il y en a un, et où il dort. */
+export function direCeJour(g: Garde, j: string, v: Vu, f: Fiche): { quand: string; quoi: string } {
+  const p = passages(g, j, j)[0], soir = nuit(g, j), chez = soir === v.moi ? 'chez toi' : `chez ${v.autre}`, J = direJour(j).replace(/^./, (x) => x.toUpperCase())
+  if (!p) return { quand: J, quoi: `${f.prenom} dort ${chez}.` }
+  const l = direLieu(g.rythme, p.lieu, v), ou = l && l !== chez ? ` ${l}` : ''
+  return { quand: `${J} à ${lie(direHeure(p.heure))}`, quoi: p.vers === v.moi ? `${f.prenom} te rejoint${ou || ' chez toi'} et dort chez toi ce soir-là.` : `${f.prenom} rejoint ${v.autre}${ou} et dort ${chezLui(v.autre)} ce soir-là.` }
+}
+
+// ───── Deux propositions, l'une à côté de l'autre ─────
+export type Ecart = { quoi: 'rythme' | 'jour' | 'heure' | 'lieu' | 'depart' | 'vacances' | 'premiere' | 'zone'; t: string; avant: string; apres: string }
+/** Ce qui change d'une proposition à l'autre, avec les mots de celui qui lit. */
+export function differences(a: Rythme & { zone?: string }, b: Rythme & { zone?: string }, v: Vu, aujourdhui: string): Ecart[] {
+  const l: Ecart[] = [], ou = (c: Cote) => (c === v.moi ? 'Chez toi' : `Chez ${v.autre}`)
+  const ja = jourDuPassage(a), jb = jourDuPassage(b), M = (n: number) => JOURS[n].replace(/^./, (x) => x.toUpperCase())
+  const memeRythme = direRythme(a) === direRythme(b) && a.modele !== 'perso'
+  if (!memeRythme) l.push({ quoi: 'rythme', t: 'Le rythme', avant: direRythme(a), apres: direRythme(b) })
+  if (ja != null && jb != null && ja !== jb) l.push({ quoi: 'jour', t: 'Le jour du changement', avant: `${M(ja)} à ${lie(direHeure(a.heure))}`, apres: `${M(jb)} à ${lie(direHeure(b.heure))}` })
+  else if (a.heure !== b.heure) l.push({ quoi: 'heure', t: 'L’heure du changement', avant: lie(direHeure(a.heure)), apres: lie(direHeure(b.heure)) })
+  // l'endroit : celui du jour où l'on change vraiment (un dimanche, ce n'est plus à l'école)
+  const place = (r: Rythme, j: number | null) => (r.lieu === 'ecole' && (j == null || j < 5) ? 'À l’école' : direLieu(r, 'maison', v).replace(/^./, (x) => x.toUpperCase()) || 'À préciser')
+  const pa = place(a, ja), pb = place(b, jb)
+  if (pa !== pb) l.push({ quoi: 'lieu', t: 'Le lieu', avant: pa, apres: pb })
+  // le même rythme, mais pas la même semaine de départ
+  if (memeRythme && ja === jb) {
+    const j = Array.from({ length: 14 }, (_, i) => plus(aujourdhui, i)).find((x) => duCycle(a, x) !== duCycle(b, x))
+    if (j) l.push({ quoi: 'depart', t: `La semaine du ${direDate(plus(j, -jourSemaine(j)))}`, avant: ou(duCycle(a, j)), apres: ou(duCycle(b, j)) })
+  }
+  if (a.vacances !== b.vacances) l.push({ quoi: 'vacances', t: 'Les vacances', avant: a.vacances === 'moitie' ? 'Une moitié chacun' : 'Comme d’habitude', apres: b.vacances === 'moitie' ? 'Une moitié chacun' : 'Comme d’habitude' })
+  else if (a.vacances === 'moitie') {
+    const pour = (r: Rythme) => ((b.annee - r.annee) % 2 === 0 ? r.premiere : autreCote(r.premiere))
+    if (pour(a) !== b.premiere) l.push({ quoi: 'premiere', t: 'Le début des vacances', avant: ou(pour(a)), apres: ou(b.premiere) })
+    if (a.zone !== b.zone && b.zone) l.push({ quoi: 'zone', t: 'La zone scolaire', avant: a.zone ? `Zone ${a.zone}` : 'À préciser', apres: `Zone ${b.zone}` })
+  }
+  return l
+}
+const duCycle = (r: Rythme, j: string): Cote => r.cycle[(((ecart(r.ref, j) % 14) + 14) % 14)] as Cote
+/** « Papa propose de changer le jour » */
+export function direEcarts(l: Ecart[], autre: string): string {
+  const un: Record<Ecart['quoi'], string> = { rythme: 'un autre rythme', jour: 'de changer le jour', heure: 'de changer l’heure', lieu: 'de changer le lieu', depart: 'de commencer autrement', vacances: 'de changer les vacances', premiere: 'de changer les vacances', zone: 'une autre zone scolaire' }
+  // (le jour change souvent le lieu avec lui : c'est la même idée)
+  const q = [...new Set(l.map((x) => x.quoi))].filter((x) => x !== 'lieu' || !l.some((y) => y.quoi === 'jour'))
+  return `${autre} propose ${q.length === 1 ? un[q[0]] : 'quelques changements'}`
+}
+
+// ───── Demander une nuit ─────
+/** « Nuit du 6 février contre nuit du 13 », « Nuit du 9 février, sans échange » */
+export const direEchange = (e: Echange) => (e.rend ? `Nuit du ${direDate(e.prend)} contre nuit du ${direDate(e.rend)}` : `Nuit du ${direDate(e.prend)}, sans échange`)
+/** « 2 changements de maison en plus » : c'est ce que Nidoo compte (pas les kilomètres de chacun). */
+export const direChangements = (n: number) => lie(n === 0 ? 'aucun changement de maison en plus' : `${Math.abs(n)} changement${Math.abs(n) > 1 ? 's' : ''} de maison en ${n > 0 ? 'plus' : 'moins'}`)
+/** Les vacances où tombe un jour, pour expliquer une heure ou un lieu inhabituels. */
+export const congeDe = (g: Garde, j: string) => vacancesDuJour(g, j)?.v ?? vacancesDuJour(g, plus(j, -1))?.v ?? null

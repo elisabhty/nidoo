@@ -72,7 +72,7 @@ test('deux mille nuits au hasard : jamais deux passages de suite dans le même s
 })
 test('la phrase : ce que disent vraiment les parents', () => {
   const l = (t, n = 'Papa') => G.lirePhrase(t, n)
-  assert.deepEqual(l('Une semaine sur deux, on change le vendredi après l’école. Les vacances, moitié chacun.'), { modele: 'semaine', jour: 4, lieu: 'ecole', heure: '16:30', vacances: 'moitie' })
+  assert.deepEqual(l('Une semaine sur deux, on change le vendredi après l’école. Les vacances, moitié chacun.'), { modele: 'semaine', jour: 4, lieu: 'ecole', heure: '16:30', heureSupposee: true, vacances: 'moitie' })
   assert.deepEqual(l('semaine alternée, passage le dimanche soir à 18h'), { modele: 'semaine', jour: 6, heure: '18:00' })
   assert.deepEqual(l('1 semaine/2 du lundi au lundi, 8h30 à l’école'), { modele: 'semaine', jour: 0, lieu: 'ecole', heure: '08:30' })
   assert.deepEqual(l('un week-end sur deux chez papa et le mercredi, à 19 h 30'), { modele: 'weekend', mardi: true, heure: '19:30', principal: 'a' })
@@ -124,10 +124,53 @@ test('les mots de « Deux maisons » : il, elle, un bébé, plusieurs enfants, l
   assert.equal(M.Sujet([noe]), 'Il'); assert.equal(M.Sujet([zoe]), 'Elle'); assert.equal(M.Sujet([lou]), 'Lou')
   assert.equal(M.Sujet([noe, zoe]), 'Ils'); assert.equal(M.Sujet([zoe, zoe]), 'Elles')
   assert.equal(net(`${zoe.prenom} ${M.inverse(zoe, 'partage')} son temps`), 'Zoé partage-t-elle son temps'); assert.equal(M.inverse(lou, 'partage'), 'partage')
-  assert.equal(M.direNuits(11, true), 'Encore 11 nuits chez toi'); assert.equal(M.direNuits(9, false), 'Encore 9 nuits avant son retour'); assert.equal(M.direNuits(1, false, true), 'Plus qu’une nuit avant leur retour'); assert.equal(M.direNuits(0, true), 'C’est aujourd’hui')
+  assert.equal(M.direNuits(11, true), 'Encore 11 nuits ensemble'); assert.equal(M.direNuits(9, false), 'Encore 9 nuits avant son retour'); assert.equal(M.direNuits(1, false, true), 'Plus qu’une nuit avant leur retour'); assert.equal(M.direNuits(0, true), 'C’est aujourd’hui')
   assert.equal(net(M.direQuand({ jour: '2027-02-13', heure: '10:00' }, '2027-02-02')), 'samedi 13 février à 10 h'); assert.equal(net(M.direQuand({ jour: '2027-02-03', heure: '18:00' }, '2027-02-02')), 'demain à 18 h')
 })
 test('la phrase donnée en exemple est comprise', () => {
-  const l = G.lirePhrase('Noé passe une semaine chez chacun de nous et change de maison le vendredi après l’école.', 'Papa')
-  assert.equal(l.modele, 'semaine'); assert.equal(l.jour, 4); assert.equal(l.lieu, 'ecole'); assert.equal(l.ceSoir, undefined)
+  const l = G.lirePhrase('Noé passe une semaine chez chacun de nous et change de maison le vendredi à 18 h, à l’école.', 'Papa')
+  assert.equal(l.heure, '18:00'); assert.equal(l.heureSupposee, undefined); assert.equal(l.modele, 'semaine'); assert.equal(l.jour, 4); assert.equal(l.lieu, 'ecole'); assert.equal(l.ceSoir, undefined)
+})
+
+// ───── La relecture du film (Elisa, 24 déc.) ─────
+test('un week-end sur deux, et un soir au choix : lequel, chaque semaine ou une sur deux', () => {
+  const c = (o) => G.cycleDe('weekend', o)
+  assert.equal(c({ nuit: 1 }), c({ mardi: true })); assert.deepEqual(G.soirEnPlus(c({ nuit: 3, chaque: false })), { nuit: 3, chaque: false })
+  for (const principal of ['a', 'b']) for (const nuit of [0, 1, 2, 3]) for (const chaque of [true, false]) assert.deepEqual(G.soirEnPlus(c({ principal, nuit, chaque })), { nuit, chaque })
+  assert.equal(G.soirEnPlus(c({})), null)
+  assert.equal(G.direRythme({ modele: 'weekend', cycle: c({ nuit: 2 }) }), 'Un week-end sur deux, et le mercredi soir'); assert.equal(G.direRythme({ modele: 'weekend', cycle: c({ nuit: 3, chaque: false }) }), 'Un week-end sur deux, et un jeudi soir sur deux')
+  const r = G.appliquerPhrase(base, G.lirePhrase('un week-end sur deux chez papa et le jeudi soir', 'Papa')); assert.deepEqual(G.soirEnPlus(r.cycle), { nuit: 3, chaque: true })
+})
+test('les vacances : deux moitiés comptées, même impaires, et le bon côté l’année d’après', () => {
+  const v = { nom: 'Vacances', debut: '2027-02-06', fin: '2027-02-22' }, x = (vac, o = {}) => ({ rythme: { ...G.rythmeDeDepart('2027-02-02', { premiere: 'a' }), ...o }, vacances: [vac], echanges: [] })
+  assert.deepEqual(G.moities(x(v), v), { premiere: 'a', du: '2027-02-05', nuits: [8, 8], milieu: '2027-02-13', reprise: '2027-02-21' })
+  const w = { ...v, fin: '2027-02-23' }, m = G.moities(x(w), w); assert.deepEqual(m.nuits, [8, 9])
+  let n = 0; for (let j = m.du; j < m.reprise; j = G.plus(j, 1)) n += G.nuit(x(w), j) === 'a' ? 1 : 0; assert.equal(n, 8)
+  assert.equal(G.moities(x(v, { vacances: 'rythme' }), v), null)
+  const r = G.cetteAnnee(G.rythmeDeDepart('2027-02-02', { premiere: 'a' }), '2027-10-02'); assert.equal(r.annee, 2027); assert.equal(r.premiere, 'b')
+})
+test('deux propositions : ce qui change, vu de chacun', async () => {
+  const M = await loadTs('src/lib/deuxMots.ts'), net = (s) => s.replace(/\u00a0/g, ' '), v = { moi: 'a', autre: 'Papa' }, auj = '2027-02-02'
+  const un = { ...G.rythmeDeDepart(auj, { premiere: 'a' }), zone: 'C' }, dim = { ...un, cycle: G.cycleDe('semaine', { jour: 6 }) }
+  const l = M.differences(un, dim, v, auj); assert.deepEqual(l.map((x) => [x.quoi, net(x.avant), net(x.apres)]), [['jour', 'Vendredi à 18 h', 'Dimanche à 18 h'], ['lieu', 'À l’école', 'À préciser']])
+  assert.equal(M.direEcarts(l, 'Papa'), 'Papa propose de changer le jour')
+  assert.deepEqual(M.differences(un, un, v, auj), []); assert.deepEqual(M.differences(un, { ...un, ref: G.plus(un.ref, 14) }, v, auj), [])
+  assert.deepEqual(M.differences(un, { ...un, ref: G.plus(un.ref, 7) }, v, auj).map((x) => [x.quoi, x.avant, x.apres]), [['depart', 'Chez toi', 'Chez Papa']].map((x) => [x[0], G.nuit({ rythme: { ...un, vacances: 'rythme' }, vacances: [], echanges: [] }, auj) === 'a' ? x[1] : x[2], G.nuit({ rythme: { ...un, vacances: 'rythme' }, vacances: [], echanges: [] }, auj) === 'a' ? x[2] : x[1]]))
+  assert.equal(M.differences(un, { ...un, heure: '16:30' }, v, auj)[0].quoi, 'heure'); assert.equal(M.differences(un, { ...un, lieu: 'maison', ou: 'b' }, v, auj)[0].apres, 'Chez Papa')
+  assert.equal(M.differences(un, { ...un, lieu: 'maison', ou: 'b' }, { moi: 'b', autre: 'Maman' }, auj)[0].apres, 'Chez toi')
+  assert.equal(M.direEcarts(M.differences(un, { ...un, vacances: 'rythme', heure: '19:00' }, v, auj), 'Papa'), 'Papa propose quelques changements')
+})
+test('les mots d’une nuit, d’un lieu, d’un jour touché', async () => {
+  const M = await loadTs('src/lib/deuxMots.ts'), net = (s) => s.replace(/\u00a0/g, ' '), v = { moi: 'a', autre: 'Papa' }
+  assert.equal(M.direNuit('2027-02-06'), 'du 6 au 7 février'); assert.equal(M.direNuit('2027-02-28'), 'du 28 février au 1er mars')
+  assert.equal(net(M.direAttente(58, false)), 'Départ dans 58 min'); assert.equal(net(M.direAttente(120, true)), 'Arrivée dans 2 h'); assert.equal(M.direAttente(0, true), 'C’est maintenant')
+  assert.equal(net(M.direChangements(2)), '2 changements de maison en plus'); assert.equal(net(M.direChangements(-1)), '1 changement de maison en moins'); assert.equal(net(M.direChangements(0)), 'aucun changement de maison en plus')
+  assert.equal(M.direLieu({ ou: 'b' }, 'maison', v), 'chez Papa'); assert.equal(M.direLieu({ ou: 'b' }, 'maison', { moi: 'b', autre: 'Maman' }), 'chez toi'); assert.equal(M.direLieu({ ou: 'autre', adresse: ' devant la gare ' }, 'maison', v), 'devant la gare'); assert.equal(M.direLieu({}, 'maison', v), '')
+  assert.equal(net(M.direHabitude({ ...base }, v)), 'Le vendredi à 18 h, à l’école'); assert.equal(net(M.direPlanning(base)), 'une semaine sur deux, le vendredi à 18 h')
+  for (const modele of ['semaine', 'weekend', '2255', '223', 'perso']) for (const moi of ['a', 'b']) { const t = M.expliquer({ ...base, modele, cycle: G.cycleDe(modele === 'perso' ? 'semaine' : modele) }, { moi, autre: 'Papa' }, 'Noé'); assert.match(t, /^[A-ZÀ-Ü].*\.$/, t); assert.doesNotMatch(t, /undefined|\d-\d/, t) }
+})
+test('l’historique : une autre date proposée répond à la demande ; un refus simple reste un refus', async () => {
+  const D = await loadTs('src/lib/deuxMaisons.ts'), t = (m) => new Date(Date.UTC(2027, 1, 3, 17, m)).toISOString()
+  const l = [{ id: '3', par: 'a', genre: 'echange', contenu: { prend: 'x' }, etat: 'non', created_at: t(50), repondu_at: t(55) }, { id: '2', par: 'b', genre: 'echange', contenu: { prend: 'y' }, etat: 'oui', created_at: t(34), repondu_at: t(35) }, { id: '1', par: 'a', genre: 'echange', contenu: { prend: 'z' }, etat: 'non', created_at: t(33), repondu_at: t(34) }]
+  assert.equal(D.remplaceePar(l, l[2])?.id, '2'); assert.equal(D.enReponseA(l, l[1])?.id, '1'); assert.equal(D.remplaceePar(l, l[0]), undefined); assert.equal(D.enReponseA(l, l[0]), undefined)
 })

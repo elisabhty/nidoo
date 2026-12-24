@@ -48,6 +48,13 @@ export const enAttente = <G extends Demande['genre']>(x: Pick<Deux, 'demandes'>,
 export const aConfirmer = (x: Deux) => (x.decide ? x.appareils?.find((a) => a.etat === 'attend') : undefined)
 export const aRepondre = (x: Deux) => (x.decide ? x.demandes.find((d) => d.etat === 'attend' && d.par !== x.cote) : undefined)
 
+/** Deux gestes faits d'un coup : « proposer autre chose » répond à la demande et en crée une, à la même heure. */
+const memeInstant = (a: string | null, b: string) => !!a && Math.abs(Date.parse(a) - Date.parse(b)) < 3000
+/** La demande qui a remplacé celle-ci : une autre date proposée par l'autre, ou la mienne que j'ai changée. */
+export const remplaceePar = (l: Demande[], d: Demande) => (d.etat === 'non' || d.etat === 'annule' ? l.find((z) => z.id !== d.id && z.genre === d.genre && memeInstant(d.repondu_at, z.created_at) && (z.par === d.par) === (d.etat === 'annule')) : undefined)
+/** Celle à laquelle celle-ci répond. */
+export const enReponseA = (l: Demande[], d: Demande) => l.find((z) => z.etat === 'non' && remplaceePar(l, z)?.id === d.id)
+
 // ───── Les adresses ─────
 /** Le jeton est après le # : il ne part jamais au site qui héberge la page. */
 const BASE = SUPABASE_URL || typeof location === 'undefined' ? PUBLIC_URL : new URL('.', location.href).href
@@ -98,7 +105,7 @@ export function direErreur(e: unknown): string {
   const m = e instanceof Error ? e.message : ''
   if (/DEJA/.test(m)) return 'Il y a déjà eu une réponse. On remet la page à jour.'
   if (/TROP/.test(m)) return 'Trop de demandes aujourd’hui. Réessaie demain.'
-  if (/LIEN/.test(m)) return 'Cette invitation n’est plus valable. Demande qu’on t’en envoie une nouvelle.'
+  if (/LIEN/.test(m)) return 'Ce lien ne fonctionne plus. Demande une nouvelle invitation.'
   if (/MEME_MAISON/.test(m)) return 'Cette invitation vient de ta propre maison : elle est destinée à l’autre parent.'
   if (/PAS_AUTORISE|PAS_MEMBRE/.test(m)) return 'Seul le parent qui a envoyé l’invitation peut faire ça.'
   return 'Ça n’a pas marché. Vérifie ta connexion et réessaie.'

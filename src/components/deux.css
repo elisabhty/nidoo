@@ -27,6 +27,8 @@
 .dm-j[data-neuf=la] b { width:37px; height:37px; background:var(--la-vif); color:#fff; box-shadow:0 0 0 3px #fff }
 button.dm-j:active b { transform:scale(.9) }
 .dm-j[data-eteint] { opacity:.42 }
+.dm-j[data-vu] b { background:#fff; box-shadow:0 0 0 3px #33254f }
+.dm-detail { min-height:62px; margin-top:12px; border-radius:18px; background:#f6f3fb; padding:10px 14px; font-size:15px; line-height:1.36; color:var(--color-encre); transition:background-color .22s ease } .dm-detail b { display:block; font-size:15.5px } .dm-detail[data-vide] { display:grid; place-items:center; min-height:0; background:none; padding:2px 8px; font-size:14px; color:var(--color-brume) }
 .dm-legende { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:14px; font-size:14.5px; font-weight:700 }
 .dm-legende span { display:inline-flex; align-items:center; gap:6px }
 .dm-legende i { width:14px; height:14px; border-radius:50% }
@@ -34,6 +36,7 @@ button.dm-j:active b { transform:scale(.9) }
 /* ——— Deux semaines, en ronds ——— */
 .deux-quinze { display:grid; grid-template-columns:repeat(7,1fr); gap:5px }
 .deux-quinze > * { display:grid; place-items:center; height:34px; border-radius:11px; font:700 13px/1 var(--font-sans); transition:background-color .22s ease }
+.deux-quinze > button { height:46px; align-content:center; gap:3px; font-size:12.5px; letter-spacing:-.2px } .deux-quinze small { font-size:12px; font-weight:600; opacity:.78 }
 .deux-quinze [data-c=ici] { background:var(--ici); color:var(--ici-encre) } .deux-quinze [data-c=la] { background:var(--la); color:var(--la-encre) }
 .deux-quinze button:active { transform:scale(.93) }
 .deux-points { display:grid; grid-template-columns:repeat(14,1fr); gap:4px } .deux-points i { aspect-ratio:1; border-radius:50% } .deux-points [data-c=ici] { background:var(--ici-vif) } .deux-points [data-c=la] { background:var(--la-vif) }
@@ -44,6 +47,8 @@ button.dm-j:active b { transform:scale(.9) }
 .dpay-g { left:7%; height:min(52%,35cqw) } .dpay-d { right:6%; height:min(54%,36cqw) }
 .dpay-chemin { position:absolute; left:12%; width:76%; bottom:7%; height:20% }
 .dpay-lui { position:absolute; left:50%; bottom:7%; width:min(calc(var(--h,190px) * .33),20cqw); transform:translateX(-50%) }
+
+.dpay-noms { position:absolute; inset:auto 0 auto 0; top:9px; display:flex; justify-content:space-between; gap:10px; padding:0 12px } .dpay-noms b { max-width:48%; overflow:hidden; border-radius:99px; background:#fff; padding:6px 12px; font-size:14px; line-height:1.2; text-overflow:ellipsis; white-space:nowrap; box-shadow:0 3px 10px -4px rgba(40,40,110,.4) }
 
 /* ——— « Comment ça marche » : l'histoire animée ——— */
 .dh { display:flex; flex-direction:column; min-height:0; height:100% }

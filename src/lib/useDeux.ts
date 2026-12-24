@@ -1,12 +1,15 @@
 // Les enfants de la maison reliés à leur autre maison : une seule lecture pour l'accueil, la maison et les pages, gardée sur
 // ce téléphone (sans réseau, on sait quand même chez qui il dort). Relue au retour dans l'appli, et souvent quand une page
 // de l'enfant est ouverte.
-import { useCallback, useEffect, useState } from 'react'
-import type { ActionDeux, Deux } from './deuxMaisons'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { gardeDe, nomsDe, type ActionDeux, type Deux, type FicheEnfant } from './deuxMaisons'
+import { ouQuand } from './deuxMots'
+import { passages, type Passage } from './garde'
 import { useHome } from './store'
 import { vacancesDeLaZone } from './vacances'
 import type { Zone } from './cours'
 import { cleDeux as cle } from './deuxCopie'
+import { elideDe } from './elision'
 
 type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean }
 const etats = new Map<string, Etat>()
@@ -81,4 +84,28 @@ export function useDeux(souvent = false) {
     try { await api.deuxAgir(id, fid, action, x) } finally { await relire(true) }
   }, [api, fid, relire])
   return { ...etats.get(k)!, relire, agir }
+}
+
+/** Une arrivée ou un départ, rangé dans l'agenda de la maison comme un rendez-vous (Elisa, 24 déc. : « Rien de prévu » alors
+ *  que Noé change de maison). Des frères et sœurs qui bougent ensemble : une seule ligne. */
+export type Changement = { cle: string; enfant: string; fiches: FicheEnfant[]; arrive: boolean; autre: string; jour: string; at: Date; /** « Départ de Noé chez Papa » */ titre: string; /** « 18 h, à l'école » */ detail: string }
+export function useChangements(du: string, au: string): Changement[] {
+  const { liste } = useDeux()
+  return useMemo(() => {
+    const l = new Map<string, { x: Deux; p: Passage; tous: Deux[] }>()
+    for (const x of liste) {
+      const g = gardeDe(x)
+      if (!g || !x.enfant) continue
+      for (const p of passages(g, du, au)) {
+        const k = [p.jour, p.heure, p.lieu, p.vers === x.cote, x.autre].join('|'), deja = l.get(k)
+        if (deja) deja.tous.push(x); else l.set(k, { x, p, tous: [x] })
+      }
+    }
+    return [...l].map(([cle, { x, p, tous }]) => {
+      const arrive = p.vers === x.cote, noms = nomsDe(tous.map((y) => y.fiche)), v = { moi: x.cote, autre: x.autre }
+      // « chez Papa » est déjà dans le titre
+      const quand = ouQuand(p, x.rythme!, v).replace(`, chez ${x.autre}`, '')
+      return { cle, enfant: x.enfant!, fiches: tous.map((y) => y.fiche), arrive, autre: x.autre, jour: p.jour, at: new Date(`${p.jour}T${p.heure}`), titre: arrive ? `Arrivée ${elideDe(noms)}` : `Départ ${elideDe(noms)} chez ${x.autre}`, detail: quand }
+    }).sort((a, b) => a.at.getTime() - b.at.getTime())
+  }, [liste, du, au])
 }
