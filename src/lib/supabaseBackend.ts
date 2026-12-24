@@ -16,6 +16,7 @@ import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import type { Changement, ReglageNuits, Reveil } from './nuits'
+import type { ApercuDeux, Deux } from './deuxMaisons'
 import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
@@ -105,6 +106,8 @@ const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST20
 const fonctionAbsente = (e: { code?: string; message: string }) => /PGRST202|42883/.test(e.code ?? '') || /could not find the function/i.test(e.message)
 /** La base garde la trace des gardes de nuit, et ne les montre qu'aux deux parents (null : on ne sait pas encore). */
 let nuitsEnTrace: boolean | null = null
+/** La base ne connaît pas encore les deux maisons d'un enfant : vu quand (0 : elle les connaît). */
+let sansDeux = 0
 /** La base sait mettre des cœurs sur les réponses et laisser modifier la sienne (migration
  *  20261204090000_reponses_vivantes) : null tant qu'on ne sait pas ; on redemande toutes les quinze minutes. */
 let coeursEnBase: boolean | null = null
@@ -663,6 +666,27 @@ export function createSupabaseBackend(): Backend {
     async retirerReveil(fid, id) {
       const { error } = await sb.from('nuit_reveils').delete().eq('family_id', fid).eq('id', id)
       if (error) throw new Error(error.message)
+    },
+    // ───── Un enfant, deux maisons (supabase/migrations/…_deux_maisons.sql) ─────
+    async deuxMaisons(fid) {
+      if (sansDeux && Date.now() - sansDeux < 10 * 60000) return null
+      const { data, error } = await sb.rpc('mes_deux_maisons', { p_family: fid })
+      if (error && fonctionAbsente(error)) { sansDeux = Date.now(); return null }
+      if (error) throw new Error(error.message)
+      sansDeux = 0
+      return (data ?? []) as Deux[]
+    },
+    async relierEnfant(_fid, enfant, moi, autre, lien) {
+      return check(await sb.rpc('relier_enfant', { p_enfant: enfant, p_moi: moi, p_autre: autre, p_lien: lien ?? null })) as string
+    },
+    async deuxAgir(id, _fid, action, x = {}) {
+      check(await sb.rpc('deux_agir', { p_enfant: id, p_action: action, p_x: x }))
+    },
+    async deuxApercu(jeton) {
+      return (check(await sb.rpc('deux_apercu', { p_jeton: jeton })) as ApercuDeux | null) ?? null
+    },
+    async deuxRejoindre(jeton, fid, enfants) {
+      return check(await sb.rpc('deux_rejoindre', { p_jeton: jeton, p_family: fid, p_enfants: enfants })) as string
     },
     async cuisine(fid) {
       const { data, error } = await sb.from('cuisine').select('prefs').eq('family_id', fid).maybeSingle()

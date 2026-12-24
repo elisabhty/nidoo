@@ -1,0 +1,76 @@
+// Les enfants de la maison reliés à leur autre maison : une seule lecture pour l'accueil, la maison et les pages, gardée sur
+// ce téléphone (sans réseau, on sait quand même chez qui il dort). Relue au retour dans l'appli, et souvent quand une page
+// de l'enfant est ouverte.
+import { useCallback, useEffect, useState } from 'react'
+import type { ActionDeux, Deux } from './deuxMaisons'
+import { useHome } from './store'
+import { vacancesDeLaZone } from './vacances'
+import type { Zone } from './cours'
+import { cleDeux as cle } from './deuxCopie'
+
+type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean }
+const etats = new Map<string, Etat>()
+const ecoutes = new Set<() => void>()
+const poser = (k: string, e: Etat) => {
+  const avant = etats.get(k)
+  if (avant && avant.possible === e.possible && JSON.stringify(avant.liste) === JSON.stringify(e.liste)) return
+  etats.set(k, e)
+  try { if (e.liste.length) localStorage.setItem(k, JSON.stringify(e.liste)); else localStorage.removeItem(k) } catch { /* plein */ }
+  for (const f of ecoutes) f()
+}
+const vacancesVues = new Set<string>()
+const lectures = new Map<string, { t: number; p: Promise<void> }>()
+
+export function useDeux(souvent = false) {
+  const { state, api, reload } = useHome()
+  const k = cle(state.family.id, state.me.id), fid = state.family.id
+  const [, rendre] = useState(0)
+  useEffect(() => { const f = () => rendre((n) => n + 1); ecoutes.add(f); return () => void ecoutes.delete(f) }, [])
+  if (!etats.has(k)) {
+    let copie: Deux[] = []
+    try { copie = (JSON.parse(localStorage.getItem(k) ?? '[]') as Deux[]) ?? [] } catch { /* illisible */ }
+    etats.set(k, { liste: Array.isArray(copie) ? copie : [], possible: copie.length > 0 })
+  }
+  const lire = useCallback(async () => {
+    try {
+      const l = await api.deuxMaisons(fid)
+      const avant = etats.get(k)?.liste ?? []
+      poser(k, { liste: l ?? [], possible: l !== null })
+      // l'enfant arrivé dans ma maison (l'autre parent vient de confirmer), ou sa fiche changée en face
+      if (l?.some((x) => { const y = avant.find((z) => z.id === x.id); return (!y && x.cote === 'b') || (y && JSON.stringify(y.fiche) !== JSON.stringify(x.fiche)) })) void reload().catch(() => undefined)
+      // les vacances de sa zone, une fois par ouverture : celui qui décide les met à jour pour les deux
+      for (const x of l ?? []) if (x.decide && x.rythme?.zone && !vacancesVues.has(x.id + x.rythme.zone)) {
+        vacancesVues.add(x.id + x.rythme.zone)
+        void vacancesDeLaZone(x.rythme.zone as Zone).then(async (v) => {
+          if (!v.length) return
+          const neuves = v.map(({ nom, debut, fin }) => ({ nom, debut, fin })), derniere = neuves[neuves.length - 1].debut
+          // celles déjà passées (dont on a besoin pour l'historique du mois) restent
+          const garde = x.vacances.filter((o) => !neuves.some((n) => n.debut === o.debut) && (o.fin < neuves[0].debut || o.debut > derniere)).slice(-6)
+          const tout = [...garde, ...neuves].sort((a, b) => a.debut.localeCompare(b.debut)).slice(-40)
+          const cle_ = (l: typeof tout) => l.map((o) => o.debut + o.fin + o.nom).join()
+          if (cle_(tout) !== cle_(x.vacances)) { await api.deuxAgir(x.id, fid, 'vacances', { vacances: tout }); poser(k, { liste: (await api.deuxMaisons(fid)) ?? [], possible: true }) }
+        }).catch(() => undefined)
+      }
+    } catch { /* pas de réseau : la copie reste */ }
+  }, [api, fid, k, reload])
+  // l'accueil, la maison et la page lisent la même chose : une seule demande pour tous
+  const relire = useCallback((tout_de_suite = false) => {
+    const d = lectures.get(k)
+    if (d && !tout_de_suite && Date.now() - d.t < 4000) return d.p
+    const p = lire()
+    lectures.set(k, { t: Date.now(), p })
+    return p
+  }, [k, lire])
+  useEffect(() => {
+    void relire()
+    const retour = () => { if (document.visibilityState === 'visible') void relire() }
+    document.addEventListener('visibilitychange', retour)
+    // personne de relié : rien à surveiller
+    const t = window.setInterval(() => { if (souvent || etats.get(k)?.liste.length) retour() }, souvent ? 12000 : 90000)
+    return () => { document.removeEventListener('visibilitychange', retour); window.clearInterval(t) }
+  }, [k, relire, souvent])
+  const agir = useCallback(async (id: string, action: ActionDeux, x: Record<string, unknown> = {}) => {
+    try { await api.deuxAgir(id, fid, action, x) } finally { await relire(true) }
+  }, [api, fid, relire])
+  return { ...etats.get(k)!, relire, agir }
+}

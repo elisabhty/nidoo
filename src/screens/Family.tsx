@@ -40,7 +40,9 @@ import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, mettreAJour, VERSION_APPLI } from '../lib/majDistance'
 import Onboarding from './Onboarding'
 import { LettresCode, useCopie } from '../components/copie'
-import { nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
+import { estGrand, nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
+import { DeuxPage } from '../components/deuxMaisons'
+import { useDeux } from '../lib/useDeux'
 import { demanderPartage, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
@@ -151,6 +153,10 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   const [humeurDe, setHumeurDe] = useState<Member | null>(null)
 
   const [procheId, setProcheId] = useState<string | null>(null)
+  // un enfant qui a une autre maison (Elisa, 24 déc.) : seulement si la base sait relier
+  const deux = useDeux()
+  const [deuxId, setDeux] = useState<string | null>(null)
+  const relierPossible = (m: Member) => deux.possible && !estGrand(m)
   const [recherche, setRecherche] = useState('')
   const proche = members.find((m) => m.id === procheId)
   // le titre suit les demandes (« On accueille Ely ? », « Qui rejoint la maison ? ») ; la dernière acceptée ou refusée,
@@ -459,6 +465,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           </Btn>
           {!proche.user_id && (
             <div className="groupe mt-3">
+              {relierPossible(proche) && <Row label={deux.liste.some((x) => x.enfant === proche.id) ? 'Ses deux maisons' : 'Relier son autre maison'} hint={deux.liste.some((x) => x.enfant === proche.id) ? undefined : 'Papa ou Maman habite ailleurs'} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
               <Row label="Donner son humeur du jour" onClick={() => (setProcheId(null), setHumeurDe(proche))} />
               <Row label="Modifier son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last={!(admin || proche.managed_by === me.id)} />
               {(admin || proche.managed_by === me.id) && <Row label="Retirer de la maison" danger last onClick={() => void retirerPetit(proche)} />}
@@ -467,6 +474,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer son profil</Btn>}
         </Sheet>
       )}
+      {deuxId && <DeuxPage enfant={deuxId} onClose={() => setDeux(null)} />}
       {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet === 'numero' && <MonNumeroSheet onClose={() => setSheet(null)} />}

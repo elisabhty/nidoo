@@ -8,7 +8,7 @@ import { PushNotifications } from '@capacitor/push-notifications'
 
 /** Où mène une notification touchée : la liste « À faire », ou la publication commentée. */
 /** demandes : quelqu'un demande à rejoindre la maison (aux responsables) : Réglages › Demandes en attente */
-export type OuvrirPush = { ecran?: 'afaire' | 'fil' | 'jeux' | 'demandes'; maison?: string; publication?: string; /** la salle du jeu où l'on est invité */ jeu?: string }
+export type OuvrirPush = { ecran?: 'afaire' | 'fil' | 'jeux' | 'demandes' | 'deux'; maison?: string; /** l'enfant aux deux maisons */ enfant?: string; publication?: string; /** la salle du jeu où l'on est invité */ jeu?: string }
 
 const disponible = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('PushNotifications')
 

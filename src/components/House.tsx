@@ -74,7 +74,7 @@ const careId = (c: HouseCare) => `${c.item_key}|${c.day}`
 
 /** Un proche dans le jardin, avec son humeur du jour (null : pas encore donnée). */
 /** attention : il pense à moi (un petit mot, un dessin pas encore découverts) : un cœur bat au-dessus de sa tête. */
-export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean; attention?: boolean }
+export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean; attention?: boolean; /** il dort dans son autre maison : sa fenêtre reste allumée ici, avec cette maison-là dans une bulle */ loin?: string }
 // Places dans le jardin : de chaque côté de la maison (devant, puis un peu plus loin) et devant la porte.
 const SLOTS = [
   { x: 13, y: 2, k: 1 },
@@ -829,7 +829,14 @@ const SIDE_ORDERS: Record<number, number[]> = { 1: [0], 2: [0, 1], 3: [0, 2, 1],
 
 /** Répartit la famille : jusqu'à 3, tout le monde au jardin ; au-delà, deux restent au moins dehors,
  *  les autres vont aux fenêtres du bas et sur le pas de la porte. Moi et les petits restent au jardin. */
-function arrange(people: HousePerson[], op: Openings): { placed: Placed[]; extra: number } {
+function arrange(tous: HousePerson[], op0: Openings): { placed: Placed[]; extra: number } {
+  const loin = tous.filter((p) => p.loin).slice(0, op0.win.length)
+  if (loin.length) {
+    const w = op0.win.slice(op0.win.length - loin.length)
+    const reste = arrange(tous.filter((p) => !loin.includes(p)), { ...op0, win: op0.win.slice(0, op0.win.length - loin.length) })
+    return { placed: [...reste.placed, ...loin.map((p, k): Placed => ({ p, i: 5 + k, scale: 1, at: { x: w[k].x, y: w[k].y, k: 1, w: w[k].w, where: 'fenetre' } }))], extra: reste.extra }
+  }
+  const people = tous, op = op0
   const age = (p: HousePerson) => lookOf(p.m.avatar, p.m.user_id ?? p.m.id).a
   const rank = (p: HousePerson) => (p.me ? 0 : age(p) >= 2 ? 1 : 2)
   const ordered = [...people].sort((a, b) => rank(a) - rank(b))
@@ -935,7 +942,12 @@ function Jardin({
           : p.attention
             ? `${p.label} pense à toi. Découvrir son attention`
             : `${p.label}${at.where === 'fenetre' ? ', à la fenêtre' : at.where === 'porte' ? ', sur le pas de la porte' : ''} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. Lui envoyer un câlin`
-        const bubble = p.attention ? (
+        const bubble = p.loin ? (
+          <span className="relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#7cc39a,0_3px_8px_rgba(40,110,75,.35)]" style={{ animation: 'flotte 3.8s ease-in-out infinite' }}>
+            <img src={`./art/${p.loin}.webp`} alt="" className="block object-contain" style={{ width: 21, height: 21 }} />
+            <span className="absolute bottom-[-4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#7cc39a]" />
+          </span>
+        ) : p.attention ? (
           // il pense à moi (Elisa, 2 déc. : « l'accueil, plus pratique ») : la maison le dit, un cœur bat au-dessus de sa
           // tête ; toucher ce proche ouvre son attention
           <span className="coeur-bat relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#6840CC,0_3px_8px_rgba(102,70,204,0.4)]">

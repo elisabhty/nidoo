@@ -1,0 +1,143 @@
+/* Un enfant, deux maisons : la mienne en lilas, l'autre en vert (l'appli) ; sur la page du lien, l'inverse. */
+.deux { --ici:#d9ccf7; --ici-vif:#a58ce8; --ici-doux:#ede6fb; --ici-encre:#4b2ea3; --la:#bfe5cd; --la-vif:#5fb585; --la-doux:#dcf0e3; --la-encre:#236345 }
+.deux[data-invite] { --ici:#bfe5cd; --ici-vif:#5fb585; --ici-doux:#dcf0e3; --ici-encre:#236345; --la:#d9ccf7; --la-vif:#a58ce8; --la-doux:#ede6fb; --la-encre:#4b2ea3 }
+
+/* ——— La carte de l'accueil ——— */
+.deux-carte { display:block; width:100%; border-radius:24px; background:#fff; padding:13px 14px 14px; text-align:left; box-shadow:var(--shadow-carte) }
+.deux-chemin { display:flex; align-items:center; gap:10px; margin-top:12px; border-radius:18px; padding:7px 12px; background:linear-gradient(90deg,var(--de) 0%,var(--de) 50%,var(--vers) 100%) }
+.deux-chemin > img { flex:none; width:44px; height:44px; object-fit:contain }
+.deux-dodos { display:flex; flex:1; min-width:0; align-items:center; justify-content:center; gap:clamp(5px,2.2vw,10px) }
+.deux-lune { display:grid; place-items:center; flex:none; width:26px; height:26px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(60,40,140,.16) }
+.deux-dodos b { font:800 14.5px/1.15 var(--font-rond); color:#33254f; white-space:nowrap }
+
+/* ——— Le mois ——— */
+.dm-jours { display:grid; grid-template-columns:repeat(7,1fr); row-gap:9px }
+.dm-tetes { display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:6px; text-align:center; font-size:12.5px; font-weight:700; color:var(--color-brume) }
+.dm-j { position:relative; display:grid; place-items:center; height:42px; font:700 16px/1 var(--font-rond); color:var(--color-encre); -webkit-tap-highlight-color:transparent }
+.dm-j i { position:absolute; inset:0 }
+.dm-j i[data-c=ici] { background:var(--ici) } .dm-j i[data-c=la] { background:var(--la) }
+.dm-j b { position:relative; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:700; transition:transform .32s var(--ease-rebond) }
+.dm-j[data-passe] { opacity:.5 }
+.dm-j[data-passage] b { background:#fff; box-shadow:0 1px 5px rgba(60,40,120,.18) }
+.dm-j[data-auj] b { background:#fff; color:var(--ici-encre); box-shadow:0 0 0 2.5px var(--ici-encre) }
+.dm-j[data-veut] b { width:37px; height:37px; background:#fff; box-shadow:0 0 0 3px var(--ici-vif); transform:scale(1.04) }
+.dm-j[data-rend] b { width:37px; height:37px; background:#fff; box-shadow:0 0 0 3px var(--la-vif) }
+.dm-j[data-neuf=ici] b { width:37px; height:37px; background:var(--ici-vif); color:#fff; box-shadow:0 0 0 3px #fff }
+.dm-j[data-neuf=la] b { width:37px; height:37px; background:var(--la-vif); color:#fff; box-shadow:0 0 0 3px #fff }
+button.dm-j:active b { transform:scale(.9) }
+.dm-j[data-eteint] { opacity:.42 }
+.dm-legende { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:14px; font-size:14.5px; font-weight:700 }
+.dm-legende span { display:inline-flex; align-items:center; gap:6px }
+.dm-legende i { width:14px; height:14px; border-radius:50% }
+
+/* ——— Deux semaines, en ronds ——— */
+.deux-quinze { display:grid; grid-template-columns:repeat(7,1fr); gap:5px }
+.deux-quinze > * { display:grid; place-items:center; height:34px; border-radius:11px; font:700 13px/1 var(--font-sans); transition:background-color .22s ease }
+.deux-quinze [data-c=ici] { background:var(--ici); color:var(--ici-encre) } .deux-quinze [data-c=la] { background:var(--la); color:var(--la-encre) }
+.deux-quinze button:active { transform:scale(.93) }
+.deux-points { display:grid; grid-template-columns:repeat(14,1fr); gap:4px } .deux-points i { aspect-ratio:1; border-radius:50% } .deux-points [data-c=ici] { background:var(--ici-vif) } .deux-points [data-c=la] { background:var(--la-vif) }
+
+/* ——— Le paysage : les deux maisons, et lui entre les deux ——— */
+.dpay { container-type:inline-size; position:relative; overflow:hidden; height:var(--h,190px); background:linear-gradient(#cfe5fb,#eef4fb 58%,#cfe9d4 58.5%,#b4dcbb) }
+.dpay > img { position:absolute; bottom:21%; object-fit:contain }
+.dpay-g { left:7%; height:min(52%,35cqw) } .dpay-d { right:6%; height:min(54%,36cqw) }
+.dpay-chemin { position:absolute; left:12%; width:76%; bottom:7%; height:20% }
+.dpay-lui { position:absolute; left:50%; bottom:7%; width:min(calc(var(--h,190px) * .33),20cqw); transform:translateX(-50%) }
+
+/* ——— « Comment ça marche » : l'histoire animée ——— */
+.dh { display:flex; flex-direction:column; min-height:0; height:100% }
+.dh-barres { display:flex; gap:5px }
+.dh-barres span { flex:1; height:4px; border-radius:9px; background:rgba(60,45,110,.16); overflow:hidden }
+.dh-barres i { display:block; height:100%; border-radius:9px; background:var(--color-teinte); transform-origin:0 50%; transform:scaleX(0) }
+.dh[data-invite] .dh-barres i { background:#2f7d57 }
+.dh-barres [data-vu] i { transform:none }
+.dh-barres [data-la] i { animation:dh-barre var(--t) linear forwards }
+.dh[data-pause] .dh-barres i, .dh[data-pause] .dh-scene * { animation-play-state:paused !important }
+.dh-scene { position:relative; flex:1 1 300px; min-height:150px; max-height:430px; container-type:size; margin-top:14px; overflow:hidden; border-radius:28px; background:linear-gradient(#cfe5fb,#eef4fb 60%,#cfe9d4 60.4%,#b4dcbb); isolation:isolate }
+.dh-scene > * { position:absolute }
+.dh-texte { flex:none; min-height:150px; padding:20px 10px 0; text-align:center }
+.dh-texte h2 { font:800 25px/1.15 var(--font-rond); letter-spacing:-.4px; text-wrap:balance }
+.dh-texte p { margin:9px auto 0; max-width:330px; font-size:16.5px; line-height:1.42; color:var(--color-brume); text-wrap:pretty }
+.dh-m1 { left:4%; bottom:24%; width:min(33cqw,45cqh); height:min(37cqw,50cqh); object-fit:contain; object-position:50% 100% } .dh-m2 { right:4%; bottom:24%; width:min(36cqw,49cqh) }
+.dh-lui { bottom:8%; left:50%; width:min(19cqw,27cqh) }
+.dh-sol { left:16%; width:68%; bottom:8%; height:18% }
+.dh-nuit { inset:0; background:linear-gradient(#2c2173,#5a45ad 58%,#2f5a55 60.4%,#264a44); opacity:0 }
+.dh-lunes { left:0; right:0; top:7%; display:grid; justify-items:center; gap:4px } .dh-lunes > span { display:flex; gap:10px } .dh-lunes img { width:min(46px,15cqh) } .dh-lunes b { font:800 min(20px,8cqh)/1.2 var(--font-rond); color:#fff }
+.dh-nuage { width:62px; height:20px; border-radius:99px; background:rgba(255,255,255,.85) } .dh-nuage::before { content:""; position:absolute; left:14px; bottom:6px; width:28px; height:28px; border-radius:50%; background:inherit }
+.dh-pile { inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:min(26px,7cqh) }
+.dh-pastille { display:inline-flex; align-items:center; gap:6px; border-radius:99px; background:#fff; padding:8px 13px; font-size:14.5px; font-weight:700; white-space:nowrap; box-shadow:0 5px 16px -6px rgba(40,40,110,.4) }
+.dh-lien { left:18%; top:36%; z-index:3; display:grid; place-items:center; width:54px; height:54px; border-radius:18px; background:#fff; color:var(--color-teinte); box-shadow:0 8px 20px -8px rgba(40,30,110,.55) }
+.dh-cadenas { left:calc(4% + min(33cqw,45cqh) / 2 - 21px); bottom:15%; z-index:3; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--color-teinte); color:#fff; box-shadow:0 0 0 4px #fff }
+.dh-tel { left:44%; bottom:-14%; z-index:2; width:min(46%,176px); height:100%; margin-left:calc(min(46%,176px) / -2); border-radius:26px; background:#f4faf6; box-shadow:0 0 0 6px #fff,0 16px 34px -12px rgba(40,50,110,.5); overflow:hidden; padding:12px 11px; text-align:center }
+.dh-tel b { display:block; margin-top:6px; font:800 15px/1.15 var(--font-rond) }
+.dh-tel u { display:block; height:7px; margin:9px auto 0; border-radius:9px; background:#d9e6de; text-decoration:none }
+.dh-oui { position:relative; display:grid; place-items:center; height:36px; margin-top:13px; border-radius:99px; background:#2f7d57; color:#fff; font-size:14px; font-weight:700 }
+.dh-oui > span { grid-area:1/1; display:inline-flex; align-items:center; gap:5px }
+.dh-doigt { z-index:4; left:44%; bottom:22%; width:34px; height:34px; margin-left:22px; border-radius:50%; background:rgba(32,27,46,.22); box-shadow:0 0 0 3px rgba(255,255,255,.75) }
+.dh-semaine { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; width:88% }
+.dh-semaine > span { position:relative; display:grid; place-items:center; height:min(54px,24cqh) } .dh-semaine i { position:absolute; inset:0; border-radius:15px } .dh-semaine b { position:relative; z-index:2; font:800 16px/1 var(--font-rond) }
+.dh-semaine [data-c=ici] { background:var(--ici) } .dh-semaine [data-c=la] { background:var(--la) } .dh-semaine [data-x] { z-index:1; box-shadow:0 5px 14px -5px rgba(50,40,110,.45) } .dh-semaine [data-x="4"] { --dx:calc(400% + 20px) } .dh-semaine [data-x="-4"] { --dx:calc(-400% - 20px) }
+.dh-mini { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:14px } .dh-mini i { aspect-ratio:1; border-radius:6px; background:var(--la) } .dh-mini [data-c=ici] { background:var(--ici) }
+.dh-tete { position:relative } .dh-tete em { position:absolute; right:-5px; bottom:-4px; display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#2f9e63; color:#fff; box-shadow:0 0 0 3px #fff }
+.dh-agenda { display:block; width:min(80%,280px); border-radius:22px; background:#fff; padding:13px 13px 15px; box-shadow:0 14px 30px -14px rgba(40,40,110,.5) }
+.dh-agenda header { display:flex; align-items:center; justify-content:space-between; font:800 15px/1 var(--font-rond) }
+.dh-agenda p { display:flex; align-items:center; gap:8px; margin-top:min(9px,2.6cqh); border-radius:12px; padding:min(9px,2.8cqh) 10px; font-size:14px; font-weight:700; line-height:1.15; background:var(--ici-doux); color:var(--ici-encre) }
+.dh-agenda p[data-c=la] { background:var(--la-doux); color:var(--la-encre) }
+
+@media (prefers-reduced-motion:no-preference) {
+  .dm-vue { animation:dm-vue .3s var(--ease-ressort) both }
+  .dh-texte > * { animation:pc-monte .45s cubic-bezier(.2,.8,.2,1) both } .dh-texte > p { animation-delay:.08s }
+  .dh-m1 { animation:dh-pose .6s cubic-bezier(.3,1.4,.5,1) both; transform-origin:50% 100% } .dh-m2 { animation:dh-pose .6s .14s cubic-bezier(.3,1.4,.5,1) both; transform-origin:50% 100% }
+  /* 1 : il va de l'une à l'autre, la nuit tombe, trois dodos */
+  [data-s=deux] .dh-lui { animation:dh-marche 5.4s .5s cubic-bezier(.45,.05,.4,1) both }
+  [data-s=deux] .dh-lui > * { animation:dh-pas .46s .5s ease-in-out 5 }
+  [data-s=deux] .dh-nuit { animation:dh-nuit 1.2s 3.1s ease both }
+  .dh-lunes img { animation:dh-pop .5s cubic-bezier(.3,1.6,.5,1) both; animation-delay:calc(3.5s + var(--i) * .24s) }
+  /* 2 : le lien part, le cadenas se pose sur ma maison */
+  [data-s=lien] .dh-lien { animation:dh-vole 1.7s 1s cubic-bezier(.5,.05,.3,1) both }
+  [data-s=lien] .dh-cadenas { animation:dh-pop .5s 3s cubic-bezier(.3,1.6,.5,1) both }
+  [data-s=lien] .dh-m2 { animation:dh-pose .6s .14s cubic-bezier(.3,1.4,.5,1) both,dh-saute .5s 2.6s cubic-bezier(.3,1.5,.5,1) }
+  [data-s=lien] .dh-lui { animation:dh-saute-c .55s 3s cubic-bezier(.3,1.5,.5,1) both }
+  /* 3 : la page s'ouvre dans son téléphone, il touche « D'accord » */
+  .dh-tel { animation:dh-tel .7s .1s cubic-bezier(.2,.9,.25,1) both }
+  .dh-doigt { animation:dh-doigt 1.5s 1.5s ease both }
+  .dh-oui > span:first-child { animation:dh-part .2s 2.55s ease both } .dh-oui > span:last-child { animation:dh-pop .42s 2.6s cubic-bezier(.3,1.6,.5,1) both }
+  .dh-arrive { animation:dh-pop .5s 3.7s cubic-bezier(.3,1.5,.5,1) both }
+  /* 4 : deux nuits changent de place, puis deux « oui » */
+  .dh-semaine i[data-x] { animation:dh-echange 1.3s 1.2s cubic-bezier(.45,.05,.25,1) both }
+  .dh-mini i { animation:dh-pop .4s cubic-bezier(.3,1.5,.5,1) both; animation-delay:calc(2.9s + var(--i) * .03s) }
+  .dh-lunes b { animation:dh-pop .5s 4.3s cubic-bezier(.3,1.6,.5,1) both }
+  .dh-nuage { animation:dh-nuage 7s ease-in-out infinite alternate }
+  .dh-tete em { animation:dh-pop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay:calc(2.8s + var(--i) * .5s) }
+  /* 5 : les passages tombent dans l'agenda */
+  .dh-agenda { animation:dh-tel .6s .1s cubic-bezier(.2,.9,.25,1) both }
+  .dh-agenda p { animation:dh-tombe .55s cubic-bezier(.3,1.35,.5,1) both; animation-delay:calc(1s + var(--i) * .55s) }
+  .dh-agenda svg { animation:dh-tour 1.1s 3.4s cubic-bezier(.4,0,.2,1) both }
+  .dh-choix { animation:dh-pop .5s cubic-bezier(.3,1.5,.5,1) both; animation-delay:calc(3s + var(--i) * .22s) }
+}
+.dh-oui > span:first-child { opacity:0 }
+.dh-doigt { opacity:0 }
+@keyframes dh-barre { to { transform:none } }
+@keyframes dm-vue { from { opacity:0; transform:translateX(calc(var(--sens,1) * 14px)) } }
+@keyframes dh-pose { from { opacity:0; transform:translateY(14px) scale(.86) } }
+@keyframes dh-pop { from { opacity:0; transform:scale(.3) } }
+@keyframes dh-part { from { opacity:1 } to { opacity:0 } }
+@keyframes dh-nuit { to { opacity:1 } }
+@keyframes dh-marche { 0% { left:26% } 46%,100% { left:67% } }
+@keyframes dh-pas { 0%,100% { transform:translateX(-50%) } 50% { transform:translateX(-50%) translateY(-6px) rotate(2deg) } }
+@keyframes dh-vole { 0% { opacity:0; transform:scale(.4) } 16% { opacity:1; transform:none } 58% { transform:translate(28cqw,-15cqh) rotate(9deg) } 92% { opacity:1; transform:translate(49cqw,6cqh) scale(.8) } 100% { opacity:0; transform:translate(50cqw,12cqh) scale(.3) } }
+@keyframes dh-saute { 40% { transform:scale(1.07,.95) } }
+@keyframes dh-saute-c { 0%,100% { transform:translateX(-50%) } 45% { transform:translateX(-50%) translateY(-13px) } }
+@keyframes dh-tel { from { opacity:0; transform:translateY(60%) } }
+@keyframes dh-doigt { 0% { opacity:0; transform:translate(34px,56px) } 55% { opacity:1; transform:none } 70% { transform:scale(.72) } 85% { opacity:1; transform:none } 100% { opacity:0 } }
+@keyframes dh-echange { 45% { transform:translate(calc(var(--dx) * .5),-24px) scale(1.1) } 100% { transform:translate(var(--dx),0) } }
+@keyframes dh-nuage { to { transform:translateX(14px) } }
+@keyframes dh-tombe { from { opacity:0; transform:translateY(-46px) } }
+@keyframes dh-tour { from { transform:rotate(-360deg) } }
+.dh-lui > * { transform:translateX(-50%) }
+[data-s=lien] .dh-lui > *, [data-s=page] .dh-lui > * { transform:none } [data-s=lien] .dh-lui { transform:translateX(-50%) }
+@media (prefers-reduced-motion:reduce) { .dh-lien, .dh-doigt { display:none } .dh-oui > span:last-child { opacity:1 } .dh-semaine i[data-x] { transform:translate(var(--dx),0) } [data-s=deux] .dh-lui { left:50% } [data-s=deux] .dh-nuit { opacity:1 } [data-s=deux] .dh-nuage { display:none } }
+.deux-entree + .deux-entree { position:relative } .deux-entree + .deux-entree::before { content:""; position:absolute; top:0; left:68px; right:0; height:1px; background:var(--color-trait) }
+.deux-ligne + .deux-ligne { border-top:1px solid var(--color-trait) }
+.deux-depli { display:grid; grid-template-rows:0fr; transition:grid-template-rows .36s var(--ease-ressort) } .deux-depli > div { overflow:hidden; min-height:0 } .deux-depli[data-ouvert] { grid-template-rows:1fr }
+@media (prefers-reduced-motion:reduce) { .deux-depli { transition:none } }

@@ -1,0 +1,105 @@
+// Les petites pièces communes à l'appli et à la page du lien (enfant.html) : sans le magasin de la maison, pour que la page
+// de l'autre parent s'ouvre vite, même en 4G.
+import { useMemo, useState, type ReactNode } from 'react'
+import { Check, ChevronRight, LoaderCircle } from 'lucide-react'
+import { autreCote, type Cote, type Garde } from '../lib/garde'
+import { aConfirmer, aRepondre, type Deux, type FicheEnfant } from '../lib/deuxMaisons'
+import { COLORS } from '../lib/data'
+import { tap } from '../lib/haptic'
+import { lookOf } from '../lib/look'
+import { Character } from './Character'
+import './deux.css'
+
+export type Perso = { avatar: string; color: string }
+/** Celui qui regarde : l'appli (ma maison en lilas, l'autre en vert), ou la page du lien (l'inverse : la sienne est la verte). */
+export type Regard = {
+  x: Deux
+  g: Garde | null
+  auj: string
+  maintenant: Date
+  /** l'image de ma maison, puis celle de l'autre */
+  maisons: [string, string]
+  moi: Perso | null
+  lui: Perso | null
+  invite?: boolean
+  /** ses frères et sœurs, avec le même autre parent : on décide pour eux du même geste */
+  fratrie: Deux[]
+  /** `pour` : l'enfant relié (Deux.id) ; lui, sinon */
+  agir: (action: 'proposer' | 'repondre', x: Record<string, unknown>, pour?: string) => Promise<void>
+  /** l'autre n'a pas l'appli : un message prêt à lui envoyer */
+  prevenir?: (texte: string) => void
+}
+export const lautre = (r: Pick<Regard, 'x'>): Cote => autreCote(r.x.cote)
+export const chez = (r: Pick<Regard, 'x'>, c: Cote) => (c === r.x.cote ? 'chez toi' : `chez ${r.x.autre}`)
+export const Maj = (s: string) => s[0].toUpperCase() + s.slice(1)
+
+export const Img = ({ n, size, className = '' }: { n: string; size?: number; className?: string }) => <img src={`./art/${n}.webp`} alt="" width={size} height={size} draggable={false} className={`select-none object-contain ${className}`} style={size ? { width: size, height: size } : undefined} />
+export function Tete({ m, size = 44, ring }: { m: Perso; size?: number; ring?: boolean }) {
+  const c = COLORS[m.color] ?? COLORS.lavande, look = useMemo(() => lookOf(m.avatar), [m.avatar])
+  return <span className="block shrink-0 overflow-hidden rounded-full" style={{ width: size, height: size, background: `linear-gradient(160deg, ${c.bg}, ${c.deep})`, boxShadow: ring ? `0 0 0 2.5px #fff, 0 0 0 5px ${c.ring}` : 'inset 0 0 0 .5px rgba(29,26,43,.06)' }}><Character look={look} bust recul={1.22} still className="block h-full w-full" /></span>
+}
+/** L'autre parent : son personnage si on le connaît, sinon sa maison. */
+export const TeteDe = ({ m, maison, size = 44, ring }: { m: Perso | null; maison: string; size?: number; ring?: boolean }) =>
+  m ? <Tete m={m} size={size} ring={ring} /> : <span className="grid shrink-0 place-items-center rounded-full bg-white" style={{ width: size, height: size, boxShadow: ring ? '0 0 0 5px #d9ece0' : 'inset 0 0 0 1px #e4def0' }}><Img n={maison} size={size * .74} /></span>
+
+/** Le bouton : il attend la réponse (le petit rond qui tourne) et ne se touche pas deux fois. */
+export function Bouton({ children, onClick, genre = 'plein', vert, desactive, className = '' }: { children: ReactNode; onClick: () => unknown; genre?: 'plein' | 'doux' | 'texte'; vert?: boolean; desactive?: boolean; className?: string }) {
+  const [attend, setAttend] = useState(false)
+  const style = genre === 'texte' ? 'min-h-11 text-brume text-[16px] font-semibold' : genre === 'doux' ? (vert ? 'bg-[#e0ede5] text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce') : vert ? 'bg-[#2f7d57] text-white' : 'ios-primary text-white'
+  return (
+    <button
+      type="button" disabled={desactive || attend} aria-busy={attend || undefined}
+      onClick={() => { tap(); const p = onClick(); if (p instanceof Promise) { setAttend(true); void p.finally(() => setAttend(false)) } }}
+      className={`presse flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center leading-tight disabled:opacity-55 ${genre === 'texte' ? '' : 'min-h-[52px] text-[17px] font-bold'} ${style} ${className}`}
+    >{attend ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : children}</button>
+  )
+}
+export const Titre3 = ({ children, droite }: { children: ReactNode; droite?: ReactNode }) => <div className="mx-5 mb-1.5 mt-6 flex items-baseline justify-between gap-3"><h2 className="font-rond text-[20px] font-extrabold leading-tight">{children}</h2>{droite}</div>
+export const Carte = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`mx-4 rounded-[24px] bg-white shadow-(--shadow-carte) ${className}`}>{children}</div>
+/** Une ligne qui mène quelque part. */
+export function Entree({ icone, titre, dit, onClick, vert, pastille }: { icone: ReactNode; titre: string; dit?: ReactNode; onClick: () => void; vert?: boolean; pastille?: boolean }) {
+  return (
+    <button type="button" onClick={() => (tap(), onClick())} className="deux-entree presse flex w-full items-center gap-3 px-4 py-2.5 text-left">
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? { background: '#dff1e5', color: '#236345' } : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }}>{icone}</span>
+      <span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{titre}</span>{dit && <span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{dit}</span>}</span>
+      {pastille && <i className="h-2.5 w-2.5 flex-none rounded-full bg-[#e5484d]" />}
+      <ChevronRight size={18} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" />
+    </button>
+  )
+}
+/** Les deux maisons, et l'enfant sur le chemin entre les deux. */
+export const Paysage = ({ fiche, maisons, h = 190, children }: { fiche: FicheEnfant; maisons: [string, string]; h?: number; children?: ReactNode }) => (
+  <div className="dpay" style={{ ['--h' as string]: `${h}px` }}>
+    <img className="dpay-g" src={`./art/${maisons[0]}.webp`} alt="" /><img className="dpay-d" src={`./art/${maisons[1]}.webp`} alt="" />
+    <svg className="dpay-chemin" viewBox="0 0 266 40" preserveAspectRatio="none" aria-hidden="true"><path d="M4 6 C50 40 216 40 262 6" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeDasharray=".1 13" vectorEffect="non-scaling-stroke" /></svg>
+    <span className="dpay-lui"><Character look={lookOf(fiche.avatar)} still className="block h-auto w-full" /></span>
+    {children}
+  </div>
+)
+/** Passer d'un enfant à l'autre. */
+export function Lequel({ liste, v, onChange, className = '' }: { liste: Deux[]; v: string; onChange: (id: string) => void; className?: string }) {
+  if (liste.length < 2) return null
+  return (
+    <div role="radiogroup" aria-label="Quel enfant" className={`no-bar flex gap-2 overflow-x-auto px-4 pb-3 pt-0.5 ${className}`}>
+      {liste.map((y) => <button key={y.id} type="button" role="radio" aria-checked={v === y.id} onClick={() => (tap(), onChange(y.id))} className="presse flex min-h-12 flex-none items-center gap-2 rounded-full py-1 pl-1.5 pr-4 text-[16px] font-bold transition-[background-color,box-shadow] duration-200" style={v === y.id ? { background: 'var(--ici-doux)', boxShadow: 'inset 0 0 0 2px var(--ici-vif)' } : { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}><span className="relative"><Tete m={y.fiche} size={36} />{v !== y.id && (aRepondre(y) || aConfirmer(y)) && <i className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-[#e5484d] shadow-[0_0_0_2.5px_#fff]"><span className="sr-only">attend ta réponse</span></i>}</span>{y.fiche.prenom}</button>)}
+    </div>
+  )
+}
+/** « Pour Lou aussi » : coché d'avance, une touche l'enlève. */
+export function Aussi({ liste, sans, onChange }: { liste: Deux[]; sans: string[]; onChange: (sans: string[]) => void }) {
+  if (!liste.length) return null
+  return (
+    <div className="mx-4 mt-3 flex flex-col gap-2">
+      {liste.map((y) => { const oui = !sans.includes(y.id); return <button key={y.id} type="button" role="checkbox" aria-checked={oui} onClick={() => (tap(), onChange(oui ? [...sans, y.id] : sans.filter((z) => z !== y.id)))} className="presse flex min-h-[56px] w-full items-center gap-3 rounded-[20px] bg-white px-3.5 py-2 text-left text-[16.5px] font-bold shadow-(--shadow-carte)"><Tete m={y.fiche} size={38} /><span className="min-w-0 flex-1">Pour {y.fiche.prenom} aussi</span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full transition-colors duration-200 ${oui ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={oui ? { background: 'var(--ici-vif)' } : undefined}>{oui && <Check size={16} strokeWidth={3.4} />}</span></button> })}
+    </div>
+  )
+}
+/** Des choix côte à côte, une seule réponse. */
+export function Choix<T extends string>({ v, options, onChange, vert, label }: { v: T | null; options: { k: T; t: string }[]; onChange: (k: T) => void; vert?: boolean; label: string }) {
+  const c = vert ? ['#dff1e5', '#5fb585'] : ['#ede6fb', '#a58ce8']
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => <button key={o.k} type="button" role="radio" aria-checked={v === o.k} onClick={() => (tap(), onChange(o.k))} className="presse min-h-11 rounded-full px-4 py-2 text-[15.5px] font-bold leading-tight transition-[background-color,box-shadow] duration-200" style={v === o.k ? { background: c[0], boxShadow: `inset 0 0 0 2px ${c[1]}` } : { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{o.t}</button>)}
+    </div>
+  )
+}

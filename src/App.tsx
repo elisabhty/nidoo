@@ -16,6 +16,7 @@ import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
 import { majDernier } from './lib/dernierCompte'
 import { useStore } from './lib/store'
+import { enfantDuChemin, recevoirEnfant } from './lib/enfantRecu'
 import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
@@ -404,6 +405,10 @@ export default function App() {
       // (gardée aussi le temps que l'écran qui l'ouvre soit prêt, au démarrage depuis la notification)
       try { sessionStorage.setItem('nidoo.jeu-invite', o.jeu) } catch { /* rien */ }
       window.dispatchEvent(new CustomEvent('nidoo-ouvrir-jeu', { detail: o.jeu }))
+    } else if (o.ecran === 'deux' && o.enfant && (!state || o.maison === state.family.id)) {
+      // l'autre parent d'un enfant propose, ou répond : ses deux maisons
+      navigate('maison')
+      recevoirEnfant({ enfant: o.enfant })
     } else if (o.ecran === 'demandes') {
       // quelqu'un frappe à la porte (Elisa, 21 déc.) : Notre famille › Réglages › Demandes en attente, pour accepter
       // ou refuser d'un toucher ; les demandes sont relues d'abord (l'appli dormait peut-être depuis longtemps)
@@ -455,6 +460,9 @@ export default function App() {
         // un lien d'invitation a ouvert l'appli : l'accueil (ou « Une autre maison ? ») l'attend
         const invitation = invitationDuChemin(chemin)
         if (invitation) return recevoirInvitation(invitation)
+        // le lien d'un enfant, reçu de son autre parent : l'accueil l'ouvre
+        const enfant = enfantDuChemin(chemin)
+        if (enfant) { navigate('maison'); return recevoirEnfant({ jeton: enfant }) }
         const demande = demandeDuChemin(chemin)
         const urgence = urgenceDuChemin(chemin)
         if (urgence) {

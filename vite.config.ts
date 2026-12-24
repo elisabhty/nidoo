@@ -37,6 +37,8 @@ export default defineConfig({
       },
     },
   ],
+  // la page de l'autre parent (enfant.html) : à part, sans l'appli
+  build: { rollupOptions: { input: { index: 'index.html', enfant: 'enfant.html' } } },
   // le travailleur de la carte (MapLibre, « Où est la famille ») : un seul fichier, en module
   worker: { format: 'es' },
   server: { host: '0.0.0.0', allowedHosts: ['terminal.local'] },

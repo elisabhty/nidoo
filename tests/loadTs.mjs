@@ -25,6 +25,7 @@ export async function loadTs(path, { sansReact = false } = {}) {
     packages: 'external',
     plugins: sansReact ? [reactVide] : [],
     external: ['*.css'], // une feuille de style chargée à la demande (src/lib/maplibre.css) n'a rien à faire dans un test
+    define: { 'import.meta.env': '{}' }, // (src/config.ts : pas de serveur dans un test)
     logLevel: 'silent',
   })
   return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'))

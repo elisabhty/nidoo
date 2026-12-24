@@ -1,0 +1,274 @@
+// Un enfant, deux maisons (Elisa, 24 déc. : « faire mieux que 2houses ») : chez qui dort-il ce soir, quand change-t-il de
+// maison, et quelles nuits échanger. Un seul calcul, partagé par l'appli, la page de l'autre parent (enfant.html) et
+// l'agenda auquel il s'abonne (supabase/functions/agenda-enfant) : personne ne voit jamais deux calendriers différents.
+// Sans dépendance (ni React, ni la base). Les jours sont écrits « AAAA-MM-JJ » ; « la nuit du 5 » va du 5 au soir au 6 au matin.
+
+/** a : la maison qui a relié l'enfant ; b : l'autre maison. */
+export type Cote = 'a' | 'b'
+export const autreCote = (c: Cote): Cote => (c === 'a' ? 'b' : 'a')
+/** `debut` : le premier jour sans classe ; `fin` : le jour de la reprise. */
+export type Vacance = { nom: string; debut: string; fin: string }
+export type Modele = 'semaine' | '223' | '2255' | 'weekend' | 'perso'
+export type Rythme = {
+  modele: Modele
+  /** deux semaines, du lundi au dimanche : chez qui il dort, 14 lettres « a » ou « b » */
+  cycle: string
+  /** le lundi où ces deux semaines commencent */
+  ref: string
+  /** l'heure du passage, « 18:00 » */
+  heure: string
+  /** où il se fait les jours de classe */
+  lieu: 'ecole' | 'maison'
+  /** les vacances d'au moins dix nuits : moitié chacun, ou le rythme continue */
+  vacances: 'moitie' | 'rythme'
+  /** la première moitié, l'année scolaire `annee` (2026 pour 2026-2027) ; l'année d'après, on inverse */
+  premiere: Cote
+  annee: number
+}
+/** Une nuit prise à l'autre (`prend`), et celle qu'on lui rend (null : rien en retour). */
+export type Echange = { pour: Cote; prend: string; rend: string | null }
+export type Garde = { rythme: Rythme; vacances: Vacance[]; echanges: Echange[] }
+export type Passage = { jour: string; de: Cote; vers: Cote; heure: string; lieu: 'ecole' | 'maison'; motif: 'rythme' | 'vacances' | 'echange' }
+
+// ───── Les jours ─────
+const J = 86400000
+const num = (j: string) => Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10)) / J
+const deNum = (n: number) => new Date(n * J).toISOString().slice(0, 10)
+export const plus = (j: string, n: number) => deNum(num(j) + n)
+/** de a à b, en jours */
+export const ecart = (a: string, b: string) => num(b) - num(a)
+/** 0 : lundi … 6 : dimanche */
+export const jourSemaine = (j: string) => (((num(j) + 3) % 7) + 7) % 7
+export const lundiDe = (j: string) => plus(j, -jourSemaine(j))
+export const estJour = (j: unknown): j is string => typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) && deNum(num(j)) === j
+export const jourDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const anneeScolaire = (j: string) => (+j.slice(5, 7) >= 9 ? +j.slice(0, 4) : +j.slice(0, 4) - 1)
+
+// ───── Les rythmes ─────
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+/** Les deux semaines d'un modèle. `jour` : le jour du passage (une semaine sur deux) ; `principal` : chez qui il est la
+ *  semaine (un week-end sur deux) ; `mardi` : et le mardi soir, jusqu'au mercredi. */
+export function cycleDe(modele: Modele, o: { jour?: number; principal?: Cote; mardi?: boolean } = {}): string {
+  const inverse = (s: string) => [...s].map((c) => (c === 'a' ? 'b' : 'a')).join('')
+  if (modele === '223') return 'aabbaaa' + 'bbaabbb'
+  if (modele === '2255') return 'aabbaaa' + 'aabbbbb'
+  if (modele === 'weekend') {
+    const m = o.mardi ? 'abaabba' : 'aaaabba', s = m + (o.mardi ? 'abaaaaa' : 'aaaaaaa')
+    return o.principal === 'b' ? inverse(s) : s
+  }
+  const d = o.jour ?? 4
+  return Array.from({ length: 14 }, (_, i) => ((((i - d) % 14) + 14) % 14 < 7 ? 'b' : 'a')).join('')
+}
+/** Cale le rythme sur ce qui est vrai ce soir (« ce soir, il dort chez Papa »), sans changer ce qui a été dit : une
+ *  semaine de décalage d'abord ; si ça ne suffit pas (2-2-5-5 : le lundi est toujours chez le même), on échange les deux. */
+export function calerCeSoir(r: Rythme, ceSoir: string, chez: Cote): Rythme {
+  const inverse = [...r.cycle].map((c) => (c === 'a' ? 'b' : 'a')).join('')
+  const essais: Rythme[] = [r, { ...r, ref: plus(r.ref, 7) }, { ...r, cycle: inverse }, { ...r, cycle: inverse, ref: plus(r.ref, 7) }]
+  // un week-end sur deux : « ce soir » ne dit rien de plus, sauf si on est justement le week-end de l'autre
+  const garde = r.modele === 'weekend' ? essais.slice(0, 2) : essais
+  return garde.find((x) => duCycle(x, ceSoir) === chez) ?? r
+}
+export function rythmeDeDepart(aujourdhui: string, o: Partial<Rythme> = {}): Rythme {
+  return { modele: 'semaine', cycle: cycleDe('semaine'), ref: lundiDe(aujourdhui), heure: '18:00', lieu: 'ecole', vacances: 'moitie', premiere: 'b', annee: anneeScolaire(aujourdhui), ...o }
+}
+const H = /^([01]\d|2[0-3]):[0-5]\d$/
+export const rythmeValable = (r: unknown): r is Rythme => {
+  const x = r as Rythme | null
+  return !!x && typeof x === 'object' && /^[ab]{14}$/.test(x.cycle) && /a/.test(x.cycle) && /b/.test(x.cycle) && estJour(x.ref) && H.test(x.heure)
+    && (x.lieu === 'ecole' || x.lieu === 'maison') && (x.vacances === 'moitie' || x.vacances === 'rythme') && (x.premiere === 'a' || x.premiere === 'b') && Number.isInteger(x.annee)
+}
+
+// ───── Chez qui dort-il ? ─────
+const duCycle = (r: Rythme, j: string): Cote => r.cycle[(((ecart(r.ref, j) % 14) + 14) % 14)] as Cote
+/** Les nuits de vacances vont du dernier soir de classe à l'avant-dernier : la veille de la reprise, il dort là où le
+ *  rythme l'attend le lendemain. En dessous de dix nuits (un pont), le rythme continue. */
+function nuitsDeVacances(v: Vacance) {
+  const debut = plus(v.debut, -1), n = ecart(debut, plus(v.fin, -1))
+  return { debut, n }
+}
+export function vacancesDuJour(g: Garde, j: string): { v: Vacance; moitie: Cote } | null {
+  if (g.rythme.vacances !== 'moitie') return null
+  for (const v of g.vacances) {
+    const { debut, n } = nuitsDeVacances(v), i = ecart(debut, j)
+    if (n < 10 || i < 0 || i >= n) continue
+    const premiere = (anneeScolaire(v.debut) - g.rythme.annee) % 2 === 0 ? g.rythme.premiere : autreCote(g.rythme.premiere)
+    return { v, moitie: i < Math.floor(n / 2) ? premiere : autreCote(premiere) }
+  }
+  return null
+}
+const echangeDuJour = (g: Garde, j: string): Cote | null => {
+  for (let i = g.echanges.length - 1; i >= 0; i--) {
+    const e = g.echanges[i]
+    if (e.prend === j) return e.pour
+    if (e.rend === j) return autreCote(e.pour)
+  }
+  return null
+}
+export const nuit = (g: Garde, j: string): Cote => echangeDuJour(g, j) ?? vacancesDuJour(g, j)?.moitie ?? duCycle(g.rythme, j)
+export const classe = (g: Garde, j: string) => jourSemaine(j) < 5 && !g.vacances.some((v) => j >= v.debut && j < v.fin)
+
+/** Les passages, du jour `du` au jour `au` compris. */
+export function passages(g: Garde, du: string, au: string): Passage[] {
+  const res: Passage[] = []
+  for (let j = du; j <= au; j = plus(j, 1)) {
+    const de = nuit(g, plus(j, -1)), vers = nuit(g, j)
+    if (de === vers) continue
+    const motif = echangeDuJour(g, j) || echangeDuJour(g, plus(j, -1)) ? 'echange' : vacancesDuJour(g, j) || vacancesDuJour(g, plus(j, -1)) ? 'vacances' : 'rythme'
+    const ecole = classe(g, j)
+    const heure = ecole || motif === 'rythme' ? g.rythme.heure : jourSemaine(j) === 6 && classe(g, plus(j, 1)) ? '18:00' : '10:00'
+    res.push({ jour: j, de, vers, heure, lieu: ecole && g.rythme.lieu === 'ecole' ? 'ecole' : 'maison', motif })
+  }
+  return res
+}
+/** Où il en est, à cet instant : là où il est, le prochain passage, et le nombre de dodos d'ici là. */
+export function ouEnEst(g: Garde, maintenant: Date): { ici: Cote; ceSoir: Cote; prochain: Passage | null; dodos: number } {
+  // à 2 h du matin, c'est encore la nuit d'hier
+  const jour = jourDe(new Date(maintenant.getTime() - (maintenant.getHours() < 5 ? 5 * 3600000 : 0)))
+  const heure = `${String(maintenant.getHours()).padStart(2, '0')}:${String(maintenant.getMinutes()).padStart(2, '0')}`
+  const suite = passages(g, jour, plus(jour, 75))
+  const auj = suite[0]?.jour === jour ? suite[0] : null
+  const avant = !!auj && jour === jourDe(maintenant) && heure < auj.heure
+  const prochain = avant ? auj : suite.find((p) => p.jour > jour) ?? null
+  return { ici: avant ? auj!.de : nuit(g, jour), ceSoir: nuit(g, jour), prochain, dodos: prochain ? ecart(jour, prochain.jour) : 0 }
+}
+
+// ───── Échanger une nuit ─────
+/** Combien de trajets en plus pour l'enfant (0 : aucun ; négatif : il en fait moins). Seuls les jours autour des deux
+ *  nuits peuvent changer : on ne recompte qu'eux. */
+export function trajetsEnPlus(g: Garde, e: Echange, aujourdhui: string): number {
+  const jours = [...new Set([e.prend, e.rend].flatMap((x) => (x ? [x, plus(x, 1)] : [])))].filter((x) => x > aujourdhui)
+  const compte = (x: Garde) => jours.filter((x_) => nuit(x, plus(x_, -1)) !== nuit(x, x_)).length
+  return compte({ ...g, echanges: [...g.echanges, e] }) - compte(g)
+}
+/** Les nuits à rendre : la plus simple pour l'enfant d'abord (le moins de trajets, puis la plus proche), et deux autres,
+ *  dans d'autres semaines. */
+export function nuitsARendre(g: Garde, pour: Cote, prend: string, aujourdhui: string, combien = 3): { jour: string; trajets: number }[] {
+  const dejaVues = new Set(g.echanges.flatMap((e) => [e.prend, e.rend]))
+  const liste: { jour: string; trajets: number }[] = []
+  for (let i = 1; i <= 60; i++) {
+    const jour = plus(aujourdhui, i)
+    if (jour === prend || nuit(g, jour) !== pour || dejaVues.has(jour)) continue
+    liste.push({ jour, trajets: trajetsEnPlus(g, { pour, prend, rend: jour }, aujourdhui) })
+  }
+  liste.sort((a, b) => a.trajets - b.trajets || Math.abs(ecart(prend, a.jour)) - Math.abs(ecart(prend, b.jour)))
+  const choix: typeof liste = []
+  for (const x of liste) if (choix.length < combien && !choix.some((c) => lundiDe(c.jour) === lundiDe(x.jour))) choix.push(x)
+  return choix
+}
+/** Peut-on demander cette nuit ? Une nuit à venir, chez l'autre, pas déjà échangée. */
+export const nuitDemandable = (g: Garde, pour: Cote, j: string, aujourdhui: string) =>
+  j >= aujourdhui && ecart(aujourdhui, j) <= 180 && nuit(g, j) !== pour && !g.echanges.some((e) => e.prend === j || e.rend === j)
+/** Ce qui bouge si on dit oui : les passages retirés et les nouveaux, deux par deux. */
+export function ceQuiBouge(g: Garde, e: Echange): { avant: Passage | null; apres: Passage | null }[] {
+  const jours = [e.prend, e.rend].filter((x): x is string => !!x).sort()
+  const du = plus(jours[0], -1), au = plus(jours[jours.length - 1], 2)
+  const cle = (p: Passage) => `${p.jour} ${p.vers} ${p.heure}`
+  const av = passages(g, du, au), ap = passages({ ...g, echanges: [...g.echanges, e] }, du, au)
+  const partis = av.filter((p) => !ap.some((x) => cle(x) === cle(p))), neufs = ap.filter((p) => !av.some((x) => cle(x) === cle(p)))
+  const res: { avant: Passage | null; apres: Passage | null }[] = []
+  for (const p of partis) {
+    const i = neufs.findIndex((x) => x.vers === p.vers && Math.abs(ecart(p.jour, x.jour)) <= 3)
+    res.push({ avant: p, apres: i >= 0 ? neufs.splice(i, 1)[0] : null })
+  }
+  return [...res, ...neufs.map((apres) => ({ avant: null, apres }))].sort((a, b) => (a.apres ?? a.avant)!.jour.localeCompare((b.apres ?? b.avant)!.jour))
+}
+
+// ───── « Une semaine sur deux, on change le vendredi après l'école » ─────
+export type PhraseLue = { modele?: Modele; jour?: number; heure?: string; lieu?: 'ecole' | 'maison'; vacances?: 'moitie' | 'rythme'; principal?: Cote; mardi?: boolean; ceSoir?: Cote }
+/** Ce que dit une phrase, écrite ou dictée. Vide : on n'a rien compris (l'écran propose alors les modèles). */
+export function lirePhrase(phrase: string, nomAutre = ''): PhraseLue {
+  const t = ` ${phrase.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/\s+/g, ' ')} `
+  const autre = nomAutre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+  const r: PhraseLue = {}
+  if (/2 ?[-/, ] ?2 ?[-/, ] ?5 ?[-/, ] ?5|deux[- ,]+deux[- ,]+cinq[- ,]+cinq/.test(t)) r.modele = '2255'
+  else if (/2 ?[-/, ] ?2 ?[-/, ] ?3|deux[- ,]+deux[- ,]+trois/.test(t)) r.modele = '223'
+  else if (/(un|1) ?(week[- ]?end|we|wk) ?(sur|\/) ?(deux|2)|week[- ]?ends? (alternes?|sur deux)|droit de visite/.test(t)) r.modele = 'weekend'
+  else if (/(une|1) semaines? ?(sur|\/) ?(deux|2|1|une)|semaines? (alternees?|sur deux)|garde alternee|residence alternee|(une|1) semaine chacun|une semaine chez/.test(t)) r.modele = 'semaine'
+  // le jour du passage : « on change le vendredi », « du vendredi au vendredi », « le dimanche soir » ; pas le mercredi d'un week-end sur deux
+  const jours = [...t.matchAll(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?\b/g)].map((m) => JOURS.indexOf(m[1]))
+  const change = /(?:chang\w*|passage|passe|echange|relais|depose|recup\w*|bascule|transition)[^.;,]*?\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/.exec(t)
+  if (r.modele === 'weekend') r.mardi = /mardi soir|mercredi/.test(t)
+  else if (change) r.jour = JOURS.indexOf(change[1])
+  else if (jours.length) r.jour = jours[0]
+  const h = /\b(\d{1,2}) ?(?:h|heures?|:)(?: ?(\d{2}))?\b/.exec(t)
+  if (h && +h[1] < 24) r.heure = `${h[1].padStart(2, '0')}:${h[2] && +h[2] < 60 ? h[2] : '00'}`
+  if (/ecole|classe|college|garderie|creche|periscolaire/.test(t)) {
+    r.lieu = 'ecole'
+    if (!r.heure) r.heure = /garderie|periscolaire/.test(t) ? '18:00' : '16:30'
+  } else if (/a la maison|chez (lui|elle|moi|l'autre)|en bas|devant la porte|sur le palier/.test(t) && r.modele !== 'weekend') r.lieu = 'maison'
+  if (/vacances/.test(t)) r.vacances = /pareil|comme d'habitude|normal|meme rythme|continue/.test(t) ? 'rythme' : 'moitie'
+  const ici = "(?:chez moi|avec moi|chez nous)", la = autre ? `(?:chez|avec) (?:son |sa |le |la )?${autre.replace(/[^a-z0-9 -]/g, '')}` : '(?:chez|avec) (?:son pere|sa mere|papa|maman|l\'autre)'
+  if (r.modele === 'weekend') {
+    if (new RegExp(`(?:semaine|habite|vit|reste)[^.;,]*${la}`).test(t) || new RegExp(`week[- ]?end[^.;,]*${ici}`).test(t)) r.principal = 'b'
+    else r.principal = 'a'
+  }
+  if (new RegExp(`(?:ce soir|cette semaine|en ce moment|la)[^.;,]*${ici}`).test(t)) r.ceSoir = 'a'
+  else if (new RegExp(`(?:ce soir|cette semaine|en ce moment)[^.;,]*${la}`).test(t)) r.ceSoir = 'b'
+  return r
+}
+/** La phrase, posée sur le rythme en cours. */
+export function appliquerPhrase(r: Rythme, p: PhraseLue): Rythme {
+  const modele = p.modele ?? r.modele
+  const cycle = p.modele || p.jour != null ? cycleDe(modele, { jour: p.jour ?? jourDuPassage(r) ?? 4, principal: p.principal, mardi: p.mardi }) : r.cycle
+  return { ...r, modele, cycle, heure: p.heure ?? r.heure, lieu: p.lieu ?? r.lieu, vacances: p.vacances ?? r.vacances }
+}
+
+// ───── Les mots ─────
+/** Le jour où l'on change, s'il est toujours le même (une semaine sur deux). */
+export function jourDuPassage(r: Pick<Rythme, 'cycle'>): number | null {
+  const c = [...Array(14).keys()].filter((i) => r.cycle[i] !== r.cycle[(i + 13) % 14]).map((i) => i % 7)
+  return c.length === 2 && c[0] === c[1] ? c[0] : null
+}
+export const NOMS_MODELES: Record<Modele, string> = { semaine: 'Une semaine sur deux', '223': '2-2-3', '2255': '2-2-5-5', weekend: 'Un week-end sur deux', perso: 'Sur mesure' }
+export const direRythme = (r: Rythme) => (r.modele === 'weekend' && /^(abaabba|babbaab)/.test(r.cycle) ? 'Un week-end sur deux, et le mardi soir' : NOMS_MODELES[r.modele])
+export const direHeure = (h: string) => `${+h.slice(0, 2)} h${h.slice(3) === '00' ? '' : ` ${h.slice(3)}`}`
+export function direPassages(r: Rythme): string {
+  const j = jourDuPassage(r)
+  const ou = r.lieu === 'ecole' ? ', à l’école' : ''
+  return j == null ? `À ${direHeure(r.heure)}${ou}` : `Le ${JOURS[j]} à ${direHeure(r.heure)}${j < 5 ? ou : ''}`
+}
+const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...o })
+const F = { long: fmt({ weekday: 'long', day: 'numeric', month: 'long' }), jm: fmt({ day: 'numeric', month: 'long' }), court: fmt({ weekday: 'short', day: 'numeric' }), mois: fmt({ month: 'long', year: 'numeric' }), j: fmt({ weekday: 'long' }) }
+const d = (j: string) => new Date(num(j) * J)
+const premier = (s: string) => s.replace(/\b1 (?=[a-zéû])/, '1er ')
+/** « vendredi 5 février » */
+export const direJour = (j: string) => premier(F.long.format(d(j)))
+/** « 5 février » */
+export const direDate = (j: string) => premier(F.jm.format(d(j)))
+/** « ven. 5 » */
+export const direCourt = (j: string) => F.court.format(d(j))
+export const direMois = (j: string) => { const s = F.mois.format(d(j)); return s[0].toUpperCase() + s.slice(1) }
+/** « demain », « vendredi », « vendredi 12 » : sans ambiguïté, vu d'aujourd'hui */
+export function quand(j: string, aujourdhui: string): string {
+  const n = ecart(aujourdhui, j)
+  return n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n > 1 && n < 7 ? F.j.format(d(j)) : n >= 7 && n < 21 ? `${F.j.format(d(j))} ${+j.slice(8)}` : `le ${direDate(j)}`
+}
+
+// ───── L'agenda auquel on s'abonne (iPhone, Google, Outlook…) ─────
+/** L'heure de Paris, en temps universel, pour un fichier iCalendar. */
+export function heureUtc(j: string, h: string, fuseau = 'Europe/Paris'): Date {
+  const naif = Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10), +h.slice(0, 2), +h.slice(3, 5))
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: fuseau, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+  const decalage = (t: number) => {
+    const p = Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, +x.value]))
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - t
+  }
+  const t = naif - decalage(naif)
+  return new Date(naif - decalage(t))
+}
+/** « Noé arrive », « Noé part » : rien d'autre (ni adresse, ni nom de l'autre parent). `lien` : la page où demander un changement. */
+export function agendaIcs(g: Garde, o: { prenom: string; cote: Cote; id: string; maintenant: Date; lien?: string }): string {
+  const z = (x: Date) => x.toISOString().replace(/[-:]|\.\d{3}/g, '')
+  const t = (s: string) => s.replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n')
+  // une ligne fait 75 octets au plus : la suite commence par une espace
+  const plie = (l: string) => { const out: string[] = []; let c = '', n = 0; for (const ch of l) { const k = new TextEncoder().encode(ch).length; if (n + k > 73) { out.push(c); c = ' '; n = 1 } c += ch; n += k } out.push(c); return out.join('\r\n') }
+  const auj = jourDe(o.maintenant)
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nidoo//Deux maisons//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${t(o.prenom)}`, 'X-WR-TIMEZONE:Europe/Paris', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H']
+  for (const p of passages(g, plus(auj, -14), plus(auj, 270))) {
+    const debut = heureUtc(p.jour, p.heure)
+    L.push('BEGIN:VEVENT', `UID:${o.id}-${p.jour}@nidoo`, `DTSTAMP:${z(o.maintenant)}`, `DTSTART:${z(debut)}`, `DTEND:${z(new Date(debut.getTime() + 1800000))}`,
+      `SUMMARY:${t(p.vers === o.cote ? `${o.prenom} arrive` : `${o.prenom} part`)}`, ...(p.lieu === 'ecole' ? ['LOCATION:À l’école'] : []),
+      ...(o.lien ? [`DESCRIPTION:${t(`Pour demander un changement : ${o.lien}`)}`, `URL:${o.lien}`] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT')
+  }
+  return [...L, 'END:VCALENDAR'].map(plie).join('\r\n') + '\r\n'
+}

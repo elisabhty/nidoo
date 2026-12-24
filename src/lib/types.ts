@@ -3,6 +3,7 @@ import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLi
 import type { CoursLu, CoursNouveau, DonneesCours, ExceptionCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { CategoriePerso } from './categoriesTaches'
+import type { ActionDeux, ApercuDeux, Deux } from './deuxMaisons'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
@@ -561,6 +562,16 @@ export interface Backend {
   retirerReveil(familyId: string, id: string): Promise<void>
   /** Appelé quand l'autre parent note un réveil ou change les gardes. */
   ecouterNuits(familyId: string, cb: () => void): () => void
+  /** Les enfants reliés à leur autre maison (null : la base ne les connaît pas encore). */
+  deuxMaisons(familyId: string): Promise<Deux[] | null>
+  /** Relier un enfant : « chez moi » et « chez l'autre », et le lien à envoyer est créé. */
+  /** (`lien` : avec un parent déjà relié pour un frère ou une sœur, rien à renvoyer) */
+  relierEnfant(familyId: string, enfantId: string, moi: string, autre: string, lien?: string): Promise<string>
+  /** `id` : l'enfant relié (Deux.id) */
+  deuxAgir(id: string, familyId: string, action: ActionDeux, x?: Record<string, unknown>): Promise<void>
+  /** Ce qu'ouvre un lien reçu, puis, pour chaque enfant, qui il est chez moi (null : il arrive). L'autre confirme ensuite. */
+  deuxApercu(jeton: string): Promise<ApercuDeux | null>
+  deuxRejoindre(jeton: string, familyId: string, enfants: Record<string, string | null>): Promise<string>
   /** Les préférences cuisine de la maison (allergies, aliments à éviter, régimes, appareils…), partagées. */
   cuisine(familyId: string): Promise<PrefsCuisine | null>
   garderCuisine(familyId: string, prefs: PrefsCuisine): Promise<void>

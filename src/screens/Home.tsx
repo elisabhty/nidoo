@@ -2,6 +2,8 @@ import { CalendarDays, ChevronRight, Moon, Sun, Sunrise, Sunset, UserRoundPlus }
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { BoiteFortuneCookies } from '../components/BoiteFortuneCookies'
+import { autreMaison, CarteDeux, DeuxPage, RejoindreDeux, useLoin } from '../components/deuxMaisons'
+import { oublierEnfant, useEnfantRecu } from '../lib/enfantRecu'
 import { MotPage } from '../components/motmystere'
 import { pettedToday, useCare, usePet } from '../components/care'
 import { DecorPage, GoneSheet, useGone } from '../components/decor'
@@ -67,6 +69,8 @@ type Open =
   | { k: 'perso' }
   | { k: 'widgets' }
   | { k: 'nuits'; bebe: string }
+  | { k: 'deux'; enfant: string }
+  | { k: 'enfantRecu'; jeton: string }
 
 type TuileLieu = {
   k: Exclude<Lieu['k'], 'avent'>
@@ -119,6 +123,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const others = members.filter((m) => m.id !== me.id)
   // un bébé dans la maison : ses nuits, à deux (Elisa, 9 déc.)
   const bebes = members.filter(estBebe)
+  const loin = useLoin()
+  useEnfantRecu((r) => setSheet('jeton' in r ? { k: 'enfantRecu', jeton: r.jeton } : { k: 'deux', enfant: r.enfant }))
   const inviter = async () => {
     tap()
     // un code expiré se remplace tout seul avant le partage ; sinon (pas responsable, pas de réseau) : la page Famille
@@ -404,8 +410,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 }}
                 phase={phase}
                 season={season(instant)}
-                people={members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.id === me.id ? 'Moi' : m.display_name, me: m.id === me.id, attention: pensent.has(m.id) }))}
-                onPerson={(m) => (m.id !== me.id && pensent.has(m.id) ? go('recus') : setSheet(m.id === me.id ? { k: 'humeur' } : { k: 'dessin', to: m.id }))}
+                people={members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.id === me.id ? 'Moi' : m.display_name, me: m.id === me.id, attention: pensent.has(m.id), loin: loin.has(m.id) ? autreMaison(family.house_type) : undefined }))}
+                onPerson={(m) => (m.id !== me.id && pensent.has(m.id) ? go('recus') : setSheet(m.id === me.id ? { k: 'humeur' } : loin.has(m.id) ? { k: 'deux', enfant: m.id } : { k: 'dessin', to: m.id }))}
                 scene={scene}
                 onSceneEnd={() => setScene(null)}
                 cares={state.cares}
@@ -426,6 +432,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               {/* ce qui ne peut pas attendre, tout en haut (Elisa, 2 déc. : « l'accueil, plus pratique ») : un proche pense à
                   toi, un anniversaire aujourd'hui. */}
               <CarteDuMoment place="haut" onAction={surMoment} />
+              {/* un enfant et ses deux maisons (Elisa, 24 déc.) : où il dort, et dans combien de dodos ça change */}
+              <CarteDeux onOpen={(enfant) => setSheet({ k: 'deux', enfant })} />
               {simple && actifs === 0 && <LigneMaison titre="Inviter un proche" icone={<UserRoundPlus size={20} />} teinte="lavande" onClick={allerInviter} accueil />}
             </div>
           </section>
@@ -571,6 +579,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       {sheet?.k === 'naissance' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
+      {sheet?.k === 'enfantRecu' && <RejoindreDeux jeton={sheet.jeton} onClose={() => { oublierEnfant(); setSheet(null) }} />}
+      {sheet?.k === 'deux' && <DeuxPage enfant={sheet.enfant} onClose={() => setSheet(null)} />}
       {sheet?.k === 'nuits' && <NuitsSheet bebeId={sheet.bebe} onClose={() => setSheet(null)} onInviter={() => (setSheet(null), void inviter())} />}
       {sheet?.k === 'decor' && <DecorPage onClose={() => setSheet(null)} />}
       {!sheet && gone && (

@@ -6,6 +6,7 @@ import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces }
 import { isoDe } from './moisGrille'
 import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
+import { demoAgir, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
 import { etatNuit, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
@@ -915,6 +916,15 @@ export function createLocalBackend(): Backend {
     return c
   }
 
+  /** Un enfant arrive dans l'autre maison (ou y est déjà, sous le même prénom). */
+  const arrive = (autre: string, fiche: { prenom: string; avatar: string; color: string }) => {
+    const f = fam(autre), net = (s: string) => s.trim().toLowerCase(), deja = f.members.find((m) => !m.user_id && net(m.display_name) === net(fiche.prenom))
+    if (deja) Object.assign(deja, { avatar: fiche.avatar, color: fiche.color })
+    const id = deja?.id ?? uid()
+    if (!deja) f.members.push({ id, family_id: autre, user_id: null, display_name: fiche.prenom, avatar: fiche.avatar, color: fiche.color, mood: null, mood_note: null, mood_at: null, joined_at: new Date().toISOString(), role: 'membre', managed_by: myId(f) } as Member)
+    save()
+    return id
+  }
   return {
     mode: 'local',
     async envies(fid) {
@@ -1424,6 +1434,25 @@ export function createLocalBackend(): Backend {
       }
     },
 
+    // Un enfant, deux maisons : les règles de la base, sur l'appareil (deuxDemo.ts).
+    async deuxMaisons(fid) {
+      const f = db.families[fid]
+      return f ? demoListe(fid, (id) => { const m = f.members.find((x) => x.id === id); return m ? { prenom: m.display_name, avatar: m.avatar, color: m.color } : null }) : []
+    },
+    async relierEnfant(fid, enfant, moi, autre, lien) {
+      const m = fam(fid).members.find((x) => x.id === enfant)
+      if (!m || m.user_id) throw new Error('A_UN_COMPTE')
+      return demoRelier(fid, enfant, { prenom: m.display_name, avatar: m.avatar, color: m.color }, moi, autre, lien, arrive)
+    },
+    async deuxAgir(id, fid, action, x = {}) {
+      demoAgir(id, fid, action, x, arrive)
+    },
+    async deuxApercu(jeton) {
+      return demoApercu(jeton, Object.keys(db.families))
+    },
+    async deuxRejoindre(jeton, fid, enfants) {
+      return demoRejoindre(jeton, fid, enfants)
+    },
     // Les nuits du bébé : sur l'appareil. À la première nuit réglée, la démo raconte la nuit dernière (et le début de
     // celle-ci), comme si les deux parents l'avaient notée.
     async nuits(fid) {

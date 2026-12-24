@@ -1,7 +1,8 @@
 // NIDOO — « notifier » : envoie à Apple (APNs) les notifications des proches, quand la base l'appelle
 // (supabase/migrations/20261204233000_notifications_proches.sql) : une tâche confiée, un commentaire, une réponse ;
 // une invitation à une partie en direct (20261221110000_invitations_jeux.sql, sorte « jeu ») ; et une demande pour
-// rejoindre la maison, aux responsables (20261221190000_notification_demandes.sql, sorte « demande »).
+// rejoindre la maison, aux responsables (20261221190000_notification_demandes.sql, sorte « demande ») ; et ce
+// qui se décide à deux pour un enfant qui a deux maisons (…_deux_maisons.sql, sorte « maisons »).
 // Elle ne décide de rien : la base dit quoi envoyer et à quels iPhone (notification_a_envoyer), une seule fois, et
 // seulement pour une écriture de moins de 10 minutes ; l'appeler à la main ne renvoie donc rien.
 //
@@ -64,7 +65,7 @@ async function envoyer(a: Appareil, bac: boolean, charge: unknown, auth: string)
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('', { status: 405 })
   const { sorte, id } = ((await req.json().catch(() => ({}))) ?? {}) as { sorte?: string; id?: string }
-  if ((sorte !== 'tache' && sorte !== 'commentaire' && sorte !== 'jeu' && sorte !== 'demande') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
+  if ((sorte !== 'tache' && sorte !== 'commentaire' && sorte !== 'jeu' && sorte !== 'demande' && sorte !== 'maisons') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
     return new Response(JSON.stringify({ envoye: 0 }), { status: 400 })
   }
   // sans la clé d'Apple, on ne touche à rien : la notification pourra partir au prochain appel
@@ -76,6 +77,8 @@ Deno.serve(async (req) => {
     ? await sb.rpc('notification_jeu_a_envoyer', { p_id: id })
     : sorte === 'demande'
       ? await sb.rpc('notification_demande_a_envoyer', { p_id: id })
+      : sorte === 'maisons'
+      ? await sb.rpc('notification_maisons_a_envoyer', { p_id: id })
       : await sb.rpc('notification_a_envoyer', { p_sorte: sorte, p_id: id })
   if (error) {
     console.error('notification_a_envoyer', error.message)
