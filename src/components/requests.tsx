@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { Lock, Users } from 'lucide-react'
+import { estPrive, nomsDe } from '../lib/deuxMaisons'
 import { elideDe } from '../lib/elision'
 import { animationsCalmes } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import { marquerScene } from '../lib/scenesAccueil'
 import { useHome } from '../lib/store'
+import { useDeux } from '../lib/useDeux'
 import type { JoinRequest } from '../lib/types'
 import { Ago } from '../lib/util'
 import { Avatar, confirmer } from './ui'
@@ -37,7 +40,8 @@ export function JoinRequests({ places, liste = false, onFini, onBienvenue }: {
   /** « Lui souhaiter la bienvenue » : la fenêtre se ferme, et on lui écrit une petite attention */
   onBienvenue?: (membre: string | null) => void
 }) {
-  const { state, run, toast } = useHome()
+  const { state, run, toast } = useHome(), miens = useDeux().liste.filter((x) => x.decide)
+  const plannings = [true, false].map((prive) => miens.filter((x) => estPrive(x) === prive)).filter((l) => l.length).map((l) => ({ prive: estPrive(l[0]), noms: nomsDe(l.map((x) => x.fiche)), n: l.length }))
   const [enCours, setEnCours] = useState<string | null>(null)
   // accepté : Panda lui fait un gros câlin de bienvenue (Elisa, 6 déc. : « le proche qui rejoint la maison »)
   const [accueilli, setAccueilli] = useState<{ r: JoinRequest; derniere: boolean } | null>(null)
@@ -137,6 +141,13 @@ export function JoinRequests({ places, liste = false, onFini, onBienvenue }: {
           ? `Si tu acceptes, ${carte.display_name} rejoindra la maison et pourra voir les humeurs, le fil et l’agenda.`
           : 'Chaque personne que tu acceptes pourra voir les humeurs, le fil et l’agenda de la maison.'}
       </p>
+      {/* le planning de garde : qui entre dans la maison ne le voit pas, sauf si son parent l'a montré (Elisa, 24 déc.) */}
+      {plannings.map(({ prive, noms, n }) => (
+        <p key={String(prive)} className="mb-3 flex items-start gap-2 rounded-[14px] bg-teinte-doux px-3 py-2.5 text-sous font-semibold text-teinte-fonce">
+          {prive ? <Lock size={16} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" /> : <Users size={16} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" />}
+          <span>{prive ? `${n > 1 ? 'Les plannings' : 'Le planning'} de garde ${elideDe(noms)} ${n > 1 ? 'restent privés' : 'reste privé'} : personne d’autre que toi ne ${n > 1 ? 'les' : 'le'} voit.` : `Tu as montré ${n > 1 ? 'les plannings' : 'le planning'} de garde ${elideDe(noms)} à ta maison : ${n > 1 ? 'ils seront visibles' : 'il sera visible'} aussi.`}</span>
+        </p>
+      ))}
       {!places && <p className="mb-3 rounded-[14px] bg-peche-doux px-3 py-2.5 text-sous font-semibold text-peche-fonce">Toutes les places sont prises. Une place doit se libérer pour accepter une demande.</p>}
       {carte ? (
         // une seule demande : la grande carte, ses deux boutons en bas

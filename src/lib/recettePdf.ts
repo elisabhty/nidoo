@@ -10,7 +10,8 @@ import { CATEGORIES, FONDS_PLATS, PAYS, photoDe, qteAcote, type Ligne, type Rece
 import { desAge } from './regimes'
 import { DIFFICULTES, difficulteDe, euros, reperesSurs } from './reperesRecettes'
 import { choisir } from '../components/ui'
-import { logo, partager, POLICES, prechargerPdf } from './pdfBase'
+import { chargerImage, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { partagerFichier } from './pdfPartage'
 export { prechargerPdf }
 
 
@@ -38,16 +39,6 @@ const PT = 0.3528
 
 const dateDuJour = () => new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
-/** Ce que les polices du PDF savent écrire ; le reste garde sa lettre de base (« Phở » s'écrit « Pho ») ou s'en va
- *  (un emoji dans le nom d'une recette ajoutée). Les apostrophes deviennent les vraies. */
-const ECRIT = /[\u0020-\u007E\u00A0-\u00FF\u0131\u0152\u0153\u2013\u2014\u2018-\u201D\u2022\u2026\u20AC]/
-const propre = (t: string) =>
-  [...t.normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
-    .map((c) => (ECRIT.test(c) ? c : [...c.normalize('NFD')].filter((x) => ECRIT.test(x)).join('')))
-    .join('')
-    .replace(/ {2,}/g, ' ')
-    .trim()
-
 const EMOJIS = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
 function emojiAuCentre(x: CanvasRenderingContext2D, emoji: string, cx: number, cy: number, taille: number) {
   x.font = `${taille}px ${EMOJIS}`
@@ -56,15 +47,6 @@ function emojiAuCentre(x: CanvasRenderingContext2D, emoji: string, cx: number, c
   const m = x.measureText(emoji)
   x.fillText(emoji, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
 }
-const chargerImage = (src: string) =>
-  new Promise<HTMLImageElement | null>((fin) => {
-    const i = new Image()
-    const t = window.setTimeout(() => fin(null), 4000)
-    i.crossOrigin = 'anonymous'
-    i.onload = () => (window.clearTimeout(t), fin(i))
-    i.onerror = () => (window.clearTimeout(t), fin(null))
-    i.src = src
-  })
 /** Le plat, comme sur sa vignette dans l'appli (sa photo, ou son emoji sur la couleur de sa catégorie), en image. */
 async function vignettePdf(r: Recette): Promise<string | null> {
   const cote = 620
@@ -509,13 +491,6 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
 }
 
 
-/** Si l'iPhone refuse le partage (le temps de préparer le PDF a fait passer le toucher), une question le propose d'un nouveau
- *  toucher. */
-async function partagerFichier(f: File): Promise<void> {
-  if (await partager(f)) return
-  const i = await choisir({ title: 'Ton PDF est prêt', message: f.name, actions: [{ label: 'Partager ou enregistrer' }] })
-  if (i === 0) await partager(f)
-}
 
 export async function exporterRecettePdf(recette: Recette, o: { personnes: number; lignes: Ligne[]; famille?: string }): Promise<void> {
   try {

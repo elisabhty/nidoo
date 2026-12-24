@@ -2,7 +2,7 @@
 // ce téléphone (sans réseau, on sait quand même chez qui il dort). Relue au retour dans l'appli, et souvent quand une page
 // de l'enfant est ouverte.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { compterDeux, gardeDe, nomsDe, type ActionDeux, type Deux, type FicheEnfant } from './deuxMaisons'
+import { compterDeux, estPrive, gardeDe, nomsDe, pourMesYeux, type ActionDeux, type Deux, type FicheEnfant } from './deuxMaisons'
 import { ouQuand } from './deuxMots'
 import { passages, type Passage } from './garde'
 import { useHome } from './store'
@@ -11,12 +11,13 @@ import type { Zone } from './cours'
 import { cleAttenteDeux, cleDeux as cle } from './deuxCopie'
 import { elideDe } from './elision'
 
-type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean }
+type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean; /** les enfants dont un autre parent de la maison garde le planning pour lui : rien n'en est montré */ caches: string[] }
+const cachesDe = (l: Deux[] | null) => (l ?? []).filter((x) => !pourMesYeux([x]).length).map((x) => x.enfant ?? '')
 const etats = new Map<string, Etat>()
 const ecoutes = new Set<() => void>()
 const poser = (k: string, e: Etat) => {
   const avant = etats.get(k)
-  if (avant && avant.possible === e.possible && JSON.stringify(avant.liste) === JSON.stringify(e.liste)) return
+  if (avant && avant.possible === e.possible && avant.caches.join() === e.caches.join() && JSON.stringify(avant.liste) === JSON.stringify(e.liste)) return
   etats.set(k, e)
   try { if (e.liste.length) localStorage.setItem(k, JSON.stringify(e.liste)); else localStorage.removeItem(k) } catch { /* plein */ }
   for (const f of ecoutes) f()
@@ -38,13 +39,13 @@ export function useDeux(souvent = false) {
   if (!etats.has(k)) {
     let copie: Deux[] = []
     try { copie = (JSON.parse(localStorage.getItem(k) ?? '[]') as Deux[]) ?? [] } catch { /* illisible */ }
-    etats.set(k, { liste: Array.isArray(copie) ? copie : [], possible: copie.length > 0 })
+    etats.set(k, { liste: Array.isArray(copie) ? pourMesYeux(copie) : [], possible: copie.length > 0, caches: [] })
   }
   const lire = useCallback(async () => {
     try {
-      const l = await api.deuxMaisons(fid)
+      const brut = await api.deuxMaisons(fid), l = brut && pourMesYeux(brut)
       const avant = etats.get(k)?.liste ?? []
-      poser(k, { liste: l ?? [], possible: l !== null })
+      poser(k, { liste: l ?? [], possible: l !== null, caches: cachesDe(brut) })
       if (l?.some((x) => x.cote === 'b' && !avant.some((z) => z.id === x.id)) && lireAttente(ka)) poserAttente(ka, null)
       // l'enfant arrivé dans ma maison (l'autre parent vient de confirmer), ou sa fiche changée en face
       if (l?.some((x) => { const y = avant.find((z) => z.id === x.id); return (!y && x.cote === 'b') || (y && JSON.stringify(y.fiche) !== JSON.stringify(x.fiche)) })) void reload().catch(() => undefined)
@@ -58,7 +59,7 @@ export function useDeux(souvent = false) {
           const garde = x.vacances.filter((o) => !neuves.some((n) => n.debut === o.debut) && (o.fin < neuves[0].debut || o.debut > derniere)).slice(-6)
           const tout = [...garde, ...neuves].sort((a, b) => a.debut.localeCompare(b.debut)).slice(-40)
           const cle_ = (l: typeof tout) => l.map((o) => o.debut + o.fin + o.nom).join()
-          if (cle_(tout) !== cle_(x.vacances)) { await api.deuxAgir(x.id, fid, 'vacances', { vacances: tout }); poser(k, { liste: (await api.deuxMaisons(fid)) ?? [], possible: true }) }
+          if (cle_(tout) !== cle_(x.vacances)) { await api.deuxAgir(x.id, fid, 'vacances', { vacances: tout }); const neuf = await api.deuxMaisons(fid); poser(k, { liste: pourMesYeux(neuf ?? []), possible: true, caches: cachesDe(neuf) }) }
         }).catch(() => undefined)
       }
     } catch { /* pas de réseau : la copie reste */ }
@@ -97,7 +98,7 @@ export function useDemandesDeux(maison: string | undefined, moi: string | undefi
 
 /** Une arrivée ou un départ, rangé dans l'agenda de la maison comme un rendez-vous (Elisa, 24 déc. : « Rien de prévu » alors
  *  que Noé change de maison). Des frères et sœurs qui bougent ensemble : une seule ligne. */
-export type Changement = { cle: string; enfant: string; fiches: FicheEnfant[]; arrive: boolean; autre: string; jour: string; at: Date; /** « Départ de Noé chez Papa » */ titre: string; /** « 18 h, à l'école » */ detail: string }
+export type Changement = { cle: string; enfant: string; fiches: FicheEnfant[]; arrive: boolean; autre: string; jour: string; at: Date; /** « Départ de Noé chez Papa » */ titre: string; /** « 18 h, à l'école » */ detail: string; /** je suis le seul à le voir dans ma maison */ prive: boolean }
 export function useChangements(du: string, au: string): Changement[] {
   const { liste } = useDeux()
   return useMemo(() => {
@@ -114,7 +115,7 @@ export function useChangements(du: string, au: string): Changement[] {
       const arrive = p.vers === x.cote, noms = nomsDe(tous.map((y) => y.fiche)), v = { moi: x.cote, autre: x.autre }
       // « chez Papa » est déjà dans le titre
       const quand = ouQuand(p, x.rythme!, v).replace(`, chez ${x.autre}`, '')
-      return { cle, enfant: x.enfant!, fiches: tous.map((y) => y.fiche), arrive, autre: x.autre, jour: p.jour, at: new Date(`${p.jour}T${p.heure}`), titre: arrive ? `Arrivée ${elideDe(noms)}` : `Départ ${elideDe(noms)} chez ${x.autre}`, detail: quand }
+      return { cle, enfant: x.enfant!, fiches: tous.map((y) => y.fiche), arrive, autre: x.autre, jour: p.jour, at: new Date(`${p.jour}T${p.heure}`), titre: arrive ? `Arrivée ${elideDe(noms)}` : `Départ ${elideDe(noms)} chez ${x.autre}`, detail: quand, prive: estPrive(x) }
     }).sort((a, b) => a.at.getTime() - b.at.getTime())
   }, [liste, du, au])
 }

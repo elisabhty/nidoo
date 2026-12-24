@@ -34,7 +34,7 @@ const scenesDe = ({ enfant, autre, invite, court }: PourHistoire): Scene[] => {
   const qui = /^(papa|papounet|p[eè]re|papi|tonton)/i.test(autre.trim()) ? 'Il' : /^(maman|m[eè]re|mamie|tata)/i.test(autre.trim()) ? 'Elle' : null
   const echange: Scene = { k: 'echange', titre: invite ? 'La date ne te convient pas ? Tu peux en proposer une autre.' : qui ? `La date ne lui convient pas ? ${qui} peut en proposer une autre.` : 'La date ne convient pas ? Chacun peut en proposer une autre.', texte: 'Nidoo vous aide à réorganiser le planning en douceur, tout en respectant le rythme de votre enfant.', ms: 6200 }
   const agenda: Scene = { k: 'agenda', titre: 'Les relais dans ton agenda', texte: `Si tu le souhaites, ajoute les arrivées et les départs ${elideDe(p)} à ton calendrier Apple ou Google.`, ms: 7600 }
-  const espace: Scene = { k: 'lien', titre: 'Chacun garde son espace', texte: `Vous partagez le planning ${elideDe(p)} et vos demandes de changement. Tes photos, tes messages et ta position restent privés.`, ms: 6400 }
+  const espace: Scene = { k: 'lien', titre: 'Chacun garde son espace', texte: `Le planning ${elideDe(p)} est privé : vous êtes deux à le voir, sauf si tu le montres à ta maison. Tes photos, tes messages et ta position restent chez toi.`, ms: 7600 }
   if (invite) return court ? [deux, echange] : [deux, echange, agenda]
   if (court) return [deux, { ...espace, titre: 'Un lien suffit', texte: `${lui} répond sans installer Nidoo, une fois son accès validé. Tes photos, tes messages et ta position restent privés.` }, echange]
   return [deux, espace, { k: 'page', titre: 'Un lien suffit', texte: `${lui} peut répondre sans installer Nidoo. Tu valides son accès avant que le planning s’affiche.`, ms: 6800 }, echange, agenda]

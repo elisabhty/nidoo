@@ -1,15 +1,11 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Plus } from 'lucide-react'
 import { CATALOGUE, chercherArticles, coinsDuRayon, comprendre, iconeDuRayon, RAYONS, type Rayon } from '../lib/courses'
+import { COULEUR_RAYON } from '../lib/coursesCouleurs'
 import { select, tap } from '../lib/haptic'
 import { IconeArticle } from './iconeArticle'
 import { SearchField, Sheet } from './ui'
 
-/** Une couleur pastel par rayon (Elisa, 30 nov.) : vert les fruits et légumes, bleu le frais, pêche la boulangerie… */
-export const COULEUR_RAYON: Record<string, string> = {
-  fruits: '#E2F2DF', boulangerie: '#FCE7D9', boucherie: '#FBE3E4', cremerie: '#E1EDFB', traiteur: '#E6F3EC', epicerie: '#F4ECDD',
-  sucre: '#FFF0D2', boissons: '#DDF2F4', bebe: '#FCE8F1', hygiene: '#EEE6FA', maison: '#E9E8F7', animaux: '#F3EAE2', surgeles: '#E3ECFA', autres: '#EFEDF5',
-}
 
 /** L'image d'une icône de courses, par le nom de son fichier. */
 const Image = ({ icone, taille }: { icone: string; taille: number }) => (

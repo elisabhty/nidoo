@@ -9,6 +9,26 @@ export const POLICES = [
   { fichier: 'Jakarta_700.ttf', famille: 'Texte', style: 'bold' },
 ] as const
 
+/** Ce que les polices du PDF savent écrire ; le reste garde sa lettre de base (« Phở » s'écrit « Pho ») ou s'en va
+ *  (un emoji dans le nom d'une recette ajoutée). Les apostrophes deviennent les vraies. */
+const ECRIT = /[\u0020-\u007E\u00A0-\u00FF\u0131\u0152\u0153\u2013\u2014\u2018-\u201D\u2022\u2026\u20AC]/
+export const propre = (t: string) =>
+  [...t.normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
+    .map((c) => (ECRIT.test(c) ? c : [...c.normalize('NFD')].filter((x) => ECRIT.test(x)).join('')))
+    .join('')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+/** Une image de l'appli, prête à dessiner (rien au bout de 4 secondes : le PDF se fait sans elle). */
+export const chargerImage = (src: string) =>
+  new Promise<HTMLImageElement | null>((fin) => {
+    const i = new Image()
+    const t = window.setTimeout(() => fin(null), 4000)
+    i.crossOrigin = 'anonymous'
+    i.onload = () => (window.clearTimeout(t), fin(i))
+    i.onerror = () => (window.clearTimeout(t), fin(null))
+    i.src = src
+  })
+
 let pret: Promise<{ jsPDF: typeof JsPDF; polices: string[] }> | null = null
 function base64(buf: ArrayBuffer): string {
   const octets = new Uint8Array(buf)

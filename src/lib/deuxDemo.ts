@@ -7,7 +7,7 @@ import type { Acces, ActionDeux, ApercuDeux, AppareilLien, Demande, Deux, FicheE
 type App = AppareilLien & { cle: string; family?: string; parent?: string; enfants?: Record<string, string | null> }
 type Enfant = { id: string; cree: string; a: string; b: string | null; fiche: FicheEnfant; rythme: Rythme | null; vacances: Vacance[]; agenda_a: string; agenda_b: string; demandes: Demande[] }
 /** Deux parents, leur lien, et tous les enfants qu'ils ont ensemble. */
-type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[]; acces?: Acces[] }
+type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; /** chacun, dans sa maison : montré à tous ? */ a_montre?: boolean; b_montre?: boolean; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[]; acces?: Acces[] }
 const CLE = 'nidoo.demo.deux'
 const lire = (): Lien[] => { try { const l = JSON.parse(localStorage.getItem(CLE) ?? '[]') as Lien[]; return Array.isArray(l) ? l.filter((x) => Array.isArray(x.enfants)) : [] } catch { return [] } }
 const ecrire = (l: Lien[]) => localStorage.setItem(CLE, JSON.stringify(l.filter((x) => x.enfants.length)))
@@ -18,7 +18,7 @@ const dans7 = () => new Date(Date.now() + 7 * 864e5).toISOString()
 const jet = (m: string): never => { throw new Error(m) }
 
 const etat = (l: Lien, e: Enfant, cote: Cote, decide = true): Deux => ({
-  id: e.id, lien: l.id, cote, decide, cree: e.cree, enfant: cote === 'a' ? e.a : e.b, moi: cote === 'a' ? l.a_nom : l.b_nom, autre: cote === 'a' ? l.b_nom : l.a_nom,
+  id: e.id, lien: l.id, cote, decide, partage: (cote === 'a' ? l.a_montre : l.b_montre) ? 'maison' : 'prive', cree: e.cree, enfant: cote === 'a' ? e.a : e.b, moi: cote === 'a' ? l.a_nom : l.b_nom, autre: cote === 'a' ? l.b_nom : l.a_nom,
   fiche: e.fiche, rythme: e.rythme, vacances: e.vacances,
   echanges: e.demandes.filter((d) => d.genre === 'echange' && d.etat === 'oui').sort((x, y) => (x.repondu_at ?? '').localeCompare(y.repondu_at ?? '')).map((d) => d.contenu as Echange),
   relie: !!l.b_family || l.appareils.some((a) => a.etat === 'oui'), demandes: decide ? [...e.demandes].reverse() : [], agenda: !decide ? null : cote === 'a' ? e.agenda_a : e.agenda_b,
@@ -47,7 +47,7 @@ export const demoListe = (family: string, fiche: (enfant: string) => FicheEnfant
   const tous = lire()
   for (const l of tous) for (const e of l.enfants) { const f = l.a_family === family ? fiche(e.a) : l.b_family === family && e.b ? fiche(e.b) : null; if (f) e.fiche = f }
   if (tous.length) ecrire(tous)
-  return tous.flatMap((l) => (l.a_family === family || l.b_family === family ? l.enfants.filter((e) => l.a_family === family || e.b).map((e) => { const a = l.a_family === family, parent = a ? l.a_parent : l.b_parent; return etat(l, e, a ? 'a' : 'b', !parent || !moi || parent === moi) }) : []))
+  return tous.flatMap((l) => (l.a_family === family || l.b_family === family ? l.enfants.filter((e) => l.a_family === family || e.b).map((e) => { const a = l.a_family === family, parent = a ? l.a_parent : l.b_parent; return etat(l, e, a ? 'a' : 'b', !parent || !moi || parent === moi) }).map((x) => (x.decide || x.partage === 'maison' ? x : ({ enfant: x.enfant, decide: false, partage: 'prive' } as Deux))) : []))
 }
 export function demoRelier(family: string, enfant: string, fiche: FicheEnfant, moi: string, autre: string, lien: string | undefined, ajouter: (family: string, f: FicheEnfant) => string, parent?: string): string {
   const tous = lire()
@@ -66,6 +66,7 @@ export function demoAgir(enfant: string, family: string, action: ActionDeux, x: 
   if (action === 'proposer') proposer(e, c, x.genre as Demande['genre'], x.contenu)
   else if (action === 'repondre') repondre(e, c, x.demande as string, !!x.oui)
   else if (action === 'vu') voir(e, c)
+  else if (action === 'montrer') { if (c === 'a') l.a_montre = !!x.oui; else l.b_montre = !!x.oui }
   else if (action === 'vacances') e.vacances = x.vacances as Vacance[]
   else if (action === 'couper') l.enfants = l.enfants.filter((y) => y !== e)
   else if (c !== 'a') jet('PAS_AUTORISE')

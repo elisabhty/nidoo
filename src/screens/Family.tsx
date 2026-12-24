@@ -156,7 +156,8 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   // un enfant qui a une autre maison (Elisa, 24 déc.) : seulement si la base sait relier
   const deux = useDeux()
   const [deuxId, setDeux] = useState<string | null>(null)
-  const relierPossible = (m: Member) => deux.possible && !estGrand(m)
+  // (un autre parent de la maison garde le planning de cet enfant pour lui : rien ne s'affiche)
+  const relierPossible = (m: Member) => deux.possible && !estGrand(m) && !deux.caches.includes(m.id)
   const [recherche, setRecherche] = useState('')
   const proche = members.find((m) => m.id === procheId)
   // le titre suit les demandes (« On accueille Ely ? », « Qui rejoint la maison ? ») ; la dernière acceptée ou refusée,

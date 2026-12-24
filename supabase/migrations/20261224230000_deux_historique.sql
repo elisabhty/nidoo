@@ -1,10 +1,13 @@
--- « Deux maisons » : l'historique à télécharger (Elisa, 24 déc. au soir).
+-- « Deux maisons » : l'historique à télécharger, et le planning privé (Elisa, 24 déc. au soir).
+--   • privé par défaut : dans une maison, le parent uniquement reçoit le planning ; les autres, seulement s'il l'a montré
+--     (`a_partage`, `b_partage` : chacun décide pour la sienne) ;
 --   • une demande retirée avant que l'autre parent l'ait vue n'y figure pas ; vue, elle y reste (`vu_at`) ;
 --   • tout l'historique d'un enfant, depuis le début, pour les deux parents (l'écran n'en lit que les 60 dernières demandes) ;
 --   • l'accès donné, retiré ou renouvelé y est aussi ;
 --   • les notifications : « propose un changement », et le code à demander.
 -- Rien n'est effacé, aucune demande n'est modifiée ; les fonctions gardent les mêmes droits.
 alter table public.deux_maisons_demandes add column if not exists vu_at timestamptz;
+alter table public.deux_parents add column if not exists a_partage boolean not null default false, add column if not exists b_partage boolean not null default false;
 create table if not exists public.deux_maisons_acces (
   id uuid primary key default gen_random_uuid(),
   lien uuid not null references public.deux_parents(id) on delete cascade,
@@ -37,6 +40,7 @@ create or replace function private.deux_etat(l public.deux_parents, e public.deu
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'id', e.id, 'lien', l.id, 'cote', p_cote, 'decide', p_decide, 'cree', e.created_at,
+    'partage', case when case p_cote when 'a' then l.a_partage else l.b_partage end then 'maison' else 'prive' end,
     'enfant', case p_cote when 'a' then e.a_enfant else e.b_enfant end,
     'moi', case p_cote when 'a' then l.a_nom else l.b_nom end,
     'autre', case p_cote when 'a' then l.b_nom else l.a_nom end,
@@ -49,6 +53,20 @@ language sql stable security definer set search_path = '' as $$
     || case when p_decide and p_cote = 'a' then jsonb_build_object('jeton', l.jeton, 'jeton_fin', l.jeton_fin, 'maison', e.b_enfant is not null,
       'appareils', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'etat', x.etat, 'cree', x.created_at, 'vu', x.vu_at, 'nidoo', x.family is not null,
         'code', case when x.etat = 'attend' then (select 100 + sum(ascii(substr(x.cle || l.jeton, i, 1))::bigint * i * i) % 900 from generate_series(1, char_length(x.cle || l.jeton)) i)::text end) order by x.created_at desc) from public.deux_maisons_appareils x where x.lien = l.id), '[]')) else '{}' end
+$$;
+
+/** Les enfants reliés de ma maison. Je suis leur parent, ou il a montré le planning : tout ; sinon, seulement de quoi ne pas
+ *  proposer de le relier une deuxième fois (ni dates, ni prénom de l'autre parent). */
+create or replace function public.mes_deux_maisons(p_family uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_member(p_family) then raise exception 'PAS_MEMBRE'; end if;
+  return coalesce((select jsonb_agg(case when c.moi or c.montre then private.deux_etat(l, e, c.cote, c.moi)
+      else jsonb_build_object('enfant', case c.cote when 'a' then e.a_enfant else e.b_enfant end, 'decide', false, 'partage', 'prive') end order by e.created_at)
+    from public.deux_parents l join public.deux_maisons e on e.lien = l.id
+    cross join lateral (select case when l.a_family = p_family then 'a' else 'b' end as cote, case when l.a_family = p_family then l.a_partage else l.b_partage end as montre,
+      coalesce(private.deux_cote(l) = case when l.a_family = p_family then 'a' else 'b' end, false) as moi) c
+    where l.a_family = p_family or (l.b_family = p_family and e.b_enfant is not null)), '[]');
+end;
 $$;
 
 create or replace function private.deux_proposer(p_enfant uuid, p_cote text, p_genre text, p_contenu jsonb) returns void
@@ -93,6 +111,10 @@ begin
   if p_action = 'proposer' then perform private.deux_proposer(p_enfant, c, p_x ->> 'genre', p_x -> 'contenu');
   elsif p_action = 'repondre' then perform private.deux_repondre(p_enfant, c, (p_x ->> 'demande')::uuid, (p_x ->> 'oui')::boolean);
   elsif p_action = 'vu' then perform private.deux_vu(p_enfant, c);
+  elsif p_action = 'montrer' then
+    -- à toute ma maison, ou à moi uniquement ; la maison de l'autre parent n'est pas concernée
+    if jsonb_typeof(p_x -> 'oui') is distinct from 'boolean' then raise exception 'CONTENU'; end if;
+    update public.deux_parents set a_partage = case c when 'a' then (p_x ->> 'oui')::boolean else a_partage end, b_partage = case c when 'b' then (p_x ->> 'oui')::boolean else b_partage end where id = l.id;
   elsif p_action = 'vacances' then
     if jsonb_typeof(p_x -> 'vacances') <> 'array' or jsonb_array_length(p_x -> 'vacances') > 40 or pg_column_size(p_x) > 8000
       or exists (select 1 from jsonb_array_elements(p_x -> 'vacances') v where not (private.deux_jour(v ->> 'debut') and private.deux_jour(v ->> 'fin') and v ->> 'fin' > v ->> 'debut' and char_length(coalesce(v ->> 'nom', '')) <= 80)) then raise exception 'CONTENU'; end if;
@@ -124,7 +146,7 @@ begin
           end if;
           update public.deux_maisons set b_enfant = v_b where id = f.id;
         end loop;
-        update public.deux_parents set b_family = x.family, b_parent = x.parent where id = l.id;
+        update public.deux_parents set b_family = x.family, b_parent = x.parent, b_partage = false where id = l.id;
         perform private.deux_prevenir(p_enfant, 'b', 'relie');
       end if;
       if x.etat <> 'oui' then insert into public.deux_maisons_acces(lien, quoi) values (l.id, 'autorise'); end if;

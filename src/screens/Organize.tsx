@@ -8,8 +8,9 @@ import { peutModifierEvenement } from '../lib/droits'
 import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { LayoutGrid, Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
+import { LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { partagerFichier } from '../lib/pdfPartage'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
@@ -285,7 +286,7 @@ const dansNJours = (n: number) => { const d = new Date(); d.setDate(d.getDate() 
 function DeuxAVenir({ liste, onOpen }: { liste: Changement[]; onOpen: (enfant: string) => void }) {
   return (
     <section aria-label="Deux maisons" className="pb-3.5">
-      <h2 className="entete">Deux maisons</h2>
+      <h2 className="entete flex items-center gap-1.5">Deux maisons{liste[0]?.prive && <span className="flex items-center gap-1 font-semibold"><Lock size={12} strokeWidth={2.8} aria-hidden="true" />Toi uniquement</span>}</h2>
       <div className="groupe mx-4 shadow-carte">
         {liste.map((c, i) => {
           const q = quandChange(c.jour, todayKey())
@@ -1033,6 +1034,16 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     return () => cancelAnimationFrame(frame)
   }, [actif, cibleVisible, raccourci])
 
+  const [pdf, setPdf] = useState(false)
+  const exporterCourses = async () => {
+    tap()
+    setPdf(true)
+    try {
+      const { pdfCourses } = await import('../lib/coursesPdf')
+      await partagerFichier(await pdfCourses(todo.map((i) => i.title), { famille: family.name }))
+    } catch { toast('Le PDF n’a pas pu être préparé. Vérifie ta connexion et réessaie.', 'err') }
+    finally { setPdf(false) }
+  }
   // courses : les idées, et la liste rangée par rayon
   const nomsListe = todo.map((i) => lireArticle(i.title).nom)
   const idees = tache ? [] : souvent(family.id, nomsListe, done.map((i) => lireArticle(i.title).nom), 10)
@@ -2185,8 +2196,14 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             </div>
             <div className="flex min-h-11 items-center justify-between gap-3">
               <p className={`min-w-0 flex-1 truncate text-note font-semibold text-brume transition-opacity ${rien ? 'opacity-0' : ''}`} role="status">
-                {!todo.length ? 'Tout est dans le panier · 100 %' : done.length ? <><Nombre n={done.length} /> article{done.length > 1 ? 's' : ''} sur {total} · {pct} %</> : `${total} article${total > 1 ? 's' : ''} à acheter`}
+                {!todo.length ? 'Tout est dans le panier · 100 %' : done.length ? <><Nombre n={done.length} /> article{done.length > 1 ? 's' : ''} sur {total}<span className="max-[359px]:hidden"> · {pct} %</span></> : <>{total} article{total > 1 ? 's' : ''}<span className="max-[359px]:hidden"> à acheter</span></>}
               </p>
+              {/* la liste en PDF, à imprimer ou à envoyer (Elisa, 24 déc.) */}
+              {todo.length > 0 && !editing && !rien && (
+                <button type="button" disabled={pdf} onClick={() => void exporterCourses()} aria-label="Exporter la liste en PDF" className="presse cible flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce disabled:opacity-60">
+                  <FileDown size={15} strokeWidth={2.6} aria-hidden="true" /> PDF
+                </button>
+              )}
               <button
                 onClick={() => {
                   // rien dans la liste à modifier : on le dit (Elisa, 21 novembre)

@@ -12,8 +12,11 @@ export type Deux = {
   lien: string
   /** de quel côté on regarde */
   cote: Cote
-  /** ce parent-là décide (les autres de la maison voient seulement où il dort) */
+  /** ce parent-là décide ; il est aussi le seul à voir ce planning, tant qu'il ne le montre pas à sa maison */
   decide: boolean
+  /** dans la maison d'où l'on regarde : le parent uniquement (par défaut), ou toute la maison (absent : la base ne le sait
+   *  pas encore, le planning reste privé) */
+  partage?: 'prive' | 'maison'
   cree: string
   /** l'enfant, dans la maison d'où l'on regarde */
   enfant: string | null
@@ -41,11 +44,15 @@ export type Acces = { quoi: 'autorise' | 'retire' | 'lien'; quand: string }
 export type Historique = { demandes: Demande[]; acces: Acces[] }
 export type EnfantDuLien = FicheEnfant & { id: string }
 export type ApercuDeux = { enfants: EnfantDuLien[]; de: string; moi: string; ma_maison: boolean; deja: boolean }
-export type ActionDeux = 'proposer' | 'repondre' | 'vacances' | 'couper' | 'changer' | 'fermer' | 'confirmer' | 'vu'
+export type ActionDeux = 'proposer' | 'repondre' | 'vacances' | 'couper' | 'changer' | 'fermer' | 'confirmer' | 'vu' | 'montrer'
 /** Ce que voit la page du lien : fermé, pas encore ouvert par cet appareil, en attente, refusé, ou tout. */
 type Court = { enfants: EnfantDuLien[]; autre: string; moi: string }
 export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau' } & Court) | ({ etat: 'attend' } & Court) | ({ etat: 'non' } & Court) | { etat: 'oui'; autre: string; moi: string; enfants: Deux[]; historique?: Historique }
 
+/** Le planning de garde est privé (Elisa, 24 déc. : « personne d'autre ne le voit… à part si on le rend public ») : ni Papy, ni
+ *  ceux qui arriveront dans la maison ne voient qu'il existe, sauf si le parent l'a montré à toute la maison. */
+export const pourMesYeux = (l: Deux[]) => l.filter((x) => x.decide || x.partage === 'maison')
+export const estPrive = (x: Pick<Deux, 'partage'>) => x.partage !== 'maison'
 export const gardeDe = (x: Pick<Deux, 'rythme' | 'vacances' | 'echanges'>): Garde | null => (x.rythme ? { rythme: x.rythme, vacances: x.vacances, echanges: x.echanges } : null)
 export const enAttente = <G extends Demande['genre']>(x: Pick<Deux, 'demandes'>, genre: G) => x.demandes.find((d) => d.genre === genre && d.etat === 'attend') as Extract<Demande, { genre: G }> | undefined
 /** Ce qui m'attend : quelqu'un a ouvert le lien, une proposition de l'autre. */
