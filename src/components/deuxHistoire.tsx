@@ -1,10 +1,11 @@
-// « Comment ça marche » : l'histoire animée des deux maisons (Elisa, 24 déc. : « mets des explications animées »). Une idée
+// « Comment ça fonctionne » : l'histoire animée des deux maisons (Elisa, 24 déc. : « mets des explications animées »). Une idée
 // par scène, qui se raconte toute seule ; toucher à droite avance, à gauche recule, garder le doigt la met en pause. Sans
 // animation (réglage de l'iPhone), les mêmes images, et « Suivant ». L'appli et la page du lien montrent la même.
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, Link2, Lock, RefreshCw } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { persoDe, type FicheEnfant } from '../lib/deuxMaisons'
+import { sujet } from '../lib/deuxMots'
 import { select } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { Character } from './Character'
@@ -25,14 +26,15 @@ type Scene = { k: 'deux' | 'lien' | 'page' | 'echange' | 'agenda'; titre: string
 
 const scenesDe = ({ enfant, autre, invite }: PourHistoire): Scene[] => {
   const p = enfant.prenom
-  const deux: Scene = { k: 'deux', titre: `${p} a deux maisons`, texte: `Une couleur pour chacune : on voit tout de suite où ${p} dort, et dans combien de dodos ça change.`, ms: 6200 }
-  const echange: Scene = { k: 'echange', titre: 'Une nuit à échanger ?', texte: `Tu proposes, ${autre} répond. Rien ne change tant que vous n’êtes pas d’accord tous les deux.`, ms: 5600 }
-  const agenda: Scene = { k: 'agenda', titre: 'Et dans ton agenda', texte: 'Les passages s’y écrivent tout seuls. Le jour même, regarde plutôt ici : un agenda peut avoir du retard.', ms: 6200 }
+  // les textes d'Elisa (24 déc.)
+  const deux: Scene = { k: 'deux', titre: 'Deux maisons, un même planning', texte: `Retrouve en un coup d’œil où ${p} passe la nuit et quand ${sujet(enfant)} change de maison. Une couleur pour chaque maison, pour te repérer facilement.`, ms: 6800 }
+  const echange: Scene = { k: 'echange', titre: 'Un changement de programme ?', texte: 'Propose un échange de nuits en quelques clics. Le planning se met à jour uniquement lorsque vous êtes tous les deux d’accord.', ms: 6200 }
+  const agenda: Scene = { k: 'agenda', titre: 'Tout se synchronise avec ton agenda', texte: `Les arrivées et les départs ${elideDe(p)} s’ajoutent automatiquement à ton calendrier Apple ou Google. Pour les changements de dernière minute, pense à consulter ${invite ? 'cette page' : 'Nidoo'}.`, ms: 7600 }
   if (invite) return [deux, echange, agenda]
   return [
     deux,
-    { k: 'lien', titre: 'Tu envoies son lien', texte: `Il relie ${p}, pas ta maison. ${autre} ne voit ni tes photos, ni tes messages, ni ta position.`, ms: 5400 },
-    { k: 'page', titre: `${autre} n’a pas Nidoo ?`, texte: `Son lien ouvre une page, rien à installer. Et avec Nidoo, ${p} arrive aussi dans sa maison.`, ms: 6000 },
+    { k: 'lien', titre: 'Chacun garde son intimité', texte: `Partage le planning ${elideDe(p)} avec ${autre} en toute simplicité. Tes photos, tes messages et ta localisation restent privés.`, ms: 6400 },
+    { k: 'page', titre: 'Même sans Nidoo', texte: `${autre} peut consulter le planning et répondre à tes propositions depuis un simple lien, sans installer l’application ni créer de compte.`, ms: 6800 },
     echange, agenda,
   ]
 }
@@ -44,11 +46,11 @@ function Dessin({ s, o }: { s: Scene['k']; o: PourHistoire }) {
   const sol = <svg className="dh-sol" viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true"><path d="M4 6 C60 44 200 44 256 6" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeDasharray=".1 13" vectorEffect="non-scaling-stroke" /></svg>
   const ciel = <><span className="dh-nuage" style={{ left: '12%', top: '14%' }} /><span className="dh-nuage" style={{ right: '13%', top: '27%', scale: '.72' }} /></>
   const maisons = <><img className="dh-m1" src={`./art/${m1}.webp`} alt="" /><img className="dh-m2" src={`./art/${m2}.webp`} alt="" /></>
-  if (s === 'deux') return <>{ciel}<span className="dh-nuit" />{sol}{maisons}<span className="dh-lunes"><span>{[0, 1, 2].map((i) => <img key={i} src="./art/stickers/lune.webp" alt="" style={{ ['--i' as string]: i }} />)}</span><b>3 dodos</b></span><span className="dh-lui"><span className="block">{Lui}</span></span></>
+  if (s === 'deux') return <>{ciel}<span className="dh-nuit" />{sol}{maisons}<span className="dh-lunes"><span>{[0, 1, 2].map((i) => <img key={i} src="./art/stickers/lune.webp" alt="" style={{ ['--i' as string]: i }} />)}</span><b>Encore 3 nuits</b></span><span className="dh-lui"><span className="block">{Lui}</span></span></>
   if (s === 'lien') return <>{ciel}{sol}{maisons}<span className="dh-lui"><span className="block">{Lui}</span></span><span className="dh-lien"><Link2 size={26} strokeWidth={2.6} /></span><span className="dh-cadenas"><Lock size={20} strokeWidth={2.8} /></span></>
   if (s === 'page') return (
     <>
-      <span className="dh-tel"><span className="mx-auto block w-fit"><Tete m={o.enfant} size={46} /></span><b>{o.enfant.prenom} arrive vendredi</b><u style={{ width: '74%' }} /><u style={{ width: '56%' }} /><span className="dh-oui"><span>D’accord</span><span><Check size={16} strokeWidth={3.4} />C’est noté</span></span><i className="dh-mini">{[...'bbbbaaaaaabbbb'].map((c, i) => <i key={i} data-c={c === 'a' ? 'ici' : 'la'} style={{ ['--i' as string]: i }} />)}</i></span>
+      <span className="dh-tel"><span className="mx-auto block w-fit"><Tete m={o.enfant} size={46} /></span><b>{o.enfant.prenom} arrive vendredi</b><u style={{ width: '74%' }} /><u style={{ width: '56%' }} /><span className="dh-oui"><span>Accepter</span><span><Check size={16} strokeWidth={3.4} />Accepté</span></span><i className="dh-mini">{[...'bbbbaaaaaabbbb'].map((c, i) => <i key={i} data-c={c === 'a' ? 'ici' : 'la'} style={{ ['--i' as string]: i }} />)}</i></span>
       <span className="dh-doigt" />
       <img className="dh-arrive" src={`./art/${m2}.webp`} alt="" style={{ right: '3%', bottom: '21%', width: 'min(27cqw, 40cqh)' }} />
       <span className="dh-arrive" style={{ right: '5%', bottom: '9%', width: 'min(13cqw, 19cqh)' }}>{Lui}</span>
@@ -59,7 +61,7 @@ function Dessin({ s, o }: { s: Scene['k']; o: PourHistoire }) {
     const lui = o.lui ?? persoDe(o.autre)
     return (
       <span className="dh-pile">
-        <span className="dh-pastille"><ArrowLeftRight size={16} strokeWidth={2.6} />Une nuit contre une nuit</span>
+        <span className="dh-pastille"><ArrowLeftRight size={16} strokeWidth={2.6} />Une nuit chacun</span>
         <span className="dh-semaine">{[...'LMMJVSD'].map((l, i) => <span key={i}><i data-c={i < 4 ? 'ici' : 'la'} data-x={i === 1 ? '4' : i === 5 ? '-4' : undefined} /><b>{l}</b></span>)}</span>
         <span className="flex gap-7">{[o.moi, lui].map((m, i) => <span key={i} className="dh-tete"><TeteDe m={m} maison={o.maisons[i]} size={66} ring /><em style={{ ['--i' as string]: i }}><Check size={16} strokeWidth={3.6} /></em></span>)}</span>
       </span>
@@ -67,8 +69,8 @@ function Dessin({ s, o }: { s: Scene['k']; o: PourHistoire }) {
   }
   return (
     <span className="dh-pile">
-      <span className="flex justify-center gap-2">{['iPhone', 'Google Agenda'].map((x, i) => <span key={x} className="dh-pastille dh-choix" style={{ ['--i' as string]: i }}>{x}</span>)}</span>
-      <span className="dh-agenda"><header><span>{o.invite ? 'Mon agenda' : 'Ton agenda'}</span><RefreshCw size={17} strokeWidth={2.6} color="#5fb585" /></header>
+      <span className="dh-agendas flex justify-center gap-2">{['Apple', 'Google'].map((x, i) => <span key={x} className="dh-pastille dh-choix" style={{ ['--i' as string]: i }}>{x}</span>)}</span>
+      <span className="dh-agenda"><header><span>{o.invite ? 'Mon calendrier' : 'Ton calendrier'}</span><RefreshCw size={17} strokeWidth={2.6} color="#5fb585" /></header>
         {([['ici', `${o.enfant.prenom} arrive · ven. 18 h`], ['la', `${o.enfant.prenom} part · ven. 18 h`], ['ici', `${o.enfant.prenom} arrive · sam. 10 h`]] as const).map(([c, t], i) => <p key={i} data-c={c} style={{ ['--i' as string]: i }}>{t}</p>)}</span>
     </span>
   )
@@ -113,4 +115,3 @@ export function Histoire({ pour, fin, onFin, onPasser }: { pour: PourHistoire; f
     </div>
   )
 }
-export const titreHistoire = (prenom: string) => `Les deux maisons ${elideDe(prenom)}`

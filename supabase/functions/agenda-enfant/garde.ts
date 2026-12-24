@@ -219,7 +219,7 @@ export function jourDuPassage(r: Pick<Rythme, 'cycle'>): number | null {
   const c = [...Array(14).keys()].filter((i) => r.cycle[i] !== r.cycle[(i + 13) % 14]).map((i) => i % 7)
   return c.length === 2 && c[0] === c[1] ? c[0] : null
 }
-export const NOMS_MODELES: Record<Modele, string> = { semaine: 'Une semaine sur deux', '223': '2-2-3', '2255': '2-2-5-5', weekend: 'Un week-end sur deux', perso: 'Sur mesure' }
+export const NOMS_MODELES: Record<Modele, string> = { semaine: 'Une semaine sur deux', '223': 'Rythme 2-2-3', '2255': 'Rythme 2-2-5-5', weekend: 'Un week-end sur deux', perso: 'Planning personnalisé' }
 export const direRythme = (r: Rythme) => (r.modele === 'weekend' && /^(abaabba|babbaab)/.test(r.cycle) ? 'Un week-end sur deux, et le mardi soir' : NOMS_MODELES[r.modele])
 export const direHeure = (h: string) => `${+h.slice(0, 2)} h${h.slice(3) === '00' ? '' : ` ${h.slice(3)}`}`
 export function direPassages(r: Rythme): string {

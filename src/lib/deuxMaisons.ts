@@ -98,8 +98,8 @@ export function direErreur(e: unknown): string {
   const m = e instanceof Error ? e.message : ''
   if (/DEJA/.test(m)) return 'Il y a déjà eu une réponse. On remet la page à jour.'
   if (/TROP/.test(m)) return 'Trop de demandes aujourd’hui. Réessaie demain.'
-  if (/LIEN/.test(m)) return 'Ce lien ne marche plus. Demande-lui de t’en envoyer un nouveau.'
-  if (/MEME_MAISON/.test(m)) return 'Ce lien vient de ta propre maison : il est fait pour l’autre parent.'
-  if (/PAS_AUTORISE|PAS_MEMBRE/.test(m)) return 'Seul le parent qui a relié la maison peut faire ça.'
+  if (/LIEN/.test(m)) return 'Cette invitation n’est plus valable. Demande qu’on t’en envoie une nouvelle.'
+  if (/MEME_MAISON/.test(m)) return 'Cette invitation vient de ta propre maison : elle est destinée à l’autre parent.'
+  if (/PAS_AUTORISE|PAS_MEMBRE/.test(m)) return 'Seul le parent qui a envoyé l’invitation peut faire ça.'
   return 'Ça n’a pas marché. Vérifie ta connexion et réessaie.'
 }

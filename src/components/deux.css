@@ -6,9 +6,10 @@
 .deux-carte { display:block; width:100%; border-radius:24px; background:#fff; padding:13px 14px 14px; text-align:left; box-shadow:var(--shadow-carte) }
 .deux-chemin { display:flex; align-items:center; gap:10px; margin-top:12px; border-radius:18px; padding:7px 12px; background:linear-gradient(90deg,var(--de) 0%,var(--de) 50%,var(--vers) 100%) }
 .deux-chemin > img { flex:none; width:44px; height:44px; object-fit:contain }
-.deux-dodos { display:flex; flex:1; min-width:0; align-items:center; justify-content:center; gap:clamp(5px,2.2vw,10px) }
-.deux-lune { display:grid; place-items:center; flex:none; width:26px; height:26px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(60,40,140,.16) }
-.deux-dodos b { font:800 14.5px/1.15 var(--font-rond); color:#33254f; white-space:nowrap }
+.deux-nuits { display:flex; flex:1; min-width:0; align-items:center; justify-content:center; gap:8px }
+.deux-lune { display:grid; place-items:center; flex:none; width:28px; height:28px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(60,40,140,.16) }
+.deux-nuits b { font:800 14.5px/1.18 var(--font-rond); color:#33254f; text-wrap:balance }
+.deux-avant { display:grid; grid-template-columns:78px 1fr 1fr; align-items:center; gap:8px }
 
 /* ——— Le mois ——— */
 .dm-jours { display:grid; grid-template-columns:repeat(7,1fr); row-gap:9px }
@@ -55,7 +56,7 @@ button.dm-j:active b { transform:scale(.9) }
 .dh[data-pause] .dh-barres i, .dh[data-pause] .dh-scene * { animation-play-state:paused !important }
 .dh-scene { position:relative; flex:1 1 300px; min-height:150px; max-height:430px; container-type:size; margin-top:14px; overflow:hidden; border-radius:28px; background:linear-gradient(#cfe5fb,#eef4fb 60%,#cfe9d4 60.4%,#b4dcbb); isolation:isolate }
 .dh-scene > * { position:absolute }
-.dh-texte { flex:none; min-height:150px; padding:20px 10px 0; text-align:center }
+.dh-texte { flex:none; min-height:204px; padding:20px 10px 0; text-align:center }
 .dh-texte h2 { font:800 25px/1.15 var(--font-rond); letter-spacing:-.4px; text-wrap:balance }
 .dh-texte p { margin:9px auto 0; max-width:330px; font-size:16.5px; line-height:1.42; color:var(--color-brume); text-wrap:pretty }
 .dh-m1 { left:4%; bottom:24%; width:min(33cqw,45cqh); height:min(37cqw,50cqh); object-fit:contain; object-position:50% 100% } .dh-m2 { right:4%; bottom:24%; width:min(36cqw,49cqh) }
@@ -141,3 +142,7 @@ button.dm-j:active b { transform:scale(.9) }
 .deux-ligne + .deux-ligne { border-top:1px solid var(--color-trait) }
 .deux-depli { display:grid; grid-template-rows:0fr; transition:grid-template-rows .36s var(--ease-ressort) } .deux-depli > div { overflow:hidden; min-height:0 } .deux-depli[data-ouvert] { grid-template-rows:1fr }
 @media (prefers-reduced-motion:reduce) { .deux-depli { transition:none } }
+/* le petit iPhone : la même place pour chaque scène, rien de coupé */
+@media (max-height:700px) { .dh-scene { margin-top:10px } .dh-texte { min-height:180px; padding:13px 2px 0 } .dh-texte h2 { font-size:22px } .dh-texte p { margin-top:6px; font-size:15.5px; line-height:1.36 } }
+@container (max-height:205px) { .dh-agendas, .dh-tel u { display:none !important } }
+@media (max-width:359px) { .deux-lune { display:none } }

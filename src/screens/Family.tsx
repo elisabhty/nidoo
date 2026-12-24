@@ -465,7 +465,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           </Btn>
           {!proche.user_id && (
             <div className="groupe mt-3">
-              {relierPossible(proche) && <Row label={deux.liste.some((x) => x.enfant === proche.id) ? 'Ses deux maisons' : 'Relier son autre maison'} hint={deux.liste.some((x) => x.enfant === proche.id) ? undefined : 'Papa ou Maman habite ailleurs'} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
+              {relierPossible(proche) && <Row label="Ses deux maisons" hint={`Organiser le quotidien ${elideDe(proche.display_name)} entre ses deux maisons`} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
               <Row label="Donner son humeur du jour" onClick={() => (setProcheId(null), setHumeurDe(proche))} />
               <Row label="Modifier son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last={!(admin || proche.managed_by === me.id)} />
               {(admin || proche.managed_by === me.id) && <Row label="Retirer de la maison" danger last onClick={() => void retirerPetit(proche)} />}
