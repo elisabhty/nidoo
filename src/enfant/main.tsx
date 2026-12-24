@@ -5,10 +5,12 @@ import { createRoot } from 'react-dom/client'
 import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, History, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
 import '../index.css'
 import './enfant.css'
-import { Bascule, Bouton, Carte, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
+import { Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, Repondre, Traces, useMinute, useVacances } from '../components/deuxEcrans'
 import { Histoire } from '../components/deuxHistoire'
+import { codeAcces } from '../lib/codeAcces'
 import { appelerPage, aRepondre, direErreur, enAttente, enReponseA, gardeDe, jetonDuLien, nomsDe, persoDe, type Deux, type VuePage } from '../lib/deuxMaisons'
+import { messageCode } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { direHeure, direRythme, jourDe } from '../lib/garde'
 import { partagerTexte } from '../lib/share'
@@ -82,12 +84,15 @@ function Lien({ jeton }: { jeton: string }) {
     </Cadre>
   )
   if (!vuHistoire) return <Cadre><main className="pe-histoire"><Histoire pour={{ enfant: premier, autre: a, moi: persoDe(vue.moi), lui: persoDe(a), invite: true, maisons: MAISONS, court: true }} fin="Continuer" onFin={finHistoire} onPasser={finHistoire} /></main></Cadre>
+  const code = codeAcces(cleAppareil, jeton)
   if (vue.etat === 'attend') return (
     <Cadre>
       <main className="pe-centre">
         <span className="pe-attend"><TeteDe m={persoDe(a)} maison={MAISONS[1]} size={88} ring /></span>
-        <h1>En attente de confirmation</h1><p>Dès que {a} autorise ton accès, le planning {elideDe(p)} s’affichera ici.</p>
-        <div className="pe-bas"><Bouton vert onClick={() => partagerTexte(`C’est bien moi qui ai ouvert ton lien pour le planning ${elideDe(p)}. Peux-tu confirmer mon accès dans Nidoo ?`)}><Share size={18} strokeWidth={2.4} />Envoyer un rappel à {a}</Bouton><Bouton genre="texte" onClick={() => setQuelquun(true)}>Ce lien ne m’est pas destiné</Bouton></div>
+        <h1>En attente de confirmation</h1>
+        <Code code={code} titre="Ton code" className="mt-4 w-full max-w-[320px]" />
+        <p>Donne-le à {a} : c’est ce qui prouve que c’est bien toi. Dès que ton accès est autorisé, le planning {elideDe(p)} s’affichera ici.</p>
+        <div className="pe-bas"><Bouton vert onClick={() => partagerTexte(messageCode(p, code, elideDe))}><Share size={18} strokeWidth={2.4} />Envoyer mon code à {a}</Bouton><Bouton genre="texte" onClick={() => setQuelquun(true)}>Ce lien ne m’est pas destiné</Bouton></div>
       </main>
     </Cadre>
   )

@@ -3,18 +3,19 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarPlus, Check, ChevronDown, ChevronRight, CircleHelp, Eye, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
 import { direDate, direRythme, jourDe, ouEnEst } from '../lib/garde'
+import { cleNidoo, codeAcces } from '../lib/codeAcces'
 import { aConfirmer, aRepondre, direErreur, enAttente, enReponseA, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type Deux } from '../lib/deuxMaisons'
 import { elideDe, elideQue } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
-import { inverse, messageInvitation, pronom } from '../lib/deuxMots'
+import { inverse, messageCode, messageInvitation, pronom } from '../lib/deuxMots'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
-import { useDeux, attendreDeux } from '../lib/useDeux'
+import { useDeux } from '../lib/useDeux'
 import type { Zone } from '../lib/cours'
-import { Bascule, Bouton, Carte, Choix, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
+import { Bascule, Bouton, Carte, Choix, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces } from './deuxEcrans'
 import { Histoire, type PourHistoire } from './deuxHistoire'
 import { confirmer, Page } from './ui'
@@ -48,8 +49,8 @@ export function direDeux(x: Deux | undefined, prenom: string): string {
 export const direSoir = (x: Deux | undefined): string | null => { const g = x && gardeDe(x); return g ? `${ouEnEst(g, new Date()).ceSoir === x.cote ? 'chez toi' : `chez ${x.autre}`} ce soir` : null }
 
 // ───── La carte de l'accueil ─────
-export function CarteDeux({ onOpen }: { onOpen: (enfant: string) => void }) {
-  const { state } = useHome(), { liste } = useDeux(), m = useMinute(liste.length > 0)
+export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => void; /** ma demande d'accès, en attente : sa page */ onAttente: (jeton: string) => void }) {
+  const { state } = useHome(), { liste, attente } = useDeux(), m = useMinute(liste.length > 0)
   const maisons = maisonsDe(state.family.house_type)
   const vues = liste.filter((x) => x.enfant && state.members.some((y) => y.id === x.enfant) && (x.decide || x.rythme))
   // des frères et sœurs qui suivent le même rythme, avec le même parent : une seule carte pour eux
@@ -59,9 +60,15 @@ export function CarteDeux({ onOpen }: { onOpen: (enfant: string) => void }) {
     const deja = groupes.find((l) => cle(l[0]) === cle(x))
     if (deja) deja.push(x); else groupes.push([x])
   }
-  if (!groupes.length) return null
+  if (!groupes.length && !attente) return null
   return (
     <div className="deux flex flex-col gap-3">
+      {attente && (
+        <button type="button" onClick={() => (tap(), onAttente(attente.jeton))} className="deux-carte presse">
+          <span className="flex items-center gap-3"><TeteDe m={persoDe(attente.de)} maison={maisons[1]} size={46} /><span className="min-w-0 flex-1"><span className="block text-[17px] font-bold leading-tight">{attente.de} doit confirmer ton accès</span><span className="mt-0.5 block text-[15px] leading-snug text-brume">Pour le planning {elideDe(attente.noms)}</span></span><ChevronRight size={19} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" /></span>
+          <span className="mt-2.5 flex items-center gap-2.5 rounded-[18px] bg-[#fff3db] px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#5b4210]"><span className="min-w-0 flex-1">Ton code, à lui donner</span><span className="flex-none font-rond text-[21px] font-extrabold leading-none tracking-[.12em]">{codeAcces(cleNidoo(state.me.id), attente.jeton)}</span></span>
+        </button>
+      )}
       {groupes.map((l) => {
         const x = l[0], conf = aConfirmer(x), rep = aRepondre(x)
         const d = conf ? { titre: 'Quelqu’un a ouvert ton lien', suite: `Vérifie que c’est bien ${x.autre}.` } : dire(x, m, l.map((y) => y.fiche))
@@ -116,7 +123,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
     agir: async (action, { vacances, ...y }, pour = x.id) => { try { if (vacances && !tous.find((z) => z.id === pour)?.rythme) await api.deuxAgir(pour, state.family.id, 'vacances', { vacances }); await agir(pour, action, y) } catch (e) { throw new Error(direErreur(e)) } },
     prevenir: !x.maison && x.cote === 'a' && url ? (t) => void envoyer(t) : undefined,
   }
-  const conf = aConfirmer(x), rep = aRepondre(x), mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
+  const conf = aConfirmer(x), autresTel = (x.appareils ?? []).filter((y) => y.etat === 'attend').length - 1, rep = aRepondre(x), mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
   const expire = !x.relie && x.cote === 'a' && (!x.jeton || (!!x.jeton_fin && Date.parse(x.jeton_fin) < maintenant.getTime()))
   const retire = expire && !x.jeton
   // (les étoiles seulement pour une bonne nouvelle : un refus, un retrait ou une séparation s'écrivent, sans fête)
@@ -136,10 +143,14 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           {conf && (
             <Carte className="mb-4 p-4">
               <div className="flex items-center gap-3"><span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-[#fff3db] text-[#6b4a0e]">{conf.nidoo ? <Img n={maisons[1]} size={34} /> : <Smartphone size={23} strokeWidth={2.2} />}</span><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">Quelqu’un a ouvert ton lien{conf.nidoo ? ' dans Nidoo' : ''}</h2><p className="mt-0.5 text-[14.5px] text-brume">{direMoment(conf.cree)}</p></div></div>
-              <p className="mb-3.5 mt-3 text-[16px] leading-snug">Appelle ou écris à {a} pour vérifier que c’est bien son téléphone, avant de partager le planning {elideDe(eux)}.</p>
+              {conf.code ? <>
+                <p className="mb-3 mt-3 text-[16px] leading-snug">Appelle ou écris à {a}, et demande-lui le code affiché sur son téléphone.</p>
+                <Code code={conf.code} titre="Il doit être le même" className="mb-3.5" />
+              </> : <p className="mb-3.5 mt-3 text-[16px] leading-snug">Appelle ou écris à {a} pour vérifier que c’est bien son téléphone, avant de partager le planning {elideDe(eux)}.</p>}
               <Bouton onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: true }), `${a} a maintenant accès au planning`, true)}><Check size={19} strokeWidth={3} />Autoriser l’accès</Bouton>
               <div className="mt-2 grid grid-cols-2 gap-2"><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={onClose}>Plus tard</Bouton><Bouton genre="doux" className="!px-2 !text-[16px]" onClick={() => fait(() => agir(x.id, 'confirmer', { appareil: conf.id, oui: false }), 'Accès refusé')}>Refuser l’accès</Bouton></div>
-              <p className="mt-3 text-center text-[14.5px] leading-snug text-brume">En attendant, le planning reste masqué.</p>
+              <p className="mt-3 text-center text-[14.5px] leading-snug text-brume">{conf.code && <b className="block font-semibold text-encre">Un autre code, ou pas de code ? Refuse l’accès.</b>}En attendant, le planning reste masqué.</p>
+              {autresTel > 0 && <p className="mt-2 text-center text-[14.5px] font-semibold leading-snug text-[#5b4210]">{autresTel === 1 ? 'Un autre téléphone attend aussi' : `${autresTel} autres téléphones attendent aussi`} : tu verras son code juste après.</p>}
             </Carte>
           )}
           {rep && <button type="button" onClick={() => (tap(), setVue('repondre'))} className="presse mx-4 mb-4 flex w-[calc(100%-32px)] items-center gap-3 rounded-[24px] bg-[#fff3db] p-3.5 text-left text-[#5b4210]"><TeteDe m={r.lui} maison={maisons[1]} size={46} /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{enReponseA(x.demandes, rep) ? (rep.genre === 'rythme' ? `${a} propose autre chose` : `${a} propose d’autres dates`) : rep.genre === 'rythme' ? `${a} te propose un planning` : rep.contenu.rend ? `${a} propose d’échanger deux nuits` : `${a} demande une nuit`}</b><span className="mt-0.5 block text-[14.5px] leading-snug">{direDemande(rep)}</span></span><span className="flex-none rounded-full bg-[#5b4210] px-4 py-2.5 text-[15px] font-bold text-white">Voir</span></button>}
@@ -308,17 +319,28 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
 
 // ───── Le lien reçu, quand on a déjà Nidoo ─────
 export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () => void }) {
-  const { state, api, toast } = useHome(), { liste, relire } = useDeux()
-  const [ap, setAp] = useState<ApercuDeux | null | undefined>(undefined)
+  const { state, api, toast } = useHome(), { liste, relire, attente, attendre } = useDeux()
+  const code = codeAcces(cleNidoo(state.me.id), jeton)
+  /** ma demande, déjà envoyée : la page s'ouvre sur mon code, même sans réseau */
+  const mienne = attente?.jeton === jeton ? attente : null
+  const [ap, setAp] = useState<ApercuDeux | null | undefined>(mienne ? { enfants: [], de: mienne.de, moi: '', ma_maison: false, deja: false } : undefined)
   /** pour chaque enfant du lien : qui il est chez moi (null : il arrive) */
   const [qui, setQui] = useState<Record<string, string | null | undefined>>({})
-  const [envoye, setEnvoye] = useState(false)
+  const [envoye, setEnvoye] = useState(!!mienne)
+  const [refuse, setRefuse] = useState(false)
   const chezMoi = state.members.filter((m) => !m.user_id && !liste.some((x) => x.enfant === m.id))
   const net = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   useEffect(() => {
-    void api.deuxApercu(jeton).then((v) => { setAp(v); setQui(Object.fromEntries((v?.enfants ?? []).map((e) => [e.id, chezMoi.length ? undefined : null]))) }).catch(() => setAp(null))
+    void api.deuxApercu(jeton).then((v) => { setAp(v); if (mienne && (!v || v.deja)) { attendre(null); void relire(true) } setQui(Object.fromEntries((v?.enfants ?? []).map((e) => [e.id, chezMoi.length ? undefined : null]))) }).catch(() => { if (!mienne) setAp(null) })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const maisons = maisonsDe(state.family.house_type), noms = ap ? nomsDe(ap.enfants) : '', plusieurs = (ap?.enfants.length ?? 0) > 1
+  /** Je redonne mon code : la demande repart avec lui (l'autre parent est prévenu, dix minutes après la dernière fois au plus
+   *  tôt), et si elle a été refusée, je l'apprends. Rouvrir la page, elle, ne prévient personne. */
+  const redemander = async () => {
+    if (!mienne || Date.now() - mienne.t < 6e5) return
+    try { if ((await api.deuxRejoindre(jeton, state.family.id, mienne.enfants)) === 'non') { setRefuse(true); attendre(null) } else attendre({ ...mienne, t: Date.now() }) }
+    catch (e) { if (/LIEN/.test((e as Error).message)) { attendre(null); setAp(null) } else if (/DEJA/.test((e as Error).message)) { attendre(null); void relire(true); void api.deuxApercu(jeton).then(setAp, () => undefined) } }
+  }
+  const maisons = maisonsDe(state.family.house_type), noms = ap?.enfants.length ? nomsDe(ap.enfants) : mienne?.noms ?? '', plusieurs = (ap?.enfants.length ?? 0) > 1
   const dit = (t: string, s: string, bouton = 'D’accord') => <div className="px-7 pt-10 text-center"><div className="flex justify-center"><Img n={maisons[1]} size={110} /></div><h2 className="mt-4 font-rond text-[24px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2><p className="mx-auto mt-2 max-w-[310px] text-[16px] leading-snug text-brume">{s}</p><div className="mt-6"><Bouton onClick={onClose}>{bouton}</Bouton></div></div>
   return (
     <Page title={ap ? 'Deux maisons' : 'Une invitation'} compact onClose={onClose}>
@@ -326,7 +348,14 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
         {ap === undefined ? <p role="status" className="mt-16 text-center text-[16px] text-brume">On ouvre ton invitation…</p>
           : !ap ? dit('Ce lien ne fonctionne plus', 'Si besoin, demande une nouvelle invitation.')
           : ap.ma_maison ? dit('Cette invitation vient de ta maison', `Elle est destinée à l’autre parent ${elideDe(noms)}.`)
-          : envoye ? dit('En attente de confirmation', `Une fois ton accès confirmé par ${ap.de}, tu retrouveras le planning ${elideDe(noms)} sur ton accueil.`, 'Retour à l’accueil')
+          : liste.some((x) => x.cote === 'b' && ap.enfants.some((e) => e.id === x.id)) ? dit('C’est confirmé', `Le planning ${elideDe(noms)} est sur ton accueil.`, 'Retour à l’accueil')
+          : refuse ? dit('Accès non accordé', 'Ce lien ne permet pas de consulter le planning.')
+          : envoye && !ap.deja ? (
+            <div className="px-7 pt-6 text-center"><div className="flex justify-center"><TeteDe m={persoDe(ap.de)} maison={maisons[1]} size={84} ring /></div><h2 className="mt-5 font-rond text-[24px] font-extrabold leading-tight [text-wrap:balance]">En attente de confirmation</h2>
+              <Code code={code} titre="Ton code" className="mt-4" />
+              <p className="mx-auto mt-4 max-w-[320px] text-[16px] leading-snug text-brume">Donne-le à {ap.de} : c’est ce qui prouve que c’est bien toi. Le planning {elideDe(noms)} arrivera ensuite sur ton accueil.</p>
+              <div className="mt-6 flex flex-col gap-2"><Bouton onClick={() => { void partagerTexte(messageCode(noms, code, elideDe)).then((o) => { if (o === 'copie') toast('Message copié', 'info') }); void redemander() }}><Send size={18} strokeWidth={2.4} />Envoyer mon code à {ap.de}</Bouton><Bouton genre="doux" onClick={onClose}>Retour à l’accueil</Bouton></div></div>
+          )
           : ap.deja ? dit('Cette invitation a déjà été utilisée', `Demande à ${ap.de} de t’en envoyer une nouvelle.`)
           : (
             <>
@@ -345,7 +374,7 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
                   </section>
                 )
               })}
-              <div className="mx-4 mt-5 flex flex-col gap-1"><Bouton desactive={ap.enfants.some((e) => qui[e.id] === undefined)} onClick={async () => { try { await api.deuxRejoindre(jeton, state.family.id, qui as Record<string, string | null>); attendreDeux(state.family.id, state.me.id); success(); setEnvoye(true); void relire(true) } catch (e) { toast(direErreur(e), 'err') } }}>{plusieurs ? `Relier ${noms}` : qui[ap.enfants[0]?.id] ? 'Relier cette fiche' : `Relier ${noms}`}</Bouton><Bouton genre="texte" onClick={onClose}>Pas maintenant</Bouton></div>
+              <div className="mx-4 mt-5 flex flex-col gap-1"><Bouton desactive={ap.enfants.some((e) => qui[e.id] === undefined)} onClick={async () => { try { const enfants = qui as Record<string, string | null>; if ((await api.deuxRejoindre(jeton, state.family.id, enfants)) === 'non') return setRefuse(true); attendre({ t: Date.now(), jeton, de: ap.de, noms, enfants }); success(); setEnvoye(true); void relire(true) } catch (e) { toast(direErreur(e), 'err') } }}>{plusieurs ? `Relier ${noms}` : qui[ap.enfants[0]?.id] ? 'Relier cette fiche' : `Relier ${noms}`}</Bouton><Bouton genre="texte" onClick={onClose}>Pas maintenant</Bouton></div>
             </>
           )}
       </div>

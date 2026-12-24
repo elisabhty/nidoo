@@ -8,7 +8,7 @@ import { passages, type Passage } from './garde'
 import { useHome } from './store'
 import { vacancesDeLaZone } from './vacances'
 import type { Zone } from './cours'
-import { cleDeux as cle } from './deuxCopie'
+import { cleAttenteDeux, cleDeux as cle } from './deuxCopie'
 import { elideDe } from './elision'
 
 type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean }
@@ -24,14 +24,15 @@ const poser = (k: string, e: Etat) => {
 const vacancesVues = new Set<string>()
 const lectures = new Map<string, { t: number; p: Promise<void> }>()
 
-/** Papa vient de répondre à une invitation depuis son Nidoo : tant que l'autre n'a pas confirmé, on va voir souvent. */
-const cleAttente = (k: string) => `${k}.attend`
-export const attendreDeux = (family: string, moi: string) => { try { sessionStorage.setItem(cleAttente(cle(family, moi)), String(Date.now())) } catch { /* privé */ } }
-const enAttenteDeux = (k: string) => { try { const t = Number(sessionStorage.getItem(cleAttente(k)) ?? 0); return t > 0 && Date.now() - t < 864e5 } catch { return false } }
+/** Papa vient de répondre à une invitation depuis son Nidoo : tant que l'autre n'a pas confirmé, on va voir souvent, et son
+ *  accueil lui redonne son code. */
+export type AttenteDeux = { t: number; jeton: string; de: string; noms: string; enfants: Record<string, string | null> }
+const lireAttente = (a: string): AttenteDeux | null => { try { const x = JSON.parse(localStorage.getItem(a) ?? 'null') as AttenteDeux | null; return x?.jeton && Date.now() - x.t < 7 * 864e5 ? x : null } catch { return null } }
+const poserAttente = (a: string, x: AttenteDeux | null) => { try { if (x) localStorage.setItem(a, JSON.stringify(x)); else localStorage.removeItem(a) } catch { /* privé */ } for (const f of ecoutes) f() }
 
 export function useDeux(souvent = false) {
   const { state, api, reload } = useHome()
-  const k = cle(state.family.id, state.me.id), fid = state.family.id
+  const k = cle(state.family.id, state.me.id), fid = state.family.id, ka = cleAttenteDeux(fid, state.me.id)
   const [, rendre] = useState(0)
   useEffect(() => { const f = () => rendre((n) => n + 1); ecoutes.add(f); return () => void ecoutes.delete(f) }, [])
   if (!etats.has(k)) {
@@ -44,7 +45,7 @@ export function useDeux(souvent = false) {
       const l = await api.deuxMaisons(fid)
       const avant = etats.get(k)?.liste ?? []
       poser(k, { liste: l ?? [], possible: l !== null })
-      if (l?.some((x) => x.cote === 'b' && !avant.some((z) => z.id === x.id))) try { sessionStorage.removeItem(cleAttente(k)) } catch { /* privé */ }
+      if (l?.some((x) => x.cote === 'b' && !avant.some((z) => z.id === x.id)) && lireAttente(ka)) poserAttente(ka, null)
       // l'enfant arrivé dans ma maison (l'autre parent vient de confirmer), ou sa fiche changée en face
       if (l?.some((x) => { const y = avant.find((z) => z.id === x.id); return (!y && x.cote === 'b') || (y && JSON.stringify(y.fiche) !== JSON.stringify(x.fiche)) })) void reload().catch(() => undefined)
       // les vacances de sa zone, une fois par ouverture : celui qui décide les met à jour pour les deux
@@ -61,7 +62,7 @@ export function useDeux(souvent = false) {
         }).catch(() => undefined)
       }
     } catch { /* pas de réseau : la copie reste */ }
-  }, [api, fid, k, reload])
+  }, [api, fid, k, ka, reload])
   // l'accueil, la maison et la page lisent la même chose : une seule demande pour tous
   const relire = useCallback((tout_de_suite = false) => {
     // (un âge négatif : l'heure du téléphone a reculé, on relit)
@@ -77,13 +78,14 @@ export function useDeux(souvent = false) {
     document.addEventListener('visibilitychange', retour)
     // personne de relié : rien à surveiller, sauf si une confirmation est attendue
     let n = 0
-    const t = window.setInterval(() => { n++; if (souvent || enAttenteDeux(k) || (n % 6 === 0 && etats.get(k)?.liste.length)) retour() }, souvent ? 12000 : 15000)
+    const t = window.setInterval(() => { n++; if (souvent || Date.now() - (lireAttente(ka)?.t ?? 0) < 864e5 || (n % 6 === 0 && etats.get(k)?.liste.length)) retour() }, souvent ? 12000 : 15000)
     return () => { document.removeEventListener('visibilitychange', retour); window.clearInterval(t) }
-  }, [k, relire, souvent])
+  }, [k, ka, relire, souvent])
   const agir = useCallback(async (id: string, action: ActionDeux, x: Record<string, unknown> = {}) => {
     try { await api.deuxAgir(id, fid, action, x) } finally { await relire(true) }
   }, [api, fid, relire])
-  return { ...etats.get(k)!, relire, agir }
+  const attendre = useCallback((x: AttenteDeux | null) => poserAttente(ka, x), [ka])
+  return { ...etats.get(k)!, relire, agir, attente: lireAttente(ka), attendre }
 }
 
 /** Une arrivée ou un départ, rangé dans l'agenda de la maison comme un rendez-vous (Elisa, 24 déc. : « Rien de prévu » alors

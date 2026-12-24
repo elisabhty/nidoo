@@ -5,7 +5,7 @@ import type { Cote, Echange, Garde, Rythme, Vacance } from './garde'
 
 export type FicheEnfant = { prenom: string; avatar: string; color: string }
 export type Demande = { id: string; par: Cote; etat: 'attend' | 'oui' | 'non' | 'annule'; created_at: string; repondu_at: string | null } & ({ genre: 'rythme'; contenu: Rythme & { zone?: string } } | { genre: 'echange'; contenu: Echange })
-export type AppareilLien = { id: string; etat: 'attend' | 'oui' | 'non'; cree: string; vu: string; nidoo: boolean }
+export type AppareilLien = { id: string; etat: 'attend' | 'oui' | 'non'; cree: string; vu: string; nidoo: boolean; /** tant qu'il attend : les trois chiffres affichés aussi sur son téléphone */ code?: string | null }
 export type Deux = {
   id: string
   /** ses deux parents : le même pour ses frères et sœurs (un seul lien privé pour tous) */
@@ -45,7 +45,8 @@ export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau' } & Court) | ({ eta
 export const gardeDe = (x: Pick<Deux, 'rythme' | 'vacances' | 'echanges'>): Garde | null => (x.rythme ? { rythme: x.rythme, vacances: x.vacances, echanges: x.echanges } : null)
 export const enAttente = <G extends Demande['genre']>(x: Pick<Deux, 'demandes'>, genre: G) => x.demandes.find((d) => d.genre === genre && d.etat === 'attend') as Extract<Demande, { genre: G }> | undefined
 /** Ce qui m'attend : quelqu'un a ouvert le lien, une proposition de l'autre. */
-export const aConfirmer = (x: Deux) => (x.decide ? x.appareils?.find((a) => a.etat === 'attend') : undefined)
+/** Le premier téléphone qui attend : si un autre ouvre le lien entre-temps, le code affiché ne change pas sous les yeux. */
+export const aConfirmer = (x: Deux) => (x.decide ? x.appareils?.filter((a) => a.etat === 'attend').sort((a, b) => Date.parse(a.cree) - Date.parse(b.cree))[0] : undefined)
 export const aRepondre = (x: Deux) => (x.decide ? x.demandes.find((d) => d.etat === 'attend' && d.par !== x.cote) : undefined)
 
 /** Deux gestes faits d'un coup : « proposer autre chose » répond à la demande et en crée une, à la même heure. */

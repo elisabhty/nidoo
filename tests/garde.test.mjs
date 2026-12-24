@@ -174,3 +174,18 @@ test('l’historique : une autre date proposée répond à la demande ; un refus
   const l = [{ id: '3', par: 'a', genre: 'echange', contenu: { prend: 'x' }, etat: 'non', created_at: t(50), repondu_at: t(55) }, { id: '2', par: 'b', genre: 'echange', contenu: { prend: 'y' }, etat: 'oui', created_at: t(34), repondu_at: t(35) }, { id: '1', par: 'a', genre: 'echange', contenu: { prend: 'z' }, etat: 'non', created_at: t(33), repondu_at: t(34) }]
   assert.equal(D.remplaceePar(l, l[2])?.id, '2'); assert.equal(D.enReponseA(l, l[1])?.id, '1'); assert.equal(D.remplaceePar(l, l[0]), undefined); assert.equal(D.enReponseA(l, l[0]), undefined)
 })
+
+test('le code de vérification : trois chiffres, les mêmes des deux côtés, différents d’un appareil à l’autre', async () => {
+  const { codeAcces, direCode, cleNidoo } = await loadTs('src/lib/codeAcces.ts'), j = '0be2766f6f87618b0e962f86ba95eb663746a0df369d68532337322441572a91'
+  assert.equal(codeAcces('c'.repeat(43), j), codeAcces('c'.repeat(43), j)); assert.equal(direCode('427'), '4 2 7'); assert.match(cleNidoo('x'), /^nidoo-/)
+  // 4 000 appareils : toujours entre 100 et 999, et bien répartis
+  const vus = new Map(), h = (n) => [...Array(48)].map((_, i) => ((n * 2654435761 + i * 40503 * (n + 7)) >>> (i % 13)) % 16).map((x) => x.toString(16)).join('')
+  for (let n = 1; n <= 4000; n++) { const c = codeAcces(h(n), j); assert.match(c, /^[1-9]\d\d$/); vus.set(c, (vus.get(c) ?? 0) + 1) }
+  assert.ok(vus.size > 800, `${vus.size} codes`); assert.ok(Math.max(...vus.values()) < 25, `au plus ${Math.max(...vus.values())}`)
+})
+
+test('deux téléphones attendent : le premier reste affiché, dans quelque ordre que la base les donne', async () => {
+  const { aConfirmer } = await loadTs('src/lib/deuxMaisons.ts'), a = (id, h, etat = 'attend') => ({ id, etat, cree: `2027-02-02T${h}:00Z` })
+  for (const appareils of [[a('b', '17:05'), a('a', '16:40')], [a('a', '16:40'), a('b', '17:05')]]) assert.equal(aConfirmer({ decide: true, appareils }).id, 'a')
+  assert.equal(aConfirmer({ decide: true, appareils: [a('b', '17:05'), a('a', '16:40', 'non')] }).id, 'b'); assert.equal(aConfirmer({ decide: false, appareils: [a('a', '16:40')] }), undefined)
+})

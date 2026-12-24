@@ -1,6 +1,7 @@
 // La démo (sans serveur) : les mêmes règles que la base, sur cet appareil. L'appli et la page du lien, ouvertes dans deux
 // onglets du même navigateur, se répondent pour de vrai.
 import { rythmeValable, type Cote, type Echange, type Rythme, type Vacance } from './garde'
+import { cleNidoo, codeAcces } from './codeAcces'
 import type { ActionDeux, ApercuDeux, AppareilLien, Demande, Deux, FicheEnfant, VuePage } from './deuxMaisons'
 
 type App = AppareilLien & { cle: string; family?: string; enfants?: Record<string, string | null> }
@@ -21,7 +22,7 @@ const etat = (l: Lien, e: Enfant, cote: Cote): Deux => ({
   fiche: e.fiche, rythme: e.rythme, vacances: e.vacances,
   echanges: e.demandes.filter((d) => d.genre === 'echange' && d.etat === 'oui').sort((x, y) => (x.repondu_at ?? '').localeCompare(y.repondu_at ?? '')).map((d) => d.contenu as Echange),
   relie: !!l.b_family || l.appareils.some((a) => a.etat === 'oui'), demandes: [...e.demandes].reverse(), agenda: cote === 'a' ? e.agenda_a : e.agenda_b,
-  ...(cote === 'a' ? { jeton: l.jeton, jeton_fin: l.jeton_fin, maison: !!e.b, appareils: l.appareils.map(({ cle: _c, family: _f, enfants: _e, ...a }) => a) } : {}),
+  ...(cote === 'a' ? { jeton: l.jeton, jeton_fin: l.jeton_fin, maison: !!e.b, appareils: l.appareils.map(({ cle, family: _f, enfants: _e, ...a }) => ({ ...a, code: a.etat === 'attend' && l.jeton ? codeAcces(cle, l.jeton) : null })) } : {}),
 })
 function proposer(e: Enfant, par: Cote, genre: Demande['genre'], contenu: unknown) {
   if (genre === 'rythme' ? !rythmeValable(contenu) : !(contenu as Echange)?.prend) jet('CONTENU')
@@ -74,12 +75,14 @@ export function demoAgir(enfant: string, family: string, action: ActionDeux, x: 
 const ouvert = (tous: Lien[], j: string) => tous.find((l) => l.jeton === j && (!l.jeton_fin || l.jeton_fin > dit()))
 const fiches = (l: Lien) => l.enfants.map((e) => ({ id: e.id, ...e.fiche }))
 export const demoApercu = (j: string, maisons: string[]): ApercuDeux | null => { const l = ouvert(lire(), j); return l ? { enfants: fiches(l), de: l.a_nom, moi: l.b_nom, ma_maison: maisons.includes(l.a_family), deja: !!l.b_family } : null }
-export function demoRejoindre(j: string, family: string, enfants: Record<string, string | null>): string {
+export function demoRejoindre(j: string, family: string, moi: string, enfants: Record<string, string | null>): string {
   const tous = lire(), l = ouvert(tous, j) ?? jet('LIEN')
   if (l.a_family === family) jet('MEME_MAISON')
   if (l.b_family) jet('DEJA')
-  l.appareils = l.appareils.filter((a) => a.cle !== `nidoo-${family}`)
-  l.appareils.push({ id: id(), cle: `nidoo-${family}`, etat: 'attend', cree: dit(), vu: dit(), nidoo: true, family, enfants })
+  // refusé : il le reste, même s'il redemande
+  if (l.appareils.some((a) => a.cle === cleNidoo(moi) && a.etat === 'non')) return 'non'
+  l.appareils = l.appareils.filter((a) => a.cle !== cleNidoo(moi))
+  l.appareils.push({ id: id(), cle: cleNidoo(moi), etat: 'attend', cree: dit(), vu: dit(), nidoo: true, family, enfants })
   ecrire(tous)
   return 'attend'
 }

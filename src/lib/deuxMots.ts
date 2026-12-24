@@ -43,6 +43,8 @@ export function direNuit(j: string): string {
 }
 /** Le message qui part avec l'invitation. */
 export const messageInvitation = (noms: string, elide: (s: string) => string) => `Je t’invite à partager le planning ${elide(noms)}. Rien à installer, il suffit d’ouvrir ce lien :`
+/** Et celui de l'autre parent, quand il a ouvert le lien : son code, pour qu'on le reconnaisse. */
+export const messageCode = (noms: string, code: string, elide: (s: string) => string) => `C’est moi qui ai ouvert ton lien pour le planning ${elide(noms)}. Mon code : ${code}. Si tu vois le même dans Nidoo, tu peux autoriser mon accès.`
 
 // ───── Où l'on se retrouve ─────
 type Vu = { moi: Cote; autre: string }

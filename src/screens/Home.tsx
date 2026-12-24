@@ -433,7 +433,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                   toi, un anniversaire aujourd'hui. */}
               <CarteDuMoment place="haut" onAction={surMoment} />
               {/* un enfant et ses deux maisons (Elisa, 24 déc.) : où il dort, et dans combien de dodos ça change */}
-              <CarteDeux onOpen={(enfant) => setSheet({ k: 'deux', enfant })} />
+              <CarteDeux onOpen={(enfant) => setSheet({ k: 'deux', enfant })} onAttente={(jeton) => setSheet({ k: 'enfantRecu', jeton })} />
               {simple && actifs === 0 && <LigneMaison titre="Inviter un proche" icone={<UserRoundPlus size={20} />} teinte="lavande" onClick={allerInviter} accueil />}
             </div>
           </section>

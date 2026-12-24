@@ -1451,7 +1451,7 @@ export function createLocalBackend(): Backend {
       return demoApercu(jeton, Object.keys(db.families))
     },
     async deuxRejoindre(jeton, fid, enfants) {
-      return demoRejoindre(jeton, fid, enfants)
+      return demoRejoindre(jeton, fid, fam(fid).members.find((m) => m.user_id === db.userId)!.id, enfants)
     },
     // Les nuits du bébé : sur l'appareil. À la première nuit réglée, la démo raconte la nuit dernière (et le début de
     // celle-ci), comme si les deux parents l'avaient notée.

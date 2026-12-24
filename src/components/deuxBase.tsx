@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, LoaderCircle } from 'lucide-react'
 import { autreCote, type Cote, type Garde } from '../lib/garde'
+import { direCode } from '../lib/codeAcces'
 import { aConfirmer, aRepondre, type Deux, type FicheEnfant } from '../lib/deuxMaisons'
 import { COLORS } from '../lib/data'
 import { tap } from '../lib/haptic'
@@ -67,6 +68,13 @@ export function Entree({ icone, titre, dit, onClick, vert, pastille }: { icone: 
     </button>
   )
 }
+/** Le code de vérification : les mêmes trois chiffres sur les deux téléphones. */
+export const Code = ({ code, titre, className = '' }: { code: string; titre: string; className?: string }) => (
+  <div className={`rounded-[22px] bg-[#fff3db] px-4 pb-4 pt-3 text-center text-[#5b4210] ${className}`} role="group" aria-label={`${titre} : ${direCode(code)}`}>
+    <span className="block text-[14.5px] font-semibold leading-snug" aria-hidden="true">{titre}</span>
+    <span className="mt-2 flex justify-center gap-2" aria-hidden="true">{[...code].map((c, i) => <b key={i} className="grid h-[58px] w-[48px] place-items-center rounded-[15px] bg-white font-rond text-[33px] font-extrabold leading-none text-encre shadow-[0_2px_8px_-3px_rgba(90,65,16,.35)]">{c}</b>)}</span>
+  </div>
+)
 /** Les deux maisons, et l'enfant sur le chemin entre les deux. */
 export const Paysage = ({ fiche, maisons, h = 190, children }: { fiche: FicheEnfant; maisons: [string, string]; h?: number; children?: ReactNode }) => (
   <div className="dpay" style={{ ['--h' as string]: `${h}px` }}>
