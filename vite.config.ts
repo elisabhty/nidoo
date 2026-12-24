@@ -27,7 +27,8 @@ export default defineConfig({
   base: './',
   define: { __NIDOO_VERSION__: JSON.stringify(VERSION), __NIDOO_COMMIT__: JSON.stringify(COMMIT), __NIDOO_CERVEAU__: JSON.stringify(CERVEAU) },
   plugins: [
-    react(),
+    // la ponctuation française ne passe jamais seule à la ligne (src/lib/typo/insecable.ts)
+    react({ jsxImportSource: '/src/lib/typo' }),
     tailwindcss(),
     {
       name: 'nidoo-version',

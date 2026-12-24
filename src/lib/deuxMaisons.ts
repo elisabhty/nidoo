@@ -130,8 +130,10 @@ export class LienCoupe extends Error {}
 /** Un document retrouvé par sa référence (page de vérification) ; null : inconnu, ou trop ancien. */
 export async function verifierDocument(ref: string): Promise<Piece | null> {
   if (!SUPABASE_URL) return (await import('./deuxDemo')).demoVerifier(ref)
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verifier_document`, { method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ p_ref: ref }) })
-  if (!r.ok) throw new Error('reseau')
+  let r: Response
+  try { r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verifier_document`, { method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ p_ref: ref }) }) } catch { throw new Error('hors') }
+  // 404 : la base ne sait pas encore vérifier. Ce n'est ni la connexion de la personne, ni sa référence.
+  if (!r.ok) throw new Error(r.status === 404 ? 'ferme' : 'reseau')
   return (await r.json()) as Piece | null
 }
 export async function appelerPage(jeton: string, cle: string, action = 'voir', x: Record<string, unknown> = {}): Promise<VuePage> {
