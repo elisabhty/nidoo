@@ -274,7 +274,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
     return (
       <div className="pb-4">
         {avis}
-        {tete(l.length ? direEcarts(l, a) : r.x.rythme ? `${a} te propose un nouveau planning pour ${p}` : `${a} te propose un planning pour ${p}`)}
+        {tete(l.length ? direEcarts(l, a) : r.x.rythme ? `${a} te propose un nouveau planning de garde pour ${p}` : `${a} te propose un planning de garde pour ${p}`)}
         {l.length > 0 && (
           <Carte className="mt-5 px-4 py-1">
             {l.map((x) => (
@@ -370,14 +370,14 @@ export function Attente({ r, d, vert, court, onRappeler, onModifier, onRetirer }
 const Fait = ({ t, v, children }: { t: string; v: string; children?: ReactNode }) => <div className="deux-ligne py-3"><span className="block text-[14.5px] text-brume">{t}</span><b className="block text-[17px] leading-tight">{v}</b>{children}</div>
 export const Points = ({ r, cycle }: { r: Pick<Regard, 'x'>; cycle: string }) => <span className="deux-points mt-2" aria-hidden="true">{[...cycle].map((c, i) => <i key={i} data-c={ici(r, c as Cote)} />)}</span>
 /** Un jour hors de l'habitude (vacances, échange) : pourquoi l'heure ou l'endroit change, juste à côté de la date. */
-const pourquoi = (g: Garde, p: Passage) => { const v = p.motif === 'vacances' ? congeDe(g, p.jour) : null; return v ? `Pendant les ${v.nom.replace(/^Vacances/, 'vacances')}, le changement se fait à ${direHeure(p.heure)}.` : p.motif === 'echange' ? 'Une nuit échangée.' : '' }
+const pourquoi = (r: Regard, g: Garde, p: Passage) => { const v = p.motif === 'vacances' ? congeDe(g, p.jour) : null; return v ? `Pendant les ${v.nom.replace(/^Vacances/, 'vacances')}, ${r.x.fiche.prenom} arrive chez toi à ${direHeure(p.heure)}.` : p.motif === 'echange' ? 'Une nuit échangée.' : '' }
 export const Resume = ({ r, rythme, g }: { r: Regard; rythme: Rythme & { zone?: string }; g: Garde }) => {
-  const p = passages(g, r.auj, plus(r.auj, 60)).find((x) => x.vers === r.x.cote && x.jour > r.auj), q = p && pourquoi(g, p)
+  const p = passages(g, r.auj, plus(r.auj, 60)).find((x) => x.vers === r.x.cote && x.jour > r.auj), q = p && pourquoi(r, g, p)
   return (
     <Carte className="px-4 py-1">
       <Fait t="Le rythme" v={direRythme(rythme)}><p className="mt-0.5 text-[15px] leading-snug text-brume">{expliquer(rythme, vu(r), r.x.fiche.prenom)}</p><Points r={r} cycle={rythme.cycle} /></Fait>
       <Fait t="D’habitude" v={direHabitude(rythme, vu(r))} />
-      <Fait t={`Vacances scolaires${rythme.zone ? ` · Zone ${rythme.zone}` : ''}`} v={rythme.vacances === 'moitie' ? 'Une moitié chacun' : 'Comme d’habitude'}>{rythme.vacances === 'moitie' && <p className="mt-0.5 text-[15px] leading-snug text-brume">{Maj(chez(r, cetteAnnee(rythme, r.auj).premiere))} d’abord cette année. L’année prochaine, vous inversez.</p>}</Fait>
+      <Fait t={`Vacances scolaires${rythme.zone ? ` · Zone ${rythme.zone}` : ''}`} v={rythme.vacances === 'moitie' ? 'La moitié des vacances chacun' : 'Comme d’habitude'}>{rythme.vacances === 'moitie' && <p className="mt-0.5 text-[15px] leading-snug text-brume">Cette année, la première moitié {chez(r, cetteAnnee(rythme, r.auj).premiere)}. L’année prochaine, {chez(r, autreCote(cetteAnnee(rythme, r.auj).premiere))}.</p>}</Fait>
       {p && <Fait t="Prochaine arrivée chez toi" v={Maj(direQuand(p, r.auj))}>{q && <p className="mt-0.5 text-[15px] leading-snug text-brume">{q}</p>}</Fait>}
     </Carte>
   )
