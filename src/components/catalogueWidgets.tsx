@@ -84,7 +84,7 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
   }
   return (
     <div className="mx-auto flex h-[158px] w-full max-w-[338px] flex-col items-center justify-center rounded-[26px] bg-linear-to-b from-teinte-doux to-peche-doux">
-      <Art name={w.art} size={84} />
+      <ArtWidget w={w} size={84} />
     </div>
   )
 }
@@ -173,6 +173,12 @@ function WidgetSheet({ w, onDraw, onOpen, onClose }: { w: WidgetNidoo; onDraw: (
   )
 }
 
+/** « Notre compagnon » : le vôtre, pas un autre (Elisa, 24 déc. : le panda s'affichait dans une maison qui a un chaton). */
+function ArtWidget({ w, size }: { w: { kind: string; art: string }; size: number }) {
+  const { state } = useHome()
+  return <Art name={w.kind === 'NidooCompagnon' && state.pet ? `pet-${state.pet.species}` : w.art} size={size} />
+}
+
 /** Le catalogue : les widgets de NIDOO, filtrés par taille. */
 export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => void; onOpen: (d: Drawing) => void; onClose: () => void }) {
   const [filtre, setFiltre] = useState<Taille | 'tous'>('tous')
@@ -197,7 +203,7 @@ export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => vo
             className="presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left"
           >
             <span className="vignette grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[#F4F1FA]" aria-hidden="true">
-              <Art name={w.art} size={36} />
+              <ArtWidget w={w} size={36} />
             </span>
             <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < liste.length - 1 ? 'border-b border-trait' : ''}`}>
               <span className="min-w-0 flex-1">

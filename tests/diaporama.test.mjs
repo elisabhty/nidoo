@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { instant, dureeTotale, nouveauDiaporama, INTRO, FONDU, FIN, MAX_PHOTOS } = await loadTs('src/lib/diaporama.ts')
+const { instant, dureeTotale, nouveauDiaporama, INTRO, FONDU, FIN, MAX_PHOTOS, formatSelon } = await loadTs('src/lib/diaporama.ts')
 const { rectangleCadre } = await loadTs('src/lib/cadre.ts')
 
 const photos = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, url: `u${i}` }))
@@ -50,4 +50,9 @@ test('le cadre : au centre, l’image remplit juste le cadre ; décalée ou zoom
   const z = rectangleCadre(4000, 3000, 16 / 10, { z: 2, x: 0, y: 0 })
   assert.ok(Math.abs(z.sw - 2000) < 1e-6)
   assert.ok(Math.abs(z.sx - 1000) < 1e-6)
+})
+
+test('des photos surtout debout : un diaporama debout ; à égalité ou sans mesure, couché pour la télé (Elisa, 24 déc.)', () => {
+  const debout = { w: 720, h: 1280 }, couche = { w: 1280, h: 720 }, carre = { w: 900, h: 900 }
+  assert.equal(formatSelon([debout, debout, couche]), 'telephone'); assert.equal(formatSelon([debout, couche]), 'tele'); assert.equal(formatSelon([carre, carre, debout]), 'tele'); assert.equal(formatSelon([]), 'tele')
 })

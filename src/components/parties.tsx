@@ -418,6 +418,13 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       return r
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e)
+      // l'autre a trouvé en direct pendant que le doigt allait sur « Envoyer le dessin » : la bonne nouvelle suffit, pas de
+      // « Patience… » rouge par-dessus (24 déc.)
+      if (a.t === 'dessin' && m.includes('PAS_TON_TOUR')) {
+        await reload()
+        await refresh()
+        return null
+      }
       toast(m.includes('DEJA_FAIT') ? 'C’est déjà fait pour cette manche.' : errorText(e), 'err')
       return null
     } finally {
@@ -1389,6 +1396,8 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
 // (Elisa, 19 déc., d'après halfandhalf.art) Trois sujets. Pour chacun, l'un dessine la moitié gauche, l'autre la
 // droite, chacun sur son téléphone, sans voir celle de l'autre, en 25 secondes. Dès que les deux moitiés d'un dessin
 // sont faites, elles glissent l'une vers l'autre et se recollent.
+// (24 déc.) Le dessin recollé apparaît à la place de la feuille, pas plus bas dans la page où personne ne le voyait ; on
+// passe au suivant quand on a bien ri.
 
 function Moitie({ p, sec, me, members = [], act, dire }: Props) {
   const s = p.state as MoitieState
@@ -1418,6 +1427,7 @@ function Moitie({ p, sec, me, members = [], act, dire }: Props) {
   }, [debut])
   const envoyer = async () => {
     if (!dRef.current.length) return
+    setHauteur(feuille.current?.offsetHeight ?? 0)
     setPhase('envoi')
     const r = await act({ t: 'moitie', k, d: dRef.current })
     // refusé (pas de réseau…) : on garde le dessin, on peut renvoyer, sans chrono
@@ -1427,6 +1437,9 @@ function Moitie({ p, sec, me, members = [], act, dire }: Props) {
     }
   }
   const bloc = useRef<HTMLDivElement>(null)
+  // la place de la feuille et des crayons, gardée pour le dessin recollé : le bouton du bas ne bouge pas
+  const feuille = useRef<HTMLDivElement>(null)
+  const [hauteur, setHauteur] = useState(0)
   const commencer = (parLaFeuille = false) => {
     if (!parLaFeuille) tap()
     setDebut(Date.now())
@@ -1455,20 +1468,27 @@ function Moitie({ p, sec, me, members = [], act, dire }: Props) {
   // un dessin vient d'être recollé : ses moitiés glissent l'une vers l'autre
   const vus = useRef(s.reveles.length)
   const [recolle, setRecolle] = useState<number | null>(null)
+  // celui qu'on regarde, à la place de la feuille (jamais pendant qu'on dessine : il attend alors dans la liste)
+  const [montre, setMontre] = useState<number | null>(null)
+  const depuis = useRef(0)
   useEffect(() => {
     if (s.reveles.length <= vus.current) return
     vus.current = s.reveles.length
     setRecolle(s.reveles.length - 1)
+    if (phase !== 'dessin') {
+      setMontre(s.reveles.length - 1)
+      depuis.current = Date.now()
+    }
     success()
     jouer('etoiles', 0.5)
-  }, [s.reveles.length])
+  }, [s.reveles.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const quiDessine = (i: number, c: 0 | 1) => nom(members, p.players[c === 0 ? i % 2 : 1 - (i % 2)], me)
   const miennes = new Map((sec.moities ?? []).map((m) => [m.k, m.d]))
   const cartes = s.sujets.map((sujet, i) => {
     const r = s.reveles[i]
     const mienne = miennes.get(i)
-    if (!r && !mienne) return null
+    if ((!r && !mienne) || montre === i) return null
     const c = coteMoitie(i, Math.max(0, side))
     return (
       <div key={i} className="groupe p-3 shadow-carte">
@@ -1490,7 +1510,22 @@ function Moitie({ p, sec, me, members = [], act, dire }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      {aDessiner && (
+      {montre !== null && s.reveles[montre] && (
+        <div role="status">
+          <p className="text-center text-note font-semibold text-brume">Dessin {montre + 1} sur {n} · recollé !</p>
+          <p className="mt-0.5 text-center font-rond text-titre2 leading-tight">{s.sujets[montre].charAt(0).toUpperCase() + s.sujets[montre].slice(1)}</p>
+          <div className="mt-3 flex flex-col justify-center" style={aDessiner && hauteur ? { minHeight: hauteur + 50 } : undefined}>
+            <MoitiesVue key={montre} g={s.reveles[montre].g} d={s.reveles[montre].d} entree className="shadow-carte ring-1 ring-black/5" />
+            <p className="mt-2 flex justify-between gap-2 px-1 text-note text-brume">
+              <span className="truncate">← {quiDessine(montre, 0)}</span>
+              <span className="truncate">{quiDessine(montre, 1)} →</span>
+            </p>
+          </div>
+          {/* au même endroit que « J'ai fini » : un double toucher ne doit pas faire sauter le dessin */}
+          {aDessiner && <Btn className="mt-3" onClick={() => Date.now() - depuis.current > 700 && (tap(), setMontre(null))}>Dessin suivant</Btn>}
+        </div>
+      )}
+      {aDessiner && montre === null && (
         <div ref={bloc} className="scroll-mb-4">
           <p className="text-center text-note font-semibold text-brume">Dessin {k + 1} sur {n}</p>
           <p className="mt-0.5 text-center font-rond text-titre2 leading-tight">Dessine {s.sujets[k]}</p>
@@ -1504,7 +1539,7 @@ function Moitie({ p, sec, me, members = [], act, dire }: Props) {
               <b className="text-encre">Ta moitié : la {cote === 0 ? 'gauche' : 'droite'}.</b> {autre} fait l’autre, sans voir la tienne.
             </span>
           </p>
-          <div className="mt-3">
+          <div ref={feuille} className="mt-3">
             {/* on peut aussi commencer en posant le doigt sur la feuille : le chrono part avec le premier trait */}
             <Ardoise value={d} onChange={setD} moitie={cote} bloque={phase === 'envoi'} onPremierTrait={phase === 'pret' ? () => commencer(true) : undefined} />
           </div>

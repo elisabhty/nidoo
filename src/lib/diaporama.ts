@@ -83,6 +83,17 @@ export function nouveauDiaporama(albumId: string, titre: string, photos: { id: s
   }
 }
 
+/** Des photos surtout debout (prises au téléphone) : un diaporama debout, sinon les visages étaient coupés (Elisa, 24 déc.).
+ *  À égalité, ou sans mesure : couché, pour la télé. On peut toujours changer. */
+export const formatSelon = (tailles: readonly { w: number; h: number }[]): Format => (tailles.filter((t) => t.h > t.w * 1.05).length * 2 > tailles.length ? 'telephone' : 'tele')
+/** Le format des photos de l'album, sans faire attendre : elles viennent d'être affichées. */
+export async function formatDesPhotos(urls: readonly string[]): Promise<Format> {
+  const mesure = (u: string) => new Promise<{ w: number; h: number } | null>((ok) => { const i = new Image(); i.onload = () => ok({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => ok(null); i.src = u })
+  const lues: { w: number; h: number }[] = []
+  await Promise.race([Promise.all(urls.slice(0, 12).map(async (u) => { const t = await mesure(u); if (t) lues.push(t) })), new Promise((ok) => setTimeout(ok, 700))])
+  return formatSelon(lues)
+}
+
 /** Ce qu'on voit à l'instant `t` : le titre, ou une photo (et celle d'avant pendant la transition), et le fondu final. */
 export type Instant = {
   /** la photo affichée et son temps à elle (0 quand elle commence à apparaître) */

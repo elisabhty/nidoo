@@ -17,7 +17,7 @@ import { airPlayDisponible, connecterTele, reserverTele, type VideoAirPlay } fro
 import { VIDEO_FIL_MAX_S } from '../lib/video'
 import {
   chargerMusique, chargerRessources, musiquesDispo, COULEURS, dessiner, DUREES, dureeTotale, EFFETS, enVideo, FIN, FORMATS, garderDiaporama, INTRO,
-  instant, lireDiaporama, MAX_PHOTOS, MUSIQUES, nouveauDiaporama, ratioDe, STICKERS_DIAPO, TRANSITIONS, volumeA,
+  formatDesPhotos, instant, lireDiaporama, MAX_PHOTOS, MUSIQUES, nouveauDiaporama, ratioDe, STICKERS_DIAPO, TRANSITIONS, volumeA,
   type Diapo, type Diaporama, type Effet, type Musique, type Ressources, type StyleTexte, type Video,
 } from '../lib/diaporama'
 import { Cadrage } from './cadrage'
@@ -104,11 +104,13 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   // le brouillon de cet album, s'il y en a un (ses photos remises à jour : les liens changent) ; sinon un nouveau
   useEffect(() => {
     let vivant = true
-    void lireDiaporama(folder.id).then((b) => {
+    void lireDiaporama(folder.id).then(async (b) => {
       if (!vivant) return
       const urls = new Map(album.map((p) => [p.id, p.url]))
       const repris = b ? { ...b, diapos: b.diapos.filter((x) => urls.has(x.id)).map((x) => ({ ...x, url: urls.get(x.id)! })) } : null
-      setD(repris && repris.diapos.length >= 1 ? repris : nouveauDiaporama(folder.id, folder.name, album))
+      if (repris && repris.diapos.length >= 1) return setD(repris)
+      const format = await formatDesPhotos(album.map((p) => p.url))
+      if (vivant) setD({ ...nouveauDiaporama(folder.id, folder.name, album), format })
     })
     return () => {
       vivant = false

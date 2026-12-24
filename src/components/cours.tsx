@@ -682,7 +682,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
           compact: true,
         }}>
           {/* les quatre façons, tout de suite : pas de bouton qui ouvre un menu */}
-          <OptionsAjout onChoisir={(k) => onAjouter(e.id, k)} adulte={!estEnfant(e)} />
+          <OptionsAjout onChoisir={(k) => onAjouter(e.id, k)} pour={e} />
         </CarteOrganiser>
       ) : (
         <>
@@ -1286,10 +1286,13 @@ const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: string; titre: string; t
 ]
 /** Un adulte n'a pas Pronote : le calendrier de son école, de sa formation ou de son travail (ADE, Hyperplanning…). */
 const OPTIONS_ADULTE: typeof OPTIONS_AJOUT = OPTIONS_AJOUT.map((o) => (o.k === 'lien' ? { ...o, texte: 'Depuis le calendrier de ton école, de ta formation ou de ton travail.' } : o))
+/** Un tout-petit n'a ni Pronote, ni travail (Elisa, 24 déc.) : sa crèche, sa nounou. */
+const OPTIONS_BEBE: typeof OPTIONS_AJOUT = OPTIONS_AJOUT.map((o) => (o.k === 'lien' ? { ...o, texte: 'Depuis le calendrier de sa crèche ou de son école.' } : o.k === 'cours' ? { ...o, texte: 'La crèche, la nounou ou une activité.' } : o))
+const estBebe = (m: Member) => !m.user_id && !estEnfant(m)
 
 /** Les quatre façons de remplir un emploi du temps : dans la feuille du +, et tout de suite sur l'écran vide. */
-function OptionsAjout({ onChoisir, adulte = false }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void; adulte?: boolean }) {
-  const options = adulte ? OPTIONS_ADULTE : OPTIONS_AJOUT
+function OptionsAjout({ onChoisir, pour }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void; pour: Member }) {
+  const options = estBebe(pour) ? OPTIONS_BEBE : estEnfant(pour) ? OPTIONS_AJOUT : OPTIONS_ADULTE
   return (
     <div className="groupe bg-fond">
       {options.map((o, i) => (
@@ -1378,7 +1381,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
           </Rangee>
         </>
       )}
-      <OptionsAjout onChoisir={setMode} adulte={!estEnfant(enfant)} />
+      <OptionsAjout onChoisir={setMode} pour={enfant} />
     </Sheet>
   )
 }
@@ -1517,9 +1520,18 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
 }
 
 /** Le message d'une erreur de sync-ical ; « ici » : dans la feuille « Relier Pronote », où le fichier .ics est juste dessous. */
-function texteErreurLien(e: unknown, ici = false): string {
+function texteErreurLien(e: unknown, ici = false, sansPronote = false): string {
   const k = e instanceof Error ? e.message : ''
   const fichier = ici ? ' Sinon, importe le fichier .ics juste en dessous.' : ''
+  // un adulte ou un tout-petit : on ne lui parle ni d'école ni de Pronote (Elisa, 24 déc.)
+  const autres: Record<string, string> = {
+    injoignable: `Ce site ne répond pas. Réessaie dans un instant.${fichier}`,
+    perime: 'Ce lien ne marche plus. Copie le nouveau depuis ton espace habituel.',
+    refuse: `Ce site refuse ce lien. Recopie-le en entier.${fichier}`,
+    'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans ton espace, copie celui de « Exporter » ou « Synchroniser mon calendrier ».',
+    'autre-enfant': 'Ce lien est déjà relié à quelqu’un d’autre de la maison.',
+  }
+  if (sansPronote && autres[k]) return autres[k]
   return (
     {
       lien: 'Ce lien ne ressemble pas à un lien de calendrier. Copie le lien entier (il commence par https:// ou webcal://).',
@@ -1535,8 +1547,10 @@ function texteErreurLien(e: unknown, ici = false): string {
   )
 }
 
-function texteErreurFichier(e: unknown): string {
+function texteErreurFichier(e: unknown, sansPronote = false): string {
   const k = e instanceof Error ? e.message : ''
+  if (sansPronote && k === 'pas-calendrier') return 'Ce fichier n’est pas un calendrier. Choisis le fichier .ics téléchargé dans ton espace.'
+  if (sansPronote && k === 'vide') return 'Ce fichier n’a aucun créneau à venir : télécharge-le à nouveau.'
   return (
     {
       'pas-calendrier': 'Ce fichier n’est pas un calendrier. Choisis le fichier .ics téléchargé dans Pronote ou ÉcoleDirecte.',
@@ -1550,6 +1564,7 @@ function texteErreurFichier(e: unknown): string {
  *  Hyperplanning (qui devient PRONOTE Campus en 2026) ; en alternance, NetYParéo ; au travail, Outlook et Google Agenda. */
 const ESPACES_ENFANT = 'PRONOTE, ÉcoleDirecte, ENT…'
 const ESPACES_ADULTE = 'ADE, Hyperplanning, NetYParéo, Outlook, Google Agenda…'
+const ESPACES_BEBE = 'celui de la crèche, Google Agenda, Outlook…'
 
 function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; onClose: () => void; onRetour: () => void; onCapture: () => void }) {
   const { state, api, toast } = useHome()
@@ -1581,7 +1596,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
       toast(`${sonEmploi} est relié`)
       onClose()
     } catch (e) {
-      setErreur(texteErreurLien(e, true))
+      setErreur(texteErreurLien(e, true, adulte))
     } finally {
       setEnCours(false)
     }
@@ -1601,7 +1616,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
       toast(`${sonEmploi} est importé`)
       onClose()
     } catch (e) {
-      setErreur(texteErreurFichier(e))
+      setErreur(texteErreurFichier(e, adulte))
     } finally {
       setEnCours(false)
     }
@@ -1656,7 +1671,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
       {/* trois étapes, les mêmes pour tous (Elisa, 20 déc. : « je simplifierais ainsi ») ; les espaces cités suivent qui */}
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
         {([
-          `Ouvre ton espace habituel (${adulte ? ESPACES_ADULTE : ESPACES_ENFANT}).`,
+          `Ouvre ton espace habituel (${estBebe(enfant) ? ESPACES_BEBE : adulte ? ESPACES_ADULTE : ESPACES_ENFANT}).`,
           'Recherche «\u00a0Exporter\u00a0» ou «\u00a0Synchroniser mon calendrier\u00a0».',
           'Copie le lien et colle-le ici.',
         ]).map((x, i) => (
@@ -1699,7 +1714,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />
       {/* pas d'export possible : la capture d'écran, plus simple pour les parents et les ados (Elisa, 20 déc.) */}
       <div className="mt-4 rounded-2xl bg-teinte-doux/60 px-3.5 py-3">
-        <p className="text-sous text-encre text-pretty">Certains établissements ne permettent pas l’export de l’emploi du temps, notamment sur PRONOTE.</p>
+        <p className="text-sous text-encre text-pretty">Certains établissements ne permettent pas l’export de l’emploi du temps{adulte ? '' : ', notamment sur PRONOTE'}.</p>
         <button type="button" onClick={() => (tap(), onCapture())} className="presse mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-carte px-4 text-sous font-semibold text-teinte-fonce shadow-carte">
           <Camera size={17} strokeWidth={2.4} aria-hidden="true" /> Importer depuis une capture d’écran
         </button>

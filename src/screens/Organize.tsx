@@ -1045,6 +1045,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // un lien collé n'est pas un article : la rangée « Lire ce lien » le prend en charge
   const lienTape = !tache && !!title.trim() && !!lienDans(title)
   const saisie = !tache && title.trim() && !lienTape ? completer(comprendre(title)) : null
+  /** « 2 kg de carottes, du lait et des yaourts » : l'aperçu montre chaque article, comme ils arriveront (Elisa, 24 déc.) */
+  const morceaux = saisie ? decouperListe(title) : []
+  const saisies = morceaux.length > 1 ? morceaux.slice(0, 15).map((m) => completer(comprendre(m))) : null
   // les recettes : tapées (« bolognaise »), de saison, ou celles qu'on a presque avec ce qu'il y a dans la liste
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
@@ -1915,7 +1918,16 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         </Etage>
         {compris && <Compris className="mt-1.5 px-1" texte={compris} onPointerDown={garderLeClavier} onAnnuler={() => setCorrige({ tout: true })} />}
         <Etage ouvert={!!saisie && !lesquels?.length && dicte !== 'clavier'}>
-          {saisie && <p className="mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
+          {saisies ? <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-note font-semibold text-teinte-fonce">
+            {saisies.slice(0, 5).map((x, n) => (
+              <span key={`${n}-${x.nom}`} className="flex items-center gap-1.5">
+                <IconeArticle nom={x.nom} taille={26} className="-my-1" />
+                {x.nom}
+                {x.qte && <span className="shrink-0 whitespace-nowrap rounded-full bg-teinte-doux px-2 py-0.5">{x.qte}</span>}
+              </span>
+            ))}
+            {saisies.length > 5 && <span className="font-medium text-brume">+ {saisies.length - 5}</span>}
+          </p> : saisie && <p className="mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
             {/* l'icône de l'article lui-même : on voit tout de suite s'il a bien compris (Elisa, 23 déc.) */}
             <IconeArticle nom={saisie.nom} taille={26} className="-my-1" />
             {saisie.nom}

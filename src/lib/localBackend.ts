@@ -1088,7 +1088,7 @@ export function createLocalBackend(): Backend {
     async cours(fid) {
       const c = coursDemo(fid)
       const voit = (id: string) => peutCours(fid, id, 'voir')
-      const enfants = c.enfants.filter((e) => voit(e.member_id)).map((e) => (e.ical_nom ? { ...e, ical_sync: new Date(Date.now() - 20 * 60000).toISOString() } : e))
+      const enfants = c.enfants.filter((e) => voit(e.member_id)).map((e) => (e.ical_nom ? { ...e, ical_sync: c.liens && Object.values(c.liens).includes(e.member_id) ? e.ical_sync : new Date(Date.now() - 20 * 60000).toISOString() } : e))
       const seances = Object.entries(c.pronote).filter(([id]) => voit(id)).flatMap(([id, l]) => seancesDemo(l, id, c.enfants.find((e) => e.member_id === id)?.semaine_a ?? null))
       const moi = myId(fam(fid))
       return {
