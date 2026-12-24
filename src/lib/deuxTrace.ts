@@ -4,14 +4,21 @@
 // choses se sont passées, avec la date et l'heure de Paris.
 import { aGarder, enReponseA, remplaceePar } from './deuxDemandes'
 import type { Acces, Demande, Deux, Historique, Piece } from './deuxMaisons'
-import { direHabitude, nuitsDe } from './deuxMots'
+import { differences, direHabitude, nuitsDe } from './deuxMots'
 import { elideDe } from './elision'
 import { autreCote, direDate, plus, soirEnPlus, type Cote, type Echange, type Rythme } from './garde'
 
 type R = Rythme & { zone?: string }
 export type Noms = Record<Cote, string>
 /** `n` : le numéro de la demande dont parle la ligne ; `motif` : mot pour mot ; `vue` : quand l'autre parent l'a lue. */
-export type Ligne = { quand: string; qui: string; titre: string; quoi: string; ton: 'propose' | 'oui' | 'non' | 'retire' | 'acces'; n?: number; motif?: string; vue?: string }
+export type Ligne = { quand: string; qui: string; titre: string; quoi: string; ton: 'propose' | 'oui' | 'non' | 'retire' | 'acces'; n?: number; motif?: string; vue?: string
+  /** qui agit, et la demande d'où tout est parti : une demande, l'autre date proposée en réponse et l'accord font un seul dossier */
+  cote: Cote; racine: string
+  /** ce qui est proposé, pour le dessiner : des nuits, ou un planning */
+  nuits?: { j: string; c: Cote }[]; rythme?: R
+  /** « Modification appliquée », « Planning inchangé » : ce que la réponse a changé, et la phrase sans lui */
+  effet?: string; phrase?: string }
+export type Dossier = { cle: string; genre: Demande['genre'] | 'acces'; lignes: Ligne[]; /** où en est la dernière demande */ etat: Demande['etat'] | null; numeros: number[] }
 
 /** Les mots de l'appli disent « chez toi » : ici, on nomme les deux maisons. */
 const nomme = (t: string, noms: Noms) => t.replace(/chez toi/g, `chez ${noms.a}`).replace(/Chez toi/g, `Chez ${noms.a}`)
@@ -82,30 +89,59 @@ export function pieceDe(x: Pick<Deux, 'cote' | 'moi' | 'autre' | 'cree' | 'rythm
 /** Tout ce qui s'est passé, une ligne par geste. */
 export function lignesHistorique(p: Pick<Piece, 'demandes' | 'acces' | 'initial'>, noms: Noms, prenom: string): Ligne[] {
   const l = [...p.demandes].sort(ordre), num = (d: Demande) => (d as Demande & { n: number }).n, out: Ligne[] = []
+  const racine = (d: Demande): string => { const z = enReponseA(l, d) ?? l.find((k) => k.etat === 'annule' && remplaceePar(l, k)?.id === d.id); return z && z.id !== d.id ? racine(z) : d.id }
   for (const d of l) {
-    const n = num(d), qui = noms[d.par], autre = noms[autreCote(d.par)], reponse = enReponseA(l, d), avant = l.find((z) => z.etat === 'annule' && remplaceePar(l, z)?.id === d.id)
+    const r = racine(d), n = num(d), qui = noms[d.par], autre = noms[autreCote(d.par)], reponse = enReponseA(l, d), avant = l.find((z) => z.etat === 'annule' && remplaceePar(l, z)?.id === d.id)
     out.push({
-      quand: d.created_at, qui, n, ton: 'propose', motif: d.motif || undefined, vue: d.vu_at ? `Lue par ${autre} le ${dateEntiere(d.vu_at)}.` : d.vu_at === null ? `Pas encore lue par ${autre}.` : undefined,
+      quand: d.created_at, qui, n, cote: d.par, racine: r, nuits: d.genre === 'echange' ? nuitsDe(d.contenu) : undefined, rythme: d.genre === 'rythme' ? d.contenu : undefined, ton: 'propose', motif: d.motif || undefined, vue: d.vu_at ? `Lue par ${autre} le ${dateEntiere(d.vu_at)}.` : d.vu_at === null ? `Pas encore lue par ${autre}.` : undefined,
       titre: reponse ? `Réponse à la demande n° ${num(reponse)}` : avant ? `Modification de sa demande n° ${num(avant)}` : n === 1 && d.genre === 'rythme' ? 'Proposition initiale' : 'Proposition',
       quoi: d.genre === 'rythme' ? `Propose ${reponse || avant ? 'un autre planning de garde' : 'un planning de garde'}. ${direPlanningEntier(d.contenu, noms, prenom)}` : direNuits(d.contenu, noms, prenom),
     })
     // la réponse est déjà dite par la demande qui la remplace
     if (!d.repondu_at || d.etat === 'attend' || remplaceePar(l, d)) continue
     const motif = d.motif_reponse || undefined
-    if (d.etat === 'oui') out.push({ quand: d.repondu_at, qui: autre, n, ton: 'oui', motif, titre: 'Acceptation', quoi: `Accepte la demande n° ${n}. ${p.initial?.id === d.id ? 'Planning appliqué.' : 'Modification appliquée.'}` })
-    else if (d.etat === 'non') out.push({ quand: d.repondu_at, qui: autre, n, ton: 'non', motif, titre: 'Refus', quoi: `Décline la demande n° ${n}. Planning inchangé.` })
-    else out.push({ quand: d.repondu_at, qui, n, ton: 'retire', titre: 'Retrait de sa demande', quoi: `Retire sa demande n° ${n}. Planning inchangé.` })
+    const fin = (qui: string, cote: Cote, ton: Ligne['ton'], titre: string, phrase: string, effet: string) => out.push({ quand: d.repondu_at!, qui, cote, racine: r, n, ton, motif: ton === 'retire' ? undefined : motif, titre, phrase, effet, quoi: `${phrase} ${effet}.` })
+    if (d.etat === 'oui') fin(autre, autreCote(d.par), 'oui', 'Acceptation', `Accepte la demande n° ${n}.`, p.initial?.id === d.id ? 'Planning appliqué' : 'Modification appliquée')
+    else if (d.etat === 'non') fin(autre, autreCote(d.par), 'non', 'Refus', `Décline la demande n° ${n}.`, 'Planning inchangé')
+    else fin(qui, d.par, 'retire', 'Retrait de sa demande', `Retire sa demande n° ${n}.`, 'Planning inchangé')
   }
   const dire: Record<Acces['quoi'], [string, string]> = { autorise: ['Accès validé', `Valide l’accès ${elideDe(noms.b)} au planning.`], retire: ['Accès retiré', `Retire l’accès ${elideDe(noms.b)} au planning.`], lien: ['Nouveau lien d’accès', `Crée un nouveau lien d’accès pour ${noms.b}. L’ancien ne fonctionne plus.`] }
-  for (const x of p.acces) out.push({ quand: x.quand, qui: noms.a, ton: 'acces', titre: dire[x.quoi][0], quoi: dire[x.quoi][1] })
+  for (const x of p.acces) out.push({ cote: 'a', racine: `acces ${x.quand}`, quand: x.quand, qui: noms.a, ton: 'acces', titre: dire[x.quoi][0], quoi: dire[x.quoi][1] })
   // (une demande et la réponse qui la remplace ont la même seconde : la première reste devant)
   return out.map((x, i) => ({ x, i })).sort((q, r) => Date.parse(q.x.quand) - Date.parse(r.x.quand) || q.i - r.i).map((q) => q.x)
+}
+/** Les mêmes lignes, rangées par dossier (Elisa, 24 déc. : « plus ui ux ») : chaque demande avec ses réponses, dans l'ordre où
+ *  elles sont parties. Chaque geste garde sa date et son heure. */
+export function dossiers(p: Pick<Piece, 'demandes' | 'acces' | 'initial'>, noms: Noms, prenom: string): Dossier[] {
+  const m = new Map<string, Dossier>(), etat = new Map(p.demandes.map((d) => [d.n, d.etat]))
+  for (const x of lignesHistorique(p, noms, prenom)) {
+    const d = m.get(x.racine) ?? { cle: x.racine, genre: x.ton === 'acces' ? 'acces' as const : x.rythme ? 'rythme' as const : 'echange' as const, lignes: [], etat: null, numeros: [] }
+    d.lignes.push(x)
+    if (x.n && !d.numeros.includes(x.n)) d.numeros.push(x.n)
+    m.set(x.racine, d)
+  }
+  return [...m.values()].map((d) => ({ ...d, etat: d.numeros.length ? etat.get(Math.max(...d.numeros))! : null }))
+}
+/** D'une proposition de planning à la suivante : « Ce qui change : le jour du relais et le lieu. » ; null : rien à comparer. */
+export function ceQuiChange(avant: Ligne | undefined, e: Ligne, noms: Noms): { dit: string; /** le rythme lui-même n'est plus le même */ rythme: boolean; vacances: boolean } | null {
+  if (!avant?.rythme || !e.rythme) return null
+  const l = differences(avant.rythme, e.rythme, { moi: 'a', autre: noms.b }, e.rythme.ref), t = l.map((x) => min(x.t))
+  return { rythme: l.some((x) => x.quoi === 'rythme'), vacances: l.some((x) => x.quoi === 'vacances' || x.quoi === 'premiere' || x.quoi === 'zone'), dit: t.length ? `Ce qui change : ${t.length > 1 ? `${t.slice(0, -1).join(', ')} et ${t[t.length - 1]}` : t[0]}.` : 'Le même planning que la demande précédente.' }
+}
+/** Les deux semaines d'un planning, nuit par nuit, pour les dessiner. */
+export const deuxSemaines = (r: Rythme): { j: string; c: Cote }[][] => [0, 1].map((s) => Array.from({ length: 7 }, (_, i) => ({ j: plus(r.ref, s * 7 + i), c: r.cycle[s * 7 + i] as Cote })))
+/** « JM », « KB » : jamais les mêmes pour les deux parents (sinon « Ju » et « Ja », puis « 1 » et « 2 »). */
+export function initiales(noms: Noms): Record<Cote, string> {
+  const mots = (n: string) => n.split(/[\s-]+/).filter((x) => /\p{L}/u.test(x)), deux = (n: string) => { const m = mots(n); return m.length > 1 ? `${m[0][0]}${m[m.length - 1][0]}`.toUpperCase() : (m[0]?.[0] ?? '?').toUpperCase() }
+  const debut = (n: string) => { const m = mots(n)[0] ?? '?'; return m.slice(0, 2).replace(/^./, (x) => x.toUpperCase()) }
+  for (const f of [deux, debut]) if (f(noms.a) !== f(noms.b)) return { a: f(noms.a), b: f(noms.b) }
+  return { a: '1', b: '2' }
 }
 /** Ce qui n'a pas encore eu de réponse. */
 export const sansReponse = (p: Pick<Piece, 'demandes'>) => [...p.demandes].sort(ordre).filter((d) => d.etat === 'attend').map((d) => (d as Demande & { n: number }).n)
 /** Les changements ponctuels acceptés, nuit par nuit. */
 export const nuitsAcceptees = (p: Pick<Piece, 'demandes'>, noms: Noms) => [...p.demandes].filter((d) => d.genre === 'echange' && d.etat === 'oui').sort((x, y) => Date.parse(x.repondu_at!) - Date.parse(y.repondu_at!))
-  .flatMap((d) => nuitsDe(d.contenu as Echange).map((k) => ({ nuit: Maj(nuitEntiere(k.j)), chez: noms[k.c], n: (d as Demande & { n: number }).n, quand: d.repondu_at! })))
+  .flatMap((d) => nuitsDe(d.contenu as Echange).map((k) => ({ jour: k.j, cote: k.c, nuit: Maj(nuitEntiere(k.j)), chez: noms[k.c], n: (d as Demande & { n: number }).n, quand: d.repondu_at! })))
 /** « 5 demandes : 2 acceptées, 1 déclinée, 1 retirée, 1 sans réponse » */
 export function bilan(p: Pick<Piece, 'demandes'>): string {
   const n = (e: Demande['etat']) => p.demandes.filter((d) => d.etat === e).length, s = (k: number, t: string) => (k ? [`${k} ${t}${k > 1 ? 's' : ''}`] : []), t = p.demandes.length

@@ -39,6 +39,20 @@ test('l’historique à télécharger : tout, dans l’ordre, chacun nommé, ave
   assert.deepEqual(T.sansReponse(p), [5]); assert.equal(net(T.bilan(p)), '5 demandes : 2 acceptées, 1 déclinée, 1 retirée, 1 sans réponse.')
   assert.deepEqual(T.nuitsAcceptees(p, noms).map((x) => [x.nuit, x.chez, x.n]), [['Du 11 au 12 février 2027', 'Papa', 3], ['Du 14 au 15 février 2027', 'Maman', 3]])
 })
+test('rangé par demande : ses réponses, son résultat, ce qui change, et les nuits à dessiner', () => {
+  const p = T.pieceDe(X, h), l = T.dossiers(p, noms, 'Noé')
+  assert.deepEqual(l.map((d) => [d.genre, d.etat, d.numeros, d.lignes.length]), [['acces', null, [], 1], ['rythme', 'oui', [1], 2], ['echange', 'oui', [2, 3], 3], ['echange', 'annule', [4], 2], ['echange', 'attend', [5], 1]])
+  assert.equal(l.reduce((n, d) => n + d.lignes.length, 0), T.lignesHistorique(p, noms, 'Noé').length, 'rien ne se perd')
+  assert.deepEqual(l[2].lignes.map((e) => [e.cote, e.effet ?? '']), [['a', ''], ['b', ''], ['a', 'Modification appliquée']]); assert.deepEqual(l[2].lignes[1].nuits, [{ j: '2027-02-11', c: 'b' }, { j: '2027-02-14', c: 'a' }])
+  const e1 = l[1].lignes[0], e2 = { ...e1, rythme: { ...rythme, cycle: G.cycleDe('semaine', { jour: 6 }), lieu: 'maison', ou: 'b' } }
+  assert.equal(T.ceQuiChange(undefined, e1, noms), null); const c = T.ceQuiChange(e1, e2, noms); assert.equal(c.dit, 'Ce qui change : le jour du relais et le lieu.'); assert.equal(c.vacances, false); assert.equal(c.rythme, false)
+  assert.equal(T.ceQuiChange(e1, { ...e1, rythme: { ...rythme, vacances: 'rythme' } }, noms).vacances, true); assert.equal(T.ceQuiChange(e1, { ...e1, rythme: { ...rythme, cycle: G.cycleDe('223'), modele: '223' } }, noms).rythme, true)
+  assert.equal(T.deuxSemaines(rythme)[1][0].j, '2027-02-08'); assert.equal(T.deuxSemaines(rythme).flat().map((x) => x.c).join(''), rythme.cycle)
+})
+test('les initiales des deux parents ne sont jamais les mêmes', () => {
+  const i = (a, b) => Object.values(T.initiales({ a, b })).join(' ')
+  assert.equal(i('Julie Martin', 'Karim Benali'), 'JM KB'); assert.equal(i('Maman', 'Papa'), 'M P'); assert.equal(i('Julie Martin', 'Jean Martin'), 'Ju Je'); assert.equal(i('Marie-Charlotte de La Tour', 'Élodie'), 'MT É'); assert.equal(i('Alex Roy', 'Alex Roy'), '1 2')
+})
 test('un refus sans autre proposition, un motif : écrits tels quels', () => {
   const d = [{ ...e('z', 'a', '2027-02-20', null, 'non', t(50), t(55), t(52)), motif: '  Déplacement ; « ok » ?\nMerci 🚆', motif_reponse: 'Non.' }]
   const l = T.lignesHistorique(T.pieceDe(X, { demandes: d, acces: [] }), noms, 'Noé')
