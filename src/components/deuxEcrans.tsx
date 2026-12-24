@@ -68,7 +68,7 @@ export function dire(x: Deux, m: Date, eux: Deux['fiche'][] = [x.fiche]): { titr
 export const direMoment = (s: string) => { const d = new Date(s), j = new Date(), meme = d.toDateString() === j.toDateString(); return `${meme ? 'Aujourd’hui' : new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(d).replace(/^./, (c) => c.toUpperCase())}, ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}` }
 
 /** « Chez toi du 5 au 13 février (8 nuits), puis chez Papa jusqu'au 21 (8 nuits). » */
-const direMoities = (r: Pick<Regard, 'x'>, m: NonNullable<ReturnType<typeof moities>>) => `${Maj(chez(r, m.premiere))} dès le ${direDate(m.du)} (${m.nuits[0]} nuits), puis ${chez(r, autreCote(m.premiere))} dès le ${direDate(m.milieu)} (${m.nuits[1]} nuits). Votre rythme reprend le ${direDate(m.reprise)}.`
+const direMoities = (r: Pick<Regard, 'x'>, m: NonNullable<ReturnType<typeof moities>>) => `${r.x.fiche.prenom} passera les ${m.nuits[0]} premières nuits ${chez(r, m.premiere)}, puis les ${m.nuits[1]} suivantes ${chez(r, autreCote(m.premiere))}. Le rythme habituel reprendra le ${direDate(m.reprise)}.`
 
 // ───── Le mois ─────
 export function Mois({ r, g, marques = {}, onJour, peut, depart, legende = true, sansConges, className = '' }: { /** l'encadré des vacances est de trop ici */ sansConges?: boolean; r: Regard; g: Garde; marques?: Record<string, Marque>; onJour?: (j: string) => void; peut?: (j: string) => boolean; depart?: string; legende?: boolean; className?: string }) {
@@ -107,8 +107,8 @@ export function Mois({ r, g, marques = {}, onJour, peut, depart, legende = true,
           return <button key={j} type="button" className="dm-j" {...attrs} data-eteint={(!ok && j >= r.auj) || undefined} disabled={!ok} aria-pressed={!!m} aria-label={dit} onClick={() => (select(), onJour(j))}>{fond}</button>
         })}
       </div>
-      {!onJour && <p className="dm-detail" data-vide={!vuJour || undefined} style={jourVu ? { background: `var(--${ici(r, nuit(g, vuJour!))}-doux)` } : undefined}>{jourVu ? <><b>{jourVu.quand}</b>{jourVu.quoi}</> : 'Touche un jour pour voir le détail.'}</p>}
-      {legende && <div className="dm-legende"><span><i style={{ background: 'var(--ici)' }} />Chez toi</span><span><i style={{ background: 'var(--la)' }} />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Changement</span></div>}
+      {!onJour && <p className="dm-detail" data-vide={!vuJour || undefined} style={jourVu ? { background: `var(--${ici(r, nuit(g, vuJour!))}-doux)` } : undefined}>{jourVu ? <><b>{jourVu.quand}</b>{jourVu.quoi}</> : 'Sélectionne une date pour consulter le détail de la journée.'}</p>}
+      {legende && <div className="dm-legende"><span><i style={{ background: 'var(--ici)' }} />Chez toi</span><span><i style={{ background: 'var(--la)' }} />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Jour de relais</span></div>}
       {conges && moitie && !sansConges && <p className="mt-3 flex items-center gap-3 rounded-[18px] bg-[#fff3db] px-3.5 py-2.5 text-[14.5px] leading-snug text-[#5b4210]"><Img n="picto-vacances" size={34} className="flex-none" /><span><b className="block text-[15.5px]">{conges.nom}</b>{direMoities(r, moitie)}</span></p>}
     </Carte>
   )
@@ -366,7 +366,7 @@ export function Attente({ r, d, vert, court, onRappeler, onModifier, onRetirer }
   )
 }
 
-// ───── Votre planning ─────
+// ───── Votre planning de garde ─────
 const Fait = ({ t, v, children }: { t: string; v: string; children?: ReactNode }) => <div className="deux-ligne py-3"><span className="block text-[14.5px] text-brume">{t}</span><b className="block text-[17px] leading-tight">{v}</b>{children}</div>
 export const Points = ({ r, cycle }: { r: Pick<Regard, 'x'>; cycle: string }) => <span className="deux-points mt-2" aria-hidden="true">{[...cycle].map((c, i) => <i key={i} data-c={ici(r, c as Cote)} />)}</span>
 /** Un jour hors de l'habitude (vacances, échange) : pourquoi l'heure ou l'endroit change, juste à côté de la date. */
@@ -382,7 +382,7 @@ export const Resume = ({ r, rythme, g }: { r: Regard; rythme: Rythme & { zone?: 
     </Carte>
   )
 }
-const MODELES: { k: Modele; t: string; dit?: string }[] = [{ k: 'semaine', t: 'Une semaine sur deux' }, { k: 'weekend', t: 'Un week-end sur deux' }, { k: '2255', t: 'Jours fixes, week-ends alternés', dit: 'Jours fixes, week-ends alternés (2-2-5-5)' }, { k: '223', t: 'Deux nuits, deux nuits, puis trois', dit: 'Deux nuits, deux nuits, puis trois (2-2-3)' }, { k: 'perso', t: 'Planning personnalisé' }]
+const MODELES: { k: Modele; t: string; dit?: string }[] = [{ k: 'semaine', t: 'Une semaine sur deux' }, { k: 'weekend', t: 'Un week-end sur deux' }, { k: '2255', t: 'Jours fixes et week-ends alternés', dit: 'Jours fixes et week-ends alternés (2-2-5-5)' }, { k: '223', t: 'Deux nuits, deux nuits, puis trois', dit: 'Deux nuits, deux nuits, puis trois (2-2-3)' }, { k: 'perso', t: 'Planning personnalisé' }]
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 const Q = ({ titre, children }: { titre: string; children: ReactNode }) => <div className="deux-ligne px-4 py-3.5"><h3 className="mb-2.5 text-[16px] font-bold leading-tight">{titre}</h3>{children}</div>
 const Sous = ({ children }: { children: ReactNode }) => <h4 className="mb-2 mt-4 text-[15px] font-semibold text-brume">{children}</h4>
@@ -426,7 +426,7 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
     poser({ ...appliquerPhrase(v, { ...l, principal: c(l.principal) }), zone: v.zone }, c(l.ceSoir) ?? soir)
   }
   const compris = useMemo(() => { const l = lirePhrase(phrase, a); return !!l.modele }, [phrase, a])
-  const exemple = `${p} est une semaine chez moi, une semaine chez ${/^papa$/i.test(a.trim()) ? 'son papa' : /^maman$/i.test(a.trim()) ? 'sa maman' : a}, à partir du vendredi 18 h, après l’école.`
+  const exemple = `${p} passe une semaine chez chacun de nous. On se relaie le vendredi à 18 h, à la sortie de l’école.`
   const semaines = useRef<HTMLDivElement>(null)
   const dictee = useDictee(lire, () => champ.current)
   const auCalendrier = v.vacances === 'moitie' && !v.zone
@@ -440,35 +440,35 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
     <div className="pb-4">
       {comme ? (
         <>
-          <h2 className="mx-5 mb-3 font-rond text-[22px] font-extrabold leading-tight [text-wrap:balance]">Quel planning pour {p}&nbsp;?</h2>
-          <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Quel planning pour ${p}`}>
-            {([[true, `Reprendre le rythme habituel ${elideDe(comme.fiche.prenom)}`, direPlanning(comme.rythme!)], [false, 'Créer un planning différent', `Rien ne change pour ${comme.fiche.prenom}`]] as const).map(([k, t, dit]) => <button key={t} type="button" role="radio" aria-checked={copie === k} onClick={() => { tap(); setCopie(k); if (k) changer(cetteAnnee(comme.rythme!, r.auj)) }} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-3 text-left"><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{t}</b><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{k ? Maj(dit) : dit}</span></span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${copie === k ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={copie === k ? { background: 'var(--ici-vif)' } : undefined}>{copie === k && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>
+          <h2 className="mx-5 mb-3 font-rond text-[22px] font-extrabold leading-tight [text-wrap:balance]">Quel planning de garde pour {p}&nbsp;?</h2>
+          <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Quel planning de garde pour ${p}`}>
+            {([[true, `Reprendre le rythme habituel ${elideDe(comme.fiche.prenom)}`, direPlanning(comme.rythme!)], [false, 'Créer un planning de garde différent', `Rien ne change pour ${comme.fiche.prenom}`]] as const).map(([k, t, dit]) => <button key={t} type="button" role="radio" aria-checked={copie === k} onClick={() => { tap(); setCopie(k); if (k) changer(cetteAnnee(comme.rythme!, r.auj)) }} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-3 text-left"><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{t}</b><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{k ? Maj(dit) : dit}</span></span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${copie === k ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={copie === k ? { background: 'var(--ici-vif)' } : undefined}>{copie === k && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>
           {copie && <p className="mx-7 mb-1 mt-2.5 text-center text-[14.5px] leading-snug text-brume">Les nuits échangées {elideDe(comme.fiche.prenom)} ne sont pas copiées.</p>}
         </>
-      ) : <h2 className="mx-5 mb-3.5 font-rond text-[22px] font-extrabold leading-tight [text-wrap:balance]">Comment se répartissent les nuits {elideDe(p)} entre ses deux maisons&nbsp;?</h2>}
+      ) : <h2 className="mx-5 mb-3.5 font-rond text-[22px] font-extrabold leading-tight [text-wrap:balance]">Comment souhaites-tu organiser la garde {elideDe(p)}&nbsp;?</h2>}
       {!copie && <>
       <Carte className={`flex items-end gap-2 p-3 ${comme ? 'mt-3' : ''}`}>
-        <label className="min-w-0 flex-1"><span className="sr-only">Décris votre rythme avec tes mots</span>
-          <textarea ref={champ} value={phrase} onChange={(e) => lire(e.target.value)} rows={3} maxLength={300} placeholder="Décris votre rythme avec tes mots" className="block w-full resize-none bg-transparent px-1.5 py-1 text-[16.5px] leading-snug outline-hidden placeholder:text-brume" /></label>
+        <label className="min-w-0 flex-1"><span className="sr-only">Décris l’organisation souhaitée avec tes propres mots…</span>
+          <textarea ref={champ} value={phrase} onChange={(e) => lire(e.target.value)} rows={3} maxLength={300} placeholder="Décris l’organisation souhaitée avec tes propres mots…" className="block w-full resize-none bg-transparent px-1.5 py-1 text-[16.5px] leading-snug outline-hidden placeholder:text-brume" /></label>
         <button type="button" onClick={() => (tap(), dictee.demarrer())} aria-label={dictee.etat === 'ecoute' ? 'Arrêter la dictée' : 'Dicter'} className={`presse grid h-12 w-12 flex-none place-items-center rounded-full text-white ${dictee.etat === 'ecoute' ? 'bg-[#e5484d]' : vert ? 'bg-[#2f7d57]' : 'bg-teinte'}`}>{dictee.etat === 'ecoute' ? <Square size={17} fill="#fff" /> : <Mic size={21} strokeWidth={2.4} />}</button>
       </Carte>
       {!phrase && <button type="button" onClick={() => (tap(), lire(exemple))} className="presse mx-4 mt-1 block w-[calc(100%-32px)] px-2 py-2 text-left text-[15px] leading-snug text-brume">Par exemple : <span className="font-semibold text-(--ici-encre)">«&nbsp;{exemple}&nbsp;»</span></button>}
       {dictee.etat === 'clavier' && <p className="mx-6 mt-2 text-[14.5px] leading-snug text-brume">Touche le micro de ton clavier pour dicter.</p>}
       {phrase.length > 14 && <p aria-live="polite" className={`mx-6 mt-2 text-[15px] leading-snug ${compris ? 'text-vert-fonce' : 'text-brume'}`}>{compris ? <><b className="flex items-center gap-1.5"><CircleCheck size={17} strokeWidth={2.6} className="flex-none" />Voici ce que j’ai compris</b>Vérifie les jours, l’heure et le lieu avant l’envoi.</> : <b>Choisis votre rythme juste en dessous.</b>}</p>}
       <Carte className="mt-3">
-        <Q titre="Quel est votre rythme habituel ?"><Choix vert={vert} label="Votre rythme habituel" v={v.modele} options={MODELES} onChange={(k) => k === 'perso' ? (setGestes([]), changer({ ...v, modele: k }), window.setTimeout(() => semaines.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)) : poser({ ...v, modele: k, cycle: cycleDe(k, { jour: jp, principal: moi }) })} />
+        <Q titre="Quel rythme de garde souhaites-tu proposer ?"><Choix vert={vert} label="Quel rythme de garde souhaites-tu proposer" v={v.modele} options={MODELES} onChange={(k) => k === 'perso' ? (setGestes([]), changer({ ...v, modele: k }), window.setTimeout(() => semaines.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)) : poser({ ...v, modele: k, cycle: cycleDe(k, { jour: jp, principal: moi }) })} />
           <p className="mt-3 text-[15px] leading-snug text-brume" aria-live="polite">{expliquer(v, vu(r), p)}</p></Q>
         {v.modele === 'weekend' && <Q titre={`Où dort ${p} les soirs d’école ?`}><Choix vert={vert} label="Les soirs d’école" v={principal} options={[{ k: moi, t: 'Chez toi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => poser({ ...v, cycle: cycleDe('weekend', { principal: k, nuit: plusSoir?.nuit, chaque: plusSoir?.chaque }) })} />
           <Sous>Un soir en plus {chez(r, autreCote(principal))}&nbsp;?</Sous>
           <Choix vert={vert} label="Un soir en plus" v={plusSoir ? String(plusSoir.nuit) : 'non'} options={[{ k: 'non', t: 'Non' }, ...[0, 1, 2, 3].map((i) => ({ k: String(i), t: `Le ${JOURS[i]}` }))]} onChange={(k) => poser({ ...v, cycle: cycleDe('weekend', { principal, nuit: k === 'non' ? null : +k, chaque: plusSoir?.chaque ?? true }) })} />
           {plusSoir && <div className="mt-2"><Choix vert={vert} label="À quelle fréquence" v={plusSoir.chaque ? 'oui' : 'non'} options={[{ k: 'oui', t: 'Chaque semaine' }, { k: 'non', t: 'Une semaine sur deux' }]} onChange={(k) => poser({ ...v, cycle: cycleDe('weekend', { principal, nuit: plusSoir.nuit, chaque: k === 'oui' }) })} /></div>}</Q>}
-        {v.modele === 'semaine' && <Q titre="À partir de quel jour ?"><div role="radiogroup" aria-label="À partir de quel jour" className="grid grid-cols-7 gap-1.5">{JOURS.map((j, i) => <button key={j} type="button" role="radio" aria-checked={jp === i} aria-label={j} onClick={() => (tap(), poser({ ...v, cycle: cycleDe('semaine', { jour: i }) }))} className="presse grid h-11 place-items-center rounded-[14px] text-[14px] font-bold" style={jp === i ? { background: 'var(--ici-doux)', boxShadow: 'inset 0 0 0 2px var(--ici-vif)' } : { boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{j.slice(0, 3)}</button>)}</div></Q>}
-        <Q titre={autreNuit ? `Où dort ${p} le ${direJour(repere)} ?` : conge ? `Où dort ${p} à la rentrée, le ${direJour(repere)} ?` : `Où dort ${p} ce soir ?`}><Choix vert={vert} label="Où dort-on" v={soir} options={[{ k: moi, t: 'Chez toi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => poser(v, k)} />
+        {v.modele === 'semaine' && <Q titre="Quel jour de la semaine se fera le relais ?"><div role="radiogroup" aria-label="Quel jour de la semaine se fera le relais" className="grid grid-cols-7 gap-1.5">{JOURS.map((j, i) => <button key={j} type="button" role="radio" aria-checked={jp === i} aria-label={j} onClick={() => (tap(), poser({ ...v, cycle: cycleDe('semaine', { jour: i }) }))} className="presse grid h-11 place-items-center rounded-[14px] text-[14px] font-bold" style={jp === i ? { background: 'var(--ici-doux)', boxShadow: 'inset 0 0 0 2px var(--ici-vif)' } : { boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{j.slice(0, 3)}</button>)}</div></Q>}
+        <Q titre={autreNuit ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} le ${direJour(repere)} ?` : conge ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} à la rentrée, le ${direJour(repere)} ?` : `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} ce soir ?`}><Choix vert={vert} label="Où dort-on" v={soir} options={[{ k: moi, t: 'Chez moi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => poser(v, k)} />
           <div className="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3 text-[15px] font-bold text-(--ici-encre)">
             <label className="presse relative flex min-h-11 items-center">{autreNuit ? 'Changer de date' : 'Partir d’une autre nuit'}<input type="date" aria-label="La nuit de départ" value={autreNuit ?? ''} min={r.auj} max={plus(r.auj, 60)} onChange={(e) => { const j = e.target.value; if (j >= r.auj && j <= plus(r.auj, 60)) { select(); setAutreNuit(j) } }} onClick={(e) => { try { e.currentTarget.showPicker?.() } catch { /* déjà ouvert */ } }} className="absolute inset-0 h-full w-full opacity-0" /></label>
             {autreNuit && <button type="button" onClick={() => (tap(), setAutreNuit(null))} className="presse min-h-11 text-brume">Revenir à ce soir</button>}
           </div></Q>
-        <div ref={semaines} className="deux-ligne"><Q titre={v.modele === 'perso' ? 'Crée ton rythme sur deux semaines' : 'Aperçu de votre planning'}>
+        <div ref={semaines} className="deux-ligne"><Q titre={v.modele === 'perso' ? 'Crée ton rythme sur deux semaines' : 'Aperçu de votre planning de garde'}>
           <p className="-mt-1.5 mb-1 text-[14.5px] leading-snug text-brume">Touche une nuit pour changer de maison. Ces deux semaines se répètent{v.vacances === 'moitie' ? ', sauf pendant les vacances' : ''}.</p>
           {[0, 1].map((n) => (
             <div key={n}>
@@ -479,7 +479,7 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
           ))}
           <div className="deux-depli" data-ouvert={!!gestes.length || undefined}><div {...(gestes.length ? {} : { inert: '' })}><button type="button" disabled={!gestes.length} onClick={() => { tap(); setV(gestes[gestes.length - 1]); setGestes(gestes.slice(0, -1)) }} className="presse mt-1.5 flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-(--ici-encre)"><Undo2 size={17} strokeWidth={2.5} />Annuler la dernière modification</button></div></div>
         </Q></div>
-        <Q titre="À quelle heure, et où ?">
+        <Q titre="D’habitude, à quelle heure et où ?">
           <div className="flex flex-wrap items-center gap-2"><label className="flex min-h-11 items-center gap-2 rounded-full bg-[#f3eefb] pl-4 pr-3 text-[15.5px] font-bold" style={heureADire ? { boxShadow: 'inset 0 0 0 2px #e2a93b' } : undefined}>À<input type="time" value={v.heure} onChange={(e) => e.target.value && (setHeureADire(false), changer({ ...v, heure: e.target.value }))} className="bg-transparent font-bold outline-hidden" /></label></div>
           {heureADire && <p className="mt-2 text-[14.5px] font-semibold leading-snug text-[#7a4b00]">À quelle heure vous {colle('retrouvez-vous')}&nbsp;? J’ai mis {direHeure(v.heure).replace(/ /g, '\u00a0')} en attendant.</p>}
           <Sous>{v.lieu === 'ecole' ? 'Les jours d’école' : 'Tous les jours'}</Sous>
@@ -488,7 +488,7 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
           {v.ou === 'autre' && <label className="mt-2.5 flex h-[50px] items-center gap-2 rounded-[18px] bg-white px-3.5 shadow-[inset_0_0_0_1.5px_#e2daf1]"><MapPin size={18} strokeWidth={2.3} className="flex-none text-brume" /><input value={v.adresse ?? ''} onChange={(e) => changer({ ...v, adresse: e.target.value })} maxLength={60} placeholder="chez Mamie, devant la gare…" aria-label="Où vous vous retrouvez" autoComplete="off" enterKeyHint="done" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="min-w-0 flex-1 bg-transparent text-[16.5px] font-semibold outline-hidden placeholder:font-medium placeholder:text-brume" /></label>}
         </Q>
         <Q titre="Les vacances scolaires">
-          <Choix vert={vert} label="Les vacances" v={v.vacances} options={[{ k: 'moitie', t: 'Une moitié chacun' }, { k: 'rythme', t: 'Comme d’habitude' }]} onChange={(k) => changer({ ...v, vacances: k })} />
+          <Choix vert={vert} label="Les vacances" v={v.vacances} options={[{ k: 'moitie', t: 'La moitié des vacances chacun' }, { k: 'rythme', t: 'Comme d’habitude' }]} onChange={(k) => changer({ ...v, vacances: k })} />
           {v.vacances === 'moitie' && <><Sous>La zone scolaire {elideDe(p)}</Sous><Choix vert={vert} label="La zone" v={(v.zone as Zone) ?? null} options={(['A', 'B', 'C'] as const).map((z) => ({ k: z, t: `Zone ${z}` }))} onChange={(k) => changer({ ...v, zone: k })} />
             {v.zone && <p className="mt-2 text-[14px] leading-snug text-brume">{VILLES_DES_ZONES[v.zone as Zone]}</p>}
             <Sous>Qui commence les vacances cette année&nbsp;?</Sous><Choix vert={vert} label="Qui commence les vacances" v={v.premiere} options={[{ k: moi, t: 'Chez toi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => changer({ ...v, premiere: k })} />
@@ -498,17 +498,17 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
       </>}
       <Titre3>Votre calendrier</Titre3>
       <Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} />
-      {!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Ce planning, pour qui ?" />}
-      {!!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Changer le planning de qui ?" />}
-      {pj && <Carte className="mt-4 flex items-center gap-3 px-4 py-3"><Img n={maison(r, premier!.vers)} size={42} className="flex-none" /><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><span className="block text-[13.5px] font-semibold">Premier changement</span><b className="block text-[16px] text-encre">{pj.quand}</b>{pj.quoi}</p></Carte>}
+      {!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Ce planning de garde, pour qui ?" />}
+      {!!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Changer le planning de garde de qui ?" />}
+      {pj && <Carte className="mt-4 flex items-center gap-3 px-4 py-3"><Img n={maison(r, premier!.vers)} size={42} className="flex-none" /><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><span className="block text-[13.5px] font-semibold">Prochain changement de maison</span><b className="block text-[16px] text-encre">{pj.quand}</b>{premier!.vers === r.x.cote ? `${p} quittera la maison de ${a} pour te rejoindre.` : `${p} quittera ta maison pour rejoindre ${a}.`}</p></Carte>}
       <div className="mx-4 mt-4"><Bouton vert={vert} desactive={!touche && !phrase && !!base} onClick={async () => {
         if (auCalendrier) return setErreur('Choisis d’abord la zone scolaire.')
         setErreur('')
         const contenu = { ...v, ou: v.ou, adresse: v.ou === 'autre' ? v.adresse?.trim() || undefined : undefined }
         try { for (const y of [r.x, ...aussi.filter((z) => avec.includes(z.id))]) await r.agir('proposer', { genre: 'rythme', contenu, vacances: vac }, y.id); success(); onFini() } catch (x) { setErreur((x as Error).message || 'Réessaie.') }
-      }}><Send size={18} strokeWidth={2.4} />{eux.length > 1 ? `Proposer pour ${nomsDe(eux)}` : `Proposer ce planning à ${a}`}</Bouton></div>
+      }}><Send size={18} strokeWidth={2.4} />{eux.length > 1 ? `Envoyer ma proposition pour ${nomsDe(eux)} à ${a}` : `Envoyer ma proposition à ${a}`}</Bouton></div>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
-      <p className="mx-8 mt-2.5 text-center text-[14.5px] leading-snug text-brume">Le planning s’applique uniquement si vous êtes tous les deux d’accord.</p>
+      <p className="mx-8 mt-2.5 text-center text-[14.5px] leading-snug text-brume">{r.x.rythme ? 'Le planning actuel reste inchangé tant que vous n’avez pas tous les deux accepté cette modification.' : 'Le planning de garde s’applique uniquement si vous êtes tous les deux d’accord.'}</p>
     </div>
   )
 }

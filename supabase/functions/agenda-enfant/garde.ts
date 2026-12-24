@@ -241,7 +241,7 @@ export function jourDuPassage(r: Pick<Rythme, 'cycle'>): number | null {
   const c = [...Array(14).keys()].filter((i) => r.cycle[i] !== r.cycle[(i + 13) % 14]).map((i) => i % 7)
   return c.length === 2 && c[0] === c[1] ? c[0] : null
 }
-export const NOMS_MODELES: Record<Modele, string> = { semaine: 'Une semaine sur deux', '223': 'Deux nuits, deux nuits, puis trois', '2255': 'Jours fixes, week-ends alternés', weekend: 'Un week-end sur deux', perso: 'Planning personnalisé' }
+export const NOMS_MODELES: Record<Modele, string> = { semaine: 'Une semaine sur deux', '223': 'Deux nuits, deux nuits, puis trois', '2255': 'Jours fixes et week-ends alternés', weekend: 'Un week-end sur deux', perso: 'Planning personnalisé' }
 /** Le soir de semaine en plus d'un week-end sur deux : lequel, et s'il revient chaque semaine. */
 export function soirEnPlus(cycle: string): { nuit: number; chaque: boolean } | null {
   const principal = [...cycle].filter((c) => c === 'a').length >= 7 ? 'a' : 'b'

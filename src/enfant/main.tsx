@@ -148,7 +148,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
             )}
             {mienne && <Attente r={r} d={mienne} vert court={!g} onRappeler={() => partagerTexte(`Je t’ai fait une proposition pour ${p}. Tu peux y répondre dans Nidoo.`)} onModifier={!g ? () => setVue('regler') : undefined} onRetirer={() => r.agir('repondre', { demande: mienne.id, oui: false }).then(() => setDit(mienne.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée'), (e: Error) => setDit(e.message))} />}
             <Carte className="mt-5 py-1">
-              {g && <Entree vert icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
+              {g && <Entree vert icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
               {x.demandes.length > 0 && <Entree vert icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={attendue ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
@@ -158,7 +158,7 @@ function Chaque({ enfants, jeton, lu, horsLigne, recevoir, relire }: { enfants: 
           </>
         )}
       </main>
-      {vue && <Panneau titre={{ echanger: 'Demander une nuit', repondre: 'Ta réponse', regler: 'Votre planning', traces: 'Vos demandes', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} onClose={() => setVue(null)}>
+      {vue && <Panneau titre={{ echanger: 'Demander une nuit', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Vos demandes', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} onClose={() => setVue(null)}>
         {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}

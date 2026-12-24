@@ -66,7 +66,7 @@ const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dim
 /** Ce que le rythme veut dire pour lui, sans le nom technique. */
 export function expliquer(r: Rythme, v: Vu, prenom: string): string {
   const ou = (c: string) => (c === v.moi ? 'chez toi' : `chez ${v.autre}`), Ou = (c: string) => ou(c).replace('c', 'C'), c = r.cycle
-  if (r.modele === 'semaine') return `Une semaine chez toi, puis une semaine chez ${v.autre}.`
+  if (r.modele === 'semaine') return `${prenom} passe une semaine chez toi, puis une semaine chez ${v.autre}.`
   if (r.modele === 'weekend') {
     const p = [...c].filter((x) => x === 'a').length >= 7 ? 'a' : 'b', s = soirEnPlus(c)
     return `${Ou(p)} la semaine, ${ou(autreCote(p))} un week-end sur deux${s ? ` et ${s.chaque ? `chaque ${JOURS[s.nuit]} soir` : `un ${JOURS[s.nuit]} soir sur deux`}` : ''}.`
@@ -104,7 +104,7 @@ export function differences(a: Rythme & { zone?: string }, b: Rythme & { zone?: 
     const j = Array.from({ length: 14 }, (_, i) => plus(aujourdhui, i)).find((x) => duCycle(a, x) !== duCycle(b, x))
     if (j) l.push({ quoi: 'depart', t: `La semaine du ${direDate(plus(j, -jourSemaine(j)))}`, avant: ou(duCycle(a, j)), apres: ou(duCycle(b, j)) })
   }
-  if (a.vacances !== b.vacances) l.push({ quoi: 'vacances', t: 'Les vacances', avant: a.vacances === 'moitie' ? 'Une moitié chacun' : 'Comme d’habitude', apres: b.vacances === 'moitie' ? 'Une moitié chacun' : 'Comme d’habitude' })
+  if (a.vacances !== b.vacances) l.push({ quoi: 'vacances', t: 'Les vacances', avant: a.vacances === 'moitie' ? 'La moitié des vacances chacun' : 'Comme d’habitude', apres: b.vacances === 'moitie' ? 'La moitié des vacances chacun' : 'Comme d’habitude' })
   else if (a.vacances === 'moitie') {
     const pour = (r: Rythme) => ((b.annee - r.annee) % 2 === 0 ? r.premiere : autreCote(r.premiere))
     if (pour(a) !== b.premiere) l.push({ quoi: 'premiere', t: 'Le début des vacances', avant: ou(pour(a)), apres: ou(b.premiere) })

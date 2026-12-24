@@ -91,7 +91,7 @@ export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => v
 
 // ───── Sa page ─────
 type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'agenda' | 'lien' | 'histoire'
-const TITRES: Record<Vue, (x: Deux) => string> = { echanger: () => 'Demander une nuit', repondre: () => 'Ta réponse', regler: () => 'Votre planning', traces: () => 'Vos demandes', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), histoire: () => 'Comment ça fonctionne' }
+const TITRES: Record<Vue, (x: Deux) => string> = { echanger: () => 'Demander une nuit', repondre: () => 'Ta réponse', regler: () => 'Votre planning de garde', traces: () => 'Vos demandes', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), histoire: () => 'Comment ça fonctionne' }
 
 export function DeuxPage({ enfant: depart, onClose }: { enfant: string; onClose: () => void }) {
   // (et ses frères et sœurs reliés, d'une touche)
@@ -182,7 +182,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           )}
           {x.decide && (
             <Carte className="mt-5 py-1">
-              {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
+              {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
               {x.demandes.length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={rep ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {g && x.agenda && <Entree icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               <Entree icone={<Link2 size={19} strokeWidth={2.3} />} titre={nidoo ? `Toi et ${a}` : `L’accès ${elideDe(a)}`} dit={nidoo ? 'Vos deux maisons Nidoo' : conf ? 'À confirmer' : x.relie ? 'Confirmé' : retire ? 'Partage suspendu' : expire ? 'Lien expiré' : envoyee ? 'Lien envoyé' : 'Lien prêt à partager'} onClick={() => setVue('lien')} />
