@@ -626,11 +626,11 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueFamille(e: sansLaPremiere, f: .systemLarge) }
         case 63:
             Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemLarge) }
-            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", aimee: false), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-4", aimee: false), f: .systemLarge) }
         case 64:
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemSmall) }
-                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-2", aimee: false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-4", aimee: false), f: .systemSmall) }
             }
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 0, nil), f: .systemSmall) }
@@ -696,11 +696,11 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueGestes(e: rendu("calin", a: "mamie", battement: 1), f: .systemSmall) }
             }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-2", aimee: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-4", aimee: true), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: photo("defi"), f: .systemSmall) }
             }
         case 71:
-            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", aimee: true), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-4", aimee: true), f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", fait: true), f: .systemLarge) }
         case 40:
             // Seul dans la maison (22 déc.) : la maison, Ma famille

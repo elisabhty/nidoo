@@ -2697,7 +2697,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
               </div>
               <div className="mx-4 flex items-center gap-2.5 border-t border-trait pt-3">
                 <Smartphone size={18} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-sous font-semibold">{photos.length > 1 ? 'La première, aussi sur les widgets' : 'Aussi sur les widgets'}</span>
+                <span className="min-w-0 flex-1 text-sous font-semibold">{photos.length > 1 ? 'La première sur les widgets' : 'Aussi sur les widgets'}</span>
                 <Switch on={surWidget} label="Mettre la photo sur les widgets de la famille" disabled={envoi} onChange={(on) => (setSurWidget(on), choisirSurWidgets(on))} />
               </div>
             </div>
