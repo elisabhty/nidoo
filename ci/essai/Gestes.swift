@@ -32,4 +32,5 @@ final class Gestes: XCTestCase {
     func testG() { attendreAppli = 300; dire(["Ajoute une mangue dans ma liste de courses Nidoo", "Quelle heure est-il", "Est-ce que tu peux noter dans ma liste de courses Nidoo un avocat"]) }
     func testH() { attendreAppli = 300; dire(["Est-ce que tu peux noter dans ma liste de courses Niloo un avocat", "Quelle heure est-il", "Ajoute une mangue dans ma liste de courses Niloo"]) }
     func testI() { attendreAppli = 300; dire(["Ajoute un avocat dans Niloo", "Quelle heure est-il", "Note dans ma liste de courses Nidoo un avocat"]) }
+    func testJ() { attendreAppli = 60; dire(["Quelle heure est-il", "Ajoute une mangue à mes courses dans Nidoo", "Ajoute une mangue aux courses dans Niloo", "Ajoute une mangue à ma liste dans Nidoo"]) }
 }

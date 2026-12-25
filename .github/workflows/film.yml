@@ -2,14 +2,14 @@ name: Essai de Siri
 on:
   push:
     branches: ['film-siri']
-concurrency: { group: essai-siri, cancel-in-progress: true }
+concurrency: { group: 'essai-siri-${{ github.sha }}', cancel-in-progress: false }
 jobs:
   essai:
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-26-2'], test: [testG, testH, testI] }
+      matrix: { ios: ['iOS-26-2'], test: [testJ] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
