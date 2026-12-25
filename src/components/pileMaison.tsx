@@ -2,7 +2,7 @@
 // le repas dans une seule carte, un onglet chacun, dans cet ordre (Elisa, 15 déc. au soir). Elle réunit « Ton quotidien » et « Ce soir, on mange quoi ? » : on
 // coche une tâche, on règle les convives ou on ouvre un rendez-vous sans quitter la Maison.
 import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utensils } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Go } from '../App'
 import { assignes, tachePourMoi } from '../lib/ajoutTache'
 import { accesDe, quiVoitTache } from '../lib/accesTaches'
@@ -79,7 +79,8 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
     // celle de cet instant ; sinon la carte grandissait, puis sautait de 77 px)
     const plis = [...(contenu.current?.querySelectorAll<HTMLElement>('.repli-ferme') ?? [])].reduce((n, x) => n + x.offsetHeight, 0)
     const ouvre = [...(contenu.current?.querySelectorAll<HTMLElement>('.ligne-grandit') ?? [])].reduce((n, x) => n + (x.firstElementChild?.scrollHeight ?? 0) - x.offsetHeight, 0)
-    const apres = h - plis + ouvre
+    const grandit = [...(contenu.current?.querySelectorAll<HTMLElement>('[data-grandit]') ?? [])].reduce((n, x) => n + Number(x.dataset.grandit), 0)
+    const apres = h - plis + ouvre + grandit
     if (!c || !a || a.vue === vue || !a.h || !h || Math.abs(a.h - apres) < 1 || calme() || !c.animate) return
     // (la coupe se pose et s'enlève à la main : dans l'animation, l'iPhone la gardait parfois après, et le bord des
     // contenus était coupé)
@@ -257,6 +258,35 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
   )
 }
 
+/** Le premier rendez-vous s'en va : le suivant devient le grand. Sa carte s'ouvre au rythme de celle qui part (.depart-doux),
+ *  sa bulle grandit avec, son image et ses boutons arrivent à la fin. Avant, elle prenait 75 px en une image. */
+function useGrandit(liste: RefObject<HTMLUListElement>) {
+  const avant = useRef<{ grand: string | null; h: Map<string, number> } | null>(null)
+  useLayoutEffect(() => {
+    const cartes = [...(liste.current?.querySelectorAll<HTMLElement>('[data-rdv]') ?? [])].filter((x) => !x.closest('.fantome'))
+    const carte = cartes.find((x) => x.classList.contains('rdv-grand'))
+    const a = avant.current, id = carte?.dataset.rdv ?? null
+    // (pendant qu'elle grandit, sa hauteur est celle de l'instant : on garde celle où elle va)
+    if (!carte?.dataset.grandit) avant.current = { grand: id, h: new Map(cartes.map((x) => [x.dataset.rdv!, x.offsetHeight])) }
+    const h0 = id ? a?.h.get(id) : undefined
+    if (!carte || !a || a.grand === id || !h0 || calme() || !carte.animate) return
+    const h1 = carte.offsetHeight
+    if (h1 - h0 < 8) return
+    carte.dataset.grandit = String(h1 - h0)
+    carte.style.overflow = 'clip'
+    const chemin: KeyframeAnimationOptions = { duration: 440, delay: 100, easing: 'cubic-bezier(0.45, 0, 0.1, 1)', fill: 'backwards' }
+    carte.querySelector('.bulle-temps')?.animate([{ scale: 0.79, transformOrigin: '0 50%' }, { scale: 1, transformOrigin: '0 50%' }], chemin)
+    // (son image et ses boutons, qu'elle n'avait pas en petit)
+    const tard: KeyframeAnimationOptions = { duration: 260, delay: 300, easing: 'ease-out', fill: 'backwards' }
+    carte.querySelector('.rdv-image')?.animate([{ opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1 }], tard)
+    ;[...carte.children].slice(1).forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], tard))
+    const x = carte.animate([{ height: `${h0}px` }, { height: `${h1}px` }], chemin)
+    const fin = () => { delete carte.dataset.grandit; carte.style.overflow = '' }
+    x.onfinish = fin
+    x.oncancel = fin
+  })
+}
+
 /** Les trois prochains rendez-vous (quinze jours), avec les mêmes informations que le widget « Prochaines dates » (Elisa,
  *  25 déc.) : le temps qui reste dans sa bulle, la visio, l'itinéraire et l'album d'un toucher ; la ligne ouvre la fiche. */
 function VueAgenda({ prochains, maintenant, changements, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
@@ -283,6 +313,8 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
   const hauteurs = useRef(new Map<string, number>())
   // celui qui prend la place d'un rendez-vous supprimé ouvre la sienne en même temps que l'autre se replie
   const unPart = prochains.some((x) => retraits.get(cleEvenement(x.e.id))?.phase === 'part')
+  const liste = useRef<HTMLUListElement>(null)
+  useGrandit(liste)
   const dejaLa = useRef(new Set(prochains.map((x) => x.e.id)))
   useEffect(() => {
     if (!unPart) dejaLa.current = new Set(prochains.map((x) => x.e.id))
@@ -312,7 +344,7 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
   const enGrand = tete?.e && !tete.passe ? tete.e.id : null
   return (
     <>
-      <ul className="-mb-2">
+      <ul ref={liste} className="-mb-2">
         {lignes.map((y, rang) => {
           const { e, at, c } = y
           if (c || !e) return c && (
@@ -348,7 +380,7 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
                 </div>
               ) : (
               // (retirée, elle garde sa hauteur : rien ne saute)
-              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-kind={e.kind} className={`${grand ? 'glace rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'glace rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
                 <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
                   {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
                   <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
