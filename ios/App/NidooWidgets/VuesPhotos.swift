@@ -55,9 +55,12 @@ struct VuePhoto: View {
                     grand(etat, g.size)
                 }
             }
-            .bandeau(e)
             .fondPlein(f) { fond(etat) }
             .widgetURL(Partage.lien(chemin(etat)))
+        } else if !petit {
+            GeometryReader { g in vide(g.size) }
+                .fondPlein(f) { LinearGradient(colors: [Color(hex: 0xF6F1FF), Color(hex: 0xD8C9FB)], startPoint: .top, endPoint: .bottom) }
+                .widgetURL(Partage.lien("maison"))
         } else {
             VueVide(e: e, f: f, titre: "Photos et dessins")
         }
@@ -310,15 +313,47 @@ struct VuePhoto: View {
 
     // ───────── Le grand ─────────
 
+    /// La hauteur du bas du grand widget : la question, les têtes et leur cercle (il ne touche pas le texte), les prénoms.
+    private static let barre: CGFloat = 113
+
+    /// Pas de réseau, ou un widget pas encore branché : la même allure que d'habitude, plutôt qu'un grand vide.
+    private func vide(_ t: CGSize) -> some View {
+        let u = t.width / 364
+        return ZStack(alignment: .bottom) {
+            attente(u, e.branche ? "Tes photos arrivent" : "Vos photos, ici")
+                .frame(width: t.width, height: t.height - (Self.barre + 13) * u)
+                .frame(maxHeight: .infinity, alignment: .top)
+            HStack(alignment: .bottom, spacing: 7 * u) {
+                Art("panda-photo").frame(width: 80 * u, height: 98 * u, alignment: .bottom).offset(y: 2 * u)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Photos et dessins").font(rond(11 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
+                    Text(e.rebrancher ? "Ouvre Nidoo pour rebrancher ce widget" : e.branche ? "Pas de réseau pour l’instant" : "Ouvre Nidoo pour brancher ce widget")
+                        .font(rond(14.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 1 * u)
+                    Spacer(minLength: 3 * u)
+                    Text("Ouvrir Nidoo").font(rond(12.5 * u)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 34 * u)
+                        .socle(Capsule(), Color(hex: 0x6D4AD6))
+                }
+                .padding(.vertical, 12 * u)
+            }
+            .padding(.leading, 5 * u)
+            .padding(.trailing, 11 * u)
+            .frame(maxWidth: .infinity).frame(height: Self.barre * u)
+            .socle(RoundedRectangle(cornerRadius: 20 * u, style: .continuous), .white.opacity(0.88))
+            .padding(.horizontal, 13 * u)
+            .padding(.bottom, 13 * u)
+        }
+    }
+
     private func grand(_ etat: Etat, _ t: CGSize) -> some View {
         let u = t.width / 364
         let ps = Pile.photos(etat)
         let i = min(Pile.rang(etat, e.local, e.date, cartes: false), max(0, ps.count - 1))
-        let barre: CGFloat = 109 * u
+        let barre = Self.barre * u
         return ZStack(alignment: .bottom) {
             Group {
                 // (un rien plus petite qu'avant : la place des prénoms, dessous)
-                if ps.isEmpty { attente(u) } else { pile(ps, i, etat, 0.957 * u, t.width) }
+                if ps.isEmpty { attente(u, "Votre première photo") } else { pile(ps, i, etat, 0.957 * u, t.width) }
             }
             .frame(width: t.width, height: t.height - barre - 13 * u)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -342,9 +377,12 @@ struct VuePhoto: View {
         let p = ps[i]
         let dessous = (1..<3).compactMap { ps.count > $0 ? ps[(i + $0) % ps.count] : nil }
         return ZStack {
-            // (deux places fixes : quand la page tourne, leur bord blanc ne bouge pas, seule l'image change)
-            ForEach(Array(dessous.enumerated().reversed()), id: \.offset) { j, q in
-                tirage(222, 234, u, angle: j == 0 ? 8 : -9) { image(q.id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u)) }
+            // (deux places fixes : quand la page tourne, leur bord blanc ne bouge pas, seule l'image change ; pas assez de
+            // photos : des tirages vides, qui attendent les prochaines)
+            ForEach([1, 0], id: \.self) { j in
+                tirage(222, 234, u, angle: j == 0 ? 8 : -9) {
+                    if j < dessous.count { image(dessous[j].id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u)) } else { Color(hex: 0xEDE4FF).frame(width: 204 * u, height: 178 * u) }
+                }
                     .offset(x: (j == 0 ? 42 : -42) * u, y: 7 * u)
                     .zIndex(-1e12)
             }
@@ -402,7 +440,11 @@ struct VuePhoto: View {
                 .foregroundStyle(ecriture)
             HStack(spacing: 4.5 * u) {
                 Pastille(m: etat.membre(p.de), taille: 16 * u, humeur: false)
-                Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+                if let rate = e.local.erreurVisible(e.date) {
+                    Text(rate).font(rond(10.5 * u, .bold)).foregroundStyle(Color(hex: 0xC02F4E)).lineLimit(1).minimumScaleFactor(0.8)
+                } else {
+                    Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
             .layoutPriority(1)
         }
@@ -422,7 +464,10 @@ struct VuePhoto: View {
         let l = legende(p) ?? ""
         let une = !l.isEmpty && ALaMain.tient(l, largeur: largeur, hauteur: 14 * u, taille: 14 * u)
         VStack(alignment: .leading, spacing: 0) {
-            if une {
+            if let rate = e.local.erreurVisible(e.date) {
+                prenom
+                Text(rate).font(rond(11.5 * u, .bold)).foregroundStyle(doux).lineLimit(2).minimumScaleFactor(0.75)
+            } else if une {
                 prenom
                 ALaMain(l, largeur: largeur, hauteur: 17 * u, tailles: [17, 16, 15, 14].map { $0 * u }).foregroundStyle(doux)
             } else if l.isEmpty || l == p.defi {
@@ -432,14 +477,14 @@ struct VuePhoto: View {
                 prenom
                 ALaMain(l, largeur: largeur, hauteur: 26 * u, tailles: [13.25 * u]).foregroundStyle(doux)
             } else {
-                ALaMain(l, largeur: largeur, hauteur: 40.5 * u, tailles: [16.5, 15, 13.75, 13].map { $0 * u }).foregroundStyle(fort)
+                ALaMain(l, largeur: largeur, hauteur: 38 * u, tailles: [16, 14.5, 13.5, 12.75].map { $0 * u }).foregroundStyle(fort)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: 41 * u, alignment: .leading)
     }
 
     /// Pas encore de photo : deux tirages vides attendent les vôtres.
-    private func attente(_ u: CGFloat) -> some View {
+    private func attente(_ u: CGFloat, _ mots: String) -> some View {
         ZStack {
             tirage(188, 200, u, angle: 9) { Color(hex: 0xEDE4FF).frame(width: 170 * u, height: 146 * u) }.offset(x: 46 * u, y: 6 * u)
             tirage(200, 212, u, angle: -5) {
@@ -449,7 +494,7 @@ struct VuePhoto: View {
                         Art("picto-photo").frame(width: 92 * u, height: 92 * u)
                     }
                     .frame(width: 182 * u, height: 148 * u)
-                    Text("Votre première photo").font(rond(14 * u, .heavy)).foregroundStyle(ecriture)
+                    ALaMain(mots, largeur: 182 * u, hauteur: 24 * u, tailles: [22 * u, 20 * u]).foregroundStyle(ecriture)
                 }
             }
             .offset(x: -26 * u)
@@ -470,7 +515,7 @@ struct VuePhoto: View {
             VStack(alignment: .leading, spacing: 0) {
                 if fait {
                     question(etat, u)
-                    Spacer(minLength: 1 * u)
+                    Spacer(minLength: 5 * u)
                     if etat.autres.isEmpty { inviter(u) } else { destinataires(etat, u) }
                 } else {
                     Text("Défi du jour").font(rond(11 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
@@ -575,7 +620,7 @@ struct VuePhoto: View {
                         .socle(Capsule(), Color(hex: 0xE9E0FF))
                     } else {
                         VStack(spacing: 4.5 * u) {
-                            tete(m, 33 * u, lui, u)
+                            tete(m, 32 * u, lui, u)
                             // (« Tonton Karim » ne tient pas sous une tête : « Tonton »)
                             ViewThatFits(in: .horizontal) {
                                 ForEach([10, 9.25], id: \.self) { (n: CGFloat) in Text(m.n).font(rond(n * u, lui ? .heavy : .semibold)).lineLimit(1).fixedSize() }
@@ -607,7 +652,7 @@ struct VuePhoto: View {
                 }
             }
             .shadow(color: Theme.violetFonce.opacity(0.2), radius: 2.5 * u, y: 1.5 * u)
-            .scaleEffect(choisi ? 1.1 : 1, anchor: .bottom)
+            .scaleEffect(choisi ? 1.07 : 1, anchor: .bottom)
             .animation(.spring(duration: 0.55, bounce: 0.6), value: choisi)
     }
 }
