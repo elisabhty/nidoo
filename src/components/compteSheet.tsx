@@ -9,6 +9,7 @@ import { success, tap, warn } from '../lib/haptic'
 import { NATIF_IOS } from '../lib/pont'
 import { useStore } from '../lib/store'
 import type { Compte } from '../lib/types'
+import { oublierRappelsMaisons } from '../lib/rappelsMaisons'
 import { errorText } from '../lib/util'
 import { BoutonsConnexion, LogoCompte } from './connexion'
 import { confirmer, Row, Sheet } from './ui'
@@ -51,6 +52,7 @@ export function CompteSheet({ compte, relie, onClose }: { compte: Compte | null;
     if (!ok) return
     try {
       await api.deconnecter()
+      await oublierRappelsMaisons()
       try { localStorage.removeItem('nidoo.maison') } catch { /* rien */ }
       window.location.reload()
     } catch (e) {

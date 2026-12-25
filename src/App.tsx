@@ -447,6 +447,10 @@ export default function App() {
       // l'autre parent d'un enfant propose, ou répond : ses deux maisons
       navigate('maison')
       recevoirEnfant({ enfant: o.enfant })
+    } else if (o.ecran === 'nuits' && (!state || o.maison === state.family.id)) {
+      // les nuits partagées avec l'autre parent : la feuille de nuit de ce bébé
+      navigate('maison')
+      demanderNuits({ bebe: o.enfant ?? null })
     } else if (o.ecran === 'partages' && o.enfant && (!state || o.maison === state.family.id)) {
       // la fiche d'un enfant, confiée à quelqu'un sans Nidoo, vient d'être ouverte (ou à corriger) : « Gérer les partages »
       try { sessionStorage.setItem('nidoo.ouvrir-partages', o.enfant) } catch { /* rien */ }

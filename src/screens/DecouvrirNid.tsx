@@ -89,7 +89,7 @@ export default function DecouvrirNid({ seul, direct = false, onOuvre, onEntrer }
 
   return (
     <div ref={racine} tabIndex={-1} className="entree nid" data-seul={seul || undefined} data-part={part || undefined} data-ouverte={ouverte || undefined} role="dialog" aria-modal="true" onClick={direct ? entrer : undefined}
-      aria-label="Panda t’ouvre la porte de ta maison">
+      aria-label="Mochi t’ouvre la porte de ta maison">
       <div className="nid-decor" aria-hidden="true">
       <div className="nid-ciel" data-bande="#793ae3" />
       <div className="nid-scene">

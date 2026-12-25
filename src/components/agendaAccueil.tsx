@@ -17,6 +17,7 @@ import { useSynchro } from '../lib/synchro'
 import type { FamEvent, Member } from '../lib/types'
 import type { Changement } from '../lib/useDeux'
 import { nextOccurrence } from '../lib/util'
+import { visioMontree } from '../lib/visio'
 import { AgendaTelephoneSheet } from './agendaTelephone'
 import { SigneTache } from './choixQui'
 import { LigneRetiree, Repli } from './gestes'
@@ -193,7 +194,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     )
   }
 
-  // le prochain à vivre : le jour même, « Y aller » ou « Rejoindre », seul bouton en violet plein
+  // le prochain à vivre : le jour même, son itinéraire ou sa visio, seul bouton en violet plein
   const tete = vivants.flatMap((d) => d.lignes).find((y) => y.e && !y.part && !y.passe && joursEntre(maintenant, y.at) <= 0 && gestesDe(y.e, state.endroits).length)
   const rendre = (y: Ligne, rang: number) => {
     const { e, at, c } = y
@@ -214,19 +215,20 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     )
     const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
     const p = prep.get(e.id), signe = signeDe(e, state.me.id)
-    // l'itinéraire, ou la visio (Elisa, 25 déc. au soir : « il y a un itinéraire pour le premier par ex ») : son mot le jour même,
-    // sur le prochain ; les autres, le signe seul, pour préparer sa route sans ouvrir la fiche
-    const agir = y.passe ? [] : gestesDe(e, state.endroits).slice(0, 1), court = y !== tete
-    // (les têtes au-dessus du bouton : son mot est large, ou les préparatifs ont besoin de la place)
-    const empile = agir.length > 0 && (!court || (!!p && resteAPreparer(p) > 0 && !!e.members?.length))
-    const cestLeMoment = e.all_day || at.getTime() - maintenant.getTime() <= (agir[0]?.cle === 'visio' ? AVANT_DE_REJOINDRE : AVANT_DE_PARTIR)
+    // l'itinéraire, ou la visio (Elisa, 25 déc. au soir : « il y a un itinéraire pour le premier par ex »), d'un signe :
+    // pour préparer sa route sans ouvrir la fiche ; violet plein sur le prochain, quand c'est le moment
+    const agir = y.passe ? [] : gestesDe(e, state.endroits).slice(0, 1)
+    const cestLeMoment = y === tete && (e.all_day || at.getTime() - maintenant.getTime() <= (agir[0]?.cle === 'visio' ? AVANT_DE_REJOINDRE : AVANT_DE_PARTIR))
     // les photos, quand il y en a à revoir : pendant, et après
     const album = !y.passe && moment(e, at, maintenant) !== 'encours' ? null : albumDe(e, state.folders, state.folderItems)
+    // (les têtes au-dessus du bouton quand la ligne est pleine : des préparatifs, ou des photos)
+    const empile = agir.length > 0 && !!e.members?.length && ((!!p && resteAPreparer(p) > 0) || !!album?.n)
     // l'heure, toujours en premier ; puis une seule chose : le repas, ou le lieu (les têtes sont au bout : « Avec Léa » se
     // dirait deux fois)
     // (commencé : c'est ce qu'il faut savoir, plus que son heure ; passé : le gris le montre, VoiceOver le dit)
     const dit = heureDite(e, at, maintenant), enCours = / · en cours$/.test(dit), quand = enCours ? 'En cours' : dit.replace(/ · passé$/, ''), repas = motDuRepas(e, at)
-    const ou = !p && !repas && e.lieu && s?.precis ? s.detail : ''
+    // (une réunion en visio le dit, quelle que soit l'appli, comme son bouton ; l'adresse, s'il y en a une, est dans la fiche)
+    const ou = p || repas ? '' : visioMontree(e) ? 'En visio' : e.lieu && s?.precis ? s.detail : ''
     return (
       // (retirée, elle garde sa hauteur : rien ne saute)
       <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-rdv={e.id} data-kind={e.kind} data-passe={y.passe || undefined} className={`rdv-ligne ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
@@ -240,7 +242,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
             {p && <ResteAPreparer nom={e.title} p={p} onClick={() => onPreparatifs(e, at)} />}
           </div>
         </div>
-        <span className="rdv-bout" data-agir={empile || undefined}><Qui e={e} taille={28} /><ActionsEvenement gestes={agir} album={album} plein={!court && cestLeMoment} court={court} rang={rang} /></span>
+        <span className="rdv-bout" data-agir={empile || undefined} data-geste={agir.length > 0 || undefined}><Qui e={e} taille={28} /><ActionsEvenement gestes={agir} album={album} plein={cestLeMoment} rang={rang} /></span>
         {/* la ligne s'ouvre : elle le dit */}
         <ChevronRight size={15} strokeWidth={2.4} className="rdv-fleche" aria-hidden="true" />
       </div>

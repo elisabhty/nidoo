@@ -3,6 +3,7 @@ import { elideDe } from './elision'
 import { endroitNomme, nomDuLieu } from './endroits'
 import { lieuDansListe, lieuSousTitre } from './lieuEvenement'
 import type { Endroit, FamEvent, FamilyState, Member, Moment } from './types'
+import { visioDuLieu } from './visio'
 
 /** Ce que la maison raconte à partir des événements réellement enregistrés par la famille. */
 export type HomeStory = {
@@ -69,7 +70,9 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
       const avec = invites.filter((id) => id !== meId).map((id) => byId.get(id)?.display_name).filter((n): n is string => !!n && !next.e.title.includes(n))
       const pourMoi = invites.length === 1 && invites[0] === meId
       // un lieu qui porte le nom de l'événement (« Suis-je ») : sa ville, plutôt que deux fois le même nom (Elisa, 25 déc.)
-      const ou = next.e.lieu ? endroitNomme(nomDuLieu(next.e.lieu), state.endroits ?? [])?.nom ?? lieuDansListe(lieuSousTitre(next.e.lieu, next.e.title)) : ''
+      // (un lien de visio collé dans le lieu n'est pas un lieu : « https://mee… » ; Elisa, 25 déc.)
+      const lieu = visioDuLieu(next.e.lieu)?.reste ?? next.e.lieu
+      const ou = lieu ? endroitNomme(nomDuLieu(lieu), state.endroits ?? [])?.nom ?? lieuDansListe(lieuSousTitre(lieu, next.e.title)) : ''
       result.push({
         id: 'event:' + next.e.id,
         kind: 'evenement',

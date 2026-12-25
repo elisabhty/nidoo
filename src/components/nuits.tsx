@@ -1,7 +1,8 @@
 // Les nuits d'un bébé, à deux (Elisa, 9 déc.) : « Comment faire ça de manière vraiment intelligente ? ». Pas les
 // réveils partagés à 50/50 : la nuit coupée en deux gardes, pour que chacun ait un vrai bloc de sommeil d'affilée.
 // Une feuille de nuit, tamisée (rien de blanc qui éblouisse à 3 h) : qui est de garde, noter un réveil d'un toucher,
-// et ce que celui qui prend le relais doit savoir, sans réveiller l'autre. Zéro notification, zéro bandeau.
+// et ce que celui qui prend le relais doit savoir, sans réveiller l'autre. Zéro bandeau ; la nuit, rien ne sonne chez
+// celui qui dort (les notifications des nuits viennent de la base : qui veille ce soir, un tour ou une heure qui change).
 import { ArrowLeftRight, Check, ChevronRight, Droplet, Heart, History, Milk, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'

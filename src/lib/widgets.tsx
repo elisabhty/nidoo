@@ -381,9 +381,10 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   // là où on l'avait laissée)
   let rappels: PluginListenerHandle | null = null
   void LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
-    const x = a.notification.extra as { ouvrir?: string; evt?: string } | undefined
+    const x = a.notification.extra as { ouvrir?: string; evt?: string; enfant?: string } | undefined
     if (x?.ouvrir === 'agenda') aller(x.evt ? `agenda/${x.evt}` : 'agenda')
     else if (x?.ouvrir === 'afaire') aller('afaire')
+    else if (x?.ouvrir === 'deux' && x.enfant) aller(`deux/${x.enfant}`)
   })
     .then((h) => {
       if (fini) void h.remove()

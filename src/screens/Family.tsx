@@ -48,7 +48,9 @@ import Waiting from './Waiting'
 import { LettresCode, useCopie } from '../components/copie'
 import { estGrand, nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
 import { DeuxPage, direDeux, direSoir, HistoriquesDeux, useCopiesDeux } from '../components/deuxMaisons'
+import { nomsDe } from '../lib/deuxMaisons'
 import { useDeux } from '../lib/useDeux'
+import { useNuits } from '../components/nuits'
 import { demanderUrgences, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
@@ -59,6 +61,7 @@ import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { SiriSheet } from '../components/siri'
 import { siriPossible } from '../lib/siri'
 import { lireInstallation } from '../lib/installation'
+import { planifierRappelsMaisons, rappelsMaisonsActifs, reglerRappelsMaisons } from '../lib/rappelsMaisons'
 import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from '../lib/rappelsTaches'
 import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
@@ -1121,6 +1124,23 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
   }
   const prenom = state.me.display_name
   const [rappelsTaches, setRappelsTaches] = useState(rappelsTachesActifs)
+  // un enfant qui a deux maisons, un bébé dont on partage les nuits : ces lignes n'existent que pour ses parents
+  const { liste: deux } = useDeux()
+  const miens = deux.filter((x) => x.decide)
+  const [maisons, setMaisons] = useState(rappelsMaisonsActifs)
+  const { nuits } = useNuits()
+  const bebes = (nuits?.reglages ?? []).flatMap((r) => state.members.find((m) => m.id === r.bebe_id)?.display_name ?? [])
+  const enfants: { cle: string; titre: string; detail: string; on: boolean; changer: (v: boolean) => void }[] = [
+    ...(miens.length ? [{
+      cle: 'maisons', titre: 'Ses deux maisons', on: maisons && proches?.maisons !== false,
+      detail: `La veille d’une arrivée ou d’un départ, les vacances, et les demandes de ${[...new Set(miens.map((x) => x.autre))].join(' et ')}`,
+      changer: (v: boolean) => { select(); setMaisons(v); reglerRappelsMaisons(v); void planifierRappelsMaisons(state.family.id, deux); if (proches?.maisons !== undefined) regler({ ...proches, maisons: v }) },
+    }] : []),
+    ...(bebes.length && proches?.nuits !== undefined ? [
+      { cle: 'nuits', titre: `Les nuits ${elideDe(nomsDe(bebes.map((prenom) => ({ prenom }))))}`, detail: 'Le soir, qui veille en premier, et quand vos tours ou vos heures changent', on: proches.nuits, changer: (v: boolean) => regler({ ...proches, nuits: v }) },
+      ...(proches.nuits ? [{ cle: 'relais', titre: 'Au moment du relais', detail: 'Ton iPhone sonne la nuit, quand c’est ton tour', on: !!proches.relais, changer: (v: boolean) => regler({ ...proches, relais: v }) }] : []),
+    ] : []),
+  ]
   const ce: { titre: string; detail: string }[] = [
     { titre: 'Question du jour', detail: `Tous les jours à ${HEURE_QUESTION} h, si tu l’as gardée` },
     { titre: 'Rappels d’événements', detail: 'Ceux que tu choisis dans la fiche d’un événement' },
@@ -1200,6 +1220,22 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
               </div>
               <Switch on={proches.reponses} label="Quand un proche te répond" onChange={(v) => regler({ ...proches, reponses: v })} />
             </div>
+          </div>
+        </>
+      )}
+      {enfants.length > 0 && (
+        <>
+          <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Pour les parents</h3>
+          <div className="groupe shadow-carte">
+            {enfants.map((x, i) => (
+              <div key={x.cle} className={`flex items-center gap-3 px-4 py-3 ${i < enfants.length - 1 ? 'border-b border-trait' : ''}`}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-corps font-semibold">{x.titre}</p>
+                  <p className="text-note text-brume">{x.detail}</p>
+                </div>
+                <Switch on={x.on} label={x.titre} onChange={x.changer} />
+              </div>
+            ))}
           </div>
         </>
       )}
