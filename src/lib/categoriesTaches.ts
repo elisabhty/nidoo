@@ -1,5 +1,5 @@
 // Les catégories des tâches (Elisa, 21 déc. : « pour les tâches c'est possible de mettre des catégories ? Tâches
-// ménagères etc. » ; « oui celles-là + crée les miennes avec filtre »). Sept catégories proposées, que l'appli devine
+// ménagères etc. » ; « oui celles-là + crée les miennes avec filtre »). Huit catégories proposées, que l'appli devine
 // d'après le nom de la tâche ; la maison en crée d'autres (table categories_taches, migration
 // 20261221001000_categories_taches.sql). Une tâche garde la clé de la sienne : « menage », ou « perso:<id> ».
 
@@ -7,6 +7,8 @@ export type CategoriePerso = { id: string; family_id: string; nom: string; emoji
 export type CategorieTache = { cle: string; nom: string; emoji: string; perso: boolean }
 
 export const CATEGORIES_TACHES: readonly CategorieTache[] = [
+  // (Elisa, 25 déc. : « catégorie, ajoute quotidien » ; « Appeler mamie lundi » en est une)
+  { cle: 'quotidien', nom: 'Quotidien', emoji: '☀️', perso: false },
   { cle: 'menage', nom: 'Ménage', emoji: '🧹', perso: false },
   { cle: 'cuisine', nom: 'Cuisine', emoji: '🍳', perso: false },
   { cle: 'enfants', nom: 'Enfants', emoji: '🧒', perso: false },
@@ -49,6 +51,11 @@ const MOTS: [string, string[]][] = [
   ['achats', ['acheter', 'achat', 'commander', 'courses', 'amazon', 'cadeau', 'cadeaux', 'magasin', 'supermarche', 'pharmacie', 'colis', 'livraison', 'retourner le colis', 'recuperer le colis', 'drive']],
 ]
 
+// la vie de tous les jours, à soi : en dernier, quand rien de plus précis ne parle (« Appeler la banque » reste administratif)
+const QUOTIDIEN = ['appeler', 'rappeler', 'telephoner', 'telephone', 'ecrire a', 'envoyer un message', 'envoyer un sms', 'envoyer un mail', 'repondre', 'message', 'sms', 'mail', 'mails', 'prendre des nouvelles', 'souhaiter', 'remercier', 'rendre visite', 'passer voir', 'aller voir', 'rejoindre', 'retrouver',
+  'rdv', 'rendez vous', 'medecin', 'docteur', 'dentiste', 'orthodontiste', 'ostheo', 'osteo', 'kine', 'opticien', 'ophtalmo', 'dermato', 'gyneco', 'prise de sang', 'vaccin', 'medicament', 'medicaments', 'ordonnance',
+  'coiffeur', 'coiffeuse', 'manucure', 'esthetique', 'pressing', 'cordonnier', 'sport', 'gym', 'yoga', 'courir', 'marcher', 'piscine', 'lire', 'mediter', 'me reposer', 'dormir', 'reserver', 'recharger le telephone', 'faire le plein', 'bibliotheque', 'valise', 'faire mon sac', 'preparer mon sac']
+
 const enMots = (t: string) => ` ${plat(t).replace(/[^a-z0-9]+/g, ' ').trim()} `
 
 /** « Bébé Lou » s'appelle aussi « Lou ». */
@@ -65,7 +72,8 @@ export function devinerCategorie(titre: string, perso: readonly CategoriePerso[]
     if (n.length >= 3 && t.includes(` ${n} `)) return clePerso(c.id)
   }
   for (const [cle, mots] of MOTS) if (mots.some((m) => t.includes(` ${m} `))) return cle
-  return enfants.some((e) => appelsDe(e).some((n) => t.includes(` ${n} `))) ? 'enfants' : null
+  if (enfants.some((e) => appelsDe(e).some((n) => t.includes(` ${n} `)))) return 'enfants'
+  return QUOTIDIEN.some((m) => t.includes(` ${m} `)) ? 'quotidien' : null
 }
 
 /** Pour la barre des filtres : les catégories qui ont des tâches (dans l'ordre des catégories), et combien chacune. */
@@ -86,6 +94,7 @@ export function nomCategorie(brut: string): string {
  *  proposées ont la leur ; les nôtres en prennent une parmi six, toujours la même pour une catégorie. */
 export type Teinte = { fond: string; texte: string }
 const TEINTES_PROPOSEES: Record<string, Teinte> = {
+  quotidien: { fond: '#DDF0F5', texte: '#155E72' },
   menage: { fond: '#E4EEFA', texte: '#1F5596' },
   cuisine: { fond: '#FCEBDB', texte: '#8F4C10' },
   enfants: { fond: '#FBE6EF', texte: '#93305F' },

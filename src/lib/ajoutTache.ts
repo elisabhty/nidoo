@@ -1,5 +1,5 @@
 import type { ListItem } from './types'
-import { presqueMeme } from './orthographe'
+import { plat, presqueMeme } from './orthographe'
 
 type Tache = Pick<ListItem, 'title' | 'assigned_to' | 'aussi_a' | 'done' | 'kind'>
 type Confiee = Pick<ListItem, 'assigned_to' | 'aussi_a'>
@@ -13,6 +13,19 @@ export const versAssignes = (ids: readonly string[]) => ({ assigned_to: ids[0] ?
 /** Toucher une tête : on l'ajoute, ou on la retire. */
 export const basculerDans = (ids: readonly string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
 const memes = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x))
+
+/** Les tâches de la maison : n'importe qui peut s'en charger. */
+const A_TOUS = new Set(['menage', 'cuisine', 'achats', 'bricolage', 'animaux', 'enfants'])
+/** Personne n'est nommé : c'est pour moi (Elisa, 25 déc. : « j'ai dit appeler mamie lundi, normalement il doit reconnaître
+ *  que c'est moi »), sauf une tâche de la maison (« Sortir les poubelles »), une de nos catégories à nous, ou un « on ».
+ *  « Ranger ma chambre » est pour moi quand même. */
+export function pourMoiParDefaut(phrase: string, categorie: string | null): boolean {
+  const t = ` ${plat(phrase).replace(/[^a-z0-9]+/g, ' ').trim()} `
+  if (/ (?:mon|ma|mes|moi) /.test(t)) return true
+  // (« tous les lundis » est un rythme, pas « nous tous »)
+  if (/ (?:on|nous|notre|nos|ensemble) /.test(t) || / tous (?!les )/.test(t) || / (?:la|en) famille /.test(t)) return false
+  return !categorie || (!A_TOUS.has(categorie) && !categorie.startsWith('perso:'))
+}
 
 /** Une même tâche ouverte pour les mêmes personnes (ou pour tous), même avant sa confirmation. */
 export function doublonTache<T extends Tache>(items: readonly T[], titre: string, pour: string | readonly string[] | null): T | undefined {

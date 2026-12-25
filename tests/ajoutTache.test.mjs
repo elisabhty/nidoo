@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { doublonTache, correspondAjout, tachePourMoi, annulerApresValidation, verrouillerTaches, effacerAnnulationTache } = await loadTs('src/lib/ajoutTache.ts')
+const { doublonTache, correspondAjout, tachePourMoi, annulerApresValidation, verrouillerTaches, effacerAnnulationTache, pourMoiParDefaut } = await loadTs('src/lib/ajoutTache.ts')
 const tache = (id, title, assigned_to = null, event_id = null, done = false) => ({ id, title, assigned_to, event_id, done, kind: 'tache' })
 
 test('une tâche identique en attente ou confirmée bloque une nouvelle validation', () => {
@@ -83,4 +83,11 @@ test('deux annulations attendent leur propre écriture, indépendamment de leur 
   resoudreA(false)
   await a
   assert.deepEqual(actions, ['b'])
+})
+
+test('personne n’est nommé : c’est pour moi, sauf une tâche de la maison', () => {
+  for (const [phrase, categorie] of [['Appeler mamie lundi', 'quotidien'], ['Appeler mamie tous les lundis', 'quotidien'], ['Payer la mutuelle', 'admin'], ['Finir mon livre', null], ['Ranger ma chambre', 'menage'], ['Acheter mes médicaments', 'achats']])
+    assert.equal(pourMoiParDefaut(phrase, categorie), true, phrase)
+  for (const [phrase, categorie] of [['Sortir les poubelles', 'menage'], ['Acheter du pain', 'achats'], ['Emmener Noé au judo', 'enfants'], ['Arroser le jardin', 'perso:j1'], ['On doit appeler mamie', 'quotidien'], ['Écrire notre liste de Noël', null], ['Prévenir toute la famille', null], ['Aller marcher tous ensemble', null]])
+    assert.equal(pourMoiParDefaut(phrase, categorie), false, phrase)
 })

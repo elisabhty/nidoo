@@ -5,8 +5,8 @@ import { loadTs } from './loadTs.mjs'
 
 const { CATEGORIES_TACHES, toutesCategories, categorieDe, devinerCategorie, categoriesUtilisees, nomCategorie, clePerso } = await loadTs('src/lib/categoriesTaches.ts')
 
-test('les sept catégories proposées', () => {
-  assert.deepEqual(CATEGORIES_TACHES.map((c) => c.nom), ['Ménage', 'Cuisine', 'Enfants', 'Administratif', 'Achats', 'Bricolage', 'Animaux'])
+test('les huit catégories proposées', () => {
+  assert.deepEqual(CATEGORIES_TACHES.map((c) => c.nom), ['Quotidien', 'Ménage', 'Cuisine', 'Enfants', 'Administratif', 'Achats', 'Bricolage', 'Animaux'])
 })
 
 test('la catégorie se devine d’après le nom de la tâche', () => {
@@ -17,10 +17,11 @@ test('la catégorie se devine d’après le nom de la tâche', () => {
     'Payer la facture EDF': 'admin', 'Déclarer les impôts': 'admin', 'Renouveler le passeport': 'admin',
     'Acheter le gâteau': 'achats', 'Trouver le cadeau de Papa': 'achats', 'Récupérer le colis': 'achats',
     'Réparer la fuite': 'bricolage', 'Changer l’ampoule du salon': 'bricolage',
+    'Appeler Mamie Jo': 'quotidien', 'Appeler mamie': 'quotidien', 'Prendre rdv chez le coiffeur': 'admin', 'Répondre à Julie': 'quotidien', 'Appeler la banque': 'admin', 'Appeler le plombier': 'bricolage',
     'Acheter des croquettes': 'animaux', 'Promener le chien': 'animaux', 'Rendez-vous chez le véto': 'animaux',
   }
   for (const [titre, cle] of Object.entries(cas)) assert.equal(devinerCategorie(titre), cle, titre)
-  for (const titre of ['Appeler Mamie Jo', 'Jsjzjej', 'ok', '']) assert.equal(devinerCategorie(titre), null, titre)
+  for (const titre of ['Jsjzjej', 'ok', '']) assert.equal(devinerCategorie(titre), null, titre)
 })
 
 test('rien d’autre ne parle, mais un petit de la maison est nommé : Enfants', () => {
@@ -28,7 +29,7 @@ test('rien d’autre ne parle, mais un petit de la maison est nommé : Enfants',
   assert.equal(devinerCategorie('Emmener Noé au judo', [], petits), 'enfants')
   assert.equal(devinerCategorie('Coucher Lou', [], petits), 'enfants')
   assert.equal(devinerCategorie('Acheter le cadeau de Noé', [], petits), 'achats')
-  assert.equal(devinerCategorie('Appeler Mamie', [], petits), null)
+  assert.equal(devinerCategorie('Appeler Mamie', [], petits), 'quotidien')
   assert.equal(devinerCategorie('Louer une voiture', [], petits), null)
 })
 
@@ -45,7 +46,7 @@ test('toutes les catégories : les proposées puis celles de la maison ; une ret
     { id: 'a', family_id: 'f', nom: 'Jardin', emoji: '', created_by: null, created_at: '2026-12-21T01:00:00Z' },
   ]
   const toutes = toutesCategories(perso)
-  assert.deepEqual(toutes.slice(7).map((c) => [c.cle, c.nom, c.emoji, c.perso]), [['perso:a', 'Jardin', '🏷️', true], ['perso:b', 'Voiture', '🚗', true]])
+  assert.deepEqual(toutes.slice(8).map((c) => [c.cle, c.nom, c.emoji, c.perso]), [['perso:a', 'Jardin', '🏷️', true], ['perso:b', 'Voiture', '🚗', true]])
   assert.equal(categorieDe('menage', toutes).nom, 'Ménage')
   assert.equal(categorieDe('perso:zzz', toutes), null)
   assert.equal(categorieDe(null, toutes), null)

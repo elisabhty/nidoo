@@ -3,7 +3,7 @@
 // nom, puis une ligne par question, avec sa réponse au bout ; on touche une ligne, ses choix se déplient dessous (une à la
 // fois). Le violet plein ne sert plus qu'à « Enregistrer ».
 import { CalendarDays, CalendarHeart, ChevronRight, House, Lock, Repeat, Tag, UserRoundCheck, Users, X } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { accesDe, accesResume, peutModifierTache, peutReglerAcces, type Acces } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
 import { titreCalendrier } from '../lib/calendrier'
@@ -19,7 +19,7 @@ import { ChoixAcces } from './choixAcces'
 import { isoDe } from '../lib/moisGrille'
 import { ChoixEcheance, echeanceDite } from './choixEcheance'
 import { ChoixQui, Tetes } from './choixQui'
-import { ChoixRythme } from './choixRythme'
+import { ChoixRythme, PuceRepeter } from './choixRythme'
 import { enfantsDe } from './cours'
 import { EventIcon } from './sheets'
 import { Volet } from './ui'
@@ -28,25 +28,162 @@ type Question = 'qui' | 'acces' | 'categorie' | 'jour' | 'rythme' | 'evenement'
 
 /** Une question et sa réponse, sur une ligne ; ses choix se déplient dessous. `cle` : la réponse en texte, pour qu'elle
  *  arrive en douceur quand elle change ; `vide` : rien de choisi, la réponse s'efface un peu. */
-function LigneFiche({ id, icone, label, reponse, cle, vide = false, ouvert, onToggle, disabled, children }: {
-  id: string; icone: ReactNode; label: string; reponse: ReactNode; cle: string; vide?: boolean
+function LigneFiche({ id, icone, label, reponse, cle, vide = false, ouvert, onToggle, disabled, serre = false, children }: {
+  id: string; icone: ReactNode; label: string; reponse: ReactNode; cle: string; vide?: boolean; /** dans « Ajouter une tâche » : toutes les lignes tiennent à l'écran */ serre?: boolean
   ouvert: boolean; onToggle: () => void; disabled?: boolean; children: ReactNode
 }) {
   return (
     <div className="border-t border-trait">
-      <button type="button" disabled={disabled} onClick={onToggle} aria-expanded={ouvert} aria-controls={id} className="presse-ligne flex min-h-[52px] w-full items-center gap-3 py-2 text-left">
+      <button type="button" disabled={disabled} onClick={onToggle} aria-expanded={ouvert} aria-controls={id} className={`presse-ligne flex w-full items-center text-left ${serre ? 'min-h-[46px] gap-2.5 py-1.5' : 'min-h-[52px] gap-3 py-2'}`}>
         <span className="shrink-0 text-brume" aria-hidden="true">{icone}</span>
         {/* une longue réponse (ou un texte agrandi) passe sous la question plutôt que d'être coupée */}
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-corps">{label}</span>
+          <span className={serre ? 'text-sous font-medium' : 'text-corps'}>{label}</span>
           <span key={cle} className={`anim-entre ml-auto flex min-w-0 max-w-full items-center gap-1.5 text-right text-sous ${vide ? 'text-brume' : 'font-semibold text-encre'}`}>{reponse}</span>
         </span>
         <ChevronRight size={16} className={`shrink-0 text-pale transition-transform duration-200 motion-reduce:transition-none ${ouvert ? 'rotate-90' : ''}`} aria-hidden="true" />
       </button>
       <Volet id={id} ouvert={ouvert} accorde deborde={16} guider="contenu">
-        <div className="pb-3.5 pt-0.5">{children}</div>
+        <div className={serre ? 'pb-2.5' : 'pb-3.5 pt-0.5'}>{children}</div>
       </Volet>
     </div>
+  )
+}
+
+/** Une tâche en quelques questions : une ligne chacune, avec sa réponse au bout, et ses choix qui se déplient dessous (une à
+ *  la fois). Les mêmes dans « Modifier la tâche » et dans « Ajouter une tâche » (Elisa, 25 déc. : « trop de choses d'un
+ *  coup », « que des trucs à déplier »). `ajout` : plus serré, la répétition est avec le jour, et la ligne se referme dès
+ *  qu'on a choisi. */
+export function QuestionsTache({ moi, members, pourQui = members, categories, evenements, regleAcces, auteurSeul = false, restreinte, peutLier, peutRepeter, disabled = false, ajout = false, qui, onQui, acces, onAcces, categorie, devinee, onCategorie, echeance, onEcheance, origine = null, repete, onRepete, evenement, onEvenement, textePlein, fini = false }: {
+  moi: string
+  members: Member[]
+  /** ceux à qui on peut la confier */
+  pourQui?: Member[]
+  categories: CategorieTache[]
+  evenements: { e: FamEvent; at: Date }[]
+  /** on peut régler qui la voit */
+  regleAcces: boolean
+  auteurSeul?: boolean
+  /** elle n'est pas à toute la maison */
+  restreinte: boolean
+  peutLier: boolean; peutRepeter: boolean; disabled?: boolean; ajout?: boolean
+  qui: string[]; onQui: (ids: string[]) => void
+  acces: Acces; onAcces: (a: Acces) => void
+  categorie: string | null; devinee: boolean; onCategorie: (cle: string | null) => void
+  echeance: string | null; onEcheance: (iso: string | null) => void
+  origine?: string | null
+  repete: Repete | null; onRepete: (r: Repete | null) => void
+  evenement: string | null; onEvenement: (id: string | null) => void
+  /** le jour a été lu dans la phrase : de quoi garder ses mots tels quels (« Lundi noir ») */
+  textePlein?: () => void
+  /** à l'ajout : le champ est vide, la prochaine tâche commence repliée */
+  fini?: boolean
+}) {
+  const [ouvert, setOuvert] = useState<Question | null>(auteurSeul ? 'qui' : null)
+  const deplier = (q: Question) => {
+    tap()
+    // le clavier du nom se range : il cacherait les choix
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    setOuvert((o) => (o === q ? null : q))
+  }
+  const garder = (e: React.PointerEvent) => e.preventDefault()
+  const [rythmes, setRythmes] = useState(false)
+  const fermeture = useRef<number>(0)
+  useEffect(() => () => window.clearTimeout(fermeture.current), [])
+  /** à l'ajout : la réponse arrive au bout de sa ligne, qui se referme */
+  const repondu = () => {
+    if (!ajout) return
+    window.clearTimeout(fermeture.current)
+    fermeture.current = window.setTimeout(() => setOuvert(null), 280)
+  }
+  useEffect(() => { if (fini) (setOuvert(null), setRythmes(false)) }, [fini])
+  const bord = ajout ? 'py-0.5' : 'py-1.5'
+  const choisis = qui.map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
+  const noms = choisis.map((m) => (m.id === moi ? 'Moi' : m.display_name))
+  const quiDit = noms.length ? listeDeNoms(noms) : restreinte ? 'Personne' : 'Toute la maison'
+  const accesDits = accesResume(acces, members, moi, qui)
+  const IconeAcces = acces.visibilite === 'famille' ? House : accesDits === 'Moi uniquement' ? Lock : Users
+  const cat = categorieDe(categorie, categories)
+  const jour = echeance ? echeanceDite(echeance) : null
+  const rythmeDit = repete && echeance ? rythmeTache(repete, origine ?? echeance) : ''
+  const evt = evenements.find(({ e }) => e.id === evenement)
+  const ligne = (q: Question) => ({ id: `${ajout ? 'ajout' : 'fiche'}-tache-${q}`, ouvert: ouvert === q, onToggle: () => deplier(q), disabled, serre: ajout })
+
+  return (
+    <>
+      <LigneFiche {...ligne('qui')} icone={<UserRoundCheck size={19} strokeWidth={2.2} />} label="Qui s’en occupe ?" cle={quiDit} vide={!noms.length}
+        reponse={choisis.length ? <>
+          <Tetes membres={choisis} taille={26} dit={quiDit} />
+          {/* à plusieurs, les têtes suffisent, comme dans la liste : tout tient sur une ligne */}
+          {choisis.length === 1 && <span aria-hidden="true">{quiDit}</span>}
+        </> : quiDit}>
+        <ChoixQui grand entier qui={qui} onChange={(ids) => { onQui(ids); if (!ids.length) repondu() }} members={pourQui} moi={moi} disabled={disabled} restreinte={restreinte} />
+      </LigneFiche>
+
+      {regleAcces && (
+        <LigneFiche {...ligne('acces')} icone={<IconeAcces size={19} strokeWidth={2.2} />} label="Qui peut voir ?" cle={accesDits} vide={acces.visibilite === 'famille'} reponse={accesDits}>
+          <ChoixAcces grand acces={acces} onChange={(a) => { onAcces(a); if (a.visibilite !== 'selection') repondu() }} members={members} moi={moi} pour={qui} disabled={disabled} />
+        </LigneFiche>
+      )}
+
+      {!auteurSeul && (
+        <LigneFiche {...ligne('categorie')} icone={<Tag size={19} strokeWidth={2.2} />} label="Catégorie" cle={cat?.cle ?? ''} vide={!cat} reponse={cat ? <EtiquetteCategorie c={cat} /> : 'Aucune'}>
+          <ChoixCategorie grand entier valeur={categorie} devinee={devinee} onChange={(k) => { onCategorie(k); repondu() }} toutes={categories} disabled={disabled} onPointerDown={garder} />
+        </LigneFiche>
+      )}
+
+      {!auteurSeul && (
+        <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={`${jour?.texte ?? ''}${ajout ? rythmeDit : ''}`} vide={!jour}
+          reponse={ajout && rythmeDit ? <><Repeat size={14} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />{rythmeDit}</> : jour ? <span className={jour.presse ? 'text-peche-fonce' : undefined}>{jour.texte}</span> : 'Pas de date'}>
+          <div className={bord}>
+            <ChoixEcheance grand sansDate value={echeance} disabled={disabled} onChange={(iso) => {
+              onEcheance(iso)
+              if (!iso) onRepete(null)
+              // (« Autre jour » : le calendrier de l'iPhone est encore ouvert, la ligne l'attend)
+              if (!iso || (echeanceDite(iso).presse || echeanceDite(iso).texte === 'Demain')) repondu()
+            }} />
+            {ajout && peutRepeter && (
+              <>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4">
+                  <PuceRepeter dit={rythmeDit || null} ouvert={rythmes} onToggle={() => setRythmes(!rythmes)} />
+                  {textePlein && <button type="button" onClick={() => (select(), textePlein(), setOuvert(null))} className="presse min-h-11 text-note font-semibold text-brume">Laisser le jour dans le nom</button>}
+                </div>
+                <Volet id="ajout-rythme" ouvert={rythmes} accorde guider="contenu">
+                  <div className="pt-1.5"><ChoixRythme grand value={repete} onChange={(r) => { onRepete(r); if (r && !echeance) onEcheance(isoDe(new Date())); setRythmes(false); repondu() }} disabled={disabled} /></div>
+                </Volet>
+              </>
+            )}
+          </div>
+        </LigneFiche>
+      )}
+
+      {/* elle revient (Elisa, 22 déc.) : cochée, la suivante s'écrit toute seule. Un rythme part d'un jour : sans date,
+          aujourd'hui ; et sans rythme, plus rien ne revient */}
+      {peutRepeter && !auteurSeul && !ajout && (
+        <LigneFiche {...ligne('rythme')} icone={<Repeat size={19} strokeWidth={2.2} />} label="Répétition" cle={rythmeDit} vide={!rythmeDit} reponse={rythmeDit || 'Jamais'}>
+          <div className="py-1.5"><ChoixRythme grand value={repete} onChange={(r) => { onRepete(r); if (r && !echeance) onEcheance(isoDe(new Date())) }} disabled={disabled} /></div>
+        </LigneFiche>
+      )}
+
+      {peutLier && !auteurSeul && (evenements.length > 0 || !!evenement) && (
+        <LigneFiche {...ligne('evenement')} icone={<CalendarHeart size={19} strokeWidth={2.2} />} label="Événement" cle={evt?.e.id ?? ''} vide={!evt}
+          reponse={evt ? <><EventIcon event={evt.e} size={22} className="shrink-0" /><span className="min-w-0 wrap-anywhere">{titreCalendrier(evt.e)}</span></> : 'Aucun'}>
+          <div className="flex flex-wrap gap-1.5 py-1.5" role="radiogroup" aria-label="Pour un événement">
+            <button type="button" role="radio" aria-checked={!evenement} disabled={disabled} onClick={() => (select(), onEvenement(null), repondu())} className={`presse cible min-h-11 shrink-0 rounded-full px-3 text-sous font-semibold ${couleurPuce(!evenement)}`}>Aucun</button>
+            {evenements.map(({ e, at }) => {
+              const on = evenement === e.id
+              return (
+                <button key={e.id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => (select(), onEvenement(e.id), repondu())} className={`presse cible flex min-h-11 max-w-full items-center gap-1.5 rounded-full pl-1.5 pr-3 text-left text-sous font-semibold ${couleurPuce(on)}`}>
+                  <EventIcon event={e} size={24} className="shrink-0" />
+                  <span className="min-w-0 truncate">{titreCalendrier(e)}</span>
+                  <span className={`shrink-0 font-medium ${on ? '' : 'text-brume'}`}>{jourCourt(at)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </LigneFiche>
+      )}
+    </>
   )
 }
 
@@ -78,13 +215,6 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
   const pourQui = auteurSeul
     ? members.filter((m) => m.id === moi || m.id === tache.created_by || assignes(tache).includes(m.id) || (tache.visible_par ?? []).includes(m.id))
     : members
-  const [ouvert, setOuvert] = useState<Question | null>(auteurSeul ? 'qui' : null)
-  const deplier = (q: Question) => {
-    tap()
-    // le clavier du nom se range : il cacherait les choix
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-    setOuvert((o) => (o === q ? null : q))
-  }
   const garder = (e: React.PointerEvent) => e.preventDefault()
   // sans catégorie, elle suit le nom qu'on réécrit (« Passer le balai » : Ménage), comme à l'ajout ; une catégorie déjà
   // là, ou choisie ici, ne bouge plus
@@ -113,19 +243,6 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
     el.style.height = `${el.scrollHeight}px`
   }, [titre])
 
-  const restreinte = accesOk && (regleAcces ? acces.visibilite : accesDe(tache)) !== 'famille'
-  const choisis = qui.map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
-  const noms = choisis.map((m) => (m.id === moi ? 'Moi' : m.display_name))
-  const quiDit = noms.length ? listeDeNoms(noms) : restreinte ? 'Personne' : 'Toute la maison'
-  const accesDits = accesResume(acces, members, moi, qui)
-  const IconeAcces = acces.visibilite === 'famille' ? House : accesDits === 'Moi uniquement' ? Lock : Users
-  const cat = categorieDe(categorie, categories)
-  const jour = echeance ? echeanceDite(echeance) : null
-  // « tous les mois, le 31 » reste le 31 quand sa date du moment est le 28 février
-  const rythmeDit = repete && echeance ? rythmeTache(repete, (repete === tache.repete && echeance === tache.echeance && tache.repete_origine) || echeance) : ''
-  const evt = evenements.find(({ e }) => e.id === evenement)
-  const ligne = (q: Question) => ({ id: `fiche-tache-${q}`, ouvert: ouvert === q, onToggle: () => deplier(q), disabled })
-
   return (
     <div className="space-y-3">
       {auteurSeul && (
@@ -149,60 +266,11 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
           </div>
         </div>
 
-        <LigneFiche {...ligne('qui')} icone={<UserRoundCheck size={19} strokeWidth={2.2} />} label="Qui s’en occupe ?" cle={quiDit} vide={!noms.length}
-          reponse={choisis.length ? <>
-            <Tetes membres={choisis} taille={26} dit={quiDit} />
-            {/* à plusieurs, les têtes suffisent, comme dans la liste : tout tient sur une ligne */}
-            {choisis.length === 1 && <span aria-hidden="true">{quiDit}</span>}
-          </> : quiDit}>
-          <ChoixQui grand entier qui={qui} onChange={onQui} members={pourQui} moi={moi} disabled={disabled} restreinte={restreinte} />
-        </LigneFiche>
-
-        {regleAcces && (
-          <LigneFiche {...ligne('acces')} icone={<IconeAcces size={19} strokeWidth={2.2} />} label="Qui peut voir ?" cle={accesDits} vide={acces.visibilite === 'famille'} reponse={accesDits}>
-            <ChoixAcces grand acces={acces} onChange={onAcces} members={members} moi={moi} pour={qui} disabled={disabled} />
-          </LigneFiche>
-        )}
-
-        {!auteurSeul && (
-          <LigneFiche {...ligne('categorie')} icone={<Tag size={19} strokeWidth={2.2} />} label="Catégorie" cle={cat?.cle ?? ''} vide={!cat} reponse={cat ? <EtiquetteCategorie c={cat} /> : 'Aucune'}>
-            <ChoixCategorie grand entier valeur={categorie} devinee={devinee} onChange={choisirCategorie} toutes={categories} disabled={disabled} onPointerDown={garder} />
-          </LigneFiche>
-        )}
-
-        {!auteurSeul && (
-          <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={jour?.texte ?? ''} vide={!jour}
-            reponse={jour ? <span className={jour.presse ? 'text-peche-fonce' : undefined}>{jour.texte}</span> : 'Pas de date'}>
-            <div className="py-1.5"><ChoixEcheance grand sansDate value={echeance} onChange={(iso) => { onEcheance(iso); if (!iso) onRepete(null) }} disabled={disabled} /></div>
-          </LigneFiche>
-        )}
-
-        {/* elle revient (Elisa, 22 déc.) : cochée, la suivante s'écrit toute seule. Un rythme part d'un jour : sans date,
-            aujourd'hui ; et sans rythme, plus rien ne revient */}
-        {peutRepeter && !auteurSeul && (
-          <LigneFiche {...ligne('rythme')} icone={<Repeat size={19} strokeWidth={2.2} />} label="Répétition" cle={rythmeDit} vide={!rythmeDit} reponse={rythmeDit || 'Jamais'}>
-            <div className="py-1.5"><ChoixRythme grand value={repete} onChange={(r) => { onRepete(r); if (r && !echeance) onEcheance(isoDe(new Date())) }} disabled={disabled} /></div>
-          </LigneFiche>
-        )}
-
-        {peutLier && !auteurSeul && (evenements.length > 0 || !!evenement) && (
-          <LigneFiche {...ligne('evenement')} icone={<CalendarHeart size={19} strokeWidth={2.2} />} label="Événement" cle={evt?.e.id ?? ''} vide={!evt}
-            reponse={evt ? <><EventIcon event={evt.e} size={22} className="shrink-0" /><span className="min-w-0 wrap-anywhere">{titreCalendrier(evt.e)}</span></> : 'Aucun'}>
-            <div className="flex flex-wrap gap-1.5 py-1.5" role="radiogroup" aria-label="Pour un événement">
-              <button type="button" role="radio" aria-checked={!evenement} disabled={disabled} onClick={() => (select(), onEvenement(null))} className={`presse cible min-h-11 shrink-0 rounded-full px-3 text-sous font-semibold ${couleurPuce(!evenement)}`}>Aucun</button>
-              {evenements.map(({ e, at }) => {
-                const on = evenement === e.id
-                return (
-                  <button key={e.id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => (select(), onEvenement(e.id))} className={`presse cible flex min-h-11 max-w-full items-center gap-1.5 rounded-full pl-1.5 pr-3 text-left text-sous font-semibold ${couleurPuce(on)}`}>
-                    <EventIcon event={e} size={24} className="shrink-0" />
-                    <span className="min-w-0 truncate">{titreCalendrier(e)}</span>
-                    <span className={`shrink-0 font-medium ${on ? '' : 'text-brume'}`}>{jourCourt(at)}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </LigneFiche>
-        )}
+        <QuestionsTache moi={moi} members={members} pourQui={pourQui} categories={categories} evenements={evenements} regleAcces={regleAcces} auteurSeul={auteurSeul}
+          restreinte={accesOk && (regleAcces ? acces.visibilite : accesDe(tache)) !== 'famille'} peutLier={peutLier} peutRepeter={peutRepeter} disabled={disabled}
+          qui={qui} onQui={onQui} acces={acces} onAcces={onAcces} categorie={categorie} devinee={devinee} onCategorie={choisirCategorie} echeance={echeance} onEcheance={onEcheance}
+          // « tous les mois, le 31 » reste le 31 quand sa date du moment est le 28 février
+          origine={(repete === tache.repete && echeance === tache.echeance && tache.repete_origine) || null} repete={repete} onRepete={onRepete} evenement={evenement} onEvenement={onEvenement} />
       </section>
     </div>
   )
