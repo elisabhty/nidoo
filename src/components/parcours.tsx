@@ -70,7 +70,6 @@ export type Pied = {
   /** il écoute : le bouton bat au rythme de la voix */ ecoute?: boolean
   /** le lien sous le bouton (« Plus tard », « J’ai un code »…) */
   second?: { label: ReactNode; icone?: ReactNode; go: () => void; off?: boolean; classe?: string } | null
-  /** un deuxième lien, à côté du premier */ tiers?: { label: ReactNode; icone?: ReactNode; go: () => void; off?: boolean } | null
   /** une petite phrase à la place du lien */ mot?: ReactNode
   /** autre chose à la place du bouton (« Continuer avec Apple », « Continuer avec Google ») */
   remplace?: ReactNode
@@ -161,11 +160,10 @@ export function Parcours(voulu: PropsParcours) {
         <footer className="pc-pied" data-sans-place="">
           {piedAvant}
           {pied ? pied.remplace ?? <Suite key={page} {...pied} /> : <div aria-hidden="true" style={{ minHeight: 60 }} />}
-          <div className="pc-second" data-deux={pied?.tiers ? '' : undefined}>
+          <div className="pc-second">
             {pied?.second && (
               <button type="button" className={`pc-lien ${pied.second.classe ?? ''}`} disabled={pied.second.off} onClick={pied.second.go}>{pied.second.icone}{pied.second.label}</button>
             )}
-            {pied?.tiers && <button type="button" className="pc-lien" disabled={pied.tiers.off} onClick={pied.tiers.go}>{pied.tiers.icone}{pied.tiers.label}</button>}
             {pied?.mot && !pied.second && <p className="pc-mot">{pied.mot}</p>}
           </div>
         </footer>

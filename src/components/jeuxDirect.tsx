@@ -5,7 +5,7 @@ import {
   AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, demarrer, manches, pourcentages, prochaine, suivanteDansPartie, texteCarte, thermo, unite,
   type ActionDirect, type ContenuDirect, type JeuDirect, type ReponseDirect, type SalonDirect,
 } from '../lib/soireesDirect'
-import { enLigne, useHome } from '../lib/store'
+import { EN_LIGNE, useHome } from '../lib/store'
 import { select, success, tap } from '../lib/haptic'
 import { animationsCalmes } from '../lib/fete'
 import { lookOf } from '../lib/look'
@@ -204,7 +204,7 @@ function Salon({ jeu }: { jeu: Def }) {
   const ambReglee = ambChoix ?? (amb && ambiances.some((a) => a.cle === amb) ? amb : ambiances[0].cle)
   // Un thème choisi dans les réglages reste local jusqu’au lancement du salon.
   const couple = (enPartie ? amb : ambReglee) === 'couple'
-  const duoDemo = couple && !enLigne() && !enPartie
+  const duoDemo = couple && !EN_LIGNE && !enPartie
   const invitationEnCours = absents.some(prevenu)
   const inviterUnePersonne = async () => {
     const i = await choisir({
@@ -224,7 +224,7 @@ function Salon({ jeu }: { jeu: Def }) {
     }
     select()
     let partenaireDemo: string | undefined
-    if (!enLigne() && a === 'couple' && !enPartie) {
+    if (!EN_LIGNE && a === 'couple' && !enPartie) {
       const choix = state.members.filter((m) => m.user_id && m.id !== moi.id)
       if (choix.length) {
         const i = await choisir({ title: 'Avec qui tester ce jeu à deux ?', actions: choix.map((m) => ({ label: m.display_name })) })
@@ -435,7 +435,7 @@ function Salon({ jeu }: { jeu: Def }) {
             {couple && (
               <span className="soiree-petit shrink-0 rounded-2xl bg-[#FCE7F3] px-1.5 py-1 text-center text-[11px] font-extrabold leading-tight text-[#111]">
                 💞 Couple
-                {enLigne() && <span className="block text-[10px] font-bold">Partie familiale</span>}
+                {EN_LIGNE && <span className="block text-[10px] font-bold">Partie familiale</span>}
               </span>
             )}
             {/* seul, on joue pour essayer : le résultat vient tout de suite, sans attendre personne */}

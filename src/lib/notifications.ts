@@ -1,7 +1,6 @@
 // Les notifications : la permission, demandée à l'accueil (une page à elle, Elisa, 21 novembre).
 // Dans l'appli iPhone, par le plugin des notifications locales (l'autorisation d'iOS vaut aussi pour celles qui viendront
 // du serveur) ; sur le web, par le navigateur quand il sait le faire.
-import { enVisite } from './visite'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { inscrirePush } from './push'
@@ -26,8 +25,6 @@ export function noterNotifications(r: Reponse | 'plus-tard') {
 }
 
 export async function demanderNotifications(): Promise<Reponse> {
-  // la maison de démonstration ne pose aucun rappel : pas de question d'iOS pour rien
-  if (enVisite()) return 'oui'
   let r: Reponse = 'indisponible'
   try {
     if (Capacitor.isNativePlatform()) {
@@ -59,7 +56,6 @@ export async function autorisationNotifications(): Promise<Reponse | 'a-demander
 
 /** Juste après le « oui » : un premier petit mot de Panda, pour voir à quoi ça ressemble. */
 export async function premiereNotification(prenom: string) {
-  if (enVisite()) return
   if (!Capacitor.isNativePlatform()) return
   try {
     await LocalNotifications.schedule({

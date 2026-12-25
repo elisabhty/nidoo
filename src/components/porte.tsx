@@ -16,7 +16,7 @@ import {
   type Allure, type Commande, type Etape, type Niveau, type Partie, type Robot, type Suite, type Zone,
 } from '../lib/porte'
 import { jouer, precharger, type Son } from '../lib/sons'
-import { enLigne, useHome } from '../lib/store'
+import { EN_LIGNE, useHome } from '../lib/store'
 import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
@@ -211,7 +211,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   const { me, family } = state
   const direct = mode.k === 'direct'
   /** en démo, le proche invité est fictif : il joue tout seul, chez nous */
-  const fictif = direct && !enLigne()
+  const fictif = direct && !EN_LIGNE
   const hote = mode.k !== 'direct' || mode.hote
   const session = mode.k === 'direct' ? mode.session : ''
   /** le côté que je porte (à deux sur ce téléphone : les deux) */

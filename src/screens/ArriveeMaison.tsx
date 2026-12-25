@@ -20,7 +20,6 @@ import { marionnetteDe } from '../lib/marionnettes'
 import { jouer, note } from '../lib/sons'
 import type { HouseType, Member } from '../lib/types'
 import { dayPhase } from '../lib/util'
-import { vientDeLaVisite } from '../lib/visite'
 import './arriveeMaison.css'
 
 /** 0 : Mochi va à la porte ; 1 : il tourne la clé ; 2 : elle s'entrouvre ; 3 : elle s'ouvre, la maison s'allume ; 4 : tout le monde est là. */
@@ -54,7 +53,7 @@ export default function ArriveeMaison({ prenom, type, moi, proches, compagnon, p
   // le vrai ciel, là où on est. La nuit tombe toujours un instant pendant que Mochi tourne la clé : c'est ce qui fait la
   // lumière (Elisa, 25 déc. : « je conserverais absolument cette transition entre la nuit et la lumière »)
   const [moment] = useState(() => dayPhase())
-  const [encoreJour] = useState(() => moment !== 'nuit' && !vientDeLaVisite())
+  const encoreJour = moment !== 'nuit'
   const parti = useRef(false)
   // Mochi lance ses confettis à l'ouverture, puis quand tout le monde est là ; entre les deux, il tient sa clé
   const [lance, setLance] = useState(false)

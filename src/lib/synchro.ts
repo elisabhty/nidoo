@@ -1,7 +1,6 @@
 // Où en est la maison qu'on regarde (Elisa, 25 déc.) : à jour, encore sa copie gardée sur le téléphone, en train de se
 // remettre à jour, ou pas joignable. L'agenda s'en sert pour ne pas dire « Rien de prévu » quand il n'en sait rien.
 import { useSyncExternalStore } from 'react'
-import { enVisite } from './visite'
 
 export type Synchro = {
   /** ce qu'on voit vient du serveur, pas seulement de la copie de démarrage */
@@ -50,7 +49,5 @@ export async function suivreSynchro(lire: () => Promise<void>, copie: () => bool
   }
 }
 
-const A_JOUR: Synchro = { fraiche: true, lente: false, echec: false }
 const ecouter = (f: () => void) => (ecoutes.add(f), () => void ecoutes.delete(f))
-/** (dans la maison d'exemple, tout est en mémoire : elle est toujours à jour) */
-export const useSynchro = (): Synchro => useSyncExternalStore(ecouter, () => (enVisite() ? A_JOUR : etat))
+export const useSynchro = (): Synchro => useSyncExternalStore(ecouter, () => etat)

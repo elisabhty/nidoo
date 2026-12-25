@@ -1,4 +1,4 @@
-import { BellRing, Check, Compass, Heart, KeyRound, Send } from 'lucide-react'
+import { BellRing, Check, Heart, KeyRound, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Habitant, IleNid, MochiDevant, preparerLaPorte } from '../components/ileNid'
 import '../components/enveloppe.css'
@@ -12,14 +12,12 @@ import type { NomGeste } from '../lib/gestesPersos'
 import { success, tap } from '../lib/haptic'
 import { maDemande, useInvitationRecue } from '../lib/invitationRecue'
 import { autorisationNotifications, demanderNotifications } from '../lib/notifications'
-import { garderPerso, oublierPerso, persoGarde, sansAchats } from '../lib/persoAttente'
 import { inscrirePush } from '../lib/push'
 import { partagerTexte } from '../lib/share'
 import { jouer, sonBiscuit } from '../lib/sons'
 import { useStore } from '../lib/store'
 import { dayPhase, errorText, familyLabel } from '../lib/util'
 import { CHATOUILLE, GROS_CALIN, RAPPEL, reactionSuivante, SCENES, sceneSuivante, type NomScene, type Reaction } from '../lib/veilleMochi'
-import Visite from './Visite'
 
 /** On a tapé le code : on attend qu'un responsable de la famille nous ouvre la porte. La maison est là, dans le même ciel
  *  que le reste de l'arrivée, avec moi devant (Elisa, 22 déc.) ; Mochi garde la clé. L'écran regarde tout seul si la porte
@@ -33,7 +31,6 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
   const [depart, setDepart] = useState<'non' | 'demande' | 'fait'>('non')
   const annulee = depart === 'fait'
   const [{ de, avatar, profil }] = useState(maDemande)
-  const [visite, setVisite] = useState(false)
   const calme = animationsCalmes()
 
   // Mochi : une scène, sa phrase, un silence, puis une autre au hasard (lib/veilleMochi.ts). On le touche : il réagit, et il
@@ -46,7 +43,7 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
   const touchee = useRef<{ scene: number; dernieres: Reaction[] }>({ scene: 0, dernieres: [] })
   const [filante, setFilante] = useState(0)
   const [geste, setGeste] = useState<{ geste: NomGeste; n: number } | null>(null)
-  const dehors = !visite && depart === 'non'
+  const dehors = depart === 'non'
   const suite = () => {
     setVues((v) => [...v.slice(-60), sceneSuivante(v)])
     setParle(true)
@@ -159,16 +156,9 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
     setAvis('oui')
   }
 
-  // le personnage que j'ai envoyé, lu dans la demande ; ou celui que j'ai refait dans la maison de démonstration (il entrera
-  // avec moi, lib/persoAttente.ts) : le même ici, à la porte et dans la maison
-  const [garde2, setGarde2] = useState(persoGarde)
-  const refait = garde2 && r && garde2.fid === r.family_id ? garde2 : null
-  const mesReponses = refait ? { ...profil, name: refait.display_name, avatar: refait.avatar, color: refait.color } : profil
-
   /** Mes réponses m'attendent là où je vais : un autre code, ma propre maison, ou l'accueil. */
   const partir = async (vers: 'code' | 'creer') => {
-    if (!retour) garderBrouillon({ ...mesReponses, step: vers === 'code' ? 'code' : 'nid', path: vers === 'code' ? 'rejoindre' : 'creer' })
-    oublierPerso()
+    if (!retour) garderBrouillon({ ...profil, step: vers === 'code' ? 'code' : 'nid', path: vers === 'code' ? 'rejoindre' : 'creer' })
     await reload()
     resterDevant(false)
     retour?.()
@@ -214,7 +204,7 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
   const [rappele, setRappele] = useState(false)
   useEffect(() => {
     if (!rappele) return
-    const t = window.setTimeout(() => setRappele(false), 90_000)
+    const t = window.setTimeout(() => setRappele(false), 30_000)
     return () => window.clearTimeout(t)
   }, [rappele])
   if (!r) return null
@@ -230,11 +220,9 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
     setRappele(true)
     if (scene !== 'dort') reagir(RAPPEL)
   }
-  const perso = refait?.avatar || r.moi?.avatar || avatar
+  // le personnage que j'ai envoyé, lu dans la demande : le même ici, à la porte et dans la maison
+  const perso = r.moi?.avatar || avatar
   const nuit = { allumees: refused ? 1 : 'toutes', eclairee: jour } as const
-  if (visite) return <Visite maison={r.house_type} reponse={refused} onRetour={() => { setGarde2(persoGarde()); setVisite(false) }}
-    onPerso={(m) => garderPerso({ fid: r.family_id, display_name: m.display_name, avatar: sansAchats(m.avatar, perso || m.avatar), color: m.color })}
-    moi={{ displayName: refait?.display_name || r.moi?.display_name || (typeof profil?.name === 'string' && profil.name.trim()) || 'Toi', avatar: perso || 'panda', color: refait?.color || r.moi?.color || 'lavande' }} />
   const commun = { pas: 9, part: null, moment, filante }
 
   if (refused) return (
@@ -278,12 +266,10 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
   return (
     <Parcours etape="attente" {...commun} nuit={jour ? 0 : 1} retour={retour && !busy ? () => (tap(), retour()) : null}
       pied={{
-        // l'attente peut durer des heures : on découvre Nidoo en attendant (depuis l'appli : on retourne chez soi)
-        label: retour ? 'Revenir chez moi' : 'Découvrir Nidoo', icone: retour ? null : <Compass aria-hidden="true" />, ok: !busy, go: () => (tap(), retour ? retour() : setVisite(true)),
-        second: rappele
-          ? { label: 'Rappel envoyé', icone: <Check aria-hidden="true" />, off: true, go: () => undefined }
-          : { label: <span><span className="pc-tout">Envoyer un petit rappel</span><span className="pc-court" aria-hidden="true">Petit rappel</span></span>, icone: <Send aria-hidden="true" />, off: busy, go: () => void rappeler() },
-        tiers: { label: <span>Annuler<span className="pc-tout"> ma demande</span></span>, off: busy, go: () => (tap(), setDepart('demande')) },
+        ...(rappele
+          ? { label: 'Rappel envoyé', icone: <Check aria-hidden="true" />, ok: false, go: () => undefined }
+          : { label: 'Envoyer un petit rappel', icone: <Send aria-hidden="true" />, ok: !busy, go: () => void rappeler() }),
+        second: { label: 'Annuler ma demande', off: busy, go: () => (tap(), setDepart('demande')) },
       }}>
       <Titre key="attente" sous={sous}>Plus qu’un petit pas… 💜</Titre>
       <div className="pc-scene">
