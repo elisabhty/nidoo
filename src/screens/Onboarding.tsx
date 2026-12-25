@@ -1083,7 +1083,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         const redemander = { label: 'Demander un nouveau code', icone: <Share aria-hidden="true" />, off: checking, go: () => void ecrireA(`${salut} Mon invitation Nidoo ne marche plus. Tu peux m’en renvoyer une\u00a0? C’est dans Nidoo, « Notre famille », puis « Inviter un proche » 💜`) }
         const coller = PEUT_COLLER ? { label: 'Coller mon invitation', icone: <ClipboardPaste aria-hidden="true" />, off: checking, go: () => { tap(); void navigator.clipboard.readText().then(collerInvitation).catch(() => document.getElementById('code-invitation')?.focus()) } } : null
         // un code périmé ne marchera pas mieux au deuxième essai : le bouton en demande un autre
-        if (souci === 'expire') return { ...redemander, second: avecCompte && !relie ? habiteDeja : coller }
+        if (souci === 'expire') return { ...redemander, second: { label: 'J’ai déjà un autre code', icone: <KeyRound aria-hidden="true" />, go: avecTap(() => { autreCode(); window.setTimeout(() => document.getElementById('code-invitation')?.focus(), 60) }) } }
         return {
           label: checking ? T.join.loading : souci === 'reseau' ? 'Réessayer' : T.join.submit, ok: !checking && code.length === CODE_LEN && souci !== 'code', attente: checking, go: avecTap(() => void verify()),
           second: souci === 'code' && code.length === CODE_LEN ? redemander : !code || souci === 'code' ? coller : null,

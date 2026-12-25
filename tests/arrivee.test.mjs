@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadTs } from './loadTs.mjs'
 
-const { aLaMaison, attenteDepuis, motAnniversaire, ordreAccueil, placesAccueil, quiAttend, quiAttendait } = await loadTs('src/lib/arrivee.ts')
+const { aLaMaison, attenteDepuis, motAnniversaire, ordreAccueil, placesAccueil, quiAccueille, quiAttend } = await loadTs('src/lib/arrivee.ts')
 const net = (s) => s.replace(/\u00a0/g, ' ')
 
 test('Qui attend dans la maison : jamais « 1 personnes », jamais un trou', () => {
@@ -43,10 +43,10 @@ test('À qui la demande est partie, et depuis quand', () => {
 test('Ceux qui sortent m’accueillir : les grands d’abord, jamais moi, et la phrase ne déborde pas', () => {
   const m = (id, user_id, j) => ({ id, user_id, joined_at: new Date(2026, 11, j).toISOString() })
   assert.deepEqual(ordreAccueil([m('moi', 'u0', 25), m('lou', null, 1), m('lea', 'u2', 3), m('papa', 'u1', 2)], 'moi').map((x) => x.id), ['papa', 'lea', 'lou'])
-  assert.equal(net(quiAttendait(['Papa'], null)), 'Papa t’attendait.')
-  assert.equal(net(quiAttendait(['Mamie Jo', 'Papa'], 'Flocon')), 'Mamie Jo, Papa et Flocon t’attendaient.')
-  assert.equal(net(quiAttendait(['A', 'B', 'C', 'D', 'E', 'F', 'G'], null)), 'A, B, C, D et 3 autres proches t’attendaient.')
-  assert.equal(quiAttendait([], null), 'La maison t’attendait.')
+  assert.equal(net(quiAccueille(['Papa'], null)), 'Papa est là pour t’accueillir.')
+  assert.equal(net(quiAccueille(['Mamie Jo', 'Papa'], 'Flocon')), 'Mamie Jo, Papa et Flocon sont là pour t’accueillir.')
+  assert.equal(net(quiAccueille(['A', 'B', 'C', 'D', 'E', 'F', 'G'], null)), 'A, B, C, D et 3 autres proches sont là pour t’accueillir.')
+  assert.equal(quiAccueille([], null), 'Ta maison t’attendait.')
 })
 
 test('Devant la maison : moi au milieu, chacun sur l’île, personne au même endroit', () => {

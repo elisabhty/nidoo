@@ -1,6 +1,6 @@
 import { prechargerFiche } from './lib/ficheEvenement'
 import { CalendarDays, CircleUserRound, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BordRetour } from './components/bordRetour'
 import { BarreOk } from './components/barreOk'
 import { chercherAutour, repereDe } from './lib/adresses'
@@ -50,6 +50,7 @@ import Installation from './screens/Installation'
 import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
 import { ordreAccueil } from './lib/arrivee'
+import { enVisite, surVisite } from './lib/visite'
 import DecouvrirNid from './screens/DecouvrirNid'
 import ArriveeMaison from './screens/ArriveeMaison'
 import { arriveeAcceptee, nidADecouvrir, nidDecouvert, entreeDirecte } from './lib/nid'
@@ -147,6 +148,8 @@ export default function App() {
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
   const { status, error, state, retry, requests, api, reload } = useStore()
+  // la maison d'exemple, en attendant qu'on m'ouvre la mienne (screens/Visite.tsx) : la même coquille que l'appli
+  const visite = useSyncExternalStore(surVisite, enVisite)
   // les étoiles et les cœurs gagnés s'envolent jusqu'à leur compteur (src/lib/envol.ts)
   useEnvols(state?.family.id, state?.family.stars, state?.pet?.species, state?.pet?.love)
   // les adresses qu'on tape se cherchent d'abord près de chez nous (Elisa, 17 déc. : « il retrouve pas les adresses »)
@@ -689,7 +692,7 @@ export default function App() {
 
   return (
     <div className="app-clavier flex items-center justify-center" style={{ height: 'var(--app-height, 100%)', transform: decale ? 'translateY(var(--app-top, 0px))' : undefined }} data-keyboard={keyboard || undefined}>
-      <div className={`app-frame relative h-full w-full overflow-hidden bg-fond sm:h-[min(880px,96vh)] sm:max-w-[410px] sm:rounded-[48px] sm:shadow-[0_40px_100px_-30px_rgba(29,26,43,0.45)] ${status === 'ready' && state ? 'nidoo-interieur' : ''}`} style={{maxHeight:'100%'}}>
+      <div className={`app-frame relative h-full w-full overflow-hidden bg-fond sm:h-[min(880px,96vh)] sm:max-w-[410px] sm:rounded-[48px] sm:shadow-[0_40px_100px_-30px_rgba(29,26,43,0.45)] ${(status === 'ready' && state) || visite ? 'nidoo-interieur' : ''}`} style={{maxHeight:'100%'}}>
         {(chargeEncore || demarrage) && status !== 'error' && <Demarrage part={!chargeEncore && demarrage === 'part'} />}
         {status === 'error' && (
           <Splash>
@@ -771,7 +774,7 @@ export default function App() {
             {guide && !installe && !nid && <Guide onClose={closeGuide} />}
             {installe && <Installation key={`installation-${maison}`} aLaSuite={aLaSuite} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
             {siriSeul && !installe && !nid && <SiriSeul onClose={() => setSiriSeul(false)} />}
-            {nid && maison && state && (arrivee ? <ArriveeMaison key={`arrivee-${maison}`} prenom={arrivee.prenom} maison={arrivee.maison} type={state.family.house_type}
+            {nid && maison && state && (arrivee ? <ArriveeMaison key={`arrivee-${maison}`} prenom={arrivee.prenom} type={state.family.house_type} pret={demarrage !== 'la'}
               moi={state.me} proches={ordreAccueil(state.members, state.me.id)} compagnon={state.pet ? { espece: state.pet.species, nom: state.pet.name } : null}
               onOuvre={() => {
                 nidDecouvert(maison)

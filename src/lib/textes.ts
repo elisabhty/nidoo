@@ -9,7 +9,7 @@ export const ONBOARDING = {
     submit: 'Ouvrir mon invitation',
     helper: 'Tu peux aussi coller directement le message reçu.',
     expired_title: 'Cette invitation a expiré',
-    expired_code: 'Un code est valable 7 jours. Demande‑en un nouveau à ton proche.',
+    expired_code: 'Les codes d’invitation sont valables 7 jours. Demande à ton proche de t’en envoyer un nouveau.',
     paste_empty: 'Pas de code dans ce que tu as copié. Copie le message ou le lien reçu, puis réessaie.',
     empty_code: 'Entre ton code pour continuer.',
     incomplete_code: 'Le code doit contenir 6 caractères.',

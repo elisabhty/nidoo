@@ -92,6 +92,9 @@
 /* rien n'est encore répondu et on peut passer : le bouton reste là, en contour */
 .pc-suite[data-contour]:enabled { color:#fff; background:#ffffff14; box-shadow:inset 0 0 0 1.5px #ffffff8c }
 .pc-second { display:flex; align-items:center; justify-content:center; min-height:var(--second) }
+.pc-second[data-deux] { justify-content:space-between; gap:4px }
+@media (max-width:374px) { .pc-long { display:none } }
+.pc-second[data-deux] .pc-lien { padding:0 10px; font-size:15px; gap:6px; white-space:nowrap }
 .pc-lien { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border-radius:99px; color:#fff; font-size:16px; font-weight:750; transition:background .2s,transform .15s }
 .pc-lien:active { background:#ffffff1f; transform:scale(.97) }
 .pc-lien:disabled { opacity:.5 }

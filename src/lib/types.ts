@@ -91,7 +91,7 @@ export type Apercu =
   | { etat: 'inconnu' | 'expire' }
   | { etat: 'dedans'; id: string; nom: string; maison: HouseType }
   | { etat: 'ouverte' | 'pleine'; nom: string; maison: HouseType; personnes: number; /** les personnages de ceux qui ont un compte, sans prénom */ proches?: { avatar: string; color: string }[]; compagnon: { espece: string; nom: string } | null }
-export type MyRequest = { id: string; family_id: string; family_name: string; house_type: HouseType; status: 'attente' | 'refusee'; created_at: string }
+export type MyRequest = { id: string; family_id: string; family_name: string; house_type: HouseType; status: 'attente' | 'refusee'; created_at: string; /** moi, tel que je l'ai envoyé : le même personnage de la demande à la maison */ moi?: { display_name: string; avatar: string; color: string } }
 
 export type Moment = {
   id: string

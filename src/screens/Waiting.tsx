@@ -1,4 +1,4 @@
-import { BellRing, Check, KeyRound, Share } from 'lucide-react'
+import { BellRing, Check, Compass, KeyRound, Share } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Habitant, IleNid, MochiDevant, preparerLaPorte, type PlaceMochi, type PoseMochi } from '../components/ileNid'
 import '../components/enveloppe.css'
@@ -14,14 +14,21 @@ import { inscrirePush } from '../lib/push'
 import { partagerTexte } from '../lib/share'
 import { useStore } from '../lib/store'
 import { errorText, familyLabel } from '../lib/util'
+import Visite from './Visite'
 
-/** Mochi attend avec moi (Elisa, 25 déc. : « qui attend devant la porte, regarde sa montre et s'assoit sur les marches »). */
+/** Mochi attend avec moi (Elisa, 25 déc., ses scènes et ses mots). Rien n'y promet une réponse pour tout de suite : l'attente
+ *  peut durer des heures. */
 const VEILLE: { pose: PoseMochi; place: PlaceMochi; mot: string; dure: number }[] = [
-  { pose: 'cle', place: 'herbe', mot: 'Je garde ta place au chaud !', dure: 6500 },
-  { pose: 'montre', place: 'herbe', mot: 'Encore un petit peu…', dure: 5200 },
-  { pose: 'assis', place: 'marches', mot: 'On est bien, ici', dure: 6500 },
-  { pose: 'reve', place: 'marches', mot: 'Vivement que tu entres !', dure: 6500 },
+  { pose: 'cle', place: 'herbe', mot: 'J’ai la clé, il manque juste le feu vert\u00a0!', dure: 7500 },
+  { pose: 'ecoute', place: 'porte', mot: 'Je crois que j’ai entendu quelque chose…', dure: 6500 },
+  { pose: 'assis', place: 'marches', mot: 'On attend ensemble\u00a0?', dure: 7000 },
+  { pose: 'baille', place: 'marches', mot: 'Je ferme juste un œil…', dure: 5000 },
+  { pose: 'reve', place: 'marches', mot: 'Tu crois qu’ils nous ont vus\u00a0?', dure: 7000 },
+  { pose: 'biscuit', place: 'marches', mot: 'Tu en veux un\u00a0?', dure: 7000 },
+  { pose: 'dort', place: 'marches', mot: 'Zzz…', dure: 12000 },
+  { pose: 'reveil', place: 'marches', mot: 'Alors, c’est ouvert\u00a0?', dure: 5500 },
 ]
+const DORT = 6
 
 /** On a tapé le code : on attend qu'un responsable de la famille nous ouvre la porte. La maison est là, dans le même ciel
  *  que le reste de l'arrivée, avec moi devant (Elisa, 22 déc.) ; Mochi garde la clé. L'écran regarde tout seul si la porte
@@ -34,14 +41,22 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
   const [annulee, setAnnulee] = useState(false)
   const [{ de, avatar, profil }] = useState(maDemande)
   const [veille, setVeille] = useState(0)
+  // un câlin : il le dit (et s'il dormait, ça le réveille)
+  const [calin, setCalin] = useState(0)
+  useEffect(() => {
+    if (!calin) return
+    const t = window.setTimeout(() => setCalin(0), 2800)
+    return () => window.clearTimeout(t)
+  }, [calin])
+  const [visite, setVisite] = useState(false)
   // « depuis un instant » vieillit
   const [, battre] = useState(0)
   const calme = animationsCalmes()
   useEffect(() => {
-    if (calme) return
+    if (calme || visite) return
     const t = window.setTimeout(() => setVeille((n) => (n + 1) % VEILLE.length), VEILLE[veille].dure)
     return () => window.clearTimeout(t)
-  }, [veille, calme])
+  }, [veille, calme, visite])
   useEffect(() => {
     const u = window.setInterval(() => battre((n) => n + 1), 30_000)
     return () => window.clearInterval(u)
@@ -112,7 +127,11 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
     if ((await partagerTexte(texte)) === 'copie') toast('Message copié : envoie-le à ton proche')
   }
   const la = VEILLE[veille]
-  const moi = avatar && <Habitant avatar={avatar} />
+  // le personnage que j'ai envoyé, lu dans la demande : le même ici, à la porte et dans la maison
+  const perso = r.moi?.avatar || avatar
+  const moi = perso && <Habitant avatar={perso} />
+  if (visite) return <Visite maison={r.house_type} reponse={refused} onRetour={() => setVisite(false)}
+    moi={{ displayName: r.moi?.display_name || (typeof profil?.name === 'string' && profil.name.trim()) || 'Toi', avatar: perso || 'panda', color: r.moi?.color ?? 'lavande' }} />
 
   return (
     <Parcours etape={refused ? 'refus' : 'attente'} pas={9} part={null} nuit={refused ? 0.5 : 1} retour={retour && !busy ? () => (tap(), retour()) : null}
@@ -120,9 +139,12 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
         ? retour
           ? { label: 'J’ai compris', icone: null, ok: !busy, go: () => void drop('code') }
           : { label: busy ? 'Un instant…' : 'Saisir un autre code', icone: <KeyRound aria-hidden="true" />, ok: !busy, go: () => void drop('code'), second: { label: 'Créer ma maison', off: busy, go: () => void drop('creer') } }
-        : { label: de ? `Prévenir ${de}` : 'Prévenir mes proches', icone: <Share aria-hidden="true" />, ok: !busy, go: () => void prevenir(), second: { label: busy && !annulee ? 'Un instant…' : 'Annuler ma demande', off: busy, go: () => void drop('annuler') } }}>
+        // l'attente peut durer des heures : on explore Nidoo en attendant (depuis l'appli : on retourne chez soi)
+        : { label: 'Continuer en attendant', icone: retour ? undefined : <Compass aria-hidden="true" />, ok: !busy, go: () => (tap(), retour ? retour() : setVisite(true)),
+            second: { label: de ? `Prévenir ${de}` : 'Prévenir mes proches', icone: <Share aria-hidden="true" />, off: busy, go: () => void prevenir() },
+            tiers: { label: busy && !annulee ? 'Un instant…' : <span>Annuler<span className={de && de.length < 10 ? 'pc-long' : 'sr-only'}> ma demande</span></span>, off: busy, go: () => void drop('annuler') } }}>
       {refused
-        ? <Titre key="refus" sous={`Il y a peut-être eu une petite confusion. Tu peux vérifier le code avec tes proches${retour ? '.' : ' ou créer ta propre maison.'}`}>Ta demande n’a pas été acceptée</Titre>
+        ? <Titre key="refus" sous={`Tu peux vérifier le code avec tes proches${retour ? '.' : ' ou créer ta propre maison.'}`}>Ta demande n’a pas été acceptée</Titre>
         : <Titre key="attente" sous={`Ta demande a été envoyée ${aLaMaison(maison)}. ${avis === 'oui' ? 'On te préviendra dès qu’elle sera acceptée.' : 'La porte s’ouvrira dès qu’elle sera acceptée.'}`}>Plus qu’un petit pas… 💜</Titre>}
       <div className="pc-scene">
         {/* refusée : une lumière reste allumée, et Mochi se tient près de moi (« la maison complètement éteinte est un peu triste ») */}
@@ -130,7 +152,7 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
           {moi}
           {refused
             ? <MochiDevant type={r.house_type} pose="coeur" place="pres" />
-            : <MochiDevant type={r.house_type} pose={la.pose} place={la.place} mot={annulee ? 'À bientôt !' : la.mot} />}
+            : <MochiDevant type={r.house_type} pose={la.pose} place={la.place} mot={annulee ? 'À bientôt\u00a0!' : calin ? 'Je garde ta place au chaud\u00a0!' : la.mot} onCalin={() => { setCalin((n) => n + 1); if (veille === DORT) setVeille(DORT + 1) }} />}
         </IleNid>
       </div>
       {!refused && <p className="porte-etat" role="status">{annulee ? <><Check aria-hidden="true" className="anim-pop" /> Demande annulée</> : <><i aria-hidden="true" /> {attenteDepuis(r.created_at)}</>}</p>}

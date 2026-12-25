@@ -26,15 +26,16 @@ export function attenteDepuis(iso: string, maintenant = new Date()): string {
   return j < 1 ? `En attente depuis ${h < 12 ? 'ce matin' : h < 18 ? 'cet après-midi' : 'ce soir'}` : j === 1 ? 'En attente depuis hier' : `En attente depuis ${j}${NB}jours`
 }
 
-/** À la porte qui s'ouvre : « Mamie Jo, Papa et Flocon t'attendaient. », « Papa, Léa, Noé et 3 autres proches t'attendaient. » */
-export function quiAttendait(noms: string[], compagnon: string | null, max = 5): string {
+/** À la porte qui s'ouvre (ses mots, Elisa, 25 déc.) : « Mamie Jo, Papa et Flocon sont là pour t'accueillir. », « Papa, Léa, Noé
+ *  et 3 autres proches sont là pour t'accueillir. » */
+export function quiAccueille(noms: string[], compagnon: string | null, max = 5): string {
   // « Bébé Lou » ne se coupe pas en bout de ligne
   const vus = (noms.length > max ? noms.slice(0, max - 1) : noms).map((n) => n.replace(/ /g, NB))
   const autres = noms.length - vus.length
   const qui = [...vus, ...(autres ? [`${autres}${NB}autres proches`] : []), ...(compagnon ? [compagnon] : [])]
-  if (!qui.length) return 'La maison t’attendait.'
+  if (!qui.length) return 'Ta maison t’attendait.'
   const dit = qui.length === 1 ? qui[0] : `${qui.slice(0, -1).join(', ')} et ${qui[qui.length - 1]}`
-  return `${dit} ${qui.length > 1 || autres ? 't’attendaient' : 't’attendait'}.`
+  return `${dit} ${qui.length > 1 || autres ? 'sont là' : 'est là'} pour t’accueillir.`
 }
 
 /** Ceux qui sortent m'accueillir : les grands d'abord (dans l'ordre où ils sont arrivés), puis les petits sans téléphone. */

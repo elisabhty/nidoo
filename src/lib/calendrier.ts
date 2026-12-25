@@ -3,6 +3,7 @@ import { pont } from './pont'
 import { lieuUneLigne } from './lieuEvenement'
 import type { FamEvent } from './types'
 import { finDe, nextOccurrence, repeteDe } from './util'
+import { resteIci } from './visite'
 
 // « Ajouter à mon calendrier » : un petit fichier .ics que l'iPhone (ou Google Agenda) sait ouvrir.
 // Il garde l'heure, le lieu, les détails, et la répétition (chaque semaine, chaque année).
@@ -97,6 +98,7 @@ async function ficheNative(e: FamEvent): Promise<'ajoute' | 'annule' | null> {
  *  le navigateur (« safari »), sinon un fichier .ics (ordinateur). Hors appli, tout se fait tout de suite, dans le geste
  *  (sinon le navigateur bloquerait la fenêtre). */
 export function ajouterAuCalendrier(e: FamEvent): Promise<'ajoute' | 'annule' | 'safari' | 'fichier'> {
+  if (resteIci('Maison d’exemple : ton calendrier n’est pas touché')) return Promise.resolve('annule')
   if (pont) return ficheNative(e).then((r) => r ?? parLaPage(e))
   return Promise.resolve(parLaPage(e))
 }

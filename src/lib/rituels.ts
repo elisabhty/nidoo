@@ -2,6 +2,7 @@
 // (19 h), avec la question elle-même ; et le dimanche, « La semaine de la famille » fait le point.
 // Des notifications locales, posées sur ce téléphone pour les 7 jours qui viennent et reposées à chaque ouverture :
 // celle d'aujourd'hui saute quand on a déjà répondu. Rien ne part si les notifications ne sont pas autorisées.
+import { enVisite } from './visite'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { questionOfDay } from './data'
@@ -43,7 +44,7 @@ async function autorise(): Promise<boolean> {
 let enCours: Promise<void> | null = null
 /** Repose les rappels des 7 prochains jours (et celui de dimanche). */
 export function planifierRituels(reponduAujourdhui: boolean): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve()
+  if (enVisite() || !Capacitor.isNativePlatform()) return Promise.resolve()
   const suite = (enCours ?? Promise.resolve()).then(() => poser(reponduAujourdhui))
   enCours = suite.catch(() => undefined)
   return enCours

@@ -3,7 +3,7 @@ import { BellRing, Check } from 'lucide-react'
 import { tap } from '../lib/haptic'
 import { PANDA } from '../lib/parties'
 import { compagnonJeu } from '../lib/compagnonJeu'
-import { EN_LIGNE, useHome } from '../lib/store'
+import { enLigne, useHome } from '../lib/store'
 import { errorText } from '../lib/util'
 import type { Member } from '../lib/types'
 
@@ -13,7 +13,6 @@ import type { Member } from '../lib/types'
 // La présence passe par le canal privé de « Dessiner à deux » (nidoo:dessin:<famille>:salle-<partie>) : rien n'est
 // enregistré. Le compagnon de la famille est toujours là ; en démo, les proches fictifs arrivent tout seuls.
 
-const DEMO = !EN_LIGNE
 const VIVANT_MS = 22000
 const BATTEMENT_MS = 8000
 
@@ -55,7 +54,7 @@ export function useSalle(partie: string | null, attendus: string[]) {
     const vue = () => (document.visibilityState === 'visible' ? ici() : parti())
     document.addEventListener('visibilitychange', vue)
     window.addEventListener('pagehide', parti)
-    const demo = DEMO ? window.setTimeout(() => cle.split(',').filter(Boolean).forEach(voir), 1200) : 0
+    const demo = !enLigne() ? window.setTimeout(() => cle.split(',').filter(Boolean).forEach(voir), 1200) : 0
     return () => {
       window.clearInterval(t)
       window.clearTimeout(demo)

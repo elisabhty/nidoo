@@ -17,6 +17,9 @@ for t, (g, d, h, b, ry, ch) in P.items():
     dans = (np.abs(xx - cx) <= rx) & (yy <= b * u) & ((yy >= cy) | (((xx - cx) / rx) ** 2 + ((yy - cy) / (ry * u)) ** 2 <= 1))
     a = cv2.resize(dans.astype(np.float32), (L, H), interpolation=cv2.INTER_AREA)
     cv2.imwrite(f'public/art/nuit/porte-{t}.webp', np.dstack([im[y0:y1, x0:x1, :3], (a * 255).astype(np.uint8)]), [cv2.IMWRITE_WEBP_QUALITY, 92])
+    # le même battant, la nuit : il s'entrouvre avant que la maison s'allume
+    n = cv2.resize(cv2.imread(f'public/art/nuit/{t}.webp', cv2.IMREAD_UNCHANGED), (N, N), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(f'public/art/nuit/porte-{t}-nuit.webp', np.dstack([n[y0:y1, x0:x1, :3], (a * 255).astype(np.uint8)]), [cv2.IMWRITE_WEBP_QUALITY, 92])
     # l'entrée : une lumière de lampe au fond, le parquet, l'ombre de l'encadrement sur ses bords
     v, w = (np.mgrid[0:H, 0:L][0] + .5) / H, (np.mgrid[0:H, 0:L][1] + .5) / L
     lampe = np.exp(-(((w - .5) / .5) ** 2 + ((v - .5) / .42) ** 2))[..., None]

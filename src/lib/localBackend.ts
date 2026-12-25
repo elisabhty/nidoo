@@ -379,8 +379,10 @@ function read(): Db {
 
 /** les billets de la démo (en mémoire, le temps de la visite) */
 const billetsDemo: Billet[] = []
-export function createLocalBackend(): Backend {
-  let db = read()
+/** `visite` : la maison d'exemple de celui qui attend (lib/visite.ts), déjà peuplée, qui ne laisse rien sur le téléphone. */
+export function createLocalBackend(visite?: { nom: string; maison: Family['house_type']; moi: { displayName: string; avatar: string; color: string } }): Backend {
+  let db: Db = visite ? { userId: uid(), families: {} } : read()
+  const enregistrer = () => { if (!visite) localStorage.setItem(KEY, JSON.stringify(db)) }
   const listeners = new Set<() => void>()
   // les salons des jeux de soirée en direct (en mémoire : un salon dure le temps de la soirée)
   const salons = new Map<string, SalonDirect>()
@@ -497,7 +499,7 @@ export function createLocalBackend(): Backend {
   const save = (prune = true): boolean => {
     let ok = true
     try {
-      localStorage.setItem(KEY, JSON.stringify(db))
+      enregistrer()
     } catch {
       if (!prune) ok = false
       else {
@@ -507,7 +509,7 @@ export function createLocalBackend(): Backend {
         f.drawings = f.drawings.filter((d, i) => i < 8 && (!d.photo_path || i < 3))
       }
       try {
-        localStorage.setItem(KEY, JSON.stringify(db))
+        enregistrer()
       } catch {
         ok = false // l'état reste en mémoire
       }
@@ -822,7 +824,7 @@ export function createLocalBackend(): Backend {
     }
     if (changed) {
       try {
-        localStorage.setItem(KEY, JSON.stringify(db))
+        enregistrer()
       } catch {
         /* l'état reste en mémoire */
       }
@@ -877,12 +879,19 @@ export function createLocalBackend(): Backend {
     window.setTimeout(() => {
       if (!db.pending?.some((r) => r.id === req.id)) return // demande annulée entre-temps
       db.pending = db.pending.filter((r) => r.id !== req.id)
-      seed(req.family_name, req.house_type, req.profile, true, req.family_id)
+      // Flocon y habite : il était devant la maison quand on l'a trouvée
+      db.families[seed(req.family_name, req.house_type, req.profile, true, req.family_id)].pet = activerCompagnon(null, 'lapin', 'Flocon', iso(60 * 24 * 30))
       save()
     }, 3500)
   }
   // Une demande restée en attente (application fermée) est acceptée à la réouverture.
   for (const r of db.pending ?? []) if (r.status === 'attente') acceptLater(r)
+  if (visite) {
+    const f = db.families[seed(visite.nom, visite.maison, visite.moi, true)]
+    // j'y habite depuis longtemps : pas d'écran de bienvenue, il est pour ma vraie maison
+    f.members.find((m) => m.user_id === db.userId)!.joined_at = iso(60 * 24 * 60)
+    f.pet = activerCompagnon(null, 'lapin', 'Flocon', iso(60 * 24 * 30))
+  }
 
   // Défi de la semaine : ce que la famille a fait depuis lundi. En démo, les proches fictifs ont déjà fait une partie du chemin.
   const weeklyCounts = (f: Raw): WeeklyCounts => {
@@ -1588,7 +1597,7 @@ export function createLocalBackend(): Backend {
       return req.family_id
     },
     async myRequests() {
-      return (db.pending ?? []).map(({ profile: _p, ...r }) => r)
+      return (db.pending ?? []).map(({ profile: p, ...r }) => ({ ...r, moi: { display_name: p.displayName, avatar: p.avatar, color: p.color } }))
     },
     async cancelRequest(id) {
       db.pending = (db.pending ?? []).filter((r) => r.id !== id)
@@ -1807,7 +1816,7 @@ export function createLocalBackend(): Backend {
       if (!save(false)) {Object.assign(family,before); if(before.house_photo_ids === undefined) delete family.house_photo_ids; throw new Error('STOCKAGE_PLEIN')}
     },
     async deleteAccount() {
-      localStorage.removeItem(KEY)
+      if (!visite) localStorage.removeItem(KEY)
     },
 
     async leave(memberId) {

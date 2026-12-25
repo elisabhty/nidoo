@@ -147,7 +147,7 @@ export function ArriveeProche({ membre, maison, onBienvenue, onContinuer }: {
         <h2 id={id} className="serie-titre arrivee-titre">
           La maison <em>s’agrandit</em>{'\u00a0'}!
         </h2>
-        <p className="serie-sous arrivee-sous">{membre.display_name} vient de vous rejoindre. De nouveaux souvenirs vous attendent{'\u00a0'}!</p>
+        <p className="serie-sous arrivee-sous">{membre.display_name} vient de vous rejoindre. Une nouvelle aventure commence ensemble{'\u00a0'}!</p>
       </div>
       <button type="button" className="serie-ok arrivee-ok" onClick={onBienvenue}>
         <Heart aria-hidden="true" strokeWidth={2.6} /> Lui souhaiter la bienvenue

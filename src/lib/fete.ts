@@ -169,6 +169,17 @@ export function confettisDoux() {
   t({ ...base, angle: 118, origin: { x: 1, y: 0.72 } })
 }
 
+/** Une poignée de confettis lancée par quelqu'un (Mochi, à la porte : Elisa, 25 déc.) : elle part de ses pattes. */
+export function confettisDe(el: Element | null | undefined) {
+  if (calme() || !el) return
+  const r = el.getBoundingClientRect()
+  const origin = { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height * 0.12) / window.innerHeight }
+  const base = { ticks: 170, gravity: 0.85, scalar: 0.78, colors: COULEURS, origin }
+  const t = canon()
+  t({ ...base, particleCount: 26, spread: 62, startVelocity: 27, angle: 68 })
+  t({ ...base, particleCount: 26, spread: 62, startVelocity: 27, angle: 112 })
+}
+
 /** Des feux d'artifice pendant quelques secondes (la maison est prête !). */
 export function feuxDArtifice(duree = 2800) {
   if (calme()) return

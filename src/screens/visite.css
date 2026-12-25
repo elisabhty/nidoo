@@ -1,0 +1,11 @@
+/* La maison d'exemple (src/screens/Visite.tsx) : son nom posé sur le bord de la barre d'onglets, toujours visible. */
+.visite-mot { position:absolute; left:50%; bottom:calc(var(--nidoo-nav-bottom) + 55px); z-index:31; translate:-50% 0; width:max-content; max-width:calc(100% - 48px); margin:0; padding:4px 12px 5px; border-radius:99px;
+  background:#fff; color:#5a35bd; box-shadow:0 0 0 1px #e6dcfb,0 6px 14px -8px #1d1a2b66; font-size:12.5px; line-height:1.25; font-weight:700; text-align:center; pointer-events:none }
+.visite-mot span { display:block }
+html:is(.kb-ouvert,.sans-onglets) .visite-mot, .app-clavier[data-keyboard] .visite :is(.visite-mot,.ios-tabbar) { opacity:0; visibility:hidden }
+.visite:has([role=dialog]) .visite-mot { z-index:1 }
+/* ma demande attend toujours ; une réponse est arrivée */
+.visite-signal { position:absolute; left:50%; top:6px; margin-left:8px; width:10px; height:10px; border-radius:50%; background:#f3b34c; box-shadow:0 0 0 2px #fff }
+.visite-signal[data-reponse] { background:var(--color-rouge,#e5484d) }
+@media (prefers-reduced-motion:no-preference) { .visite-signal:not([data-reponse]) { animation:visite-bat 2.2s ease-in-out infinite } }
+@keyframes visite-bat { 50% { opacity:.45 } }

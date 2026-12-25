@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { familyLabel } from './util'
 import { Share } from '@capacitor/share'
 import { PUBLIC_URL } from '../config'
+import { resteIci } from './visite'
 
 /** Le lien d'invitation : le code, et le prénom de qui invite (« ?de=Marie ») pour l'accueil de l'autre côté. */
 export function inviteLink(code: string, de?: string): string {
@@ -12,6 +13,7 @@ export function inviteLink(code: string, de?: string): string {
 
 /** Partage l'invitation ; renvoie 'copie' si on a dû se rabattre sur le presse-papiers. */
 export async function shareInvite(familyName: string, code: string, de?: string): Promise<'partage' | 'copie' | 'annule'> {
+  if (resteIci()) return 'annule'
   const url = inviteLink(code, de)
   // un message tout prêt, chaleureux, qu'on envoie d'un geste par WhatsApp ou SMS (réunion UX du 29 novembre)
   const text = `Coucou ! Je t’invite à rejoindre notre maison « ${familyLabel(familyName)} » sur Nidoo 🏡 Ouvre le lien ou utilise le code ${code} pour envoyer ta demande.`
@@ -32,6 +34,7 @@ export async function shareInvite(familyName: string, code: string, de?: string)
 
 /** Partage un petit texte (un événement…) ; à défaut, le copie. */
 export async function partagerTexte(text: string): Promise<'partage' | 'copie' | 'annule'> {
+  if (resteIci()) return 'annule'
   try {
     if (Capacitor.isNativePlatform()) {
       await Share.share({ text })

@@ -136,6 +136,7 @@ function garderNumero(memberId: string, numero: string | null) {
 }
 
 export function createSupabaseBackend(): Backend {
+  const personnagesEnvoyes = new Map<string, NonNullable<MyRequest['moi']>>()
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nidoo.auth' },
   })
@@ -814,12 +815,19 @@ export function createSupabaseBackend(): Backend {
     },
 
     async joinFamily(i) {
+      personnagesEnvoyes.clear()
       const id = check(await sb.rpc('join_family', { p_code: i.code, p_display_name: i.displayName, p_avatar: i.avatar, p_color: i.color })) as string | null
       if (!id) throw new Error('CODE_INCONNU')
       return id
     },
     async myRequests() {
-      return (check(await sb.rpc('my_requests')) ?? []) as MyRequest[]
+      const rs = (check(await sb.rpc('my_requests')) ?? []) as MyRequest[]
+      // mon personnage, lu dans ma demande elle-même (une fois) : jamais un autre que celui que la famille voit
+      if (rs.some((r) => !personnagesEnvoyes.has(r.id))) {
+        const { data } = await sb.from('join_requests').select('id, display_name, avatar, color').in('id', rs.map((r) => r.id))
+        for (const { id, ...moi } of (data ?? []) as { id: string; display_name: string; avatar: string; color: string }[]) personnagesEnvoyes.set(id, moi)
+      }
+      return rs.map((r) => ({ ...r, moi: personnagesEnvoyes.get(r.id) }))
     },
     async cancelRequest(id) {
       check(await sb.from('join_requests').delete().eq('id', id))

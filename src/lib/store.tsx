@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { ecrireCopie, effacerCopies, lireCopie, sansLiens } from './cacheEtat'
 import { createLocalBackend } from './localBackend'
@@ -7,11 +7,14 @@ import { retenirCompagnon } from './compagnonJeu'
 import type { Fournisseur } from './connexionRegles'
 import { rangerNuits } from './copieNuits'
 import { rangerDeux } from './deuxCopie'
-import type { Backend, Circle, FamilyState, MyRequest } from './types'
+import type { Backend, Circle, FamilyState, HouseType, MyRequest } from './types'
 import { errorText } from './util'
+import { enVisite, oublier, visiter } from './visite'
 
 /** Faux en démo : pas de serveur, les proches sont fictifs. */
 export const EN_LIGNE = !!(SUPABASE_URL && SUPABASE_KEY)
+/** … et pendant la visite de la maison d'exemple (lib/visite.ts) : les proches y sont fictifs aussi. */
+export const enLigne = () => EN_LIGNE && !enVisite()
 const backend: Backend = EN_LIGNE ? createSupabaseBackend() : createLocalBackend()
 const LAST = 'nidoo.maison'
 /** La copie de démarrage : ce qu'on a vu la dernière fois (seulement avec le vrai serveur ; en démo tout est déjà sur l'appareil). */
@@ -331,4 +334,55 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, connecter],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+/** La maison d'exemple (lib/visite.ts) : le même magasin, sur une base en mémoire. Le vrai continue de tourner autour : c'est
+ *  lui qui voit arriver la réponse à ma demande. */
+export function StoreVisite({ moi, maison, children }: { moi: { displayName: string; avatar: string; color: string }; maison: HouseType; children: ReactNode }) {
+  const vrai = useStore()
+  const [api] = useState(() => createLocalBackend({ nom: 'Maison d’exemple', maison, moi }))
+  const [circles, setCircles] = useState<Circle[]>([])
+  const [state, setState] = useState<FamilyState | null>(null)
+  const vivant = useRef(true)
+  const vu = useRef<FamilyState | null>(null)
+  vu.current = state ?? vu.current
+  // (avant que ses écrans se dessinent : ils demandent à la bonne base)
+  useLayoutEffect(() => {
+    vivant.current = true
+    visiter(true)
+    return () => {
+      vivant.current = false
+      visiter(false)
+      retenirCompagnon(undefined)
+      if (vu.current) oublier([vu.current.family.id, ...vu.current.members.map((m) => m.id)])
+    }
+  }, [])
+  const reload = useCallback(async () => {
+    const cs = await api.circles()
+    const next = await api.load(cs[0].family.id)
+    if (!vivant.current) return
+    setCircles((prev) => (pareil(prev, cs) ? prev : cs))
+    setState((prev) => (pareil(prev, next) ? prev : structuredClone(next)))
+  }, [api])
+  const fid = state?.family.id
+  useEffect(() => { void reload() }, [reload])
+  useEffect(() => (fid ? api.subscribe(fid, () => void reload()) : undefined), [api, fid, reload])
+  const run = useCallback<Store['run']>(async (fn, ok, vite) => {
+    if (vite) setState((s) => (s ? vite(s) : s))
+    try {
+      await fn(api)
+      await reload()
+      if (ok) vrai.toast(ok)
+      return true
+    } catch (e) {
+      await reload()
+      vrai.toast(errorText(e), 'err')
+      return false
+    }
+  }, [api, reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  const value = useMemo<Store>(() => {
+    retenirCompagnon(state?.pet)
+    return { api, status: 'ready', error: null, circles, requests: [], state, toasts: vrai.toasts, toast: vrai.toast, fermerToast: vrai.fermerToast, run, reload, open: reload, ecrire: (op) => op(), retry: () => undefined, connecter: async () => false }
+  }, [api, circles, state, vrai.toasts, run, reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <Ctx.Provider value={value}>{state && children}</Ctx.Provider>
 }

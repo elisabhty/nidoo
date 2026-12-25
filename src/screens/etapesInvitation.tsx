@@ -96,7 +96,7 @@ export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueu
       </Enveloppe>
     </div>
     {habite && <button type="button" className="pc-lien env-habite" onClick={habite}>J’y habite déjà</button>}
-    {pli === 'saisie' && saisie}
+    {pli === 'saisie' && !expiree && saisie}
     {pli === 'scellee' && souci && <p role="alert" className="pc-alerte">{souci}</p>}
   </>
 }

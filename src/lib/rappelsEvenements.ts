@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { commeListe, idRappel, idRappelAncien, rappelsAPoser, trierRappels, type RappelEvt } from './rappelsRegles'
 import type { FamEvent } from './types'
+import { enVisite } from './visite'
 
 export { libelleRappel, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from './rappelsRegles'
 
@@ -43,6 +44,7 @@ export function reglerRappelParDefaut(r: RappelEvt | null) {
 }
 
 export function ecrireRappels(eventId: string, rs: readonly RappelEvt[]) {
+  if (enVisite()) return
   const tous = lireRappels()
   if (rs.length) tous[eventId] = trierRappels(rs)
   else delete tous[eventId]
@@ -56,7 +58,7 @@ export function ecrireRappels(eventId: string, rs: readonly RappelEvt[]) {
 let enCours: Promise<void> = Promise.resolve()
 /** Repose tous mes rappels d'événements (à l'ouverture, et après un ajout ou une modification). */
 export function planifierRappels(events: FamEvent[]): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve()
+  if (enVisite() || !Capacitor.isNativePlatform()) return Promise.resolve()
   enCours = enCours.then(async () => {
     const rappels = lireRappels()
     // les événements disparus : leur rappel aussi

@@ -136,7 +136,7 @@
 @keyframes six-curseur { 50% { opacity:0 } }
 
 /* ——— À la porte : l'attente ——— */
-.porte-mot { position:absolute; left:3%; bottom:41%; z-index:3; max-width:76%; width:max-content; padding:9px 14px; border-radius:17px; background:#fff; color:#33205f; font-size:14.5px; font-weight:750; line-height:1.25; text-align:left; box-shadow:0 10px 22px -10px #180a4ab3 }
+.porte-mot { position:absolute; left:3%; bottom:41%; z-index:3; max-width:min(76%,206px); text-wrap:balance; width:max-content; padding:9px 14px; border-radius:17px; background:#fff; color:#33205f; font-size:14.5px; font-weight:750; line-height:1.25; text-align:center; box-shadow:0 10px 22px -10px #180a4ab3 }
 .porte-mot::after { content:''; position:absolute; left:46px; bottom:-5px; width:12px; height:12px; border-radius:3px; background:#fff; transform:rotate(45deg) }
 .porte-etat { display:inline-flex; align-items:center; gap:9px; margin:4px auto 0; padding:9px 16px; border-radius:99px; background:var(--verre); box-shadow:inset 0 0 0 1px var(--filet); font-size:14.5px; font-weight:700 }
 .porte-etat i { flex:none; width:9px; height:9px; border-radius:50%; background:#ffd37a; box-shadow:0 0 0 0 #ffd37a99 }
