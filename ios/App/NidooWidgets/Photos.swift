@@ -210,12 +210,47 @@ struct FournisseurPhoto: TimelineProvider {
                     return x
                 }
             }
+            // on vient de choisir un proche : Mochi fait un clin d'œil, puis rouvre l'œil ; deux minutes après, la question revient
+            if let choix = base.local.avecQui, base.local.partageAvec(base.date) != nil {
+                let fin = Date(timeIntervalSince1970: choix.le + Local.dureeAvecQui + 0.5)
+                var suite = [base]
+                if base.date.timeIntervalSince1970 - choix.le < 4 {
+                    suite[0].battement = 1
+                    var apres = base
+                    apres.date = base.date.addingTimeInterval(1.6)
+                    suite.append(apres)
+                }
+                var plus = base
+                plus.date = fin
+                suite.append(plus)
+                return completion(Timeline(entries: suite, policy: .after(fin.addingTimeInterval(1))))
+            }
             completion(Timeline(entries: entrees, policy: t.policy))
         }
     }
 }
 
 // ───────── Les boutons ─────────
+
+/// Avec qui partager son instant : le toucher le choisit (le retoucher l'enlève), sans réseau. L'appli s'ouvre ensuite avec
+/// « C'est parti ».
+struct ChoisirAvecQui: AppIntent {
+    static var title: LocalizedStringResource = "Choisir avec qui partager une photo"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Proche") var id: String
+
+    init() {}
+    init(id: String) { self.id = id }
+
+    func perform() async throws -> some IntentResult {
+        var local = Memoire.local
+        local.avecQui = local.partageAvec(Date()) == id ? nil : Local.Choix(id: id, le: Date().timeIntervalSince1970)
+        Memoire.local = local
+        WidgetCenter.shared.reloadTimelines(ofKind: "NidooPhoto")
+        return .result()
+    }
+}
 
 /// Feuilleter la pile, sans réseau.
 struct FeuilleterPhotos: AppIntent {

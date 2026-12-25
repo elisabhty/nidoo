@@ -225,6 +225,15 @@ struct Local: Codable {
     var aEnvoyer: String?
     /// « Photos et dessins » : celle qu'on a choisi de regarder (« defi » et « envoyer » : les cartes du bout de la pile)
     var photo: Choix?
+    /// « Photos et dessins » : celui avec qui on s'apprête à partager un instant
+    var avecQui: Choix?
+
+    /// Le proche choisi, deux minutes : après, le widget repose la question.
+    func partageAvec(_ date: Date) -> String? {
+        guard let avecQui, date.timeIntervalSince1970 - avecQui.le < Local.dureeAvecQui else { return nil }
+        return avecQui.id
+    }
+    static let dureeAvecQui: Double = 120
 
     /// Ce qu'on a choisi de regarder dans un widget, et quand : un moment après, il reprend la main.
     struct Choix: Codable {

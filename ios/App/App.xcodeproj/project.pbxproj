@@ -77,6 +77,7 @@
 		A1D08CF01E82097C049CB872 /* NidooTexte-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */; };
 		A1D0E83EA8806FE2FA33593A /* NidooTexte-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */; };
 		A1D06A19F9B6BBAC19AAA06D /* NidooTexte-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */; };
+		A1D0C5B0A1F2E3D4C5B6A701 /* NidooMain-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D0C5B0A1F2E3D4C5B6A702 /* NidooMain-Bold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -176,6 +177,7 @@
 		A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-SemiBold.ttf"; sourceTree = "<group>"; };
 		A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-Bold.ttf"; sourceTree = "<group>"; };
 		A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-ExtraBold.ttf"; sourceTree = "<group>"; };
+		A1D0C5B0A1F2E3D4C5B6A702 /* NidooMain-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooMain-Bold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -318,6 +320,7 @@
 				A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */,
 				A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */,
 				A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */,
+				A1D0C5B0A1F2E3D4C5B6A702 /* NidooMain-Bold.ttf */,
 			);
 			path = Polices;
 			sourceTree = "<group>";
@@ -456,6 +459,7 @@
 				A1D08CF01E82097C049CB872 /* NidooTexte-SemiBold.ttf in Resources */,
 				A1D0E83EA8806FE2FA33593A /* NidooTexte-Bold.ttf in Resources */,
 				A1D06A19F9B6BBAC19AAA06D /* NidooTexte-ExtraBold.ttf in Resources */,
+				A1D0C5B0A1F2E3D4C5B6A701 /* NidooMain-Bold.ttf in Resources */,
 				A1D0C0DE00000000000000B2 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

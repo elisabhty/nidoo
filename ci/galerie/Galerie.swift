@@ -408,6 +408,28 @@ struct Planche: View {
         return x
     }
 
+    /// Quelqu'un est choisi pour partager un instant ; `clin` : à la seconde où on le touche.
+    private func avec(_ qui: String, clin: Bool = false, _ e: Entree) -> Entree {
+        var x = e
+        x.local.avecQui = Local.Choix(id: qui, le: x.date.timeIntervalSince1970)
+        x.battement = clin ? 1 : 0
+        return x
+    }
+
+    /// Cinq proches.
+    private var aCinq: Entree {
+        var x = releve("Ta grimace la plus ridicule", gens: 4)
+        if var m = x.etat?.membres.first(where: { $0.id == "papa" }) { m.id = "tonton"; m.n = "Tonton Karim"; x.etat?.membres.append(m) }
+        return x
+    }
+
+    /// Au bout de la pile, le défi relevé.
+    private var auBout: Entree {
+        var x = releve("Ton petit-déjeuner du jour")
+        x.local.photo = Local.Choix(id: "envoyer", le: x.date.timeIntervalSince1970)
+        return x
+    }
+
     /// Envoyé à toute la famille : il vient du fil des photos du jour, son mot est à la place du défi.
     private func pourTous(_ quoi: String) -> Entree {
         var x = photo("exemple-4")
@@ -929,6 +951,16 @@ struct Planche: View {
         case 88:
             Cadre(f: .systemLarge) { VuePhoto(e: releve("Ton petit-déjeuner du jour", gens: 1), f: .systemLarge) }
             reduit(329, 345) { VuePhoto(e: releve("Un objet que tout le monde cherche toujours à la maison", gens: 3), f: .systemLarge) }
+        case 90:
+            // choisir avec qui partager : le clin d'œil, puis Mochi rouvre l'œil
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", clin: true, releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("mamie", releve("Ton goûter du jour, avant de le manger", gens: 2)), f: .systemLarge) }
+        case 91:
+            reduit(329, 345) { VuePhoto(e: aCinq, f: .systemLarge) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: auBout, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("defi"), f: .systemSmall) }
+            }
         case 89:
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VuePhoto(e: releve("Ce que tu vois en levant les yeux, là, maintenant"), f: .systemSmall) }

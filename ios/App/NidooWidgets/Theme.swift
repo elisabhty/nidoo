@@ -55,6 +55,10 @@ func rond(_ taille: CGFloat, _ poids: Font.Weight = .bold) -> Font {
     return .custom("NidooTexte-\(style)", fixedSize: taille)
 }
 
+/// L'écriture à la main des légendes, sous les photos (Elisa, 25 déc. : « une petite légende manuscrite sous la photo »).
+/// Plus fine que `rond` : il lui faut une taille un tiers plus grande.
+func manuscrit(_ taille: CGFloat) -> Font { .custom("NidooMain-Bold", fixedSize: taille) }
+
 /// Les espaces, les mêmes dans tous les widgets (Elisa, 20 déc. : « fais attention aux espaces, que ce soit joli ») :
 /// la marge du widget est celle d'iOS (16) ; dedans, les écarts reviennent toujours aux mêmes valeurs (4, 8, 12).
 enum Esp {
