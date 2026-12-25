@@ -1,0 +1,54 @@
+name: Film
+options:
+  bundleIdPrefix: com.getupworkspace.nidoo
+  deploymentTarget: { iOS: "17.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+targets:
+  Nidoo:
+    type: application
+    platform: iOS
+    sources: [App.swift, ../../ios/App/App/Assets.xcassets]
+    dependencies: [{ target: NidooWidgets, embed: true }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Nidoo
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.getupworkspace.nidoo.film
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  NidooWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - { path: src, excludes: [Info.plist, "*.entitlements"] }
+      - ../../ios/App/Partage
+    settings:
+      base:
+        INFOPLIST_FILE: src/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.getupworkspace.nidoo.film.widgets
+        PRODUCT_NAME: NidooWidgets
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        APPLICATION_EXTENSION_API_ONLY: NO
+  Gestes:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Gestes.swift]
+    dependencies: [{ target: Nidoo }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.getupworkspace.nidoo.film.gestes
+        TEST_TARGET_NAME: Nidoo
+schemes:
+  Film:
+    build: { targets: { Nidoo: all, NidooWidgets: all, Gestes: [test] } }
+    test:
+      targets: [Gestes]
+      language: fr
+      region: FR
