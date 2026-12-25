@@ -104,12 +104,11 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dg/Build/Products/Debug-iphonesimulator/Galerie.app"
           mkdir -p captures
-          [ -n "$PAGES" ] || PAGES="1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 40 41 42 43 44 45"
+          [ -n "$PAGES" ] || PAGES="1 2 3 4 5 6 7 8 9 11 14 15 16 17 20 21 22 24 25 26 27 28 29 30 31 32 33 34 40 41 42 43 44 45"
           for p in $PAGES; do
             case "$p" in ''|*[!0-9]*) continue ;; esac
             xcrun simctl launch "$UDID" com.getupworkspace.nidoo.galerie -page $p
-            # les pages de « Où sont mes proches ? » attendent les cartes de Plans
-            case $p in 10|12|13|23) sleep 14 ;; 35|36|37) sleep 45 ;; *) sleep 4 ;; esac
+            sleep 4
             xcrun simctl io "$UDID" screenshot "captures/page-$p.png"
             xcrun simctl terminate "$UDID" com.getupworkspace.nidoo.galerie || true
           done

@@ -36,9 +36,7 @@
 	<key>NSCalendarsUsageDescription</key>
 	<string>Pour « Synchroniser mon agenda » : les rendez-vous des calendriers que tu choisis arrivent dans l'agenda de ta famille. Nidoo n'y change rien.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Pour te montrer le vrai ciel au-dessus de ta maison et les adresses près de toi. Ta famille ne te voit sur la carte que si tu le choisis.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Pour que tes proches voient où tu es même quand NIDOO est fermée, et pour « Bien arrivé ! ». Tu peux arrêter de partager quand tu veux.</string>
+	<string>Pour te donner l’adresse où tu es : à dire aux secours, ou pour enregistrer un lieu. Nidoo ne la montre à personne.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>

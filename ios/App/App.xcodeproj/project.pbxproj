@@ -27,7 +27,6 @@
 		A1D071564B0E84EB5C545655 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
 		A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
 		A1D0202838289660956C26ED /* Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0299355CD9E4327738429 /* Actions.swift */; };
-		A1D0E123951FD0EC2215B756 /* Controles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D031F70241C49F469193CC /* Controles.swift */; };
 		A1D09950D36C44537ACFA771 /* Donnees.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E84873BE85B6BDE6B80E /* Donnees.swift */; };
 		A1D0D1CD08139A6B15CFFB45 /* Modeles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D07F1CE42CB74CE5D2A326 /* Modeles.swift */; };
 		A1D09043A28BB274DDA14BE4 /* NidooWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D03716D8C7BE6A51953B0C /* NidooWidgetsBundle.swift */; };
@@ -111,7 +110,6 @@
 		A1D0F9469105D442FF5638E5 /* NidooViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooViewController.swift; sourceTree = "<group>"; };
 		A1D0651E5753A09CCA810AD8 /* Partage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Partage.swift; sourceTree = "<group>"; };
 		A1D0299355CD9E4327738429 /* Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Actions.swift; sourceTree = "<group>"; };
-		A1D031F70241C49F469193CC /* Controles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controles.swift; sourceTree = "<group>"; };
 		A1D0E84873BE85B6BDE6B80E /* Donnees.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Donnees.swift; sourceTree = "<group>"; };
 		A1D07F1CE42CB74CE5D2A326 /* Modeles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Modeles.swift; sourceTree = "<group>"; };
 		A1D03716D8C7BE6A51953B0C /* NidooWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooWidgetsBundle.swift; sourceTree = "<group>"; };
@@ -218,7 +216,6 @@
 			isa = PBXGroup;
 			children = (
 				A1D0299355CD9E4327738429 /* Actions.swift */,
-				A1D031F70241C49F469193CC /* Controles.swift */,
 				A1D0E84873BE85B6BDE6B80E /* Donnees.swift */,
 				A1D07F1CE42CB74CE5D2A326 /* Modeles.swift */,
 				A1D03716D8C7BE6A51953B0C /* NidooWidgetsBundle.swift */,
@@ -433,7 +430,6 @@
 			files = (
 				A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */,
 				A1D0202838289660956C26ED /* Actions.swift in Sources */,
-				A1D0E123951FD0EC2215B756 /* Controles.swift in Sources */,
 				A1D09950D36C44537ACFA771 /* Donnees.swift in Sources */,
 				A1D0D1CD08139A6B15CFFB45 /* Modeles.swift in Sources */,
 				A1D09043A28BB274DDA14BE4 /* NidooWidgetsBundle.swift in Sources */,

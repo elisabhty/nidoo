@@ -7,7 +7,7 @@ import WidgetKit
 // (Les trois jeux, Morpion, Puissance 4 et Memory, sont partis le 17 déc., à la demande d'Elisa : moins de widgets dans
 // la galerie ; les parties se jouent dans l'appli. « Le mur de la famille » est parti le 20 déc., à sa demande aussi :
 // « Ma famille » en grand montre déjà la famille et ce qu'il reste à faire. « Notre potager » est parti le même soir,
-// avec le potager de l'appli.)
+// avec le potager de l'appli. « Où sont mes proches ? » et « Je suis en route » sont partis le 25 déc., avec la page.)
 
 @main
 struct LotNidoo: WidgetBundle {
@@ -16,9 +16,6 @@ struct LotNidoo: WidgetBundle {
         UrgencesWidget()
         Organisation().body
         RendezVousDirect()
-        if #available(iOS 18.0, *) {
-            EnRouteControle()
-        }
     }
 }
 
@@ -66,7 +63,6 @@ struct Tendresse: WidgetBundle {
         MaisonWidget()
         FamilleWidget()
         HumeurWidget()
-        OuWidget()
         PhotoWidgetFamille()
         CompagnonWidget()
     }
@@ -114,18 +110,6 @@ struct FamilleWidget: Widget {
         .configurationDisplayName("Ma famille")
         .description("Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ». En grand, ce qu’il reste à faire et à acheter.")
         .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
-    }
-}
-
-/// « Où sont mes proches ? » (avant : « Où est la famille », même widget pour ceux qui l'ont déjà posé).
-struct OuWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooOuEst", provider: FournisseurOu()) { e in
-            Selon { f in VueOu(e: e, f: f) }
-        }
-        .configurationDisplayName("Où sont mes proches ?")
-        .description("Tes proches sur la carte, là où chacun a choisi de partager sa position. Et « Je suis en route » d’un toucher.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 

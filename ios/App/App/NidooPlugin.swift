@@ -233,8 +233,6 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         Coffre.deposer()
         Coffre.ecrire("siri_attente", nil)
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
-        // plus de maison : la position ne suit plus personne
-        Suivi.partage.arreter()
         if #available(iOS 16.2, *) { Direct.finir(nil) }
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
@@ -427,7 +425,7 @@ extension NidooPlugin {
         call.resolve(["possible": Direct.possible, "ids": Direct.enCours])
     }
 
-    /// « Où est la famille » : l'autorisation de l'iPhone (inconnue, refusee, active, toujours).
+    /// La position (« Urgences », un de nos lieux) : l'autorisation de l'iPhone (inconnue, refusee, active, toujours).
     @objc func positionAutorisation(_ call: CAPPluginCall) {
         DispatchQueue.main.async { call.resolve(["etat": Suivi.partage.etat]) }
     }
@@ -436,7 +434,7 @@ extension NidooPlugin {
     @objc func positionMaintenant(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             let s = Suivi.partage
-            s.demander(toujours: false) {
+            s.demander {
                 guard s.etat != "refusee" else { return call.reject("POSITION_REFUSEE") }
                 s.maintenant { resultat in
                     switch resultat {
@@ -456,28 +454,17 @@ extension NidooPlugin {
         }
     }
 
-    /// Suivre ses déplacements en arrière-plan (demande « Toujours »), ou arrêter.
+    /// L'appli ne suit plus personne (25 déc.). La page le redemande à chaque ouverture : on arrête, rien d'autre.
     @objc func positionSuivre(_ call: CAPPluginCall) {
-        let oui = call.getBool("oui") ?? false
         DispatchQueue.main.async {
-            let s = Suivi.partage
-            guard oui else {
-                s.arreter()
-                return call.resolve(["etat": s.etat])
-            }
-            s.suivre = true
-            s.demander(toujours: true) {
-                s.reprendre()
-                call.resolve(["etat": s.etat])
-            }
+            Suivi.partage.arreter()
+            call.resolve(["etat": Suivi.partage.etat])
         }
     }
 }
 
-/// « Où est la famille » (Elisa, 21 novembre) : la position du téléphone, partagée avec la famille si on l'a choisi.
-/// En arrière-plan, l'iPhone prévient quand on a bougé d'environ 500 m (« changements importants » : peu de batterie,
-/// pas de flèche bleue) et relance l'appli si elle était fermée ; la position part alors à la maison avec la clé widget
-/// (la session du compte reste dans l'appli). Appli ouverte : une position fraîche à chaque retour.
+/// La position du téléphone, seulement quand la personne la demande : l'adresse à dire aux secours, ou celle d'un lieu à
+/// enregistrer. (Jusqu'au 25 déc., elle suivait les déplacements pour « Où sont mes proches ? ».)
 final class Suivi: NSObject, CLLocationManagerDelegate {
     static let partage = Suivi()
 
@@ -489,26 +476,15 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
     private var minuterie: Timer?
     /// La meilleure position reçue pendant qu'on attend une position précise (rendue si rien de mieux n'arrive).
     private var meilleure: CLLocation?
-    /// Assez précise pour la carte : une position récente, à moins de 65 m près (Elisa, 20 déc. : « cette position
-    /// est plus cohérente que celle de la carte »).
+    /// Assez précise pour une adresse : une position récente, à moins de 65 m près.
     private func precise(_ l: CLLocation) -> Bool {
         l.horizontalAccuracy >= 0 && l.horizontalAccuracy <= 65 && abs(l.timestamp.timeIntervalSinceNow) < 15
-    }
-
-    /// Suivre en arrière-plan : réglé par l'appli, gardé dans le groupe (l'appli peut être relancée sans son écran).
-    var suivre: Bool {
-        get { Partage.reglages.bool(forKey: "position_suivre") }
-        set { Partage.reglages.set(newValue, forKey: "position_suivre") }
     }
 
     private override init() {
         super.init()
         gestionnaire.delegate = self
         gestionnaire.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-        // l'appli revient au premier plan : une position fraîche pour la famille
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.rafraichir()
-        }
     }
 
     var etat: String {
@@ -520,50 +496,19 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// Au lancement (même relancée en arrière-plan par iOS après un déplacement) : reprendre le suivi.
-    func reprendre() {
-        guard suivre, CLLocationManager.significantLocationChangeMonitoringAvailable() else { return }
-        let s = gestionnaire.authorizationStatus
-        guard s == .authorizedAlways || s == .authorizedWhenInUse else { return }
-        gestionnaire.startMonitoringSignificantLocationChanges()
-        // les visites (Elisa, 20 déc. : « c'est la mauvaise localisation ») : arrivé quelque part (la maison, l'école),
-        // iOS le dit, appli fermée comprise, avec une position bien plus juste que celle des antennes
-        if s == .authorizedAlways { gestionnaire.startMonitoringVisits() }
-    }
-
+    /// Au lancement : un ancien suivi des déplacements, resté en route d'une version d'avant, s'arrête.
     func arreter() {
-        suivre = false
+        Partage.reglages.removeObject(forKey: "position_suivre")
+        Partage.reglages.removeObject(forKey: "position_le")
         gestionnaire.stopMonitoringSignificantLocationChanges()
         gestionnaire.stopMonitoringVisits()
     }
 
-    /// Une visite : on vient d'arriver quelque part et on y est encore (un départ, lui, est déjà dit par le suivi des
-    /// grands déplacements). Assez précise, elle remplace la position des antennes.
-    func locationManager(_ m: CLLocationManager, didVisit visit: CLVisit) {
-        guard visit.departureDate == .distantFuture, visit.horizontalAccuracy >= 0, visit.horizontalAccuracy <= 150 else { return }
-        let l = CLLocation(coordinate: visit.coordinate, altitude: 0, horizontalAccuracy: visit.horizontalAccuracy,
-                           verticalAccuracy: -1, timestamp: Date())
-        envoyer(l)
-    }
-
-    /// Demande l'autorisation si besoin. « Toujours » : iOS ne la propose qu'une fois ; ensuite on continue sans attendre.
-    func demander(toujours: Bool, puis: @escaping () -> Void) {
-        let s = gestionnaire.authorizationStatus
-        if s == .notDetermined {
-            apresAutorisation.append(puis)
-            if toujours { gestionnaire.requestAlwaysAuthorization() } else { gestionnaire.requestWhenInUseAuthorization() }
-            return
-        }
-        if toujours && s == .authorizedWhenInUse {
-            apresAutorisation.append(puis)
-            gestionnaire.requestAlwaysAuthorization()
-            // si iOS ne montre rien (déjà demandé une fois), on n'attend pas
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                if self?.gestionnaire.authorizationStatus == .authorizedWhenInUse { self?.vider() }
-            }
-            return
-        }
-        puis()
+    /// Demande l'autorisation (« quand l'appli est ouverte ») si besoin.
+    func demander(puis: @escaping () -> Void) {
+        guard gestionnaire.authorizationStatus == .notDetermined else { return puis() }
+        apresAutorisation.append(puis)
+        gestionnaire.requestWhenInUseAuthorization()
     }
 
     private func vider() {
@@ -574,15 +519,10 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         if m.authorizationStatus != .notDetermined { vider() }
-        if m.authorizationStatus == .denied {
-            m.stopMonitoringSignificantLocationChanges()
-            m.stopMonitoringVisits()
-        }
     }
 
-    /// Une seule position, tout de suite (20 s au plus).
-    /// Une position précise : iOS donne parfois d'abord sa dernière position connue, ou celle, approximative (antennes),
-    /// du suivi des grands déplacements ; on attend une position récente et précise (15 s au plus), sinon la meilleure
+    /// Une position précise : iOS donne parfois d'abord sa dernière position connue, ou celle, approximative, des antennes ;
+    /// on attend une position récente et précise (15 s au plus), sinon la meilleure
     /// reçue entre-temps.
     func maintenant(delai: TimeInterval = 15, _ fini: @escaping (Result<CLLocation, Error>) -> Void) {
         attentes.append(fini)
@@ -595,7 +535,7 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// La réponse à ceux qui attendaient ; le GPS s'arrête (le suivi des grands déplacements, lui, continue).
+    /// La réponse à ceux qui attendaient ; le GPS s'arrête.
     private func rendre(_ r: Result<CLLocation, Error>) {
         minuterie?.invalidate()
         gestionnaire.stopUpdatingLocation()
@@ -607,33 +547,11 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let l = locations.last else { return }
-        if !attentes.isEmpty {
-            if precise(l) { return rendre(.success(l)) }
-            // pas encore assez précise : on la garde si c'est la meilleure, et on attend la suivante
-            if l.horizontalAccuracy >= 0, abs(l.timestamp.timeIntervalSinceNow) < 120,
-               meilleure == nil || l.horizontalAccuracy < meilleure!.horizontalAccuracy { meilleure = l }
-        } else if l.horizontalAccuracy > 100, UIApplication.shared.applicationState == .active {
-            // appli ouverte, un grand déplacement signalé par les antennes (à quelques centaines de mètres près) : on
-            // affine d'abord (appli fermée, iOS ne rallume pas le GPS : la position part telle quelle)
-            maintenant { [weak self] r in
-                if case .success(let p) = r { self?.envoyer(p) } else { self?.envoyer(l) }
-            }
-        } else if l.horizontalAccuracy > 100, gestionnaire.authorizationStatus == .authorizedAlways {
-            // appli fermée, position des antennes : elle part tout de suite (la famille voit qu'on a bougé, et le widget
-            // la montre « ≈ la ville », pas une rue qui serait fausse) ; puis on tente d'affiner pendant le peu de temps
-            // qu'iOS laisse, et la position juste remplace l'autre si elle arrive
-            envoyer(l)
-            let tache = Tache()
-            tache.id = UIApplication.shared.beginBackgroundTask(withName: "position-affiner") { tache.finir() }
-            maintenant(delai: 8) { [weak self] r in
-                if case .success(let p) = r, p.horizontalAccuracy >= 0, p.horizontalAccuracy < l.horizontalAccuracy / 2 { self?.envoyer(p) }
-                tache.finir()
-            }
-        } else {
-            // un déplacement important, appli ouverte ou non
-            envoyer(l)
-        }
+        guard let l = locations.last, !attentes.isEmpty else { return }
+        if precise(l) { return rendre(.success(l)) }
+        // pas encore assez précise : on la garde si c'est la meilleure, et on attend la suivante
+        if l.horizontalAccuracy >= 0, abs(l.timestamp.timeIntervalSinceNow) < 120,
+           meilleure == nil || l.horizontalAccuracy < meilleure!.horizontalAccuracy { meilleure = l }
     }
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
@@ -641,19 +559,6 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
         // « pas encore » (kCLErrorLocationUnknown) : le GPS cherche toujours, on laisse faire la minuterie
         if (error as? CLError)?.code == .locationUnknown { return }
         rendre(.failure(Erreur.indisponible))
-    }
-
-    /// Appli ouverte : une position fraîche si la dernière envoyée a plus de deux minutes.
-    func rafraichir() {
-        guard suivre, Partage.branche else { return }
-        let s = gestionnaire.authorizationStatus
-        guard s == .authorizedAlways || s == .authorizedWhenInUse else { return }
-        reprendre()
-        let le = Partage.reglages.double(forKey: "position_le")
-        guard Date().timeIntervalSince1970 - le > 120 else { return }
-        maintenant { [weak self] r in
-            if case .success(let l) = r { self?.envoyer(l) }
-        }
     }
 
     /// La rue et la ville, par le géocodage d'Apple (sur le téléphone).
@@ -670,57 +575,6 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
         UIDevice.current.isBatteryMonitoringEnabled = true
         let n = UIDevice.current.batteryLevel
         return n < 0 ? nil : Int((n * 100).rounded())
-    }
-
-    /// La position part à chaque maison où on la partage (clé widget) ; plus aucune : le suivi s'arrête.
-    func envoyer(_ l: CLLocation) {
-        guard suivre, Partage.branche else { return }
-        // une vieille position gardée par iOS : inutile
-        guard abs(l.timestamp.timeIntervalSinceNow) < 600 else { return }
-        Partage.reglages.set(Date().timeIntervalSince1970, forKey: "position_le")
-        let tache = Tache()
-        tache.id = UIApplication.shared.beginBackgroundTask(withName: "position") { tache.finir() }
-        adresse(l) { lieu, ville in
-            Suivi.publier(l, lieu: lieu, ville: ville) { n in
-                DispatchQueue.main.async {
-                    if n == 0 { self.arreter() }
-                    WidgetCenter.shared.reloadAllTimelines()
-                    tache.finir()
-                }
-            }
-        }
-    }
-
-    /// Le temps qu'iOS laisse en arrière-plan pour finir l'envoi.
-    private final class Tache {
-        var id = UIBackgroundTaskIdentifier.invalid
-        func finir() {
-            guard id != .invalid else { return }
-            UIApplication.shared.endBackgroundTask(id)
-            id = .invalid
-        }
-    }
-
-    /// widget_position (supabase/migrations/20261121220000_positions.sql) : le nombre de maisons mises à jour (nil : erreur).
-    static func publier(_ l: CLLocation, lieu: String?, ville: String?, fini: @escaping (Int?) -> Void) {
-        guard let base = Partage.url, let apikey = Partage.apikey, let cle = Partage.cle,
-              let url = URL(string: base + "/rest/v1/rpc/widget_position") else { return fini(nil) }
-        var r = URLRequest(url: url, timeoutInterval: 20)
-        r.httpMethod = "POST"
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.setValue(apikey, forHTTPHeaderField: "apikey")
-        var corps: [String: Any] = [
-            "p_key": cle, "p_lat": l.coordinate.latitude, "p_lon": l.coordinate.longitude,
-            "p_precision": Int(max(0, l.horizontalAccuracy).rounded()),
-        ]
-        if let lieu { corps["p_lieu"] = lieu }
-        if let ville { corps["p_ville"] = ville }
-        if let b = batterie { corps["p_batterie"] = b }
-        r.httpBody = try? JSONSerialization.data(withJSONObject: corps)
-        URLSession.shared.dataTask(with: r) { data, rep, _ in
-            guard let data, let http = rep as? HTTPURLResponse, http.statusCode < 300 else { return fini(nil) }
-            fini((try? JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed)) as? Int)
-        }.resume()
     }
 }
 
