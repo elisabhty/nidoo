@@ -89,7 +89,7 @@ struct VuePhoto: View {
     /// « Défi photo » : d'où vient cette photo. Rien sur celle qu'on m'envoie : elle cacherait ses stickers, c'est écrit dessous.
     @ViewBuilder
     private func etiquette(_ p: Etat.Photo, _ u: CGFloat) -> some View {
-        if !p.recue, let d = p.d, !d.isEmpty { badge("Défi photo", "picto-photo", Theme.violetFonce, u) }
+        if !p.recue, let d = p.defi, !d.isEmpty { badge("Défi photo", "picto-photo", Theme.violetFonce, u) }
     }
 
     /// « pour toi », « pour nous » : à qui un proche l'a envoyée.
@@ -97,7 +97,7 @@ struct VuePhoto: View {
 
     /// Ce que c'est : une photo, un dessin, une carte (Elisa, 25 déc. : un seul widget, et on sait ce qu'on regarde).
     private func quoi(_ p: Etat.Photo) -> (seul: String, un: String) {
-        switch p.s {
+        switch p.pourTous ?? p.s {
         case "dessin": return ("Dessin", "Un dessin")
         case "carte": return ("Carte", "Une carte")
         default: return ("Photo", "Une photo")
@@ -118,7 +118,7 @@ struct VuePhoto: View {
     private func nom(_ p: Etat.Photo, _ etat: Etat) -> String { p.de == etat.moi ? "Toi" : (etat.membre(p.de)?.n ?? "La famille") }
 
     private func legende(_ p: Etat.Photo) -> String? {
-        [p.l, p.d].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+        [p.l, p.defi].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
     }
 
     /// Le cœur : une réaction sur une photo du fil ; à celui qui m'a envoyé la sienne, « je pense à toi ».
@@ -172,7 +172,7 @@ struct VuePhoto: View {
         switch d.page {
         case .photo(let id):
             if let p = Pile.photos(etat).first(where: { $0.id == id }) {
-                if p.recue { recue(p, d.suivante, etat, t) } else { plein(p, d.suivante, etat, t) }
+                if p.tirage { recue(p, d.suivante, etat, t) } else { plein(p, d.suivante, etat, t) }
             }
         case .defi:
             invitation("Défi photo du jour", Defis.duJour(e.date), "Je relève", Color(hex: 0xB75208), d.suivante, t)
@@ -353,8 +353,8 @@ struct VuePhoto: View {
         HStack(spacing: 8 * u) {
             Pastille(m: etat.membre(p.de), taille: 30 * u, humeur: false)
             VStack(alignment: .leading, spacing: 1.5 * u) {
-                Text(legende(p) ?? (p.recue ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille")).font(rond(15 * u, .heavy)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
-                Text("\(nom(p, etat)) · \(p.recue && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille")).font(rond(15 * u, .heavy)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
+                Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 52 * u)
         }

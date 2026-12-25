@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
 import { dejaPartage } from '../lib/defisFil'
+import { photosDuJour } from '../lib/photosDuJour'
 import { suivreDefisAccueil } from '../lib/defisAccueil'
 import { select, success, tap } from '../lib/haptic'
 import { etoilesDuMot, motEssaisTexte } from '../lib/parties'
@@ -34,7 +35,7 @@ const INERTE = { inert: '', 'aria-hidden': true }
 /** « Rituel familial » (maquette d'Elisa, 15 déc.) : trois cartes qui se retournent. Le défi fait, sa carte se tourne
  *  d'elle-même et montre ce que ça a donné (les réponses de la famille, ma photo, le mot trouvé) ; on la retourne d'un
  *  toucher, et son bouton ouvre le détail. */
-export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible?: boolean; onOpen: (d: Defi) => void; /** ma photo du défi, dans le fil */ onPublication: (id: string) => void }) {
+export function DefisDuJour({ onOpen, visible = true }: { visible?: boolean; onOpen: (d: Defi) => void }) {
   const { state } = useHome()
   const { family, me, answers, moments } = state
   const q = questionOfDay()
@@ -43,7 +44,10 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
   const autres = answers.filter((a) => a.member_id !== me.id).length
   const maPhoto = moments.find((m) => m.member_id === me.id && m.challenge === photo && todayKey(new Date(m.created_at)) === todayKey())
   const photoFaite = !!maPhoto
-  const photosAutres = moments.filter((m) => m.member_id !== me.id && !m.reply_to && m.challenge === photo && !!m.image_url && todayKey(new Date(m.created_at)) === todayKey()).length
+  // la carte montre les photos du jour de la famille : le défi, et ce qu'on envoie à tout le monde (Elisa, 25 déc.)
+  const photosJour = photosDuJour(moments)
+  const photosAutres = photosJour.filter((m) => m.member_id !== me.id).length
+  const coeurs = state.reactions.filter((r) => photosJour.some((m) => m.id === r.moment_id && m.member_id === me.id)).length
   // une seule grille pour la maison (22 déc.) : la carte est faite quand le mot est trouvé, par qui que ce soit
   const mot = useMot()
   const biscuit = useBiscuitDuJour(me.id)
@@ -143,7 +147,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                   className="rituel-face rituel-recto"
                 >
                   <span className="flex items-start justify-between gap-1">
-                    <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' || l.k === 'biscuit' ? 40 : 35} /></span>
+                    <span className="maison-defi-visuel" aria-hidden="true">{l.k === 'photo' && photosJour.length ? <MiniTirages urls={photosJour.slice(0, 3).map((m) => m.image_url!)} /> : <Art name={l.art} size={l.k === 'mot' || l.k === 'biscuit' ? 40 : 35} />}</span>
                     {l.fait ? (
                       <span className="relative grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-vert text-white" aria-hidden="true">
                         <Check size={13} strokeWidth={3.4} className={vientDeFinir(l.k) ? 'defi-vient-fait' : ''} />
@@ -191,7 +195,8 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                       </span>
                     </Verso>
                   ) : l.k === 'photo' ? (
-                    <Verso action="Voir la photo" onAction={() => (maPhoto ? onPublication(maPhoto.id) : onOpen('photo'))}>
+                    <Verso action={photosJour.length > 1 ? `Voir les ${photosJour.length} photos` : 'Voir la photo'} onAction={() => onOpen('photo')}
+                      extra={coeurs ? <span className="flex items-center gap-0.5 text-[12px] font-extrabold text-[#B52656]"><Heart size={13} strokeWidth={2.8} fill="currentColor" />{coeurs}</span> : undefined}>
                       {maPhoto?.image_url || maPhoto?.poster_url
                         ? <img src={maPhoto.image_url ?? maPhoto.poster_url ?? ''} alt="" draggable={false} className="min-h-0 w-full flex-1 rounded-[10px] object-cover" />
                         : <span className="grid flex-1 place-items-center"><Art name="picto-photo" size={46} /></span>}
@@ -217,6 +222,17 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
 /** Le dos d'une carte : ce que ça a donné, et ce qui ouvre le détail. Il a l'air de son recto (Elisa, 18 déc. : « la carte
  *  mot mystère » détonnait, toute blanche avec un gros bouton) : sa couleur, son texte en haut et en bas, et son geste en
  *  petit sous le titre, comme « Retourner ». */
+/** Les photos du jour en tout petits tirages, à la place de l'appareil : il y a quelque chose à voir. */
+function MiniTirages({ urls }: { urls: string[] }) {
+  return (
+    <span className="flex pl-0.5">
+      {urls.map((u, k) => (
+        <img key={u} src={u} alt="" draggable={false} className="h-[34px] w-[34px] rounded-[8px] object-cover ring-2 ring-white" style={{ marginLeft: k ? -12 : 0, transform: `rotate(${[-5, 4, -3][k]}deg)`, zIndex: 3 - k, position: 'relative', boxShadow: '0 2px 6px rgba(60,40,20,0.22)' }} />
+      ))}
+    </span>
+  )
+}
+
 function Verso({ action, onAction, children, extra, label }: { action: string; onAction: () => void; children: ReactNode; extra?: ReactNode; label?: string }) {
   return (
     <>

@@ -13,15 +13,15 @@ import { QuestionSheet } from '../components/defis'
 import { MotPage } from '../components/motmystere'
 import { ComposeSheet } from '../components/sheets'
 import { challengeOfDay, questionOfDay } from '../lib/data'
-import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib/defisFil'
+import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, sortePourTous, type SorteDefi } from '../lib/defisFil'
 import { grilleDuJour, motFini } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Etage, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, Switch, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
-import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
+import { QuiAReagi, ReactionImg, ToutesReactions, useReagir } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
-import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
+import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction } from '../lib/reactions'
 import { choc, select, success, tap } from '../lib/haptic'
 import { PLI_MS, useRetraits } from '../lib/repentirs'
 import { retirerConfirme, retirerSurPlace } from '../lib/retirer'
@@ -262,7 +262,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   const passe = (e: Entree, f: Filtre) =>
     f === 'tout' ||
     (e.k === 'post'
-      ? f === 'photos' ? photosDe(e.mo).length > 0 : f === 'videos' ? !!e.mo.video_path : f === 'sondages' ? !!e.mo.poll_options?.length : f === 'defis' ? !!e.mo.challenge : false
+      ? f === 'photos' ? photosDe(e.mo).length > 0 : f === 'videos' ? !!e.mo.video_path : f === 'sondages' ? !!e.mo.poll_options?.length : f === 'defis' ? !!sorteDeDefi(e.mo.challenge) : false
       : f === 'albums' || (f === 'photos' && e.a.items.some((i) => i.kind === 'photo')) || (f === 'videos' && e.a.items.some((i) => i.kind === 'video')))
   const q = sansAccents(recherche.trim())
   const nomDe = (id: string | null | undefined) => members.find((m) => m.id === id)?.display_name ?? ''
@@ -785,20 +785,6 @@ function quiAReagi(ids: string[], me: string, members: Member[]) {
   return `${noms[0]}, ${noms[1]} et ${noms.length - 2} autre${noms.length > 3 ? 's' : ''}`
 }
 
-/** Réagir à une publication (ou retirer sa réaction), tout de suite à l'écran. */
-function useReagir() {
-  const { state, run } = useHome()
-  return (mo: Moment, cle: string | null) => {
-    select()
-    if (cle) retenir(cle)
-    void run(
-      (api) => api.react(mo, state.me.id, cle),
-      undefined,
-      (st: FamilyState) => ({ ...st, reactions: [...st.reactions.filter((r) => !(r.moment_id === mo.id && r.member_id === st.me.id)), ...(cle ? [{ moment_id: mo.id, member_id: st.me.id, emoji: cle }] : [])] }),
-    )
-  }
-}
-
 function Publication({
   mo, coms, nbReponses = 0, peutCommenter, discussionOuverte, onDiscussion, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, onDefi, arrivee = false, entiere = false,
 }: {
@@ -956,6 +942,7 @@ function Publication({
   // un défi du jour partagé : la question au-dessus de la réponse, la grille du mot mystère ; et, si c'est le défi
   // d'aujourd'hui et que je ne l'ai pas encore fait, « À toi » pour le faire à mon tour
   const sorte = sorteDeDefi(mo.challenge)
+  const pourTous = sortePourTous(mo.challenge)
   const grille = sorte === 'mot' ? lireGrilleMot(mo.body) : null
   // le verdict d'un resto ou d'une sortie (« 😍 Pépite : … ») : une carte avec la photo, l'adresse et l'avis
   const verdictFil = !sorte && !sondage ? lireVerdict(mo.body) : null
@@ -1087,7 +1074,7 @@ function Publication({
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
           <p className="truncate text-note tracking-normal text-brume">
-            {Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : verdictFil ? (verdictFil.genre === 'lieu' ? ' · a fait une sortie' : ' · a testé un resto') : envieFil ? ' · partage une envie' : ''}
+            {Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : verdictFil ? (verdictFil.genre === 'lieu' ? ' · a fait une sortie' : ' · a testé un resto') : envieFil ? ' · partage une envie' : pourTous ? ` · ${{ photo: 'une photo', dessin: 'un dessin', carte: 'une carte' }[pourTous]} pour tous` : ''}
             {/* « À tester », « Coup de cœur »… : un mot à côté de l'heure, plus une pastille au-dessus du lien */}
             {tagLien && <> · <span className="font-semibold" style={{ color: COULEURS_NOTE[tagLien].encre }}><span aria-hidden="true">{COULEURS_NOTE[tagLien].emoji} </span>{tagLien}</span></>}
           </p>

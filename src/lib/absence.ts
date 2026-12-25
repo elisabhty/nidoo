@@ -2,7 +2,7 @@
 // pendant votre absence […] si par exemple la personne n'a pas activé les notifs ») : ce qui est arrivé pour moi depuis ma
 // dernière visite. Les calculs sont ici ; quand l'ouvrir, et la fenêtre : components/absence.tsx.
 import { attentionsEnAttente } from './attentions'
-import { MOT_DEFI, sorteDeDefi } from './defisFil'
+import { MOT_DEFI, sorteDeDefi, sortePourTous } from './defisFil'
 import { GAMES, jeuConnu } from './jeux'
 import { aMoi, PANDA, PARTIES, partieVisible } from './parties'
 import { photosDe, type Drawing, type FamilyState, type Moment, type ThoughtKind } from './types'
@@ -79,7 +79,7 @@ function publie(m: Moment): string {
   const photos = photosDe(m).length || (m.image_path ? 1 + (m.photos?.length ?? 0) : 0)
   return m.poll_options?.length ? 'a lancé un sondage' : m.video_path ? 'a partagé une vidéo' : photos > 1 ? `a partagé ${photos} photos` : photos ? 'a partagé une photo' : m.audio_path ? 'a laissé un vocal' : m.sticker ? 'a envoyé un sticker' : 'a écrit à la famille'
 }
-const maChose = (m: Moment) => (m.challenge ? 'ton défi' : m.poll_options?.length ? 'ton sondage' : m.video_path ? 'ta vidéo' : photosDe(m).length > 1 ? 'tes photos' : m.image_path ? 'ta photo' : 'ta publication')
+const maChose = (m: Moment) => (sorteDeDefi(m.challenge) ? 'ton défi' : m.poll_options?.length ? 'ton sondage' : m.video_path ? 'ta vidéo' : photosDe(m).length > 1 ? 'tes photos' : m.image_path ? 'ta photo' : 'ta publication')
 
 /** Tout ce que j'ai reçu, le plus personnel d'abord : les attentions qui attendent, ce qui m'est adressé, puis les nouvelles de
  *  la maison. `dessins` : ceux que je n'ai pas encore vus. */
@@ -126,8 +126,8 @@ export function recus(s: Etat, dessins: Drawing[], { b }: Marques): Recu[] {
   for (const g of s.games) if (jeuConnu(g) && g.status === 'en_cours' && g.turn === moi) partie(g, [g.p1, g.p2], GAMES[g.kind])
   for (const p of s.parties) if (partieVisible(p) && aMoi(p, moi)) partie(p, p.players, PARTIES[p.kind])
 
-  // la maison : les défis relevés, les publications, les photos ajoutées aux albums
-  const maison: Recu[] = parGroupe(moments.filter((m) => !m.reply_to && m.member_id !== moi && neuf(m.created_at)).reverse(), (m) => `${m.member_id}:${m.challenge ? sorteDeDefi(m.challenge) : 'fil'}`).map((liste) => {
+  // la maison (ce qu'on m'envoie avec toute la famille est déjà dans les attentions) : les défis relevés, les publications, les photos ajoutées aux albums
+  const maison: Recu[] = parGroupe(moments.filter((m) => !m.reply_to && !sortePourTous(m.challenge) && m.member_id !== moi && neuf(m.created_at)).reverse(), (m) => `${m.member_id}:${m.challenge ? sorteDeDefi(m.challenge) : 'fil'}`).map((liste) => {
     const l = [...liste].sort((x, y) => ms(y.created_at) - ms(x.created_at))
     const m = l[0], defi = sorteDeDefi(m.challenge)
     const images = l.flatMap((x) => (imageDe(x) ? [imageDe(x)!] : []))

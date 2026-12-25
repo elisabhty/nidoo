@@ -41,7 +41,7 @@ export function laSemaine(s: { moments: M[]; folderItems: I[]; thoughts: T[]; dr
   }
   const qui = new Map<string, number>()
   const compte = (id: string | null | undefined) => id && qui.set(id, (qui.get(id) ?? 0) + 1)
-  const publications = s.moments.filter((m) => !m.reply_to && (!m.hors_fil || !!m.challenge) && dedans(m.created_at))
+  const publications = s.moments.filter((m) => !m.reply_to && (!m.hors_fil || !!m.challenge) && !/ pour toute la famille$/.test(m.challenge ?? '') && dedans(m.created_at)) // (l'attention est comptée plus bas)
   const avecImage = publications.filter((m) => m.image_path || m.image_url || m.video_path)
   const albums = s.folderItems.filter((i) => !i.source_moment_id && (i.kind === 'photo' || i.kind === 'video') && dedans(i.created_at))
   const calins = s.thoughts.filter((t) => dedans(t.created_at))

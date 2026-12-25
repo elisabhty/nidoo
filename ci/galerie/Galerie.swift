@@ -394,6 +394,18 @@ struct Planche: View {
         return x
     }
 
+    /// Envoyé à toute la famille : il vient du fil des photos du jour, son mot est à la place du défi.
+    private func pourTous(_ quoi: String) -> Entree {
+        var x = photo("exemple-4")
+        if let i = x.etat?.photos?.firstIndex(where: { $0.id == "exemple-4" }) {
+            x.etat?.photos?[i].d = "\(quoi) pour toute la famille"
+            x.etat?.photos?[i].pour = nil
+            x.etat?.photos?[i].s = nil
+            x.etat?.photos?[i].aime = true
+        }
+        return x
+    }
+
     private var sansPhoto: Entree {
         var x = Entree.exemple()
         x.etat?.photos = []
@@ -674,9 +686,9 @@ struct Planche: View {
             }
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-4"), f: .systemSmall) }
-                Cadre(f: .systemSmall) { VuePhoto(e: recue(nil), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: pourTous("Dessin"), f: .systemSmall) }
             }
-            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-4"), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: pourTous("Dessin"), f: .systemLarge) }
         case 69:
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueDates(e: e, f: .systemSmall) }
