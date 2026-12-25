@@ -28,7 +28,15 @@
 			<key>INAlternativeAppNamePronunciationHint</key>
 			<string>nido</string>
 		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Niloo</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>nidou</string>
+		</dict>
 	</array>
+	<key>CFBundleSpokenName</key>
+	<string>Nidou</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Nidoo ajoute à ton calendrier les événements de la famille que tu choisis.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

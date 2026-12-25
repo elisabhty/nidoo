@@ -56,6 +56,10 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   for (const l of [tous, rdv]) assert.equal(new Set(l).size, l.length)
   const n = phrases.flat().reduce((s, l) => s + (l.includes('$article') ? tous.length : l.includes('$attention') ? 100 : l.includes('$chez') ? rdv.length : 1), 0)
   assert.ok(n < 1000, `${n} phrases`)
+  // ce qu'Elisa a dit le 25 déc. : la liste de courses, l'article avant ou après, et le nom de l'appli mal entendu
+  assert.ok(phrases.flat().includes('"Note dans ma liste de courses \\(.applicationName) \\(\\.$article)",'))
+  const plist = readFileSync('ios/App/App/Info.plist', 'utf8'), noms = [...plist.matchAll(/<key>INAlternativeAppName<\/key>\s*<string>(.*?)<\/string>/g)].map((x) => x[1])
+  assert.deepEqual(noms, ['Nidou', 'Nido', 'Niloo'])
   // chaque article a son rayon et son icône
   for (const t of tous) {
     const nom = t.replace(/^(?:des|du|de la|une?|de l’) ?/, '')
