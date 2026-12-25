@@ -214,7 +214,11 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     )
     const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
     const p = prep.get(e.id), signe = signeDe(e, state.me.id)
-    const agir = y === tete ? gestesDe(e, state.endroits).slice(0, 1) : []
+    // l'itinéraire, ou la visio (Elisa, 25 déc. au soir : « il y a un itinéraire pour le premier par ex ») : son mot le jour même,
+    // sur le prochain ; les autres, le signe seul, pour préparer sa route sans ouvrir la fiche
+    const agir = y.passe ? [] : gestesDe(e, state.endroits).slice(0, 1), court = y !== tete
+    // (les têtes au-dessus du bouton : son mot est large, ou les préparatifs ont besoin de la place)
+    const empile = agir.length > 0 && (!court || (!!p && resteAPreparer(p) > 0 && !!e.members?.length))
     const cestLeMoment = e.all_day || at.getTime() - maintenant.getTime() <= (agir[0]?.cle === 'visio' ? AVANT_DE_REJOINDRE : AVANT_DE_PARTIR)
     // les photos, quand il y en a à revoir : pendant, et après
     const album = !y.passe && moment(e, at, maintenant) !== 'encours' ? null : albumDe(e, state.folders, state.folderItems)
@@ -236,7 +240,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
             {p && <ResteAPreparer nom={e.title} p={p} onClick={() => onPreparatifs(e, at)} />}
           </div>
         </div>
-        <span className="rdv-bout" data-agir={agir.length > 0 || undefined}><Qui e={e} taille={28} /><ActionsEvenement gestes={agir} album={album} plein={cestLeMoment} rang={rang} /></span>
+        <span className="rdv-bout" data-agir={empile || undefined}><Qui e={e} taille={28} /><ActionsEvenement gestes={agir} album={album} plein={!court && cestLeMoment} court={court} rang={rang} /></span>
         {/* la ligne s'ouvre : elle le dit */}
         <ChevronRight size={15} strokeWidth={2.4} className="rdv-fleche" aria-hidden="true" />
       </div>

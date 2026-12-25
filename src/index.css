@@ -1732,6 +1732,7 @@ html.grand-texte .rdv-prep { height: 29px; font-size: 15px; }
 .geste-plein { --creux: var(--color-teinte); background: var(--color-teinte); color: #fff; box-shadow: none; }
 /* le doigt a de la marge, sans prendre le bouton d'à côté */
 .geste::before { content: ''; position: absolute; inset: -6px -3px; }
+.geste-rond::before { inset: -6px; }
 html.grand-texte .geste { font-size: 15px; }
 /* les photos de l'album : deux tirages, qui s'ouvrent en éventail */
 .eventail { position: relative; display: block; width: 30px; height: 28px; }
