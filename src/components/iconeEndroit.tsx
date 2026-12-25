@@ -6,9 +6,10 @@ import { lieuCourt, lieuDansListe, lieuSousTitre } from '../lib/lieuEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
 import { lienDuLieu } from '../lib/liensNotes'
 import { ouvrirAdresse, suivreRoute } from '../lib/plans'
-import { nomVisio, visioDe, visioDuLieu } from '../lib/visio'
+import { nomVisio, visioDe, visioDuLieu, visioMontree } from '../lib/visio'
 import { tap } from '../lib/haptic'
 import type { Endroit, FamEvent } from '../lib/types'
+import { Pancarte } from './gestesEvenement'
 
 const IMAGES: Record<GenreEndroit, { Icone: LucideIcon; fond: string; trait: string }> = {
   maison: { Icone: House, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce' },
@@ -86,5 +87,21 @@ export function LieuEvt({ ev: evenement, endroits }: { ev: Pick<FamEvent, 'title
     <button type="button" onClick={() => (tap(), suivreRoute(route))} aria-label={'lien' in route ? `Ouvrir ${route.lien.nom}` : `Itinéraire vers ${e?.nom ?? lieuCourt(ev.lieu)}`} className="presse doigt mt-0.5 flex items-start gap-1 text-left text-note text-teinte-fonce">
       {dedans}
     </button>
+  )
+}
+
+/** Le même, dans le calendrier (Elisa, 25 déc. : « ici peut-être les couleurs ça fait trop ? ») : les mots en gris, et en violet
+ *  seulement l'icône qui agit, celle de l'accueil. En visio, elle passe avant l'adresse. */
+export function LieuSobre({ ev, endroits }: { ev: Pick<FamEvent, 'title' | 'lieu' | 'description' | 'visio'>; endroits: readonly Endroit[] }) {
+  const visio = visioMontree(ev)
+  if (visio) return (
+    <button type="button" onClick={() => (tap(), ouvrirAdresse(visio))} aria-label={`Rejoindre la réunion sur ${nomVisio(visio)}`} className="presse doigt agir-sobre"><Video size={17} strokeWidth={2.2} fill="currentColor" aria-hidden="true" /><span>En visio</span></button>
+  )
+  if (!ev.lieu) return null
+  const route = routeEvenement(ev, endroits), colle = lienDuLieu(ev.lieu), e = endroitNomme(nomDuLieu(ev.lieu), endroits)
+  const texte = e ? e.nom : colle ? colle.reste || colle.lien.nom : lieuDansListe(lieuSousTitre(ev.lieu, ev.title)) || (route ? 'Y aller' : lieuCourt(ev.lieu))
+  if (!route) return <span className="agir-sobre" data-lu="">{e ? <IconeEndroit nom={e.nom} size={17} sobre /> : <MapPin size={17} strokeWidth={2.2} aria-hidden="true" />}<span>{texte}</span></span>
+  return (
+    <button type="button" onClick={() => (tap(), suivreRoute(route))} aria-label={'lien' in route ? `Ouvrir ${route.lien.nom}` : `Itinéraire vers ${e?.nom ?? lieuCourt(ev.lieu)}`} className="presse doigt agir-sobre"><Pancarte size={17} /><span>{texte}</span></button>
   )
 }

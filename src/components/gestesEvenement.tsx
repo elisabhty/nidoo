@@ -13,7 +13,7 @@ import type { Endroit, FamEvent, Folder, FolderItem } from '../lib/types'
 import { nomVisio, visioDuLieu, visioMontree } from '../lib/visio'
 
 /** La pancarte « y aller » (la même que dans le widget) : un losange, et la flèche en creux. */
-const Pancarte = ({ size }: { size: number }) => (
+export const Pancarte = ({ size }: { size: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
     <rect x="4.1" y="4.1" width="15.8" height="15.8" rx="3.4" transform="rotate(45 12 12)" fill="currentColor" />
     <path d="M9 15.4v-2.7a1.9 1.9 0 0 1 1.9-1.9h4.3M13 8.3l2.5 2.5-2.5 2.5" fill="none" stroke="var(--creux)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
