@@ -118,7 +118,7 @@ export type Moment = {
   poster_url?: string | null
   /** Un défi photo gardé dans le défi du jour, sans paraître dans le fil (Elisa, 29 nov.) */
   hors_fil?: boolean | null
-  /** sur les widgets de la famille (« Notre photo ») */
+  /** sur les widgets de la famille (« Photos et dessins ») */
   widget?: boolean | null
   /** Les photos en plus de la première (image_path), dans l'ordre : une publication en a jusqu'à 10 (29 nov.). */
   photos?: string[] | null

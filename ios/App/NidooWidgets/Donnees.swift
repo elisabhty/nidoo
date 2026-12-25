@@ -64,7 +64,7 @@ struct Entree: TimelineEntry {
     var rebrancher = false
     /// la famille d'exemple (galerie des widgets)
     var apercu = false
-    /// « Notre photo » : les images à dessiner, réduites à leur place (celle du dessus, et celles de dessous)
+    /// « Photos et dessins » : les images à dessiner, réduites à leur place (celle du dessus, et celles de dessous)
     var images: [String: UIImage] = [:]
     /// « Câlins et bisous » : le geste vient de partir, ils se serrent (0 à 5)
     var battement = 0
@@ -233,6 +233,7 @@ extension Etat {
             photos: [
                 Photo(id: "exemple-1", de: "mamie", q: ilYA(12), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true),
                 Photo(id: "exemple-2", de: "papa", q: ilYA(190), d: nil, l: "On arrive !", aime: false, pour: "moi"),
+                Photo(id: "exemple-4", de: "tom", q: ilYA(60 * 5), d: nil, l: nil, aime: nil, pour: "moi", s: "dessin"),
                 Photo(id: "exemple-3", de: "lea", q: ilYA(60 * 26), d: nil, l: "Papi et Oslo", aime: false),
             ],
             defi_fait: false,

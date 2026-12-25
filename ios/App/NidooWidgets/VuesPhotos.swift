@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-// « Notre photo », dessinée. En petit : une photo d'un bord à l'autre (celle qu'un proche m'a envoyée : son tirage, en entier),
+// « Photos et dessins », dessiné. En petit : une photo d'un bord à l'autre (celle qu'un proche m'a envoyée : son tirage, en entier),
 // celle d'après en coin (on la touche, elle passe devant), et au bout de la pile le défi du jour. En grand : une pile de tirages, avec dessous le défi photo et « Envoyer
 // une photo ». (Les mêmes dans l'appli : src/components/apercusWidgets.tsx.)
 
@@ -32,7 +32,7 @@ struct VuePhoto: View {
             .fondPlein(f) { fond(etat) }
             .widgetURL(Partage.lien(chemin(etat)))
         } else {
-            VueVide(e: e, f: f, titre: "Notre photo")
+            VueVide(e: e, f: f, titre: "Photos et dessins")
         }
     }
 
@@ -94,6 +94,15 @@ struct VuePhoto: View {
 
     /// « pour toi », « pour nous » : à qui un proche l'a envoyée.
     private func pourQui(_ p: Etat.Photo, _ etat: Etat) -> String { p.pour == etat.moi ? "pour toi" : "pour nous" }
+
+    /// Ce que c'est : une photo, un dessin, une carte (Elisa, 25 déc. : un seul widget, et on sait ce qu'on regarde).
+    private func quoi(_ p: Etat.Photo) -> (seul: String, un: String) {
+        switch p.s {
+        case "dessin": return ("Dessin", "Un dessin")
+        case "carte": return ("Carte", "Une carte")
+        default: return ("Photo", "Une photo")
+        }
+    }
 
     private func badge(_ texte: String, _ art: String, _ couleur: Color, _ u: CGFloat) -> some View {
         HStack(spacing: 4 * u) {
@@ -175,7 +184,7 @@ struct VuePhoto: View {
     private func plein(_ p: Etat.Photo, _ suivante: Pile.Page?, _ etat: Etat, _ t: CGSize) -> some View {
         let u = t.height / 170
         return ZStack(alignment: .bottom) {
-            image(p.id, t.width, t.height).accessibilityLabel("Photo de \(nom(p, etat))")
+            image(p.id, t.width, t.height).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
             LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: Color(hex: 0x180C28, opacite: 0.76), location: 1)], startPoint: .top, endPoint: .bottom)
             passer(suivante, 8 * u, t, u).frame(maxHeight: .infinity, alignment: .top)
             etiquette(p, u)
@@ -225,7 +234,7 @@ struct VuePhoto: View {
         let h = l * 184 / 234
         return ZStack(alignment: .top) {
             Color(hex: 0xFFFDF8)
-            image(p.id, l, h).accessibilityLabel("Photo de \(nom(p, etat))")
+            image(p.id, l, h).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
                 .clipShape(RoundedRectangle(cornerRadius: 16 * u, style: .continuous))
                 .padding(.top, bord)
             passer(suivante, 8 * u, t, u)
@@ -233,7 +242,7 @@ struct VuePhoto: View {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
                 VStack(alignment: .leading, spacing: 1 * u) {
                     Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
-                    Text(legende(p) ?? pourQui(p, etat))
+                    Text(legende(p) ?? "\(quoi(p).seul) \(pourQui(p, etat))")
                         .font(rond(11.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
@@ -334,9 +343,9 @@ struct VuePhoto: View {
         if let suivante {
             Button(intent: FeuilleterPhotos(id: suivante.id)) { vue.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Photo de \(nom(p, etat)). Voir la suivante")
+                .accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat)). Voir la suivante")
         } else {
-            vue.accessibilityLabel("Photo de \(nom(p, etat))")
+            vue.accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
         }
     }
 
@@ -344,7 +353,7 @@ struct VuePhoto: View {
         HStack(spacing: 8 * u) {
             Pastille(m: etat.membre(p.de), taille: 30 * u, humeur: false)
             VStack(alignment: .leading, spacing: 1.5 * u) {
-                Text(legende(p) ?? (p.recue ? "Une photo \(pourQui(p, etat))" : "En famille")).font(rond(15 * u, .heavy)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
+                Text(legende(p) ?? (p.recue ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille")).font(rond(15 * u, .heavy)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
                 Text("\(nom(p, etat)) · \(p.recue && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 52 * u)

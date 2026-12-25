@@ -220,7 +220,7 @@ export function useDemandeCompagnon(f: (lieu: LieuDemande) => void) {
   }, [])
 }
 
-// « Notre photo » (le widget, Elisa, 25 déc. : « les photos, le défi photo, qu'on veut envoyer à nos proches ») : la Maison
+// « Photos et dessins » (le widget, Elisa, 25 déc. : « les photos, le défi photo, qu'on veut envoyer à nos proches ») : la Maison
 // s'ouvre sur le défi du jour, sur l'appareil photo pour quelqu'un (null : on choisit d'abord à qui), ou sur la photo qu'un
 // proche m'a envoyée.
 export type DemandePhoto = { k: 'defi' } | { k: 'envoyer'; pour: string | null } | { k: 'voir'; id: string }

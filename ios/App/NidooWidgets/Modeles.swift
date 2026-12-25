@@ -106,7 +106,7 @@ struct Etat: Codable {
         var moi: Int?
     }
 
-    /// « Notre photo » : le souvenir du jour partagé sur les widgets (l'image vient à part, voir PhotoWidget).
+    /// « Photos et dessins » : une photo du fil ou du défi, une photo, un dessin ou une carte reçus (l'image vient à part, voir PhotoWidget).
     struct Photo: Codable, Identifiable {
         var id: String
         /// qui l'a prise, quand
@@ -119,6 +119,8 @@ struct Etat: Codable {
         var aime: Bool? = nil
         /// Une photo (ou un dessin) qu'un proche a envoyée : à moi, ou à toute la famille. Absent : une photo du fil.
         var pour: String? = nil
+        /// Ce qu'il a envoyé : « photo », « dessin » (ou un coloriage), « carte ». Absent d'un ancien serveur : une photo.
+        var s: String? = nil
 
         var recue: Bool { pour != nil }
     }
@@ -137,7 +139,7 @@ struct Etat: Codable {
     var parties: [Partie]
     var compagnon: Compagnon?
     var sondage: Sondage?
-    /// absent des états gardés avant « Notre photo »
+    /// absent des états gardés avant le widget photo
     var photo: Photo?
     /// toutes les photos à feuilleter, la plus récente d'abord (25 déc.) ; absentes d'un ancien serveur : `photo` seule
     var photos: [Photo]? = nil
@@ -207,7 +209,7 @@ struct Local: Codable {
     var rendus: [String: Double]?
     var geste: Choix?
     var aEnvoyer: String?
-    /// « Notre photo » : celle qu'on a choisi de regarder (« defi » et « envoyer » : les cartes du bout de la pile)
+    /// « Photos et dessins » : celle qu'on a choisi de regarder (« defi » et « envoyer » : les cartes du bout de la pile)
     var photo: Choix?
 
     /// Ce qu'on a choisi de regarder dans un widget, et quand : un moment après, il reprend la main.

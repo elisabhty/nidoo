@@ -644,4 +644,4 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
 
 /** Ce qu'on publie : du texte, un sticker, une photo (avec sa légende) ou un sondage. (Les vocaux ne s'enregistrent
  *  plus depuis le 27 novembre ; ceux déjà publiés s'écoutent toujours.) */
-export type NouvelEnvoi = { body?: string; apercuLienMasque?: string | null; apercuLien?: import('../lib/lienMedia').ApercuLienPersonnalise | null; sticker?: string; blob?: Blob; photos?: Blob[]; pollOptions?: string[]; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number } }
+export type NouvelEnvoi = { body?: string; apercuLienMasque?: string | null; apercuLien?: import('../lib/lienMedia').ApercuLienPersonnalise | null; sticker?: string; blob?: Blob; photos?: Blob[]; widget?: boolean; pollOptions?: string[]; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number } }

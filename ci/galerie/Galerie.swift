@@ -172,7 +172,7 @@ struct Planche: View {
         x.local.envoi = Local.Envoi(a: "mamie", k: "coeur", le: x.date.timeIntervalSince1970 - 1)
         return x
     }
-    /// La pile de « Notre photo », une page dessus, son cœur plein ou vide (celui d'une photo reçue part à celui qui l'a envoyée).
+    /// La pile de « Photos et dessins », une page dessus, son cœur plein ou vide (celui d'une photo reçue part à celui qui l'a envoyée).
     private func photo(_ page: String, aimee: Bool) -> Entree {
         var x = photo(page)
         guard let i = x.etat?.photos?.firstIndex(where: { $0.id == page }), let p = x.etat?.photos?[i] else { return x }
@@ -331,7 +331,7 @@ struct Planche: View {
         return x
     }
 
-    // ───────── Câlins et bisous, Notre photo, l'île (25 déc.) ─────────
+    // ───────── Câlins et bisous, Photos et dessins, l'île (25 déc.) ─────────
 
     private func ilYA(_ min: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-min * 60)) }
 
@@ -666,6 +666,17 @@ struct Planche: View {
             }
             Cadre(f: .systemMedium) { VueDates(e: dans(142, "Mariage de Léa et Tom", "evenement"), f: .systemMedium) }
             VueDates(e: dans(5, "Anniversaire de Léa", "anniversaire"), f: .systemMedium).frame(width: 292, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        case 74:
+            // Photos et dessins : le défi, une photo du fil, un dessin, une photo pour moi ; en grand, sur le dessin
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-3"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-4"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: recue(nil), f: .systemSmall) }
+            }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-4"), f: .systemLarge) }
         case 69:
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueDates(e: e, f: .systemSmall) }
@@ -814,7 +825,7 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueGestes(e: aucunGeste("calin"), f: .systemSmall) }
             }
         case 53:
-            // Notre photo : le défi, une photo pour moi, le bout de la pile ; en grand
+            // Photos et dessins : le défi, une photo pour moi, le bout de la pile ; en grand
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1"), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-2"), f: .systemSmall) }

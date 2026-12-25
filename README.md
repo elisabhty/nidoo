@@ -78,7 +78,7 @@ L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode,
 | Notre maison | petit, moyen | la maison dans son décor du moment (jour, soir, nuit), toute la famille devant en pied avec son humeur ; toucher un proche : « je pense à toi » |
 | Ma famille | moyen, grand, écran verrouillé | tout le monde et son humeur ; toucher quelqu'un : « je pense à toi » |
 | Câlins et bisous | petit, moyen, écran verrouillé | le geste d'un proche, fait par les figurines (un câlin les bras autour de l'autre, un bisou qui laisse sa marque, un nuage où il pense à toi, une pancarte, sa lettre) ; « Rendre le câlin » d'un toucher, ou un autre geste ; sans rien en attente, à qui en faire un |
-| Notre photo | petit, grand | les photos du fil mises « Sur les widgets », celles du défi, celles qu'un proche t'envoie : on les feuillette ; le défi du jour, et « Envoyer une photo » |
+| Photos et dessins | petit, grand | un seul widget pour tout : les photos du fil et du défi (« Aussi sur les widgets », oui par défaut), les photos, dessins et cartes qu'un proche t'envoie : on les feuillette ; le défi du jour, et « Envoyer une photo » |
 | Mon humeur | petit, moyen, écran verrouillé | dire son humeur du jour |
 | Urgences | petit, moyen, écran verrouillé | appeler, ou prévenir son contact principal |
 | Prochaines dates | petit, moyen, écran verrouillé | le compte à rebours ; le jour même, « Rejoindre » (la visio de l'événement, colonne `events.visio`) ou « Y aller » (l'itinéraire) : le widget ouvre NIDOO sur `agenda/<id>/rejoindre` ou `agenda/<id>/y-aller`, qui lance la visio ou propose les cartes (un widget ne peut pas ouvrir une autre appli lui-même) |

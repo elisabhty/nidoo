@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-// « Notre photo » (Elisa, 25 déc. : « dans le widget photo il y aura les photos, le défi photo, qu'on veut envoyer à nos
+// « Photos et dessins » (Elisa, 25 déc. : « dans le widget photo il y aura les photos, le défi photo, qu'on veut envoyer à nos
 // proches ») : une pile de tirages à feuilleter. Les photos que la famille met sur les widgets, celles du défi, celles
 // qu'un proche m'envoie ; au bout de la pile, le défi du jour et « Envoyer une photo ». Le dessin est dans VuesPhotos.swift.
 
@@ -174,7 +174,7 @@ enum PhotoWidget {
     }
 }
 
-/// « Notre photo » : l'état de la maison, puis les images de la pile.
+/// « Photos et dessins » : l'état de la maison, puis les images de la pile.
 struct FournisseurPhoto: TimelineProvider {
     func placeholder(in context: Context) -> Entree { .exemple() }
 

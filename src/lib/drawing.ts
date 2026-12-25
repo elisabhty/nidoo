@@ -6,7 +6,7 @@ import type { DrawingData, DrawTool, Sticker, Stroke } from './types'
 /** Feuille de dessin : 1000 × 467, la forme d'un widget moyen d'iPhone (338 × 158). */
 export const DRAW_W = 1000
 export const DRAW_H = 467
-/** Avec une photo, la feuille a la forme d'un tirage du widget « Notre photo » (234 × 184) : en bande, il en coupait le front
+/** Avec une photo, la feuille a la forme d'un tirage du widget « Photos et dessins » (234 × 184) : en bande, il en coupait le front
  *  et le menton, et le widget comblait le reste de flou (Elisa, 25 déc. : « pourquoi c'est flou autour de papa »). */
 export const PHOTO_H = 786
 /** La hauteur de cette feuille-là (celles d'avant n'en disent rien : la bande). */

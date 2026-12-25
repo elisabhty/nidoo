@@ -1,4 +1,4 @@
--- NIDOO — « Notre photo » à feuilleter, et un geste qui arrive tout de suite (Elisa, 25 déc. : « dans le widget photo il y
+-- NIDOO — « Photos et dessins » à feuilleter, et un geste qui arrive tout de suite (Elisa, 25 déc. : « dans le widget photo il y
 -- aura les photos, le défi photo, qu'on veut envoyer à nos proches », « un widget qui retranscrit les gestes, câlin etc.,
 -- pour celui qui reçoit, et la possibilité de le rendre »).
 --   1. la photo (ou le dessin) envoyée à un proche garde une image d'elle, décorée : le widget la montre ;
@@ -24,25 +24,33 @@ language sql stable security definer set search_path = '' as $$
   );
 $$;
 
--- ───────── 2. Les photos à feuilleter ─────────
--- Celles du fil (le défi compris) que la famille a mises « Sur les widgets », et celles qu'un proche m'a envoyées, à moi ou
--- à toute la maison, depuis deux semaines. Huit au plus, la dernière d'abord.
+-- ───────── 2. Les photos et les dessins à feuilleter ─────────
+-- Un seul widget pour tout (Elisa, 25 déc. : « fusionner les widgets avec les défis photos […] les photos spontanées et tout,
+-- genre les dessins ») : celles du fil, le défi compris, que la famille a mises « Sur les widgets » ; et les photos, dessins et
+-- cartes qu'un proche m'a envoyés, à moi ou à toute la maison, depuis deux semaines. Huit au plus, la dernière d'abord ; une
+-- journée de photos dans le fil ne chasse pas les dessins, ni l'inverse : les quatre derniers de chaque passent avant.
 create or replace function private.widget_photos(p_family uuid, p_me uuid)
-returns table (id uuid, genre text, de uuid, le timestamptz, defi text, legende text, pour text, seau text, chemin text)
+returns table (id uuid, genre text, de uuid, le timestamptz, defi text, legende text, pour text, seau text, chemin text, sorte text)
 language sql stable security definer set search_path = '' as $$
-  select x.* from (
-    (select m.id, 'fil'::text, m.member_id, m.created_at, m.challenge, m.body, null::text, 'moments'::text, m.image_path
-     from public.moments m
-     where m.family_id = p_family and m.widget and m.image_path is not null and m.deleted_at is null and m.reply_to is null
-     order by m.created_at desc limit 8)
-    union all
-    (select d.id, 'attention', d.from_member, d.created_at, null, null, coalesce(d.to_member::text, 'tous'), 'instants', d.vignette_path
-     from public.drawings d
-     where d.family_id = p_family and d.vignette_path is not null and d.from_member <> p_me
-       and (d.to_member is null or d.to_member = p_me) and d.created_at > now() - interval '14 days'
-     order by d.created_at desc limit 5)
-  ) x (id, genre, de, le, defi, legende, pour, seau, chemin)
-  order by x.le desc limit 8;
+  select y.id, y.genre, y.de, y.le, y.defi, y.legende, y.pour, y.seau, y.chemin, y.sorte from (
+    select x.*, row_number() over (partition by x.genre order by x.le desc) as rang from (
+      (select m.id, 'fil'::text, m.member_id, m.created_at, m.challenge, m.body, null::text, 'moments'::text, m.image_path, 'photo'::text
+       from public.moments m
+       where m.family_id = p_family and m.widget and m.image_path is not null and m.deleted_at is null and m.reply_to is null
+       order by m.created_at desc limit 8)
+      union all
+      (select d.id, 'attention', d.from_member, d.created_at, null, null, coalesce(d.to_member::text, 'tous'), 'instants', d.vignette_path,
+         -- une carte : un cadre, et aucun trait (src/lib/vignette.ts, « enGrand »)
+         case when d.photo_path is not null then 'photo'
+              when d.data ->> 'fr' is not null and coalesce(d.data -> 's', '[]'::jsonb) = '[]'::jsonb then 'carte'
+              else 'dessin' end
+       from public.drawings d
+       where d.family_id = p_family and d.vignette_path is not null and d.from_member <> p_me
+         and (d.to_member is null or d.to_member = p_me) and d.created_at > now() - interval '14 days'
+       order by d.created_at desc limit 8)
+    ) x (id, genre, de, le, defi, legende, pour, seau, chemin, sorte)
+  ) y
+  order by (y.rang > 4), y.le desc limit 8;
 $$;
 revoke all on function private.widget_photos(uuid, uuid) from public, anon, authenticated;
 
@@ -70,7 +78,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   )) || jsonb_build_object('serie', private.widget_serie(p_me))
      || jsonb_build_object('menus', private.widget_menus(p_family))
      || jsonb_build_object('photos', (
-    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'de', x.de, 'q', x.le, 'd', x.defi, 'l', x.legende, 'pour', x.pour,
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'de', x.de, 'q', x.le, 'd', x.defi, 'l', x.legende, 'pour', x.pour, 's', x.sorte,
       'aime', case when x.genre = 'fil' then exists (
         select 1 from public.reactions r where r.moment_id = x.id
           and r.member_id = p_me and r.family_id = p_family and r.emoji in ('coeur', '❤️', '❤')) end) order by x.le desc), '[]'::jsonb)
@@ -236,7 +244,7 @@ begin
         'titre', auteur.display_name || case when d.to_member is null
           then case when v_photo then ' vous envoie une photo 📸' else ' vous a fait un dessin 🎨' end
           else case when v_photo then ' t’envoie une photo 📸' else ' t’a fait un dessin 🎨' end end,
-        'corps', case when v_photo then 'Elle' else 'Il' end || ' t’attend dans Nidoo, et sur ton widget « Notre photo ».',
+        'corps', case when v_photo then 'Elle' else 'Il' end || ' t’attend dans Nidoo, et sur ton widget « Photos et dessins ».',
         'fil', 'gestes-' || d.family_id,
         'ouvrir', jsonb_build_object('ecran', 'attention', 'maison', d.family_id, 'attention', d.id),
         'rafraichir', true,
