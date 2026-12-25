@@ -8,7 +8,7 @@ const declarees = [...readFileSync(`${DOSSIER}/Info.plist`, 'utf8').split('UIApp
 
 test('les widgets : chaque police écrite dans le code est livrée avec eux (sinon iOS en met une autre, sans rien dire)', () => {
   const projet = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8')
-  assert.equal(declarees.length, 5)
+  assert.equal(declarees.length, 4)
   for (const f of declarees) {
     assert.ok(existsSync(`${DOSSIER}/Polices/${f}`), f)
     assert.ok(projet.includes(`/* ${f} in Resources */,`), `${f} : absente des ressources de l'extension`)

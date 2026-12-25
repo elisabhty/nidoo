@@ -1,5 +1,4 @@
-Plus Jakarta Sans et Bricolage Grotesque, adaptées pour les widgets de NIDOO (scripts/widgets_polices.py).
-Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+Plus Jakarta Sans, adaptée pour les widgets de NIDOO (scripts/widgets_polices.py).
 Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

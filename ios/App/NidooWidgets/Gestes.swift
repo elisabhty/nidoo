@@ -119,7 +119,7 @@ enum Geste {
 
 extension Persos {
     /// Une pose d'un proche, dessinée par l'appli : « calin » (lui et moi), « bisou » (il m'embrasse), « bisoua » (je
-    /// l'embrasse), « pense », « joie » et « main » (lui seul). Pas encore dessinée : nil, le widget montre les pastilles.
+    /// l'embrasse), « pense », « joie » et « tient » (lui seul, une pancarte devant lui). Pas encore dessinée : nil, le widget montre les pastilles.
     static func pose(_ nom: String, _ m: Etat.Membre) -> Image? {
         if m.a.hasPrefix("exemple:") {
             let cle = "\(nom)-\(m.a.dropFirst(8))"

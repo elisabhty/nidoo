@@ -9,11 +9,11 @@ export type PoseVoulue = { pose: PoseGeste; nom: string; cle: string; de: Member
 
 export const cleDePose = (p: Pick<PoseVoulue, 'nom' | 'cle'>) => `${p.nom}-${p.cle}`
 
-/** Avec chacun : le câlin, son bisou, le mien ; de chacun (moi compris) : il pense à toi, il sourit, sa main. */
+/** Avec chacun : le câlin, son bisou, le mien ; de chacun (moi compris) : il pense à toi, il sourit, il tient une pancarte. */
 export function posesVoulues(membres: readonly Member[], moi: string): PoseVoulue[] {
   const je = membres.find((m) => m.id === moi)
   if (!je || membres.length < 2) return []
-  const seules = (m: Member): PoseVoulue[] => (['pense', 'joie', 'main'] as const).map((pose) => ({ pose, nom: pose, cle: m.id, de: m }))
+  const seules = (m: Member): PoseVoulue[] => (['pense', 'joie', 'tient'] as const).map((pose) => ({ pose, nom: pose, cle: m.id, de: m }))
   return [
     ...seules(je),
     ...membres.filter((m) => m.id !== moi).flatMap((m): PoseVoulue[] => [

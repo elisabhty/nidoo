@@ -1,6 +1,6 @@
 // Les gestes, faits pour de vrai par les figurines de la famille (Elisa, 25 déc. : « un widget qui retranscrit de la
 // manière la plus mignonne les gestes ») : un câlin les bras autour de l'autre et les yeux fermés, un bisou qui laisse sa
-// marque sur la joue, les yeux clos de celui qui pense à toi, deux mains qui tiennent une pancarte.
+// marque sur la joue, les yeux clos de celui qui pense à toi, les bras posés sur sa pancarte.
 //
 // Une figurine est une seule image, les bras le long du corps. On la photographie avec sa tenue (lib/bustes.ts), on
 // découpe un bras de l'épaule à la main, on le tourne autour de l'épaule ; la peau revient sur les yeux et un trait les
@@ -509,7 +509,7 @@ function marquer(f: Figurine) {
 }
 
 /** Le cadre des pastilles (Character, `bust`, `recul` 1.22) : ses poses de buste se superposent au buste ordinaire. */
-function buste(f: Figurine, cote: number): HTMLCanvasElement {
+function cadreDuBuste(f: Figurine): { x: number; y: number; n: number } {
   let x = f.p.m[5] * CW, y = f.p.m[6] * CH, n = f.p.m[7] * CW
   const chapeau = porteA(f.look, 'T')
   const pl = chapeau ? accPlace(f.p, chapeau) : null
@@ -520,39 +520,206 @@ function buste(f: Figurine, cote: number): HTMLCanvasElement {
     x -= plus / 2
   }
   const plus = n * 0.22
-  n += plus
-  x -= plus / 2
-  y -= plus * 0.3
+  return { x: x - plus / 2, y: y - plus * 0.3, n: n + plus }
+}
+function buste(f: Figurine, cote: number): HTMLCanvasElement {
+  const { x, y, n } = cadreDuBuste(f)
   const k = L / CW
   const t = toile(cote, cote)
   crayon(t).drawImage(f.t, x * k, f.haut + y * k, n * k, n * k, 0, 0, cote, cote)
   return t
 }
 
-/** Sa main, et le bout de sa manche : posée sur le bord d'une pancarte ou d'une lettre. */
-function main(f: Figurine): HTMLCanvasElement {
-  const b = brasDe(f, -1)
-  const w = b.main, n = w * 1.9
-  const t = toile(n, n), c = crayon(t)
-  const [x, y] = [n / 2, w * 0.42]
-  // le poignet : arrondi, sans le tissu du corps qui le touchait
-  c.beginPath()
-  c.roundRect(x - w * 0.72, 0, w * 1.23, n, [w * 0.2, w * 0.2, 0, 0])
-  c.clip()
-  c.drawImage(b.t, -(b.poignet[0] - x), -(b.poignet[1] - y))
+/** Levé, on voit le dessous du bras : on le détache là où il touchait le corps. Tout du long, la couture se reconnaît à son
+ *  ombre (ou au tissu d'à côté, qui n'a pas sa couleur) ; un liseré sombre du pantalon, au bord de la main, s'en va aussi. */
+function detacher(b: Bras, cote: 1 | -1, manteau: boolean) {
+  const c = crayon(b.t), [ex, ey] = b.epaule, [px, py] = b.poignet, w = b.main
+  const im = c.getImageData(0, 0, b.t.width, b.t.height), d = im.data
+  const long = Math.hypot(px - ex, py - ey) || 1
+  const u: Point = [(px - ex) / long, (py - ey) / long], v: Point = [-cote * u[1], cote * u[0]] // le long du bras ; vers le corps
+  const en = (q: number, e: number): Point => [ex + u[0] * q + v[0] * e, ey + u[1] * q + v[1] * e]
+  /** la couleur moyenne d'un bout de bras (de q-f à q+f), à l'écart e */
+  const teinte = (q: number, e: number, f: number) => {
+    let r = 0, g = 0, l = 0, n = 0
+    for (let i = -f; i <= f; i += 2) {
+      const [x, y] = en(q + i, e), k = (Math.round(y) * b.t.width + Math.round(x)) * 4
+      if (!(d[k + 3] > 200)) continue
+      r += d[k]; g += d[k + 1]; l += d[k + 2]; n++
+    }
+    return n ? rgb2lab(r / n, g / n, l / n) : null
+  }
+  const PAS = 16, f = Math.round(long / PAS)
+  const coutures: number[] = []
+  for (let i = 0; i <= PAS; i++) {
+    const q = (long * i) / PAS
+    const la = teinte(q, 0, f)
+    let bord = 0.6 * w, sombre = Infinity
+    for (let e = 0.3 * w; e <= 0.72 * w; e += 1) {
+      const t = teinte(q, e, f)
+      if (!t || (la && Math.hypot(t[1] - la[1], t[2] - la[2]) > 13)) { bord = Math.min(bord, e - 2); break }
+      if (t[0] < sombre) { sombre = t[0]; if (!la || t[0] < la[0] - 4) bord = e }
+    }
+    coutures.push(bord)
+  }
+  // une ligne douce : ni accroc, ni marche
+  const milieu = coutures.map((_, i) => coutures.slice(Math.max(0, i - 2), i + 3).sort((x, y) => x - y)).map((l) => l[l.length >> 1])
+  const lisse = milieu.map((_, i) => { const l = milieu.slice(Math.max(0, i - 2), i + 3); return l.reduce((x, y) => x + y, 0) / l.length })
+  // le bord de la main : on pèle ce qui est bien plus sombre qu'elle
+  const deLaMain = teinte(long + 0.45 * w, 0, Math.round(0.2 * w))
+  const seuil = deLaMain ? deLaMain[0] * 0.72 : 0
+  const x0 = Math.max(1, Math.round(px - w)), x1 = Math.min(b.t.width - 1, Math.round(px + w)), y0 = Math.round(py), y1 = Math.min(b.t.height - 1, Math.round(py + 1.6 * w))
+  for (let tour = 0; tour < 7; tour++) {
+    const partent: number[] = []
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const k = (y * b.t.width + x) * 4
+        if (!d[k + 3]) continue
+        if ([k - 4, k + 4, k - b.t.width * 4, k + b.t.width * 4].every((o) => d[o + 3] > 60)) continue
+        if (rgb2lab(d[k], d[k + 1], d[k + 2])[0] < seuil) partent.push(k)
+      }
+    for (const k of partent) d[k + 3] = 0
+  }
+  // … et le contour redevient rond
+  const F = Math.max(3, Math.round(0.11 * w)), doux: [number, number][] = []
+  for (let y = y0 + F; y < Math.min(y1, b.t.height - F); y++)
+    for (let x = Math.max(x0, F); x < Math.min(x1, b.t.width - F); x++) {
+      const k = (y * b.t.width + x) * 4
+      if (!d[k + 3]) continue
+      let q = 0, n = 0
+      for (let j = -F; j <= F; j += 1)
+        for (let i = -F; i <= F; i += 1) if (i * i + j * j <= F * F) { q += d[k + (j * b.t.width + i) * 4 + 3]; n++ }
+      doux.push([k + 3, Math.min(d[k + 3], Math.max(0, Math.min(1, (q / n / 255 - 0.42) / 0.16)) * 255)])
+    }
+  for (const [k, v] of doux) d[k] = v
+  c.putImageData(im, 0, 0)
+  // ce qu'on garde : le bras jusqu'à sa couture, puis la main, et rien du manteau qui pend derrière
+  const garde = toile(b.t.width, b.t.height), g = crayon(garde)
+  g.beginPath()
+  const contour: Point[] = [[-2 * w, -3 * w], [-2 * w, lisse[0]], ...lisse.map((e, i): Point => [(long * i) / PAS, e]), [long + 0.12 * w, Math.min(lisse[PAS], 0.56 * w)], [long + 0.12 * w, -3 * w]]
+  for (const [q, e] of contour) g.lineTo(...en(q, e))
+  g.fill()
+  // (un manteau long descend plus bas que la main, d'un beige qui peut être celui de sa peau : on s'arrête aux doigts)
+  const [mx, my] = en(long + (manteau ? 0.2 : 0.46) * w, 0)
+  g.beginPath()
+  g.ellipse(mx, my, 0.62 * w, (manteau ? 0.46 : 0.72) * w, Math.atan2(u[1], u[0]) - Math.PI / 2, 0, Math.PI * 2)
+  g.fill()
+  c.save()
+  c.globalCompositeOperation = 'destination-in'
+  c.drawImage(garde, 0, 0)
+  c.restore()
+}
+
+const copieDe = (t: HTMLCanvasElement) => {
+  const o = toile(t.width, t.height)
+  crayon(o).drawImage(t, 0, 0)
+  return o
+}
+/** Les miettes (un bout de robe, un pan de manteau pris avec la main) s'en vont : ne reste que le plus grand morceau, et ce
+ *  qui n'y tient que par un fil de moins de deux fois `fil` pixels part aussi. */
+function unSeulMorceau(t: HTMLCanvasElement, fil: number) {
+  const c = crayon(t), im = c.getImageData(0, 0, t.width, t.height), d = im.data, l = t.width, h = t.height
+  // la distance au vide, puis au cœur du plus grand morceau (de proche en proche)
+  const loin = (plein: (n: number) => boolean) => {
+    const o = new Int16Array(l * h).fill(-1)
+    let file: number[] = []
+    for (let n = 0; n < o.length; n++) if (plein(n)) { o[n] = 0; file.push(n) }
+    for (let q = 1; q <= fil + 2 && file.length; q++) {
+      const suite: number[] = []
+      for (const n of file) {
+        const x = n % l
+        for (const m of [x ? n - 1 : -1, x < l - 1 ? n + 1 : -1, n - l, n + l]) if (m >= 0 && m < o.length && o[m] < 0) { o[m] = q; suite.push(m) }
+      }
+      file = suite
+    }
+    return o
+  }
+  const vide = loin((n) => d[n * 4 + 3] < 40)
+  const coeur = (n: number) => d[n * 4 + 3] >= 40 && (vide[n] < 0 || vide[n] > fil)
+  const vu = new Int32Array(l * h), tailles = [0]
+  for (let n = 0; n < vu.length; n++) {
+    if (vu[n] || !coeur(n)) continue
+    const id = tailles.length, pile = [n]
+    let q = 0
+    vu[n] = id
+    while (pile.length) {
+      const m = pile.pop()!, x = m % l
+      q++
+      for (const o of [x ? m - 1 : -1, x < l - 1 ? m + 1 : -1, m - l, m + l]) if (o >= 0 && o < vu.length && !vu[o] && coeur(o)) { vu[o] = id; pile.push(o) }
+    }
+    tailles.push(q)
+  }
+  const grand = tailles.indexOf(Math.max(...tailles))
+  const pres = loin((n) => vu[n] === grand)
+  for (let n = 0; n < pres.length; n++) if (pres[n] < 0) d[n * 4 + 3] = 0
+  c.putImageData(im, 0, 0)
+}
+/** Combien de pixels sont pleins. */
+const surface = (t: HTMLCanvasElement) => {
+  const d = crayon(t).getImageData(0, 0, t.width, t.height).data
+  let n = 0
+  for (let k = 3; k < d.length; k += 4) if (d[k] > 128) n++
+  return n
+}
+/** Le même bras, de l'autre côté de l'axe `x`. */
+function enMiroir(b: Bras, x: number): Bras {
+  const t = toile(b.t.width, b.t.height), c = crayon(t)
+  c.translate(2 * x, 0)
+  c.scale(-1, 1)
+  c.drawImage(b.t, 0, 0)
+  const m = ([a, y]: Point): Point => [2 * x - a, y]
+  return { t, epaule: m(b.epaule), poignet: m(b.poignet), main: b.main }
+}
+
+/** L'image « tient » : sa largeur et sa hauteur (en largeurs de buste), et la ligne où passe le haut de la pancarte. */
+export const TIENT = { large: 1.6, haut: 1.05, ligne: 0.95 }
+/** Il tient devant lui une pancarte, ou une lettre : les yeux rieurs, les bras ouverts posés dessus. Rien ne descend sous la
+ *  ligne que ses bras : l'image se pose par-dessus la pancarte, dont le haut suit cette ligne. */
+function tient(f: Figurine, cote: number): HTMLCanvasElement {
+  fermerLesYeux(f, 'joie')
+  rosir(f, 0.42)
+  bouche(f, 'rire')
+  const { x, n } = cadreDuBuste(f)
+  const k = L / CW, r = cote / (n * k)
+  const siens = ([-1, 1] as const).map((s) => brasDe(f, s))
+  const leves = siens.map((b) => ({ ...b, t: copieDe(b.t) }))
+  leves.forEach((b, i) => (detacher(b, i ? 1 : -1, ['manteau', 'trench', 'fourrure'].includes(porteA(f.look, 'V'))), unSeulMorceau(b.t, Math.max(2, Math.round(b.main * 0.06)))))
+  // une tresse tombe devant l'un des deux, il en manque un bout : c'est l'autre, vu dans un miroir
+  const pleins = leves.map((b) => surface(b.t))
+  for (const i of [0, 1]) if (pleins[i] < pleins[1 - i] * 0.82) leves[i] = enMiroir(leves[1 - i], (siens[0].epaule[0] + siens[1].epaule[0]) / 2)
+  const deux = leves.map((b, i) => {
+    const a: Place = { pivot: b.epaule, vers: b.epaule, angle: i ? -57 : 57, echelle: 1 }
+    // sa main passe par-dessus le bord
+    return { b, a, main: pose(a, [b.poignet[0], b.poignet[1] + b.main * 0.22]) }
+  })
+  const bord = (deux[0].main[1] + deux[1].main[1]) / 2
+  // le corps, sans ses bras le long de lui ; l'épaule reste, le bras levé part d'elle
+  const corps = toile(f.t.width, f.t.height), cc = crayon(corps)
+  cc.drawImage(f.t, 0, 0)
+  cc.globalCompositeOperation = 'destination-out'
+  for (const b of siens) {
+    const y = Math.round(b.epaule[1] + 0.5 * b.main)
+    for (let i = 0; i < 5; i++) cc.drawImage(b.t, 0, y, b.t.width, b.t.height - y, 0, y, b.t.width, b.t.height - y)
+  }
+  const t = toile(cote * TIENT.large, cote * TIENT.haut), c = crayon(t)
+  c.translate((cote * (TIENT.large - 1)) / 2 - x * k * r, cote * TIENT.ligne - bord * r)
+  c.scale(r, r)
+  const jusquALaLigne = (im: HTMLCanvasElement) => c.drawImage(im, 0, 0, im.width, bord + 1.5, 0, 0, im.width, bord + 1.5)
+  jusquALaLigne(corps)
+  for (const { b, a } of deux) poser(c, b.t, a)
+  jusquALaLigne(reprendreTete(f)) // ses cheveux tombent devant ses épaules
   return t
 }
 
-export type PoseGeste = 'calin' | 'bisou' | 'pense' | 'joie' | 'main'
+export type PoseGeste = 'calin' | 'bisou' | 'pense' | 'joie' | 'tient'
 export type Qui = { avatar: string; graine: string }
 /** La largeur de chaque image : ce qu'il en faut au plus grand sur un iPhone, pas plus (l'île dynamique refuse les trop grandes). */
-const LARGEUR: Record<PoseGeste, number> = { calin: 560, bisou: 560, pense: 340, joie: 340, main: 96 }
+const LARGEUR: Record<PoseGeste, number> = { calin: 560, bisou: 560, pense: 340, joie: 340, tient: 480 }
 
 /** Une pose, dessinée : `de` fait le geste, à `a` (pour le câlin et le bisou) ; null si une figurine manque. */
 export async function toileGeste(geste: PoseGeste, de: Qui, a?: Qui): Promise<HTMLCanvasElement | null> {
   const x = await figurine(de)
   if (!x) return null
-  if (geste === 'main') return main(x)
+  if (geste === 'tient') return tient(copie(x), 480)
   if (geste === 'pense' || geste === 'joie') {
     const f = copie(x)
     fermerLesYeux(f, geste === 'joie' ? 'joie' : 'doux')

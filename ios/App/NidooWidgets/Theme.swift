@@ -55,11 +55,6 @@ func rond(_ taille: CGFloat, _ poids: Font.Weight = .bold) -> Font {
     return .custom("NidooTexte-\(style)", fixedSize: taille)
 }
 
-/// La police des grands titres de l'appli, Bricolage Grotesque : ce qu'un proche écrit en grand (« Allez Elisa ! »).
-func rondTitre(_ taille: CGFloat) -> Font {
-    .custom("NidooTitre-ExtraBold", fixedSize: taille)
-}
-
 /// Les espaces, les mêmes dans tous les widgets (Elisa, 20 déc. : « fais attention aux espaces, que ce soit joli ») :
 /// la marge du widget est celle d'iOS (16) ; dedans, les écarts reviennent toujours aux mêmes valeurs (4, 8, 12).
 enum Esp {

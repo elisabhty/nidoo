@@ -327,13 +327,13 @@ struct Planche: View {
     private func ilYA(_ min: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-min * 60)) }
 
     /// Un geste reçu (et d'autres qui attendent).
-    private func geste(_ k: String, de: String, autres: Int = 0, mot: String? = nil, nom: String? = nil) -> Entree {
+    private func geste(_ k: String, de: String, autres: Int = 0, mot: String? = nil, nom: String? = nil, a: String = "Elisa") -> Entree {
         var x = Entree.exemple()
         x.etat?.recues = [Etat.Recue(id: "g0", de: de, k: k, m: mot, q: ilYA(4), vu: false)]
             + (0..<autres).map { Etat.Recue(id: "g\($0 + 1)", de: ["papa", "lea"][$0 % 2], k: "coeur", m: nil, q: ilYA(30), vu: false) }
         x.etat?.envoyees = []
         if let nom, let i = x.etat?.membres.firstIndex(where: { $0.id == de }) { x.etat?.membres[i].n = nom }
-        if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].n = "Elisa" }
+        if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].n = a }
         return x
     }
 
@@ -751,6 +751,15 @@ struct Planche: View {
             ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "Tu as oublié ton écharpe, ma chérie. Je te la garde au chaud !")) }
             ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "Bisous !")) }
             ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "bisou", rate: true)) }
+        case 49:
+            // La pancarte et la lettre : un prénom long, un mot de longueur moyenne, une lettre trop longue
+            Cadre(f: .systemMedium) { VueGestes(e: geste("courage", de: "tom", a: "Marie-Christine"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "papa", mot: "Je t’aime fort mon cœur"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "mamie", mot: "On se retrouve à 18 h devant la piscine, prends ton bonnet et mon livre"), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("courage", de: "papa", a: "Marie-Christine"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "tom", mot: "Bisous !"), f: .systemSmall) }
+            }
         case 50:
             // Câlins et bisous, en petit et en moyen (25 déc.)
             HStack(spacing: 24) {

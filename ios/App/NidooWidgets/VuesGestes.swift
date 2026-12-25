@@ -82,10 +82,10 @@ struct SceneGeste: View {
         return quoi + " : " + mot
     }
 
-    /// « Allez Elisa ! » : le premier prénom.
+    /// « Allez Elisa ! » : le premier prénom (long, il passe à la ligne).
     private var allez: String {
         let prenom = s.a.n.split(separator: " ").first.map(String.init) ?? s.a.n
-        return "Allez " + prenom + "\u{00A0}!"
+        return "Allez" + (prenom.count > 8 ? "\n" : " ") + prenom + "\u{00A0}!"
     }
 
     // ── les morceaux ──
@@ -194,70 +194,75 @@ struct SceneGeste: View {
 
     // ── sa pancarte, sa lettre ──
 
-    private func tient<C: View>(_ taille: CGFloat, haut: CGFloat, tete: CGFloat, angle: Double, papier: Color, ombre: Color, @ViewBuilder _ contenu: () -> C) -> some View {
-        let l = taille * e, y = bas - haut * e
-        return ZStack {
-            seul("joie", s.de, l).position(x: cx, y: y - tete * l + l / 2).offset(y: serre ? -3 * e : 0)
+    /// Il tient sa pancarte (ou sa lettre) devant lui, les bras posés dessus : une seule image, dont la ligne des mains suit le
+    /// haut de la pancarte (`TIENT`, src/lib/posesGestes.tsx). `haut` : ce qu'on voit de la pancarte ; ce qui y est écrit est
+    /// au milieu. (Elisa, 25 déc. : « ça fait bizarre là », deux mains coupées flottaient au-dessus.)
+    private func tient<C: View>(haut: CGFloat, large: CGFloat, angle: Double, k: CGFloat, papier: Color, ombre: Color, couture: Color? = nil, @ViewBuilder _ contenu: () -> C) -> some View {
+        let l = 80 * k, ligne = l * 0.95, plein = (haut + 26) * k
+        let image = Persos.pose("tient", s.de)
+        return ZStack(alignment: .top) {
+            // sa pose n'est pas encore dessinée : il dépasse derrière
+            if image == nil { seul("joie", s.de, l).offset(y: l * 0.06) }
             contenu()
-                .frame(width: 148 * e, height: (haut + 26) * e, alignment: .top)
-                .socle(RoundedRectangle(cornerRadius: 10 * e, style: .continuous), papier, ombre: ombre, flou: 4.5 * e, y: 3 * e)
-                .rotationEffect(.degrees(angle))
-                .position(x: cx, y: y + (haut + 26) * e / 2)
-            mitaine(miroir: false).position(x: cx - 55 * e, y: y + (angle < 0 ? 2 : -1) * e)
-            mitaine(miroir: true).position(x: cx + 55 * e, y: y + (angle < 0 ? -2 : 1) * e)
+                .padding(.top, 2 * k)
+                .frame(width: large * k, height: haut * k)
+                .frame(height: plein, alignment: .top)
+                .socle(RoundedRectangle(cornerRadius: 11 * k, style: .continuous), papier, ombre: ombre, flou: 4.5 * k, y: 3 * k)
+                .overlay {
+                    if let couture {
+                        RoundedRectangle(cornerRadius: 8 * k, style: .continuous)
+                            .strokeBorder(couture, style: StrokeStyle(lineWidth: 1.4 * k, dash: [5 * k, 4 * k])).padding(4 * k)
+                    }
+                }
+                .offset(y: ligne)
+            if let image {
+                image.resizable().couleurs().frame(width: l * 1.6, height: l * 1.05)
+                    .shadow(color: ombre, radius: 1.6 * k, y: 1.2 * k)
+            }
         }
-    }
-
-    @ViewBuilder
-    private func mitaine(miroir: Bool) -> some View {
-        if let image = Persos.pose("main", s.de) {
-            image.resizable().couleurs().frame(width: 26 * e, height: 26 * e).scaleEffect(x: miroir ? -1 : 1, y: 1)
-        }
+        .frame(width: max(large * k, l * 1.6), height: ligne + plein, alignment: .top)
+        .rotationEffect(.degrees(angle), anchor: UnitPoint(x: 0.5, y: ligne / (ligne + plein)))
+        .offset(y: serre ? -2 * k : 0)
+        .position(x: cx, y: bas - haut * k + (plein - ligne) / 2)
     }
 
     private var pancarte: some View {
-        ZStack {
-            Rayons().fill(Color.white.opacity(0.36)).frame(width: 460 * e, height: 460 * e).position(x: cx, y: bas - 58 * e)
-            tient(104, haut: 52, tete: 0.72, angle: -2, papier: Color(hex: 0xFFFDF6), ombre: Color(hex: 0x8A4F00, opacite: 0.28)) {
+        // en moyen, il a plus de place
+        let k = lignes > 2 ? e * 1.08 : e
+        return ZStack {
+            Rayons().fill(Color.white.opacity(0.36)).frame(width: 460 * k, height: 460 * k).position(x: cx, y: bas - 62 * k)
+            tient(haut: 50, large: 130, angle: -2, k: k, papier: Color(hex: 0xFFFDF6), ombre: Color(hex: 0x8A4F00, opacite: 0.28), couture: Color(hex: 0xF2B34B)) {
                 Text(verbatim: allez)
-                    .font(rondTitre(20 * e))
+                    .font(rond((allez.contains("\n") ? 17 : 20) * k, .heavy))
                     .foregroundStyle(Color(hex: 0xB75208))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.horizontal, 12 * e)
-                    .padding(.top, 9 * e)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .top) {
-                        RoundedRectangle(cornerRadius: 7 * e, style: .continuous)
-                            .strokeBorder(Color(hex: 0xF2B34B), style: StrokeStyle(lineWidth: 1.4 * e, dash: [5 * e, 4 * e]))
-                            .frame(width: 140 * e, height: 70 * e)
-                            .padding(.top, 4 * e)
-                    }
+                    .multilineTextAlignment(.center)
+                    .lineLimit(allez.contains("\n") ? 2 : 1)
+                    .minimumScaleFactor(0.55)
+                    .padding(.horizontal, 10 * k)
             }
         }
     }
 
     private var lettre: some View {
-        // en moyen, trois lignes : la lettre monte, la tête rapetisse un peu
+        // en moyen, trois lignes
         let grande = lignes > 2
         // « Bisous ! » s'écrit en grand, au milieu ; une longue lettre, plus petit
         let mot = s.mot ?? "Un petit mot pour toi"
         let court = mot.count <= (grande ? 26 : 14)
-        let ecrit: CGFloat = court ? (grande ? 17 : 16) : grande ? (mot.count <= 46 ? 13 : 11.4) : 12.5
+        let ecrit: CGFloat = court ? 18 : grande ? (mot.count <= 46 ? 13 : 11) : 12.8
         return ZStack {
-            tient(grande ? 82 : 90, haut: grande ? 66 : 58, tete: 0.745, angle: 1.2, papier: Color(hex: 0xFFFBF1), ombre: Color(hex: 0x1B659C, opacite: 0.26)) {
+            tient(haut: grande ? 63 : 47, large: 142, angle: 1.2, k: e, papier: Color(hex: 0xFFFBF1), ombre: Color(hex: 0x1B659C, opacite: 0.26)) {
                 Text(mot)
-                    .font(court ? rondTitre(ecrit * e) : rond((ecrit - 0.6) * e, .semibold))
+                    .font(rond(ecrit * e, court ? .heavy : .semibold))
                     .foregroundStyle(Color(hex: 0x3B3350))
-                    .lineLimit(lignes)
+                    .lineLimit(court ? lignes - 1 : lignes)
                     .lineSpacing(1.5 * e)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(court ? 0.6 : 0.85)
                     .multilineTextAlignment(court ? .center : .leading)
-                    .padding(.horizontal, 11 * e)
-                    .padding(.top, (court ? 12 : 9) * e)
+                    .padding(.horizontal, 12 * e)
                     .frame(maxWidth: .infinity, alignment: court ? .center : .leading)
             }
-            if sceau { coeur(66, -10, 21, 10) }
+            if sceau { coeur(68, -8, 19, 10) }
         }
     }
 }
@@ -298,7 +303,7 @@ struct VueGestes: View {
         }
     }
 
-    private func bas(_ k: String) -> CGFloat { k == "calin" || k == "bisou" ? 144 : k == "coeur" ? 142 : 134 }
+    private func bas(_ k: String) -> CGFloat { k == "calin" || k == "bisou" ? 144 : k == "coeur" ? 142 : 126 }
     private func deux(_ k: String) -> Bool { k == "calin" || k == "bisou" }
 
     // ───────── Le petit ─────────
@@ -306,7 +311,7 @@ struct VueGestes: View {
     private func petit(_ s: Attention, _ tout: Gestes.Scene, _ t: CGSize) -> some View {
         let u = t.height / 170
         return ZStack(alignment: .bottom) {
-            SceneGeste(s: s, cx: t.width / 2, bas: bas(s.k) * u, e: (deux(s.k) ? 0.98 : 0.92) * u, battement: e.battement, lignes: 2)
+            SceneGeste(s: s, cx: t.width / 2, bas: bas(s.k) * u, e: (deux(s.k) ? 0.98 : s.k == "coeur" ? 0.92 : 0.83) * u, battement: e.battement, lignes: 2)
             titre(s, 12.5 * u)
                 .padding(.horizontal, 9 * u)
                 .padding(.top, 10 * u)
@@ -341,9 +346,8 @@ struct VueGestes: View {
     private func moyen(_ s: Attention, _ tout: Gestes.Scene, _ t: CGSize) -> some View {
         let u = t.height / 170
         let x = t.width - 156 * u
-        let tient = !deux(s.k) && s.k != "coeur"
         return ZStack(alignment: .topLeading) {
-            SceneGeste(s: s, cx: x * 0.49, bas: (tient ? 160 : 170) * u, e: (deux(s.k) ? 1.32 : 1.24) * u, battement: e.battement, lignes: 3)
+            SceneGeste(s: s, cx: x * 0.49, bas: 170 * u, e: (deux(s.k) ? 1.32 : 1.24) * u, battement: e.battement, lignes: 3)
             colonne(s, tout, u)
                 .frame(width: 142 * u, height: 139 * u, alignment: .topLeading)
                 .padding(.leading, x - 1)

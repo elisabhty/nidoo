@@ -2,7 +2,7 @@
 // (ios/App/NidooWidgets/VuesGestes.swift), aux mêmes places et aux mêmes couleurs. Un câlin les bras autour de l'autre, un
 // bisou qui laisse sa marque, un nuage où il pense à toi, une pancarte, sa lettre. Les images : lib/posesGestes.tsx.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { imageGeste, type PoseGeste, type Qui } from '../lib/posesGestes'
+import { imageGeste, TIENT, type PoseGeste, type Qui } from '../lib/posesGestes'
 import type { Member, ThoughtKind } from '../lib/types'
 
 const N = '\u00A0'
@@ -45,8 +45,8 @@ const place = (x: number, y: number, l: number, h: number, plus: CSSProperties =
 const Coeur = ({ x, y, t, r = 0, o = 1, art = 'picto-coeur' }: { x: number; y: number; t: number; r?: number; o?: number; art?: string }) => (
   <img src={`./art/${art}.webp`} alt="" draggable={false} style={place(x - t / 2, y - t / 2, t, t, { maxWidth: 'none', objectFit: 'contain', transform: `rotate(${r}deg)`, opacity: o })} />
 )
-const Pose = ({ u, x, y, l, h, miroir }: { u: string | null; x: number; y: number; l: number; h: number; miroir?: boolean }) =>
-  u ? <img src={u} alt="" draggable={false} className="anim-fondu" style={place(x, y, l, h, { maxWidth: 'none', ...(miroir ? { transform: 'scaleX(-1)' } : {}) })} /> : null
+const Pose = ({ u, x, y, l, h, ombre }: { u: string | null; x: number; y: number; l: number; h: number; ombre?: string }) =>
+  u ? <img src={u} alt="" draggable={false} className="anim-fondu" style={place(x, y, l, h, { maxWidth: 'none', ...(ombre ? { filter: `drop-shadow(0 1.5px 2px ${ombre})` } : {}) })} /> : null
 
 /** Un nuage de pensée, et ses bulles (x, y, taille). */
 function Nuage({ x, y, l, children, bulles }: { x: number; y: number; l: number; children: ReactNode; bulles: [number, number, number][] }) {
@@ -69,9 +69,6 @@ const Rayons = ({ x, y }: { x: number; y: number }) => (
   </svg>
 )
 
-// (les polices de l'appli, comme dans les widgets : Elisa, 25 déc., « j'aime pas du tout la police » de l'écriture à la main)
-const petitMot = (court: boolean, t: number, e: number) => (court ? `800 ${t * e}px/1.24 var(--font-rond)` : `600 ${(t - 0.6) * e}px/1.28 var(--font-sans)`)
-
 export type Scene = { k: ThoughtKind; de: Member; a: Member; mot?: string | null }
 
 /** La scène ; `cx` : le milieu des personnages, `bas` : où ils sont coupés (le bord du widget, ou le bouton), `e` : leur
@@ -82,8 +79,7 @@ export function Personnages({ s, cx, bas, e, fete, lignes = 3 }: { s: Scene; cx:
   const tient = k === 'courage' || k === 'mot'
   const duo = useGeste(k === 'bisou' ? 'bisou' : 'calin', deux ? de : undefined, a)
   const pense = useGeste('pense', k === 'coeur' ? de : undefined)
-  const joie = useGeste('joie', tient ? de : undefined)
-  const main = useGeste('main', tient ? de : undefined)
+  const tenant = useGeste('tient', tient ? de : undefined)
   const moi = useGeste('joie', k === 'coeur' ? a : undefined)
   const envol = fete ? [[-70, -46, 13, -20], [-58, -84, 18, 12], [-40, -106, 12, -8], [44, -108, 15, 10], [60, -82, 20, -12], [69, -44, 13, 18]].map(([x, y, t, r], i) => <Coeur key={i} x={cx + x * e} y={bas + y * e} t={t * e} r={r} art={k === 'coeur' ? 'geste-coeur' : 'picto-coeur'} />) : null
   if (deux) {
@@ -115,31 +111,33 @@ export function Personnages({ s, cx, bas, e, fete, lignes = 3 }: { s: Scene; cx:
       </>
     )
   }
-  // courage et petit mot : il tient sa pancarte (ou sa lettre) à deux mains
-  // (en moyen, la lettre a trois lignes : elle monte ; « Bisous ! » s'écrit en grand, au milieu)
+  // courage et petit mot : il tient sa pancarte (ou sa lettre) devant lui, les bras posés dessus ; ce qui y est écrit est au
+  // milieu de ce qu'on en voit (les mêmes mesures que `tient`, VuesGestes.swift)
   const mot = k === 'mot', grande = lignes > 2
-  const texte = s.mot ?? 'Un petit mot pour toi'
-  const court = texte.length <= (grande ? 26 : 14)
-  const ecrit = court ? (grande ? 17 : 16) : grande ? (texte.length <= 46 ? 13 : 11.4) : 12.5
-  const l = (mot ? (grande ? 82 : 90) : 104) * e, haut = (mot ? (grande ? 66 : 58) : 52) * e
-  const papier: CSSProperties = mot
-    ? { background: '#FFFBF1', boxShadow: '0 3px 9px rgba(27,101,156,0.28)', transform: 'rotate(1.2deg)' }
-    : { background: '#FFFDF6', boxShadow: '0 3px 9px rgba(138,79,0,0.3)', transform: 'rotate(-2deg)' }
+  const q = !mot && grande ? e * 1.08 : e
+  // (un prénom long passe à la ligne)
+  const prenom = a.display_name.split(' ')[0], long = prenom.length > 8
+  const texte = mot ? (s.mot ?? 'Un petit mot pour toi') : `Allez${long ? '\n' : ' '}${prenom}${N}!`
+  const court = !mot || texte.length <= (grande ? 26 : 14)
+  const ecrit = !mot ? (long ? Math.min(17, 108 / ((prenom.length + 2) * 0.54)) : 20) : court ? 18 : grande ? (texte.length <= 46 ? 13 : 11) : 12.8
+  const l = 80 * q, haut = (mot ? (grande ? 63 : 47) : 50) * q, large = (mot ? 142 : 130) * q
+  const ombre = mot ? 'rgba(27,101,156,0.28)' : 'rgba(138,79,0,0.3)'
   return (
     <>
-      {!mot && <Rayons x={cx} y={bas - 58 * e} />}
-      <Pose u={joie} x={cx - l / 2} y={bas - haut - (mot ? 0.745 : 0.72) * l} l={l} h={l} />
-      <div style={place(cx - 74 * e, bas - haut, 148 * e, haut + 26 * e, { borderRadius: 10 * e, overflow: 'hidden', ...papier })}>
-        {mot
-          ? <p style={{ margin: 0, padding: `${(court ? 13 : 11) * e}px ${11 * e}px 0`, font: petitMot(court, ecrit, e), color: '#3B3350', textAlign: court ? 'center' : 'left', display: '-webkit-box', WebkitLineClamp: lignes, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{texte}</p>
-          : <>
-            <span style={place(4 * e, 4 * e, 140 * e, haut + 40 * e, { borderRadius: 7 * e, border: `${1.4 * e}px dashed #F2B34B` })} />
-            <p style={{ margin: 0, paddingTop: 13 * e, textAlign: 'center', font: petitMot(true, 19, e), letterSpacing: '-0.02em', color: '#B75208', whiteSpace: 'nowrap' }}>Allez {a.display_name.split(' ')[0]}{N}!</p>
-          </>}
+      {!mot && <Rayons x={cx} y={bas - 62 * q} />}
+      <div style={{ position: 'absolute', inset: 0, transform: `rotate(${mot ? 1.2 : -2}deg)`, transformOrigin: `${cx}px ${bas - haut}px` }}>
+        <div style={place(cx - large / 2, bas - haut, large, haut + 26 * q, { borderRadius: 11 * q, background: mot ? '#FFFBF1' : '#FFFDF6', boxShadow: `0 3px 9px ${ombre}` })}>
+          {!mot && <span style={place(4 * q, 4 * q, large - 8 * q, haut + 18 * q, { borderRadius: 8 * q, border: `${1.4 * q}px dashed #F2B34B` })} />}
+          <div style={{ display: 'grid', height: haut, alignItems: 'center', padding: `${2 * q}px ${(mot ? 12 : 10) * q}px 0` }}>
+            <p style={{ margin: 0, font: `${court ? 800 : 600} ${ecrit * q}px/1.3 var(--font-sans)`, color: mot ? '#3B3350' : '#B75208', textAlign: court ? 'center' : 'left', display: '-webkit-box', WebkitLineClamp: !mot ? 2 : court ? lignes - 1 : lignes, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', ...(mot ? {} : { whiteSpace: 'pre' }) }}>
+              {texte}
+            </p>
+          </div>
+        </div>
+        {/* une seule image, dont la ligne des mains suit le haut de la pancarte (TIENT, lib/posesGestes.tsx) */}
+        <Pose u={tenant} x={cx - (l * TIENT.large) / 2} y={bas - haut - l * TIENT.ligne} l={l * TIENT.large} h={l * TIENT.haut} ombre={ombre} />
       </div>
-      <Pose u={main} x={cx - 68 * e} y={bas - haut - 13 * e} l={26 * e} h={26 * e} />
-      <Pose u={main} x={cx + 42 * e} y={bas - haut - (mot ? 11 : 16) * e} l={26 * e} h={26 * e} miroir />
-      {mot && <Coeur x={cx + 66 * e} y={bas - 10 * e} t={21 * e} r={10} />}
+      {mot && <Coeur x={cx + 68 * q} y={bas - 8 * q} t={19 * q} r={10} />}
       {envol}
     </>
   )

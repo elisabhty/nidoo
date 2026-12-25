@@ -400,7 +400,7 @@ struct VueGesteVerrou: View {
             let u = c.size.height / 170
             let x = c.size.width - 188 * u
             ZStack(alignment: .topLeading) {
-                SceneGeste(s: a, cx: x * 0.49, bas: (deux || a.k == "coeur" ? 170 : 160) * u, e: (deux ? 1.3 : 1.22) * u, battement: a.etape == .rendu ? 1 : 0)
+                SceneGeste(s: a, cx: x * 0.49, bas: 170 * u, e: (deux ? 1.3 : 1.22) * u, battement: a.etape == .rendu ? 1 : 0)
                 VStack(alignment: .leading, spacing: 0) {
                     TitreDirect(a: a)
                     Spacer(minLength: 0)
@@ -429,8 +429,8 @@ struct IleGeste: View {
         switch k {
         case "calin", "bisou": return (0.9, haut)
         case "coeur": return (0.82, haut)
-        case "mot": return (0.86, haut + 5)
-        default: return (0.79, haut)
+        case "mot": return (0.86, haut)
+        default: return (0.83, haut)
         }
     }
 
