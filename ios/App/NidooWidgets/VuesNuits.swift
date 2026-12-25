@@ -368,8 +368,8 @@ struct FriseNuit: View {
         let nom = mien ? "Toi" : Nuits.prenom(b.parent(qui).n)
         return HStack(spacing: haut * 0.2) {
             TeteNuit(m: b.parent(qui), taille: haut * 0.75)
-            Text(g.enCours && actif ? "\(nom) · \(Nuits.heure(g.jusqua, cal))" : nom)
-                .font(rond(min(14, haut * 0.43)))
+            Text(g.enCours && actif && !heures ? "\(nom) · \(Nuits.heure(g.jusqua, cal))" : nom)
+                .font(rond(min(16, haut * 0.4)))
                 .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
         }
@@ -538,9 +538,9 @@ struct VueNuits: View {
         let g = Nuits.garde(b, e.date), r = Nuits.derniers(b, e.date), d = dernier(b, long: true), n = note(b)
         return VStack(spacing: 0) {
             HStack(spacing: 10 * u) {
-                TeteNuit(m: b.membre, taille: 42 * u)
+                TeteNuit(m: b.membre, taille: (seul ? 54 : 42) * u)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(d.gros).font(rond(23 * u, .heavy)).foregroundStyle(.white)
+                    Text(d.gros).font(rond((seul ? 28 : 23) * u, .heavy)).foregroundStyle(.white)
                     Text(d.petit).font(rond(12 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
                 }
                 .lineLimit(1).minimumScaleFactor(0.75)
@@ -561,7 +561,7 @@ struct VueNuits: View {
             if let n, n.refus != true {
                 NoteNuit(n: n, heure: Nuits.heure(Date(timeIntervalSince1970: n.at), Nuits.calendrier(b)), haut: 46 * u)
             } else {
-                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: (seul ? 66 : 46) * u)
+                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: (seul ? 74 : 46) * u)
             }
         }
         .padding(.horizontal, 15 * u)
@@ -586,7 +586,7 @@ struct VueNuits: View {
                 Spacer(minLength: 0)
             }
             ForEach(Array(l.enumerated()), id: \.offset) { i, b in
-                rang(b, u, (!titre ? 42 : petit ? 46 : 48) * u)
+                rang(b, u, (!titre ? 42 : petit ? 46 : 51) * u)
                 if i < l.count - 1 { Spacer(minLength: 0) }
             }
         }
@@ -640,35 +640,34 @@ struct VueNuits: View {
         let bientot = g.avantReleve && reste > 0 && reste <= 15
         let titre = bientot ? "Tu prends le relais" : "Dors bien"
         let sous = bientot ? "dans \(reste)\u{00A0}min" : "\(Nuits.prenom(lui.n)) veille sur \(noms) jusqu’à \(Nuits.heure(g.jusqua, cal))"
-        let tetes = HStack(spacing: -10 * u) {
-            TeteNuit(m: lui, taille: 54 * u, bord: CouleurNuit.anneau, epais: 2.5 * u)
-            ForEach(bebes.prefix(2)) { x in TeteNuit(m: x.membre, taille: 40 * u, bord: CouleurNuit.anneau, epais: 2.5 * u).offset(y: 7 * u) }
+        let tetes = HStack(alignment: .bottom, spacing: -11 * u) {
+            TeteNuit(m: lui, taille: (petit ? 64 : 60) * u, bord: CouleurNuit.anneau, epais: 2.5 * u)
+            ForEach(bebes.prefix(2)) { x in TeteNuit(m: x.membre, taille: 45 * u, bord: CouleurNuit.anneau, epais: 2.5 * u) }
         }
         return Group {
             if petit {
+                // (tout au milieu : en haut et en bas, il laissait un trou entre les deux ; Elisa, 25 déc. : « centrer un peu »)
                 VStack(alignment: .leading, spacing: 0) {
-                    tetes
-                    Spacer(minLength: 0)
-                    Doux(texte: titre, taille: 18 * u, coeur: !bientot)
+                    tetes.padding(.bottom, 9 * u)
+                    Doux(texte: titre, taille: 18.5 * u, coeur: !bientot)
                     Text(sous).font(rond(12.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux).lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 2 * u)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                VStack(spacing: 0) {
+                VStack(spacing: 13 * u) {
                     HStack(spacing: 14 * u) {
                         tetes
                         VStack(alignment: .leading, spacing: 2 * u) {
-                            Doux(texte: titre, taille: 20 * u, coeur: !bientot)
-                            Text(sous).font(rond(13 * u, .semibold)).foregroundStyle(CouleurNuit.doux).lineLimit(2).minimumScaleFactor(0.85)
+                            Doux(texte: titre, taille: 22 * u, coeur: !bientot)
+                            Text(sous).font(rond(13.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux).lineLimit(2).minimumScaleFactor(0.85)
                         }
                         Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
-                    FriseNuit(b: b, g: g, moi: moi, haut: 30 * u)
+                    FriseNuit(b: b, g: g, moi: moi, haut: 40 * u, heures: true, encre: .white, brume: CouleurNuit.doux)
                 }
             }
         }
-        .padding(16 * u)
+        .padding(.horizontal, 16 * u)
     }
 
     // ── Le jour ──
@@ -698,11 +697,9 @@ struct VueNuits: View {
                 ligne(b, g.premier, moi, "\(Nuits.heure(g.debut, cal)) – \(Nuits.heure(g.releve, cal))", encre, brume, u)
                 Spacer(minLength: 0)
                 ligne(b, g.second, moi, "\(Nuits.heure(g.releve, cal)) – \(Nuits.heure(g.fin, cal))", encre, brume, u)
-                Spacer(minLength: 0)
             } else {
-                Text("Ce soir").font(rond(12.5 * u, .semibold)).foregroundStyle(brume).padding(.bottom, 6 * u)
-                FriseNuit(b: b, g: g, moi: moi, haut: 44 * u, heures: true, encre: encre, brume: brume)
-                Spacer(minLength: 0)
+                Text("Ce soir").font(rond(13 * u, .semibold)).foregroundStyle(brume).padding(.bottom, 6 * u)
+                FriseNuit(b: b, g: g, moi: moi, haut: 56 * u, heures: true, encre: encre, brume: brume)
             }
         }
         .padding(16 * u)
@@ -710,7 +707,7 @@ struct VueNuits: View {
 
     private func ligne(_ b: NuitsEtat.Bebe, _ qui: String, _ moi: String, _ heures: String, _ encre: Color, _ brume: Color, _ u: CGFloat) -> some View {
         HStack(spacing: 10 * u) {
-            TeteNuit(m: b.parent(qui), taille: 42 * u, bord: .white, epais: 1.6 * u)
+            TeteNuit(m: b.parent(qui), taille: 47 * u, bord: .white, epais: 1.6 * u)
             VStack(alignment: .leading, spacing: 0) {
                 Text(qui == moi ? "Toi" : Nuits.prenom(b.parent(qui).n)).font(rond(15 * u, .heavy)).foregroundStyle(encre)
                 Text(heures).font(rond(12 * u, .semibold)).foregroundStyle(brume)

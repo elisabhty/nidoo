@@ -401,9 +401,9 @@ struct VueGesteVerrou: View {
             let x = c.size.width - 188 * u
             ZStack(alignment: .topLeading) {
                 SceneGeste(s: a, cx: x * 0.49, bas: 170 * u, e: (deux ? 1.3 : 1.22) * u, battement: a.etape == .rendu ? 1 : 0)
-                VStack(alignment: .leading, spacing: 0) {
+                // le nom et son bouton ensemble, au milieu
+                VStack(alignment: .leading, spacing: 14 * u) {
                     TitreDirect(a: a)
-                    Spacer(minLength: 0)
                     BoutonsDirect(g: g, s: s)
                 }
                 .frame(width: 174 * u, height: 134 * u, alignment: .leading)
@@ -442,9 +442,8 @@ struct IleGeste: View {
                 .frame(width: 156, height: Self.haut)
                 .background(Geste.teinte(a.k).fond)
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            VStack(alignment: .leading, spacing: 0) {
-                TitreDirect(a: a, ile: true).padding(.top, 5)
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 12) {
+                TitreDirect(a: a, ile: true)
                 BoutonsDirect(g: g, s: s, ile: true)
             }
             .frame(height: Self.haut)

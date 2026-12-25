@@ -401,6 +401,7 @@ struct VueGestes: View {
     private func colonne(_ s: Attention, _ tout: Gestes.Scene, _ u: CGFloat) -> some View {
         let t = Geste.teinte(s.k)
         return VStack(alignment: .leading, spacing: 0) {
+            if s.etape != .recu { Spacer(minLength: 0) }
             HStack(alignment: .top, spacing: 4 * u) {
                 if s.etape == .recu {
                     ViewThatFits(in: .horizontal) {
@@ -420,12 +421,13 @@ struct VueGestes: View {
                 Text(Geste.fait(s.k)).font(rond(14.5 * u)).foregroundStyle(t.encre).lineLimit(1).minimumScaleFactor(0.8)
                 Text(Temps.ilYA(s.quand, maintenant: e.date)).font(rond(11 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).padding(.top, 2 * u)
             }
-            Spacer(minLength: 0)
+            if s.etape == .recu { Spacer(minLength: 0) } else { Color.clear.frame(height: 11 * u) }
             bouton(s, u)
             HStack(spacing: 7 * u) {
                 ForEach(Geste.autres(s.etape == .recu ? Geste.retour(s.k) : s.k), id: \.self) { k in autre(k, s, u) }
             }
             .padding(.top, 9 * u)
+            if s.etape != .recu { Spacer(minLength: 0) }
         }
     }
 

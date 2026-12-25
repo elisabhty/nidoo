@@ -416,7 +416,14 @@ struct Planche: View {
         GesteDirect(id: "g0", de: "exemple:\(ex)", nom: nom, moi: "exemple:ex-1", monNom: "Elisa")
     }
 
-    /// « Les nuits » : à telle heure, avec ce qu'on vient de noter.
+    /// La même maison, avec seulement n choses à faire.
+    private func peu(_ n: Int, _ base: Entree) -> Entree {
+        var x = base
+        x.etat?.liste = Array((x.etat?.liste ?? []).prefix(n))
+        return x
+    }
+
+    /// « Nos nuits » : à telle heure, avec ce qu'on vient de noter.
     private func nuits(_ h: Int, _ m: Int = 10, repas: String = "sein", jumeaux: Bool = false, moiDabord: Bool = false, note: (k: String, c: String?)? = nil, notes: [(min: Double, k: String, c: String?)] = [(170, "tetee", "g"), (165, "couche", nil)], seul: Bool = false) -> EntreeNuits {
         let d = EntreeNuits.a(h, m)
         var x = EntreeNuits(date: d, etat: .exemple(d, repas: repas, jumeaux: jumeaux, moiDabord: moiDabord, notes: notes))
@@ -848,6 +855,18 @@ struct Planche: View {
             ileGarde(garde(note: true))
             ileGarde(garde("biberon", jumeaux: true))
             ileGarde(garde(), fini: true)
+        case 81:
+            // peu de choses à montrer (Elisa, 25 déc. : « pas faire un gros espace ») : une ou deux tâches, une seule date
+            Cadre(f: .systemMedium) { VueAFaire(e: peu(1, e), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: peu(2, e), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDates(e: dans(0, "Repas chez Mamie", "repas"), f: .systemMedium) }
+            HStack(spacing: 24) {
+                reduit(148, 148) { VueDates(e: dans(28, "Vacances à la mer", "vacances"), f: .systemSmall) }
+                reduit(148, 148) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemSmall) }
+            }
+        case 82:
+            Cadre(f: .systemLarge) { VueFamille(e: peu(0, aDeux), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueFamille(e: peu(1, six), f: .systemLarge) }
         case 80:
             // sur un iPhone SE, et le widget pas encore réglé
             HStack(spacing: 24) {

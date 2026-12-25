@@ -18,8 +18,9 @@ struct VueDates: View {
                     case .accessoryInline: Text("\(compteCourt(d)) · \(d.t)")
                     case .accessoryCircular: cercle(d)
                     case .accessoryRectangular: rectangle(d)
-                    case .systemMedium: moyen(etat, d)
-                    default: petit(d, lien: false)
+                    case .systemMedium:
+                        if etat.datesAVenir(e.date).count > 1 { moyen(etat, d) } else { seule(d) }
+                    default: GeometryReader { c in petit(d, lien: false, k: min(1, c.size.width / 138)) }
                     }
                 } else {
                     rien
@@ -141,16 +142,17 @@ struct VueDates: View {
     }
 
     /// `lien` : le bouton est un lien à lui (le moyen) ; dans le petit, c'est tout le widget qui le fait.
-    private func petit(_ d: Etat.Jour, lien: Bool) -> some View {
+    /// Tout au milieu, sans trou entre l'illustration et le titre (Elisa, 25 déc.) ; `k` : la largeur qu'on a, sur 138.
+    private func petit(_ d: Etat.Jour, lien: Bool, k: CGFloat = 0.9) -> some View {
         let g = geste(d)
+        let art = (g == nil ? 74 : 50) * k, rondeur = (g == nil ? 61 : 50) * k
         return VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .top) {
-                // l'illustration remplit ce qui restait vide au milieu (25 déc.)
-                Art(Mots.art(date: d.k)).frame(width: g == nil ? 64 : 44, height: g == nil ? 64 : 44, alignment: .topLeading)
+            HStack(alignment: .center, spacing: 0) {
+                Art(Mots.art(date: d.k)).frame(width: art, height: art)
                 Spacer(minLength: 0)
-                compte(d, rond: g == nil ? 56 : 46)
+                compte(d, rond: rondeur)
             }
-            Spacer(minLength: 0)
+            .padding(.bottom, g == nil ? 7 : 4)
             Text(d.t).font(rond(d.t.count > 26 ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 2 : 1).minimumScaleFactor(0.8)
             Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
             if let g {
@@ -167,14 +169,28 @@ struct VueDates: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
+    /// Une seule date à venir : elle prend tout le widget.
+    private func seule(_ d: Etat.Jour) -> some View {
+        HStack(spacing: 14) {
+            Art(Mots.art(date: d.k)).frame(width: 104, height: 104)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(d.t).font(rond(19)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75)
+                Text(quand(d)).font(rond(13, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
+                if let g = geste(d) {
+                    Link(destination: Partage.lien("agenda/\(d.id)/\(g.chemin)")) { bouton(g) }.padding(.top, 6)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            compte(d, rond: 78)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private func moyen(_ etat: Etat, _ d: Etat.Jour) -> some View {
         HStack(spacing: 12) {
             petit(d, lien: true).frame(width: 126)
             VStack(spacing: 6) {
                 let suite = Array(etat.datesAVenir(e.date).dropFirst().prefix(3))
-                if suite.isEmpty {
-                    Text("Rien d’autre de prévu").font(rond(12, .medium)).foregroundStyle(Theme.brume)
-                }
                 ForEach(suite) { s in
                     HStack(spacing: 8) {
                         VStack(spacing: -2) {
@@ -201,6 +217,8 @@ struct VueDates: View {
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
+                    // (une ou deux : des cartes plus hautes)
+                    .frame(minHeight: suite.count == 1 ? 74 : suite.count == 2 ? 56 : 38)
                     .socle(RoundedRectangle(cornerRadius: 12, style: .continuous), .white.opacity(0.85))
                 }
             }
@@ -332,14 +350,27 @@ struct VueAFaire: View {
                 } else {
                     // les lignes se répartissent dans la hauteur (4 à 12 points entre deux), au lieu d'un vide en bas
                     let montrees = Array(choses.prefix(trop ? place - 1 : place))
-                    ForEach(Array(montrees.enumerated()), id: \.element.id) { i, c in
-                        ligne(etat, c).ecartDessous(i == montrees.count - 1 && !trop)
+                    if montrees.count <= 2 {
+                        // une ou deux seulement : chacune sur sa carte, et elles remplissent le widget
+                        VStack(spacing: Esp.s) {
+                            ForEach(montrees) { c in
+                                ligne(etat, c)
+                                    .padding(.horizontal, 12)
+                                    .frame(maxHeight: montrees.count == 1 ? 66 : 50)
+                                    .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.8))
+                            }
+                        }
+                        .frame(maxHeight: .infinity)
+                    } else {
+                        ForEach(Array(montrees.enumerated()), id: \.element.id) { i, c in
+                            ligne(etat, c).ecartDessous(i == montrees.count - 1 && !trop)
+                        }
+                        if trop {
+                            VoirPlus(texte: "Voir les \(choses.count - place + 1) autres dans NIDOO",
+                                     chemin: e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")
+                        }
+                        Spacer(minLength: 0)
                     }
-                    if trop {
-                        VoirPlus(texte: "Voir les \(choses.count - place + 1) autres dans NIDOO",
-                                 chemin: e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")
-                    }
-                    Spacer(minLength: 0)
                 }
             }
             .bandeau(e)
@@ -398,6 +429,8 @@ struct VueSondage: View {
         let total = max(1, s.voix.reduce(0, +))
         let montres = Array(s.choix.prefix(place).enumerated())
         let plus = s.choix.count > place
+        // en grand, peu de choix : des barres plus hautes (à trois, la moitié du widget restait vide ; Elisa, 25 déc.)
+        let haut: CGFloat = !grand ? (serre ? 23 : 26) : place <= 3 ? 68 : place == 4 ? 52 : place == 5 && !plus ? 42 : 36
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
                 Pastille(m: etat.membre(s.de), taille: grand ? 34 : serre ? 20 : 24, humeur: false)
@@ -406,8 +439,8 @@ struct VueSondage: View {
             .padding(.bottom, Esp.s)
             // les choix se répartissent dans la hauteur (avant : serrés en haut, un vide en bas)
             ForEach(montres, id: \.offset) { i, choix in
-                barre(s, i, choix, total: total, grand: grand, serre: serre)
-                    .ecartDessous(i == montres.count - 1 && !plus, min: serre ? 4 : 5, max: grand ? Esp.m : 10)
+                barre(s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
+                    .ecartDessous(i == montres.count - 1 && !plus, min: serre ? 4 : 5, max: grand ? (montres.count <= 3 ? 20 : 14) : 10)
             }
             if plus {
                 VoirPlus(texte: "Voir les \(s.choix.count - place) autres choix dans NIDOO", chemin: "fil")
@@ -421,26 +454,28 @@ struct VueSondage: View {
         }
     }
 
-    private func barre(_ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool) -> some View {
+    private func barre(_ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool, haut: CGFloat) -> some View {
         let voix = s.voix[sur: i] ?? 0
         let part = CGFloat(voix) / CGFloat(total)
+        let coin: CGFloat = haut > 45 ? 17 : 11
+        let taille: CGFloat = haut > 45 ? 17 : 14.5
         return Button(intent: Voter(id: s.id, c: i)) {
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.85))
+                RoundedRectangle(cornerRadius: coin, style: .continuous).fill(Color.white.opacity(0.85))
                 GeometryReader { g in
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    RoundedRectangle(cornerRadius: coin, style: .continuous)
                         .fill((s.moi == i ? Theme.violet : Theme.violet.opacity(0.45)).opacity(0.38))
                         .frame(width: max(voix > 0 ? 22 : 0, g.size.width * part))
                 }
                 HStack(spacing: 5) {
                     if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
-                    Text(choix).font(grand ? rond(14.5, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
+                    Text(choix).font(grand ? rond(taille, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
                     Spacer(minLength: 2)
-                    Text("\(voix)").font(grand ? rond(14.5) : rond(13)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText()).invalidatableContent()
+                    Text("\(voix)").font(grand ? rond(taille) : rond(13)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText()).invalidatableContent()
                 }
-                .padding(.horizontal, grand ? 12 : 10)
+                .padding(.horizontal, haut > 45 ? 16 : grand ? 12 : 10)
             }
-            .frame(height: grand ? 36 : serre ? 23 : 26)
+            .frame(height: haut)
         }
         .buttonStyle(.plain)
     }

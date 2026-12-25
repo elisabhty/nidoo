@@ -28,7 +28,7 @@ FILMS = {
     'NidooHumeur-petit': [((64, 2), (.27, .43)), ((64, 3), (.835, .184)), ((69, 5), None)], 'NidooHumeur-moyen': [((64, 4), (.147, .37)), ((64, 5), None)],
     'NidooAFaire-moyen': [((65, 0), (.073, .33)), ((65, 1), None)],
     'NidooRepas-moyen': [((69, 2), (.55, .75))], 'NidooRepas-grand': [((66, 0), (.073, .792)), ((66, 1), None)],
-    'NidooSondage-moyen': [((67, 0), (.4, .575)), ((67, 1), None)], 'NidooSondage-grand': [((68, 0), (.36, .325)), ((68, 1), None)],
+    'NidooSondage-moyen': [((67, 0), (.4, .575)), ((67, 1), None)], 'NidooSondage-grand': [((68, 0), (.36, .47)), ((68, 1), None)],
     'NidooDates-petit': [((69, 0), None), ((69, 1), (.5, .82))], 'NidooDates-moyen': [((67, 2), None), ((67, 3), (.208, .82))],
     'NidooNuits-petit': [((75, 0), (.5, .82)), ((75, 1), None)], 'NidooNuits-moyen': [((75, 4), (.38, .8)), ((75, 5), None)],
     'NidooUrgences-petit': [((69, 4), (.26, .25))], 'NidooUrgences-moyen': [((69, 3), (.265, .58))],

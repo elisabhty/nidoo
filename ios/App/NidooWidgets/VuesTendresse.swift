@@ -242,7 +242,48 @@ struct VueFamille: View {
         }
     }
 
+    /// Une ou deux choses à faire, ou rien : la famille prend la place, en plus grand (un grand vide sous « Rien à faire ni à
+    /// acheter » ; Elisa, 25 déc. : « optimiser au mieux l'espace »).
+    private func grandCalme(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
+        let (membres, reste) = visibles(etat, 8)
+        let places = membres.count + (reste > 0 ? 1 : 0)
+        let parRang = places <= 2 ? max(1, places) : places == 4 ? 2 : places <= 6 ? 3 : 4
+        let large: CGFloat = parRang == 1 ? 150 : parRang == 2 ? 118 : parRang == 3 ? 96 : 76
+        return VStack(alignment: .leading, spacing: 9) {
+            entete(etat)
+            ViewThatFits(in: .vertical) {
+                rangs(etat, membres, reste, parRang, large)
+                rangs(etat, membres, reste, parRang, large * 0.88)
+                rangs(etat, membres, reste, parRang, large * 0.76)
+                rangs(etat, membres, reste, parRang, large * 0.64)
+                rangs(etat, membres, reste, parRang, large * 0.52)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            pied(etat)
+            liste(etat, choses, 2)
+        }
+    }
+
+    private func rangs(_ etat: Etat, _ gens: [Etat.Membre], _ reste: Int, _ parRang: Int, _ taille: CGFloat) -> some View {
+        let places = gens.count + (reste > 0 ? 1 : 0)
+        return VStack(spacing: 10) {
+            ForEach(Array(stride(from: 0, to: places, by: parRang)), id: \.self) { debut in
+                HStack(alignment: .top, spacing: 2) {
+                    ForEach(debut..<min(places, debut + parRang), id: \.self) { i in
+                        if i < gens.count { personne(etat, gens[i], taille: taille) } else { enPlus(reste, taille: taille) }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
     private func grand(_ etat: Etat) -> some View {
+        let choses = etat.choses("tout")
+        if choses.count <= 2 { grandCalme(etat, choses) } else { grandPlein(etat) }
+    }
+
+    private func grandPlein(_ etat: Etat) -> some View {
         // jusqu'à cinq sur une rangée, au-delà deux rangées égales (à quatre par rangée, le cinquième restait seul dessous,
         // 25 déc.) ; plus de huit : sept têtes et « +N »
         let (membres, reste) = visibles(etat, 8)
@@ -318,7 +359,7 @@ struct VueFamille: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         // peu de lignes : elles prennent un peu de la place libre
-        .frame(maxHeight: 40)
+        .frame(maxHeight: 46)
         .socle(RoundedRectangle(cornerRadius: 14, style: .continuous), .white.opacity(0.85))
     }
 }

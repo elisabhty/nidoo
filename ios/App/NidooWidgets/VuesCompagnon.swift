@@ -80,7 +80,7 @@ struct VueCompagnon: View {
                 Text("×\(c.friandises)").font(rond(11.5)).foregroundStyle(.white.opacity(0.85)).contentTransition(.numericText()).invalidatableContent()
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 33)
+            .frame(height: court ? 33 : 38)
             .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.3), flou: 3, y: 2)
         }
         .buttonStyle(.plain)
@@ -93,20 +93,20 @@ struct VueCompagnon: View {
             animal(c).frame(width: 126)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
-                    Text(c.n).font(rond(18, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(c.n).font(rond(21, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
-                    amour(c, 14)
+                    amour(c, 16)
                 }
                 // sa vie, de bébé à adulte
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 5) {
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color(hex: 0xE9E0FF))
-                            Capsule().fill(Color(hex: 0xE77BA0)).frame(width: max(7, g.size.width * min(1, s.part)))
+                            Capsule().fill(Color(hex: 0xE77BA0)).frame(width: max(10, g.size.width * min(1, s.part)))
                         }
                     }
-                    .frame(height: 7)
-                    avecCoeur(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(10.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.75)
+                    .frame(height: 10)
+                    avecCoeur(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
                 if c.friandises > 0 {

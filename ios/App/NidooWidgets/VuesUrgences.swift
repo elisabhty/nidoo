@@ -77,17 +77,18 @@ struct VueUrgences: View {
 
     /// Le petit : un seul bouton, « Qui appeler ? ».
     private var petit: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // tout au milieu, un gyrophare plus grand (en haut et en bas, il laissait un trou ; Elisa, 25 déc.)
+        VStack(spacing: 0) {
             ZStack {
                 Circle().fill(Urgence.rouge)
-                Image(systemName: Urgence.gyrophare).font(.system(size: 23, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: Urgence.gyrophare).font(.system(size: 31, weight: .semibold)).foregroundStyle(.white)
             }
-            .frame(width: 52, height: 52)
-            Spacer(minLength: 6)
+            .frame(width: 68, height: 68)
+            .padding(.bottom, 8)
             Text("Urgences").font(rond(20, .heavy)).foregroundStyle(Urgence.rouge).lineLimit(1).minimumScaleFactor(0.8)
             Text("Qui appeler ?").font(rond(13, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
         .fond(f) { Color.white }
         .widgetURL(Partage.lien("urgences/appeler"))
@@ -129,7 +130,7 @@ struct VueUrgences: View {
 
     private func bouton(icone: String, titre: String, sous: String, sinon: String? = nil, fond: Color, texte: Color, detail: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image(systemName: icone).font(.system(size: 19, weight: .semibold))
+            Image(systemName: icone).font(.system(size: 27, weight: .semibold))
             Spacer(minLength: 4)
             Text(titre).font(rond(18, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
             // « Tonton Jean-Philippe + ma p… » : un nom trop long laisse la place à « Avec ma position » (son nom est écrit
