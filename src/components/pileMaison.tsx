@@ -311,6 +311,7 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
   const dateLoin = loin && nextOccurrence(loin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   const retraits = useRetraits()
   const hauteurs = useRef(new Map<string, number>())
+  const bulles = useRef(new Map<string, number>())
   // celui qui prend la place d'un rendez-vous supprimé ouvre la sienne en même temps que l'autre se replie
   const unPart = prochains.some((x) => retraits.get(cleEvenement(x.e.id))?.phase === 'part')
   const liste = useRef<HTMLUListElement>(null)
@@ -376,11 +377,11 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
               <div className="pb-2">
               {retrait ? (
                 <div className="rdv-retire" style={{ minHeight: hauteurs.current.get(e.id) }}>
-                  <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>} className="w-full" />
+                  <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={bulles.current.get(e.id) ?? 46} rang={rang} /></span>} className="w-full" />
                 </div>
               ) : (
-              // (retirée, elle garde sa hauteur : rien ne saute)
-              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'glace rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+              // (retirée, elle garde sa hauteur et la taille de sa bulle : rien ne saute)
+              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight), bulles.current.set(e.id, grand ? 58 : 46) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'glace rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
                 <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
                   {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
                   <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>

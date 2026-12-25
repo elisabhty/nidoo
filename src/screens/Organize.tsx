@@ -1457,6 +1457,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   useEffect(() => { blocsVus.current = new Set(blocsMontres.current) })
   // celles qu'on vient de finir : dans « Terminées » ou « Dans le panier », leur ligne s'ouvre au lieu d'apparaître d'un coup
   const justeFaites = useRef(new Set<string>())
+  // celles qu'« Annuler » vient de rendre : leur ligne s'ouvre au rythme du bandeau qui se referme, la liste ne bouge pas
+  const rendues = useRef(new Set<string>())
+  const rendre = (id: string) => {
+    rendues.current.add(id)
+    timers.planifier(() => rendues.current.delete(id), 900)
+  }
   const arriveFaite = (l: ListItem[]) => l.length > 0 && l.every((i) => justeFaites.current.has(i.id))
   const nouveauBloc = (k: string) => {
     blocsMontres.current.push(k)
@@ -1574,6 +1580,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         proposerAnnuler(jeton, () => {
           if (!effacerAnnulation(i.id, jeton)) return
           tap()
+          rendre(i.id)
           void annulerApresValidation(ecriture, () => rouvrirTache(i))
         })
         // (l'anneau tourne depuis qu'il s'est ouvert)
@@ -1596,6 +1603,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       proposerAnnuler(jeton, () => {
         if (!effacerAnnulation(i.id, jeton)) return
         tap()
+        rendre(i.id)
         timers.annuler(fin)
         validationsEnCours.current.delete(i.id)
         setRanges((r) => r.filter((x) => x !== i.id))
@@ -1740,7 +1748,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         </Ligne>
       )
     return (
-      <Ligne key={cleDe(i)} retire={`article:${i.id}`} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
+      <Ligne key={cleDe(i)} retire={`article:${i.id}`} entre={nouvelles.current.has(cleDe(i)) || rendues.current.has(i.id)} avec={rendues.current.has(i.id)} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id])}>
         <div data-ligne-tache={tache ? '' : undefined} className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
@@ -2280,7 +2288,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 // la carte garde son nom quand une tâche arrive en haut, puis quand la vraie remplace celle montrée d'avance
                 // (Elisa, 6 déc. : « elle se crée dans la liste, elle disparaît puis elle réapparaît ») ; elle se replie
                 // avec sa dernière tâche cochée
-                <Pli key="libres" className="mt-2.5" entre={nouveauBloc('libres')} ferme={libres.every((t) => quitte(t.id))}>
+                <Pli key="libres" className="mt-2.5" entre={nouveauBloc('libres')} avec={libres.every((t) => rendues.current.has(t.id))} ferme={libres.every((t) => quitte(t.id))}>
                   <div className="groupe mx-4 overflow-hidden shadow-carte">
                     {libres.map((i, k) => ligne(i, k === libres.length - 1))}
                   </div>
@@ -2302,7 +2310,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 const enCoursDeCocher = p.taches.filter(t => barres.includes(t.id) || ranges.includes(t.id)).length
                 const restantes = Math.max(0, nb - enCoursDeCocher)
                 return (
-                  <Pli key={`evt:${e.id}`} entre={nouveauBloc(`evt:${e.id}`)} className={n ? 'mt-3' : 'mt-2.5'} ferme={p.taches.every(t => quitte(t.id))}>
+                  <Pli key={`evt:${e.id}`} entre={nouveauBloc(`evt:${e.id}`)} avec={p.taches.every((t) => rendues.current.has(t.id))} className={n ? 'mt-3' : 'mt-2.5'} ferme={p.taches.every(t => quitte(t.id))}>
                   <div className="groupe mx-4 overflow-hidden shadow-carte">
                     <div className={`flex min-h-[52px] items-center gap-1 bg-teinte-doux/40 pr-2 ${replie ? '' : 'border-b border-trait'}`}>
                       <button type="button" onClick={() => (tap(), onEvenement(e))} aria-label={`Ouvrir ${titreCalendrier(e)}`} className="presse-ligne flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-4 pr-1 text-left">
