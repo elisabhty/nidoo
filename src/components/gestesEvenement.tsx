@@ -69,7 +69,7 @@ export function BoutonsEvenement({ gestes, album, jourJ, presse }: { gestes: Ges
       {autres.map((g) => <button key={g.cle} type="button" onClick={() => (tap(), g.agir())} aria-label={g.dit} className="geste-pilule geste-seul presse">{g.icone(17)}</button>)}
       {album && (
         <button type="button" onClick={() => voir(album)} aria-label={dire(album)} className={`geste-pilule presse ${premier ? 'shrink-0' : 'min-w-0 flex-1'}`}>
-          <Eventail album={album} rang={0} /> <span className="truncate">{album.n ? `${album.n} photo${album.n > 1 ? 's' : ''}` : 'Album'}</span>
+          <Eventail album={album} rang={0} /> <span className="truncate">{premier ? 'Album' : 'Voir l’album'}</span>
         </button>
       )}
     </div>

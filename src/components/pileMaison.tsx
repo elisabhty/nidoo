@@ -227,7 +227,7 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
                 <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left">
                   <span className="min-w-0 flex-1">
                     <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume' : ''}`}><span className={`trait-barre ${fait ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
-                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{pour.texte}</span>}
+                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'pile-presse' : 'text-brume'}`} data-retard={pour.texte.startsWith('En retard') || undefined}>{pour.texte}</span>}
                   </span>
                   {/* le temps qui reste, dans la même bulle que les rendez-vous (Elisa, 25 déc.) */}
                   {t.echeance && !fait && <BulleTemps c={compteTache(jourEcheance(t.echeance), maintenant)} taille={44} rang={rang} />}
@@ -309,14 +309,13 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
           const { e, at, c } = y
           if (c || !e) return c && (
             <li key={c.cle} className="pb-2">
-              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className={`rdv-ligne presse w-full text-left ${c.arrive ? '' : 'bg-vert-doux/70'}`}>
-                <Art name="maison-maison" size={36} className="rdv-image shrink-0" />
+              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className={"rdv-ligne presse w-full text-left"}>
+                <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
                   <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{quandDit(c.jour)}{c.detail}</span>
                 </span>
-                <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
-                <span className="grid w-[34px] shrink-0 place-items-center text-brume" aria-hidden="true"><ChevronRight size={17} /></span>
+                <Art name="maison-maison" size={34} className="shrink-0" />
               </button>
             </li>
           )
@@ -337,19 +336,20 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
               <div className="pb-2">
               {retrait ? (
                 <div className="rdv-retire" style={{ minHeight: hauteurs.current.get(e.id) }}>
-                  <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="image" className="rdv-image shrink-0 opacity-60"><EventIcon event={e} size={36} /></span>} className="w-full" />
+                  <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>} className="w-full" />
                 </div>
               ) : (
               // (retirée, elle garde sa hauteur : rien ne saute)
               <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-kind={e.kind} className={`${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
                 <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
-                  <span data-reste="image" className={`rdv-image shrink-0 ${grand && jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={grand ? 50 : 36} /></span>
+                  {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
+                  <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
                   <span className="min-w-0 flex-1">
                     <span data-nom="" className={`line-clamp-2 font-extrabold leading-snug ${grand ? 'rdv-titre' : 'text-sous'}`}>{e.title}</span>
                     <span className={`mt-0.5 block text-note leading-snug ${grand ? 'font-semibold text-encre/70' : 'text-brume'}`}>{quand}</span>
                     {plus && (grand || p) && <span className={`block truncate text-note leading-snug ${grand ? 'text-encre/65' : 'text-brume'}`}>{plus}</span>}
                   </span>
-                  <BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} />
+                  {grand && <span className={`rdv-image shrink-0 ${jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={52} /></span>}
                 </button>
                 {grand ? <BoutonsEvenement gestes={gestes} album={album} jourJ={jourJ} presse={compte.etat === 'presse'} /> : <RondsEvenement gestes={y.passe ? [] : gestes} album={album} jourJ={jourJ} rang={rang} />}
               </div>
