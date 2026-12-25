@@ -104,7 +104,7 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dg/Build/Products/Debug-iphonesimulator/Galerie.app"
           mkdir -p captures
-          [ -n "$PAGES" ] || PAGES="2 9 14 15 21 24 26 31 25"
+          [ -n "$PAGES" ] || PAGES="2 9 14 21 25 27 31"
           for p in $PAGES; do
             case "$p" in ''|*[!0-9]*) continue ;; esac
             xcrun simctl launch "$UDID" com.getupworkspace.nidoo.galerie -page $p
