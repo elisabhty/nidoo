@@ -59,6 +59,68 @@ func rond(_ taille: CGFloat, _ poids: Font.Weight = .bold) -> Font {
 /// Plus fine que `rond` : il lui faut une taille un tiers plus grande.
 func manuscrit(_ taille: CGFloat) -> Font { .custom("NidooMain-Bold", fixedSize: taille) }
 
+/// Un texte écrit à la main, coupé en lignes ici même : ses lettres penchent et dépassent de leur boîte, et iOS rognait la
+/// dernière de chaque ligne (« Notre fou rir »). Chaque ligne a donc une espace de chaque côté, qu'on ne voit pas.
+struct ALaMain: View {
+    let lignes: [String]
+    let taille: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(lignes.enumerated()), id: \.offset) { _, l in
+                Text(verbatim: "\u{00A0}\(l)\u{00A0}").font(manuscrit(taille)).lineLimit(1).fixedSize()
+                    .padding(.horizontal, -Self.largeur("\u{00A0}", taille))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lignes.joined(separator: " "))
+    }
+
+    /// La plus grande des tailles où tout tient ; aucune : la dernière, sur autant de lignes que possible, et « … ».
+    init(_ t: String, largeur: CGFloat, hauteur: CGFloat, tailles: [CGFloat]) {
+        let toutes = tailles.map { ($0, Self.couper(t, $0, largeur)) }
+        if let (n, l) = toutes.first(where: { Self.tient($0.1, $0.0, largeur, hauteur) }) {
+            taille = n
+            lignes = l
+        } else {
+            let n = tailles.last ?? 14
+            let l = Self.couper(t, n, largeur)
+            let place = max(1, Int(hauteur / (n * Self.ligne) + 0.02))
+            taille = n
+            lignes = l.count <= place && l.count > 1 ? l : Array(l.prefix(place - 1)) + [Self.abreger(l.dropFirst(place - 1).joined(separator: " "), n, largeur)]
+        }
+    }
+
+    /// La hauteur d'une ligne, pour une taille de 1 (scripts/widgets_polices.py).
+    static let ligne: CGFloat = 0.98
+
+    static func tient(_ t: String, largeur: CGFloat, hauteur: CGFloat, taille: CGFloat) -> Bool { tient(couper(t, taille, largeur), taille, largeur, hauteur) }
+
+    private static func tient(_ l: [String], _ taille: CGFloat, _ largeur: CGFloat, _ hauteur: CGFloat) -> Bool {
+        CGFloat(l.count) * taille * ligne <= hauteur + 0.5 && !l.contains { Self.largeur($0, taille) + taille * 0.2 > largeur }
+    }
+
+    static func largeur(_ t: String, _ taille: CGFloat) -> CGFloat {
+        let police = UIFont(name: "NidooMain-Bold", size: taille) ?? .systemFont(ofSize: taille)
+        return (t as NSString).size(withAttributes: [.font: police]).width
+    }
+
+    private static func couper(_ t: String, _ taille: CGFloat, _ largeur: CGFloat) -> [String] {
+        var lignes: [String] = []
+        for mot in t.split(whereSeparator: { $0 == " " || $0.isNewline }).map(String.init) {
+            if let derniere = lignes.last, Self.largeur("\(derniere) \(mot)", taille) + taille * 0.2 <= largeur { lignes[lignes.count - 1] = "\(derniere) \(mot)" } else { lignes.append(mot) }
+        }
+        return lignes
+    }
+
+    private static func abreger(_ t: String, _ taille: CGFloat, _ largeur: CGFloat) -> String {
+        guard Self.largeur(t, taille) + taille * 0.2 > largeur else { return t }
+        var court = t
+        while !court.isEmpty, Self.largeur(court + "…", taille) + taille * 0.2 > largeur { court.removeLast() }
+        return court.trimmingCharacters(in: .whitespaces) + "…"
+    }
+}
+
 /// Les espaces, les mêmes dans tous les widgets (Elisa, 20 déc. : « fais attention aux espaces, que ce soit joli ») :
 /// la marge du widget est celle d'iOS (16) ; dedans, les écarts reviennent toujours aux mêmes valeurs (4, 8, 12).
 enum Esp {

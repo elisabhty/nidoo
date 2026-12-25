@@ -220,7 +220,7 @@ struct VuePhoto: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
-                mots(p, etat, sinon: Temps.ilYA(p.q, maintenant: e.date), .white, .white.opacity(0.95), u)
+                mots(p, etat, sinon: Temps.ilYA(p.q, maintenant: e.date), .white, .white.opacity(0.95), t.width - 92 * u, u)
                     .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 coeur(p, etat, 35 * u)
             }
@@ -264,7 +264,7 @@ struct VuePhoto: View {
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
                 // (« Dessin pour nous » ne tient pas à côté du cœur)
-                mots(p, etat, sinon: p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous", Theme.encre, Color(hex: 0x705D70), u)
+                mots(p, etat, sinon: p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous", Theme.encre, Color(hex: 0x705D70), t.width - 92 * u, u)
                 coeur(p, etat, 33 * u)
             }
             .padding(.horizontal, 10 * u)
@@ -278,7 +278,7 @@ struct VuePhoto: View {
     private func invitation(_ titre: String, _ texte: String, _ bouton: String, _ couleur: Color, _ suivante: Pile.Page?, _ t: CGSize) -> some View {
         let u = t.height / 170
         return ZStack(alignment: .topLeading) {
-            Art("panda-photo").frame(height: 112 * u)
+            Art("panda-photo").frame(height: 106 * u)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .offset(x: 13 * u, y: 8 * u)
             VStack(alignment: .leading, spacing: 3 * u) {
@@ -393,7 +393,9 @@ struct VuePhoto: View {
     private func signature(_ p: Etat.Photo, _ etat: Etat, _ u: CGFloat) -> some View {
         let coeurLa = p.recue || p.aime != nil
         return VStack(alignment: .leading, spacing: 0) {
-            titre(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille"), u)
+            // le défi en entier (Elisa, 25 déc. : « on voit pas tout le texte ») : en grand s'il est court, sinon sur deux lignes
+            ALaMain(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille"), largeur: (252 - 13 - (coeurLa ? 53 : 13)) * u, hauteur: 35.5 * u, tailles: [23, 21, 19.5, 18, 17, 16.25, 15.5, 14.75].map { $0 * u })
+                .foregroundStyle(ecriture)
             HStack(spacing: 4.5 * u) {
                 Pastille(m: etat.membre(p.de), taille: 16 * u, humeur: false)
                 Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
@@ -403,56 +405,32 @@ struct VuePhoto: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 13 * u)
         .padding(.trailing, (coeurLa ? 53 : 13) * u)
+        .padding(.bottom, 3 * u)
         .frame(width: 252 * u, height: 55 * u)
-    }
-
-    /// Le défi en entier (Elisa, 25 déc. : « on voit pas tout le texte ») : en grand s'il est court, sinon sur deux lignes. Le
-    /// plus long, « Le bazar de ta chambre ou de ton bureau, sans ranger avant », y tient aussi.
-    private func titre(_ t: String, _ u: CGFloat) -> some View {
-        ViewThatFits(in: .vertical) {
-            ForEach([23, 21, 19.5, 18, 17, 16.25], id: \.self) { (n: CGFloat) in
-                Text(t).font(manuscrit(n * u)).fixedSize(horizontal: false, vertical: true)
-            }
-            Text(t).font(manuscrit(15.5 * u)).lineLimit(2).minimumScaleFactor(0.8)
-        }
-        .multilineTextAlignment(.leading)
-        .foregroundStyle(ecriture)
     }
 
     /// À côté du visage, en petit : le prénom, et la légende entière dessous si elle tient. Un défi trop long pour la place ne se
     /// coupe pas : l'heure à sa place (« Défi photo » est déjà sur l'image). Un mot écrit par un proche passe sur deux lignes,
-    /// et s'il en faut trois, il prend la place du prénom (son visage dit déjà qui l'envoie).
-    private func mots(_ p: Etat.Photo, _ etat: Etat, sinon: String, _ fort: Color, _ doux: Color, _ u: CGFloat) -> some View {
+    /// et s'il en faut trois, il prend la place du prénom (son visage dit déjà qui l'envoie). `largeur` : la place, à côté du cœur.
+    @ViewBuilder
+    private func mots(_ p: Etat.Photo, _ etat: Etat, sinon: String, _ fort: Color, _ doux: Color, _ largeur: CGFloat, _ u: CGFloat) -> some View {
         let prenom = Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(fort).lineLimit(1).minimumScaleFactor(0.75)
-            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
-        return ViewThatFits(in: .horizontal) {
-            if let l = legende(p) {
-                ForEach([16.5, 15, 14], id: \.self) { (n: CGFloat) in
-                    VStack(alignment: .leading, spacing: 0) {
-                        prenom
-                        Text(l).font(manuscrit(n * u)).foregroundStyle(doux).lineLimit(1).fixedSize()
-                    }
-                }
-            }
-            if let l = legende(p), l != p.defi {
-                ViewThatFits(in: .vertical) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        prenom
-                        Text(l).font(manuscrit(13.25 * u)).foregroundStyle(doux).fixedSize(horizontal: false, vertical: true)
-                    }
-                    ForEach([16.5, 15, 13.75], id: \.self) { (n: CGFloat) in
-                        Text(l).font(manuscrit(n * u)).foregroundStyle(fort).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text(l).font(manuscrit(13.5 * u)).foregroundStyle(fort).lineLimit(3).minimumScaleFactor(0.88)
-                }
+        let l = legende(p) ?? ""
+        let une = !l.isEmpty && ALaMain.tient(l, largeur: largeur, hauteur: 14 * u, taille: 14 * u)
+        VStack(alignment: .leading, spacing: 0) {
+            if une {
+                prenom
+                ALaMain(l, largeur: largeur, hauteur: 17 * u, tailles: [17, 16, 15, 14].map { $0 * u }).foregroundStyle(doux)
+            } else if l.isEmpty || l == p.defi {
+                prenom
+                Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
+            } else if ALaMain.tient(l, largeur: largeur, hauteur: 26 * u, taille: 13.25 * u) {
+                prenom
+                ALaMain(l, largeur: largeur, hauteur: 26 * u, tailles: [13.25 * u]).foregroundStyle(doux)
             } else {
-                VStack(alignment: .leading, spacing: 1 * u) {
-                    prenom
-                    Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.75)
-                }
+                ALaMain(l, largeur: largeur, hauteur: 40.5 * u, tailles: [16.5, 15, 13.75, 13].map { $0 * u }).foregroundStyle(fort)
             }
         }
-        .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, maxHeight: 41 * u, alignment: .leading)
     }
 
@@ -583,9 +561,14 @@ struct VuePhoto: View {
                         .frame(maxWidth: .infinity, alignment: gens.count == 1 ? .center : .leading).frame(height: 44 * u)
                         .socle(Capsule(), Color(hex: 0xE9E0FF))
                     } else {
-                        VStack(spacing: 3 * u) {
-                            tete(m, 35 * u, lui, u)
-                            Text(m.n).font(rond(10 * u, lui ? .heavy : .semibold)).foregroundStyle(lui ? Theme.violetFonce : Color(hex: 0x5B4E6E)).lineLimit(1).minimumScaleFactor(0.8)
+                        VStack(spacing: 5 * u) {
+                            tete(m, 34 * u, lui, u)
+                            // (« Tonton Karim » ne tient pas sous une tête : « Tonton »)
+                            ViewThatFits(in: .horizontal) {
+                                ForEach([10, 9.25], id: \.self) { (n: CGFloat) in Text(m.n).font(rond(n * u, lui ? .heavy : .semibold)).lineLimit(1).fixedSize() }
+                                Text(Mots.prenomCourt(m.n)).font(rond(10 * u, lui ? .heavy : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                            }
+                            .foregroundStyle(lui ? Theme.violetFonce : Color(hex: 0x5B4E6E))
                         }
                         .frame(width: 45 * u)
                         .contentShape(Rectangle())
@@ -611,7 +594,7 @@ struct VuePhoto: View {
                 }
             }
             .shadow(color: Theme.violetFonce.opacity(0.2), radius: 2.5 * u, y: 1.5 * u)
-            .scaleEffect(choisi ? 1.1 : 1)
+            .scaleEffect(choisi ? 1.1 : 1, anchor: .bottom)
             .animation(.spring(duration: 0.55, bounce: 0.6), value: choisi)
     }
 }
