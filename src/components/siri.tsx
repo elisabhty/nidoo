@@ -54,7 +54,9 @@ type Exemple = { cle: string; titre: string; art: string; dit: string; siri?: st
  *  ajouté par Siri »). Les mêmes phrases que dans l'iPhone (ios/App/App/SiriRaccourcis.swift). `proche` : quelqu'un qui a
  *  l'appli, pour le câlin. */
 const exemples = (proche: string | null): Exemple[] => [
-  { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue dans Nidoo', ligne: { nom: 'Mangue', detail: 'Liste de courses', article: true } },
+  // (la phrase qui marche tout de suite, avec n'importe quel article, et même si Siri entend « Niloo » ; « ajoute une mangue dans
+  // Nidoo » attend que l'iPhone l'ait apprise. Essayé sur iOS 26.2 le 25 déc.)
+  { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue à ma liste de courses dans Nidoo', ligne: { nom: 'Mangue', detail: 'Liste de courses', article: true } },
   // (« ajoute un rendez-vous… » peut ouvrir le Calendrier d'Apple : « note dans Nidoo » marche à chaque fois)
   { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Coiffeur samedi à 10 heures', ligne: { nom: 'Coiffeur', detail: 'Agenda · samedi à 10 h' } },
   { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'ajoute une tâche dans Nidoo', siri: 'Qu’est-ce qu’il y a à faire ?', suite: 'Sortir les poubelles demain', ligne: { nom: 'Sortir les poubelles', detail: 'À faire · demain' } },
@@ -183,7 +185,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <p className="mt-4 text-note leading-snug text-brume">Dis bien « dans Nidoo », sinon l’iPhone ouvre Plans, ses Rappels ou son Calendrier. La première fois, touche « Activer ».</p>
+      <p className="mt-4 text-note leading-snug text-brume">Finis bien par « dans Nidoo », sinon l’iPhone ouvre Plans, ses Rappels ou son Calendrier. La première fois, touche « Activer ».</p>
       {etat === 'non' && (
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>
       )}
@@ -211,7 +213,7 @@ export function IdeeSiri({ onOuvrir, onFermer }: { onOuvrir: () => void; onFerme
       <button type="button" onClick={() => (select(), onOuvrir())} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte text-white" aria-hidden="true"><Mic size={19} strokeWidth={2.4} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sous font-bold text-encre">« Dis Siri, ajoute une mangue dans Nidoo »</span>
+          <span className="block text-sous font-bold text-encre">« Dis Siri, ajoute une mangue à ma liste de courses dans Nidoo »</span>
           <span className="block text-note text-teinte-fonce">Sans ouvrir l’appli</span>
         </span>
       </button>

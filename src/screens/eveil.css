@@ -80,7 +80,7 @@
 .es-titre { margin:0 0 7px; font-size:14px; font-weight:700; line-height:1.2; color:#d9cdfb }
 .es-ou { display:flex; align-items:center; gap:5px; margin:10px 0 0; height:20px; font-size:15px; font-weight:700; line-height:20px; color:#ffdf9e; text-shadow:0 1px 9px #170a45,0 0 3px #170a45; opacity:0; transform:translateX(-6px) }
 .es-ou[data-la] { opacity:1; transform:none; transition:opacity .25s ease,transform .4s cubic-bezier(.2,1.3,.4,1) }
-.es-phrase { margin:0; max-width:15em; font-family:var(--font-rond); font-size:clamp(21px,6.1vw,27px); font-weight:600; line-height:1.18; letter-spacing:-.01em; color:#fff; text-wrap:balance; text-shadow:0 0 22px #ffc56a80,0 2px 12px #12083e }
+.es-phrase { margin:0; max-width:15em; font-family:var(--font-rond); font-size:clamp(17px,5.6vw,25px); font-weight:600; line-height:1.18; letter-spacing:-.01em; color:#fff; text-wrap:balance; text-shadow:0 0 22px #ffc56a80,0 2px 12px #12083e }
 .es-phrase b { display:block; font-weight:inherit; white-space:nowrap }
 .es-phrase span { display:inline-block; white-space:pre; opacity:0; transform:translateY(10px) scale(.94); transition:opacity .16s ease,transform .16s ease }
 .es-phrase span[data-dit] { opacity:1; transform:none; transition:opacity .3s ease,transform .42s cubic-bezier(.2,1.3,.4,1) }
@@ -96,7 +96,7 @@
 .es-chose > i { position:absolute; right:-3px; bottom:-1px; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:#fff; color:#6b47c9; box-shadow:0 0 0 3px #3a2390; opacity:0; transform:scale(.3); transition:opacity .15s ease,transform .2s ease }
 .es-chose > i svg { width:14px; height:14px; stroke-width:3.6 }
 .es-chose[data-dedans] > i { opacity:1; transform:none; transition:opacity .2s .1s ease,transform .5s .1s cubic-bezier(.3,1.7,.5,1) }
-.es-essai { font-size:clamp(26px,7.8vw,34px) }
+.es-essai { font-size:clamp(18px,6vw,27px) }
 .es-voix { display:flex; align-items:center; gap:6px; height:44px; margin-top:20px; color:#ffdf9e; filter:drop-shadow(0 0 12px #ffbf5e) }
 .es-voix i { width:6px; height:100%; border-radius:9px; background:currentColor; transform:scaleY(.3) }
 .es-arrive { margin-top:22px }
@@ -148,8 +148,8 @@
   .ev-avis { margin-top:12px }
   .ev-ligne { min-height:56px }
   .es { margin-top:10px }
-  .es-phrase { font-size:20px }
-  .es-essai { font-size:25px }
+  .es-phrase { font-size:clamp(17px,5.6vw,20px) }
+  .es-essai { font-size:clamp(18px,6vw,22px) }
   .es-choses { margin-top:10px }
   .es-chose { width:62px; height:62px }
   .es-chose img { width:38px !important; height:38px !important }

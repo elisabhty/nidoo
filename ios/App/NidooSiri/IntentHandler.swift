@@ -20,7 +20,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         if dit(["resto", "sortie", "adresse"]) { return "lieu" }
         if dit(["tache", "faire", "todo"]) { return "tache" }
         guard nom.isEmpty, let premier = dits?.first?.spokenPhrase else { return "course" }
-        return libre(premier, nil).first?["genre"] as? String ?? "tache"
+        return libre(Dit.demande(premier), nil).first?["genre"] as? String ?? "tache"
     }
 
     private func liste(_ g: String, _ taches: [INTask] = []) -> INTaskList {
@@ -49,7 +49,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     /// Les lignes à écrire. Un rendez-vous sans jour devient une chose à faire : ici, on ne peut pas redemander.
     private func lignes(_ g: String, _ dits: [String], _ quand: String?) -> [[String: Any]] {
         if g == "course" { return dits.flatMap(Dit.articles).map { ["genre": "course", "titre": $0] } }
-        return dits.flatMap { dit -> [[String: Any]] in
+        return dits.map(Dit.demande).flatMap { dit -> [[String: Any]] in
             if let c = Cerveau.lire(g, dit, quand: quand, heure: g == "evenement" ? (quand ?? "toute la journée") : nil), c.manque == nil { return c.lignes }
             if let c = Cerveau.lire("tache", dit, quand: quand), c.manque == nil { return c.lignes }
             return []
