@@ -2,6 +2,7 @@
 // (ios/App/NidooWidgets/VuesGestes.swift), aux mêmes places et aux mêmes couleurs. Un câlin les bras autour de l'autre, un
 // bisou qui laisse sa marque, un nuage où il pense à toi, une pancarte, sa lettre. Les images : lib/posesGestes.tsx.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { ecritureDuMot } from '../lib/petitMot'
 import { imageGeste, TIENT, type PoseGeste, type Qui } from '../lib/posesGestes'
 import type { Member, ThoughtKind } from '../lib/types'
 
@@ -73,7 +74,7 @@ export type Scene = { k: ThoughtKind; de: Member; a: Member; mot?: string | null
 
 /** La scène ; `cx` : le milieu des personnages, `bas` : où ils sont coupés (le bord du widget, ou le bouton), `e` : leur
  *  taille ; `fete` : le geste vient d'être rendu, des cœurs s'envolent. */
-export function Personnages({ s, cx, bas, e, fete, lignes = 3 }: { s: Scene; cx: number; bas: number; e: number; fete?: boolean; lignes?: number }) {
+export function Personnages({ s, cx, bas, e, fete }: { s: Scene; cx: number; bas: number; e: number; fete?: boolean }) {
   const { k, de, a } = s
   const deux = k === 'calin' || k === 'bisou'
   const tient = k === 'courage' || k === 'mot'
@@ -113,14 +114,15 @@ export function Personnages({ s, cx, bas, e, fete, lignes = 3 }: { s: Scene; cx:
   }
   // courage et petit mot : il tient sa pancarte (ou sa lettre) devant lui, les bras posés dessus ; ce qui y est écrit est au
   // milieu de ce qu'on en voit (les mêmes mesures que `tient`, VuesGestes.swift)
-  const mot = k === 'mot', grande = lignes > 2
-  const q = !mot && grande ? e * 1.08 : e
+  const mot = k === 'mot'
+  const q = mot ? e : e * 1.08
   // (un prénom long passe à la ligne)
   const prenom = a.display_name.split(' ')[0], long = prenom.length > 8
   const texte = mot ? (s.mot ?? 'Un petit mot pour toi') : `Allez${long ? '\n' : ' '}${prenom}${N}!`
-  const court = !mot || texte.length <= (grande ? 26 : 14)
-  const ecrit = !mot ? (long ? Math.min(17, 108 / ((prenom.length + 2) * 0.54)) : 20) : court ? 18 : grande ? (texte.length <= 46 ? 13 : 11) : 12.8
-  const l = 80 * q, haut = (mot ? (grande ? 63 : 47) : 50) * q, large = (mot ? 142 : 130) * q
+  const lettre = ecritureDuMot(texte)
+  const court = !mot || lettre.court
+  const ecrit = mot ? lettre.taille : long ? Math.min(17, 108 / ((prenom.length + 2) * 0.54)) : 20
+  const l = 80 * q, haut = (mot ? 63 : 50) * q, large = (mot ? lettre.large : 130) * q
   const ombre = mot ? 'rgba(27,101,156,0.28)' : 'rgba(138,79,0,0.3)'
   return (
     <>
@@ -129,7 +131,7 @@ export function Personnages({ s, cx, bas, e, fete, lignes = 3 }: { s: Scene; cx:
         <div style={place(cx - large / 2, bas - haut, large, haut + 26 * q, { borderRadius: 11 * q, background: mot ? '#FFFBF1' : '#FFFDF6', boxShadow: `0 3px 9px ${ombre}` })}>
           {!mot && <span style={place(4 * q, 4 * q, large - 8 * q, haut + 18 * q, { borderRadius: 8 * q, border: `${1.4 * q}px dashed #F2B34B` })} />}
           <div style={{ display: 'grid', height: haut, alignItems: 'center', padding: `${2 * q}px ${(mot ? 12 : 10) * q}px 0` }}>
-            <p style={{ margin: 0, font: `${court ? 800 : 600} ${ecrit * q}px/1.3 var(--font-sans)`, color: mot ? '#3B3350' : '#B75208', textAlign: court ? 'center' : 'left', display: '-webkit-box', WebkitLineClamp: !mot ? 2 : court ? lignes - 1 : lignes, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', ...(mot ? {} : { whiteSpace: 'pre' }) }}>
+            <p style={{ margin: 0, font: `${court ? 800 : 600} ${ecrit * q}px/1.3 var(--font-sans)`, color: mot ? '#3B3350' : '#B75208', textAlign: court ? 'center' : 'left', display: '-webkit-box', WebkitLineClamp: mot ? lettre.lignes : 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', ...(mot ? {} : { whiteSpace: 'pre' }) }}>
               {texte}
             </p>
           </div>
@@ -137,8 +139,25 @@ export function Personnages({ s, cx, bas, e, fete, lignes = 3 }: { s: Scene; cx:
         {/* une seule image, dont la ligne des mains suit le haut de la pancarte (TIENT, lib/posesGestes.tsx) */}
         <Pose u={tenant} x={cx - (l * TIENT.large) / 2} y={bas - haut - l * TIENT.ligne} l={l * TIENT.large} h={l * TIENT.haut} ombre={ombre} />
       </div>
-      {mot && <Coeur x={cx + 68 * q} y={bas - 8 * q} t={19 * q} r={10} />}
+      {mot && <Coeur x={cx + large / 2 - 3 * q} y={bas - 8 * q} t={19 * q} r={10} />}
       {envol}
     </>
+  )
+}
+
+/** Le widget moyen « Câlins et bisous », tel que celui qui reçoit le geste le verra (`moyen`, VuesGestes.swift). */
+export function WidgetDuGeste({ s, large }: { s: Scene; large: number }) {
+  const u = (large / 364), teinte = TEINTE_GESTE[s.k], dit = GESTE_DIT[s.k], x = 208 * u
+  const police = (t: number, poids: number) => `${poids} ${t * u}px/1.195 var(--font-sans)`
+  return (
+    <div aria-hidden="true" className="relative mx-auto overflow-hidden text-left shadow-[0_14px_30px_-14px_rgba(40,40,90,0.45)]" style={{ width: large, height: 170 * u, borderRadius: 26 * u, background: `linear-gradient(180deg, ${teinte.haut}, ${teinte.bas})` }}>
+      <Personnages s={s} cx={x * 0.49} bas={170 * u} e={1.24 * u} />
+      <div style={place(x, 16 * u, 142 * u, 139 * u)}>
+        <p className="truncate" style={{ margin: 0, font: police(19, 800) }}>{s.de.display_name.split(' ')[0]}</p>
+        <p style={{ margin: 0, font: police(14.5, 700), color: teinte.encre }}>{dit.fait}</p>
+        <p style={{ margin: `${2 * u}px 0 0`, font: police(11.5, 500), color: '#6F6A80' }}>à l’instant</p>
+        <span style={{ display: 'grid', placeItems: 'center', height: 34 * u, marginTop: 12 * u, borderRadius: 99, background: teinte.bouton, color: '#fff', font: police(13.5, 700) }}>{dit.rendre}</span>
+      </div>
+    </div>
   )
 }

@@ -748,17 +748,20 @@ struct Planche: View {
             // les autres gestes, dans l'île ouverte
             ileOuverte { IleGeste(g: enDirect("ex-3", "Papa"), s: .init(k: "coeur")) }
             ileOuverte { IleGeste(g: enDirect("ex-5", "Tom"), s: .init(k: "courage")) }
-            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "Tu as oublié ton écharpe, ma chérie. Je te la garde au chaud !")) }
-            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "Bisous !")) }
+            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "Tu as oublié ton écharpe ici, je te la garde bien au chaud !")) }
+            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "On mange à 19 h 30 : MAMAN a fait un GRAND gâteau MAGNIFIQUE")) }
             ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "bisou", rate: true)) }
         case 49:
-            // La pancarte et la lettre : un prénom long, un mot de longueur moyenne, une lettre trop longue
-            Cadre(f: .systemMedium) { VueGestes(e: geste("courage", de: "tom", a: "Marie-Christine"), f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "papa", mot: "Je t’aime fort mon cœur"), f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "mamie", mot: "On se retrouve à 18 h devant la piscine, prends ton bonnet et mon livre"), f: .systemMedium) }
+            // Le petit mot, jusqu'aux 60 caractères que l'appli laisse écrire (src/lib/petitMot.ts) : jamais coupé
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "papa", mot: "Je pense à toi pour ton examen, ça va aller !"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "mamie", mot: "On mange à 19 h 30 : MAMAN a fait un GRAND gâteau MAGNIFIQUE"), f: .systemMedium) }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueGestes(e: geste("courage", de: "papa", a: "Marie-Christine"), f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "tom", mot: "Bisous !"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "tom", mot: "Je t’aime fort mon cœur"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "papa", autres: 2, mot: "Je pense à toi pour ton examen, ça va aller !"), f: .systemSmall) }
+            }
+            HStack(spacing: 20) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "mamie", mot: "On mange à 19 h 30 : MAMAN a fait un GRAND gâteau MAGNIFIQUE"), f: .systemSmall) }
+                VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe ici, je te la garde bien au chaud !", nom: "Marie-Christine"), f: .systemSmall).frame(width: 141, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
         case 50:
             // Câlins et bisous, en petit et en moyen (25 déc.)
@@ -775,9 +778,9 @@ struct Planche: View {
         case 51:
             Cadre(f: .systemMedium) { VueGestes(e: geste("coeur", de: "papa"), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueGestes(e: geste("courage", de: "tom"), f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe, ma chérie. Je te la garde au chaud !"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe ici, je te la garde bien au chaud !"), f: .systemMedium) }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe, ma chérie. Je te la garde au chaud !"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe ici, je te la garde bien au chaud !"), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueGestes(e: rendu("calin", a: "papa", battement: 1), f: .systemSmall) }
             }
         case 52:
@@ -840,7 +843,7 @@ struct Planche: View {
                 Cadre(f: .accessoryCircular) { VueGestes(e: aucunGeste("calin"), f: .accessoryCircular) }
             }
             HStack(spacing: 14) {
-                Cadre(f: .accessoryRectangular) { VueGestes(e: geste("mot", de: "mamie", mot: "Je te la garde au chaud !"), f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe ici, je te la garde bien au chaud !"), f: .accessoryRectangular) }
                 Cadre(f: .accessoryRectangular) { VueGestes(e: aucunGeste("calin"), f: .accessoryRectangular) }
             }
         default:

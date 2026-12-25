@@ -65,6 +65,7 @@ import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/cat
 import { autorisationNotifications, demanderNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
+import { MOT_MAX, motPropre } from '../lib/petitMot'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
 import { GESTE_DIT, Personnages, TEINTE_GESTE } from './scenesGestes'
@@ -862,7 +863,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
               )
             })}
           </div>
-          <textarea enterKeyHint="done" aria-label="Ton petit mot" rows={3} className="champ mt-3 bg-carte! resize-none" placeholder="Ou glisse-lui un petit mot" maxLength={140} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <textarea enterKeyHint="done" aria-label="Ton petit mot" rows={3} className="champ mt-3 bg-carte! resize-none" placeholder="Ou glisse-lui un petit mot" maxLength={MOT_MAX} value={message} onChange={(e) => setMessage(motPropre(e.target.value))} />
           <Btn className="mt-4" onClick={send} disabled={busy} manque={!target ? 'le proche à qui l’envoyer' : null}>
             {busy ? 'Envoi…' : target ? `Envoyer à ${target.display_name}` : 'Choisis un proche'}
           </Btn>

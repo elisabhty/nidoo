@@ -1,4 +1,4 @@
-import { Brush, Check, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { Brush, Check, ChevronLeft, ChevronRight, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
 import { joignables } from '../lib/attentions'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
@@ -16,6 +16,7 @@ import type { DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, St
 import { moodOf, THOUGHTS } from '../lib/data'
 import { compressImage, errorText, isToday, uid } from '../lib/util'
 import { DrawingCanvas, usePhoto } from './drawing'
+import { PetitMot } from './petitMot'
 import { JeuxPage } from './jeux'
 import { PorteJeu } from './porte'
 import { FilterRow, nouveauSticker, StickerStage, StickerTray } from './stickers'
@@ -46,7 +47,7 @@ const attentionDrafts = new Map<string, Brouillon>()
 /** Dessiner à deux : la séance, le proche, et qui a lancé l'invitation. */
 export type Live = { session: string; partner: string; hote: boolean }
 
-type Phase = 'destinataire' | 'format' | 'cartes' | 'coloriages' | 'edition'
+type Phase = 'destinataire' | 'format' | 'mot' | 'cartes' | 'coloriages' | 'edition'
 
 /** « Envoyé à Mamie Jo » : sa tête, le geste, une coche. La carte s'en va toute seule ; un toucher la ferme tout de suite. */
 const RESTE_MS = 2000
@@ -100,6 +101,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   /** le doigt trace : l'aide s'efface dès qu'il touche la feuille, sans attendre qu'il se lève */
   const [trace, setTrace] = useState(false)
   const [envoiGeste, setEnvoiGeste] = useState(false)
+  /** le petit mot qu'on écrit (gardé si on change de proche, ou d'avis) */
+  const [petitMot, setPetitMot] = useState('')
   const [strokes, setStrokes] = useState<Stroke[]>(() => draft?.strokes ?? [])
   const [stickers, setStickers] = useState<Sticker[]>(() => draft?.stickers ?? modele?.k ?? [])
   const [sel, setSel] = useState<number | null>(null)
@@ -517,7 +520,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               onClick={() => {
                 setTo(m.id)
                 // (« Changer », la feuille déjà commencée : on y revient)
-                setPhase(empty ? 'format' : 'edition')
+                setPhase(!empty ? 'edition' : petitMot ? 'mot' : 'format')
               }}
               className="presse flex min-h-[72px] w-full items-center gap-4 rounded-groupe bg-white p-3 text-left"
             >
@@ -528,7 +531,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           <button
             onClick={() => {
               setTo(null)
-              setPhase(empty ? 'format' : 'edition')
+              setPhase(!empty ? 'edition' : petitMot ? 'mot' : 'format')
             }}
             className="presse flex min-h-[72px] w-full items-center gap-4 rounded-groupe bg-teinte-doux p-3 text-left"
           >
@@ -604,8 +607,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         ) : (
           <p className="mb-4 text-corps text-brume">Un signe d’un toucher, ou quelque chose fait main.</p>
         )}
-        {/* d'un toucher : c'est envoyé (Elisa, 29 nov. : « Touche un proche pour lui faire signe » fusionné ici) ; plus de
-            « Un petit mot » ici (Elisa, 18 déc.) : pour écrire, il y a la carte */}
+        {/* d'un toucher : c'est envoyé (Elisa, 29 nov. : « Touche un proche pour lui faire signe » fusionné ici) */}
         <p className="mb-2 text-note font-bold text-brume">D’un toucher</p>
         <div className="grid grid-cols-4 gap-2" role="group" aria-label="Envoyer un signe">
           {THOUGHTS.map((t) => (
@@ -622,6 +624,15 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           ))}
         </div>
         <p className="mb-2 mt-5 text-note font-bold text-brume">Ou crée-{recipient ? 'lui' : 'leur'} quelque chose</p>
+        {/* le petit mot est de retour (Elisa, 25 déc.) : c'est lui qu'on lit sur la lettre du widget */}
+        <button type="button" onClick={() => (tap(), setPhase('mot'))} className="presse geste-touche mb-2.5 flex min-h-[68px] w-full items-center gap-3 rounded-groupe bg-carte p-3 pr-3.5 text-left shadow-carte">
+          <Art name="geste-mot" size={44} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-appel font-semibold">Un petit mot</span>
+            <span className="block text-note text-brume">À lire sur {recipient ? 'son' : 'leur'} écran d’accueil</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-brume" aria-hidden="true" />
+        </button>
         <div className="grid grid-cols-2 gap-2.5">
           {tuiles.map((t) => (
             <button
@@ -645,6 +656,21 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         </div>
         <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void pick(file).then((ok) => { if (ok) setPhase('edition') }); e.target.value = '' }} />
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void pick(file).then((ok) => { if (ok) setPhase('edition') }); e.target.value = '' }} />
+      </Sheet>
+    )
+  }
+
+  if (phase === 'mot') {
+    const envoyerLeMot = () => { if (petitMot.trim()) void envoyerGeste('mot', petitMot.trim()) }
+    return (
+      <Sheet
+        title={titre}
+        onClose={onClose}
+        retour={() => (tap(), setPhase('format'))}
+        aCote={recipient ? changer : undefined}
+        footer={<Btn onClick={envoyerLeMot} disabled={envoiGeste} manque={petitMot.trim() ? null : 'ton petit mot'}>{envoiGeste ? 'Envoi…' : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}</Btn>}
+      >
+        <PetitMot de={me} a={recipient ?? others[0] ?? me} valeur={petitMot} onChange={setPetitMot} onEnvoyer={envoyerLeMot} />
       </Sheet>
     )
   }

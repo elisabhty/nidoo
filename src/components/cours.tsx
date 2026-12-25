@@ -1327,7 +1327,8 @@ export function DemanderCours({ eleve }: { eleve: Member }) {
     if (fait || envoi) return
     tap()
     setEnvoi(true)
-    const mot = estEnfant(eleve) ? 'Tu me montres ton emploi du temps dans Nidoo ? Comme ça, je saurai quoi mettre dans le sac 🎒' : 'Tu me montres ton emploi du temps dans Nidoo ? Comme ça, on s’organise plus facilement 🗓️'
+    // (sur la lettre du widget : 60 caractères, lib/petitMot.ts)
+    const mot = 'Tu me montres ton emploi du temps dans Nidoo ? 🎒'
     const ok = await run((a) => a.sendThought(state.family.id, state.me.id, eleve.id, 'mot', mot), 'Demandé')
     setEnvoi(false)
     if (!ok) return

@@ -54,6 +54,8 @@ struct SceneGeste: View {
     var lignes = 3
     /// le petit cœur, au coin de la lettre
     var sceau = true
+    /// le petit widget : une longue lettre est signée, il n'y a plus de titre au-dessus
+    var signe: String? = nil
 
     private var fete: Bool { s.etape != .recu }
     private var serre: Bool { battement % 2 == 1 }
@@ -197,8 +199,8 @@ struct SceneGeste: View {
     /// Il tient sa pancarte (ou sa lettre) devant lui, les bras posés dessus : une seule image, dont la ligne des mains suit le
     /// haut de la pancarte (`TIENT`, src/lib/posesGestes.tsx). `haut` : ce qu'on voit de la pancarte ; ce qui y est écrit est
     /// au milieu. (Elisa, 25 déc. : « ça fait bizarre là », deux mains coupées flottaient au-dessus.)
-    private func tient<C: View>(haut: CGFloat, large: CGFloat, angle: Double, k: CGFloat, papier: Color, ombre: Color, couture: Color? = nil, @ViewBuilder _ contenu: () -> C) -> some View {
-        let l = 80 * k, ligne = l * 0.95, plein = (haut + 26) * k
+    private func tient<C: View>(haut: CGFloat, large: CGFloat, angle: Double, k: CGFloat, perso: CGFloat = 80, papier: Color, ombre: Color, couture: Color? = nil, @ViewBuilder _ contenu: () -> C) -> some View {
+        let l = perso * k, ligne = l * 0.95, plein = (haut + 26) * k
         let image = Persos.pose("tient", s.de)
         return ZStack(alignment: .top) {
             // sa pose n'est pas encore dessinée : il dépasse derrière
@@ -244,25 +246,61 @@ struct SceneGeste: View {
     }
 
     private var lettre: some View {
-        // en moyen, trois lignes
-        let grande = lignes > 2
-        // « Bisous ! » s'écrit en grand, au milieu ; une longue lettre, plus petit
         let mot = s.mot ?? "Un petit mot pour toi"
-        let court = mot.count <= (grande ? 26 : 14)
-        let ecrit: CGFloat = court ? 18 : grande ? (mot.count <= 46 ? 13 : 11) : 12.8
+        let f = Feuille(mot, grande: lignes > 2, signee: signe != nil)
         return ZStack {
-            tient(haut: grande ? 63 : 47, large: 142, angle: 1.2, k: e, papier: Color(hex: 0xFFFBF1), ombre: Color(hex: 0x1B659C, opacite: 0.26)) {
-                Text(mot)
-                    .font(rond(ecrit * e, court ? .heavy : .semibold))
-                    .foregroundStyle(Color(hex: 0x3B3350))
-                    .lineLimit(court ? lignes - 1 : lignes)
-                    .lineSpacing(1.5 * e)
-                    .minimumScaleFactor(court ? 0.6 : 0.85)
-                    .multilineTextAlignment(court ? .center : .leading)
-                    .padding(.horizontal, 12 * e)
-                    .frame(maxWidth: .infinity, alignment: court ? .center : .leading)
+            tient(haut: f.haut, large: f.large, angle: 1.2, k: e, perso: f.perso, papier: Color(hex: 0xFFFBF1), ombre: Color(hex: 0x1B659C, opacite: 0.26)) {
+                VStack(spacing: 0) {
+                    Text(mot)
+                        .font(rond(f.taille * e, f.court ? .heavy : .semibold))
+                        .foregroundStyle(Color(hex: 0x3B3350))
+                        .lineLimit(f.lignes)
+                        .lineSpacing(f.court ? 1.5 * e : 0.6 * e)
+                        // (des lettres très larges : elle rapetisse plutôt que de couper la fin)
+                        .minimumScaleFactor(0.6)
+                        .multilineTextAlignment(f.court ? .center : .leading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: f.court ? .center : .leading)
+                    if f.signee, let signe {
+                        HStack(spacing: 3 * e) {
+                            Text(signe).font(rond(12.5 * e, .heavy)).foregroundStyle(Geste.teinte("mot").encre).lineLimit(1).minimumScaleFactor(0.7)
+                            Art("picto-coeur").frame(width: 13 * e, height: 13 * e)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.bottom, 5 * e)
+                    }
+                }
+                .padding(.horizontal, 12 * e)
             }
-            if sceau { coeur(68, -8, 19, 10) }
+            if sceau && !f.signee { coeur(f.large / 2 - 3, -8, 19, 10) }
+        }
+    }
+}
+
+/// La lettre s'adapte à la longueur du mot, pour qu'il se lise toujours en entier (Elisa, 25 déc. : « le max de caractères
+/// que le widget peut contenir, pour pas que ça fasse chelou »). L'appli n'en laisse pas écrire plus de 60 : les mêmes
+/// mesures, et la limite, dans src/lib/petitMot.ts. Tout est en points de toile.
+struct Feuille {
+    var taille: CGFloat = 18, lignes = 2, haut: CGFloat = 63, large: CGFloat = 142, perso: CGFloat = 80
+    /// « Bisous ! » s'écrit en grand, au milieu
+    var court = true
+    /// au bas de la lettre, le prénom de celui qui écrit (il remplace le titre, au-dessus de lui)
+    var signee = false
+
+    /// Au-delà, dans le petit widget et dans l'île, elle prend toute la place.
+    static let longue = 30
+    static func longueur(_ mot: String) -> Int { mot.unicodeScalars.count }
+
+    init(_ mot: String, grande: Bool, signee: Bool) {
+        let n = Self.longueur(mot)
+        if grande {
+            if n > 46 { taille = 10.8; lignes = 4; large = 150; court = false } else if n > 26 { taille = 13; lignes = 3; court = false }
+        } else if n <= 14 {
+            haut = 47; lignes = 1
+        } else if n <= Self.longue {
+            taille = 13; haut = 47; court = false
+        } else {
+            large = 164; court = false; lignes = 4
+            if signee { taille = 13; haut = 84; perso = 64; self.signee = true } else { taille = 11.8; haut = 62; perso = 62 }
         }
     }
 }
@@ -310,12 +348,16 @@ struct VueGestes: View {
 
     private func petit(_ s: Attention, _ tout: Gestes.Scene, _ t: CGSize) -> some View {
         let u = t.height / 170
+        // un long petit mot : la lettre prend toute la place, et porte sa signature
+        let lettre = s.k == "mot" && s.etape == .recu && Feuille.longueur(s.mot ?? "") > Feuille.longue
         return ZStack(alignment: .bottom) {
-            SceneGeste(s: s, cx: t.width / 2, bas: bas(s.k) * u, e: (deux(s.k) ? 0.98 : s.k == "coeur" ? 0.92 : 0.83) * u, battement: e.battement, lignes: 2)
-            titre(s, 12.5 * u)
-                .padding(.horizontal, 9 * u)
-                .padding(.top, 10 * u)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            SceneGeste(s: s, cx: t.width / 2, bas: bas(s.k) * u, e: (deux(s.k) ? 0.98 : s.k == "coeur" ? 0.92 : 0.83) * u, battement: e.battement, lignes: 2, signe: lettre ? Mots.prenomCourt(s.de.n) : nil)
+            if !lettre {
+                titre(s, 12.5 * u)
+                    .padding(.horizontal, 9 * u)
+                    .padding(.top, 10 * u)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
             // plusieurs gestes attendent : le suivant est dans la même capsule que le bouton
             HStack(spacing: 0) {
                 bouton(s, u)
@@ -541,7 +583,10 @@ struct VueGestes: View {
     private func rectangle(_ s: Gestes.Scene) -> some View {
         HStack(spacing: 6) {
             if let m = s.montre, m.etape == .recu {
-                if deux(m.k), let image = Persos.pose(m.k, m.proche) {
+                // (un long petit mot prend toute la largeur)
+                if m.k == "mot", Feuille.longueur(m.mot ?? "") > 28 {
+                    EmptyView()
+                } else if deux(m.k), let image = Persos.pose(m.k, m.proche) {
                     image.resizable().scaledToFit().frame(width: 70)
                 } else if let image = Persos.pose(m.k == "coeur" ? "pense" : "joie", m.proche) ?? Persos.image(m.proche) {
                     image.resizable().scaledToFit().frame(width: 50)
