@@ -1591,7 +1591,7 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 @keyframes pileVue { from { opacity: 0; transform: translateY(6px); } }
 .pile-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; min-height: 54px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-trait); }
 /* l'agenda : « Voir tout » seul sous le trait (Elisa, 17 déc.), sans le vide que demande un bouton à côté */
-.pile-pied-seul { min-height: 49px; margin-top: 0; margin-bottom: -8px; padding-top: 4px; }
+.pile-pied-seul { min-height: 44px; margin: -3px 0 -5px; padding: 0 4px 0 0; border-top: 0; }
 /* un lien se voit à son chevron, et reste à distance du bord de la carte (Elisa, 16 déc.) */
 .pile-lien { display: flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: 12px; color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; white-space: nowrap; }
 .pile-lien:last-child { margin-right: 2px; }
@@ -1624,19 +1624,21 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .pile-curseur, .jour-opaline { background: #ebe2ff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9); }
 .pile-carte { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.66)); box-shadow: inset 0 0 0 1.4px #fff, 0 0 0 1px rgba(150, 122, 235, 0.17), 0 22px 40px -30px rgba(96, 66, 180, 0.5); }
 /* ── les rendez-vous de l'accueil : ce que montre le widget « Prochaines dates » (Elisa, 25 déc.) ── */
-/* (chaque ligne a la même marge dessous, le grand aussi : quand un rendez-vous prend la tête, seule sa carte change de hauteur) */
-.rdv-place { padding-bottom: 3px; }
-.rdv-grand { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; background: linear-gradient(180deg, rgba(238, 231, 255, 0.85), rgba(250, 248, 255, 0.4)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.95); }
-/* (seul sur la carte : un peu d'air avant le trait du bas) */
-li:only-child .rdv-grand { margin-bottom: 9px; }
-.rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 65px; padding: 8px 12px 11px; }
-li:not(:last-child) > .rdv-place > .rdv-ligne, li:not(:last-child) .repli .rdv-place > .rdv-ligne { border-bottom: 1px solid rgba(150, 122, 235, 0.17); }
-.agenda-arrive { border-radius: 20px; }
-.rdv-retire { display: flex; align-items: center; min-height: 65px; padding: 8px 12px 11px; }
-.rdv-retire[data-grand] { padding: 12px; border-radius: 22px; background: linear-gradient(180deg, rgba(238, 231, 255, 0.85), rgba(250, 248, 255, 0.4)); }
-/* il vient de prendre la tête : son fond lilas arrive en fondu, sous le voile blanc de la ligne qu'il était */
-.rdv-grand[data-grandit]::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #fefdff; opacity: 0; pointer-events: none; animation: rdvVoile 0.44s ease-in-out 0.1s backwards; }
-@keyframes rdvVoile { from { opacity: 1; } }
+/* un rendez-vous, une carte (Elisa, 25 déc. : « on distingue pas combien il y a d'événements et lesquels séparer de l'autre ») :
+   blanches, séparées, posées sur un plateau lilas ; avant, des lignes entre deux traits sous un grand bloc presque blanc.
+   Le plateau est à part, il arrive en fondu quand on change d'onglet. */
+.pile-carte { position: relative; isolation: isolate; }
+.pile-carte::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, #e9e0ff, #efe8ff); box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.3s ease; }
+.pile-carte[data-plateau]::after { opacity: 1; }
+/* (chacune a la même marge dessous, la grande aussi : quand un rendez-vous prend la tête, seule sa carte change de hauteur) */
+.rdv-place { padding-bottom: 9px; }
+[data-pose] .rdv-place { animation: rdvPose 0.5s var(--ease-ressort) calc(var(--i, 0) * 70ms) backwards; }
+@keyframes rdvPose { from { opacity: 0; transform: translateY(12px); } }
+.rdv-carte { border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.14), 0 6px 12px -9px rgba(82, 54, 170, 0.42); }
+.rdv-grand { position: relative; overflow: hidden; }
+.rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 10px 12px; }
+.rdv-retire { display: flex; align-items: center; min-height: 68px; padding: 10px 12px; }
+.rdv-retire[data-grand] { padding: 12px; }
 .rdv-titre { font-size: 16px; letter-spacing: -0.02em; }
 html.grand-texte .rdv-titre { font-size: 18px; }
 /* le jour même, son image flotte à peine */
@@ -1701,7 +1703,7 @@ html.grand-texte .bulle-temps { --k: 1.12; }
 /* petit écran : les mots d'abord */
 @media (max-width: 359px) { .rdv-grand .rdv-image, .geste-seul:not(:last-child) { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .rdv-flotte, .bulle-temps, .bulle-temps::after, .bulle-temps[data-etat='presse']::before, .bulle-trait, .bulle-chiffre, .geste-pilule[data-presse] > svg, .eventail img { animation: none; }
+  [data-pose] .rdv-place, .rdv-flotte, .bulle-temps, .bulle-temps::after, .bulle-temps[data-etat='presse']::before, .bulle-trait, .bulle-chiffre, .geste-pilule[data-presse] > svg, .eventail img { animation: none; }
   .bulle-trait { transition: none; }
 }
 /* les photos du jour, dans la carte du défi (Elisa, 25 déc.) : des tirages à bord blanc, comme sur le widget. Celui qu'on
