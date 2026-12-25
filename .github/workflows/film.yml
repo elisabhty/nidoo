@@ -2,7 +2,9 @@ name: Film des gestes
 on:
   push:
     branches: ['film-*']
-concurrency: { group: film-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: "film-${{ github.ref }}"
+  cancel-in-progress: true
 permissions: { contents: read }
 jobs:
   film:
