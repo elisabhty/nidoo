@@ -42,7 +42,9 @@ enum API {
             throw Erreur.serveur(code)
         }
         do {
-            return try JSONDecoder().decode(Etat.self, from: data)
+            let etat = try JSONDecoder().decode(Etat.self, from: data)
+            Fraicheur.lu(data)
+            return etat
         } catch {
             throw Erreur.serveur("REPONSE_ILLISIBLE")
         }

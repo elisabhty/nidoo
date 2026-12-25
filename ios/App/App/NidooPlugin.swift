@@ -104,11 +104,22 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 Task { await GardeEnCours.suivre(lancer: false) }
             }
         }
-        // l'appli passe derrière : les widgets reprennent la main, avec des données fraîches
+        // l'appli passe derrière : les widgets reprennent la main ; ils se redessinent seulement s'il y a du nouveau (sinon, on les
+        // voyait clignoter en revenant sur l'écran d'accueil)
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             guard Partage.branche else { return }
-            Partage.reglages.removeObject(forKey: "etat_le")
-            WidgetCenter.shared.reloadAllTimelines()
+            let images = Fraicheur.reprendre()
+            var temps: UIBackgroundTaskIdentifier = .invalid
+            let rendre = {
+                guard temps != .invalid else { return }
+                UIApplication.shared.endBackgroundTask(temps)
+                temps = .invalid
+            }
+            temps = UIApplication.shared.beginBackgroundTask(expirationHandler: rendre)
+            Task { @MainActor in
+                await Fraicheur.actualiser(images: images)
+                rendre()
+            }
         }
     }
 
@@ -198,6 +209,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         if avant != "\(cle)|\(call.getString("url") ?? "")" {
             // une autre maison (ou un autre compte) : ce que les widgets avaient en mémoire n'est plus le bon
             for k in ["etat", "etat_le", "local", "cle_refusee"] { d.removeObject(forKey: k) }
+            Fraicheur.oublier()
             DeuxMemoire.oublier()
             // (une nouvelle clé pour la même personne : les réveils notés sans réseau attendent toujours de partir)
             if chezQui != "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")" {
@@ -206,7 +218,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
         Coffre.deposer()
-        WidgetCenter.shared.reloadAllTimelines()
+        // (la même maison, la même clé, à chaque ouverture : rien à redessiner)
+        if avant != "\(cle)|\(call.getString("url") ?? "")" { WidgetCenter.shared.reloadAllTimelines() }
         call.resolve(["refusee": false])
     }
 
@@ -215,11 +228,14 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         let images = call.getObject("images") ?? [:]
         let garder = call.getArray("garder", String.self)
         DispatchQueue.global(qos: .utility).async {
+            var neuf = false
             for (id, valeur) in images {
                 guard var texte = valeur as? String else { continue }
                 if let i = texte.range(of: "base64,") { texte = String(texte[i.upperBound...]) }
-                if let data = Data(base64Encoded: texte) {
-                    try? data.write(to: Partage.fichierPerso(id), options: .atomic)
+                let fichier = Partage.fichierPerso(id)
+                if let data = Data(base64Encoded: texte), (try? Data(contentsOf: fichier)) != data {
+                    try? data.write(to: fichier, options: .atomic)
+                    neuf = true
                 }
             }
             if let garder {
@@ -230,7 +246,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
             DispatchQueue.main.async {
-                WidgetCenter.shared.reloadAllTimelines()
+                // (elles arrivent une par une : un seul dessin, une fois qu'elles sont toutes là)
+                if neuf { Fraicheur.bientot() }
                 call.resolve()
             }
         }
@@ -238,10 +255,10 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// L'appli vient de changer quelque chose : les widgets se remettent à jour.
     @objc func rafraichir(_ call: CAPPluginCall) {
-        // ce que les widgets avaient en mémoire depuis quelques secondes n'est peut-être plus vrai
-        Partage.reglages.removeObject(forKey: "etat_le")
-        WidgetCenter.shared.reloadAllTimelines()
-        call.resolve()
+        Task {
+            await Fraicheur.actualiser()
+            call.resolve()
+        }
     }
 
     /// On quitte la maison ou on efface le compte : les widgets n'ont plus rien à montrer.
@@ -252,6 +269,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         Coffre.ecrire("siri_attente", nil)
         NuitsMemoire.oublier()
         DeuxMemoire.oublier()
+        Fraicheur.oublier()
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         if #available(iOS 16.2, *) {
             Direct.finir(nil)
@@ -679,9 +697,11 @@ extension NidooPlugin {
     /// qui attendait le réseau, et si c'est ma garde, l'allume dans l'île dynamique et sur l'écran verrouillé.
     @objc func nuits(_ call: CAPPluginCall) {
         Task {
+            let avant = NuitsMemoire.etat
             await NuitsEnvoi.commun.actualiser()
             if #available(iOS 16.2, *) { await GardeEnCours.suivre(lancer: true) }
-            WidgetCenter.shared.reloadTimelines(ofKind: NuitsMemoire.genre)
+            // (relues chaque minute quand l'appli est ouverte : le widget ne se redessine que si quelque chose a changé)
+            if NuitsMemoire.etat != avant { WidgetCenter.shared.reloadTimelines(ofKind: NuitsMemoire.genre) }
             call.resolve()
         }
     }
@@ -689,8 +709,8 @@ extension NidooPlugin {
     /// Un enfant et ses deux maisons (Elisa, 25 déc.) : la page a lu le planning, et il a changé. Le widget le relit avec sa clé.
     @objc func deux(_ call: CAPPluginCall) {
         Task {
-            _ = await DeuxMemoire.actualiser()
-            WidgetCenter.shared.reloadTimelines(ofKind: DeuxMemoire.genre)
+            let avant = DeuxMemoire.etat
+            if await DeuxMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: DeuxMemoire.genre) }
             call.resolve()
         }
     }

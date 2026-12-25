@@ -394,6 +394,20 @@ struct Planche: View {
         return x
     }
 
+    /// Mon défi photo du jour, relevé (Elisa, 25 déc. : « on voit pas tout le texte ») ; `gens` : combien de proches.
+    private func releve(_ defi: String, gens: Int = 4) -> Entree {
+        var x = photo("exemple-4", fait: true)
+        guard var e = x.etat, let i = e.photos?.firstIndex(where: { $0.id == "exemple-4" }) else { return x }
+        e.photos?[i].d = defi
+        e.photos?[i].l = nil
+        e.photos?[i].pour = nil
+        e.photos?[i].de = e.moi
+        e.photos?[i].aime = true
+        e.membres = e.membres.filter { $0.id == e.moi } + e.membres.filter { $0.id != e.moi }.prefix(gens)
+        x.etat = e
+        return x
+    }
+
     /// Envoyé à toute la famille : il vient du fil des photos du jour, son mot est à la place du défi.
     private func pourTous(_ quoi: String) -> Entree {
         var x = photo("exemple-4")
@@ -908,6 +922,23 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueDeux(e: deux { $0.enfants = [] }, f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueDeux(e: deux(sans: true), f: .systemMedium) }
+        case 87:
+            // le défi en entier : celui d'Elisa, le plus long, un court ; quatre proches, deux, un seul
+            Cadre(f: .systemLarge) { VuePhoto(e: releve("Ce que tu vois en levant les yeux, là, maintenant"), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: releve("Le bazar de ta chambre ou de ton bureau, sans ranger avant", gens: 2), f: .systemLarge) }
+        case 88:
+            Cadre(f: .systemLarge) { VuePhoto(e: releve("Ton petit-déjeuner du jour", gens: 1), f: .systemLarge) }
+            reduit(329, 345) { VuePhoto(e: releve("Un objet que tout le monde cherche toujours à la maison", gens: 3), f: .systemLarge) }
+        case 89:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: releve("Ce que tu vois en levant les yeux, là, maintenant"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: recue("On arrive dans dix minutes, mets la table !"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: recue(nil), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-4", aimee: true), f: .systemSmall) }
+            }
+            Cadre(f: .systemLarge) { VuePhoto(e: recue("On arrive dans dix minutes, mets la table !"), f: .systemLarge) }
         case 86:
             // trois plannings, une longue phrase, et sur un iPhone SE
             Cadre(f: .systemMedium) {

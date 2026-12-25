@@ -27,7 +27,7 @@ enum Action {
             if let refus = error as? API.Erreur, case .serveur = refus { Partage.reglages.removeObject(forKey: "etat_le") }
         }
         Memoire.local = local
-        WidgetCenter.shared.reloadAllTimelines()
+        Fraicheur.redessiner()
     }
 }
 

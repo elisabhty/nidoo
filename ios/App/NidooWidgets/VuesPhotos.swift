@@ -194,8 +194,7 @@ struct VuePhoto: View {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
                 VStack(alignment: .leading, spacing: 1 * u) {
                     Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
-                    Text(legende(p) ?? Temps.ilYA(p.q, maintenant: e.date))
-                        .font(rond(11.5 * u, .semibold)).foregroundStyle(.white.opacity(0.95)).lineLimit(1).minimumScaleFactor(0.75)
+                    suite(p, sinon: Temps.ilYA(p.q, maintenant: e.date), .white.opacity(0.95), u)
                 }
                 .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 Spacer(minLength: 0)
@@ -243,8 +242,7 @@ struct VuePhoto: View {
                 VStack(alignment: .leading, spacing: 1 * u) {
                     Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
                     // (« Dessin pour nous » ne tient pas à côté du cœur)
-                    Text(legende(p) ?? (p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous"))
-                        .font(rond(11.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.75)
+                    suite(p, sinon: p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous", Color(hex: 0x705D70), u)
                 }
                 Spacer(minLength: 0)
                 coeur(p, etat, 33 * u)
@@ -323,13 +321,13 @@ struct VuePhoto: View {
                 tirage(222, 234, u, angle: j == 0 ? 8 : -9) { image(q.id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u)) }
                     .offset(x: (j == 0 ? 42 : -42) * u, y: 7 * u)
             }
-            tirage(252, 246, u, angle: -1.5) {
+            tirage(252, 248, u, angle: -1.5) {
                 VStack(spacing: 0) {
                     devant(p, ps.count > 1 ? ps[(i + 1) % ps.count] : nil, etat, u)
                     Link(destination: Partage.lien(cheminDe(p))) { signature(p, etat, u) }
                 }
             }
-            .overlay(alignment: .bottomTrailing) { coeur(p, etat, 44 * u).padding(.trailing, 8 * u).padding(.bottom, 7 * u) }
+            .overlay(alignment: .bottomTrailing) { coeur(p, etat, 40 * u).padding(.trailing, 8 * u).padding(.bottom, 8 * u) }
             .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
             .transition(.asymmetric(insertion: .scale(scale: 0.92).combined(with: .opacity), removal: .move(edge: .trailing).combined(with: .opacity)))
             .id(p.id)
@@ -351,16 +349,46 @@ struct VuePhoto: View {
     }
 
     private func signature(_ p: Etat.Photo, _ etat: Etat, _ u: CGFloat) -> some View {
-        HStack(spacing: 8 * u) {
-            Pastille(m: etat.membre(p.de), taille: 30 * u, humeur: false)
-            VStack(alignment: .leading, spacing: 1.5 * u) {
-                Text(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille")).font(rond(15 * u, .heavy)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
-                Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+        let coeurLa = p.recue || p.aime != nil
+        return HStack(spacing: 7 * u) {
+            Pastille(m: etat.membre(p.de), taille: 28 * u, humeur: false)
+            VStack(alignment: .leading, spacing: 0) {
+                titre(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille"), u)
+                Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
             }
-            Spacer(minLength: 52 * u)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.leading, 10 * u)
-        .frame(width: 252 * u, height: 51 * u)
+        .padding(.leading, 9 * u)
+        .padding(.trailing, (coeurLa ? 52 : 12) * u)
+        .frame(width: 252 * u, height: 55 * u)
+    }
+
+    /// Le défi en entier (Elisa, 25 déc. : « on voit pas tout le texte ») : en grand s'il est court, sinon sur deux lignes, trois
+    /// au plus. Le plus long, « Le bazar de ta chambre ou de ton bureau, sans ranger avant », tient à la dernière taille.
+    private func titre(_ t: String, _ u: CGFloat) -> some View {
+        ViewThatFits(in: .vertical) {
+            ForEach([15, 14, 13, 12.25, 11.5], id: \.self) { (n: CGFloat) in
+                Text(t).font(rond(n * u, .heavy)).fixedSize(horizontal: false, vertical: true)
+            }
+            Text(t).font(rond(11 * u, .heavy)).lineLimit(3).minimumScaleFactor(0.85)
+        }
+        .foregroundStyle(ecriture)
+    }
+
+    /// Sous le prénom, en petit : la légende entière si elle tient. Un défi trop long pour la place ne se coupe pas : l'heure à sa
+    /// place (« Défi photo » est déjà sur l'image) ; un mot écrit par un proche passe sur deux lignes.
+    private func suite(_ p: Etat.Photo, sinon: String, _ couleur: Color, _ u: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            if let l = legende(p) {
+                ForEach([11.5, 10.5], id: \.self) { (n: CGFloat) in Text(l).font(rond(n * u, .semibold)).lineLimit(1).fixedSize() }
+            }
+            if let l = legende(p), l != p.defi {
+                Text(l).font(rond(10.5 * u, .semibold)).lineLimit(2).minimumScaleFactor(0.85)
+            } else {
+                Text(sinon).font(rond(11.5 * u, .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+        }
+        .foregroundStyle(couleur)
     }
 
     /// Pas encore de photo : deux tirages vides attendent les vôtres.
@@ -423,17 +451,30 @@ struct VuePhoto: View {
         }
     }
 
-    /// Les têtes de ceux à qui envoyer une photo : on en touche une, l'appli s'ouvre prête à la prendre.
+    /// Ceux à qui envoyer une photo : on en touche un, l'appli s'ouvre prête à la prendre. Toute la largeur est prise (Elisa,
+    /// 25 déc. : pas de grand vide) : un ou deux, avec leur prénom ; au-delà, leurs têtes, plus grandes.
     private func destinataires(_ etat: Etat, _ u: CGFloat) -> some View {
         let gens = Array((etat.autresAvecTelephone + etat.autres.filter { !$0.tel }).prefix(5))
-        return HStack(spacing: 7 * u) {
-            ForEach(gens) { m in
+        let noms = gens.count < 3
+        return HStack(spacing: (noms ? 7 : 0) * u) {
+            ForEach(Array(gens.enumerated()), id: \.element.id) { i, m in
+                if !noms, i > 0 { Spacer(minLength: 2 * u) }
                 Link(destination: Partage.lien("photo/\(m.id)")) {
-                    Pastille(m: m, taille: 36 * u, humeur: false).shadow(color: Theme.violetFonce.opacity(0.22), radius: 2.5 * u, y: 1.5 * u)
+                    if noms {
+                        HStack(spacing: 7 * u) {
+                            Pastille(m: m, taille: 32 * u, humeur: false)
+                            Text(m.n).font(rond(13 * u)).foregroundStyle(Theme.violetFonce).lineLimit(1).minimumScaleFactor(0.75)
+                        }
+                        .padding(.leading, 3 * u).padding(.trailing, 11 * u)
+                        .frame(maxWidth: .infinity, alignment: gens.count == 1 ? .center : .leading).frame(height: 38 * u)
+                        .socle(Capsule(), Color(hex: 0xE9E0FF))
+                    } else {
+                        Pastille(m: m, taille: 41 * u, humeur: false).shadow(color: Theme.violetFonce.opacity(0.22), radius: 2.5 * u, y: 1.5 * u)
+                    }
                 }
                 .accessibilityLabel("Envoyer une photo à \(m.n)")
             }
-            Spacer(minLength: 0)
         }
+        .padding(.trailing, (noms ? 0 : 5) * u)
     }
 }
