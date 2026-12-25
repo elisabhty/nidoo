@@ -34,7 +34,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.getupworkspace.nidoo.film.widgets
         PRODUCT_NAME: NidooWidgets
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        APPLICATION_EXTENSION_API_ONLY: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
   Gestes:
     type: bundle.ui-testing
     platform: iOS
