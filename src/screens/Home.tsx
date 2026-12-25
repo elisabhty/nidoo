@@ -27,10 +27,11 @@ import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
 import { Smiley } from '../components/Smiley'
 import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
+import { LigneUrgences } from '../components/urgences'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, MOODS, nextStage, petStage } from '../lib/data'
-import { demanderInviter, demanderOrganiser, useDemandeCompagnon } from '../lib/demandes'
+import { demanderUrgences, demanderInviter, demanderOrganiser, useDemandeCompagnon } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
@@ -535,10 +536,13 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
                   <span className="text-appel font-bold leading-tight">{x.label}</span>
                 </button>
               ))}
+              <div className="col-span-2 mt-1"><LigneUrgences onClick={() => demanderUrgences('appeler')} /></div>
               {/* on l'a essayé d'un toucher : on en revient d'un toucher */}
               <button type="button" onClick={() => (tap(), reglerModeSimple(false))} className="presse col-span-2 flex min-h-12 items-center justify-center gap-2 text-sous font-bold text-teinte-fonce"><Undo2 size={19} strokeWidth={2.4} aria-hidden="true" /> Revenir à l’affichage habituel</button>
             </section>
-          ) : null}
+          ) : (
+            <div className={`mx-4 mt-6 ${cascade(6).className}`} style={cascade(6).style}><LigneUrgences onClick={() => demanderUrgences('appeler')} /></div>
+          )}
 
         </div>
       </div>

@@ -139,46 +139,6 @@ export function ApercuHumeur() {
   )
 }
 
-/** Où sont mes proches ? (moyen) : un plan, la tête de chacun là où il partage sa position, et la liste à côté. */
-export function ApercuOuEst() {
-  const { state } = useHome()
-  const autres = state.positions
-    .filter((p) => p.member_id !== state.me.id)
-    .map((p) => ({ p, m: state.members.find((m) => m.id === p.member_id) }))
-    .filter((x): x is { p: (typeof state.positions)[number]; m: Member } => !!x.m)
-  // les têtes sur le plan : de vraies places relatives (nord en haut), ramenées dans le cadre
-  const lats = autres.map((x) => x.p.lat), lons = autres.map((x) => x.p.lon)
-  const [la0, la1, lo0, lo1] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)]
-  const place = (lat: number, lon: number, i: number) => autres.length < 2 || (la1 === la0 && lo1 === lo0)
-    ? { left: `${30 + (i % 3) * 20}%`, top: `${38 + (i % 2) * 22}%` }
-    : { left: `${18 + ((lon - lo0) / Math.max(1e-9, lo1 - lo0)) * 64}%`, top: `${22 + (1 - (lat - la0) / Math.max(1e-9, la1 - la0)) * 56}%` }
-  return (
-    <div className="flex h-full font-rond" style={{ background: FOND.azur, color: ENCRE }}>
-      <div className="relative h-full w-[150px] shrink-0 overflow-hidden" aria-hidden="true">
-        <Plan />
-        {autres.slice(0, 4).map(({ p, m }, i) => (
-          <span key={m.id} className="absolute -translate-x-1/2 -translate-y-full" style={place(p.lat, p.lon, i)}>
-            <span className="block rounded-full bg-white p-[2px] shadow-[0_3px_8px_rgba(29,26,43,0.25)]"><Avatar m={m} size={30} /></span>
-            <span className="mx-auto -mt-[3px] block h-0 w-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-white" />
-          </span>
-        ))}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-4 pl-3 pr-4">
-        <p className="flex items-center gap-[5px] text-[13px] font-bold"><MapPin size={12} strokeWidth={3} className="shrink-0 text-[#2F7FD0]" fill="#2F7FD0" stroke="#fff" /> Mes proches</p>
-        {autres.length ? autres.slice(0, 3).map(({ p, m }) => (
-          <span key={m.id} className="flex min-w-0 items-center gap-1.5">
-            <Avatar m={m} size={22} />
-            <span className="min-w-0">
-              <span className="block truncate text-[12px] font-bold">{m.display_name}</span>
-              <span className="block truncate text-[10.5px] font-medium" style={{ color: BRUME }}>{p.lieu || p.ville || 'Position partagée'} · {ago(p.updated_at)}</span>
-            </span>
-          </span>
-        )) : <p className="text-[12px] font-medium leading-snug" style={{ color: BRUME }}>Personne d’autre ne partage sa position pour l’instant.</p>}
-      </div>
-    </div>
-  )
-}
-
 /** Un petit plan dessiné : des rues, un parc, la rivière (les vrais widgets montrent le plan d'Apple). */
 const Plan = () => (
   <svg viewBox="0 0 150 158" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">

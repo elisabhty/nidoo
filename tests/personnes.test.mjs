@@ -81,7 +81,7 @@ test('une rangée qui défile laisse toujours voir la moitié de la suivante', (
 
 test('les rangées de personnes passent toutes par la même rangée', () => {
   const lire = (f) => readFileSync(new URL(`../src/components/${f}.tsx`, import.meta.url), 'utf8')
-  for (const [f, nom] of [['Envies', 'Choisir la liste d’un proche'], ['cours', 'De qui voir l’emploi du temps'], ['ouEst', 'Aller vers'], ['choixQui', 'Pour qui'], ['choixAcces', 'Avec qui'], ['recettes', 'Qui mange'], ['sheets', 'Personne concernée']])
+  for (const [f, nom] of [['Envies', 'Choisir la liste d’un proche'], ['cours', 'De qui voir l’emploi du temps'], ['choixQui', 'Pour qui'], ['choixAcces', 'Avec qui'], ['recettes', 'Qui mange'], ['sheets', 'Personne concernée']])
     assert.match(lire(f), new RegExp(`<Rangee [^>]*(?:>[^<]*)?[^<]*aria-label="${nom}"`), f)
   // celles où l'on vient voir ou cocher plusieurs personnes : tout le monde à l'écran
   assert.match(lire('sheets'), /<ToutesLesTetes n=\{state\.members\.length \+ 1\}[^\n]*Les personnes concernées/)

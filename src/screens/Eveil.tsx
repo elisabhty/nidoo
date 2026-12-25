@@ -5,18 +5,16 @@
 //      rythme de la voix. La phrase est comprise (le jour, la personne), devient sa première tâche, puis une étoile.
 //   2. De loin (Siri, 23 déc. : EveilSiri.tsx) : trois choses flottent dans la nuit ; dites à Siri, elles tombent dans la
 //      maison sans ouvrir l'appli. Autorisé, on l'essaie pour de vrai, et ce qu'on a dit arrive sous nos yeux.
-//   3. Le ciel (la position) : la voûte file et s'arrête sur le vrai ciel d'ici, à cette heure (lib/ciel). On le tourne
-//      du doigt. Sa place sur la carte de la famille est un choix à part, juste dessous.
+//   3. Le ciel : la voûte file et s'arrête sur le vrai ciel de son pays, à cette heure (lib/ciel). On le tourne du
+//      doigt. (Sans demander la position : la carte des proches est partie le 25 déc.)
 //   4. Le signe (les notifications) : l'étoile redescend dans la lanterne, la maison se réveille en couleurs, et le
 //      premier signe est une vraie notification, avec ce qu'on lui a dit au début.
 // Un « non » ne ferme aucune porte : on écrit au lieu de parler, on voit le ciel de son pays, la lanterne reste douce.
 // (Un seul bouton avant chaque question d'iOS, sans « Plus tard » à côté : Apple refuse une page qui en détourne.)
-import { Bell, Check, MapPin, Mic, PenLine, RotateCcw, Sparkles, X } from 'lucide-react'
+import { Bell, Check, Mic, PenLine, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MaisonNuit, type Maison } from '../components/maisonNuit'
-import { usePartager } from '../components/ouEst'
 import { Parcours, Titre, type Pied } from '../components/parcours'
-import { Switch } from '../components/ui'
 import { categorieDe } from '../lib/categories'
 import { devinerCategorie } from '../lib/categoriesTaches'
 import { Moteur, type CielPose } from '../lib/ciel/moteur'
@@ -26,14 +24,12 @@ import { dicteNette } from '../lib/demande'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { select, success, tap } from '../lib/haptic'
 import type { Installation } from '../lib/installation'
-import { autorisation, lirePosition, messagePosition, PositionErreur, POSITION_DEMO, type Autorisation } from '../lib/localisation'
 import { demanderNotifications, premierSigne } from '../lib/notifications'
-import { dansLePays, deVille, paysDuTelephone } from '../lib/pays'
+import { dansLePays, paysDuTelephone } from '../lib/pays'
 import { lirePhrase, phraseComprise } from '../lib/phrase'
 import { isoDe } from '../lib/moisGrille'
 import { useTachesRepetees } from '../lib/repeter'
 import { NATIF_IOS } from '../lib/pont'
-import { enCours as partageEnCours } from '../lib/positions'
 import { planifierRappels, rappelParDefaut, reglerRappelParDefaut } from '../lib/rappelsEvenements'
 import { planifierRappelsTaches } from '../lib/rappelsTaches'
 import { planifierRituels } from '../lib/rituels'
@@ -48,7 +44,7 @@ export type Scene = 'voix' | 'siri' | 'position' | 'notifs'
 type Dite = NonNullable<Installation['dite']>
 /** ce qu'on dit à la maison : au repos, iOS demande, elle écoute, c'est compris, on écrit, la phrase s'envole, gardée */
 type Voix = 'repos' | 'demande' | 'ecoute' | 'compris' | 'ecrire' | 'envol' | 'gardee'
-type Ciel = 'repos' | 'cherche' | 'file' | 'pose'
+type Ciel = 'repos' | 'file' | 'pose'
 /** Siri : elle montre, iOS demande, accordé (on essaie), refusé */
 type Loin = 'repos' | 'demande' | 'oui' | 'non'
 type Signe = 'repos' | 'demande' | 'tombe' | 'oui' | 'non' | 'web'
@@ -103,13 +99,10 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
 
   // ───── le ciel ─────
   const [ciel, setCiel] = useState<Ciel>('repos')
-  const [ici, setIci] = useState<{ nom: string | null; vrai: boolean; pose: CielPose | null; raison: string | null } | null>(null)
+  const [ici, setIci] = useState<{ pose: CielPose | null } | null>(null)
   const iciVu = useRef(ici)
   iciVu.current = ici
   const [touche, setTouche] = useState(false)
-  const { partager, arreter, occupe, erreur } = usePartager()
-  const jePartage = state.positions.some((x) => x.member_id === moi.id && partageEnCours(x))
-  const [acces, setAcces] = useState<Autorisation | null>(null)
 
   // ───── le signe ─────
   const [signe, setSigne] = useState<Signe>('repos')
@@ -184,7 +177,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   useEffect(() => {
     const m = moteur.current
     if (!m) return
-    m.force = scene === 'position' ? (ciel === 'repos' || ciel === 'cherche' ? 0.62 : 1) : scene === 'notifs' ? 0.6 : 0.5
+    m.force = scene === 'position' ? (ciel === 'repos' ? 0.62 : 1) : scene === 'notifs' ? 0.6 : 0.5
     m.centre = scene === 'position' ? 0.375 : 0.42
   }, [scene, ciel, pret])
   // les étoiles pâlissent derrière les textes
@@ -343,61 +336,29 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   }
 
   // ═════ 3. le ciel ═════
-  const montrer = async (lat: number, lon: number, nom: string | null, vrai: boolean, raison: string | null, deja = false) => {
+  const montrer = async () => {
     const m = moteur.current
     if (!m) return
-    const pose = m.placer(lat, lon, deja)
-    setIci({ nom, vrai, pose, raison })
+    const [lat, lon] = CIEL_DU_PAYS[pays.code] ?? CIEL_DU_PAYS.FR
+    const pose = m.placer(lat, lon)
+    setIci({ pose })
     setCiel('file')
-    if (!calme() && !deja) (note(0, 0.1, 0.07), note(2, 0.9, 0.06), note(4, 1.8, 0.06))
-    await attendre(calme() || deja ? 60 : 3750)
+    if (!calme()) (note(0, 0.1, 0.07), note(2, 0.9, 0.06), note(4, 1.8, 0.06))
+    await attendre(calme() ? 60 : 3750)
     if (!vivant.current) return
     setCiel('pose')
-    if (!deja) select()
+    select()
     // la Lune passe juste là : l'étoile dorée lui laisse la place
     const l = placeLibre()
     if (dite && l.x !== place().x) void m.envoler(null, l, 0, 1500)
   }
-  const chercher = async () => {
-    if (ciel !== 'repos') return
-    tap()
-    setCiel('cherche')
-    try {
-      const p = api.mode === 'local' ? POSITION_DEMO : await lirePosition({ maximumAge: 600_000 })
-      if (!vivant.current) return
-      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) throw new PositionErreur('indisponible')
-      await montrer(p.lat, p.lon, p.ville ?? null, true, null)
-    } catch (e) {
-      if (!vivant.current) return
-      const [lat, lon] = CIEL_DU_PAYS[pays.code] ?? CIEL_DU_PAYS.FR
-      await montrer(lat, lon, null, false, e instanceof PositionErreur && e.raison === 'refusee' ? null : messagePosition(e))
-    }
-  }
-  // déjà autorisé (une autre maison, une reprise) : le ciel arrive sans rien demander
+  // on arrive sur le ciel, ou le pays change : il se lève tout seul (le pays du téléphone, sans rien demander)
+  const paysVu = useRef('')
   useEffect(() => {
-    if (scene !== 'position' || !pret || ciel !== 'repos') return
-    let la = true
-    void autorisation().then((a) => { if (la && NATIF_IOS && (a === 'active' || a === 'toujours')) void chercher() })
-    return () => { la = false }
-  }, [scene, pret]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (scene !== 'position') return
-    const lire = () => void autorisation().then(setAcces)
-    lire()
-    // au retour des Réglages de l'iPhone, « Toujours » se voit aussitôt
-    document.addEventListener('visibilitychange', lire)
-    return () => document.removeEventListener('visibilitychange', lire)
-  }, [scene, jePartage, occupe])
-  // le pays changé : le ciel du pays suit (quand on n'a pas la position)
-  const paysVu = useRef(pays.code)
-  useEffect(() => {
-    if (paysVu.current === pays.code) return
+    if (scene !== 'position' || !pret || paysVu.current === pays.code) return
     paysVu.current = pays.code
-    if (ici && !ici.vrai) {
-      const [lat, lon] = CIEL_DU_PAYS[pays.code] ?? CIEL_DU_PAYS.FR
-      void montrer(lat, lon, null, false, null)
-    }
-  }, [pays.code]) // eslint-disable-line react-hooks/exhaustive-deps
+    void montrer()
+  }, [scene, pret, pays.code]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // le doigt tourne le ciel ; un toucher bref réveille une étoile
   const doigt = useRef<{ x: number; y: number; x0: number; y0: number; t: number } | null>(null)
@@ -493,13 +454,12 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       return { cle: 'l', titre: seul ? 'Ta maison t’entend' : 'Elle t’entend de loin', sous: 'Une course, un rendez-vous, une envie\u00a0: dis-\u2060le à Siri, sans ouvrir Nidoo.' }
     }
     if (scene === 'position') {
-      if (ciel === 'repos' || ciel === 'cherche') return { cle: 'c', titre: 'Et toi, tu es où ?', sous: 'Pour lever le vrai ciel au-dessus de ta maison, et te donner ta place sur la carte de la famille.' }
-      if (ciel === 'file' || !ici) return { cle: 'c-file', titre: '' }
+      if (ciel !== 'pose' || !ici) return { cle: 'c-file', titre: '' }
       const p = ici.pose
       const nom = p?.constellation ?? null
       return {
         cle: 'c-pose',
-        titre: <>Le ciel {ici.nom ? <>au-⁠dessus {deVille(ici.nom)[0]}<em>{deVille(ici.nom)[1]}</em></> : ici.vrai ? 'au-⁠dessus de toi' : <em>{dansLePays(pays)}</em>}</>,
+        titre: <>Le ciel <em>{dansLePays(pays)}</em></>,
         sous: <>{p && nom ? <>{p.enDirect ? 'En ce moment' : `Ce soir vers ${heure(p.quand)}`}, <strong>{nom}</strong> {/^(les) /.test(nom) ? 'brillent' : 'brille'} {direction(p.vers)}.</> : 'Voilà tes étoiles.'}{!touche && ' Fais-le glisser.'}</>,
       }
     }
@@ -526,20 +486,17 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     if (scene === 'siri') return loin === 'demande' ? { label: 'Un instant…', attente: true, icone: null, go: () => undefined }
       : loin === 'repos' ? { label: 'Continuer', icone: accordSiri === 'demander' ? <Mic aria-hidden="true" /> : undefined, ok: accordSiri !== null, go: () => void autoriserSiri() }
       : { label: seul ? 'C’est compris' : 'Continuer', go: suite }
-    if (scene === 'position') return ciel === 'repos' || ciel === 'cherche'
-      ? { label: ciel === 'cherche' ? 'On te cherche…' : 'Continuer', attente: ciel === 'cherche', icone: ciel === 'cherche' ? null : <MapPin aria-hidden="true" />, go: () => void chercher() }
-      : ciel === 'file' ? null
-      : { label: 'Continuer', ok: !occupe, go: () => (onPays(), suite()) }
+    if (scene === 'position') return ciel !== 'pose' ? null : { label: 'Continuer', go: () => (onPays(), suite()) }
     return signe === 'repos' || signe === 'demande' ? { label: signe === 'demande' ? 'Un instant…' : 'Continuer', attente: signe === 'demande', icone: signe === 'demande' ? null : <Bell aria-hidden="true" />, go: () => void faireSigne() }
       : signe === 'tombe' ? null
       : { label: 'Continuer', go: suite }
   })()
 
-  const avecAccord = !!accord && ((scene === 'voix' && voix === 'repos') || (scene === 'siri' && loin === 'repos' && accordSiri === 'demander') || (scene === 'position' && ciel === 'repos') || (scene === 'notifs' && signe === 'repos'))
+  const avecAccord = !!accord && ((scene === 'voix' && voix === 'repos') || (scene === 'siri' && loin === 'repos' && accordSiri === 'demander') || (scene === 'notifs' && signe === 'repos'))
   const parlee = voix === 'ecoute' || voix === 'compris' || voix === 'envol'
   return (
     <Parcours parDessus="direct" label="La maison s’éveille" etape="eveil" pas={pas} part={part} partTexte={partTexte} retour={() => { oublierEcoute(); if (scene === 'voix' && (voix === 'ecoute' || voix === 'compris' || voix === 'demande' || (voix === 'ecrire' && !sansMicro))) return (tap(), setMots(''), setVoix('repos')); retour() }}
-      retourLabel={seul ? 'Fermer' : 'Étape précédente'} retourIcone={seul ? <X aria-hidden="true" /> : undefined} retourOff={voix === 'envol' || ciel === 'file' || signe === 'tombe'} pied={pied} feuilles={feuilles}
+      retourLabel={seul ? 'Fermer' : 'Étape précédente'} retourIcone={seul ? <X aria-hidden="true" /> : undefined} retourOff={voix === 'envol' || (scene === 'position' && ciel !== 'pose') || signe === 'tombe'} pied={pied} feuilles={feuilles}
       fond={
         <div className="ev-fond" data-bande={reveillee ? '#4528a6' : '#1a0d4e'} data-scene={scene} data-ciel={ciel} data-reveillee={reveillee || undefined} data-pret={pret || undefined} data-accord={avecAccord || undefined} aria-hidden="true">
           <span className="ev-nuit" />
@@ -579,17 +536,6 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
 
         {scene === 'position' && ciel === 'pose' && ici && (
           <div className="ev-carte">
-            {ici.vrai ? (
-              <>
-                <div className="ev-ligne">
-                  <span className="ev-icone" aria-hidden="true"><MapPin /></span>
-                  <span><b>Ma famille me voit</b><small>{jePartage ? 'Sur la carte. Tu arrêtes quand tu veux.' : 'Sur la carte, si tu veux'}</small></span>
-                  <Switch on={jePartage || occupe} disabled={occupe} label="Ma famille me voit sur la carte" onChange={(v) => void (v ? partager(true) : arreter())} />
-                </div>
-                {erreur && !jePartage && <p className="ev-mot" role="status">{erreur.texte}</p>}
-                {jePartage && NATIF_IOS && acces === 'active' && <p className="ev-mot">Pour qu’elle te voie même l’appli fermée, choisis <strong>Toujours</strong>. <a href="app-settings:" onClick={() => tap()}>Ouvrir les Réglages</a></p>}
-              </>
-            ) : <p className="ev-mot" role="status">{ici.raison ?? 'Sans ta position, voilà le ciel de ton pays. Tu peux changer d’avis dans les Réglages de l’iPhone.'}</p>}
             <div className="ev-ligne ev-pays">
               <span className="ev-drapeau" aria-hidden="true">{pays.drapeau}</span>
               <span>Tu es {dansLePays(pays)}</span>

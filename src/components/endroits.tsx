@@ -1,5 +1,5 @@
 // « Nos lieux » (Elisa, 26 novembre ; « Nos adresses » au début) : la fiche pour en ajouter un ou le modifier. Un nom (École, Travail…),
-// une adresse (cherchée dans la liste, déjà utilisée dans l'agenda, ma position ou celle d'un proche), la taille de la zone.
+// une adresse (cherchée dans la liste, déjà utilisée dans l'agenda, ou ma position), la taille de la zone.
 // En haut, le lieu lui-même (Elisa, 26 novembre : « améliore l'UI UX de cette page ») : son image et son nom, puis, dès que
 // l'adresse est trouvée, la carte avec sa zone, qui suit la taille choisie.
 import { Check, ChevronDown, Info, LocateFixed, RefreshCw, Trash2 } from 'lucide-react'
@@ -11,7 +11,7 @@ import { composerLieu, lireLieu } from '../lib/lieuEvenement'
 import { chargerMapLibre, creditsReplies, urlStyleCarte, zoomPourRayon } from '../lib/fondCarte'
 import { choc, select, success, tap } from '../lib/haptic'
 import { retirerConfirme } from '../lib/retirer'
-import { lirePosition, messagePosition, POSITION_DEMO, libelle, ancienne } from '../lib/localisation'
+import { lirePosition, messagePosition, POSITION_DEMO, libelle } from '../lib/localisation'
 import { useHome } from '../lib/store'
 import type { Endroit, FamilyState, Member } from '../lib/types'
 import { ChampLieu } from './champLieu'
@@ -76,11 +76,6 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     () => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => lireLieu(e.lieu).adresse).filter((x): x is string => !!x && !state.endroits.some((n) => cle(n.nom) === cle(x))))],
     [state.events, state.endroits],
   )
-  // ceux qui partagent leur position : « là où est Papa » (moi d'abord)
-  const gens = useMemo(() => {
-    const parId = new Map(state.positions.map((p) => [p.member_id, p]))
-    return state.members.filter((m) => m.id !== state.me.id && parId.has(m.id)).map((m) => ({ m, p: parId.get(m.id)! }))
-  }, [state.positions, state.members, state.me.id])
   const pointValable = !!point && memeAdresse(point.texte, adresse)
   const de = pointValable ? point!.de : null
   // ce que montrent les volets pendant qu'ils se referment
@@ -209,7 +204,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         </Btn>
       }
     >
-      <ChampRequis id={nomId} className="mt-1" label="Nom" aide="Ce nom apparaîtra sur la carte et dans l’agenda." erreur={doublon && !maj ? `Un de vos lieux s’appelle déjà « ${doublon.nom} ».` : null}>
+      <ChampRequis id={nomId} className="mt-1" label="Nom" aide="Ce nom apparaîtra dans l’agenda." erreur={doublon && !maj ? `Un de vos lieux s’appelle déjà « ${doublon.nom} ».` : null}>
         <input
           ref={champNom}
           id={nomId}
@@ -323,17 +318,6 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         </button>
         {sansPosition && de !== 'moi' && (
           <p key={sansPosition.n} role="alert" className="secoue mt-1.5 px-3 text-note font-semibold text-peche-fonce">{sansPosition.texte}</p>
-        )}
-        {/* ou là où est un proche qui partage sa position (Papa à son bureau) */}
-        {gens.length > 0 && (
-          <>
-            <p className="mb-2 mt-2.5 px-1 text-note font-semibold text-brume">Ou là où est…</p>
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 no-bar">
-              {gens.map(({ m, p }) => (
-                <PuceProche key={m.id} m={m} on={de === m.id} pale={ancienne(p)} classe={puce(de === m.id)} onClick={() => prendre({ lat: p.lat, lon: p.lon, de: m.id }, libelle(p))} />
-              ))}
-            </div>
-          </>
         )}
       </section>
 

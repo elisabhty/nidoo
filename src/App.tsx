@@ -1,4 +1,4 @@
-import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart } from 'lucide-react'
+import { CalendarDays, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BordRetour } from './components/bordRetour'
 import { BarreOk } from './components/barreOk'
@@ -25,10 +25,11 @@ import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
-import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeOuEst } from './lib/demandes'
-import { urgenceDuChemin } from './lib/urgences'
+import { demanderCompagnon, demanderInviter, demanderOrganiser, demandeDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
+import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
-import { OuEstPage, SuiviPosition } from './components/ouEst'
+import { FinDuPartage } from './components/finDuPartage'
+import { UrgencesSheet } from './components/urgences'
 import { SuiviAgenda } from './components/agendaTelephone'
 import { SuiviSiri } from './components/siri'
 import { OUVRIR_SIRI } from './lib/siri'
@@ -36,7 +37,6 @@ import { SiriSeul } from './screens/Eveil'
 import { enfantsDe } from './components/cours'
 import { lireInstallation, preparerInstallation, reprendreInstallation, suspendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
-import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
 import { brancherBillets, suivreLesChangements, suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
@@ -56,7 +56,7 @@ import Wishlist from './screens/Wishlist'
 const GUIDE = 'nidoo.guide.vu'
 const FIL_VU = 'nidoo.fil.vu'
 
-export type Tab = 'maison' | 'fil' | 'organiser' | 'envies' | 'carte' | 'famille'
+export type Tab = 'maison' | 'fil' | 'organiser' | 'envies' | 'famille'
 export type Go = Tab | 'recus'
 
 // Le fil réunit, comme un fil Facebook, ce qu'on publie à la famille et les albums (les anciens Souvenirs : Elisa,
@@ -67,13 +67,12 @@ const TABS: { key: Tab; label: string; icon: typeof HouseIcon }[] = [
   { key: 'organiser', label: 'Organiser', icon: CalendarDays },
   // les cadeaux, les restos, les sorties : leur onglet à eux (Elisa, 11 déc.)
   { key: 'envies', label: 'Wishlist', icon: Gift },
-  // la carte de la famille, son onglet à elle (Elisa, 30 nov. : « une icône dans la barre de nav pour la localisation »)
-  { key: 'carte', label: 'Carte', icon: MapPin },
+  // (la carte « Où sont mes proches ? » est partie le 25 déc., à sa demande ; les urgences sont sur la Maison)
   // « Notre famille » (les proches, les maisons, les réglages) n'est plus un onglet : on l'ouvre en touchant son
-  // avatar, en haut de Maison, marqué d'une clé (Elisa, 11 déc. : 5 onglets, pas 6)
+  // avatar, en haut de Maison, marqué d'une clé (Elisa, 11 déc. : 5 onglets, pas 6 ; quatre depuis le 25 déc.)
 ]
 /** Les anciens chemins (un widget, un lien) : « moments » et « souvenirs » mènent au fil. */
-const ANCIENS: Record<string, Tab> = { moments: 'fil', souvenirs: 'fil' }
+const ANCIENS: Record<string, Tab> = { moments: 'fil', souvenirs: 'fil', carte: 'maison', ouest: 'maison' }
 
 /** Pas encore de maison sur ce téléphone (et pas de code d'invitation dans le lien) : l'accueil commencera par le film.
  *  La même règle que l'écran d'avant le chargement, dans index.html. */
@@ -138,7 +137,7 @@ export default function App() {
   // les étoiles et les cœurs gagnés s'envolent jusqu'à leur compteur (src/lib/envol.ts)
   useEnvols(state?.family.id, state?.family.stars, state?.pet?.species, state?.pet?.love)
   // les adresses qu'on tape se cherchent d'abord près de chez nous (Elisa, 17 déc. : « il retrouve pas les adresses »)
-  useEffect(() => chercherAutour(repereDe(state)), [state?.positions, state?.endroits, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => chercherAutour(repereDe(state)), [state?.endroits]) // eslint-disable-line react-hooks/exhaustive-deps
   // la première ouverture : l'écran de chargement se pose un instant avant le film (voir CHARGEMENT_MIN)
   const [avantFilm, setAvantFilm] = useState(premiereOuverture)
   useEffect(() => {
@@ -299,8 +298,9 @@ export default function App() {
     return () => window.removeEventListener('statusTap', remonter)
   }, [])
   const [attention, setAttention] = useState<{ dessin?: string } | null>(null)
-  // une tuile ou un lien qui mène à la carte : son onglet
-  useDemandeOuEst(() => navigate('carte'))
+  // les urgences : par-dessus tout le reste, depuis la Maison, Notre famille ou le widget
+  const [urgences, setUrgences] = useState<ModeUrgences | null>(null)
+  useDemandeUrgences(setUrgences)
   // « Sa wishlist » sur un anniversaire de l'agenda : l'onglet Wishlist, qui s'ouvre sur ce proche
   useDemandeEnviesVue(() => navigate('envies', true, 'pousse'))
   // le resto ou la sortie d'un événement, depuis sa fiche : l'onglet Wishlist ; un resto prévu : la fiche de l'événement
@@ -322,18 +322,6 @@ export default function App() {
     if (state) synchroniserWidgets(api, state)
     else if (status === 'ready') oublierWidgets()
   }, [api, state, status])
-  // la carte prête d'avance : quelques secondes après l'ouverture, au calme (Elisa, 1er déc. : « met du temps à se charger »)
-  const aUnEtat = !!state
-  useEffect(() => {
-    if (!aUnEtat) return
-    const t = window.setTimeout(() => {
-      // tout le monde (et nos lieux s'il n'y a personne) : la carte s'ouvrira sur eux
-      const ps = (state?.positions ?? []).map((p) => ({ lat: p.lat, lon: p.lon }))
-      const lieux = (state?.endroits ?? []).map((e) => ({ lat: e.lat, lon: e.lon }))
-      prechargerCarte(ps.length ? ps : lieux)
-    }, 1200)
-    return () => window.clearTimeout(t)
-  }, [aUnEtat]) // eslint-disable-line react-hooks/exhaustive-deps
   // l'île, l'heure venue, propose le billet s'il y en a un : la liste des billets de la maison, lue au besoin (gardée une
   // minute, relue dès qu'un billet est ajouté ou retiré)
   useEffect(() => {
@@ -467,9 +455,8 @@ export default function App() {
         const demande = demandeDuChemin(chemin)
         const urgence = urgenceDuChemin(chemin)
         if (urgence) {
-          // le widget « Urgences » : la Carte, et sa feuille sur « Qui appeler ? », le message prêt, ou un contact
-          navigate('carte')
-          demanderUrgences(urgence)
+          // le widget « Urgences » : « Qui appeler ? », le message prêt, ou un contact
+          setUrgences(urgence)
         } else if (chemin === 'recus') {
           navigate('maison')
           setAttention({})
@@ -477,9 +464,6 @@ export default function App() {
           // « Notre compagnon » : sa page, par-dessus la Maison
           navigate('maison')
           demanderCompagnon(chemin)
-        } else if (chemin === 'ouest') {
-          // « Où est la famille » : l'onglet Carte
-          navigate('carte')
         } else if (chemin === 'inviter') {
           // un widget, seul dans la maison (22 déc.) : « Invite ta famille », l'invitation de Notre famille
           demanderInviter()
@@ -613,8 +597,8 @@ export default function App() {
         {status === 'ready' && !state && (requests.length ? <Waiting /> : !avantFilm && <Onboarding />)}
         {status === 'ready' && state && (
           <>
-            {/* le partage en arrière-plan coupé : la position se remet à jour à chaque ouverture de l'appli */}
-            <SuiviPosition key={`suivi-${state.family.id}`} />
+            {/* plus personne n'est suivi */}
+            <FinDuPartage key={`fin-partage-${state.family.id}`} />
             {/* mon agenda de l'iPhone, s'il est synchronisé : relu à l'ouverture */}
             <SuiviAgenda key={`agenda-${state.family.id}`} />
             {/* ce qui a été dit à Siri sans réseau */}
@@ -630,7 +614,6 @@ export default function App() {
               </div>}
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><Organize retour={retourDe('organiser')} /></div>}
               {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><Wishlist retour={retourDe('envies')} /></div>}
-              {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte' && parti?.tab !== 'carte'} className={`h-full ${ongletClasse('carte')}`}><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
               {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onInstaller={installer} onRetour={() => navigate('maison', false)} /></div>}
               {venuDe && !parti && <BordRetour key={tab} page={() => pan(tab)} dessous={() => pan(venuDe)} onRetour={() => navigate(venuDe, false, 'glisse')} />}
             </div>
@@ -651,8 +634,6 @@ export default function App() {
                 return (
                   <button
                     key={t.key}
-                    // la carte : MapLibre se charge dès que le doigt touche l'onglet (pas au relâché)
-                    onPointerDown={t.key === 'carte' ? () => void chargerMapLibre().catch(() => undefined) : undefined}
                     onClick={() => {
                       select()
                       navigate(t.key)
@@ -700,6 +681,7 @@ export default function App() {
               }}
               onEntrer={() => setNid(null)} />}
             <LiveInvites pause={installe || auNid} />
+            {urgences && <UrgencesSheet key={urgences} mode={urgences} onClose={() => setUrgences(null)} />}
           </>
         )}
         {/* l'appareil photo de Nidoo, par-dessus les feuilles */}
