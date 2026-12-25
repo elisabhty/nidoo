@@ -71,13 +71,17 @@ final class Gestes: XCTestCase {
     func testX() { sur(["Ajoute un avocat à ma liste de courses dans Niloo", "Ajoute un avocat à ma liste de courses dans Nilou", "Ajoute un avocat à ma liste de courses dans Nidoux", "Nidoo ajoute un avocat à ma liste de courses", "Dans Nidoo envoie un câlin à Papa", "Ajoute lasagnes dans Nidoo", "Achète du lait dans Nidoo", "Ajoute un resto Chez Marcel dans Nidoo"]) }
     func testY() { sur(["Ajoute un rendez-vous dans Nidoo", "Ajoute une tâche dans Nidoo", "Ajoute un cadeau dans Nidoo", "Écris à ma famille dans Nidoo", "Ajoute une mangue dans Nidoo", "Envoie un câlin à Papa dans Nidoo"]) }
     /// Sans dire « dans Nidoo » : ce qui arrive dans les Rappels, relu en rouvrant l'appli.
-    func testU() {
+    func rappels(_ listes: String) {
+        try? listes.write(toFile: "/tmp/essai-listes.txt", atomically: true, encoding: .utf8)
         let app = XCUIApplication(); app.launch(); attendre(8)
-        for n in ["Autoriser", "OK", "Autoriser l’accès complet"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(3) } }
-        photo("00-appli"); attendre(6); XCUIDevice.shared.press(.home); attendre(60)
-        for (i, p) in ["Ajoute un avocat à ma liste de courses", "Ajoute du lait à ma liste de courses Nidoo", "Est-ce que tu peux noter dans ma liste de courses Niloo un citron", "Ajoute une mangue dans ma liste de courses Nidoo", "Note dans ma liste de courses Nidoo du beurre", "Rajoute des œufs dans la liste Courses", "Ajoute du pain aux courses", "Mets du sel sur ma liste de courses"].enumerated() {
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(3) } }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(60)
+        for (i, p) in ["Ajoute un avocat à ma liste de courses", "Ajoute du lait à ma liste de courses Nidoo", "Est-ce que tu peux noter dans ma liste de courses Niloo un citron", "Ajoute une mangue dans ma liste de courses Nidoo", "Note dans ma liste de courses Nidoo du beurre", "Ajoute du sel à ma liste Nidoo", "Ajoute du poivre à ma liste de courses Niloo", "Est-ce que tu peux ajouter une pomme à ma liste de courses Nidoo"].enumerated() {
             dire1(String(format: "%02d", i + 1), p)
             app.activate(); attendre(4); XCUIDevice.shared.press(.home); attendre(2)
         }
     }
+    func testZ1() { rappels("Courses,Courses Nidoo") }
+    func testZ2() { rappels("Courses,Nidoo") }
+    func testZ3() { rappels("Courses Nidoo") }
 }
