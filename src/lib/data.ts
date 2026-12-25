@@ -48,7 +48,6 @@ export const THOUGHTS: { key: ThoughtKind; label: string; said: string }[] = [
   { key: 'courage', label: 'Courage !', said: 't’envoie du courage' },
   { key: 'bisou', label: 'Bisous', said: 't’envoie des bisous' },
 ]
-export const thoughtOf = (k: string) => THOUGHTS.find((t) => t.key === k) ?? { key: 'mot' as ThoughtKind, label: 'Petit mot', said: 't’a écrit un petit mot' }
 
 export const REACTIONS: { key: string; art: string; label: string }[] = [
   { key: 'coeur', art: 'geste-coeur', label: 'J’aime' },

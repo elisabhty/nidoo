@@ -107,6 +107,9 @@ const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST20
 const fonctionAbsente = (e: { code?: string; message: string }) => /PGRST202|42883/.test(e.code ?? '') || /could not find the function/i.test(e.message)
 /** La base garde la trace des gardes de nuit, et ne les montre qu'aux deux parents (null : on ne sait pas encore). */
 let nuitsEnTrace: boolean | null = null
+/** La base ne garde pas encore l'image d'une attention pour les widgets (20261225050000_widgets_photos_gestes.sql) : vu quand
+ *  (0 : elle la garde). */
+let sansVignette = 0
 /** La base ne connaît pas encore les deux maisons d'un enfant : vu quand (0 : elle les connaît). */
 let sansDeux = 0
 /** La base sait mettre des cœurs sur les réponses et laisser modifier la sienne (migration
@@ -1551,12 +1554,16 @@ export function createSupabaseBackend(): Backend {
       const photo_path = photo ? await poser(photo) : null
       // telle qu'on la voit, pour le widget « Notre photo » de celui qui la reçoit (une photo nue : la photo elle-même) ;
       // si cette image échoue, l'attention part quand même
-      const { estNue, vignetteDe } = await import('./vignette')
-      const vignette_path = photo_path && estNue(data) ? photo_path : await vignetteDe(data, photo ?? null).then((b) => (b ? poser(b) : null)).catch(() => null)
       const ligne = { family_id: fid, from_member: from, to_member: to, data, photo_path }
-      let r = await sb.from('drawings').insert({ ...ligne, vignette_path })
-      // (une base sans 20261225050000_widgets_photos_gestes.sql : sans elle)
-      if (r.error && colonneAbsente(r.error)) {
+      const avec = Date.now() - sansVignette > 15 * 60e3
+      let vignette_path: string | null = null
+      if (avec) {
+        const { estNue, vignetteDe } = await import('./vignette')
+        vignette_path = photo_path && estNue(data) ? photo_path : await vignetteDe(data, photo ?? null).then((b) => (b ? poser(b) : null)).catch(() => null)
+      }
+      let r = await sb.from('drawings').insert({ ...ligne, ...(avec ? { vignette_path } : {}) })
+      if (avec && r.error && colonneAbsente(r.error)) {
+        sansVignette = Date.now()
         if (vignette_path && vignette_path !== photo_path) await instants.remove([vignette_path]).catch(() => undefined)
         r = await sb.from('drawings').insert(ligne)
       }
