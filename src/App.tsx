@@ -50,6 +50,7 @@ import Installation from './screens/Installation'
 import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
 import { ordreAccueil } from './lib/arrivee'
+import { useResteDevant } from './lib/departPorte'
 import { enVisite, surVisite } from './lib/visite'
 import DecouvrirNid from './screens/DecouvrirNid'
 import ArriveeMaison from './screens/ArriveeMaison'
@@ -163,7 +164,8 @@ export default function App() {
     const t = window.setTimeout(() => setAvantFilm(false), Math.max(0, CHARGEMENT_MIN - performance.now()))
     return () => window.clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const accueil = status === 'ready' && !state && !requests.length
+  const resteDevant = useResteDevant()
+  const accueil = status === 'ready' && !state && !requests.length && !resteDevant
   // l'écran « nidoo » ne disparaît plus d'un coup : il tient DEMARRAGE_MIN depuis l'ouverture, puis s'efface en fondu
   const chargeEncore = status === 'loading' || (accueil && avantFilm)
   const [demarrage, setDemarrage] = useState<'la' | 'part' | null>('la')
@@ -702,7 +704,7 @@ export default function App() {
             <Btn className="mt-6 max-w-[220px]" onClick={retry}>Réessayer</Btn>
           </Splash>
         )}
-        {status === 'ready' && !state && (requests.length ? <Waiting /> : !avantFilm && <Onboarding />)}
+        {status === 'ready' && !state && (requests.length || resteDevant ? <Waiting /> : !avantFilm && <Onboarding />)}
         {status === 'ready' && state && (
           <>
             {/* plus personne n'est suivi */}

@@ -82,15 +82,15 @@ function PorteOuverte({ type, etat }: { type: HouseType; etat: 'entrouverte' | '
     </span>
   )
 }
-/** Les fenêtres scintillent, l'une après l'autre. */
-const Eclats = ({ type }: { type: HouseType }) => <>{FENETRES[type].map((f, i) => <i key={i} className="ile-eclat" aria-hidden="true" style={{ left: `${f.cx}%`, top: `${f.cy}%`, '--i': i } as React.CSSProperties}><i /></i>)}</>
+/** Les fenêtres scintillent, l'une après l'autre ; `doux` : leur lumière respire, sans étoile (on attend). */
+const Eclats = ({ type, doux }: { type: HouseType; doux: boolean }) => <>{FENETRES[type].map((f, i) => <i key={i} className="ile-eclat" data-doux={doux || undefined} aria-hidden="true" style={{ left: `${f.cx}%`, top: `${f.cy}%`, '--i': i } as React.CSSProperties}><i /></i>)}</>
 
 export function IleNid({ type, choisir, nuit, porte = false, scintille = false, children }: {
   type: HouseType
   /** on peut changer de décor : en glissant le doigt, ou avec les flèches */ choisir?: (t: HouseType) => void
   /** la nuit, avec ses fenêtres (l'arrivée) ; sans : la maison comme d'habitude */ nuit?: Nuit
   /** la porte est ouverte, ou à peine */ porte?: false | 'entrouverte' | 'ouverte'
-  /** ses fenêtres scintillent (on fait la fête) */ scintille?: boolean
+  /** ses fenêtres scintillent (on fait la fête), ou doucement (on attend) */ scintille?: boolean | 'doux'
   children?: ReactNode
 }) {
   const [sens, orienter] = useState(0)
@@ -114,7 +114,7 @@ export function IleNid({ type, choisir, nuit, porte = false, scintille = false, 
           {type !== 'appartement' && <span className="ile-fumee" aria-hidden="true"><i /><i /><i /></span>}
           {nuit ? <Facade type={type} nuit={nuit} /> : <img src={`./art/maison-${type}.webp`} alt="" draggable={false} />}
           {porte && <PorteOuverte type={type} etat={porte} />}
-          {scintille && <Eclats type={type} />}
+          {scintille && <Eclats type={type} doux={scintille === 'doux'} />}
         </div>
         <Jardin ou="ile-fleurs" jour="deco-fleurs" nuit={nuit && 'fleurs'} />
         <img className="ile-coeur" style={{ left: '4%', top: '17%' }} src="./art/accueil/coeur-or-1.webp" alt="" draggable={false} />
@@ -142,42 +142,73 @@ export function NomDecor({ type }: { type: HouseType }) {
 
 /** Ce que Mochi fait devant la porte (scripts/mochi_porte.py), et la largeur de chaque dessin sur l'île, à la même échelle. */
 const POSES = {
-  cle: ['panda-cle', 33], ecoute: ['mochi-ecoute', 28.1], assis: ['mochi-assis', 24.9], baille: ['mochi-baille', 30.2, 0.42], reve: ['mochi-reve', 24.4], biscuit: ['mochi-biscuit', 25.3],
-  dort: ['mochi-dort', 27.8, 0.5], reveil: ['mochi-reveil', 25.2], tourne: ['mochi-tourne', 25.9], coeur: ['mochi-coeur', 24.9], confettis: ['mochi-confettis', 29.6],
+  cle: ['panda-cle', 33], doute: ['mochi-doute', 27.2, 0.6], oreille: ['mochi-oreille', 26.7, 0.62], assis: ['mochi-assis', 24.9], offre: ['mochi-offre', 29.3, 0.47], biscuit: ['mochi-biscuit', 25.3],
+  baille: ['mochi-baille', 30.2, 0.42], dort: ['mochi-dort', 27.8, 0.5], sursaute: ['mochi-sursaute', 25.9, 0.47], etoile: ['mochi-etoile', 27.7, 0.58], ami: ['mochi-ami', 26.4, 0.52], calin: ['mochi-calin', 27.7, 0.55], rire: ['mochi-rire', 27.4, 0.5],
+  tourne: ['mochi-tourne', 25.9], coeur: ['mochi-coeur', 24.9], confettis: ['mochi-confettis', 29.6],
 } as const satisfies Record<string, readonly [image: string, largeur: number, /** où est son ventre, d'un bord à l'autre (la queue décale le dessin) */ milieu?: number]>
 export type PoseMochi = keyof typeof POSES
-/** sur l'herbe, à côté de la porte ; l'oreille contre elle ; assis sur les marches ; la patte sur la serrure ; près de moi ; à la porte, quand elle est ouverte */
-export type PlaceMochi = 'herbe' | 'porte' | 'marches' | 'serrure' | 'pres' | 'seuil'
+/** sur l'herbe, à côté de la porte ; l'oreille contre elle ; assis au pied des marches ; à côté de moi ; dans mes bras ; la
+ *  patte sur la serrure ; près de moi quand on est refusé ; à la porte, quand elle est ouverte */
+export type PlaceMochi = 'herbe' | 'porte' | 'marches' | 'avec' | 'contre' | 'serrure' | 'pres' | 'seuil'
+/** Où je me tiens devant la porte (porteNid.css), quand la poignée est à gauche. */
+const MOI = 54
 
-/** Mochi devant la porte : il va d'une place à l'autre en se dandinant, et change de pose en arrivant. */
-export function MochiDevant({ type, pose, place, mot, onCalin }: { type: HouseType; pose: PoseMochi; place: PlaceMochi; /** ce qu'il dit */ mot?: string; /** on l'a caressé */ onCalin?: () => void }) {
+/** Mochi devant la porte : il va d'une place à l'autre en se dandinant, et change de pose en arrivant. On le touche : il
+ *  réagit (lib/veilleMochi.ts) ; le doigt reste : un gros câlin ; plein de petites tapes : il rit. */
+export function MochiDevant({ type, pose, place, mot, bond, n = 0, onTouche }: {
+  type: HouseType; pose: PoseMochi; place: PlaceMochi; /** ce qu'il dit */ mot?: string | null
+  /** il bondit ou tourne sur lui-même ; `n` change à chaque fois */ bond?: 'saute' | 'tourne'; n?: number
+  onTouche?: (comment: 'tape' | 'reste' | 'rafale') => void
+}) {
   const [coucou, saluer] = useState(0)
+  const doigt = useRef({ t: 0, reste: false, tapes: [] as number[] })
+  useEffect(() => () => window.clearTimeout(doigt.current.t), [])
   const cote = coteDe(type), p = PORTES[type]
   const [image, l0, milieu = 0.56] = POSES[pose] as readonly [string, number, number?]
-  const l = l0 * (place === 'marches' ? 0.8 : place === 'seuil' ? 0.62 : 1)
+  const l = l0 * (place === 'seuil' ? 0.62 : place === 'marches' || place === 'porte' ? 0.92 : place === 'contre' ? 0.86 : 1)
   const porte = surLIle(p.x + p.l / 2, p.marche), poignee = surLIle(...p.poignee)
   // où il se tient quand la poignée est à gauche ; à droite, c'est la même chose en miroir
-  const ici = place === 'herbe' ? { x: pose === 'cle' ? 3 : 5, y: 5 }
+  const ici = place === 'herbe' ? { x: pose === 'cle' ? 8 : 7, y: 5 }
     : place === 'pres' ? { x: 24, y: 5 }
-    : place === 'marches' ? { x: porte.x - l * milieu, y: porte.y - 6 }
-    : place === 'porte' ? { x: porte.x - l * 0.93, y: porte.y - 15 }
+    : place === 'avec' ? { x: MOI + 5 - l, y: 5 }
+    : place === 'contre' ? { x: MOI + 15 - l, y: 4 }
+    : place === 'marches' ? { x: porte.x - l * milieu, y: porte.y - 12.5 }
+    : place === 'porte' ? { x: porte.x - l * 0.93, y: porte.y - 8 }
     : place === 'seuil' ? { x: porte.x - l - 6, y: porte.y - 3 }
     : { x: poignee.x - l * 1.17, y: poignee.y - 27.3 }
   const miroir = cote === 'droite'
-  const centre = miroir && place !== 'herbe' && place !== 'pres'
-  const x = !miroir ? ici.x : centre ? { marches: porte.x - l * (1 - milieu), porte: porte.x - l * 0.07, serrure: poignee.x + l * 0.17, seuil: porte.x + 6 }[place as 'marches' | 'porte' | 'serrure' | 'seuil'] : 100 - ici.x - l
+  const centre = miroir && ['marches', 'porte', 'serrure', 'seuil'].includes(place)
+  let x = !miroir ? ici.x : centre ? { marches: porte.x - l * (1 - milieu), porte: porte.x - l * 0.07, serrure: poignee.x + l * 0.17, seuil: porte.x + 6 }[place as 'marches' | 'porte' | 'serrure' | 'seuil'] : 100 - ici.x - l
+  // assis devant une porte au milieu, il se pousse un peu : il ne s'assoit pas sur mes pieds
+  if (place === 'marches') x = miroir ? Math.max(x, 100 - MOI - 3) : Math.min(x, MOI + 3 - l)
+  const ventre = x + l * (miroir ? 1 - milieu : milieu)
+  const fini = () => window.clearTimeout(doigt.current.t)
+  const touche = (el: HTMLElement) => {
+    const t = Date.now(), d = doigt.current
+    d.tapes = [...d.tapes.filter((x0) => t - x0 < 2200), t]
+    const rafale = d.tapes.length >= 5
+    if (rafale) d.tapes = []
+    tap()
+    jouer('geste-calin', 0.6)
+    coeurs(el, 7)
+    if (!onTouche) return saluer((k) => k + 1)
+    onTouche(rafale ? 'rafale' : 'tape')
+  }
   return <>
     {place === 'serrure' && <Cle type={type} />}
-    <button type="button" data-calme className="ile-mochi mochi-porte" data-miroir={miroir || undefined} aria-label="Faire un câlin à Mochi" data-pose={pose} style={{ left: `${x}%`, right: 'auto', bottom: `${ici.y}%`, width: `${l}%` }} onClick={(e) => {
-      tap()
-      jouer('geste-calin', 0.6)
-      coeurs(e.currentTarget, 7)
-      saluer((n) => n + 1)
-      onCalin?.()
-    }}>
-      <span key={place} className="mochi-pas"><img key={`${pose}-${coucou}`} className={coucou ? 'panda-saute' : undefined} src={`./art/accueil/${image}.webp`} alt="" draggable={false} /></span>
+    <button type="button" data-calme className="ile-mochi mochi-porte" data-miroir={miroir || undefined} aria-label={onTouche ? 'Mochi. Touche-le, ou garde le doigt pour un gros câlin' : 'Faire un câlin à Mochi'} data-pose={pose} style={{ left: `${x}%`, right: 'auto', bottom: `${ici.y}%`, width: `${l}%`, zIndex: place === 'contre' ? 3 : undefined }}
+      onPointerDown={onTouche ? (e) => {
+        const el = e.currentTarget
+        doigt.current.reste = false
+        fini()
+        doigt.current.t = window.setTimeout(() => { doigt.current.reste = true; success(); coeurs(el, 12); onTouche('reste') }, 460)
+      } : undefined}
+      onPointerUp={fini} onPointerLeave={fini} onPointerCancel={fini} onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => { if (doigt.current.reste) doigt.current.reste = false; else touche(e.currentTarget) }}>
+      <span key={place} className="mochi-pas"><img key={`${pose}-${coucou}-${n}`} className={bond ? `panda-${bond}` : coucou ? 'panda-saute' : undefined} src={`./art/accueil/${image}.webp`} alt="" draggable={false} /></span>
     </button>
-    {mot && <p key={mot} className="porte-mot" data-ou={place === 'marches' || place === 'porte' ? 'centre' : cote} aria-hidden="true" style={place === 'marches' ? { left: `${porte.x}%`, bottom: `${porte.y + 24}%` } : place === 'porte' ? { left: `${x + l * (miroir ? 0.54 : 0.46)}%`, bottom: `${ici.y + 36.5}%` } : undefined}>{mot}</p>}
+    {/* sous ses pieds, dans l'herbe : la maison reste entière (Elisa, 25 déc. : « sans masquer la maison ») */}
+    {mot && <p key={`${mot}-${n}`} className="porte-mot" aria-hidden="true" style={{ '--x': ventre / 100 } as React.CSSProperties}>{mot}</p>}
   </>
 }
 
@@ -212,9 +243,11 @@ export function MochiALaCle({ image = 'accueil/panda-cle' }: { image?: string })
 }
 
 /** Moi devant la maison : le même du début à la fin, et il vit un peu en attendant. `ordre` : un geste demandé. */
-export const Habitant = ({ avatar, graine = '', style, ordre, vit = true }: { avatar: string; /** (un très vieux personnage est tiré de l'identifiant du compte) */ graine?: string; style?: React.CSSProperties; ordre?: Ordre | null; vit?: boolean }) => (
-  <span className="ile-habitant" data-perso={avatar} style={style}><PersoVivant look={lookOf(avatar, graine)} className="block h-auto w-full" vit={vit} gestes={EN_ATTENDANT} debut={3200} ordre={ordre} /></span>
-)
+export const Habitant = ({ avatar, graine = '', style, ordre, vit = true, onTouche }: { avatar: string; /** (un très vieux personnage est tiré de l'identifiant du compte) */ graine?: string; style?: React.CSSProperties; ordre?: Ordre | null; vit?: boolean; onTouche?: () => void }) => {
+  const lui = <PersoVivant look={lookOf(avatar, graine)} className="block h-auto w-full" vit={vit} gestes={EN_ATTENDANT} debut={3200} ordre={ordre} />
+  if (!onTouche) return <span className="ile-habitant" data-perso={avatar} style={style}>{lui}</span>
+  return <button type="button" data-calme className="ile-habitant" data-perso={avatar} style={style} aria-label="Mon personnage" onClick={(e) => (tap(), coeurs(e.currentTarget, 4), onTouche())}>{lui}</button>
+}
 const EN_ATTENDANT: NomGeste[] = ['regarde', 'etire', 'coucou', 'reflechit']
 
 /** Le compagnon : il arrive en trottinant, tout content (Elisa, 12 déc. : « il faut qu'après il y ait une animation quand

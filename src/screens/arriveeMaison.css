@@ -7,6 +7,7 @@
 .am-mots > div { grid-area:1/1; opacity:0; visibility:hidden }
 .am-mots > [data-la] { opacity:1; visibility:visible }
 .am-mots em { font-style:normal; color:#ffdc94 }
+.am .pc[data-clair] .am-mots em { color:#6a3fce }
 /* chacun à sa place, sur l'arrondi de l'herbe */
 .am .ile-habitant { z-index:2 }
 .am-proche { position:absolute; padding:0; filter:drop-shadow(0 5px 4px #1c2b0a73) }
@@ -36,9 +37,9 @@
   .am .pc-minuit { transition:opacity 1.3s ease }
   .am .ile-habitant { transition:left .8s cubic-bezier(.4,.05,.3,1),bottom .8s cubic-bezier(.4,.05,.3,1),width .8s cubic-bezier(.4,.05,.3,1) }
   .am-proche { animation:am-sort 1.05s cubic-bezier(.3,.6,.3,1) both }
-  /* quatre petits bonds de la porte jusqu'à moi */
-  .am-animal { animation:am-sort 1.2s cubic-bezier(.3,.5,.4,1) both }
-  .am-saute { animation:am-bonds 1.2s linear both }
+  /* il accourt : de la porte, il me dépasse dans son élan, puis il revient vers moi */
+  .am-animal { animation:am-accourt 1.35s cubic-bezier(.35,.4,.4,1) both }
+  .am-saute { animation:am-bonds 1.05s linear both }
   .am .am-animal .ile-animal { animation:none }
   .am-coeurs img { animation:am-coeur 7s calc(1.2s + var(--i) * 1.35s) ease-in-out infinite }
   .am-nom { animation:porte-dit .34s .35s cubic-bezier(.2,1.3,.4,1) both; transform-origin:50% 120% }
@@ -51,6 +52,7 @@
 }
 @media (prefers-reduced-motion:reduce) { .am { transition:opacity .28s } .am[data-part] { opacity:0 } }
 @keyframes am-sort { 0% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.4) } 16% { opacity:1; transform:translate(var(--dx),var(--dy)) scale(.46) } 100% { opacity:1; transform:none } }
+@keyframes am-accourt { 0% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.4) } 10% { opacity:1; transform:translate(var(--dx),var(--dy)) scale(.46) } 66% { transform:translate(calc(var(--dx) * -.42),9%) scale(1.08) rotate(3deg) } 80% { transform:translate(calc(var(--dx) * -.3),5%) scale(1.05) rotate(-4deg) } 100% { opacity:1; transform:none } }
 @keyframes am-bonds { 0%,25%,50%,75%,100% { transform:scale(1.07,.92) } 12.5% { transform:translateY(-26%) scale(.96,1.05) } 37.5% { transform:translateY(-24%) scale(.96,1.05) } 62.5% { transform:translateY(-20%) scale(.97,1.04) } 87.5% { transform:translateY(-14%) scale(.98,1.02) } 100% { transform:none } }
 @keyframes am-coeur { 0% { opacity:0; transform:translateY(0) scale(.6) } 14% { opacity:.95 } 34% { transform:translate(9px,-70px) scale(1) } 52% { opacity:.7 } 68%,100% { opacity:0; transform:translate(-7px,-168px) scale(.86) } }
 @keyframes am-bouton { from { opacity:0; transform:translateY(18px) } }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadTs } from './loadTs.mjs'
 
-const { aLaMaison, attenteDepuis, motAnniversaire, ordreAccueil, placesAccueil, quiAccueille, quiAttend } = await loadTs('src/lib/arrivee.ts')
+const { aLaMaison, motAnniversaire, ordreAccueil, placesAccueil, quiAccueille, quiAttend } = await loadTs('src/lib/arrivee.ts')
 const net = (s) => s.replace(/\u00a0/g, ' ')
 
 test('Qui attend dans la maison : jamais « 1 personnes », jamais un trou', () => {
@@ -28,16 +28,9 @@ test('Mochi compte les jours jusqu’à l’anniversaire', () => {
   assert.match(le(29, 2, [2028, 1, 27]), /Plus que 2 jours/)
 })
 
-test('À qui la demande est partie, et depuis quand', () => {
-  assert.equal(net(aLaMaison('Famille des Tilleuls')), 'à la Famille des Tilleuls')
+test('À qui la demande est partie', () => {
+  assert.equal(net(aLaMaison('Famille des Tilleuls')), 'à la famille des Tilleuls')
   assert.equal(net(aLaMaison('Les Martin')), 'à « Les Martin »')
-  const la = new Date(2026, 11, 25, 19, 0), depuis = (...a) => net(attenteDepuis(new Date(...a).toISOString(), la))
-  assert.equal(depuis(2026, 11, 25, 18, 59, 40), 'En attente depuis un instant')
-  assert.equal(depuis(2026, 11, 25, 18, 57), 'En attente depuis 3 min')
-  assert.equal(depuis(2026, 11, 25, 9, 0), 'En attente depuis ce matin')
-  assert.equal(depuis(2026, 11, 25, 15, 0), 'En attente depuis cet après-midi')
-  assert.equal(depuis(2026, 11, 24, 23, 30), 'En attente depuis hier')
-  assert.equal(depuis(2026, 11, 22, 23, 30), 'En attente depuis 3 jours')
 })
 
 test('Ceux qui sortent m’accueillir : les grands d’abord, jamais moi, et la phrase ne déborde pas', () => {

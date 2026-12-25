@@ -12,19 +12,8 @@ export function quiAttend(personnes: number, de: string, compagnon: string | nul
   return `${qui.join(' et ')} ${n > 1 || compagnon ? 't’attendent' : 't’attend'}${NB}!`
 }
 
-/** « Ta demande a été envoyée à la Famille des Tilleuls », « à « Les Martin » » : `maison`, le nom déjà mis en forme. */
-export const aLaMaison = (maison: string) => (/^famille\s/i.test(maison) ? `à la ${maison}` : `à «${NB}${maison}${NB}»`)
-
-/** « En attente depuis 3 min », « depuis ce matin », « depuis hier » : jamais des heures qui s'empilent. */
-export function attenteDepuis(iso: string, maintenant = new Date()): string {
-  const min = Math.floor((maintenant.getTime() - Date.parse(iso)) / 60e3)
-  if (min < 1) return 'En attente depuis un instant'
-  if (min < 60) return `En attente depuis ${min}${NB}min`
-  const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const j = Math.round((minuit(maintenant) - minuit(new Date(iso))) / 86400e3)
-  const h = new Date(iso).getHours()
-  return j < 1 ? `En attente depuis ${h < 12 ? 'ce matin' : h < 18 ? 'cet après-midi' : 'ce soir'}` : j === 1 ? 'En attente depuis hier' : `En attente depuis ${j}${NB}jours`
-}
+/** « Ta demande a été envoyée à la famille des Tilleuls », « à « Les Martin » » : `maison`, le nom déjà mis en forme. */
+export const aLaMaison = (maison: string) => (/^famille\s/i.test(maison) ? `à la f${maison.slice(1)}` : `à «${NB}${maison}${NB}»`)
 
 /** À la porte qui s'ouvre (ses mots, Elisa, 25 déc.) : « Mamie Jo, Papa et Flocon sont là pour t'accueillir. », « Papa, Léa, Noé
  *  et 3 autres proches sont là pour t'accueillir. » */
@@ -45,7 +34,7 @@ export function ordreAccueil<M extends { id: string; user_id: string | null; joi
 
 /** Où chacun se tient devant la maison, en % de l'île : moi au milieu, puis un de chaque côté, sur l'arrondi de l'herbe. */
 export function placesAccueil(combien: number): { x: number; y: number }[] {
-  const pas = combien > 5 ? 13.6 : 15.5
+  const pas = combien > 6 ? 12.6 : combien > 5 ? 13.6 : 15.5
   return Array.from({ length: combien }, (_, i) => {
     const x = 50 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * pas
     return { x, y: 1 + 10.5 * ((x - 50) / 42) ** 2 }

@@ -26,7 +26,7 @@ export function noterNotifications(r: Reponse | 'plus-tard') {
 }
 
 export async function demanderNotifications(): Promise<Reponse> {
-  // la maison d'exemple ne pose aucun rappel : pas de question d'iOS pour rien
+  // la maison de démonstration ne pose aucun rappel : pas de question d'iOS pour rien
   if (enVisite()) return 'oui'
   let r: Reponse = 'indisponible'
   try {

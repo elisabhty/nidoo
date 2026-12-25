@@ -98,7 +98,7 @@ async function ficheNative(e: FamEvent): Promise<'ajoute' | 'annule' | null> {
  *  le navigateur (« safari »), sinon un fichier .ics (ordinateur). Hors appli, tout se fait tout de suite, dans le geste
  *  (sinon le navigateur bloquerait la fenêtre). */
 export function ajouterAuCalendrier(e: FamEvent): Promise<'ajoute' | 'annule' | 'safari' | 'fichier'> {
-  if (resteIci('Maison d’exemple : ton calendrier n’est pas touché')) return Promise.resolve('annule')
+  if (resteIci('Maison de démonstration : ton calendrier n’est pas touché')) return Promise.resolve('annule')
   if (pont) return ficheNative(e).then((r) => r ?? parLaPage(e))
   return Promise.resolve(parLaPage(e))
 }

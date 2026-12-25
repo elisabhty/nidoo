@@ -1,15 +1,19 @@
-// La maison d'exemple (Elisa, 25 déc. : « Continuer en attendant », « explorer Nidoo sans rester bloqué ») : la vraie appli,
-// avec une famille inventée, pendant qu'on attend devant la porte de la sienne. Rien ne sort d'ici (lib/visite.ts). À la place
-// de « Compte », l'onglet « Ma demande » ramène devant la porte ; si on m'ouvre pendant la visite, ma vraie maison prend la
-// place toute seule (App.tsx).
+// « Découvrir Nidoo » (Elisa, 25 déc. : « éviter que l'utilisateur quitte l'application pendant l'attente ») : la maison de
+// démonstration, la vraie appli avec une famille inventée. Une bannière le dit, toujours là. Rien ne sort d'ici (lib/visite.ts).
+// On peut y jouer, et y refaire son personnage : il nous suit devant la porte, puis dans la maison (lib/persoAttente.ts). À la
+// place de « Compte », l'onglet « Ma demande » ramène devant la porte ; si on m'ouvre pendant la visite, la bannière l'annonce,
+// la nuit tombe doucement, et ma vraie maison prend la place toute seule.
 import { CalendarDays, Gift, House, KeyRound, MessageCircleHeart } from 'lucide-react'
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import { PersonnageSheet } from '../components/monPersonnage'
 import { Incoming } from '../components/sheets'
 import { demanderPhoto } from '../lib/demandes'
-import { select, tap } from '../lib/haptic'
+import { animationsCalmes, coeurs } from '../lib/fete'
+import { select, success, tap } from '../lib/haptic'
+import { note } from '../lib/sons'
 import { StoreVisite, useHome } from '../lib/store'
-import type { HouseType } from '../lib/types'
-import { DIRE_EN_VISITE, direEnVisite } from '../lib/visite'
+import type { HouseType, Member } from '../lib/types'
+import { DIRE_EN_VISITE, direEnVisite, surAcceptation } from '../lib/visite'
 import FilFamilial from './FilFamilial'
 import Home from './Home'
 import Organize from './Organize'
@@ -25,13 +29,14 @@ const ONGLETS: { key: Onglet; label: string; icon: typeof House }[] = [
 ]
 const PLUS_TARD = 'Tu auras ça dans ta vraie maison'
 
-export default function Visite({ moi, maison, reponse, onRetour }: {
+export default function Visite({ moi, maison, reponse, onPerso, onRetour }: {
   moi: { displayName: string; avatar: string; color: string }
   /** la même que celle devant laquelle on attend */ maison: HouseType
   /** ma demande a reçu une réponse (elle n'est pas acceptée) : l'onglet le signale */ reponse: boolean
+  /** j'ai refait mon personnage ici */ onPerso: (m: Member) => void
   onRetour: () => void
 }) {
-  return <Filet onRetour={onRetour}><StoreVisite moi={moi} maison={maison}><Pieces reponse={reponse} onRetour={onRetour} /></StoreVisite></Filet>
+  return <Filet onRetour={onRetour}><StoreVisite moi={moi} maison={maison} onPerso={onPerso}><Pieces maison={maison} reponse={reponse} onRetour={onRetour} /></StoreVisite></Filet>
 }
 
 /** Un écran de la visite qui se casse ne bloque personne : on revient devant la porte. */
@@ -42,12 +47,13 @@ class Filet extends Component<{ onRetour: () => void; children: ReactNode }, { c
   render() { return this.state.casse ? null : this.props.children }
 }
 
-function Pieces({ reponse, onRetour }: { reponse: boolean; onRetour: () => void }) {
+function Pieces({ maison, reponse, onRetour }: { maison: HouseType; reponse: boolean; onRetour: () => void }) {
   const { state } = useHome()
   const [onglet, setOnglet] = useState<Onglet>('maison')
   const [vus, setVus] = useState<Onglet[]>(['maison'])
   const [publication, setPublication] = useState<string | null>(null)
   const [recus, setRecus] = useState(false)
+  const [perso, setPerso] = useState(false)
   const pieces = useRef<HTMLDivElement>(null)
   const aller = (o: Onglet) => {
     // le même onglet : on remonte en haut
@@ -56,7 +62,7 @@ function Pieces({ reponse, onRetour }: { reponse: boolean; onRetour: () => void 
     setVus((v) => (v.includes(o) ? v : [...v, o]))
     setOnglet(o)
   }
-  // « Maison d'exemple », toujours là ; un mot prend sa place un instant quand quelque chose ne peut pas partir d'ici
+  // la bannière, toujours là ; un mot prend la place de sa phrase un instant, quand quelque chose ne peut pas partir d'ici
   const [mot, setMot] = useState<string | null>(null)
   useEffect(() => {
     let t = 0
@@ -68,6 +74,20 @@ function Pieces({ reponse, onRetour }: { reponse: boolean; onRetour: () => void 
     window.addEventListener(DIRE_EN_VISITE, dire)
     return () => { window.removeEventListener(DIRE_EN_VISITE, dire); window.clearTimeout(t) }
   }, [])
+  // on m'ouvre : la bannière devient dorée, puis la nuit tombe sur la maison de démonstration, et la porte s'ouvre
+  const [ouvre, setOuvre] = useState<'non' | 'oui' | 'nuit'>('non')
+  const banniere = useRef<HTMLDivElement>(null)
+  useEffect(() => surAcceptation(async () => {
+    const calme = animationsCalmes()
+    success()
+    for (const [i, d] of [4, 7, 9].entries()) note(d, i * 0.12, 0.08)
+    setOuvre('oui')
+    coeurs(banniere.current, 10)
+    await new Promise((f) => window.setTimeout(f, calme ? 1200 : 1500))
+    if (calme) return
+    setOuvre('nuit')
+    await new Promise((f) => window.setTimeout(f, 720))
+  }), [])
   const ouvrirPublication = (id: string) => {
     if (state.moments.some((m) => m.id === id && m.hors_fil && m.challenge)) return aller('maison'), demanderPhoto({ k: 'defi', id })
     aller('fil')
@@ -75,17 +95,23 @@ function Pieces({ reponse, onRetour }: { reponse: boolean; onRetour: () => void 
   }
   const cache = (o: Onglet) => onglet !== o
   return (
-    <div className="visite relative h-full" data-visite="">
-      <div ref={pieces} data-sans-place="ici" className="nidoo-panes relative h-full">
+    <div className="visite" data-visite="" data-ouvre={ouvre === 'non' ? undefined : ouvre}>
+      <div ref={banniere} className="visite-banniere" role="status" data-bande={ouvre === 'non' ? '#f3ecff' : ouvre === 'oui' ? '#fff0c9' : '#231560'}>
+        <img src={`./art/maison-${maison}.webp`} alt="" draggable={false} />
+        <p key={ouvre === 'non' ? 'demo' : 'ouvre'} className="anim-fondu">
+          <b>{ouvre === 'non' ? 'Maison de démonstration' : 'Ta demande est acceptée ! 💜'}</b>
+          <span key={mot ?? ''} className={mot ? 'anim-fondu' : undefined}>{ouvre !== 'non' ? 'Mochi t’attend devant la porte.' : mot ?? 'Explore Nidoo en attendant de rejoindre tes proches.'}</span>
+        </p>
+      </div>
+      <div ref={pieces} data-sans-place="ici" className="nidoo-panes">
         <div data-tab="maison" hidden={cache('maison')} className="h-full">
           <Home active={!cache('maison')} ouvrirPublication={ouvrirPublication} onInstaller={() => direEnVisite(PLUS_TARD)}
-            go={(g) => (g === 'recus' ? setRecus(true) : g === 'famille' ? direEnVisite(PLUS_TARD) : aller(g))} />
+            go={(g) => (g === 'recus' ? setRecus(true) : g === 'famille' ? setPerso(true) : aller(g))} />
         </div>
         {vus.includes('fil') && <div data-tab="fil" hidden={cache('fil')} className="h-full"><FilFamilial raccourci={publication ? { id: publication, onClose: () => aller('maison'), onFil: () => setPublication(null) } : undefined} /></div>}
         {vus.includes('organiser') && <div data-tab="organiser" hidden={cache('organiser')} className="h-full"><Organize /></div>}
         {vus.includes('envies') && <div data-tab="envies" hidden={cache('envies')} className="h-full"><Wishlist /></div>}
       </div>
-      <p className="visite-mot" role="status"><span key={mot ?? ''} className="anim-fondu">{mot ?? 'Maison d’exemple'}</span></p>
       <div className="nav-voile" aria-hidden="true" />
       <nav className="ios-tabbar absolute inset-x-5 z-30 flex h-[66px] items-center rounded-full p-1.5" style={{ bottom: 'var(--nidoo-nav-bottom)' }} aria-label="Visite de Nidoo">
         <span aria-hidden="true" className="ios-tab-selection" style={{ width: `calc((100% - 12px) / ${ONGLETS.length + 1})`, transform: `translateX(${ONGLETS.findIndex((o) => o.key === onglet) * 100}%)` }} />
@@ -105,6 +131,8 @@ function Pieces({ reponse, onRetour }: { reponse: boolean; onRetour: () => void 
         </button>
       </nav>
       {recus && <Incoming onClose={() => setRecus(false)} />}
+      {perso && <PersonnageSheet onClose={() => setPerso(false)} onSaved={() => direEnVisite('Ton personnage entrera avec toi')} />}
+      <span className="visite-nuit" aria-hidden="true" />
     </div>
   )
 }

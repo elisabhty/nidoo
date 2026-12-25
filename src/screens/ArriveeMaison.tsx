@@ -19,6 +19,8 @@ import { PORTES } from '../lib/maisonPorte'
 import { marionnetteDe } from '../lib/marionnettes'
 import { jouer, note } from '../lib/sons'
 import type { HouseType, Member } from '../lib/types'
+import { dayPhase } from '../lib/util'
+import { vientDeLaVisite } from '../lib/visite'
 import './arriveeMaison.css'
 
 /** 0 : Mochi va à la porte ; 1 : il tourne la clé ; 2 : elle s'entrouvre ; 3 : elle s'ouvre, la maison s'allume ; 4 : tout le monde est là. */
@@ -49,6 +51,10 @@ export default function ArriveeMaison({ prenom, type, moi, proches, compagnon, p
   const [sortis, setSortis] = useState(calme ? total : 0)
   const [nomme, setNomme] = useState<number | null>(null)
   const [part, setPart] = useState(false)
+  // le vrai ciel, là où on est. La nuit tombe toujours un instant pendant que Mochi tourne la clé : c'est ce qui fait la
+  // lumière (Elisa, 25 déc. : « je conserverais absolument cette transition entre la nuit et la lumière »)
+  const [moment] = useState(() => dayPhase())
+  const [encoreJour] = useState(() => moment !== 'nuit' && !vientDeLaVisite())
   const parti = useRef(false)
   // Mochi lance ses confettis à l'ouverture, puis quand tout le monde est là ; entre les deux, il tient sa clé
   const [lance, setLance] = useState(false)
@@ -129,18 +135,21 @@ export default function ArriveeMaison({ prenom, type, moi, proches, compagnon, p
   const rangs = [...Array(total).keys()].map((i) => places[i + 1])
   const iAnimal = compagnon ? Math.min(1, total - 1) : -1
   const placeDe = (i: number) => rangs[i < iAnimal || iAnimal < 0 ? i : i + 1]
-  const larg = total > 5 ? 18.5 : 21
+  const larg = total > 5 ? 17.5 : 21
   const dehors = phase >= 3
-  const bulle = nomme === null ? null : nomme < gens.length ? { nom: gens[nomme].display_name, ...placeDe(nomme) } : compagnon ? { nom: compagnon.nom, ...rangs[iAnimal] } : null
+  // l'animal d'abord : il a couru
+  const court = compagnon ? 1 : 0
+  const eclairee = dehors || (phase === 0 && encoreJour)
+  const bulle = nomme === null ? null : nomme >= court ? gens[nomme - court] && { nom: gens[nomme - court].display_name, ...placeDe(nomme - court) } : compagnon && { nom: compagnon.nom, ...rangs[iAnimal] }
 
   return (
     <div ref={racine} className="am" data-phase={phase} data-part={part || undefined} onClick={passer} style={{ '--px': `${porte.x}%`, '--py': `${100 - porte.y - 8}%`, '--kx': `${poignee.x}%`, '--ky': `${100 - poignee.y}%` } as React.CSSProperties}>
-      <Parcours etape="entree" parDessus="direct" label={`La porte s’ouvre. Bienvenue chez toi, ${prenom}.`} pas={dehors ? 10 : 9} part={null} nuit={dehors ? 0 : 1}
-        pied={dehors ? { label: 'Entrer dans la maison', icone: <Heart aria-hidden="true" />, ok: !part, go: entrer } : null}>
+      <Parcours etape="entree" parDessus="direct" label={`La porte s’ouvre. Bienvenue chez toi, ${prenom}.`} pas={dehors ? 10 : 9} part={null} nuit={eclairee ? 0 : 1} moment={moment}
+        pied={dehors ? { label: 'Rejoindre ma famille', icone: <Heart aria-hidden="true" />, ok: !part, go: entrer } : null}>
         <div className="am-mots">
           <div data-la={!dehors || undefined} aria-hidden={dehors || undefined}>
             <h1 className="pc-titre">La porte s’ouvre{'\u00a0'}! 💜</h1>
-            <p className="pc-sous">Tes proches ont accepté ta demande.</p>
+            <p className="pc-sous">Tes proches t’ont fait une place.</p>
           </div>
           <div data-la={dehors || undefined} aria-hidden={!dehors || undefined} role="status">
             <h1 className="pc-titre">Bienvenue chez toi, <em>{prenom}</em>{'\u00a0'}!</h1>
@@ -148,14 +157,14 @@ export default function ArriveeMaison({ prenom, type, moi, proches, compagnon, p
           </div>
         </div>
         <div className="pc-scene">
-          <IleNid type={type} nuit={{ allumees: 'toutes', eclairee: dehors }} porte={dehors ? 'ouverte' : phase === 2 && 'entrouverte'} scintille={dehors}>
+          <IleNid type={type} nuit={{ allumees: 'toutes', eclairee }} porte={dehors ? 'ouverte' : phase === 2 && 'entrouverte'} scintille={dehors}>
             <MochiDevant type={type} pose={phase === 0 ? 'cle' : !dehors ? 'tourne' : lance ? 'confettis' : 'cle'} place={phase === 0 ? 'herbe' : dehors ? 'seuil' : 'serrure'} />
             <Habitant avatar={moi.avatar} graine={moi.user_id ?? moi.id} vit={phase === 4} ordre={phase === 4 && !calme ? { geste: 'coucou', n: 'moi', attente: 500 } : null}
               style={dehors ? { left: `${places[0].x - larg / 2}%`, bottom: `${places[0].y}%`, width: `${larg}%`, zIndex: 30 } : undefined} />
-            {gens.map((m, i) => i < sortis && (
-              <Sorti key={m.id} m={m} rang={i} place={placeDe(i)} larg={larg} porte={porte} calme={calme} onClick={(el) => { tap(); coeurs(el, 6); setNomme(i) }} />
+            {gens.map((m, i) => i + court < sortis && (
+              <Sorti key={m.id} m={m} rang={i} place={placeDe(i)} larg={larg} porte={porte} calme={calme} onClick={(el) => { tap(); coeurs(el, 6); setNomme(i + court) }} />
             ))}
-            {compagnon && sortis >= total && <Animal espece={compagnon.espece} nom={compagnon.nom} place={rangs[iAnimal]} larg={larg} porte={porte} />}
+            {compagnon && sortis > 0 && <Animal espece={compagnon.espece} nom={compagnon.nom} place={rangs[iAnimal]} larg={larg} porte={porte} />}
             {/* les petits cœurs montent doucement, de temps en temps */}
             {dehors && !calme && <span className="am-coeurs" aria-hidden="true">{[14, 34, 55, 73, 90].map((x, i) => <img key={x} src={`./art/accueil/coeur-or-${(i % 2) + 1}.webp`} alt="" draggable={false} style={{ left: `${x}%`, '--i': i } as React.CSSProperties} />)}</span>}
             {bulle && <span key={bulle.nom} className="am-nom" aria-hidden="true" style={{ left: `${Math.min(88, Math.max(12, bulle.x))}%`, bottom: `${bulle.y + larg * 1.55}%` }}>{bulle.nom}</span>}
@@ -193,7 +202,7 @@ function Sorti({ m, rang, place, larg, porte, calme, onClick }: { m: Member; ran
   )
 }
 
-/** L'animal vient vers moi en sautillant, puis il montre sa joie. */
+/** L'animal accourt : il file de la porte, me dépasse, revient vers moi et montre sa joie. */
 function Animal({ espece, nom, place, larg, porte }: { espece: string; nom: string; place: { x: number; y: number }; larg: number; porte: { x: number; y: number } }) {
   return (
     <span className="am-animal" style={{ left: `${place.x - larg * 0.52}%`, bottom: `${place.y}%`, width: `${larg * 1.04}%`, zIndex: 29, ...chemin(place, larg * 1.04, porte, 1) } as React.CSSProperties}>

@@ -4,7 +4,10 @@
 # dessin, dans une même unité, est écrite à la fin (à reporter dans ileNid.tsx).
 # La deuxième (« je varierais davantage les interventions de Mochi ») : il écoute à la porte, bâille, offre un biscuit, dort,
 # se réveille, lance des confettis.
+# La troisième (« donner encore plus de personnalité à Mochi ») : il doute de sa clé, colle son oreille à la porte, tend son
+# biscuit, sursaute, montre une étoile, se rapproche de moi, me serre dans ses bras, rit quand on le chatouille (4 × 2).
 # Usage : python3 scripts/mochi_porte.py planche.png [ecoute,baille,biscuit,dort,reveil,confettis]
+#         python3 scripts/mochi_porte.py planche.png doute,oreille,offre,sursaute,etoile,ami,calin,rire
 import sys, cv2, numpy as np
 im = cv2.imread(sys.argv[1], cv2.IMREAD_UNCHANGED).astype(np.float32); H, L = im.shape[:2]
 # de dos, il tenait la clé à l'envers : on la retire en suivant sa patte ; la vraie (cle-or.webp) est posée dessous par l'appli
@@ -16,12 +19,15 @@ if len(sys.argv) < 3: im[y0:y1, x0:x1, 3] *= cv2.resize(z, (x1 - x0, y1 - y0), i
 NOMS = sys.argv[2].split(',') if len(sys.argv) > 2 else ['montre', 'assis', 'reve', 'tourne', 'coeur', 'horloge']
 n, lab, st, _ = cv2.connectedComponentsWithStats((im[..., 3] > 24).astype(np.uint8))
 gros = [k for k in range(1, n) if st[k, 4] > 20000]
-assert len(gros) == 6, len(gros)
+assert len(gros) == len(NOMS), len(gros)
+C = len(NOMS) // 2
 for k in gros:
-    x, y, l, h, _ = st[k]; col, lig = min(2, int((x + l / 2) * 3 / L)), int((y + h / 2) * 2 / H); nom = NOMS[lig * 3 + col]
+    x, y, l, h, _ = st[k]; col, lig = min(C - 1, int((x + l / 2) * C / L)), int((y + h / 2) * 2 / H); nom = NOMS[lig * C + col]
     x, y, l, h = x - 3, y - 3, l + 6, h + 4
     a = cv2.dilate((lab == k).astype(np.uint8), np.ones((5, 5), np.uint8))[y:y + h, x:x + l]
     c = im[y:y + h, x:x + l].copy(); c[..., 3] *= a
+    # l'oreille contre la porte : la planche gardait un voile du mur, on l'enlève
+    if nom == 'oreille': c[..., 3] = np.clip((c[..., 3] - 70) * 255 / 185, 0, 255)
     # réduit en « alpha prémultiplié » : pas de liseré
     e = 0.5 if nom == 'horloge' else 0.86; t = (round(l * e), round(h * e)); al = c[..., 3:] / 255
     p = cv2.resize(np.dstack([c[..., :3] * al, al]), t, interpolation=cv2.INTER_AREA)

@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { balayerConfettis, coeurs } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
+import type { Ciel as Moment } from '../lib/soleil'
 import { DansLeParcours } from './ui'
 import '@fontsource-variable/fredoka'
 import '@fontsource-variable/nunito'
@@ -18,10 +19,18 @@ const ETOILES = Array.from({ length: 72 }, (_, i) => {
   return { x: a(12.9898) * 100, y: a(78.233) ** 1.25 * 100, t: [1.5, 2, 2, 2.5, 3][Math.floor(a(37.719) * 5)], o: 0.42 + a(93.989) * 0.58, vie: i % 3 === 0, or: i % 11 === 4, d: 2.6 + a(4.1414) * 3.2, r: a(26.651) * 4 }
 })
 
+/** Le haut du ciel, selon l'heure : la barre de l'iPhone prend sa couleur. */
+const HAUTS = { matin: '#ffe6d3', jour: '#c3defb', soir: '#fbc39c' }
 /** Le ciel du film « Découvrir mon nid ». `pas` : où on en est ; les étoiles glissent un peu à chaque étape. */
-export function Ciel({ pas = 0, nuit = 0 }: { pas?: number; /** la nuit noire par-dessus, de 0 à 1 */ nuit?: number }) {
+export function Ciel({ pas = 0, nuit = 0, moment = 'nuit', filante = 0 }: {
+  pas?: number; /** la nuit noire par-dessus, de 0 à 1 */ nuit?: number
+  /** le vrai moment du jour (l'attente devant la porte) : le ciel de l'accueil, matin, jour ou soir */ moment?: Moment
+  /** change : une étoile file (la nuit), à côté de la maison */ filante?: number
+}) {
+  const jour = moment !== 'nuit'
   return (
-    <div className="pc-ciel" data-bande={nuit > 0.5 ? '#231560' : '#793ae3'} aria-hidden="true" style={{ '--pas': pas } as React.CSSProperties}>
+    <div className="pc-ciel" data-bande={nuit > 0.5 ? '#231560' : jour ? HAUTS[moment] : '#793ae3'} data-jour={jour || undefined} aria-hidden="true" style={{ '--pas': pas } as React.CSSProperties}>
+      {jour && <span className="pc-jour" data-moment={moment}><i className="pc-soleil" /><i className="pc-nuage" /><i className="pc-nuage" /><i className="pc-nuage" /></span>}
       <span className="pc-minuit" style={{ opacity: nuit }} />
       {/* peu d'étoiles derrière les textes : une étoile au bout d'un mot se lit comme un point */}
       <div className="pc-voie"><div className="pc-etoiles">
@@ -31,7 +40,9 @@ export function Ciel({ pas = 0, nuit = 0 }: { pas?: number; /** la nuit noire pa
         ))}
       </div></div>
       {/* une étoile file quand on avance (une fois sur trois : elle reste une surprise) */}
-      <span key={pas} className="pc-filante" data-passe={(pas > 0 && pas % 3 === 1) || undefined} />
+      <span key={pas} className="pc-filante" data-passe={(!jour && pas > 0 && pas % 3 === 1) || undefined} />
+      {/* et de temps en temps, quand on attend dehors : jamais tout à fait au même endroit */}
+      {filante > 0 && (!jour || nuit > 0.5) && <span key={`f${filante}`} className="pc-filante pc-filante-ici" data-passe="" style={{ left: `${36 + ((filante * 37) % 54)}%`, top: `${27 + ((filante * 23) % 13)}%` }} />}
     </div>
   )
 }
@@ -83,6 +94,7 @@ type PropsParcours = {
   /** la maison, qui reste d'une page à l'autre (components/scene.tsx) */ scene?: ReactNode
   /** cette page-ci la montre (sinon elle s'efface avec la page qu'on quitte) */ enScene?: boolean
   /** la nuit noire, de 0 à 1 */ nuit?: number
+  /** le vrai moment du jour, et une étoile qui file (Ciel) */ moment?: Moment; filante?: number
   /** les feuilles ouvertes depuis la page */ feuilles?: ReactNode
   children: ReactNode
 }
@@ -116,22 +128,24 @@ function usePassage<T>(etape: string, vue: T, corps?: RefObject<HTMLDivElement>)
 }
 
 export function Parcours(voulu: PropsParcours) {
-  const { etape, pas, part, partTexte, corps, parDessus, label, feuilles, liste = false, fond, nuit = 0 } = voulu
+  const { etape, pas, part, partTexte, corps, parDessus, label, feuilles, liste = false, fond, nuit = 0, moment = 'nuit', filante } = voulu
+  // il fait jour : les textes passent au violet foncé, et le bouton au violet de l'appli (parcours.css)
+  const clair = moment !== 'nuit' && nuit <= 0.5
   const passage = usePassage(etape, voulu, corps)
   // ce qui se voit : la page qu'on quitte, le temps qu'elle s'efface, puis la nouvelle
   const { etape: page, sens = 'suite', retour, retourLabel = 'Retour', retourIcone, retourOff, pied, piedAvant, recit = false, scene, children } = passage.vue
   const cadre = parDessus ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } as const : {}
   return (
     <DansLeParcours.Provider value>
-    <div data-feuilles data-parcours data-etape={page} data-part={passage.part || undefined} data-sans-scene={!voulu.enScene || undefined} data-liste={liste || undefined} data-fond-clavier={nuit > 0.5 ? '#17104a' : '#2e1b7b'} className={`pc ${parDessus ? 'pc-par-dessus' : ''} ${parDessus === 'fondu' ? 'anim-fondu' : ''}`} {...cadre}>
-      <Ciel pas={pas} nuit={nuit} />
+    <div data-feuilles data-parcours data-etape={page} data-part={passage.part || undefined} data-sans-scene={!voulu.enScene || undefined} data-liste={liste || undefined} data-clair={clair || undefined} data-fond-clavier={nuit > 0.5 ? '#17104a' : clair ? '#f3ecfb' : '#2e1b7b'} className={`pc ${parDessus ? 'pc-par-dessus' : ''} ${parDessus === 'fondu' ? 'anim-fondu' : ''}`} {...cadre}>
+      <Ciel pas={pas} nuit={nuit} moment={moment} filante={filante} />
       {fond}
       <header className="pc-tete" data-sans-place="">
         {retour
           ? <button type="button" className="pc-rond" onClick={retour} disabled={retourOff} aria-label={retourLabel}>{retourIcone ?? <ChevronLeft aria-hidden="true" />}</button>
           : <span aria-hidden="true" />}
         {part === null || part === undefined
-          ? <img className="pc-logo" src="./art/accueil/nidoo.svg" alt="Nidoo" />
+          ? <img className="pc-logo" src={clair ? './enfant-logo.svg' : './art/accueil/nidoo.svg'} alt="Nidoo" />
           : <div className="pc-barre" role="progressbar" aria-label="Ton arrivée dans Nidoo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)} aria-valuetext={partTexte}>
               {/* la même barre d'une page à l'autre : elle avance ; seule sa lumière bat à chaque étape */}
               <i style={{ width: `${Math.max(2, part * 100)}%` }}><b key={etape} /></i>

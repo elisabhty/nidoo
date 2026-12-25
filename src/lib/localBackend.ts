@@ -379,7 +379,7 @@ function read(): Db {
 
 /** les billets de la démo (en mémoire, le temps de la visite) */
 const billetsDemo: Billet[] = []
-/** `visite` : la maison d'exemple de celui qui attend (lib/visite.ts), déjà peuplée, qui ne laisse rien sur le téléphone. */
+/** `visite` : la maison de démonstration de celui qui attend (lib/visite.ts), déjà peuplée, qui ne laisse rien sur le téléphone. */
 export function createLocalBackend(visite?: { nom: string; maison: Family['house_type']; moi: { displayName: string; avatar: string; color: string } }): Backend {
   let db: Db = visite ? { userId: uid(), families: {} } : read()
   const enregistrer = () => { if (!visite) localStorage.setItem(KEY, JSON.stringify(db)) }
