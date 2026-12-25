@@ -243,16 +243,18 @@ struct VueFamille: View {
     }
 
     private func grand(_ etat: Etat) -> some View {
-        // deux rangées de quatre ; plus de huit : sept têtes et « +N »
+        // jusqu'à cinq sur une rangée, au-delà deux rangées égales (à quatre par rangée, le cinquième restait seul dessous,
+        // 25 déc.) ; plus de huit : sept têtes et « +N »
         let (membres, reste) = visibles(etat, 8)
         let places = membres.count + (reste > 0 ? 1 : 0)
+        let parRang = places <= 5 ? max(1, places) : (places + 1) / 2
         return VStack(alignment: .leading, spacing: 9) {
             entete(etat)
-            ForEach(Array(stride(from: 0, to: places, by: 4)), id: \.self) { debut in
+            ForEach(Array(stride(from: 0, to: places, by: parRang)), id: \.self) { debut in
                 HStack(alignment: .top, spacing: 2) {
-                    ForEach(debut..<(debut + 4), id: \.self) { i in
+                    ForEach(debut..<(debut + parRang), id: \.self) { i in
                         if i < membres.count {
-                            personne(etat, membres[i], taille: 54)
+                            personne(etat, membres[i], taille: places <= 5 ? 56 : 54)
                         } else if i == membres.count && reste > 0 {
                             enPlus(reste, taille: 54)
                         } else {
