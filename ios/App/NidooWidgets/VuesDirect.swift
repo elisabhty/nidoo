@@ -353,7 +353,7 @@ struct BoutonsDirect: View {
                 .background(Capsule().fill(ile ? Color.white.opacity(0.18) : Color.white))
             } else {
                 Button(intent: RendreDirect(id: g.id, a: g.de, k: Geste.retour(s.k))) {
-                    Text(s.rate == true ? "Réessayer" : Geste.rendre(s.k)).font(rond(13.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                    Text(s.rate == true ? "Réessayer" : Geste.rendreCourt(s.k)).font(rond(13.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                         .padding(.horizontal, 8)
                         .frame(maxWidth: .infinity).frame(height: 36)
                         .background(Capsule().fill(t.bouton))

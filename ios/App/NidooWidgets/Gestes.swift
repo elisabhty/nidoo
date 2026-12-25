@@ -65,6 +65,9 @@ enum Geste {
         }
     }
 
+    /// Le même, dans l'île et sur l'écran verrouillé : la place d'un câlin (« Un cœur en ret… »).
+    static func rendreCourt(_ k: String) -> String { k == "mot" ? "Un cœur" : rendre(k) }
+
     static func retour(_ k: String) -> String { k == "courage" ? "bisou" : tous.contains(k) ? k : "coeur" }
 
     static func parti(_ k: String, rendu: Bool) -> String {
