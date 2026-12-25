@@ -443,7 +443,7 @@ struct Planche: View {
                 HStack {
                     TeteGarde(b: s.bebes[0], taille: 42)
                     Spacer()
-                    DepuisNuit(b: s.bebes[0], taille: 24)
+                    DepuisNuit(b: s.bebes[0], taille: 21)
                 }
             }
             IleGarde(s: s, fini: fini)
@@ -843,11 +843,25 @@ struct Planche: View {
             VueGardeVerrou(s: garde(releve: "Papa"), fini: true).modifier(Bandeau())
         case 79:
             // l'île dynamique : fermée, puis ouverte
-            ilot { TeteGarde(b: garde().bebes[0], taille: 23).frame(width: 25, height: 25) } droite: { DepuisNuit(b: garde().bebes[0], taille: 14) }
+            ilot { TeteGarde(b: garde().bebes[0], taille: 23).frame(width: 25, height: 25) } droite: { DepuisNuit(b: garde().bebes[0], taille: 12, large: 60) }
             ileGarde(garde())
             ileGarde(garde(note: true))
             ileGarde(garde("biberon", jumeaux: true))
             ileGarde(garde(), fini: true)
+        case 81:
+            // ce qu'iOS écrit pour un temps qui avance sans secondes (à choisir ; page d'essai)
+            if #available(iOS 18.0, *) {
+                ForEach([170.0, 25, 60, 725], id: \.self) { min in
+                    let d = Date().addingTimeInterval(-min * 60)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(TimeDataSource<Date>.currentDate, format: .timer(countingUpIn: d..<d.addingTimeInterval(86400), showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+                        Text(TimeDataSource<Date>.currentDate, format: .stopwatch(startingAt: d, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+                        Text(TimeDataSource<Date>.currentDate, format: .offset(to: d, allowedFields: [.hour, .minute], maxFieldCount: 2, sign: .never))
+                        Text(d, style: .relative)
+                    }
+                    .font(rond(20, .heavy)).frame(width: 340, alignment: .leading).padding(8).background(Color.white)
+                }
+            }
         case 80:
             // sur un iPhone SE, et le widget pas encore réglé
             HStack(spacing: 24) {

@@ -117,9 +117,9 @@ enum CouleurNuit {
     static let anneau = Color(hex: 0x40337A)
 }
 
-/// Le ciel de la nuit, tamisé, et quelques étoiles.
+/// Le ciel de la nuit, tamisé, et quelques étoiles, sur les bords seulement : sous un texte, elles passaient pour des points.
 struct CielNuit: View {
-    private static let etoiles: [(x: CGFloat, y: CGFloat, o: Double)] = [(0.62, 0.09, 0.55), (0.88, 0.2, 0.5), (0.76, 0.33, 0.3), (0.44, 0.05, 0.3)]
+    private static let etoiles: [(x: CGFloat, y: CGFloat, o: Double)] = [(0.31, 0.045, 0.35), (0.57, 0.035, 0.55), (0.82, 0.05, 0.4), (0.967, 0.33, 0.5), (0.03, 0.64, 0.3)]
 
     var body: some View {
         LinearGradient(colors: [Color(hex: 0x2A2154), Color(hex: 0x3A2D70), Color(hex: 0x5B478F)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -358,7 +358,7 @@ struct FriseNuit: View {
             UnevenRoundedRectangle(topLeadingRadius: premier ? r : petit, bottomLeadingRadius: premier ? r : petit, bottomTrailingRadius: premier ? petit : r, topTrailingRadius: premier ? petit : r, style: .continuous),
             mien ? CouleurNuit.mien : CouleurNuit.sien
         )
-        .opacity(actif ? 1 : 0.45)
+        .opacity(actif ? 1 : 0.6)
     }
 }
 
@@ -532,7 +532,7 @@ struct VueNuits: View {
             if let n, n.refus != true {
                 NoteNuit(n: n, heure: Nuits.heure(Date(timeIntervalSince1970: n.at), Nuits.calendrier(b)), haut: 46 * u)
             } else {
-                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: 46 * u)
+                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: (seul ? 66 : 46) * u)
             }
         }
         .padding(.horizontal, 15 * u)
@@ -701,11 +701,14 @@ struct VueNuits: View {
 
 // ───────── L'île dynamique et l'écran verrouillé ─────────
 
-/// « 2:50 » : iOS le fait avancer tout seul, sans secondes (rien qui clignote la nuit). Avant iOS 18, il ne sait compter
+/// « 2 h 50 min » : iOS le fait avancer tout seul, sans secondes (rien qui clignote la nuit). Avant iOS 18, il ne sait compter
 /// qu'avec les secondes : on dit l'heure de la dernière tétée à la place.
 struct DepuisNuit: View {
     let b: GardeNuit.Bebe
     var taille: CGFloat
+    /// (un texte qui compte prend toute la largeur qu'on lui laisse : on lui donne celle de ses mots)
+    var large: CGFloat? = nil
+    var cote: Alignment = .trailing
 
     static var compte: Bool { if #available(iOS 18.0, *) { return true } else { return false } }
 
@@ -727,12 +730,12 @@ struct DepuisNuit: View {
                 Image(systemName: "moon.fill")
             }
         }
-        .font(.system(size: taille, weight: .heavy, design: .rounded))
-        .monospacedDigit()
-        .multilineTextAlignment(.trailing)
+        .font(rond(taille, .heavy))
+        .multilineTextAlignment(cote == .leading ? .leading : .trailing)
         .lineLimit(1)
+        .minimumScaleFactor(0.7)
         .foregroundStyle(CouleurNuit.ambre)
-        .frame(width: taille * 2.9, alignment: .trailing)
+        .frame(width: large ?? taille * 5.6, alignment: cote)
     }
 }
 
@@ -752,9 +755,11 @@ struct RangGarde: View {
         let l = GenreNuit.principal(b.repas, suivant: b.suivant, dernier: b.genre)
         HStack(spacing: 10) {
             TeteGarde(b: b, taille: 38)
-            Text(b.n).font(rond(15, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(b.n).font(rond(12.5, .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                DepuisNuit(b: b, taille: 16.5, cote: .leading)
+            }
             Spacer(minLength: 0)
-            DepuisNuit(b: b, taille: 17)
             if let note, note.bebe == b.id {
                 Button(intent: AnnulerNuit(id: note.id)) {
                     HStack(spacing: 5) {
@@ -857,7 +862,7 @@ struct GardeEnDirect: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if !c.isStale, c.state.bebes.count == 1, let b = c.state.bebes.first {
-                        DepuisNuit(b: b, taille: 24).frame(height: 42).padding(.trailing, 4)
+                        DepuisNuit(b: b, taille: 21).frame(height: 42).padding(.trailing, 4)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -869,7 +874,7 @@ struct GardeEnDirect: Widget {
                 if c.isStale {
                     Image(systemName: "moon.zzz.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(CouleurNuit.ambre)
                 } else if let b = Self.presse(c.state) {
-                    DepuisNuit(b: b, taille: 14)
+                    DepuisNuit(b: b, taille: 12, large: 60)
                 }
             } minimal: {
                 if let b = c.state.bebes.first { TeteGarde(b: b, taille: 21).frame(width: 23, height: 23) }
