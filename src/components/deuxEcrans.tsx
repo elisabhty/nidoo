@@ -10,6 +10,7 @@ import { useDictee } from '../lib/dictee'
 import { colle, congeDe, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
+import { VoirComment } from './demo'
 import { Motif, MotifDit } from './deuxDocument'
 import { copy } from '../lib/share'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
@@ -232,6 +233,7 @@ export function Echanger({ r, g, vert, onPlanning, onFini }: { r: Regard; g: Gar
       <div ref={sienne || onPlanning ? undefined : haut} className="ciel-suite px-5 pb-3.5">
         <h2 className="font-rond text-[23px] font-extrabold leading-tight">{sienne ? <>Quelle autre date te conviendrait&nbsp;?</> : <>Quelle nuit {colle('souhaites-tu')} demander&nbsp;?</>}</h2>
         <p className="mt-2 text-[16px] leading-snug text-brume">{sienne ? `Sélectionne une nuit en ${donne === !!r.invite ? 'vert' : 'violet'} dans le calendrier. ${p} passerait cette nuit ${donne ? `chez ${a}` : 'chez toi'} à la place du ${direDate(sienne.rend ?? sienne.prend)}.` : `Touche une nuit prévue chez ${a} : ${p} la passerait chez toi.`}</p>
+        {!sienne && <VoirComment nom={r.invite ? 'changer-b' : 'changer-a'} vert={vert} des={1} className="mt-3" />}
       </div>
       <Mois r={r} g={g} sansConges onJour={toucher} peut={(j) => nuitDemandable(g, pourQui, j, r.auj) || rendable(j)} marques={{ ...(prend ? { [prend]: donne ? 'rend' as const : 'veut' as const } : {}), ...(rend ? { [rend]: 'rend' as const } : {}) }} />
       <div ref={suite}>

@@ -8,6 +8,7 @@ import './enfant.css'
 import { Bandeau, Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, Repondre, Traces, VoirHistorique, useMinute, useVacances } from '../components/deuxEcrans'
 import { Copies, Document, sourceDe } from '../components/deuxDocument'
+import { AideDeux } from '../components/deuxAide'
 import { Histoire } from '../components/deuxHistoire'
 import { codeAcces } from '../lib/codeAcces'
 import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type CopieDeux, type Deux, type Piece, type VuePage } from '../lib/deuxMaisons'
@@ -105,7 +106,7 @@ function Lien({ jeton }: { jeton: string }) {
 /** « Ce soir, Noé dort chez Maman » */
 const ceSoir = (t: string) => (t.endsWith(' ce soir') ? `Ce soir, ${t.slice(0, -8)}` : t)
 // ───── Tous les jours ─────
-type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'copies' | 'agenda' | 'histoire'
+type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'copies' | 'agenda' | 'histoire' | 'aide'
 /** Un document écrit par la base, pour un planning en cours ou pour ma copie d'un planning supprimé. */
 const documentDe = (jeton: string) => async (enfant: string, du: string | null, au: string | null): Promise<Piece | null> => { const v = await appelerPage(jeton, cleAppareil, 'document', { enfant, du, au }); return ((v.etat === 'oui' || v.etat === 'fini') && v.document) || null }
 function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { enfants: Deux[]; copies?: CopieDeux[]; jeton: string; lu: Date | null; horsLigne: boolean; recevoir: (v: VuePage) => void; relire: () => Promise<void> }) {
@@ -169,13 +170,14 @@ function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { e
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               {!!copies?.length && <Entree vert icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setVue('copies')} />}
-              <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('histoire')} />
+              <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('aide')} />
             </Carte>
             {g && <section className="pe-maison"><div><Img n="autre-maison" size={118} /><span className="-ml-4"><Tete m={x.fiche} size={52} ring /></span></div><h2>Une maison Nidoo pour {nomsDe(enfants.map((e) => e.fiche))} chez toi</h2><p>Tes photos, tes repas, vos jeux en famille. Cette maison reste privée, {a} n’y a pas accès.</p><button type="button" className="presse" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>{IPHONE ? 'Ouvrir dans l’application Nidoo' : 'Créer ma maison Nidoo'}</button>{IPHONE && <a href={`./index.html#enfant=${jeton}`}>Je n’ai pas encore l’application</a>}</section>}
           </>
         )}
       </main>
-      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Historique des demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} key={vue === 'document' ? 'document' : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : setVue(null))}>
+      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Historique des demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda', aide: 'Comment ça fonctionne', histoire: 'La présentation' }[vue]} plein={vue === 'histoire'} key={vue === 'document' || vue === 'histoire' ? vue : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : vue === 'histoire' ? setVueBrut('aide') : setVue(null))}>
+        {vue === 'aide' && <AideDeux vert onHistoire={() => setVueBrut('histoire')} />}
         {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onPlanning={() => setVueBrut('regler')} onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}

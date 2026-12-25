@@ -9,7 +9,7 @@ export type WidgetNidoo = {
   nom: string
   /** une ligne, dans la liste */
   court: string
-  /** ce qu'iOS en dit, quand on le choisit */
+  /** ce que sa démonstration ne montre pas */
   long: string
   /** l'image de sa tuile (public/art) */
   art: string
@@ -20,18 +20,18 @@ export type WidgetNidoo = {
 
 export const CATALOGUE: readonly WidgetNidoo[] = [
   // (Bisou express et Attentions sont partis le 20 déc., à la demande d'Elisa)
-  { kind: 'NidooMaison', nom: 'Notre maison', court: 'La maison et l’humeur de chacun', long: 'La maison de la famille et tout le monde devant, avec son humeur. Touche un proche : « je pense à toi ».', art: 'maison-maison', tailles: ['petit', 'moyen'] },
-  { kind: 'NidooFamille', nom: 'Ma famille', court: 'Tout le monde et son humeur', long: 'Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ». En grand, ce qu’il reste à faire et à acheter. Sur l’écran verrouillé, les humeurs de la famille d’un coup d’œil.', art: 'humeur-heureux', tailles: ['moyen', 'grand'], verrouille: true },
-  { kind: 'NidooPhoto', nom: 'Notre photo', court: 'Le souvenir du jour', long: 'Un souvenir par jour parmi les photos partagées sur le widget. Touche le cœur pour réagir.', art: 'picto-photo', tailles: ['petit', 'grand'] },
-  { kind: 'NidooHumeur', nom: 'Mon humeur', court: 'Dis comment tu te sens', long: 'Dis à ta famille comment tu te sens, d’un toucher. En petit, deux flèches montrent toutes les humeurs. Sur l’écran verrouillé, ton humeur du jour.', art: 'humeur-serein', tailles: ['petit', 'moyen'], verrouille: true },
+  { kind: 'NidooMaison', nom: 'Notre maison', court: 'La maison et l’humeur de chacun', long: 'Toute la famille devant la maison, avec l’humeur de chacun.', art: 'maison-maison', tailles: ['petit', 'moyen'] },
+  { kind: 'NidooFamille', nom: 'Ma famille', court: 'Tout le monde et son humeur', long: 'L’humeur du jour de chacun. En grand, aussi ce qu’il reste à faire et à acheter. Sur l’écran verrouillé, les humeurs d’un coup d’œil.', art: 'humeur-heureux', tailles: ['moyen', 'grand'], verrouille: true },
+  { kind: 'NidooPhoto', nom: 'Notre photo', court: 'Le souvenir du jour', long: 'Un souvenir par jour, parmi les photos partagées sur le widget.', art: 'picto-photo', tailles: ['petit', 'grand'] },
+  { kind: 'NidooHumeur', nom: 'Mon humeur', court: 'Dis comment tu te sens', long: 'Sur l’écran verrouillé, ton humeur du jour.', art: 'humeur-serein', tailles: ['petit', 'moyen'], verrouille: true },
   // (Où sont mes proches ? est parti le 25 déc., avec la page)
-  { kind: 'NidooUrgences', nom: 'Urgences', court: 'Appeler ou prévenir, d’un toucher', long: 'Appeler : choisis qui appeler, tes proches ou les secours. Prévenir : un message à ton contact principal, avec ta position.', art: 'picto-cloche', tailles: ['petit', 'moyen'], verrouille: true },
-  { kind: 'NidooDates', nom: 'Prochaines dates', court: 'Le compte à rebours', long: 'Le compte à rebours avant l’anniversaire, le repas, les vacances… Le jour venu, « Rejoindre » ouvre la visio et « Y aller », l’itinéraire.', art: 'picto-agenda', tailles: ['petit', 'moyen'], verrouille: true },
-  { kind: 'NidooAFaire', nom: 'À faire', court: 'Les tâches ou les courses à cocher', long: 'Les tâches ou les courses de la maison, à cocher sans ouvrir l’appli. Quand il y en a trop : « Voir les autres dans NIDOO ».', art: 'picto-missions', tailles: ['moyen'] },
+  { kind: 'NidooUrgences', nom: 'Urgences', court: 'Appeler ou prévenir, d’un toucher', long: 'En moyen, « Prévenir » prépare un message à ton contact principal, avec ta position.', art: 'picto-cloche', tailles: ['petit', 'moyen'], verrouille: true },
+  { kind: 'NidooDates', nom: 'Prochaines dates', court: 'Le compte à rebours', long: 'Avant, il compte les jours : anniversaire, repas, vacances… « Y aller » ouvre l’itinéraire.', art: 'picto-agenda', tailles: ['petit', 'moyen'], verrouille: true },
+  { kind: 'NidooAFaire', nom: 'À faire', court: 'Les tâches ou les courses à cocher', long: 'Les tâches ou les courses de la maison. Quand il y en a trop : « Voir les autres dans NIDOO ».', art: 'picto-missions', tailles: ['moyen'] },
   // (Elisa, 20 déc. : « un widget aussi courses / semaine des menus »)
-  { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'] },
-  { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment : vote d’un toucher. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
-  { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'Une friandise pour le compagnon de la famille. En moyen, il prend toute la place.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
+  { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours. En grand, les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'] },
+  { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
+  { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'En moyen, il prend toute la place.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
 ]
 
 export const NOM_TAILLE: Record<Taille, string> = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' }

@@ -49,10 +49,15 @@ test('« Repas de la semaine » : son image dans le widget, et le chemin qui ouv
   assert.deepEqual(demandeDuChemin('repas'), { seg: 'repas' })
   assert.deepEqual(demandeDuChemin('repas/2026-12-21'), { seg: 'repas', jour: '2026-12-21' })
 })
-test('chaque taille a son aperçu : dessiné avec la vraie maison, ou pris sur un iPhone', () => {
+test('chaque taille a sa démonstration : le vrai widget, pris sur un iPhone', async () => {
   const s = readFileSync(new URL('../src/components/catalogueWidgets.tsx', import.meta.url), 'utf8')
-  const vrai = Object.fromEntries([...s.match(/EN_VRAI[^{]*\{([^}]*)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]))
-  for (const w of CATALOGUE) for (const t of w.tailles) if (vrai[w.kind] !== t) assert.ok(existsSync(new URL(`../public/art/widgets/${w.kind}-${t}.webp`, import.meta.url)), `${w.kind} ${t}`)
+  const { demoDuWidget, DEMOS, planDe } = await loadTs('src/lib/demos.ts')
+  for (const w of CATALOGUE) for (const t of w.tailles) {
+    const nom = demoDuWidget(w.kind, t)
+    assert.ok(nom, `${w.kind} ${t}`)
+    assert.equal(DEMOS[nom].format, t === 'petit' ? 'widget-petit' : 'widget')
+    for (const id of DEMOS[nom].etapes[0].plans) assert.ok(existsSync(new URL(`../public/${planDe(nom, id).img}`, import.meta.url)), `${nom} ${id}`)
+  }
   // une seule fenêtre : la fiche et la marche à suivre sont des étapes de la même feuille
   assert.equal([...s.matchAll(/<Sheet\b/g)].length, 1)
 })

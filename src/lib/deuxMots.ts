@@ -19,8 +19,8 @@ export function Sujet(l: Fiche[]): string {
   const s = sujet(l[0])
   return s[0].toUpperCase() + s.slice(1)
 }
-/** « Noé partage-t-il », « Zoé t'appelle-t-elle » ; pour un bébé, sans inversion. */
-export const inverse = (f: Fiche, verbe: string) => { const p = pronom(f); return p ? colle(`${verbe}-t-${p}`) : verbe }
+/** « Noé partage-t-il », « Zoé t'appelle-t-elle », « Noé pourrait-il » (pas de t de plus après un t) ; pour un bébé, sans inversion. */
+export const inverse = (f: Fiche, verbe: string) => { const p = pronom(f); return p ? colle(`${verbe}-${/[td]$/.test(verbe) ? '' : 't-'}${p}`) : verbe }
 /** Un mot à traits d'union qui ne se coupe pas en fin de ligne (« aimerais-tu »). */
 export const colle = (s: string) => s.replace(/-/g, '\u2060-\u2060')
 const lie = (s: string) => s.replace(/ /g, '\u00a0')
