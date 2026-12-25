@@ -1,0 +1,21 @@
+1798172400.23 ── poser gestes
+1798172407.88 touche modifier (39.0, 19.0, 66.0, 28.0) 9 « Modifier »
+1798172416.21 touche ajouter (39.0, 72.0, 250.0, 42.0) 9 « Ajouter un widget »
+1798172431.62 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 « Nidoo »
+1798172442.89 photo 01-gestes-fiche
+1798172447.85 photo 02-gestes-page-1
+1798172449.71 touche poser (24.0, 766.0, 354.0, 50.0) 9 «  Ajouter le widget »
+1798172456.64 touche ok (297.0, 19.0, 66.0, 28.0) 9 « OK »
+1798172474.44 photo 03-gestes-pose
+1798172474.44 FILM rendre 20
+1798172478.29 touche rendre (224.33333333333337, 167.33333587646487, 136.99999999999994, 32.99999999999997) 9 « Rendre le câlin »
+1798172480.57 photo 04-rendu-1
+1798172481.65 photo 05-rendu-2
+1798172482.72 photo 06-rendu-3
+1798172483.85 photo 07-rendu-4
+1798172484.96 photo 08-rendu-5
+1798172486.08 photo 09-rendu-6
+1798172496.26 photo 10-rendu-apres
+1798172516.69 photo 11-plus-tard-0
+1798172537.04 photo 12-plus-tard-1
+1798172557.41 photo 13-plus-tard-2
