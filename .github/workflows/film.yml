@@ -2,15 +2,18 @@ name: Film des gestes
 on:
   push:
     branches: ['film-*']
-concurrency: { group: film, cancel-in-progress: true }
+concurrency: { group: film-${{ github.ref }}, cancel-in-progress: true }
+permissions: { contents: read }
 jobs:
   film:
+    name: Version ${{ matrix.v }}
     runs-on: macos-26
     timeout-minutes: 45
-    permissions: { contents: write }
+    strategy: { fail-fast: false, matrix: { v: [A, B, C] } }
+    env: { VARIANTE: "${{ matrix.v }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
+      - run: brew install xcodegen ffmpeg
       - run: python3 ci/film/patch.py && cd ci/film && xcodegen generate
       - name: L'iPhone, en français
         run: |
@@ -21,7 +24,6 @@ jobs:
           c = [x for k, x in t if x['name'].endswith(' Pro')] or [x for k, x in t]
           print(c[0]['udid'])")
           echo "UDID=$UDID" >> $GITHUB_ENV
-          xcrun simctl list devices available | grep iPhone | head -12
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array fr-FR
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string fr_FR
@@ -30,23 +32,21 @@ jobs:
       - name: Construire
         run: |
           cd ci/film && set -o pipefail
-          xcodebuild build-for-testing -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/film.log" | grep -E "error|BUILD|\*\*" || true
-          ls "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/"
+          xcodebuild build-for-testing -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/film.log" | grep -E "error|BUILD|\*\*"
       - name: Tourner
         run: |
           cd ci/film; mkdir -p ~/film
-          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app" || true
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app"
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
-          for t in ${TESTS:-testAccueil testVerrou testRaccourci}; do
-            xcodebuild test-without-building -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/$t 2>&1 | tee ~/film/$t.log | grep -E "NOTE|error|failed|passed" || true
-          done
-          ls -la ~/film
-      - name: Déposer
-        if: always()
-        run: |
-          mkdir -p ~/film && cd ~/film
-          cp "$RUNNER_TEMP/film.log" . || true; mkdir -p ~/lourd; mv ./*.mov ~/lourd/ 2>/dev/null || true
-          for f in *.log; do tail -c 200000 "$f" > "x$f" && mv "x$f" "$f"; done
-          git init -q -b tmp-film; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A; git commit -q -m "Film ($GITHUB_SHA)"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tmp-film
+          python3 -c "import time; print(time.time())" > ~/film/debut.txt
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force ~/film/film.mov & R=$!
+          xcodebuild test-without-building -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/testClignote 2>&1 | tee ~/film/test.log | grep -E "NOTE|error|failed|passed" || true
+          kill -INT $R; wait $R || true
+          cd ~/film; ffmpeg -loglevel error -y -i film.mov -vf "scale=402:-2" -vsync vfr -crf 20 petit.mp4; ls -la; rm -f film.mov; tail -c 200000 test.log > t && mv t test.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-${{ matrix.v }}
+          path: |
+            ~/film
+            ${{ runner.temp }}/film.log

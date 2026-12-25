@@ -85,6 +85,32 @@ final class Gestes: XCTestCase {
         for i in 0..<5 { attendre(0.8); photo("coeur-\(i)", arbre: false) }
     }
 
+    /// Le widget posé, on ouvre l'appli et on la quitte : il ne doit rien se passer à l'écran.
+    func testClignote() {
+        rodage()
+        point(0.5, 0.62).press(forDuration: 1.8); attendre(2.5)
+        toucher(["Modifier", "Edit"], "modifier"); attendre(3)
+        let cc = sb.buttons["Continuer"].firstMatch; if cc.exists { cc.tap(); attendre(2) }
+        toucher(["Ajouter un widget", "Add Widget"], "ajouter"); attendre(9)
+        let c = sb.searchFields.firstMatch
+        if c.waitForExistence(timeout: 3) { c.tap(); attendre(2); let k = sb.buttons["Continuer"].firstMatch; if k.exists { k.tap(); attendre(1.5) }; c.typeText("Nidoo") }
+        attendre(5)
+        toucher(["Nidoo"], "nidoo", types: [.cell, .staticText, .button, .other]); attendre(8)
+        toucher(["Ajouter le widget", "Add Widget"], "poser", types: [.button, .staticText]); attendre(4)
+        toucher(["OK", "Terminé", "Done"], "ok", types: [.button]); attendre(8)
+        photo("pose", arbre: false)
+        for (i, fois) in [1, 1, 3].enumerated() {
+            let a = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo.film")
+            a.launchArguments = ["-fois", String(fois)]
+            a.launch(); attendre(3)
+            note("quitte \(i) fois=\(fois)")
+            XCUIDevice.shared.press(.home)
+            attendre(12)
+            note("fin \(i)")
+        }
+        photo("apres", arbre: false)
+    }
+
     /// Comme `toucher`, dans une autre appli.
     @discardableResult func dans(_ a: XCUIApplication, _ noms: [String], _ quoi: String, attente: Double = 5, contient: Bool = true) -> Bool {
         let fin = Date().addingTimeInterval(attente)

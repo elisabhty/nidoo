@@ -33,3 +33,50 @@ s=s[:i]+'''    static func envoyer(_ fonction: String, _ corps: [String: Any], r
 
 '''+s[j:]
 open(p,'w').write(s)
+
+# ───── Le clignotement (Elisa, 25 déc.) : un seul widget, « Photos et dessins » en grand, avec des images lues dans des fichiers
+# comme sur un vrai iPhone ; V : la version à comparer.
+V=os.environ.get('VARIANTE','A')
+p=S+'/NidooWidgetsBundle.swift'; s=open(p).read()
+i=s.index('struct LotNidoo'); j=s.index('struct Tendresse')
+s=s[:i]+'struct LotNidoo: WidgetBundle {\n    var body: some Widget { PhotoWidgetFamille() }\n}\n\n'+s[j:]
+s=s.replace('.supportedFamilies([.systemSmall, .systemLarge])\n        .contentMarginsDisabled()','.supportedFamilies([.systemLarge])\n        .contentMarginsDisabled()')
+open(p,'w').write(s)
+p=S+'/Theme.swift'; s=open(p).read()
+a='if m.a.hasPrefix("exemple:") { return Image(String(m.a.dropFirst(8))) }'; assert a in s
+s=s.replace(a,'if m.a.hasPrefix("exemple:"), let u = UIImage(named: String(m.a.dropFirst(8))), let d = u.pngData(), let v = UIImage(data: d) { return Image(uiImage: v) }'); open(p,'w').write(s)
+p=S+'/Photos.swift'; s=open(p).read()
+i=s.index('    static func pour(_ etat: Etat?'); j=s.index('    /// Les fichiers qui manquent',i)
+s=s[:i]+'''    static func pour(_ etat: Etat?, rang: Int, grand: Bool) async -> [String: UIImage] {
+        var images: [String: UIImage] = [:]
+        for p in Pile.photos(etat ?? .exemple).prefix(3) {
+            if let u = UIImage(named: "photo-" + p.id), let d = u.jpegData(compressionQuality: 0.84) { images[p.id] = reduire(d, 780) }
+        }
+        return images
+    }
+
+'''+s[j:]
+open(p,'w').write(s)
+if V in 'BC':
+    p=S+'/Theme.swift'; s=open(p).read()
+    s+='''
+/// Une image déjà là ne se refait pas en fondu quand le widget se redessine.
+extension View { func calme() -> some View { transaction { $0.animation = nil } } }
+'''
+    open(p,'w').write(s)
+if V=='B':
+    p=S+'/VuesPhotos.swift'; s=open(p).read()
+    a='            .bandeau(e)\n            .fondPlein(f) { fond(etat) }'; assert a in s
+    s=s.replace(a,'            .calme()\n            .bandeau(e)\n            .fondPlein(f) { fond(etat).calme() }'); open(p,'w').write(s)
+if V=='C':
+    p=S+'/VuesPhotos.swift'; s=open(p).read()
+    a='''                .frame(width: l, height: h)
+                .clipped()'''; assert a in s
+    s=s.replace(a,a+'\n                .contentTransition(.identity).calme()')
+    open(p,'w').write(s)
+    p=S+'/Theme.swift'; s=open(p).read()
+    a='image.resizable().couleurs().scaledToFill()'; assert a in s
+    s=s.replace(a,a+'.contentTransition(.identity).calme()')
+    a='Image(nom).resizable().couleurs().scaledToFit()'; assert a in s
+    s=s.replace(a,a+'.contentTransition(.identity).calme()')
+    open(p,'w').write(s)
