@@ -378,7 +378,9 @@ function Regarde() {
 }
 
 export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
-  const { api, open, toast, reload, connecter, circles, requests } = useStore()
+  const { api, open, toast, reload, connecter, circles, requests, state } = useStore()
+  // une autre maison : j'arrive avec mon prénom et mon personnage, pas avec un inconnu tiré au hasard (25 déc.)
+  const [dejaMoi] = useState(() => (onCancel ? state?.me ?? circles[0]?.me ?? null : null))
   // arrivé par un lien d'invitation : le code et qui invite (« ?de=Marie », maquette de l'invitation, 9 déc.)
   const [recue] = useState(invitationEnAttente)
   // l'appli s'est fermée en route : on reprend où on en était
@@ -414,9 +416,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // l'invitation envoyée : la maison dans l'enveloppe, puis l'envol
   const [envoi, setEnvoi] = useState<'dedans' | 'partie' | 'posee'>('dedans')
   const [nameError, setNameError] = useState('')
-  const [name, setName] = useState(repris?.name ?? '')
-  const [avatar, setAvatar] = useState(() => repris?.avatar || encodeLook(randomLook()))
-  const [color, setColor] = useState(repris?.color ?? 'lavande')
+  const [name, setName] = useState(repris?.name ?? dejaMoi?.display_name ?? '')
+  const [avatar, setAvatar] = useState(() => repris?.avatar || dejaMoi?.avatar || encodeLook(randomLook()))
+  const [color, setColor] = useState(repris?.color ?? dejaMoi?.color ?? 'lavande')
   // l'anniversaire (jour et mois), demandé à l'arrivée (Elisa, 29 nov. : « obligatoire dans l'onboarding ») : il part
   // tout seul dans l'agenda de la maison, avec ceux de toute la famille
   const [ne, setNe] = useState<Naissance>(repris?.ne ?? { jour: 0, mois: 0, annee: 0 })

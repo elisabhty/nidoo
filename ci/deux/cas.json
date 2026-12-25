@@ -8159,6 +8159,446 @@
    }
   },
   {
+   "nom": "férié, 2026-11-11, -1",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aabbbbbbbaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-11-11",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "férié, 2026-11-11, -8",
+   "maintenant": "2026-11-03T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aabbbbbbbaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2026-11-04",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "férié, 2027-01-01, -1",
+   "maintenant": "2026-12-31T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-01",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "férié, 2027-01-01, -8",
+   "maintenant": "2026-12-24T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-25",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "férié, 2027-03-29, -1",
+   "maintenant": "2027-03-28T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-03-29",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "férié, 2027-03-29, -8",
+   "maintenant": "2027-03-21T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-22",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "férié, 2027-05-06, -1",
+   "maintenant": "2027-05-05T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaabbbbbbbaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-05-06",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "férié, 2027-05-06, -8",
+   "maintenant": "2027-04-28T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaabbbbbbbaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-29",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "férié, 2027-05-17, -1",
+   "maintenant": "2027-05-16T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-05-17",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "férié, 2027-05-17, -8",
+   "maintenant": "2027-05-09T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
    "nom": "jamais avant longtemps",
    "maintenant": "2027-01-18T17:00:00.000Z",
    "enfant": {

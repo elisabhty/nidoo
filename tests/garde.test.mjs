@@ -203,3 +203,14 @@ test('la démo : seuls les deux parents décident ; un proche de la maison ne vo
     assert.equal(demoListe('fb', () => noe, 'papa')[0].decide, true); assert.equal(demoListe('fb', () => noe, 'julie')[0].decide, false)
   } finally { delete globalThis.localStorage }
 })
+
+test('un jour férié, l’école est fermée : le relais n’y est pas (25 déc.)', async () => {
+  const G = await loadTs('src/lib/garde.ts')
+  for (const j of ['2026-12-25', '2027-01-01', '2027-03-29', '2027-05-01', '2027-05-06', '2027-05-08', '2027-05-17', '2027-07-14', '2026-11-11', '2028-04-17', '2028-05-25', '2028-06-05', '2024-04-01']) assert.ok(G.ferie(j), j)
+  for (const j of ['2027-03-28', '2027-03-30', '2027-05-07', '2027-05-16', '2027-01-02', '2026-12-24', '2028-04-16']) assert.ok(!G.ferie(j), j)
+  // relais le lundi : à l'école, sauf le lundi de Pâques et le lundi de Pentecôte, même sans connaître les vacances
+  const r = { modele: 'semaine', cycle: G.cycleDe('semaine', { jour: 0 }), ref: '2027-01-04', heure: '16:30', lieu: 'ecole', vacances: 'rythme', premiere: 'a', annee: 2026 }
+  const l = G.passages({ rythme: r, vacances: [], echanges: [] }, '2027-03-15', '2027-05-24')
+  assert.deepEqual(l.filter((p) => p.lieu !== 'ecole').map((p) => p.jour), ['2027-03-29', '2027-05-17'])
+  assert.ok(l.every((p) => p.heure === '16:30'))
+})

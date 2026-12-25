@@ -180,7 +180,7 @@ function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { e
         {vue === 'aide' && <AideDeux vert onHistoire={() => setVueBrut('histoire')} />}
         {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onPlanning={() => setVueBrut('regler')} onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
-        {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}
+        {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande n’attend plus de réponse.</p>)}
         {vue === 'regler' && <Regler r={r} zoneConnue={(enAttente(x, 'rythme')?.contenu.zone as 'A' | undefined) ?? null} vert onFini={() => { setVue(null); setDit(`Proposition envoyée à ${a}`) }} />}
         {vue === 'traces' && <Traces r={r} vert onDocument={() => setVueBrut('document')} />}
         {vue === 'document' && <Document s={sourceDe(r)} vert />}

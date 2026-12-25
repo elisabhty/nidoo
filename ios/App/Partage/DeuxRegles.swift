@@ -129,6 +129,18 @@ enum Deux {
         return d.m >= 9 ? d.a : d.a - 1
     }
 
+    /// Un jour férié, partout en France : l'école est fermée (src/lib/garde.ts, ferie).
+    static func ferie(_ n: Int) -> Bool {
+        let d = date(n)
+        if [101, 501, 508, 714, 815, 1101, 1111, 1225].contains(d.m * 100 + d.j) { return true }
+        let a = d.a % 19, b = d.a / 100, c = d.a % 100
+        let h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30
+        let l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7
+        let m = h + l - 7 * ((a + 11 * h + 22 * l) / 451) + 114
+        guard let paques = num(String(format: "%04d-%02d-%02d", d.a, m / 31, m % 31 + 1)) else { return false }
+        return [1, 39, 50].contains(n - paques)
+    }
+
     /// Le jour d'un instant, là où est ce téléphone.
     static func jour(_ d: Date, _ cal: Calendar) -> Int {
         let c = cal.dateComponents([.year, .month, .day], from: d)
@@ -197,7 +209,7 @@ enum Deux {
         /// Chez qui il dort, la nuit qui commence ce jour-là.
         func nuit(_ j: Int) -> Character { echange(j) ?? vacance(j) ?? cycle[Deux.reste(j - ref, 14)] }
 
-        func classe(_ j: Int) -> Bool { Deux.jourSemaine(j) < 5 && !vacances.contains { j >= $0.debut && j < $0.fin } }
+        func classe(_ j: Int) -> Bool { Deux.jourSemaine(j) < 5 && !Deux.ferie(j) && !vacances.contains { j >= $0.debut && j < $0.fin } }
 
         func passage(_ j: Int) -> Passage? {
             let de = nuit(j - 1), vers = nuit(j)

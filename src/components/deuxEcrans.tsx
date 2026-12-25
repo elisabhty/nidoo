@@ -481,7 +481,8 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
   const exemple = `${p} passe une semaine chez chacun de nous. On se relaie le vendredi à 18 h, à la sortie de l’école.`
   const semaines = useRef<HTMLDivElement>(null)
   const dictee = useDictee(lire, () => champ.current)
-  const auCalendrier = v.vacances === 'moitie' && !v.zone
+  // la zone : pour partager les vacances, et pour savoir quand l'école est fermée si c'est là qu'on se retrouve (25 déc.)
+  const zoneUtile = v.vacances === 'moitie' || v.lieu === 'ecole', auCalendrier = zoneUtile && !v.zone
   // l'aperçu : cette semaine, puis la suivante (le cycle peut avoir commencé bien avant)
   const lundi = lundiDe(r.auj), decale = (((ecart(v.ref, lundi) % 14) + 14) % 14)
   const premier = passages(g, r.auj, plus(r.auj, 75)).find((x) => x.jour > r.auj), pj = premier && direCeJour(g, premier.jour, vu(r), r.x.fiche)
@@ -541,8 +542,9 @@ export function Regler({ r, zoneConnue, vert, onFini }: { r: Regard; zoneConnue?
         </Q>
         <Q titre="Les vacances scolaires">
           <Choix vert={vert} label="Les vacances" v={v.vacances} options={[{ k: 'moitie', t: 'La moitié des vacances chacun' }, { k: 'rythme', t: 'Comme d’habitude' }]} onChange={(k) => changer({ ...v, vacances: k })} />
-          {v.vacances === 'moitie' && <><Sous>La zone scolaire {elideDe(p)}</Sous><Choix vert={vert} label="La zone" v={(v.zone as Zone) ?? null} options={(['A', 'B', 'C'] as const).map((z) => ({ k: z, t: `Zone ${z}` }))} onChange={(k) => changer({ ...v, zone: k })} />
-            {v.zone && <p className="mt-2 text-[14px] leading-snug text-brume">{VILLES_DES_ZONES[v.zone as Zone]}</p>}
+          {zoneUtile && <><Sous>La zone scolaire {elideDe(p)}</Sous><Choix vert={vert} label="La zone" v={(v.zone as Zone) ?? null} options={(['A', 'B', 'C'] as const).map((z) => ({ k: z, t: `Zone ${z}` }))} onChange={(k) => changer({ ...v, zone: k })} />
+            {v.zone && <p className="mt-2 text-[14px] leading-snug text-brume">{VILLES_DES_ZONES[v.zone as Zone]}</p>}{v.vacances === 'rythme' && <p className="mt-2 text-[14px] leading-snug text-brume">Pour que Nidoo sache quand l’école est fermée.</p>}</>}
+          {v.vacances === 'moitie' && <>
             <Sous>Qui commence les vacances cette année&nbsp;?</Sous><Choix vert={vert} label="Qui commence les vacances" v={v.premiere} options={[{ k: moi, t: 'Chez toi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => changer({ ...v, premiere: k })} />
             <p className="mt-2.5 text-[14.5px] leading-snug text-brume" aria-live="polite">{mv && prochaines ? <><b className="text-encre">{prochaines.nom} :</b> {direMoities(r, mv)} </> : ''}L’année prochaine, vous inversez.</p></>}
         </Q>

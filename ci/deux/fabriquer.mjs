@@ -54,6 +54,11 @@ export async function fabriquer() {
     ajouter(`une nuit, ${j}`, RY(), H(j), { echanges: [{ pour: 'a', prend: '2027-01-20', rend: null }] })
     ajouter(`deux nuits, ${j}`, RY(), H(j), { echanges: [{ pour: 'a', prend: '2027-01-20', rend: '2027-01-27' }, { pour: 'b', prend: '2027-01-27', rend: null }] })
   }
+  // les jours fériés : pas d'école, même sans connaître les vacances
+  for (const j of ['2026-11-11', '2027-01-01', '2027-03-29', '2027-05-06', '2027-05-17']) {
+    const jour = G.jourSemaine(j), r = RY({ cycle: G.cycleDe('semaine', { jour }), ou: undefined, vacances: 'rythme' })
+    for (const n of [-1, -8]) ajouter(`férié, ${j}, ${n}`, r, H(G.plus(j, n), '09:00'), { vacances: [] })
+  }
   ajouter('jamais avant longtemps', RY({ modele: 'perso', cycle: 'aaaaaaaaaaaaab', vacances: 'rythme' }), H('2027-01-18'))
   if (ici === undefined) delete process.env.TZ; else process.env.TZ = ici
   const noms = [['Noé'], ['Noé', 'Lou'], ['Noé', 'Lou', 'Léa']].map((l) => ({ l, dit: D.nomsDe(l.map((prenom) => ({ prenom }))) }))

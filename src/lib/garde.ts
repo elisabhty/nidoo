@@ -126,7 +126,17 @@ const echangeDuJour = (g: Garde, j: string): Cote | null => {
   return null
 }
 export const nuit = (g: Garde, j: string): Cote => echangeDuJour(g, j) ?? vacancesDuJour(g, j)?.moitie ?? duCycle(g.rythme, j)
-export const classe = (g: Garde, j: string) => jourSemaine(j) < 5 && !g.vacances.some((v) => j >= v.debut && j < v.fin)
+/** Un jour férié, partout en France : l'école est fermée, on ne s'y retrouve pas (25 déc. : « à l'école » un 1er janvier, et un
+ *  lundi de Pâques). Les fêtes qui bougent se comptent à partir de Pâques. */
+export function ferie(j: string): boolean {
+  if (['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(j.slice(5))) return true
+  const an = +j.slice(0, 4), e = Math.floor
+  const a = an % 19, b = e(an / 100), c = an % 100, h = (19 * a + b - e(b / 4) - e((b - e((b + 8) / 25) + 1) / 3) + 15) % 30
+  const l = (32 + 2 * (b % 4) + 2 * e(c / 4) - h - (c % 4)) % 7, m = h + l - 7 * e((a + 11 * h + 22 * l) / 451) + 114
+  const paques = `${an}-${String(e(m / 31)).padStart(2, '0')}-${String((m % 31) + 1).padStart(2, '0')}`
+  return [1, 39, 50].includes(ecart(paques, j))
+}
+export const classe = (g: Garde, j: string) => jourSemaine(j) < 5 && !ferie(j) && !g.vacances.some((v) => j >= v.debut && j < v.fin)
 
 /** Les passages, du jour `du` au jour `au` compris. */
 export function passages(g: Garde, du: string, au: string): Passage[] {
