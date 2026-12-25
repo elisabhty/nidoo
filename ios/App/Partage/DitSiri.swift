@@ -29,6 +29,18 @@ enum Dit {
         return coupe.components(separatedBy: "\u{1}").compactMap(article).filter { vus.insert($0.lowercased()).inserted }
     }
 
+    /// « ajoute un casque à mes courses dans Nidoo » : Siri donne « casque à mes courses », sans le verbe et sans dire quelle
+    /// liste (essayé sur iOS 26.2 le 25 déc.). Le cerveau ne lit « à mes courses », « à ma wishlist », « au menu » comme un
+    /// endroit que si on lui demande d'ajouter : on lui rend le verbe. (« Aller aux courses » reste une chose à faire.)
+    static func demande(_ dit: String) -> String {
+        let t = dit.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
+        let endroit = #"\s(?:(?:à|a|dans|sur)\s+(?:la|le|les|ma|mon|mes|notre|nos)\s+|(?:à|dans)\s+l['’]|aux?\s+)(?:liste(?:\s.+)?|courses|achats|wish ?list|envies|cadeaux|agenda|calendrier|menu|tâches|restos?|sorties)$"#
+        let aFaire = #"^(?:aller|passer|partir|retourner|emmener|amener|accompagner|penser|faire|sortir|aider|préparer)\s"#
+        let o: String.CompareOptions = [.regularExpression, .caseInsensitive]
+        guard t.range(of: endroit, options: o) != nil, t.range(of: aFaire, options: o) == nil else { return dit }
+        return "ajoute \(t)"
+    }
+
     /// Un seul article : la quantité passe derrière le nom, comme dans l'appli (« Pommes · 2 kg »).
     static func article(_ dit: String) -> String? {
         var t = dit.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))

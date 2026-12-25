@@ -13,6 +13,10 @@ import { gestesRendus, suivreJetonDirect } from './gesteDirect'
 import type { AdventDoor, AppFlag, Answer, Apercu, Backend, Billet, DemandePassee, PersonneBloquee, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
+import type { FicheAllergies } from './allergies'
+import type { FicheHabitudes } from './habitudes'
+import type { LigneJournal } from './journalPartage'
+import type { ClesPartage, Partage } from './partages'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
@@ -139,6 +143,7 @@ export function createSupabaseBackend(): Backend {
   const personnagesEnvoyes = new Map<string, NonNullable<MyRequest['moi']>>()
   /** « notifier » peut envoyer (supabase/functions/notifier, sorte « etat ») : un oui se retient, un non se redemande */
   let envoiPret = false
+  const envoiPossible = async () => (envoiPret ||= !!((await sb.functions.invoke('notifier', { body: { sorte: 'etat' } }).catch(() => null))?.data as { pret?: boolean } | null)?.pret)
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nidoo.auth' },
   })
@@ -720,6 +725,46 @@ export function createSupabaseBackend(): Backend {
       ch.subscribe()
       return () => void sb.removeChannel(ch)
     },
+    async allergies(fid) {
+      const { data, error } = await sb.rpc('lire_allergies', { p_family: fid })
+      // la base n'a pas encore cette table : personne n'a pu y noter d'allergie
+      if (error?.code === 'PGRST202') return []
+      if (error) throw new Error(error.message)
+      return (data as FicheAllergies[] | null) ?? []
+    },
+    async garderAllergies(membre, s) {
+      check(await sb.rpc('garder_allergies', { p_membre: membre, p_statut: s.statut, p_liste: s.liste, p_consigne: s.consigne, p_prevenir: s.prevenir, p_visibilite: s.acces.visibilite, p_visible_par: s.acces.visible_par }))
+    },
+    async effacerAllergies(membre) {
+      check(await sb.rpc('effacer_allergies', { p_membre: membre }))
+    },
+    async habitudes(fid) {
+      const { data, error } = await sb.rpc('lire_habitudes', { p_family: fid })
+      if (error?.code === 'PGRST202') return []
+      if (error) throw new Error(error.message)
+      return (data as FicheHabitudes[] | null) ?? []
+    },
+    async garderHabitudes(membre, liste, acces) {
+      check(await sb.rpc('garder_habitudes', { p_membre: membre, p_liste: liste, p_visibilite: acces.visibilite, p_visible_par: acces.visible_par }))
+    },
+    async partages(fid) {
+      return (check(await sb.rpc('mes_partages', { p_family: fid })) as Partage[] | null) ?? []
+    },
+    async partagerFiche(id, membre, s) {
+      return check(await sb.rpc('partager_fiche', { p_id: id, p_membre: membre, p_x: s })) as ClesPartage
+    },
+    async retirerPartage(id) {
+      check(await sb.rpc('retirer_partage', { p_id: id }))
+    },
+    async suspendrePartage(id, oui) {
+      check(await sb.rpc('suspendre_partage', { p_id: id, p_oui: oui }))
+    },
+    async historiquePartage(id) {
+      return (check(await sb.rpc('historique_partage', { p_id: id })) as LigneJournal[] | null) ?? []
+    },
+    async partagesVus(membre, correction) {
+      check(await sb.rpc('partages_vus', { p_membre: membre, p_correction: correction ?? null }))
+    },
     async menus(fid, du, au) {
       const { data, error } = await sb.from('menus').select('*').eq('family_id', fid).gte('jour', du).lte('jour', au).order('jour').order('ordre')
       if (error) throw new Error(error.message)
@@ -838,8 +883,15 @@ export function createSupabaseBackend(): Backend {
       const { data, error } = await sb.rpc('previent_acceptation')
       if (error || typeof data !== 'boolean') return null
       // sans la clé d'Apple dans Supabase, rien ne partirait : l'écran ne promet pas de prévenir
-      if (!envoiPret) envoiPret = !!((await sb.functions.invoke('notifier', { body: { sorte: 'etat' } }).catch(() => null))?.data as { pret?: boolean } | null)?.pret
-      return envoiPret ? { inscrit: data } : null
+      return (await envoiPossible()) ? { inscrit: data } : null
+    },
+    async rappelerDemande(id) {
+      if (!(await envoiPossible())) return null
+      const { data, error } = await sb.rpc('rappeler_demande', { p_request: id })
+      // la base ne connaît pas encore les rappels
+      if (error?.code === 'PGRST202') return null
+      const dit = check({ data, error }) as string
+      return dit === 'envoye' ? 'envoye' : dit === 'trop_tot' ? 'trop-tot' : null
     },
     async answerRequest(id, accept) {
       check(await sb.rpc('answer_request', { p_request: id, p_accept: accept }))

@@ -42,8 +42,10 @@ export const REACTIONS: Reaction[] = [
 export const CHATOUILLE: Reaction = { pose: 'rire', mot: 'Stop, stop… hihi\u00a0!', moi: 'rire' }
 /** Le doigt qui reste : il vient me serrer dans ses bras. */
 export const GROS_CALIN: Reaction = { pose: 'calin', place: 'contre', mot: 'Gros câlin\u00a0!', moi: 'calin', son: 'calin' }
-/** « Envoyer un petit rappel » : il est parti. */
+/** « Envoyer un petit rappel » : il est parti ; ou le dernier est encore tout frais (un toutes les trois heures). */
 export const RAPPEL: Reaction = { pose: 'confettis', mot: 'C’est parti\u00a0!', bond: 'saute' }
+export const RAPPEL_RECENT: Reaction = { pose: 'coeur', mot: 'Ils ont déjà ton rappel.' }
+export const ENTRE_RAPPELS = 3 * 3600e3
 
 /** Celles qu'on tire au sort ; dormir et sursauter suivent le bâillement. */
 const AU_SORT: NomScene[] = ['cle', 'ecoute', 'assis', 'biscuit', 'baille', 'etoile', 'pres', 'calin']

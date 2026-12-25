@@ -2054,7 +2054,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       {alerteMaison && (
         <p role="note" className={`mt-3 flex items-start gap-2 rounded-[14px] px-3 py-2.5 text-note font-bold leading-snug ${alerteMaison.grave ? 'bg-[#FDECEA] text-[#B03A2E]' : 'bg-[#FFF4DC] text-[#8A5A08]'}`}>
           <TriangleAlert size={16} strokeWidth={2.6} className="mt-px shrink-0" aria-hidden="true" />
-          <span>{alerteMaison.grave ? `Attention, ${alerteMaison.texte.toLowerCase()}. ` : `${alerteMaison.texte}. `}<span className="font-medium">D’après les préférences de la maison.</span></span>
+          <span>{alerteMaison.texte}. <span className="font-medium">{alerteMaison.grave ? 'Vérifie aussi les étiquettes, les marques varient.' : 'D’après les préférences de la maison.'}</span></span>
         </p>
       )}
       {prep && <CarteReperes recette={recette} prep={prep} pourBebe={pourBebe} />}

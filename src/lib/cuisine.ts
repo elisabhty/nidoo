@@ -8,12 +8,15 @@
 // garantie : les marques varient, on vérifie toujours les étiquettes (l'écran des allergies le dit).
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { cle } from './courses'
+import { listeDeNoms } from './cours'
 import { preparationDe } from './etapes'
 import type { Recette } from './recettes'
 import { contient, convient, GLUTEN, LAITIER, PAS_LAITIER, PAS_PORC, PORC, re, SANS_GLUTEN_SUR, type Regime } from './regimes'
 import type { Backend } from './types'
+import { avecPersonnes, sansPersonnes, type CleAllergie, type FicheAllergies, type SaisieAllergies } from './allergies'
+import { elideDe } from './elision'
 
-export type Allergene = 'lait' | 'oeufs' | 'gluten' | 'arachides' | 'coque' | 'soja' | 'sesame' | 'crustaces' | 'poisson' | 'mollusques' | 'moutarde' | 'celeri'
+export type Allergene = 'lait' | 'oeufs' | 'gluten' | 'arachides' | 'coque' | 'soja' | 'sesame' | 'crustaces' | 'poisson' | 'mollusques' | 'moutarde' | 'celeri' | 'lupin' | 'sulfites'
 export type Appareil = 'four' | 'mixeur' | 'friteuse'
 export type Style = 'equilibre' | 'rapide' | 'budget' | 'enfants'
 export type PrefsCuisine = {
@@ -25,7 +28,12 @@ export type PrefsCuisine = {
   /** les tout-petits (1 à 3 ans) : une toute petite part, et en plus pas de fruits à coque entiers */
   petits: number
   regimes: Regime[]
-  allergies: Allergene[]
+  /** celles de la maison, et celles de chacun (lib/allergies.ts) : ce que les repas écartent */
+  allergies: CleAllergie[]
+  /** celles notées pour toute la maison, sans dire qui (seules enregistrées ici) */
+  maison?: CleAllergie[]
+  /** qui est concerné par chaque allergie (prénoms) */
+  qui?: Record<string, string[]>
   /** une clé de `EVITER`, ou « libre:Betterave » (un ingrédient écrit à la main) */
   eviter: string[]
   appareils: Appareil[]
@@ -47,7 +55,7 @@ export const REGIMES_MAISON: { key: Regime; label: string }[] = [
   { key: 'lowcarb', label: 'Moins de glucides' },
 ]
 
-// ───────── Les allergènes (les principaux de la liste européenne) ─────────
+// ───────── Les allergènes (les 14 de la liste européenne, règlement 1169/2011) ─────────
 
 const PAS_COQUE = re('noix de coco|noix de coco rapee|noix de saint jacque|noix de muscade|pate de noix de palme|noix de veau|lait de coco|huile de coco')
 const POISSONS = 'poisson|poisson fume|saumon|saumon fume|thon|thon frai|cabillaud|colin|lieu|merlu|merlan|sardine|maquereau|truite|anchoi|surimi|haddock|eglefin|dorade|daurade|bar|sole|tilapia|tarama|hareng|morue|rouget|lotte|raie|nuoc mam|sauce poisson|sauce worcestershire'
@@ -66,6 +74,9 @@ export const ALLERGENES: { key: Allergene; label: string; mots: RegExp; sauf?: R
   { key: 'mollusques', label: 'Mollusques', mots: re(MOLLUSQUES) },
   { key: 'moutarde', label: 'Moutarde', mots: re('moutarde|mayonnaise|vinaigrette|sauce barbecue|curry|colombo') },
   { key: 'celeri', label: 'Céleri', mots: re('celeri|celeri rave|bouillon|bouillon de legume|bouillon de boeuf|bouillon de volaille|fond de veau') },
+  { key: 'lupin', label: 'Lupin', mots: re('lupin|farine de lupin|graine de lupin') },
+  // là où il y en a presque toujours (le vin, le cidre, le vinaigre, les fruits secs, les crevettes)
+  { key: 'sulfites', label: 'Sulfites', mots: re('sulfite|vin|vin blanc|vin rouge|porto|madere|marsala|champagne|cidre|biere|vinaigre|vinaigrette|cornichon|moutarde|abricot sec|raisin sec|figue seche|pruneau|cranberry|fruit confit|crevette|gamba|langoustine|choucroute') },
 ]
 
 // ───────── Les aliments qu'on préfère éviter ─────────
@@ -132,6 +143,18 @@ function manque(r: Recette, a: Appareil[]): Appareil[] {
 // ───────── Une recette convient-elle à la maison ? ─────────
 
 const noms = (r: Recette) => r.ingredients.map((i) => cle(i.nom))
+const contientMot = (n: string[], k: string) => {
+  const mot = cle(k.slice(LIBRE.length))
+  return !!mot && n.some((x) => ` ${x} `.includes(` ${mot} `))
+}
+export const nomAllergie = (k: CleAllergie): string => (estLibre(k) ? k.slice(LIBRE.length) : ALLERGENES.find((x) => x.key === k)?.label ?? k)
+/** Celles, parmi `allergies`, que ces ingrédients contiennent. */
+const allergiesDans = (n: string[], allergies: CleAllergie[]): CleAllergie[] =>
+  allergies.filter((k) => {
+    if (estLibre(k)) return contientMot(n, k)
+    const a = ALLERGENES.find((x) => x.key === k)
+    return !!a && contient(n, a.mots, a.sauf)
+  })
 export function allergenesDe(r: Recette): Allergene[] {
   const n = noms(r)
   return ALLERGENES.filter((a) => contient(n, a.mots, a.sauf)).map((a) => a.key)
@@ -149,12 +172,12 @@ function evitesDe(r: Recette, eviter: string[]): string[] {
   })
 }
 
-export type Conflits = { allergies: Allergene[]; eviter: string[]; regimes: Regime[]; appareils: Appareil[] }
+export type Conflits = { allergies: CleAllergie[]; /** qui est concerné, par allergie */ qui?: Record<string, string[]>; eviter: string[]; regimes: Regime[]; appareils: Appareil[] }
 /** Ce qui, dans une recette, ne va pas avec les préférences de la maison (rien : elle convient). */
 export function conflitsDe(r: Recette, p: PrefsCuisine): Conflits {
-  const a = p.allergies.length ? allergenesDe(r).filter((x) => p.allergies.includes(x)) : []
   return {
-    allergies: a,
+    allergies: p.allergies.length ? allergiesDans(noms(r), p.allergies) : [],
+    qui: p.qui,
     eviter: evitesDe(r, p.eviter),
     regimes: p.regimes.filter((x) => !convient(r, [x], [])),
     appareils: manque(r, p.appareils),
@@ -167,10 +190,24 @@ export const convientALaMaison = (r: Recette, p: PrefsCuisine) => {
 /** Les recettes pour bébé ont leurs propres règles (l'âge) : le régime ou les appareils de la maison ne les écartent pas ;
  *  une allergie, si. Les listes toutes prêtes (barbecue, goûter) se trient article par article : jamais écartées. */
 export const vaALaMaison = (r: Recette, p: PrefsCuisine) => (r.cat === 'liste' ? true : r.cat === 'bebe' ? !conflitsDe(r, p).allergies.length : convientALaMaison(r, p))
+/** « Allergie de Noé : arachides » ; sans nom quand elle est notée pour toute la maison (« Allergie : soja »). */
+export function direAllergies(allergies: CleAllergie[], qui?: Record<string, string[]>): string {
+  const groupes = new Map<string, string[]>()
+  for (const k of allergies) {
+    const n = listeDeNoms(qui?.[k] ?? [])
+    groupes.set(n, [...(groupes.get(n) ?? []), nomAllergie(k).toLowerCase()])
+  }
+  return [...groupes].map(([n, l]) => `Allergie${n ? ` ${elideDe(n)}` : ''} : ${l.join(', ')}`).join(' · ')
+}
+/** Un article des courses qui contient, d'après son nom, une allergie de la maison (rien : on ne sait pas, ou pas). */
+export function allergieArticle(nom: string, p: PrefsCuisine): string | null {
+  const a = p.allergies.length ? allergiesDans([cle(nom)], p.allergies) : []
+  return a.length ? direAllergies(a, p.qui) : null
+}
 /** « Contient des arachides » : l'avertissement d'un plat, le plus grave d'abord (une allergie, puis le reste). */
 export function avertissement(c: Conflits): { grave: boolean; texte: string } | null {
   const liste = (l: string[]) => l.map((x) => x.toLowerCase()).join(', ')
-  if (c.allergies.length) return { grave: true, texte: `Allergie : ${liste(c.allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label))}` }
+  if (c.allergies.length) return { grave: true, texte: direAllergies(c.allergies, c.qui) }
   if (c.regimes.length) return { grave: false, texte: `Pas ${liste(c.regimes.map((x) => REGIMES_MAISON.find((y) => y.key === x)?.label ?? x))}` }
   if (c.eviter.length) return { grave: false, texte: `Avec : ${liste(c.eviter.map(labelEviter))}` }
   if (c.appareils.length) return { grave: false, texte: `Il faut un ${liste(c.appareils.map((a) => (a === 'mixeur' ? 'mixeur' : APPAREILS.find((x) => x.key === a)!.label)))}` }
@@ -204,7 +241,7 @@ export function resume(p: PrefsCuisine): string {
 export function contraintes(p: PrefsCuisine): string {
   const l = [
     ...p.regimes.map((x) => (REGIMES_MAISON.find((y) => y.key === x)?.label ?? x).toLowerCase()),
-    ...p.allergies.map((a) => `sans ${ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()}`),
+    ...p.allergies.map((a) => `sans ${nomAllergie(a).toLowerCase()}`),
     ...p.eviter.map((k) => `sans ${labelEviter(k).toLowerCase()}`),
     ...(p.appareils.includes('four') ? [] : ['sans four']),
     ...(p.appareils.includes('mixeur') ? [] : ['sans mixeur']),
@@ -218,12 +255,14 @@ export const agesDe = (p: PrefsCuisine): number[] => [...Array(Math.max(1, p.adu
 
 /** `connue` : on sait ce que la maison ne mange pas (lu à l'instant, ou gardé de la dernière fois sur ce téléphone). Tant
  *  que c'est non, Nidoo ne propose aucun plat : « je ne sais pas » n'est pas « aucune allergie » (Elisa, 17 déc.). */
-type Etat = { prefs: PrefsCuisine; charge: boolean; connue: boolean }
+type Etat = { /** avec les allergies de chacun */ prefs: PrefsCuisine; brutes: PrefsCuisine; fiches: FicheAllergies[]; charge: boolean; connue: boolean }
 const GARDEES = (fid: string) => `nidoo.cuisine.${fid}`
+const FICHES = (fid: string) => `nidoo.allergies.${fid}`
+const relectures = new Map<string, () => Promise<void>>()
 const etats = new Map<string, Etat>()
 const ecoutes = new Map<string, Set<() => void>>()
 const lances = new Set<string>()
-const VIDE: Etat = { prefs: PREFS_DEFAUT, charge: false, connue: false }
+const VIDE: Etat = { prefs: PREFS_DEFAUT, brutes: PREFS_DEFAUT, fiches: [], charge: false, connue: false }
 const propre = (p: Partial<PrefsCuisine> | null): PrefsCuisine => {
   const liste = <T,>(l: unknown): T[] => (Array.isArray(l) ? (l as T[]) : [])
   return {
@@ -233,7 +272,7 @@ const propre = (p: Partial<PrefsCuisine> | null): PrefsCuisine => {
     enfants: Math.min(12, Math.max(0, Math.round(Number(p?.enfants) || 0))),
     petits: Math.min(6, Math.max(0, Math.round(Number(p?.petits) || 0))),
     regimes: liste<Regime>(p?.regimes),
-    allergies: liste<Allergene>(p?.allergies).filter((a) => ALLERGENES.some((x) => x.key === a)),
+    allergies: liste<CleAllergie>(p?.allergies).filter((a) => ALLERGENES.some((x) => x.key === a)),
     eviter: liste<string>(p?.eviter).filter((x) => typeof x === 'string').slice(0, 40),
     appareils: p?.appareils ? liste<Appareil>(p.appareils) : PREFS_DEFAUT.appareils,
     styles: p?.styles ? liste<Style>(p.styles) : PREFS_DEFAUT.styles,
@@ -241,10 +280,14 @@ const propre = (p: Partial<PrefsCuisine> | null): PrefsCuisine => {
     batch: !!p?.batch,
   }
 }
-function poser(fid: string, e: Etat) {
+function poser(fid: string, x: Omit<Etat, 'prefs'>) {
+  const e: Etat = { ...x, prefs: avecPersonnes(x.brutes, x.fiches) }
   etats.set(fid, e)
   try {
-    if (e.charge) localStorage.setItem(GARDEES(fid), JSON.stringify(e.prefs))
+    if (e.charge) {
+      localStorage.setItem(GARDEES(fid), JSON.stringify(e.brutes))
+      localStorage.setItem(FICHES(fid), JSON.stringify(e.fiches))
+    }
   } catch {
     /* rien : elles se reliront */
   }
@@ -268,35 +311,41 @@ export function useCuisine(api: Backend, fid: string) {
     // celles de la dernière fois, le temps que la base réponde (ou sans réseau)
     try {
       const gardees = localStorage.getItem(GARDEES(fid))
-      if (gardees && !etats.has(fid)) poser(fid, { prefs: propre(JSON.parse(gardees)), charge: false, connue: true })
+      if (gardees && !etats.has(fid)) poser(fid, { brutes: propre(JSON.parse(gardees)), fiches: JSON.parse(localStorage.getItem(FICHES(fid)) ?? '[]') as FicheAllergies[], charge: false, connue: true })
     } catch {
       /* illisibles : on attend la base */
     }
     let essai = 0
     const charger = (): Promise<void> =>
-      api.cuisine(fid).then(
-        (p) => {
+      Promise.all([api.cuisine(fid), api.allergies(fid)]).then(
+        ([p, fiches]) => {
           essai = 0
-          poser(fid, { prefs: propre(p), charge: true, connue: true })
+          poser(fid, { brutes: propre(p), fiches, charge: true, connue: true })
         },
         () => {
           // pas de réponse : on garde ce qu'on a, et on redemande (3 s, 6 s, 12 s… une minute au plus)
           if (!etats.get(fid)?.charge) window.setTimeout(() => void charger(), Math.min(60000, 3000 * 2 ** essai++))
         },
       )
+    relectures.set(fid, charger)
     void charger()
+    // (la base touche cette ligne quand une fiche d'allergies change : une seule écoute pour les deux)
     api.ecouterCuisine(fid, () => void charger())
   }, [api, fid])
   const garder = useCallback(
-    (p: PrefsCuisine) => {
+    (x: PrefsCuisine) => {
       const avant = etats.get(fid)
-      poser(fid, { prefs: propre(p), charge: true, connue: true })
-      return api.garderCuisine(fid, propre(p)).catch(() => {
+      // seulement ce qui est noté pour la maison : les allergies de chacun restent sur leur fiche
+      const p = propre(sansPersonnes(x))
+      poser(fid, { brutes: p, fiches: avant?.fiches ?? [], charge: true, connue: true })
+      return api.garderCuisine(fid, p).catch(() => {
         if (avant) poser(fid, avant)
         throw new Error('préférences non enregistrées')
       })
     },
     [api, fid],
   )
-  return { prefs: etat.prefs, charge: etat.charge, connue: etat.connue, garder }
+  const garderFiche = useCallback(async (membre: string, s: SaisieAllergies) => { await api.garderAllergies(membre, s); await relectures.get(fid)?.() }, [api, fid])
+  const effacerFiche = useCallback(async (membre: string) => { await api.effacerAllergies(membre); await relectures.get(fid)?.() }, [api, fid])
+  return { prefs: etat.prefs, /** les allergies de chacun, celles qu'on me montre */ fiches: etat.fiches, charge: etat.charge, connue: etat.connue, garder, garderFiche, effacerFiche }
 }

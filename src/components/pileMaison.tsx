@@ -22,7 +22,7 @@ import { SigneTache } from './choixQui'
 import { BoutonAnnuler } from './gestes'
 import { useChangements } from '../lib/useDeux'
 import { jourDe as isoLocal } from '../lib/garde'
-import { dansJours, jourOuvert, joursEntre, placeDe, rangerJours } from '../lib/joursAccueil'
+import { dansJours, jourOuvert, joursEntre, moment, placeDe, rangerJours } from '../lib/joursAccueil'
 import { useMaintenant } from '../lib/maintenant'
 import { VueAgenda } from './agendaAccueil'
 import { Nombre } from './ui'
@@ -95,7 +95,7 @@ export function PileMaison({ go, prochains, onEvenement, onPreparatifs, onChange
   })
 
   const onglets: { k: Onglet; nom: string; icone: ReactNode; n?: number }[] = [
-    { k: 'agenda', nom: 'Agenda', icone: <CalendarDays size={15} strokeWidth={2.4} />, n: visibles.filter((x) => !retraits.has(cleEvenement(x.e.id))).length + bouge.length },
+    { k: 'agenda', nom: 'Agenda', icone: <CalendarDays size={15} strokeWidth={2.4} />, n: visibles.filter((x) => !retraits.has(cleEvenement(x.e.id)) && moment(x.e, x.at, maintenant) !== 'passe').length + bouge.length },
     { k: 'taches', nom: 'Tâches', icone: <ListChecks size={16} strokeWidth={2.4} />, n: taches.length },
     { k: 'menu', nom: quand.startsWith('demain') ? 'Menu demain' : `Menu du ${quand.endsWith('midi') ? 'midi' : 'soir'}`, icone: <Utensils size={15} strokeWidth={2.4} /> },
   ]

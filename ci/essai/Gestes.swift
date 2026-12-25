@@ -27,10 +27,29 @@ final class Gestes: XCTestCase {
             XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
         }
     }
-    // iOS range les phrases à variable après coup : on lui laisse cinq minutes. Une feuille « Activer » avale la phrase suivante :
-    // on glisse l'heure entre deux.
-    func testG() { attendreAppli = 300; dire(["Ajoute une mangue dans ma liste de courses Nidoo", "Quelle heure est-il", "Est-ce que tu peux noter dans ma liste de courses Nidoo un avocat"]) }
-    func testH() { attendreAppli = 300; dire(["Est-ce que tu peux noter dans ma liste de courses Niloo un avocat", "Quelle heure est-il", "Ajoute une mangue dans ma liste de courses Niloo"]) }
-    func testI() { attendreAppli = 300; dire(["Ajoute un avocat dans Niloo", "Quelle heure est-il", "Note dans ma liste de courses Nidoo un avocat"]) }
-    func testJ() { attendreAppli = 60; dire(["Quelle heure est-il", "Ajoute une mangue à mes courses dans Nidoo", "Ajoute une mangue aux courses dans Niloo", "Ajoute une mangue à ma liste dans Nidoo"]) }
+    /// Tous les types de phrases. « > » : la réponse à la question de Siri. La première : « Note dans Nidoo », puis on touche
+    /// « Activer » (au jugé : interroger l'écran de Siri bloque l'essai).
+    func parler(_ phrases: [String]) {
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(2) } }
+        attendre(6); photo("00-appli")
+        XCUIDevice.shared.press(.home); attendre(300)
+        note("ACTIVER")
+        XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Note dans Nidoo"); attendre(7); photo("00-a")
+        sb.coordinate(withNormalizedOffset: CGVector(dx: 0.735, dy: 0.283)).tap(); attendre(4); photo("00-b")
+        XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
+        for (i, tout) in phrases.enumerated() {
+            for (j, p) in tout.components(separatedBy: " > ").enumerated() {
+                note("DIT \(i + 1).\(j) : \(p)")
+                XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
+                for k in 0..<4 { attendre(2.5); photo(String(format: "%02d-%d-%d", i + 1, j, k)) }
+            }
+            XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
+        }
+    }
+    func testK() { parler(["Ajoute un rendez-vous dans Nidoo > Dentiste demain à 14 heures", "Ajoute un rendez-vous chez le dentiste demain à 14 heures dans Nidoo", "Ajoute dentiste demain à 14 heures dans Nidoo", "Nouveau rendez-vous dans Nidoo > Coiffeur samedi à 10 heures", "Ajoute dentiste demain à 14 heures à mon agenda dans Nidoo", "Est-ce que tu peux m’ajouter un rendez-vous dans Nidoo > Pédiatre lundi à 9 heures"]) }
+    func testL() { parler(["Ajoute une tâche dans Nidoo > Sortir les poubelles demain", "Rappelle-moi de sortir les poubelles demain dans Nidoo", "Ajoute sortir les poubelles à ma liste de tâches dans Nidoo", "Ajoute sortir les poubelles dans Nidoo", "Nouvelle tâche dans Nidoo > Appeler le plombier", "Rappelle-moi d’appeler le plombier dans Nidoo"]) }
+    func testM() { parler(["Ajoute un cadeau dans Nidoo > Un casque", "Ajoute un casque à ma wishlist dans Nidoo", "Ajoute un casque à ma liste de cadeaux dans Nidoo", "Ajoute un resto dans Nidoo > Chez Marcel à Lyon", "Ajoute Chez Marcel à ma liste de restos dans Nidoo", "Ajoute un casque à mes courses dans Nidoo"]) }
+    func testN() { parler(["Ajoute un repas dans Nidoo > Des lasagnes samedi soir", "Ajoute des lasagnes au menu dans Nidoo", "Écris à ma famille dans Nidoo > Je rentre un peu plus tard", "Envoie un câlin à Papa dans Nidoo", "Dis à ma famille que je rentre tard dans Nidoo", "Envoie un bisou à Léa avec Nidoo"]) }
+    func testO() { parler(["Note dans Nidoo > Dentiste demain à 14 heures", "Note dans Nidoo > Est-ce que tu peux m’ajouter du lait et des œufs", "Crée une note dans Nidoo rendez-vous à la CPAM demain à 14 heures", "Ajoute une mangue dans Nidoo", "Ajoute une mangue à ma liste de courses dans Nidoo", "Ajoute du lait et des œufs à ma liste de courses dans Nidoo", "Courses Nidoo > Du beurre et trois citrons"]) }
 }

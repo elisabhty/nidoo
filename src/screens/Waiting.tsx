@@ -17,7 +17,7 @@ import { partagerTexte } from '../lib/share'
 import { jouer, sonBiscuit } from '../lib/sons'
 import { useStore } from '../lib/store'
 import { dayPhase, errorText, familyLabel } from '../lib/util'
-import { CHATOUILLE, GROS_CALIN, RAPPEL, reactionSuivante, SCENES, sceneSuivante, type NomScene, type Reaction } from '../lib/veilleMochi'
+import { CHATOUILLE, ENTRE_RAPPELS, GROS_CALIN, RAPPEL, RAPPEL_RECENT, reactionSuivante, SCENES, sceneSuivante, type NomScene, type Reaction } from '../lib/veilleMochi'
 
 /** On a tapé le code : on attend qu'un responsable de la famille nous ouvre la porte. La maison est là, dans le même ciel
  *  que le reste de l'arrivée, avec moi devant (Elisa, 22 déc.) ; Mochi garde la clé. L'écran regarde tout seul si la porte
@@ -200,25 +200,47 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
   }
   // refusé, puis une nouvelle invitation arrive par un lien : elle s'ouvre
   useInvitationRecue(() => void drop('code'), refused && !retour)
-  // « Envoyer un petit rappel » : une fois parti, le bouton le dit un moment (on ne le renvoie pas dix fois)
-  const [rappele, setRappele] = useState(false)
+  // « Envoyer un petit rappel » : une fois parti, le bouton le dit jusqu'au prochain possible, même si on ferme l'appli
+  const cleRappel = `nidoo.rappel.${r?.id}`
+  const [jusqua, setJusqua] = useState(0)
   useEffect(() => {
-    if (!rappele) return
-    const t = window.setTimeout(() => setRappele(false), 30_000)
-    return () => window.clearTimeout(t)
-  }, [rappele])
+    try { setJusqua(Number(localStorage.getItem(cleRappel)) || 0) } catch { /* il se redemandera à la base */ }
+  }, [cleRappel])
+  const rappele = Date.now() < jusqua
+  const rappelParti = (duree: number, garde = true) => {
+    const t = Date.now() + duree
+    setJusqua(t)
+    if (garde) try { localStorage.setItem(cleRappel, String(t)) } catch { /* sans gravité */ }
+  }
   if (!r) return null
 
   const maison = familyLabel(r.family_name)
+  /** Une notification Nidoo à ceux qui peuvent m'ouvrir. Si elle ne peut pas partir (personne à prévenir de leur côté), un
+   *  message tout prêt, plutôt qu'un bouton qui ne fait rien. */
   const rappeler = async () => {
+    if (busy || !r) return
     tap()
+    setBusy(true)
+    try {
+      const dit = await api.rappelerDemande(r.id)
+      if (dit) {
+        rappelParti(ENTRE_RAPPELS)
+        if (dit === 'envoye') success()
+        return reagir(dit === 'envoye' ? RAPPEL : RAPPEL_RECENT)
+      }
+    } catch (e) {
+      toast(errorText(e), 'err')
+      return void reload().catch(() => undefined)
+    } finally {
+      setBusy(false)
+    }
     const texte = `Coucou${de ? ` ${de}` : ''}\u00a0! Je suis devant la porte de « ${maison} » sur Nidoo, avec Mochi. Tu m’ouvres\u00a0? C’est dans Nidoo, Réglages, « Demandes en attente » 💜`
     const fait = await partagerTexte(texte)
     if (fait === 'annule') return
     if (fait === 'copie') toast('Message copié : envoie-le à ton proche')
     success()
-    setRappele(true)
-    if (scene !== 'dort') reagir(RAPPEL)
+    rappelParti(30_000, false)
+    reagir(RAPPEL)
   }
   // le personnage que j'ai envoyé, lu dans la demande : le même ici, à la porte et dans la maison
   const perso = r.moi?.avatar || avatar

@@ -38,8 +38,8 @@ export default defineConfig({
       },
     },
   ],
-  // la page de l'autre parent (enfant.html), et celle qui vérifie un document (verifier.html) : à part, sans l'appli
-  build: { rollupOptions: { input: { index: 'index.html', enfant: 'enfant.html', verifier: 'verifier.html' } } },
+  // la page de l'autre parent (enfant.html), celle qui vérifie un document (verifier.html), et la fiche confiée à quelqu'un (partage.html) : à part, sans l'appli
+  build: { rollupOptions: { input: { index: 'index.html', enfant: 'enfant.html', verifier: 'verifier.html', partage: 'partage.html' } } },
   // le travailleur de la carte (MapLibre, « Où est la famille ») : un seul fichier, en module
   worker: { format: 'es' },
   server: { host: '0.0.0.0', allowedHosts: ['terminal.local'] },

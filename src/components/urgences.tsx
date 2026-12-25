@@ -19,6 +19,7 @@ import { afficherNational, lienAppel, lienMessage, numeroAvecDrapeau, numeroCano
 import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { pont } from '../lib/pont'
+import { AllergiesUrgence } from './allergies'
 import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
@@ -723,6 +724,7 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
           <div className="groupe shadow-carte">
             <ListeNumeros liste={SECOURS} sms={sms114} />
           </div>
+          <AllergiesUrgence />
           <div className="mt-5">
             <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
           </div>

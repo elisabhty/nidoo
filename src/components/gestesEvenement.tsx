@@ -56,14 +56,14 @@ const dire = (a: AlbumLie) => `Voir l’album ${a.nom}${a.n ? `, ${a.n} photo${a
 
 /** Au bout de la seconde ligne d'un rendez-vous : le premier geste avec son mot, le second en rond, puis l'album. Un album
  *  encore vide attend dans la fiche : rien à voir ici (Elisa, 25 déc.). */
-export function ActionsEvenement({ gestes, album, plein, rang }: { gestes: Geste[]; album: AlbumLie | null; /** le prochain rendez-vous, le jour même */ plein: boolean; rang: number }) {
+export function ActionsEvenement({ gestes, album, plein, rang, court = false }: { gestes: Geste[]; album: AlbumLie | null; /** le prochain rendez-vous, le jour même */ plein: boolean; rang: number; /** les jours d'avant : le signe seul, en rond */ court?: boolean }) {
   const photos = album?.n || album?.photos.length ? album : null
   if (!gestes.length && !photos) return null
   return (
     <span className="rdv-gestes">
       {gestes.map((g, k) => (
-        <button key={g.cle} type="button" onClick={() => (tap(), g.agir())} aria-label={g.dit} className={`geste presse ${k ? 'geste-rond' : ''} ${plein && !k ? 'geste-plein' : ''}`}>
-          {g.icone(15)}{!k && <span>{g.mot}</span>}
+        <button key={g.cle} type="button" onClick={() => (tap(), g.agir())} aria-label={g.dit} className={`geste presse ${k || court ? 'geste-rond' : ''} ${plein && !k ? 'geste-plein' : ''}`}>
+          {g.icone(court ? 17 : 15)}{!k && !court && <span>{g.mot}</span>}
         </button>
       ))}
       {photos && (

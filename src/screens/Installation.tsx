@@ -30,7 +30,8 @@ import { ContactsUrgenceSheet, repertoire } from '../components/urgences'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { ecrireContacts, enregistrerContact, lireContacts, manqueContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
-import { ALLERGENES, REGIMES_MAISON, useCuisine, type PrefsCuisine } from '../lib/cuisine'
+import { sansPersonnes } from '../lib/allergies'
+import { nomAllergie, REGIMES_MAISON, useCuisine, type PrefsCuisine } from '../lib/cuisine'
 import { coeurs, petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
@@ -343,8 +344,8 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   useEffect(() => {
     if (cuisineFaite === null && cuisine.charge) setCuisineFaite(cuisine.prefs.fait)
   }, [cuisine.charge, cuisine.prefs.fait, cuisineFaite])
-  const p = prefs ?? cuisine.prefs
-  const changerPrefs = (f: (x: PrefsCuisine) => PrefsCuisine) => setPrefs((x) => f(x ?? cuisine.prefs))
+  const p = prefs ?? sansPersonnes(cuisine.prefs)
+  const changerPrefs = (f: (x: PrefsCuisine) => PrefsCuisine) => setPrefs((x) => f(x ?? sansPersonnes(cuisine.prefs)))
 
   // l'ordre se fixe en arrivant sur la page : cocher ne fait pas bouger les lignes sous le doigt
   const reponsesJournees = useMemo(() => (jeSuisEnfant ? JOURNEES_ENFANT : journeesDans([...(persoOf(lookOf(moi.avatar, moi.id)).s ? ['retraite' as const] : []), ...(d.journees.includes('enfants') ? ['enfants' as const] : [])])), [d.page, jeSuisEnfant]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -496,7 +497,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
       proches: state.members.filter((m) => m.id !== moi.id).map((m) => m.display_name),
       attendus: attendus.map((a) => a.prenom),
       plannings: [...aRemplir, ...leursComptes].filter(rempli).length,
-      repas: cuisine.prefs.fait || cuisine.prefs.allergies.length ? { allergies: noms(cuisine.prefs.allergies, ALLERGENES), regimes: noms(cuisine.prefs.regimes, REGIMES_MAISON), evites: cuisine.prefs.eviter.length } : null,
+      repas: cuisine.prefs.fait || cuisine.prefs.allergies.length ? { allergies: cuisine.prefs.allergies.map(nomAllergie), regimes: noms(cuisine.prefs.regimes, REGIMES_MAISON), evites: cuisine.prefs.eviter.length } : null,
       notifs: reponseNotifications() === 'oui', siri: siriOk, contact: contacts[0]?.nom ?? null, dite: d.dite?.titre ?? null,
     })
     return (

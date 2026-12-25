@@ -1,6 +1,10 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
-import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/allergies'
+import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
+import { Nounours } from '../components/habitudesIcones'
+import { EspacePartages, LignePartages } from '../components/partageFiche'
+import { ALargeSmall, Palette, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -22,7 +26,7 @@ import { NOMS } from '../lib/connexionRegles'
 import type { Compte, Drawing, HouseType, Member, ReglagesNotifications } from '../lib/types'
 import { reglagesPushVisibles } from '../lib/push'
 import { AGES, lookOf } from '../lib/look'
-import { ago, errorText, familyLabel, isToday } from '../lib/util'
+import { Ago, errorText, familyLabel, isToday } from '../lib/util'
 import { MaisonSheet } from '../components/notreMaison'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
@@ -153,6 +157,24 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
   }, [members, family.id])
   const [petit, setPetit] = useState<Petit | null>(null)
   const [humeurDe, setHumeurDe] = useState<Member | null>(null)
+  const [allergiesDe, setAllergiesDe] = useState<Member | null>(null)
+  const [habitudesDe, setHabitudesDe] = useState<Member | null>(null)
+  // ce que propose quelqu'un à qui la fiche est confiée : on la vérifie, puis on revient à « Gérer les partages »
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
+  const apresFiche = (m: Member) => { if (suggestion) (setSuggestion(null), setPartage({ de: m, quoi: 'gerer' })); else if (m.id !== me.id) setProcheId(m.id) }
+  const [partage, setPartage] = useState<{ de: Member; quoi: 'gerer' | 'nouveau' } | null>(null)
+  // la notification « Papa a ouvert la fiche » : « Gérer les partages » de cet enfant
+  useEffect(() => {
+    const f = () => {
+      let id: string | null = null
+      try { id = sessionStorage.getItem('nidoo.ouvrir-partages'); sessionStorage.removeItem('nidoo.ouvrir-partages') } catch { /* rien */ }
+      const de = id && state.members.find((m) => m.id === id)
+      if (de) (setProcheId(null), setPartage({ de, quoi: 'gerer' }))
+    }
+    f()
+    window.addEventListener('nidoo-ouvrir-partages', f)
+    return () => window.removeEventListener('nidoo-ouvrir-partages', f)
+  }, [state.members])
 
   const [procheId, setProcheId] = useState<string | null>(null)
   // un enfant qui a une autre maison (Elisa, 24 déc.) : seulement si la base sait relier
@@ -389,6 +411,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         <GroupeReglages titre="Mon profil">
           <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} />
           <MonAnniversaireRow onClick={() => setSheet('anniversaire')} />
+          <Row icon={<Nounours size={17} strokeWidth={2.2} />} tint="#E0892B" label="Mes petites habitudes" onClick={() => setHabitudesDe(me)} />
           <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? numeroAvecDrapeau(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last />
         </GroupeReglages>
         <GroupeReglages titre="Urgences et données">
@@ -454,16 +477,22 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
               jour, en une vraie phrase. Pas de téléphone ici (Elisa : « on est dans l'app, le téléphone c'est juste pour
               les contacts d'urgence ; nous, c'est attention ») */}
           <FicheProche membre={proche} />
+          <CarteHabitudes membre={proche} onModifier={() => (setProcheId(null), setHabitudesDe(proche))} />
+          <CarteAllergies membre={proche} onModifier={() => (setProcheId(null), setAllergiesDe(proche))} />
+          <LignePartages membre={proche} onOuvrir={(quoi) => (setProcheId(null), setPartage({ de: proche, quoi }))} />
           {proche.user_id && <Btn className="mt-4" onClick={() => (setProcheId(null), setDessin({ to: proche.id }))}>
             <Heart size={18} aria-hidden="true" /> Lui envoyer une petite attention
           </Btn>}
           {!proche.user_id && (
-            <div className="groupe mt-3">
-              {relierPossible(proche) && <Row label="Ses deux maisons" hint={direDeux(deux.liste.find((x) => x.enfant === proche.id), proche.display_name)} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
-              <Row label="Donner son humeur du jour" onClick={() => (setProcheId(null), setHumeurDe(proche))} />
-              <Row label="Modifier son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last={!(admin || proche.managed_by === me.id)} />
-              {(admin || proche.managed_by === me.id) && <Row label="Retirer de la maison" danger last onClick={() => void retirerPetit(proche)} />}
+            <>
+            <div className="groupe mt-3 shadow-carte">
+              {relierPossible(proche) && <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} label="Ses deux maisons" hint={deux.liste.some((x) => x.enfant === proche.id) ? direDeux(deux.liste.find((x) => x.enfant === proche.id), proche.display_name) : 'Gérer son planning de garde'} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
+              <Row icon={<Smile size={17} strokeWidth={2.4} />} tint="#E3A008" label="Partager son humeur" onClick={() => (setProcheId(null), setHumeurDe(proche))} />
+              <Row icon={<Palette size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Personnaliser son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last />
             </div>
+            {/* à part des autres gestes : on ne la touche pas en voulant autre chose (Elisa, 25 déc.) */}
+            {(admin || proche.managed_by === me.id) && <button type="button" onClick={() => void retirerPetit(proche)} className="presse mx-auto mt-5 flex min-h-11 items-center rounded-full px-4 text-sous font-semibold text-rouge">Retirer {proche.display_name} de la maison</button>}
+            </>
           )}
           {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer son profil</Btn>}
         </Sheet>
@@ -614,6 +643,9 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         />
       )}
       {petit && <PetitSheet depart={petit} onClose={() => setPetit(null)} />}
+      {partage && <EspacePartages membre={partage.de} depart={partage.quoi} onFiche={(s, habitudes) => (setSuggestion(s), (habitudes ? setHabitudesDe : setAllergiesDe)(partage.de), setPartage(null))} onClose={() => (setProcheId(partage.de.id), setPartage(null))} />}
+      {allergiesDe && <UrgenceSheet membre={allergiesDe} suggestion={suggestion ?? undefined} onClose={() => (apresFiche(allergiesDe), setAllergiesDe(null))} />}
+      {habitudesDe && <HabitudesSheet membre={habitudesDe} suggestion={suggestion ?? undefined} onClose={() => (apresFiche(habitudesDe), setHabitudesDe(null))} />}
       {humeurDe && <MoodSheet member={humeurDe} onClose={() => setHumeurDe(null)} />}
     </>
   )
@@ -629,7 +661,7 @@ function FicheProche({ membre }: { membre: Member }) {
         <Avatar m={membre} size={92} mood />
         <p className="mt-2 text-sous text-brume">
           {!membre.user_id ? (
-            `${AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone`
+            `${AGES[lookOf(membre.avatar, membre.id).a]} · Profil géré par un adulte`
           ) : membre.role === 'responsable' ? (
             <span className="font-semibold text-teinte-fonce"><ShieldCheck size={15} className="-mt-0.5 mr-1 inline align-middle" aria-hidden="true" />Responsable de la maison</span>
           ) : (
@@ -639,7 +671,7 @@ function FicheProche({ membre }: { membre: Member }) {
       </div>
       <div className="groupe mt-4 shadow-carte">
         <LigneFiche
-          titre="Humeur du jour"
+          titre={membre.user_id ? 'Humeur du jour' : 'Son humeur du jour'}
           teinte={humeur?.color ?? '#E3A008'}
           icone={humeur ? <Art name={`humeur-${humeur.key}`} size={30} /> : <Smile size={19} strokeWidth={2.3} />}
           last
@@ -648,7 +680,7 @@ function FicheProche({ membre }: { membre: Member }) {
             <>
               <span className="font-semibold text-encre">{humeur.label}</span>
               {membre.mood_note ? ` · « ${membre.mood_note} »` : ''}
-              {membre.mood_at && <span className="block">Partagée {ago(membre.mood_at)}</span>}
+              {membre.mood_at && <span className="block">{Ago(membre.mood_at)}</span>}
             </>
           ) : membre.user_id ? (
             `${nom} n’a pas encore partagé son humeur aujourd’hui.`

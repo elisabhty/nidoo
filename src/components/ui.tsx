@@ -1170,7 +1170,7 @@ type Action = { label: string; destructive?: boolean
   fichier?: { current: HTMLInputElement | null } }
 type Ask = { title?: string; message?: string; actions: Action[]; resolve: (index: number) => void
   /** une question (oui ou non) : une petite fenêtre au milieu de l'écran, plus une feuille d'actions */
-  confirmation?: { icone?: ReactNode; destructive?: boolean; jeu?: boolean } }
+  confirmation?: { icone?: ReactNode; destructive?: boolean; jeu?: boolean; /** le deuxième choix, écrit à la place d'« Annuler » (toucher le voile : on reste) */ second?: boolean } }
 let push: ((a: Ask) => void) | null = null
 
 /** Le champ prend le clavier dès que sa fenêtre s'ouvre, sans faire défiler ce qu'il y a derrière : `autoFocus` sur
@@ -1362,8 +1362,8 @@ export function ActionSheetHost() {
           >
             {action?.label}
           </button>
-          <button data-premier={conf.destructive || undefined} onClick={() => done(-1)} className="presse min-h-11 w-full rounded-full text-sous font-semibold text-brume">
-            Annuler
+          <button data-premier={conf.destructive || undefined} onClick={() => done(conf.second ? 1 : -1)} className="presse min-h-11 w-full rounded-full text-sous font-semibold text-brume">
+            {(conf.second && ask.actions[1]?.label) || 'Annuler'}
           </button>
         </div>
       </div>

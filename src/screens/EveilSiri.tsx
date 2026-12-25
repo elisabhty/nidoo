@@ -11,7 +11,7 @@ import { jouer, note } from '../lib/sons'
 
 type Point = { x: number; y: number }
 const CHOSES = [
-  { nom: 'Mangue', art: null, ou: 'Liste de courses', dit: 'Dis Siri, ajoute|*une *mangue dans Nidoo' },
+  { nom: 'Mangue', art: null, ou: 'Liste de courses', dit: 'Dis Siri, ajoute *une *mangue|à ma liste de courses dans Nidoo' },
   // en deux temps : c'est la phrase qui marche à chaque fois (Elisa, 23 déc. : « ajoute un rendez-vous… » peut partir dans le
   // Calendrier d'Apple)
   { nom: 'Rendez-vous', art: 'picto-rdv', ou: 'Agenda', dit: 'Dis Siri, note dans Nidoo|… *dentiste *demain *à *14\u00a0h' },

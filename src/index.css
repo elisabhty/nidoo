@@ -1636,9 +1636,11 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 /* le jour, en avant, en haut de sa journée (Elisa, 25 déc. : « mettre en avant les demain, lundi, etc. ») ; au bout du premier,
    « Voir tout » : le doigt a ses 44 px, la ligne n'en prend que 34 */
 .rdv-entete { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 2px 0 4px; }
-.rdv-entete .pile-lien { margin: -5px 0; padding: 0 2px 0 8px; }
+.rdv-entete .pile-lien { position: relative; z-index: 2; margin: -5px 0; padding: 0 2px 0 8px; }
 .rdv-jour { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 7px; font-size: var(--t-note); font-weight: 600; line-height: 24px; letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
 .rdv-jour span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rdv-jour .rdv-courte { display: none; }
+@media (max-width: 359px) { .rdv-jour .rdv-courte { display: inline; } .rdv-jour .rdv-longue { display: none; } }
 .rdv-jour b, .rdv-rien { flex: none; font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.025em; color: var(--color-encre); }
 .rdv-rien { display: block; }
 .rdv-evt { position: relative; }
@@ -1652,24 +1654,36 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-ouvre:active { background: rgba(150, 122, 235, 0.08); }
 .rdv-ligne > :not(.rdv-ouvre) { position: relative; pointer-events: none; }
 .rdv-ligne :is(.rdv-prep, .geste) { pointer-events: auto; }
-.rdv-ligne[data-passe] > :is(.rdv-image, .rdv-corps) { opacity: 0.5; }
+/* (passé : l'image pâlit, le texte reste lisible) */
+.rdv-ligne[data-passe] > .rdv-image { opacity: 0.5; }
+.rdv-ligne[data-passe] .rdv-titre { font-weight: 600; color: var(--color-brume); }
 .rdv-image { flex: none; transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
 .rdv-ouvre:active ~ .rdv-image { transform: scale(1.08); transition-duration: 0.1s; }
 .rdv-corps { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
-.rdv-titre { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; font-weight: 750; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.rdv-titre { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 16px; font-weight: 750; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 /* (à l'étroit, le préparatif passe à la ligne plutôt que de couper les mots) */
 .rdv-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; }
 .rdv-quand, .rdv-ou { font-size: var(--t-note); font-weight: 600; line-height: 1.3; color: var(--color-brume); }
 .rdv-quand { flex: none; max-width: 100%; font-variant-numeric: tabular-nums; }
+.rdv-quand[data-encours] { font-weight: 700; color: var(--color-encre); }
 .rdv-ou { min-width: 0; flex: 1 1 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .rdv-ou::before { content: '·'; margin: 0 6px 0 -2px; }
-/* à qui c'est ; et le jour même, dessous, ce qu'on peut faire */
+/* la maison ou le cadenas, dans le coin de l'image */
+.rdv-coin { position: absolute; right: -2px; bottom: -4px; display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--color-teinte-doux); color: var(--color-teinte-fonce); box-shadow: 0 0 0 2px var(--color-carte); }
+.rdv-coin[data-coin='prive'] { background: #eceaf3; color: #57506b; }
+.rdv-coin > svg { width: 13px; height: 13px; }
+.rdv-petites .rdv-coin { right: -5px; bottom: -5px; width: 18px; height: 18px; }
+.rdv-petites .rdv-coin > svg { width: 11px; height: 11px; }
+/* au bout, les têtes ; et le jour même, dessous, ce qu'on peut faire */
+.rdv-fleche { flex: none; color: var(--color-brume); }
+.rdv-ligne > .rdv-fleche { margin: 0 -2px 0 -7px; }
 .rdv-bout { display: flex; flex: none; align-items: center; gap: 8px; }
 .rdv-bout[data-agir] { flex-direction: column; align-items: flex-end; gap: 10px; }
 /* « 1 préparatif restant » : un petit bouton lilas, son anneau se remplit à mesure ; tout est prêt, une coche au contour vert */
 .rdv-prep { position: relative; display: flex; align-items: center; gap: 5px; height: 25px; padding: 0 10px 0 6px; border-radius: 99px; background: rgba(235, 226, 255, 0.72); font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; color: var(--color-teinte-fonce); }
 /* (le doigt a 44 px, pris surtout vers le bas : le nom, juste au-dessus, ouvre la fiche) */
-.rdv-prep::before { content: ''; position: absolute; inset: -6px -4px -13px; }
+.rdv-prep { z-index: 2; }
+.rdv-prep::before { content: ''; position: absolute; inset: -6px -4px -14px; }
 .rdv-prep[data-pret] { padding: 0; background: none; font-weight: 600; color: var(--color-brume); }
 .rdv-anneau { --part: 0%; display: grid; width: 15px; height: 15px; flex: none; place-items: center; border-radius: 50%; background: conic-gradient(#7a56d6 var(--part), rgba(122, 86, 214, 0.28) 0); }
 .rdv-prep:not([data-pret]) .rdv-anneau { -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); }
@@ -1683,6 +1697,16 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-replie { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 56px; padding: 7px 4px; border-radius: 16px; text-align: left; }
 .rdv-petites { display: flex; width: 42px; flex: none; align-items: center; justify-content: center; }
 .rdv-petites > span + span { margin-left: -12px; }
+.rdv-replie-quand { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-mini); font-weight: 600; line-height: 1.35; color: var(--color-brume); }
+.rdv-replie-quand b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-encre); }
+.rdv-replie-nom { display: flex; gap: 6px; font-size: 15px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
+.rdv-replie-nom > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rdv-replie-nom > i { flex: none; font-style: normal; font-weight: 600; color: var(--color-brume); }
+/* (texte agrandi : il grandit aussi, sur deux lignes) */
+html.grand-texte .rdv-replie-quand { white-space: normal; }
+html.grand-texte .rdv-point { display: none; }
+html.grand-texte .rdv-replie-nom { font-size: 17.5px; line-height: 1.25; }
+html.grand-texte .rdv-replie-nom > span { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 [data-journee='ouverte'] { animation: journeeOuvre 0.34s var(--ease-ressort) backwards; }
 @keyframes journeeOuvre { from { opacity: 0; transform: translateY(-6px); } }
 /* sous les lignes, ou sous l'agenda vide : une ligne discrète, quand elle a quelque chose à dire */
@@ -1708,6 +1732,7 @@ html.grand-texte .rdv-prep { height: 29px; font-size: 15px; }
 .geste-plein { --creux: var(--color-teinte); background: var(--color-teinte); color: #fff; box-shadow: none; }
 /* le doigt a de la marge, sans prendre le bouton d'à côté */
 .geste::before { content: ''; position: absolute; inset: -6px -3px; }
+.geste-rond::before { inset: -6px; }
 html.grand-texte .geste { font-size: 15px; }
 /* les photos de l'album : deux tirages, qui s'ouvrent en éventail */
 .eventail { position: relative; display: block; width: 30px; height: 28px; }
@@ -3578,3 +3603,22 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
   /* « Personnag / e », « Cheveu / x » : les onglets se coupaient au milieu du mot */
   html.grand-texte .ios-segments button { font-size: 13px; padding-inline: 2px; }
   html.grand-texte .details-onglets { grid-template-columns: 1fr 1fr; } }
+
+/* une coche qui se dessine d'un trait (« Terminé », components/partageFiche.tsx) */
+.coche-tracee { stroke-dasharray: 1; animation: cocheTrace 0.42s var(--ease-ressort) both; }
+/* « Consultée hier · Encore 3 jours » : quand la suite passe à la ligne, le point entre les deux disparaît */
+.suite-de-mots { display: flex; flex-wrap: wrap; margin-left: -12px; clip-path: inset(0 0 0 12px); }
+.suite-de-mots > * { position: relative; padding-left: 12px; white-space: nowrap; }
+.suite-de-mots > * + *::before { content: '·'; position: absolute; left: 4px; }
+/* le code de la fiche partagée : un léger frisson (Elisa, 25 déc. : « les cases tremblent légèrement ») */
+.tremble { animation: tremble 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes tremble { 15%, 85% { transform: translateX(-1px); } 30%, 70% { transform: translateX(2.5px); } 45% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+/* le code accepté : son écran s'efface au-dessus de la fiche, déjà affichée */
+.code-efface { position: absolute; z-index: 5; inset: 0 0 auto; min-height: calc(100dvh - 58px); background: linear-gradient(#ebe3fc, #f5f1fe 210px, #faf8fe 340px); pointer-events: none; animation: codeEfface 0.24s ease-out both; }
+@keyframes codeEfface { to { opacity: 0; } }
+/* la ligne qui vient de changer, un instant en lumière */
+.ligne-neuve { position: relative; isolation: isolate; }
+.ligne-neuve::before { content: ''; position: absolute; z-index: -1; inset: 1px -9px; border-radius: 13px; background: rgba(150, 122, 235, 0.2); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.3); animation: ligneNeuve 4.2s ease both; pointer-events: none; }
+@keyframes ligneNeuve { 0% { opacity: 0; transform: scale(0.97); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes cocheTrace { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) { .coche-tracee, .tremble { animation: none; } @keyframes ligneNeuve { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }

@@ -447,6 +447,11 @@ export default function App() {
       // l'autre parent d'un enfant propose, ou répond : ses deux maisons
       navigate('maison')
       recevoirEnfant({ enfant: o.enfant })
+    } else if (o.ecran === 'partages' && o.enfant && (!state || o.maison === state.family.id)) {
+      // la fiche d'un enfant, confiée à quelqu'un sans Nidoo, vient d'être ouverte (ou à corriger) : « Gérer les partages »
+      try { sessionStorage.setItem('nidoo.ouvrir-partages', o.enfant) } catch { /* rien */ }
+      navigate('famille')
+      window.dispatchEvent(new CustomEvent('nidoo-ouvrir-partages'))
     } else if (o.ecran === 'recus') {
       // un câlin, un bisou : la figurine qui le fait, et « Rendre » (relu d'abord : l'appli dormait)
       navigate('maison')

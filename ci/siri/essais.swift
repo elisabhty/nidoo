@@ -61,6 +61,11 @@ struct Essais {
             ("repas", "des lasagnes demain soir", nil, nil, "C’est au menu : lasagnes bolognaise, demain soir."),
             ("lieu", "Chez Marcel à Lyon", nil, nil, "C’est noté dans vos envies : Chez Marcel, à Lyon."),
             ("auto", "Léa doit vider le lave-vaisselle", nil, nil, "C’est noté : vider le lave-vaisselle, pour Léa."),
+            // ce que donne « ajoute un casque à mes courses dans Nidoo » : le verbe en moins
+            ("auto", Dit.demande("mangue à mes courses"), nil, nil, "C’est noté : mangue."),
+            ("auto", Dit.demande("casque à mes courses"), nil, nil, "C’est noté : casque."),
+            ("auto", Dit.demande("lasagnes demain soir au menu"), nil, nil, "C’est au menu : lasagnes bolognaise, demain soir."),
+            ("auto", Dit.demande("aller aux courses"), nil, nil, "C’est noté : aller aux courses."),
             ("auto", "un casque", nil, nil, "?C’est pour les courses, l’agenda, les tâches ou la wishlist ?"),
             ("auto", "Est-ce que tu peux m’ajouter un rendez-vous chez le médecin demain à 14 h", nil, nil, "C’est noté : rendez-vous chez le médecin, demain à 14\u{a0}h."),
             ("auto", "tu peux me rajouter du lait et des œufs s'il te plaît", nil, nil, "C’est noté : lait et œufs."),
