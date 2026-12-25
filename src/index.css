@@ -1591,7 +1591,7 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 @keyframes pileVue { from { opacity: 0; transform: translateY(6px); } }
 .pile-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; min-height: 54px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-trait); }
 /* l'agenda : « Voir tout » seul sous le trait (Elisa, 17 déc.), sans le vide que demande un bouton à côté */
-.pile-pied-seul { min-height: 44px; margin: -3px 0 -5px; padding: 0 4px 0 0; border-top: 0; }
+.pile-pied-seul { min-height: 44px; margin: -7px 0 -5px; padding: 0 4px 0 0; border-top: 0; }
 /* un lien se voit à son chevron, et reste à distance du bord de la carte (Elisa, 16 déc.) */
 .pile-lien { display: flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: 12px; color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; white-space: nowrap; }
 .pile-lien:last-child { margin-right: 2px; }
@@ -1631,10 +1631,15 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .pile-carte::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, #e9e0ff, #efe8ff); box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.3s ease; }
 .pile-carte[data-plateau]::after { opacity: 1; }
 /* (chacune a la même marge dessous, la grande aussi : quand un rendez-vous prend la tête, seule sa carte change de hauteur) */
-.rdv-place { padding-bottom: 9px; }
+.rdv-place { padding-bottom: 13px; transition: padding-bottom 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s; }
+/* (5 et 13 px : aussi dans pileMaison.tsx, qui calcule la hauteur à venir) */
+.rdv-place[data-serre] { padding-bottom: 5px; }
 [data-pose] .rdv-place { animation: rdvPose 0.5s var(--ease-ressort) calc(var(--i, 0) * 70ms) backwards; }
+@media (prefers-reduced-motion: reduce) { .rdv-place, .rdv-carte { transition: none; } }
 @keyframes rdvPose { from { opacity: 0; transform: translateY(12px); } }
-.rdv-carte { border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.14), 0 6px 12px -9px rgba(82, 54, 170, 0.42); }
+.rdv-place[data-serre] > .rdv-carte { border-bottom-left-radius: 9px; border-bottom-right-radius: 9px; }
+.rdv-place[data-suite] > .rdv-carte { border-top-left-radius: 9px; border-top-right-radius: 9px; }
+.rdv-carte { transition: border-radius 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.14), 0 6px 12px -9px rgba(82, 54, 170, 0.42); }
 .rdv-grand { position: relative; overflow: hidden; }
 .rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 10px 12px; }
 .rdv-retire { display: flex; align-items: center; min-height: 68px; padding: 10px 12px; }

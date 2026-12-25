@@ -56,6 +56,25 @@ export function placeDe(e: Rdv, at: Date, now: Date): number {
   return at.getTime()
 }
 
+/** Le jour où on le vit : un séjour commencé avant-hier, c'est aujourd'hui. */
+export const jourVu = (e: Rdv, at: Date, now: Date) => (moment(e, at, now) === 'encours' ? now : at)
+
+/** « aujourd'hui », « demain », « mercredi », « le 7 janv. » */
+function jourDit(d: Date, now: Date) {
+  const n = joursEntre(now, d)
+  return n <= 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n < 7 ? d.toLocaleDateString('fr-FR', { weekday: 'long' }) : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
+}
+/** Ce que l'accueil ne montre pas : « + 2 autres à venir ». S'il en reste le jour de la dernière carte, il le dit (« + 2 autres,
+ *  dont 1 aujourd'hui ») : le quatrième rendez-vous de la journée ne passe pas pour un rendez-vous lointain. */
+export function autresDits(vus: { jour: Date; passe: boolean }[], caches: { jour: Date; passe: boolean }[], now: Date): string {
+  const t = caches.length
+  if (!t) return ''
+  const debut = `+ ${t} ${t > 1 ? 'autres' : 'autre'}`, dernier = vus.filter((x) => !x.passe).pop()
+  const meme = dernier ? caches.filter((x) => !x.passe && joursEntre(dernier.jour, x.jour) === 0).length : 0
+  if (meme) return meme === t ? `${debut} ${jourDit(dernier!.jour, now)}` : `${debut}, dont\u00a0${meme}\u00a0${jourDit(dernier!.jour, now)}`
+  return caches.some((x) => x.passe) ? debut : `${debut} à venir`
+}
+
 /** La bulle d'un rendez-vous. */
 export function compteEvenement(e: Rdv, at: Date, now: Date): Compte {
   const n = joursEntre(now, at), reste = at.getTime() - now.getTime()

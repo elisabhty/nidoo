@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
-const { compteEvenement, compteTache, moment, placeDe } = await loadTs('src/lib/compteARebours.ts')
+const { autresDits, compteEvenement, compteTache, jourVu, moment, placeDe } = await loadTs('src/lib/compteARebours.ts')
 // (heures d'ici, quel que soit le fuseau de la machine)
 const a = (j, h = 0, m = 0) => new Date(2026, 11, j, h, m)
 const now = a(25, 14, 7)
@@ -53,4 +53,24 @@ test('l’ordre : ce qui a une heure, l’anniversaire du jour, demain, puis ce 
   const l = [['marche', a(25, 9), {}], ['anniv', a(25), { all_day: true }], ['demain', a(26, 8), {}], ['judo', a(25, 14, 33), {}]]
   const ordre = l.map(([nom, at, plus]) => [nom, placeDe(ev(at, plus), at, now)]).sort((x, y) => x[1] - y[1]).map(([n]) => n)
   assert.deepEqual(ordre, ['judo', 'anniv', 'demain', 'marche'])
+})
+
+test('ce que la carte ne montre pas : le jour de la dernière carte est nommé, le reste est « à venir »', () => {
+  const x = (j, passe = false) => ({ jour: a(j, 18), passe }), dit = (vus, caches) => autresDits(vus, caches, now).replace(/\u00a0/g, ' ')
+  assert.equal(dit([x(25)], []), '')
+  assert.equal(dit([x(25), x(26), x(30)], [x(31)]), '+ 1 autre à venir')
+  // quatre le même jour : le dernier ne passe pas pour un rendez-vous lointain
+  assert.equal(dit([x(25), x(25), x(25)], [x(25)]), '+ 1 autre aujourd’hui')
+  assert.equal(dit([x(25), x(25), x(25)], [x(25), x(31)]), '+ 2 autres, dont 1 aujourd’hui')
+  assert.equal(dit([x(25), x(26), x(26)], [x(26), x(26)]), '+ 2 autres demain')
+  assert.equal(dit([x(25), x(26), x(30)], [x(30), x(31)]), '+ 2 autres, dont 1 mercredi')
+  // un rendez-vous passé n'est pas « à venir », et la carte d'un rendez-vous passé ne donne pas son jour
+  assert.equal(dit([x(26), x(27), x(28)], [x(25, true)]), '+ 1 autre')
+  assert.equal(dit([x(26), x(27), x(25, true)], [x(25, true)]), '+ 1 autre')
+})
+
+test('un séjour commencé avant-hier se vit aujourd\'hui', () => {
+  const e = ev(a(23), { all_day: true, ends_on: '2026-12-28' })
+  assert.equal(jourVu(e, a(23), now).getDate(), 25)
+  assert.equal(jourVu(ev(a(26, 10)), a(26, 10), now).getDate(), 26)
 })

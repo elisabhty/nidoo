@@ -23,7 +23,7 @@ import { SigneTache } from './choixQui'
 import { BoutonAnnuler, LigneRetiree, Repli } from './gestes'
 import { useChangements, type Changement } from '../lib/useDeux'
 import { jourDe as isoLocal, quand as quandJour } from '../lib/garde'
-import { compteEvenement, compteTache, joursEntre, moment, placeDe } from '../lib/compteARebours'
+import { autresDits, compteEvenement, compteTache, jourVu, joursEntre, moment, placeDe } from '../lib/compteARebours'
 import { BulleTemps, useMaintenant } from './bulleTemps'
 import { BoutonsEvenement, RondsEvenement, albumDe, gestesDe } from './gestesEvenement'
 import { EventIcon } from './sheets'
@@ -60,11 +60,13 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
   // les arrivées et les départs d'un enfant entre ses deux maisons, à leur date parmi les rendez-vous
   const auj = isoLocal(new Date()), bouge = useChangements(auj, isoLocal(new Date(Date.now() + 14 * 864e5))).filter((c) => c.at.getTime() > Date.now())
   const maintenant = useMaintenant()
-  const premiers = [...visibles.filter((x) => !sEnVa(x)).map((x) => ({ at: placeDe(x.e, x.at, maintenant), x, c: null })), ...bouge.map((c) => ({ at: c.at.getTime(), x: null, c }))].sort((a, b) => a.at - b.at).slice(0, 3)
+  const tous = [...visibles.filter((x) => !sEnVa(x)).map((x) => ({ at: placeDe(x.e, x.at, maintenant), x, c: null })), ...bouge.map((c) => ({ at: c.at.getTime(), x: null, c }))].sort((a, b) => a.at - b.at)
+  const premiers = tous.slice(0, 3)
   const restent = premiers.flatMap((y) => (y.x ? [y.x] : [])), changements = premiers.flatMap((y) => (y.c ? [y.c] : []))
   const montres = visibles.filter((x) => sEnVa(x) || restent.includes(x))
-  // ceux que la carte ne montre pas : l'onglet dit 5, on en voit 3, le bas de la carte dit « + 2 autres »
-  const autres = visibles.filter((x) => !sEnVa(x)).length + bouge.length - premiers.length
+  // ceux que la carte ne montre pas : l'onglet dit 5, on en voit 3, le bas de la carte dit « + 2 autres, dont 1 aujourd'hui »
+  const quandVu = (y: (typeof tous)[number]) => (y.x ? { jour: jourVu(y.x.e, y.x.at, maintenant), passe: moment(y.x.e, y.x.at, maintenant) === 'passe' } : { jour: y.c!.at, passe: false })
+  const autres = autresDits(premiers.map(quandVu), tous.slice(3).map(quandVu), maintenant)
   const vue = onglet === 'agenda' ? `agenda ${montres.length || changements.length ? [...restent.map((x) => x.e.id), ...changements.map((c) => c.cle)].join() : 'vide'}` : onglet
   // (la hauteur d'avant est celle qu'on voyait : une ligne a pu se replier depuis)
   useEffect(() => {
@@ -82,7 +84,9 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
     const plis = [...(contenu.current?.querySelectorAll<HTMLElement>('.repli-ferme') ?? [])].reduce((n, x) => n + x.offsetHeight, 0)
     const ouvre = [...(contenu.current?.querySelectorAll<HTMLElement>('.ligne-grandit') ?? [])].reduce((n, x) => n + (x.firstElementChild?.scrollHeight ?? 0) - x.offsetHeight, 0)
     const grandit = [...(contenu.current?.querySelectorAll<HTMLElement>('[data-grandit]') ?? [])].reduce((n, x) => n + Number(x.dataset.grandit), 0)
-    const apres = h - plis + ouvre + grandit
+    // (l'espace sous une carte change quand sa voisine du même jour s'en va)
+    const ecart = [...(contenu.current?.querySelectorAll<HTMLElement>('.rdv-place') ?? [])].reduce((n, x) => (x.closest('.repli-ferme, .ligne-grandit') ? n : n + (x.dataset.serre ? 5 : 13) - parseFloat(getComputedStyle(x).paddingBottom)), 0)
+    const apres = h - plis + ouvre + grandit + ecart
     if (!c || !a || a.vue === vue || !a.h || !h || Math.abs(a.h - apres) < 1 || calme() || !c.animate) return
     // (la coupe se pose et s'enlève à la main : dans l'animation, l'iPhone la gardait parfois après, et le bord des
     // contenus était coupé)
@@ -291,7 +295,7 @@ function useGrandit(liste: RefObject<HTMLUListElement>) {
 
 /** Les trois prochains rendez-vous (quinze jours), avec les mêmes informations que le widget « Prochaines dates » (Elisa,
  *  25 déc.) : le temps qui reste dans sa bulle, la visio, l'itinéraire et l'album d'un toucher ; la ligne ouvre la fiche. */
-function VueAgenda({ prochains, maintenant, changements, autres, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; /** ceux qui ne tiennent pas sur la carte */ autres: number; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
+function VueAgenda({ prochains, maintenant, changements, autres, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; /** ceux qui ne tiennent pas sur la carte (« + 2 autres à venir ») */ autres: string; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
   const { state } = useHome()
   const prep = progressionParEvenement(state.items)
   // un rendez-vous qui vient d'arriver (ajouté ici, ou par un proche) s'illumine ; trop loin pour être sur la carte, la
@@ -352,6 +356,17 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
   // la place en se repliant
   const tete = lignes.find((y) => !part(y))
   const enGrand = tete?.e && !tete.passe ? tete.e.id : null
+  // deux le même jour : leurs cartes se touchent presque, comme les morceaux d'une même journée (Elisa, 25 déc. : « et si deux
+  // événements le même jour ? ») ; un autre jour, un vrai espace
+  const jourDeLigne = (y: (typeof lignes)[number]) => (y.e ? jourVu(y.e, y.at, maintenant) : y.at)
+  const serre = (rang: number) => {
+    const suivant = lignes.slice(rang + 1).find((y) => !part(y))
+    return (!!suivant && joursEntre(jourDeLigne(lignes[rang]), jourDeLigne(suivant)) === 0) || undefined
+  }
+  const suite = (rang: number) => {
+    const avant = lignes.slice(0, rang).reverse().find((y) => !part(y))
+    return (!!avant && joursEntre(jourDeLigne(avant), jourDeLigne(lignes[rang])) === 0) || undefined
+  }
   return (
     <>
       <ul ref={liste} data-pose={pose || undefined}>
@@ -359,7 +374,7 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
           const { e, at, c } = y
           if (c || !e) return c && (
             <li key={c.cle}>
-              <div className="rdv-place" style={{ '--i': rang } as CSSProperties}>
+              <div className="rdv-place" data-serre={serre(rang)} data-suite={suite(rang)} style={{ '--i': rang } as CSSProperties}>
               <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className="rdv-carte rdv-ligne presse w-full text-left">
                 <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
                 <span className="min-w-0 flex-1">
@@ -385,7 +400,7 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
           return (
             <li key={e.id} className={unPart && !dejaLa.current.has(e.id) ? 'ligne-grandit' : ''}>
               <Repli retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part'}>
-              <div className="rdv-place" style={{ '--i': rang } as CSSProperties}>
+              <div className="rdv-place" data-serre={serre(rang)} data-suite={suite(rang)} style={{ '--i': rang } as CSSProperties}>
               {retrait ? (
                 <div className="rdv-carte rdv-retire" data-grand={bulles.current.get(e.id) === 58 || undefined} style={{ minHeight: hauteurs.current.get(e.id) }}>
                   <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={bulles.current.get(e.id) ?? 46} rang={rang} /></span>} className="w-full" />
@@ -414,7 +429,7 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
       </ul>
       <div className="pile-pied pile-pied-seul">
         {loin && <span role="status" className="anim-pop flex min-w-0 items-center gap-1 rounded-full bg-vert-doux px-2.5 py-1 text-mini font-bold text-vert-fonce"><Check size={13} strokeWidth={3} className="coche-saut shrink-0" aria-hidden="true" /> <span className="truncate">Noté pour le {dateLoin}</span></span>}
-        {!loin && autres > 0 && <span key={autres} className="anim-fondu pl-2.5 text-note font-semibold text-brume">+ {autres} {autres > 1 ? 'autres' : 'autre'} à venir</span>}
+        {!loin && autres && <span key={autres} className="anim-fondu min-w-0 flex-1 py-1.5 pl-2.5 text-note font-semibold leading-snug text-brume">{autres}</span>}
         <button type="button" onClick={() => (tap(), onAgenda())} aria-label="Voir tout l’agenda" className="pile-lien presse ml-auto">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
     </>
