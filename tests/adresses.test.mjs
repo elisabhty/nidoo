@@ -164,16 +164,12 @@ test('près de chez nous : le coin où l’on est part avec la recherche, arrond
   assert.ok(urls.every((u) => !u.includes('48.61') && !u.includes('2.48')), 'jamais la maison')
 })
 
-test('d’où chercher : là où je suis, sinon la maison, sinon un lieu, sinon un proche', () => {
-  const moi = { id: 'm1' }
-  const p = (member_id, lat) => ({ member_id, lat, lon: 1 })
+test('d’où chercher : la maison, sinon un de nos lieux', () => {
   const e = (nom, lat) => ({ nom, lat, lon: 2 })
   assert.equal(repereDe(null), null)
-  assert.equal(repereDe({ me: moi, positions: [], endroits: [] }), null)
-  assert.equal(repereDe({ me: moi, positions: [p('m2', 40), p('m1', 41)], endroits: [e('Maison', 42)] }).lat, 41)
-  assert.equal(repereDe({ me: moi, positions: [p('m2', 40)], endroits: [e('École', 43), e('Maison', 42)] }).lat, 42)
-  assert.equal(repereDe({ me: moi, positions: [p('m2', 40)], endroits: [e('École', 43)] }).lat, 43)
-  assert.equal(repereDe({ me: moi, positions: [p('m2', 40)], endroits: [] }).lat, 40)
+  assert.equal(repereDe({ endroits: [] }), null)
+  assert.equal(repereDe({ endroits: [e('École', 43), e('Maison', 42)] }).lat, 42)
+  assert.equal(repereDe({ endroits: [e('École', 43)] }).lat, 43)
 })
 
 test('une rue neuve, sans ses numéros : celui qu’on a tapé reste, et le point est dit approché', async (t) => {

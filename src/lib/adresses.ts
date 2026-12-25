@@ -42,10 +42,10 @@ const arrondi = (x: number) => Math.round(x * 10) / 10
 export function chercherAutour(p: Repere | null | undefined) {
   autour = p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? { lat: arrondi(p.lat), lon: arrondi(p.lon) } : null
 }
-/** D'où chercher : là où je suis, sinon la maison, sinon un de nos lieux, sinon là où est un proche. */
-export function repereDe(s: { me: { id: string }; positions: readonly { member_id: string; lat: number; lon: number }[]; endroits: readonly { nom: string; lat: number; lon: number }[] } | null): Repere | null {
+/** D'où chercher : la maison, sinon un de nos lieux. */
+export function repereDe(s: { endroits: readonly { nom: string; lat: number; lon: number }[] } | null): Repere | null {
   if (!s) return null
-  return s.positions.find((p) => p.member_id === s.me.id) ?? s.endroits.find((e) => /^(maison|chez nous|appart)/i.test(e.nom.trim())) ?? s.endroits[0] ?? s.positions[0] ?? null
+  return s.endroits.find((e) => /^(maison|chez nous|appart)/i.test(e.nom.trim())) ?? s.endroits[0] ?? null
 }
 const pres = () => (autour ? `&lat=${autour.lat}&lon=${autour.lon}` : '')
 

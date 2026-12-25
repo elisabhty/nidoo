@@ -1,4 +1,4 @@
-import { BatteryFull, Check, Heart, House, MapPin, Signal, Wifi, X } from 'lucide-react'
+import { BatteryFull, Check, Heart, Signal, Wifi } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { surEcran } from '../components/surEcran'
 import { CompagnonAnime } from '../components/clipCompagnon'
@@ -10,7 +10,7 @@ import { bulle, envol, jouer } from '../lib/sons'
 import { useFeuilletage } from './useFeuilletage'
 import './widgetAccueil.css'
 
-// La même famille que dans le fil. L’aperçu ne lit ni la position ni les données de la maison.
+// La même famille que dans le fil. L’aperçu ne lit pas les données de la maison.
 export const PORTRAITS = {
   Papi: './art/visages/papi.webp',
   Mamie: './art/visages/mamie.webp',
@@ -143,38 +143,36 @@ function Sondage() {
 
 /** `aide` : la feuille « Comment les ajouter » (le lien sous le bouton, sur l'iPhone). */
 export function WidgetAccueil({ maman, aide, fermerAide }: { maman: CSSProperties; aide: boolean; fermerAide: () => void }) {
-  const [carte, agrandir] = useState(false)
+  // Maman pense à toi : on lui répond d'un toucher (une carte des proches était ici ; partie le 25 déc.)
+  const [repondu, repondre] = useState(0)
   return (
     <>
-    <div className="pc-scene pm-scene" onKeyDown={e => { if (e.key === 'Escape') agrandir(false) }}>
+    <div className="pc-scene pm-scene">
       <div className="pm-widget-demo" role="group" aria-label="Aperçu interactif des widgets Nidoo">
         <div className="pm-ecran-widgets">
           <span className="pm-telephone" aria-hidden="true">
             <span className="pm-statut"><b>18:42</b><Signal/><Wifi/><BatteryFull/></span>
           </span>
-          <button type="button" className="pm-arrivee" aria-expanded={carte}
-            aria-label={`Maman à la maison. Je suis bien arrivée. ${carte ? 'Réduire' : 'Agrandir'} la carte de démonstration`}
+          <button type="button" className="pm-arrivee"
+            aria-label={repondu ? 'Bisou envoyé à Maman. En envoyer un autre' : 'Maman pense à toi : un gros câlin avant la réunion. Lui envoyer un bisou'}
             onAnimationStart={e => {
               if (e.animationName === 'pm-notification' && !document.hidden && !aide) feel('mot')
             }}
-            onClick={() => { tap(); agrandir(!carte) }}>
+            onClick={e => {
+              tap()
+              coeurs(e.currentTarget, 6)
+              if (!repondu) bulle('envoi')
+              repondre(n => n + 1)
+            }}>
             <span className="pm-expediteur" style={maman}><img src="./icon-192.png" alt=""/></span>
-            <span className="pm-message">
-              <span><b>Maman</b><MapPin/>À la maison</span>
-              Je suis bien arrivée ❤️
+            <span className="pm-message" aria-live="polite">
+              <span><b>Maman</b>{repondu ? <><Check/>Bisou envoyé</> : <><Heart fill="currentColor"/>pense à toi</>}</span>
+              {repondu ? 'Elle va sourire !' : 'Un gros câlin 💜'}
             </span>
-            {carte && <X className="pm-replier"/>}
-            <span className="pm-plan" aria-hidden="true">
-              <span className="pm-repere"><House strokeWidth={2.6}/></span>
-              {carte && <>
-                <span className="pm-position" style={maman}><b>Maman</b></span>
-                <span className="pm-position pm-position-papi"><img src={PORTRAITS.Papi} alt=""/><b>Papi</b></span>
-                <span className="pm-position pm-position-tonton"><img src={PORTRAITS.Tonton} alt=""/><b>Tonton</b></span>
-              </>}
-            </span>
+            <img key={repondu} className="pm-geste" src={`./art/geste-${repondu ? 'bisou' : 'calin'}.webp`} alt="" draggable={false}/>
           </button>
-          <div className="pm-milieu" aria-hidden={carte}>
-            <Photos pause={carte || aide}/>
+          <div className="pm-milieu">
+            <Photos pause={aide}/>
             <Compagnon/>
             <Tache/>
           </div>
@@ -182,7 +180,7 @@ export function WidgetAccueil({ maman, aide, fermerAide }: { maman: CSSPropertie
         </div>
       </div>
     </div>
-      <Titre sous="Essaie-⁠les ! Touche la carte de Maman, ou vote pour le dîner.">Tes proches, directement sur ton écran d’accueil.</Titre>
+      <Titre sous="Essaie-⁠les ! Réponds à Maman, ou vote pour le dîner.">Tes proches, directement sur ton écran d’accueil.</Titre>
       {/* la feuille se pose sur tout l'écran de l'appli, pas dans la page de l'accueil : elle passe devant « Continuer »
           et ne prend plus le texte centré de la page (Elisa, 14 déc.) */}
       {aide && surEcran(<WidgetsSheet accueil onClose={fermerAide}/>)}

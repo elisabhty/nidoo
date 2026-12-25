@@ -4,15 +4,15 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 const { CATALOGUE, widgetsDe, taillesTexte } = await loadTs('src/lib/catalogueWidgets.ts')
 
-test('les 11 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l’écran verrouillé', () => {
-  assert.equal(CATALOGUE.length, 11)
-  assert.equal(new Set(CATALOGUE.map((w) => w.kind)).size, 11)
+test('les 10 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l’écran verrouillé', () => {
+  assert.equal(CATALOGUE.length, 10)
+  assert.equal(new Set(CATALOGUE.map((w) => w.kind)).size, 10)
   for (const w of CATALOGUE) assert.ok(w.tailles.length > 0 || w.verrouille, w.kind)
 })
 
 test('le filtre par taille', () => {
-  assert.equal(widgetsDe('tous').length, 11)
-  assert.deepEqual(widgetsDe('petit').map((w) => w.nom), ['Notre maison', 'Notre photo', 'Mon humeur', 'Où sont mes proches ?', 'Urgences', 'Prochaines dates', 'Notre compagnon'])
+  assert.equal(widgetsDe('tous').length, 10)
+  assert.deepEqual(widgetsDe('petit').map((w) => w.nom), ['Notre maison', 'Notre photo', 'Mon humeur', 'Urgences', 'Prochaines dates', 'Notre compagnon'])
   assert.ok(widgetsDe('grand').every((w) => w.tailles.includes('grand')))
   assert.equal(taillesTexte(CATALOGUE.find((w) => w.kind === 'NidooDates')), 'Petit · Moyen · Écran verrouillé')
 })
@@ -31,6 +31,15 @@ test('plus de potager : ni widget, ni page, ni décoration (Elisa, 20 déc.)', a
   const { DECOS, SHOP, CARE } = await loadTs('src/lib/data.ts')
   assert.ok(!DECOS.some((d) => d.key === 'potager') && !CARE.potager)
   assert.ok(!SHOP.some((x) => /graines|engrais/.test(x.key)))
+})
+
+test('plus personne sur une carte : ni widget, ni bouton « en route », ni suivi en arrière-plan (Elisa, 25 déc.)', () => {
+  const lire = (d) => readdirSync(d).filter((f) => f.endsWith('.swift')).map((f) => readFileSync(`${d}/${f}`, 'utf8')).join('\n')
+  assert.ok(!/NidooOuEst|CarteProches|PrevenirEnRoute|import MapKit/.test(lire('ios/App/NidooWidgets')))
+  assert.ok(!/startMonitoring|allowsBackgroundLocationUpdates|requestAlwaysAuthorization|widget_position/.test(lire('ios/App/App')))
+  const plist = readFileSync('ios/App/App/Info.plist', 'utf8')
+  assert.ok(!/NSLocationAlways/.test(plist))
+  assert.ok(/NSLocationWhenInUseUsageDescription/.test(plist), 'l’adresse à dire aux secours')
 })
 
 test('« Repas de la semaine » : son image dans le widget, et le chemin qui ouvre l’onglet Repas', async () => {

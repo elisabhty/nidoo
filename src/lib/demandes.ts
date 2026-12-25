@@ -144,57 +144,6 @@ export function useDemandeAlbum(f: (id: string) => void) {
   }, [])
 }
 
-// « Où est la famille » : le widget ouvre l'onglet Famille et la carte.
-let ouEstEnAttente = false
-const ecoutesOuEst = new Set<() => void>()
-
-export function demanderOuEst() {
-  ouEstEnAttente = true
-  for (const f of ecoutesOuEst) f()
-}
-
-export function useDemandeOuEst(f: () => void) {
-  const actuelle = useRef(f)
-  actuelle.current = f
-  useEffect(() => {
-    const prendre = () => {
-      ouEstEnAttente = false
-      actuelle.current()
-    }
-    if (ouEstEnAttente) prendre()
-    ecoutesOuEst.add(prendre)
-    return () => {
-      ecoutesOuEst.delete(prendre)
-    }
-  }, [])
-}
-
-// « Partage de position » (Famille › Réglages, Elisa, 3 déc.) : la Carte s'ouvre sur les réglages de mon partage.
-let partageEnAttente = false
-const ecoutesPartage = new Set<() => void>()
-
-export function demanderPartage() {
-  partageEnAttente = true
-  for (const f of ecoutesPartage) f()
-  demanderOuEst()
-}
-
-export function useDemandePartage(f: () => void) {
-  const actuelle = useRef(f)
-  actuelle.current = f
-  useEffect(() => {
-    const prendre = () => {
-      partageEnAttente = false
-      actuelle.current()
-    }
-    if (partageEnAttente) prendre()
-    ecoutesPartage.add(prendre)
-    return () => {
-      ecoutesPartage.delete(prendre)
-    }
-  }, [])
-}
-
 // « Faire venir tes proches » (l'accueil, Elisa, 29 novembre) : l'onglet Famille s'ouvre sur l'invitation.
 let inviterEnAttente = false
 const ecoutesInviter = new Set<() => void>()
@@ -220,7 +169,7 @@ export function useDemandeInviter(f: () => void) {
   }, [])
 }
 
-// « Urgences » (le widget, Elisa, 3 déc.) : la Carte s'ouvre, et sa feuille « Urgences » sur ce que le bouton demande.
+// « Urgences » (le widget, Elisa, 3 déc.) : sa feuille s'ouvre par-dessus tout, sur ce que le bouton demande (App.tsx).
 let urgencesEnAttente: ModeUrgences | null = null
 const ecoutesUrgences = new Set<(m: ModeUrgences) => void>()
 

@@ -6,7 +6,7 @@
 // sont dans lib/installation.ts.
 //
 // Les quatre dernières pages (la voix, Siri, le ciel, le signe) sont une seule scène, « La maison s'éveille » (Eveil.tsx) : c'est
-// là que l'iPhone demande le micro, la position et les notifications.
+// là que l'iPhone demande le micro et les notifications.
 import {
   Backpack, BookOpen, Briefcase, Cake, CalendarPlus, CalendarSync, Check, ChevronRight, GraduationCap, Heart, House, MapPin, Phone, Plus, School, Send,
   Smartphone, Smile, Sun, UserRoundPlus, Users, X,
@@ -44,7 +44,6 @@ import { jourMois, monAnniversaire } from '../lib/naissance'
 import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
 import { PERSOS, persoOf } from '../lib/persos'
 import { siriPossible, vuIdeeSiri } from '../lib/siri'
-import { enCours as partageEnCours } from '../lib/positions'
 import { shareInvite } from '../lib/share'
 import { useHome } from '../lib/store'
 import { Eveil, Matin, type Scene } from './Eveil'
@@ -356,7 +355,6 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
   // où je suis
   const [pays, setPays] = useState<Pays>(() => paysConfirme() ?? paysDuTelephone())
   const confirmerPays = (x: Pays) => (setPays(x), garderPays(x))
-  const jePartage = state.positions.some((x) => x.member_id === moi.id && partageEnCours(x))
   // « La maison s'éveille » est passée : ce qui suit reste dans le même ciel, sans fondu
   const [eveillee, setEveillee] = useState(false)
   const [siriOk, setSiriOk] = useState(false)
@@ -499,7 +497,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
       attendus: attendus.map((a) => a.prenom),
       plannings: [...aRemplir, ...leursComptes].filter(rempli).length,
       repas: cuisine.prefs.fait || cuisine.prefs.allergies.length ? { allergies: noms(cuisine.prefs.allergies, ALLERGENES), regimes: noms(cuisine.prefs.regimes, REGIMES_MAISON), evites: cuisine.prefs.eviter.length } : null,
-      notifs: reponseNotifications() === 'oui', position: jePartage, siri: siriOk, contact: contacts[0]?.nom ?? null, dite: d.dite?.titre ?? null,
+      notifs: reponseNotifications() === 'oui', siri: siriOk, contact: contacts[0]?.nom ?? null, dite: d.dite?.titre ?? null,
     })
     return (
       <Parcours {...commun} fond={eveillee && <Matin />} liste etape="fin" pas={depart + pages.length + 1} part={null} pied={arrive ? { label: nid ? 'Continuer' : 'Entrer dans la maison', go: () => (tap(), onFini()) } : null}>

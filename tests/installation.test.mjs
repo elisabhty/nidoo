@@ -67,12 +67,12 @@ test('le pourcentage est vrai : le profil et la maison comptent déjà', () => {
 })
 
 test('le résumé ne dit que ce qui a vraiment été réglé', () => {
-  const rien = { proches: [], attendus: [], plannings: 0, repas: null, notifs: false, position: false, contact: null }
+  const rien = { proches: [], attendus: [], plannings: 0, repas: null, notifs: false, contact: null }
   assert.deepEqual(I.resumeInstallation(rien), ['Ton profil et ton personnage', 'Ta maison'])
   const N = '\u00a0'
   assert.deepEqual(
-    I.resumeInstallation({ proches: ['Léa', 'Lou'], attendus: ['Tom'], plannings: 1, repas: { allergies: ['Arachides', 'Lait'], regimes: [], evites: 1 }, notifs: true, position: true, contact: 'Mamie Jo' }),
-    ['Ton profil et ton personnage', `Ta famille${N}: toi, Léa et Lou`, 'Tom arrive bientôt', 'Un emploi du temps', 'Menus sans arachides ni lait', 'Tes rappels sont activés', 'Ta place sur la carte', `En cas d’urgence${N}: Mamie Jo`],
+    I.resumeInstallation({ proches: ['Léa', 'Lou'], attendus: ['Tom'], plannings: 1, repas: { allergies: ['Arachides', 'Lait'], regimes: [], evites: 1 }, notifs: true, contact: 'Mamie Jo' }),
+    ['Ton profil et ton personnage', `Ta famille${N}: toi, Léa et Lou`, 'Tom arrive bientôt', 'Un emploi du temps', 'Menus sans arachides ni lait', 'Tes rappels sont activés', `En cas d’urgence${N}: Mamie Jo`],
   )
   assert.ok(I.resumeInstallation({ ...rien, repas: { allergies: [], regimes: [], evites: 0 } }).includes(`Repas${N}: on mange de tout`))
   assert.ok(I.resumeInstallation({ ...rien, repas: { allergies: [], regimes: [], evites: 2 } }).includes('2 aliments évités'))

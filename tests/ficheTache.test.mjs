@@ -44,7 +44,7 @@ test('une puce choisie est pâle et cerclée, jamais en violet plein ; sur le fo
 // La règle (Elisa, 1ᵉʳ et 22 déc.) : dans une fiche, le violet plein reste au bouton qui valide. Ce qui reste plein
 // exprès : les onglets, les filtres au-dessus d'une liste, les outils d'un éditeur, le jour d'un calendrier.
 test('dans les fiches, aucun choix en violet plein', async () => {
-  const fiches = ['components/ficheTache', 'components/choixQui', 'components/choixAcces', 'components/choixEcheance', 'components/categoriesTaches', 'components/enRoute', 'components/maPosition', 'components/importerRecette', 'components/importerLien', 'components/accesAlbum', 'components/endroits', 'screens/Installation']
+  const fiches = ['components/ficheTache', 'components/choixQui', 'components/choixAcces', 'components/choixEcheance', 'components/categoriesTaches', 'components/importerRecette', 'components/importerLien', 'components/accesAlbum', 'components/endroits', 'screens/Installation']
   for (const f of fiches) {
     const code = await readFile(new URL(`../src/${f}.tsx`, import.meta.url), 'utf8')
     const pleins = code.split('\n').filter((l) => /\? '[^']*\bbg-teinte text-white/.test(l) && /rounded-full/.test(l) && !/\b(h-6 w-6|h-\[26px\])/.test(l) && !/folder\.reserve/.test(l))

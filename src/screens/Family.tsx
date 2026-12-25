@@ -1,6 +1,6 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
-import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LocateFixed, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -29,11 +29,11 @@ import { MonNumeroSheet } from '../components/appeler'
 import { CatalogueWidgets, NOMBRE_WIDGETS } from '../components/catalogueWidgets'
 import { DecorPage } from '../components/decor'
 import { useLieux } from '../components/lieux'
-import { ContactsUrgenceSheet } from '../components/urgences'
+import { BoutonUrgences, ContactsUrgenceSheet } from '../components/urgences'
 import { CompteSheet } from '../components/compteSheet'
-import { ConfidentialiteSheet } from '../components/maPosition'
+import { ConfidentialiteSheet } from '../components/confidentialite'
+import { NosLieux } from '../components/nosLieux'
 import { lireContacts } from '../lib/contactsUrgence'
-import { enCours } from '../lib/positions'
 import { rappelParDefaut, reglerRappelParDefaut, type RappelEvt } from '../lib/rappelsEvenements'
 import { numeroAvecDrapeau } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
@@ -43,7 +43,7 @@ import { LettresCode, useCopie } from '../components/copie'
 import { estGrand, nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
 import { DeuxPage, direDeux, direSoir, HistoriquesDeux, useCopiesDeux } from '../components/deuxMaisons'
 import { useDeux } from '../lib/useDeux'
-import { demanderPartage, useDemandeInviter } from '../lib/demandes'
+import { demanderUrgences, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
@@ -68,12 +68,11 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
   const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
-  // Réglages : mes contacts d'urgence (sur ce téléphone), et si je partage ma position
+  // Réglages : mes contacts d'urgence (sur ce téléphone), 
   const [nbContacts, setNbContacts] = useState(() => lireContacts().length)
   // Mes maisons › Personnalisation : la boutique de la maison, et les pages du compagnon
   const [decor, setDecor] = useState(false)
   const lieux = useLieux()
-  const jePartage = state.positions.some((p) => p.member_id === me.id && enCours(p))
   // depuis l'accueil, « Faire venir tes proches » : l'invitation, tout de suite
   useInvitationRecue(() => setSheet('ajouter'))
   useDemandeInviter(() => {
@@ -216,6 +215,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         principal
         title="Notre famille"
         leading={<RetourAccueil onClick={onRetour} />}
+        trailing={<BoutonUrgences onClick={() => demanderUrgences('appeler')} />}
         // le titre de la barre à côté de « ‹ Accueil », pas dessous (sur un petit écran ils se chevauchaient)
         barreClasse="left-[150px] right-5"
         pose={false}
@@ -377,6 +377,8 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
           <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Mes widgets" value={String(NOMBRE_WIDGETS)} onClick={() => setSheet('catalogue')} last />
         </GroupeReglages>
 
+        <NosLieux />
+
         {/* Famille+ : une carte compacte, sous la maison et sa personnalisation (avant : un grand bandeau tout en haut) */}
         <button type="button" onClick={() => (tap(), setSheet('plus'))} className="presse ligne-glisse mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-groupe bg-carte p-3 text-left shadow-carte">
           <span className="vignette flex shrink-0"><Art name="picto-couronne" size={40} /></span>
@@ -403,7 +405,6 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         </GroupeReglages>
         <GroupeReglages titre="Sécurité et confidentialité">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
-          <Row icon={<LocateFixed size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Partage de position" value={jePartage ? 'Activé' : 'Désactivé'} onClick={() => demanderPartage()} />
           {copiesDeux.copies.length > 0 && <Row icon={<History size={17} strokeWidth={2.4} />} tint="#4F9A73" label={copiesDeux.copies.length > 1 ? 'Historiques de garde' : 'Historique de garde'} hint="D’un planning partagé supprimé" onClick={() => setHistoriques(true)} />}
           <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité" onClick={() => setSheet('confidentialite')} last />
         </GroupeReglages>
@@ -532,7 +533,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
       {decor && <DecorPage onClose={() => setDecor(false)} />}
       {lieux.node}
       {sheet === 'contacts' && <ContactsUrgenceSheet onChange={setNbContacts} onClose={() => setSheet(null)} />}
-      {sheet === 'confidentialite' && <ConfidentialiteSheet reglable={!!state.positionsReglables} endroitsPartages={state.endroitsPartages} onClose={() => setSheet(null)} />}
+      {sheet === 'confidentialite' && <ConfidentialiteSheet onClose={() => setSheet(null)} />}
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
       {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
       {sheet === 'agenda' && <AgendaTelephoneSheet onClose={() => setSheet(null)} />}

@@ -25,7 +25,7 @@
 .pm-statut svg { width:4cqi; height:auto; stroke-width:2.7 }
 .pm-statut svg:last-child { width:5.7cqi }
 
-/* Le petit mot arrive depuis l’îlot et s’ouvre sur le quartier. */
+/* Le petit mot arrive depuis l’îlot ; on y répond d’un toucher. */
 .pm-arrivee {
   position:absolute; z-index:6; top:15cqi; left:3%; width:94%; padding:2cqi 2cqi 2cqi 3.2cqi;
   display:flex; align-items:center; gap:2.8cqi; text-align:left; border-radius:6.5cqi;
@@ -41,35 +41,9 @@
 .pm-message > span { display:flex; align-items:center; color:#6840bc; gap:.7cqi; font-size:3.45cqi; font-weight:790; margin-bottom:1.1cqi }
 .pm-message b { font-size:4.35cqi; font-weight:890; color:var(--pm-encre); margin-right:1.4cqi }
 .pm-message svg { width:3.6cqi; height:3.6cqi; stroke-width:2.6 }
-.pm-plan {
-  display:block; position:relative; width:21cqi; height:15cqi; border-radius:4.6cqi;
-  background:#d0eedc url('/art/accueil/quartier.svg') center/cover;
-  box-shadow:inset 0 0 0 .5px #391c761f;
-}
-.pm-repere {
-  position:absolute; top:50%; left:50%; transform:translate(-50%,-56%) rotate(-45deg);
-  display:grid; place-items:center; width:7.6cqi; height:7.6cqi; border-radius:50% 50% 50% 14%;
-  background:var(--pm-violet); box-shadow:0 0 0 .6cqi white, -1cqi 1cqi 2cqi #2f1e5d55;
-}
-.pm-repere svg { color:white; width:59%; height:59%; transform:rotate(45deg) }
-.pm-arrivee[aria-expanded=true] { flex-wrap:wrap; padding:3cqi; gap:2cqi 3cqi; background:#fff }
-.pm-replier { width:8cqi; height:8cqi; padding:1.5cqi; border-radius:50%; background:#f3eef9 }
-.pm-arrivee[aria-expanded=true] .pm-plan { width:100%; height:49cqi; transform-origin:86% 0 }
-.pm-arrivee[aria-expanded=true] .pm-repere { left:58%; top:53% }
-.pm-position {
-  position:absolute; left:44%; top:37%; transform:translate(-50%,-50%); width:13cqi; height:13cqi;
-  background:white; border-radius:50%; box-shadow:0 0 0 .9cqi white,0 1cqi 3cqi #351e636b;
-}
-.pm-position img { width:100%; height:100%; border-radius:50% }
-.pm-position b {
-  position:absolute; top:96%; left:50%; transform:translateX(-50%); font-size:3.6cqi;
-  padding:.65cqi 2cqi; border-radius:99px; background:white; box-shadow:0 .5cqi 1cqi #351e6326;
-}
-.pm-position-papi { left:17%; top:60% }
-.pm-position-tonton { left:81%; top:29% }
+.pm-geste { flex:none; width:14cqi; height:14cqi; object-fit:contain; margin-right:1cqi }
 
 /* La photo et les deux prochains souvenirs, tous les trois au toucher. */
-.pm-milieu[aria-hidden=true] { visibility:hidden }
 .pm-photos { position:absolute; top:37cqi; left:1%; width:48%; aspect-ratio:1; z-index:2 }
 .pm-widget-photo {
   position:absolute; inset:0; width:100%; height:100%; transform-origin:top left; color:white;
@@ -161,14 +135,8 @@
   }
   .pm-ecran-widgets::after { left:auto; right:-1cqi; rotate:-28deg; scale:-1 1 }
   .pm-arrivee { animation:pm-notification .62s .62s cubic-bezier(.18,.92,.28,1.15) backwards }
-  .pm-arrivee[aria-expanded=true] .pm-plan { animation:pm-deplie .34s cubic-bezier(.2,.8,.32,1) }
-  .pm-position { animation:pm-point .44s .2s cubic-bezier(.2,.95,.25,1.45) backwards }
-  .pm-position-papi { animation-delay:.32s }
-  .pm-position-tonton { animation-delay:.44s }
-  .pm-repere::before {
-    content:""; position:absolute; inset:-.8cqi; border:.6cqi solid #7042e0; border-radius:50%;
-    opacity:0; animation:pm-rayon 1.15s 1.08s 2;
-  }
+  .pm-geste { animation:pm-point .44s cubic-bezier(.2,.95,.25,1.45) backwards }
+  .pm-geste:first-of-type { animation-delay:1s }
   .pm-photos,.pm-moka,.pm-tache,.pm-sondage { animation:pm-apparait .52s .08s cubic-bezier(.22,.85,.25,1.23) backwards }
   .pm-moka { animation-delay:.23s }
   .pm-sondage { animation-delay:.34s }

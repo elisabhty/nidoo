@@ -24,8 +24,7 @@ import type { AnneeState } from './parties'
 import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import { enCours } from './positions'
-import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Repete, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Repete, Member, Moment, MyRequest, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
@@ -33,7 +32,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
 type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
-  & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
+  & { endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
@@ -345,26 +344,10 @@ function migrate(f: Raw, userId: string) {
       f.games.unshift({ id: uid(), family_id: f.family.id, kind: 'morpion', p1: lea.id, p2: moi.id, turn: moi.id, status: 'en_cours', winner: null, state: { g, last: 4, line: null }, created_at: iso(40), updated_at: iso(38) })
     }
   }
-  if (!f.positions) {
-    // Où est la famille : Papa au travail, Mamie Jo chez elle, Léa au bord du lac (« il » : il y a combien de minutes).
-    const pos = (name: string, lat: number, lon: number, lieu: string, il: number, batterie: number) => {
-      const m = f.members.find((x) => x.display_name === name && x.user_id && x.user_id !== userId)
-      return m ? [{ member_id: m.id, family_id: f.family.id, lat, lon, precision_m: 20, lieu, ville: 'Annecy', batterie, updated_at: iso(il), il }] : []
-    }
-    f.positions = [
-      ...pos('Léa', 45.9061, 6.1453, 'Avenue d’Albigny', 4, 18),
-      ...pos('Papa', 45.9135, 6.13, 'Avenue de Brogny', 12, 64),
-      ...pos('Mamie Jo', 45.8993, 6.1244, 'Rue Sainte-Claire', 130, 88),
-    ]
-  }
   if (!f.endroits) {
-    // Nos adresses : là où sont Papa et Mamie Jo (les proches fictifs), pour lire « Bureau de Papa » à la place de la
-    // rue. Léa, au bord du lac, garde sa rue : c'est l'endroit à nommer pour essayer.
-    const chez = (name: string, nom: string, il: number): Endroit[] => {
-      const p = (f.positions ?? []).find((x) => x.il != null && f.members.find((m) => m.id === x.member_id)?.display_name === name)
-      return p ? [{ id: uid(), family_id: f.family.id, nom, adresse: [p.lieu, p.ville].filter(Boolean).join(', ') || null, lat: p.lat, lon: p.lon, rayon_m: RAYON, created_at: iso(il) }] : []
-    }
-    f.endroits = [...chez('Papa', 'Bureau de Papa', 5000), ...chez('Mamie Jo', 'Chez Mamie Jo', 4990)]
+    // Nos lieux : le bureau de Papa et chez Mamie Jo (des proches fictifs, à Annecy)
+    const lieu = (nom: string, adresse: string, lat: number, lon: number, il: number): Endroit => ({ id: uid(), family_id: f.family.id, nom, adresse, lat, lon, rayon_m: RAYON, created_at: iso(il) })
+    f.endroits = [lieu('Bureau de Papa', 'Avenue de Brogny, Annecy', 45.9135, 6.13, 5000), lieu('Chez Mamie Jo', 'Rue Sainte-Claire, Annecy', 45.8993, 6.1244, 4990)]
   }
   if (!f.numerosDemo) {
     // Les numéros des proches fictifs (06 39 98… : une plage que l'Arcep réserve à la fiction) et celui de la crèche
@@ -1738,10 +1721,7 @@ export function createLocalBackend(): Backend {
         aventDemo: undefined,
         flags: { avent: demoFlag() },
         advent: f.advent ?? [],
-        // en démo, les proches viennent de bouger : leurs positions restent fraîches ; un partage pour un temps fini
-        // ne se voit plus (comme dans la base)
-        positions: (f.positions ?? []).filter((p) => enCours(p)).map(({ il, ...p }) => (il != null ? { ...p, updated_at: iso(il) } : p)),
-        positionsReglables: true,
+        positions: [],
         commentaires: true,
         videos: true,
         photos: true,
@@ -2612,55 +2592,8 @@ export function createLocalBackend(): Backend {
     async porteRecords(fid, memberId) {
       return { ...(fam(fid).porte?.[memberId] ?? {}) }
     },
-    async partagerPosition(fid, p, reglages) {
-      const f = fam(fid)
-      const me = myId(f)
-      // comme la base : un partage pour un temps déjà fini s'arrête, sauf si l'on repart avec des réglages
-      let avant = (f.positions ?? []).find((x) => x.member_id === me)
-      if (avant && !enCours(avant)) {
-        f.positions = (f.positions ?? []).filter((x) => x.member_id !== me)
-        avant = undefined
-        if (!reglages) {
-          save()
-          return
-        }
-      }
-      const jusqua = reglages && 'jusqua' in reglages ? (reglages.jusqua ?? null) : (avant?.jusqua ?? null)
-      const approx = reglages && 'approx' in reglages ? !!reglages.approx : !!avant?.approx
-      const prevenir = reglages && 'prevenir' in reglages ? !!reglages.prevenir : !!avant?.prevenir
-      const arrondi = approx ? 1e2 : 1e5
-      const ligne: Position = {
-        member_id: me, family_id: fid, lat: Math.round(p.lat * arrondi) / arrondi, lon: Math.round(p.lon * arrondi) / arrondi,
-        precision_m: approx ? Math.max(p.precision ?? 0, 1000) : (p.precision ?? null),
-        lieu: approx ? null : (p.lieu ?? null), ville: p.ville ?? null, batterie: p.batterie ?? null, updated_at: new Date().toISOString(),
-        jusqua, approx, prevenir,
-      }
-      f.positions = [ligne, ...(f.positions ?? []).filter((x) => x.member_id !== me)]
-      save()
-    },
-    async reglerPosition(fid, reglages) {
-      const f = fam(fid)
-      const me = myId(f)
-      const p = (f.positions ?? []).find((x) => x.member_id === me)
-      if (!p || !enCours(p)) throw new Error('PAS_PARTAGE')
-      if ('jusqua' in reglages) p.jusqua = reglages.jusqua ?? null
-      if ('prevenir' in reglages) p.prevenir = !!reglages.prevenir
-      if ('approx' in reglages) {
-        p.approx = !!reglages.approx
-        if (p.approx) {
-          p.lat = Math.round(p.lat * 100) / 100
-          p.lon = Math.round(p.lon * 100) / 100
-          p.lieu = null
-          p.precision_m = Math.max(p.precision_m ?? 0, 1000)
-        }
-      }
-      save()
-    },
-    async arreterPosition(fid) {
-      const f = fam(fid)
-      const me = myId(f)
-      f.positions = (f.positions ?? []).filter((x) => x.member_id !== me)
-      save()
+    async arreterPosition() {
+      /* en démo, personne ne partage sa position */
     },
     // ───── Nos adresses : comme la base (un nom ne sert qu'une fois, 30 adresses au plus) ─────
     async enregistrerEndroit(fid, e) {

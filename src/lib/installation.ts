@@ -79,7 +79,7 @@ export function prochesAOrganiser<T extends { id: string }>(o: { role: Role; moi
 /** L'ordre des pages. Les quatre dernières ne font qu'une histoire, « La maison s'éveille » (Elisa, 22 déc. : « prendre en
  *  compte les autorisations, micro, position, etc. […] vraiment immersif ») : ce qu'on dit à sa maison (le micro), et même
  *  de loin, sans ouvrir l'appli (Siri, 23 déc. : « sur l'onboarding, pour qu'il l'autorise »), monte
- *  au ciel, le vrai, celui d'ici (la position), et redescend allumer la lanterne (les notifications). */
+ *  au ciel de son pays (« position », sans la demander depuis le 25 déc.), et redescend allumer la lanterne (les notifications). */
 const ORDRE: readonly Page[] = ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'contacts', 'debut', 'voix', 'siri', 'position', 'notifs']
 export const EVEIL: readonly Page[] = ['voix', 'siri', 'position', 'notifs']
 
@@ -122,7 +122,7 @@ export function resumeInstallation(o: {
   proches: readonly string[]; attendus: readonly string[]; plannings: number
   /** null : les repas n'ont pas été réglés */
   repas: { allergies: readonly string[]; regimes: readonly string[]; evites: number } | null
-  notifs: boolean; position: boolean; siri?: boolean; contact: string | null; /** dite à voix haute à sa maison */ dite?: string | null
+  notifs: boolean; siri?: boolean; contact: string | null; /** dite à voix haute à sa maison */ dite?: string | null
 }): string[] {
   const l = ['Ton profil et ton personnage']
   if (o.proches.length) l.push(`Ta famille\u00a0: ${o.proches.length > 3 ? `${o.proches.length + 1} personnes` : `toi, ${enListe(o.proches)}`}`)
@@ -140,7 +140,6 @@ export function resumeInstallation(o: {
   if (o.dite) l.push(`Ta première tâche\u00a0: ${o.dite}`)
   if (o.siri) l.push('Siri remplit ta liste de courses')
   if (o.notifs) l.push('Tes rappels sont activés')
-  if (o.position) l.push('Ta place sur la carte')
   if (o.contact) l.push(`En cas d’urgence\u00a0: ${o.contact}`)
   return l
 }

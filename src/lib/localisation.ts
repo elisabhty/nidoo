@@ -1,9 +1,7 @@
-// « Où est la famille » (Elisa, 21 novembre) : la dernière position de chacun, s'il a choisi de la partager.
-// Dans l'appli iPhone, la position vient du téléphone (CoreLocation) et se met à jour en arrière-plan quand on bouge
-// (environ 500 m, peu de batterie) ; la rue et la ville viennent du géocodage d'Apple, sur le téléphone.
-// Sur le web : une seule position, quand on la demande (navigateur), la rue et la ville par la Géoplateforme (IGN).
-// La base ne garde qu'une ligne par personne, jamais d'historique (supabase/migrations/20261121220000_positions.sql).
-import type { Position } from './types'
+// La position de ce téléphone, seulement quand on la demande : l'adresse à dire aux secours (« Urgences »), ou celle d'un
+// lieu où l'on se trouve. Dans l'appli iPhone, elle vient du téléphone (CoreLocation), la rue et la ville du géocodage
+// d'Apple ; sur le web, du navigateur et de la Géoplateforme (IGN). Elle ne part jamais vers la maison (« Où sont mes
+// proches ? » et le suivi des proches sont partis le 25 déc., à la demande d'Elisa).
 import { NATIF_IOS, pont } from './pont'
 
 /** Ce que le téléphone donne : où, à quelle précision, la rue et la ville, la batterie. */
@@ -65,34 +63,9 @@ export async function lirePosition({ maximumAge = 60000 }: { maximumAge?: number
   return { lat, lon, precision: Math.round(accuracy), ...adresse, batterie }
 }
 
-/** Le partage en arrière-plan, voulu ou non (« Ma position », Elisa, 2 déc. : « on doit pouvoir le modifier ») : un
- *  choix gardé sur ce téléphone. Oui par défaut (dès qu'on partage, l'iPhone suit) ; non : il ne suit plus mes
- *  déplacements appli fermée, et la position se remet à jour à chaque ouverture de l'appli. */
-const CLE_ARRIERE = 'nidoo.position.arriere'
-export function arrierePlanVoulu(): boolean {
-  try {
-    return localStorage.getItem(CLE_ARRIERE) !== '0'
-  } catch {
-    return true
-  }
-}
-export function vouloirArrierePlan(oui: boolean) {
-  try {
-    if (oui) localStorage.removeItem(CLE_ARRIERE)
-    else localStorage.setItem(CLE_ARRIERE, '0')
-  } catch {
-    /* tant pis : le choix vaut pour cette fois */
-  }
-}
-
-/** En arrière-plan (iPhone) : suivre ses déplacements, ou arrêter. Sur le web : rien (une seule position à la fois). */
-export async function suivre(oui: boolean): Promise<Autorisation | null> {
-  if (!pont) return null
-  try {
-    return (await pont.positionSuivre({ oui })).etat
-  } catch {
-    return null
-  }
+/** L'iPhone suivait les déplacements en arrière-plan, pour la carte des proches : on l'arrête (finDuPartage.tsx). */
+export async function arreterLeSuivi(): Promise<void> {
+  await pont?.positionSuivre({ oui: false }).catch(() => undefined)
 }
 
 /** La rue et la ville d'un point (Géoplateforme, puis Photon hors de France). */
@@ -124,4 +97,4 @@ async function batterieNavigateur(): Promise<number | null> {
 }
 
 // ce qu'on affiche (sans rien de natif : testé à part)
-export { ancienne, cadre, distance, ilYA, libelle, POSITION_DEMO, texteDistance } from './positions'
+export { distance, ilYA, libelle, POSITION_DEMO } from './positions'

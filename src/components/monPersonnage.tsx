@@ -62,7 +62,7 @@ export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onS
 export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void; accueil?: boolean }) {
   return (
     <Sheet title={accueil ? 'Ajouter un widget' : 'Widgets'} onClose={onClose}>
-      {!accueil && <p className="text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher, une partie de morpion…</p>}
+      {!accueil && <p className="text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher…</p>}
       <ol className="mt-4 space-y-2.5">
         {[
           'Reste appuyé sur un coin vide de ton écran d’accueil.',
@@ -77,7 +77,7 @@ export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void
         ))}
       </ol>
       <p className="mt-4 text-center text-note text-brume">
-        {accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi. Sur la carte, chacun choisit de partager sa position.' : 'Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute Nidoo sous l’heure.'}
+        {accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi.' : 'Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute Nidoo sous l’heure.'}
       </p>
     </Sheet>
   )

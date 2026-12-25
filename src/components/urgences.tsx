@@ -1,4 +1,5 @@
-// « Urgences » (Elisa, 3 déc.) : un petit bouton en haut de la Carte, toujours là sans défiler, qui ouvre une feuille.
+// « Urgences » (Elisa, 3 déc.) : une feuille, ouverte depuis la Maison, Notre famille ou le widget
+// (jusqu'au 25 déc., en haut de la Carte).
 // Toujours dans le même ordre, du bouton comme du widget (Elisa, 15 déc.) : mes contacts d'urgence, avec SMS individuel
 // (le message et ma position déjà écrits, rien ne part tout seul) ; les secours, le 112 en tête ; ma position (l'adresse
 // entière, à dire aux secours, à copier ou à partager) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
@@ -23,7 +24,7 @@ import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
 import { Avatar, Btn, Sheet, Switch, Volet } from './ui'
 
-/** Le petit bouton, en haut à droite de la Carte. */
+/** Le petit bouton, en haut à droite de Notre famille. */
 export function BoutonUrgences({ onClick }: { onClick: () => void }) {
   return (
     <button
@@ -48,6 +49,20 @@ const adresseDe = (i: Ici | null) => (i ? [i.rue, i.ville].filter(Boolean).join(
 /** Ma position actuelle : l'adresse entière (numéro, code postal), un de nos lieux si j'y suis, les coordonnées ;
  *  à copier ou à partager. */
 type EtatPosition = 'attente' | 'cherche' | 'ok' | 'erreur'
+
+/** Au bas de la Maison : toujours là, sans prendre la place du quotidien (Elisa, 25 déc. : « garder urgence quelque part »). */
+export function LigneUrgences({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={() => (select(), onClick())} aria-haspopup="dialog" className="presse urgences-bouton flex min-h-[68px] w-full items-center gap-3 rounded-[24px] bg-carte p-3 pr-4 text-left shadow-carte">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#FDE8E8] text-[#C9252C]" aria-hidden="true"><Siren size={22} strokeWidth={2.3} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sous font-extrabold leading-snug">Urgences</span>
+        <span className="mt-0.5 block text-note leading-snug text-brume">Appeler les secours ou un proche</span>
+      </span>
+      <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+    </button>
+  )
+}
 
 function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
   ici: Ici | null; setIci: (i: Ici) => void; etat: EtatPosition; setEtat: (e: EtatPosition) => void
@@ -663,7 +678,7 @@ function PrevenirAuto({ contact, etat, lien }: { contact: ContactUrgence; etat: 
   )
 }
 
-/** « Qui appeler ? » (le bouton « Urgences » de la Carte, ou le widget) : mes contacts d'abord, puis les secours, et ma
+/** « Qui appeler ? » (le bouton « Urgences », ou le widget) : mes contacts d'abord, puis les secours, et ma
  *  position à leur dire. Le widget peut aussi demander (Elisa, 3 déc.) le message prêt pour mon contact principal, posé
  *  au-dessus, ou le formulaire d'un contact quand je n'en ai pas encore. */
 export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => void; mode?: ModeUrgences }) {
@@ -720,7 +735,7 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
   )
 }
 
-/** Famille › Réglages › Contacts d'urgence : les mêmes que dans la feuille « Urgences » de la Carte. */
+/** Famille › Réglages › Contacts d'urgence : les mêmes que dans la feuille « Urgences ». */
 export function ContactsUrgenceSheet({ onClose, onChange }: { onClose: () => void; onChange?: (n: number) => void }) {
   const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
   const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), partagerAuWidgetUrgences(l), onChange?.(l.length))
@@ -728,7 +743,7 @@ export function ContactsUrgenceSheet({ onClose, onChange }: { onClose: () => voi
     <FeuilleContacts titre="Contacts d’urgence" onClose={onClose} contacts={contacts} setContacts={setContacts}>
       {(ouvrir) => (
         <>
-          <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis le bouton « Urgences » de la Carte. Elles restent sur ce téléphone.</p>
+          <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis « Urgences ». Elles restent sur ce téléphone.</p>
           <MesContacts contacts={contacts} ouvrir={ouvrir} titre={false} />
           <ProchesAAjouter contacts={contacts} setContacts={setContacts} />
         </>
