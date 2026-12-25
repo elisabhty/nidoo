@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-// « Notre photo », dessinée. En petit : une photo d'un bord à l'autre, celle d'après en coin (on la touche, elle passe
-// devant), et au bout de la pile le défi du jour. En grand : une pile de tirages, avec dessous le défi photo et « Envoyer
+// « Notre photo », dessinée. En petit : une photo d'un bord à l'autre (celle qu'un proche m'a envoyée : son tirage, en entier),
+// celle d'après en coin (on la touche, elle passe devant), et au bout de la pile le défi du jour. En grand : une pile de tirages, avec dessous le défi photo et « Envoyer
 // une photo ». (Les mêmes dans l'appli : src/components/apercusWidgets.tsx.)
 
 /// Le bord d'une photo penchée sur son tirage : iOS le crénelle ; un filet de papier par-dessus le rend net.
@@ -68,23 +68,14 @@ struct VuePhoto: View {
 
     // ───────── Les morceaux ─────────
 
-    /// L'image d'une photo, qui remplit sa place. Un dessin ou une photo décorée est tout en largeur : on le voit en entier,
-    /// posé sur lui-même, flou.
+    /// L'image d'une photo, qui remplit sa place, d'un bord à l'autre. Une photo décorée, une carte ou un dessin est déjà à la
+    /// forme d'un tirage (234 × 184, src/lib/vignette.ts) : rien n'est coupé.
     @ViewBuilder
     private func image(_ id: String, _ l: CGFloat, _ h: CGFloat) -> some View {
         if let ui = e.images[id] ?? (e.apercu ? UIImage(named: "photo-\(id)") : nil) {
-            let large = ui.size.width / max(1, ui.size.height)
-            ZStack {
-                Image(uiImage: ui).resizable().antialiased(true).couleurs().scaledToFill()
-                    .frame(width: l, height: h)
-                    .blur(radius: large > 1.7 ? 12 : 0, opaque: true)
-                if large > 1.7 {
-                    Color.white.opacity(0.18)
-                    Image(uiImage: ui).resizable().couleurs().scaledToFit().shadow(color: .black.opacity(0.22), radius: 5, y: 2)
-                }
-            }
-            .frame(width: l, height: h)
-            .clipped()
+            Image(uiImage: ui).resizable().antialiased(true).couleurs().scaledToFill()
+                .frame(width: l, height: h)
+                .clipped()
         } else {
             // elle n'est pas encore là (pas de réseau) : l'appareil photo, en attendant
             ZStack {
@@ -95,17 +86,14 @@ struct VuePhoto: View {
         }
     }
 
-    /// « Défi photo », « Pour toi » : d'où vient cette photo.
+    /// « Défi photo » : d'où vient cette photo. Rien sur celle qu'on m'envoie : elle cacherait ses stickers, c'est écrit dessous.
     @ViewBuilder
-    private func etiquette(_ p: Etat.Photo, _ etat: Etat, _ u: CGFloat) -> some View {
-        if p.pour == etat.moi {
-            badge("Pour toi", "picto-coeur", Color(hex: 0xB4365F), u)
-        } else if p.recue {
-            badge("Pour nous", "picto-coeur", Color(hex: 0xB4365F), u)
-        } else if let d = p.d, !d.isEmpty {
-            badge("Défi photo", "picto-photo", Theme.violetFonce, u)
-        }
+    private func etiquette(_ p: Etat.Photo, _ u: CGFloat) -> some View {
+        if !p.recue, let d = p.d, !d.isEmpty { badge("Défi photo", "picto-photo", Theme.violetFonce, u) }
     }
+
+    /// « pour toi », « pour nous » : à qui un proche l'a envoyée.
+    private func pourQui(_ p: Etat.Photo, _ etat: Etat) -> String { p.pour == etat.moi ? "pour toi" : "pour nous" }
 
     private func badge(_ texte: String, _ art: String, _ couleur: Color, _ u: CGFloat) -> some View {
         HStack(spacing: 4 * u) {
@@ -174,7 +162,9 @@ struct VuePhoto: View {
         let d = dessus(etat)
         switch d.page {
         case .photo(let id):
-            if let p = Pile.photos(etat).first(where: { $0.id == id }) { plein(p, d.suivante, etat, t) }
+            if let p = Pile.photos(etat).first(where: { $0.id == id }) {
+                if p.recue { recue(p, d.suivante, etat, t) } else { plein(p, d.suivante, etat, t) }
+            }
         case .defi:
             invitation("Défi photo du jour", Defis.duJour(e.date), "Je relève", Color(hex: 0xB75208), d.suivante, t)
         case .envoyer:
@@ -187,21 +177,8 @@ struct VuePhoto: View {
         return ZStack(alignment: .bottom) {
             image(p.id, t.width, t.height).accessibilityLabel("Photo de \(nom(p, etat))")
             LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: Color(hex: 0x180C28, opacite: 0.76), location: 1)], startPoint: .top, endPoint: .bottom)
-            // toucher la photo : la suivante passe devant ; toucher sa légende l'ouvre dans l'appli
-            if let suivante {
-                Button(intent: FeuilleterPhotos(id: suivante.id)) {
-                    coin(suivante, 38 * u)
-                        .padding(.top, 8 * u)
-                        .padding(.trailing, 9 * u)
-                        .frame(width: t.width, height: t.height * 0.66, alignment: .topTrailing)
-                        .background(Color.white.opacity(0.001))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Voir la photo suivante")
-                .frame(maxHeight: .infinity, alignment: .top)
-            }
-            etiquette(p, etat, u)
+            passer(suivante, 8 * u, t, u).frame(maxHeight: .infinity, alignment: .top)
+            etiquette(p, u)
                 .padding(9 * u)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(alignment: .center, spacing: 6 * u) {
@@ -218,6 +195,53 @@ struct VuePhoto: View {
             .padding(.leading, 9 * u)
             .padding(.trailing, 9 * u)
             .padding(.bottom, 8 * u)
+        }
+        .frame(width: t.width, height: t.height)
+    }
+
+    /// Toucher la photo : la suivante, qui attend dans le coin, passe devant (toucher la légende l'ouvre dans l'appli).
+    @ViewBuilder
+    private func passer(_ suivante: Pile.Page?, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat) -> some View {
+        if let suivante {
+            Button(intent: FeuilleterPhotos(id: suivante.id)) {
+                coin(suivante, 38 * u)
+                    .padding(.top, marge)
+                    .padding(.trailing, marge + u)
+                    .frame(width: t.width, height: t.height * 0.66, alignment: .topTrailing)
+                    .background(Color.white.opacity(0.001))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Voir la photo suivante")
+        }
+    }
+
+    /// Une photo qu'un proche m'a envoyée : le widget devient son tirage. On la voit entière, avec ses stickers, telle qu'elle
+    /// est partie.
+    private func recue(_ p: Etat.Photo, _ suivante: Pile.Page?, _ etat: Etat, _ t: CGSize) -> some View {
+        let u = t.height / 170
+        let bord = 8 * u
+        let l = t.width - 2 * bord
+        let h = l * 184 / 234
+        return ZStack(alignment: .top) {
+            Color(hex: 0xFFFDF8)
+            image(p.id, l, h).accessibilityLabel("Photo de \(nom(p, etat))")
+                .clipShape(RoundedRectangle(cornerRadius: 16 * u, style: .continuous))
+                .padding(.top, bord)
+            passer(suivante, 8 * u, t, u)
+            HStack(alignment: .center, spacing: 6 * u) {
+                Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
+                VStack(alignment: .leading, spacing: -1 * u) {
+                    Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
+                    Text(legende(p) ?? pourQui(p, etat))
+                        .font(.custom("Noteworthy-Bold", fixedSize: 12 * u)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.75)
+                }
+                Spacer(minLength: 0)
+                coeur(p, etat, 33 * u)
+            }
+            .padding(.horizontal, 10 * u)
+            .frame(height: t.height - bord - h)
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .frame(width: t.width, height: t.height)
     }
@@ -296,7 +320,7 @@ struct VuePhoto: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) { coeur(p, etat, 44 * u).padding(.trailing, 8 * u).padding(.bottom, 7 * u) }
-            .overlay(alignment: .topLeading) { etiquette(p, etat, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
+            .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
             .transition(.asymmetric(insertion: .scale(scale: 0.92).combined(with: .opacity), removal: .move(edge: .trailing).combined(with: .opacity)))
             .id(p.id)
         }
@@ -320,8 +344,8 @@ struct VuePhoto: View {
         HStack(spacing: 8 * u) {
             Pastille(m: etat.membre(p.de), taille: 30 * u, humeur: false)
             VStack(alignment: .leading, spacing: -2 * u) {
-                Text(legende(p) ?? (p.pour == etat.moi ? "Une photo pour toi" : p.recue ? "Une photo pour nous" : "En famille")).font(.custom("Noteworthy-Bold", fixedSize: 16.5 * u)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
-                Text("\(nom(p, etat)) · \(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(legende(p) ?? (p.recue ? "Une photo \(pourQui(p, etat))" : "En famille")).font(.custom("Noteworthy-Bold", fixedSize: 16.5 * u)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
+                Text("\(nom(p, etat)) · \(p.recue && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 46 * u)
         }

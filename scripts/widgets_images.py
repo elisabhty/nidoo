@@ -2,7 +2,8 @@
 (ios/App/NidooWidgets/Assets.xcassets). À relancer quand une illustration change :  python3 scripts/widgets_images.py
 Les personnages d'exemple (ex-1 à ex-5) ne sont pas refaits ici : ce sont les bustes de la famille de démo,
 photographiés par l'appli (window.__buste, voir src/lib/widgets.tsx) ; leurs gestes aussi (calin-ex-2, et ceux de la galerie
-des captures, ci/galerie/Galerie.xcassets : window.__pose)."""
+des captures, ci/galerie/Galerie.xcassets : window.__pose). Ni la photo de Papa (photo-exemple-2) : c'est widget-tonton,
+décorée de deux stickers comme dans l'appli (vignetteDe, src/lib/vignette.ts)."""
 import json, os, shutil
 from PIL import Image
 
@@ -28,7 +29,7 @@ IMAGES['friandises'] = ('shop-friandises', 120)
 IMAGES['panda'] = ('../panda', 300)
 IMAGES['panda-photo'] = ('mochi-photo', 330)
 # « Notre photo » dans la galerie des widgets d'iOS : les photos de l'accueil de l'appli
-PHOTOS = {'photo-exemple-1': 'widget-mamie', 'photo-exemple-2': 'widget-tonton', 'photo-exemple-3': 'widget-papi'}
+PHOTOS = {'photo-exemple-1': 'widget-mamie', 'photo-exemple-3': 'widget-papi'}
 
 
 def couleur(nom, hexa):

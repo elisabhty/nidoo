@@ -1,12 +1,30 @@
 import { peindreCadre } from './cadres'
 import { pageColoriage, remplirZone, type Page } from './coloriages'
 import { drawStickers } from './stickers'
-import type { DrawingData, DrawTool, Stroke } from './types'
+import type { DrawingData, DrawTool, Sticker, Stroke } from './types'
 
 /** Feuille de dessin : 1000 × 467, la forme d'un widget moyen d'iPhone (338 × 158). */
 export const DRAW_W = 1000
 export const DRAW_H = 467
-export const DRAW_RATIO = DRAW_W / DRAW_H
+/** Avec une photo, la feuille a la forme d'un tirage du widget « Notre photo » (234 × 184) : en bande, il en coupait le front
+ *  et le menton, et le widget comblait le reste de flou (Elisa, 25 déc. : « pourquoi c'est flou autour de papa »). */
+export const PHOTO_H = 786
+/** La hauteur de cette feuille-là (celles d'avant n'en disent rien : la bande). */
+export const hauteur = (d: Pick<DrawingData, 'h'>) => (d.h && d.h >= DRAW_H && d.h <= 1500 ? d.h : DRAW_H)
+/** Sa forme, pour `aspect-ratio`. */
+export const forme = (d: Pick<DrawingData, 'h'>) => `${DRAW_W} / ${hauteur(d)}`
+/**
+ * On ajoute (ou on retire) la photo d'une feuille déjà commencée : elle change de hauteur. Le dessin reste d'un bloc, au
+ * milieu ; chaque sticker garde sa place, en haut, au milieu ou en bas.
+ */
+export function changerDeForme(s: Stroke[], k: Sticker[], de: number, vers: number): { s: Stroke[]; k: Sticker[] } {
+  if (de === vers) return { s, k }
+  const dy = Math.sign(vers - de) * Math.round(Math.abs(vers - de) / 2) // (le même décalage à l'aller et au retour)
+  return {
+    s: s.map((x) => ({ ...x, p: x.p.map((v, i) => (i % 2 ? v + dy : v)) })),
+    k: k.map((x) => ({ ...x, y: Math.round((x.y * vers) / de) })),
+  }
+}
 /** Au-delà, la feuille est pleine (la base refuse les dessins trop lourds). */
 export const MAX_POINTS = 14000
 
@@ -240,7 +258,7 @@ export function strokePath(ctx: CanvasRenderingContext2D, s: Stroke, _bg: string
 }
 
 /** Prépare un canvas à sa taille affichée (écrans Retina compris) et renvoie un contexte en unités de feuille. */
-export function fit(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+export function fit(canvas: HTMLCanvasElement, H = DRAW_H): CanvasRenderingContext2D {
   const r = canvas.getBoundingClientRect()
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
   const w = Math.max(1, Math.round(r.width * dpr))
@@ -250,7 +268,7 @@ export function fit(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
     canvas.height = h
   }
   const ctx = canvas.getContext('2d')!
-  ctx.setTransform(w / DRAW_W, 0, 0, h / DRAW_H, 0, 0)
+  ctx.setTransform(w / DRAW_W, 0, 0, h / H, 0, 0)
   return ctx
 }
 
@@ -270,14 +288,14 @@ function layerOf(c: HTMLCanvasElement) {
 }
 
 /** La photo couvre toute la feuille ; py choisit la hauteur gardée (0 : le haut, 1 : le bas). */
-export function photoBox(img: { width: number; height: number }, py = 0.5) {
+export function photoBox(img: { width: number; height: number }, py = 0.5, H = DRAW_H) {
   const r = img.width / img.height
-  if (r >= DRAW_RATIO) {
-    const w = DRAW_H * r
-    return { x: (DRAW_W - w) / 2, y: 0, w, h: DRAW_H, overflow: 0 }
+  if (r >= DRAW_W / H) {
+    const w = H * r
+    return { x: (DRAW_W - w) / 2, y: 0, w, h: H, overflow: 0 }
   }
   const h = DRAW_W / r
-  return { x: 0, y: -(h - DRAW_H) * py, w: DRAW_W, h, overflow: (h - DRAW_H) / DRAW_H }
+  return { x: 0, y: -(h - H) * py, w: DRAW_W, h, overflow: (h - H) / H }
 }
 
 /**
@@ -293,6 +311,7 @@ export function paint(
   opts: { stickers?: number | false; onLoad?: () => void } = {},
 ) {
   const c = ctx.canvas
+  const H = hauteur(d)
   const m = ctx.getTransform()
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -300,15 +319,15 @@ export function paint(
   ctx.restore()
   if (withBg) {
     if (photo) {
-      const b = photoBox(photo, d.py ?? 0.5)
+      const b = photoBox(photo, d.py ?? 0.5, H)
       ctx.drawImage(photo, b.x, b.y, b.w, b.h)
     } else {
       ctx.fillStyle = d.bg
-      ctx.fillRect(0, 0, DRAW_W, DRAW_H)
+      ctx.fillRect(0, 0, DRAW_W, H)
     }
   }
   // le cadre, sous les traits (on peut écrire sur le bas d'un Polaroid)
-  if (d.fr) peindreCadre(ctx, d.fr, DRAW_W, DRAW_H, opts.onLoad)
+  if (d.fr) peindreCadre(ctx, d.fr, DRAW_W, H, opts.onLoad)
   const pg = setPageCourante(d.col, opts.onLoad)
   const l = layerOf(c)
   const lc = l.getContext('2d')!
