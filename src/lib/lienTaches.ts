@@ -56,8 +56,7 @@ export function preparationsParEvenement(items: ListItem[]) {
 
 export const actionsAPreparer = (n: number) => n === 1 ? '1 chose à préparer' : `${n} choses à préparer`
 
-/** Les préparatifs de chaque événement : combien sont faits, sur combien (Elisa, 3 déc. : « 0/4 préparatifs », la
- *  progression se voit). */
+/** Les préparatifs de chaque événement : combien sont faits, sur combien. */
 export function progressionParEvenement(items: ListItem[]) {
   const p = new Map<string, { faites: number; total: number }>()
   for (const t of uneParSerie(items)) {
@@ -68,5 +67,8 @@ export function progressionParEvenement(items: ListItem[]) {
   return p
 }
 
-/** « 2/5 préparatifs » ; tout fait : « Tout est prêt ». */
-export const textePreparatifs = (x: { faites: number; total: number }) => (x.faites >= x.total ? 'Tout est prêt' : `${x.faites}/${x.total} préparatif${x.total > 1 ? 's' : ''}`)
+/** Ce qu'il reste (Elisa, 25 déc. : « 1 préparatif restant » au lieu de « 0/1 préparatif ») ; tout fait : « Tout est prêt ». */
+export const resteAPreparer = (x: { faites: number; total: number }) => Math.max(0, x.total - x.faites)
+/** « préparatif restant », « préparatifs restants » (le nombre se compte à part, il saute quand un proche en coche un) */
+export const motsPreparatifs = (n: number) => (n > 1 ? 'préparatifs restants' : 'préparatif restant')
+export const textePreparatifs = (x: { faites: number; total: number }) => (resteAPreparer(x) ? `${resteAPreparer(x)} ${motsPreparatifs(resteAPreparer(x))}` : 'Tout est prêt')

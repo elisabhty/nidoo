@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Moon, Sun, Sunrise, Sunset, UserRoundPlus, Undo2 } from 'lucide-react'
+import { CalendarDays, ChevronRight, HeartPlus, Moon, Sun, Sunrise, Sunset, UserRoundPlus, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { BoiteFortuneCookies } from '../components/BoiteFortuneCookies'
@@ -16,7 +16,8 @@ import House, { type HouseScene } from '../components/House'
 import { myTurns } from '../components/jeux'
 import { useLieux, type Lieu } from '../components/lieux'
 import { PetFigure } from '../components/pet'
-import { ComposeSheet, EventDetailSheet, EventSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
+import { PreparatifsSheet } from '../components/preparatifsEvenement'
+import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
@@ -67,6 +68,8 @@ type Open =
   | { k: 'mot' }
   | { k: 'biscuit' }
   | { k: 'evenement'; e: FamEvent; at?: Date }
+  /** ce qu'il reste à préparer pour lui, à cocher */
+  | { k: 'preparatifs'; e: FamEvent; at: Date }
   | { k: 'nouvelEvenement' }
   | { k: 'petit'; p: Petit }
   | { k: 'semaine' }
@@ -459,7 +462,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           {/* la pile du moment : l'agenda, les tâches, le repas (maquette d'Elisa, 15 déc.) */}
           {!simple && (
             <div className={`pile-place mx-4 ${cascade(2).className}`} style={cascade(2).style}>
-              <PileMaison go={go} prochains={prochains} onChangement={(enfant) => setSheet({ k: 'deux', enfant })} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onAjouter={() => setSheet({ k: 'nouvelEvenement' })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
+              <PileMaison go={go} prochains={prochains} onChangement={(enfant) => setSheet({ k: 'deux', enfant })} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onPreparatifs={(e, at) => setSheet({ k: 'preparatifs', e, at })} onAjouter={() => setSheet({ k: 'nouvelEvenement' })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
             </div>
           )}
 
@@ -491,15 +494,12 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
                 }}
               />
             )}
-            {/* d'autres proches sont là : « Créer une attention », et l'invitation en petit bouton discret ; personne n'a
-                encore l'appli : l'invitation elle-même (seul dans la maison, sa place l'attend au jardin) */}
+            {/* d'autres proches sont là : « Créer une attention », et au bout un cœur avec un petit + (Elisa, 25 déc. : l'ajout
+                d'une personne n'avait rien à faire sur cette ligne ; on invite depuis Compte). Personne n'a encore l'appli :
+                l'invitation elle-même (seul dans la maison, sa place l'attend au jardin) */}
             {!simple && actifs > 0 && (
-              <div className="maison-ligne-accueil flex items-center">
-                <LigneMaison titre="Créer une attention" detail="Un câlin, un dessin ou une carte" icone={<Art name="geste-coeur" size={35} />} teinte="creme" onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })} sansFleche />
-                <button type="button" onClick={() => void inviter()} aria-label="Inviter un proche" className="presse mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-[#493462]">
-                  <UserRoundPlus size={19} strokeWidth={2.2} aria-hidden="true" />
-                </button>
-              </div>
+              <LigneMaison titre="Créer une attention" detail="Un câlin, un dessin ou une carte" icone={<Art name="geste-coeur" size={35} />} teinte="creme" onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })} accueil
+                fin={<span className="coeur-plus grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><HeartPlus size={20} strokeWidth={2.2} /></span>} />
             )}
             {!simple && actifs === 0 && !seul && <LigneMaison titre="Inviter un proche" icone={<UserRoundPlus size={20} />} teinte="lavande" onClick={allerInviter} accueil />}
           </section>
@@ -591,6 +591,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onAttached={setSouvenirAccroche} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet key={sheet.depart} challenge={challengeOfDay()} depart={sheet.depart} onEnvoyer={others.length ? () => setSheet({ k: 'dessin', tous: true, photo: true }) : undefined} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'preparatifs' && <PreparatifsSheet ev={state.events.find((x) => x.id === sheet.e.id) ?? sheet.e} at={sheet.at} image={<EventIcon event={sheet.e} size={46} />} onClose={() => setSheet(null)} />}
       {sheet?.k === 'nouvelEvenement' && <EventSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
       {sheet?.k === 'biscuit' && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setSheet(null)} />}
@@ -654,7 +655,7 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
 }
 
 function LigneMaison({
-  titre, detail, icone, teinte, onClick, accueil = false, accent = false, sansFleche = false, noire = false,
+  titre, detail, icone, teinte, onClick, accueil = false, accent = false, fin, noire = false,
 }: {
   titre: string
   detail?: string
@@ -666,17 +667,17 @@ function LigneMaison({
   accueil?: boolean
   /** le sous-texte est ce qu'on peut faire (« Partager mon humeur ») : en violet */
   accent?: boolean
-  /** un petit bouton à côté de la ligne prend la place de la flèche */
-  sansFleche?: boolean
+  /** ce qui dit le geste, à la place de la flèche */
+  fin?: ReactNode
 }) {
   return (
     <button type="button" onClick={() => (tap(), onClick())} className={`maison-ligne w-full presse ${accueil ? 'maison-ligne-accueil' : ''} ${accent ? 'maison-ligne-attend' : ''}`} data-teinte={teinte}>
       <span className={`maison-icone maison-icone-${teinte} ${noire ? 'maison-icone-nuit-noire' : ''}`} aria-hidden="true">{icone}</span>
       <span className="min-w-0 flex-1">
         <span className="block wrap-break-word text-sous font-extrabold leading-snug">{titre}</span>
-        {detail && <span className={`mt-0.5 wrap-break-word text-note leading-snug ${sansFleche ? 'block' : 'line-clamp-2'} ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
+        {detail && <span className={`mt-0.5 wrap-break-word text-note leading-snug line-clamp-2 ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
       </span>
-      {!sansFleche && <ChevronRight size={17} className="maison-ligne-fleche shrink-0 text-brume" aria-hidden="true" />}
+      {fin ?? <ChevronRight size={17} className="maison-ligne-fleche shrink-0 text-brume" aria-hidden="true" />}
     </button>
   )
 }

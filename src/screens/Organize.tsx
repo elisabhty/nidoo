@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { partagerFichier } from '../lib/pdfPartage'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
-import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
+import { evenementsAVenir, jourCourt, motsPreparatifs, progressionParEvenement, resteAPreparer, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, type Acces, type AccesTache } from '../lib/accesTaches'
 import { FicheTache, QuestionsTache } from '../components/ficheTache'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
@@ -3068,18 +3068,12 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     <span className="flex flex-wrap items-start gap-x-3">
                                       <LieuEvt ev={e} endroits={state.endroits} />
                                       {prep && (
-                                        // « 2/5 préparatifs » (Elisa, 3 déc.) : en gris, et plus appuyé quand ça presse et qu'il en reste.
+                                        // « 2 préparatifs restants » (Elisa, 25 déc.) : en gris, et plus appuyé quand ça presse et qu'il en reste.
                                         // Plus de pêche ni de vert (Elisa, 19 déc. : « trop de couleur au niveau de l'événement »)
                                         <span className={`mt-0.5 flex items-center gap-1 whitespace-nowrap text-note text-brume ${prep.faites < prep.total && at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold' : ''}`}>
                                           <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
                                           {/* le nombre saute quand un proche coche un préparatif (pas de notification) */}
-                                          {prep.faites >= prep.total ? (
-                                            textePreparatifs(prep)
-                                          ) : (
-                                            <span>
-                                              <Nombre n={prep.faites} />/{prep.total} préparatif{prep.total > 1 ? 's' : ''}
-                                            </span>
-                                          )}
+                                          {prep.faites >= prep.total ? textePreparatifs(prep) : <span><Nombre n={resteAPreparer(prep)} /> {motsPreparatifs(resteAPreparer(prep))}</span>}
                                         </span>
                                       )}
                                     </span>

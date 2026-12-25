@@ -678,6 +678,10 @@ input, textarea { caret-color: #7050D5; }
   .ios-tab-selection { transition: none; }
 }
 .ios-tabbar[hidden] { display: none; }
+/* la page s'efface avant d'arriver sous la barre (Elisa, 25 déc. : « éviter que la navigation flottante masque les cartes du
+   bas ») : plus de carte coupée derrière elle, ni qui dépasse dessous */
+.nav-voile { position: absolute; z-index: 29; inset: auto 0 0; height: calc(var(--nidoo-nav-bottom) + 98px); pointer-events: none; background: linear-gradient(to top, #F7F5FC calc(var(--nidoo-nav-bottom) + 30px), rgba(247, 245, 252, 0.86) calc(var(--nidoo-nav-bottom) + 58px), rgba(247, 245, 252, 0)); transition: opacity 0.22s ease; }
+:is(html.sans-onglets, html.kb-ouvert) .nav-voile, .nav-voile:has(+ .barre-cachee) { opacity: 0; }
 /* la barre d'onglets et le clavier : cachée d'un coup quand il s'annonce, et pendant que l'appli reprend sa taille
    (kb-ouvert reste 0,3 s après) ; puis elle remonte doucement d'en bas, une seule fois */
 .ios-tabbar { transition: opacity 0.22s ease, transform 0.34s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s; }
@@ -1530,6 +1534,7 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
     -webkit-backdrop-filter: none;
   }
   .nidoo-interieur .ios-tabbar::after,
+  .nidoo-interieur .nav-voile,
   .nidoo-interieur .ios-tab-selection { display: none; }
   .nidoo-nav-marque {
     display: flex;
@@ -1590,8 +1595,6 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 .pile-vue { animation: pileVue 0.28s var(--ease-ressort) backwards; }
 @keyframes pileVue { from { opacity: 0; transform: translateY(6px); } }
 .pile-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; min-height: 54px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-trait); }
-/* l'agenda : « Voir tout » seul sous le trait (Elisa, 17 déc.), sans le vide que demande un bouton à côté */
-.pile-pied-seul { min-height: 44px; margin: -6px 0 -5px; padding: 0 4px 0 0; border-top: 0; }
 /* un lien se voit à son chevron, et reste à distance du bord de la carte (Elisa, 16 déc.) */
 .pile-lien { display: flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: 12px; color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; white-space: nowrap; }
 .pile-lien:last-child { margin-right: 2px; }
@@ -1620,9 +1623,11 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
   background: radial-gradient(190px 170px at 96% 20%, rgba(214, 198, 255, 0.4), transparent 72%), radial-gradient(210px 180px at 4% 88%, rgba(220, 206, 255, 0.4), transparent 72%);
   -webkit-mask: linear-gradient(transparent, #000 56px calc(100% - 46px), transparent); mask: linear-gradient(transparent, #000 56px calc(100% - 46px), transparent);
 }
-.pile-onglets { background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px rgba(150, 122, 235, 0.16); }
+/* (Elisa, 25 déc. au soir : « adoucir les bordures violettes et alléger les ombres » : des traits qu'on devine, une seule
+   ombre courte) */
+.pile-onglets { background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px rgba(150, 122, 235, 0.1); }
 .pile-curseur, .jour-opaline { background: #ebe2ff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9); }
-.pile-carte { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.66)); box-shadow: inset 0 0 0 1.4px #fff, 0 0 0 1px rgba(150, 122, 235, 0.17), 0 22px 40px -30px rgba(96, 66, 180, 0.5); }
+.pile-carte { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.66)); box-shadow: inset 0 0 0 1.4px #fff, 0 0 0 1px rgba(150, 122, 235, 0.1), 0 14px 26px -24px rgba(96, 66, 180, 0.3); }
 /* ── les rendez-vous de l'accueil : ce que montre le widget « Prochaines dates » (Elisa, 25 déc.) ── */
 /* un jour, une carte (Elisa, 25 déc. : « on distingue pas combien il y a d'événements et lesquels séparer de l'autre », puis
    « mettre les mêmes jours dans la même carte ») : blanche, posée sur un plateau presque blanc (« le fond du violet plus
@@ -1631,59 +1636,98 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .pile-carte { position: relative; isolation: isolate; }
 .pile-carte::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, #f5f1ff, #f8f5ff); box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.3s ease; }
 .pile-carte[data-plateau]::after { opacity: 1; }
+/* (deux jours : 12 px entre leurs cartes ; sous la dernière, le bord du plateau suffit) */
 .rdv-place { padding-bottom: 12px; }
+.rdv-jours > :last-child .rdv-place { padding-bottom: 0; }
 [data-pose] .rdv-place { animation: rdvPose 0.5s var(--ease-ressort) calc(var(--i, 0) * 70ms) backwards; }
 @keyframes rdvPose { from { opacity: 0; transform: translateY(12px); } }
-/* le jour, en avant, au-dessus de sa carte (Elisa, 25 déc. : « mettre en avant les demain, lundi, etc. ») */
-.rdv-jour { --h: 21px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 6px; height: var(--h); margin: 2px 6px 6px; overflow: hidden; font-size: var(--t-note); font-weight: 600; line-height: var(--h); letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
-/* (écran étroit : « 2 événements » passe à la ligne, donc hors du titre, plutôt que de couper la date) */
-html.grand-texte .rdv-jour { --h: 24px; }
+/* le jour, en avant, au-dessus de sa carte (Elisa, 25 déc. : « mettre en avant les demain, lundi, etc. ») ; au bout du premier,
+   « Voir tout » : le doigt a ses 44 px, la ligne n'en prend que 21 */
+.rdv-entete { --h: 21px; display: flex; align-items: center; gap: 8px; height: var(--h); margin: 2px 4px 7px 6px; }
+.rdv-entete .pile-lien { margin: -12px 0; padding: 0 2px 0 6px; }
+.rdv-jour { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 6px; font-size: var(--t-note); font-weight: 600; line-height: var(--h); letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
+.rdv-jour span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.grand-texte .rdv-entete { --h: 24px; }
 html.grand-texte .rdv-jour b { font-size: 18.5px; }
-.rdv-jour b { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #5a35bd; }
+.rdv-jour b { flex: none; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #5a35bd; }
 /* (celui qui s'en va s'efface dans la carte, qui reste blanche et entière) */
-.rdv-carte { border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.2), 0 6px 13px -8px rgba(82, 54, 170, 0.4); }
+.rdv-carte { border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.09), 0 3px 8px -5px rgba(82, 54, 170, 0.2); }
 .rdv-evt { position: relative; }
 /* le trait est au-dessus de chacun sauf du premier, et ne prend pas de place : il s'efface quand le premier s'en va */
-.rdv-evt::before { content: ''; position: absolute; inset: 0 12px auto; height: 1px; background: rgba(150, 122, 235, 0.26); opacity: 0; transition: opacity 0.24s ease; }
+.rdv-evt::before { content: ''; position: absolute; z-index: 1; inset: 0 12px auto 62px; height: 1px; background: rgba(150, 122, 235, 0.16); opacity: 0; transition: opacity 0.24s ease; }
 .rdv-evt[data-trait]::before { opacity: 1; }
-.rdv-grand { position: relative; }
-.agenda-arrive { border-radius: 18px; }
-.rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 10px 12px; }
-.rdv-retire { display: flex; align-items: center; min-height: 68px; padding: 10px 12px; }
-.rdv-retire[data-grand] { padding: 12px; }
-.rdv-titre { font-size: 16px; letter-spacing: -0.02em; }
+/* deux lignes, les mêmes pour tous : le nom et l'heure ; dessous, ce qu'il reste à préparer et ce qu'on peut faire */
+.rdv-ligne { position: relative; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 9px 10px 9px 12px; border-radius: 18px; }
+/* toute la ligne ouvre la fiche ; ses petits boutons passent au-dessus */
+.rdv-ouvre { position: absolute; inset: 0; border-radius: inherit; transition: background-color 0.18s ease; }
+.rdv-ouvre:active { background: rgba(150, 122, 235, 0.08); }
+.rdv-ligne > :not(.rdv-ouvre) { position: relative; pointer-events: none; }
+.rdv-ligne :is(.rdv-prep, .geste) { pointer-events: auto; }
+.rdv-ligne[data-passe] > .rdv-image { opacity: 0.5; }
+.rdv-image { flex: none; transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.rdv-ouvre:active ~ .rdv-image { transform: scale(1.08); transition-duration: 0.1s; }
+.rdv-corps { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.rdv-tete { display: flex; align-items: baseline; gap: 8px; }
+.rdv-titre { display: -webkit-box; min-width: 0; flex: 1; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15.5px; font-weight: 800; line-height: 1.28; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.rdv-heure { flex: none; font-size: var(--t-note); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-brume); }
+/* (à l'étroit, les boutons passent ensemble à la ligne plutôt que de couper les mots) */
+.rdv-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.rdv-bas:empty { display: none; }
+.rdv-entier { flex: none !important; }
+.rdv-dessous { min-width: 0; flex: 1 1 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-note); line-height: 1.35; color: var(--color-brume); }
+/* « 1 préparatif restant » : l'anneau se remplit à mesure ; tout est prêt, une coche au contour vert */
+.rdv-prep { position: relative; display: flex; align-items: center; gap: 5px; min-height: 30px; font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; color: var(--color-teinte-fonce); }
+.rdv-prep::before { content: ''; position: absolute; inset: -7px -4px -7px -8px; }
+.rdv-prep[data-pret] { font-weight: 600; color: var(--color-brume); }
+.rdv-anneau { --part: 0%; display: grid; width: 15px; height: 15px; flex: none; place-items: center; border-radius: 50%; background: conic-gradient(#7a56d6 var(--part), rgba(122, 86, 214, 0.24) 0); }
+.rdv-prep:not([data-pret]) .rdv-anneau { -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); }
+.rdv-prep[data-pret] .rdv-anneau { background: none; box-shadow: inset 0 0 0 1.5px #7cc7a2; color: #2f8a5f; }
+.rdv-retire { display: flex; align-items: center; min-height: 62px; padding: 9px 10px 9px 12px; }
 html.grand-texte .rdv-titre { font-size: 18px; }
+html.grand-texte .rdv-prep { font-size: 15px; }
+.agenda-arrive { border-radius: 18px; }
 /* le jour même, son image flotte à peine */
 .rdv-flotte { animation: rdvFlotte 3.6s ease-in-out 0.9s infinite; }
-@keyframes rdvFlotte { 50% { transform: translateY(-3px) rotate(-2deg); } }
+@keyframes rdvFlotte { 50% { translate: 0 -2px; rotate: -2deg; } }
+/* sous les cartes, ou sous l'agenda vide : une ligne discrète, quand elle a quelque chose à dire */
+.rdv-suite { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 44px; margin-bottom: -8px; padding: 0 6px; border-radius: 12px; text-align: left; font-size: var(--t-note); font-weight: 600; line-height: 1.3; color: var(--color-brume); }
+/* « Ajouter », « Réessayer » */
+.rdv-bouton { position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 14px 0 11px; border-radius: 99px; background: var(--color-teinte-doux); color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; }
+.rdv-bouton::before { content: ''; position: absolute; inset: -4px 0; }
+.rdv-suite .rdv-bouton { min-height: 32px; }
+/* l'agenda qui se lit : la place des vraies lignes, qui respire */
+.rdv-attente { animation: fondu 0.3s ease 0.15s backwards; }
+.rdv-attente > .rdv-os { margin: 6px 6px 10px; }
+.rdv-attente .rdv-ligne { min-height: 74px; }
+.rdv-os { display: block; border-radius: 99px; background: rgba(150, 122, 235, 0.15); animation: rdvRespire 1.5s ease-in-out infinite; }
+@keyframes rdvRespire { 50% { opacity: 0.45; } }
+.synchro-tourne { animation: synchroTourne 0.95s linear infinite; }
+@keyframes synchroTourne { to { transform: rotate(360deg); } }
 
-/* rejoindre, y aller, voir l'album (components/gestesEvenement.tsx) */
-.geste-pilule, .geste-rond { --creux: #fff; position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 99px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.2), 0 4px 10px -8px rgba(96, 66, 180, 0.4); color: var(--color-teinte-fonce); font-weight: 700; }
-.geste-pilule { gap: 7px; min-height: 40px; padding: 0 15px; font-size: 14.5px; }
-.geste-pilule.flex-1 { flex-shrink: 1; }
-.geste-pilule.geste-seul { width: 40px; padding: 0; }
-.geste-rond { width: 34px; height: 34px; }
+/* rejoindre, y aller, voir l'album (components/gestesEvenement.tsx) : la même taille pour tous */
+.rdv-gestes { display: flex; flex: none; align-items: center; gap: 5px; margin-left: auto; }
+.geste { --creux: #fff; position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 4px; height: 30px; padding: 0 10px 0 6px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.2); color: var(--color-teinte-fonce); font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; }
+.geste-rond { width: 30px; padding: 0; }
 /* le jour même : le seul violet plein de la carte */
-.geste-plein { --creux: var(--color-teinte); background: var(--color-teinte); color: #fff; box-shadow: 0 8px 16px -10px rgba(96, 58, 200, 0.75); }
+.geste-plein { --creux: var(--color-teinte); background: var(--color-teinte); color: #fff; box-shadow: none; }
 /* le doigt a de la marge, sans prendre le bouton d'à côté */
-.geste-pilule::before { content: ''; position: absolute; inset: -4px 0; }
-.geste-rond::before { content: ''; position: absolute; inset: -7px -4px; }
+.geste::before { content: ''; position: absolute; inset: -7px -3px; }
+html.grand-texte .geste { font-size: 15px; }
 /* les photos de l'album : deux tirages, qui s'ouvrent en éventail */
-.eventail { position: relative; display: block; flex: none; width: 34px; height: 28px; }
-.eventail img { position: absolute; left: 6px; top: 2px; width: 22px; height: 25px; border: 2px solid #fff; border-radius: 5px; background: #fff; object-fit: cover; box-shadow: 0 1px 4px rgba(43, 30, 70, 0.28); transform: translateX(5px) rotate(9deg); animation: eventail 0.6s var(--ease-rebond) calc(var(--i, 0) * 80ms + 420ms) backwards; }
+.eventail { position: relative; display: block; width: 30px; height: 28px; }
+.eventail img { position: absolute; left: 4px; top: 1px; width: 22px; height: 25px; border: 2px solid #fff; border-radius: 6px; background: #fff; object-fit: cover; box-shadow: 0 1px 3px rgba(43, 30, 70, 0.24); transform: translateX(4px) rotate(9deg); animation: eventail 0.6s var(--ease-rebond) calc(var(--i, 0) * 80ms + 420ms) backwards; }
 .eventail img:last-child { transform: translateX(-3px) rotate(-7deg); }
-/* une seule photo : sa largeur à elle, sans le vide de la seconde */
-.geste-pilule .eventail:has(img:only-child) { width: 22px; }
-.geste-pilule .eventail img:only-child { left: 0; transform: rotate(-6deg); }
-.geste-photos .eventail img:only-child { transform: rotate(-5deg); }
-.geste-photos { background: none; box-shadow: none; }
-.geste-photos .eventail { width: 34px; height: 32px; }
-.geste-photos .eventail img { left: 5px; top: 2px; width: 24px; height: 28px; }
+/* une seule photo : bien au milieu */
+.eventail img:only-child { transform: rotate(-5deg); }
+.geste-photos { width: 28px; background: none; box-shadow: none; }
 @keyframes eventail { from { opacity: 0; transform: none; } }
-/* petit écran : les mots d'abord */
-@media (max-width: 359px) { .geste-seul:not(:last-child) { display: none; } }
+/* petit écran : les mots tiennent encore */
+@media (max-width: 359px) { .rdv-vide-image { display: none; } }
+@media (max-width: 379px) { html:not(.grand-texte) :is(.rdv-prep, .geste) { font-size: 12.5px; } .geste { padding: 0 9px 0 5px; } .geste-rond { padding: 0; } .rdv-ligne { gap: 8px; padding-left: 10px; } .rdv-evt::before { left: 58px; } }
 @media (prefers-reduced-motion: reduce) {
-  [data-pose] .rdv-place, .rdv-flotte, .eventail img { animation: none; }
+  [data-pose] .rdv-place, .rdv-flotte, .eventail img, .rdv-os, .rdv-attente { animation: none; }
+  .rdv-image, .rdv-ouvre { transition: none; }
+  .synchro-tourne { animation-duration: 2.4s; }
 }
 /* les photos du jour, dans la carte du défi (Elisa, 25 déc.) : des tirages à bord blanc, comme sur le widget. Celui qu'on
    regarde est droit et devant, ses voisins un peu penchés et plus petits. La photo garde sa forme (`--forme`). */
@@ -1703,10 +1747,16 @@ html.grand-texte .rdv-titre { font-size: 18px; }
 /* les quatre de la même taille (Elisa, 25 déc.) : les rangées se règlent sur la carte la plus haute (`1fr`), et toutes ont
    la hauteur du mot mystère, avec une ou deux lignes dessous : la page ne bouge pas quand un proche joue */
 .rituel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+/* où en est le rituel : un cran par carte, qui se remplit quand elle est faite */
+.rituel-barre { display: flex; width: 100%; gap: 4px; margin-top: 1px; }
+.rituel-barre i { position: relative; height: 4px; flex: 1; overflow: hidden; border-radius: 99px; background: rgba(150, 122, 235, 0.16); }
+.rituel-barre i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #9a7fe6; transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.55s cubic-bezier(0.3, 1, 0.4, 1), background-color 0.4s ease; }
+.rituel-barre i[data-fait]::after { transform: none; }
+.rituel-barre[data-complet] i::after { background: #7cc7a2; }
 .rituel-carte { min-width: 0; perspective: 900px; }
 .rituel-pivot { display: grid; height: 100%; min-height: 147px; transform-style: preserve-3d; transition: transform 0.62s cubic-bezier(0.34, 1.35, 0.64, 1); }
 .rituel-carte[data-dos] .rituel-pivot { transform: rotateY(180deg); }
-.rituel-face { position: relative; grid-area: 1 / 1; display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--defi-trait); border-radius: 20px; color: var(--defi-encre); text-align: left; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 4px 14px -8px rgba(60, 40, 110, 0.28); }
+.rituel-face { position: relative; grid-area: 1 / 1; display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--defi-trait); border-radius: 20px; color: var(--defi-encre); text-align: left; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 3px 10px -7px rgba(60, 40, 110, 0.2); }
 .rituel-recto { background: linear-gradient(160deg, #ffffff7a, transparent 70%), var(--defi-fond); }
 /* (Elisa, 19 déc. : « un flash sur la carte biscuit et mot mystère ») sur l'iPhone, une face de dos laisse parfois passer
    ce qui a son propre calque (l'image qui bouge à l'appui), et un filtre qui démarre au premier toucher fait clignoter.
@@ -1786,10 +1836,10 @@ html.grand-texte .univers-fleche { display: block; flex: none; }
 .maison-icone-menthe { background: var(--color-vert-doux); color: var(--color-vert-fonce); }
 .maison-icone-creme { background: var(--color-creme); }
 
-.maison-defi-question { --defi-trait: #e0d6ec; --defi-fond: var(--color-teinte-doux); --defi-encre: #412d60; }
-.maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: var(--color-creme); --defi-encre: #644820; }
-.maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: var(--color-peche-doux); --defi-encre: #653c32; }
-.maison-defi-biscuit { --defi-trait: #cfdff2; --defi-fond: #e5effb; --defi-encre: #23415f; }
+.maison-defi-question { --defi-trait: #e8e0f2; --defi-fond: var(--color-teinte-doux); --defi-encre: #412d60; }
+.maison-defi-photo { --defi-trait: #f1e6cd; --defi-fond: var(--color-creme); --defi-encre: #644820; }
+.maison-defi-mot { --defi-trait: #f2e2da; --defi-fond: var(--color-peche-doux); --defi-encre: #653c32; }
+.maison-defi-biscuit { --defi-trait: #dae7f6; --defi-fond: #e5effb; --defi-encre: #23415f; }
 .maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 34px; }
 .maison-defi-titre { display: block; font-size: var(--t-sous); font-weight: 800; line-height: 1.2; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
@@ -2389,6 +2439,8 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .maison-ligne .maison-icone, .maison-ligne-fleche { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
 .maison-ligne:active .maison-icone { transform: scale(1.08); transition-duration: 0.1s; }
 .maison-ligne:active .maison-ligne-fleche { transform: translateX(3px); transition-duration: 0.1s; }
+.coeur-plus { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.maison-ligne:active .coeur-plus { transform: scale(1.12); transition-duration: 0.1s; }
 @media (prefers-reduced-motion: reduce) { .maison-ligne:active .maison-icone, .maison-ligne:active .maison-ligne-fleche { transform: none; } }
 
 /* Le fil, ses albums et « Nouvelle publication », sans bannière (la relecture du 6 déc.) : chaque geste répond là où

@@ -57,6 +57,14 @@ export function heureDite(e: Rdv, at: Date, now: Date): string {
   return e.all_day ? 'Toute la journée' : `${timeLabel(at)}${m === 'encours' ? ' · en cours' : m === 'passe' ? ' · passé' : ''}`
 }
 
+const DIT_LE_REPAS = /repas|d[iî]ner|d[ée]jeuner|brunch|p[' -]?tit.?d[ée]j|go[uû]ter|ap[ée]ro|resto|restaurant|pique.?nique|barbecue|raclette|cr[eê]pe|pizza|fondue|souper|buffet|r[ée]veillon|cuisine|manger/i
+/** Un repas dont le nom ne le dit pas (« Suis-je » à 20h00 : Elisa, 25 déc.) : « Dîner », « Déjeuner », à côté de l'heure. */
+export function motDuRepas(e: Rdv & Pick<FamEvent, 'kind' | 'title'>, at: Date): string {
+  if (e.kind !== 'repas' || DIT_LE_REPAS.test(e.title)) return ''
+  const h = at.getHours()
+  return e.all_day || surPlusieursJours(e) ? 'Repas' : h >= 18 || h < 4 ? 'Dîner' : h >= 11 && h < 15 ? 'Déjeuner' : 'Repas'
+}
+
 /** Ce que l'accueil ne montre pas : « + 2 autres à venir ». S'il en reste le jour de la dernière carte, il le dit (« + 2 autres,
  *  dont 1 aujourd'hui ») : le quatrième rendez-vous de la journée ne passe pas pour un rendez-vous lointain. */
 export function autresDits(vus: { jour: Date; passe: boolean }[], caches: { jour: Date; passe: boolean }[], now: Date): string {

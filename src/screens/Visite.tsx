@@ -86,6 +86,7 @@ function Pieces({ reponse, onRetour }: { reponse: boolean; onRetour: () => void 
         {vus.includes('envies') && <div data-tab="envies" hidden={cache('envies')} className="h-full"><Wishlist /></div>}
       </div>
       <p className="visite-mot" role="status"><span key={mot ?? ''} className="anim-fondu">{mot ?? 'Maison d’exemple'}</span></p>
+      <div className="nav-voile" aria-hidden="true" />
       <nav className="ios-tabbar absolute inset-x-5 z-30 flex h-[66px] items-center rounded-full p-1.5" style={{ bottom: 'var(--nidoo-nav-bottom)' }} aria-label="Visite de Nidoo">
         <span aria-hidden="true" className="ios-tab-selection" style={{ width: `calc((100% - 12px) / ${ONGLETS.length + 1})`, transform: `translateX(${ONGLETS.findIndex((o) => o.key === onglet) * 100}%)` }} />
         {ONGLETS.map((o) => {

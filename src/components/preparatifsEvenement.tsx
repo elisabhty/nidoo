@@ -1,18 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Check, ChevronDown, ListChecks, Plus } from 'lucide-react'
-import { montrerDans, Nombre, Volet } from './ui'
+import { montrerDans, Nombre, Sheet, Volet } from './ui'
 import { ChoixQui, SigneTache } from './choixQui'
 import { cleLigne, Idees, LigneAEcrire } from './listeEcrite'
 import { accesAgenda, familial } from '../lib/accesAgenda'
 import { accesDe, quiVoitTache } from '../lib/accesTaches'
 import { assignes, versAssignes } from '../lib/ajoutTache'
+import { endroitNomme, nomDuLieu } from '../lib/endroits'
 import { bravo } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { enGlissant, suivre } from '../lib/mouvement'
+import { lieuDansListe, lieuSousTitre } from '../lib/lieuEvenement'
 import { lirePhrase } from '../lib/phrase'
+import { heureDite, jourTitre } from '../lib/joursAccueil'
+import { motsPreparatifs } from '../lib/lienTaches'
+import { useMaintenant } from '../lib/maintenant'
 import { ideesPreparatifs } from '../lib/preparatifs'
 import { useHome } from '../lib/store'
+import { uneParSerie } from '../lib/tachesRepetees'
 import type { FamEvent, ListItem, Member } from '../lib/types'
 
 /** « Préparatifs » (Elisa, 3 déc.) : une carte qui se replie, repliée à l'ouverture de la fiche. Toute la ligne du titre
@@ -21,12 +27,12 @@ import type { FamEvent, ListItem, Member } from '../lib/types'
  *  seule.
  *  Elisa, 21 déc. (« c'est pas naturel cette façon d'ajouter une tâche ») : on écrit dans la liste elle-même, comme dans
  *  Rappels (components/listeEcrite.tsx). Ce qu'on tape devient la ligne, sur place ; la suivante sort de dessous. */
-export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEvent; taches: ListItem[]; /** c'est passé : plus d'idées */ passe?: boolean }) {
+export function PreparationEvenement({ ev, taches, passe = false, tiroir = false }: { ev: FamEvent; taches: ListItem[]; /** c'est passé : plus d'idées */ passe?: boolean; /** dans son tiroir (PreparatifsSheet) : toujours ouverte */ tiroir?: boolean }) {
   const { state, run } = useHome()
   const { family, me, members } = state
   const acces = accesAgenda(ev, me.id)
   const deLaMaison = familial(ev)
-  const [ouvert, setOuvert] = useState(false)
+  const [ouvert, setOuvert] = useState(tiroir)
   const [titre, setTitre] = useState('')
   const [actif, setActif] = useState(false)
   // pour qui : une ou plusieurs personnes (Elisa, 11 déc.) ; personne : toute la maison. Pas encore choisi du doigt
@@ -154,7 +160,8 @@ export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEve
         if (toutFini) {
           // la coche de « Tout est prêt » vient d'apparaître : les confettis en partent, puis la carte se range
           window.setTimeout(() => bravo(coche.current), 120)
-          rangement.current = window.setTimeout(() => !ecrit.current && setOuvert(false), 850)
+          // (dans son tiroir, elle reste : on a peut-être une ligne à relire)
+          if (!tiroir) rangement.current = window.setTimeout(() => !ecrit.current && setOuvert(false), 850)
         }
       } else if (fait) setVientDe((v) => v.filter((x) => x !== tache.id))
     } finally {
@@ -163,9 +170,16 @@ export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEve
   }
 
   const vues = new Map<string, number>()
+  const reste = total - terminees.length
   return (
-    <section className="groupe relative mt-3" aria-label="Préparatifs">
-      <button
+    <section className={`groupe relative ${tiroir ? 'mt-4' : 'mt-3'}`} aria-label="Préparatifs">
+      {tiroir ? (
+        <div className="flex min-h-11 items-center gap-1.5 px-3.5 pt-1 text-sous font-bold">
+          {pret
+            ? <span key="pret" className="pret-arrive flex items-center gap-1.5 text-vert-fonce">Tout est prêt <span ref={coche} className="grid place-items-center"><Check size={16} strokeWidth={3} aria-hidden="true" /></span></span>
+            : <span key="compte" className="anim-entre text-teinte-fonce"><Nombre n={reste} /> {motsPreparatifs(reste)}</span>}
+        </div>
+      ) : <button
         type="button"
         onClick={basculer}
         aria-expanded={ouvert}
@@ -193,7 +207,7 @@ export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEve
           )}
           <ChevronDown size={18} strokeWidth={2.4} className={`col-start-1 row-start-1 text-brume transition-[opacity,transform] duration-300 ${ouvert ? 'rotate-180' : ''} ${ouvert || total ? '' : 'opacity-0'}`} aria-hidden="true" />
         </span>
-      </button>
+      </button>}
       {/* la progression, visible même repliée */}
       <Volet ouvert={total > 0}>
         <div className="mx-3.5 mb-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7F6]" aria-hidden="true">
@@ -237,7 +251,7 @@ export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEve
           <div ref={saisie} data-glisse="saisie" className="border-t border-trait">
             <LigneAEcrire
               champ={champ}
-              nom="Ajouter une tâche"
+              nom={tiroir ? 'Ajouter un préparatif' : 'Ajouter une tâche'}
               dit="Une tâche pour cet événement"
               valeur={titre}
               max={140}
@@ -270,5 +284,27 @@ export function PreparationEvenement({ ev, taches, passe = false }: { ev: FamEve
       </Volet>
       <span className="sr-only" role="status">{retour}</span>
     </section>
+  )
+}
+
+/** Le tiroir des préparatifs (Elisa, 25 déc.) : depuis « 1 préparatif restant », sur la carte de l'accueil, on coche et on
+ *  ajoute sans passer par la fiche. L'événement reste écrit en haut ; le compte de la carte suit, derrière. `image` : celle de
+ *  l'événement (sheets.tsx, qui ouvre déjà cette liste dans la fiche). */
+export function PreparatifsSheet({ ev, at, image, onClose }: { ev: FamEvent; at: Date; image: ReactNode; onClose: () => void }) {
+  const { state } = useHome()
+  const maintenant = useMaintenant()
+  const taches = uneParSerie(state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id))
+  const ou = ev.lieu ? endroitNomme(nomDuLieu(ev.lieu), state.endroits)?.nom ?? lieuDansListe(lieuSousTitre(ev.lieu, ev.title)) : ''
+  return (
+    <Sheet title="Préparatifs" onClose={onClose}>
+      <div className="flex items-center gap-3 px-1">
+        <span className="shrink-0" aria-hidden="true">{image}</span>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-corps font-extrabold leading-snug">{ev.title}</span>
+          <span className="mt-0.5 block truncate text-note text-brume">{[`${jourTitre(at, maintenant)[0]}, ${heureDite(ev, at, maintenant).replace(/^./, (c) => c.toLowerCase())}`, ou].filter(Boolean).join(' · ')}</span>
+        </span>
+      </div>
+      <PreparationEvenement ev={ev} taches={taches} tiroir />
+    </Sheet>
   )
 }

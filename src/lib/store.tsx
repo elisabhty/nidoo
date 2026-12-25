@@ -9,6 +9,7 @@ import { rangerNuits } from './copieNuits'
 import { rangerDeux } from './deuxCopie'
 import type { Backend, Circle, FamilyState, HouseType, MyRequest } from './types'
 import { errorText } from './util'
+import { suivreSynchro } from './synchro'
 import { enVisite, oublier, visiter } from './visite'
 
 /** Faux en démo : pas de serveur, les proches sont fictifs. */
@@ -110,7 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toastRef = useRef(toast)
   toastRef.current = toast
 
-  const reload = useCallback(async () => {
+  const lireLaMaison = useCallback(async () => {
     const depart = changements.current
     const tour = ++tours.current
     const debut = Date.now()
@@ -172,6 +173,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sauve.current = window.setTimeout(() => void ecrireCopie<Demarrage>(COPIE, u, { circles: cs, state: next }), 1500)
     }
   }, [poser])
+  // (à jour, en cours, pas joignable : lib/synchro.ts, pour l'agenda de l'accueil)
+  const reload = useCallback(() => suivreSynchro(lireLaMaison, () => !!etat.current), [lireLaMaison])
 
   const open = useCallback(
     async (familyId: string) => {

@@ -132,6 +132,8 @@ export function DefisDuJour({ onOpen, visible = true }: { visible?: boolean; onO
         <span key={String(tousFaits)} className={`shrink-0 rounded-full px-2.5 py-1 text-mini font-bold ${tousFaits ? 'anim-pop bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`} aria-live="polite">
           {tousFaits ? `${faits}/${lignes.length} · Tout est fait${'\u202F'}!` : faits ? <><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</> : aGagner ? (lignes.some((l) => l.k === 'mot' && !l.fait) ? `Jusqu’à ${aGagner} étoiles` : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`) : `0/${lignes.length} réalisé`}
         </span>
+        {/* où on en est, d'un coup d'œil : un cran par rituel (Elisa, 25 déc. : « une fine barre de progression ») */}
+        <span className="rituel-barre" data-complet={tousFaits || undefined} aria-hidden="true">{lignes.map((l, i) => <i key={l.k} data-fait={i < faits || undefined} />)}</span>
       </div>
       <div className="rituel">
         {lignes.map((l) => {
