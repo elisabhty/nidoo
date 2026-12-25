@@ -245,6 +245,9 @@ struct RendreGeste: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let id = self.id, a = self.a, k = self.k
+        // (un double toucher n'en envoie qu'un)
+        guard Memoire.local.rendus?[id] == nil, EnRoute.commencer(id) else { return .result() }
+        defer { EnRoute.finir(id) }
         await Action.faire("attention", ["a": a, "k": k]) { local in
             let le = Date().timeIntervalSince1970
             local.envoi = Local.Envoi(a: a, k: k, le: le)

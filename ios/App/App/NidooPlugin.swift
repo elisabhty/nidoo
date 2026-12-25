@@ -729,14 +729,14 @@ enum GesteEnCours {
     }
 
     static func finir(sauf id: String?) {
-        for a in Activity<GesteDirect>.activities where id == nil || a.attributes.id != id {
+        for a in Activity<GesteDirect>.activities where (id == nil || a.attributes.id != id) && !EnRoute.contient(a.attributes.id) {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
     }
 
     /// Rendu, ou resté trop longtemps : il s'efface.
     static func nettoyer() {
-        for a in Activity<GesteDirect>.activities where a.activityState == .stale || a.content.state.rendu != nil {
+        for a in Activity<GesteDirect>.activities where (a.activityState == .stale || a.content.state.rendu != nil) && !EnRoute.contient(a.attributes.id) {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
     }

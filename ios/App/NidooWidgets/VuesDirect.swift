@@ -359,6 +359,7 @@ struct BoutonsDirect: View {
                         .background(Capsule().fill(t.bouton))
                 }
                 .buttonStyle(.plain)
+                .invalidatableContent()
                 if let autre = Geste.autres(Geste.retour(s.k)).first {
                     Button(intent: RendreDirect(id: g.id, a: g.de, k: autre)) {
                         Art("geste-\(autre)").frame(width: 23, height: 23)

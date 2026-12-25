@@ -47,19 +47,55 @@ struct RendreDirect: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         let id = self.id, a = self.a, k = self.k
+        guard EnRoute.commencer(id) else { return .result() }
+        defer { EnRoute.finir(id) }
+        // tout de suite, sans attendre le réseau : ils se serrent, les cœurs s'envolent
+        let debut = Date()
+        await Self.montrer(id, rendu: k)
         let parti = await Attentions.envoyer(a: a, k: k, pour: id)
-        for activite in Activity<GesteDirect>.activities where activite.attributes.id == id {
-            var etat = activite.content.state
-            etat.rendu = parti ? k : nil
-            etat.rate = parti ? nil : true
-            let contenu = ActivityContent(state: etat, staleDate: nil)
-            await activite.update(contenu)
-            guard parti else { continue }
-            // le temps de voir le câlin rendu
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
-            await activite.end(contenu, dismissalPolicy: .immediate)
-        }
+        // (une seconde fois : au réveil de l'appli, iOS ne connaît pas toujours l'activité du premier coup)
+        await Self.montrer(id, rendu: parti ? k : nil)
+        guard parti else { return .result() }
+        // le temps de voir le câlin rendu
+        let reste = 4 - Date().timeIntervalSince(debut)
+        if reste > 0 { try? await Task.sleep(nanoseconds: UInt64(reste * 1_000_000_000)) }
+        for x in Activity<GesteDirect>.activities where x.attributes.id == id { await x.end(x.content, dismissalPolicy: .immediate) }
         return .result()
+    }
+
+    /// Rendu, ou pas parti : le bouton propose de réessayer.
+    private static func montrer(_ id: String, rendu: String?) async {
+        for x in Activity<GesteDirect>.activities where x.attributes.id == id {
+            var etat = x.content.state
+            etat.rendu = rendu
+            etat.rate = rendu == nil ? true : nil
+            if etat != x.content.state { await x.update(ActivityContent(state: etat, staleDate: nil)) }
+        }
+    }
+}
+
+/// Les gestes qu'on est en train de rendre : un double toucher n'en envoie qu'un, et l'appli qui se réveille pour l'envoyer
+/// n'efface pas l'île avant qu'on ait vu le câlin rendu.
+enum EnRoute {
+    private static let verrou = NSLock()
+    private static var ids: Set<String> = []
+
+    static func commencer(_ id: String) -> Bool {
+        verrou.lock()
+        defer { verrou.unlock() }
+        return ids.insert(id).inserted
+    }
+
+    static func finir(_ id: String) {
+        verrou.lock()
+        defer { verrou.unlock() }
+        ids.remove(id)
+    }
+
+    static func contient(_ id: String) -> Bool {
+        verrou.lock()
+        defer { verrou.unlock() }
+        return ids.contains(id)
     }
 }
 
