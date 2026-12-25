@@ -232,8 +232,8 @@ extension Etat {
             sondage: Sondage(id: "s1", q: "Ce soir, on mange quoi ?", de: "papa", choix: ["Pizza", "Raclette", "Crêpes"], voix: [1, 3, 1], moi: 1),
             photos: [
                 Photo(id: "exemple-1", de: "mamie", q: ilYA(12), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true),
+                Photo(id: "exemple-4", de: "tom", q: ilYA(95), d: nil, l: nil, aime: nil, pour: "moi", s: "dessin"),
                 Photo(id: "exemple-2", de: "papa", q: ilYA(190), d: nil, l: "On arrive !", aime: false, pour: "moi"),
-                Photo(id: "exemple-4", de: "tom", q: ilYA(60 * 5), d: nil, l: nil, aime: nil, pour: "moi", s: "dessin"),
                 Photo(id: "exemple-3", de: "lea", q: ilYA(60 * 26), d: nil, l: "Papi et Oslo", aime: false),
             ],
             defi_fait: false,
