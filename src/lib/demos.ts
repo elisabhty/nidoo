@@ -2,7 +2,7 @@
 // le doigt et ce que regarde la caméra viennent des prises (demosPlans.json) ; ici, seulement l'ordre et les mots.
 import PLANS from './demosPlans.json'
 
-export type Plan = { img: string; /** où la caméra regarde (x, y, de 0 à 1), et de combien elle s'approche */ vue?: [number, number, number]; doigt?: [number, number]; /** un glissé finit là */ vers?: [number, number]; geste?: 'touche' | 'appui' | 'glisse'; ms?: number }
+export type Plan = { img: string; /** où la caméra regarde (x, y, de 0 à 1), et de combien elle s'approche (0 : tout l'écran) */ vue?: [number, number, number]; doigt?: [number, number]; /** un glissé finit là */ vers?: [number, number]; geste?: 'touche' | 'appui' | 'glisse'; ms?: number }
 /** `page` : un écran de Nidoo, presque en grand ; `tel` : tout l'écran de l'iPhone ; `widget` : le widget seul. */
 export type Format = 'page' | 'tel' | 'widget' | 'widget-petit'
 type Brut = { format: Format; ratio: number; plans: Record<string, Omit<Plan, 'img'> & { img: string }> }
@@ -64,6 +64,25 @@ const ETAPES = {
     { dit: 'Dans Organiser, ouvre les Courses.', plans: ['1', '2'] },
     { dit: 'Écris ce qu’il manque, par exemple « lait ».', plans: ['3', '4'] },
     { dit: 'Nidoo le range dans son rayon. La liste est la même pour tous.', plans: ['5'] },
+  ],
+  // poser un widget, filmé sur un iPhone (le nom du widget choisi remplace la phrase, voir PoserUnWidget)
+  'widget-accueil': [
+    { dit: 'Reste appuyé sur un coin vide de ton écran d’accueil.', plans: ['1'] },
+    { dit: 'En haut à gauche, touche « Modifier » (ou « + »), puis « Ajouter un widget ».', plans: ['2', '3'] },
+    { dit: 'Cherche Nidoo.', plans: ['4', '5'] },
+    { dit: 'Balaye pour choisir ton widget et sa taille, puis « Ajouter le widget ».', plans: ['6', '7', '8', '9', '10'] },
+  ],
+  'widget-verrou': [
+    { dit: 'Reste appuyé sur ton écran verrouillé, puis touche « Personnaliser ».', plans: ['1', '2'] },
+    { dit: 'Touche « Ajouter des widgets », puis Nidoo.', plans: ['3', '4'] },
+    { dit: 'Touche ton widget : il se pose tout seul.', plans: ['5'] },
+    { dit: 'Ferme avec la croix, puis touche « OK ».', plans: ['6', '7', '8', '9'] },
+  ],
+  // « Sans dire Nidoo » : un raccourci à soi, filmé dans l'appli Raccourcis
+  'siri-raccourci': [
+    { dit: 'Dans l’appli Raccourcis, touche le + en haut.', plans: ['1'] },
+    { dit: 'Cherche Nidoo et choisis « Noter dans Nidoo ».', plans: ['2', '3'] },
+    { dit: 'Touche son nom, puis « Renommer » : écris « Note maison ».', plans: ['4', '5', 'nom', '6', '7'] },
   ],
   // les jeux dont le geste ne se devine pas (les phrases de La tour et de la Bataille navale sont celles d'Elisa, 21 déc.)
   'jeu-tour': [

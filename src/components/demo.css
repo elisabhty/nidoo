@@ -6,11 +6,11 @@
 /* (--y : ce qu'on regarde ; --d : le doigt, qui reste toujours dans la scène, même petite) */
 .demo-camera { position:absolute; left:50%; top:50%; width:calc(100cqw - 36px); aspect-ratio:1/var(--r,2); transform-origin:0 0; transition:transform .85s cubic-bezier(.3,.75,.25,1); will-change:transform;
   transform:translate(calc(var(--x)*var(--z)*-100%),clamp(calc(var(--z)*-100% + 50cqh - 16px),clamp(calc(var(--d)*var(--z)*-100% - 50cqh + 40px),calc(var(--y)*var(--z)*-100%),calc(var(--d)*var(--z)*-100% + 50cqh - 40px)),calc(-50cqh + 16px))) scale(var(--z)) }
-.demo[data-f=tel] .demo-camera { width:auto; height:calc(100cqh - 28px) }
 .demo-camera img { position:absolute; inset:0; width:100%; height:100%; border-radius:22px; opacity:0; transition:opacity .34s ease; user-select:none; -webkit-user-drag:none }
 .demo-camera img[data-la] { opacity:1 }
 .demo-camera::before { content:""; position:absolute; inset:0; border-radius:22px; background:#fff; box-shadow:0 0 0 calc(4px/var(--z)) #fff,0 16px 36px -14px rgba(60,40,120,.4) }
-.demo[data-f=tel] .demo-camera img { border-radius:9.5%/4.4% } .demo[data-f=tel] .demo-camera::before { border-radius:9.5%/4.4% }
+/* l'iPhone entier d'abord, puis on s'approche */
+.demo[data-f=tel] .demo-camera img,.demo[data-f=tel] .demo-camera::before { border-radius:11.5%/5.3% } .demo[data-f=tel] .demo-camera::before { background:#1c1a26; box-shadow:0 0 0 5px #1c1a26,0 0 0 6.5px #5b566e,0 18px 40px -14px rgba(40,30,90,.5) }
 /* un widget : lui seul, à sa taille, sans décor */
 .demo[data-f^=widget] .demo-scene { width:100%; height:auto; max-width:338px; margin:0 auto; aspect-ratio:1/var(--r); overflow:visible; background:none; border-radius:0 }
 .demo[data-f=widget-petit] .demo-scene { max-width:168px }
@@ -36,8 +36,8 @@
 .demo-pause-ligne { position:relative; right:auto; bottom:auto; flex:none; margin:-6px -8px -6px 0 }
 
 .demo-pas { margin-top:12px; display:grid; gap:4px }
-.demo-pas button { display:flex; width:100%; min-height:48px; align-items:center; gap:12px; border-radius:18px; padding:8px 12px 8px 10px; text-align:left; font-size:var(--text-corps,16px); line-height:1.32; transition:background-color .25s ease,box-shadow .25s ease }
-.demo-pas button[aria-current] { background:var(--pale); font-weight:600 }
+.demo-pas button { display:flex; width:100%; min-height:48px; align-items:center; gap:12px; border-radius:18px; padding:8px 12px 8px 10px; text-align:left; font-size:var(--text-corps,16px); line-height:1.32; font-weight:500; color:#5d5872; transition:background-color .25s ease,color .25s ease }
+.demo-pas button[aria-current] { background:var(--pale); color:var(--color-encre) } /* (la même graisse : en gras, la phrase passait sur une ligne de plus et tout descendait) */
 .demo-num { position:relative; flex:none; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--pale); font:800 14px/1 var(--font-rond); color:var(--c) }
 .demo-num svg { position:absolute; inset:0; rotate:-90deg; fill:none; stroke:var(--cadre); stroke-width:1.5 }
 .demo-pas [aria-current] .demo-num { background:#fff } .demo-pas [aria-current] .demo-num svg { stroke:var(--c); stroke-width:2.6; stroke-linecap:round; stroke-dasharray:var(--part,0) 1 }

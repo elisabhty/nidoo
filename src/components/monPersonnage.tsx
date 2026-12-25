@@ -4,6 +4,7 @@ import { coeurs, petille } from '../lib/fete'
 import { success } from '../lib/haptic'
 import { rebond } from '../lib/rebond'
 import { useHome } from '../lib/store'
+import { Demo } from './demo'
 import { ProfilePicker } from './pickers'
 import { Btn, Sheet } from './ui'
 
@@ -66,31 +67,15 @@ export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void
     </Sheet>
   )
 }
-/** Les étapes, avec le nom du widget choisi quand on vient de sa fiche. */
+/** Comment le poser, filmé sur un iPhone (Elisa, 25 déc. : « des animations avec vraie image animé »), avec le nom du widget
+ *  choisi quand on vient de sa fiche. */
 export function PoserUnWidget({ accueil = false, nom, taille, verrouille = false }: { accueil?: boolean; nom?: string; taille?: string; /** on regardait celui de l'écran verrouillé : ses étapes à lui */ verrouille?: boolean }) {
   return (
     <>
-      {!accueil && !nom && <p className="text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher…</p>}
-      <ol className="mt-4 space-y-2.5">
-        {(verrouille ? [
-          'Reste appuyé sur ton écran verrouillé.',
-          'Touche « Personnaliser », puis « Écran verrouillé ».',
-          'Touche la zone sous l’heure, puis cherche Nidoo.',
-          `Choisis « ${nom} », puis touche « OK ».`,
-        ] : [
-          'Reste appuyé sur un coin vide de ton écran d’accueil.',
-          'Touche « Modifier », puis « Ajouter un widget ».',
-          accueil ? 'Cherche Nidoo et choisis ton widget, par exemple « Notre photo » ou « Sondage ».' : nom ? `Cherche Nidoo, puis « ${nom} »${taille ? `, taille ${taille.toLowerCase()}` : ''}.` : 'Cherche Nidoo, choisis un widget et sa taille.',
-          accueil ? 'Choisis sa taille, puis touche « Ajouter le widget ».' : 'Pour changer de proche ou de liste : reste appuyé sur le widget, puis « Modifier le widget ».',
-        ]).map((t, i) => (
-          <li key={i} className="flex items-start gap-3 rounded-groupe bg-carte p-3 shadow-carte">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte text-[13px] font-bold text-white!">{i + 1}</span>
-            <span className="text-left text-corps">{t}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-4 text-center text-note text-brume">
-        {verrouille ? 'Ton iPhone te demande peut-être ton code avant de personnaliser.' : accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi.' : 'Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute Nidoo sous l’heure.'}
+      {!accueil && !nom && <p className="mb-3 text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher…</p>}
+      <div style={{ ['--demo-h' as string]: 'clamp(200px, 35vh, 350px)' }}><Demo nom={verrouille ? 'widget-verrou' : 'widget-accueil'} dits={!nom ? undefined : verrouille ? [undefined, undefined, `Touche « ${nom} » : il se pose tout seul.`] : [undefined, undefined, undefined, `Balaye jusqu’à « ${nom} »${taille ? `, en ${taille.toLowerCase()}` : ''}, puis « Ajouter le widget ».`]} /></div>
+      <p className="mx-auto mt-4 max-w-[330px] text-center text-note text-brume [text-wrap:pretty]">
+        {verrouille ? 'Selon ton iPhone, choisis d’abord « Écran verrouillé ». Ton code peut t’être demandé.' : accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi.' : 'Pour changer de proche ou de liste : reste appuyé sur le widget, puis « Modifier le widget ».'}
       </p>
     </>
   )

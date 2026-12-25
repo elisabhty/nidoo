@@ -6,6 +6,7 @@ import { choc, select, success, tap } from '../lib/haptic'
 import { pont, pontSait } from '../lib/pont'
 import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
+import { Demo } from './demo'
 import { IconeArticle } from './iconeArticle'
 import { Btn, Sheet, Volet } from './ui'
 import './siri.css'
@@ -128,6 +129,9 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
   const [etat, setEtat] = useState<'oui' | 'non' | 'demander' | null>(null)
   const [attend, setAttend] = useState(false)
   const [court, setCourt] = useState(false)
+  // (une fois ouverte, la démonstration reste le temps de se replier)
+  const courtVu = useRef(false)
+  if (court) courtVu.current = true
   const scene = useRef<HTMLDivElement>(null)
   const montrer = (i: number) => {
     select()
@@ -190,14 +194,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
         </button>
         <Volet ouvert={court} guider="contenu">
           <div className="px-4 pb-4">
-            <ol className="space-y-2.5">
-              {['Dans l’appli Raccourcis, touche le + en haut.', 'Cherche Nidoo et choisis « Noter dans Nidoo ».', 'Appelle le raccourci « Note maison », puis touche OK.'].map((t, i) => (
-                <li key={t} className="flex gap-3 text-sous text-encre">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teinte-doux text-note font-bold text-teinte-fonce" aria-hidden="true">{i + 1}</span>
-                  <span className="min-w-0 flex-1 pt-0.5">{t}</span>
-                </li>
-              ))}
-            </ol>
+            {courtVu.current && <div style={{ ['--demo-h' as string]: 'clamp(200px, 36vh, 340px)' }}><Demo nom="siri-raccourci" /></div>}
             <p className="mt-3 text-sous text-encre">Ensuite, dis juste « Dis Siri, note maison ».</p>
             <a href="shortcuts://" onClick={() => tap()} className="presse mt-3.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir Raccourcis</a>
           </div>

@@ -3,7 +3,7 @@
 // dessous. Toucher une étape la montre ; toucher l'image met en pause. Animations réduites : rien ne bouge tout seul, chaque
 // étape montre son image. (Pas de vidéo : iOS les bloque en économie d'énergie.)
 import { ChevronUp, Pause, Play } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { DEMOS, planDe, type NomDemo, type Plan } from '../lib/demos'
 import { select } from '../lib/haptic'
 import { Repli } from './gestes'
@@ -67,7 +67,10 @@ export function Demo({ nom, vert, des = 0, dits }: { nom: NomDemo; /** chez l'au
     setIci(fixe ? dernier(e) : { e, p: 0, ph: 'arrive' })
     if (!fixe) setPause(false)
   }
-  const plan = etapes[ici.e].plans[ici.p], [cx, cy, zoom] = plan.vue ?? [0.5, 0.5, 1]
+  // un zoom à 0 : l'écran en entier, quelle que soit la place qu'on a
+  const [entier, setEntier] = useState(0.45)
+  useLayoutEffect(() => { const b = scene.current?.getBoundingClientRect(); if (b?.width) setEntier(Math.min(1, (b.height - 30) / ((b.width - 36) * film.ratio))) }, [film])
+  const plan = etapes[ici.e].plans[ici.p], [cx, cy, z] = plan.vue ?? [0.5, 0.5, 1], zoom = z || entier
   // (sans doigt sur ce plan, il attend, caché, là où il était)
   const ou = plan.doigt && (ici.ph === 'touche' && plan.vers ? plan.vers : plan.doigt), garde = useRef<[number, number]>([0.5, 0.5])
   if (ou) garde.current = ou
