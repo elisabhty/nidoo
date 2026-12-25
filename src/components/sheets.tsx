@@ -65,7 +65,7 @@ import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/cat
 import { autorisationNotifications, demanderNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
-import { MOT_MAX, motPropre } from '../lib/petitMot'
+import { longueurDuMot, MOT_MAX, motPropre } from '../lib/petitMot'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
 import { GESTE_DIT, Personnages, TEINTE_GESTE } from './scenesGestes'
@@ -940,7 +940,7 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
     }
   }
   // une lettre se lit sur sa feuille ; trop longue, elle s'écrit aussi en entier dessous
-  const dessous = t.message && (t.kind !== 'mot' || t.message.length > 64) ? t.message : null
+  const dessous = t.message && (t.kind !== 'mot' || longueurDuMot(t.message) > MOT_MAX) ? t.message : null
 
   if (reply !== undefined) return sheet || null
   return (

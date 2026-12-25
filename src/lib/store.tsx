@@ -110,6 +110,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     const depart = changements.current
     const tour = ++tours.current
+    const debut = Date.now()
     // lancé pendant une écriture : il peut lire la maison d'avant elle ; celui qui suit l'écriture le remplace
     const pendant = enCours.current > 0
     // lancé sans réseau, sur la copie de démarrage : la session n'a pas encore pu s'ouvrir, on la rouvre d'abord
@@ -151,6 +152,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (pendant || enCours.current > 0 || changements.current !== depart || tour < dernierPose.current) return
     dernierPose.current = tour
     poser(next)
+    // la maison est à jour (et non sa copie de démarrage) : « Pendant ton absence » peut regarder (components/absence.tsx)
+    window.dispatchEvent(new CustomEvent('nidoo:frais', { detail: debut }))
     if (EN_LIGNE && uid.current) {
       // la copie pour le prochain lancement, écrite un peu plus tard pour ne pas gêner l'affichage
       window.clearTimeout(sauve.current)

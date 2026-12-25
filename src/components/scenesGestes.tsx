@@ -1,8 +1,8 @@
 // Un geste reçu, dans l'appli (Incoming, sheets.tsx) : la même scène que dans le widget « Câlins et bisous » de l'iPhone
 // (ios/App/NidooWidgets/VuesGestes.swift), aux mêmes places et aux mêmes couleurs. Un câlin les bras autour de l'autre, un
 // bisou qui laisse sa marque, un nuage où il pense à toi, une pancarte, sa lettre. Les images : lib/posesGestes.tsx.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { ecritureDuMot } from '../lib/petitMot'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { ecritureDuMot, longueurDuMot, MOT_MAX } from '../lib/petitMot'
 import { imageGeste, TIENT, type PoseGeste, type Qui } from '../lib/posesGestes'
 import type { Member, ThoughtKind } from '../lib/types'
 
@@ -72,6 +72,21 @@ const Rayons = ({ x, y }: { x: number; y: number }) => (
 
 export type Scene = { k: ThoughtKind; de: Member; a: Member; mot?: string | null }
 
+/** Ce qui est écrit sur la feuille, en entier : des lettres très larges la feraient déborder, on rapetisse (comme le widget).
+ *  Un ancien mot, plus long que la limite, finit par « … » (il se lit en entier dessous, sheets.tsx). */
+function Ecrit({ haut, lignes, style, children }: { haut: number; lignes: number; style: CSSProperties; children: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const p = ref.current
+    if (!p) return
+    p.style.font = String(style.font)
+    if (longueurDuMot(children) > MOT_MAX) return
+    const taille = parseFloat(getComputedStyle(p).fontSize)
+    for (let k = 0.95; p.scrollHeight > Math.min(haut, p.offsetHeight) + 1 && k > 0.55; k -= 0.05) p.style.fontSize = `${taille * k}px`
+  }, [children, haut, lignes, style.font])
+  return <p ref={ref} style={{ margin: 0, display: '-webkit-box', WebkitLineClamp: lignes, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', ...style }}>{children}</p>
+}
+
 /** La scène ; `cx` : le milieu des personnages, `bas` : où ils sont coupés (le bord du widget, ou le bouton), `e` : leur
  *  taille ; `fete` : le geste vient d'être rendu, des cœurs s'envolent. */
 export function Personnages({ s, cx, bas, e, fete }: { s: Scene; cx: number; bas: number; e: number; fete?: boolean }) {
@@ -131,9 +146,7 @@ export function Personnages({ s, cx, bas, e, fete }: { s: Scene; cx: number; bas
         <div style={place(cx - large / 2, bas - haut, large, haut + 26 * q, { borderRadius: 11 * q, background: mot ? '#FFFBF1' : '#FFFDF6', boxShadow: `0 3px 9px ${ombre}` })}>
           {!mot && <span style={place(4 * q, 4 * q, large - 8 * q, haut + 18 * q, { borderRadius: 8 * q, border: `${1.4 * q}px dashed #F2B34B` })} />}
           <div style={{ display: 'grid', height: haut, alignItems: 'center', padding: `${2 * q}px ${(mot ? 12 : 10) * q}px 0` }}>
-            <p style={{ margin: 0, font: `${court ? 800 : 600} ${ecrit * q}px/1.3 var(--font-sans)`, color: mot ? '#3B3350' : '#B75208', textAlign: court ? 'center' : 'left', display: '-webkit-box', WebkitLineClamp: mot ? lettre.lignes : 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', ...(mot ? {} : { whiteSpace: 'pre' }) }}>
-              {texte}
-            </p>
+            <Ecrit haut={haut - 2 * q} lignes={mot ? lettre.lignes : 2} style={{ font: `${court ? 800 : 600} ${ecrit * q}px/1.3 var(--font-sans)`, color: mot ? '#3B3350' : '#B75208', textAlign: court ? 'center' : 'left', ...(mot ? {} : { whiteSpace: 'pre' }) }}>{texte}</Ecrit>
           </div>
         </div>
         {/* une seule image, dont la ligne des mains suit le haut de la pancarte (TIENT, lib/posesGestes.tsx) */}

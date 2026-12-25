@@ -361,7 +361,7 @@ export function IncomingDrawing({ d, more, onReply, onSeen, onLater }: { d: Draw
 }
 
 /** Bandeau discret sur les autres onglets : un dessin vient d'arriver. */
-export function DrawingBanner({ onOpen }: { onOpen: (id: string) => void }) {
+export function DrawingBanner({ onOpen, apres = 0 }: { onOpen: (id: string) => void; /** déjà vu dans « Pendant ton absence » jusqu'à cet instant : il ne le redit pas */ apres?: number }) {
   const { state } = useHome()
   const unseen = useUnseenDrawings(state)
   const d = unseen[unseen.length - 1]
@@ -371,7 +371,7 @@ export function DrawingBanner({ onOpen }: { onOpen: (id: string) => void }) {
     const t = window.setTimeout(() => setHidden(d.id), 7000)
     return () => window.clearTimeout(t)
   }, [d])
-  if (!d || hidden === d.id) return null
+  if (!d || hidden === d.id || Date.parse(d.created_at) <= apres) return null
   const { from, fromName } = forWhom(d, state.me, state.members)
   return (
     <button

@@ -16,8 +16,9 @@ export const motPropre = (t: string) => lettres(t.replace(/\s+/g, ' ').replace(/
  *  largeur de la feuille, en points de toile. Court, en grand et au milieu ; long, plus petit et sur une feuille plus large. */
 export function ecritureDuMot(texte: string): { taille: number; lignes: number; large: number; court: boolean } {
   const n = longueurDuMot(texte)
-  if (n <= 26) return { taille: 18, lignes: 2, large: 142, court: true }
-  if (n <= 46) return { taille: 13, lignes: 3, large: 142, court: false }
+  if (n <= 18) return { taille: 18, lignes: 2, large: 142, court: true }
+  if (n <= 28) return { taille: 15, lignes: 3, large: 142, court: true }
+  if (n <= 44) return { taille: 13, lignes: 3, large: 150, court: false }
   return { taille: 10.8, lignes: 4, large: 150, court: false }
 }
 

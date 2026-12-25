@@ -293,14 +293,14 @@ struct Feuille {
     init(_ mot: String, grande: Bool, signee: Bool) {
         let n = Self.longueur(mot)
         if grande {
-            if n > 46 { taille = 10.8; lignes = 4; large = 150; court = false } else if n > 26 { taille = 13; lignes = 3; court = false }
+            if n > 44 { taille = 10.8; lignes = 4; large = 150; court = false } else if n > 28 { taille = 13; lignes = 3; large = 150; court = false } else if n > 18 { taille = 15; lignes = 3 }
         } else if n <= 14 {
             haut = 47; lignes = 1
         } else if n <= Self.longue {
-            taille = 13; haut = 47; court = false
+            taille = 13; haut = 47
         } else {
             large = 164; court = false; lignes = 4
-            if signee { taille = 13; haut = 84; perso = 64; self.signee = true } else { taille = 11.8; haut = 62; perso = 62 }
+            if signee { taille = 13; haut = 88; perso = 60; self.signee = true } else { taille = 11.8; haut = 62; perso = 62 }
         }
     }
 }
@@ -360,7 +360,7 @@ struct VueGestes: View {
             }
             // plusieurs gestes attendent : le suivant est dans la même capsule que le bouton
             HStack(spacing: 0) {
-                bouton(s, u)
+                bouton(s, u, serre: tout.suivant != nil)
                 if let id = tout.suivant { suivant(id, tout.attendent, s.k, u, largeur: 38) }
             }
             .socle(Capsule(), tout.suivant == nil ? .clear : .white, ombre: .black.opacity(tout.suivant == nil ? 0 : 0.14), flou: 4 * u, y: 2 * u)
@@ -450,11 +450,12 @@ struct VueGestes: View {
     // ───────── Les boutons ─────────
 
     @ViewBuilder
-    private func bouton(_ s: Attention, _ u: CGFloat) -> some View {
+    private func bouton(_ s: Attention, _ u: CGFloat, serre: Bool = false) -> some View {
         let t = Geste.teinte(s.k)
         if s.etape == .recu {
             Button(intent: RendreGeste(id: s.id, a: s.de.id, k: Geste.retour(s.k))) {
-                Text(Geste.rendre(s.k))
+                // (d'autres gestes attendent, à côté : « Un cœur en retour » n'y tenait plus)
+                Text(serre ? Geste.rendreCourt(s.k) : Geste.rendre(s.k))
                     .font(rond(13.5 * u)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                     .padding(.horizontal, 9 * u)
                     .frame(maxWidth: .infinity).frame(height: 34 * u)

@@ -8,6 +8,8 @@ import { DrawingBanner, useUnseenDrawings } from './components/drawing'
 import { LiveInvites } from './components/planche'
 import Guide from './components/Guide'
 import { Incoming } from './components/sheets'
+import { AbsenceSheet, useAbsence } from './components/absence'
+import type { Ou } from './lib/absence'
 import { ActionSheetHost, Btn, Toasts, type Retour } from './components/ui'
 import { AppareilHote } from './components/appareil'
 import { clavierNatif, useKeyboardViewport } from './lib/useKeyboardViewport'
@@ -27,7 +29,7 @@ import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
 import { suivreGestes } from './lib/gesteDirect'
-import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderPhoto, demandeDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
+import { demanderAlbum, demanderCompagnon, demanderInviter, demanderOrganiser, demanderPhoto, demandeDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
 import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { FinDuPartage } from './components/finDuPartage'
@@ -197,6 +199,8 @@ export default function App() {
   // l'appli s'ouvre pour quelque chose de précis (un widget, « Urgences » surtout, ou une notification) : le film de
   // Panda ne passe pas devant, il attendra la prochaine fois
   const demande = useRef(false)
+  /** … et « Pendant ton absence » non plus (components/absence.tsx) */
+  const autreChose = useRef<() => void>(() => undefined)
   const navigate = (next: Tab, remonter = true, mode: 'onglet' | 'pousse' | 'retour' | /** déjà sorti sous le doigt */ 'glisse' = 'onglet') => {
     demande.current = true
     setNid((n) => (n === 'seul' ? null : n))
@@ -308,7 +312,7 @@ export default function App() {
     window.addEventListener('statusTap', remonter)
     return () => window.removeEventListener('statusTap', remonter)
   }, [])
-  const [attention, setAttention] = useState<{ dessin?: string } | null>(null)
+  const [attention, setAttention] = useState<{ dessin?: string; /** depuis le récap : par-dessus n'importe quel onglet */ partout?: boolean } | null>(null)
   // les urgences : par-dessus tout le reste, depuis Compte, la Maison en mode simple ou le widget
   const [urgences, setUrgences] = useState<ModeUrgences | null>(null)
   useDemandeUrgences(setUrgences)
@@ -400,11 +404,12 @@ export default function App() {
   useEffect(() => {
     if (state) void planifierRituels(repondu)
   }, [state?.family.id, repondu]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => ecouterRituels(() => navigate('maison')), []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => ecouterRituels(() => (autreChose.current(), navigate('maison'))), []) // eslint-disable-line react-hooks/exhaustive-deps
   // les notifications des proches (une tâche confiée, une réponse) : cet iPhone s'inscrit une fois connecté, et un
   // toucher ouvre « À faire », ou la publication commentée (lib/push.ts)
   const ouvrirPush = useRef<(o: OuvrirPush) => void>(() => undefined)
   ouvrirPush.current = (o) => {
+    autreChose.current()
     if (o.ecran === 'afaire') {
       demanderOrganiser({ seg: 'tache' })
       navigate('organiser')
@@ -456,6 +461,7 @@ export default function App() {
   // le minuteur d'une recette a sonné, on touche la notification : la recette s'ouvre, sur sa préparation
   useEffect(() => {
     const ouvrir = (recette: string) => {
+      autreChose.current()
       demanderOrganiser({ seg: 'course', recette })
       navigate('organiser')
     }
@@ -477,6 +483,7 @@ export default function App() {
   useEffect(
     () =>
       ecouterWidgets((chemin) => {
+        if (chemin !== 'maison') autreChose.current()
         // un lien d'invitation a ouvert l'appli : l'accueil (ou « Une autre maison ? ») l'attend
         const invitation = invitationDuChemin(chemin)
         if (invitation) return recevoirInvitation(invitation)
@@ -619,6 +626,33 @@ export default function App() {
     ? state.moments.filter((m) => !m.hors_fil && m.member_id !== state.me.id && m.created_at > filVu).length +
       state.folderItems.filter((i) => i.author_id !== state.me.id && !i.source_moment_id && i.created_at > filVu).length
     : 0
+  // « Pendant ton absence » (Elisa, 25 déc.) : ce qu'on a reçu depuis la dernière fois s'ouvre tout seul
+  const absence = useAbsence(state, { pret: status === 'ready' && !chargeEncore && !demarrage, libre: !guide && !installe && !nid && !attention && !urgences && !siriSeul && !partage, filVu })
+  autreChose.current = absence.pourAutreChose
+  const { attentionsVues } = absence
+  useEffect(() => { if (attention) attentionsVues() }, [attention, attentionsVues])
+  // une seule attention, et rien d'autre : elle s'ouvre directement
+  const seule = absence.lignes?.length === 1 && absence.lignes[0].ou.k === 'attentions' && !absence.lignes[0].detail ? absence.lignes[0].ou : null
+  useEffect(() => {
+    if (!seule) return
+    absence.fermer()
+    setAttention({ dessin: seule.dessin, partout: true })
+  }, [!!seule]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ouvrirRecu = (ou: Ou) => {
+    // les attentions se découvrent l'une après l'autre, par-dessus ; le reste du récap attend derrière
+    if (ou.k === 'attentions') return setAttention({ dessin: ou.dessin, partout: true })
+    absence.fermer()
+    if (ou.k === 'publication') ouvrirPublication(ou.id)
+    else if (ou.k === 'defi') (navigate('maison', false), demanderPhoto({ k: 'defi' }))
+    else if (ou.k === 'album') demanderAlbum(ou.id)
+    else if (ou.k === 'taches') (demanderOrganiser({ seg: 'tache' }), navigate('organiser'))
+    else window.dispatchEvent(new CustomEvent('nidoo-ouvrir-jeu', { detail: ou.id }))
+  }
+  const fermerAttention = () => {
+    setAttention(null)
+    // tout est découvert, ou remis à plus tard : le récap ne revient que s'il reste autre chose
+    if (absence.lignes?.every((l) => l.ou.k === 'attentions')) absence.fermer()
+  }
   const unseen = (state ? state.thoughts.filter((t) => t.to_member === state.me.id && !t.seen_at).length : 0) + drawingsUnseen
 
   return (
@@ -696,8 +730,9 @@ export default function App() {
               })}
             </nav>
 
-            {tab === 'maison' && attention && !guide && !installe && !nid && <Incoming dessinPrioritaire={attention.dessin} onClose={() => setAttention(null)} />}
-            {tab !== 'maison' && !guide && !installe && !nid && <DrawingBanner onOpen={(dessin) => {
+            {(tab === 'maison' || attention?.partout) && attention && !guide && !installe && !nid && <Incoming dessinPrioritaire={attention.dessin} onClose={fermerAttention} />}
+            {!!absence.lignes?.length && !seule && !attention && <AbsenceSheet lignes={absence.lignes} state={state} onOuvrir={ouvrirRecu} onClose={absence.fermer} />}
+            {tab !== 'maison' && !guide && !installe && !nid && !attention && !absence.lignes && <DrawingBanner apres={absence.montrees} onOpen={(dessin) => {
               navigate('maison', false)
               setAttention({ dessin })
             }} />}
