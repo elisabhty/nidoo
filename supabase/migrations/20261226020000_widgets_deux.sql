@@ -33,7 +33,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       from public.deux_parents l
       join public.deux_maisons e on e.lien = l.id
       cross join lateral (select case when l.a_family = p_family then 'a' else 'b' end as cote) k
-      cross join lateral (select k.cote, p_me = case k.cote when 'a' then l.a_parent else l.b_parent end as moi, case k.cote when 'a' then l.a_partage else l.b_partage end as montre) c
+      cross join lateral (select k.cote, coalesce(p_me = case k.cote when 'a' then l.a_parent else l.b_parent end, false) as moi, case k.cote when 'a' then l.a_partage else l.b_partage end as montre) c
       join public.members m on m.id = case c.cote when 'a' then e.a_enfant else e.b_enfant end and m.family_id = p_family
       where (l.a_family = p_family or l.b_family = p_family) and (c.moi or (c.montre and e.rythme is not null))
     ), '[]'::jsonb)

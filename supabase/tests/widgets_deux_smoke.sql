@@ -23,7 +23,7 @@ begin
   insert into public.deux_parents(a_family, a_parent, b_family, b_parent, a_nom, b_nom, jeton) values (f, ma, f2, mb, 'Maman', 'Papa', repeat('c', 64)) returning id into lien;
   insert into public.deux_maisons(lien, a_enfant, b_enfant, rythme, agenda_a, agenda_b) values (lien, noe, noe2, ry, repeat('d', 64), repeat('e', 64)) returning id into e1;
   -- Léa n'est pas encore dans la maison de Papa
-  insert into public.deux_maisons(lien, a_enfant, agenda_a, agenda_b) values (lien, lea, repeat('1', 64), repeat('2', 64)) returning id into e2;
+  insert into public.deux_maisons(lien, a_enfant, agenda_a, agenda_b, created_at) values (lien, lea, repeat('1', 64), repeat('2', 64), now() + interval '1 second') returning id into e2;
   insert into public.deux_maisons_demandes(enfant, par, genre, contenu, etat, repondu_at) values (e1, 'a', 'echange', '{"pour":"a","prend":"2027-01-20","rend":"2027-01-27"}', 'oui', now());
   insert into public.deux_maisons_demandes(enfant, par, genre, contenu, etat, motif) values (e1, 'b', 'echange', '{"pour":"b","prend":"2027-02-03","rend":null}', 'attend', 'un secret');
 
@@ -58,6 +58,13 @@ begin
   perform set_config('role', 'anon', true);
   w := public.widget_deux(kc);
   if jsonb_array_length(w -> 'enfants') <> 1 or w #>> '{enfants,0,decide}' <> 'false' or w #>> '{enfants,0,prive}' <> 'false' or jsonb_array_length(w #> '{enfants,0,demandes}') <> 0 then raise exception 'Montré à la maison : %', w; end if;
+
+  -- le parent d'en face parti, son planning montré à sa maison : ceux qui restent le lisent encore, sans décider
+  perform set_config('role', 'postgres', true);
+  update public.deux_parents set b_partage = true, b_parent = null where id = lien;
+  perform set_config('role', 'anon', true);
+  w := public.widget_deux(kb);
+  if w #>> '{enfants,0,decide}' <> 'false' or w #>> '{enfants,0,prive}' <> 'false' or w #>> '{enfants,0,expire}' <> 'false' or w #>> '{enfants,0,decide}' is null then raise exception 'Le parent parti : %', w; end if;
 
   -- coupé : plus rien, chez les deux
   perform set_config('role', 'postgres', true);
