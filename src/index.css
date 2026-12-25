@@ -2234,6 +2234,15 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   }
   .arrive-douce { transition: opacity 0.26s ease-out 0.24s, grid-template-rows 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s, margin 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s; }
 }
+/* le trait entre deux lignes : toujours là, transparent sous la dernière (ou au-dessus de la première) ; quand sa voisine s'en
+   va, il s'efface avec elle, et rien ne bouge d'un pixel */
+.trait-ligne { border-bottom: 1px solid var(--color-trait); }
+.trait-dessus { border-top: 1px solid var(--color-trait); }
+.trait-ligne, .trait-dessus { transition: border-color 0.24s ease; }
+.trait-ligne-fin { border-bottom-color: transparent; }
+.trait-dessus-fin { border-top-color: transparent; }
+.bouton-efface { transition: transform 0.18s ease, opacity 0.24s ease; }
+.bouton-efface:disabled { opacity: 0; }
 /* il prend la place de celui qui se replie : il s'ouvre au même rythme */
 .ligne-grandit { display: grid; animation: ligneGrandit 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s both; }
 .ligne-grandit > * { min-height: 0; overflow: hidden; }

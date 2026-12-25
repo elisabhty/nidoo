@@ -222,13 +222,16 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
               {ferieLigne}
               {rangees.length ? (
                 rangees.map((r, i) => {
+                  // (la première s'en va : la suivante n'a plus rien au-dessus d'elle)
+                  const dessus = !!fe || rangees.slice(0, i).some((y) => y.t === 'c' || y.t === 'h' || retraits.get(cleEvenement(y.x.e.id))?.phase !== 'part')
+                  const trait = `trait-dessus ${dessus ? '' : 'trait-dessus-fin'}`
                   if (r.t === 'c') return (
-                    <button key={r.c.cle} type="button" onClick={() => (tap(), onChangement?.(r.c.enfant))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''}`}>
+                    <button key={r.c.cle} type="button" onClick={() => (tap(), onChangement?.(r.c.enfant))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${trait}`}>
                       <span className="flex shrink-0">{r.c.fiches.slice(0, 3).map((f, n) => <span key={f.prenom} className={n ? '-ml-3 rounded-full shadow-[0_0_0_2px_#fff]' : ''}><Tete m={f} size={30} /></span>)}</span>
                       <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-semibold">{r.c.titre}</span><span className="block text-note text-brume">{r.c.detail}</span></span>
                     </button>
                   )
-                  if (r.t === 'h') return <LigneHoraire key={`h-${r.h.c.cle}-${r.h.m.id}`} h={r.h} moi={state.me.id} onVoir={() => onVoirHoraire?.(r.h.m.id)} className={i || fe ? 'border-t border-trait' : ''} />
+                  if (r.t === 'h') return <LigneHoraire key={`h-${r.h.c.cle}-${r.h.m.id}`} h={r.h} moi={state.me.id} onVoir={() => onVoirHoraire?.(r.h.m.id)} className={trait} />
                   const { e, at } = r.x
                   const notes = lireNotes(e.description)
                   const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !routeEvenement(e, state.endroits)).slice(0, 2)
@@ -237,9 +240,9 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   return (
                   <Repli key={e.id} retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part'}>
                   {retrait ? (
-                    <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>} className={`min-h-[60px] gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''}`} />
+                    <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>} className={`min-h-[60px] gap-2.5 py-2 pr-2 ${trait}`} />
                   ) : (
-                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
+                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${trait} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
                     <span data-reste="image" className="flex shrink-0 flex-col items-center gap-1">
                       <EventIcon event={e} size={28} />
                       {e.members?.length ? <MemberStack ids={e.members} size={20} max={2} /> : familial(e) && <SigneMaison />}
@@ -1572,7 +1575,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: true } }))
         setBarres((b) => b.filter((x) => x !== i.id))
         setRanges((r) => r.filter((x) => x !== i.id))
-        if (derniere && !calme) confettis()
       }
       const ecriture = enregistrerEtat(i)
       if (tache && timers.vivant) {
@@ -1594,7 +1596,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     setBarres((b) => [...b, i.id])
     timers.planifier(() => {
       success()
-      bravo(el?.firstElementChild ?? el)
+      // le tout dernier : la grande fête, une seule (Elisa, 25 déc. : « comme si c'était doublé » : la petite partait, puis la
+      // grande par-dessus, une seconde plus tard)
+      if (derniere) confettis()
+      else bravo(el?.firstElementChild ?? el)
     }, 650)
     timers.planifier(() => {
       setRanges((r) => [...r, i.id])
@@ -1618,6 +1623,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [partants, setPartants] = useState<string[]>([])
   /** Sa ligne se replie (cochée ou retirée) : sa carte, si elle était la dernière, se replie avec elle. */
   const quitte = (id: string) => ranges.includes(id) || partants.includes(id)
+  /** La dernière de sa carte, sans compter celles qui s'en vont : son trait s'efface avec elles. (Avant, il restait collé au
+   *  bord de la carte jusqu'à la fin, comme un double trait, puis tout sautait d'un pixel : Elisa, 25 déc.) */
+  const derniereVue = (l: readonly ListItem[], k: number) => l.slice(k + 1).every((x) => quitte(x.id))
   const [arrivees, setArrivees] = useState<string[]>([])
   const marquerArrivee = (nom: string) => {
     if (!timers.vivant) return
@@ -1744,13 +1752,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     if (retrait)
       return (
         <Ligne key={cleDe(i)} retire={`article:${i.id}`} partant={partants.includes(i.id)}>
-          <LigneRetiree nom={tache ? i.title : art.nom} retrait={retrait} onPointerDown={garderLeClavier} className={`min-h-[54px] py-1.5 pl-4 pr-3 ${dernier ? '' : 'border-b border-trait'}`} />
+          <LigneRetiree nom={tache ? i.title : art.nom} retrait={retrait} onPointerDown={garderLeClavier} className={`trait-ligne min-h-[54px] py-1.5 pl-4 pr-3 ${dernier ? 'trait-ligne-fin' : ''}`} />
         </Ligne>
       )
     return (
       <Ligne key={cleDe(i)} retire={`article:${i.id}`} entre={nouvelles.current.has(cleDe(i)) || rendues.current.has(i.id)} avec={rendues.current.has(i.id)} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id])}>
-        <div data-ligne-tache={tache ? '' : undefined} className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
+        <div data-ligne-tache={tache ? '' : undefined} className={`trait-ligne flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? 'trait-ligne-fin' : ''}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
           {tache ? (
             <ZonesTache
@@ -1819,7 +1827,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         </Glisser>
         {evenement && (
           // juste sous le nom de la tâche, sans grand vide entre les deux (Elisa, 30 nov.)
-          <div className={`pl-[49px] pr-3 pb-1.5 ${dernier ? '' : 'border-b border-trait'}`}>
+          <div className={`trait-ligne pl-[49px] pr-3 pb-1.5 ${dernier ? 'trait-ligne-fin' : ''}`}>
             <button type="button" className="presse flex min-h-8 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-note font-semibold text-teinte-fonce" onClick={() => (tap(), onEvenement(evenement))} aria-label={`Ouvrir ${titreCalendrier(evenement)} depuis cette tâche`}>
               <EventIcon event={evenement} size={17} />
               <span className="min-w-0 wrap-break-word">{titreCalendrier(evenement)} · {jourCourt(nextOccurrence(evenement))}</span>
@@ -1828,7 +1836,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           </div>
         )}
         {!tache && !editing && !attente && estVague(art.nom) && (
-          <div className={`no-bar flex gap-1.5 overflow-x-auto pb-2.5 pl-[54px] pr-4 ${dernier ? '' : 'border-b border-trait'}`} role="group" aria-label={`Préciser ${art.nom}`}>
+          <div className={`no-bar flex gap-1.5 trait-ligne overflow-x-auto pb-2.5 pl-[54px] pr-4 ${dernier ? 'trait-ligne-fin' : ''}`} role="group" aria-label={`Préciser ${art.nom}`}>
             {/* en premier, bien visible : on a pris ce qu'il fallait, « Légumes » s'en va */}
             {decomposes.includes(i.id) && (
               <button type="button" onClick={() => (select(), retirerAnime([i.id]))} className="presse anim-pop flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte px-3 text-note font-bold text-white" aria-label={`C’est tout, retirer ${art.nom}`}>
@@ -2197,28 +2205,30 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
 
       {/* courses : où on en est (« 8 articles sur 21 · 38 % »), le mode courses pour le magasin, et « Modifier » */}
       {!tache && items.length > 0 && (() => {
+        // (un article compte dès que sa ligne s'en va, pas une demi-seconde après)
         const total = todo.length + done.length
-        const pct = total ? Math.round((done.length / total) * 100) : 0
+        const pris = done.length + todo.filter((i) => ranges.includes(i.id)).length
+        const tout = pris === total
+        const pct = total ? Math.round((pris / total) * 100) : 0
         return (
           <div className="mx-4 mt-3 rounded-groupe bg-carte px-3.5 pb-1.5 pt-3 shadow-carte">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex min-h-10 items-center justify-between gap-3">
               <h2 className="font-rond text-titre3">Liste de courses</h2>
-              {todo.length > 0 && (
-                <button onClick={() => (tap(), setEnMagasin(true))} className="presse cible flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
-                  <ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses
-                </button>
-              )}
+              {/* (tout est pris : le bouton s'efface à sa place, la carte ne change pas de hauteur) */}
+              <button onClick={() => (tap(), setEnMagasin(true))} disabled={tout} aria-hidden={tout || undefined} className="presse cible bouton-efface flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
+                <ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses
+              </button>
             </div>
-            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-remplissage" role="progressbar" aria-label="Avancement des courses" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
+            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-remplissage" role="progressbar" aria-label="Avancement des courses" aria-valuemin={0} aria-valuemax={total} aria-valuenow={pris}>
               <div className="h-full rounded-full bg-teinte transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
             </div>
             <div className="flex min-h-11 items-center justify-between gap-3">
               <p className={`min-w-0 flex-1 truncate text-note font-semibold text-brume transition-opacity ${rien ? 'opacity-0' : ''}`} role="status">
-                {!todo.length ? 'Tout est dans le panier · 100 %' : done.length ? <><Nombre n={done.length} /> article{done.length > 1 ? 's' : ''} sur {total}<span className="max-[359px]:hidden"> · {pct} %</span></> : <>{total} article{total > 1 ? 's' : ''}<span className="max-[359px]:hidden"> à acheter</span></>}
+                {tout ? 'Tout est dans le panier · 100 %' : pris ? <><Nombre n={pris} /> article{pris > 1 ? 's' : ''} sur {total}<span className="max-[359px]:hidden"> · {pct} %</span></> : <>{total} article{total > 1 ? 's' : ''}<span className="max-[359px]:hidden"> à acheter</span></>}
               </p>
               {/* la liste en PDF, à imprimer ou à envoyer (Elisa, 24 déc.) */}
-              {todo.length > 0 && !editing && !rien && (
-                <button type="button" disabled={pdf} onClick={() => void exporterCourses()} aria-label="Exporter la liste en PDF" className="presse cible flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce disabled:opacity-60">
+              {!tout && !editing && !rien && (
+                <button type="button" disabled={pdf} onClick={() => void exporterCourses()} aria-label="Exporter la liste en PDF" data-vit="" className="presse cible flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce disabled:opacity-60">
                   <FileDown size={15} strokeWidth={2.6} aria-hidden="true" /> PDF
                 </button>
               )}
@@ -2260,12 +2270,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse mb-1 mt-3 flex min-h-11 w-full items-center gap-2 px-5 text-left">
                 <PastilleRayon rayon={r.key} />
                 <span className="flex-1 text-sous font-bold">{r.label}</span>
-                <span className="text-note font-semibold text-brume"><Nombre n={dans.filter((i) => !retraitDe(i)).length} /></span>
+                <span className="text-note font-semibold text-brume"><Nombre n={dans.filter((i) => !retraitDe(i) && (!quitte(i.id) || dans.every((x) => quitte(x.id)))).length} /></span>
                 <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
               </button>
               <Volet ouvert={!ferme} guider="cadre" className="-mb-2">
                 <div className="pb-2">
-                  <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, k === dans.length - 1))}</div>
+                  <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, derniereVue(dans, k)))}</div>
                 </div>
               </Volet>
             </Pli>
@@ -2290,7 +2300,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 // avec sa dernière tâche cochée
                 <Pli key="libres" className="mt-2.5" entre={nouveauBloc('libres')} avec={libres.every((t) => rendues.current.has(t.id))} ferme={libres.every((t) => quitte(t.id))}>
                   <div className="groupe mx-4 overflow-hidden shadow-carte">
-                    {libres.map((i, k) => ligne(i, k === libres.length - 1))}
+                    {libres.map((i, k) => ligne(i, derniereVue(libres, k)))}
                   </div>
                 </Pli>
               )}
@@ -2337,7 +2347,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                       </button>
                     </div>
                     <Volet ouvert={!replie} guider={!anime && groupeGuide === e.id ? "cadre" : undefined} className="motion-reduce:transition-none">
-                      {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, true))}
+                      {p.taches.map((i, k) => ligne(i, derniereVue(p.taches, k), true))}
                     </Volet>
                   </div>
                   </Pli>
@@ -2383,7 +2393,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         occupee={tachesOccupees.current.has(i.id) || partants.includes(i.id)}
                         editing={editing}
                         hauteur="min-h-11 py-2"
-                        classeContenu={k < doneVisible.length - 1 ? 'border-b border-trait' : ''}
+                        classeContenu={`trait-ligne ${derniereVue(doneVisible, k) ? 'trait-ligne-fin' : ''}`}
                         coche={<Coche fait />}
                         onCocher={(e) => basculer(i, e.currentTarget)}
                         onModifier={() => ouvrirEditionTache(i)}
@@ -2398,7 +2408,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   ) : (
                   <button onClick={() => basculer(i)} className="presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 text-left" aria-label={`Décocher ${i.title}`}>
                     <Coche fait />
-                    <span className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 py-2 pr-3 ${k < doneVisible.length - 1 ? 'border-b border-trait' : ''}`}>
+                    <span className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 py-2 pr-3 trait-ligne ${derniereVue(doneVisible, k) ? 'trait-ligne-fin' : ''}`}>
                       <span className="min-w-0 flex-1 text-corps text-pale line-through">{tache ? i.title : lireArticle(i.title).nom}</span>
                       {!tache && lireArticle(i.title).qte && <span className="text-note font-semibold text-pale">{qteLisible(lireArticle(i.title).qte)}</span>}
                       {who && (
@@ -2426,7 +2436,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 motion-reduce:transition-none ${dormantesOuvertes ? '' : '-rotate-90'}`} aria-hidden="true" />
           </button>
           <Volet id="taches-dormantes" ouvert={dormantesOuvertes} guider="cadre">
-            <div className="groupe mx-4 mb-2 overflow-hidden shadow-carte">{dormantesVues.map((i, k) => ligne(i, k === dormantesVues.length - 1))}</div>
+            <div className="groupe mx-4 mb-2 overflow-hidden shadow-carte">{dormantesVues.map((i, k) => ligne(i, derniereVue(dormantesVues, k)))}</div>
           </Volet>
         </div>
       )}
@@ -2541,24 +2551,26 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             allumé ; on coche d'un toucher, la barre avance ; à la fin, on vide le panier */}
         {actif && enMagasin && !tache && (() => {
           const total = todo.length + done.length
-          const pct = total ? Math.round((done.length / total) * 100) : 0
+          const pris = done.length + todo.filter((i) => ranges.includes(i.id)).length
+          const encore = total - pris
+          const pct = total ? Math.round((pris / total) * 100) : 0
           return (
             <div data-sortie="bas" className="anim-plein absolute inset-0 z-45 flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
               <div className="px-5 pb-3" style={{ paddingTop: 'calc(var(--sat) + 14px)' }}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 text-note font-bold text-teinte-fonce"><ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses</p>
-                    <p className="mt-1 font-rond text-titre2" aria-live="polite">{todo.length ? `Encore ${todo.length} article${todo.length > 1 ? 's' : ''}` : 'Tout est dans le panier !'}</p>
+                    <p className="mt-1 font-rond text-titre2" aria-live="polite">{encore ? `Encore ${encore} article${encore > 1 ? 's' : ''}` : 'Tout est dans le panier !'}</p>
                   </div>
                   <button onClick={() => (tap(), setEnMagasin(false))} className="presse verre flex min-h-11 shrink-0 items-center rounded-full px-4 text-sous font-bold text-teinte-fonce">
                     Terminer
                   </button>
                 </div>
                 <div className="mt-3 flex items-center gap-3">
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-remplissage" role="progressbar" aria-label="Avancement des courses" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-remplissage" role="progressbar" aria-label="Avancement des courses" aria-valuemin={0} aria-valuemax={total} aria-valuenow={pris}>
                     <div className="h-full rounded-full bg-teinte transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
                   </div>
-                  <span className="shrink-0 text-sous font-extrabold tabular-nums text-teinte-fonce"><Nombre n={done.length} />/{total}</span>
+                  <span className="shrink-0 text-sous font-extrabold tabular-nums text-teinte-fonce"><Nombre n={pris} />/{total}</span>
                 </div>
               </div>
               <div className="nidoo-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
@@ -2573,7 +2585,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         const coche = barres.includes(i.id)
                         return (
                           <Ligne key={cleDe(i)} range={ranges.includes(i.id)}>
-                            <button onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[66px] w-full items-center gap-3.5 pl-4 pr-4 text-left ${k < dans.length - 1 ? 'border-b border-trait' : ''}`} aria-label={`Cocher ${art.nom}${art.qte ? `, ${qteLisible(art.qte)}` : ''}`}>
+                            <button onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[66px] w-full items-center gap-3.5 pl-4 pr-4 text-left trait-ligne ${derniereVue(dans, k) ? 'trait-ligne-fin' : ''}`} aria-label={`Cocher ${art.nom}${art.qte ? `, ${qteLisible(art.qte)}` : ''}`}>
                               {coche ? (
                                 <span className="coche-saut flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={18} strokeWidth={3.2} /></span>
                               ) : (
@@ -2604,7 +2616,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         const art = lireArticle(i.title)
                         return (
                           <Ligne key={i.id} entre={!calmeMaintenant() && justeFaites.current.has(i.id) && !arriveFaite(done)}>
-                          <button onClick={() => basculer(i)} className={`presse-ligne flex min-h-[54px] w-full items-center gap-3 pl-4 pr-4 text-left ${k < done.length - 1 ? 'border-b border-trait' : ''}`} aria-label={`Décocher ${art.nom}`}>
+                          <button onClick={() => basculer(i)} className={`presse-ligne flex min-h-[54px] w-full items-center gap-3 pl-4 pr-4 text-left trait-ligne ${derniereVue(done, k) ? 'trait-ligne-fin' : ''}`} aria-label={`Décocher ${art.nom}`}>
                             <Coche fait />
                             <span className="min-w-0 flex-1 text-corps text-pale line-through">{art.nom}</span>
                             {art.qte && <span className="text-note font-semibold text-pale">{qteLisible(art.qte)}</span>}
