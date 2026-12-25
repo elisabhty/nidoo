@@ -265,7 +265,7 @@ function JourReplie({ jour, lignes, titre, heure, maintenant, onClick, seul = fa
     <button type="button" onClick={() => (seul ? tap() : select(), onClick())} aria-expanded={seul ? undefined : false} aria-label={`${[loin ? '' : nom, longue, quand || heure].filter(Boolean).join(', ')} : ${[titre, plus].filter(Boolean).join(' ')}${seul ? '' : '. Ouvrir cette journée'}`} className="rdv-replie presse">
       <span className="rdv-petites" aria-hidden="true">{lignes.slice(0, 2).map((e, k) => <span key={e?.id ?? k}>{e ? <EventIcon event={e} size={28} /> : <Art name="maison-maison" size={28} />}</span>)}</span>
       <span className="min-w-0 flex-1" aria-hidden="true">
-        <span className="rdv-replie-quand">{loin ? longue.replace(/^./, (x) => x.toUpperCase()) : <><b>{nom}{quand && `, ${quand}`}</b> · <span className="whitespace-nowrap">{date}</span></>}</span>
+        <span className="rdv-replie-quand">{loin ? longue.replace(/^./, (x) => x.toUpperCase()) : <><b>{nom}{quand && `, ${quand}`}</b> <span className="rdv-point">·</span> <span className="whitespace-nowrap">{date}</span></>}</span>
         <span className="rdv-replie-nom"><span>{titre}</span>{plus && <i>{plus}</i>}</span>
       </span>
       {un && <span aria-hidden="true"><Qui e={un} taille={24} /></span>}

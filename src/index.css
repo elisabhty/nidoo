@@ -1636,7 +1636,7 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 /* le jour, en avant, en haut de sa journée (Elisa, 25 déc. : « mettre en avant les demain, lundi, etc. ») ; au bout du premier,
    « Voir tout » : le doigt a ses 44 px, la ligne n'en prend que 34 */
 .rdv-entete { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 2px 0 4px; }
-.rdv-entete .pile-lien { margin: -5px 0; padding: 0 2px 0 8px; }
+.rdv-entete .pile-lien { position: relative; z-index: 2; margin: -5px 0; padding: 0 2px 0 8px; }
 .rdv-jour { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 7px; font-size: var(--t-note); font-weight: 600; line-height: 24px; letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
 .rdv-jour span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rdv-jour .rdv-courte { display: none; }
@@ -1677,7 +1677,8 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 /* « 1 préparatif restant » : un petit bouton lilas, son anneau se remplit à mesure ; tout est prêt, une coche au contour vert */
 .rdv-prep { position: relative; display: flex; align-items: center; gap: 5px; height: 25px; padding: 0 10px 0 6px; border-radius: 99px; background: rgba(235, 226, 255, 0.72); font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; color: var(--color-teinte-fonce); }
 /* (le doigt a 44 px, pris surtout vers le bas : le nom, juste au-dessus, ouvre la fiche) */
-.rdv-prep::before { content: ''; position: absolute; inset: -6px -4px -13px; }
+.rdv-prep { z-index: 2; }
+.rdv-prep::before { content: ''; position: absolute; inset: -6px -4px -14px; }
 .rdv-prep[data-pret] { padding: 0; background: none; font-weight: 600; color: var(--color-brume); }
 .rdv-anneau { --part: 0%; display: grid; width: 15px; height: 15px; flex: none; place-items: center; border-radius: 50%; background: conic-gradient(#7a56d6 var(--part), rgba(122, 86, 214, 0.28) 0); }
 .rdv-prep:not([data-pret]) .rdv-anneau { -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); }
@@ -1698,6 +1699,7 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-replie-nom > i { flex: none; font-style: normal; font-weight: 600; color: var(--color-brume); }
 /* (texte agrandi : il grandit aussi, sur deux lignes) */
 html.grand-texte .rdv-replie-quand { white-space: normal; }
+html.grand-texte .rdv-point { display: none; }
 html.grand-texte .rdv-replie-nom { font-size: 17.5px; line-height: 1.25; }
 html.grand-texte .rdv-replie-nom > span { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 [data-journee='ouverte'] { animation: journeeOuvre 0.34s var(--ease-ressort) backwards; }
