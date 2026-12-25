@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
-const { autresDits, compteEvenement, compteTache, jourVu, moment, placeDe } = await loadTs('src/lib/compteARebours.ts')
+const { autresDits, compteEvenement, compteTache, heureDite, jourTitre, jourVu, moment, placeDe } = await loadTs('src/lib/compteARebours.ts')
 // (heures d'ici, quel que soit le fuseau de la machine)
 const a = (j, h = 0, m = 0) => new Date(2026, 11, j, h, m)
 const now = a(25, 14, 7)
@@ -73,4 +73,19 @@ test('un séjour commencé avant-hier se vit aujourd\'hui', () => {
   const e = ev(a(23), { all_day: true, ends_on: '2026-12-28' })
   assert.equal(jourVu(e, a(23), now).getDate(), 25)
   assert.equal(jourVu(ev(a(26, 10)), a(26, 10), now).getDate(), 26)
+})
+
+test('le jour en titre, et dans la carte juste l\'heure', () => {
+  assert.deepEqual(jourTitre(a(25, 18), now), ['Aujourd’hui', 'ven. 25 déc.'])
+  assert.deepEqual(jourTitre(a(26, 9), now), ['Demain', 'sam. 26 déc.'])
+  assert.deepEqual(jourTitre(a(28, 9), now), ['Lundi', '28 déc.'])
+  assert.deepEqual(jourTitre(a(38, 9), now), ['Jeudi', '7 janv.'])
+  const dit = (at, plus) => heureDite(ev(at, plus), at, now)
+  assert.equal(dit(a(26, 15)), '15h00')
+  assert.equal(dit(a(30), { all_day: true }), 'Toute la journée')
+  // un séjour : son dernier jour, pas « toute la journée »
+  assert.equal(dit(a(28), { all_day: true, ends_on: '2026-12-31' }), 'Jusqu’au jeu. 31 déc.')
+  assert.equal(dit(a(28, 18), { ends_on: '2026-12-31' }), '18h00 · jusqu’au jeu. 31 déc.')
+  // commencé avant-hier : son heure de départ ne sert plus
+  assert.equal(dit(a(23, 18), { ends_on: '2026-12-27' }), 'Jusqu’au dim. 27 déc.')
 })

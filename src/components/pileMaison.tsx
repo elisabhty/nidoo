@@ -23,7 +23,7 @@ import { SigneTache } from './choixQui'
 import { BoutonAnnuler, LigneRetiree, Repli } from './gestes'
 import { useChangements, type Changement } from '../lib/useDeux'
 import { jourDe as isoLocal, quand as quandJour } from '../lib/garde'
-import { autresDits, compteEvenement, compteTache, jourVu, joursEntre, moment, placeDe } from '../lib/compteARebours'
+import { autresDits, compteEvenement, compteTache, heureDite, jourTitre, jourVu, joursEntre, moment, placeDe } from '../lib/compteARebours'
 import { BulleTemps, useMaintenant } from './bulleTemps'
 import { BoutonsEvenement, RondsEvenement, albumDe, gestesDe } from './gestesEvenement'
 import { EventIcon } from './sheets'
@@ -66,7 +66,7 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
   const montres = visibles.filter((x) => sEnVa(x) || restent.includes(x))
   // ceux que la carte ne montre pas : l'onglet dit 5, on en voit 3, le bas de la carte dit « + 2 autres, dont 1 aujourd'hui »
   const quandVu = (y: (typeof tous)[number]) => (y.x ? { jour: jourVu(y.x.e, y.x.at, maintenant), passe: moment(y.x.e, y.x.at, maintenant) === 'passe' } : { jour: y.c!.at, passe: false })
-  const autres = autresDits(premiers.map(quandVu), tous.slice(3).map(quandVu), maintenant)
+  const caches = tous.slice(3).map(quandVu), autres = autresDits(premiers.map(quandVu), caches, maintenant)
   const vue = onglet === 'agenda' ? `agenda ${montres.length || changements.length ? [...restent.map((x) => x.e.id), ...changements.map((c) => c.cle)].join() : 'vide'}` : onglet
   // (la hauteur d'avant est celle qu'on voyait : une ligne a pu se replier depuis)
   useEffect(() => {
@@ -139,7 +139,7 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
             {/* le repas reste monté : ses menus ne se rechargent pas à chaque passage */}
             <div role="tabpanel" id="pile-vue-menu" aria-labelledby="pile-menu" hidden={onglet !== 'menu'} className={onglet === 'menu' ? 'pile-vue p-1' : undefined}><CeSoir go={go} onQuand={setQuand} /></div>
             {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue p-1"><VueTaches taches={taches} maintenant={maintenant} onTaches={onTaches} /></div>}
-            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={montres} maintenant={maintenant} changements={changements} autres={autres} onChangement={onChangement} onEvenement={onEvenement} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
+            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={montres} maintenant={maintenant} changements={changements} caches={caches} autres={autres} onChangement={onChangement} onEvenement={onEvenement} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
           </div>
         </div>
       </div>
@@ -293,7 +293,7 @@ function useGrandit(liste: RefObject<HTMLUListElement>) {
 
 /** Les trois prochains rendez-vous (quinze jours), avec les mêmes informations que le widget « Prochaines dates » (Elisa,
  *  25 déc.) : le temps qui reste dans sa bulle, la visio, l'itinéraire et l'album d'un toucher ; la ligne ouvre la fiche. */
-function VueAgenda({ prochains, maintenant, changements, autres, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; /** ceux qui ne tiennent pas sur la carte (« + 2 autres à venir ») */ autres: string; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
+function VueAgenda({ prochains, maintenant, changements, caches, autres, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; /** le jour de ceux qui ne tiennent pas sur la carte */ caches: { jour: Date }[]; /** ceux qui ne tiennent pas sur la carte (« + 2 autres à venir ») */ autres: string; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
   const { state } = useHome()
   const prep = progressionParEvenement(state.items)
   // un rendez-vous qui vient d'arriver (ajouté ici, ou par un proche) s'illumine ; trop loin pour être sur la carte, la
@@ -370,7 +370,7 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
         <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
-          <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{quandDit(c.jour)}{c.detail}</span>
+          <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{c.detail.replace(/^./, (x) => x.toUpperCase())}</span>
         </span>
         <Art name="maison-maison" size={34} className="shrink-0" />
       </button>
@@ -382,10 +382,9 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
     const compte = compteEvenement(e, at, maintenant)
     const jourJ = !y.passe && joursEntre(maintenant, at) <= 0
     const gestes = gestesDe(e, state.endroits), album = albumDe(e, state.folders, state.folderItems)
-    const heure = e.all_day ? '' : timeLabel(at)
-    // la date en clair (« Mer. 30 déc. ») dès qu'elle est à plus d'un jour ; où, ou avec qui, seulement si on le sait
-    const quand = (joursEntre(maintenant, at) > 1 ? [at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (x) => x.toUpperCase()), heure].filter(Boolean).join(' · ') : s?.label ?? '').replace(/ · /g, ' ·\u00a0')
     const plus = p ? textePreparatifs(p) : s?.precis ? s.detail : ''
+    // (le jour est au-dessus de sa carte : ici, son heure)
+    const quand = heureDite(e, at, maintenant)
     if (retrait) return (
       <div className="rdv-retire" data-grand={bulles.current.get(e.id) === 58 || undefined} style={{ minHeight: hauteurs.current.get(e.id) }}>
         <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={bulles.current.get(e.id) ?? 46} rang={rang} /></span>} className="w-full" />
@@ -399,7 +398,7 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
           <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
           <span className="min-w-0 flex-1">
             <span data-nom="" className={`line-clamp-2 font-extrabold leading-snug ${grand ? 'rdv-titre' : 'text-sous'}`}>{e.title}</span>
-            <span className={`mt-0.5 block text-note leading-snug ${grand ? 'font-semibold text-encre/70' : 'text-brume'}`}>{quand}</span>
+            <span className="mt-0.5 block text-note font-semibold leading-snug text-encre/70">{quand}</span>
             {plus && (grand || p) && <span className={`block truncate text-note leading-snug ${grand ? 'text-encre/65' : 'text-brume'}`}>{plus}</span>}
           </span>
           {grand && <span className={`rdv-image shrink-0 ${jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={52} /></span>}
@@ -414,10 +413,12 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
         {jours.map((d, n) => {
           // le dernier de sa journée s'en va : c'est toute la carte qui se replie ; sinon sa ligne seule, et la carte reste entière
           const finie = d.lignes.every(part), neuve = d.lignes.every(arrive)
+          const [nom, date] = jourTitre(d.jour, maintenant), deJour = d.lignes.filter((y) => !part(y)).length + caches.filter((x) => joursEntre(x.jour, d.jour) === 0).length
           return (
             <li key={d.cle} className={neuve ? 'ligne-grandit' : ''}>
               <Repli ferme={finie} depart>
                 <div className="rdv-place" style={{ '--i': n } as CSSProperties}>
+                  <h3 className="rdv-jour"><b>{nom}</b> <span>{date}</span>{/* (toute la journée, même ce que la carte ne montre pas) */}{deJour > 1 && <span key={deJour} className="anim-fondu ml-auto">{deJour} événements</span>}</h3>
                   <div className="rdv-carte">
                     {d.lignes.map((y, i) => (
                       <div key={y.e?.id ?? y.c?.cle} className={!neuve && arrive(y) ? 'ligne-grandit' : ''}>

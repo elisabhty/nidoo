@@ -1,7 +1,7 @@
 // Le temps qui reste, dans la bulle de l'accueil (Elisa, 25 déc. : « une bulle avec le nombre de jours restants, ou le
 // nombre d'heures ») : la même que le widget « Prochaines dates » (« 5 jours », « C'est auj. »), avec les heures et les
 // minutes en plus, l'appli étant ouverte pour les compter.
-import { joursEnPlus } from './util'
+import { joursEnPlus, timeLabel } from './util'
 import type { FamEvent } from './types'
 
 export type Compte = {
@@ -64,6 +64,20 @@ function jourDit(d: Date, now: Date) {
   const n = joursEntre(now, d)
   return n <= 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n < 7 ? d.toLocaleDateString('fr-FR', { weekday: 'long' }) : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
 }
+/** Le jour au-dessus de sa carte : [« Demain », « sam. 26 déc. »], [« Lundi », « 28 déc. »]. */
+export function jourTitre(d: Date, now: Date): [string, string] {
+  const n = joursEntre(now, d), court = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  if (n <= 1) return [n <= 0 ? 'Aujourd’hui' : 'Demain', `${d.toLocaleDateString('fr-FR', { weekday: 'short' })} ${court}`]
+  return [d.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (x) => x.toUpperCase()), court]
+}
+/** Quand, dans sa journée : « 15h00 », « Toute la journée », « 18h00 · jusqu'au 2 janv. » pour un séjour. */
+export function heureDite(e: Rdv, at: Date, now: Date): string {
+  const plus = surPlusieursJours(e) ? joursEnPlus({ yearly: false, ...e }) : 0
+  const fin = plus ? `jusqu’au ${new Date(at.getFullYear(), at.getMonth(), at.getDate() + plus).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''
+  if (e.all_day || joursEntre(now, at) < 0) return fin ? fin.replace('j', 'J') : 'Toute la journée'
+  return fin ? `${timeLabel(at)} · ${fin}` : timeLabel(at)
+}
+
 /** Ce que l'accueil ne montre pas : « + 2 autres à venir ». S'il en reste le jour de la dernière carte, il le dit (« + 2 autres,
  *  dont 1 aujourd'hui ») : le quatrième rendez-vous de la journée ne passe pas pour un rendez-vous lointain. */
 export function autresDits(vus: { jour: Date; passe: boolean }[], caches: { jour: Date; passe: boolean }[], now: Date): string {
