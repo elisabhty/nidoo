@@ -41,8 +41,8 @@ final class Gestes: XCTestCase {
         for (i, p) in phrases.enumerated() {
             note("DIT \(i + 1) : \(p)")
             XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
-            attendre(5); accepter(); attendre(5)
-            photo(String(format: "%02d", i + 1))
+            attendre(1.5); photo(String(format: "%02da", i + 1)); attendre(2); photo(String(format: "%02db", i + 1)); accepter(); attendre(2.5)
+            photo(String(format: "%02dc", i + 1))
             note("LU \(i + 1) : \(textes())")
             if i == 0 { try? XCUIDevice.shared.siriService.debugDescription.write(to: Self.dossier.appendingPathComponent("siri.txt"), atomically: true, encoding: .utf8) }
             XCUIDevice.shared.press(.home); attendre(2); XCUIDevice.shared.press(.home); attendre(3)

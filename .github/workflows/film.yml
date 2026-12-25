@@ -7,6 +7,9 @@ jobs:
   essai:
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { ios: ['iOS-26-2', 'iOS-26-4'] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -28,7 +31,7 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
           d = json.load(sys.stdin)['devices']
-          t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          t = [(k, x) for k, v in sorted(d.items(), reverse=True) if '${{ matrix.ios }}' in k for x in v if x['name'].startswith('iPhone')]
           print(sorted({k for k, x in t}), file=sys.stderr)
           c = [x for k, x in t if x['name'].endswith(' Pro')] or [x for k, x in t]
           print(c[0]['udid'])")
@@ -48,9 +51,10 @@ jobs:
           mkdir -p ~/essai; cd ci/essai
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app"
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 10
+          (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process CONTAINS "assistant" OR process CONTAINS "siri" OR process CONTAINS "Siri" OR subsystem CONTAINS "siri"' > ~/essai/siri.log 2>&1 &)
           xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee ~/essai/test.log | grep -E "ESSAI|error|Failing|TEST" || true
       - if: always()
-        run: cp "$RUNNER_TEMP/essai.log" ~/essai/ || true
+        run: cp "$RUNNER_TEMP/essai.log" ~/essai/ || true; grep -i -E "network|offline|error|denied|unavailable|not enabled" ~/essai/siri.log | head -400 > ~/essai/siri-court.log || true; tail -c 6000000 ~/essai/siri.log > ~/essai/siri-fin.log || true; rm -f ~/essai/siri.log
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: essai-siri, path: ~/essai }
+        with: { name: 'essai-${{ matrix.ios }}', path: ~/essai }
