@@ -466,7 +466,8 @@ struct GesteEnDirect: Widget {
                     IleGeste(g: c.attributes, s: c.state)
                 }
             } compactLeading: {
-                TeteDirect(m: EnDirect.membre(c.attributes.de, c.attributes.nom), taille: 25, bord: Geste.teinte(c.state.k).bas, epais: 1.8)
+                // (son anneau tient dans les 25 points : dehors, l'appareil photo le coupait)
+                TeteDirect(m: EnDirect.membre(c.attributes.de, c.attributes.nom), taille: 23, bord: Geste.teinte(c.state.k).bas, epais: 1.8).frame(width: 25, height: 25)
             } compactTrailing: {
                 Art("geste-\(c.state.rendu ?? c.state.k)").frame(width: 25, height: 25)
             } minimal: {

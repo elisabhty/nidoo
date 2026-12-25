@@ -725,7 +725,7 @@ struct Planche: View {
             // Un geste reçu : l'écran verrouillé, l'île réduite puis ouverte, et rendu
             VueGesteVerrou(g: enDirect("ex-2", "Mamie"), s: .init(k: "calin")).modifier(Bandeau())
             VueGesteVerrou(g: enDirect("ex-3", "Papa"), s: .init(k: "coeur")).modifier(Bandeau())
-            ilot { TeteDirect(m: EnDirect.membre("exemple:ex-2", "Mamie"), taille: 25, bord: Geste.teinte("calin").bas, epais: 1.8) } droite: { Art("geste-calin").frame(width: 25, height: 25) }
+            ilot { TeteDirect(m: EnDirect.membre("exemple:ex-2", "Mamie"), taille: 23, bord: Geste.teinte("calin").bas, epais: 1.8).frame(width: 25, height: 25) } droite: { Art("geste-calin").frame(width: 25, height: 25) }
             ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "calin")) }
             ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "bisou", rendu: "bisou")) }
         case 72:
