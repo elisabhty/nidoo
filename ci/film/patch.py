@@ -57,26 +57,16 @@ s=s[:i]+'''    static func pour(_ etat: Etat?, rang: Int, grand: Bool) async -> 
 
 '''+s[j:]
 open(p,'w').write(s)
-if V in 'BC':
-    p=S+'/Theme.swift'; s=open(p).read()
-    s+='''
-/// Une image déjà là ne se refait pas en fondu quand le widget se redessine.
-extension View { func calme() -> some View { transaction { $0.animation = nil } } }
-'''
-    open(p,'w').write(s)
-if V=='B':
-    p=S+'/VuesPhotos.swift'; s=open(p).read()
-    a='            .bandeau(e)\n            .fondPlein(f) { fond(etat) }'; assert a in s
-    s=s.replace(a,'            .calme()\n            .bandeau(e)\n            .fondPlein(f) { fond(etat).calme() }'); open(p,'w').write(s)
+# A : la version d'avant (celle de main) ; B : la nouvelle ; C : la nouvelle, sans remplacer les images d'un coup ; D : la nouvelle, en petit
 if V=='C':
-    p=S+'/VuesPhotos.swift'; s=open(p).read()
-    a='''                .frame(width: l, height: h)
-                .clipped()'''; assert a in s
-    s=s.replace(a,a+'\n                .contentTransition(.identity).calme()')
-    open(p,'w').write(s)
     p=S+'/Theme.swift'; s=open(p).read()
-    a='image.resizable().couleurs().scaledToFill()'; assert a in s
-    s=s.replace(a,a+'.contentTransition(.identity).calme()')
-    a='Image(nom).resizable().couleurs().scaledToFit()'; assert a in s
-    s=s.replace(a,a+'.contentTransition(.identity).calme()')
+    assert s.count('.contentTransition(.identity)')==2
+    s=s.replace('self.widgetAccentedRenderingMode(.fullColor).contentTransition(.identity)','self.widgetAccentedRenderingMode(.fullColor)').replace('self.contentTransition(.identity)','self')
     open(p,'w').write(s)
+if V=='D':
+    p=S+'/NidooWidgetsBundle.swift'; s=open(p).read()
+    assert '.supportedFamilies([.systemLarge])' in s
+    s=s.replace('.supportedFamilies([.systemLarge])\n        .contentMarginsDisabled()','.supportedFamilies([.systemSmall])\n        .contentMarginsDisabled()'); open(p,'w').write(s)
+    p='ci/film/Gestes.swift'; s=open(p).read()
+    a='[("tourne", 0.5, 0.24), ("tourne2", 0.5, 0.24), ("coeur", 0.728, 0.36)]'; assert a in s
+    s=s.replace(a,'[("tourne", 0.2, 0.15), ("tourne2", 0.2, 0.15), ("tourne3", 0.2, 0.15), ("tourne4", 0.2, 0.15), ("tourne5", 0.2, 0.15)]'); open(p,'w').write(s)
