@@ -21,17 +21,17 @@ PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 
 # le widget : ses images (page, rang), et le doigt (de 0 à 1) sur chacune
 FILMS = {
     'NidooMaison-moyen': [((60, 0), (.735, .74)), ((60, 1), None)], 'NidooMaison-petit': [((60, 2), (.33, .84)), ((60, 3), None)],
-    'NidooFamille-moyen': [((61, 0), (.314, .47)), ((61, 1), None)], 'NidooFamille-grand': [((62, 0), (.1, .43)), ((62, 1), None)],
-    'NidooCompagnon-petit': [((61, 2), (.5, .75)), ((61, 3), None)], 'NidooCompagnon-moyen': [((65, 2), (.676, .81)), ((65, 3), None)],
+    'NidooFamille-moyen': [((61, 0), (.314, .47)), ((61, 1), None)], 'NidooFamille-grand': [((62, 0), (.1, .443)), ((62, 1), None)],
+    'NidooCompagnon-petit': [((61, 2), (.5, .75)), ((61, 3), None)], 'NidooCompagnon-moyen': [((65, 2), (.676, .735)), ((65, 3), None)],
     'NidooGestes-moyen': [((70, 0), (.78, .57)), ((70, 1), None)], 'NidooGestes-petit': [((70, 2), (.5, .83)), ((70, 3), None)],
     'NidooPhoto-petit': [((64, 0), (.84, .16)), ((64, 1), (.85, .84)), ((70, 4), None)], 'NidooPhoto-grand': [((63, 0), (.5, .33)), ((63, 1), (.76, .61)), ((71, 0), None)],
     'NidooHumeur-petit': [((64, 2), (.27, .43)), ((64, 3), (.835, .184)), ((69, 5), None)], 'NidooHumeur-moyen': [((64, 4), (.147, .37)), ((64, 5), None)],
     'NidooAFaire-moyen': [((65, 0), (.073, .33)), ((65, 1), None)],
     'NidooRepas-moyen': [((69, 2), (.55, .75))], 'NidooRepas-grand': [((66, 0), (.073, .792)), ((66, 1), None)],
-    'NidooSondage-moyen': [((67, 0), (.4, .575)), ((67, 1), None)], 'NidooSondage-grand': [((68, 0), (.36, .47)), ((68, 1), None)],
+    'NidooSondage-moyen': [((67, 0), (.4, .575)), ((67, 1), None)], 'NidooSondage-grand': [((68, 0), (.36, .51)), ((68, 1), None)],
     'NidooDates-petit': [((69, 0), None), ((69, 1), (.5, .82))], 'NidooDates-moyen': [((67, 2), None), ((67, 3), (.208, .82))],
     'NidooNuits-petit': [((75, 0), (.5, .82)), ((75, 1), None)], 'NidooNuits-moyen': [((75, 4), (.38, .8)), ((75, 5), None)],
-    'NidooUrgences-petit': [((69, 4), (.26, .25))], 'NidooUrgences-moyen': [((69, 3), (.265, .58))],
+    'NidooUrgences-petit': [((69, 4), (.5, .36))], 'NidooUrgences-moyen': [((69, 3), (.265, .58))],
 }
 
 
