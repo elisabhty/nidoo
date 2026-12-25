@@ -26,7 +26,11 @@ struct VuePhoto: View {
     var body: some View {
         if let etat = e.etat {
             GeometryReader { g in
-                if petit { carte(etat, g.size) } else { grand(etat, g.size) }
+                if petit {
+                    ZStack { glisse(carte(etat, g.size), dessus(etat).page.id, g.size.width) }
+                } else {
+                    grand(etat, g.size)
+                }
             }
             .bandeau(e)
             .fondPlein(f) { fond(etat) }
@@ -34,6 +38,17 @@ struct VuePhoto: View {
         } else {
             VueVide(e: e, f: f, titre: "Photos et dessins")
         }
+    }
+
+    /// Tourner la page, comme avec de vrais tirages (Elisa, 25 déc. : « des widgets qui clignotent ») : celle du dessus glisse
+    /// hors du widget, pleine et opaque, et la suivante est déjà en place dessous. Avant, les deux se fondaient l'une dans
+    /// l'autre, et toute la pile blanchissait un instant. (`zIndex` : la page d'après est toujours sous celle qui s'en va.)
+    private func glisse<V: View>(_ vue: V, _ id: String, _ largeur: CGFloat) -> some View {
+        vue
+            .frame(width: largeur)
+            .transition(.asymmetric(insertion: .identity, removal: .move(edge: .trailing)))
+            .zIndex(-e.date.timeIntervalSinceReferenceDate)
+            .id(id)
     }
 
     // ───────── Quelle page, où elle mène ─────────
@@ -309,20 +324,20 @@ struct VuePhoto: View {
         let p = ps[i]
         let dessous = (1..<3).compactMap { ps.count > $0 ? ps[(i + $0) % ps.count] : nil }
         return ZStack {
-            ForEach(Array(dessous.enumerated().reversed()), id: \.element.id) { j, q in
+            // (deux places fixes : quand la page tourne, leur bord blanc ne bouge pas, seule l'image change)
+            ForEach(Array(dessous.enumerated().reversed()), id: \.offset) { j, q in
                 tirage(222, 234, u, angle: j == 0 ? 8 : -9) { image(q.id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u)) }
                     .offset(x: (j == 0 ? 42 : -42) * u, y: 7 * u)
+                    .zIndex(-1e12)
             }
-            tirage(252, 248, u, angle: -1.5) {
+            glisse(tirage(252, 248, u, angle: -1.5) {
                 VStack(spacing: 0) {
                     devant(p, ps.count > 1 ? ps[(i + 1) % ps.count] : nil, etat, u)
                     Link(destination: Partage.lien(cheminDe(p))) { signature(p, etat, u) }
                 }
             }
             .overlay(alignment: .bottomTrailing) { coeur(p, etat, 40 * u).padding(.trailing, 8 * u).padding(.bottom, 8 * u) }
-            .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
-            .transition(.asymmetric(insertion: .scale(scale: 0.92).combined(with: .opacity), removal: .move(edge: .trailing).combined(with: .opacity)))
-            .id(p.id)
+            .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }, p.id, 364 * u)
         }
         .padding(.top, 7 * u)
     }
