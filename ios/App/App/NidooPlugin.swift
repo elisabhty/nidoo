@@ -60,6 +60,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lireSurTele", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sonNuit", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendas", returnType: CAPPluginReturnPromise),
