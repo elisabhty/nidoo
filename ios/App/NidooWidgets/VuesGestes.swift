@@ -1,0 +1,560 @@
+import AppIntents
+import SwiftUI
+import WidgetKit
+
+// « Câlins et bisous », dessiné : la figurine de Mamie serre la tienne dans ses bras, Léa t'embrasse et sa marque reste sur
+// ta joue, Papa rêve à toi dans un nuage, Tom tient une pancarte « Allez Elisa ! », et un petit mot est une lettre tenue à
+// deux mains. Tout est placé sur une toile de 170 de haut (le petit widget d'un grand iPhone), puis mis à l'échelle ;
+// l'appli dessine les mêmes scènes (src/components/scenesGestes.tsx).
+
+/// Un nuage de pensée.
+struct Nuage: Shape {
+    func path(in r: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x / 100 * r.width, y: r.minY + y / 78 * r.height) }
+        var c = Path()
+        c.move(to: p(28, 71))
+        c.addCurve(to: p(5, 49), control1: p(13, 72), control2: p(3, 62))
+        c.addCurve(to: p(18, 26), control1: p(-2, 38), control2: p(6, 25))
+        c.addCurve(to: p(51, 11), control1: p(21, 10), control2: p(40, 3))
+        c.addCurve(to: p(84, 22), control1: p(62, 2), control2: p(82, 7))
+        c.addCurve(to: p(94, 48), control1: p(96, 24), control2: p(101, 39))
+        c.addCurve(to: p(73, 69), control1: p(97, 62), control2: p(86, 72))
+        c.addCurve(to: p(41, 72), control1: p(64, 77), control2: p(48, 78))
+        c.addCurve(to: p(28, 71), control1: p(36, 75), control2: p(31, 74))
+        c.closeSubpath()
+        return c
+    }
+}
+
+/// Les rayons derrière celui qui encourage.
+struct Rayons: Shape {
+    func path(in r: CGRect) -> Path {
+        let c = CGPoint(x: r.midX, y: r.midY), l = r.width / 2
+        var p = Path()
+        for i in 0..<12 {
+            let a = Double(i) * .pi / 6 + 0.14
+            p.move(to: c)
+            p.addLine(to: CGPoint(x: c.x + l * cos(a - 0.12), y: c.y + l * sin(a - 0.12)))
+            p.addLine(to: CGPoint(x: c.x + l * cos(a + 0.12), y: c.y + l * sin(a + 0.12)))
+            p.closeSubpath()
+        }
+        return p
+    }
+}
+
+/// Les personnages et leur décor. `cx` : leur milieu ; `bas` : là où ils sont coupés (le bord du widget, ou le bouton) ;
+/// `e` : l'échelle, en points par point de toile.
+struct SceneGeste: View {
+    let s: Attention
+    let cx: CGFloat
+    let bas: CGFloat
+    let e: CGFloat
+    /// le geste vient de partir : ils se serrent, les cœurs montent (0 à 5)
+    var battement = 0
+    var lignes = 3
+    /// sur le noir de l'île dynamique : ni grand cœur, ni rayons derrière eux
+    var sombre = false
+
+    private var fete: Bool { s.etape != .recu }
+    private var serre: Bool { battement % 2 == 1 }
+
+    var body: some View {
+        ZStack {
+            switch s.k {
+            case "calin", "bisou": duo
+            case "coeur": pense
+            case "courage": pancarte
+            default: lettre
+            }
+            if fete { envol }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.spring(duration: 0.7, bounce: 0.45), value: battement)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: dit))
+    }
+
+    /// Ce que lit VoiceOver : « Mamie te fait un câlin », « Mamie t'a écrit : … ».
+    private var dit: String {
+        if fete { return "Toi et " + s.proche.n }
+        let quoi = s.de.n + " " + Geste.fait(s.k)
+        guard let mot = s.mot, !mot.isEmpty else { return quoi }
+        return quoi + " : " + mot
+    }
+
+    /// « Allez Elisa ! » : le premier prénom.
+    private var allez: String {
+        let prenom = s.a.n.split(separator: " ").first.map(String.init) ?? s.a.n
+        return "Allez " + prenom + "\u{00A0}!"
+    }
+
+    // ── les morceaux ──
+
+    private func coeur(_ x: CGFloat, _ y: CGFloat, _ t: CGFloat, _ angle: Double, art: String = "picto-coeur") -> some View {
+        Art(art).frame(width: t * e, height: t * e).rotationEffect(.degrees(angle)).position(x: cx + x * e, y: bas + y * e)
+    }
+
+    /// Les cœurs qui s'envolent quand le geste est parti.
+    private var envol: some View {
+        let art = s.k == "coeur" ? "geste-coeur" : "picto-coeur"
+        // (« je pense à toi » : le nuage prend le haut à droite)
+        let places: [(CGFloat, CGFloat, CGFloat, Double)] = s.k == "coeur"
+            ? [(-70, -46, 13, -20), (-66, -84, 18, 12), (-44, -110, 12, -8), (30, -34, 13, 14), (54, -20, 18, -12), (68, -46, 12, 18)]
+            : [(-70, -46, 13, -20), (-58, -84, 18, 12), (-40, -106, 12, -8), (44, -108, 15, 10), (60, -82, 20, -12), (69, -44, 13, 18)]
+        return ForEach(0..<places.count, id: \.self) { i in
+            let p = places[i]
+            coeur(p.0, p.1, p.2, p.3, art: art)
+                .offset(y: CGFloat(battement) * -2.4 * e)
+                .scaleEffect(serre == (i % 2 == 0) ? 1.12 : 0.94)
+        }
+        .transition(.scale(scale: 0.2).combined(with: .opacity))
+    }
+
+    // ── à deux ──
+
+    /// Le câlin est le même dans les deux sens ; pour un bisou, celui qui embrasse change.
+    private var image: Image? {
+        if s.k == "calin" { return Persos.pose("calin", s.proche) }
+        return Persos.pose(s.etape == .recu ? "bisou" : "bisoua", s.proche)
+    }
+
+    private var duo: some View {
+        let l = 152 * e, h = l * 660 / 940
+        return ZStack {
+            if !sombre {
+                Art("picto-coeur").frame(width: 164 * e, height: 164 * e).opacity(0.42)
+                    .scaleEffect(serre ? 1.06 : 1)
+                    .position(x: cx, y: bas - h * 0.56)
+            }
+            if let image {
+                image.resizable().couleurs().frame(width: l, height: h)
+                    .scaleEffect(x: serre ? 0.965 : 1, y: serre ? 1.03 : 1, anchor: .bottom)
+                    .position(x: cx, y: bas - h / 2)
+            } else {
+                pastilles(h)
+            }
+            if !fete {
+                coeur(-62, -90, 16, -16)
+                coeur(62, -74, 20, 14)
+                coeur(52, -102, 12, -8)
+            }
+        }
+    }
+
+    /// Les poses ne sont pas encore dessinées (l'appli les prépare à son ouverture) : les deux têtes, joue contre joue.
+    private func pastilles(_ h: CGFloat) -> some View {
+        let t = h * 0.66
+        return ZStack(alignment: .bottom) {
+            HStack(spacing: -t * 0.16) {
+                Pastille(m: s.de, taille: t, humeur: false)
+                Pastille(m: s.a, taille: t, humeur: false)
+            }
+            Art("geste-\(s.k)").frame(width: t * 0.5, height: t * 0.5).offset(y: t * 0.14)
+        }
+        .position(x: cx, y: bas - h * 0.52)
+    }
+
+    /// Sa pose à lui seul, sinon sa pastille.
+    @ViewBuilder
+    private func seul(_ pose: String, _ m: Etat.Membre, _ l: CGFloat) -> some View {
+        if let image = Persos.pose(pose, m) {
+            image.resizable().couleurs().frame(width: l, height: l)
+        } else if let image = Persos.image(m) {
+            image.resizable().couleurs().frame(width: l, height: l)
+        } else {
+            Pastille(m: m, taille: l * 0.7, humeur: false).frame(width: l, height: l)
+        }
+    }
+
+    // ── il pense à toi ──
+
+    private var pense: some View {
+        let l = 112 * e, n = 84 * e
+        let nx = cx - 6 * e, ny = bas - 122 * e
+        return ZStack {
+            seul("pense", s.de, l).position(x: cx - 84 * e + l / 2, y: bas - l / 2)
+            Group {
+                Nuage().fill(Color.white).frame(width: n, height: n * 0.78).position(x: nx + n / 2, y: ny + n * 0.39)
+                Circle().fill(Color.white).frame(width: 11 * e, height: 11 * e).position(x: cx + 6 * e, y: bas - 52 * e)
+                Circle().fill(Color.white).frame(width: 6.5 * e, height: 6.5 * e).position(x: cx - 3 * e, y: bas - 41 * e)
+            }
+            .shadow(color: Color(hex: 0x5E3FC4, opacite: 0.2), radius: 3 * e, y: 2 * e)
+            dansLeNuage(44 * e).scaleEffect(serre ? 1.07 : 1).position(x: nx + 42 * e, y: ny + 31 * e)
+            Art("geste-coeur").frame(width: 20 * e, height: 20 * e).rotationEffect(.degrees(12)).scaleEffect(serre ? 1.2 : 1)
+                .position(x: nx + 63 * e, y: ny + 48 * e)
+        }
+    }
+
+    private func dansLeNuage(_ t: CGFloat) -> some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0xEFE6FF), Color(hex: 0xD5C6F7)], startPoint: .top, endPoint: .bottom)
+            seul("joie", s.a, t * 1.55).offset(y: t * 0.21)
+        }
+        .frame(width: t, height: t)
+        .clipShape(Circle())
+    }
+
+    // ── sa pancarte, sa lettre ──
+
+    private func tient<C: View>(_ taille: CGFloat, haut: CGFloat, tete: CGFloat, angle: Double, papier: Color, ombre: Color, @ViewBuilder _ contenu: () -> C) -> some View {
+        let l = taille * e, y = bas - haut * e
+        return ZStack {
+            seul("joie", s.de, l).position(x: cx, y: y - tete * l + l / 2).offset(y: serre ? -3 * e : 0)
+            contenu()
+                .frame(width: 148 * e, height: (haut + 26) * e, alignment: .top)
+                .socle(RoundedRectangle(cornerRadius: 10 * e, style: .continuous), papier, ombre: ombre, flou: 4.5 * e, y: 3 * e)
+                .rotationEffect(.degrees(angle))
+                .position(x: cx, y: y + (haut + 26) * e / 2)
+            mitaine(miroir: false).position(x: cx - 55 * e, y: y + (angle < 0 ? 2 : -1) * e)
+            mitaine(miroir: true).position(x: cx + 55 * e, y: y + (angle < 0 ? -2 : 1) * e)
+        }
+    }
+
+    @ViewBuilder
+    private func mitaine(miroir: Bool) -> some View {
+        if let image = Persos.pose("main", s.de) {
+            image.resizable().couleurs().frame(width: 26 * e, height: 26 * e).scaleEffect(x: miroir ? -1 : 1, y: 1)
+        }
+    }
+
+    private var pancarte: some View {
+        ZStack {
+            if !sombre {
+                Rayons().fill(Color.white.opacity(0.36)).frame(width: 460 * e, height: 460 * e).position(x: cx, y: bas - 58 * e)
+            }
+            tient(104, haut: 52, tete: 0.72, angle: -2, papier: Color(hex: 0xFFFDF6), ombre: Color(hex: 0x8A4F00, opacite: 0.28)) {
+                Text(verbatim: allez)
+                    .font(.custom("Noteworthy-Bold", fixedSize: 21 * e))
+                    .foregroundStyle(Color(hex: 0xB75208))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 12 * e)
+                    .padding(.top, 9 * e)
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .top) {
+                        RoundedRectangle(cornerRadius: 7 * e, style: .continuous)
+                            .strokeBorder(Color(hex: 0xF2B34B), style: StrokeStyle(lineWidth: 1.4 * e, dash: [5 * e, 4 * e]))
+                            .frame(width: 140 * e, height: 70 * e)
+                            .padding(.top, 4 * e)
+                    }
+            }
+        }
+    }
+
+    private var lettre: some View {
+        // en moyen, trois lignes : la lettre monte, la tête rapetisse un peu
+        let grande = lignes > 2
+        // « Bisous ! » s'écrit en grand, au milieu ; une longue lettre, plus petit
+        let mot = s.mot ?? "Un petit mot pour toi"
+        let court = mot.count <= (grande ? 26 : 14)
+        let ecrit: CGFloat = court ? (grande ? 17 : 16) : grande ? (mot.count <= 46 ? 13 : 11.4) : 12.5
+        return ZStack {
+            tient(grande ? 82 : 90, haut: grande ? 66 : 58, tete: 0.745, angle: 1.2, papier: Color(hex: 0xFFFBF1), ombre: Color(hex: 0x1B659C, opacite: 0.26)) {
+                Text(mot)
+                    .font(.custom("Noteworthy-Bold", fixedSize: ecrit * e))
+                    .foregroundStyle(Color(hex: 0x3B3350))
+                    .lineLimit(lignes)
+                    .lineSpacing(-1 * e)
+                    .minimumScaleFactor(0.85)
+                    .multilineTextAlignment(court ? .center : .leading)
+                    .padding(.horizontal, 11 * e)
+                    .padding(.top, (court ? 12 : 9) * e)
+                    .frame(maxWidth: .infinity, alignment: court ? .center : .leading)
+            }
+            coeur(66, -10, 21, 10)
+        }
+    }
+}
+
+struct VueGestes: View {
+    let e: Entree
+    let f: WidgetFamily
+
+    var body: some View {
+        if let etat = e.etat {
+            let s = Gestes.scene(etat, e.local, e.date)
+            Group {
+                switch f {
+                case .accessoryCircular: cercle(s)
+                case .accessoryRectangular: rectangle(s)
+                default: GeometryReader { g in accueil(etat, s, g.size) }
+                }
+            }
+            .bandeau(e)
+            .fondPlein(f) { fond(s.montre) }
+            // toucher la scène : le geste reçu, dans l'appli ; sinon la maison, où l'on touche ses proches
+            .widgetURL(Partage.lien(etat.autres.isEmpty ? "inviter" : s.montre?.etape == .recu ? "recus" : "maison"))
+        } else {
+            VueVide(e: e, f: f, titre: "Câlins et bisous")
+        }
+    }
+
+    private func fond(_ s: Attention?) -> LinearGradient { Geste.teinte(s?.k ?? e.local.aEnvoyer ?? "calin").fond }
+
+    @ViewBuilder
+    private func accueil(_ etat: Etat, _ s: Gestes.Scene, _ t: CGSize) -> some View {
+        if etat.autres.isEmpty {
+            personne(t)
+        } else if let montre = s.montre {
+            if f == .systemSmall { petit(montre, s, t) } else { moyen(montre, s, t) }
+        } else {
+            aQui(etat, t)
+        }
+    }
+
+    private func bas(_ k: String) -> CGFloat { k == "calin" || k == "bisou" ? 144 : k == "coeur" ? 142 : 134 }
+    private func deux(_ k: String) -> Bool { k == "calin" || k == "bisou" }
+
+    // ───────── Le petit ─────────
+
+    private func petit(_ s: Attention, _ tout: Gestes.Scene, _ t: CGSize) -> some View {
+        let u = t.height / 170
+        return ZStack(alignment: .bottom) {
+            SceneGeste(s: s, cx: t.width / 2, bas: bas(s.k) * u, e: (deux(s.k) ? 0.98 : 0.92) * u, battement: e.battement, lignes: 2)
+            titre(s, 12.5 * u)
+                .padding(.horizontal, 9 * u)
+                .padding(.top, 10 * u)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // plusieurs gestes attendent : le suivant est dans la même capsule que le bouton
+            HStack(spacing: 0) {
+                bouton(s, u)
+                if let id = tout.suivant { suivant(id, tout.attendent, s.k, u, largeur: 38) }
+            }
+            .socle(Capsule(), tout.suivant == nil ? .clear : .white, ombre: .black.opacity(tout.suivant == nil ? 0 : 0.14), flou: 4 * u, y: 2 * u)
+            .padding(.horizontal, 12 * u)
+            .padding(.bottom, 11 * u)
+        }
+    }
+
+    /// « Mamie te fait un câlin », sur une ligne ; un prénom trop long s'abrège.
+    private func titre(_ s: Attention, _ taille: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            ligne(s, s.proche.n, taille)
+            ligne(s, Mots.prenomCourt(s.proche.n), taille).minimumScaleFactor(0.75)
+        }
+    }
+
+    private func ligne(_ s: Attention, _ nom: String, _ taille: CGFloat) -> some View {
+        let qui = Text(s.etape == .recu ? nom : "Toi et \(nom)").font(rond(taille, .heavy)).foregroundStyle(Theme.encre)
+        let quoi = Text(s.etape == .recu ? " " + Geste.fait(s.k) : "").font(rond(taille)).foregroundStyle(Geste.teinte(s.k).encre)
+        return (qui + quoi).lineLimit(1)
+    }
+
+    // ───────── Le moyen ─────────
+
+    private func moyen(_ s: Attention, _ tout: Gestes.Scene, _ t: CGSize) -> some View {
+        let u = t.height / 170
+        let x = t.width - 156 * u
+        let tient = !deux(s.k) && s.k != "coeur"
+        return ZStack(alignment: .topLeading) {
+            SceneGeste(s: s, cx: x * 0.49, bas: (tient ? 160 : 170) * u, e: (deux(s.k) ? 1.32 : 1.24) * u, battement: e.battement, lignes: 3)
+            colonne(s, tout, u)
+                .frame(width: 142 * u, height: 139 * u, alignment: .topLeading)
+                .padding(.leading, x - 1)
+                .padding(.top, 16 * u)
+        }
+        .frame(width: t.width, height: t.height, alignment: .topLeading)
+    }
+
+    private func colonne(_ s: Attention, _ tout: Gestes.Scene, _ u: CGFloat) -> some View {
+        let t = Geste.teinte(s.k)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 4 * u) {
+                if s.etape == .recu {
+                    ViewThatFits(in: .horizontal) {
+                        nom(s.proche.n, u)
+                        nom(Mots.prenomCourt(s.proche.n), u).minimumScaleFactor(0.75)
+                    }
+                } else {
+                    Text("Toi et \(s.proche.n)").font(rond(19 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 0)
+                if let id = tout.suivant {
+                    suivant(id, tout.attendent, s.k, u, largeur: 34, hauteur: 27)
+                        .socle(Capsule(), .white, ombre: .black.opacity(0.1), flou: 3 * u, y: 1.5 * u)
+                }
+            }
+            if s.etape == .recu {
+                Text(Geste.fait(s.k)).font(rond(14.5 * u)).foregroundStyle(t.encre).lineLimit(1).minimumScaleFactor(0.8)
+                Text(Temps.ilYA(s.quand, maintenant: e.date)).font(rond(11 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).padding(.top, 2 * u)
+            }
+            Spacer(minLength: 0)
+            bouton(s, u)
+            HStack(spacing: 7 * u) {
+                ForEach(Geste.autres(s.etape == .recu ? Geste.retour(s.k) : s.k), id: \.self) { k in autre(k, s, u) }
+            }
+            .padding(.top, 9 * u)
+        }
+    }
+
+    private func nom(_ n: String, _ u: CGFloat) -> some View {
+        Text(n).font(rond(19 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1)
+    }
+
+    /// Un autre geste, à la place (ou en plus) de celui du bouton.
+    @ViewBuilder
+    private func autre(_ k: String, _ s: Attention, _ u: CGFloat) -> some View {
+        let dessin = Art("geste-\(k)").frame(width: 23 * u, height: 23 * u)
+            .frame(maxWidth: .infinity).frame(height: 32 * u)
+            .socle(Capsule(), .white.opacity(0.78))
+            .contentShape(Capsule())
+        if s.etape == .recu {
+            Button(intent: RendreGeste(id: s.id, a: s.de.id, k: k)) { dessin }.buttonStyle(.plain).accessibilityLabel("Lui envoyer : \(Geste.nom(k))")
+        } else {
+            Button(intent: EnvoyerAttention(a: s.a.id, k: k)) { dessin }.buttonStyle(.plain).accessibilityLabel("Lui envoyer : \(Geste.nom(k))")
+        }
+    }
+
+    // ───────── Les boutons ─────────
+
+    @ViewBuilder
+    private func bouton(_ s: Attention, _ u: CGFloat) -> some View {
+        let t = Geste.teinte(s.k)
+        if s.etape == .recu {
+            Button(intent: RendreGeste(id: s.id, a: s.de.id, k: Geste.retour(s.k))) {
+                Text(Geste.rendre(s.k))
+                    .font(rond(13.5 * u)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, 9 * u)
+                    .frame(maxWidth: .infinity).frame(height: 34 * u)
+                    .socle(Capsule(), t.bouton, ombre: .black.opacity(0.18), flou: 4 * u, y: 2 * u)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .invalidatableContent()
+        } else {
+            HStack(spacing: 5 * u) {
+                Image(systemName: "checkmark").font(.system(size: 12 * u, weight: .black))
+                Text(Geste.parti(s.k, rendu: s.etape == .rendu)).font(rond(13.5 * u)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(t.encre)
+            .frame(maxWidth: .infinity).frame(height: 34 * u)
+            .socle(Capsule(), .white, ombre: .black.opacity(0.14), flou: 4 * u, y: 2 * u)
+        }
+    }
+
+    private func suivant(_ id: String, _ n: Int, _ k: String, _ u: CGFloat, largeur: CGFloat, hauteur: CGFloat = 34) -> some View {
+        Button(intent: GesteSuivant(id: id)) {
+            Text("+\(n)").font(rond(12 * u, .heavy)).foregroundStyle(Geste.teinte(k).encre)
+                .frame(width: largeur * u, height: hauteur * u)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Voir le geste suivant, \(n) en attente")
+    }
+
+    // ───────── Personne n'attend de réponse : à qui fait-on un câlin ? ─────────
+
+    private func aQui(_ etat: Etat, _ t: CGSize) -> some View {
+        let u = t.height / 170, moyen = f != .systemSmall
+        let k = e.local.aEnvoyer ?? "calin"
+        // ceux qui ont un téléphone d'abord : eux le verront
+        let gens = etat.autresAvecTelephone + etat.autres.filter { !$0.tel }
+        let vus = Array(gens.prefix(moyen ? 5 : 4))
+        return ZStack(alignment: .topLeading) {
+            Art(k == "coeur" ? "geste-coeur" : "picto-coeur").frame(width: (moyen ? 130 : 96) * u, height: (moyen ? 130 : 96) * u)
+                .rotationEffect(.degrees(-14)).opacity(0.32)
+                .position(x: t.width - (moyen ? 26 : 20) * u, y: (moyen ? 150 : 158) * u)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(moyen ? Geste.question(k) : Geste.questionCourte(k))
+                    .font(rond((moyen ? 15.5 : 13.5) * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+                if moyen { choix(k, u).padding(.top, 8 * u) }
+                Spacer(minLength: 0)
+                if moyen || vus.count < 3 {
+                    HStack(spacing: 0) { ForEach(vus) { m in tete(m, k, moyen ? (vus.count > 4 ? 51 : 56) : vus.count == 1 ? 84 : 60, u) } }
+                } else {
+                    VStack(spacing: 3 * u) {
+                        HStack(spacing: 0) { ForEach(vus.prefix(2)) { m in tete(m, k, 41, u) } }
+                        HStack(spacing: 0) { ForEach(vus.dropFirst(2)) { m in tete(m, k, 41, u) } }
+                    }
+                }
+                if !moyen && vus.count < 3 { Spacer(minLength: 0) }
+            }
+            .padding(.horizontal, (moyen ? 18 : 12) * u)
+            .padding(.top, (moyen ? 14 : 12) * u)
+            .padding(.bottom, (moyen ? 13 : 9) * u)
+        }
+        .frame(width: t.width, height: t.height)
+    }
+
+    private func choix(_ k: String, _ u: CGFloat) -> some View {
+        HStack(spacing: 6 * u) {
+            ForEach(Geste.tous, id: \.self) { x in
+                Button(intent: ChoisirGeste(k: x)) {
+                    HStack(spacing: 4 * u) {
+                        Art("geste-\(x)").frame(width: 18 * u, height: 18 * u)
+                        Text(Geste.nom(x)).font(rond(11.5 * u)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(x == k ? Color.white : Color(hex: 0x4A4560))
+                    .frame(maxWidth: .infinity).frame(height: 28 * u)
+                    .socle(Capsule(), x == k ? Geste.teinte(k).bouton : .white.opacity(0.72))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(x == k ? .isSelected : [])
+            }
+        }
+    }
+
+    private func tete(_ m: Etat.Membre, _ k: String, _ taille: CGFloat, _ u: CGFloat) -> some View {
+        Button(intent: EnvoyerAttention(a: m.id, k: k)) {
+            VStack(spacing: 2 * u) {
+                Pastille(m: m, taille: taille * u, humeur: false).shadow(color: Geste.teinte(k).encre.opacity(0.22), radius: 3 * u, y: 2 * u)
+                Text(Mots.prenomCourt(m.n)).font(rond(10.5 * u)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(m.n) : \(Geste.nom(k))")
+    }
+
+    /// Seul dans la maison : personne à câliner, pas encore.
+    private func personne(_ t: CGSize) -> some View {
+        let u = t.height / 170
+        return VStack(spacing: 4 * u) {
+            Art("geste-calin").frame(height: 58 * u)
+            Text("Les câlins arrivent ici").font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre)
+            Text("Invite ta famille dans NIDOO").font(rond(11 * u, .semibold)).foregroundStyle(Geste.teinte("calin").encre).multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 10 * u)
+        .frame(width: t.width, height: t.height)
+    }
+
+    // ───────── L'écran verrouillé ─────────
+
+    private func cercle(_ s: Gestes.Scene) -> some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            if let m = s.montre, m.etape == .recu {
+                VStack(spacing: 0) {
+                    Image(systemName: Geste.symbole(m.k)).font(.system(size: 20, weight: .semibold))
+                    Text(Mots.prenomCourt(m.de.n)).font(.system(size: 10.5, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .padding(.horizontal, 5)
+            } else {
+                Image(systemName: "heart.fill").font(.system(size: 24, weight: .semibold))
+            }
+        }
+        .accessibilityLabel(Text(verbatim: s.montre.map { $0.proche.n + " " + Geste.fait($0.k) } ?? "Câlins et bisous"))
+    }
+
+    private func rectangle(_ s: Gestes.Scene) -> some View {
+        HStack(spacing: 6) {
+            if let m = s.montre, m.etape == .recu {
+                if deux(m.k), let image = Persos.pose(m.k, m.proche) {
+                    image.resizable().scaledToFit().frame(width: 70)
+                } else if let image = Persos.pose(m.k == "coeur" ? "pense" : "joie", m.proche) ?? Persos.image(m.proche) {
+                    image.resizable().scaledToFit().frame(width: 50)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Mots.prenomCourt(m.de.n)).font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(m.k == "mot" ? (m.mot ?? Geste.fait(m.k)) : Geste.fait(m.k)).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
+                }
+            } else {
+                Image(systemName: "heart.fill").font(.system(size: 20, weight: .semibold))
+                Text("Fais un câlin à quelqu’un").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}

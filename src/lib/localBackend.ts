@@ -2320,9 +2320,9 @@ export function createLocalBackend(): Backend {
     async reglagesNotifications() {
       try {
         const r = JSON.parse(localStorage.getItem('nidoo.demo.notifications') ?? 'null') as ReglagesNotifications | null
-        return r ?? { taches: true, reponses: true }
+        return { taches: true, reponses: true, gestes: true, ...r }
       } catch {
-        return { taches: true, reponses: true }
+        return { taches: true, reponses: true, gestes: true }
       }
     },
     async reglerNotifications(r) {

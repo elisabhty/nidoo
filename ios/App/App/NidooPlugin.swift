@@ -57,6 +57,10 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "activite", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activiteFin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activites", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "geste", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "gesteFin", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "gestesRendus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "jetonDirect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lireSurTele", returnType: CAPPluginReturnPromise),
@@ -77,7 +81,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "siriFait", returnType: CAPPluginReturnPromise),
     ]
 
-    private static weak var actif: NidooPlugin?
+    fileprivate static weak var actif: NidooPlugin?
     /// « Ajouter au calendrier » : l'appel en cours, et le calendrier de l'iPhone.
     private var appelCalendrier: CAPPluginCall?
     private lazy var magasin = EKEventStore()
@@ -91,7 +95,10 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     override public func load() {
         NidooPlugin.actif = self
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            if #available(iOS 16.2, *) { Direct.nettoyer() }
+            if #available(iOS 16.2, *) {
+                Direct.nettoyer()
+                GesteEnCours.nettoyer()
+            }
         }
         // l'appli passe derrière : les widgets reprennent la main, avec des données fraîches
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
@@ -233,7 +240,10 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         Coffre.deposer()
         Coffre.ecrire("siri_attente", nil)
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
-        if #available(iOS 16.2, *) { Direct.finir(nil) }
+        if #available(iOS 16.2, *) {
+            Direct.finir(nil)
+            GesteEnCours.finir(sauf: nil)
+        }
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
     }
@@ -397,7 +407,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
 
 extension NidooPlugin {
     /// L'activité en direct du prochain rendez-vous : la lancer, ou la mettre à jour si elle est déjà à l'écran.
-    /// { id, genre, titre, debut (millisecondes), lieu?, avec? } → { etat: lancee | refusee | indisponible }
+    /// { id, genre, titre, debut (millisecondes), lieu?, avec?, gens? } → { etat: lancee | refusee | indisponible }
     @objc func activite(_ call: CAPPluginCall) {
         guard #available(iOS 16.2, *) else { return call.resolve(["etat": "indisponible"]) }
         guard let id = call.getString("id"), let titre = call.getString("titre"), let ms = call.getDouble("debut") else {
@@ -406,7 +416,9 @@ extension NidooPlugin {
         let etat = RendezVous.ContentState(
             titre: String(titre.prefix(80)), debut: Date(timeIntervalSince1970: ms / 1000),
             lieu: call.getString("lieu").map { String($0.prefix(80)) }, avec: call.getString("avec").map { String($0.prefix(60)) },
-            apres: call.getString("apres").flatMap { ["billet", "visio", "route"].contains($0) ? $0 : nil }
+            apres: call.getString("apres").flatMap { ["billet", "visio", "route"].contains($0) ? $0 : nil },
+            gens: call.getArray("gens", String.self).map { Array($0.prefix(3)) },
+            depuis: Date()
         )
         let genre = call.getString("genre") ?? "evenement"
         DispatchQueue.main.async { call.resolve(["etat": Direct.lancer(id: id, genre: genre, etat: etat)]) }
@@ -596,7 +608,10 @@ enum Direct {
         for a in Activity<RendezVous>.activities {
             if a.attributes.id == id, vivante(a), !dejaLa {
                 dejaLa = true
-                Task { await a.update(contenu) }
+                // la barre repart de là où elle en était
+                var suite = etat
+                suite.depuis = a.content.state.depuis ?? etat.depuis
+                Task { await a.update(ActivityContent(state: suite, staleDate: suite.debut)) }
             } else {
                 // un seul rendez-vous à la fois
                 Task { await a.end(nil, dismissalPolicy: .immediate) }
@@ -621,6 +636,107 @@ enum Direct {
     /// billet à montrer à l'entrée, la visio, l'itinéraire) restent deux heures.
     static func nettoyer() {
         for a in Activity<RendezVous>.activities where a.content.state.debut.addingTimeInterval(a.content.state.apres == nil ? 900 : 7200) < Date() {
+            Task { await a.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+}
+
+extension NidooPlugin {
+    /// Un geste reçu qui attend sa réponse, dans l'île dynamique et sur l'écran verrouillé (Elisa, 25 déc.) : Mamie te fait un
+    /// câlin, et le bouton pour le lui rendre. Lancé appli ouverte ; iOS ne le montre qu'une fois l'appli quittée.
+    /// { id, k, de, nom, moi, monNom, mot? } → { etat: lancee | refusee | indisponible }
+    @objc func geste(_ call: CAPPluginCall) {
+        guard #available(iOS 17.0, *) else { return call.resolve(["etat": "indisponible"]) }
+        guard let id = call.getString("id"), let k = call.getString("k"), let de = call.getString("de"), let moi = call.getString("moi") else {
+            return call.reject("GESTE_INCOMPLET")
+        }
+        let g = GesteDirect(id: id, de: de, nom: String((call.getString("nom") ?? "").prefix(40)), moi: moi, monNom: String((call.getString("monNom") ?? "").prefix(40)))
+        let etat = GesteDirect.ContentState(k: k, mot: call.getString("mot").map { String($0.prefix(140)) })
+        DispatchQueue.main.async { call.resolve(["etat": GesteEnCours.lancer(g, etat)]) }
+    }
+
+    /// On a répondu (ou vu) : il quitte l'écran. { sauf? } : celui-là reste.
+    @objc func gesteFin(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) { GesteEnCours.finir(sauf: call.getString("sauf")) }
+        call.resolve()
+    }
+
+    /// Les gestes déjà rendus depuis le widget ou l'île : l'appli ne redemande pas d'y répondre. → { ids }
+    @objc func gestesRendus(_ call: CAPPluginCall) {
+        var ids: [String] = []
+        if let data = Partage.reglages.data(forKey: "local"),
+           let local = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let rendus = local["rendus"] as? [String: Double] {
+            ids = Array(rendus.keys)
+        }
+        call.resolve(["ids": ids])
+    }
+
+    /// Le jeton d'Apple qui ouvre l'île dynamique à distance (iOS 17.2) : un geste arrive, l'île s'ouvre toute seule, appli
+    /// fermée. Apple le change de temps en temps : l'événement « jetonDirect » donne le nouveau. → { jeton? }
+    @objc func jetonDirect(_ call: CAPPluginCall) {
+        guard #available(iOS 17.2, *) else { return call.resolve() }
+        GesteEnCours.suivreJeton()
+        var r = JSObject()
+        if let jeton = GesteEnCours.jeton { r["jeton"] = jeton }
+        call.resolve(r)
+    }
+}
+
+@available(iOS 16.2, *)
+enum GesteEnCours {
+    /// Un geste reste au plus quatre heures à l'écran, puis le widget « Câlins et bisous » prend le relais.
+    static let duree: Double = 4 * 3600
+
+    private static var suivi = false
+
+    @available(iOS 17.2, *)
+    static var jeton: String? { Activity<GesteDirect>.pushToStartToken.map(enTexte) }
+
+    private static func enTexte(_ d: Data) -> String { d.map { String(format: "%02x", $0) }.joined() }
+
+    @available(iOS 17.2, *)
+    static func suivreJeton() {
+        guard !suivi else { return }
+        suivi = true
+        Task { @MainActor in
+            for await d in Activity<GesteDirect>.pushToStartTokenUpdates {
+                NidooPlugin.actif?.notifyListeners("jetonDirect", data: ["jeton": enTexte(d)])
+            }
+        }
+    }
+
+    @available(iOS 17.0, *)
+    static func lancer(_ g: GesteDirect, _ etat: GesteDirect.ContentState) -> String {
+        guard Direct.possible else { return "refusee" }
+        let contenu = ActivityContent(state: etat, staleDate: Date().addingTimeInterval(duree))
+        var dejaLa = false
+        for a in Activity<GesteDirect>.activities {
+            if a.attributes.id == g.id, a.activityState == .active, !dejaLa {
+                dejaLa = true
+            } else {
+                // un seul à la fois : le dernier reçu
+                Task { await a.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
+        if dejaLa { return "lancee" }
+        do {
+            _ = try Activity.request(attributes: g, content: contenu, pushType: nil)
+            return "lancee"
+        } catch {
+            return "indisponible"
+        }
+    }
+
+    static func finir(sauf id: String?) {
+        for a in Activity<GesteDirect>.activities where id == nil || a.attributes.id != id {
+            Task { await a.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+
+    /// Rendu, ou resté trop longtemps : il s'efface.
+    static func nettoyer() {
+        for a in Activity<GesteDirect>.activities where a.activityState == .stale || a.content.state.rendu != nil {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
     }

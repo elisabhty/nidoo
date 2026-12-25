@@ -6,11 +6,12 @@
 // En retour, un widget touché dit à l'appli où s'ouvrir (« organiser », « recus »…).
 import type { PluginListenerHandle } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { NATIF_IOS, pont } from './pont'
+import { NATIF_IOS, pont, pontSait } from './pont'
 import { createRoot } from 'react-dom/client'
 import { Character } from '../components/Character'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { photographier } from './bustes'
+import { cleDePose, imagesDesAutres, posesAFaire, posesVoulues, type PoseVoulue } from './posesVoulues'
 import { AGE_SCALE, echelleTaille, lookOf } from './look'
 import type { Backend, FamilyState, Member } from './types'
 
@@ -19,8 +20,12 @@ export const WIDGETS = NATIF_IOS
 
 const PREFIXE = 'nidoo.widgets.'
 /** À changer si la photo des bustes change (taille, cadrage) : tous seront refaits. */
-const VERSION_BUSTE = 'b3' // b2 : et le personnage en pied, pour « Notre maison » ; b3 : les figurines en haute définition, vraiment habillées
+// b2 : et le personnage en pied, pour « Notre maison » ; b3 : les figurines en haute définition, vraiment habillées ; b4 : ceux
+// d'une maison étaient effacés quand on passait dans une autre
+const VERSION_BUSTE = 'b4'
 const COTE = 240
+/** Pareil pour les poses du widget « Câlins et bisous » (lib/posesGestes.tsx). */
+const VERSION_POSE = 'p1'
 
 const lire = (cle: string) => {
   try {
@@ -157,7 +162,7 @@ async function donnerFuseau(api: Backend, famille: string, moi: string): Promise
 }
 
 /** Les bustes des proches dont le personnage a changé depuis la dernière fois. */
-async function photographierProches(famille: string, membres: Member[]): Promise<void> {
+async function photographierProches(famille: string, membres: Member[], moi: string): Promise<void> {
   if (!pont) return
   let faits: Record<string, string> = {}
   try {
@@ -166,8 +171,7 @@ async function photographierProches(famille: string, membres: Member[]): Promise
     /* on les refera tous */
   }
   const ids = membres.map((m) => m.id)
-  // le buste (pastilles) et le personnage en pied (« Notre maison ») de chacun
-  const garder = [...ids, ...ids.map((id) => `pied-${id}`)]
+  const garder = aGarder(famille, membres, moi)
   const signature = (m: Member) => `${VERSION_BUSTE}|${m.avatar}|${m.user_id ?? m.id}`
   const aFaire = membres.filter((m) => faits[m.id] !== signature(m))
   const partis = Object.keys(faits).filter((id) => !ids.includes(id))
@@ -189,6 +193,57 @@ async function photographierProches(famille: string, membres: Member[]): Promise
   }
 }
 
+/** Ce que l'iPhone garde : le buste (pastilles) et le personnage en pied (« Notre maison ») de chacun, leurs poses, et ceux
+ *  de mes autres maisons. */
+function aGarder(famille: string, membres: Member[], moi: string): string[] {
+  let listes: Record<string, string | null> = {}
+  try {
+    listes = Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith(PREFIXE)).map((k) => [k.slice(PREFIXE.length), localStorage.getItem(k)]))
+  } catch {
+    /* sans elles : celles de cette maison */
+  }
+  return [...membres.flatMap((m) => [m.id, `pied-${m.id}`]), ...posesVoulues(membres, moi).map(cleDePose), ...imagesDesAutres(listes, famille)]
+}
+
+/**
+ * Les gestes, joués par la famille, pour « Câlins et bisous » et l'île dynamique (Elisa, 25 déc.) : Mamie et moi dans les
+ * bras l'une de l'autre, Léa qui m'embrasse… Faits une fois, puis seulement quand un personnage change ; celui qui m'a
+ * envoyé le dernier geste d'abord. Une appli d'avant ce widget n'en a pas besoin.
+ */
+async function dessinerGestes(s: FamilyState): Promise<void> {
+  if (!pont || !pontSait('geste')) return
+  const famille = s.family.id
+  let faits: Record<string, string> = {}
+  try {
+    faits = JSON.parse(lire(`poses.${famille}`) ?? '{}') as Record<string, string>
+  } catch {
+    /* on les refera toutes */
+  }
+  const signature = (p: PoseVoulue) => [VERSION_POSE, p.de.avatar, p.de.user_id ?? p.de.id, p.a?.avatar ?? '', p.a ? p.a.user_id ?? p.a.id : ''].join('|')
+  const recents = s.thoughts.filter((t) => t.to_member === s.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((t) => t.from_member)
+  const voulues = posesVoulues(s.members, s.me.id)
+  // un proche parti : ses poses sont effacées avec son buste, on les refera s'il revient
+  const noms = new Set(voulues.map(cleDePose))
+  faits = Object.fromEntries(Object.entries(faits).filter(([cle]) => noms.has(cle)))
+  const aFaire = posesAFaire(voulues, faits, signature, recents)
+  if (!aFaire.length) return
+  const { imageGeste } = await import('./posesGestes')
+  const garder = aGarder(famille, s.members, s.me.id)
+  const qui = (m: Member) => ({ avatar: m.avatar, graine: m.user_id ?? m.id })
+  for (const p of aFaire) {
+    // la maison a changé pendant ce temps (ou on l'a quittée) : la suite se fera avec le dernier état
+    if (dernier !== s) return
+    // l'appli reste fluide : une image à la fois, et seulement quand on la regarde
+    while (document.hidden) await attendre(1500)
+    const png = await imageGeste(p.pose, qui(p.de), p.a && qui(p.a)).catch(() => null)
+    if (png) await pont.personnages({ images: { [cleDePose(p)]: png }, garder })
+    // une figurine qui n'a pas de pose (un personnage d'avant) : le widget montre leurs deux têtes, on ne réessaie pas
+    faits[cleDePose(p)] = signature(p)
+    ecrire(`poses.${famille}`, JSON.stringify(faits))
+    await attendre(350)
+  }
+}
+
 let dernier: FamilyState | null = null
 let minuteur: number | undefined
 
@@ -207,7 +262,10 @@ export function synchroniserWidgets(api: Backend, state: FamilyState) {
       try {
         if (!(await brancher(api, s.family.id, s.me.id))) return
         await donnerFuseau(api, s.family.id, s.me.id)
-        await photographierProches(s.family.id, s.members)
+        await photographierProches(s.family.id, s.members, s.me.id)
+        // les gestes, un peu plus tard : ils sont plus longs à dessiner, et l'ouverture de l'appli passe d'abord
+        window.clearTimeout(plusTard)
+        plusTard = window.setTimeout(() => void dessinerPlusTard(), 6000)
       } catch {
         /* pas de réseau, pont absent : on réessaiera au prochain changement */
       } finally {
@@ -219,12 +277,25 @@ export function synchroniserWidgets(api: Backend, state: FamilyState) {
   }, 900)
 }
 
+let plusTard: number | undefined
+let dessins: Promise<void> | null = null
+/** Un seul passage à la fois ; s'il s'est arrêté parce que la maison a changé, il reprend avec elle. */
+async function dessinerPlusTard() {
+  if (dessins || !dernier) return
+  const s = dernier
+  dessins = dessinerGestes(s).catch(() => undefined)
+  await dessins
+  dessins = null
+  if (dernier && dernier !== s) void dessinerPlusTard()
+}
+
 /** Plus de maison (on l'a quittée, ou le compte est effacé) : les widgets n'ont plus rien à montrer. */
 export function oublierWidgets() {
   if (!pont) return
   dernier = null
   branche = ''
   window.clearTimeout(minuteur)
+  window.clearTimeout(plusTard)
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIXE)) localStorage.removeItem(k)
   } catch {

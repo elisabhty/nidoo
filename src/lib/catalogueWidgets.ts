@@ -22,7 +22,9 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   // (Bisou express et Attentions sont partis le 20 déc., à la demande d'Elisa)
   { kind: 'NidooMaison', nom: 'Notre maison', court: 'La maison et l’humeur de chacun', long: 'Toute la famille devant la maison, avec l’humeur de chacun.', art: 'maison-maison', tailles: ['petit', 'moyen'] },
   { kind: 'NidooFamille', nom: 'Ma famille', court: 'Tout le monde et son humeur', long: 'L’humeur du jour de chacun. En grand, aussi ce qu’il reste à faire et à acheter. Sur l’écran verrouillé, les humeurs d’un coup d’œil.', art: 'humeur-heureux', tailles: ['moyen', 'grand'], verrouille: true },
-  { kind: 'NidooPhoto', nom: 'Notre photo', court: 'Le souvenir du jour', long: 'Un souvenir par jour, parmi les photos partagées sur le widget.', art: 'picto-photo', tailles: ['petit', 'grand'] },
+  // (Elisa, 25 déc. : « un widget qui retranscrit les gestes, câlin etc., pour celui qui reçoit, et la possibilité de le rendre »)
+  { kind: 'NidooGestes', nom: 'Câlins et bisous', court: 'Le geste d’un proche, à lui rendre', long: 'Un câlin, un bisou, un petit mot : vos figurines le font. Rien de nouveau ? Choisis à qui en envoyer un.', art: 'geste-calin', tailles: ['petit', 'moyen'], verrouille: true },
+  { kind: 'NidooPhoto', nom: 'Notre photo', court: 'Vos photos et le défi du jour', long: 'Les photos de la famille, celles du défi et celles qu’on t’envoie. Avec le défi du jour, et une photo à envoyer.', art: 'picto-photo', tailles: ['petit', 'grand'] },
   { kind: 'NidooHumeur', nom: 'Mon humeur', court: 'Dis comment tu te sens', long: 'Sur l’écran verrouillé, ton humeur du jour.', art: 'humeur-serein', tailles: ['petit', 'moyen'], verrouille: true },
   // (Où sont mes proches ? est parti le 25 déc., avec la page)
   { kind: 'NidooUrgences', nom: 'Urgences', court: 'Appeler ou prévenir, d’un toucher', long: 'En moyen, « Prévenir » prépare un message à ton contact principal, avec ta position.', art: 'picto-cloche', tailles: ['petit', 'moyen'], verrouille: true },

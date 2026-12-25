@@ -126,7 +126,7 @@ struct VueFamille: View {
                 .font(rond(taille * 0.36))
                 .foregroundStyle(Theme.violetFonce)
                 .frame(width: taille, height: taille)
-                .background(Circle().fill(Color.white.opacity(0.85)))
+                .socle(Circle(), .white.opacity(0.85))
             Text(n > 1 ? "autres" : "autre").font(rond(serre ? 10 : 11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
         }
         .frame(maxWidth: .infinity)
@@ -192,15 +192,20 @@ struct VueFamille: View {
         return VStack(alignment: .leading, spacing: 7) {
             entete(etat)
             if places <= 5 {
-                HStack(alignment: .top, spacing: 2) {
-                    ForEach(gens) { m in personne(etat, m, taille: 48) }
+                // des têtes aussi grandes que la hauteur le permet (elles laissaient du vide, 25 déc.)
+                ViewThatFits(in: .vertical) {
+                    rangee(etat, gens, taille: places <= 4 ? 66 : 59)
+                    rangee(etat, gens, taille: places <= 4 ? 60 : 55)
+                    rangee(etat, gens, taille: 52)
+                    rangee(etat, gens, taille: 46)
                 }
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 pied(etat)
             } else {
                 // à six ou plus : deux rangées, les prénoms en entier (sur une seule ligne : « Jean-B… », « Clément… » ; les
                 // 20 familles, 22 déc.). Les têtes prennent la hauteur qu'il y a, du petit iPhone au Pro Max.
                 ViewThatFits(in: .vertical) {
+                    deuxRangees(etat, gens, reste, taille: 40)
                     deuxRangees(etat, gens, reste, taille: 38)
                     deuxRangees(etat, gens, reste, taille: 34)
                     deuxRangees(etat, gens, reste, taille: 30)
@@ -208,6 +213,12 @@ struct VueFamille: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+        }
+    }
+
+    private func rangee(_ etat: Etat, _ gens: [Etat.Membre], taille: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 2) {
+            ForEach(gens) { m in personne(etat, m, taille: taille) }
         }
     }
 
@@ -279,7 +290,7 @@ struct VueFamille: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
+                .socle(RoundedRectangle(cornerRadius: 14, style: .continuous), .white.opacity(0.85))
             } else {
                 ForEach(Array(choses.prefix(n))) { c in chose(etat, c) }
                 if choses.count > n {
@@ -306,7 +317,7 @@ struct VueFamille: View {
         .padding(.vertical, 6)
         // peu de lignes : elles prennent un peu de la place libre
         .frame(maxHeight: 40)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
+        .socle(RoundedRectangle(cornerRadius: 14, style: .continuous), .white.opacity(0.85))
     }
 }
 
@@ -390,7 +401,7 @@ struct VueHumeur: View {
                 .font(.system(size: 10, weight: .heavy))
                 .foregroundStyle(Theme.encre.opacity(0.72))
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(Color.white.opacity(0.85)))
+                .socle(Circle(), .white.opacity(0.85))
         }
         .buttonStyle(.plain)
     }
@@ -447,114 +458,5 @@ struct VueHumeur: View {
             }
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// Un tirage du jour parmi les photos destinées au widget.
-struct VuePhoto: View {
-    let e: Entree
-    let f: WidgetFamily
-
-    var body: some View {
-        if let etat = e.etat {
-            Group {
-                if let p = etat.photo {
-                    photo(p, etat: etat)
-                } else {
-                    aucune
-                }
-            }
-            .bandeau(e)
-            .widgetURL(Partage.lien("fil"))
-        } else {
-            VueVide(e: e, f: f, titre: "Notre photo")
-        }
-    }
-
-    private var aucune: some View {
-        VStack(spacing: 5) {
-            Image(systemName: "camera.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(Theme.violet)
-            Text("Pas encore de photo").font(rond(13.5)).foregroundStyle(Theme.encre).multilineTextAlignment(.center)
-            Text("Relève le défi photo et mets-la sur les widgets")
-                .font(rond(10.5, .medium)).foregroundStyle(Theme.brume).multilineTextAlignment(.center).lineLimit(3)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .fond(f) { Theme.lavande }
-    }
-
-    private var petit: Bool { f == .systemSmall }
-
-    private func photo(_ p: Etat.Photo, etat: Etat) -> some View {
-        let auteur = p.de == etat.moi ? "Toi" : (etat.membre(p.de)?.n ?? "La famille")
-        let texte = [p.l, p.d].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty } ?? "En famille"
-        let date = Temps.date(p.q)?.formatted(.dateTime.locale(Locale(identifier: "fr_FR")).day().month(.abbreviated).year())
-        return VStack(spacing: 0) {
-            GeometryReader { cadre in
-                image(p)
-                    .frame(width: cadre.size.width, height: cadre.size.height)
-                    .clipShape(RoundedRectangle(cornerRadius: petit ? 13 : 18, style: .continuous))
-                    .accessibilityLabel("Photo de \(auteur)")
-            }
-            HStack(spacing: petit ? 2 : 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(texte)
-                        .font(.custom("Noteworthy-Bold", fixedSize: petit ? 14 : 22))
-                        .lineLimit(petit ? 1 : 2)
-                        .minimumScaleFactor(0.82)
-                        .foregroundStyle(Color(hex: 0x432E49))
-                    Text([auteur, date].compactMap { $0 }.joined(separator: " · "))
-                        .font(rond(petit ? 10 : 12, .medium))
-                        .foregroundStyle(Color(hex: 0x705D70))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let aime = p.aime, e.apercu || e.photo?.id == p.id {
-                    coeur(p.id, aime: aime)
-                }
-            }
-            .padding(.leading, petit ? 6 : 8)
-            .padding(.trailing, petit ? 0 : 6)
-            .frame(height: petit ? 46 : 84)
-        }
-        .padding(.horizontal, petit ? 7 : 12)
-        .padding(.top, petit ? 7 : 12)
-        .fond(f) { Color(hex: 0xFFFAF1) }
-    }
-
-    private func coeur(_ id: String, aime: Bool) -> some View {
-        Button(intent: CoeurPhoto(photo: id, aimer: !aime)) {
-            Image(systemName: aime ? "heart.fill" : "heart")
-                .font(.system(size: petit ? 18 : 23, weight: .semibold))
-                .foregroundStyle(Color(hex: aime ? 0xFFFFFF : 0xB52656))
-                .frame(width: petit ? 34 : 44, height: petit ? 34 : 44)
-                .background(Circle().fill(Color(hex: aime ? 0xD73565 : 0xFFE5EA)))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(aime ? "Retirer mon cœur" : "Envoyer un cœur")
-    }
-
-    private func image(_ p: Etat.Photo) -> some View {
-        ZStack {
-            if let r = e.photo, r.id == p.id {
-                Image(uiImage: r.image).resizable().couleurs().scaledToFill()
-            } else if e.apercu {
-                // la galerie des widgets : une photo d'exemple dessinée
-                ZStack(alignment: .bottom) {
-                    Theme.azur
-                    Image("pied-ex-4").resizable().couleurs().scaledToFit().padding(.top, 18).padding(.horizontal, 30)
-                }
-            } else {
-                // la photo n'est pas encore là (réseau) : le défi en attendant
-                ZStack {
-                    Theme.lavande
-                    Image(systemName: "photo").font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.violet.opacity(0.6))
-                }
-            }
-        }
     }
 }

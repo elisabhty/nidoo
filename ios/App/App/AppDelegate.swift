@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import WidgetKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -45,6 +46,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
+    // Un geste, une photo d'un proche (supabase/functions/notifier) : la notification réveille l'appli un instant, sans
+    // l'ouvrir, et les widgets se remettent à jour (« Câlins et bisous », « Notre photo »).
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard Partage.branche else { return completionHandler(.noData) }
+        Partage.reglages.removeObject(forKey: "etat_le")
+        WidgetCenter.shared.reloadAllTimelines()
+        completionHandler(.newData)
     }
 
     func application(_ application: UIApplication,

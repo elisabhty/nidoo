@@ -9,6 +9,7 @@ import { jourParis, type AnneeState, type MotMaison, type Secret } from './parti
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { compteGarde, garderCompte, oublierCompte } from './trousseau'
+import { gestesRendus, suivreJetonDirect } from './gesteDirect'
 import type { AdventDoor, AppFlag, Answer, Apercu, Backend, Billet, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
@@ -203,6 +204,13 @@ export function createSupabaseBackend(): Backend {
   /** le jeton Apple de cet iPhone, inscrit pour les notifications de ce compte */
   let appareil = ''
   const traits = new Map<string, DrawingData>()
+  /** Les fichiers de ces attentions (leur photo, et leur image pour les widgets), pour les effacer avec elles. */
+  const fichiersAttentions = async (colonne: 'id' | 'from_member', valeurs: string[]) => {
+    type L = { photo_path: string | null; vignette_path?: string | null }
+    let r: { data: unknown; error: { code?: string; message: string } | null } = await sb.from('drawings').select('photo_path, vignette_path').in(colonne, valeurs)
+    if (r.error && colonneAbsente(r.error)) r = await sb.from('drawings').select('photo_path').in(colonne, valeurs)
+    return [...new Set(((check(r) ?? []) as L[]).flatMap((d) => [d.photo_path, d.vignette_path]).filter((x): x is string => !!x))]
+  }
   // Nos adresses : la table est-elle là (null : pas encore regardé) ; et son temps réel, sur un canal à part (un canal
   // qui écoute une table inconnue est refusé en entier : celui de la famille ne doit pas en dépendre).
   let endroitsEnBase: boolean | null = null
@@ -942,6 +950,15 @@ export function createSupabaseBackend(): Backend {
         }
         for (const d of dossiers) d.cover_url = d.cover_path ? (byPath.get(d.cover_path) ?? null) : null
       }
+      // Un geste déjà rendu depuis le widget ou l'île dynamique est vu : l'appli ne redemande pas d'y répondre.
+      const gestes = (check(thoughts) ?? []) as Thought[]
+      const rendus = await gestesRendus()
+      const repondus = gestes.filter((t) => !t.seen_at && rendus.has(t.id))
+      if (repondus.length) {
+        const le = new Date().toISOString()
+        for (const t of repondus) t.seen_at = le
+        void sb.from('thoughts').update({ seen_at: le }).in('id', repondus.map((t) => t.id)).then(() => undefined, () => undefined)
+      }
       // Dessins : les traits ne sont téléchargés qu'une fois, puis gardés en mémoire.
       const dessins = (check(drawings) ?? []) as Omit<Drawing, 'data'>[]
       const manquants = dessins.filter((d) => !traits.has(d.id)).map((d) => d.id)
@@ -1001,7 +1018,7 @@ export function createSupabaseBackend(): Backend {
         folderMembers: (check(folderMembers) ?? []) as FolderMember[],
         folderItems: contenus.filter((i) => !jete(i) && albumsVivants.has(i.folder_id)),
         reactions: (check(reactions) ?? []) as Reaction[],
-        thoughts: (check(thoughts) ?? []) as Thought[],
+        thoughts: gestes,
         drawings: dessins.filter((d) => traits.has(d.id)).map((d) => ({ ...d, data: traits.get(d.id)! })),
         events: ((check(events) ?? []) as FamEvent[]).filter(e => evenementVisible(e, me.id)),
         items: (check(items) ?? []) as ListItem[],
@@ -1254,8 +1271,7 @@ export function createSupabaseBackend(): Backend {
           const mo = check(await sb.from('moments').select('*').in('member_id', mes)) as Moment[]
           const fichiers = mo.flatMap(fichiersDe)
           for (let i = 0; i < fichiers.length; i += 100) await sb.storage.from('moments').remove(fichiers.slice(i, i + 100))
-          const dr = check(await sb.from('drawings').select('photo_path').in('from_member', mes)) as { photo_path: string | null }[]
-          const photos = dr.map((d) => d.photo_path).filter((x): x is string => !!x)
+          const photos = await fichiersAttentions('from_member', mes)
           for (let i = 0; i < photos.length; i += 100) await sb.storage.from('instants').remove(photos.slice(i, i + 100))
         }
       } catch {
@@ -1524,19 +1540,33 @@ export function createSupabaseBackend(): Backend {
       if (ids.length) check(await sb.from('thoughts').update({ seen_at: new Date().toISOString() }).in('id', ids))
     },
     async sendDrawing(fid, from, to, data, photo) {
-      let photo_path: string | null = null
-      if (photo) {
-        photo_path = `${fid}/${uid()}.jpg`
-        check(await sb.storage.from('instants').upload(photo_path, photo, { contentType: 'image/jpeg' }))
+      const instants = sb.storage.from('instants')
+      const poses: string[] = []
+      const poser = async (b: Blob) => {
+        const chemin = `${fid}/${uid()}.jpg`
+        check(await instants.upload(chemin, b, { contentType: 'image/jpeg' }))
+        poses.push(chemin)
+        return chemin
       }
-      const r = await sb.from('drawings').insert({ family_id: fid, from_member: from, to_member: to, data, photo_path })
-      if (r.error && photo_path) await sb.storage.from('instants').remove([photo_path])
+      const photo_path = photo ? await poser(photo) : null
+      // telle qu'on la voit, pour le widget « Notre photo » de celui qui la reçoit (une photo nue : la photo elle-même) ;
+      // si cette image échoue, l'attention part quand même
+      const { estNue, vignetteDe } = await import('./vignette')
+      const vignette_path = photo_path && estNue(data) ? photo_path : await vignetteDe(data, photo ?? null).then((b) => (b ? poser(b) : null)).catch(() => null)
+      const ligne = { family_id: fid, from_member: from, to_member: to, data, photo_path }
+      let r = await sb.from('drawings').insert({ ...ligne, vignette_path })
+      // (une base sans 20261225050000_widgets_photos_gestes.sql : sans elle)
+      if (r.error && colonneAbsente(r.error)) {
+        if (vignette_path && vignette_path !== photo_path) await instants.remove([vignette_path]).catch(() => undefined)
+        r = await sb.from('drawings').insert(ligne)
+      }
+      if (r.error && poses.length) await instants.remove(poses)
       check(r)
     },
     async deleteDrawing(id) {
-      const row = (check(await sb.from('drawings').select('photo_path').eq('id', id).maybeSingle()) ?? null) as { photo_path: string | null } | null
+      const fichiers = await fichiersAttentions('id', [id])
       check(await sb.from('drawings').delete().eq('id', id))
-      if (row?.photo_path) await sb.storage.from('instants').remove([row.photo_path])
+      if (fichiers.length) await sb.storage.from('instants').remove(fichiers)
       traits.delete(id)
     },
 
@@ -1704,11 +1734,17 @@ export function createSupabaseBackend(): Backend {
       appareil = jeton
       // une base sans les notifications des proches (migration pas encore passée) : on ne dit rien
       await sb.rpc('enregistrer_appareil', { p_jeton: jeton })
+      // et ce qu'il faut pour ouvrir son île dynamique quand un geste arrive (iOS 17.2 ; une base d'avant ne le garde pas)
+      void suivreJetonDirect((direct) => void sb.rpc('enregistrer_direct', { p_jeton: jeton, p_direct: direct }).then(() => undefined, () => undefined))
     },
     async reglagesNotifications() {
-      const r = await sb.from('reglages_notifications').select('taches, reponses').maybeSingle()
+      type R = { data: { taches: boolean; reponses: boolean; gestes?: boolean } | null; error: { code?: string; message: string } | null }
+      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes').maybeSingle()) as R
+      // (une base sans 20261225050000_widgets_photos_gestes.sql : pas de réglage pour les gestes)
+      const sansGestes = !!r.error && colonneAbsente(r.error)
+      if (sansGestes) r = (await sb.from('reglages_notifications').select('taches, reponses').maybeSingle()) as R
       if (r.error) return null
-      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true }
+      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true }) }
     },
     async reglerNotifications(reglages) {
       check(await sb.from('reglages_notifications').upsert({ ...reglages }, { onConflict: 'user_id' }))

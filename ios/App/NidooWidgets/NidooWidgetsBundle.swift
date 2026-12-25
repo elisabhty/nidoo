@@ -16,51 +16,14 @@ struct LotNidoo: WidgetBundle {
         UrgencesWidget()
         Organisation().body
         RendezVousDirect()
-    }
-}
-
-/// L'activité en direct : le prochain rendez-vous sur l'écran verrouillé et dans l'île dynamique.
-/// Toucher : la fiche de l'événement dans l'agenda.
-struct RendezVousDirect: Widget {
-    var body: some WidgetConfiguration {
-        ActivityConfiguration(for: RendezVous.self) { c in
-            VueRdvVerrou(genre: c.attributes.genre, s: c.state, passe: c.isStale)
-                .activityBackgroundTint(Rdv.nuit.opacity(0.92))
-                .activitySystemActionForegroundColor(.white)
-                .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
-        } dynamicIsland: { c in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    IleRdvIllustration(genre: c.attributes.genre).padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    RdvCompte(debut: c.state.debut, taille: 22, passe: c.isStale, apres: c.state.apres)
-                        .foregroundStyle(Rdv.lilas)
-                        .padding(.trailing, 4)
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    Text(c.state.titre).font(rond(16)).foregroundStyle(.white).lineLimit(1)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    IleRdvBas(s: c.state).padding(.horizontal, 6).padding(.top, 2)
-                }
-            } compactLeading: {
-                IleRdvIllustration(genre: c.attributes.genre, taille: 22)
-            } compactTrailing: {
-                RdvCompte(debut: c.state.debut, taille: 14, passe: c.isStale, apres: c.state.apres)
-                    .foregroundStyle(Rdv.lilas)
-            } minimal: {
-                IleRdvIllustration(genre: c.attributes.genre, taille: 20)
-            }
-            .keylineTint(Rdv.lilas)
-            .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
-        }
+        GesteEnDirect()
     }
 }
 
 struct Tendresse: WidgetBundle {
     var body: some Widget {
         MaisonWidget()
+        GestesWidget()
         FamilleWidget()
         HumeurWidget()
         PhotoWidgetFamille()
@@ -168,15 +131,28 @@ struct CompagnonWidget: Widget {
     }
 }
 
-/// « Notre photo » : le souvenir du jour choisi parmi les photos partagées (depuis le défi photo ou une photo surprise).
+/// « Notre photo » : la pile de photos à feuilleter, le défi photo, et une photo à envoyer.
 struct PhotoWidgetFamille: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NidooPhoto", provider: FournisseurPhoto()) { e in
             Selon { f in VuePhoto(e: e, f: f) }
         }
         .configurationDisplayName("Notre photo")
-        .description("Un souvenir par jour parmi les photos partagées sur le widget. Touche le cœur pour réagir.")
+        .description("Les photos de la famille à feuilleter, le défi photo du jour, et une photo à envoyer à qui tu veux.")
         .supportedFamilies([.systemSmall, .systemLarge])
+        .contentMarginsDisabled()
+    }
+}
+
+/// « Câlins et bisous » (Elisa, 25 déc.) : le geste reçu, joué par les personnages de la famille, et le bouton pour le rendre.
+struct GestesWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NidooGestes", provider: FournisseurGestes()) { e in
+            Selon { f in VueGestes(e: e, f: f) }
+        }
+        .configurationDisplayName("Câlins et bisous")
+        .description("Un câlin, un bisou, un petit mot : tes proches te le font pour de vrai. Rends-le d’un toucher, ou envoies-en un à qui tu veux.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
         .contentMarginsDisabled()
     }
 }

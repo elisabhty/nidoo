@@ -71,32 +71,30 @@ Sans clés Supabase, l'app démarre en **mode démo** : la maison vit sur l'appa
 
 ## Widgets de l'écran d'accueil (iPhone)
 
-L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode, à côté de l'appli. Treize widgets, dont les boutons agissent **sans ouvrir l'appli** :
+L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode, à côté de l'appli. Onze widgets (les mêmes que dans « Mes widgets », `src/lib/catalogueWidgets.ts`), dont les boutons agissent **sans ouvrir l'appli** :
 
 | Widget | Tailles | Ce qu'on y fait |
 | --- | --- | --- |
-| Notre maison | petit, moyen, grand | la maison dans son décor du moment (jour, soir, nuit), toute la famille devant en pied avec son humeur ; toucher un proche : « je pense à toi » |
-| Bisou express | petit, écran verrouillé | un bisou à un proche d'un toucher |
-| Attentions | moyen | la dernière attention reçue, quatre gestes pour répondre |
-| Ma famille | moyen, grand | tout le monde et son humeur ; toucher quelqu'un : « je pense à toi » |
-| Mon humeur | moyen | dire son humeur du jour |
+| Notre maison | petit, moyen | la maison dans son décor du moment (jour, soir, nuit), toute la famille devant en pied avec son humeur ; toucher un proche : « je pense à toi » |
+| Ma famille | moyen, grand, écran verrouillé | tout le monde et son humeur ; toucher quelqu'un : « je pense à toi » |
+| Câlins et bisous | petit, moyen, écran verrouillé | le geste d'un proche, fait par les figurines (un câlin les bras autour de l'autre, un bisou qui laisse sa marque, un nuage où il pense à toi, une pancarte, sa lettre) ; « Rendre le câlin » d'un toucher, ou un autre geste ; sans rien en attente, à qui en faire un |
+| Notre photo | petit, grand | les photos du fil mises « Sur les widgets », celles du défi, celles qu'un proche t'envoie : on les feuillette ; le défi du jour, et « Envoyer une photo » |
+| Mon humeur | petit, moyen, écran verrouillé | dire son humeur du jour |
+| Urgences | petit, moyen, écran verrouillé | appeler, ou prévenir son contact principal |
 | Prochaines dates | petit, moyen, écran verrouillé | le compte à rebours ; le jour même, « Rejoindre » (la visio de l'événement, colonne `events.visio`) ou « Y aller » (l'itinéraire) : le widget ouvre NIDOO sur `agenda/<id>/rejoindre` ou `agenda/<id>/y-aller`, qui lance la visio ou propose les cartes (un widget ne peut pas ouvrir une autre appli lui-même) |
-| À faire | moyen, grand | cocher les tâches ou les courses |
-| Sondage | moyen | voter |
-| Le mur de la famille | grand | toute la maison d'un coup d'œil |
-| Morpion | moyen, grand | jouer contre un proche, chacun son tour |
-| Puissance 4 | grand | idem, on touche une colonne |
-| Memory des animaux | moyen, grand | un jeu pour soi, sans réseau |
-| Notre compagnon | petit | une friandise |
+| À faire | moyen | cocher les tâches ou les courses |
+| Repas de la semaine | moyen, grand | les menus des sept jours, les courses à cocher |
+| Sondage | moyen, grand | voter |
+| Notre compagnon | petit, moyen | une friandise, et où il en est (bébé, jeune, adulte) |
 
-Plus un bouton « Bisou » pour le Centre de contrôle (iOS 18).
+Et deux activités en direct, sur l'écran verrouillé et dans l'île dynamique (`VuesDirect.swift`) : le prochain rendez-vous, et un geste qui attend sa réponse, avec le bouton pour le rendre.
 
 Comment ça marche :
 
 - **La clé widget.** Au premier lancement, l'appli demande au serveur une clé pour ce téléphone (`public.widget_cle`, migration `20261120200000_widgets.sql`) et la dépose dans le groupe d'apps `group.com.getupworkspace.nidoo` par le pont natif (`ios/App/App/NidooPlugin.swift`, côté web `src/lib/widgets.tsx`). Les widgets appellent `widget_etat` et `widget_agir` avec cette clé : ils ne touchent jamais à la session du compte (un compte invisible dont la session se perd, c'est une famille perdue). La clé ne donne accès qu'à une maison, pour lire ce que montrent les widgets et faire leurs actions (attention, tâche, humeur, coup de jeu, friandise, vote).
-- **Les personnages.** Un widget ne sait pas composer une figurine : l'appli photographie le buste de chaque proche, et pour « Notre maison » son personnage en entier (`pied-<id>`), (`src/lib/bustes.ts` redessine sur une toile ce que `Character` affiche) et le range dans le groupe d'apps. Un proche qui change de tenue est rephotographié à l'ouverture suivante de l'appli.
-- **La mise à jour.** Un widget se redessine quand on touche un de ses boutons, quand l'appli passe derrière, et sinon environ tous les quarts d'heure (c'est iOS qui décide). Pas encore de mise à jour à la seconde où un proche envoie quelque chose : il faudra les notifications push (clé APNs).
-- **Ouvrir l'appli au bon endroit** : `nidoo://ouvrir/organiser`, `…/recus`, `…/fil`, `…/maison`.
+- **Les personnages.** Un widget ne sait pas composer une figurine : l'appli photographie le buste de chaque proche, et pour « Notre maison » son personnage en entier (`pied-<id>`), (`src/lib/bustes.ts` redessine sur une toile ce que `Character` affiche) et le range dans le groupe d'apps. Un proche qui change de tenue est rephotographié à l'ouverture suivante de l'appli. Les gestes aussi : `src/lib/posesGestes.tsx` les dessine, `src/lib/posesVoulues.ts` dit lesquels.
+- **La mise à jour.** Un widget se redessine quand on touche un de ses boutons, quand l'appli passe derrière, et sinon environ tous les quarts d'heure (c'est iOS qui décide). Quand un proche envoie un geste ou une photo, la notification (`supabase/functions/notifier`) réveille l'appli un instant pour les remettre à jour, et ouvre l'île dynamique (iOS 17.2) : il faut la clé d'Apple dans les secrets de la fonction (`APNS_CLE`, `APNS_CLE_ID`, `APNS_EQUIPE`) ; sans elle, le quart d'heure.
+- **Ouvrir l'appli au bon endroit** : `nidoo://ouvrir/organiser`, `…/recus`, `…/fil/<publication>`, `…/defi`, `…/photo/<proche>`, `…/attentions/<dessin>`, `…/maison`.
 
 Dans Xcode, une seule fois : choisir son équipe (« Team ») dans *Signing & Capabilities* pour les **deux** cibles, `App` et `NidooWidgets`. Le groupe d'apps est déjà déclaré dans les deux. Si on change le numéro de version de l'appli, mettre le même sur `NidooWidgets`.
 
@@ -177,7 +175,7 @@ Cinq profils ont parcouru la démo (une maman qui découvre, une grand-mère de 
 
 ## Reste à faire
 
-- Widgets : mise à jour à la seconde (notifications push, clé APNs), activités en direct sur l'écran verrouillé et la Dynamic Island (« Maman dessine pour toi… »), et le très grand format d'iOS 27.
+- Widgets : le très grand format d'iOS 27.
 - Rappels et notifications dans NIDOO (il faut `@capacitor/local-notifications` ou les notifications push). En attendant, « Ajouter à mon calendrier » met un rappel 1 h avant dans le calendrier de l'iPhone.
 - Taille du texte d'iOS (Dynamic Type) : brancher `@capacitor/text-zoom` au démarrage.
 - App Store, avec l'achat intégré : infos d'abonnement, « Restaurer », conditions et confidentialité (règle 3.1.2).

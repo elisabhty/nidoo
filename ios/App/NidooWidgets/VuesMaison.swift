@@ -9,6 +9,9 @@ import WidgetKit
 /// Le décor : le ciel selon l'heure, le soleil ou la lune, l'herbe.
 struct Decor: View {
     let date: Date
+    /// où est le soleil (ou la lune), en part du widget, et sa taille en part de sa hauteur : en haut à droite, sauf quand
+    /// quelque chose y est déjà écrit ; derrière le compagnon, en grand.
+    var astre: (x: CGFloat, y: CGFloat, t: CGFloat) = (0.84, 0.18, 0.2)
 
     private var heure: Int { Calendar.current.component(.hour, from: date) }
     private var nuit: Bool { heure < 7 || heure >= 21 }
@@ -22,12 +25,12 @@ struct Decor: View {
                         : soir ? [Color(hex: 0xFFC6A5), Color(hex: 0xF9DDEB)]
                         : [Color(hex: 0xBFDDFF), Color(hex: 0xEAF4FF)],
                     startPoint: .top, endPoint: .bottom)
-                // le soleil ou la lune, en haut à droite
+                // le soleil ou la lune
                 Circle()
                     .fill(nuit ? Color(hex: 0xFFF4C9) : soir ? Color(hex: 0xFFB37A) : Color(hex: 0xFFE27A))
-                    .frame(width: g.size.height * 0.2, height: g.size.height * 0.2)
+                    .frame(width: g.size.height * astre.t, height: g.size.height * astre.t)
                     .shadow(color: (nuit ? Color.white : Color(hex: 0xFFD25A)).opacity(0.7), radius: 14)
-                    .position(x: g.size.width * 0.84, y: g.size.height * 0.18)
+                    .position(x: g.size.width * astre.x, y: g.size.height * astre.y)
                 if nuit {
                     ForEach(0..<9, id: \.self) { i in
                         Circle().fill(Color.white.opacity(0.75))
@@ -112,11 +115,18 @@ struct VueMaison: View {
                 }
             }
             .bandeau(e)
-            .fond(f) { Decor(date: e.date) }
+            .fond(f) { Decor(date: e.date, astre: astre(etat)) }
             .widgetURL(Partage.lien("maison"))
         } else {
             VueVide(e: e, f: f, titre: "Notre maison")
         }
+    }
+
+    /// Le soleil se pousse quand « +2 » ou « Invite ta famille » prend son coin.
+    private func astre(_ etat: Etat) -> (x: CGFloat, y: CGFloat, t: CGFloat) {
+        let pris = etat.membres.count > 6 || etat.autres.isEmpty
+        if f == .systemSmall { return etat.membres.count > 6 ? (0.13, 0.37, 0.17) : (0.84, 0.18, 0.2) }
+        return pris ? (0.1, 0.44, 0.19) : (0.84, 0.18, 0.2)
     }
 
     private func nom(_ etat: Etat, taille: CGFloat) -> some View {
@@ -127,7 +137,7 @@ struct VueMaison: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background(Capsule().fill(Color.white.opacity(0.92)).shadow(color: Theme.violetFonce.opacity(0.15), radius: 3, y: 1))
+        .socle(Capsule(), .white.opacity(0.92), ombre: Theme.violetFonce.opacity(0.15), flou: 3, y: 1)
     }
 
     /// Ceux qu'on voit devant la maison : les n premiers, moi toujours parmi eux (à la place du dernier s'il le faut).
@@ -144,7 +154,7 @@ struct VueMaison: View {
             .foregroundStyle(Theme.violetFonce)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Capsule().fill(Color.white.opacity(0.92)))
+            .socle(Capsule(), .white.opacity(0.92))
     }
 
     /// Seul dans la maison : « Invite ta famille », en violet (ça se touche), qui ouvre l'invitation dans NIDOO.
@@ -157,7 +167,7 @@ struct VueMaison: View {
             .foregroundStyle(Theme.violetFonce)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(Capsule().fill(Color.white.opacity(0.92)).shadow(color: Theme.violetFonce.opacity(0.15), radius: 3, y: 1))
+            .socle(Capsule(), .white.opacity(0.92), ombre: Theme.violetFonce.opacity(0.15), flou: 3, y: 1)
         }
     }
 
@@ -188,7 +198,7 @@ struct VueMaison: View {
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)
-                .background(Capsule().fill(Color.white.opacity(0.9)))
+                .socle(Capsule(), .white.opacity(0.9))
             Spacer(minLength: 0)
             // toute la famille, jusqu'à six : ils se serrent un peu plus à chaque proche (Elisa, 20 déc. : à six, on n'en
             // voyait que trois)
@@ -274,6 +284,6 @@ struct VueMaison: View {
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.9)))
+        .socle(RoundedRectangle(cornerRadius: 14, style: .continuous), .white.opacity(0.9))
     }
 }

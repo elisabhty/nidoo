@@ -47,6 +47,11 @@ struct Cadre<Vue: View>: View {
     }
 }
 
+/// Une activité en direct sur l'écran verrouillé : sa largeur et ses coins.
+struct Bandeau: ViewModifier {
+    func body(content: Content) -> some View { content.frame(width: 364).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)) }
+}
+
 struct Planche: View {
     let page: Int
 
@@ -162,7 +167,13 @@ struct Planche: View {
         x.local.envoi = Local.Envoi(a: "mamie", k: "coeur", le: x.date.timeIntervalSince1970 - 1)
         return x
     }
-    private func photo(_ aime: Bool) -> Entree { apres { e, _ in e.photo?.aime = aime } }
+    /// La pile de « Notre photo », une page dessus, son cœur plein ou vide (celui d'une photo reçue part à celui qui l'a envoyée).
+    private func photo(_ page: String, aimee: Bool) -> Entree {
+        var x = photo(page)
+        guard let i = x.etat?.photos?.firstIndex(where: { $0.id == page }), let p = x.etat?.photos?[i] else { return x }
+        if !p.recue { x.etat?.photos?[i].aime = aimee } else if aimee { x.local.envoi = Local.Envoi(a: p.de, k: "coeur", le: x.date.timeIntervalSince1970) }
+        return x
+    }
     private var sansVote: Entree { apres { e, _ in if var s = e.sondage { if let m = s.moi { s.voix[m] -= 1 }; s.moi = nil; e.sondage = s } } }
     private var sansLaPremiere: Entree { apres { e, _ in if let i = e.liste.firstIndex(where: { $0.k == "tache" }) { e.liste.remove(at: i) } } }
     private var sansLaCourse: Entree { apres { e, _ in if let i = e.liste.firstIndex(where: { $0.k == "course" }) { e.liste.remove(at: i) } } }
@@ -251,13 +262,15 @@ struct Planche: View {
 
     /// Le rendez-vous d'exemple de l'activité en direct : dans 42 minutes.
     private var rdv: RendezVous.ContentState {
-        RendezVous.ContentState(titre: "Dentiste de Léa", debut: Date().addingTimeInterval(42 * 60 + 10), lieu: "Cabinet du Dr Martin", avec: "Avec Léa")
+        RendezVous.ContentState(titre: "Dentiste de Léa", debut: Date().addingTimeInterval(42 * 60 + 10), lieu: "Cabinet du Dr Martin", avec: "Avec Léa",
+                                apres: "route", gens: ["exemple:ex-4", "exemple:ex-3"], depuis: Date().addingTimeInterval(-50 * 60))
     }
     private var diner: RendezVous.ContentState {
-        RendezVous.ContentState(titre: "Dîner tous ensemble chez Papa", debut: Date().addingTimeInterval(3 * 3600 + 12 * 60), lieu: "3 rue des Lilas", avec: "Toute la famille")
+        RendezVous.ContentState(titre: "Dîner tous ensemble chez Papa", debut: Date().addingTimeInterval(3 * 3600 + 12 * 60), lieu: "3 rue des Lilas", avec: "Toute la famille",
+                                gens: ["exemple:ex-2", "exemple:ex-3", "exemple:ex-4"], depuis: Date().addingTimeInterval(-20 * 60))
     }
     private var anniv: RendezVous.ContentState {
-        RendezVous.ContentState(titre: "Anniversaire de Mamie Jo", debut: Date().addingTimeInterval(-60), lieu: "Chez Mamie", avec: "Toute la famille")
+        RendezVous.ContentState(titre: "Anniversaire de Mamie Jo", debut: Date().addingTimeInterval(-60), lieu: "Chez Mamie", avec: "Toute la famille", apres: "route", gens: ["exemple:ex-2"])
     }
 
     private var sixChoix: Entree {
@@ -304,9 +317,90 @@ struct Planche: View {
         return x
     }
 
+    // ───────── Câlins et bisous, Notre photo, l'île (25 déc.) ─────────
+
+    private func ilYA(_ min: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-min * 60)) }
+
+    /// Un geste reçu (et d'autres qui attendent).
+    private func geste(_ k: String, de: String, autres: Int = 0, mot: String? = nil, nom: String? = nil) -> Entree {
+        var x = Entree.exemple()
+        x.etat?.recues = [Etat.Recue(id: "g0", de: de, k: k, m: mot, q: ilYA(4), vu: false)]
+            + (0..<autres).map { Etat.Recue(id: "g\($0 + 1)", de: ["papa", "lea"][$0 % 2], k: "coeur", m: nil, q: ilYA(30), vu: false) }
+        x.etat?.envoyees = []
+        if let nom, let i = x.etat?.membres.firstIndex(where: { $0.id == de }) { x.etat?.membres[i].n = nom }
+        if let i = x.etat?.membres.firstIndex(where: { $0.id == "moi" }) { x.etat?.membres[i].n = "Elisa" }
+        return x
+    }
+
+    /// Il vient d'être rendu.
+    private func rendu(_ k: String, a: String, battement: Int) -> Entree {
+        var x = geste("mot", de: a)
+        x.etat?.recues = []
+        x.local.envoi = Local.Envoi(a: a, k: k, le: x.date.timeIntervalSince1970 - Double(battement))
+        x.local.rendus = ["g0": x.date.timeIntervalSince1970 - Double(battement)]
+        x.battement = battement
+        return x
+    }
+
+    private func aucunGeste(_ k: String) -> Entree {
+        var x = geste("mot", de: "papa")
+        x.etat?.recues = []
+        x.local.aEnvoyer = k
+        return x
+    }
+
+    private var seulChezSoi: Entree {
+        var x = aucunGeste("calin")
+        x.etat?.membres.removeAll { $0.id != "moi" }
+        return x
+    }
+
+    private var aDeuxGestes: Entree {
+        var x = aucunGeste("bisou")
+        x.etat?.membres.removeAll { $0.id != "moi" && $0.id != "mamie" && $0.id != "papa" }
+        return x
+    }
+
+    /// La pile, sur telle page.
+    private func photo(_ page: String, fait: Bool = false) -> Entree {
+        var x = Entree.exemple()
+        x.etat?.defi_fait = fait
+        x.local.photo = Local.Choix(id: page, le: x.date.timeIntervalSince1970)
+        return x
+    }
+
+    private var sansPhoto: Entree {
+        var x = Entree.exemple()
+        x.etat?.photos = []
+        return x
+    }
+
+    private func enDirect(_ ex: String, _ nom: String) -> GesteDirect {
+        GesteDirect(id: "g0", de: "exemple:\(ex)", nom: nom, moi: "exemple:ex-1", monNom: "Elisa")
+    }
+
+    private func ilot<G: View, D: View>(@ViewBuilder gauche: () -> G, @ViewBuilder droite: () -> D) -> some View {
+        HStack(spacing: 0) {
+            gauche()
+            Spacer().frame(width: 134)
+            droite()
+        }
+        .padding(.horizontal, 7)
+        .frame(height: 37)
+        .background(Capsule().fill(Color.black))
+    }
+
+    private func ileOuverte<C: View>(@ViewBuilder _ contenu: () -> C) -> some View {
+        contenu()
+            .padding(.trailing, 14)
+            .frame(width: 372, height: 160, alignment: .bottom)
+            .background(Color.black)
+            .clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
+    }
+
     var body: some View {
         ZStack {
-            if page == 7 || page == 28 || page == 44 {
+            if page == 7 || page == 28 || page == 44 || page == 58 {
                 LinearGradient(colors: [Color(hex: 0x2B2350), Color(hex: 0x6B4A8E), Color(hex: 0xD98CA6)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             } else {
                 LinearGradient(colors: [Color(hex: 0xC9B8F5), Color(hex: 0xF6C9D8), Color(hex: 0xFCE3C4)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
@@ -505,12 +599,12 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
             Cadre(f: .systemLarge) { VueFamille(e: sansLaPremiere, f: .systemLarge) }
         case 63:
-            Cadre(f: .systemLarge) { VuePhoto(e: photo(false), f: .systemLarge) }
-            Cadre(f: .systemLarge) { VuePhoto(e: photo(true), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", aimee: false), f: .systemLarge) }
         case 64:
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VuePhoto(e: photo(false), f: .systemSmall) }
-                Cadre(f: .systemSmall) { VuePhoto(e: photo(true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-2", aimee: false), f: .systemSmall) }
             }
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 0, nil), f: .systemSmall) }
@@ -545,6 +639,20 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 1, nil), f: .systemSmall) }
             }
+        case 70:
+            Cadre(f: .systemMedium) { VueGestes(e: geste("calin", de: "mamie", autres: 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: rendu("calin", a: "mamie", battement: 1), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("calin", de: "mamie"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: rendu("calin", a: "mamie", battement: 1), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-2", aimee: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("defi"), f: .systemSmall) }
+            }
+        case 71:
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", aimee: true), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", fait: true), f: .systemLarge) }
         case 40:
             // Seul dans la maison (22 déc.) : la maison, Ma famille
             Cadre(f: .systemSmall) { VueMaison(e: toutSeul, f: .systemSmall) }
@@ -595,39 +703,102 @@ struct Planche: View {
             // Ma famille en grand : les tâches et les courses à la place des attentions (20 déc.), à cinq et à six
             Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
             Cadre(f: .systemLarge) { VueFamille(e: six, f: .systemLarge) }
-        case 11:
-            // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
-            VueRdvVerrou(genre: "rdv", s: rdv)
-                .frame(width: 364)
-                .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Rdv.nuit))
-            VueRdvVerrou(genre: "evenement", s: diner)
-                .frame(width: 364)
-                .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Rdv.nuit))
-            VueRdvVerrou(genre: "anniversaire", s: anniv, passe: true)
-                .frame(width: 364)
-                .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Rdv.nuit))
-            HStack(spacing: 0) {
-                IleRdvIllustration(genre: "rdv", taille: 22)
-                Spacer().frame(width: 132)
-                RdvCompte(debut: rdv.debut, taille: 14).foregroundStyle(Rdv.lilas)
-            }
-            .padding(.horizontal, 12)
-            .frame(height: 37)
-            .background(Capsule().fill(Color.black))
-            VStack(spacing: 8) {
+        case 11, 55:
+            // L'île dynamique et l'écran verrouillé (25 déc.) : le rendez-vous et ses heures, à plat (la vraie île : ci/galerie/Ile)
+            VueRdvVerrou(id: "e1", genre: "rdv", s: rdv).modifier(Bandeau())
+            VueRdvVerrou(id: "e2", genre: "repas", s: diner).modifier(Bandeau())
+            VueRdvVerrou(id: "e3", genre: "anniversaire", s: anniv, passe: true).modifier(Bandeau())
+            ilot { RdvAnneau(genre: "rdv", s: rdv) } droite: { RdvCompte(debut: rdv.debut, taille: 14).foregroundStyle(Rdv.lilas) }
+            VStack(spacing: 4) {
                 HStack {
-                    IleRdvIllustration(genre: "rdv")
+                    RdvTuile(genre: "rdv", taille: 44)
                     Spacer()
-                    Text(rdv.titre).font(rond(16)).foregroundStyle(.white).lineLimit(1)
-                    Spacer()
-                    RdvCompte(debut: rdv.debut, taille: 22).foregroundStyle(Rdv.lilas)
+                    RdvCompte(debut: rdv.debut, taille: 24).foregroundStyle(Rdv.lilas)
                 }
-                IleRdvBas(s: rdv)
+                IleRdvBas(id: "e1", s: rdv)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 20).padding(.vertical, 14)
             .frame(width: 370)
             .background(RoundedRectangle(cornerRadius: 42, style: .continuous).fill(Color.black))
+        case 56:
+            // Un geste reçu : l'écran verrouillé, l'île réduite puis ouverte, et rendu
+            VueGesteVerrou(g: enDirect("ex-2", "Mamie"), s: .init(k: "calin")).modifier(Bandeau())
+            VueGesteVerrou(g: enDirect("ex-3", "Papa"), s: .init(k: "coeur")).modifier(Bandeau())
+            ilot { TeteDirect(m: EnDirect.membre("exemple:ex-2", "Mamie"), taille: 25, bord: Geste.teinte("calin").bas, epais: 1.8) } droite: { Art("geste-calin").frame(width: 25, height: 25) }
+            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "calin")) }
+            ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "bisou", rendu: "bisou")) }
+        case 50:
+            // Câlins et bisous, en petit et en moyen (25 déc.)
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("calin", de: "mamie", autres: 2), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("bisou", de: "lea"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("coeur", de: "papa"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("courage", de: "tom"), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("calin", de: "mamie", autres: 2), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("bisou", de: "lea"), f: .systemMedium) }
+        case 51:
+            Cadre(f: .systemMedium) { VueGestes(e: geste("coeur", de: "papa"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("courage", de: "tom"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe, ma chérie. Je te la garde au chaud !"), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "mamie", mot: "Tu as oublié ton écharpe, ma chérie. Je te la garde au chaud !"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: rendu("calin", a: "papa", battement: 1), f: .systemSmall) }
+            }
+        case 52:
+            // Rendu, puis « à qui fais-tu un câlin ? »
+            Cadre(f: .systemMedium) { VueGestes(e: rendu("calin", a: "mamie", battement: 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: rendu("coeur", a: "lea", battement: 2), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: aucunGeste("calin"), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: rendu("bisou", a: "lea", battement: 3), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: aucunGeste("calin"), f: .systemSmall) }
+            }
+        case 53:
+            // Notre photo : le défi, une photo pour moi, le bout de la pile ; en grand
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-2"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("defi"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("envoyer", fait: true), f: .systemSmall) }
+            }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1"), f: .systemLarge) }
+        case 54:
+            // Le défi relevé ; pas encore de photo
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", fait: true), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: sansPhoto, f: .systemLarge) }
+        case 57:
+            // Les cas difficiles : un prénom long, une pose pas encore dessinée, seul, à deux ; le plus petit iPhone
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("calin", de: "mamie", nom: "Marie-Christine"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("bisou", de: "tom"), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("calin", de: "mamie", autres: 1, nom: "Marie-Christine"), f: .systemMedium) }
+            HStack(spacing: 20) {
+                VueGestes(e: geste("courage", de: "tom", nom: "Tata Bénédicte"), f: .systemSmall).frame(width: 141, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                Cadre(f: .systemSmall) { VueGestes(e: seulChezSoi, f: .systemSmall) }
+            }
+            VueGestes(e: geste("mot", de: "mamie", mot: "Bisous !"), f: .systemMedium).frame(width: 292, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: aDeuxGestes, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: sansPhoto, f: .systemSmall) }
+            }
+        case 58:
+            // L'écran verrouillé
+            Text("9:41").font(.system(size: 76, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VueGestes(e: geste("calin", de: "mamie"), f: .accessoryRectangular) }
+                Cadre(f: .accessoryCircular) { VueGestes(e: geste("bisou", de: "lea"), f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueGestes(e: aucunGeste("calin"), f: .accessoryCircular) }
+            }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VueGestes(e: geste("mot", de: "mamie", mot: "Je te la garde au chaud !"), f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueGestes(e: aucunGeste("calin"), f: .accessoryRectangular) }
+            }
         default:
             Cadre(f: .systemMedium) { VueSondage(e: sixChoix, f: .systemMedium) }
             Cadre(f: .systemLarge) { VueFamille(e: toutCalme, f: .systemLarge) }
@@ -672,7 +843,6 @@ extension Etat {
         ]
         x.sondage = Sondage(id: "s6", q: "Ce soir, on mange quoi ?", de: "noe",
                             choix: ["Pizza", "Raclette", "Crêpes", "Sushis", "Tacos", "Soupe"], voix: [1, 2, 1, 0, 1, 1], moi: 1)
-        x.photo = Photo(id: "exemple", de: "noe", q: ilYA(40), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true)
         x.compagnon = Compagnon(e: "renard", n: "Cannelle", a: 58, tenue: nil, friandises: 2)
         return x
     }

@@ -78,7 +78,8 @@ function AttentionPartie({ art, pour, dit, onFini }: { art: string | null; pour:
 }
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
-export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; onInvite?: () => void }) {
+/** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Notre photo », Elisa, 25 déc.). */
+export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
   const { me, members, family } = state
   const others = joignables(members, me.id)
@@ -410,17 +411,24 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       return false
     }
   }
+  // l'appareil photo de Nidoo ; la photothèque ou l'appareil du téléphone sinon
+  const photographier = async () => {
+    const r = await prendrePhoto({ titre: pic ? 'Une autre photo' : 'Une photo à décorer', galerie: true })
+    if (r instanceof File) {
+      if ((await pick(r)) && phase !== 'edition') setPhase('edition')
+    } else if (r === 'galerie') ouvrirChoixPhoto(gallery.current)
+    else if (r === 'natif') camera.current?.click()
+  }
+  const directe = useRef(photo)
+  useEffect(() => {
+    if (!directe.current || phase !== 'format') return
+    directe.current = false
+    void photographier()
+  }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
   const photoMenu = async () => {
     const actions = [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque', fichier: gallery }, ...(pic ? [{ label: 'Retirer la photo', destructive: true }] : [])]
     const i = await choisir({ title: pic ? 'Photo de fond' : 'Ajouter une photo', actions })
-    if (i === 0) {
-      // l'appareil photo de Nidoo ; la photothèque ou l'appareil du téléphone sinon
-      const r = await prendrePhoto({ titre: pic ? 'Une autre photo' : 'Une photo à décorer', galerie: true })
-      if (r instanceof File) {
-        if ((await pick(r)) && phase !== 'edition') setPhase('edition')
-      } else if (r === 'galerie') ouvrirChoixPhoto(gallery.current)
-      else if (r === 'natif') camera.current?.click()
-    }
+    if (i === 0) await photographier()
     if (i === 1) gallery.current?.click()
     if (i === 2) {
       setPic(null)

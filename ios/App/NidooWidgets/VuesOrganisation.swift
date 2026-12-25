@@ -25,13 +25,19 @@ struct VueDates: View {
                     rien
                 }
             }
-            .fond(f) { Theme.azur }
+            .fond(f) { fondDate(etat) }
             // toucher : la fiche de cet événement dans l'agenda (Elisa, 21 novembre : « ça nous emmène que rien ») ; le
             // petit, le jour même, fait ce que dit son bouton (tout le petit widget est un seul bouton)
             .widgetURL(Partage.lien(cheminPrincipal(etat)))
         } else {
             VueVide(e: e, f: f, titre: "Prochaines dates")
         }
+    }
+
+    private func fondDate(_ etat: Etat) -> LinearGradient {
+        guard let d = etat.datesAVenir(e.date).first else { return Theme.azur }
+        let t = Mots.fond(date: d.k)
+        return Theme.degrade(t.haut, t.bas)
     }
 
     private func jours(_ d: Etat.Jour) -> Int { max(0, Temps.dans(d.j, depuis: e.date)) }
@@ -133,12 +139,13 @@ struct VueDates: View {
         let g = geste(d)
         return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .top) {
-                Art(Mots.art(date: d.k)).frame(width: g == nil ? 44 : 38, height: g == nil ? 44 : 38)
+                // l'illustration remplit ce qui restait vide au milieu (25 déc.)
+                Art(Mots.art(date: d.k)).frame(width: g == nil ? 66 : 44, height: g == nil ? 66 : 44, alignment: .topLeading)
                 Spacer(minLength: 0)
                 compte(d, taille: g == nil ? 34 : 30)
             }
             Spacer(minLength: 0)
-            Text(d.t).font(rond(d.t.count > 26 ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 3 : 1).minimumScaleFactor(0.8)
+            Text(d.t).font(rond(d.t.count > 26 ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 2 : 1).minimumScaleFactor(0.8)
             Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
             if let g {
                 Group {
@@ -188,7 +195,7 @@ struct VueDates: View {
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.85)))
+                    .socle(RoundedRectangle(cornerRadius: 12, style: .continuous), .white.opacity(0.85))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -435,131 +442,6 @@ struct VueSondage: View {
 
 // ───────── L'activité en direct : le prochain rendez-vous (écran verrouillé et île dynamique) ─────────
 
-enum Rdv {
-    static let nuit = Color(hex: 0x241B4D)
-    static let lilas = Color(hex: 0xCFC1FF)
-
-    static func art(_ genre: String) -> String {
-        genre == "anniversaire" ? "picto-gateau" : genre == "rdv" ? "picto-lieu" : "picto-fete"
-    }
-
-    /// « 14 h 00 »
-    static func heure(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Temps.fr
-        f.dateFormat = "H 'h' mm"
-        return f.string(from: d)
-    }
-
-    /// « 14 h 00 · Cabinet du Dr Martin »
-    static func details(_ s: RendezVous.ContentState) -> String {
-        [heure(s.debut), s.lieu].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    /// L'heure venue : ce que propose l'île (son mot et son icône), à la place de « C'est l'heure ».
-    static func apres(_ a: String?) -> (texte: String, icone: String)? {
-        switch a ?? "" {
-        case "billet": return ("Fichiers", "paperclip")
-        case "visio": return ("Rejoindre", "video.fill")
-        case "route": return ("Y aller", "location.fill")
-        default: return nil
-        }
-    }
-
-    /// Où mène un toucher : la fiche du rendez-vous ; l'heure venue, le billet, la visio ou l'itinéraire.
-    static func lien(id: String, s: RendezVous.ContentState, passe: Bool) -> URL {
-        let geste = ["billet": "billet", "visio": "rejoindre", "route": "y-aller"][s.apres ?? ""]
-        let venue = passe || s.debut <= Date()
-        return Partage.lien(venue && geste != nil ? "agenda/\(id)/\(geste!)" : "agenda/\(id)")
-    }
-}
-
-/// Le temps qu'il reste : iOS le fait défiler tout seul. L'heure venue : « Fichiers », « Rejoindre », « Y aller »
-/// (un toucher y mène), sinon « C'est l'heure ».
-/// (Un texte qui compte prend toute la largeur qu'on lui laisse : on lui donne juste celle de ses chiffres.)
-struct RdvCompte: View {
-    let debut: Date
-    var taille: CGFloat = 30
-    var passe = false
-    var apres: String? = nil
-
-    var body: some View {
-        let maintenant = Date()
-        if passe || debut <= maintenant {
-            if let a = Rdv.apres(apres) {
-                HStack(spacing: max(3, taille * 0.18)) {
-                    Image(systemName: a.icone).font(.system(size: max(10, taille * 0.5), weight: .bold))
-                    Text(a.texte).font(rond(max(11, taille * 0.56))).lineLimit(1)
-                }
-                .fixedSize()
-            } else {
-                Text("C’est l’heure").font(rond(max(11, taille * 0.56))).lineLimit(1).fixedSize()
-            }
-        } else {
-            Text(timerInterval: maintenant...debut, countsDown: true)
-                .font(.system(size: taille, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .multilineTextAlignment(.trailing)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(width: taille * (debut.timeIntervalSince(maintenant) < 3600 ? 3.0 : 3.95), alignment: .trailing)
-        }
-    }
-}
-
-/// Sur l'écran verrouillé : le rendez-vous, où, avec qui, et le compte à rebours.
-struct VueRdvVerrou: View {
-    let genre: String
-    let s: RendezVous.ContentState
-    var passe = false
-
-    var body: some View {
-        HStack(spacing: 11) {
-            Art(Rdv.art(genre))
-                .frame(width: 40, height: 40)
-                .padding(5)
-                .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Color.white.opacity(0.12)))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(s.titre).font(rond(16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
-                Text(Rdv.details(s)).font(rond(12.5, .medium)).foregroundStyle(Color.white.opacity(0.78)).lineLimit(1)
-                if let avec = s.avec, !avec.isEmpty {
-                    Text(avec).font(rond(11.5, .semibold)).foregroundStyle(Rdv.lilas).lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 0) {
-                if !passe, s.debut > Date() {
-                    Text("dans").font(rond(10.5, .semibold)).foregroundStyle(Color.white.opacity(0.6))
-                }
-                RdvCompte(debut: s.debut, taille: 24, passe: passe, apres: s.apres).foregroundStyle(Rdv.lilas)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 13)
-    }
-}
-
-/// L'île dynamique, ouverte (appui long) : l'illustration, le titre, le compte, puis où et avec qui.
-struct IleRdvIllustration: View {
-    let genre: String
-    var taille: CGFloat = 40
-    var body: some View { Art(Rdv.art(genre)).frame(width: taille, height: taille) }
-}
-
-struct IleRdvBas: View {
-    let s: RendezVous.ContentState
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "clock.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Rdv.lilas)
-            Text(Rdv.details(s)).font(rond(13, .medium)).foregroundStyle(Color.white.opacity(0.85)).lineLimit(1)
-            Spacer(minLength: 4)
-            if let avec = s.avec, !avec.isEmpty {
-                Text(avec).font(rond(12, .semibold)).foregroundStyle(Rdv.lilas).lineLimit(1)
-            }
-        }
-    }
-}
-
 /// Repas de la semaine (Elisa, 20 déc. : « un widget aussi courses / semaine des menus ») : la bande des sept jours,
 /// les prochains repas prévus et, en grand, toute la semaine et les courses à cocher. Toucher : l'onglet Repas.
 struct VueRepas: View {
@@ -685,7 +567,7 @@ struct VueRepas: View {
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2.5)
-                    .background(Capsule().fill(Color.white.opacity(0.85)))
+                    .socle(Capsule(), .white.opacity(0.85))
                 }
             }
         }
@@ -741,7 +623,7 @@ struct VueRepas: View {
         .padding(.horizontal, Esp.m)
         .padding(.vertical, Esp.s)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
+        .socle(RoundedRectangle(cornerRadius: 14, style: .continuous), .white.opacity(0.85))
     }
 
     private func ligne(_ quand: String, _ plats: [Etat.Plat]) -> some View {
@@ -792,7 +674,7 @@ struct VueRepas: View {
         }
         .padding(.horizontal, Esp.m)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.85)))
+        .socle(RoundedRectangle(cornerRadius: 14, style: .continuous), .white.opacity(0.85))
     }
 
     /// « Auj. », « Demain », « Mer. 23 »
