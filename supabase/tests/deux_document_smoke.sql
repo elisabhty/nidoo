@@ -41,7 +41,11 @@ begin
   if public.page_enfant(j, cle, 'moi') ->> 'etat' <> 'attend' then raise exception 'Papa n''attend pas'; end if;
   perform essai_document.je(ua);
   w := public.mes_deux_maisons(f);
+  if public.page_enfant(j, autre) ->> 'deja' <> 'false' then raise exception 'La page croit qu''un accès a déjà été validé'; end if;
   perform public.deux_agir(e, 'confirmer', jsonb_build_object('appareil', w #>> '{0,appareils,0,id}', 'oui', true));
+  -- un autre appareil sait seulement qu'un accès a été validé (« Retrouver mon accès »), et ne voit toujours rien
+  w := public.page_enfant(j, autre);
+  if w ->> 'etat' <> 'nouveau' or w ->> 'deja' <> 'true' or w #> '{enfants,0}' ? 'rythme' then raise exception 'Un appareil inconnu : %', w; end if;
 
   -- un planning avec un motif ; Papa le lit, l'accepte, et dit pourquoi
   perform public.deux_agir(e, 'proposer', jsonb_build_object('genre', 'rythme', 'contenu', ry || '{"motif":"  L’école est à côté  "}'));

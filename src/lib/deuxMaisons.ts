@@ -66,7 +66,7 @@ export type ApercuDeux = { enfants: EnfantDuLien[]; de: string; moi: string; ma_
 export type ActionDeux = 'proposer' | 'repondre' | 'vacances' | 'couper' | 'changer' | 'fermer' | 'confirmer' | 'vu' | 'montrer'
 /** Ce que voit la page du lien : fermé, pas encore ouvert par cet appareil, en attente, refusé, ou tout. */
 type Court = { enfants: EnfantDuLien[]; autre: string; moi: string }
-export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau' } & Court) | ({ etat: 'attend' } & Court) | ({ etat: 'non' } & Court) | { etat: 'oui'; autre: string; moi: string; enfants: Deux[]; historique?: Historique; document?: Piece | null; copies?: CopieDeux[] } | { etat: 'fini'; copies: CopieDeux[]; document?: Piece | null }
+export type VuePage = { etat: 'ferme' } | ({ etat: 'nouveau'; /** un accès a déjà été validé avec ce lien (peut-être le sien, que l'iPhone a oublié) */ deja?: boolean } & Court) | ({ etat: 'attend' } & Court) | ({ etat: 'non' } & Court) | { etat: 'oui'; autre: string; moi: string; enfants: Deux[]; historique?: Historique; document?: Piece | null; copies?: CopieDeux[] } | { etat: 'fini'; copies: CopieDeux[]; document?: Piece | null }
 
 /** Le planning de garde est privé (Elisa, 24 déc. : « personne d'autre ne le voit… à part si on le rend public ») : ni Papy, ni
  *  ceux qui arriveront dans la maison ne voient qu'il existe, sauf si le parent l'a montré à toute la maison. */
