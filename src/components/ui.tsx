@@ -772,7 +772,8 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
               <button
                 onClick={() => (tap(), retour())}
                 onPointerDown={(e) => e.stopPropagation()}
-                className="presse absolute left-2.5 flex h-11 w-11 items-center justify-center rounded-full text-teinte"
+                // (au-dessus du titre : long, il passait devant la flèche et la rendait muette)
+                className="presse absolute left-2.5 z-[1] flex h-11 w-11 items-center justify-center rounded-full text-teinte"
                 aria-label="Retour"
               >
                 <ChevronLeft size={28} strokeWidth={2.4} />

@@ -6,13 +6,13 @@ const { motAnniversaire, quiAttend } = await loadTs('src/lib/arrivee.ts')
 const net = (s) => s.replace(/\u00a0/g, ' ')
 
 test('Qui attend dans la maison : jamais « 1 personnes », jamais un trou', () => {
-  assert.equal(net(quiAttend(3, '', 'Flocon')), '3 personnes et Flocon t’attendent.')
-  assert.equal(net(quiAttend(1, '', null)), 'Une personne t’attend.')
-  assert.equal(net(quiAttend(1, '', 'Moka')), 'Une personne et Moka t’attendent.')
-  assert.equal(net(quiAttend(1, 'Marie', null)), 'Marie t’attend.')
-  assert.equal(net(quiAttend(1, 'Marie', 'Moka')), 'Marie t’attend, avec Moka.')
-  assert.equal(net(quiAttend(2, 'Marie', null)), 'Marie t’attend, avec une autre personne.')
-  assert.equal(net(quiAttend(5, 'Marie', 'Moka')), 'Marie t’attend, avec 4 autres personnes et Moka.')
+  assert.equal(net(quiAttend(3, '', 'Flocon')), '3 proches et Flocon t’attendent !')
+  assert.equal(net(quiAttend(1, '', null)), 'Un proche t’attend !')
+  assert.equal(net(quiAttend(1, '', 'Moka')), 'Un proche et Moka t’attendent !')
+  assert.equal(net(quiAttend(1, 'Marie', null)), 'Marie t’attend !')
+  assert.equal(net(quiAttend(1, 'Marie', 'Moka')), 'Marie t’attend, avec Moka !')
+  assert.equal(net(quiAttend(2, 'Marie', null)), 'Marie t’attend, avec un autre proche !')
+  assert.equal(net(quiAttend(5, 'Marie', 'Moka')), 'Marie t’attend, avec 4 autres proches et Moka !')
 })
 
 test('Mochi compte les jours jusqu’à l’anniversaire', () => {

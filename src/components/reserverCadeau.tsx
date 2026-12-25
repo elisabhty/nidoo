@@ -98,7 +98,7 @@ export function CommentReserver({ vignette, titre, seul, proche, onClose }: { vi
   }, [])
   const inviter = async () => {
     tap()
-    const f = await codeValable(api, state.family, voitLeCode(state.me), true)
+    const f = await codeValable(api, state.family, voitLeCode(state.me, state.family), true)
     if (!f) return toast('Pas de connexion : réessaie dans un instant.', 'err')
     if (f.invite_code !== state.family.invite_code) void reload().catch(() => undefined)
     if ((await shareInvite(state.family.name, f.invite_code, state.me.display_name)) === 'copie') toast('Invitation copiée')
@@ -109,7 +109,7 @@ export function CommentReserver({ vignette, titre, seul, proche, onClose }: { vi
     { icone: <LockKeyhole size={19} strokeWidth={2.3} />, titre: 'La surprise reste entière 🤫', texte: 'Tu ne vois pas qui a réservé tes cadeaux.' },
   ]
   return (
-    <Sheet title="Comment ça marche ?" onClose={onClose} footer={seul && voitLeCode(state.me) ? <Btn onClick={() => void inviter()}><UserRoundPlus size={18} strokeWidth={2.4} aria-hidden="true" /> Inviter mes proches</Btn> : undefined}>
+    <Sheet title="Comment ça marche ?" onClose={onClose} footer={seul && voitLeCode(state.me, state.family) ? <Btn onClick={() => void inviter()}><UserRoundPlus size={18} strokeWidth={2.4} aria-hidden="true" /> Inviter mes proches</Btn> : undefined}>
       <p className="px-1 pb-2 pt-1 text-note font-bold text-brume">Ce que voient tes proches</p>
       <div className="groupe p-4 shadow-carte" role="img" aria-label={`Sur « ${titre} », tes proches ont un bouton Réserver. Ensuite, ils voient qui s’en occupe.`}>
         <div className="flex items-center gap-3" aria-hidden="true">

@@ -133,7 +133,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   const inviter = async () => {
     tap()
     // un code expiré se remplace tout seul avant le partage ; sinon (pas responsable, pas de réseau) : la page Famille
-    const f = await codeValable(api, family, voitLeCode(me), true)
+    const f = await codeValable(api, family, voitLeCode(me, family), true)
     if (!f) return go('famille')
     if (f.invite_code !== family.invite_code) void reload().catch(() => undefined)
     if ((await shareInvite(family.name, f.invite_code, me.display_name)) === 'copie') toast('Invitation copiée')
@@ -574,7 +574,6 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           s={moment}
           prenom={me.display_name.split(' ')[0]}
           maison={family.name}
-          nombre={state.members.length}
           onCarte={(to) => (tap(), setMoment(null), setSheet({ k: 'dessin', to, carte: 'anniversaire' }))}
           onBisou={(m) => (tap(), setMoment(null), setSheet({ k: 'dessin', to: m.id }))}
           onClose={() => (tap(), setMoment(null))}

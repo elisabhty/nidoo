@@ -73,6 +73,7 @@ export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueu
   // Mochi tient déjà la clé : pas un deuxième panda roux à côté de lui
   const animal = comp && comp.espece !== 'panda' ? comp : null
   const personnes = maison && maison.etat !== 'dedans' ? maison.personnes : 0
+  const proches = maison && maison.etat !== 'dedans' ? maison.proches : undefined
   return <>
     {pli === 'ouverte' && maison ? (
       <div key="ouverte" className={direct ? undefined : 'env-apres'}>
@@ -87,7 +88,7 @@ export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueu
       ? <Titre key="scellee" sous="Une maison t’attend à l’intérieur. Touche l’enveloppe pour l’ouvrir.">{de ? `${de} t’invite${NB}!` : 'Une invitation pour toi'}</Titre>
       : <Titre key="saisie" sous={T.join.description}>{T.join.title}</Titre>}
     <div className="pc-scene">
-      <Enveloppe etat={pli === 'ouverte' ? 'sortie' : 'scellee'} direct={direct} lueur={pli === 'scellee' ? 0.7 : lueur} cherche={cherche} secoue={secoue} personnes={personnes}
+      <Enveloppe etat={pli === 'ouverte' ? 'sortie' : 'scellee'} direct={direct} lueur={pli === 'scellee' ? 0.7 : lueur} cherche={cherche} secoue={secoue} personnes={personnes} proches={proches}
         onSceau={pli === 'scellee' ? ouvrir : undefined}>
         {maison && <IleNid type={maison.maison}><MochiALaCle />{animal && <CompagnonIci espece={animal.espece} nom={animal.nom} />}</IleNid>}
       </Enveloppe>
@@ -106,7 +107,7 @@ export function PageEnvoi({ etat, code, maison, compagnon }: { etat: Extract<Eta
   if (etat === 'posee') dehors.current = true
   return <>
     {etat === 'dedans'
-      ? <Titre key="dedans" sous={code ? 'Ta maison est dans l’enveloppe. Envoie-⁠la à tes proches.' : 'Tu retrouveras ton invitation dans « Compte ».'}>Invite ta famille</Titre>
+      ? <Titre key="dedans" sous={code ? 'Ta maison est dans l’enveloppe. Envoie-⁠la à tes proches.' : 'Tu retrouveras ton invitation dans « Compte ».'}>Invite tes proches</Titre>
       : <Titre key="partie" sous="Dès qu’un proche l’ouvre, tu reçois sa demande. Tu choisis qui entre.">Invitation envoyée</Titre>}
     <div className="pc-scene">
       <Enveloppe etat={etat} rentre={dehors.current}>

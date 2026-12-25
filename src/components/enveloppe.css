@@ -45,6 +45,9 @@
 .env { container-type:inline-size }
 @supports (width:1cqw) { .env-coeurs i { transform:rotate(var(--a)) translateY(-47cqw) rotate(calc(var(--a) * -1)); width:8.6cqw; margin:-4.3cqw } }
 .env:not([data-etat=sortie]) .env-coeurs { visibility:hidden }
+/* ceux qui attendent, dans leur médaillon doré */
+.env-coeurs i[data-proche] { width:46px; margin:-23px; filter:none }
+.env-coeurs b { display:block; width:46px; height:46px; border-radius:50%; box-shadow:0 0 0 3px #ffe2a0,0 0 18px 2px #ffc96a8c,0 8px 14px -4px #1b0a4f80 }
 
 .env-touche { position:absolute; left:10%; right:10%; top:24%; bottom:24%; border-radius:26px }
 .env-trainee { position:absolute; left:50%; top:46%; pointer-events:none }
@@ -63,8 +66,8 @@
   .env[data-cherche] .env-sceau { animation:env-bat .6s ease-in-out infinite alternate }
   .env[data-etat=sortie]:not([data-direct]) .env-maison { animation:env-sort 1.42s .5s linear both }
   .env[data-etat=sortie]:not([data-direct]) .env-lumiere { animation:env-lumiere 1.9s .34s ease-out both }
-  .env[data-etat=sortie] .env-coeurs i img { animation:env-coeur .6s calc(1.75s + var(--i) * .19s) cubic-bezier(.2,1.5,.4,1) both,env-berce 3.1s calc(2.6s + var(--i) * .3s) ease-in-out infinite alternate }
-  .env[data-direct] .env-coeurs i img { animation:env-berce 3.1s calc(var(--i) * .3s) ease-in-out infinite alternate }
+  .env[data-etat=sortie] .env-coeurs i > :is(img,b) { animation:env-coeur .6s calc(1.75s + var(--i) * .19s) cubic-bezier(.2,1.5,.4,1) both,env-berce 3.1s calc(2.6s + var(--i) * .3s) ease-in-out infinite alternate }
+  .env[data-direct] .env-coeurs i > :is(img,b) { animation:env-berce 3.1s calc(var(--i) * .3s) ease-in-out infinite alternate }
   /* l'enveloppe arrive avec la maison déjà dedans, puis la maison pointe son toit (avant, la maison arrivait seule, énorme,
      et l'enveloppe lui passait devant : Elisa, 23 déc.) */
   .env[data-etat=dedans]:not([data-direct],[data-rentre]) .env-maison { animation:env-pointe .8s .34s cubic-bezier(.2,.85,.3,1.14) both }

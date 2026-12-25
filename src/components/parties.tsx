@@ -168,7 +168,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
   const pasAssez = !avecCompagnon && proches.length < meta.min - 1
   const inviter = async () => {
     tap()
-    const f = await codeValable(api, state.family, voitLeCode(state.me), true)
+    const f = await codeValable(api, state.family, voitLeCode(state.me, state.family), true)
     if (!f) return toast('Pas de connexion : réessaie dans un instant.', 'err')
     if (f.invite_code !== state.family.invite_code) void reload().catch(() => undefined)
     if ((await shareInvite(state.family.name, f.invite_code, state.me.display_name)) === 'copie') toast('Invitation copiée')
@@ -181,7 +181,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
       footer={
         pasAssez ? (
           // inviter : pour les responsables, les seuls à voir le code de la maison
-          voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
+          voitLeCode(state.me, state.family) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
           {busy ? 'Un instant…' : seul ? boutonJeu(who, (id) => nom(members, id, me.id)) : manque > 0 ? `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}` : annee && !picks.length ? 'Choisis une photo' : 'Lancer la partie'}

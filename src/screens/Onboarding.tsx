@@ -701,7 +701,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       if (!vivant.current) return
       if (a.etat === 'inconnu') {
         const pistes = lettresImpossibles(c)
-        refuser(pistes ? `Code introuvable. ${pistes} : regarde-le de près.` : T.join.invalid_code, 'code')
+        refuser(pistes ? `Oups\u00a0! ${pistes} : regarde ton code de près.` : T.join.invalid_code, 'code')
       } else if (a.etat === 'expire') refuser(T.join.expired_code, 'expire')
       else {
         setApercu(a)
@@ -845,7 +845,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       if (!onCancel) preparerInstallation(id, 'rejoint', true)
       // une fois acceptée, la porte s'ouvrira sur « Bienvenue chez toi » (même pour une deuxième maison)
       attendreAuNid(id)
-      retenirDemande({ de: invitePar, avatar })
+      retenirDemande({ de: invitePar, avatar, profil: { name, avatar, color, ne, pres, persoPret, propose: propose.current } })
       effacerBrouillon()
       success()
       const cs = await api.circles()
@@ -1053,7 +1053,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           if (!pliPret) return null
           if (preview.etat === 'dedans') return { label: 'Entrer dans la maison', go: avecTap(() => void open(preview.id).then(() => { effacerBrouillon(); onCancel?.() })) }
           if (preview.etat === 'pleine') return {
-            label: invitePar ? `Prévenir ${invitePar}` : 'Prévenir ma famille', icone: <Share aria-hidden="true" />,
+            label: invitePar ? `Prévenir ${invitePar}` : 'Prévenir mes proches', icone: <Share aria-hidden="true" />,
             go: () => void ecrireA(`${salut} J’aimerais vous rejoindre dans « ${familyLabel(preview.nom)} » sur Nidoo, mais la maison est complète. Tu peux me faire une place\u00a0? 💜`),
             second: { label: 'Entrer un autre code', icone: <KeyRound aria-hidden="true" />, go: avecTap(autreCode) },
           }
@@ -1061,14 +1061,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             label: chez ? 'Un instant…' : `Continuer avec ${NOMS[dernier!.chez]}`, attente: !!chez, go: () => void ouvrirAvec(dernier!.chez),
             second: { label: 'Ce n’est pas moi', off: !!chez, go: avecTap(() => setPasMoi(true)) },
           }
-          return { label: 'C’est ma famille', icone: <Heart aria-hidden="true" />, go: avecTap(() => aller(flow[flow.indexOf('code') + 1] ?? 'perso')), second: { label: 'Ce n’est pas la bonne maison', go: avecTap(autreCode) } }
+          return { label: 'Rejoindre cette maison', icone: <Heart aria-hidden="true" />, go: avecTap(() => aller(flow[flow.indexOf('code') + 1] ?? 'perso')), second: { label: 'Ce n’est pas ma maison', go: avecTap(autreCode) } }
         }
         if (pli === 'scellee') return {
-          label: checking && veutOuvrir.current ? 'Un instant…' : souci === 'reseau' ? 'Réessayer' : 'Ouvrir l’invitation', attente: checking && veutOuvrir.current, go: ouvrir,
+          label: checking && veutOuvrir.current ? 'Un instant…' : souci === 'reseau' ? 'Réessayer' : T.join.submit, attente: checking && veutOuvrir.current, go: ouvrir,
           // le lien ouvre le site : sur un iPhone où l'appli est installée, c'est là qu'on veut arriver
           second: SITE_SUR_IPHONE ? { label: 'J’ai déjà l’appli Nidoo', go: () => { tap(); location.href = lienVersAppli({ code, de: invitePar }) } } : null,
         }
-        const redemander = { label: 'Redemander un code', icone: <Share aria-hidden="true" />, off: checking, go: () => void ecrireA(`${salut} Mon invitation Nidoo ne marche plus. Tu peux m’en renvoyer une\u00a0? C’est dans Nidoo, « Notre famille », puis « Inviter un proche » 💜`) }
+        const redemander = { label: 'Demander un nouveau code', icone: <Share aria-hidden="true" />, off: checking, go: () => void ecrireA(`${salut} Mon invitation Nidoo ne marche plus. Tu peux m’en renvoyer une\u00a0? C’est dans Nidoo, « Notre famille », puis « Inviter un proche » 💜`) }
         const coller = PEUT_COLLER ? { label: 'Coller mon invitation', icone: <ClipboardPaste aria-hidden="true" />, off: checking, go: () => { tap(); void navigator.clipboard.readText().then(collerInvitation).catch(() => document.getElementById('code-invitation')?.focus()) } } : null
         // un code périmé ne marchera pas mieux au deuxième essai : le bouton en demande un autre
         if (souci === 'expire') return { ...redemander, second: avecCompte && !relie ? habiteDeja : coller }

@@ -398,7 +398,7 @@ export default function App() {
   // le code d'invitation expiré se remplace tout seul (responsables : les seuls à le voir) : à l'ouverture, au retour
   // dans l'appli, au retour du réseau, et à l'heure où il expire si l'appli est restée ouverte (Elisa, 25 novembre)
   useEffect(() => {
-    if (!state || !voitLeCode(state.me)) return
+    if (!state || !voitLeCode(state.me, state.family)) return
     const f = state.family
     const voir = () => {
       if (document.visibilityState !== 'visible' || !codeExpire(f)) return

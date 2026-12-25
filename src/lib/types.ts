@@ -47,7 +47,14 @@ export type Family = {
   food: number
   /** Le cadeau de bienvenue est utilisé une seule fois par maison. */
   pet_adopted_once?: boolean
+  /** qui voit et partage le code */ qui_invite?: 'responsables' | 'tous'
+  /** qui répond aux demandes */ qui_accepte?: 'responsables' | 'createur'
+  /** nos personnages (sans prénom) sur l'invitation ouverte */ invitation_proches?: boolean
 }
+/** Une personne qui ne peut plus demander à entrer (son compte, pas son pseudo). */
+export type PersonneBloquee = { id: string; display_name: string; avatar: string; color: string; bloque_par: string | null; created_at: string }
+export type DemandePassee = { id: string; display_name: string; avatar: string; color: string; issue: 'acceptee' | 'refusee' | 'bloquee'; repondu_par: string | null; repondu_le: string }
+export type ReglagesAcces = Partial<Pick<Family, 'qui_invite' | 'qui_accepte' | 'invitation_proches'>>
 
 export type Member = {
   id: string
@@ -83,7 +90,7 @@ export type JoinRequest = {
 export type Apercu =
   | { etat: 'inconnu' | 'expire' }
   | { etat: 'dedans'; id: string; nom: string; maison: HouseType }
-  | { etat: 'ouverte' | 'pleine'; nom: string; maison: HouseType; personnes: number; compagnon: { espece: string; nom: string } | null }
+  | { etat: 'ouverte' | 'pleine'; nom: string; maison: HouseType; personnes: number; /** les personnages de ceux qui ont un compte, sans prénom */ proches?: { avatar: string; color: string }[]; compagnon: { espece: string; nom: string } | null }
 export type MyRequest = { id: string; family_id: string; family_name: string; house_type: HouseType; status: 'attente' | 'refusee'; created_at: string }
 
 export type Moment = {
@@ -462,7 +469,7 @@ export type NewEvent = Partial<Acces> & { sticker?: string | null; title: string
 
 /** Les notifications des proches, sur l'iPhone : quand on me confie une tâche, quand on me répond. */
 /** gestes : un câlin, un bisou, une photo envoyée (absent : la base ne les connaît pas encore) */
-export type ReglagesNotifications = { taches: boolean; reponses: boolean; gestes?: boolean }
+export type ReglagesNotifications = { taches: boolean; reponses: boolean; gestes?: boolean; /** quelqu'un demande à entrer */ demandes?: boolean }
 
 export interface Backend {
   mode: 'supabase' | 'local'
@@ -597,6 +604,12 @@ export interface Backend {
   myRequests(): Promise<MyRequest[]>
   cancelRequest(id: string): Promise<void>
   answerRequest(id: string, accept: boolean): Promise<void>
+  /** « Je ne connais pas cette personne » : refusée, et au choix son compte bloqué et le code changé (le nouveau est renvoyé) */
+  refuserEtProteger(id: string, o: { bloquer: boolean; nouveauCode: boolean }): Promise<string | null>
+  personnesBloquees(familyId: string): Promise<PersonneBloquee[]>
+  debloquerPersonne(id: string): Promise<void>
+  historiqueDemandes(familyId: string): Promise<DemandePassee[]>
+  reglerAcces(familyId: string, r: ReglagesAcces): Promise<void>
   renewInvite(familyId: string): Promise<void>
   setRole(memberId: string, role: Member['role']): Promise<void>
   removeMember(memberId: string): Promise<void>

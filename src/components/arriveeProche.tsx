@@ -8,8 +8,8 @@ import type { Member } from '../lib/types'
 import { familyLabel } from '../lib/util'
 import { Avatar } from './ui'
 
-// L'arrivée d'un proche, côté famille (Elisa, 21 déc., sa maquette « Ely nous rejoint ! ») : Mochi tient le personnage
-// du nouveau venu dans un cadre, le nom de la maison en haut, combien on est maintenant, des confettis discrets ; le
+// L'arrivée d'un proche, côté famille (Elisa, 21 déc., sa maquette ; ses mots du 25 déc. : « Et un de plus à la maison ! ») : Mochi tient le personnage
+// du nouveau venu dans un cadre, le nom de la maison en haut, des confettis discrets ; le
 // bouton jaune envoie une petite attention. Pour le responsable qui vient d'accepter, et pour les autres à leur
 // prochaine ouverture de l'appli (lib/scenesAccueil.ts).
 
@@ -64,12 +64,10 @@ const SUIVI: [number, number, number][] = [
   [5.0, -0.0006, 0.0001],
 ]
 
-export function ArriveeProche({ membre, maison, nombre, onBienvenue, onContinuer }: {
+export function ArriveeProche({ membre, maison, onBienvenue, onContinuer }: {
   membre: Pick<Member, 'avatar' | 'color' | 'display_name'> & Partial<Member>
   /** le nom de la maison */
   maison: string
-  /** combien on est dans la maison, le nouveau venu compris */
-  nombre: number
   onBienvenue: () => void
   onContinuer: () => void
 }) {
@@ -119,7 +117,6 @@ export function ArriveeProche({ membre, maison, nombre, onBienvenue, onContinuer
     const t2 = window.setTimeout(() => jouer('etoiles', 0.5), 600)
     return () => (window.clearTimeout(t1), window.clearTimeout(t2))
   }, [])
-  const prenom = membre.display_name.split(' ')[0]
   const taille = Math.round(largeur * ROND.r * 2)
 
   return createPortal(
@@ -148,9 +145,9 @@ export function ArriveeProche({ membre, maison, nombre, onBienvenue, onContinuer
           </div>
         </div>
         <h2 id={id} className="serie-titre arrivee-titre">
-          <em>{prenom}</em> nous rejoint !
+          Et <em>un de plus</em> à la maison{'\u00a0'}!
         </h2>
-        <p className="serie-sous arrivee-sous">Vous êtes maintenant {nombre} dans la maison.</p>
+        <p className="serie-sous arrivee-sous">{membre.display_name} fait désormais partie de votre petit monde.</p>
       </div>
       <button type="button" className="serie-ok arrivee-ok" onClick={onBienvenue}>
         <Heart aria-hidden="true" strokeWidth={2.6} /> Lui souhaiter la bienvenue

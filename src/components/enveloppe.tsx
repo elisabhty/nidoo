@@ -2,6 +2,7 @@
 // intelligent »). C'est la même des deux côtés : celui qui crée y glisse sa maison, la cachette et l'envoie dans le ciel ;
 // celui qui la reçoit brise le sceau, et la maison en sort. Images en calques : scripts/enveloppe.py.
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Avatar } from './ui'
 import './enveloppe.css'
 
 const calque = (nom: string) => `./art/accueil/pli/${nom}.webp`
@@ -11,7 +12,7 @@ export const CALQUES_PLI = ['dos', 'rabat-leve', 'poche', 'rabat', 'sceau'].map(
  *  envolée ; posee : la maison seule, l'enveloppe est en route. */
 export type EtatPli = 'scellee' | 'sortie' | 'dedans' | 'partie' | 'posee'
 
-export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0, personnes = 0, onSceau, sceauDit = 'Ouvrir l’invitation', children }: {
+export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0, personnes = 0, proches = [], onSceau, sceauDit = 'Ouvrir mon invitation', children }: {
   etat: EtatPli
   /** déjà dans cet état en arrivant (on revient sur la page) : pas de mouvement */ direct?: boolean
   /** la maison était dehors : elle rentre dans l'enveloppe (sinon l'enveloppe arrive avec elle dedans) */ rentre?: boolean
@@ -19,6 +20,7 @@ export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0
   /** on vérifie : elle frémit */ cherche?: boolean
   /** change à chaque code refusé : elle fait non */ secoue?: number
   /** un cœur doré par personne qui attend dans la maison */ personnes?: number
+  /** les personnages de ceux que la maison montre (Elisa, 25 déc.) : ils prennent la place des premiers cœurs */ proches?: { avatar: string; color: string }[]
   onSceau?: () => void; sceauDit?: string
   /** la maison (IleNid) */ children?: ReactNode
 }) {
@@ -42,8 +44,10 @@ export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0
           {children}
           {n > 0 && <span className="env-coeurs" aria-hidden="true">
             {Array.from({ length: n }, (_, i) => {
-              const a = n === 1 ? 0 : (i / (n - 1) - 0.5) * Math.min(150, 44 * (n - 1))
-              return <i key={i} style={{ '--a': `${a}deg`, '--i': i } as React.CSSProperties}><img src={`./art/accueil/coeur-or-${(i % 2) + 1}.webp`} alt="" draggable={false} /></i>
+              const a = n === 1 ? 0 : (i / (n - 1) - 0.5) * Math.min(150, (proches.length ? 50 : 44) * (n - 1))
+              return proches[i]
+                ? <i key={i} data-proche="" style={{ '--a': `${a}deg`, '--i': i } as React.CSSProperties}><b><Avatar m={proches[i]} size={46} /></b></i>
+                : <i key={i} style={{ '--a': `${a}deg`, '--i': i } as React.CSSProperties}><img src={`./art/accueil/coeur-or-${(i % 2) + 1}.webp`} alt="" draggable={false} /></i>
             })}
           </span>}
         </div>

@@ -37,7 +37,7 @@ function dire(etat: EtatCompte, but: But, dernier: Dernier | null): { titre: Rea
     case 'sans':
       if (etat.autre) return { titre: 'Ta maison n’est pas ici', sous: `La dernière fois, c’était avec ${NOMS[etat.autre]}, pas avec ${NOMS[etat.chez]}.` }
       if (etat.perdue) return { titre: 'Tu n’es plus dans cette maison', sous: `Un responsable de ${nom(etat.perdue)} a pu te retirer, ou la maison a été supprimée.` }
-      return { titre: 'Pas encore de maison', sous: `Ton compte ${NOMS[etat.chez]} est prêt. Crée ta maison, ou rejoins celle de ta famille.` }
+      return { titre: 'Pas encore de maison', sous: `Ton compte ${NOMS[etat.chez]} est prêt. Crée ta maison, ou rejoins celle d’un proche.` }
     case 'pas-ici': return {
       titre: 'Ce compte n’habite pas ici',
       sous: etat.autre ? `La dernière fois, c’était avec ${NOMS[etat.autre]}.` : 'Essaie un autre compte, ou demande à entrer.',

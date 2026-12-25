@@ -8,10 +8,10 @@ import { EcranPanda } from './victoire'
 
 const premier = (nom: string) => nom.split(' ')[0]
 
-export function SceneAccueilPanda({ s, prenom, maison, nombre, onCarte, onBisou, onClose }: {
+export function SceneAccueilPanda({ s, prenom, maison, onCarte, onBisou, onClose }: {
   s: SceneAccueil; prenom: string
   /** le nom de la maison et combien on y est (l'arrivée d'un proche) */
-  maison: string; nombre: number
+  maison: string
   onCarte: (to: string | null) => void
   /** l'arrivée d'un proche : « Lui souhaiter la bienvenue », une petite attention pour lui */
   onBisou: (m: Member) => void
@@ -66,6 +66,6 @@ export function SceneAccueilPanda({ s, prenom, maison, nombre, onCarte, onBisou,
         mots={['Un gros câlin !', 'Fais comme chez toi !', 'Je suis Panda, enchanté !']}
       />
     )
-  // un proche vient d'arriver : « Ely nous rejoint ! », Mochi tient son personnage (Elisa, 21 déc.)
-  return <ArriveeProche membre={s.m} maison={maison} nombre={nombre} onBienvenue={() => onBisou(s.m)} onContinuer={onClose} />
+  // un proche vient d'arriver : « Et un de plus à la maison ! », Mochi tient son personnage (Elisa, 21 déc.)
+  return <ArriveeProche membre={s.m} maison={maison} onBienvenue={() => onBisou(s.m)} onContinuer={onClose} />
 }

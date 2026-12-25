@@ -59,14 +59,14 @@ export const lienVersAppli = (i: InvitationRecue) => `nidoo://ouvrir/rejoindre/$
 
 // ——— La demande envoyée : qui m'a invité et mon personnage, pour l'écran d'attente (ils ne quittent pas l'appareil)
 const DEMANDE = 'nidoo.demande'
-export type MaDemande = { de: string; avatar: string }
+export type MaDemande = { de: string; avatar: string; /** mes réponses (prénom, personnage…) : refusé, on ne les refait pas */ profil?: Record<string, unknown> }
 export function retenirDemande(d: MaDemande) {
   try { localStorage.setItem(DEMANDE, JSON.stringify(d)) } catch { /* sans gravité */ }
 }
 export function maDemande(): MaDemande {
   try {
     const d = JSON.parse(localStorage.getItem(DEMANDE) ?? 'null') as Partial<MaDemande> | null
-    return { de: typeof d?.de === 'string' ? d.de : '', avatar: typeof d?.avatar === 'string' ? d.avatar : '' }
+    return { de: typeof d?.de === 'string' ? d.de : '', avatar: typeof d?.avatar === 'string' ? d.avatar : '', profil: d?.profil && typeof d.profil === 'object' ? d.profil : undefined }
   } catch {
     return { de: '', avatar: '' }
   }

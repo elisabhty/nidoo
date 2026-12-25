@@ -10,7 +10,7 @@ import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { compteGarde, garderCompte, oublierCompte } from './trousseau'
 import { gestesRendus, suivreJetonDirect } from './gesteDirect'
-import type { AdventDoor, AppFlag, Answer, Apercu, Backend, Billet, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Reaction, StarEntry, Thought, Ecrit } from './types'
+import type { AdventDoor, AppFlag, Answer, Apercu, Backend, Billet, DemandePassee, PersonneBloquee, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
@@ -826,6 +826,21 @@ export function createSupabaseBackend(): Backend {
     },
     async answerRequest(id, accept) {
       check(await sb.rpc('answer_request', { p_request: id, p_accept: accept }))
+    },
+    async refuserEtProteger(id, o) {
+      return (check(await sb.rpc('refuser_et_proteger', { p_request: id, p_bloquer: o.bloquer, p_nouveau_code: o.nouveauCode })) as string | null) ?? null
+    },
+    async personnesBloquees(fid) {
+      return (check(await sb.from('personnes_bloquees').select('id, display_name, avatar, color, bloque_par, created_at').eq('family_id', fid).order('created_at', { ascending: false })) ?? []) as PersonneBloquee[]
+    },
+    async debloquerPersonne(id) {
+      check(await sb.rpc('debloquer_personne', { p_id: id }))
+    },
+    async historiqueDemandes(fid) {
+      return (check(await sb.from('demandes_historique').select('id, display_name, avatar, color, issue, repondu_par, repondu_le').eq('family_id', fid).order('repondu_le', { ascending: false }).limit(100)) ?? []) as DemandePassee[]
+    },
+    async reglerAcces(fid, r) {
+      check(await sb.rpc('regler_acces', { p_family: fid, p_invite: r.qui_invite ?? null, p_accepte: r.qui_accepte ?? null, p_proches: r.invitation_proches ?? null }))
     },
     async claimWeekly(fid) {
       return check(await sb.rpc('claim_weekly', { p_family: fid })) as string
@@ -1745,13 +1760,13 @@ export function createSupabaseBackend(): Backend {
       void suivreJetonDirect((direct) => void sb.rpc('enregistrer_direct', { p_jeton: jeton, p_direct: direct }).then(() => undefined, () => undefined))
     },
     async reglagesNotifications() {
-      type R = { data: { taches: boolean; reponses: boolean; gestes?: boolean } | null; error: { code?: string; message: string } | null }
-      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes').maybeSingle()) as R
+      type R = { data: { taches: boolean; reponses: boolean; gestes?: boolean; demandes?: boolean } | null; error: { code?: string; message: string } | null }
+      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes').maybeSingle()) as R
       // (une base sans 20261225050000_widgets_photos_gestes.sql : pas de réglage pour les gestes)
       const sansGestes = !!r.error && colonneAbsente(r.error)
       if (sansGestes) r = (await sb.from('reglages_notifications').select('taches, reponses').maybeSingle()) as R
       if (r.error) return null
-      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true }) }
+      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true, demandes: r.data?.demandes ?? true }) }
     },
     async reglerNotifications(reglages) {
       check(await sb.from('reglages_notifications').upsert({ ...reglages }, { onConflict: 'user_id' }))

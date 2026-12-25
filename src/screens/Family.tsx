@@ -6,7 +6,8 @@ import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { MoodSheet } from '../components/sheets'
-import { JoinRequests, nomsDemandes, titreDemandes } from '../components/requests'
+import { DemandesSheet, nomsDemandes } from '../components/requests'
+import { SecuriteMaisonSheet } from '../components/securiteMaison'
 import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, BoutonRetour, type Retour, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
@@ -14,7 +15,7 @@ import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../li
 import { select, success, tap, warn } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
-import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
+import { accepteDemandes, codeExpire, codeValable, voitLeCode } from '../lib/invitation'
 import { useHome } from '../lib/store'
 import { WIDGETS } from '../lib/widgets'
 import { NOMS } from '../lib/connexionRegles'
@@ -57,7 +58,7 @@ import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from
 import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
+type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
@@ -104,7 +105,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       if (c.fournisseur && lireDernier()?.chez !== c.fournisseur) garderDernier({ chez: c.fournisseur, prenom: me.display_name, avatar: me.avatar, maison: family.name, type: family.house_type, responsable: me.role === 'responsable' })
     }).catch(() => undefined)
   }, [api]) // eslint-disable-line react-hooks/exhaustive-deps
-  const admin = voitLeCode(me)
+  const admin = me.role === 'responsable', reponds = accepteDemandes(me, family, members)
 
   const [section, setSectionEtat] = useState<'proches' | 'maison' | 'reglages'>('proches')
   // changer d'onglet (la relecture du 6 déc.) : la page arrive du côté de l'onglet touché, en glissant
@@ -127,12 +128,12 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       if (!cle) return
       setSens(null)
       setSectionEtat('reglages')
-      if (admin) setSheet('demandes')
+      if (reponds) setSheet('demandes')
     }
     ouvrirDemandes()
     window.addEventListener('nidoo-ouvrir-demandes', ouvrirDemandes)
     return () => window.removeEventListener('nidoo-ouvrir-demandes', ouvrirDemandes)
-  }, [admin])
+  }, [reponds])
   // un proche qui vient d'arriver (un enfant ajouté, une demande acceptée) : sa ligne s'allume un instant
   // (une autre maison qu'on ouvre : ses membres ne « viennent » pas d'arriver)
   const connus = useRef({ maison: family.id, ids: new Set(members.map((m) => m.id)) })
@@ -160,16 +161,6 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
   const relierPossible = (m: Member) => deux.possible && !estGrand(m) && !deux.caches.includes(m.id)
   const [recherche, setRecherche] = useState('')
   const proche = members.find((m) => m.id === procheId)
-  // le titre suit les demandes (« On accueille Ely ? », « Qui rejoint la maison ? ») ; la dernière acceptée ou refusée,
-  // il reste le même pendant que la fenêtre dit « Toutes les demandes ont été examinées »
-  // ouverte sur plusieurs demandes, la fenêtre garde ses lignes et « Qui rejoint la maison ? » jusqu'à sa fermeture
-  // (repasser à « On accueille Inès ? » et à la grande carte quand il n'en reste qu'une faisait sauter la fenêtre)
-  const [fenetreDemandes, setFenetreDemandes] = useState<{ liste: boolean; titre: string } | null>(null)
-  if (sheet === 'demandes') {
-    const liste = (fenetreDemandes?.liste ?? false) || state.requests.length > 1
-    const titre = liste ? 'Qui rejoint la maison ?' : state.requests.length ? titreDemandes(state.requests) : (fenetreDemandes?.titre ?? 'Qui rejoint la maison ?')
-    if (fenetreDemandes?.liste !== liste || fenetreDemandes?.titre !== titre) setFenetreDemandes({ liste, titre })
-  } else if (fenetreDemandes) setFenetreDemandes(null)
   const q = texteRecherche(recherche)
   const visibles = [me, ...members.filter((m) => m.id !== me.id)].filter((m) => texteRecherche(m.display_name).includes(q))
 
@@ -222,7 +213,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         tete={<div className="mx-4 mt-1.5"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>}
       >
         {/* (dans Réglages, la ligne « Demandes en attente » le dit déjà : pas deux fois de suite) */}
-        {admin && section !== 'reglages' && state.requests.length > 0 && (
+        {reponds && section !== 'reglages' && state.requests.length > 0 && (
           <div className="mx-4 mb-3">
             <button type="button" onClick={() => (select(), setSheet('demandes'))} aria-haspopup="dialog" className="presse flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-[#fbefdb] px-3 py-2 text-left text-[#60451f]">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/80" aria-hidden="true"><UserRoundPlus size={19} /></span>
@@ -395,7 +386,8 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
             Pour les responsables, en premier : les demandes pour rejoindre la maison (où mène la notification) */}
         {admin && (
           <GroupeReglages titre="Ma maison">
-            <Row icon={<UserRoundPlus size={17} strokeWidth={2.4} />} tint="#E0892B" label="Demandes en attente" value={state.requests.length ? String(state.requests.length) : 'Aucune'} onClick={() => setSheet('demandes')} last />
+            {reponds && <Row icon={<UserRoundPlus size={17} strokeWidth={2.4} />} tint="#E0892B" label="Demandes en attente" value={state.requests.length ? String(state.requests.length) : 'Aucune'} onClick={() => setSheet('demandes')} />}
+            <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité et sécurité" hint="Le code, les demandes, les personnes bloquées" onClick={() => setSheet('securite')} last />
           </GroupeReglages>
         )}
         <GroupeReglages titre="Mon profil">
@@ -403,7 +395,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
           <MonAnniversaireRow onClick={() => setSheet('anniversaire')} />
           <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? numeroAvecDrapeau(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last />
         </GroupeReglages>
-        <GroupeReglages titre="Sécurité et confidentialité">
+        <GroupeReglages titre="Urgences et données">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
           {copiesDeux.copies.length > 0 && <Row icon={<History size={17} strokeWidth={2.4} />} tint="#4F9A73" label={copiesDeux.copies.length > 1 ? 'Historiques de garde' : 'Historique de garde'} hint="D’un planning partagé supprimé" onClick={() => setHistoriques(true)} />}
           <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité" onClick={() => setSheet('confidentialite')} last />
@@ -458,7 +450,8 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         setSheet(null)
         setDessin({ to: id })
       }} />}
-      {sheet === 'demandes' && admin && <Sheet title={fenetreDemandes?.titre ?? titreDemandes(state.requests)} onClose={() => setSheet(null)}><JoinRequests places={places} liste={fenetreDemandes?.liste ?? state.requests.length > 1} onFini={() => setSheet(null)} onBienvenue={(id) => (setSheet(null), setDessin({ to: id }))} /></Sheet>}
+      {sheet === 'demandes' && reponds && <DemandesSheet places={places} onClose={() => setSheet(null)} onBienvenue={(id) => (setSheet(null), setDessin({ to: id }))} />}
+      {sheet === 'securite' && admin && <SecuriteMaisonSheet onClose={() => setSheet(null)} onCode={() => setSheet('invitation')} />}
       {proche && (
         <Sheet title={proche.display_name} onClose={() => setProcheId(null)}>
           {/* la fiche d'un proche (Elisa, 21 déc. : « de manière plus ui ux ») : son personnage en grand, puis son humeur du
@@ -704,7 +697,7 @@ function InfosMembre({ membre, fiche = false, soir }: { membre: Member; fiche?: 
 function InvitationFamille({ places, onClose, onContacter }: { places: number; onClose: () => void; onContacter: (id: string) => void }) {
   const { state, api, reload, run } = useHome()
   const { family, me, members } = state
-  const admin = voitLeCode(me)
+  const admin = voitLeCode(me, family), responsable = me.role === 'responsable'
   // rien ne s'affiche en haut de l'écran (la relecture du 6 déc.) : l'invitation copiée se dit sur son bouton, un souci
   // juste dessous, en une phrase
   const [lienCopie, setLienCopie] = useState(0)
@@ -715,7 +708,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
   }, [lienCopie])
   const [souci, setSouci] = useState<{ texte: string; n: number } | null>(null)
   const dire = (texte: string) => (warn(), setSouci((x) => ({ texte, n: (x?.n ?? 0) + 1 })))
-  const responsables = members.filter((m) => m.id !== me.id && voitLeCode(m))
+  const responsables = members.filter((m) => m.id !== me.id && m.role === 'responsable')
   const { copie: codeCopie, vague, copier } = useCopie()
   // le code renouvelé (Elisa, 2 déc.) : ses lettres font la vague, et la ligne dessous le dit quelques secondes
   const [renouvele, setRenouvele] = useState(0)
@@ -858,7 +851,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                 <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" disabled={action === 'code'} onClick={() => void utiliserCode('code')}>
                   <RefreshCw size={16} aria-hidden="true" className={action === 'code' ? 'animate-spin' : ''} /> {action === 'code' ? 'Un instant…' : 'Nouveau code'}
                 </button>
-              ) : (
+              ) : responsable && (
                 <button
                   type="button"
                   className={`presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce transition-opacity duration-200 ${demande ? 'pointer-events-none opacity-0' : 'delay-150'}`}
@@ -889,7 +882,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
           {/* (l'icône dans la phrase : sur deux lignes, elle reste devant le premier mot) */}
           <p className="mt-3 px-2 text-center text-note text-brume">
             <ShieldCheck size={16} strokeWidth={2.3} className="mr-1.5 inline-block -translate-y-px align-middle" aria-hidden="true" />
-            Le responsable de la maison doit approuver chaque demande.
+            Personne n’entre sans l’accord d’un responsable.
           </p>
         </>
       ) : (

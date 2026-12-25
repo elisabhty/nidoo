@@ -9,6 +9,7 @@ export function ConfidentialiteSheet({ onClose }: { onClose: () => void }) {
   const { state } = useHome()
   const points: { icone: ReactNode; teinte: string; titre: string; detail: string }[] = [
     { icone: <Users size={18} strokeWidth={2.4} />, teinte: 'bg-[#E3F1FD] text-[#2F7FD0]', titre: 'Ta maison, rien que vous', detail: 'Seuls ses membres voient ce que vous y mettez. Un responsable accepte chaque arrivée.' },
+    { icone: <ShieldCheck size={18} strokeWidth={2.4} />, teinte: 'bg-teinte-doux text-teinte-fonce', titre: 'Les demandes d’entrée', detail: 'Seuls ceux qui y répondent voient l’historique, gardé un an. Un compte bloqué le reste, même sous un autre nom.' },
     { icone: <MapPin size={18} strokeWidth={2.4} />, teinte: 'bg-vert-doux text-vert-fonce', titre: 'Personne ne te suit', detail: 'Nidoo ne montre à personne où tu es. Ta position se lit seulement quand tu la demandes : dans « Urgences », ou pour enregistrer un lieu.' },
     { icone: <HeartPulse size={18} strokeWidth={2.4} />, teinte: 'bg-[#FDE8E8] text-[#C9252C]', titre: 'Contacts d’urgence', detail: 'Ils restent sur ce téléphone.' },
     { icone: <House size={18} strokeWidth={2.4} />, teinte: 'bg-teinte-doux text-teinte-fonce', titre: 'Nos lieux', detail: state.endroitsPartages ? 'Maison, École… : toute la famille les voit et peut les modifier.' : 'Maison, École… : pour l’instant, ils restent sur ce téléphone.' },

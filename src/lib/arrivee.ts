@@ -1,15 +1,15 @@
 // Les phrases de l'arrivée qui dépendent de ce qu'on sait : le jour, et qui attend dans la maison.
 const NB = '\u00a0'
 
-/** « Marie t'attend, avec 2 autres personnes et Flocon. » */
+/** « 3 proches et Flocon t'attendent ! », « Marie t'attend, avec 2 autres proches et Flocon ! » */
 export function quiAttend(personnes: number, de: string, compagnon: string | null): string {
   const n = Math.max(1, personnes)
   if (de) {
-    const avec = [n > 1 ? (n === 2 ? 'une autre personne' : `${n - 1}${NB}autres personnes`) : '', compagnon ?? ''].filter(Boolean).join(' et ')
-    return `${de} t’attend${avec ? `, avec ${avec}` : ''}.`
+    const avec = [n > 1 ? (n === 2 ? 'un autre proche' : `${n - 1}${NB}autres proches`) : '', compagnon ?? ''].filter(Boolean).join(' et ')
+    return `${de} t’attend${avec ? `, avec ${avec}` : ''}${NB}!`
   }
-  const qui = [n === 1 ? 'Une personne' : `${n}${NB}personnes`, compagnon ?? ''].filter(Boolean)
-  return `${qui.join(' et ')} ${n > 1 || compagnon ? 't’attendent' : 't’attend'}.`
+  const qui = [n === 1 ? 'Un proche' : `${n}${NB}proches`, compagnon ?? ''].filter(Boolean)
+  return `${qui.join(' et ')} ${n > 1 || compagnon ? 't’attendent' : 't’attend'}${NB}!`
 }
 
 /** Ce que Mochi répond à une date : il compte les jours, et ne se laisse pas surprendre. */

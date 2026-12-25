@@ -1,10 +1,11 @@
-import { Share, X } from 'lucide-react'
+import { KeyRound, Share } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Habitant, IleNid, MochiALaCle } from '../components/ileNid'
 import '../components/enveloppe.css'
 import '../components/scene.css'
 import { Parcours, Titre } from '../components/parcours'
 import { tap } from '../lib/haptic'
+import { garderBrouillon } from '../lib/brouillonArrivee'
 import { maDemande } from '../lib/invitationRecue'
 import { partagerTexte } from '../lib/share'
 import { useStore } from '../lib/store'
@@ -19,7 +20,7 @@ const MOTS = ['J’ai déjà la clé !', 'La porte s’ouvrira toute seule', 'Un
 export default function Waiting() {
   const { requests, api, reload, toast } = useStore()
   const [busy, setBusy] = useState(false)
-  const [{ de, avatar }] = useState(maDemande)
+  const [{ de, avatar, profil }] = useState(maDemande)
   const [mot, setMot] = useState(0)
   // « à l'instant » vieillit
   const [, battre] = useState(0)
@@ -33,10 +34,12 @@ export default function Waiting() {
   const refused = r.status === 'refusee'
   const maison = familyLabel(r.family_name)
 
-  const drop = async () => {
+  /** `vers` : refusé, on repart d'un autre code, ou de sa propre maison, avec ses réponses déjà là (Elisa, 25 déc.) */
+  const drop = async (vers?: 'code' | 'creer') => {
     tap()
     setBusy(true)
     try {
+      if (vers) garderBrouillon({ ...profil, step: vers === 'code' ? 'code' : 'nid', path: vers === 'code' ? 'rejoindre' : 'creer' })
       await api.cancelRequest(r.id)
       await reload()
     } catch (e) {
@@ -53,12 +56,12 @@ export default function Waiting() {
   return (
     <Parcours etape={refused ? 'refus' : 'attente'} pas={9} part={null} nuit={refused ? 0.6 : 1}
       pied={refused
-        ? { label: busy ? 'Un instant…' : 'Revenir à l’accueil', ok: !busy, go: () => void drop() }
-        : { label: de ? `Prévenir ${de}` : 'Prévenir ma famille', icone: <Share aria-hidden="true" />, ok: !busy, go: () => void prevenir(), second: { label: busy ? 'Un instant…' : 'Annuler ma demande', off: busy, go: () => void drop() } }}>
+        ? { label: busy ? 'Un instant…' : 'Saisir un autre code', icone: <KeyRound aria-hidden="true" />, ok: !busy, go: () => void drop('code'), second: { label: 'Créer ma maison', off: busy, go: () => void drop('creer') } }
+        : { label: de ? `Prévenir ${de}` : 'Prévenir mes proches', icone: <Share aria-hidden="true" />, ok: !busy, go: () => void prevenir(), second: { label: busy ? 'Un instant…' : 'Annuler ma demande', off: busy, go: () => void drop() } }}>
       <Titre sous={refused
-        ? `« ${maison} » n’a pas accepté ta demande. Si c’est une erreur, parles-en à la personne qui t’a envoyé le code.`
+        ? 'Tu peux vérifier avec tes proches que tu as bien rejoint la bonne maison.'
         : `Un responsable de « ${maison} » doit encore la valider.`}>
-        {refused ? 'Demande refusée' : 'Ta demande a bien été envoyée 💜'}
+        {refused ? 'La demande n’a pas été acceptée' : 'Ta demande a bien été envoyée 💜'}
       </Titre>
       <div className="pc-scene"><IleNid type={r.house_type} nuit={{ allumees: refused ? 0 : 'toutes' }}>
         {!refused && <>
@@ -67,7 +70,7 @@ export default function Waiting() {
           <p key={mot % MOTS.length} className="porte-mot" aria-hidden="true">{MOTS[mot % MOTS.length]}</p>
         </>}
       </IleNid></div>
-      <p className="porte-etat" role="status">{refused ? <><X size={16} strokeWidth={3} aria-hidden="true" /> Demande refusée</> : <><i aria-hidden="true" /> En attente · envoyée {ago(r.created_at)}</>}</p>
+      {!refused && <p className="porte-etat" role="status"><i aria-hidden="true" /> En attente · envoyée {ago(r.created_at)}</p>}
     </Parcours>
   )
 }

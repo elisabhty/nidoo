@@ -24,7 +24,7 @@ import type { AnneeState } from './parties'
 import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Repete, Member, Moment, MyRequest, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Billet, DemandePassee, PersonneBloquee, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Repete, Member, Moment, MyRequest, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
@@ -32,7 +32,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
 type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
-  & { endroits?: Endroit[]; numerosDemo?: boolean }
+  & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
@@ -550,6 +550,10 @@ export function createLocalBackend(): Backend {
       save()
     }, 3500)
   }
+  const moiDe = (f: Raw) => f.members.find((m) => m.user_id === db.userId)?.display_name ?? null
+  const noterDemande = (f: Raw, r: JoinRequest, issue: DemandePassee['issue']) => {
+    f.demandesPassees = [{ id: uid(), display_name: r.display_name, avatar: r.avatar, color: r.color, issue, repondu_par: moiDe(f), repondu_le: new Date().toISOString() }, ...(f.demandesPassees ?? [])]
+  }
   const fam = (id: string) => {
     const f = db.families[id]
     if (!f) throw new Error('PAS_MEMBRE')
@@ -878,7 +882,7 @@ export function createLocalBackend(): Backend {
     }, 3500)
   }
   // Une demande restée en attente (application fermée) est acceptée à la réouverture.
-  for (const r of db.pending ?? []) acceptLater(r)
+  for (const r of db.pending ?? []) if (r.status === 'attente') acceptLater(r)
 
   // Défi de la semaine : ce que la famille a fait depuis lundi. En démo, les proches fictifs ont déjà fait une partie du chemin.
   const weeklyCounts = (f: Raw): WeeklyCounts => {
@@ -1567,7 +1571,7 @@ export function createLocalBackend(): Backend {
       const c = code.trim().toUpperCase()
       if (c === 'VKPASS') return { etat: 'expire' }
       if (c !== 'DEMO42' && c !== 'VKPRES') return { etat: 'inconnu' }
-      return { etat: c === 'VKPRES' ? 'pleine' : 'ouverte', nom: 'des Tilleuls', maison: 'chalet', personnes: c === 'VKPRES' ? 5 : 3, compagnon: { espece: 'lapin', nom: 'Flocon' } }
+      return { etat: c === 'VKPRES' ? 'pleine' : 'ouverte', nom: 'des Tilleuls', maison: 'chalet', personnes: c === 'VKPRES' ? 5 : 3, proches: ['Papa', 'Mamie Jo'].map((n, i) => ({ avatar: DEMO_LOOKS[n] ?? 'panda', color: ['ciel', 'rose'][i] })), compagnon: { espece: 'lapin', nom: 'Flocon' } }
     },
     // Démo : la demande part, puis Papa (responsable fictif) l'accepte quelques secondes plus tard.
     async joinFamily(i) {
@@ -1602,11 +1606,42 @@ export function createLocalBackend(): Backend {
             mood: null, mood_note: null, mood_at: null, joined_at: new Date().toISOString(), role: 'membre',
           })
         }
+        noterDemande(f, r, accept ? 'acceptee' : 'refusee')
         f.requests = f.requests.filter((x) => x.id !== id)
         save()
         return
       }
       throw new Error('DEMANDE_INCONNUE')
+    },
+    async refuserEtProteger(id, o) {
+      for (const f of Object.values(db.families)) {
+        const r = f.requests.find((x) => x.id === id)
+        if (!r) continue
+        if (o.bloquer) f.bloquees = [{ id: uid(), display_name: r.display_name, avatar: r.avatar, color: r.color, bloque_par: moiDe(f), created_at: new Date().toISOString() }, ...(f.bloquees ?? [])]
+        noterDemande(f, r, o.bloquer ? 'bloquee' : 'refusee')
+        f.requests = f.requests.filter((x) => x.id !== id)
+        if (o.nouveauCode) {
+          f.family.invite_code = newCode()
+          f.family.invite_expires_at = inWeek()
+        }
+        save()
+        return o.nouveauCode ? f.family.invite_code : null
+      }
+      throw new Error('DEMANDE_INCONNUE')
+    },
+    async personnesBloquees(fid) {
+      return [...(fam(fid).bloquees ?? [])]
+    },
+    async debloquerPersonne(id) {
+      for (const f of Object.values(db.families)) f.bloquees = (f.bloquees ?? []).filter((x) => x.id !== id)
+      save()
+    },
+    async historiqueDemandes(fid) {
+      return [...(fam(fid).demandesPassees ?? [])]
+    },
+    async reglerAcces(fid, r) {
+      Object.assign(fam(fid).family, r)
+      save()
     },
     async renewInvite(fid) {
       const f = fam(fid)
@@ -2320,9 +2355,9 @@ export function createLocalBackend(): Backend {
     async reglagesNotifications() {
       try {
         const r = JSON.parse(localStorage.getItem('nidoo.demo.notifications') ?? 'null') as ReglagesNotifications | null
-        return { taches: true, reponses: true, gestes: true, ...r }
+        return { taches: true, reponses: true, gestes: true, demandes: true, ...r }
       } catch {
-        return { taches: true, reponses: true, gestes: true }
+        return { taches: true, reponses: true, gestes: true, demandes: true }
       }
     },
     async reglerNotifications(r) {

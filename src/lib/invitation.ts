@@ -1,6 +1,6 @@
 // Le code d'invitation de la maison.
-// - Seuls les responsables le voient et le partagent ; les autres membres voient des points à sa place
-//   (Elisa, 25 novembre : « mets des points noirs… en gros personne peut voir à part le créateur »).
+// - Seuls les responsables le voient et le partagent (Elisa, 25 novembre : « en gros personne peut voir à part le
+//   créateur »), sauf si la maison laisse tout le monde inviter (25 déc. : « Qui peut inviter un proche ? »).
 // - Il vaut 7 jours. Quand il expire, un nouveau le remplace tout seul dès qu'un responsable ouvre l'appli, et
 //   s'affiche directement : ni code barré, ni message d'attente (« renouvelle le code automatiquement, il faut pas
 //   qu'il soit barré avec le message »).
@@ -9,8 +9,13 @@ import type { Backend, Family, Member } from './types'
 
 type Code = Pick<Family, 'id' | 'invite_code' | 'invite_expires_at'>
 
-/** Qui voit et partage le code : les responsables de la maison (celui ou celle qui l'a créée, et ceux qu'il a nommés). */
-export const voitLeCode = (moi: Pick<Member, 'role'>) => moi.role === 'responsable'
+/** Qui voit et partage le code : les responsables de la maison, ou tous ceux qui ont un compte si elle l'a choisi. */
+export const voitLeCode = (moi: Pick<Member, 'role'>, maison?: Pick<Family, 'qui_invite'>) => moi.role === 'responsable' || maison?.qui_invite === 'tous'
+
+/** Qui répond aux demandes : les responsables, ou seulement la personne qui a créé la maison (tant qu'elle en est
+ *  responsable). La base le vérifie aussi (private.accepte_demandes). */
+export const accepteDemandes = (moi: Pick<Member, 'role' | 'user_id'>, maison: Pick<Family, 'qui_accepte' | 'created_by'>, membres: Pick<Member, 'role' | 'user_id'>[]) =>
+  moi.role === 'responsable' && (maison.qui_accepte !== 'createur' || moi.user_id === maison.created_by || !membres.some((m) => m.user_id === maison.created_by && m.role === 'responsable'))
 
 export const codeExpire = (f: Pick<Family, 'invite_code' | 'invite_expires_at'>, maintenant = Date.now()) =>
   !f.invite_code || !(new Date(f.invite_expires_at).getTime() > maintenant)

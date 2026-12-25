@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { codeExpire, codeValable, resteAvantExpiration, voitLeCode } = await loadTs('src/lib/invitation.ts')
+const { accepteDemandes, codeExpire, codeValable, resteAvantExpiration, voitLeCode } = await loadTs('src/lib/invitation.ts')
 
 const dans = (ms) => new Date(Date.now() + ms).toISOString()
 const maison = (id, code, ms) => ({ id, invite_code: code, invite_expires_at: dans(ms) })
@@ -80,4 +80,15 @@ test('sans réseau : rien, et on ne redemande pas en boucle, sauf si on touche l
   assert.equal(await codeValable(b, f, true), null) // échec tout récent : on patiente
   assert.equal(b.crees, 0)
   assert.equal((await codeValable(b, f, true, true)).invite_code, 'NEUF1')
+})
+
+test('« Qui peut inviter ? » et « Qui peut accepter ? »', () => {
+  assert.equal(voitLeCode({ role: 'membre' }, { qui_invite: 'responsables' }), false)
+  assert.equal(voitLeCode({ role: 'membre' }, { qui_invite: 'tous' }), true)
+  const alma = { role: 'responsable', user_id: 'a' }, bruno = { role: 'responsable', user_id: 'b' }, chloe = { role: 'membre', user_id: 'c' }
+  const tous = [alma, bruno, chloe], m = (q) => ({ qui_accepte: q, created_by: 'a' })
+  assert.deepEqual(tous.map((x) => accepteDemandes(x, m(undefined), tous)), [true, true, false])
+  assert.deepEqual(tous.map((x) => accepteDemandes(x, m('createur'), tous)), [true, false, false])
+  // la personne qui a créé la maison n'en est plus responsable : les autres reprennent la main
+  assert.equal(accepteDemandes(bruno, m('createur'), [{ ...alma, role: 'membre' }, bruno, chloe]), true)
 })
