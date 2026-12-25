@@ -84,9 +84,7 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
     const plis = [...(contenu.current?.querySelectorAll<HTMLElement>('.repli-ferme') ?? [])].reduce((n, x) => n + x.offsetHeight, 0)
     const ouvre = [...(contenu.current?.querySelectorAll<HTMLElement>('.ligne-grandit') ?? [])].reduce((n, x) => n + (x.firstElementChild?.scrollHeight ?? 0) - x.offsetHeight, 0)
     const grandit = [...(contenu.current?.querySelectorAll<HTMLElement>('[data-grandit]') ?? [])].reduce((n, x) => n + Number(x.dataset.grandit), 0)
-    // (l'espace sous une carte change quand sa voisine du même jour s'en va)
-    const ecart = [...(contenu.current?.querySelectorAll<HTMLElement>('.rdv-place') ?? [])].reduce((n, x) => (x.closest('.repli-ferme, .ligne-grandit') ? n : n + (x.dataset.serre ? 5 : 13) - parseFloat(getComputedStyle(x).paddingBottom)), 0)
-    const apres = h - plis + ouvre + grandit + ecart
+    const apres = h - plis + ouvre + grandit
     if (!c || !a || a.vue === vue || !a.h || !h || Math.abs(a.h - apres) < 1 || calme() || !c.animate) return
     // (la coupe se pose et s'enlève à la main : dans l'animation, l'iPhone la gardait parfois après, et le bord des
     // contenus était coupé)
@@ -352,76 +350,84 @@ function VueAgenda({ prochains, maintenant, changements, autres, onChangement, o
     .map((y) => ({ ...y, passe: !!y.e && moment(y.e, y.at, maintenant) === 'passe' }))
     .sort((a, b) => place(a) - place(b))
   const part = (y: (typeof lignes)[number]) => !!y.e && retraits.get(cleEvenement(y.e.id))?.phase === 'part'
+  // un jour, une carte (Elisa, 25 déc. : « mettre les mêmes jours dans la même carte ») ; dans la journée, ce qui est passé en dernier
+  const jours: { cle: string; jour: Date; lignes: typeof lignes }[] = []
+  for (const y of lignes) {
+    const jour = y.e ? jourVu(y.e, y.at, maintenant) : y.at, d = jours.find((x) => joursEntre(x.jour, jour) === 0)
+    if (d) d.lignes.push(y)
+    else jours.push({ cle: isoLocal(jour), jour, lignes: [y] })
+  }
+  const enOrdre = jours.flatMap((d) => d.lignes)
   // le premier rendez-vous en grand, comme le widget « Prochaines dates » (Elisa, 25 déc.) ; celui qu'on supprime lui laisse
   // la place en se repliant
-  const tete = lignes.find((y) => !part(y))
+  const tete = enOrdre.find((y) => !part(y))
   const enGrand = tete?.e && !tete.passe ? tete.e.id : null
-  // deux le même jour : leurs cartes se touchent presque, comme les morceaux d'une même journée (Elisa, 25 déc. : « et si deux
-  // événements le même jour ? ») ; un autre jour, un vrai espace
-  const jourDeLigne = (y: (typeof lignes)[number]) => (y.e ? jourVu(y.e, y.at, maintenant) : y.at)
-  const serre = (rang: number) => {
-    const suivant = lignes.slice(rang + 1).find((y) => !part(y))
-    return (!!suivant && joursEntre(jourDeLigne(lignes[rang]), jourDeLigne(suivant)) === 0) || undefined
-  }
-  const suite = (rang: number) => {
-    const avant = lignes.slice(0, rang).reverse().find((y) => !part(y))
-    return (!!avant && joursEntre(jourDeLigne(avant), jourDeLigne(lignes[rang])) === 0) || undefined
+  const arrive = (y: (typeof lignes)[number]) => unPart && !!y.e && !dejaLa.current.has(y.e.id)
+  const rendre = (y: (typeof lignes)[number], rang: number) => {
+    const { e, at, c } = y
+    if (c || !e) return c && (
+      <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className="rdv-ligne presse w-full text-left">
+        <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
+          <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{quandDit(c.jour)}{c.detail}</span>
+        </span>
+        <Art name="maison-maison" size={34} className="shrink-0" />
+      </button>
+    )
+    const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
+    const p = prep.get(e.id)
+    const retrait = retraits.get(cleEvenement(e.id))
+    const grand = e.id === enGrand
+    const compte = compteEvenement(e, at, maintenant)
+    const jourJ = !y.passe && joursEntre(maintenant, at) <= 0
+    const gestes = gestesDe(e, state.endroits), album = albumDe(e, state.folders, state.folderItems)
+    const heure = e.all_day ? '' : timeLabel(at)
+    // la date en clair (« Mer. 30 déc. ») dès qu'elle est à plus d'un jour ; où, ou avec qui, seulement si on le sait
+    const quand = (joursEntre(maintenant, at) > 1 ? [at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (x) => x.toUpperCase()), heure].filter(Boolean).join(' · ') : s?.label ?? '').replace(/ · /g, ' ·\u00a0')
+    const plus = p ? textePreparatifs(p) : s?.precis ? s.detail : ''
+    if (retrait) return (
+      <div className="rdv-retire" data-grand={bulles.current.get(e.id) === 58 || undefined} style={{ minHeight: hauteurs.current.get(e.id) }}>
+        <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={bulles.current.get(e.id) ?? 46} rang={rang} /></span>} className="w-full" />
+      </div>
+    )
+    return (
+      // (retirée, elle garde sa hauteur et la taille de sa bulle : rien ne saute)
+      <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight), bulles.current.set(e.id, grand ? 58 : 46) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+        <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
+          {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
+          <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
+          <span className="min-w-0 flex-1">
+            <span data-nom="" className={`line-clamp-2 font-extrabold leading-snug ${grand ? 'rdv-titre' : 'text-sous'}`}>{e.title}</span>
+            <span className={`mt-0.5 block text-note leading-snug ${grand ? 'font-semibold text-encre/70' : 'text-brume'}`}>{quand}</span>
+            {plus && (grand || p) && <span className={`block truncate text-note leading-snug ${grand ? 'text-encre/65' : 'text-brume'}`}>{plus}</span>}
+          </span>
+          {grand && <span className={`rdv-image shrink-0 ${jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={52} /></span>}
+        </button>
+        {grand ? <BoutonsEvenement gestes={gestes} album={album} jourJ={jourJ} presse={compte.etat === 'presse'} /> : <RondsEvenement gestes={y.passe ? [] : gestes} album={album} jourJ={jourJ} rang={rang} />}
+      </div>
+    )
   }
   return (
     <>
       <ul ref={liste} data-pose={pose || undefined}>
-        {lignes.map((y, rang) => {
-          const { e, at, c } = y
-          if (c || !e) return c && (
-            <li key={c.cle}>
-              <div className="rdv-place" data-serre={serre(rang)} data-suite={suite(rang)} style={{ '--i': rang } as CSSProperties}>
-              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className="rdv-carte rdv-ligne presse w-full text-left">
-                <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
-                <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
-                  <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{quandDit(c.jour)}{c.detail}</span>
-                </span>
-                <Art name="maison-maison" size={34} className="shrink-0" />
-              </button>
-              </div>
-            </li>
-          )
-          const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
-          const p = prep.get(e.id)
-          const retrait = retraits.get(cleEvenement(e.id))
-          const grand = e.id === enGrand
-          const compte = compteEvenement(e, at, maintenant)
-          const jourJ = !y.passe && joursEntre(maintenant, at) <= 0
-          const gestes = gestesDe(e, state.endroits), album = albumDe(e, state.folders, state.folderItems)
-          const heure = e.all_day ? '' : timeLabel(at)
-          // la date en clair (« Mer. 30 déc. ») dès qu'elle est à plus d'un jour ; où, ou avec qui, seulement si on le sait
-          const quand = (joursEntre(maintenant, at) > 1 ? [at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (x) => x.toUpperCase()), heure].filter(Boolean).join(' · ') : s?.label ?? '').replace(/ · /g, ' ·\u00a0')
-          const plus = p ? textePreparatifs(p) : s?.precis ? s.detail : ''
+        {jours.map((d, n) => {
+          // le dernier de sa journée s'en va : c'est toute la carte qui se replie ; sinon sa ligne seule, et la carte reste entière
+          const finie = d.lignes.every(part), neuve = d.lignes.every(arrive)
           return (
-            <li key={e.id} className={unPart && !dejaLa.current.has(e.id) ? 'ligne-grandit' : ''}>
-              <Repli retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part'}>
-              <div className="rdv-place" data-serre={serre(rang)} data-suite={suite(rang)} style={{ '--i': rang } as CSSProperties}>
-              {retrait ? (
-                <div className="rdv-carte rdv-retire" data-grand={bulles.current.get(e.id) === 58 || undefined} style={{ minHeight: hauteurs.current.get(e.id) }}>
-                  <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={bulles.current.get(e.id) ?? 46} rang={rang} /></span>} className="w-full" />
+            <li key={d.cle} className={neuve ? 'ligne-grandit' : ''}>
+              <Repli ferme={finie} depart>
+                <div className="rdv-place" style={{ '--i': n } as CSSProperties}>
+                  <div className="rdv-carte">
+                    {d.lignes.map((y, i) => (
+                      <div key={y.e?.id ?? y.c?.cle} className={!neuve && arrive(y) ? 'ligne-grandit' : ''}>
+                        <Repli retire={y.e ? cleEvenement(y.e.id) : undefined} ferme={part(y) && !finie}>
+                          <div className="rdv-evt" data-trait={d.lignes.slice(0, i).some((x) => !part(x)) || undefined}>{rendre(y, enOrdre.indexOf(y))}</div>
+                        </Repli>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ) : (
-              // (retirée, elle garde sa hauteur et la taille de sa bulle : rien ne saute)
-              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight), bulles.current.set(e.id, grand ? 58 : 46) }} data-rdv={e.id} data-kind={e.kind} className={`rdv-carte ${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
-                <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
-                  {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
-                  <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span data-nom="" className={`line-clamp-2 font-extrabold leading-snug ${grand ? 'rdv-titre' : 'text-sous'}`}>{e.title}</span>
-                    <span className={`mt-0.5 block text-note leading-snug ${grand ? 'font-semibold text-encre/70' : 'text-brume'}`}>{quand}</span>
-                    {plus && (grand || p) && <span className={`block truncate text-note leading-snug ${grand ? 'text-encre/65' : 'text-brume'}`}>{plus}</span>}
-                  </span>
-                  {grand && <span className={`rdv-image shrink-0 ${jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={52} /></span>}
-                </button>
-                {grand ? <BoutonsEvenement gestes={gestes} album={album} jourJ={jourJ} presse={compte.etat === 'presse'} /> : <RondsEvenement gestes={y.passe ? [] : gestes} album={album} jourJ={jourJ} rang={rang} />}
-              </div>
-              )}
-              </div>
               </Repli>
             </li>
           )
