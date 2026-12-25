@@ -59,6 +59,14 @@ export function JoinRequests({ places, liste = false, onFini, onBienvenue }: {
         confirm: 'Refuser',
         destructive: true,
       }))) return
+      // avant d'ouvrir la porte, on vérifie qui frappe (Elisa, 25 déc. : « on va l'accepter, et faire comme une indication qui dit
+      // « êtes-vous sûr que c'est bien … ? » ») : le prénom et le personnage, c'est la personne qui les a choisis
+      if (accepter && !(await confirmer({
+        title: `C’est bien ${demande.display_name} ?`,
+        message: 'Ce prénom, c’est la personne qui l’a écrit elle-même. Un doute ? Appelle-la avant d’accepter.',
+        confirm: `Oui, c’est bien ${demande.display_name}`,
+        icone: <Avatar m={demande} size={40} />,
+      }))) return
       // « En cours… » seulement une fois la réponse partie (pendant la question « Refuser ? », rien ne bouge derrière)
       setEnCours(demande.id)
       const derniere = state.requests.length === 1
