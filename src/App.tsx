@@ -329,6 +329,11 @@ export default function App() {
   }
   const ouvrirPublication = (id: string) => {
     if (!state) return
+    // gardée hors du fil : elle s'ouvre dans les photos du jour, là où sont ses cœurs (Elisa, 25 déc.)
+    if (state.moments.some((m) => m.id === id && m.hors_fil && m.challenge)) {
+      navigate('maison', false)
+      return demanderPhoto({ k: 'defi', id })
+    }
     setPublication({ maison: state.family.id, id })
     navigate('fil', false)
   }

@@ -61,7 +61,8 @@ type Open =
   | { k: 'etoiles' }
   | { k: 'decor' }
   | { k: 'question' }
-  | { k: 'defiPhoto' }
+  /** depart : la photo du jour touchée sur le widget */
+  | { k: 'defiPhoto'; depart?: string }
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
   | { k: 'mot' }
   | { k: 'biscuit' }
@@ -265,7 +266,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, ou celle qu'on m'a envoyée
   useDemandePhoto((d) => {
     lieux.closeAll()
-    setSheet(d.k === 'defi' ? { k: 'defiPhoto' }
+    setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id }
       : d.k === 'envoyer' ? { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true }
       : { k: 'dessins', start: state.drawings.find((x) => x.id === d.id) })
   })
@@ -498,7 +499,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           {/* le rituel de la famille : la question, la photo, le mot (les défis du jour) */}
           {!simple && (
             <div className={`mx-4 mt-6 ${cascade(4).className}`} style={cascade(4).style}>
-              <DefisDuJour visible={active && !sheet && !lieux.isOpen} onOpen={(d) => setSheet({ k: d === 'photo' ? 'defiPhoto' : d })} onPublication={ouvrirPublication} />
+              <DefisDuJour visible={active && !sheet && !lieux.isOpen} onOpen={(d) => setSheet({ k: d === 'photo' ? 'defiPhoto' : d })} />
             </div>
           )}
 
@@ -581,7 +582,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       )}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onAttached={setSouvenirAccroche} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'defiPhoto' && <ComposeSheet key={sheet.depart} challenge={challengeOfDay()} depart={sheet.depart} onEnvoyer={others.length ? () => setSheet({ k: 'dessin', tous: true, photo: true }) : undefined} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
       {sheet?.k === 'nouvelEvenement' && <EventSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}

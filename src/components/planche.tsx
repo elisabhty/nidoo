@@ -11,6 +11,7 @@ import { changerDeForme, DRAW_H, DRAW_W, fit, forme, INKS, MAX_POINTS, paint, PA
 import { photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { select, success, tap, warn } from '../lib/haptic'
 import { MAX_STICKERS } from '../lib/stickers'
+import { POUR_TOUS } from '../lib/defisFil'
 import { useHome } from '../lib/store'
 import type { DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
 import { moodOf, THOUGHTS } from '../lib/data'
@@ -20,7 +21,7 @@ import { PetitMot } from './petitMot'
 import { JeuxPage } from './jeux'
 import { PorteJeu } from './porte'
 import { FilterRow, nouveauSticker, StickerStage, StickerTray } from './stickers'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
 
 const RATIO = `${DRAW_W} / ${DRAW_H}`
@@ -471,29 +472,32 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   const recipient = to ? members.find((m) => m.id === to) : null
   const empty = !strokes.length && !stickers.length && !pic
-  const envoyer = async () => {
+  // à toute la famille : une seule question avant de partir, la garder dans le fil ou non ; à une seule personne, aucune, ça
+  // reste entre vous (Elisa, 25 déc. : « il faut un toggle, est-ce que tu veux publier ça dans le fil ? […] si c'est que à
+  // moi, ne pas avoir ce toggle »)
+  const [demande, setDemande] = useState(false)
+  const [dansFil, setDansFil] = useState(false)
+  const envoyer = async (sur = false) => {
     if (empty || busy) return
     if (to && !recipient) {
       toast('Ce proche ne fait plus partie de la maison. Choisis un autre destinataire.', 'err')
       setPhase('destinataire')
       return
     }
-    const confirmed = to
-      ? true
-      : await confirmer({ title: 'Envoyer à toute la famille ?', message: 'Tous les membres de cette maison pourront voir cette attention.', confirm: 'Envoyer mon attention' })
-    if (!confirmed) return
+    if (!to && !sur) return setDemande(true)
     setBusy(true)
-    const ok = await run(
-      (api) =>
-        api.sendDrawing(
-          family.id,
-          me.id,
-          to,
-          { v: 1, bg, s: strokes, ...(stickers.length ? { k: stickers } : {}), ...(pic ? { py: Math.round(py * 1000) / 1000 } : {}), ...(H !== DRAW_H ? { h: H } : {}), ...(fr ? { fr } : {}), ...(col ? { col } : {}) },
-          pic?.blob ?? null,
-        ),
-    )
+    const data: DrawingData = { v: 1, bg, s: strokes, ...(stickers.length ? { k: stickers } : {}), ...(pic ? { py: Math.round(py * 1000) / 1000 } : {}), ...(H !== DRAW_H ? { h: H } : {}), ...(fr ? { fr } : {}), ...(col ? { col } : {}) }
+    const ok = await run((api) => api.sendDrawing(family.id, me.id, to, data, pic?.blob ?? null))
+    // pour tous : elle va aussi dans les photos du jour (la carte du défi) et sur le widget, où chacun peut l'aimer ; le fil,
+    // seulement si on l'a demandé (src/lib/photosDuJour.ts)
+    if (ok && !to && (dansFil || state.defiHorsFil))
+      await run(async (api) => {
+        const { estNue, vignetteDe } = await import('../lib/vignette')
+        const blob = pic && estNue(data) ? pic.blob : await vignetteDe(data, pic?.blob ?? null)
+        if (blob) await api.postMoment(family.id, me.id, { blob, challenge: POUR_TOUS[pic ? 'photo' : fr && !strokes.length ? 'carte' : 'dessin'], horsFil: !dansFil, widget: true })
+      })
     setBusy(false)
+    setDemande(false)
     // pas parti : le dessin reste là, et le bouton propose de réessayer
     setRate(!ok)
     if (ok) {
@@ -794,6 +798,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const outilNom = tool === 'cadrer' ? 'Glisse la photo pour la cadrer' : outils.find((t) => t.key === tool)?.label
 
   return (
+    <>
     <Sheet
       title={live ? 'Dessiner à deux' : titre}
       aCote={live ? undefined : changer}
@@ -803,7 +808,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       tall
       footer={
         <>
-          <Btn onClick={envoyer} disabled={empty || busy}>
+          <Btn onClick={() => void envoyer()} disabled={empty || busy}>
             {busy ? 'Envoi…' : rate ? 'Réessayer' : live ? `Envoyer notre dessin à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}
           </Btn>
           {/* (à qui, c'est déjà le titre et le bouton) */}
@@ -1138,6 +1143,25 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         </>
       )}
     </Sheet>
+    {demande && (
+      <Sheet
+        title="Pour toute la famille"
+        onClose={() => { if (!busy) setDemande(false) }}
+        footer={<Btn onClick={() => void envoyer(true)} disabled={busy}>{busy ? 'Envoi…' : 'Envoyer'}</Btn>}
+      >
+        <div className="mx-auto w-[min(78%,270px)] rotate-[-1.5deg] rounded-[18px] bg-[#FFFDF8] p-2 shadow-[0_14px_30px_-14px_rgba(49,32,83,0.4),0_1px_3px_rgba(49,32,83,0.12)]">
+          <DrawingCanvas data={{ v: 1, bg, s: strokes, k: stickers, py, h: H, fr, col }} photo={pic?.url} className="overflow-hidden rounded-[11px]" label="Ce que tu envoies" />
+        </div>
+        <div className="mt-5 flex items-center gap-3 rounded-[18px] bg-carte py-3 pl-4 pr-3 shadow-carte">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sous font-semibold">Publier aussi dans le fil</span>
+            <span className="block text-note text-brume">{dansFil ? 'La famille pourra y revenir' : 'Sinon, visible 24 h seulement'}</span>
+          </span>
+          <Switch on={dansFil} label="Publier aussi dans le fil" disabled={busy} onChange={setDansFil} />
+        </div>
+      </Sheet>
+    )}
+    </>
   )
 }
 

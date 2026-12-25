@@ -11,9 +11,16 @@ export type SorteDefi = 'photo' | 'question' | 'mot'
 
 export const MOT_DEFI = 'Mot mystère'
 
+// Une photo, un dessin ou une carte envoyés à toute la famille (Elisa, 25 déc.) : la même place, moments.challenge, dit ce
+// que c'est. Ce n'est pas un défi : elle passe dans les photos du jour et sur le widget, et dans le fil seulement si on veut.
+export const POUR_TOUS = { photo: 'Photo pour toute la famille', dessin: 'Dessin pour toute la famille', carte: 'Carte pour toute la famille' } as const
+export type SortePourTous = keyof typeof POUR_TOUS
+export const sortePourTous = (challenge: string | null | undefined): SortePourTous | null =>
+  (Object.keys(POUR_TOUS) as SortePourTous[]).find((k) => POUR_TOUS[k] === challenge) ?? null
+
 /** Le défi d'une publication : null quand ce n'en est pas un. */
 export function sorteDeDefi(challenge: string | null | undefined): SorteDefi | null {
-  if (!challenge) return null
+  if (!challenge || sortePourTous(challenge)) return null
   if (challenge === MOT_DEFI) return 'mot'
   if (QUESTIONS.some((q) => q.text === challenge)) return 'question'
   return 'photo'

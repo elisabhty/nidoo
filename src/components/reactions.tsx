@@ -1,12 +1,27 @@
 // Les réactions du fil, à l'écran : leur image, la planche de toutes les réactions, et qui a réagi.
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Heart, Plus } from 'lucide-react'
-import { FEUTRINE, PANDA, RAPIDES, CLAVIER, premierEmoji, reaction, recentes, type Reac } from '../lib/reactions'
+import { FEUTRINE, PANDA, RAPIDES, CLAVIER, premierEmoji, reaction, recentes, retenir, type Reac } from '../lib/reactions'
 import { select, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
+import type { FamilyState, Moment } from '../lib/types'
 import { StickerImg } from './stickers'
 import { surEcran } from './surEcran'
 import { Art, Avatar, Btn, Sheet } from './ui'
+
+/** Réagir à une publication (ou retirer sa réaction), tout de suite à l'écran. */
+export function useReagir() {
+  const { state, run } = useHome()
+  return (mo: Moment, cle: string | null) => {
+    select()
+    if (cle) retenir(cle)
+    void run(
+      (api) => api.react(mo, state.me.id, cle),
+      undefined,
+      (st: FamilyState) => ({ ...st, reactions: [...st.reactions.filter((r) => !(r.moment_id === mo.id && r.member_id === st.me.id)), ...(cle ? [{ moment_id: mo.id, member_id: st.me.id, emoji: cle }] : [])] }),
+    )
+  }
+}
 
 /** Une réaction : une image du panda, un émoji en feutrine, ou un émoji du clavier. */
 export function ReactionImg({ r, size }: { r: Reac; size: number }) {

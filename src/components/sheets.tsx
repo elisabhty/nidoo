@@ -48,6 +48,7 @@ import { aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement } from '../lib/li
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
 import { choisirSurWidgets, surWidgets } from '../lib/surWidgets'
+import { photosDuJour } from '../lib/photosDuJour'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
 import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
@@ -76,7 +77,7 @@ import { MemberStack } from './folder'
 import { devant, quiParticipe } from '../lib/personnes'
 import { gainPrevu } from '../lib/etoilesDuJour'
 import { ChoixDate } from './choixDate'
-import { PhotoEnGrand } from './photoEnGrand'
+import { PhotosDuJour } from './photosDuJour'
 import { prendrePhoto } from './appareil'
 
 // ───────── Humeur du jour ─────────
@@ -142,7 +143,8 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 
 type SouvenirMaison = { photo: Blob; compteur: number; changer: () => void; accrocher: (blob: Blob, partager: boolean) => Promise<void> }
 
-export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot'; souvenir?: SouvenirMaison }) {
+/** Le défi : `depart`, la photo du jour sur laquelle on ouvre ; `onEnvoyer`, une photo à toute la famille, le défi relevé. */
+export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir, depart, onEnvoyer }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot'; souvenir?: SouvenirMaison; depart?: string; onEnvoyer?: () => void }) {
   const { state, run, toast, api, ecrire, reload } = useHome()
   // la photo d'origine ; celle qu'on montre est filtrée, les stickers sont collés au moment d'envoyer
   const [orig, setOrig] = useState<Blob | null>(souvenir?.photo ?? null)
@@ -201,13 +203,12 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
     }, 1100)
     return () => window.clearTimeout(t)
   }, [confirmation])
-  const [plein, setPlein] = useState<number | null>(null)
   // le défi se relève en photo, et seulement en photo (Elisa, 27 novembre : « ne pas mettre le petit mot »)
   const duJour = challenge ? state.moments.filter((m) => !m.reply_to && m.challenge === challenge && isToday(m.created_at)) : []
   const dejaFait = releve || duJour.some((m) => m.member_id === state.me.id)
   const gainPhoto = gainPrevu(state.starLog, state.me.id, 'moment')
-  // les photos du défi, de toute la famille (aussi celles gardées hors du fil) : on les regarde ici
-  const photosDuDefi = duJour.filter((m) => !!m.image_url)
+  // les photos du jour de toute la famille, défis gardés hors du fil compris : on les regarde ici, et on les aime
+  const photos = challenge ? photosDuJour(state.moments) : []
   const ontReleve = [...new Set(duJour.map((m) => m.member_id).filter((id) => id !== state.me.id))]
     .map((id) => state.members.find((x) => x.id === id))
     .filter((m): m is Member => !!m)
@@ -428,7 +429,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
         if (vivant.current) { success(); onClose() }
         return
       }
-      const payload = { blob, body, challenge, horsFil: !!challenge && !dansFil, widget: !!blob && surWidget }
+      const payload = { blob, body, challenge, horsFil: !!challenge && !dansFil, widget: !!blob && (!!challenge || surWidget) }
       if (challenge) {
         // On confirme seulement après l'écriture réelle. Un rafraîchissement réseau raté
         // ne doit pas inviter à publier une seconde fois une photo déjà enregistrée.
@@ -461,7 +462,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
 
   return (
     <Sheet
-      title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? 'Défi photo du jour' : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
+      title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? (photos.length && !preview ? 'Les photos du jour' : 'Défi photo du jour') : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
       onClose={souvenir ? () => { if (!verrou.current) onClose() } : onClose}
       tall={!!preview}
       footer={
@@ -474,14 +475,16 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
               {(souvenir || (challenge && state.defiHorsFil)) && (
                 <div className="flex items-center gap-3 py-2 pl-3.5 pr-2.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sous font-semibold">{souvenir ? 'Publier dans le fil familial' : 'Aussi dans le fil'}</span>
-                    <span className="block text-note text-brume">{souvenir ? (dansFil ? 'Dans la maison et dans le fil' : 'Uniquement dans la maison') : dansFil ? 'La famille la verra dans le fil et dans le défi' : 'Seulement dans le défi du jour'}</span>
+                    <span className="block text-sous font-semibold">{souvenir ? 'Publier dans le fil familial' : 'Publier aussi dans le fil'}</span>
+                    <span className="block text-note text-brume">{souvenir ? (dansFil ? 'Dans la maison et dans le fil' : 'Uniquement dans la maison') : dansFil ? 'La famille pourra y revenir' : 'Sinon, visible 24 h seulement'}</span>
                   </span>
                   <Switch on={dansFil} label="Publier aussi dans le fil" disabled={outilsBloques} onChange={setDansFil} />
                 </div>
               )}
-              {!souvenir && (
-                <div className={`flex items-center gap-3 py-2 pl-3.5 pr-2.5 ${challenge && state.defiHorsFil ? 'border-t border-trait' : ''}`}>
+              {/* (le défi est toujours dans les photos du jour, et le widget montre la même chose : une seule question, le fil —
+                  Elisa, 25 déc.) */}
+              {!souvenir && !challenge && (
+                <div className="flex items-center gap-3 py-2 pl-3.5 pr-2.5">
                   <span className="min-w-0 flex-1">
                     <span className="block text-sous font-semibold">Sur les widgets</span>
                     <span className="block text-note text-brume">{surWidget ? 'Elle s’affiche aussi sur « Photos et dessins », chez ta famille' : 'Seulement dans l’appli'}</span>
@@ -501,7 +504,22 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
         ) : undefined
       }
     >
-      {challenge && !preview && (
+      {challenge && !preview && photos.length > 0 && (
+        <>
+          <PhotosDuJour photos={photos} depart={depart} />
+          <div className="mt-4 flex items-center gap-3 rounded-[22px] bg-linear-to-br from-[#F6F2FF] to-[#E7DEFF] py-3 pl-3 pr-4">
+            <Art name="picto-photo" size={48} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-note font-bold text-teinte-fonce">{dejaFait ? 'Défi du jour relevé' : 'Défi du jour'}</span>
+              <span className="block text-sous font-bold leading-snug text-encre">{dejaFait ? 'Rendez-vous demain pour le prochain\u00A0!' : challenge}</span>
+            </span>
+            {dejaFait
+              ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-vert text-white" aria-hidden="true"><Check size={16} strokeWidth={3.2} /></span>
+              : gainPhoto > 0 && <span className="flex shrink-0 items-center gap-1 text-note font-bold text-teinte-fonce">+{gainPhoto} <Art name="picto-etoile" size={15} /></span>}
+          </div>
+        </>
+      )}
+      {challenge && !preview && !photos.length && (
         <div className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#F6F2FF] via-[#EFE9FF] to-[#E7DEFF] px-5 pb-5 pt-4 text-center">
           <div className="flex min-h-5 items-center justify-end">
             {dejaFait ? (
@@ -522,29 +540,9 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           <p className="mx-auto mt-2 max-w-[300px] font-rond text-titre2 text-encre">{challenge}</p>
           {/* un défi par jour et par personne (Elisa, 4 déc.) : relevé, on attend celui de demain */}
           <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Rendez-vous demain pour le prochain défi !' : 'Une photo prise maintenant, là où tu es.'}</p>
-          {/* les photos déjà prises pour ce défi : on les voit ici, même gardées hors du fil */}
-          {photosDuDefi.length > 0 && (
-            <ul className="no-bar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [&>li:first-child]:ml-auto [&>li:last-child]:mr-auto" aria-label="Les photos du défi">
-              {photosDuDefi.map((m, k) => {
-                const qui = state.members.find((x) => x.id === m.member_id)
-                return (
-                  <li key={m.id} className="shrink-0">
-                    <button type="button" onClick={() => (tap(), setPlein(k))} className="presse relative block rounded-[14px]" aria-label={m.member_id === state.me.id ? 'Ta photo du défi' : `Photo ${elideDe(qui?.display_name ?? 'ce proche')}`}>
-                      <img src={m.image_url!} alt="" className="h-16 w-16 rounded-[14px] object-cover ring-2 ring-white" />
-                      {qui && (
-                        <span className="absolute -bottom-1 -right-1 flex rounded-full ring-2 ring-white" aria-hidden="true">
-                          <Avatar m={qui} size={22} />
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
           {ontReleve.length > 0 && (
             <div className="mt-2.5 flex items-center justify-center gap-2">
-              {photosDuDefi.length === 0 && (
+              {(
                 <span className="flex">
                   {ontReleve.slice(0, 3).map((m, k) => (
                     <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-white" style={{ marginLeft: k ? -8 : 0 }}>
@@ -695,6 +693,12 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                 </span>
               </Btn>
             )}
+            {/* le défi relevé : une photo quand on veut, pour tout le monde */}
+            {dejaFait && !confirmation && onEnvoyer && (
+              <Btn kind="teinte" className="mt-4" onClick={() => (tap(), onEnvoyer())}>
+                <span className="flex items-center justify-center gap-2"><Camera size={21} strokeWidth={2.3} /> Envoyer une photo à la famille</span>
+              </Btn>
+            )}
         </>
       ) : (
         <>
@@ -744,7 +748,6 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           </Btn>
         </>
       )}
-      {plein !== null && <PhotoEnGrand urls={photosDuDefi.map((m) => m.image_url!)} depart={plein} onClose={() => setPlein(null)} />}
     </Sheet>
   )
 }

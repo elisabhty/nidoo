@@ -1683,6 +1683,19 @@ html.grand-texte .bulle-temps { --k: 1.12; }
   .rdv-flotte, .bulle-temps, .bulle-temps::after, .bulle-temps[data-etat='presse']::before, .bulle-trait, .bulle-chiffre, .geste-pilule[data-presse] > svg, .eventail img { animation: none; }
   .bulle-trait { transition: none; }
 }
+/* les photos du jour, dans la carte du défi (Elisa, 25 déc.) : des tirages à bord blanc, comme sur le widget. Celui qu'on
+   regarde est droit et devant, ses voisins un peu penchés et plus petits. La photo garde sa forme (`--forme`). */
+.jour-rail { --jour-h: clamp(190px, 36vh, 330px); display: flex; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; gap: 2px; padding: 14px 13% 22px; }
+.jour-rail[data-seule] { justify-content: center; }
+.jour-tirage { flex: none; width: clamp(196px, calc(var(--jour-h) * var(--forme) + 20px), 100%); scroll-snap-align: center; padding: 10px 10px 8px; border-radius: 22px; background: #fffdf8; box-shadow: 0 14px 30px -14px rgba(49, 32, 83, 0.4), 0 1px 3px rgba(49, 32, 83, 0.12); transform: scale(0.9) rotate(2.2deg); transition: transform 0.32s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.jour-tirage:nth-child(even) { transform: scale(0.9) rotate(-2.2deg); }
+.jour-tirage[data-ici] { transform: none; }
+.jour-image { display: block; width: 100%; aspect-ratio: var(--forme); overflow: hidden; border-radius: 14px; background: var(--color-remplissage); }
+.jour-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.jour-coeur { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fff; color: #b52656; box-shadow: 0 2px 8px rgba(49, 32, 83, 0.2); transition: background-color 0.2s, color 0.2s; }
+.jour-coeur[data-plein] { background: #d73565; color: #fff; }
+@media (max-height: 640px) { .jour-rail { --jour-h: 172px; padding-block: 4px 16px; } }
+@media (prefers-reduced-motion: reduce) { .jour-tirage { transition: none; } }
 /* le rituel : trois cartes qui se retournent */
 /* quatre cartes, deux par deux (Elisa, 18 déc. : le biscuit porte-bonheur à côté du mot) : plus larges, leurs textes tiennent */
 /* les quatre de la même taille (Elisa, 25 déc.) : les rangées se règlent sur la carte la plus haute (`1fr`), et toutes ont

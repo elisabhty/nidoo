@@ -123,6 +123,20 @@ struct Etat: Codable {
         var s: String? = nil
 
         var recue: Bool { pour != nil }
+
+        /// Envoyé à toute la famille : le même mot que dans l'appli, à la place du défi (src/lib/defisFil.ts, POUR_TOUS).
+        var pourTous: String? {
+            switch d {
+            case "Photo pour toute la famille": return "photo"
+            case "Dessin pour toute la famille": return "dessin"
+            case "Carte pour toute la famille": return "carte"
+            default: return nil
+            }
+        }
+        /// Le défi photo relevé, s'il y en a un.
+        var defi: String? { pourTous == nil ? d : nil }
+        /// Un tirage, en entier avec son bord blanc : ce qu'on envoie. Une photo du fil ou du défi remplit tout le widget.
+        var tirage: Bool { recue || pourTous != nil }
     }
 
     var v: Int

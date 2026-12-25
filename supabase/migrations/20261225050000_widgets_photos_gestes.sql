@@ -27,26 +27,30 @@ $$;
 -- ───────── 2. Les photos et les dessins à feuilleter ─────────
 -- Un seul widget pour tout (Elisa, 25 déc. : « fusionner les widgets avec les défis photos […] les photos spontanées et tout,
 -- genre les dessins ») : celles du fil, le défi compris, que la famille a mises « Sur les widgets » ; et les photos, dessins et
--- cartes qu'un proche m'a envoyés, à moi ou à toute la maison, depuis deux semaines. Huit au plus, la dernière d'abord ; une
+-- cartes qu'un proche m'a envoyés, depuis deux semaines. Huit au plus, la dernière d'abord ; une
 -- journée de photos dans le fil ne chasse pas les dessins, ni l'inverse : les quatre derniers de chaque passent avant.
+-- « Publié dans le fil, ça reste, et dans la carte, c'est un jour » : gardée hors du fil, une photo s'en va après 24 heures.
+-- Ce qu'on envoie à toute la famille a déjà sa photo du jour dans public.moments (src/components/planche.tsx) : l'attention
+-- elle-même n'est montrée ici que si elle est pour moi seul.
 create or replace function private.widget_photos(p_family uuid, p_me uuid)
 returns table (id uuid, genre text, de uuid, le timestamptz, defi text, legende text, pour text, seau text, chemin text, sorte text)
 language sql stable security definer set search_path = '' as $$
   select y.id, y.genre, y.de, y.le, y.defi, y.legende, y.pour, y.seau, y.chemin, y.sorte from (
     select x.*, row_number() over (partition by x.genre order by x.le desc) as rang from (
-      (select m.id, 'fil'::text, m.member_id, m.created_at, m.challenge, m.body, null::text, 'moments'::text, m.image_path, 'photo'::text
+      (select m.id, 'fil'::text, m.member_id, m.created_at, m.challenge, m.body, null::text, 'moments'::text, m.image_path, null::text
        from public.moments m
        where m.family_id = p_family and m.widget and m.image_path is not null and m.deleted_at is null and m.reply_to is null
+         and (not m.hors_fil or m.created_at > now() - interval '24 hours')
        order by m.created_at desc limit 8)
       union all
-      (select d.id, 'attention', d.from_member, d.created_at, null, null, coalesce(d.to_member::text, 'tous'), 'instants', d.vignette_path,
+      (select d.id, 'attention', d.from_member, d.created_at, null, null, d.to_member::text, 'instants', d.vignette_path,
          -- une carte : un cadre, et aucun trait (src/lib/vignette.ts, « enGrand »)
          case when d.photo_path is not null then 'photo'
               when d.data ->> 'fr' is not null and coalesce(d.data -> 's', '[]'::jsonb) = '[]'::jsonb then 'carte'
               else 'dessin' end
        from public.drawings d
        where d.family_id = p_family and d.vignette_path is not null and d.from_member <> p_me
-         and (d.to_member is null or d.to_member = p_me) and d.created_at > now() - interval '14 days'
+         and d.to_member = p_me and d.created_at > now() - interval '14 days'
        order by d.created_at desc limit 8)
     ) x (id, genre, de, le, defi, legende, pour, seau, chemin, sorte)
   ) y
@@ -85,7 +89,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     from private.widget_photos(p_family, p_me) x
   )) || jsonb_build_object('defi_fait', exists (
     select 1 from public.moments m
-    where m.family_id = p_family and m.member_id = p_me and m.challenge is not null and m.reply_to is null and m.deleted_at is null
+    where m.family_id = p_family and m.member_id = p_me and m.challenge is not null and m.image_path is not null
+      and m.challenge !~ ' pour toute la famille$' and m.reply_to is null and m.deleted_at is null
       and (m.created_at at time zone private.widget_fuseau_de(p_me))::date = (now() at time zone private.widget_fuseau_de(p_me))::date
   ));
 $$;
