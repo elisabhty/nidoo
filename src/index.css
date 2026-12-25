@@ -1617,7 +1617,7 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .pile-du-moment { position: relative; isolation: isolate; }
 .pile-du-moment::before {
   content: ''; position: absolute; z-index: -1; inset: 0 -16px -10px; pointer-events: none;
-  background: radial-gradient(190px 170px at 96% 20%, rgba(214, 198, 255, 0.55), transparent 72%), radial-gradient(210px 180px at 4% 88%, rgba(220, 206, 255, 0.55), transparent 72%);
+  background: radial-gradient(190px 170px at 96% 20%, rgba(214, 198, 255, 0.4), transparent 72%), radial-gradient(210px 180px at 4% 88%, rgba(220, 206, 255, 0.4), transparent 72%);
   -webkit-mask: linear-gradient(transparent, #000 56px calc(100% - 46px), transparent); mask: linear-gradient(transparent, #000 56px calc(100% - 46px), transparent);
 }
 .pile-onglets { background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px rgba(150, 122, 235, 0.16); }
@@ -1626,9 +1626,10 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 /* ── les rendez-vous de l'accueil : ce que montre le widget « Prochaines dates » (Elisa, 25 déc.) ── */
 /* un rendez-vous, une carte (Elisa, 25 déc. : « on distingue pas combien il y a d'événements et lesquels séparer de l'autre ») :
    blanches, séparées, posées sur un plateau lilas ; avant, des lignes entre deux traits sous un grand bloc presque blanc.
-   Le plateau est à part, il arrive en fondu quand on change d'onglet. */
+   Le plateau est presque blanc (Elisa, 25 déc. : « le fond du violet des cartes plus clair ») : c'est le bord des cartes qui les
+   sépare. Il est à part, il arrive en fondu quand on change d'onglet. */
 .pile-carte { position: relative; isolation: isolate; }
-.pile-carte::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, #e9e0ff, #efe8ff); box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.3s ease; }
+.pile-carte::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, #f5f1ff, #f8f5ff); box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.3s ease; }
 .pile-carte[data-plateau]::after { opacity: 1; }
 /* (chacune a la même marge dessous, la grande aussi : quand un rendez-vous prend la tête, seule sa carte change de hauteur) */
 .rdv-place { padding-bottom: 13px; transition: padding-bottom 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s; }
@@ -1639,7 +1640,7 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 @keyframes rdvPose { from { opacity: 0; transform: translateY(12px); } }
 .rdv-place[data-serre] > .rdv-carte { border-bottom-left-radius: 9px; border-bottom-right-radius: 9px; }
 .rdv-place[data-suite] > .rdv-carte { border-top-left-radius: 9px; border-top-right-radius: 9px; }
-.rdv-carte { transition: border-radius 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.14), 0 6px 12px -9px rgba(82, 54, 170, 0.42); }
+.rdv-carte { transition: border-radius 0.44s cubic-bezier(0.45, 0, 0.1, 1) 0.1s; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.2), 0 6px 13px -8px rgba(82, 54, 170, 0.4); }
 .rdv-grand { position: relative; overflow: hidden; }
 .rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 10px 12px; }
 .rdv-retire { display: flex; align-items: center; min-height: 68px; padding: 10px 12px; }
