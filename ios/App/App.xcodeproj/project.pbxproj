@@ -22,6 +22,7 @@
 		A1D0F1E2D3C4B5A697887960 /* NidooConnexion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E9F8D7C6B5A493827160 /* NidooConnexion.swift */; };
 		A1D0C8D5F6071829304A5B6D /* NidooPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0B7C4E5F60718293A4B5C /* NidooPhotos.swift */; };
 		B2E1D9E6A7182930415B6C7D /* NidooTele.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E1C8D5F6A71829304B5C6D /* NidooTele.swift */; };
+		B2E1D9E6A7182930415B6C8E /* NidooNuit.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E1C8D5F6A71829304B5C7E /* NidooNuit.swift */; };
 		A1D06FDE67DEF3161A37EC74 /* NidooViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0F9469105D442FF5638E5 /* NidooViewController.swift */; };
 		A1D071564B0E84EB5C545655 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
 		A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
@@ -106,6 +107,7 @@
 		A1D0E9F8D7C6B5A493827160 /* NidooConnexion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooConnexion.swift; sourceTree = "<group>"; };
 		A1D0B7C4E5F60718293A4B5C /* NidooPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooPhotos.swift; sourceTree = "<group>"; };
 		B2E1C8D5F6A71829304B5C6D /* NidooTele.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooTele.swift; sourceTree = "<group>"; };
+		B2E1C8D5F6A71829304B5C7E /* NidooNuit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooNuit.swift; sourceTree = "<group>"; };
 		A1D0F9469105D442FF5638E5 /* NidooViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooViewController.swift; sourceTree = "<group>"; };
 		A1D0651E5753A09CCA810AD8 /* Partage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Partage.swift; sourceTree = "<group>"; };
 		A1D0299355CD9E4327738429 /* Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Actions.swift; sourceTree = "<group>"; };
@@ -203,6 +205,7 @@
 				A1D0E9F8D7C6B5A493827160 /* NidooConnexion.swift */,
 				A1D0B7C4E5F60718293A4B5C /* NidooPhotos.swift */,
 				B2E1C8D5F6A71829304B5C6D /* NidooTele.swift */,
+				B2E1C8D5F6A71829304B5C7E /* NidooNuit.swift */,
 				A1D0F9469105D442FF5638E5 /* NidooViewController.swift */,
 				A1D01664B27B4A99793898E4 /* App.entitlements */,
 				A1D0587E185059E4C06E3A5D /* SiriRaccourcis.swift */,
@@ -413,6 +416,7 @@
 				A1D0F1E2D3C4B5A697887960 /* NidooConnexion.swift in Sources */,
 				A1D0C8D5F6071829304A5B6D /* NidooPhotos.swift in Sources */,
 				B2E1D9E6A7182930415B6C7D /* NidooTele.swift in Sources */,
+				B2E1D9E6A7182930415B6C8E /* NidooNuit.swift in Sources */,
 				A1D06FDE67DEF3161A37EC74 /* NidooViewController.swift in Sources */,
 				A1D071564B0E84EB5C545655 /* Partage.swift in Sources */,
 				A1D03FD9342E66536D44814E /* SiriRaccourcis.swift in Sources */,
