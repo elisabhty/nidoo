@@ -820,7 +820,7 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueNuits(e: nuits(3, note: ("tetee", "d")), f: .systemMedium) }
         case 76:
             Cadre(f: .systemMedium) { VueNuits(e: nuits(3, moiDabord: true), f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueNuits(e: nuits(23), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(1, 45), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueNuits(e: nuits(8, notes: [(90, "tetee", "g"), (200, "couche", nil), (400, "tetee", "d")]), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueNuits(e: nuits(3, repas: "biberon", jumeaux: true, notes: [(130, "biberon", nil)]), f: .systemMedium) }
         case 77:

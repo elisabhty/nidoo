@@ -239,7 +239,7 @@ struct AnnulerNuit: LiveActivityIntent {
 
 // ───────── L'activité en direct ─────────
 
-/// « Ta garde » dans l'île dynamique et sur l'écran verrouillé, chez celui qui veille seulement : rien ne s'allume chez
+/// « Tu veilles sur Lou » dans l'île dynamique et sur l'écran verrouillé, chez celui qui veille seulement : rien ne s'allume chez
 /// celui qui dort. Elle compte toute seule depuis la dernière tétée.
 @available(iOS 16.2, *)
 struct GardeNuit: ActivityAttributes {

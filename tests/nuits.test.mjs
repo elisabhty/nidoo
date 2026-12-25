@@ -172,7 +172,7 @@ test('un parent en voyage voit les gardes à l’heure de la maison', () => {
 test('ce qui a changé se dit en mots', () => {
   const nom = (id) => ({ elisa: 'toi', paul: 'Paul', mamie: 'Mamie' })[id]
   const dit = (x) => N.direChangement({ avant: net(base), apres: net({ ...base, ...x }) }, nom)
-  assert.deepEqual(dit({ releve: 180 }), ['relève à 3 h (avant : 2 h)'])
+  assert.deepEqual(dit({ releve: 180 }), ['relais à 3 h (avant : 2 h)'])
   assert.deepEqual(dit({ premier: 'elisa' }), ['le tour échangé'])
   assert.deepEqual(dit({ parents: ['elisa', 'mamie'], premier: 'mamie' }), ['Mamie à la place de Paul'])
   assert.deepEqual(dit({ repas: 'biberon', allaite: null }), ['au biberon'])

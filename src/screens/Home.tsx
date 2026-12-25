@@ -42,7 +42,7 @@ import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { FeuilleDate, PileMaison } from '../components/pileMaison'
-import { de, estAdulte, estBebe, lireNuit, NuitsSheet, prenomBebe, resumeNuits, useMaintenant, useNuits } from '../components/nuits'
+import { estAdulte, estBebe, lireNuit, NuitsSheet, resumeNuits, titreNuits, useMaintenant, useNuits } from '../components/nuits'
 import { useSonEnCours } from '../components/sonsNuit'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
@@ -638,7 +638,7 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
         return (
           <LigneMaison
             key={b.id}
-            titre={`Les nuits ${de(prenomBebe(b))}`}
+            titre={titreNuits(b, members)}
             detail={son ?? s.detail}
             accent={!son && s.accent}
             icone={<Moon size={20} strokeWidth={2.2} />}

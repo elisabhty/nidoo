@@ -238,7 +238,7 @@ export function reglageDeDepart(i: { family_id: string; bebe_id: string; parents
 /** Échanger cette nuit : l'autre commence, et on alterne de nouveau à partir d'elle. */
 export const echanger = (r: ReglageNuits, cle: string): ReglageNuits => ({ ...r, premier: autre(r, quiCommence(r, cle)), ref: cle })
 
-/** Ce qui a changé, en mots : « la relève à 3 h (avant : 2 h) ». */
+/** Ce qui a changé, en mots : « le relais à 3 h (avant : 2 h) ». */
 export function direChangement(c: Pick<Changement, 'avant' | 'apres'>, nom: (id: string) => string): string[] {
   const { avant: a, apres: b } = c
   const out: string[] = []
@@ -246,7 +246,7 @@ export function direChangement(c: Pick<Changement, 'avant' | 'apres'>, nom: (id:
   const partis = a.parents.filter((p) => !b.parents.includes(p)), venus = b.parents.filter((p) => !a.parents.includes(p))
   if (venus.length) out.push(partis.length ? `${nom(venus[0])} à la place ${de(nom(partis[0]))}` : `avec ${nom(venus[0])}`)
   if (a.debut !== b.debut) out.push(`début à ${heure(b.debut)} (avant : ${heure(a.debut)})`)
-  if (a.releve !== b.releve) out.push(`relève à ${heure(b.releve)} (avant : ${heure(a.releve)})`)
+  if (a.releve !== b.releve) out.push(`relais à ${heure(b.releve)} (avant : ${heure(a.releve)})`)
   if (a.fin !== b.fin) out.push(`fin à ${heure(b.fin)} (avant : ${heure(a.fin)})`)
   if (a.repas !== b.repas) out.push(b.repas === 'sein' ? 'au sein' : b.repas === 'biberon' ? 'au biberon' : 'sein et biberon')
   if (!out.length && !venus.length && (a.premier !== b.premier || a.ref !== b.ref)) out.push('le tour échangé')

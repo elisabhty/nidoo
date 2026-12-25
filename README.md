@@ -86,9 +86,9 @@ L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode,
 | Repas de la semaine | moyen, grand | les menus des sept jours, les courses à cocher |
 | Sondage | moyen, grand | voter |
 | Notre compagnon | petit, moyen | une friandise, et où il en est (bébé, jeune, adulte) |
-| Les nuits | petit, moyen | pendant ma garde : depuis combien de temps la dernière tétée ou le dernier biberon, et noter le suivant (le bon côté est allumé), une couche, un câlin, avec « Annuler » ; des jumeaux : une ligne chacun ; quand l'autre veille : « Dors bien », sans bouton ; le jour : qui commence ce soir |
+| Nos nuits | petit, moyen | quand je veille : depuis combien de temps la dernière tétée ou le dernier biberon, et noter le suivant (le bon côté est allumé), une couche, un câlin, avec « Annuler » ; des jumeaux : une ligne chacun ; quand l'autre veille : « Dors bien », sans bouton ; le jour : qui commence ce soir |
 
-Et trois activités en direct, sur l'écran verrouillé et dans l'île dynamique : le prochain rendez-vous, un geste qui attend sa réponse, avec le bouton pour le rendre (`VuesDirect.swift`), et « Ta garde » (`VuesNuits.swift`), chez celui qui veille seulement : elle s'allume quand il ouvre l'appli pendant sa garde ou au premier réveil noté dans le widget, et compte toute seule depuis la dernière tétée.
+Et trois activités en direct, sur l'écran verrouillé et dans l'île dynamique : le prochain rendez-vous, un geste qui attend sa réponse, avec le bouton pour le rendre (`VuesDirect.swift`), et « Tu veilles sur Lou » (`VuesNuits.swift`), chez celui qui veille seulement : elle s'allume quand il ouvre l'appli pendant sa moitié de nuit ou au premier réveil noté dans le widget, et compte toute seule depuis la dernière tétée.
 
 Comment ça marche :
 
