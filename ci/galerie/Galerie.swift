@@ -149,6 +149,25 @@ struct Planche: View {
         return x
     }
 
+    // ───────── Les gestes (25 déc.) : le même widget avant et après le toucher, pour les explications animées de l'appli ─────────
+
+    private func apres(_ change: (inout Etat, inout Local) -> Void) -> Entree {
+        var x = Entree.exemple()
+        if var e = x.etat { change(&e, &x.local); x.etat = e }
+        return x
+    }
+    private func coeurA(_ a: String) -> Entree { apres { _, l in l.envoi = Local.Envoi(a: a, k: "coeur", le: Date().timeIntervalSince1970) } }
+    private var coeurDuMatin: Entree {
+        var x = vers(11)
+        x.local.envoi = Local.Envoi(a: "mamie", k: "coeur", le: x.date.timeIntervalSince1970 - 1)
+        return x
+    }
+    private func photo(_ aime: Bool) -> Entree { apres { e, _ in e.photo?.aime = aime } }
+    private var sansVote: Entree { apres { e, _ in if var s = e.sondage { if let m = s.moi { s.voix[m] -= 1 }; s.moi = nil; e.sondage = s } } }
+    private var sansLaPremiere: Entree { apres { e, _ in if let i = e.liste.firstIndex(where: { $0.k == "tache" }) { e.liste.remove(at: i) } } }
+    private var sansLaCourse: Entree { apres { e, _ in if let i = e.liste.firstIndex(where: { $0.k == "course" }) { e.liste.remove(at: i) } } }
+    private var nourri: Entree { apres { e, _ in if var c = e.compagnon { c.a = min(100, c.a + 6); c.friandises -= 1; e.compagnon = c } } }
+
     private var pasBranche: Entree { Entree(date: Date(), etat: nil, branche: false) }
 
     // ───────── Les cas limites (22 déc. : « prévoir tous les cas ») ─────────
@@ -468,6 +487,64 @@ struct Planche: View {
             VueFamille(e: huitEtDixHuit, f: .systemLarge)
                 .frame(width: 329, height: 345)
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        case 60:
+            Cadre(f: .systemMedium) { VueMaison(e: vers(11), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: coeurDuMatin, f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: vers(11), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: coeurDuMatin, f: .systemSmall) }
+            }
+        case 61:
+            Cadre(f: .systemMedium) { VueFamille(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueFamille(e: coeurA("mamie"), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: e, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: nourri, f: .systemSmall) }
+            }
+        case 62:
+            Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueFamille(e: sansLaPremiere, f: .systemLarge) }
+        case 63:
+            Cadre(f: .systemLarge) { VuePhoto(e: photo(false), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo(true), f: .systemLarge) }
+        case 64:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo(false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo(true), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 0, nil), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 0, "heureux"), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueHumeur(e: humeur(page: nil, nil), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueHumeur(e: humeur(page: nil, "heureux"), f: .systemMedium) }
+        case 65:
+            Cadre(f: .systemMedium) { VueAFaire(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: sansLaPremiere, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: nourri, f: .systemMedium) }
+        case 66:
+            Cadre(f: .systemLarge) { VueRepas(e: e, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueRepas(e: sansLaCourse, f: .systemLarge) }
+        case 67:
+            Cadre(f: .systemMedium) { VueSondage(e: sansVote, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueSondage(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDates(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDates(e: aujourdhui(visioDabord: true), f: .systemMedium) }
+        case 68:
+            Cadre(f: .systemLarge) { VueSondage(e: sansVote, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueSondage(e: e, f: .systemLarge) }
+        case 69:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDates(e: e, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: aujourdhui(visioDabord: true), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueRepas(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueHumeur(e: humeur(page: 1, nil), f: .systemSmall) }
+            }
         case 40:
             // Seul dans la maison (22 déc.) : la maison, Ma famille
             Cadre(f: .systemSmall) { VueMaison(e: toutSeul, f: .systemSmall) }
