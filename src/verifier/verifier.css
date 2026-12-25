@@ -13,7 +13,7 @@ html.pe-page.ve-page, html.pe-page.ve-page body { background:#faf8fe }
 .ve-champ::placeholder { color:#a79bc4; font-weight:600 } .ve .ve-champ:focus { background:#fff; box-shadow:inset 0 0 0 2.5px #6840cc; outline:none }
 .ve-champ[data-non] { box-shadow:inset 0 0 0 2px #d9583f }
 .ve-rond { display:grid; flex:none; place-items:center; width:46px; height:46px; border-radius:50% }
-.ve-num { display:grid; flex:none; place-items:center; width:25px; height:25px; border-radius:50%; background:#5634c2; font-size:14px; font-weight:800; color:#fff }
+.ve-num { display:grid; flex:none; place-items:center; width:25px; height:25px; border-radius:50%; background:#f6f2ff; box-shadow:inset 0 0 0 1.3px #b7a0ee; font-size:14px; font-weight:800; color:#5634c2 }
 .ve-page1 { flex:none; width:118px; height:auto; filter:drop-shadow(0 6px 12px rgba(70,45,140,.14)) }
 .ve-jour { display:block; white-space:nowrap; word-spacing:0; font-size:min(12px, 3.3vw); letter-spacing:-.01em }
 .ve-haut { display:flex; align-items:center; gap:8px 10px; border-bottom:1px solid var(--color-trait); background:#faf8fe; padding:12px 16px }

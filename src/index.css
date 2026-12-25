@@ -38,19 +38,19 @@
 
   --text-grand: var(--t-grand);
   --text-grand--line-height: var(--l-grand);
-  --text-grand--letter-spacing: -0.6px;
+  --text-grand--letter-spacing: -0.3px;
   --text-grand--font-weight: 800;
   --text-titre1: var(--t-titre1);
   --text-titre1--line-height: var(--l-titre1);
-  --text-titre1--letter-spacing: -0.3px;
+  --text-titre1--letter-spacing: -0.1px;
   --text-titre1--font-weight: 800;
   --text-titre2: var(--t-titre2);
   --text-titre2--line-height: var(--l-titre2);
-  --text-titre2--letter-spacing: -0.2px;
+  --text-titre2--letter-spacing: 0px;
   --text-titre2--font-weight: 800;
   --text-titre3: var(--t-titre3);
   --text-titre3--line-height: var(--l-titre3);
-  --text-titre3--letter-spacing: -0.1px;
+  --text-titre3--letter-spacing: 0px;
   --text-titre3--font-weight: 700;
   --text-corps: var(--t-corps);
   --text-corps--line-height: var(--l-corps);
@@ -104,6 +104,7 @@
   /* Des lignes mieux coupées : les titres s'équilibrent sur leurs lignes, et un texte ne finit plus sur un mot tout
      seul (« Un petit mot, un dessin ou une / carte »). Hérité partout ; une classe text-wrap / text-nowrap l'emporte. */
   body {
+    word-spacing: 0.04em;
     text-wrap: pretty;
     /* un mot trop long pour sa place (« d'anniversaire » sur un petit écran) passe à la ligne au lieu de déborder sous
        la tête ou le bouton d'à côté (le tour du 19 déc.) ; sans effet sur les mots qui tiennent */
@@ -114,6 +115,9 @@
   h3,
   [role='heading'] {
     text-wrap: balance;
+  }
+  .font-rond {
+    font-variant-ligatures: no-common-ligatures;
   }
   /* un champ garde le retour à la ligne ordinaire : la mise en forme ne doit pas bouger pendant qu'on tape */
   input,
@@ -201,8 +205,10 @@
   }
 }
 
+/* Le titre d'une rubrique : le même partout, celui des grandes pages (plus de petites capitales grises : Elisa, 25 déc.) */
 @utility entete {
-  @apply px-5 pb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume;
+  @apply px-5 pb-2 font-rond text-corps font-extrabold tracking-normal text-encre;
+  &::first-letter { text-transform: uppercase; }
 }
 
 @utility cible {
@@ -230,8 +236,8 @@
     --nidoo-border: rgba(60, 56, 82, 0.14);
     --nidoo-nav-bottom: calc(var(--sab) + 8px);
     --nidoo-nav-height: 66px;
-    --t-ecran: 18px;
-    --l-ecran: 24px;
+    --t-ecran: 29px;
+    --l-ecran: 34px;
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
     --ressort: var(--ease-ressort); /* courbe des feuilles iOS */
@@ -265,8 +271,8 @@
     width: 86px;
   }
   html.grand-texte {
-    --t-ecran: 22px;
-    --l-ecran: 28px;
+    --t-ecran: 32px;
+    --l-ecran: 38px;
     --t-grand: 37px;
     --l-grand: 44px;
     --t-titre1: 31px;
@@ -646,7 +652,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 .ios-sheet {
   /* opaque, sans flou derrière : le flou recalculé à chaque image rendait les micro-animations saccadées
      (Elisa, 21 novembre : « les micro animations ne sont pas fluides ») ; à 95 % d'opacité, on ne le voyait pas */
-  background: linear-gradient(165deg, #F6F5FB, var(--color-fond));
+  background: linear-gradient(#ebe3fc, #f4effd 76px, var(--color-fond) 176px);
   border: 1px solid rgba(255,255,255,.82);
   box-shadow: 0 -16px 64px -20px rgba(29,26,43,.22), inset 0 1px 1px #fff;
 }
@@ -680,6 +686,8 @@ html.sans-onglets .ios-tabbar:not(.barre-cachee) { opacity: 0; transform: transl
   .glass-tinted { background: #6948CF; }
 }
 
+/* ce qui reste en haut d'une feuille pendant qu'on défile : la suite du même dégradé (il commence sous la barre du titre) */
+.haut-de-feuille { background: linear-gradient(#f3edfe, #f4effd 9px, var(--color-fond) 109px); }
 .sheet-header { border-bottom: 1px solid transparent; transition: border-color 180ms ease, background-color 180ms ease; }
 .sheet-header-scrolled { border-bottom-color: rgba(103,83,139,.12); background: rgba(255,255,255,.3); }
 /* le bas des fenêtres : ni trait ni brume au-dessus du bouton (Elisa, 21 novembre) */
@@ -2458,13 +2466,56 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 }
 @media (prefers-reduced-motion: reduce) { .photo-accrochee { animation: none; } }
 
+/* Les pastilles, les ronds et les coches : le contour fin sur un verre presque blanc, plus d'aplat (Elisa, 25 déc. : « juste
+   le tracé, juste le contour en vert, un peu plus clair, un peu glace »). Le contour passe par l'ombre intérieure de
+   Tailwind : l'anneau blanc qui détache une coche d'une photo reste. */
+.bg-vert-doux, .bg-vert.text-white, .bg-vert-fonce.text-white, .bg-peche-doux.rounded-full, .verre-vert, .verre-gris {
+  --v-fond: #f0faf5; --v-trait: #8ccba8;
+  --tw-inset-ring-shadow: inset 0 0 0 1.3px var(--v-trait), inset 0 2.5px 1px #fff;
+  background-color: var(--v-fond);
+  background-image: linear-gradient(#fff, rgba(255,255,255,0));
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+}
+.bg-vert.text-white, .bg-vert-fonce.text-white { --v-trait: #5fb585; color: #1f6b4a; }
+.verre-gris { --v-fond: #f8f7fb; --v-trait: #c9c3d7; }
+.bg-peche-doux.rounded-full { --v-fond: #fff6f1; --v-trait: #f0b594; }
+
+/* une étape, son numéro */
+.pas-num { display: grid; flex: none; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: #f6f2ff; box-shadow: inset 0 0 0 1.3px #b7a0ee; font-size: 13px; font-weight: 800; line-height: 1; color: #5634c2; }
+
+/* Le haut des écrans et des pages : le bandeau lavande de « Vérifier un document » (Elisa, 25 déc.). Il descend sous la
+   première carte, qui passe dessus ; il monte au-delà du haut pour le rebond d'iOS. */
+.ciel { position: relative; }
+.ciel::before {
+  content: ''; position: absolute; z-index: -1; inset: -420px 0 -16px; border-radius: 0 0 32px 32px;
+  background: linear-gradient(#e9e0fb 440px, #f3eefd);
+}
+/* (au-dessus de la suite du bandeau, même quand elle arrive en glissant) */
+.ciel > * { position: relative; z-index: 1; }
+.ciel[data-pose] { padding-bottom: 12px; }
+.ciel[data-pose]::before { bottom: -46px; }
+.ciel:not([data-pose]) { margin-bottom: 30px; }
+/* une page qui commence par une phrase ou une question : le bandeau descend jusque sous elle */
+.ciel-suite { --cote: 0px; position: relative; }
+.ciel-suite.mx-5 { --cote: -20px; }
+:is(.ciel + .ciel-suite, .ciel + * > .ciel-suite:first-child, .ciel + * > :first-child > .ciel-suite:first-child, .ciel + * > :first-child > :first-child > .ciel-suite:first-child, .pe-jour > header + .ciel-suite)::before {
+  content: ''; position: absolute; z-index: -1; inset: -64px var(--cote) -38px; border-radius: 0 0 32px 32px;
+  background: linear-gradient(rgba(243,238,253,0), #f3eefd 60px);
+}
+.ios-toolbar-active.ciel-barre { background: linear-gradient(#e9e0fb, rgba(240,234,253,.95)); border-bottom-color: rgba(104,64,204,.1); }
+.ciel-phrase { padding: 0 20px; font-size: var(--t-appel); line-height: var(--l-appel); color: #4d475f; }
+.titre-page { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.2px; }
+html.grand-texte .titre-page { font-size: 34px; line-height: 40px; }
+/* sur le bandeau, les onglets sont dans un creux plus clair : pas de gris sur la lavande */
+.ciel .ios-segments { background: rgba(255,255,255,.5); border-color: rgba(255,255,255,.7); box-shadow: inset 0 0 0 1px rgba(104,64,204,.07); }
+
 /* Finitions des cinq onglets : le titre compact ne réduit pas les titres éditoriaux ni le mode Grand texte. */
 .nidoo-titre-ecran {
   font-size: var(--t-ecran);
   line-height: var(--l-ecran);
-  font-weight: 650;
-  letter-spacing: -0.35px;
-  min-height: 48px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  min-height: 46px;
   display: flex;
   align-items: center;
 }

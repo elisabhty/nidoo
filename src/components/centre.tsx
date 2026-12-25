@@ -25,13 +25,12 @@ export function CentrePage({ onClose, start = 'superette', achat }: { onClose: (
   const [cible, setCible] = useState(achat)
   if (cible) return <ArticleSuperette achat={cible} onClose={onClose} onBrowse={() => setCible(undefined)} />
   return (
-    <Page title="Les boutiques" onClose={onClose} trailing={<StarsPill />}>
-      <div className="px-4">
-        <div className="boutiques-intro">
-          <img src="./art/centre-commercial.webp" alt="" width={112} height={68} className="boutiques-illustration object-contain" />
-          <p className="min-w-0 text-note font-semibold leading-snug">Utilise les étoiles de la famille à la supérette, à l’animalerie ou pour habiller ton personnage.</p>
-        </div>
-        <div className="mt-4">
+    <Page title="Les boutiques" onClose={onClose} trailing={<StarsPill />} pose={false} tete={<>
+      <div className="flex items-center gap-3 pl-5 pr-4">
+        <p className="min-w-0 flex-1 text-sous leading-snug text-[#4d475f]">Utilise les étoiles de la famille à la supérette, à l’animalerie ou pour habiller ton personnage.</p>
+        <img src="./art/centre-commercial.webp" alt="" width={128} height={78} className="w-[clamp(96px,31vw,128px)] shrink-0 object-contain" />
+      </div>
+      <div className="mx-4 mt-3">
           <Segments passage
             value={shop}
             onChange={(v) => {
@@ -44,7 +43,9 @@ export function CentrePage({ onClose, start = 'superette', achat }: { onClose: (
               { key: 'boutique', label: 'Vêtements' },
             ]}
           />
-        </div>
+      </div>
+    </>}>
+      <div className="px-4">
         {shop === 'superette' ? <Superette /> : shop === 'animalerie' ? <Animalerie /> : <BoutiqueMode />}
       </div>
     </Page>
@@ -357,7 +358,7 @@ function Animalerie() {
                   <span className="mt-1.5 line-clamp-2 flex min-h-[32px] items-center text-legende font-medium">{it.name}</span>
                   {mine ? (
                     wearable && pet ? (
-                      <button onClick={() => wear(it)} className={`presse mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold ${worn ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>
+                      <button onClick={() => wear(it)} className={`presse cible mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold ${worn ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>
                         {worn ? (
                           <>
                             <Check size={13} strokeWidth={3} /> {it.key.startsWith('lit:') ? 'Son coin' : 'Porté'}
@@ -369,7 +370,7 @@ function Animalerie() {
                         )}
                       </button>
                     ) : (
-                      <span className="mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-remplissage px-2.5 text-legende font-semibold text-brume">
+                      <span className="verre-gris mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold text-brume">
                         <Check size={13} strokeWidth={3} /> À vous
                       </span>
                     )
@@ -377,7 +378,7 @@ function Animalerie() {
                     <button
                       disabled={family.stars < it.cost}
                       onClick={() => void (pet && sEssaie(it.key) ? acheter(it) : buy(it))}
-                      className={`presse mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold disabled:opacity-100 ${family.stars >= it.cost ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
+                      className={`presse cible mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold disabled:opacity-100 ${family.stars >= it.cost ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
                       aria-label={`${it.name} : ${it.cost} étoiles`}
                     >
                       {family.stars >= it.cost ? <Art name="picto-etoile" size={15} /> : <Lock size={11} strokeWidth={2.6} />} {it.cost}

@@ -200,7 +200,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
   useEffect(() => {
     if (tout) montrerDans(enTete.current, 'start')
   }, [tout])
-  const titre = (t: string) => <p className="mb-2 mt-5 px-1 text-note font-semibold uppercase tracking-[0.02em] text-brume">{t}</p>
+  const titre = (t: string) => <p className="entete mt-5 px-1!">{t}</p>
   const accs = ACCESSORIES.map((a, i) => ({ a, i })).filter(({ a, i }) => i && owned.includes(`mode:${a}`))
   const anneau = (on: boolean) => (on ? '0 0 0 2.5px #FFFFFF, 0 0 0 4.5px #7A5AE0' : 'inset 0 0 0 1px rgba(29,26,43,0.12)')
   /** Des pastilles de couleur ; la première (0) garde la couleur d'origine de la figurine. */
@@ -494,7 +494,7 @@ export function ProfilePicker({ name, setName, avatar, setAvatar, color, setColo
   const nameId = useId()
   return (
     <>
-      <div className="sticky top-0 z-10 -mx-5 mb-4 flex items-center gap-3 border-b border-trait bg-fond px-5 pb-4">
+      <div className="sticky top-0 z-10 -mx-5 mb-4 flex items-center gap-3 haut-de-feuille border-b border-trait px-5 pb-4">
         {/* sur un petit iPhone, le portrait rapetisse : le prénom se lit en entier (les familles test, 10 déc.) */}
         <Portrait ed={ed} color={color} size={typeof window !== 'undefined' && window.innerWidth < 380 ? 112 : 148} enfant={enfant} />
         <div className="min-w-0 flex-1">
@@ -532,7 +532,7 @@ export function ProfileStep({ name, setName, avatar, setAvatar, color, setColor,
       </Btn>
       {open && target && createPortal(
         <Sheet title="Ton personnage" tall onClose={close} footer={<Btn onClick={close}>Terminer</Btn>}>
-          <div className="sticky top-0 z-10 -mx-5 bg-fond px-5 pb-3" style={{ boxShadow: '0 10px 12px -12px rgba(29,26,43,0.25)' }}>
+          <div className="haut-de-feuille sticky top-0 z-10 -mx-5 px-5 pb-3" style={{ boxShadow: '0 10px 12px -12px rgba(29,26,43,0.25)' }}>
             <Portrait ed={ed} color={color} size={156} />
           </div>
           <div className="pt-2">

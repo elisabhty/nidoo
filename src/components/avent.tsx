@@ -61,11 +61,10 @@ export function AventPage({ onClose, onAction }: { onClose: () => void; onAction
         : 'Le calendrier est terminé : merci d’avoir décoré le sapin ensemble, et joyeuses fêtes !'
 
   return (
-    <Page title="Calendrier de l’Avent" onClose={onClose} trailing={<StarsPill />}>
-      <p className="-mt-1 px-5 text-sous text-brume">{intro}</p>
+    <Page title="Calendrier de l’Avent" onClose={onClose} trailing={<StarsPill />} tete={<p className="ciel-phrase">{intro}</p>}>
 
       {/* le sapin de la famille */}
-      <div className="relative mx-4 mt-4 overflow-hidden rounded-[30px] px-4 pb-4 pt-5 shadow-carte" style={{ background: 'linear-gradient(170deg, #E4F0FF 0%, #F3EEFF 62%, #FFF6EC 100%)' }}>
+      <div className="relative mx-4 overflow-hidden rounded-[30px] px-4 pb-4 pt-5 shadow-carte" style={{ background: 'linear-gradient(170deg, #E4F0FF 0%, #F3EEFF 62%, #FFF6EC 100%)' }}>
         {Array.from({ length: 14 }, (_, i) => (
           <span
             key={i}

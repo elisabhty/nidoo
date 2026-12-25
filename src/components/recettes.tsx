@@ -909,7 +909,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
   return (
     <Sheet title="Toute la recette" onClose={onClose} tall>
       {/* les deux onglets restent en haut de la feuille quand on fait défiler une longue recette */}
-      <div className="sticky top-0 z-10 -mx-5 bg-fond px-5 pb-3">
+      <div className="haut-de-feuille sticky top-0 z-10 -mx-5 px-5 pb-3">
         <Segments passage
           value={onglet}
           onChange={setOnglet}
@@ -2745,14 +2745,11 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           <Sparkles size={16} strokeWidth={2.5} aria-hidden="true" /><span className="max-[359px]:hidden">Importer</span>
         </button>
       ) : undefined}
+      pose={false}
+      tete={!choix && <div className="mx-4 mt-1"><Segments passage value={page} onChange={(v) => (select(), setPage(v))} options={[{ key: 'recettes', label: 'Recettes' }, { key: 'semaine', label: 'Ma semaine' }]} /></div>}
     >
       <div className="px-5">
       <div ref={haut} />
-      {!choix && (
-        <div className="mb-3">
-          <Segments passage value={page} onChange={(v) => (select(), setPage(v))} options={[{ key: 'recettes', label: 'Recettes' }, { key: 'semaine', label: 'Ma semaine' }]} />
-        </div>
-      )}
       {page === 'semaine' ? <MenusSemaine ouvrirRecette={onChoisir} onCourses={onCourses} /> : <>
       {/* le haut de la page, allégé (Elisa, 14 déc. : « c'est très chargé, qu'est-ce qu'on peut fusionner, qu'est-ce
           qu'on peut juste mettre en icône ») : une ligne (la recherche, « adaptées à la maison » en icône, les filtres),

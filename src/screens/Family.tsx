@@ -218,8 +218,9 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         leading={<RetourAccueil onClick={onRetour} />}
         // le titre de la barre à côté de « ‹ Accueil », pas dessous (sur un petit écran ils se chevauchaient)
         barreClasse="left-[150px] right-5"
+        pose={false}
+        tete={<div className="mx-4 mt-1.5"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>}
       >
-        <div className="mx-4 mb-4"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
         {/* (dans Réglages, la ligne « Demandes en attente » le dit déjà : pas deux fois de suite) */}
         {admin && section !== 'reglages' && state.requests.length > 0 && (
           <div className="mx-4 mb-3">

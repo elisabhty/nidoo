@@ -401,7 +401,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                 <div className="border-t border-trait px-3.5 pb-3.5 pt-3">
                   {r.preparatifs.length > 0 && (
                     <div className="mb-3 rounded-2xl bg-fond p-2.5">
-                      <p className="mb-1.5 px-1 text-mini font-semibold uppercase tracking-[0.02em] text-brume">À glisser dans le sac</p>
+                      <p className="entete px-1! pb-1.5!">À glisser dans le sac</p>
                       <div className="grid grid-cols-2 gap-1.5">
                         {r.preparatifs.map((p) => <PucePret key={p} libelle={p} pret={estPret(m.id, iso, p)} onChange={(v) => (cocher(m.id, iso, p, v), v && r.preparatifs.every((x) => x === p || estPret(m.id, iso, x)) && success())} />)}
                       </div>
@@ -1092,7 +1092,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
       </div>
       {mode === 'selection' && (
         <div className="anim-pop mt-4">
-          <p className="mb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume">Avec qui ?</p>
+          <p className="entete px-0!">Avec qui ?</p>
           {proches.length ? (
             <div className="groupe bg-fond">
               {proches.map((m, i) => {
@@ -1232,7 +1232,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
       )}
       {c.preparatifs.length > 0 && !c.annule && (
         <div className="mt-4">
-          <p className="mb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume">{estEnfant(enfant) ? 'À glisser dans le sac' : 'À ne pas oublier'}</p>
+          <p className="entete px-0!">{estEnfant(enfant) ? 'À glisser dans le sac' : 'À ne pas oublier'}</p>
           <div className="flex flex-wrap gap-1.5">
             {c.preparatifs.map((p) => <PucePret key={p} libelle={p} pret={estPret(p)} onChange={(v) => cocher(p, v)} />)}
           </div>
@@ -1475,7 +1475,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
         <p className="mb-3 text-sous text-brume">Voici ce qu’on a lu pour {enfant.display_name}. Décoche ce qui ne va pas : tu pourras tout modifier ensuite.</p>
         {parJour.map((j) => (
           <div key={j.nom} className="mb-3">
-            <p className="mb-1 text-note font-semibold uppercase tracking-[0.02em] text-brume">{j.nom}</p>
+            <p className="entete px-0! pb-1!">{j.nom}</p>
             <div className="groupe bg-fond">
               {j.l.map(({ x, k }, i) => (
                 <button key={k} type="button" aria-pressed={x.garde} onClick={() => (select(), setLus(lus.map((y, n) => (n === k ? { ...y, garde: !y.garde } : y))))} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3 py-2 text-left ${i < j.l.length - 1 ? 'border-b border-trait' : ''} ${x.garde ? '' : 'opacity-50'}`}>

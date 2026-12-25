@@ -173,27 +173,27 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
                     <span className="mt-1.5 line-clamp-2 flex min-h-[32px] items-center text-legende font-medium">{d.name}</span>
                     {owned && c ? (
                       done ? (
-                        <span className="mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-remplissage px-2.5 text-legende font-semibold text-brume">
+                        <span className="verre-gris mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold text-brume">
                           <Check size={13} strokeWidth={3} /> {c.kind === 'nourrir' ? 'Nourri' : 'Arrosé'}
                         </span>
                       ) : (
                         <button
                           onClick={() => care(key)}
-                          className="presse mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-teinte-doux pl-1.5 pr-2.5 text-legende font-semibold text-teinte-fonce"
+                          className="presse cible mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-teinte-doux pl-1.5 pr-2.5 text-legende font-semibold text-teinte-fonce"
                           aria-label={`${c.verb} : +${c.stars}`}
                         >
                           <CareIcon k={key} size={17} /> +{c.stars}
                         </button>
                       )
                     ) : owned ? (
-                      <span className="mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-remplissage px-2.5 text-legende font-semibold text-brume">
+                      <span className="verre-gris mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold text-brume">
                         <Check size={13} strokeWidth={3} /> Installé
                       </span>
                     ) : (
                       <button
                         disabled={!can}
                         onClick={async () => (c ? (tap(), setAdopt(d)) : (await confirmerAchat(d.name.toLowerCase(), d.cost)) && void install(d))}
-                        className={`presse mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
+                        className={`presse cible mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
                         aria-label={`${d.name} : ${d.cost} étoiles`}
                       >
                         {can ? <Art name="picto-etoile" size={15} /> : <Lock size={11} strokeWidth={2.6} />} {d.cost}

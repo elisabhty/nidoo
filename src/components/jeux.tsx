@@ -19,6 +19,7 @@ import { NewPartie, PartieView, statutPartie } from './parties'
 import { ago, errorText } from '../lib/util'
 import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
 import { Rangee } from './rangee'
+import { RegleDuJeu } from './regleDuJeu'
 import { CompteurEtoiles } from './stars'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
@@ -95,12 +96,6 @@ const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   // la rubrique « En famille » n'a plus de jeu (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
   { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: jeuxDirect.map((j) => j.id) },
 ]
-// la règle en une phrase, en lançant une partie
-const REGLES: Record<GameKind, string> = {
-  puissance4: 'Chacun son tour, un jeton dans une colonne. Le premier qui en aligne 4 gagne.',
-  morpion: 'Pose ton cœur ou ton étoile. Trois à la suite, et c’est gagné.',
-}
-
 type FiltreParties = 'jouer' | 'attente' | 'terminees'
 const FILTRES_PARTIES: { id: FiltreParties; label: string; vide: string }[] = [
   { id: 'jouer', label: 'À toi', vide: 'Tu as joué tous tes tours pour le moment.' },
@@ -416,7 +411,6 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
   const nomCompagnon = compagnonJeu().nom
   const [who, setWho] = useState<string | null>(against ?? (players.length === 1 ? players[0].id : avecCompagnon && !players.length ? PANDA : null))
   const [busy, setBusy] = useState(false)
-  const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
   const start = async () => {
     if (!who || busy) return
     if (who === PANDA && onCompagnon) return onCompagnon()
@@ -446,12 +440,8 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
         </Btn>
       }
     >
-      {/* le jeu et sa règle, sur sa couleur */}
-      <div className="mb-4 flex items-center gap-3 rounded-groupe p-3" style={{ background: fond, boxShadow: `inset 0 0 0 1px ${accent}22` }}>
-        <img src={`./art/${GAMES[kind].art}.webp`} alt="" className="h-14 w-14 shrink-0 object-contain" />
-        <p className="text-sous leading-snug text-encre">{REGLES[kind]}</p>
-      </div>
-      <p className="text-center text-sous text-brume">Avec qui ?</p>
+      <RegleDuJeu jeu={kind} />
+      <p className="text-center font-rond text-corps font-extrabold">Avec qui ?</p>
       {players.length || avecCompagnon ? (
         <Rangee ecart={16} choisi={who ?? undefined} className="rangee-persos -mx-5 mt-1.5 px-5">
           {avecCompagnon && (

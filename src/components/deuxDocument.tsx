@@ -81,14 +81,14 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
     { k: 'autre', titre: 'L’autre parent', dit: `${s.autre} dans Nidoo`, tete: t && <TeteDe m={t.lui} maison={t.maisons[1]} size={38} /> },
     { k: 'enfant', titre: 'Ton enfant', dit: s.prenom ? `${s.prenom} dans Nidoo` : '', tete: t?.enfant ? <Tete m={t.enfant} size={38} /> : null },
   ]
-  const Rond = ({ on }: { on: boolean }) => <span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${on ? `${vert ? 'bg-[#2f7d57]' : 'bg-teinte'} text-white` : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{on && <Check size={16} strokeWidth={3.4} />}</span>
+  const Rond = ({ on }: { on: boolean }) => <span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${on ? `${vert ? 'bg-vert' : 'bg-teinte'} text-white` : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{on && <Check size={16} strokeWidth={3.4} />}</span>
   const Jour = ({ t: nom, v, min, max, onChange }: { t: string; v: string; min: string; max: string; onChange: (v: string) => void }) => (
     <label className="presse relative block min-w-0 rounded-[15px] bg-white px-3 py-2 shadow-[inset_0_0_0_1.5px_#e2daf1]"><span className="block text-[13.5px] font-semibold text-brume">{nom}</span><b className="block text-[16px] leading-tight">{v ? `${direDate(v)} ${v.slice(0, 4)}` : 'Choisir'}</b>
       <input type="date" aria-label={nom} value={v} min={min} max={max} onChange={(e) => { if (e.target.value) { select(); onChange(e.target.value) } }} onClick={(e) => { try { e.currentTarget.showPicker?.() } catch { /* déjà ouvert */ } }} className="absolute inset-0 h-full w-full opacity-0" /></label>
   )
   return (
     <div className="pb-5">
-      <p className="mx-6 mb-4 text-[16px] leading-snug text-brume">Dans Nidoo, vous avez des surnoms. Pour un médiateur, un avocat ou un juge, écris vos vrais prénoms et noms.</p>
+      <p className="ciel-suite mx-5 mb-4 text-[16px] leading-snug text-brume">Dans Nidoo, vous avez des surnoms. Pour un médiateur, un avocat ou un juge, écris vos vrais prénoms et noms.</p>
       <Carte className="px-4 py-1">
         {qui.map((x) => (
           <fieldset key={x.k} className="deux-ligne py-3.5">

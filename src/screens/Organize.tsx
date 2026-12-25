@@ -230,7 +230,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   if (r.t === 'c') return (
                     <button key={r.c.cle} type="button" onClick={() => (tap(), onChangement?.(r.c.enfant))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''}`}>
                       <span className="flex shrink-0">{r.c.fiches.slice(0, 3).map((f, n) => <span key={f.prenom} className={n ? '-ml-3 rounded-full shadow-[0_0_0_2px_#fff]' : ''}><Tete m={f} size={30} /></span>)}</span>
-                      <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps">{r.c.titre}</span><span className="block text-note text-brume">{r.c.detail}</span></span>
+                      <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-semibold">{r.c.titre}</span><span className="block text-note text-brume">{r.c.detail}</span></span>
                     </button>
                   )
                   if (r.t === 'h') return <LigneHoraire key={`h-${r.h.c.cle}-${r.h.m.id}`} h={r.h} moi={state.me.id} onVoir={() => onVoirHoraire?.(r.h.m.id)} className={i || fe ? 'border-t border-trait' : ''} />
@@ -250,7 +250,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                       {e.members?.length ? <MemberStack ids={e.members} size={20} max={2} /> : familial(e) && <SigneMaison />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps"><AccesDate e={e} />{titreCalendrier(e)}</span>
+                      <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold"><AccesDate e={e} />{titreCalendrier(e)}</span>
                       <span id={`jour-${k}-${e.id}-q`} aria-hidden="true" className="block wrap-break-word text-note text-brume">
                         {/* un anniversaire dure toujours toute la journée : dans combien de jours, à la place */}
                         {(e.kind === 'anniversaire' && libelleCompteAReboursAnniversaire(at)) || (e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at))}
@@ -286,14 +286,14 @@ const dansNJours = (n: number) => { const d = new Date(); d.setDate(d.getDate() 
 function DeuxAVenir({ liste, onOpen }: { liste: Changement[]; onOpen: (enfant: string) => void }) {
   return (
     <section aria-label="Deux maisons" className="pb-3.5">
-      <h2 className="entete flex items-center gap-1.5">Deux maisons{liste[0]?.prive && <span className="flex items-center gap-1 font-semibold"><Lock size={12} strokeWidth={2.8} aria-hidden="true" />Toi uniquement</span>}</h2>
+      <h2 className="entete flex items-center gap-1.5">Deux maisons{liste[0]?.prive && <span className="flex items-center gap-1 font-sans text-note font-semibold text-brume"><Lock size={12} strokeWidth={2.8} aria-hidden="true" />Toi uniquement</span>}</h2>
       <div className="groupe mx-4 shadow-carte">
         {liste.map((c, i) => {
           const q = quandChange(c.jour, todayKey())
           return (
             <button key={c.cle} type="button" onClick={() => (tap(), onOpen(c.enfant))} className={`presse-ligne flex w-full items-center gap-3 px-3.5 py-3 text-left ${i ? 'border-t border-trait' : ''}`}>
               <span className={`flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${c.arrive ? 'bg-teinte-doux text-teinte-fonce' : 'bg-vert-doux text-vert-fonce'}`} aria-hidden="true"><span className="text-[11px] font-bold uppercase tracking-[0.03em]">{c.at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span><span className="mt-0.5 font-rond text-[19px] font-semibold">{c.at.getDate()}</span></span>
-              <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps leading-snug">{c.titre}</span><span className="mt-0.5 block text-note text-brume">{q[0].toUpperCase()}{q.slice(1)}, {c.detail}</span></span>
+              <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-semibold leading-snug">{c.titre}</span><span className="mt-0.5 block text-note text-brume">{q[0].toUpperCase()}{q.slice(1)}, {c.detail}</span></span>
               <span className="flex shrink-0">{c.fiches.slice(0, 3).map((f, n) => <span key={f.prenom} className={n ? '-ml-3 rounded-full shadow-[0_0_0_2px_#fff]' : ''}><Tete m={f} size={34} /></span>)}</span>
             </button>
           )
@@ -2651,7 +2651,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   })}
                 </div>
               ) : (
-                <p className="px-4 py-10 text-center text-sous text-brume">Les articles ajoutés à ta liste apparaîtront ici.</p>
+                <div className="mt-3 flex flex-col items-center rounded-groupe bg-carte px-6 pb-6 pt-5 text-center shadow-carte" style={{ backgroundImage: 'radial-gradient(ellipse 75% 55% at 50% 22%, #fff3e6, transparent)' }}><Art name="picto-courses" size={84} /><p className="mt-3 text-sous text-brume">Les articles ajoutés à ta liste apparaîtront ici.</p></div>
               )}
             </Sheet>
           )
@@ -2869,9 +2869,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             champ?.focus()
           }
         }}><Plus size={21} strokeWidth={2.4} /></Rond>}
-      </>}>
+      </>} pose={false} tete={<>
         {/* sous le titre (maquette d'Elisa, 14 déc.) : ce qui arrive, et l'école quand Pronote est branché */}
-        <p className="-mt-2 mb-3 flex items-center gap-1.5 px-5 text-note text-brume">
+        <p className="ciel-phrase mb-3.5 flex items-center gap-1.5">
           {/* un point seulement quand Pronote ne répond plus : « à jour » se lit déjà (Elisa, 21 déc. : pas de point vert) */}
           {seg === 'agenda' && lienEcole && !lienEcole.ok && <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />}
           <span className="min-w-0 truncate">
@@ -2881,7 +2881,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             {seg === 'agenda' && lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
           </span>
         </p>
-        <div className="mx-4 mb-3.5">
+        <div className="mx-4">
           <Segments passage value={seg} onChange={choisirSegment} options={[
             { key: 'agenda', label: 'Agenda' },
             { key: 'tache', label: <OngletCompte nom="À faire" n={resteAFaire} dit="à faire" /> },
@@ -2889,6 +2889,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             { key: 'repas', label: 'Repas' },
           ]} />
         </div>
+        </>}>
 
         {seg === 'agenda' && (
           <VuesSoulignees nom="Vues de l’agenda" className="mx-4 -mt-2 mb-2" value={vue}
@@ -3022,7 +3023,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                               <span className={`flex w-[44px] shrink-0 ${k > 0 ? '' : 'mt-3'}`}>{date}</span>
                               <span className={`flex min-w-0 flex-1 items-start gap-2.5 pr-3.5 pt-3 ${puces ? 'pb-2' : 'pb-3'} ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
-                                  <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty"><AccesDate e={e} />{titreCalendrier(e)}</span>
+                                  <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold leading-snug text-pretty"><AccesDate e={e} />{titreCalendrier(e)}</span>
                                   {/* (avec l'île : à l'étroit, elle passe seule à la ligne, l'heure reste entière) */}
                                   <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 text-note ${enDirect.includes(e.id) ? 'flex flex-wrap items-center gap-x-1.5' : 'block'} ${today ? 'font-semibold text-encre' : 'text-brume'}`}>
                                     {/* la date entière, pour VoiceOver : la ligne dit « Dans 25 jours » */}

@@ -1,5 +1,6 @@
 // Les petites pièces communes à l'appli et à la page du lien (enfant.html) : sans le magasin de la maison, pour que la page
 // de l'autre parent s'ouvre vite, même en 4G.
+import { TEINTES, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, LoaderCircle } from 'lucide-react'
 import { autreCote, type Cote, type Garde } from '../lib/garde'
@@ -50,10 +51,12 @@ export function Tete({ m, size = 44, ring }: { m: Perso; size?: number; ring?: b
 export const TeteDe = ({ m, maison, size = 44, ring }: { m: Perso | null; maison: string; size?: number; ring?: boolean }) =>
   m ? <Tete m={m} size={size} ring={ring} /> : <span className="grid shrink-0 place-items-center rounded-full bg-white" style={{ width: size, height: size, boxShadow: ring ? '0 0 0 5px #d9ece0' : 'inset 0 0 0 1px #e4def0' }}><Img n={maison} size={size * .74} /></span>
 
+/** (Le violet plein est au seul bouton qui valide, chez les deux parents ; le vert de l'autre maison n'est plus qu'un contour :
+ *  Elisa, 25 déc.) */
 /** Le bouton : il attend la réponse (le petit rond qui tourne) et ne se touche pas deux fois. */
 export function Bouton({ children, onClick, genre = 'plein', vert, desactive, className = '' }: { children: ReactNode; onClick: () => unknown; genre?: 'plein' | 'doux' | 'texte'; vert?: boolean; desactive?: boolean; className?: string }) {
   const [attend, setAttend] = useState(false)
-  const style = genre === 'texte' ? 'min-h-11 text-brume text-[16px] font-semibold' : genre === 'doux' ? (vert ? 'bg-[#e0ede5] text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce') : vert ? 'bg-[#2f7d57] text-white' : 'ios-primary text-white'
+  const style = genre === 'texte' ? 'min-h-11 text-brume text-[16px] font-semibold' : genre === 'doux' ? (vert ? 'verre-vert text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce') : 'ios-primary text-white'
   return (
     <button
       type="button" disabled={desactive || attend} aria-busy={attend || undefined}
@@ -70,7 +73,7 @@ export const Nombre = ({ n }: { n: number }) => (n > 0 ? <b className="grid h-[2
 export function Entree({ icone, titre, dit, onClick, vert, nombre = 0 }: { icone: ReactNode; titre: string; dit?: ReactNode; onClick: () => void; vert?: boolean; nombre?: number }) {
   return (
     <button type="button" onClick={() => (tap(), onClick())} className="deux-entree presse flex w-full items-center gap-3 px-4 py-2.5 text-left">
-      <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? { background: '#dff1e5', color: '#236345' } : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }}>{icone}</span>
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? verre(TEINTES.b) : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }}>{icone}</span>
       <span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{titre}</span>{dit && <span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{dit}</span>}</span>
       <Nombre n={nombre} />
       <ChevronRight size={18} strokeWidth={2.4} className="flex-none text-[#3b3450]" aria-hidden="true" />
@@ -107,7 +110,7 @@ export function SaisirCode({ bons, titre, faux: dit, onCode }: { bons: string[];
     <div className="rounded-[22px] bg-[#fff3db] px-4 pb-3 pt-3 text-center text-[#5b4210]">
       <span className="block text-[14.5px] font-semibold leading-snug" aria-hidden="true">{titre}</span>
       <label ref={cases} className="group relative mx-auto mt-2 flex w-fit justify-center gap-2">
-        {[0, 1, 2].map((i) => <b key={i} aria-hidden="true" className={`${CASE} ${bon ? 'bg-vert-doux shadow-[inset_0_0_0_2px_#5fb585]' : faux && v ? 'bg-white shadow-[inset_0_0_0_2px_#e5484d]' : `bg-white shadow-[inset_0_0_0_1.5px_#e8d3a4] ${i === v.length ? 'group-focus-within:shadow-[inset_0_0_0_2.5px_#a58ce8]' : ''}`}`}>{v[i] ?? ''}</b>)}
+        {[0, 1, 2].map((i) => <b key={i} aria-hidden="true" className={`${CASE} ${bon ? 'verre-vert' : faux && v ? 'bg-white shadow-[inset_0_0_0_2px_#e5484d]' : `bg-white shadow-[inset_0_0_0_1.5px_#e8d3a4] ${i === v.length ? 'group-focus-within:shadow-[inset_0_0_0_2.5px_#a58ce8]' : ''}`}`}>{v[i] ?? ''}</b>)}
         <input ref={champ} value={v} onChange={(e) => ecrire(e.target.value)} inputMode="numeric" autoComplete="off" enterKeyHint="done" aria-label={titre} className="absolute inset-0 h-full w-full cursor-pointer bg-transparent text-[16px] text-transparent caret-transparent opacity-0 outline-hidden" />
       </label>
       <p role="alert" className={`mt-2 flex h-[22px] items-center justify-center text-[14.5px] font-semibold leading-none ${bon ? 'text-vert-fonce' : 'text-[#b3261e]'}`}>{bon ? <span className="inline-flex items-center gap-1.5"><Check size={16} strokeWidth={3.2} />C’est le bon code</span> : faux ? dit : ''}</p>
@@ -139,7 +142,7 @@ export function Lequel({ liste, v, onChange, className = '' }: { liste: Deux[]; 
     </div>
   )
 }
-const Coche = ({ oui }: { oui: boolean }) => <span className={`grid h-7 w-7 flex-none place-items-center rounded-full transition-colors duration-200 ${oui ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={oui ? { background: 'var(--ici-vif)' } : undefined}>{oui && <Check size={16} strokeWidth={3.4} />}</span>
+const Coche = ({ oui }: { oui: boolean }) => <span className={`grid h-7 w-7 flex-none place-items-center rounded-full transition-colors duration-200 ${oui ? '' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={oui ? { background: 'var(--ici)', color: 'var(--ici-encre)', boxShadow: 'inset 0 0 0 1.6px var(--ici-vif)' } : undefined}>{oui && <Check size={16} strokeWidth={3.4} />}</span>
 /** « Pour qui ? » : l'enfant de cette page, et ses frères et sœurs à ajouter d'une touche. Jamais cochés d'avance (Elisa,
  *  24 déc. : « laisser le parent choisir explicitement »). */
 export function PourQui({ lui, liste, avec, onChange, titre }: { lui: FicheEnfant; liste: Deux[]; avec: string[]; onChange: (avec: string[]) => void; titre: string }) {
@@ -157,9 +160,9 @@ export function PourQui({ lui, liste, avec, onChange, titre }: { lui: FicheEnfan
 /** Un réglage qu'on allume ou qu'on éteint. */
 export const Bascule = ({ icone, titre, dit, oui, onChange, vert }: { icone: ReactNode; titre: string; dit?: string; oui: boolean; onChange: (v: boolean) => void; vert?: boolean }) => (
   <button type="button" role="switch" aria-checked={oui} onClick={() => (tap(), onChange(!oui))} className="deux-entree presse flex w-full items-center gap-3 px-4 py-2.5 text-left">
-    <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? { background: '#dff1e5', color: '#236345' } : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }}>{icone}</span>
+    <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? verre(TEINTES.b) : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }}>{icone}</span>
     <span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{titre}</span>{dit && <span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{dit}</span>}</span>
-    <span className="relative h-[31px] w-[51px] flex-none rounded-full transition-colors duration-200" style={{ background: oui ? (vert ? '#2f7d57' : 'var(--color-teinte)') : '#dcd6e8' }}><i className="absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_5px_rgba(40,30,80,.25)] transition-transform duration-200" style={oui ? { transform: 'translateX(20px)' } : undefined} /></span>
+    <span className="relative h-[31px] w-[51px] flex-none rounded-full transition-colors duration-200" style={{ background: oui ? 'var(--color-teinte)' : '#dcd6e8' }}><i className="absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_5px_rgba(40,30,80,.25)] transition-transform duration-200" style={oui ? { transform: 'translateX(20px)' } : undefined} /></span>
   </button>
 )
 // Le décompte des nuits peut peser à l'un des deux parents : chacun le garde ou l'enlève, sur son appareil. La date reste.
@@ -172,7 +175,7 @@ export function useDecompte(): [boolean, (v: boolean) => void] {
 }
 /** Des choix côte à côte, une seule réponse. */
 export function Choix<T extends string>({ v, options, onChange, vert, label }: { v: T | null; options: { k: T; t: string; dit?: string }[]; onChange: (k: T) => void; vert?: boolean; label: string }) {
-  const c = vert ? ['#dff1e5', '#5fb585'] : ['#ede6fb', '#a58ce8']
+  const c = vert ? ['#f0faf5', '#8ccba8'] : ['#f6f2ff', '#b7a0ee']
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((o) => <button key={o.k} type="button" role="radio" aria-checked={v === o.k} aria-label={o.dit} onClick={() => (tap(), onChange(o.k))} className="presse min-h-11 rounded-full px-4 py-2 text-[15.5px] font-bold leading-tight transition-[background-color,box-shadow] duration-200" style={v === o.k ? { background: c[0], boxShadow: `inset 0 0 0 2px ${c[1]}` } : { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{o.t}</button>)}

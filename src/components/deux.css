@@ -1,6 +1,7 @@
+/* Les nuits sont des contours fins sur un fond très clair, plus des aplats (Elisa, 25 déc.). */
 /* Un enfant, deux maisons : la mienne en lilas, l'autre en vert (l'appli) ; sur la page du lien, l'inverse. */
-.deux { --ici:#d9ccf7; --ici-vif:#a58ce8; --ici-doux:#ede6fb; --ici-encre:#4b2ea3; --la:#bfe5cd; --la-vif:#5fb585; --la-doux:#dcf0e3; --la-encre:#236345 }
-.deux[data-invite] { --ici:#bfe5cd; --ici-vif:#5fb585; --ici-doux:#dcf0e3; --ici-encre:#236345; --la:#d9ccf7; --la-vif:#a58ce8; --la-doux:#ede6fb; --la-encre:#4b2ea3 }
+.deux { --ici:#f1ebff; --ici-trait:#b7a0ee; --ici-vif:#a58ce8; --ici-doux:#f6f2ff; --ici-encre:#4b2ea3; --la:#e9f8f0; --la-trait:#8ccba8; --la-vif:#5fb585; --la-doux:#f0faf5; --la-encre:#236345 }
+.deux[data-invite] { --ici:#e9f8f0; --ici-trait:#8ccba8; --ici-vif:#5fb585; --ici-doux:#f0faf5; --ici-encre:#236345; --la:#f1ebff; --la-trait:#b7a0ee; --la-vif:#a58ce8; --la-doux:#f6f2ff; --la-encre:#4b2ea3 }
 
 /* ——— La carte de l'accueil ——— */
 .deux-carte { display:block; width:100%; border-radius:24px; background:#fff; padding:13px 14px 14px; text-align:left; box-shadow:var(--shadow-carte) }
@@ -15,8 +16,8 @@
 .dm-jours { display:grid; grid-template-columns:repeat(7,1fr); row-gap:9px }
 .dm-tetes { display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:6px; text-align:center; font-size:12.5px; font-weight:700; color:var(--color-brume) }
 .dm-j { position:relative; display:grid; place-items:center; height:42px; font:700 16px/1 var(--font-rond); color:var(--color-encre); -webkit-tap-highlight-color:transparent }
-.dm-j i { position:absolute; inset:0 }
-.dm-j i[data-c=ici] { background:var(--ici) } .dm-j i[data-c=la] { background:var(--la) }
+.dm-j i { position:absolute; inset:0; border:1.3px solid transparent }
+.dm-j i[data-c=ici] { background:var(--ici); border-color:var(--ici-trait) } .dm-j i[data-c=la] { background:var(--la); border-color:var(--la-trait) }
 .dm-j b { position:relative; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:700; transition:transform .32s var(--ease-rebond) }
 .dm-j[data-passe] { opacity:.5 }
 .dm-j[data-passage] b { background:#fff; box-shadow:0 1px 5px rgba(60,40,120,.18) }
@@ -32,15 +33,15 @@ button.dm-j:active b { transform:scale(.9) }
 .dm-detail { min-height:62px; margin-top:12px; border-radius:18px; background:#f6f3fb; padding:10px 14px; font-size:15px; line-height:1.36; color:var(--color-encre); transition:background-color .22s ease } .dm-detail b { display:block; font-size:15.5px } .dm-detail[data-vide] { display:grid; place-items:center; min-height:0; background:none; padding:2px 8px; font-size:14px; color:var(--color-brume) }
 .dm-legende { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:14px; font-size:14.5px; font-weight:700 }
 .dm-legende span { display:inline-flex; align-items:center; gap:6px }
-.dm-legende i { width:14px; height:14px; border-radius:50% }
+.dm-legende i { width:14px; height:14px; border-radius:50% } .dm-legende [data-c=ici] { background:var(--ici); box-shadow:inset 0 0 0 1.5px var(--ici-vif) } .dm-legende [data-c=la] { background:var(--la); box-shadow:inset 0 0 0 1.5px var(--la-vif) }
 
 /* ——— Deux semaines, en ronds ——— */
 .deux-quinze { display:grid; grid-template-columns:repeat(7,1fr); gap:5px }
 .deux-quinze > * { display:grid; place-items:center; height:34px; border-radius:11px; font:700 13px/1 var(--font-sans); transition:background-color .22s ease }
 .deux-quinze > button { height:46px; align-content:center; gap:3px; font-size:12.5px; letter-spacing:-.2px } .deux-quinze small { font-size:12px; font-weight:600; opacity:.78 }
-.deux-quinze [data-c=ici] { background:var(--ici); color:var(--ici-encre) } .deux-quinze [data-c=la] { background:var(--la); color:var(--la-encre) }
+.deux-quinze [data-c=ici] { background:var(--ici); color:var(--ici-encre); box-shadow:inset 0 0 0 1.3px var(--ici-trait) } .deux-quinze [data-c=la] { background:var(--la); color:var(--la-encre); box-shadow:inset 0 0 0 1.3px var(--la-trait) }
 .deux-quinze button:active { transform:scale(.93) }
-.deux-points { display:grid; grid-template-columns:repeat(14,1fr); gap:4px } .deux-points i { aspect-ratio:1; border-radius:50% } .deux-points [data-c=ici] { background:var(--ici-vif) } .deux-points [data-c=la] { background:var(--la-vif) }
+.deux-points { display:grid; grid-template-columns:repeat(14,1fr); gap:4px } .deux-points i { aspect-ratio:1; border-radius:50% } .deux-points [data-c=ici] { background:var(--ici); box-shadow:inset 0 0 0 1.5px var(--ici-vif) } .deux-points [data-c=la] { background:var(--la); box-shadow:inset 0 0 0 1.5px var(--la-vif) }
 
 /* ——— Le paysage : les deux maisons, et lui entre les deux ——— */
 .dpay { container-type:inline-size; position:relative; overflow:hidden; height:var(--h,190px); background:linear-gradient(#cfe5fb,#eef4fb 58%,#cfe9d4 58.5%,#b4dcbb) }
@@ -56,7 +57,6 @@ button.dm-j:active b { transform:scale(.9) }
 .dh-barres { display:flex; gap:5px }
 .dh-barres span { flex:1; height:4px; border-radius:9px; background:rgba(60,45,110,.16); overflow:hidden }
 .dh-barres i { display:block; height:100%; border-radius:9px; background:var(--color-teinte); transform-origin:0 50%; transform:scaleX(0) }
-.dh[data-invite] .dh-barres i { background:#2f7d57 }
 .dh-barres [data-vu] i { transform:none }
 .dh-barres [data-la] i { animation:dh-barre var(--t) linear forwards }
 .dh[data-pause] .dh-barres i, .dh[data-pause] .dh-scene * { animation-play-state:paused !important }
@@ -75,17 +75,17 @@ button.dm-j:active b { transform:scale(.9) }
 .dh-pastille { display:inline-flex; align-items:center; gap:6px; border-radius:99px; background:#fff; padding:8px 13px; font-size:14.5px; font-weight:700; white-space:nowrap; box-shadow:0 5px 16px -6px rgba(40,40,110,.4) }
 .dh-lien { left:18%; top:36%; z-index:3; display:grid; place-items:center; width:54px; height:54px; border-radius:18px; background:#fff; color:var(--color-teinte); box-shadow:0 8px 20px -8px rgba(40,30,110,.55) }
 .dh-cadenas { left:calc(4% + min(33cqw,45cqh) / 2 - 21px); bottom:15%; z-index:3; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--color-teinte); color:#fff; box-shadow:0 0 0 4px #fff }
-.dh-tel { left:44%; bottom:-14%; z-index:2; width:min(46%,176px); height:100%; margin-left:calc(min(46%,176px) / -2); border-radius:26px; background:#f4faf6; box-shadow:0 0 0 6px #fff,0 16px 34px -12px rgba(40,50,110,.5); overflow:hidden; padding:12px 11px; text-align:center }
+.dh-tel { left:44%; bottom:-14%; z-index:2; width:min(46%,176px); height:100%; margin-left:calc(min(46%,176px) / -2); border-radius:26px; background:#faf8fe; box-shadow:0 0 0 6px #fff,0 16px 34px -12px rgba(40,50,110,.5); overflow:hidden; padding:12px 11px; text-align:center }
 .dh-tel b { display:block; margin-top:6px; font:800 15px/1.15 var(--font-rond) }
-.dh-tel u { display:block; height:7px; margin:9px auto 0; border-radius:9px; background:#d9e6de; text-decoration:none }
-.dh-oui { position:relative; display:grid; place-items:center; height:36px; margin-top:13px; border-radius:99px; background:#2f7d57; color:#fff; font-size:14px; font-weight:700 }
+.dh-tel u { display:block; height:7px; margin:9px auto 0; border-radius:9px; background:#e4dcf3; text-decoration:none }
+.dh-oui { position:relative; display:grid; place-items:center; height:36px; margin-top:13px; border-radius:99px; background:var(--color-teinte); color:#fff; font-size:14px; font-weight:700 }
 .dh-oui > span { grid-area:1/1; display:inline-flex; align-items:center; gap:5px }
 .dh-doigt { z-index:4; left:44%; bottom:22%; width:34px; height:34px; margin-left:22px; border-radius:50%; background:rgba(32,27,46,.22); box-shadow:0 0 0 3px rgba(255,255,255,.75) }
 .dh-semaine { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; width:88% }
 .dh-semaine > span { position:relative; display:grid; place-items:center; height:min(54px,24cqh) } .dh-semaine i { position:absolute; inset:0; border-radius:15px } .dh-semaine b { position:relative; z-index:2; font:800 16px/1 var(--font-rond) }
-.dh-semaine [data-c=ici] { background:var(--ici) } .dh-semaine [data-c=la] { background:var(--la) } .dh-semaine [data-x] { z-index:1; box-shadow:0 5px 14px -5px rgba(50,40,110,.45) } .dh-semaine [data-x="4"] { --dx:calc(400% + 20px) } .dh-semaine [data-x="-4"] { --dx:calc(-400% - 20px) }
-.dh-mini { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:14px } .dh-mini i { aspect-ratio:1; border-radius:6px; background:var(--la) } .dh-mini [data-c=ici] { background:var(--ici) }
-.dh-tete { position:relative } .dh-tete em { position:absolute; right:-5px; bottom:-4px; display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#2f9e63; color:#fff; box-shadow:0 0 0 3px #fff }
+.dh-semaine [data-c=ici] { background:var(--ici); box-shadow:inset 0 0 0 1.5px var(--ici-trait) } .dh-semaine [data-c=la] { background:var(--la); box-shadow:inset 0 0 0 1.5px var(--la-trait) } .dh-semaine [data-x] { z-index:1; filter:drop-shadow(0 4px 6px rgba(50,40,110,.22)) } .dh-semaine [data-x="4"] { --dx:calc(400% + 20px) } .dh-semaine [data-x="-4"] { --dx:calc(-400% - 20px) }
+.dh-mini { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:14px } .dh-mini i { aspect-ratio:1; border-radius:6px; background:var(--la); box-shadow:inset 0 0 0 1px var(--la-trait) } .dh-mini [data-c=ici] { background:var(--ici); box-shadow:inset 0 0 0 1px var(--ici-trait) }
+.dh-tete { position:relative } .dh-tete em { position:absolute; right:-5px; bottom:-4px; display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#f0faf5; color:#1f6b4a; box-shadow:inset 0 0 0 1.6px #5fb585,0 0 0 3px #fff }
 .dh-agenda { display:block; width:min(80%,280px); border-radius:22px; background:#fff; padding:13px 13px 15px; box-shadow:0 14px 30px -14px rgba(40,40,110,.5) }
 .dh-agenda header { display:flex; align-items:center; justify-content:space-between; font:800 15px/1 var(--font-rond) }
 .dh-agenda p { display:flex; align-items:center; gap:8px; margin-top:min(9px,2.6cqh); border-radius:12px; padding:min(9px,2.8cqh) 10px; font-size:14px; font-weight:700; line-height:1.15; background:var(--ici-doux); color:var(--ici-encre) }

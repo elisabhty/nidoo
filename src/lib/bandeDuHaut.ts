@@ -13,6 +13,15 @@ import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 type Couleur = [number, number, number, number]
 
 function lire(texte: string): Couleur | null {
+  // (le voile des fenêtres, « noir à 30 % », se lit « oklab(0 0 0 / 0.3) » : sans lui, la bande restait claire au-dessus)
+  const o = /^oklab\(([^)]+)\)$/.exec(texte.trim())
+  if (o) {
+    const [L, a, b, al = 1] = o[1].split(/[\s,/]+/).filter(Boolean).map((x) => (x.endsWith('%') ? parseFloat(x) / 100 : Number(x)))
+    if ([L, a, b, al].some((n) => Number.isNaN(n))) return null
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, k = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+    const u = (v: number) => 255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
+    return [u(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * k), u(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * k), u(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * k), al]
+  }
   const m = /^rgba?\(([^)]+)\)$/.exec(texte.trim())
   if (!m) return null
   const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number)

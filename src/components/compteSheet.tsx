@@ -69,7 +69,7 @@ export function CompteSheet({ compte, relie, onClose }: { compte: Compte | null;
                 <span className="block text-corps font-semibold text-encre">Relié à {NOMS[chez]}</span>
                 {compte?.email && <span className="block text-note break-words text-brume">{/privaterelay/.test(compte.email) ? 'Adresse e-mail masquée' : compte.email}</span>}
               </span>
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#34c759] text-white ${neuf ? 'anim-pop' : ''}`} aria-hidden="true"><Check size={14} strokeWidth={3.4} /></span>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-vert text-white ${neuf ? 'anim-pop' : ''}`} aria-hidden="true"><Check size={14} strokeWidth={3.4} /></span>
             </div>
           </div>
           <p className="mt-2.5 px-1 text-note text-brume">Sur un nouvel iPhone, touche « J’ai déjà un compte » : ta maison revient avec toi.</p>

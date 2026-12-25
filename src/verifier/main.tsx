@@ -11,7 +11,7 @@ import '../enfant/enfant.css'
 import './verifier.css'
 import { Bouton, Carte, Titre3 } from '../components/deuxBase'
 import { verifierDocument, type Piece } from '../lib/deuxMaisons'
-import { STATUTS, TEINTES } from '../lib/deuxTeintes'
+import { STATUTS, TEINTES, verre } from '../lib/deuxTeintes'
 import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, referenceValable, type Dossier, type Ligne, type Noms } from '../lib/deuxTrace'
 import { elideDe } from '../lib/elision'
 import { cetteAnnee, direDate, jourDe, type Cote, type Rythme } from '../lib/garde'
@@ -21,9 +21,9 @@ const entiere = (s: string) => s.replace(/(\d(?:er)?) (?=\p{L}+ \d{4})/gu, '$1\u
 const duLien = () => decodeURIComponent(location.hash.slice(1))
 // ───── Les mêmes dessins que dans le document : on compare d'un coup d'œil ─────
 const ICONES = { coche: Check, croix: X, retour: Undo2, horloge: Clock }
-const Pilule = ({ c, children }: { c: Cote; children: ReactNode }) => <span className="inline-block max-w-full rounded-full px-2.5 py-1 text-[14px] font-bold leading-tight" style={{ background: TEINTES[c].fond, color: TEINTES[c].encre }}>{children}</span>
-const Statut = ({ e }: { e: keyof typeof STATUTS }) => { const x = STATUTS[e], I = ICONES[x.icone]; return <span className="flex flex-none items-center gap-1 rounded-full px-2.5 py-1 text-[13.5px] font-bold" style={{ background: x.fond, color: x.encre }}><I size={14} strokeWidth={3} aria-hidden="true" />{x.t}</span> }
-const Semaines = ({ r, noms }: { r: Rythme; noms: Noms }) => { const n = initiales(noms); return <div className="my-2 flex flex-col gap-2">{deuxSemaines(r).map((s) => <div key={s[0].j}><p className="mb-1 text-[13.5px] text-brume">Semaine du {direDate(s[0].j)} {s[0].j.slice(0, 4)}</p><ol className="grid grid-cols-7 gap-1">{s.map((z, i) => <li key={z.j} aria-label={`Nuit ${nuitEntiere(z.j)}, chez ${noms[z.c]}`} className="rounded-[10px] py-1 text-center leading-tight" style={{ background: TEINTES[z.c].fond, color: TEINTES[z.c].encre }}><span className="ve-jour">{'LMMJVSD'[i]} {+z.j.slice(8)}</span><b className="block text-[14px]">{n[z.c]}</b></li>)}</ol></div>)}</div> }
+const Pilule = ({ c, children }: { c: Cote; children: ReactNode }) => <span className="inline-block max-w-full rounded-full px-2.5 py-1 text-[14px] font-bold leading-tight" style={verre(TEINTES[c])}>{children}</span>
+const Statut = ({ e }: { e: keyof typeof STATUTS }) => { const x = STATUTS[e], I = ICONES[x.icone]; return <span className="flex flex-none items-center gap-1 rounded-full px-2.5 py-1 text-[13.5px] font-bold" style={verre(x)}><I size={14} strokeWidth={3} aria-hidden="true" />{x.t}</span> }
+const Semaines = ({ r, noms }: { r: Rythme; noms: Noms }) => { const n = initiales(noms); return <div className="my-2 flex flex-col gap-2">{deuxSemaines(r).map((s) => <div key={s[0].j}><p className="mb-1 text-[13.5px] text-brume">Semaine du {direDate(s[0].j)} {s[0].j.slice(0, 4)}</p><ol className="grid grid-cols-7 gap-1">{s.map((z, i) => <li key={z.j} aria-label={`Nuit ${nuitEntiere(z.j)}, chez ${noms[z.c]}`} className="rounded-[10px] py-1 text-center leading-tight" style={verre(TEINTES[z.c])}><span className="ve-jour">{'LMMJVSD'[i]} {+z.j.slice(8)}</span><b className="block text-[14px]">{n[z.c]}</b></li>)}</ol></div>)}</div> }
 const Fait = ({ i, children }: { i: ReactNode; children: ReactNode }) => <p className="mt-1 flex items-start gap-2 text-[15px] leading-snug"><span className="mt-0.5 flex-none text-brume" aria-hidden="true">{i}</span><span>{children}</span></p>
 const Details = ({ r, noms, prenom, vacances }: { r: Rythme; noms: Noms; prenom: string; vacances?: string }) => { const d = detailPlanning(r, noms, prenom), min = (t: string) => t[0].toLowerCase() + t.slice(1); return <><Fait i={<ArrowLeftRight size={16} strokeWidth={2.4} />}>Relais : {entiere(min(d[3].v))}</Fait><Fait i={<Sun size={16} strokeWidth={2.4} />}>Vacances scolaires : {vacances ?? entiere(min(d[4].v))}</Fait></> }
 const Nuit = ({ j, c, noms }: { j: string; c: Cote; noms: Noms }) => <p className="mt-1.5 flex items-start gap-2 text-[15.5px] font-bold leading-snug"><Moon size={16} strokeWidth={2.5} className="mt-1 flex-none" style={{ color: TEINTES[c].encre }} aria-hidden="true" /><span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1"><span>Nuit {entiere(nuitEntiere(j))}</span><Pilule c={c}>chez {noms[c]}</Pilule></span></p>
@@ -31,14 +31,14 @@ function Geste({ e, avant, jour, noms, prenom }: { e: Ligne; avant?: Ligne; jour
   const [j, h] = dateEntiere(e.quand).split(' à '), neuf = ceQuiChange(avant, e, noms), s = e.effet ? STATUTS[e.ton === 'oui' ? 'oui' : 'annule'] : null
   return (
     <li className="flex gap-3 pt-3.5">
-      <span className="grid h-10 w-10 flex-none place-items-center rounded-full text-[14.5px] font-bold" style={{ background: TEINTES[e.cote].fond, color: TEINTES[e.cote].encre }} aria-hidden="true">{initiales(noms)[e.cote]}</span>
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-full text-[14.5px] font-bold" style={verre(TEINTES[e.cote])} aria-hidden="true">{initiales(noms)[e.cote]}</span>
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline justify-between gap-2"><b className="text-[16px] leading-tight" style={{ color: TEINTES[e.cote].encre }}>{e.qui}</b><span className="flex-none text-[14px] font-semibold text-brume">{e.n && e.ton === 'propose' ? <span className="mr-2 text-[#5634c2]">N° {e.n}</span> : null}{j === jour ? h : `${j}, ${h}`}</span></p>
         <p className="text-[14.5px] text-brume">{e.titre}</p>
         {e.nuits?.map((n) => <Nuit key={n.j} j={n.j} c={n.c} noms={noms} />)}
         {e.rythme && <>{neuf && <b className="mt-1 block text-[15px] leading-snug">{neuf.dit}</b>}{(!neuf || neuf.rythme) && <p className="mt-1 text-[15px] leading-snug">{detailPlanning(e.rythme, noms, prenom)[0].v}</p>}<Semaines r={e.rythme} noms={noms} /><Details r={e.rythme} noms={noms} prenom={prenom} vacances={neuf && !neuf.vacances ? `comme la demande n° ${avant!.n}.` : undefined} /></>}
-        {s && <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px]">{e.phrase}<span className="rounded-full px-2.5 py-1 text-[13.5px] font-bold" style={{ background: s.fond, color: s.encre }}>{e.effet}</span></p>}
-        {e.motif && <figure className="mt-2 rounded-[14px] px-3.5 py-2.5" style={{ background: TEINTES[e.cote].pale }}><figcaption className="text-[13.5px] font-bold" style={{ color: TEINTES[e.cote].encre }}>Motif indiqué par {e.qui}</figcaption><blockquote className="whitespace-pre-line text-[15.5px] leading-snug [overflow-wrap:anywhere]">« {e.motif} »</blockquote></figure>}
+        {s && <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px]">{e.phrase}<span className="rounded-full px-2.5 py-1 text-[13.5px] font-bold" style={verre(s)}>{e.effet}</span></p>}
+        {e.motif && <figure className="mt-2 rounded-[14px] px-3.5 py-2.5" style={{ background: TEINTES[e.cote].pale, boxShadow: `inset 0 0 0 1px ${TEINTES[e.cote].trait}66` }}><figcaption className="text-[13.5px] font-bold" style={{ color: TEINTES[e.cote].encre }}>Motif indiqué par {e.qui}</figcaption><blockquote className="whitespace-pre-line text-[15.5px] leading-snug [overflow-wrap:anywhere]">« {e.motif} »</blockquote></figure>}
         {e.vue && <Fait i={/^Pas/.test(e.vue) ? <Clock size={15} strokeWidth={2.4} /> : <CheckCheck size={16} strokeWidth={2.4} />}><span className="text-[14px] text-brume">{entiere(e.vue)}</span></Fait>}
       </div>
     </li>
@@ -65,8 +65,8 @@ const PetitePage = () => (
     <rect x="1" y="1" width="116" height="158" rx="10" fill="#fff" stroke="#e3ddf0" />
     <g clipPath="url(#ve-coins)"><rect width="118" height="33" fill="#ede6fc" /></g>
     <image href="./enfant-logo.svg" x="9" y="7" width="24" height="9" /><Ligne2 x={10} y={20} l={62} c="#8d7bc0" /><Ligne2 x={10} y={26} l={36} c="#c4b8e2" />
-    {[TEINTES.enfant.fond, TEINTES.a.fond, TEINTES.b.fond].map((f, i) => <g key={f}><rect x={10 + i * 33.5} y="39" width="31" height="13" rx="3.5" fill="#fff" stroke="#ece7f5" /><circle cx={16.5 + i * 33.5} cy="45.5" r="3.6" fill={f} /><Ligne2 x={22 + i * 33.5} y={44} l={14} /></g>)}
-    {Array.from('aaaabbbbbbbaaa').map((c, i) => <rect key={i} x={10 + i * 7} y="59" width="6.2" height="9" rx="1.6" fill={TEINTES[c as Cote].fond} />)}
+    {[TEINTES.enfant, TEINTES.a, TEINTES.b].map(({ fond, trait }, i) => <g key={trait}><rect x={10 + i * 33.5} y="39" width="31" height="13" rx="3.5" fill="#fff" stroke="#ece7f5" /><circle cx={16.5 + i * 33.5} cy="45.5" r="3.6" fill={fond} stroke={trait} strokeWidth=".8" /><Ligne2 x={22 + i * 33.5} y={44} l={14} /></g>)}
+    {Array.from('aaaabbbbbbbaaa').map((c, i) => <rect key={i} x={10 + i * 7} y="59" width="6.2" height="9" rx="1.6" fill={TEINTES[c as Cote].fond} stroke={TEINTES[c as Cote].trait} strokeWidth=".7" />)}
     <Ligne2 x={10} y={74} l={70} /><Ligne2 x={10} y={81} l={52} />
     <rect x="9" y="91" width="100" height="45" rx="6" fill="#f3eefd" /><Ligne2 x={15} y={98} l={34} c="#a897d6" /><Ligne2 x={15} y={106} l={44} /><Ligne2 x={15} y={112} l={38} /><Ligne2 x={15} y={118} l={42} />
     <rect x="75" y="95" width="29" height="29" rx="3" fill="#fff" />{QR.flatMap((l, y) => Array.from(l).map((p, x) => (p === '1' ? <rect key={`${x}${y}`} x={78 + x * 3.85} y={98 + y * 3.85} width="3.9" height="3.9" fill="#1d1a2b" /> : null)))}
@@ -91,15 +91,15 @@ const Ou = () => (
 )
 /** Ce qui n'a pas marché : dire la vraie raison, et quoi faire. */
 const SOUCIS = {
-  non: { I: CircleX, fond: '#fbe7df', encre: '#9a3412', t: 'Référence inconnue', d: 'Vérifiez les seize caractères. Un document téléchargé il y a plus de cinq ans n’est plus vérifiable.' },
-  hors: { I: WifiOff, fond: '#fff0d2', encre: '#6b4a0e', t: 'Pas de connexion', d: 'Vérifiez votre connexion internet, puis réessayez.' },
-  reseau: { I: CloudOff, fond: '#fff0d2', encre: '#6b4a0e', t: 'Nidoo ne répond pas', d: 'Votre référence n’est pas en cause. Réessayez dans un instant.' },
-  ferme: { I: Hourglass, fond: '#ece4fc', encre: '#4b2bb0', t: 'La vérification n’est pas encore ouverte', d: 'Votre référence n’est pas en cause : Nidoo prépare ce service. Réessayez plus tard, avec la même référence.' },
+  non: { I: CircleX, teinte: STATUTS.non, t: 'Référence inconnue', d: 'Vérifiez les seize caractères. Un document téléchargé il y a plus de cinq ans n’est plus vérifiable.' },
+  hors: { I: WifiOff, teinte: STATUTS.attend, t: 'Pas de connexion', d: 'Vérifiez votre connexion internet, puis réessayez.' },
+  reseau: { I: CloudOff, teinte: STATUTS.attend, t: 'Nidoo ne répond pas', d: 'Votre référence n’est pas en cause. Réessayez dans un instant.' },
+  ferme: { I: Hourglass, teinte: TEINTES.a, t: 'La vérification n’est pas encore ouverte', d: 'Votre référence n’est pas en cause : Nidoo prépare ce service. Réessayez plus tard, avec la même référence.' },
 }
 type Etat = 'vide' | 'cherche' | 'oui' | keyof typeof SOUCIS
 const Souci = ({ e, encore }: { e: keyof typeof SOUCIS; encore: () => unknown }) => {
-  const { I, fond, encre, t, d } = SOUCIS[e]
-  return <Carte className="ve-arrive mt-3 p-4"><div role="alert" className="flex items-start gap-3"><span className="ve-rond" style={{ background: fond, color: encre }}><I size={23} strokeWidth={2.4} aria-hidden="true" /></span><p className="min-w-0 flex-1 text-[16px] leading-snug text-brume"><b className="mb-0.5 block text-[18px] leading-tight text-encre">{t}</b>{d}</p></div>{(e === 'hors' || e === 'reseau') && <div className="mt-3"><Bouton genre="doux" onClick={encore}>Réessayer</Bouton></div>}</Carte>
+  const { I, teinte, t, d } = SOUCIS[e]
+  return <Carte className="ve-arrive mt-3 p-4"><div role="alert" className="flex items-start gap-3"><span className="ve-rond" style={verre(teinte)}><I size={23} strokeWidth={2.4} aria-hidden="true" /></span><p className="min-w-0 flex-1 text-[16px] leading-snug text-brume"><b className="mb-0.5 block text-[18px] leading-tight text-encre">{t}</b>{d}</p></div>{(e === 'hors' || e === 'reseau') && <div className="mt-3"><Bouton genre="doux" onClick={encore}>Réessayer</Bouton></div>}</Carte>
 }
 /** La référence du document d'exemple : son QR code ouvre l'exemple, jamais comme un vrai document. */
 const REF_EXEMPLE = '954667B43438B251'
@@ -153,7 +153,7 @@ function Page() {
           <div className="ve-arrive">
             <Carte className="p-4">
               <div className="flex items-start gap-3">
-                <span className="ve-rond" style={exemple ? { background: '#ece4fc', color: '#4b2bb0' } : { background: '#dcf0e4', color: '#1f6b4a' }}>{exemple ? <FileText size={23} strokeWidth={2.4} aria-hidden="true" /> : <ShieldCheck size={25} strokeWidth={2.4} aria-hidden="true" />}</span>
+                <span className="ve-rond" style={verre(exemple ? TEINTES.a : STATUTS.oui)}>{exemple ? <FileText size={23} strokeWidth={2.4} aria-hidden="true" /> : <ShieldCheck size={25} strokeWidth={2.4} aria-hidden="true" />}</span>
                 <div className="min-w-0 flex-1"><h2 ref={titre} tabIndex={-1} style={{ outline: 'none' }} className="text-[20px] font-bold leading-tight">{exemple ? 'Document d’exemple' : 'Référence reconnue'}</h2><p className="mt-0.5 text-[15px] font-semibold tracking-[.04em] text-[#5634c2]">{direReference(piece.ref ?? ref)}</p></div>
               </div>
               <p className="mt-3 text-[16px] leading-snug">{exemple ? 'Cette famille n’existe pas. Voici ce que verrait un médiateur, un avocat ou un juge avec un vrai document.' : `Nidoo a établi ce document le ${entiere(dateEntiere(piece.quand))}, à la demande de ${piece.par ? noms[piece.par] : 'l’un des parents'}.`}</p>
@@ -167,7 +167,7 @@ function Page() {
             {rythme && <><Titre3>Organisation actuelle</Titre3><Carte className="px-4 py-4"><b className="block text-[16px] leading-snug">{detailPlanning(rythme, noms, piece.prenom)[0].v}</b><Semaines r={rythme} noms={noms} /><p className="mb-1.5 text-[13.5px] text-brume">Une case est une nuit. Ces deux semaines se répètent.</p><Details r={rythme} noms={noms} prenom={piece.prenom} />{piece.actuel && <Fait i={<Check size={16} strokeWidth={2.8} className="text-[#1f6b4a]" />}>Demande n° {piece.actuel.n} {elideDe(noms[piece.actuel.par])}, acceptée le {entiere(dateEntiere(piece.actuel.repondu_at!))}.</Fait>}</Carte></>}
             {nuits.length > 0 && <><Titre3>Changements ponctuels acceptés</Titre3><Carte className="px-4 pb-3.5 pt-2">{nuits.map((x, i) => <div key={i} className="deux-ligne py-1.5"><Nuit j={x.jour} c={x.cote} noms={noms} /><p className="pl-6 text-[14px] text-brume">Demande n° {x.n}, le {jourEntier(x.quand)}</p></div>)}</Carte></>}
             <Titre3>Historique des demandes</Titre3>
-            {piece.demandes.length > 0 && <ul className="mx-4 flex flex-wrap gap-2"><li className="rounded-[14px] bg-[#f3eefd] px-3 py-2 text-[14px] font-bold text-[#5634c2]"><b className="mr-1 font-rond text-[18px]">{piece.demandes.length}</b>{piece.demandes.length > 1 ? 'Demandes' : 'Demande'}</li>{(['oui', 'non', 'annule', 'attend'] as const).filter((e) => compte(e)).map((e) => <li key={e} className="rounded-[14px] px-3 py-2 text-[14px] font-bold" style={{ background: STATUTS[e].fond, color: STATUTS[e].encre }}><b className="mr-1 font-rond text-[18px]">{compte(e)}</b>{compte(e) > 1 ? STATUTS[e].plusieurs : STATUTS[e].t}</li>)}</ul>}
+            {piece.demandes.length > 0 && <ul className="mx-4 flex flex-wrap gap-2"><li className="rounded-[14px] px-3 py-2 text-[14px] font-bold" style={verre(TEINTES.a)}><b className="mr-1 font-rond text-[18px]">{piece.demandes.length}</b>{piece.demandes.length > 1 ? 'Demandes' : 'Demande'}</li>{(['oui', 'non', 'annule', 'attend'] as const).filter((e) => compte(e)).map((e) => <li key={e} className="rounded-[14px] px-3 py-2 text-[14px] font-bold" style={verre(STATUTS[e])}><b className="mr-1 font-rond text-[18px]">{compte(e)}</b>{compte(e) > 1 ? STATUTS[e].plusieurs : STATUTS[e].t}</li>)}</ul>}
             {l.length ? l.map((d) => <Demandes key={d.cle} d={d} noms={noms} prenom={piece.prenom} />) : <Carte className="px-4 py-4 text-[16px] text-brume">Aucune demande pendant cette période.</Carte>}
             <p className="mx-7 mt-4 text-center text-[14.5px] leading-snug text-brume">Ce document décrit le planning prévu {elideDe(piece.prenom)}. Il ne remplace ni une décision de justice ni un accord signé.</p>
             <div className="mx-4 mt-5"><Bouton genre="doux" onClick={autre}>Vérifier un autre document</Bouton></div>

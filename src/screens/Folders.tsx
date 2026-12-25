@@ -64,11 +64,10 @@ export function AlbumsListe({ onOpen, onBack }: { onOpen: (id: string) => void; 
           </button>
         }
         trailing={<Rond label="Nouvel album" tint onClick={() => setCreating(true)}><FolderPlus size={19} /></Rond>}
+        tete={<p className="ciel-phrase">Photos, notes, dessins et vidéos, pour toute la maison{prives ? ' ou pour qui tu veux' : ''}.</p>}
       >
-        <p className="-mt-1 mb-4 px-5 text-sous text-brume">Photos, notes, dessins et vidéos, pour toute la maison{prives ? ' ou pour qui tu veux' : ''}.</p>
-
         {total === 0 ? (
-          <Vide art="picto-cadeau" title="Votre premier souvenir commence ici" text={`Un album rassemble les souvenirs que tu choisis. Toute la maison le voit${prives ? ', ou seulement les proches de ton choix' : ''}.`}>
+          <Vide art="picto-photo" title="Votre premier souvenir commence ici" text={`Un album rassemble les souvenirs que tu choisis. Toute la maison le voit${prives ? ', ou seulement les proches de ton choix' : ''}.`}>
             <Btn onClick={() => setCreating(true)}>Créer un album</Btn>
           </Vide>
         ) : (

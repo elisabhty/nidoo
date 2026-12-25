@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { surEcran } from './surEcran'
 import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, SmilePlus, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
-import { Art, AuDessus, Avatar, Btn, Nombre, PhraseQuiChange, Sheet } from './ui'
+import { Art, AuDessus, Avatar, Btn, Nombre, PhraseQuiChange, Screen, Segments, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
 import { PartagerEnvieSheet, publierEnvie } from './partagerEnvie'
@@ -76,7 +76,7 @@ function sortiePourAgenda(x: EnvieLieu): FamEvent {
 }
 
 const QUI_VOIT = ['Toute la maison voit les listes de chacun', 'Toute la maison voit et complète cette liste']
-export function BoiteEnvies() {
+export function BoiteEnvies(haut: { leading?: ReactNode; trailing?: ReactNode; barreClasse?: string }) {
   const [univers, setUnivers] = useState<Univers>(() => {
     try {
       const u = sessionStorage.getItem('nidoo-univers')
@@ -111,15 +111,16 @@ export function BoiteEnvies() {
     choisirUnivers(u)
   }
   return (
-    <div>
+    <Screen principal title="Wishlist" {...haut} pose={false} tete={<>
       {/* le partage, dit dès l'arrivée, sous le titre (Elisa, 15 déc. : il était relégué tout en bas) */}
-      <p className="-mt-1 mb-2 flex items-center gap-1.5 px-5 text-note font-medium text-brume">
+      <p className="ciel-phrase mb-1.5 flex items-center gap-1.5 text-sous!">
         <UsersRound size={14} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" />
         <PhraseQuiChange phrases={QUI_VOIT} vue={QUI_VOIT[univers === 'cadeau' ? 0 : 1]} />
       </p>
-      <div ref={onglets} className="mx-4">
+      <div ref={onglets} className="mx-4 mt-3">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
       </div>
+      </>}>
       {/* les trois onglets restent en place : rien à reconstruire quand on passe de l'un à l'autre (Elisa, 17 déc.) */}
       <Volets<Univers> actif={univers} onglets={onglets} volets={[
         // « Sa wishlist » depuis l'agenda : la liste prend la demande, et l'onglet des cadeaux vient devant
@@ -127,7 +128,7 @@ export function BoiteEnvies() {
         { cle: 'resto', contenu: (vue) => <ListeLieux genre="resto" vue={vue} onGarde={rangee} cible={cible} /> },
         { cle: 'lieu', contenu: (vue) => <ListeLieux genre="lieu" vue={vue} onGarde={rangee} cible={cible} /> },
       ]} />
-    </div>
+    </Screen>
   )
 }
 
@@ -1352,37 +1353,12 @@ export function IconeUnivers({ genre, taille, nu }: { genre: Univers; taille: nu
   )
 }
 
-/** Cadeaux, Restos, Sorties : des onglets en texte, soulignés par un trait violet qui glisse. */
+/** Cadeaux, Restos, Sorties : les mêmes onglets que dans Organiser et Notre famille, avec leur dessin. */
 function OngletsUnivers({ value, onChange }: { value: Univers; onChange: (u: Univers) => void }) {
-  const cles = ['cadeau', 'resto', 'lieu'] as const
-  const i = cles.indexOf(value)
   return (
-    <div className="relative flex border-b border-trait" role="tablist" aria-label="Envies">
-      {cles.map((k) => {
-        const I = ICONES[k]
-        const on = k === value
-        return (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => !on && onChange(k)}
-            className={`presse flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sous transition-colors duration-200 motion-reduce:transition-none ${on ? 'font-bold text-encre' : 'font-medium text-brume'}`}
-          >
-            <I size={17} strokeWidth={on ? 2.4 : 2} className={on ? 'text-teinte' : ''} aria-hidden="true" />
-            {/* sa place en gras est toujours gardée : rien ne se décale quand il le devient */}
-            <span className="place-gras" data-texte={UNIVERS[k].label}>{UNIVERS[k].label}</span>
-          </button>
-        )
-      })}
-      <span
-        aria-hidden="true"
-        className="absolute -bottom-px left-0 h-[3px] w-1/3 rounded-full transition-transform duration-300 motion-reduce:transition-none"
-        style={{ translate: `${i * 100}% 0`, transitionTimingFunction: 'var(--ressort)', transitionProperty: 'translate' }}
-      >
-        <span className="mx-auto block h-full w-14 rounded-full bg-teinte" />
-      </span>
-    </div>
+    <Segments value={value} onChange={(k) => k !== value && onChange(k)} options={(['cadeau', 'resto', 'lieu'] as const).map((k) => {
+      const I = ICONES[k]
+      return { key: k, label: <span className="flex items-center justify-center gap-1.5"><I size={16} strokeWidth={k === value ? 2.4 : 2} className={k === value ? 'text-teinte' : ''} aria-hidden="true" />{UNIVERS[k].label}</span> }
+    })} />
   )
 }

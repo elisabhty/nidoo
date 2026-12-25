@@ -110,17 +110,59 @@ export function AuDessus({ children }: { children: ReactNode }) {
 
 /** `titreBarre` et `barreClasse` : le petit titre de la barre quand on descend, plus court et plus serré quand un
  *  grand bouton est à droite (« Urgences » sur la Carte : il ne passe plus dessous). */
-export function Screen({ title, trailing, leading, children, compact = false, titreClasse = '', titreBarre, barreClasse = 'inset-x-24', principal = false }: { principal?: boolean; title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean; titreClasse?: string; titreBarre?: string; barreClasse?: string }) {
+/** Le haut des écrans (Elisa, 25 déc. : « mettre ce niveau d'UX » de la page « Vérifier un document » partout) : un
+ *  bandeau lavande au bas arrondi, un vrai titre, ce qui l'explique (`tete`), puis la première carte qui passe dessus. */
+const CIEL = '#e9e0fb'
+/** Un titre un peu long rapetisse pour tenir sur une ligne, jusqu'à `mini` ; plus long encore, il passe à la ligne à sa
+ *  taille (« Où sont mes proches ? » à côté d'« Urgences »). */
+function useTitreAjuste(title: string, mini: number) {
+  const ref = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    const h = ref.current
+    if (!h) return
+    const ajuster = () => {
+      h.style.fontSize = ''
+      h.style.whiteSpace = 'nowrap'
+      const cs = getComputedStyle(h)
+      const place = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+      // la largeur du texte sur une ligne (scrollWidth ne voit pas un texte qui déborde dans la marge intérieure)
+      const texte = document.createRange()
+      texte.selectNodeContents(h)
+      const largeur = () => texte.getBoundingClientRect().width
+      let taille = parseFloat(cs.fontSize)
+      while (largeur() > place && taille > mini) {
+        taille -= 1
+        h.style.fontSize = `${taille}px`
+      }
+      // trop long même ainsi : deux lignes, un peu plus petites (pas trois grandes, sur le plus petit iPhone)
+      if (largeur() > place) h.style.fontSize = `${Math.min(mini + 2, parseFloat(cs.fontSize) + 2)}px`
+      h.style.whiteSpace = ''
+    }
+    // un onglet pas encore à l'écran n'a pas de largeur : on mesure quand il arrive
+    const ro = new ResizeObserver(() => h.clientWidth > 0 && ajuster())
+    ro.observe(h.parentElement ?? h)
+    ajuster()
+    // la police arrive parfois après le premier dessin
+    void document.fonts?.ready.then(() => h.clientWidth > 0 && ajuster())
+    return () => ro.disconnect()
+  }, [title, mini])
+  return ref
+}
+
+export function Screen({ title, trailing, leading, children, tete, pose = true, compact = false, titreClasse = '', titreBarre, barreClasse = 'inset-x-24', principal = false }: { principal?: boolean; /** dans le bandeau, sous le titre : la phrase, les onglets */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau (sinon il s'arrête avant elle) */ pose?: boolean; title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean; titreClasse?: string; titreBarre?: string; barreClasse?: string }) {
   const [scrolled, setScrolled] = useState(false)
+  // la barre se pose dès qu'on bouge (rien ne passe sous les boutons) ; son petit titre, quand le grand s'en va
+  const [pose_, setPose] = useState(false)
   const titreHaut = !compact && !leading
+  const titreRef = useTitreAjuste(title, principal ? 22 : 27)
   return (
-    <div className="relative h-full">
+    <div className="relative h-full" data-bande={CIEL}>
       {/* la zone de l'heure et de la batterie : rien ne défile jamais dessous (comme dans Requête : Elisa, 21 novembre,
           « en haut on a la barre ») ; ce qui défile s'arrête net sous elle, même clavier ouvert (barre du haut cachée) */}
-      <div className="barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 bg-fond" style={{ height: 'var(--sat)' }} aria-hidden="true" />
+      <div className="barre-etat pointer-events-none absolute inset-x-0 top-0 z-30" style={{ height: 'var(--sat)', background: CIEL }} aria-hidden="true" />
       <div
         data-retour={leading ? '' : undefined}
-        className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${compact || scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
+        className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${compact || pose_ ? 'ios-toolbar-active ciel-barre' : 'border-b border-transparent'}`}
         style={{ paddingTop: 'var(--sat)' }}
       >
         <div className="relative flex h-[52px] items-center justify-between px-4">
@@ -130,11 +172,16 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
         </div>
       </div>
       <div
-        className="nidoo-screen-scroll no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain"
+        className="nidoo-screen-scroll no-bar absolute inset-x-0 bottom-0 isolate overflow-y-auto overscroll-contain"
         style={compact ? { top: 'calc(var(--sat) + 52px)' } : { top: 'var(--sat)', paddingTop: titreHaut ? '9px' : '52px' }}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 34)}
+        onScroll={(e) => { const y = e.currentTarget.scrollTop; setPose(y > 8); setScrolled(y > (titreHaut ? 8 : 34)) }}
       >
-        {!compact && <h1 className={`wrap-break-word px-5 font-rond ${principal ? 'nidoo-titre-ecran pb-2 pt-1' : 'pb-3 pt-2 text-grand font-extrabold tracking-[-0.8px]'} ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>}
+{!compact && (
+          <header className="ciel" data-pose={pose || undefined}>
+            <h1 ref={titreRef} className={`wrap-break-word px-5 font-rond ${principal ? 'nidoo-titre-ecran pb-1 pt-1' : 'titre-page pb-1.5 pt-2'} ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>
+            {tete}
+          </header>
+        )}
         {children}
       </div>
     </div>
@@ -271,39 +318,16 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
  *  sans scroller »). */
 /** immersif : le contenu commence tout en haut, sous l'heure (la scène du compagnon, maquette d'Elisa, 15 déc.) ; la barre
  *  flotte dessus, et revient avec le titre une fois la scène passée. */
-export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
+export function Page({ title, back = 'Retour', onClose, trailing, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** dans le bandeau, sous le titre */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
+  const [bouge, setBouge] = useState(false)
+  // le haut reste lavande quand on descend, et sur une page sans grand titre : pas de blanc qui arrive d'un coup
+  const ciel = !immersif && !soleil && !jeu
   const body = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
-  const grandTitre = useRef<HTMLHeadingElement>(null)
+  const grandTitre = useTitreAjuste(title, soleil ? 29 : 25)
   const close = useRef(onClose)
   close.current = onClose
-  // un titre un peu long (« Où sont mes proches ? » sur un petit iPhone) rapetisse un peu pour tenir sur une ligne,
-  // jusqu'à 29 px ; plus long encore, il passe à la ligne à sa taille
-  useLayoutEffect(() => {
-    const h = grandTitre.current
-    if (!h) return
-    const ajuster = () => {
-      h.style.fontSize = ''
-      h.style.whiteSpace = 'nowrap'
-      const cs = getComputedStyle(h)
-      const place = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-      // la largeur du texte sur une ligne (scrollWidth ne voit pas un texte qui déborde dans la marge intérieure)
-      const texte = document.createRange()
-      texte.selectNodeContents(h)
-      const largeur = () => texte.getBoundingClientRect().width
-      let taille = parseFloat(cs.fontSize)
-      while (largeur() > place && taille > 29) {
-        taille -= 1
-        h.style.fontSize = `${taille}px`
-      }
-      if (largeur() > place) h.style.fontSize = ''
-      h.style.whiteSpace = ''
-    }
-    ajuster()
-    // la police arrive parfois après le premier dessin
-    void document.fonts?.ready.then(ajuster)
-  }, [title])
   // un nouveau contenu (par exemple juste après l'adoption) repart du haut
   useEffect(() => {
     body.current?.scrollTo({ top: 0 })
@@ -395,11 +419,11 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
         }}
         onPointerCancel={lacher}
       />
-      <div className={`barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 transition-colors duration-200 ${soleil ? (scrolled ? 'bg-(--s0)' : '') : immersif && !scrolled ? '' : 'bg-fond'}`} style={{ height: 'var(--sat)' }} aria-hidden="true" />
+      <div className={`barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 transition-colors duration-200 ${soleil ? (scrolled ? 'bg-(--s0)' : '') : immersif && !scrolled ? '' : ciel ? 'bg-[#e9e0fb]' : 'bg-fond'}`} style={{ height: 'var(--sat)' }} aria-hidden="true" />
       <div
         // (Safari : la bande de l'heure reprend la couleur de la barre une fois la scène passée, voir bandeDuHaut.ts)
-        data-bande={soleil ? soleil[0] : immersif && scrolled ? '#F8F7FC' : undefined}
-        className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
+        data-bande={soleil ? soleil[0] : ciel ? CIEL : immersif && scrolled ? '#F8F7FC' : undefined}
+        className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${(ciel ? bouge || compact : scrolled) ? `ios-toolbar-active ${ciel ? 'ciel-barre' : ''}` : 'border-b border-transparent'}`}
         style={{ paddingTop: 'var(--sat)' }}
       >
         <div className="relative flex h-[52px] items-center justify-between pl-1.5 pr-4">
@@ -408,9 +432,9 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
               tap()
               onClose()
             }}
-            className={jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : immersif ? 'presse verre relative z-10 ml-2.5 flex h-10 items-center rounded-full pl-1.5 pr-3.5 text-sous font-bold text-teinte-fonce' : 'presse relative z-10 flex h-11 items-center pr-2 text-corps text-teinte'}
+            className={jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : 'presse verre cible relative z-10 ml-2.5 flex h-10 items-center rounded-full pl-1.5 pr-3.5 text-sous font-bold text-teinte-fonce'}
           >
-            <ChevronLeft size={jeu || immersif ? 22 : 30} strokeWidth={jeu ? 3 : immersif ? 2.6 : 2.3} className="-mr-0.5" aria-hidden="true" /> {back}
+            <ChevronLeft size={22} strokeWidth={jeu ? 3 : 2.6} className="-mr-0.5" aria-hidden="true" /> {back}
           </button>
           {pastille && <h1 aria-hidden={scrolled || undefined} className={`verre absolute left-1/2 max-w-[46%] max-[359px]:hidden -translate-x-1/2 truncate rounded-full px-3.5 py-1.5 font-rond text-corps font-bold transition-opacity duration-200 ${scrolled ? 'opacity-0' : ''}`}>{title}</h1>}
           <p className={`${soleil && trailing ? 'page-jeu-titre min-w-0 flex-1 px-1.5' : soleil ? 'absolute inset-x-[100px]' : compact && !jeu ? 'absolute inset-x-[88px]' : 'absolute inset-x-28 max-[359px]:inset-x-[90px]'} truncate text-center ${soleil ? `jeu-titre font-rond font-extrabold ${trailing ? 'text-[16px]' : 'text-[18px]'}` : jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold max-[359px]:text-[14px]'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
@@ -419,11 +443,16 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
       </div>
       <div
         ref={body}
-        className={`no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain ${compact ? 'flex flex-col' : ''}`}
+        className={`no-bar absolute inset-x-0 bottom-0 isolate overflow-y-auto overscroll-contain ${compact ? 'flex flex-col' : ''}`}
         style={{ top: immersif ? 0 : 'var(--sat)', paddingTop: immersif ? 0 : '52px', paddingBottom: compact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 28px)' }}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > (compact ? 4 : immersif ? 150 : 34))}
+        onScroll={(e) => { const y = e.currentTarget.scrollTop; setBouge(y > 8); setScrolled(y > (compact ? 4 : immersif ? 150 : 34)) }}
       >
-        {!compact && !immersif && <h1 ref={grandTitre} className={`px-5 pb-3 pt-2 tracking-[-0.8px] text-grand ${soleil ? 'soiree-contour font-rond font-extrabold text-white' : 'font-sans'}`}>{title.replace(/ ([?!:;»])/g, '\u00a0$1')}</h1>}
+        {!compact && !immersif && (
+          <header className={soleil ? undefined : 'ciel'} data-pose={posee || undefined}>
+            <h1 ref={grandTitre} className={soleil ? 'soiree-contour px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] text-white' : 'titre-page px-5 pb-1.5 pt-2 font-rond'}>{title}</h1>
+            {tete}
+          </header>
+        )}
         {children}
       </div>
     </div>
@@ -883,7 +912,7 @@ export function Row({
           <span className={`block wrap-break-word text-corps ${danger ? 'text-rouge' : ''}`}>{label}</span>
           {hint && <span className="block wrap-break-word text-note text-brume">{hint}</span>}
         </span>
-        {value && <span className="shrink-0 text-corps text-brume">{value}</span>}
+        {value && <span className="max-w-[40%] shrink-0 truncate text-corps text-brume">{value}</span>}
         {onClick && chevron && <ChevronRight size={17} strokeWidth={2.6} className="fleche shrink-0 text-pale" />}
       </span>
     </Tag>
@@ -892,11 +921,11 @@ export function Row({
 
 export function Vide({ art, title, text, children }: { art: string; title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-10 pb-4 pt-10 text-center">
-      <span className="vide-art block"><Art name={art} size={96} /></span>
-      <p className="mt-4 font-rond text-titre3">{title}</p>
-      <p className="mt-1 text-sous text-brume">{text}</p>
-      {children && <div className="mt-5 w-full max-w-[240px]">{children}</div>}
+    <div className="mx-4 flex flex-col items-center rounded-groupe bg-carte px-6 pb-6 pt-7 text-center shadow-carte" style={{ backgroundImage: 'radial-gradient(ellipse 75% 55% at 50% 22%, #f1ebff, transparent)' }}>
+      <span className="vide-art block"><Art name={art} size={104} /></span>
+      <p className="mt-4 font-rond text-titre2">{title}</p>
+      <p className="mt-1.5 text-sous text-brume">{text}</p>
+      {children && <div className="mt-5 w-full max-w-[280px]">{children}</div>}
     </div>
   )
 }

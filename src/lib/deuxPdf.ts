@@ -4,7 +4,7 @@
 // est une carte avec ses réponses, son résultat en haut, l'heure de chaque geste et les motifs mot pour mot. Les dates, les
 // numéros et la référence viennent de la base ; les prénoms et les noms, du parent qui télécharge : c'est écrit dedans.
 import { lienVerifier, type Demande, type Piece } from './deuxMaisons'
-import { STATUTS, TEINTES } from './deuxTeintes'
+import { STATUTS, TEINTES, type Teinte } from './deuxTeintes'
 import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, type Dossier, type Ligne, type Noms } from './deuxTrace'
 import { elideDe } from './elision'
 import { cetteAnnee, direDate, jourDe, type Cote, type Rythme } from './garde'
@@ -77,17 +77,17 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     return lignes.length * pas
   }
   /** Une pastille arrondie ; rend sa largeur. `droite` : `x` est son bord droit. */
-  const pilule = (s: string, x: number, yc: number, o: { fond: string; encre: string; icone?: Icone; t?: number; droite?: boolean; max?: number }) => {
+  const pilule = (s: string, x: number, yc: number, o: Teinte & { icone?: Icone; t?: number; droite?: boolean; max?: number }) => {
     let t = o.t ?? 8.6
     while (o.max && t > 6.5 && large(s, 'Gras', t) + (o.icone ? 4.4 : 0) + 5.2 > o.max) t -= 0.3
     const w = large(s, 'Gras', t) + (o.icone ? 4.4 : 0) + 5.2, x0 = o.droite ? x - w : x, h = 6
-    boite(x0, yc - h / 2, w, h, h / 2, o.fond)
+    boite(x0 + 0.15, yc - h / 2 + 0.15, w - 0.3, h - 0.3, h / 2 - 0.15, o.fond, o.trait)
     if (o.icone) icone(o.icone, x0 + 2.2, yc, 3.7, o.encre, 2.8)
     au_milieu(s, x0 + (o.icone ? 6.9 : 2.6), yc, 'Gras', t, o.encre)
     return w
   }
   const largeurPilule = (s: string, avecIcone = false, t = 8.6) => large(s, 'Gras', t) + (avecIcone ? 4.4 : 0) + 5.2
-  const tete = (c: Cote | 'enfant', xc: number, yc: number, r: number) => { doc.setFillColor(TEINTES[c].fond); doc.circle(xc, yc, r, 'F'); au_milieu(init[c], xc, yc, 'Gras', r * 2.25, TEINTES[c].encre, 'center') }
+  const tete = (c: Cote | 'enfant', xc: number, yc: number, r: number) => { doc.setFillColor(TEINTES[c].fond); doc.setDrawColor(TEINTES[c].trait); doc.setLineWidth(0.3); doc.circle(xc, yc, r - 0.15, 'FD'); au_milieu(init[c], xc, yc, 'Gras', r * 2.25, TEINTES[c].encre, 'center') }
   /** Deux semaines, une case par nuit, à la couleur et aux initiales de celui chez qui l'enfant dort. */
   const semaines = (r: Rythme, x: number, y0: number, l: number, o: { grand?: boolean; mesurer?: boolean } = {}) => {
     const h = o.grand ? 13.4 : 10.6, ecart = o.grand ? 6 : 4.5, cl = (l - ecart) / 14, tj = o.grand ? 7.8 : 7, ti = o.grand ? 10 : 8.4, lab = o.grand ? 5.6 : 4.8
@@ -96,7 +96,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
       const x0 = x + n * (7 * cl + ecart)
       para(`Semaine du ${direDate(s[0].j)} ${s[0].j.slice(0, 4)}`, x0, y0, 7 * cl, { t: o.grand ? 8.8 : 8, c: BRUME, gras: undefined })
       // les nuits qui se suivent chez le même parent ne font qu'une bande, comme sur le calendrier de l'appli
-      for (let i = 0; i < 7;) { let k = i; while (k + 1 < 7 && s[k + 1].c === s[i].c) k++; boite(x0 + i * cl + 0.35, y0 + lab, (k - i + 1) * cl - 0.7, h, 2.6, TEINTES[s[i].c].fond); i = k + 1 }
+      for (let i = 0; i < 7;) { let k = i; while (k + 1 < 7 && s[k + 1].c === s[i].c) k++; boite(x0 + i * cl + 0.35, y0 + lab, (k - i + 1) * cl - 0.7, h, 2.6, TEINTES[s[i].c].fond, TEINTES[s[i].c].trait); i = k + 1 }
       s.forEach((z, i) => { const xc = x0 + (i + 0.5) * cl; au_milieu(`${'LMMJVSD'[i]} ${+z.j.slice(8)}`, xc, y0 + lab + h * 0.3, 'Texte', tj, TEINTES[z.c].encre, 'center'); au_milieu(init[z.c], xc, y0 + lab + h * 0.68, 'Gras', ti, TEINTES[z.c].encre, 'center') })
     })
     return lab + h
@@ -104,7 +104,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   /** « Nuit du 6 au 7 février 2027   chez Karim Benali » */
   const nuitDite = (j: string, c: Cote, x: number, y0: number, l: number, mesurer = false) => {
     const s = `Nuit ${nuitEntiere(j)}`, w = large(s, 'Gras', 9.8) + 6.6, chez = `chez ${noms[c]}`, wp = largeurPilule(chez), dessous = w + 3 + wp > l
-    if (!mesurer) { icone('lune', x, y0 + 3.5, 4.4, TEINTES[c].encre); au_milieu(s, x + 6.6, y0 + 3.5, 'Gras', 9.8); pilule(chez, dessous ? x + 6.6 : x + w + 3, y0 + 3.5 + (dessous ? 6.9 : 0), { fond: TEINTES[c].fond, encre: TEINTES[c].encre, max: l - 6.6 }) }
+    if (!mesurer) { icone('lune', x, y0 + 3.5, 4.4, TEINTES[c].encre); au_milieu(s, x + 6.6, y0 + 3.5, 'Gras', 9.8); pilule(chez, dessous ? x + 6.6 : x + w + 3, y0 + 3.5 + (dessous ? 6.9 : 0), { ...TEINTES[c], max: l - 6.6 }) }
     return dessous ? 14.2 : 7.4
   }
   /** Le motif, dans la bulle de celui qui l'a écrit, mot pour mot : ce que nos polices ne savent pas dessiner (un emoji, une
@@ -122,7 +122,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     }
     const h = hauteur + 9.6
     if (mesurer) return h
-    boite(x, y0, l, h, 2.8, TEINTES[c].pale)
+    boite(x, y0, l, h, 2.8, TEINTES[c].pale, TEINTES[c].trait)
     au_milieu(`Motif indiqué par ${noms[c]}`, x + 4.5, y0 + 4.4, 'Gras', 8.2, TEINTES[c].encre)
     let yt = y0 + 7
     if (ici) for (const b of entier.split(/\r?\n/)) yt += para(b || ' ', x + 4.5, yt, dedans, { t })
@@ -150,7 +150,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   const hb = 36.2 + lt.length * 9 + he
   doc.setFillColor(LAVANDE); doc.rect(0, 0, 210, hb, 'F')
   logo(doc, M, 10, 25)
-  if (p.ref) pilule('Document vérifiable', M + L, 15.4, { fond: '#ffffff', encre: VIOLET, icone: 'bouclier', droite: true })
+  if (p.ref) pilule('Document vérifiable', M + L, 15.4, { fond: '#ffffff', trait: TEINTES.a.trait, encre: VIOLET, icone: 'bouclier', droite: true })
   police('Titre', 22); doc.text(lt, M, 32.5, { lineHeightFactor: 1.16 })
   const ys = 26.8 + lt.length * 9
   para(direPeriode(p), M, ys, L, { t: 10.8, f: 'Gras', c: VIOLET })
@@ -203,7 +203,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
         let k = y + 5
         au_milieu(`${z.t}`, M + 6, k + 2.2, 'Gras', 10.6); au_milieu(jourEntier(z.d.repondu_at!), M + L - 6, k + 2.2, 'Gras', 9.4, BRUME, 'right'); k += 6
         k += para(acceptee(z.d), M + 6, k, l, { t: 9.2, c: BRUME })
-        if (court) pilule('Organisation actuelle', M + 6, k + 4, { fond: STATUTS.oui.fond, encre: STATUTS.oui.encre, icone: 'coche' })
+        if (court) pilule('Organisation actuelle', M + 6, k + 4, { fond: STATUTS.oui.fond, trait: STATUTS.oui.trait, encre: STATUTS.oui.encre, icone: 'coche' })
         else { k += 2.4; k += semaines(r, M + 6, k, l) + 2.4; details(r, M + 6, k, l) }
         y += h
       })
@@ -260,8 +260,8 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     y += para(`${direPeriode(p)}. Toutes les heures sont celles de Paris.${p.du || p.au ? ' Les numéros sont ceux de l’historique complet.' : ''}`, M, y, L, { c: BRUME }) + 3.4
     if (p.demandes.length) {
       // le résultat en chiffres
-      const n = (e: Demande['etat']) => p.demandes.filter((d) => d.etat === e).length, cases = [{ n: p.demandes.length, t: p.demandes.length > 1 ? 'Demandes' : 'Demande', fond: LAVANDE, encre: VIOLET }, ...(['oui', 'non', 'annule', 'attend'] as const).map((e) => ({ n: n(e), t: n(e) > 1 ? STATUTS[e].plusieurs : STATUTS[e].t, fond: STATUTS[e].fond, encre: STATUTS[e].encre }))].filter((c) => c.n), e = 3.2, l = (L - e * 4) / 5
-      cases.forEach((c, i) => { const x = M + i * (l + e); boite(x, y, l, 16.4, 3.4, c.fond); au_milieu(String(c.n), x + 5, y + 6.2, 'Titre', 16, c.encre); au_milieu(c.t, x + 5, y + 12.3, 'Gras', 8.6, c.encre) })
+      const n = (e: Demande['etat']) => p.demandes.filter((d) => d.etat === e).length, cases = [{ n: p.demandes.length, t: p.demandes.length > 1 ? 'Demandes' : 'Demande', fond: TEINTES.a.fond, trait: TEINTES.a.trait, encre: VIOLET }, ...(['oui', 'non', 'annule', 'attend'] as const).map((e) => ({ n: n(e), t: n(e) > 1 ? STATUTS[e].plusieurs : STATUTS[e].t, fond: STATUTS[e].fond, trait: STATUTS[e].trait, encre: STATUTS[e].encre }))].filter((c) => c.n), e = 3.2, l = (L - e * 4) / 5
+      cases.forEach((c, i) => { const x = M + i * (l + e); boite(x + 0.15, y, l - 0.3, 16.4, 3.4, c.fond, c.trait); au_milieu(String(c.n), x + 5, y + 6.2, 'Titre', 16, c.encre); au_milieu(c.t, x + 5, y + 12.3, 'Gras', 8.6, c.encre) })
       y += 16.4
     }
   }
@@ -274,7 +274,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     let k = y0
     if (!mesurer) {
       au_milieu(quand, X + W, k + 2.6, 'Gras', 9.2, BRUME, 'right')
-      if (wn) pilule(`N° ${e.n}`, X + W - wq - 2.4, k + 2.6, { fond: LAVANDE, encre: VIOLET, t: 8.2, droite: true })
+      if (wn) pilule(`N° ${e.n}`, X + W - wq - 2.4, k + 2.6, { fond: '#ffffff', trait: TEINTES.a.trait, encre: VIOLET, t: 8.2, droite: true })
     }
     k += para(e.qui, X, k, uneLigne ? W : reste, { t: 10.4, f: 'Gras', c: TEINTES[e.cote].encre, mesurer })
     if (uneLigne) { if (!mesurer) au_milieu(e.titre, X + large(e.qui, 'Gras', 10.4) + 2.6, y0 + 2.6, 'Texte', 9.4, BRUME) } else k += para(e.titre, X, k - 0.4, W, { t: 9.4, c: BRUME, mesurer })
@@ -283,7 +283,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     else if (e.rythme) { k += 0.6; if (neuf) k += para(neuf.dit, X, k, W, { t: 9.6, f: 'Gras', mesurer }) + 0.6; if (!neuf || neuf.rythme) k += para(detailPlanning(e.rythme, noms, prenom)[0].v, X, k, W, { t: 9.6, mesurer }); k += 1.4; k += semaines(e.rythme, X, k, W, { mesurer }) + 2; k += details(e.rythme, X, k, W, { t: 9, mesurer, vacances: neuf && !neuf.vacances ? `comme la demande n° ${avant!.n}.` : undefined }) }
     else if (e.effet) {
       const w = large(e.phrase!, 'Texte', 9.6), s = STATUTS[e.ton === 'oui' ? 'oui' : 'annule'], dessous = w + 3 + largeurPilule(e.effet, true) > W
-      if (!mesurer) { au_milieu(e.phrase!, X, k + 3.2, 'Texte', 9.6); pilule(e.effet, dessous ? X : X + w + 3, k + 3.2 + (dessous ? 7 : 0), { fond: s.fond, encre: s.encre, icone: e.ton === 'oui' ? 'coche' : undefined }) }
+      if (!mesurer) { au_milieu(e.phrase!, X, k + 3.2, 'Texte', 9.6); pilule(e.effet, dessous ? X : X + w + 3, k + 3.2 + (dessous ? 7 : 0), { fond: s.fond, trait: s.trait, encre: s.encre, icone: e.ton === 'oui' ? 'coche' : undefined }) }
       k += dessous ? 13.6 : 6.6
     } else k += para(e.quoi, X, k, W, { mesurer })
     if (e.motif) { k += 1.2; k += bulle(e.motif, e.cote, X, k, W, mesurer) + 1 }
@@ -314,13 +314,13 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
       const yc = y + TETE / 2, nom = d.genre === 'rythme' ? 'Planning de garde' : deuxNuits ? 'Changement de deux nuits' : 'Changement d’une nuit'
       icone(d.genre === 'rythme' ? 'calendrier' : 'lune', M + 6, yc, 5, VIOLET); au_milieu(`${nom}${i ? ' (suite)' : ''}`, M + 13.4, yc, 'Titre', 11.8)
       const xd = M + 13.4 + large(`${nom}${i ? ' (suite)' : ''}`, 'Titre', 11.8) + 3; au_milieu(jour === fin ? jour : `Du ${jour.replace(/ \d{4}$/, '')} au ${fin}`, xd, yc, 'Texte', 9.2, BRUME)
-      pilule(st.t, M + L - 5, yc, { fond: st.fond, encre: st.encre, icone: st.icone, droite: true })
+      pilule(st.t, M + L - 5, yc, { fond: st.fond, trait: st.trait, encre: st.encre, icone: st.icone, droite: true })
       let k = y + TETE + 4
       for (let q = i; q <= n; q++) {
         const e = d.lignes[q], xc = M + 9, yt = k + 4.4
         if (q < n) { doc.setDrawColor(TRAIT); doc.setLineWidth(0.7); doc.line(xc, yt + 5.6, xc, k + hs[q] + ENTRE - 1) }
         tete(e.cote, xc, yt, 4.6)
-        if (e.effet) { const b = STATUTS[e.ton === 'oui' ? 'oui' : e.ton === 'non' ? 'non' : 'annule']; doc.setFillColor('#ffffff'); doc.circle(xc + 3.5, yt + 3.4, 2.5, 'F'); doc.setFillColor(b.encre); doc.circle(xc + 3.5, yt + 3.4, 2, 'F'); icone(b.icone, xc + 2.2, yt + 3.4, 2.6, '#ffffff', 3.6) }
+        if (e.effet) { const b = STATUTS[e.ton === 'oui' ? 'oui' : e.ton === 'non' ? 'non' : 'annule']; doc.setFillColor('#ffffff'); doc.circle(xc + 3.5, yt + 3.4, 2.5, 'F'); doc.setFillColor(b.fond); doc.setDrawColor(b.trait); doc.setLineWidth(0.3); doc.circle(xc + 3.5, yt + 3.4, 2.1, 'FD'); icone(b.icone, xc + 2.2, yt + 3.4, 2.6, b.encre, 3.4) }
         geste(e, k, jour, avant(q))
         k += hs[q] + ENTRE
       }
