@@ -141,3 +141,46 @@ test('une figurine se découpe en deux bras, deux jambes, un buste et une tête,
   ecart /= LW * LH * 3
   assert.ok(ecart < 1.5, `écart moyen ${ecart.toFixed(2)} sur 255`)
 })
+
+test('bras levé, la manche ne garde pas l’ombre de la robe qu’elle touchait (Elisa, 25 déc. : « qu’on voit aucun défaut »)', async () => {
+  const e = poupee()
+  // une manche blanche contre une robe bordeaux : à la couture, quatre pixels d'ombre bordeaux
+  const x0 = (y) => 300 - (79 + Math.min(20, Math.max(0, (y - 400) * 0.1)))
+  const blanc = (x, y) => y > 380 && y < 590 && x <= x0(y) + 1 && x > 120
+  for (let y = 372; y < 590; y++)
+    for (let x = 100; x < 300; x++) {
+      const i = (y * LW + x) * 4
+      if (!e.dessus[i + 3]) continue
+      const c = blanc(x, y) ? (x > x0(y) - 4 ? [96, 28, 40] : [240, 236, 230]) : [140, 40, 60]
+      for (let q = 0; q < 3; q++) e.dessus[i + q] = c[q]
+    }
+  const pli = (y) => x0(y)
+  e.plis = [pli, (y) => 600 - pli(y)]
+  const m = await demembrer(e)
+  assert.ok(m.brasG, 'son bras')
+  let rouges = 0, vus = 0
+  for (let y = 470; y < 575; y++)
+    for (let x = m.brasG.x; x < m.brasG.x + m.brasG.w; x++) {
+      const i = ((y - m.brasG.y) * m.brasG.w + x - m.brasG.x) * 4
+      if (m.brasG.d[i + 3] < 128) continue
+      vus++
+      if (m.brasG.d[i] - m.brasG.d[i + 1] > 40) rouges++
+    }
+  assert.ok(vus > 2000, 'la manche est là')
+  assert.ok(rouges < vus * 0.01, `${rouges} pixels bordeaux sur la manche blanche`)
+})
+
+test('derrière la main, un bas large reste entier : une mini-jupe ne devient pas un rectangle', async () => {
+  const e = poupee()
+  // une mini-jupe évasée, qui finit sous la main ; ses jambes nues dessous
+  const jupe = new Uint8ClampedArray(LW * LH * 4)
+  const large = (y) => 78 + (y - 540) * 0.35
+  for (let y = 540; y < 640; y++) for (let x = 0; x < LW; x++) if (Math.abs(x - 300) < large(y)) { const i = (y * LW + x) * 4; jupe[i] = jupe[i + 1] = jupe[i + 2] = 30; jupe[i + 3] = 255 }
+  e.jupe = jupe
+  e.jambesNues = 632
+  e.unTenant = false
+  const m = await demembrer(e)
+  const b = m.bassin
+  const bord = (y) => { for (let x = 0; x < b.w; x++) if (b.d[((y - b.y) * b.w + x) * 4 + 3] > 128) return b.x + x; return -1 }
+  for (const y of [604, 616, 632]) assert.ok(Math.abs(bord(y) - (300 - large(y))) < 4, `à la ligne ${y}, son bord est en ${bord(y)}, pas en ${(300 - large(y)).toFixed(0)}`)
+})

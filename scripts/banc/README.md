@@ -41,6 +41,61 @@ l'anatomie, les rend à la peau ; les jambes nues de fi7 aussi (sa robe est part
 été générées une par une : `scripts/decoupe_personnage_seul.py image.jpg <id>.webp` les découpe (fond enfermé entre
 les jambes compris).
 
+## Les masques HD : une part, pas un oui ou un non (`decoupes/`, 25 déc. 2026)
+
+`public/art/persos/hd/<id>-m.webp` (600 × 880) ne dit plus « peau ou pas » : il dit COMBIEN. Rouge = part de peau, vert = part
+de cheveux, de 0 à 255. Bleu = ce qu'est le reste : 10 haut, 20 bas, 30 et 38 comme avant, **50 une monture, un bijou, une
+perle, un serre-tête**, 85 un sourcil, 170 la bouche, 255 l'iris ; sous des cheveux, 1 à 9 = une tresse posée devant l'habit.
+`teinture.ts` s'en sert pour refaire chaque mélange avec les nouvelles couleurs : un masque « oui ou non » laisse un fil de
+l'ancienne couleur autour de tout ce qui change (racines, sourcils, lunettes, mains).
+
+- `decoupes/tout.py [id…]` refait ces masques d'après `sources/masques/` (l'ancien contour, au pixel près) et les figurines.
+  Sans rien changer d'autre, il redonne exactement ceux de l'appli : `git diff` reste vide. Pour une nouvelle figurine : poser
+  son masque « oui ou non » (`anatomie.py`, `hd_personnages.py`) dans `sources/masques/`, lancer `tout.py <id>`, regarder.
+- Dans l'ordre : `matte.py` (les cheveux, démêlés par matting en forme close, `pip install pymatting`), avec les relevés à la
+  main de `zones_cheveux.py` ; `parts_ecrire.py` ; `montures.py` (les 16 paires de lunettes, suivies en déroulant chaque cercle
+  autour de son verre) ; `peau_corps.py` (mains, bras, cou démêlés de l'habit) ; `peau_parts.py`, avec `releves_peau.py`.
+- `cheveux_fonds.py` : les calques de la tête et des cheveux de derrière (`<id>-c.webp`), d'après la même part. Il part de calques
+  bruts (dans `$DECOUPES/hd_calques_avant/`), une seule fois.
+- `petites.py` : les petites copies 300 × 440, à relancer quand une grande a changé.
+
+- Les calques de la tête et du haut (`<id>-c.webp`), là où l'habit d'origine les coupait : `bords_mentons.py` (le bas du menton et de
+  la barbe, lissé sur la vraie ligne), `bords_calques.py` (mèches, voiles, tresses : trous bouchés, lambeaux ôtés ; cheveux du fond
+  sans miettes), `bords_hauts.py` (son propre haut sous ses cheveux, qu'on voit sous une veste).
+- Les pieds et le bas : `restes_blancs.py` (un bout du fond blanc d'origine collé à une chaussure blanche, trouvé en suivant le
+  contour vers le dedans, ou relevé à la main : `TRACES`), `bords_pieds.py` (trois cas à part), `liseres_fins.py` (le dernier pixel du
+  contour, plus clair que ce qu'il borde), `ourlets.py` (**les deux calques du bas** : le pantalon s'arrête à son vrai ourlet, la
+  chaussure est tout ce qui est dessous et monte un peu derrière lui ; jambes nues, collants : `TIGES`, la chaussure passe devant,
+  comme `JAMBES_NUES` dans `habille.ts`), `flancs.py` (le bord du bas derrière la main), `bords_troues.py` (des pixels à moitié
+  transparents dans l'épaisseur du bord).
+- `chevilles.py` (dernière étape de `tout.py`) : un bout de cheville entre l'ourlet et une chaussure, que le masque ne voyait pas.
+- **`DEPART=<commit> bash bords_tout.sh [id…]` les enchaîne tous, dans l'ordre**, à partir des images de ce commit, sans perte (`CHAINE=1`) ;
+  `finir.py` ne comprime qu'une fois, au bout. `vue_figurines.py` montre ensuite tout ce qui a changé, zone par zone : avant, après.
+- Une barbe au milieu de cheveux longs (h12), une tresse sur l'épaule (f11, fa5) sont dites « devant » dans `parts_ecrire.py`
+  (`DEVANT`) : tout le reste des cheveux passe derrière un col qui monte (`derriereLeCol`, `habille.ts`).
+
+**Les habits de la boutique** (`public/art/tenue/`) : `<nom>-p.webp` est lui aussi une part de peau, douce au bord (mains, cou).
+Une veste a en plus `<nom>-d.webp`, le fond de son col : il passe DERRIÈRE le cou, d'un bord à l'autre. `cols_habits.py` et
+`cols_vestes.py` les ont faits (encolures relevées à la loupe ; ils partent des images brutes, à poser dans
+`$DECOUPES/avant/tenue/`). La couture où la marionnette coupe les bras est dans `src/lib/manches.ts` (`manches.py`, et `MAIN` pour
+celles que le chemin le plus sombre ne trouve pas : du blanc sur du blanc) ; `vue_coutures.py` la trace sur chaque habit.
+
+**Regarder.** Toujours avec le vrai code de l'appli, sur un fond coloré, et dans les cas qui montrent les défauts :
+`vue_cheveux.py nom 1 9` (cheveux noirs ou roses), `vue_peaux.py nom loin [1 9]` (la peau la plus éloignée de la sienne, et d'autres cheveux avec : c'est
+là que tout se voit), `vue_mains.py`, `vue_yeux.py`, `vue_mouvement.py` (en mouvement, tenues au hasard) ; puis `loupe_planche.py` pour agrandir un
+coin d'une planche, et `loupe_masque.py sortie id:x0,y0,x1,y1` pour voir le dessin et la carte des matières côte à côte.
+`vue_cols.py nom habits=… ids=…` (les encolures en gros), `vue_bras.py nom habit` (bras levés, cadré sur les flancs), `vue_couches.py sortie
+id:x0,y0,x1,y1` (figurine, tête, cheveux du fond, les deux ensemble) et `vue_habilles.py` + `compact.py` (tout le monde dans le même habit).
+`vue_hasard.py nom graine [tous]` (tout le monde dans une tenue au hasard, à l'arrêt ou en plein geste : à refaire après chaque changement), `vue_hanches.py`
+(les hanches, bras levés), `vue_calques_appli.py id habits` (les calques tels que l'appli les fait).
+`restes_peau.py`, `encoches.py`, `coins_blancs.py` cherchent tout seuls (peau restée claire, contour ébréché, blanc du fond).
+
+**À savoir.** Un WebP avec perte garde la couleur à demi-résolution : réenregistrer plusieurs fois la même image lave les détails
+fins (un anneau d'or devenait mauve). Repartir de l'original, écrire une seule fois, avec `use_sharp_yuv=True` (`fraicheur.py`,
+`garde`). Et une image retouchée l'est aussi dans son calque et dans sa petite copie.
+
+`sources/boutique-25dec-*.webp` : les planches d'origine des habits refaits ce jour-là (vêtements, bas et accessoires, jean et jupe).
+
 ## Les défauts de détourage
 
 `decoupe_reparer.py` — ce que le détourage a mangé là où du blanc touchait le fond blanc d'origine : la jambe de

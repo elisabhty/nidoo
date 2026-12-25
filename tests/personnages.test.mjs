@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { bordsDePeau, teindreCheveux, rgb2lab, lab2rgb, amplitude } = await loadTs('src/lib/teinture.ts')
+const { bordsDePeau, lueurDeLaPeau, nouvellePeau, remelanger, teindreCheveux, rgb2lab, lab2rgb, amplitude } = await loadTs('src/lib/teinture.ts')
 const { PERSOS, accPlace, accTop, menton } = await loadTs('src/lib/persos.ts')
 const { TENUES } = await loadTs('src/lib/tenues.ts')
 const { poseDe, porteDe, cleHabille, LW, LH } = await loadTs('src/lib/habille.ts')
@@ -38,7 +38,7 @@ const BLEU = [44, 6, -36]
 test('des cheveux noirs passés au bleu : bleus partout, jamais de liseré blanc au bord, la peau intacte', () => {
   const { d, m, W, H } = tete()
   const avant = new Uint8ClampedArray(d)
-  teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], peau: [76, 12, 28], ySep: 30, barbe: false })
+  teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], ySep: 30 })
   const amp = amplitude(BLEU[0])
   let pire = 0
   for (let y = 4; y < 20; y++)
@@ -58,19 +58,21 @@ test('des cheveux noirs passés au bleu : bleus partout, jamais de liseré blanc
     }
 })
 
-test('un serre-tête coloré dans des cheveux sans couleur garde la sienne', () => {
+test('un serre-tête garde sa couleur, et son bord se mêle à la nouvelle (Elisa, 25 déc. : « qu’on voit aucun défaut »)', () => {
   const { d, m, W, H } = tete()
-  const jaune = lab2rgb(78, 8, 60)
+  const jaune = lab2rgb(78, 8, 60), noir = lab2rgb(14, 1, 2)
   for (let x = 10; x < 30; x++)
-    for (let y = 10; y < 13; y++) {
-      const i = (y * W + x) * 4
-      d[i] = jaune[0]
-      d[i + 1] = jaune[1]
-      d[i + 2] = jaune[2]
+    for (let y = 10; y < 14; y++) {
+      const i = (y * W + x) * 4, bord = y === 13
+      for (let c = 0; c < 3; c++) d[i + c] = bord ? (jaune[c] + noir[c]) / 2 : jaune[c]
+      // le masque le dit : 50, un bijou ; et la moitié de cheveux de son bord
+      m[i + 1] = bord ? 128 : 0
+      m[i + 2] = 50
     }
-  teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], peau: [76, 12, 28], ySep: 30, barbe: false })
-  const i = (11 * W + 20) * 4
-  assert.ok(rgb2lab(d[i], d[i + 1], d[i + 2])[2] > 40, 'le serre-tête est resté jaune')
+  teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], ySep: 30 })
+  const milieu = (11 * W + 20) * 4, bord = (13 * W + 20) * 4, bleu = lab2rgb(...BLEU)
+  assert.deepEqual([d[milieu], d[milieu + 1], d[milieu + 2]], jaune, 'le serre-tête est resté jaune')
+  for (let c = 0; c < 3; c++) assert.ok(Math.abs(d[bord + c] - (jaune[c] + bleu[c]) / 2) < 34, `son bord, canal ${c} : ${d[bord + c]}`)
 })
 
 test('chaque figurine a sa tenue, et ses repères tiennent debout', () => {
@@ -120,6 +122,7 @@ test('tout ce qui se porte a son dessin porté, sa photo en boutique et son prix
       assert.ok(c[0] >= 0 && c[1] >= 0 && c[2] <= LW && c[3] <= LH && c[2] > c[0] && c[3] > c[1], `${n} : ${c}`)
       assert.ok(existsSync(new URL(`tenue/${n}.webp`, ART)), `tenue/${n}.webp`)
       if (c[4]) assert.ok(existsSync(new URL(`tenue/${n}-p.webp`, ART)), `tenue/${n}-p.webp`)
+      if (placeDe(n) === 'V') assert.ok(existsSync(new URL(`tenue/${n}-d.webp`, ART)), `le fond du col : tenue/${n}-d.webp`)
     }
 })
 
@@ -175,39 +178,67 @@ test('chaque couleur de cheveux a une ombre plus sombre et un reflet plus clair 
   assert.ok(rose.lab[1] > 24 && rose.ombre[1] > 24 && rose.lab[2] > 0)
 })
 
-test('un bout de mèche oublié par le masque prend la couleur, mais pas les sourcils', () => {
+test('la pointe d’une frange : sa part de cheveux se teint, sa part de front reste la même', () => {
   const { d, m, W, H } = tete()
-  const noir = lab2rgb(14, 1, 2)
-  const poser = (x, y) => { const i = (y * W + x) * 4; d[i] = noir[0]; d[i + 1] = noir[1]; d[i + 2] = noir[2]; m[i] = 0; m[i + 1] = 0; return i }
-  const meche = poser(8, 24), sourcil = poser(24, 24)
-  teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], peau: [76, 12, 28], ySep: 30, barbe: false, yeux: [[24, 28, 2]] })
-  assert.ok(rgb2lab(d[meche], d[meche + 1], d[meche + 2])[2] < -10, 'la mèche est bleue')
-  assert.deepEqual([d[sourcil], d[sourcil + 1], d[sourcil + 2]], noir, 'le sourcil n’a pas bougé')
+  const noir = lab2rgb(14, 1, 2), peau = lab2rgb(76, 12, 28), bleu = lab2rgb(...BLEU)
+  const poser = (x, y, part) => { const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = noir[c] * part + peau[c] * (1 - part); m[i] = Math.round(255 * (1 - part)); m[i + 1] = Math.round(255 * part); return i }
+  const pointe = poser(20, 20, 0.5), sourcil = poser(24, 26, 1)
+  m[sourcil + 1] = 0
+  m[sourcil + 2] = 85
+  teindreCheveux(d, m, W, H, { vers: BLEU, cheveux: [14, 1, 2], ySep: 30 })
+  for (let c = 0; c < 3; c++) assert.ok(Math.abs(d[pointe + c] - (bleu[c] + peau[c]) / 2) < 34, `canal ${c} : ${d[pointe + c]} pour ${Math.round((bleu[c] + peau[c]) / 2)}`)
+  assert.ok(Math.abs(d[sourcil] - noir[0]) <= 1 && Math.abs(d[sourcil + 2] - noir[2]) <= 1, 'le sourcil n’a pas bougé')
 })
 
-test('la peau change de couleur sans garder un liseré de l’ancienne (Elisa, 23 déc.) : le bord se mélange aux nouvelles couleurs', () => {
-  // une joue claire (à gauche) contre des cheveux bruns, avec un pixel moitié-moitié entre les deux
-  const W = 20, H = 12, d0 = new Uint8ClampedArray(W * H * 4), m = new Uint8ClampedArray(W * H * 4)
-  const peau = lab2rgb(78, 12, 28), brun = lab2rgb(18, 6, 10), foncee = lab2rgb(24, 13, 15), roux = lab2rgb(52, 34, 46)
+const CLAIRE = [78, 12, 28], FONCEE = [24, 13, 15]
+/** Une joue claire (à gauche, x < 10), une autre matière (à droite), et entre elles un pixel moitié-moitié. `zone` : ce que le masque en dit. */
+function joue(autre, zone) {
+  const W = 24, H = 14, d0 = new Uint8ClampedArray(W * H * 4), m = new Uint8ClampedArray(W * H * 4), p = lab2rgb(...CLAIRE)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4
-    for (let c = 0; c < 3; c++) d0[i + c] = x < 10 ? peau[c] : x === 10 ? (peau[c] + brun[c]) / 2 : brun[c]
+    for (let c = 0; c < 3; c++) d0[i + c] = x < 10 ? p[c] : x === 10 ? (p[c] + autre[c]) / 2 : autre[c]
     d0[i + 3] = m[i + 3] = 255
-    if (x < 10) m[i] = 255
-    else m[i + 1] = 255
+    m[i] = x < 10 ? 255 : x === 10 ? 128 : 0
+    if (x >= 10 && zone === 'cheveux') m[i + 1] = x === 10 ? 127 : 255
+    if (x >= 10 && typeof zone === 'number') m[i + 2] = zone
   }
-  // la peau et les cheveux déjà passés à leurs couleurs : le pixel du milieu, rangé avec les cheveux, garde de l'ancienne joue
+  return { d0, m, W, H, milieu: (6 * W + 10) * 4 }
+}
+
+test('la peau change sans garder un liseré de l’ancienne : contre des cheveux, un sourcil, une monture, le bord se remêle', () => {
+  const peau = nouvellePeau(CLAIRE, FONCEE), fonce = lab2rgb(...FONCEE), brun = lab2rgb(18, 6, 10)
+  for (const [zone, avant, apres] of [['cheveux', brun, lab2rgb(52, 34, 46)], [85, brun, brun], [50, lab2rgb(66, 14, 60), lab2rgb(66, 14, 60)]]) {
+    const { d0, m, W, H, milieu } = joue(avant, zone), d = d0.slice()
+    for (let k = 0; k < W * H; k++) for (let c = 0; c < 3; c++) if (k % W !== 10) d[k * 4 + c] = k % W < 10 ? fonce[c] : apres[c]
+    remelanger(d, d0, m, W, H, CLAIRE, peau, 2)
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(d[milieu + c] - (fonce[c] + apres[c]) / 2) < 14, `${zone}, canal ${c} : ${d[milieu + c]} pour ${Math.round((fonce[c] + apres[c]) / 2)}`)
+  }
+})
+
+test('entre deux mèches, loin de toute peau, le front suit quand même (Elisa, 25 déc. : une ligne coupait la frange)', () => {
+  const { d0, m, W, H } = joue(lab2rgb(12, 1, 2), 'cheveux'), brun = lab2rgb(12, 1, 2), p = lab2rgb(...CLAIRE)
+  const fente = (3 * W + 22) * 4
+  for (let c = 0; c < 3; c++) d0[fente + c] = p[c] * 0.8 + brun[c] * 0.2
+  m[fente] = 204
+  m[fente + 1] = 51
   const d = d0.slice()
-  for (let k = 0; k < W * H; k++) {
-    const x = k % W
-    if (x === 10) continue
-    for (let c = 0; c < 3; c++) d[k * 4 + c] = x < 10 ? foncee[c] : roux[c]
-  }
+  remelanger(d, d0, m, W, H, CLAIRE, nouvellePeau(CLAIRE, FONCEE), 2)
+  assert.ok(d[fente] < d0[fente] * 0.55, `la peau de la fente est restée claire (${d[fente]} pour ${d0[fente]})`)
+})
+
+test('même peau, mêmes cheveux : pas un pixel ne bouge', () => {
+  const { d0, m, W, H } = joue(lab2rgb(18, 6, 10), 'cheveux'), d = d0.slice()
+  remelanger(d, d0, m, W, H, CLAIRE, null, 0)
   bordsDePeau(d, d0, m, W, H)
-  const i = (6 * W + 10) * 4
-  for (let c = 0; c < 3; c++) {
-    const milieu = (foncee[c] + roux[c]) / 2
-    assert.ok(Math.abs(d[i + c] - milieu) < 26, `canal ${c} : ${d[i + c]} pour ${Math.round(milieu)}`)
-  }
-  assert.ok(d[i] < peau[0] - 60, 'plus rien de l’ancienne joue')
+  lueurDeLaPeau(d, d0, m, W, H, CLAIRE, CLAIRE)
+  assert.deepEqual([...d], [...d0])
+})
+
+test('contre une manche, que le masque ne connaît pas, la peau se remêle à la couleur d’à côté', () => {
+  const rouge = lab2rgb(44, 58, 34), fonce = lab2rgb(...FONCEE), { d0, m, W, H, milieu } = joue(rouge, null)
+  for (let y = 0; y < H; y++) m[(y * W + 10) * 4] = 255
+  const d = d0.slice()
+  for (let k = 0; k < W * H; k++) for (let c = 0; c < 3; c++) if (k % W < 10) d[k * 4 + c] = fonce[c]
+  bordsDePeau(d, d0, m, W, H)
+  for (let c = 0; c < 3; c++) assert.ok(Math.abs(d[milieu + c] - (fonce[c] + rouge[c]) / 2) < 26, `canal ${c} : ${d[milieu + c]}`)
 })

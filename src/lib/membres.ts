@@ -7,18 +7,20 @@
 //
 // La coupe d'un bras suit le pli sombre entre la manche et le corps (le chemin le plus sombre, de l'aisselle au poignet),
 // puis le tour de la main. Chaque jointure est un disque partagé par les deux morceaux : le bras peut tourner jusqu'en
-// haut sans jamais ouvrir de trou à l'épaule. Aucun accès à la page ici : que des calculs (tests/membres.test.mjs).
+// haut sans jamais ouvrir de trou à l'épaule. Aucun accès à la page ici : que des calculs (tests/marionnettes.test.mjs).
+
+import { rgb2lab } from './teinture'
 
 export const LW = 600, LH = 880
 
 export type Pixels = Uint8ClampedArray
 /** Un morceau : son image (rognée), sa place dans la toile 600x880 et le point autour duquel il tourne. */
 export type Membre = { x: number; y: number; w: number; h: number; d: Pixels; px: number; py: number }
-export type NomMembre = 'fond' | 'jambeG' | 'jambeD' | 'bassin' | 'buste' | 'brasG' | 'brasD' | 'echarpe' | 'tete' | 'dort' | 'rit'
+export type NomMembre = 'fond' | 'jambeG' | 'jambeD' | 'bassin' | 'buste' | 'brasG' | 'brasD' | 'echarpe' | 'echarpeDevant' | 'tete' | 'dort' | 'rit'
 export type Membres = Partial<Record<NomMembre, Membre>>
 
 export type Entree = {
-  /** ses cheveux derrière les épaules (null : ceux que son haut porte encore) */
+  /** ses cheveux derrière les épaules */
   fond: Pixels | null
   /** jambes, chaussures et pantalon, déjà assemblés */
   dessous: Pixels
@@ -31,14 +33,14 @@ export type Entree = {
   tete: Pixels
   /** où est la peau de ses mains, dans `dessus` */
   peau: (k: number) => boolean
-  /** où sont ses cheveux, dans `dessus` (des restes derrière les épaules) */
-  cheveux: (k: number) => boolean
   /** les poignets, à gauche et à droite de l'image : x, y et largeur d'une main (pixels) */
   poignets: [[number, number, number], [number, number, number]]
   /** le pli entre chaque manche et le corps, quand on le connaît (un haut de la boutique) : x à la hauteur y */
   plis: [(y: number) => number, (y: number) => number] | null
   /** une salopette : ses jambes sont dans `dessus` */
   combinaison: boolean
+  /** son haut et son bas sont d'une seule pièce (un pyjama de bébé, une tunique, une robe) : son flanc passe de l'un à l'autre */
+  unTenant?: boolean
   /** le menton, le milieu des pieds, la hauteur des hanches, l'ourlet du haut (pixels) */
   menton: number
   milieu: number
@@ -55,6 +57,32 @@ export type Entree = {
 const borne = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v)
 const doux = (t: number) => t * t * (3 - 2 * t)
 const lum = (d: Pixels, i: number) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
+
+/** `p` sans ce qui est sous la tête, ni à `r` pixels d'elle. */
+function horsDeLaTete(p: Pixels, tete: Pixels, r: number): Pixels {
+  const o = p.slice() as Pixels, large = new Uint8Array(LW * LH)
+  for (let y = 0; y < LH; y++) {
+    let loin = r + 1
+    for (let x = 0; x < LW; x++) {
+      loin = tete[(y * LW + x) * 4 + 3] > 60 ? 0 : loin + 1
+      if (loin <= r) large[y * LW + x] = 1
+    }
+    loin = r + 1
+    for (let x = LW - 1; x >= 0; x--) {
+      loin = tete[(y * LW + x) * 4 + 3] > 60 ? 0 : loin + 1
+      if (loin <= r) large[y * LW + x] = 1
+    }
+  }
+  for (let x = 0; x < LW; x++)
+    for (const s of [1, -1]) {
+      let loin = r + 1
+      for (let n = 0, y = s > 0 ? 0 : LH - 1; n < LH; n++, y += s) {
+        loin = large[y * LW + x] ? 0 : loin + 1
+        if (loin <= r) o[(y * LW + x) * 4 + 3] = 0
+      }
+    }
+  return o
+}
 
 /** Le chemin le plus sombre de la ligne y0 à la ligne y1, près de `ligne(y)` (à `large` pixels au plus). Un vide (le jour
  *  entre deux membres) ou le bord de la peau l'attirent encore plus. Rend x pour chaque ligne. */
@@ -139,6 +167,83 @@ export function rogner(d: Pixels, px: number, py: number): Membre | undefined {
   return { x: x0, y: y0, w, h, d: o, px, py }
 }
 
+type Teinte2 = [number, number]
+/** À quel point une teinte (rouge et bleu, sans la clarté : une ombre ne la change pas) est celle du corps plutôt que celle de
+ *  la manche : négatif, c'est la manche. */
+type Partage = (r: number, g: number, b: number) => number
+
+/** Une manche d'une autre couleur que le corps (une chemise blanche sous un gilet marine) : la couture est là où la couleur
+ *  change, pas au plus sombre du pli ; il partait avec le bras une bande de gilet. Rend de quoi reconnaître les deux étoffes, ou
+ *  null si c'est la même. */
+function autreEtoffe(d: Pixels, s: Float32Array, y0: number, X: (x: number) => number, dehors: (y: number) => number, peau: (x: number, y: number) => boolean): Partage | null {
+  const n = s.length, sens = X(1) > X(0) ? 1 : -1
+  const teinte = (r: number, g: number, b: number): Teinte2 => { const t = r + g + b + 12; return [(r + 4) / t, (b + 4) / t] }
+  const moyenne = (a: number, b: number, y: number): Teinte2 | null => {
+    let r = 0, g = 0, u = 0, q = 0
+    for (let x = Math.round(a); x < b; x++) {
+      const i = (y * LW + X(x)) * 4
+      if (d[i + 3] < 200 || peau(x, y)) continue
+      r += d[i]; g += d[i + 1]; u += d[i + 2]; q++
+    }
+    return q > 5 ? teinte(r / q, g / q, u / q) : null
+  }
+  const pas = new Float32Array(n).fill(NaN)
+  const ms: Teinte2[] = [], cs: Teinte2[] = [], ls: number[] = []
+  // (le noir du creux n'a plus de teinte : contre une manche claire, il est au corps)
+  const sombre = (r: number, g: number, b: number, l: number) => 0.3 * r + 0.59 * g + 0.11 * b < 0.3 * l
+  for (let j = 0; j < n; j++) {
+    const y = y0 + j, a = dehors(y), xc = X(s[j])
+    if (a < 0 || xc - a < 20) continue
+    const m = moyenne(a + 5, a + 0.55 * (xc - a), y), c = moyenne(xc + 11, xc + 27, y)
+    if (!m || !c || Math.hypot(m[0] - c[0], m[1] - c[1]) < 0.09) continue
+    let l = 0
+    for (let x = Math.round(a + 5); x < a + 0.55 * (xc - a); x++) l += lum(d, (y * LW + X(x)) * 4) / Math.max(1, Math.ceil(a + 0.55 * (xc - a)) - Math.round(a + 5))
+    const auCorps = (x: number) => {
+      const i = (y * LW + X(x)) * 4
+      if (d[i + 3] < 200 || peau(x, y)) return false
+      const r = (d[i] + d[i - 4] + d[i + 4]) / 3, g = (d[i + 1] + d[i - 3] + d[i + 5]) / 3, b = (d[i + 2] + d[i - 2] + d[i + 6]) / 3
+      if (sombre(r, g, b, l)) return true
+      const t = teinte(r, g, b)
+      return Math.hypot(t[0] - c[0], t[1] - c[1]) < Math.hypot(t[0] - m[0], t[1] - m[1])
+    }
+    let x = Math.round(a + 0.55 * (xc - a))
+    while (x < xc + 12 && !(auCorps(x) && auCorps(x + 1) && auCorps(x + 2))) x++
+    if (x > xc + 10 || x < xc - 26) continue
+    // (jamais vers le corps : entre la manche et la bavette, c'est encore le même pull, et le pli sombre est le bon)
+    pas[j] = Math.min(0, x - xc)
+    ms.push(m)
+    cs.push(c)
+    ls.push(l)
+  }
+  if (ms.length < n * 0.5) return null
+  // la mesure la plus fréquente autour de chaque ligne ; là où il n'y en a pas (un bouton, une bretelle), celle d'à côté
+  const med = (v: number[]) => v.sort((p, q) => p - q)[v.length >> 1]
+  const net = new Float32Array(n).fill(NaN)
+  for (let j = 0; j < n; j++) {
+    const v: number[] = []
+    for (let t = -8; t <= 8; t++) if (j + t >= 0 && j + t < n && !Number.isNaN(pas[j + t])) v.push(pas[j + t])
+    if (v.length > 5) net[j] = med(v)
+  }
+  let avant = -1
+  for (let j = 0; j <= n; j++) {
+    if (j < n && Number.isNaN(net[j])) continue
+    for (let t = avant + 1; t < j; t++) net[t] = avant < 0 ? (j < n ? net[j] : 0) : j < n ? net[avant] + ((net[j] - net[avant]) * (t - avant)) / (j - avant) : net[avant]
+    avant = j
+  }
+  for (let j = 0; j < n; j++) {
+    let t = 0, q = 0
+    for (let k = -3; k <= 3; k++) if (j + k >= 0 && j + k < n) { t += net[j + k]; q++ }
+    s[j] += (sens * t) / q
+  }
+  const m: Teinte2 = [med(ms.map((v) => v[0])), med(ms.map((v) => v[1]))], c: Teinte2 = [med(cs.map((v) => v[0])), med(cs.map((v) => v[1]))]
+  const l = med(ls)
+  return (r, g, b) => {
+    if (sombre(r, g, b, l)) return 1
+    const t = teinte(r, g, b)
+    return Math.hypot(t[0] - m[0], t[1] - m[1]) - Math.hypot(t[0] - c[0], t[1] - c[1])
+  }
+}
+
 type Bras = { bras: Pixels; px: number; py: number; /** la largeur de la manche */ w: number; /** le bas de la main */ bas: number; aisselle: number }
 
 /** Couper un bras (`cote` : -1 à gauche de l'image, 1 à droite). `d` perd son bras ; ce qui était caché derrière la main
@@ -165,6 +270,14 @@ function couperBras(d: Pixels, e: Entree, cote: -1 | 1): Bras | null {
   const ligne = (y: number) => X(interieur + (wy - y) * 0.075)
   const connu = e.plis?.[cote < 0 ? 0 : 1]
   const s0 = connu ? null : pli(d, yA, wy, ligne, 27, { peau: e.peau, sens: cote < 0 ? 1 : -1 })
+  const autre = s0 ? autreEtoffe(d, s0, yA, X, dehors, pk) : null
+  /** l'étoffe du corps (un gilet, une bretelle), au-dessus de l'aisselle : elle reste au corps */
+  const auCorps = (x: number, y: number) => {
+    if (!autre || y > yA + 24 || pk(x, y)) return false
+    let r = 0, g = 0, b = 0, n = 0
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const m = K(x + i, y + j) * 4; if (d[m + 3] > 120) { r += d[m]; g += d[m + 1]; b += d[m + 2]; n++ } }
+    return n > 3 && autre(r / n, g / n, b / n) > 0
+  }
   const couture = (y: number) => X(connu ? connu(borne(y, yA, wy)) : s0![borne(Math.round(y) - yA, 0, s0!.length - 1)])
 
   // 2. l'épaule : au bout de l'axe du bras, un disque de la largeur de la manche
@@ -212,6 +325,45 @@ function couperBras(d: Pixels, e: Entree, cote: -1 | 1): Bras | null {
     return n ? borne(n / 6, 0, 1) : 0
   }
 
+  // juste sous le poignet, jusqu'où va la main sur chaque ligne (au-delà, c'est le noir du creux)
+  const finMain = Array.from({ length: 7 }, (_, j) => {
+    for (let x = x1; x > x0; x--) if (main[(wy + j) * LW + x]) return x + 2
+    return LW
+  })
+
+  // sur un petit corps, le disque de l'épaule prend aussi un bout de ce qui est cousu au milieu de l'habit (le nœud noir d'un
+  // chemisier, un col, une bretelle), et il se promenait avec le bras. Les couleurs de la manche (16 teintes par canal, à deux
+  // près) disent ce qui est à elle : le reste demeure au corps, et le disque se remplit de l'étoffe d'à côté
+  const palette = new Uint8Array(4096)
+  if (connu) {
+    const vus = new Uint32Array(4096)
+    let n = 0
+    for (let y = yA; y < yA + 0.75 * (wy - yA); y++)
+      for (let x = Math.max(1, dehors(y)), fin = x + 0.7 * (couture(y) - x); x < fin; x++) { // (loin du pli : rien du corps)
+        const i = K(x, y) * 4
+        if (d[i + 3] < 200) continue
+        vus[((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4)]++
+        n++
+      }
+    for (let c = 0; c < 4096; c++) {
+      if (vus[c] < Math.max(4, n * 0.0015)) continue
+      const [q, v, b] = [c >> 8, (c >> 4) & 15, c & 15]
+      for (let i = Math.max(0, q - 2); i <= Math.min(15, q + 2); i++)
+        for (let j = Math.max(0, v - 2); j <= Math.min(15, v + 2); j++)
+          for (let k = Math.max(0, b - 2); k <= Math.min(15, b + 2); k++) palette[(i << 8) | (j << 4) | k] = 1
+    }
+  }
+  const etranger = (x: number, y: number) => {
+    if (!connu || y >= yA || x < sx - r * 0.35) return false
+    // (lui ou un voisin : son bord fondu aussi)
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const m = K(x + i, y + j) * 4
+      if (d[m + 3] > 200 && !palette[((d[m] >> 4) << 8) | ((d[m + 1] >> 4) << 4) | (d[m + 2] >> 4)]) return true
+    }
+    return false
+  }
+  const trous: number[] = []
+
   // 4. la coupe
   const avant = d.slice()
   const bras = new Uint8ClampedArray(LW * LH * 4)
@@ -225,13 +377,17 @@ function couperBras(d: Pixels, e: Entree, cote: -1 | 1): Bras | null {
       const dist = Math.hypot(x - sx, y - sy)
       // ce qui part avec le bras
       let a: number
-      if (y > wy) a = Math.max(surMain(x, y), y < wy + 6 ? borne(couture(wy) - x + 0.5, 0, 1) : 0)
+      if (y > wy) a = Math.max(surMain(x, y), y < wy + 6 ? borne(Math.min(couture(wy), finMain[y - wy]) - x + 0.5, 0, 1) : 0)
       else if (y >= yA) a = borne(cs - x + 0.5, 0, 1)
       else if (y >= sy) a = borne(sx + (couture(yA) - sx) * ((y - sy) / Math.max(1, yA - sy)) ** 0.6 * 1 - x + r * (1 - (y - sy) / Math.max(1, yA - sy)) + 0.5, 0, 1)
       else a = 0
       // l'épaule : le disque, fondu sur son bord du côté du corps
       const cap = borne((r - dist) / 3.5, 0, 1)
-      const b = Math.max(a, y < yA ? cap : 0)
+      let b = Math.max(a, y < yA ? cap : 0)
+      const ailleurs = b > 0 && etranger(x, y)
+      const corps = ailleurs || (b > 0 && auCorps(x, y))
+      if (ailleurs) trous.push(i, b)
+      if (corps) b = 0
       if (b > 0) {
         bras[i] = d[i]
         bras[i + 1] = d[i + 1]
@@ -243,8 +399,64 @@ function couperBras(d: Pixels, e: Entree, cote: -1 | 1): Bras | null {
       if (y > wy) q = 1 - a
       else if (y > yE) q = 1 - borne(cs - 3 - x + 0.5, 0, 1)
       else if (y >= sy) q = 1 - borne(emmanchure(y) - x + 0.5, 0, 1)
-      if (q < 1) reste.set(i, d[i + 3] * q)
+      if (q < 1 && !corps) reste.set(i, d[i + 3] * q)
     }
+  }
+  // le long du pli, la manche gardait l'ombre de ce qu'elle touchait (une robe bordeaux contre une manche blanche) : bras levé, un trait
+  // sombre. Ce qui n'a pas sa teinte, à elle, reprend la couleur d'à côté
+  const ombres: [number, number][] = []
+  if (connu) {
+    const ref: (readonly [number, number, number])[] = []
+    for (let y = yA; y <= wy; y++) {
+      const a = dehors(y), l = couture(y) - a
+      let r = 0, v = 0, b = 0, n = 0
+      if (a >= 0) for (let x = Math.round(a + l * 0.2); x < a + l * 0.6; x++) { const i = K(x, y) * 4; if (d[i + 3] > 200) { r += d[i]; v += d[i + 1]; b += d[i + 2]; n++ } }
+      ref.push(n > 5 ? rgb2lab(r / n, v / n, b / n) : ref[ref.length - 1] ?? [0, 0, 0])
+    }
+    for (let y = yA; y <= wy; y++) {
+      const [Lr, ar, br] = ref[y - yA], cs = couture(y)
+      if (Lr < 20) continue
+      let vu = 0
+      for (let x = Math.ceil(cs + 1); x > cs - 16; x--) {
+        const i = K(x, y) * 4
+        if (bras[i + 3] < 8) continue
+        if (pk(x, y) || surMain(x, y) > 0) break
+        const [L, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2]), f = L / Lr
+        // (une ombre de sa propre étoffe : la même teinte, plus sombre ; ça, on le garde)
+        const autre = Math.hypot(a - ar * f, b - br * f) > 6 || (Lr > 55 && L < Lr * 0.42)
+        if (autre) vu = 3
+        else if (vu-- <= 0) break
+        trous.push(i, bras[i + 3] / Math.max(1, d[i + 3]))
+        ombres.push([i, borne((x - cs + 9) / 9, 0, 1)])
+      }
+    }
+    for (const [i] of ombres) bras[i + 3] = 0
+  }
+  // (de proche en proche, depuis l'étoffe de la manche)
+  for (let reste = trous, tour = 0; reste.length && tour < 60; tour++) {
+    const pose: number[] = [], encore: number[] = []
+    for (let t = 0; t < reste.length; t += 2) {
+      const i = reste[t]
+      let q = 0, v = 0, b = 0, n = 0
+      for (const j of [-4, 4, -LW * 4, LW * 4, -LW * 4 - 4, -LW * 4 + 4, LW * 4 - 4, LW * 4 + 4]) if (bras[i + j + 3] > 40) { q += bras[i + j]; v += bras[i + j + 1]; b += bras[i + j + 2]; n++ }
+      if (n) pose.push(i, q / n, v / n, b / n, reste[t + 1])
+      else encore.push(i, reste[t + 1])
+    }
+    for (let t = 0; t < pose.length; t += 5) { for (let c = 0; c < 3; c++) bras[pose[t] + c] = pose[t + 1 + c]; bras[pose[t] + 3] = d[pose[t] + 3] * pose[t + 4] }
+    reste = encore
+  }
+  for (const [i, f] of ombres) for (let c = 0; c < 3; c++) bras[i + c] *= 1 - 0.14 * doux(f)
+  // un avant-bras nu : ce qui n'est pas sa peau, du côté du corps (une miette de tee-shirt), n'est pas à lui
+  for (let y = yA; y <= wy; y++) {
+    let a = -1, b = -1, n = 0, c = -1
+    for (let x = 0; x <= xMax; x++) {
+      if (bras[K(x, y) * 4 + 3] < 60) continue
+      if (a < 0) a = x
+      b = x
+      if (pk(x, y)) { n++; c = x }
+    }
+    if (a < 0 || n < (b - a + 1) * 0.72) continue
+    for (let x = c + 1; x <= b + 1; x++) bras[K(x, y) * 4 + 3] *= borne(c + 2 - x, 0, 1) * 0.6
   }
   // un bras plus large que lui-même, ou en deux morceaux (une tresse, une cape l'a mêlé au corps) : il reste avec le corps
   let faux = 0, lignes = 0
@@ -288,13 +500,16 @@ function couperBras(d: Pixels, e: Entree, cote: -1 | 1): Bras | null {
 }
 
 /** Sous l'ourlet d'un haut rentré, l'ombre du bras restait en une fine queue sombre de chaque côté de la taille : elle part
- *  (un pan de gilet, bien plus large, reste). */
-function sansQueues(d: Pixels, hanches: number) {
+ *  (un pan de gilet, bien plus large, reste). `cotes` : seulement là où le bras est parti ; un bras resté avec le corps (une
+ *  tresse le mêle au buste) y perdait le bout de sa main. */
+function sansQueues(d: Pixels, hanches: number, cotes: (1 | -1)[], milieu: number) {
   const al = (x: number, y: number) => d[(y * LW + x) * 4 + 3]
   for (let y = Math.round(hanches - 0.2 * LH); y < Math.min(LH - 2, hanches + 0.12 * LH); y++)
-    for (const cote of [1, -1]) {
+    for (const cote of cotes) {
       let x = cote > 0 ? 1 : LW - 2
       while (x > 0 && x < LW - 1 && al(x, y) < 40) x += cote
+      // (sous l'ourlet, il n'y a plus rien de ce côté : plus loin, c'est l'autre main)
+      if ((x - milieu) * cote > 0) continue
       const a = x
       while (x > 0 && x < LW - 1 && al(x, y) >= 40) x += cote
       if (Math.abs(x - a) >= 24) continue
@@ -318,9 +533,16 @@ function flancPropre(d: Pixels, cote: -1 | 1, haut: number, bas: number, milieu:
     for (let x = xe + L + 2; x < xe + 2 * L + 4; x++) if (d[I(x, y) + 3] > 200) { ref += lum(I(x, y)); n++ }
     if (n < L) continue
     ref /= n
+    // les teintes de ce tissu sur cette ligne (un motif en a plusieurs)
+    const vues: [number, number][] = []
+    for (let x = xe + L + 2; x < xe + 2 * L + 4; x++) { const i = I(x, y), t = d[i] + d[i + 1] + d[i + 2] + 1; if (d[i + 3] > 200) vues.push([d[i] / t, d[i + 1] / t]) }
     for (let x = Math.max(0, xe - 2); x < xe + L; x++) {
       const i = I(x, y), t = borne((x - xe) / L, 0, 1), cible = ref * (0.76 + 0.24 * t)
-      const w = borne((cible - lum(i)) / (0.1 * ref + 1), 0, 1) * borne((L - (x - xe)) / 3, 0, 1) * borne((y - haut) / 18, 0, 1)
+      // plus sombre que lui (l'ombre du bras), ou d'une autre couleur (un filet de sa peau, resté au bord de la robe)
+      const s = d[i] + d[i + 1] + d[i + 2] + 1
+      let ecart = 1
+      for (const [a, b] of vues) ecart = Math.min(ecart, Math.abs(d[i] / s - a) + Math.abs(d[i + 1] / s - b))
+      const w = Math.max(borne((cible - lum(i)) / (0.1 * ref + 1), 0, 1), borne((ecart - 0.035) / 0.03, 0, 1)) * borne((L - (x - xe)) / 3, 0, 1) * borne((y - haut) / 18, 0, 1)
       if (!w || !d[i + 3]) continue
       const k = I(2 * (xe + L) - x, y), f = 0.8 + 0.2 * t
       for (let q = 0; q < 3; q++) d[i + q] += (d[k + q] * f - d[i + q]) * w
@@ -328,17 +550,11 @@ function flancPropre(d: Pixels, cote: -1 | 1, haut: number, bas: number, milieu:
   }
 }
 
-/** Derrière une main, le bord du pantalon (ou de la jupe) : il reprend la ligne qu'il a juste dessous, sans les restes de
- *  main que le calque gardait ; ce qui manque est comblé avec l'étoffe d'à côté. */
-function bordDerriereMain(s: Pixels, buste: Pixels, cote: -1 | 1, haut: number, bas: number, milieu: number, jupe: boolean) {
+/** Derrière la main, le bas est entier (celui de la boutique comme le sien : scripts/banc/decoupes) ; mais il ne dépasse pas du haut
+ *  au-dessus de son ourlet, et n'en déborde pas d'un coup juste dessous. */
+function bordSousLeHaut(s: Pixels, buste: Pixels, cote: -1 | 1, haut: number, bas: number, milieu: number) {
   const X = (x: number) => (cote < 0 ? x : LW - 1 - x)
   const m = cote < 0 ? milieu : LW - 1 - milieu
-  const al = (x: number, y: number) => s[(y * LW + X(x)) * 4 + 3]
-  const dehors = (y: number) => {
-    for (let x = Math.max(2, Math.round(m - 190)); x < m; x++) if (al(x, y) > 140 && al(x + 1, y) > 140 && al(x + 4, y) > 140 && al(x + 8, y) > 140) return x
-    return -1
-  }
-  // l'ourlet de son haut, de ce côté : au-dessus, rien ne dépasse de lui
   const bb = (x: number, y: number) => buste[(y * LW + X(x)) * 4 + 3]
   const bordHaut = (y: number) => {
     for (let x = Math.max(2, Math.round(m - 200)); x < m; x++) if (bb(x, y) > 140 && bb(x + 2, y) > 140 && bb(x + 6, y) > 140) return x
@@ -349,7 +565,7 @@ function bordDerriereMain(s: Pixels, buste: Pixels, cote: -1 | 1, haut: number, 
   for (let y = bas - 100; y < bas - 45; y += 5) { const x = bordHaut(y); if (x >= 0) flanc.push(x) }
   const refX = flanc.length ? flanc.sort((a, b) => a - b)[flanc.length >> 1] : m
   const auFlanc = (y: number) => { const x = bordHaut(y); return x >= 0 && x < refX + 34 }
-  let ourlet = bas + 6
+  let ourlet = bas + 10
   while (ourlet > haut && !auFlanc(ourlet)) ourlet--
   // (ni son coin arrondi : on garde là le bord qu'il avait un peu plus haut)
   const coin = bordHaut(Math.max(2, ourlet - 16))
@@ -359,53 +575,9 @@ function bordDerriereMain(s: Pixels, buste: Pixels, cote: -1 | 1, haut: number, 
     if (y > ourlet - 16 && coin >= 0) a = Math.min(a, coin)
     for (let x = Math.max(0, a - 120); x < a + 3; x++) s[(y * LW + X(x)) * 4 + 3] = 0
   }
-  const pts: [number, number][] = []
-  for (let y = bas + 6; y < Math.min(LH - 2, bas + 66); y += 3) {
-    const x = dehors(y)
-    if (x < 0) break
-    pts.push([y, x])
-  }
-  const med = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1]
-  let pente: number, x0: number, fin = bas + 6
-  if (jupe) {
-    // une jupe : de l'ourlet du haut à son bord le plus large, sous la main (ou juste au-dessus de son ourlet)
-    let yo = LH - 2
-    while (yo > ourlet && al(Math.round(m) - 3, yo) < 140) yo--
-    fin = Math.min(fin, yo - 9)
-    if (fin < ourlet + 8 || coin < 0) return
-    let xb = dehors(fin)
-    for (let y = fin; y < Math.min(yo - 8, fin + 40); y++) { const x = dehors(y); if (x >= 0 && x < xb) xb = x }
-    // (la trace de la main dépasse parfois de la jupe : son bord le plus fréquent, pas le plus loin)
-    if (yo - fin < 14) { const v: number[] = []; for (let y = yo - 7; y < yo - 1; y++) { const x = dehors(y); if (x >= 0) v.push(x) } if (v.length) xb = med(v) - 2 }
-    if (xb < 0) return
-    pente = Math.min(0, (xb - (coin + 2)) / (fin - ourlet))
-    x0 = xb
-  } else {
-    if (pts.length < 6) return
-    const n = Math.min(6, pts.length >> 1)
-    pente = borne(med(pts.slice(n).map(([y, x], i) => (x - pts[i][1]) / (y - pts[i][0]))), -0.25, 0.14)
-    x0 = med(pts.slice(0, 5).map(([y, x]) => x - pente * (y - bas - 6)))
-  }
-  // un pantalon part de la taille (l'ourlet du haut) et s'arrondit vite sur la hanche, jusqu'à la ligne de la jambe
-  const taille = coin >= 0 ? coin + 2 : x0
-  for (let y = Math.max(2, ourlet - 12); y < fin; y++) {
-    const droit = x0 + pente * (y - fin)
-    const bord = y <= ourlet ? Math.max(droit, taille) : jupe || droit >= taille ? droit : taille + (droit - taille) * borne((y - ourlet) / Math.max(1, fin - ourlet), 0, 1) ** 0.6
-    // le premier pixel plein du tissu, un peu en dedans du bord
-    let xe = Math.round(bord) + 7
-    while (xe < m && al(xe, y) < 235) xe++
-    if (xe >= m) continue
-    for (let x = Math.max(0, Math.round(bord) - 60); x < xe + 1; x++) {
-      const i = (y * LW + X(x)) * 4
-      const f = borne(x - bord + 0.5, 0, 1)
-      if (!f) { s[i + 3] = 0; continue }
-      const k = (y * LW + X(Math.min(LW - 1, 2 * xe - x + 1))) * 4
-      const t = 1 - 0.2 * (1 - borne((x - bord) / 12, 0, 1))
-      s[i] = s[k] * t
-      s[i + 1] = s[k + 1] * t
-      s[i + 2] = s[k + 2] * t
-      s[i + 3] = 255 * f
-    }
+  for (let y = ourlet + 1; coin >= 0 && y < ourlet + 24; y++) {
+    const b = coin - 2 - (y - ourlet) * 1.6
+    for (let x = 0; x < b + 1; x++) s[(y * LW + X(x)) * 4 + 3] *= borne(x - b + 0.5, 0, 1)
   }
 }
 
@@ -503,25 +675,6 @@ function sousLaTete(d: Pixels, tete: Pixels, menton: number) {
   }
 }
 
-/** Une tresse posée devant une épaule cachait un morceau de la manche et du corps : on le reprend, en miroir, de l'autre
- *  côté (caché au repos, il ne se voit que si la tête ou le bras bouge). */
-function sousLesCheveux(d: Pixels, tete: Pixels, cx: number, y0: number, y1: number, cheveux: (k: number) => boolean) {
-  const ajout: [number, number][] = []
-  for (let y = Math.max(0, Math.round(y0)); y < y1; y++)
-    for (let x = 0; x < LW; x++) {
-      const k = y * LW + x
-      if (d[k * 4 + 3] > 200 && !cheveux(k)) continue
-      if (tete[k * 4 + 3] < 30 && !cheveux(k)) continue
-      const x2 = Math.round(2 * cx - x)
-      if (x2 < 0 || x2 >= LW) continue
-      const m = y * LW + x2
-      if (d[m * 4 + 3] > 200 && !cheveux(m)) ajout.push([k * 4, m * 4])
-    }
-  const a = d.slice()
-  for (const [i, m] of ajout) for (let q = 0; q < 4; q++) d[i + q] = a[m + q]
-  return new Set(ajout.map(([i]) => i >> 2))
-}
-
 /** Les fils trop fins (moins de sept pixels sur 600), au bout d'une main ou le long de l'ancien bras : ils dessinaient un
  *  trait dans l'air. */
 function sansFils(m: Membre) {
@@ -537,6 +690,66 @@ function sansFils(m: Membre) {
       let ok = false
       for (let j = -4; j <= 4 && !ok; j++) for (let i = -4; i <= 4; i++) if (i * i + j * j <= 19 && y + j >= 0 && y + j < h && x + i >= 0 && x + i < w && coeur[(y + j) * w + x + i]) { ok = true; break }
       if (!ok) d[(y * w + x) * 4 + 3] = 0
+    }
+}
+
+/** Le flanc là où pendait la main : la découpe y laissait des crans (un pyjama de bébé, une tunique, d'un seul tenant sur
+ *  deux calques). Il reprend une courbe douce, de juste au-dessus à juste au-dessous de la main. */
+function flancLisse(calques: Pixels[], cote: -1 | 1, wy: number, bas: number, milieu: number) {
+  const X = (x: number) => (cote < 0 ? x : LW - 1 - x)
+  const m = Math.round(cote < 0 ? milieu : LW - 1 - milieu)
+  const I = (x: number, y: number) => (y * LW + X(x)) * 4
+  const bord = (d: Pixels, y: number) => {
+    if (y < 1 || y >= LH - 1) return -1
+    for (let x = Math.max(2, m - 210); x < m; x++) if (d[I(x, y) + 3] > 140 && d[I(x + 1, y) + 3] > 140 && d[I(x + 4, y) + 3] > 140 && d[I(x + 8, y) + 3] > 140) return x
+    return -1
+  }
+  const teinte = (d: Pixels, y: number): [number, number, number] | null => {
+    const b = bord(d, y)
+    if (b < 0) return null
+    const c: [number, number, number] = [0, 0, 0]
+    for (let x = b + 10; x < b + 26; x++) for (let q = 0; q < 3; q++) c[q] += d[I(x, y) + q] / 16
+    return c
+  }
+  const y0 = Math.round(wy - 16), y1 = Math.round(bas + 9)
+  // le calque qui a encore ce flanc au-dessus, et celui qui l'a au-dessous : la même étoffe, à peu près au même endroit
+  const haut = calques.find((d) => bord(d, y0) >= 0 && bord(d, y0 - 8) >= 0), sous = calques.find((d) => bord(d, y1) >= 0 && bord(d, y1 + 14) >= 0)
+  if (!haut || !sous) return
+  const c0 = teinte(haut, y0 - 6), c1 = teinte(sous, y1 + 8)
+  if (!c0 || !c1 || Math.abs(c0[0] - c1[0]) + Math.abs(c0[1] - c1[1]) + Math.abs(c0[2] - c1[2]) > 66) return
+  const med = (d: Pixels, a: number, b: number) => {
+    const v: number[] = []
+    for (let y = a; y <= b; y++) { const x = bord(d, y); if (x >= 0) v.push(x) }
+    return v.length ? v.sort((p, q) => p - q)[v.length >> 1] : -1
+  }
+  const xa = med(haut, y0 - 5, y0), xa0 = med(haut, y0 - 21, y0 - 16), xb = med(sous, y1, y1 + 5), xb0 = med(sous, y1 + 16, y1 + 21)
+  if (xa < 0 || xb < 0 || Math.abs(xa - xb) > 34) return
+  const h = y1 - y0
+  // les pentes, au-dessus et au-dessous (jamais plus raides que le trajet lui-même ne le demande)
+  const lim = 0.35 * h
+  const pa = borne(xa0 < 0 ? 0 : ((xa - xa0) / 16) * h, -lim, lim), pb = borne(xb0 < 0 ? 0 : ((xb0 - xb) / 16) * h, -lim, lim)
+  const courbe = (y: number) => {
+    const t = borne((y - y0) / h, 0, 1), t2 = t * t, t3 = t2 * t
+    return (2 * t3 - 3 * t2 + 1) * xa + (t3 - 2 * t2 + t) * pa + (3 * t2 - 2 * t3) * xb + (t3 - t2) * pb
+  }
+  for (const d of calques)
+    for (let y = y0; y <= y1; y++) {
+      const b = bord(d, y), c = courbe(y)
+      // un calque plus étroit que ce flanc, ou qui n'est pas de cette étoffe : ce n'est pas lui
+      if (b < 0 || b > c + 26) continue
+      const t = teinte(d, y)
+      if (!t || Math.abs(t[0] - c0[0]) + Math.abs(t[1] - c0[1]) + Math.abs(t[2] - c0[2]) > 84) continue
+      // le premier pixel sûr du tissu, un peu en dedans des deux bords
+      let xe = Math.round(Math.max(b, c)) + 6
+      while (xe < m && d[I(xe, y) + 3] < 235) xe++
+      if (xe >= m) continue
+      for (let x = Math.max(0, Math.floor(Math.min(b, c)) - 40); x < xe; x++) {
+        const i = I(x, y), f = borne(x - c + 0.5, 0, 1)
+        if (!f) { d[i + 3] = 0; continue }
+        const k = I(Math.min(LW - 1, 2 * xe - x), y), o = 1 - 0.17 * (1 - borne((x - c) / 13, 0, 1))
+        for (let q = 0; q < 3; q++) d[i + q] = d[k + q] * o
+        d[i + 3] = 255 * f
+      }
     }
 }
 
@@ -709,20 +922,12 @@ function paupieres(t: Pixels, e: Entree): { dort: Pixels; rit: Pixels } | null {
 export async function demembrer(e: Entree, souffle: () => Promise<void> = async () => {}): Promise<Membres> {
   const buste = e.dessus.slice() as Pixels
   const cx = (e.poignets[0][0] + e.poignets[1][0]) / 2
-  const refait = sousLesCheveux(buste, e.tete, cx, e.menton + 24, Math.max(e.poignets[0][1], e.poignets[1][1]) + 170, e.cheveux)
-  // les cheveux qui restaient collés au haut vont avec la tête
-  const fond = (e.fond ?? new Uint8ClampedArray(buste.length)).slice() as Pixels
-  for (let k = 0; k < LW * LH; k++)
-    if (buste[k * 4 + 3] && e.cheveux(k) && !refait.has(k)) {
-      if (buste[k * 4 + 3] >= fond[k * 4 + 3]) fond.set(buste.subarray(k * 4, k * 4 + 4), k * 4)
-      buste[k * 4 + 3] = 0
-    }
-  await souffle()
+  const fond = e.fond ?? (new Uint8ClampedArray(buste.length) as Pixels)
   const entier = buste.slice()
   let g = couperBras(buste, e, -1), d = couperBras(buste, e, 1)
   await souffle()
-  // deux manches de largeurs différentes : une tresse a brouillé la plus large, elle reste avec le corps
-  if (!e.plis && g && d && Math.max(g.w, d.w) > Math.min(g.w, d.w) * 1.2) {
+  // deux manches de largeurs vraiment différentes : la plus large a pris un morceau du corps, elle reste avec lui
+  if (!e.plis && g && d && Math.max(g.w, d.w) > Math.min(g.w, d.w) * 1.4) {
     buste.set(entier)
     if (g.w > d.w) (g = null), (d = couperBras(buste, e, 1))
     else (d = null), (g = couperBras(buste, e, -1))
@@ -740,14 +945,21 @@ export async function demembrer(e: Entree, souffle: () => Promise<void> = async 
       if (k > (y0 + 16) * LW) buste[i + 3] = 0
     }
   }
-  if (g || d) sansQueues(buste, e.hanches)
+  if (g || d) sansQueues(buste, e.hanches, [...(g ? [1 as const] : []), ...(d ? [-1 as const] : [])], e.milieu)
   for (const [b, cote] of [[g, -1], [d, 1]] as const) if (b) flancPropre(buste, cote, b.aisselle - 12, Math.min(LH - 2, b.bas + 8), e.milieu)
   const haut = Math.round(e.hanches - 0.13 * LH)
   for (const [b, cote] of [[g, -1], [d, 1]] as const)
-    for (const c of e.combinaison ? [] : [dessous, e.jupe]) if (b && c) bordDerriereMain(c, buste, cote, haut, b.bas, Math.round(e.milieu), c === e.jupe)
+    for (const c of e.combinaison ? [] : [dessous, e.jupe]) if (b && c) bordSousLeHaut(c, buste, cote, haut, b.bas, Math.round(e.milieu))
+  for (const [b, cote] of [[g, -1], [d, 1]] as const)
+    if (b) {
+      const autres = [e.jupe, dessous].filter((c): c is Pixels => !!c)
+      if (e.unTenant !== false) flancLisse([buste, ...autres], cote, e.poignets[cote < 0 ? 0 : 1][1], b.bas, e.milieu)
+      for (const c of autres) flancPropre(c, cote, Math.round(e.poignets[cote < 0 ? 0 : 1][1] - 24), Math.min(LH - 2, b.bas + 40), e.milieu)
+    }
   mentonAvecLaTete(buste, e.tete, e.peau, cx, e.menton)
   sansMiettes(e.tete, (h, n) => h > 17 || n > 900)
   sansMiettes(buste, (h, n) => n > 2500)
+  sansMiettes(fond, (h, n) => n > 500)
   sousLaTete(buste, e.tete, e.menton)
   await souffle()
   const cou = e.menton + 6
@@ -773,6 +985,8 @@ export async function demembrer(e: Entree, souffle: () => Promise<void> = async 
   if (m.brasG) sansFils(m.brasG)
   if (m.brasD) sansFils(m.brasD)
   met('echarpe', e.echarpe, cx, cou)
+  // la même, sans ce qui touche la tête : quand ses bras levés passent devant la tête, ils sortent encore de dessous l'écharpe
+  if (e.echarpe) met('echarpeDevant', horsDeLaTete(e.echarpe, e.tete, 9), cx, cou)
   met('tete', e.tete, cx, cou)
   if (y) {
     met('dort', y.dort, cx, cou)

@@ -1,15 +1,10 @@
 // Teindre les cheveux (ou le voile) d'une figurine, pixel par pixel, sans rien d'autre que des tableaux :
 // ce fichier ne touche ni au navigateur ni aux images, pour pouvoir être vérifié par les tests.
 //
-// Avant (jusqu'au 25 novembre 2026), on décalait la couleur moyenne et on multipliait le relief : des cheveux
-// noirs passés au bleu voyaient leurs reflets, et surtout leur bord (mêlé au fond blanc d'origine), partir au
-// blanc — un liseré blanc tout autour de la tête, des éclats dans les barbes (Elisa : « il y a vraiment un souci
-// au niveau des personnages »). Maintenant :
-// - le relief est ramené à une amplitude fixée par la couleur d'arrivée (les creux et les reflets des cheveux
-//   de départ deviennent les creux et les reflets de la nouvelle couleur, jamais plus) ;
+// - le relief est ramené à une amplitude fixée par la couleur d'arrivée (les creux et les reflets des cheveux de départ
+//   deviennent les creux et les reflets de la nouvelle couleur, jamais plus) : des cheveux noirs passés au bleu ne partent
+//   pas au blanc ;
 // - le bord extérieur ne peut pas être plus clair que la couleur elle-même ;
-// - là où les cheveux se mêlent à la peau (la frange sur le front, une barbe clairsemée), le pixel est traité
-//   comme un mélange : sa part de cheveux change de couleur, sa part de peau reste de la peau ;
 // - la barbe a ses propres repères (elle est souvent plus claire que les cheveux).
 //
 // Depuis le 23 décembre 2026 (Elisa : « ses cheveux roses, on dirait que c'est pas une couleur qui fait naturelle ») : une
@@ -17,6 +12,12 @@
 // cheveux colorés dont l'ombre est plus profonde et plus vive que la lumière. Le relief se lit en deux temps, la masse des
 // mèches puis le détail des brins : des cheveux noirs gardent leurs boucles au lieu de devenir des plaques. Et ils
 // foncent un peu contre la peau, là où la tête leur fait de l'ombre.
+//
+// Depuis le 25 décembre 2026 (Elisa : « que ça soit découper merveilleusement bien et qu'on voit aucun défaut ») : le masque
+// dit la PART de cheveux de chaque pixel (scripts/banc/decoupes), et non plus « cheveux ou pas ». Avant, un filet noir
+// restait le long des épaules, la frange gardait des pointes brunes, une perle ou une branche de lunettes se teignait, et ce
+// fichier devinait ce que le masque avait oublié. Maintenant il ne devine plus : là où un pixel est un mélange, on lui retire
+// sa part de l'ancienne couleur (celle des cheveux d'à côté) et on lui rend la même part de la nouvelle.
 
 export type Lab = [number, number, number]
 
@@ -122,7 +123,7 @@ function flouDans(v0: Float32Array, w0: Float32Array, W0: number, H0: number, r:
   return s
 }
 
-type Zone = { p10: number; p50: number; p90: number; f4: number; f50: number; f96: number; det: number; a: number; b: number; n: number }
+type Zone = { p50: number; f4: number; f50: number; f96: number; det: number; a: number; b: number; n: number }
 
 /** Le centile d'un histogramme au dixième de L. */
 function centileDe(h: Uint32Array, n: number, f: number) {
@@ -142,65 +143,53 @@ export type Teinture = {
   reflet?: Lab
   /** combien ils foncent contre la peau, de 0 à 1 */
   racine?: number
-  /** ses yeux (centre et rayon, en pixels) */
-  yeux?: [number, number, number][]
-  /** des lunettes sont dessinées sur elle : leurs branches ne sont pas des cheveux */
-  lunettes?: boolean
-  /** la couleur moyenne des cheveux de la figurine (pour écarter serre-têtes, perles, bijoux) */
+  /** la couleur moyenne des cheveux de la figurine */
   cheveux: Lab
-  /** la couleur de sa peau */
-  peau: Lab
   /** la ligne (en pixels) sous laquelle commence la barbe : sous les yeux */
   ySep: number
-  /** la figurine a une barbe : la peau se voit au travers, plus loin du bord */
-  barbe: boolean
-  /** où écrire, pour chaque pixel, sa part de cheveux teints (0 à 1) : la peau ne se teint que sur le reste */
-  part?: Float32Array
   /** l'échelle de l'image par rapport à la toile de 300 px (2 pour les figurines HD) : les distances suivent */
   ech?: number
 }
 
-/**
- * Teint les cheveux dans `d` (RGBA, modifié sur place), d'après le masque `m` (RGBA : rouge = peau, vert = cheveux,
- * bleu = traits du visage). Renvoie, pour chaque pixel, ce qui a été teint (0 à 255) : utile aux tests.
- */
-export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: number, H: number, o: Teinture): Uint8Array {
-  const N = W * H
-  const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N)
-  const vide = new Uint8Array(N), peau = new Uint8Array(N), chev = new Uint8Array(N)
+/** Ce qu'on lit une fois dans une chevelure pour la teindre : ses repères, la masse de ses mèches, le vide et la peau autour. */
+export type Relief = { haut: Zone; bas: Zone; forme: Float32Array; dedans: Float32Array; contre: Float32Array; ou: [number, number, number, number] }
+
+/** Un pixel tout en cheveux (ou tout en peau) : au-dessus de cette part, il ne contient rien d'autre. */
+const PUR = 247
+
+/** Lire le relief d'une chevelure (image `d`, masque `m` : rouge = part de peau, vert = part de cheveux). Rien s'il n'y en a pas. */
+export function reliefDe(d: Uint8ClampedArray, m: Uint8ClampedArray, W: number, H: number, o: Teinture): Relief | null {
+  const N = W * H, e = o.ech ?? 1
   const [hL, hA, hB] = o.cheveux
-  const e = o.ech ?? 1
+  const L = new Float32Array(N), poids = new Float32Array(N), plein = new Float32Array(N), peau = new Float32Array(N), sur = new Uint8Array(N)
   // les repères de couleur, en haut (les cheveux) et en bas (la barbe, les longueurs)
   const zoneDe = (k: number) => (((k / W) | 0) >= o.ySep ? 1 : 0)
   const histo = [0, 1].map(() => ({ l: new Uint32Array(1001), f: new Uint32Array(1001), d: new Uint32Array(1001), a: 0, b: 0, n: 0 }))
-  const sur = new Uint8Array(N), poids = new Float32Array(N)
   let bx0 = W, by0 = H, bx1 = -1, by1 = -1
   for (let k = 0; k < N; k++) {
     const i = k * 4
-    if (d[i + 3] < 40) vide[k] = 1
+    if (d[i + 3] >= 40) plein[k] = 1
     if (m[i] > 128) peau[k] = 1
-    if (m[i + 1] <= 0 || d[i + 3] < 8) continue
-    const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
-    L[k] = l
-    A[k] = a
-    B[k] = b
+    if (!m[i + 1] || d[i + 3] < 8) continue
     const x = k % W, y = (k / W) | 0
     if (x < bx0) bx0 = x
     if (x > bx1) bx1 = x
     if (y < by0) by0 = y
     if (y > by1) by1 = y
-    if (m[i + 1] > 128) chev[k] = 1
-    if (d[i + 3] > 128 && long2(a - hA, b - hB) < 26) poids[k] = (m[i + 1] / 255) * (d[i + 3] / 255)
-    if (m[i + 1] > 128 && d[i + 3] > 230 && long2(a - hA, b - hB) < 22) {
-      sur[k] = 1
-      const z = histo[zoneDe(k)]
-      z.l[borne(Math.round(l * 10), 0, 1000)]++
-      z.a += a
-      z.b += b
-      z.n++
-    }
+    // (un pixel mêlé de peau fausserait le relief)
+    if (m[i + 1] < PUR) continue
+    const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
+    L[k] = l
+    poids[k] = d[i + 3] / 255
+    if (d[i + 3] <= 230) continue
+    sur[k] = 1
+    const z = histo[zoneDe(k)]
+    z.l[borne(Math.round(l * 10), 0, 1000)]++
+    z.a += a
+    z.b += b
+    z.n++
   }
-  if (bx1 < 0) return new Uint8Array(N)
+  if (bx1 < 0) return null
   // le relief, en deux temps : la masse des mèches (`forme`), puis le détail des brins autour d'elle
   const ou: [number, number, number, number] = [bx0, by0, bx1, by1]
   const lisse = flouDans(L, poids, W, H, 1, 1, ou)
@@ -212,191 +201,281 @@ export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: nu
     z.d[borne(Math.round(Math.abs(lisse[k] - forme[k]) * 10), 0, 1000)]++
   }
   const reperes = (z: (typeof histo)[number]): Zone => ({
-    p10: centileDe(z.l, z.n, 0.1), p50: centileDe(z.l, z.n, 0.5), p90: centileDe(z.l, z.n, 0.9),
-    f4: centileDe(z.f, z.n, 0.04), f50: centileDe(z.f, z.n, 0.5), f96: centileDe(z.f, z.n, 0.96),
+    p50: centileDe(z.l, z.n, 0.5), f4: centileDe(z.f, z.n, 0.04), f50: centileDe(z.f, z.n, 0.5), f96: centileDe(z.f, z.n, 0.96),
     det: centileDe(z.d, z.n, 0.85), a: z.n ? z.a / z.n : 0, b: z.n ? z.b / z.n : 0, n: z.n,
   })
   let haut = reperes(histo[0])
   let bas = reperes(histo[1])
-  if (haut.n < 150 && bas.n < 150) haut = bas = { p10: hL - 8, p50: hL, p90: hL + 10, f4: hL - 6, f50: hL, f96: hL + 7, det: 4, a: hA, b: hB, n: 0 }
+  if (haut.n < 150 && bas.n < 150) haut = bas = { p50: hL, f4: hL - 6, f50: hL, f96: hL + 7, det: 4, a: hA, b: hB, n: 0 }
   else if (haut.n < 150) haut = bas
   else if (bas.n < 150) bas = haut
-  const bord = autour(vide, W, H, 2)
-  const presPeau = autour(peau, W, H, 3 * e)
-  const presPeauLoin = o.barbe ? autour(peau, W, H, 9 * e) : presPeau
-  const presChev = autour(chev, W, H, 2 * e)
-  // les brins que le masque a laissés à la peau (le bout d'une frange), ou à personne (dans l'anneau d'une créole, sous le
-  // menton) : sans eux, un filet et des taches de l'ancienne couleur restaient autour du visage
-  const presBrins = autour(chev, W, H, 4 * e), presTrous = autour(chev, W, H, 14 * e)
+  // à quelle distance du vide et de la peau (1 : contre, 0 : loin), en douceur
+  const un = new Float32Array(N).fill(1)
+  return { haut, bas, forme, dedans: flouDans(plein, un, W, H, 4 * e, 1, ou), contre: flouDans(peau, un, W, H, 7 * e, 2, ou), ou }
+}
+
+/**
+ * La couleur d'une matière (`pur` : les pixels qui ne sont faits que d'elle) juste à côté d'un pixel où elle se mêle à une
+ * autre : la moyenne de ses voisins, les plus proches comptant le plus. Rien si elle n'est nulle part autour.
+ */
+function voisine(d: Uint8ClampedArray, pur: (k: number) => boolean, W: number, H: number, x: number, y: number, r: number): [number, number, number] | null {
+  // (de plus en plus loin : au bout d'une longue mèche, les vrais cheveux sont à trente pixels)
+  for (const R of [r, r * 2, r * 7]) {
+    let n = 0, a = 0, b = 0, c = 0
+    const pas = R > r * 2 ? 3 : 1
+    for (let v = Math.max(0, y - R); v <= Math.min(H - 1, y + R); v += pas)
+      for (let u = Math.max(0, x - R); u <= Math.min(W - 1, x + R); u += pas) {
+        const k = v * W + u
+        if (!pur(k)) continue
+        const p = 1 / ((u - x) * (u - x) + (v - y) * (v - y) + 1), i = k * 4
+        n += p
+        a += d[i] * p
+        b += d[i + 1] * p
+        c += d[i + 2] * p
+      }
+    if (n) return [a / n, b / n, c / n]
+  }
+  return null
+}
+
+/**
+ * Teint les cheveux dans `d` (RGBA, modifié sur place), d'après le masque `m` (RGBA : rouge = part de peau, vert = part de
+ * cheveux). `lu` : le relief déjà lu, quand la chevelure est faite de deux calques (devant et derrière les épaules) : ils se
+ * teignent alors comme une seule. Renvoie, pour chaque pixel, ce qui a été teint (0 à 255) : utile aux tests.
+ */
+export function teindreCheveux(d: Uint8ClampedArray, m: Uint8ClampedArray, W: number, H: number, o: Teinture, lu = reliefDe(d, m, W, H, o)): Uint8Array {
+  const N = W * H, fait = new Uint8Array(N)
+  if (!lu) return fait
+  const { haut, bas, forme, dedans, contre } = lu
+  const e = o.ech ?? 1
   const [tL, tA, tB] = o.vers
   const amp = amplitude(tL)
   const [oL, oA, oB] = o.ombre ?? [Math.max(2, tL - amp.bas * 1.3), tA * 1.08, tB * 1.05]
   const [rL, rA, rB] = o.reflet ?? [Math.min(98, tL + amp.haut), tA * 0.8, tB * 0.8]
   const racine = o.racine ?? 0.3
-  // à quelle distance du vide et de la peau (1 : contre, 0 : loin), en douceur
-  const un = new Float32Array(N).fill(1)
-  const dedans = flouDans(Float32Array.from(vide, (v) => 1 - v), un, W, H, 4 * e, 1, ou)
-  const contre = flouDans(Float32Array.from(peau), un, W, H, 7 * e, 2, ou)
-  const [sL, sA, sB] = o.peau
-  // les yeux, leurs cils et leurs sourcils ne sont pas des cheveux, même tout près d'une mèche
-  const milieu = o.yeux ? o.yeux.reduce((n, v) => n + v[0], 0) / o.yeux.length : 0
-  const regard = (x: number, y: number) => {
-    let v = 9
-    for (const [cx, cy, r] of o.yeux ?? []) {
-      const sx = cx + Math.sign(cx - milieu) * r * 0.2 // le sourcil part un peu vers la tempe
-      v = Math.min(v, long2((x - cx) / (r * 1.7), (y - cy) / (r * 1.5)), long2((x - sx) / (r * 1.6), (y - cy + r * 2) / (r * 0.72)))
-    }
-    if (o.lunettes && o.yeux) {
-      const [cx, cy, r] = o.yeux[0]
-      v = Math.min(v, Math.max(Math.abs(x - milieu) / (Math.abs(cx - milieu) + r * 5), Math.abs(y - cy) / (r * 1.75)))
-    }
-    return borne((1.3 - v) / 0.3, 0, 1)
+  // le détail des brins, dans cette image-ci
+  const L = new Float32Array(N), poids = new Float32Array(N)
+  let x0 = W, y0 = H, x1 = -1, y1 = -1
+  for (let k = 0; k < N; k++) {
+    const i = k * 4
+    if (!m[i + 1] || d[i + 3] < 8) continue
+    const x = k % W, y = (k / W) | 0
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+    if (m[i + 1] < PUR) continue
+    L[k] = rgb2lab(d[i], d[i + 1], d[i + 2])[0]
+    poids[k] = d[i + 3] / 255
   }
-  // le mélange d'un pixel que le masque n'a pas donné aux cheveux : 0, une mèche ; 1, de la peau
-  const partDe = (k: number, l: number, a: number, b: number, z: { zA: number; zB: number; zp50: number; axA: number; axB: number; ax2: number }) => {
-    const { zA, zB, zp50, axA, axB, ax2 } = z
-    // loin de la peau, rien à démêler : c'est un bout de mèche si c'en est la couleur (le contour d'un chignon, une boucle)
-    const seule = m[k * 4] <= 128 && !presPeau[k]
-    const teint = ax2 > 100 ? borne(((a - zA) * axA + (b - zB) * axB) / ax2, 0, 1) : 1
-    const clair = borne((l - zp50) / (sL - zp50 || 1), 0, 1)
-    // de la peau dans l'ombre des cheveux est plus sombre, mais garde sa couleur : ce n'est pas un brin
-    const v0 = long2(zA, zB)
-    // (une mèche dans l'ombre est plus terne, dans la même teinte)
-    const meche = long2(a - zA, b - zB) < 15 || (v0 >= 12 && Math.abs((a * zB - b * zA) / v0) < 7 && (a * zA + b * zB) / v0 > 2 && (a * zA + b * zB) / v0 < v0 + 8)
-    if (seule) return meche ? 0 : 1
-    const part = Math.abs(sL - zp50) > 16 ? clair * 0.65 + (ax2 > 100 ? teint : clair) * 0.35 : teint
-    // une oreille dans l'ombre est aussi sombre qu'une mèche, mais sa teinte reste celle de la peau
-    return m[k * 4] > 128 && ax2 > 100 ? Math.max(part, borne((teint - 0.3) / 0.35, 0, 1)) : part
-  }
-  // d'une zone à l'autre en douceur (les cheveux longs passent la ligne sans couture)
-  const ligne = (y: number) => {
-    const wz = borne((y - (o.ySep - 6 * e)) / (12 * e), 0, 1)
-    const zA = haut.a + (bas.a - haut.a) * wz, zB = haut.b + (bas.b - haut.b) * wz
-    const axA = sA - zA, axB = sB - zB
-    return { wz, zA, zB, axA, axB, ax2: axA * axA + axB * axB, zp50: haut.p50 + (bas.p50 - haut.p50) * wz }
-  }
-  // dans la peau, seule une moustache (ou la barbe, autour de la bouche) a des brins que le masque oublie. Ailleurs, le bord
-  // d'une joue ou une oreille dans l'ombre passaient pour des mèches et prenaient une bande de leur couleur : leur bord se
-  // mélange après coup (bordsDePeau)
-  const bouche = (x: number, y: number) => {
-    if (!o.barbe || !o.yeux?.length) return false
-    const [cx, cy, r] = o.yeux[0]
-    return y > cy + r * 1.1 && Math.abs(x - milieu) < Math.abs(cx - milieu) + r
-  }
-  const brins = chev.slice()
-  for (let y = by0; y <= by1; y++) {
-    const z = ligne(y)
-    for (let x = bx0; x <= bx1; x++) {
-      const k = y * W + x, i = k * 4
-      if (m[i] <= 128 || !presBrins[k] || chev[k] || d[i + 3] < 8 || !bouche(x, y)) continue
-      const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
-      if (partDe(k, l, a, b, z) < 0.35) brins[k] = 1
-    }
-  }
-  const contreBrins = autour(brins, W, H, e)
-  const fait = new Uint8Array(N)
-  for (let y = 0; y < H; y++) {
-    const z = ligne(y)
-    const { wz, zA, zB, axA, axB, ax2 } = z
-    const zp10 = haut.p10 + (bas.p10 - haut.p10) * wz, zp50 = haut.p50 + (bas.p50 - haut.p50) * wz, zp90 = haut.p90 + (bas.p90 - haut.p90) * wz
-    const f50 = haut.f50 + (bas.f50 - haut.f50) * wz
-    const monte = Math.max(3, haut.f96 + (bas.f96 - haut.f96) * wz - f50), descend = Math.max(3, f50 - haut.f4 - (bas.f4 - haut.f4) * wz)
-    const det = Math.max(1.5, haut.det + (bas.det - haut.det) * wz)
+  if (x1 < 0) return fait
+  const lisse = flouDans(L, poids, W, H, 1, 1, [x0, y0, x1, y1])
+  const avant = d.slice()
+  const pur = (k: number) => m[k * 4 + 1] >= PUR && avant[k * 4 + 3] > 200
+  for (let y = y0; y <= y1; y++) {
+    // d'une zone à l'autre en douceur (les cheveux longs passent la ligne sans couture)
+    const wz = borne((y - (o.ySep - 6 * e)) / (12 * e), 0, 1), mel = (a: number, b: number) => a + (b - a) * wz
+    const zA = mel(haut.a, bas.a), zB = mel(haut.b, bas.b), f50 = mel(haut.f50, bas.f50)
+    const monte = Math.max(3, mel(haut.f96, bas.f96) - f50), descend = Math.max(3, f50 - mel(haut.f4, bas.f4)), det = Math.max(1.5, mel(haut.det, bas.det))
     // la tête fait de l'ombre sur les cheveux au-dessus des yeux ; dessous, c'est le corps (ombrer, dans habille.ts)
-    const haute = borne((o.ySep + 14 * e - y) / (26 * e), 0, 1)
-    for (let x = 0; x < W; x++) {
-      const k = y * W + x
-      const i = k * 4
-      if (d[i + 3] < 8) continue
-      let w = m[i + 1] / 255
-      // le dernier rang de pixels du contour, que le masque n'a pas toujours pris : il suit les cheveux, sinon un
-      // filet de l'ancienne couleur resterait autour de la tête
-      const frange = w < 0.5 && bord[k] && presChev[k] && m[i] <= 128 && m[i + 2] <= 40
-      if (frange) {
-        const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
-        L[k] = l
-        A[k] = a
-        B[k] = b
-        if (long2(a - zA, b - zB) < 16) w = 0.9
+    const haute = borne((o.ySep + 14 * e - y) / (26 * e), 0, 1), vif = long2(zA, zB)
+    for (let x = x0; x <= x1; x++) {
+      const k = y * W + x, i = k * 4, part = m[i + 1] / 255
+      if (!part || avant[i + 3] < 8) continue
+      // ce qu'il y a de cheveux dans ce pixel : lui-même s'il n'est que ça, sinon la couleur de ceux d'à côté
+      let r = avant[i], g = avant[i + 1], u = avant[i + 2]
+      const net = borne((part - 0.85) / 0.115, 0, 1)
+      if (net < 1) {
+        const f = voisine(avant, pur, W, H, x, y, 3 * e + 1) ?? lab2rgb(...o.cheveux)
+        r = f[0] + (r - f[0]) * net
+        g = f[1] + (g - f[1]) * net
+        u = f[2] + (u - f[2]) * net
       }
-      let melange = -1
-      if (w < 0.5 && !frange && m[i + 2] < 5 && (m[i] > 128 ? contreBrins[k] && bouche(x, y) : presTrous[k])) {
-        const [l, a, b] = rgb2lab(d[i], d[i + 1], d[i + 2])
-        const part = partDe(k, l, a, b, z)
-        // des cheveux gris clair sur une peau claire se ressemblent trop : il faut en être bien plus sûr (la tempe d'un papi
-        // prenait une bande de couleur)
-        const oui = borne(((Math.abs(sL - zp50) < 30 ? 0.5 : 0.88) - part) / 0.16, 0, 1) * (1 - regard(x, y))
-        if (oui > w) {
-          w = oui
-          melange = part
-          L[k] = l
-          A[k] = a
-          B[k] = b
-        }
-      }
-      if (w <= 0) continue
-      const l = L[k], a = A[k], b = B[k]
-      // la part de peau dans ce pixel : là où les cheveux touchent la peau (ou dans une barbe), d'après sa couleur
-      // qui glisse de celle des cheveux vers celle de la peau
-      let t = 0
-      const zone = wz > 0 ? presPeauLoin[k] : presPeau[k]
-      if (melange >= 0) t = melange
-      else if (zone && ax2 > 100) {
-        t = borne(((a - zA) * axA + (b - zB) * axB) / ax2, 0, 1)
-        if (Math.abs(sL - zp50) > 12) t = Math.min(t, borne(((l - zp50) / (sL - zp50)) * 1.25, 0, 1))
-      } else if (zone && Math.abs(sL - zp50) > 18) {
-        // des cheveux de la même teinte que la peau (châtains sur peau claire) : seule la clarté les distingue
-        t = borne((l - zp50) / (sL - zp50), 0, 1)
-        t = t < 0.25 ? 0 : (t - 0.25) / 0.75
-      }
-      // garde-fou : une raie, un serre-tête, une perle, un nœud, un bijou classés « cheveux » gardent leur couleur.
-      // Des cheveux colorés (roux, blonds) restent des cheveux quand ils sont plus ternes (dans l'ombre) ou plus vifs
-      // (un reflet) : c'est la teinte qui compte, pas la vivacité. Des cheveux sans couleur (noirs, gris, blancs) :
-      // tout ce qui est coloré n'en est pas.
-      const da = a - (zA + t * axA), db = b - (zB + t * axB)
-      const vif = long2(zA, zB)
-      let garde: number
-      if (vif < 8) garde = borne((21 - long2(da, db)) / 7, 0, 1)
-      else {
-        const le = (da * zA + db * zB) / vif // le long de la teinte des cheveux : négatif = plus terne
-        const travers = Math.abs((da * zB - db * zA) / vif)
-        garde = borne((12 + 0.2 * vif - travers) / 6, 0, 1) * borne((le + vif + 10) / 6, 0, 1) * borne((vif * 1.2 + 12 - le) / 8, 0, 1)
-      }
-      if (melange === 0) garde = 1 // déjà reconnu comme une mèche
-      w *= garde
-      if (w <= 0) continue
-      // le relief : la masse, puis le détail ; un pixel mêlé de peau n'en a pas (sa clarté vient de la peau)
+      const [, a, b] = rgb2lab(r, g, u)
+      // le relief : la masse, puis le détail
       const masse = Math.tanh(((forme[k] - f50) / (forme[k] >= f50 ? monte : descend)) * 0.9) * 0.75
-      const brin = Math.tanh(((lisse[k] - forme[k]) / det) * 0.75) * 0.62 * (1 - t)
-      let r = borne(masse + brin, -1.15, 1.15)
-      // vers le bord de la silhouette (mêlé au fond clair d'origine), jamais de reflet : plus de liseré autour de la tête
+      const brin = poids[k] ? Math.tanh(((lisse[k] - forme[k]) / det) * 0.75) * 0.62 * net : 0
+      let q = borne(masse + brin, -1.15, 1.15)
+      // vers le bord de la silhouette (mêlé au fond clair d'origine), jamais de reflet : pas de liseré autour de la tête
       const auBord = borne((1 - dedans[k]) * 2.1, 0, 1)
-      if (auBord > 0) r = r * (1 - auBord) + Math.min(r, masse * 0.6 - 0.18) * auBord
-      const u = r >= 0 ? r ** 1.15 : (-r) ** 0.95
-      const [xL, xA, xB] = r >= 0 ? [rL, rA, rB] : [oL, oA, oB]
-      const q = racine * haute * borne(contre[k] * 2, 0, 1) * (1 - 0.3 * r)
-      let nL = tL + (xL - tL) * u, nA = tA + (xA - tA) * u, nB = tB + (xB - tB) * u
-      nL += (oL * 0.92 - nL) * q
-      nA += (oA - nA) * q
-      nB += (oB - nB) * q
-      const bordure = bord[k] ? 0.15 : 0.35
-      const cL = nL + t * (sL - nL), cA = nA + da * bordure + t * (sA - (nA + da * bordure)), cB = nB + db * bordure + t * (sB - (nB + db * bordure))
-      const [R, G, Bl] = lab2rgb(l + w * (cL - l), a + w * (cA - a), b + w * (cB - b))
-      d[i] = R
-      d[i + 1] = G
-      d[i + 2] = Bl
-      fait[k] = Math.round(w * 255)
-      if (o.part) o.part[k] = w * (1 - t)
+      if (auBord > 0) q = q * (1 - auBord) + Math.min(q, masse * 0.6 - 0.18) * auBord
+      const v = q >= 0 ? q ** 1.15 : (-q) ** 0.95
+      const [xL, xA, xB] = q >= 0 ? [rL, rA, rB] : [oL, oA, oB]
+      const s = racine * haute * borne(contre[k] * 2, 0, 1) * (1 - 0.3 * q)
+      let nL = tL + (xL - tL) * v, nA = tA + (xA - tA) * v, nB = tB + (xB - tB) * v
+      nL += (oL * 0.92 - nL) * s
+      nA += (oA - nA) * s
+      nB += (oB - nB) * s
+      // une mèche d'une autre teinte le reste un peu. Mais un creux plus terne n'est pas une autre teinte : ceux de cheveux roux
+      // passés au noir devenaient bleus
+      let da = a - zA, db = b - zB
+      if (vif > 8) {
+        const le = (da * zA + db * zB) / vif, garde = borne(le, -4, 8) - le
+        da += (garde * zA) / vif
+        db += (garde * zB) / vif
+      }
+      const n = borne(long2(da, db) / 14, 1, 9), bordure = (auBord > 0.4 ? 0.15 : 0.35) / n
+      nA += da * bordure
+      nB += db * bordure
+      const [R, G, B] = lab2rgb(nL, nA, nB)
+      d[i] = avant[i] + part * (R - r)
+      d[i + 1] = avant[i + 1] + part * (G - g)
+      d[i + 2] = avant[i + 2] + part * (B - u)
+      fait[k] = m[i + 1]
     }
   }
   return fait
 }
 
+type Rvb = [number, number, number]
+
+/** Passer une peau d'une couleur à une autre en gardant son relief, ses joues et ses ombres. */
+export function nouvellePeau(de: Lab, vers: Lab): (r: number, g: number, b: number) => Rvb {
+  const k = borne((vers[0] / de[0]) ** 0.75, 0.45, 1.35)
+  // sur une peau foncée, un relief clair ne devient pas gris : ses écarts de couleur suivent la vivacité de la nouvelle peau
+  const c = 0.85 * (vers[0] < de[0] ? borne(long2(vers[1], vers[2]) / Math.max(1, long2(de[1], de[2])), 0.45, 1) : 1)
+  const plus = borne((vers[0] - de[0]) / 18, 0, 1)
+  return (r, g, u) => {
+    const [L, a, b] = rgb2lab(r, g, u)
+    let nL = vers[0] + (L - de[0]) * k
+    let nA = vers[1] + (a - de[1]) * c, nB = vers[2] + (b - de[2]) * c
+    // une peau claire tirée d'une peau foncée : ses reflets de laine devenaient des points blancs, et ses ombres (l'oreille, le
+    // cou) grises et presque noires. Une peau claire a des reflets discrets, et des ombres plus douces et chaudes
+    if (plus) {
+      const e = nL - vers[0], doux = e > 0 ? 7 * (1 - Math.exp(-e / 7)) : -58 * (1 - Math.exp(e / 58))
+      nL = vers[0] + e + (doux - e) * plus
+      if (nL < vers[0]) {
+        const s = borne(nL / vers[0], 0, 1) ** 0.2
+        nA += Math.max(0, vers[1] * s - nA) * plus
+        nB += Math.max(0, vers[2] * s - nB) * plus
+      }
+    }
+    return lab2rgb(nL, nA, nB)
+  }
+}
+
+const PEAU = 0, CHEVEU = 1, SOURCIL = 2, BIJOU = 3, RESTE = 4
+/** De quoi est fait un pixel qui n'est fait que d'une matière ; -1 : un mélange. */
+function matiere(m: Uint8ClampedArray, i: number) {
+  if (m[i] >= PUR) return PEAU
+  if (m[i + 1] >= PUR) return CHEVEU
+  if (m[i] > 5 || m[i + 1] > 5) return -1
+  return m[i + 2] >= 60 && m[i + 2] < 110 ? SOURCIL : m[i + 2] === 50 ? BIJOU : RESTE
+}
+
+/**
+ * Là où la peau se mêle à autre chose (des cheveux, un sourcil, une monture de lunettes), le masque dit sa part. Y ajouter
+ * seulement l'écart de la nouvelle peau laissait, sur une peau foncée, un liseré orange à la racine des cheveux et un fil noir
+ * autour des sourcils. Ici, on refait le même mélange avec les nouvelles couleurs des deux matières (prises juste à côté), puis
+ * on y remet l'ombre qu'il avait. `d0` : l'image d'origine ; `d` : celle où chaque matière pure a déjà sa nouvelle couleur.
+ * `de` : la couleur moyenne de sa peau ; `peau` : le passage à la nouvelle (rien : elle ne change pas, seuls les sourcils sont
+ * à refaire). `force` : de 0 (rien n'a changé, le pixel reste le même) à 1.
+ */
+export function remelanger(d: Uint8ClampedArray, d0: Uint8ClampedArray, m: Uint8ClampedArray, W: number, H: number, de: Lab, peau: ((r: number, g: number, b: number) => Rvb) | null, force: number) {
+  const N = W * H, quoi = new Int8Array(N).fill(-1)
+  for (let k = 0; k < N; k++) if (d0[k * 4 + 3] > 200) quoi[k] = matiere(m, k * 4)
+  const lum = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11 + 6
+  const moyenne = lab2rgb(...de)
+  // autour d'un œil, l'autre matière est tantôt le blanc, tantôt le trait noir : ses voisins ne disent rien, le pixel si
+  const iris = new Uint8Array(N)
+  for (let k = 0; k < N; k++) if (m[k * 4 + 2] > 230) iris[k] = 1
+  const oeil = autour(iris, W, H, 16)
+  const garde = 1 - 0.85 * borne(force, 0, 1), o: number[] = []
+  for (let k = 0; k < N; k++) {
+    const i = k * 4, z = m[i + 2]
+    if (m[i] < 6 || m[i] >= PUR || d0[i + 3] < 8) continue
+    const avec = m[i + 1] > 5 ? CHEVEU : z >= 60 && z < 110 ? SOURCIL : z === 50 ? BIJOU : RESTE
+    if (!peau && avec !== SOURCIL) continue
+    const x = k % W, y = (k / W) | 0
+    // (au fond d'une fente, entre deux mèches, il n'y a pas de peau pure à côté : sa couleur moyenne)
+    const S = voisine(d0, (q) => quoi[q] === PEAU, W, H, x, y, 5) ?? moyenne, V = peau ? peau(S[0], S[1], S[2]) : S
+    const a0 = avec === RESTE && oeil[k] ? null : voisine(d0, (q) => quoi[q] === avec, W, H, x, y, 5), a1 = a0 && voisine(d, (q) => quoi[q] === avec, W, H, x, y, 5)
+    let s = m[i] / 255
+    if (!a0 || !a1) {
+      // (elle n'est mêlée à rien de connu : sa part change, le reste ne bouge pas)
+      // (et jamais plus de peau que sa couleur n'en permet : l'autre matière deviendrait plus noire que le noir)
+      for (let c = 0; c < 3; c++) s = Math.min(s, d0[i + c] / Math.max(S[c], 1))
+      for (let c = 0; c < 3; c++) o.push(i + c, d0[i + c] + (V[c] - S[c]) * s)
+      continue
+    }
+    // sa couleur dit aussi sa part, si les deux matières sont bien différentes : sur un bord franc (un sourcil, une monture),
+    // mieux que le masque ; et une mèche fine, plus sombre que son mélange, est plus « cheveux » que le masque ne le croit
+    let n2 = 0, t = 0
+    for (let c = 0; c < 3; c++) { const e = S[c] - a0[c]; n2 += e * e; t += (d0[i + c] - a0[c]) * e }
+    const net = avec === SOURCIL || avec === BIJOU, sur = n2 / (n2 + 2500), vu = borne(t / Math.max(n2, 1), 0, 1)
+    const clarte = lum(d0[i], d0[i + 1], d0[i + 2]), melange = () => [0, 1, 2].map((c) => S[c] * s + a0[c] * (1 - s))
+    let b0 = melange()
+    if (net) s += (vu - s) * sur
+    else if (avec === CHEVEU && vu < s) s += (vu - s) * sur * borne((0.95 - clarte / lum(b0[0], b0[1], b0[2])) / 0.3, 0, 1)
+    b0 = melange()
+    const b1 = [0, 1, 2].map((c) => V[c] * s + a1[c] * (1 - s))
+    const ombre = borne(clarte / lum(b0[0], b0[1], b0[2]), net ? 0.85 : 0.35, net ? 1.2 : 1.6)
+    for (let c = 0; c < 3; c++) o.push(i + c, b1[c] * ombre + (d0[i + c] - b0[c] * ombre) * garde)
+  }
+  for (let n = 0; n < o.length; n += 2) d[o[n]] = o[n + 1]
+}
+
+/**
+ * Près d'un visage clair, des cheveux bruns ou noirs prennent sa lumière : leurs racines et leurs boucles y sont presque
+ * orange. Quand la peau fonce, cette lumière s'éteint avec elle (sinon : un liseré orange tout autour d'un visage foncé).
+ */
+export function lueurDeLaPeau(d: Uint8ClampedArray, d0: Uint8ClampedArray, m: Uint8ClampedArray, W: number, H: number, de: Lab, vers: Lab, ech = 2) {
+  if (vers[0] > de[0] - 4) return
+  const N = W * H, peau = new Float32Array(N), un = new Float32Array(N).fill(1), cheveu = new Uint8Array(N)
+  let x0 = W, y0 = H, x1 = -1, y1 = -1
+  for (let k = 0; k < N; k++) {
+    const i = k * 4
+    if (d0[i + 3] < 200) continue
+    if (m[i] > 128) peau[k] = 1
+    if (m[i + 1] < PUR) continue
+    cheveu[k] = 1
+    const x = k % W, y = (k / W) | 0
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+  }
+  if (x1 < 0) return
+  const ou: [number, number, number, number] = [x0, y0, x1, y1]
+  const pres = flouDans(peau, un, W, H, 5 * ech, 2, ou)
+  // leur vraie couleur : celle des cheveux d'à côté, loin de la peau
+  const loin = new Float32Array(N), c = [new Float32Array(N), new Float32Array(N), new Float32Array(N)]
+  let n = 0
+  const moy = [0, 0, 0]
+  for (let k = 0; k < N; k++) {
+    if (!cheveu[k]) continue
+    const i = k * 4, l = rgb2lab(d[i], d[i + 1], d[i + 2])
+    for (let q = 0; q < 3; q++) c[q][k] = l[q]
+    if (pres[k] > 0.03) continue
+    loin[k] = 1
+    n++
+    for (let q = 0; q < 3; q++) moy[q] += l[q]
+  }
+  if (n < 400) return
+  const ref = c.map((v) => flouDans(v, loin, W, H, 9 * ech, 3, ou)), assez = flouDans(loin, un, W, H, 9 * ech, 3, ou)
+  for (let k = 0; k < N; k++) {
+    if (!cheveu[k] || pres[k] < 0.03) continue
+    const i = k * 4, p = borne(assez[k] / 0.03, 0, 1)
+    const r = [0, 1, 2].map((q) => (moy[q] / n) * (1 - p) + (p ? ref[q][k] * p : 0))
+    const u0 = de[0] - r[0], u1 = de[1] - r[1], u2 = de[2] - r[2], n2 = u0 * u0 + u1 * u1 + u2 * u2, ecart = Math.sqrt(n2)
+    // (des cheveux aussi clairs que la peau ne lui doivent rien)
+    const vu = borne((ecart - 22) / 22, 0, 1) * borne((pres[k] - 0.03) / 0.22, 0, 1)
+    if (!vu) continue
+    const L = c[0][k], a = c[1][k], b = c[2][k]
+    const part = borne(((L - r[0]) * u0 + (a - r[1]) * u1 + (b - r[2]) * u2) / n2, 0, 1) * vu
+    const nL = Math.max(Math.min(L, r[0] * 0.6), L + part * (vers[0] - de[0]))
+    // une ombre orange le reste moins à mesure qu'elle fonce
+    const t = 1 + ((nL + 4) / (L + 4) - 1) * vu, vif = 1 - 0.35 * vu
+    const v = lab2rgb(nL, r[1] + (a - r[1]) * t * vif, r[2] + (b - r[2]) * t * vif)
+    for (let q = 0; q < 3; q++) d[i + q] = v[q]
+  }
+}
+
 /**
  * Le bord de la peau, quand elle ou les cheveux changent de couleur (Elisa, 23 déc. : un liseré orange autour du visage, des sourcils et des
- * mains d'une figurine passée à la peau foncée). Sur ce bord, un pixel est un mélange : un peu de peau, un peu de cheveux
- * (ou de manche, de sourcil…). Le masque le donnait tout entier à l'un des deux, et il gardait de l'ancienne peau. Ici on
- * mesure sa part de peau dans l'image d'origine (`d0`), entre la peau et l'autre matière prises juste à côté, et on refait
+ * mains d'une figurine passée à la peau foncée). Sur ce bord, un pixel est un mélange : un peu de peau, un peu de manche ou
+ * de sourcil (contre des cheveux, le masque dit déjà la part de chacun : rien à refaire ici). Le masque le donnait tout entier
+ * à l'un des deux, et il gardait de l'ancienne peau. Ici on mesure sa part de peau dans l'image d'origine (`d0`), entre la peau et l'autre matière prises juste à côté, et on refait
  * le même mélange avec leurs nouvelles couleurs (dans `d`, modifié sur place).
  */
 export function bordsDePeau(d: Uint8ClampedArray, d0: Uint8ClampedArray, m: Uint8ClampedArray, W: number, H: number) {
@@ -407,7 +486,7 @@ export function bordsDePeau(d: Uint8ClampedArray, d0: Uint8ClampedArray, m: Uint
     if (d0[i + 3] < 40) continue
     if (m[i + 2] > 230) iris[k] = 1
     if (m[i] > 128) peau[k] = 1
-    else autre[k] = 1
+    else if (m[i + 1] < 6 && matiere(m, i) === RESTE) autre[k] = 1
   }
   const presAutre = autour(autre, W, H, 2), presPeau = autour(peau, W, H, 2)
   const contrePeau = autour(peau, W, H, 1), oeil = autour(iris, W, H, 7)
@@ -418,7 +497,7 @@ export function bordsDePeau(d: Uint8ClampedArray, d0: Uint8ClampedArray, m: Uint
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const k = y * W + x
-      if (!(peau[k] ? presAutre[k] : autre[k] && presPeau[k])) continue
+      if (m[k * 4 + 1] > 5 || (m[k * 4] > 5 && m[k * 4] < PUR) || !(peau[k] ? presAutre[k] : autre[k] && presPeau[k])) continue
       let nf = 0, ng = 0, nm = 0, ns = 0
       f0.fill(0); f1.fill(0); g0.fill(0); g1.fill(0)
       const ya = Math.max(0, y - R), yb = Math.min(H - 1, y + R), xa = Math.max(0, x - R), xb = Math.min(W - 1, x + R)

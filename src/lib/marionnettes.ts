@@ -19,7 +19,7 @@ export type Piece = { sx: number; sy: number; sw: number; sh: number; l: number;
 export type Marionnette = { planche: CanvasImageSource; pieces: Partial<Record<NomMembre, Piece>> }
 
 /** À changer quand la découpe change : les membres gardés sur l'appareil sont refaits. */
-const VERSION = 'm1'
+const VERSION = 'm2'
 /** Les zones du masque des figurines (voir hd_personnages.py) : les jambes nues, les chaussures. */
 const Z_JAMBES = 30
 /** Les bas (et robes) à jambes : chaque jambe part avec le tissu qui la couvre. */
@@ -31,11 +31,19 @@ const vide = () => new Uint8ClampedArray(LW * LH * 4) as Pixels
 
 /** Des jambes nues continuent un peu sous la jupe : elles peuvent se lever et s'écarter sans qu'un jour s'ouvre. */
 function sousLaJupe(d: Pixels, haut: number) {
+  const fin = Math.min(LH - 60, haut + 70)
+  const debut = new Int16Array(LW).fill(fin)
   for (let x = 1; x < LW - 1; x++) {
     let y0 = Math.max(0, haut - 8)
-    const fin = Math.min(LH - 60, haut + 70)
     while (y0 < fin && d[(y0 * LW + x) * 4 + 3] < 230) y0++
-    if (y0 >= fin) continue
+    debut[x] = y0
+  }
+  // (l'ourlet s'arrondit un peu d'un côté à l'autre ; ce qui commence bien plus bas, c'est le bord d'une chaussure ou d'une
+  // chaussette plus large que la cheville : le prolonger dressait un piquet de chaque côté)
+  const bas = Math.min(...debut) + 18
+  for (let x = 1; x < LW - 1; x++) {
+    let y0 = debut[x]
+    if (y0 >= fin || y0 > bas) continue
     y0 += 2
     for (let t = 1; t <= 46; t++) {
       const y = y0 - t, i = (y * LW + x) * 4, m = ((y0 + (t % 40)) * LW + x) * 4
@@ -67,22 +75,6 @@ function deuxJambes(bas: Pixels, mil: number): boolean {
   return n > t * 0.55
 }
 
-/** Son bas gardait, derrière chaque main, des restes de la main d'origine : on les vide (la découpe recoud le bord). */
-function sansTraceDesMains(bas: Pixels, masque: Pixels, mains: (typeof MAINS)[string]) {
-  const [lx, ly, rx, ry, hw] = mains
-  for (const [wx, wy] of [[lx * LW, ly * LH], [rx * LW, ry * LH]]) {
-    const w = hw * LW, x0 = Math.round(wx - w * 1.3), x1 = Math.round(wx + w * 1.3), y0 = Math.round(wy - 14), y1 = Math.min(LH - 5, Math.round(wy + w * 2.1))
-    const trou: number[] = []
-    for (let y = y0; y < y1; y++)
-      for (let x = Math.max(4, x0); x < Math.min(LW - 4, x1); x++) {
-        let n = 0
-        for (let j = -4; j <= 4 && !n; j += 2) for (let i = -4; i <= 4; i += 2) if (masque[((y + j) * LW + x + i) * 4] > 128) { n = 1; break }
-        if (n) trou.push(y * LW + x)
-      }
-    for (const k of trou) bas[k * 4 + 3] = 0
-  }
-}
-
 /** Ce dont la découpe a besoin, tiré des calques de sa tenue. */
 export function entreeDe(p: Perso, look: Look, c: Calques): Entree {
   const h = porteDe(look)
@@ -97,7 +89,6 @@ export function entreeDe(p: Perso, look: Look, c: Calques): Entree {
   const dessous = vide()
   let jupe: Pixels | null = null, jambesNues: number | null = null
   const ombreHaut = c.mien.haut && c.mien.bas ? 0 : 0.34
-  if (c.bas && c.mien.bas) sansTraceDesMains(c.bas, masque, M)
   if (c.jambes) composer(dessous, c.jambes)
   if (!c.bottesDevant) composer(dessous, c.pieds, c.jambes ? { dy: 2, r: 6, force: 0.25 } : undefined)
   if (c.bas && c.mien.bas) {
@@ -135,7 +126,7 @@ export function entreeDe(p: Perso, look: Look, c: Calques): Entree {
       composer(dessous, c.bas, { dy: 5, r: 8, force: 0.3 }, true)
     }
   }
-  if (c.bottesDevant) composer(dessous, c.pieds, { dy: -2, r: 6, force: 0.3 })
+  if (c.bottesDevant) composer(dessous, c.pieds, c.mien.pieds ? undefined : { dy: -2, r: 6, force: 0.3 })
   if (!c.mien.bas && !A_JAMBES.includes(h.bas) && h.robe !== 'salopette') {
     // sous une jupe ou une robe de la boutique, les jambes commencent bien plus haut que l'ourlet
     const o = h.robe ? c.haut : c.bas!
@@ -179,10 +170,10 @@ export function entreeDe(p: Perso, look: Look, c: Calques): Entree {
     echarpe: c.cou,
     tete: c.tete,
     peau: peauV && avecVeste ? (k) => (avecVeste[k * 4 + 3] > 60 ? peauV(k) : c.peauHaut(k)) : c.peauHaut,
-    cheveux: c.mien.haut ? (k) => masque[k * 4 + 1] > 90 : () => false,
     poignets,
     plis,
     combinaison: h.robe === 'salopette',
+    unTenant: !!h.robe || (c.mien.haut && c.mien.bas && !h.veste),
     menton: menton(p) * LH,
     milieu: q.px * LW,
     hanches: C[7] * LH,
@@ -265,7 +256,7 @@ export function marionnetteDe(look: Look, echelle = 0.5): Promise<Marionnette> {
     // en grand, il est sous nos yeux dans la cabine : il n'attend pas derrière les dix looks de la collection
     const m = await (echelle === 1 ? toutDeSuite : tour)(async () => {
       const p = persoOf(look)
-      const { cv, pieces } = ranger(await demembrer(entreeDe(p, look, await calquesDe(p, look, true)), souffler), echelle)
+      const { cv, pieces } = ranger(await demembrer(entreeDe(p, look, await calquesDe(p, look)), souffler), echelle)
       if (echelle !== 1) cv.toBlob((b) => b && void garderTenue(cle, b, JSON.stringify(pieces)), 'image/webp', 0.92)
       return { planche: cv, pieces }
     })

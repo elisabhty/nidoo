@@ -2,12 +2,12 @@
 // (public/art/habit-bonnet-<espèce>.webp), en fractions de son dessin carré. t est négatif : le pompon dépasse.
 
 export const BONNETS: Record<string, { l: number; t: number; w: number; h: number }> = {
-  chat: { l: 0.24, t: -0.1, w: 0.65, h: 0.57 },
-  chien: { l: 0.2, t: -0.15, w: 0.5975, h: 0.4875 },
-  lapin: { l: 0.25, t: 0.1525, w: 0.5, h: 0.4175 },
-  renard: { l: 0.235, t: -0.0875, w: 0.63, h: 0.5575 },
-  panda: { l: 0.15, t: -0.1475, w: 0.71, h: 0.555 },
-  koala: { l: 0.175, t: -0.1325, w: 0.6475, h: 0.5525 },
-  pingouin: { l: 0.15, t: -0.15, w: 0.6775, h: 0.505 },
-  hibou: { l: 0.13, t: -0.15, w: 0.745, h: 0.5475 },
+  chat: { l: 0.2375, t: -0.1025, w: 0.6538, h: 0.5713 },
+  chien: { l: 0.195, t: -0.15, w: 0.6075, h: 0.4863 },
+  lapin: { l: 0.2512, t: 0.1562, w: 0.5012, h: 0.4138 },
+  renard: { l: 0.235, t: -0.0925, w: 0.6338, h: 0.5625 },
+  panda: { l: 0.15, t: -0.145, w: 0.7087, h: 0.56 },
+  koala: { l: 0.1713, t: -0.13, w: 0.65, h: 0.5587 },
+  pingouin: { l: 0.1562, t: -0.15, w: 0.6687, h: 0.5075 },
+  hibou: { l: 0.1325, t: -0.15, w: 0.7375, h: 0.5487 },
 }

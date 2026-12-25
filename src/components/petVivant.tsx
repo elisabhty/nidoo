@@ -64,12 +64,13 @@ export function PetVivant({ species, planches, pull = false, dort = false, immob
   const M = MEMBRES_ANIMAUX[species]
   const boite = useRef<HTMLSpanElement>(null)
   const refs = useRef<Partial<Record<PartieAnimal, HTMLSpanElement | null>>>({})
+  const menton = useRef<HTMLSpanElement>(null)
   const fermes = useRef<HTMLCanvasElement>(null), plisses = useRef<HTMLCanvasElement>(null)
   const largeur = useLargeur(boite)
   const occupe = useRef(0)
   const membres = useRef((): Record<PartieAnimal, (HTMLElement | null)[]> => {
     const el = (p: PartieAnimal) => [refs.current[p] ?? null]
-    return { corps: el('corps'), tete: el('tete'), oreilleG: el('oreilleG'), oreilleD: el('oreilleD'), queue: el('queue'), aileG: el('aileG'), aileD: el('aileD') }
+    return { corps: el('corps'), tete: [...el('tete'), menton.current], oreilleG: el('oreilleG'), oreilleD: el('oreilleD'), queue: el('queue'), aileG: el('aileG'), aileD: el('aileD') }
   })
   const jouer = useRef((nom: NomGesteAnimal, cote: 1 | -1) => {
     if (!animable()) return 0
@@ -137,11 +138,13 @@ export function PetVivant({ species, planches, pull = false, dort = false, immob
         {/* en pull, les ailes sont dans les manches */}
         {!pull && membre('aileG')}
         {!pull && membre('aileD')}
+        {/* l'ombre et les poils de son menton, sur son corps ou sur son pull : ils suivent la tête, sous le nœud et le bandana */}
+        <span ref={menton} className={calque} style={pivot(M.tete)}>
+          <Morceau planche={planches.corps} piece={pull ? M.mentonPull : M.menton} largeur={largeur} />
+        </span>
         {auCou}
         <span ref={(e) => (refs.current.tete = e)} className={calque} style={pivot(M.tete)}>
-          <Morceau planche={planches.tout} piece={M.tete} largeur={largeur} />
-          <Morceau planche={planches.tout} piece={M.dort} largeur={largeur} refer={fermes} className={dort ? '' : 'opacity-0'} />
-          <Morceau planche={planches.tout} piece={M.rit} largeur={largeur} refer={plisses} className="opacity-0" />
+          {/* ses oreilles sont derrière sa tête, et continuent dessous : elles se couchent sans ouvrir de jour */}
           {bonnet ? (
             <>
               <Morceau planche={planches.tout} piece={M.oreilleG} largeur={largeur} />
@@ -153,6 +156,9 @@ export function PetVivant({ species, planches, pull = false, dort = false, immob
               {membre('oreilleD')}
             </>
           )}
+          <Morceau planche={planches.tout} piece={M.tete} largeur={largeur} />
+          <Morceau planche={planches.tout} piece={M.dort} largeur={largeur} refer={fermes} className={dort ? '' : 'opacity-0'} />
+          <Morceau planche={planches.tout} piece={M.rit} largeur={largeur} refer={plisses} className="opacity-0" />
           {surLaTete}
         </span>
       </span>

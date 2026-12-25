@@ -142,6 +142,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
   const promener = useRef<HTMLSpanElement>(null)
   const tout = useRef<HTMLSpanElement>(null), tronc = useRef<HTMLSpanElement>(null), tete = useRef<HTMLSpanElement>(null), fond = useRef<HTMLSpanElement>(null)
   const brasG = useRef<HTMLSpanElement>(null), brasD = useRef<HTMLSpanElement>(null), jambeG = useRef<HTMLSpanElement>(null), jambeD = useRef<HTMLSpanElement>(null)
+  const echarpe = useRef<HTMLSpanElement>(null)
   const ombreRef = useRef<HTMLSpanElement>(null)
   const dort = useRef<HTMLCanvasElement>(null), rit = useRef<HTMLCanvasElement>(null)
   const membres = useCallback(
@@ -163,6 +164,9 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
       el?.getAnimations().forEach((a) => a.id === 'devant' && a.cancel())
       if (mv.devant) el?.animate([{ zIndex: 3 }, { zIndex: 3, offset: 0.1 }, { zIndex: 7, offset: 0.1 }, { zIndex: 7, offset: 0.9 }, { zIndex: 3, offset: 0.9 }, { zIndex: 3 }], { duration: mv.duree, id: 'devant' })
     }
+    // … mais ils sortent toujours de dessous l'écharpe
+    echarpe.current?.getAnimations().forEach((a) => a.cancel())
+    if (mv.devant) echarpe.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0, offset: 0.9 }, { opacity: 0 }], { duration: mv.duree })
     for (const [oeil, r] of [['dort', dort], ['rit', rit]] as const) montrer(r.current, (mv.yeux ?? []).filter((y) => y[2] === oeil).map(([a, b]) => [a, b]), mv.duree)
     const duree = mv.duree * fois
     occupe.current = performance.now() + duree
@@ -305,6 +309,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
               <span className={`${calque} mv-bras mv-bras-d`} style={pivot('brasD')}>{M('brasD')}</span>
             </span>
             {m.pieces.echarpe && <span className={calque} style={{ zIndex: 4 }}>{M('echarpe')}</span>}
+            {m.pieces.echarpeDevant && <span ref={echarpe} className={`${calque} opacity-0`} style={{ zIndex: 8 }}>{M('echarpeDevant')}</span>}
             <span ref={tete} className={calque} style={{ ...pivot('tete'), zIndex: 5 }}>
               <span className={`${calque} mv-tete`} style={pivot('tete')}>
                 {M('tete')}

@@ -174,7 +174,7 @@ export function nearest(look: Look): Perso {
 
 /** Les accessoires de la boutique, posés sur la figurine : largeur et position (fractions de la toile). */
 export type AccPlace = { w: number; x: number; y: number; anchor: 'bottom' | 'center' | 'top'; ar: number }
-const AR: Record<string, number> = { bonnet: 1.062, casquette: 0.802, paille: 0.7, fleurs: 0.361, echarpe: 0.842, couronne: 1.017, noeud: 0.604 }
+const AR: Record<string, number> = { bonnet: 1.066, casquette: 0.814, paille: 0.679, fleurs: 0.383, echarpe: 0.89, couronne: 1.007, noeud: 0.708 }
 
 /** Un chapeau ne monte jamais à plus de 0,11 de toile au-dessus du crâne : les figurines ont la tête large et
  *  basse, un chapeau à ses vraies proportions dépassait de moitié (et sortait du cadre de la cabine d'essayage).
@@ -210,13 +210,13 @@ export function accPlace(p: Perso, acc: string): AccPlace | null {
     case 'couronne':
       return { w: Math.min(c * 0.55, hw * 0.5), x: ex, y: t + (ey - t) * 0.3, anchor: 'bottom', ar }
     case 'noeud':
-      return { w: hw * 0.42, x: x + c * 0.36, y: t + h * 0.2, anchor: 'center', ar }
-    // l'écharpe : le creux du tour de cou glissé sous le menton (il est à 36/250 du haut de l'image),
+      return { w: hw * 0.35, x: x + c * 0.36 - hw * 0.036, y: t + h * 0.2, anchor: 'center', ar }
+    // l'écharpe : le creux du tour de cou glissé sous le menton (son bord de devant est à 0,168 de la hauteur de l'image),
     // les côtés remontent le long du cou, les pans tombent sur la poitrine ; le visage, la barbe et les
     // cheveux repassent devant (voir renderDessus)
     case 'echarpe': {
       const w = d * 2.6
-      return { w, x: ex, y: chin - dy * 0.1 - ((w * ar) / R) * (36 / 250), anchor: 'top', ar }
+      return { w, x: ex, y: chin - dy * 0.1 - ((w * ar) / R) * 0.168, anchor: 'top', ar }
     }
     default:
       // les lunettes de soleil se dessinent avec le visage (voir FaceExtras)
