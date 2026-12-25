@@ -10,6 +10,8 @@ import { flushSync } from 'react-dom'
 
 const calme = () => typeof window === 'undefined' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof Element.prototype.animate !== 'function'
 const COURBE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+/** Une ligne finie s'en va (`depart`) : la place se referme sans à-coup, le départ aussi doux que l'arrivée. */
+const COURBE_DEPART = 'cubic-bezier(0.45, 0, 0.1, 1)'
 /** Nos propres mouvements, reconnaissables : un deuxième geste pendant le premier repart de là où tout en est. */
 const NOM = 'nidoo-glisse'
 const arreter = (els: Element[]) => els.forEach((el) => el.getAnimations?.().forEach((a) => a.id === NOM && a.cancel()))
@@ -127,10 +129,13 @@ export function poserCopie({ c, enLigne }: Copie, r: DOMRect, cadre: HTMLElement
 /** Change une liste en faisant glisser ce qui bouge. `racine` : le bloc qui contient les éléments (surtout
  *  pas en `relative` : voir poserCopie).
  *  `poses` : ceux qui sont déjà là à l'écran, sous une autre forme (le texte qu'on vient de taper devient la ligne : il ne
- *  s'efface pas pour revenir). `naissant` : celui qui sort de dessous eux (la ligne vide, prête pour la suite). */
-export function enGlissant(racine: HTMLElement | null, changer: () => void, { poses, naissant }: { poses?: ReadonlySet<string>; naissant?: string } = {}) {
+ *  s'efface pas pour revenir). `naissant` : celui qui sort de dessous eux (la ligne vide, prête pour la suite).
+ *  `depart` : personne ne vient de toucher, une ligne finie s'en va toute seule (une tâche cochée) : elle s'efface
+ *  d'abord, entière, puis les autres prennent sa place. Les comptes à rebours des autres lignes continuent. */
+export function enGlissant(racine: HTMLElement | null, changer: () => void, { poses, naissant, depart = false }: { poses?: ReadonlySet<string>; naissant?: string; depart?: boolean } = {}) {
   if (!racine || calme() || !racine.offsetParent || document.hidden) return changer()
-  prendreEnMain(racine)
+  prendreEnMain(racine, depart ? 700 : undefined)
+  const chemin: KeyframeAnimationOptions = depart ? { duration: 440, delay: 120, easing: COURBE_DEPART, fill: 'backwards', id: NOM } : { duration: 420, easing: COURBE, id: NOM }
   const suivis = () => [...racine.querySelectorAll<HTMLElement>('[data-glisse]')]
   const avant = new Map(suivis().map((el) => [el.dataset.glisse!, { el, r: el.getBoundingClientRect() }]))
   const h0 = racine.offsetHeight
@@ -138,19 +143,24 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void, { po
   flushSync(changer)
   const h1 = racine.offsetHeight
   // la hauteur suit en douceur : la page ne remonte pas d'un coup quand la liste raccourcit
-  if (Math.abs(h1 - h0) > 2) racine.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 420, easing: COURBE, id: NOM })
-  finirEntrees(racine)
+  if (Math.abs(h1 - h0) > 2) racine.animate([{ height: `${h0}px` }, { height: `${h1}px` }], chemin)
+  if (!depart) finirEntrees(racine)
   const apres = suivis()
   const ids = new Set(apres.map((el) => el.dataset.glisse!))
   const copies: { c: Copie; r: DOMRect; vers?: DOMRect }[] = []
+  /** de combien vient de monter la ligne d'au-dessus : au `depart`, la nouvelle monte avec elle, sans passer dessus */
+  let monte = 0
   for (const el of apres) {
     const a = avant.get(el.dataset.glisse!)
     const r = el.getBoundingClientRect()
     if (!a) {
       if (poses?.has(el.dataset.glisse!)) continue
-      if (visible(r)) el.animate([{ opacity: 0, transform: 'translateY(10px) scale(0.985)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 110, easing: COURBE, fill: 'backwards', id: NOM })
+      if (!visible(r)) continue
+      if (depart && monte > 1) el.animate([{ opacity: 0, transform: `translateY(${monte}px)` }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.8 }, { opacity: 1, transform: 'none' }], chemin)
+      else el.animate([{ opacity: 0, transform: 'translateY(10px) scale(0.985)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: depart ? 200 : 110, easing: COURBE, fill: 'backwards', id: NOM })
       continue
     }
+    monte = a.r.top - r.top
     if (!visible(r) && !visible(a.r)) continue
     const depuis = `translate(${a.r.left - r.left}px, ${a.r.top - r.top}px)`
     if (a.el !== el) {
@@ -165,7 +175,7 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void, { po
       anim.oncancel = ranger
     } else if (Math.abs(a.r.top - r.top) > 1 || Math.abs(a.r.left - r.left) > 1) {
       const nait = el.dataset.glisse === naissant
-      el.animate([{ transform: depuis, ...(nait ? { opacity: 0 } : {}) }, ...(nait ? [{ opacity: 0, offset: 0.16 }] : []), { transform: 'none', ...(nait ? { opacity: 1 } : {}) }], { duration: 420, easing: COURBE, id: NOM })
+      el.animate([{ transform: depuis, ...(nait ? { opacity: 0 } : {}) }, ...(nait ? [{ opacity: 0, offset: 0.16 }] : []), { transform: 'none', ...(nait ? { opacity: 1 } : {}) }], chemin)
     }
   }
   // ce qui n'est plus là s'efface sur place
@@ -178,7 +188,7 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void, { po
     const image = poserCopie(c, r, racine)
     const anim = vers
       ? image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: 0.5 }, { opacity: 0, transform: `translate(${vers.left - r.left}px, ${vers.top - r.top}px)` }], { duration: 460, easing: COURBE, fill: 'forwards' })
-      : image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.975)' }], { duration: 190, easing: 'ease-out', fill: 'forwards' })
+      : image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: depart ? 'none' : 'scale(0.975)' }], { duration: depart ? 240 : 190, easing: depart ? 'ease-in-out' : 'ease-out', fill: 'forwards' })
     anim.onfinish = () => image.remove()
     window.setTimeout(() => image.remove(), 700)
   }

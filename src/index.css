@@ -1596,17 +1596,17 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 .pile-lien { display: flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: 12px; color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; white-space: nowrap; }
 .pile-lien:last-child { margin-right: 2px; }
 @media (max-width: 379px) { .pile-lien { padding: 0 3px; } .pile-icone { display: none; } }
-.pile-tache { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.32s var(--ease-ressort), opacity 0.25s ease; }
-.pile-tache > div { min-height: 0; }
 /* sous la dernière tâche, l'air de sa ligne suffit */
 .pile-pied-taches { margin-top: 2px; padding-top: 12px; }
 /* l'air de la ligne (Elisa, 25 déc. : la date touchait le trait) ; à droite, la petite maison posée sur une tête dépasse */
 .echeance-presse { font-weight: 600; color: var(--color-teinte-fonce); }
 .echeance-presse[data-retard] { color: #b8402a; }
 .pile-tache-ligne { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 9px 5px 9px 0; }
-.pile-tache + .pile-tache { border-top: 1px solid var(--color-trait); }
-.pile-tache-part { grid-template-rows: 0fr; opacity: 0; }
-.pile-tache-part > div { min-height: 0 !important; }
+/* (la première garde la place de son trait : quand elle s'en va, la suivante ne bouge pas d'un pixel) */
+.pile-tache { border-top: 1px solid transparent; transition: border-color 0.3s ease; }
+.pile-tache-trait { border-top-color: var(--color-trait); }
+/* celle qui s'en va : le temps d'« Annuler » est passé, son anneau reste vide */
+.pile-tache.fantome .geste-anneau { stroke-dashoffset: 65.97px; }
 @media (max-width: 374px) { .pile-onglet { font-size: 12.5px; } .pile-icone { display: none; } }
 html.grand-texte .pile-icone { display: none; }
 html.grand-texte .pile-onglet { font-size: 14.5px; }
@@ -2155,6 +2155,8 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 
 /* L'image d'une fenêtre qui s'en va (ui.tsx, laisserFantome) : rien ne s'y rejoue, rien ne s'y touche. */
 .fantome, .fantome * { animation: none !important; pointer-events: none !important; }
+/* (l'image d'une ligne, posée hors de sa liste, prenait la puce noire du navigateur) */
+.fantome { list-style: none; }
 
 /* Un choix qu'on vient de faire (pastille, case, option) : il rebondit un peu sous le doigt ; retiré, il se tasse.
    Posé par la couche « partout » de haptic.ts, seulement après un vrai toucher. « scale » (et non transform) : la

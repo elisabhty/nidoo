@@ -9,6 +9,7 @@ import { accesDe, quiVoitTache } from '../lib/accesTaches'
 import { bravo, petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
 import { homeStories } from '../lib/homeStories'
+import { enGlissant } from '../lib/mouvement'
 import { useRetraits } from '../lib/repentirs'
 import { cleEvenement } from '../lib/retirer'
 import { progressionParEvenement, textePreparatifs } from '../lib/lienTaches'
@@ -143,14 +144,19 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
 /** Combien de temps une tâche cochée reste là, barrée, avec « Annuler » au bout de sa ligne. */
 const REPENTIR = 3600
 /** Trois tâches au plus : celles qui pressent d'abord, puis les miennes. On coche d'un toucher ; la ligne se barre et
- *  propose « Annuler » sur place (plus de notification : Elisa, 16 déc.), puis la suivante prend sa place. */
+ *  propose « Annuler » sur place (plus de notification : Elisa, 16 déc.), puis elle s'efface et la suivante prend sa place,
+ *  en glissant (Elisa, 25 déc. : « quand elle part, la tâche, c'est pas fluide » : la ligne était écrasée, et la carte
+ *  grandissait d'un coup quand une quatrième tâche attendait). */
 function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maintenant: Date; onTaches: (id?: string, saisir?: boolean) => void }) {
   const { state, run } = useHome()
   const { me, members } = state
-  /** celles qu'on vient de cocher : encore là, barrées, puis elles se replient */
-  const [faites, setFaites] = useState<{ t: ListItem; rang: number; part: boolean; n: number; ecrit: Promise<boolean> }[]>([])
+  const racine = useRef<HTMLDivElement>(null)
+  /** celles qu'on vient de cocher : encore là, barrées, puis elles s'en vont */
+  const [faites, setFaites] = useState<{ t: ListItem; rang: number; n: number; ecrit: Promise<boolean> }[]>([])
   /** celle qu'on vient de décocher, ou qui n'a pas pu s'enregistrer : elle réagit un instant */
   const [reagit, setReagit] = useState<{ id: string; quoi: 'revient' | 'rate' } | null>(null)
+  const courantes = useRef(faites)
+  courantes.current = faites
   const vivant = useRef(true)
   const minuteurs = useRef<number[]>([])
   useEffect(() => {
@@ -163,8 +169,8 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
   const plusTard = (f: () => void, ms: number) => void minuteurs.current.push(window.setTimeout(f, ms))
   const poids = (t: ListItem) => `${t.echeance ?? '9999'}|${tachePourMoi(t, me.id) ? 0 : 1}|${t.created_at}`
   const rangees = [...taches].filter((t) => !faites.some((f) => f.t.id === t.id)).sort((a, b) => poids(a).localeCompare(poids(b)))
-  const lignes: { t: ListItem; fait: boolean; part: boolean }[] = rangees.slice(0, Math.max(0, 3 - faites.filter((f) => !f.part).length)).map((t) => ({ t, fait: false, part: false }))
-  for (const f of [...faites].sort((a, b) => a.rang - b.rang)) lignes.splice(Math.min(f.rang, lignes.length), 0, { t: f.t, fait: true, part: f.part })
+  const lignes: { t: ListItem; fait: boolean }[] = rangees.slice(0, Math.max(0, 3 - faites.length)).map((t) => ({ t, fait: false }))
+  for (const f of [...faites].sort((a, b) => a.rang - b.rang)) lignes.splice(Math.min(f.rang, lignes.length), 0, { t: f.t, fait: true })
   const reste = taches.length - lignes.filter((l) => !l.fait).length
 
   /** `apres` : l'écriture d'avant, sur la même tâche (cochée puis annulée aussitôt : elles partent dans l'ordre). */
@@ -179,7 +185,7 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
   }
   const annuler = (t: ListItem) => {
     const f = faites.find((x) => x.t.id === t.id)
-    if (!f || f.part) return
+    if (!f) return
     choc()
     oublier(t.id, 'revient')
     void poser({ ...t, done: true }, false, f.ecrit)
@@ -191,35 +197,37 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
     else petille(rond)
     const n = Date.now()
     const ecrit = poser(t, true)
-    setFaites((l) => [...l, { t, rang, part: false, n, ecrit }])
+    setFaites((l) => [...l, { t, rang, n, ecrit }])
     if (!(await ecrit)) return oublier(t.id, 'rate')
     success()
     // (cochée, annulée, recochée : seul le dernier geste la fait partir)
-    plusTard(() => vivant.current && setFaites((l) => l.map((f) => (f.n === n ? { ...f, part: true } : f))), REPENTIR)
-    plusTard(() => vivant.current && setFaites((l) => l.filter((f) => f.n !== n)), REPENTIR + (calme() ? 0 : 350))
+    plusTard(() => {
+      const elle = courantes.current.find((f) => f.n === n)
+      if (!vivant.current || !elle) return
+      // (une autre, cochée plus bas, remonte d'un rang : elle reste devant celles qui la suivaient)
+      enGlissant(racine.current, () => setFaites((l) => l.filter((f) => f.n !== n).map((f) => (f.rang > elle.rang ? { ...f, rang: f.rang - 1 } : f))), { depart: true })
+    }, REPENTIR)
   }
 
   if (!lignes.length)
     return (
-      <div className="flex items-center gap-3 py-1">
+      <div ref={racine} className="flow-root"><div data-glisse="rien" className="flex items-center gap-3 py-1">
         <span className="coche-faite grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-vert-doux text-vert-fonce" aria-hidden="true"><CircleCheck size={24} strokeWidth={2.2} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-extrabold">Tout est fait</span>
           <span className="block text-note text-brume">Rien à faire pour l’instant</span>
         </span>
         <button type="button" aria-label="Ajouter une tâche" onClick={() => (tap(), onTaches(undefined, true))} className="presse plus-tourne grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
-      </div>
+      </div></div>
     )
   return (
-    <>
-      <ul className="-mt-1">
-        {lignes.map(({ t, fait, part }, rang) => {
+    <div ref={racine} className="flow-root">
+      <ul className="-mt-[5px]">
+        {lignes.map(({ t, fait }, rang) => {
           const gens = assignes(t).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
           const pour = t.echeance ? echeanceDite(t.echeance) : null
           return (
-            <li key={t.id} className={`pile-tache ${part ? 'pile-tache-part' : ''} ${reagit?.id === t.id && reagit.quoi === 'rate' ? 'secoue' : ''}`}>
-              {/* (le repli ne laisse aucune hauteur à cette boîte : l'air de la ligne est sur celle du dedans) */}
-              <div className="overflow-hidden">
+            <li key={t.id} data-glisse={t.id} className={`pile-tache ${rang ? 'pile-tache-trait' : ''} ${reagit?.id === t.id && reagit.quoi === 'rate' ? 'secoue' : ''}`}>
               <div className="pile-tache-ligne">
                 <button type="button" role="checkbox" aria-checked={fait} aria-label={`${t.title} : ${fait ? 'fait, toucher pour annuler' : 'cocher'}`} onClick={(e) => void cocher(t, rang, e.currentTarget)} className="presse -ml-1.5 grid h-11 w-11 shrink-0 place-items-center">
                   <span className={`grid h-[26px] w-[26px] place-items-center rounded-full transition-colors duration-200 ${fait ? 'coche-saut bg-vert text-white' : `shadow-[inset_0_0_0_2px_#CFC9DC] ${reagit?.id === t.id ? 'coche-retire' : ''}`}`}>{fait && <Check size={15} strokeWidth={3.4} />}</span>
@@ -236,16 +244,15 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
                 </button>
                 {fait && <BoutonAnnuler dit={`${t.title} : fait`} duree={REPENTIR} onClick={() => annuler(t)} />}
               </div>
-              </div>
             </li>
           )
         })}
       </ul>
-      <div className="pile-pied pile-pied-taches">
+      <div data-glisse="pied" className="pile-pied pile-pied-taches">
         <button type="button" onClick={() => (tap(), onTaches(undefined, true))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Ajouter</button>
         <button type="button" onClick={() => (tap(), onTaches())} aria-label={`Voir les ${taches.length} tâches`} className="pile-lien presse ml-auto">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
-    </>
+    </div>
   )
 }
 
