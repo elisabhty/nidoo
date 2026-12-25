@@ -1,10 +1,29 @@
 import SwiftUI
 import Intents
+import EventKit
+/// L'appli d'essai : Siri autorisé, et la liste « Courses » des Rappels comme NidooPlugin la prépare ; ce qui s'y trouve est
+/// écrit dans le journal à chaque ouverture.
 @main struct Essai: App {
+    @Environment(\.scenePhase) var phase
+    static let magasin = EKEventStore()
     var body: some Scene {
         WindowGroup {
-            Color(red: 0.96, green: 0.94, blue: 1).ignoresSafeArea().onAppear {
-                Siri.demander { e in print("SIRI", e) }
+            Color(red: 0.96, green: 0.94, blue: 1).ignoresSafeArea().onAppear { Siri.demander { e in print("SIRI", e) } }
+        }
+        .onChange(of: phase) { _, p in if p == .active { Self.lire() } }
+    }
+    static func lire() {
+        magasin.requestFullAccessToReminders { ok, _ in
+            guard ok else { return Journal.dit("ESSAI-RAPPELS refuses") }
+            magasin.reset()
+            if !magasin.calendars(for: .reminder).contains(where: { $0.title == "Courses" }) {
+                let l = EKCalendar(for: .reminder, eventStore: magasin)
+                l.title = "Courses"
+                l.source = magasin.defaultCalendarForNewReminders()?.source ?? magasin.sources.first { $0.sourceType == .local }
+                do { try magasin.saveCalendar(l, commit: true) } catch { Journal.dit("ESSAI-RAPPELS liste impossible \(error)") }
+            }
+            magasin.fetchReminders(matching: magasin.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)) { l in
+                Journal.dit("ESSAI-RAPPELS listes=\(magasin.calendars(for: .reminder).map(\.title).joined(separator: ",")) : " + (l ?? []).map { "\($0.calendar?.title ?? "?")/\($0.title ?? "?")" }.joined(separator: " | "))
             }
         }
     }

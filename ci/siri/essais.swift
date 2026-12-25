@@ -77,6 +77,29 @@ struct Essais {
             if dit != attendu { rates += 1; print("::error::« \(texte) » → \(dit), attendu \(attendu)") }
         }
         print("cerveau : \(lus.count) phrases essayées")
+
+        // les gestes et les personnes : ce que Siri donne pour « envoie plein de bisous à ma maman dans Nidoo »
+        let proches = [Proche(id: "p", nom: "Papa"), Proche(id: "m", nom: "Maman"), Proche(id: "l", nom: "Léa Martin")]
+        let gestes: [(String, String?, String?)] = [
+            ("un câlin à Papa", "calin", "Papa"), ("Câlin à papa", "calin", "papa"), ("plein de bisous à ma maman", "bisou", "ma maman"),
+            ("un gros bisou pour Léa", "bisou", "Léa"), ("un cœur à toute la famille", "coeur", "toute la famille"), ("bon courage à Papa et Léa", "courage", "Papa et Léa"),
+            ("un câlin", "calin", nil), ("envoie du courage à Maman", "courage", "Maman"),
+            ("un cœur de palmier", nil, nil), ("bisounours pour Léa", nil, nil), ("je t'envoie un câlin quand je rentre", nil, nil), ("mangue", nil, nil),
+        ]
+        for (dit, cle, pour) in gestes {
+            let g = GesteDit.lire(dit)
+            if g?.cle != cle || g?.pour != pour { rates += 1; print("::error::« \(dit) » → \(String(describing: g))") }
+        }
+        let gens: [(String, [String])] = [
+            ("Papa", ["p"]), ("mon papa", ["p"]), ("léa", ["l"]), ("Papa et Léa", ["p", "l"]), ("toute la famille", ["p", "m", "l"]), ("ma famille", ["p", "m", "l"]),
+            ("tout le monde", ["p", "m", "l"]), ("Marc", []), ("Papa et Marc", []), ("ma liste de courses", []),
+        ]
+        for (dit, attendu) in gens {
+            let ids = Proche.nommes(dit, proches).map(\.id)
+            if ids != attendu { rates += 1; print("::error::« \(dit) » → \(ids), attendu \(attendu)") }
+        }
+        if Proche.tous(maison).map(\.id) != ["l"] { rates += 1; print("::error::les proches de la maison") }
+        print("gestes : \(gestes.count + gens.count) phrases essayées")
         // un cerveau plus récent, donné par la page : gardé s'il marche, refusé sinon
         let code = (try? String(contentsOf: Cerveau.fichier!, encoding: .utf8)) ?? ""
         UserDefaults.standard.removeObject(forKey: "cerveau_empreinte")

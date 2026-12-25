@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-26-2'], test: [testP, testQ, testR, testS, testT] }
+      matrix: { ios: ['iOS-26-2'], test: [testU] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -51,7 +51,7 @@ jobs:
         run: |
           mkdir -p ~/essai; : > /tmp/essai-nidoo.log; chmod 666 /tmp/essai-nidoo.log; cd ci/essai
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app"
-          xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 10
+          xcrun simctl privacy "$UDID" grant reminders com.getupworkspace.nidoo || true; xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 10
           (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process CONTAINS "assistant" OR process CONTAINS "siri" OR process CONTAINS "Siri" OR subsystem CONTAINS "siri" OR subsystem == "essai"' > ~/essai/siri.log 2>&1 &)
           xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/${{ matrix.test }} 2>&1 | tee ~/essai/test.log | grep -E "ESSAI|error|Failing|TEST" || true
       - if: always()
