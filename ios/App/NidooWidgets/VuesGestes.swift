@@ -52,6 +52,8 @@ struct SceneGeste: View {
     /// le geste vient de partir : ils se serrent, les cœurs montent (0 à 5)
     var battement = 0
     var lignes = 3
+    /// le petit cœur, au coin de la lettre
+    var sceau = true
 
     private var fete: Bool { s.etape != .recu }
     private var serre: Bool { battement % 2 == 1 }
@@ -255,7 +257,7 @@ struct SceneGeste: View {
                     .padding(.top, (court ? 12 : 9) * e)
                     .frame(maxWidth: .infinity, alignment: court ? .center : .leading)
             }
-            coeur(66, -10, 21, 10)
+            if sceau { coeur(66, -10, 21, 10) }
         }
     }
 }

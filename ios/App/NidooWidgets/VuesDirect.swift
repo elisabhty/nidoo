@@ -429,7 +429,7 @@ struct IleGeste: View {
         switch k {
         case "calin", "bisou": return (0.9, haut)
         case "coeur": return (0.82, haut)
-        case "mot": return (0.9, haut + 9)
+        case "mot": return (0.86, haut + 5)
         default: return (0.79, haut)
         }
     }
@@ -438,7 +438,7 @@ struct IleGeste: View {
         let a = g.attention(s)
         let p = Self.place(a.k)
         HStack(spacing: 12) {
-            SceneGeste(s: a, cx: 78, bas: p.bas, e: p.e, battement: a.etape == .rendu ? 1 : 0, lignes: 2)
+            SceneGeste(s: a, cx: 78, bas: p.bas, e: p.e, battement: a.etape == .rendu ? 1 : 0, lignes: 2, sceau: false)
                 .frame(width: 156, height: Self.haut)
                 .background(Geste.teinte(a.k).fond)
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
