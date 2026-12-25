@@ -229,9 +229,10 @@ export type Stroke = { o: DrawTool; c: string; w: number; p: number[] }
 export type Sticker = { i: string; x: number; y: number; s: number; r: number; /** mot écrit soi-même (i = « mot:perso ») */ t?: string; /** sa couleur */ c?: number }
 /**
  * py : hauteur gardée de la photo de fond (0 : le haut, 1 : le bas) ; k : les stickers, collés par-dessus le dessin ;
- * fr : le cadre ; col : la page de coloriage (son trait passe par-dessus les couleurs)
+ * fr : le cadre ; col : la page de coloriage (son trait passe par-dessus les couleurs) ;
+ * h : la hauteur de la feuille, quand ce n'est pas la bande de 1000 × 467 (avec une photo, lib/drawing.ts)
  */
-export type DrawingData = { v: 1; bg: string; s: Stroke[]; py?: number; k?: Sticker[]; fr?: string; col?: string }
+export type DrawingData = { v: 1; bg: string; s: Stroke[]; py?: number; k?: Sticker[]; fr?: string; col?: string; h?: number }
 export type Drawing = {
   id: string
   family_id: string

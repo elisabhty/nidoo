@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { CADRES, vignettesCadres } from '../lib/cadres'
 import { carteDe, CARTES, prenom } from '../lib/cartes'
 import { coloriageUrl, COLORIAGES } from '../lib/coloriages'
-import { DRAW_H, DRAW_W, fit, INKS, MAX_POINTS, paint, PAPERS, photoBox, pointCount, setPageCourante, strokePath, WIDTHS } from '../lib/drawing'
+import { changerDeForme, DRAW_H, DRAW_W, fit, forme, INKS, MAX_POINTS, paint, PAPERS, PHOTO_H, photoBox, pointCount, setPageCourante, strokePath, WIDTHS } from '../lib/drawing'
 import { photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { select, success, tap, warn } from '../lib/haptic'
 import { MAX_STICKERS } from '../lib/stickers'
@@ -40,7 +40,7 @@ const COULEURS_COLORIAGE = ['#FFB3C7', '#FFD8A8', '#FFF3A3', '#B2F2BB', '#A5D8FF
 
 /** La photo de fond : celle qu'on montre (filtrée), l'originale et son filtre. */
 type Pic = { blob: Blob; url: string; orig: Blob; f: FiltreKey }
-type Brouillon = { strokes: Stroke[]; stickers: Sticker[]; pic: Pic | null; bg: string; py: number; to: string | null; fr?: string; col?: string }
+type Brouillon = { strokes: Stroke[]; stickers: Sticker[]; pic: Pic | null; bg: string; py: number; to: string | null; fr?: string; col?: string; h: number }
 const attentionDrafts = new Map<string, Brouillon>()
 
 /** Dessiner à deux : la séance, le proche, et qui a lancé l'invitation. */
@@ -109,6 +109,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const [vignettes, setVignettes] = useState<Record<FiltreKey, string> | null>(null)
   const [filtering, setFiltering] = useState(false)
   const [py, setPy] = useState(draft?.py ?? 0.5)
+  // la hauteur de la feuille : une bande pour un dessin, une carte ou un coloriage ; la forme d'un tirage dès qu'il y a une photo
+  const [H, setH] = useState(draft?.h ?? DRAW_H)
   const [fr, setFr] = useState<string | undefined>(draft?.fr ?? modele?.fr)
   const [col, setCol] = useState<string | undefined>(draft?.col)
   const img = usePhoto(pic?.url)
@@ -132,13 +134,13 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   // Toile du dessous : la photo ou le papier, le cadre, les traits terminés, le trait du coloriage
   // (les stickers sont posés par-dessus, à part, pour qu'on puisse les déplacer).
   useEffect(() => {
-    const data: DrawingData = { v: 1, bg, s: strokes, py, ...(fr ? { fr } : {}), ...(col ? { col } : {}) }
-    const repaint = () => base.current && paint(fit(base.current), data, Infinity, true, img, { stickers: false, onLoad: () => bump((n) => n + 1) })
+    const data: DrawingData = { v: 1, bg, s: strokes, py, h: H, ...(fr ? { fr } : {}), ...(col ? { col } : {}) }
+    const repaint = () => base.current && paint(fit(base.current, H), data, Infinity, true, img, { stickers: false, onLoad: () => bump((n) => n + 1) })
     repaint()
     const ro = new ResizeObserver(() => repaint())
     if (base.current) ro.observe(base.current)
     return () => ro.disconnect()
-  }, [strokes, bg, img, py, fr, col, phase, charge])
+  }, [strokes, bg, img, py, fr, col, phase, charge, H])
 
   // Annuler : on garde les états précédents (traits et stickers ensemble).
   const hist = useRef<{ s: Stroke[]; k: Sticker[] }[]>([])
@@ -319,11 +321,11 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   useEffect(() => {
     if (panel !== 'cadres') return
     let on = true
-    vignettesCadres(DRAW_W, DRAW_H, img ?? (col ? '#FFFFFF' : bg), 150).then((v) => on && setVCadres(v))
+    vignettesCadres(DRAW_W, H, img ?? (col ? '#FFFFFF' : bg), 150).then((v) => on && setVCadres(v))
     return () => {
       on = false
     }
-  }, [panel, img, bg, col])
+  }, [panel, img, bg, col, H])
 
   const filtrer = async (f: FiltreKey) => {
     if (!pic || pic.f === f || filtering) return
@@ -377,7 +379,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       return
     }
     snap()
-    setStickers([...stickers, nouveauSticker(key, DRAW_W, DRAW_H, stickers.length, t, c)])
+    setStickers([...stickers, nouveauSticker(key, DRAW_W, H, stickers.length, t, c)])
     setSel(stickers.length)
     setPanel(null)
     if (tool === 'cadrer') setTool('feutre')
@@ -400,6 +402,14 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     try {
       const blob = await compressImage(file, 1400, 0.82)
       if (pic) URL.revokeObjectURL(pic.url)
+      if (H !== PHOTO_H) {
+        // ce qui est déjà sur la feuille suit sa nouvelle forme, et les étapes d'« Annuler » aussi
+        const r = changerDeForme(now.current.s, now.current.k, H, PHOTO_H)
+        setStrokes(r.s)
+        setStickers(r.k)
+        hist.current = hist.current.map((x) => changerDeForme(x.s, x.k, H, PHOTO_H))
+        setH(PHOTO_H)
+      }
       setPic({ blob, url: URL.createObjectURL(blob), orig: blob, f: 'aucun' })
       setPy(0.5)
       setCol(undefined)
@@ -432,6 +442,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     if (i === 1) gallery.current?.click()
     if (i === 2) {
       setPic(null)
+      // (déjà décorée : elle garde sa hauteur, rien de ce qu'on a posé en haut ou en bas ne se perd)
+      if (!strokes.length && !stickers.length) setH(DRAW_H)
       if (tool === 'cadrer') setTool('feutre')
     }
   }
@@ -441,18 +453,18 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     raf.current = 0
     const c = liveCanvas.current
     if (!c) return
-    const ctx = fit(c)
-    ctx.clearRect(0, 0, DRAW_W, DRAW_H)
+    const ctx = fit(c, H)
+    ctx.clearRect(0, 0, DRAW_W, H)
     if (current.current) strokePath(ctx, current.current.s, bg, undefined, true)
   }
   const pos = (c: HTMLCanvasElement, e: { clientX: number; clientY: number }) => {
     const r = c.getBoundingClientRect()
-    return [Math.round(((e.clientX - r.left) / r.width) * DRAW_W), Math.round(((e.clientY - r.top) / r.height) * DRAW_H)] as const
+    return [Math.round(((e.clientX - r.left) / r.width) * DRAW_W), Math.round(((e.clientY - r.top) / r.height) * H)] as const
   }
 
   useEffect(() => {
-    if (!sent && !live) attentionDrafts.set(draftKey, { strokes, stickers, pic, bg, py, to, fr, col })
-  }, [draftKey, strokes, stickers, pic, bg, py, to, sent, fr, col, live])
+    if (!sent && !live) attentionDrafts.set(draftKey, { strokes, stickers, pic, bg, py, to, fr, col, h: H })
+  }, [draftKey, strokes, stickers, pic, bg, py, to, sent, fr, col, live, H])
 
   const recipient = to ? members.find((m) => m.id === to) : null
   const empty = !strokes.length && !stickers.length && !pic
@@ -474,7 +486,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           family.id,
           me.id,
           to,
-          { v: 1, bg, s: strokes, ...(stickers.length ? { k: stickers } : {}), ...(pic ? { py: Math.round(py * 1000) / 1000 } : {}), ...(fr ? { fr } : {}), ...(col ? { col } : {}) },
+          { v: 1, bg, s: strokes, ...(stickers.length ? { k: stickers } : {}), ...(pic ? { py: Math.round(py * 1000) / 1000 } : {}), ...(H !== DRAW_H ? { h: H } : {}), ...(fr ? { fr } : {}), ...(col ? { col } : {}) },
           pic?.blob ?? null,
         ),
     )
@@ -504,7 +516,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               key={m.id}
               onClick={() => {
                 setTo(m.id)
-                setPhase('format')
+                // (« Changer », la feuille déjà commencée : on y revient)
+                setPhase(empty ? 'format' : 'edition')
               }}
               className="presse flex min-h-[72px] w-full items-center gap-4 rounded-groupe bg-white p-3 text-left"
             >
@@ -515,7 +528,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           <button
             onClick={() => {
               setTo(null)
-              setPhase('format')
+              setPhase(empty ? 'format' : 'edition')
             }}
             className="presse flex min-h-[72px] w-full items-center gap-4 rounded-groupe bg-teinte-doux p-3 text-left"
           >
@@ -535,6 +548,12 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     )
 
   const titre = recipient ? `Pour ${recipient.display_name}` : 'Pour toute la famille'
+  // le destinataire est choisi : « Changer », en petit à côté de son nom, laisse respirer le titre (Elisa, 18 déc.)
+  const changer = (
+    <button type="button" onClick={() => (tap(), setPhase('destinataire'))} aria-label="Changer de destinataire" className="presse -my-2 flex min-h-11 shrink-0 items-center">
+      <span className="rounded-full bg-teinte-doux px-2.5 py-1 text-note font-bold text-teinte-fonce">Changer</span>
+    </button>
+  )
   const prenomCarte = recipient ? prenom(recipient.display_name) : undefined
 
   // une nouvelle feuille, quand on choisit ce qu'on veut faire
@@ -544,6 +563,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     setFr(undefined)
     setCol(undefined)
     setPic(null)
+    setH(DRAW_H)
     setBg(PAPERS[0].bg)
     setSel(null)
     setPanel(null)
@@ -574,12 +594,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
     ]
     return (
-      // le destinataire est choisi : « Changer », en petit à côté de son nom, laisse respirer le titre (Elisa, 18 déc.)
-      <Sheet title={titre} onClose={onClose} aCote={
-        <button type="button" onClick={() => (tap(), setPhase('destinataire'))} aria-label="Changer de destinataire" className="presse -my-2 flex min-h-11 shrink-0 items-center">
-          <span className="rounded-full bg-teinte-doux px-2.5 py-1 text-note font-bold text-teinte-fonce">Changer</span>
-        </button>
-      }>
+      <Sheet title={titre} onClose={onClose} aCote={changer}>
         <h3 className="mb-1 mt-1 font-rond text-titre1">Un petit geste, à ta façon.</h3>
         {humeur ? (
           <p className="mb-4 flex items-center gap-2 text-sous text-brume">
@@ -655,6 +670,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   setStrokes([])
                   setCol(undefined)
                   setPic(null)
+                  setH(DRAW_H)
                   setTool('feutre')
                   setPhase('edition')
                 })}
@@ -690,6 +706,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 setStrokes([])
                 setStickers([])
                 setPic(null)
+                setH(DRAW_H)
                 setTool('remplir')
                 setColor('#FFB3C7')
                 setPhase('edition')
@@ -706,13 +723,54 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       </Sheet>
     )
 
+  // annuler, tout effacer : au bout des papiers ; avec une photo ou un coloriage (pas de papier à choisir), à côté de l'outil
+  const annulerOuEffacer = (
+    <>
+      <button
+        onClick={() => {
+          tap()
+          setTourAnnuler((n) => n + 1)
+          setRappelAnnuler(0)
+          undo()
+        }}
+        disabled={live ? !miens.current.length : !hist.current.length}
+        className={`presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-encre shadow-carte transition-opacity disabled:opacity-35 ${rappelAnnuler ? 'annuler-appelle' : ''}`}
+        aria-label={live ? 'Retirer mon dernier trait' : 'Annuler'}
+      >
+        <Undo2 key={tourAnnuler} size={17} strokeWidth={2.4} className={tourAnnuler ? 'annuler-tourne' : ''} />
+      </button>
+      <button
+        onClick={async () => {
+          // seul, plus de fenêtre « Tout effacer ? » : « Annuler » rend tout d'un toucher (et le montre) ; à deux, on
+          // demande encore, la feuille se vide aussi chez l'autre
+          if (live && (strokes.length > 3 || stickers.length > 1) && !(await confirmer({ title: 'Tout effacer ?', message: 'La feuille sera vide chez vous deux.', confirm: 'Tout effacer', destructive: true }))) return
+          setTourEffacer((n) => n + 1)
+          snap()
+          setStrokes([])
+          setStickers([])
+          setSel(null)
+          miens.current = []
+          if (!live) setRappelAnnuler(Date.now())
+          if (live) send({ t: 'state', who: me.id, s: [], k: [], bg, ...(fr ? { fr } : {}), ...(col ? { col } : {}) })
+        }}
+        disabled={!strokes.length && !stickers.length}
+        className="presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-rouge shadow-carte transition-opacity disabled:opacity-35"
+        aria-label="Tout effacer"
+      >
+        <Trash2 key={tourEffacer} size={16} strokeWidth={2.4} className={tourEffacer ? 'corbeille-secoue' : ''} />
+      </button>
+    </>
+  )
+
+  const sansPapier = !!pic || !!col
   const outils = col ? [POT, ...TOOLS] : TOOLS
   const encres = col ? [...COULEURS_COLORIAGE, ...INKS] : INKS
   const outilNom = tool === 'cadrer' ? 'Glisse la photo pour la cadrer' : outils.find((t) => t.key === tool)?.label
 
   return (
     <Sheet
-      title={live ? 'Dessiner à deux' : col ? 'Coloriage' : 'Créer une attention'}
+      title={live ? 'Dessiner à deux' : titre}
+      aCote={live ? undefined : changer}
       onClose={() => {
         if (!busy) onClose()
       }}
@@ -722,14 +780,15 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           <Btn onClick={envoyer} disabled={empty || busy}>
             {busy ? 'Envoi…' : rate ? 'Réessayer' : live ? `Envoyer notre dessin à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}
           </Btn>
-          <p className={`pt-2 text-center text-note ${rate && !busy ? 'font-semibold text-encre' : 'text-brume'}`}>{rate && !busy ? 'Pas encore envoyé. Ton dessin est gardé.' : live ? 'Vous dessinez sur la même feuille, en direct.' : recipient ? `Une attention pour ${recipient.display_name}.` : 'Visible par toute la famille.'}</p>
+          {/* (à qui, c'est déjà le titre et le bouton) */}
+          {(live || (rate && !busy)) && <p className={`pt-2 text-center text-note ${rate && !busy ? 'font-semibold text-encre' : 'text-brume'}`}>{rate && !busy ? 'Pas encore envoyé. Ton dessin est gardé.' : 'Vous dessinez sur la même feuille, en direct.'}</p>}
         </>
       }
     >
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void pick(e.target.files?.[0]).then(() => (e.target.value = ''))} />
       <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0]).then(() => (e.target.value = ''))} />
 
-      {live ? (
+      {live && (
         <div className={`flex items-center gap-3 rounded-[18px] px-3 py-2.5 ${partnerHere ? 'bg-[#E6F7F4]' : 'bg-remplissage'}`}>
           {partner && <Avatar m={partner} size={36} />}
           <p className="min-w-0 flex-1 text-sous font-semibold">
@@ -738,21 +797,17 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           </p>
           {partnerHere ? <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#12A594]" /> : <LoaderCircle size={18} className="shrink-0 animate-spin text-brume" />}
         </div>
-      ) : (
-        <button onClick={() => setPhase('destinataire')} className="min-h-11 text-sous font-semibold text-teinte-fonce">
-          {titre} · Modifier
-        </button>
       )}
 
       {/* photo, stickers, cadres */}
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex gap-1.5">
         {!live && !col && (
           <button
             onClick={() => {
               tap()
               void photoMenu()
             }}
-            className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-carte px-2 text-sous font-semibold text-teinte shadow-carte"
+            className="presse flex h-10 min-w-0 flex-auto items-center justify-center gap-1 rounded-full bg-carte px-1.5 text-sous font-semibold text-teinte shadow-carte"
           >
             <Images size={17} strokeWidth={2.3} className="shrink-0" /> <span className="truncate">Photo</span>
           </button>
@@ -771,7 +826,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               setSel(null)
             }}
             aria-pressed={panel === k}
-            className={`presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sous font-semibold shadow-carte transition-colors ${panel === k ? 'bg-teinte text-white' : 'bg-carte text-teinte'}`}
+            className={`presse flex h-10 min-w-0 flex-auto items-center justify-center gap-1 rounded-full px-1.5 text-sous font-semibold shadow-carte transition-colors ${panel === k ? 'bg-teinte text-white' : 'bg-carte text-teinte'}`}
           >
             <Icon size={17} strokeWidth={2.3} className="shrink-0" /> <span className="truncate">{label}</span>
           </button>
@@ -792,8 +847,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         ) : null}
       </div>
 
-      {/* la feuille, à la forme exacte du widget */}
-      <div ref={feuille} className="relative -mx-1.5 mt-3 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: pic ? '#1D1A2B' : bg }}>
+      {/* la feuille ; avec une photo, à la forme de son tirage dans le widget « Notre photo » */}
+      <div ref={feuille} className="relative -mx-1.5 mt-3 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: forme({ h: H }), background: pic ? '#1D1A2B' : bg }}>
         <canvas ref={base} className="absolute inset-0 h-full w-full" />
         {live && <canvas ref={remote} className="pointer-events-none absolute inset-0 h-full w-full" />}
         <canvas
@@ -847,7 +902,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             const dg = drag.current
             if (dg && dg.id === e.pointerId && img) {
               // glisser vers le bas montre le haut de la photo
-              const over = photoBox(img).overflow
+              const over = photoBox(img, 0.5, H).overflow
               if (over > 0) setPy(Math.max(0, Math.min(1, dg.py - (e.clientY - dg.y) / e.currentTarget.getBoundingClientRect().height / over)))
               return
             }
@@ -901,7 +956,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         />
         <StickerStage
           W={DRAW_W}
-          H={DRAW_H}
+          H={H}
           k={stickers}
           setK={setStickers}
           sel={sel}
@@ -947,7 +1002,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               const on = (fr ?? 'aucun') === c.key
               return (
                 <button key={c.key} onClick={() => choisirCadre(c.key)} aria-pressed={on} className="presse flex flex-col items-center gap-1">
-                  <span className={`block w-full overflow-hidden rounded-[10px] bg-remplissage ${on ? 'ring-[2.5px] ring-teinte' : 'ring-1 ring-black/5'}`} style={{ aspectRatio: RATIO }}>
+                  <span className={`block w-full overflow-hidden rounded-[10px] bg-remplissage ${on ? 'ring-[2.5px] ring-teinte' : 'ring-1 ring-black/5'}`} style={{ aspectRatio: forme({ h: H }) }}>
                     {vCadres ? <img src={vCadres[c.key]} alt="" className="h-full w-full object-cover" /> : null}
                   </span>
                   <span className={`text-legende ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{c.label}</span>
@@ -991,7 +1046,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   }}
                   aria-label={['Fin', 'Moyen', 'Épais'][i]}
                   aria-pressed={size === i}
-                  className={`appui-grossit flex h-9 w-8 items-center justify-center rounded-full transition-[background-color,box-shadow] duration-200 ${size === i ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_rgba(104,64,204,0.35)]' : ''}`}
+                  className={`appui-grossit flex h-9 ${col ? 'w-7' : 'w-8'} items-center justify-center rounded-full transition-[background-color,box-shadow] duration-200 ${size === i ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_rgba(104,64,204,0.35)]' : ''}`}
                 >
                   <span
                     key={size === i ? 'on' : 'off'}
@@ -1002,10 +1057,13 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               ))}
             </div>
           </div>
-          <p className="mt-1 px-1 text-legende font-medium text-brume">
-            {outilNom}
-            {tool === 'arcenciel' ? ' : les couleurs changent toutes seules' : tool === 'remplir' ? ' : touche une zone pour la remplir' : ''}
-          </p>
+          <div className={`flex items-center gap-2 ${sansPapier ? 'mt-1.5' : 'mt-1'}`}>
+            <p className="min-w-0 flex-1 px-1 text-legende font-medium text-brume">
+              {outilNom}
+              {tool === 'arcenciel' ? ' : les couleurs changent toutes seules' : tool === 'remplir' ? ' : touche une zone pour la remplir' : ''}
+            </p>
+            {sansPapier && annulerOuEffacer}
+          </div>
 
           <div className="no-bar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 py-1">
             {encres.map((c) => {
@@ -1030,15 +1088,14 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           </div>
 
           {pic && (
-            <div className="mt-2">
-              <p className="mb-1 px-1 text-note font-medium text-brume">Filtre</p>
+            <div className="mt-2" role="group" aria-label="Filtre">
               <FilterRow f={pic.f} setF={(f) => void filtrer(f)} vignettes={vignettes} busy={filtering} />
             </div>
           )}
 
-          <div className="mt-3 flex items-center gap-2">
-            <span className={`text-note font-medium text-brume ${pic || col ? 'hidden' : ''}`}>Fond</span>
-            <div className={`flex flex-1 gap-1.5 ${pic || col ? 'invisible' : ''}`}>
+          {!sansPapier && <div className="mt-3 flex items-center gap-2">
+            <span className="text-note font-medium text-brume">Fond</span>
+            <div className="flex flex-1 gap-1.5">
               {PAPERS.map((p) => (
                 <button
                   key={p.key}
@@ -1050,40 +1107,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 />
               ))}
             </div>
-            <button
-              onClick={() => {
-                tap()
-                setTourAnnuler((n) => n + 1)
-                setRappelAnnuler(0)
-                undo()
-              }}
-              disabled={live ? !miens.current.length : !hist.current.length}
-              className={`presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-encre shadow-carte transition-opacity disabled:opacity-35 ${rappelAnnuler ? 'annuler-appelle' : ''}`}
-              aria-label={live ? 'Retirer mon dernier trait' : 'Annuler'}
-            >
-              <Undo2 key={tourAnnuler} size={17} strokeWidth={2.4} className={tourAnnuler ? 'annuler-tourne' : ''} />
-            </button>
-            <button
-              onClick={async () => {
-                // seul, plus de fenêtre « Tout effacer ? » : « Annuler » rend tout d'un toucher (et le montre) ; à deux, on
-                // demande encore, la feuille se vide aussi chez l'autre
-                if (live && (strokes.length > 3 || stickers.length > 1) && !(await confirmer({ title: 'Tout effacer ?', message: 'La feuille sera vide chez vous deux.', confirm: 'Tout effacer', destructive: true }))) return
-                setTourEffacer((n) => n + 1)
-                snap()
-                setStrokes([])
-                setStickers([])
-                setSel(null)
-                miens.current = []
-                if (!live) setRappelAnnuler(Date.now())
-                if (live) send({ t: 'state', who: me.id, s: [], k: [], bg, ...(fr ? { fr } : {}), ...(col ? { col } : {}) })
-              }}
-              disabled={!strokes.length && !stickers.length}
-              className="presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-rouge shadow-carte transition-opacity disabled:opacity-35"
-              aria-label="Tout effacer"
-            >
-              <Trash2 key={tourEffacer} size={16} strokeWidth={2.4} className={tourEffacer ? 'corbeille-secoue' : ''} />
-            </button>
-          </div>
+            {annulerOuEffacer}
+          </div>}
         </>
       )}
     </Sheet>

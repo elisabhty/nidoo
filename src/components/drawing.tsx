@@ -1,7 +1,7 @@
 import { Camera, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { demoDrawing, DRAW_H, DRAW_W, fit, loadPhoto, paint, pointCount, replayParts, strokePath } from '../lib/drawing'
+import { demoDrawing, DRAW_H, DRAW_W, fit, forme, hauteur, loadPhoto, paint, PHOTO_H, pointCount, replayParts, strokePath } from '../lib/drawing'
 import { success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { Drawing, DrawingData, FamilyState, Member } from '../lib/types'
@@ -89,7 +89,7 @@ export function DrawingCanvas({ data, id, play = 0, className = '', label, photo
     let pop = 1
     let raf = 0
     const draw = () => {
-      const ctx = fit(c)
+      const ctx = fit(c, hauteur(data))
       paint(ctx, data, upto, true, img, { stickers: pop, onLoad: () => requestAnimationFrame(draw) })
       if (upto !== Infinity) {
         // la pointe du crayon, pendant que le dessin se fait
@@ -201,7 +201,7 @@ export function DrawingWidget({ onOpen, onDraw, compact = false }: { onOpen: (d:
   const { from, fromName, toName } = forWhom(latest, me, members)
   // Une nouvelle photo ou un nouveau dessin remplace l'ancien, qui disparaît du widget.
   return (
-    <div className="relative w-full overflow-hidden rounded-[26px] shadow-carte" style={{ aspectRatio: RATIO }}>
+    <div className="relative w-full overflow-hidden rounded-[26px] shadow-carte" style={{ aspectRatio: forme(latest.data) }}>
       <button
         key={latest.id}
         style={{ background: latest.data.bg }}
@@ -247,10 +247,12 @@ export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onC
   if (!d) return null
   const { from, fromName, toName } = forWhom(d, me, members)
   const mine = d.from_member === me.id
+  // les vignettes, toutes de la même hauteur : dès qu'il y a une photo, un dessin (en bande) se pose au milieu de son papier
+  const vignettes = drawings.some((x) => hauteur(x.data) > DRAW_H) ? forme({ h: PHOTO_H }) : RATIO
 
   return (
     <Sheet title="Nos attentions" onClose={onClose} tall>
-      <div className="-mx-1.5 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: d.data.bg }}>
+      <div className="-mx-1.5 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: forme(d.data), background: d.data.bg }}>
         <DrawingCanvas data={d.data} id={d.id} play={play} photo={d.photo_url} label={`${whatOf(d)} ${elideDe(fromName)}`} />
       </div>
       <div className="mt-3 flex items-center gap-3 px-1">
@@ -306,8 +308,10 @@ export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onC
                   }}
                   className={`presse text-left ${x.id === d.id ? 'opacity-100' : 'opacity-90'}`}
                 >
-                  <span className={`block overflow-hidden rounded-[16px] ring-1 ${x.id === d.id ? 'ring-2 ring-teinte' : 'ring-black/5'}`} style={{ aspectRatio: RATIO, background: x.data.bg }}>
-                    <DrawingCanvas data={x.data} id={x.id} photo={x.photo_url} />
+                  <span className={`flex items-center overflow-hidden rounded-[16px] ring-1 ${x.id === d.id ? 'ring-2 ring-teinte' : 'ring-black/5'}`} style={{ aspectRatio: vignettes, background: x.data.bg }}>
+                    <span className="block w-full" style={{ aspectRatio: forme(x.data) }}>
+                      <DrawingCanvas data={x.data} id={x.id} photo={x.photo_url} />
+                    </span>
                   </span>
                   <span className="mt-1 block truncate text-legende text-brume">
                     <span className="font-semibold text-encre">{w.fromName}</span> → {w.toName}
@@ -339,7 +343,7 @@ export function IncomingDrawing({ d, more, onReply, onSeen, onLater }: { d: Draw
             {sentText(d, fromName)}
           </p>
         </div>
-        <div className="mt-4 overflow-hidden rounded-[24px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: d.data.bg }}>
+        <div className="mt-4 overflow-hidden rounded-[24px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: forme(d.data), background: d.data.bg }}>
           <DrawingCanvas data={d.data} id={d.id} play={1} photo={d.photo_url} label={`${whatOf(d)} ${elideDe(fromName)}`} />
         </div>
         {onLater && <button onClick={onLater} className="mt-2 min-h-11 text-sous text-teinte-fonce">Plus tard</button>}
@@ -383,7 +387,7 @@ export function DrawingBanner({ onOpen }: { onOpen: (id: string) => void }) {
         <span className="block truncate text-sous font-semibold">{sentText(d, fromName)}</span>
         <span className="block truncate text-note text-brume">Touche pour le voir</span>
       </span>
-      <span className="h-[34px] shrink-0 overflow-hidden rounded-[9px] ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: d.data.bg }}>
+      <span className="h-[34px] shrink-0 overflow-hidden rounded-[9px] ring-1 ring-black/5" style={{ aspectRatio: forme(d.data), background: d.data.bg }}>
         <DrawingCanvas data={d.data} id={d.id} photo={d.photo_url} />
       </span>
     </button>

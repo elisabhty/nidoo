@@ -369,6 +369,17 @@ struct Planche: View {
         return x
     }
 
+    /// Une photo envoyée par un proche : sans un mot, à moi ou à toute la maison.
+    private func recue(_ mot: String?, aTous: Bool = false, nom: String? = nil) -> Entree {
+        var x = photo("exemple-2")
+        if let i = x.etat?.photos?.firstIndex(where: { $0.id == "exemple-2" }) {
+            x.etat?.photos?[i].l = mot
+            if aTous { x.etat?.photos?[i].pour = "tous" }
+        }
+        if let nom, let j = x.etat?.membres.firstIndex(where: { $0.id == "papa" }) { x.etat?.membres[j].n = nom }
+        return x
+    }
+
     private var sansPhoto: Entree {
         var x = Entree.exemple()
         x.etat?.photos = []
@@ -779,6 +790,17 @@ struct Planche: View {
             // Le défi relevé ; pas encore de photo
             Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-2", fait: true), f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: sansPhoto, f: .systemLarge) }
+        case 59:
+            // Une photo envoyée par un proche, sans un mot ; à toute la maison ; un prénom long
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: recue(nil), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: recue("On arrive dans dix minutes, mets la table !", nom: "Tonton Jean-Baptiste"), f: .systemSmall) }
+            }
+            Cadre(f: .systemLarge) { VuePhoto(e: recue(nil, aTous: true), f: .systemLarge) }
+            HStack(spacing: 20) {
+                VuePhoto(e: recue("On arrive !"), f: .systemSmall).frame(width: 141, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                Cadre(f: .systemSmall) { VuePhoto(e: recue("Coucou", aTous: true, nom: "Tonton Jean-Baptiste"), f: .systemSmall) }
+            }
         case 57:
             // Les cas difficiles : un prénom long, une pose pas encore dessinée, seul, à deux ; le plus petit iPhone
             HStack(spacing: 24) {
