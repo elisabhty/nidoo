@@ -248,7 +248,7 @@ struct VueFamille: View {
         let (membres, reste) = visibles(etat, 8)
         let places = membres.count + (reste > 0 ? 1 : 0)
         let parRang = places <= 2 ? max(1, places) : places == 4 ? 2 : places <= 6 ? 3 : 4
-        let large: CGFloat = parRang == 1 ? 150 : parRang == 2 ? 118 : parRang == 3 ? 96 : 76
+        let large: CGFloat = parRang == 1 ? 150 : parRang == 2 ? (places == 2 ? 142 : 104) : parRang == 3 ? 96 : 76
         return VStack(alignment: .leading, spacing: 9) {
             entete(etat)
             ViewThatFits(in: .vertical) {

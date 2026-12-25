@@ -356,7 +356,7 @@ struct VueAFaire: View {
                             ForEach(montrees) { c in
                                 ligne(etat, c)
                                     .padding(.horizontal, 12)
-                                    .frame(maxHeight: montrees.count == 1 ? 66 : 50)
+                                    .frame(maxHeight: montrees.count == 1 ? 86 : 50)
                                     .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.8))
                             }
                         }
@@ -430,7 +430,7 @@ struct VueSondage: View {
         let montres = Array(s.choix.prefix(place).enumerated())
         let plus = s.choix.count > place
         // en grand, peu de choix : des barres plus hautes (à trois, la moitié du widget restait vide ; Elisa, 25 déc.)
-        let haut: CGFloat = !grand ? (serre ? 23 : 26) : place <= 3 ? 68 : place == 4 ? 52 : place == 5 && !plus ? 42 : 36
+        let haut: CGFloat = !grand ? (serre ? 23 : 26) : place <= 3 ? 74 : place == 4 ? 52 : place == 5 && !plus ? 42 : 36
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
                 Pastille(m: etat.membre(s.de), taille: grand ? 34 : serre ? 20 : 24, humeur: false)
@@ -440,7 +440,7 @@ struct VueSondage: View {
             // les choix se répartissent dans la hauteur (avant : serrés en haut, un vide en bas)
             ForEach(montres, id: \.offset) { i, choix in
                 barre(s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
-                    .ecartDessous(i == montres.count - 1 && !plus, min: serre ? 4 : 5, max: grand ? (montres.count <= 3 ? 20 : 14) : 10)
+                    .ecartDessous(i == montres.count - 1 && !plus, min: serre ? 4 : 5, max: grand ? (montres.count <= 3 ? 26 : 14) : 10)
             }
             if plus {
                 VoirPlus(texte: "Voir les \(s.choix.count - place) autres choix dans NIDOO", chemin: "fil")
