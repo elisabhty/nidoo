@@ -109,7 +109,8 @@ export function useChangements(du: string, au: string): Changement[] {
       const g = gardeDe(x)
       if (!g || !x.enfant) continue
       for (const p of passages(g, du, au)) {
-        const k = [p.jour, p.heure, p.lieu, p.vers === x.cote, x.autre].join('|'), deja = l.get(k)
+        // (deux enfants, deux papas : chacun sa ligne, même si tous les deux s'appellent « Papa »)
+        const k = [p.jour, p.heure, p.lieu, p.vers === x.cote, x.lien].join('|'), deja = l.get(k)
         if (deja) deja.tous.push(x); else l.set(k, { x, p, tous: [x] })
       }
     }

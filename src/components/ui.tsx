@@ -121,6 +121,9 @@ function useTitreAjuste(title: string, mini: number) {
   useLayoutEffect(() => {
     const h = ref.current
     if (!h) return
+    // « Réduire les animations » donne à tout une transition d'un instant (index.css) : la taille mesurée était encore celle
+    // d'avant, le titre changeait sans fin entre une et deux lignes, et la page sautait (25 déc.)
+    h.style.setProperty('transition', 'none', 'important')
     const ajuster = () => {
       h.style.fontSize = ''
       h.style.whiteSpace = 'nowrap'
@@ -140,7 +143,9 @@ function useTitreAjuste(title: string, mini: number) {
       h.style.whiteSpace = ''
     }
     // un onglet pas encore à l'écran n'a pas de largeur : on mesure quand il arrive
-    const ro = new ResizeObserver(() => h.clientWidth > 0 && ajuster())
+    // (seulement si la largeur ou « Grand texte » a changé : le titre change lui-même la hauteur de ce qu'on observe)
+    let vu = ''
+    const ro = new ResizeObserver(() => { const v = `${h.clientWidth} ${document.documentElement.classList.contains('grand-texte')}`; if (h.clientWidth > 0 && v !== vu) { vu = v; ajuster() } })
     ro.observe(h.parentElement ?? h)
     ajuster()
     // la police arrive parfois après le premier dessin

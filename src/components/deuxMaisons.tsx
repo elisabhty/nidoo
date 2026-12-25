@@ -59,7 +59,7 @@ export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => v
   // des frères et sœurs qui suivent le même rythme, avec le même parent : une seule carte pour eux
   const groupes: Deux[][] = []
   for (const x of vues) {
-    const cle = (y: Deux) => { const g = gardeDe(y), o = g && ouEnEst(g, m), d = aRepondre(y); return aConfirmer(y) ? `ouvert ${y.lien}` : d ? `${y.lien} ${y.autre} ${JSON.stringify(d.contenu)}` : !o ? `${y.lien} ${!!enAttente(y, 'rythme')}` : [y.autre, o.ici, o.prochain?.jour, o.prochain?.heure, o.prochain?.lieu].join() }
+    const cle = (y: Deux) => { const g = gardeDe(y), o = g && ouEnEst(g, m), d = aRepondre(y); return aConfirmer(y) ? `ouvert ${y.lien}` : d ? `${y.lien} ${y.autre} ${JSON.stringify(d.contenu)}` : !o ? `${y.lien} ${!!enAttente(y, 'rythme')}` : [y.lien, o.ici, o.prochain?.jour, o.prochain?.heure, o.prochain?.lieu].join() }
     const deja = groupes.find((l) => cle(l[0]) === cle(x))
     if (deja) deja.push(x); else groupes.push([x])
   }
@@ -204,7 +204,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
             {vue === 'histoire' && <Histoire pour={histoire} fin="C’est compris" onFin={fermer} />}
             {vue === 'echanger' && g && <Echanger r={r} g={g} onPlanning={() => setVue('regler')} onFini={(e) => { fermer(); toast(`Demande envoyée à ${a}`, 'info'); r.prevenir?.(e.rend ? `Je te propose de modifier deux dates pour ${p}. Tu peux répondre ici :` : `J’aimerais passer une nuit de plus avec ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => setVue(rep.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { fermer(); toast(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée', oui ? 'ok' : 'info') }} />}
-            {vue === 'repondre' && !rep && <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>}
+            {vue === 'repondre' && !rep && <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande n’attend plus de réponse.</p>}
             {vue === 'regler' && <Regler r={r} zoneConnue={zone} onFini={() => { fermer(); toast(x.relie ? `Proposition envoyée à ${a}` : `${a} la verra en ouvrant ton lien`, 'info'); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'traces' && <Traces r={r} onDocument={() => setVue('document')} />}
             {vue === 'document' && <Document s={sourceDe(r)} />}
@@ -245,12 +245,12 @@ function QuiVoit({ x, eux, montrer }: { x: Deux; eux: string; montrer: (oui: boo
   const proches = state.members.filter((m) => m.user_id && m.id !== state.me.id), noms = nomsDe(proches.map((m) => ({ prenom: m.display_name })))
   const choisir = async (oui: boolean) => {
     if (oui === !prive) return
-    if (oui && !(await confirmer({ title: 'Montrer ce planning à ta maison ?', message: `${proches.length ? `${noms} ${proches.length > 1 ? 'verront' : 'verra'}` : 'Tes proches verront'} où dort ${eux} et les jours de relais. Ceux qui rejoindront la maison plus tard aussi.`, confirm: 'Montrer le planning' }))) return
+    if (oui && !(await confirmer({ title: 'Montrer ce planning à ta maison ?', message: `${proches.length ? `${noms} ${proches.length > 1 ? 'verront' : 'verra'}` : 'Tes proches verront'} où ${eux.includes(' et ') ? 'dorment' : 'dort'} ${eux} et les jours de relais. Ceux qui rejoindront la maison plus tard aussi.`, confirm: 'Montrer le planning' }))) return
     await montrer(oui)
   }
   const options = [
     { oui: false, icone: <Lock size={20} strokeWidth={2.4} />, t: 'Toi uniquement', dit: 'Personne d’autre dans ta maison ne le voit, même ceux qui arriveront plus tard.' },
-    { oui: true, icone: <House size={20} strokeWidth={2.4} />, t: 'Toute ta maison', dit: `Tes proches voient où dort ${eux} et les jours de relais. Ils ne peuvent rien changer.` },
+    { oui: true, icone: <House size={20} strokeWidth={2.4} />, t: 'Toute ta maison', dit: `Tes proches voient où ${eux.includes(' et ') ? 'dorment' : 'dort'} ${eux} et les jours de relais. Ils ne peuvent rien changer.` },
   ]
   return (
     <div className="pb-4">
@@ -397,7 +397,18 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
   const [qui, setQui] = useState<Record<string, string | null | undefined>>({})
   const [envoye, setEnvoye] = useState(!!mienne)
   const [refuse, setRefuse] = useState(false)
-  const chezMoi = state.members.filter((m) => !m.user_id && !liste.some((x) => x.enfant === m.id))
+  /** ceux que j'avais reliés de mon côté, sans que personne n'ait encore ouvert mon lien : nos deux invitations se sont croisées.
+   *  Une seule suffit ; sinon l'enfant arrivait une deuxième fois chez moi (25 déc.) */
+  const croisees = liste.filter((x) => x.decide && x.cote === 'a' && !x.relie && !x.rythme && x.enfant)
+  const chezMoi = state.members.filter((m) => !m.user_id && (!liste.some((x) => x.enfant === m.id) || croisees.some((x) => x.enfant === m.id)))
+  const relier = async (enfants: Record<string, string | null>) => {
+    // la mienne s'annule d'abord (avec ce que j'y proposais : personne ne l'a vu)
+    for (const x of croisees.filter((y) => Object.values(enfants).includes(y.enfant))) {
+      for (const d of x.demandes.filter((y) => y.etat === 'attend' && y.par === x.cote)) await api.deuxAgir(x.id, state.family.id, 'repondre', { demande: d.id, oui: false })
+      await api.deuxAgir(x.id, state.family.id, 'couper')
+    }
+    return api.deuxRejoindre(jeton, state.family.id, enfants)
+  }
   const net = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   useEffect(() => {
     void api.deuxApercu(jeton).then((v) => { setAp(v); if (mienne && (!v || v.deja)) { attendre(null); void relire(true) } setQui(Object.fromEntries((v?.enfants ?? []).map((e) => [e.id, chezMoi.length ? undefined : null]))) }).catch(() => { if (!mienne) setAp(null) })
@@ -440,12 +451,13 @@ export function RejoindreDeux({ jeton, onClose }: { jeton: string; onClose: () =
                     {!chezMoi.length ? <Carte className="flex items-center gap-3 p-3.5"><Tete m={e} size={54} /><p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug">Dès que {ap.de} valide ton accès, {e.prenom} arrive chez toi avec son personnage.</p></Carte> : <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Quelle fiche correspond à ${e.prenom}`}>
                       {[...libres.map((m) => ({ id: m.id as string | null, t: m.display_name, m: m as { avatar: string; color: string } })), { id: null, t: `${e.prenom} n’est pas encore ici`, m: e }].map((o) => <button key={o.id ?? 'neuf'} type="button" role="radio" aria-checked={qui[e.id] === o.id} onClick={() => (tap(), setQui({ ...qui, [e.id]: o.id }))} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-2.5 text-left"><Tete m={o.m} size={46} /><span className="min-w-0 flex-1 text-[16.5px] font-bold leading-snug">{o.t}</span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${qui[e.id] === o.id ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{qui[e.id] === o.id && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>}
                     {chezMoi.length > 0 && <p className="mx-7 mt-3 text-center text-[15px] leading-snug text-brume">{choisi ? 'Son prénom et son personnage seront communs aux deux maisons. Ses photos et ses tâches resteront ici.' : qui[e.id] === null ? `${e.prenom} arrivera chez toi avec son personnage.` : `Choisis sa fiche, ou ajoute ${e.prenom} à ta maison.`}</p>}
+                    {choisi && croisees.some((x) => x.enfant === choisi.id) && <p className="mx-7 mt-2 text-center text-[15px] leading-snug text-brume">Vos deux invitations se sont croisées : une seule suffit, la tienne s’annule.</p>}
                     {choisi && choisi.avatar !== e.avatar && <p className="mx-auto mt-2.5 flex w-fit items-center gap-3 rounded-full bg-white py-1.5 pl-2 pr-4 text-[14.5px] font-semibold shadow-(--shadow-carte)"><Tete m={choisi} size={36} /><MoveRight size={17} strokeWidth={2.5} className="text-brume" aria-hidden="true" /><Tete m={e} size={36} />Son nouveau personnage</p>}
                   </section>
                 )
               })}
               <p className="mx-7 mt-5 text-center text-[15px] leading-snug text-brume [text-wrap:balance]"><Lock size={15} strokeWidth={2.6} className="-mt-0.5 mr-1.5 inline" aria-hidden="true" />Ce planning est privé : dans ta maison, personne d’autre que toi ne le verra.</p>
-              <div className="mx-4 mt-4 flex flex-col gap-1"><Bouton desactive={ap.enfants.some((e) => qui[e.id] === undefined)} onClick={async () => { try { const enfants = qui as Record<string, string | null>; if ((await api.deuxRejoindre(jeton, state.family.id, enfants)) === 'non') return setRefuse(true); attendre({ t: Date.now(), jeton, de: ap.de, noms, enfants }); success(); setEnvoye(true); void relire(true) } catch (e) { toast(direErreur(e), 'err') } }}>{plusieurs ? `Relier ${noms}` : qui[ap.enfants[0]?.id] ? 'Relier cette fiche' : `Relier ${noms}`}</Bouton><Bouton genre="texte" onClick={onClose}>Pas maintenant</Bouton></div>
+              <div className="mx-4 mt-4 flex flex-col gap-1"><Bouton desactive={ap.enfants.some((e) => qui[e.id] === undefined)} onClick={async () => { try { const enfants = qui as Record<string, string | null>; if ((await relier(enfants)) === 'non') return setRefuse(true); attendre({ t: Date.now(), jeton, de: ap.de, noms, enfants }); success(); setEnvoye(true); void relire(true) } catch (e) { toast(direErreur(e), 'err') } }}>{plusieurs ? `Relier ${noms}` : qui[ap.enfants[0]?.id] ? 'Relier cette fiche' : `Relier ${noms}`}</Bouton><Bouton genre="texte" onClick={onClose}>Pas maintenant</Bouton></div>
             </>
           )}
       </div>

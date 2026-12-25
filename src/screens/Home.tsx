@@ -43,7 +43,9 @@ import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { FeuilleDate, PileMaison } from '../components/pileMaison'
-import { estAdulte, estBebe, lireNuit, NuitsSheet, resumeNuits, titreNuits, useMaintenant, useNuits } from '../components/nuits'
+import { estAdulte, estBebe, lireNuit, NuitsSheet, prenomBebe, resumeNuits, titreNuits, useAilleurs, useMaintenant, useNuits } from '../components/nuits'
+import { direJour } from '../lib/garde'
+import { etatNuit, parentsPartis } from '../lib/nuits'
 import { useSonEnCours } from '../components/sonsNuit'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
@@ -627,6 +629,7 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
   const { nuits } = useNuits()
   const now = useMaintenant()
   const son = useSonEnCours()
+  const ailleursDe = useAilleurs()
   const { me, members } = state
   if (nuits === null) return null
   return (
@@ -636,7 +639,9 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
         // les nuits d'un bébé ne sont que pour ses deux parents : déjà partagées par d'autres, rien ne s'affiche ; pas encore
         // réglées, on le propose aux adultes (et à celui qui a ajouté le bébé), pas aux enfants
         if (!n.r && (!nuits || nuits.prises?.includes(b.id) || !(estAdulte(me) || b.managed_by === me.id))) return null
-        const s = resumeNuits(n.r, n.reveils, me, members, n.now)
+        // ce soir, il dort dans son autre maison (la carte au-dessus le dit) : personne ne veille ici
+        const ailleurs = n.r && !parentsPartis(n.r, members).length ? ailleursDe(b.id, etatNuit(n.r, n.now).cle) : null
+        const s = ailleurs ? { detail: ailleurs.retour ? `Elles reprennent ${direJour(ailleurs.retour)}` : `${prenomBebe(b)} dort chez ${ailleurs.autre} ce soir`, accent: false, nuit: false } : resumeNuits(n.r, n.reveils, me, members, n.now)
         return (
           <LigneMaison
             key={b.id}

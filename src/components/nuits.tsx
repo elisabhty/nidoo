@@ -6,7 +6,7 @@ import { ArrowLeftRight, Check, ChevronRight, Droplet, Heart, History, Milk, Min
 import { elideDe } from '../lib/elision'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { lookOf } from '../lib/look'
-import { nearest } from '../lib/persos'
+import { persoOf } from '../lib/persos'
 import {
   BLOC_CONSEILLE, DEBUTS, FINS, aLHeureDe, ajuster, blocs, cleDuJour, compterReveils, decaler, direChangement, duree, echanger, etatNuit, fuseauDici, genresPour, heure, heureDe, ilYA, journalDe,
   longueur, nomCote, nuitDerniere, nuitPossible, parentsPartis, pourLaReleve, pourMoi, premiereGarde, quiCommence, reglageDeDepart, reglageDeLaNuit, reglageDuMoment, relevesPossibles, remplacer,
@@ -15,9 +15,12 @@ import {
 import { cleNuits } from '../lib/copieNuits'
 import { direNuits } from '../lib/nuitsDirect'
 import { select, success, tap, warn } from '../lib/haptic'
+import { gardeDe } from '../lib/deuxMaisons'
+import { direJour, nuit as nuitChez, plus } from '../lib/garde'
 import { useHome } from '../lib/store'
 import type { Backend, Member } from '../lib/types'
 import { uid } from '../lib/util'
+import { useDeux } from '../lib/useDeux'
 import { LecteurSons, LigneSons, SonsDoux } from './sonsNuit'
 import { useSonNuit } from '../lib/sonsNuit'
 import { Avatar, confirmer, Sheet } from './ui'
@@ -155,6 +158,19 @@ export function lireNuit(nuits: Nuits | null | undefined, bebe: string, vrai: Da
   }
 }
 
+/** Le bébé a deux maisons et passe la nuit `cle` dans l'autre : chez qui, et la prochaine nuit ici. Sinon null (25 déc. : on
+ *  lisait « tu veilles sur Lou » un soir où Lou dormait chez son papa). */
+export function useAilleurs(): (bebe: string, cle: string) => { autre: string; retour: string | null } | null {
+  const { liste } = useDeux()
+  return (bebe, cle) => {
+    const x = liste.find((y) => y.enfant === bebe), g = x && gardeDe(x)
+    if (!x || !g || nuitChez(g, cle) === x.cote) return null
+    let retour: string | null = null
+    for (let i = 1; i <= 60 && !retour; i++) if (nuitChez(g, plus(cle, i)) === x.cote) retour = plus(cle, i)
+    return { autre: x.autre, retour }
+  }
+}
+
 /** Ce que dit la ligne de l'accueil. */
 export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: Member, members: Member[], now: Date): { detail: string; accent: boolean; nuit: boolean } {
   if (!r) return { detail: 'Organisez-vous pour que chacun puisse se reposer', accent: true, nuit: false }
@@ -191,6 +207,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   const { me, members } = state
   const { nuits, api, fid, ecrire } = useNuits()
   const vrai = useMaintenant()
+  const ailleursDe = useAilleurs()
   const bebe = members.find((m) => m.id === bebeId)
   // (à l'heure de la maison du bébé, avec les heures qui valaient au début de la nuit : lib/nuits.ts)
   const { base, r, now, changements, reveils, ville } = lireNuit(nuits, bebeId, vrai)
@@ -207,6 +224,8 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   const proches = useMemo(() => members.filter((m) => m.id !== me.id && m.user_id !== null).sort((a, b) => Number(estAdulte(b)) - Number(estAdulte(a))), [members, me.id])
   // l'autre parent a quitté la maison : ses gardes ne tombent plus sur personne
   const parti = base ? parentsPartis(base, members)[0] : undefined
+  // ce soir, il dort dans son autre maison : personne ne veille ici
+  const ailleurs = r && !parti ? ailleursDe(bebeId, etatNuit(r, now).cle) : null
   // la première fois : moi et l'autre parent (celui qui a ajouté le bébé, sinon le premier adulte) ; qui allaite : la
   // maman, si on la reconnaît à son personnage (on peut toujours changer)
   const depart = useMemo(() => {
@@ -216,7 +235,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
     const parents = [me.id, partenaire]
     const femmes = parents.filter((id) => {
       const m = members.find((x) => x.id === id)
-      return !!m?.avatar?.startsWith('perso:') && nearest(lookOf(m.avatar)).g === 'femme'
+      return !!m?.avatar?.startsWith('perso:') && persoOf(lookOf(m.avatar)).g === 'femme'
     })
     return { ...reglageDeDepart({ family_id: fid, bebe_id: bebeId, parents, repas: 'sein', allaite: femmes.length === 1 ? femmes[0] : null, now }), fuseau: fuseauDici() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -313,10 +332,11 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
             {ville && <p className="mb-2 text-center text-note nuit-doux">Tu es loin : les heures sont celles de {ville}, là où dort {nom}.</p>}
             {parti
               ? <Seul nom={nom} proches={proches} onInviter={onInviter} onChoisir={(id) => (select(), setBrouillon(ajuster(remplacer(base!, parti, id))))} />
+              : ailleurs ? <Ailleurs nom={nom} {...ailleurs} />
               : <CetteNuit r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} />}
-            <Noter r={r!} nom={nom} now={now} reveils={reveils} ecrire={ecrire} />
+            {!ailleurs && <Noter r={r!} nom={nom} now={now} reveils={reveils} ecrire={ecrire} />}
             {ligneSons}
-            <Releve r={r!} seul={!!parti} now={now} reveils={reveils} />
+            {!ailleurs && <Releve r={r!} seul={!!parti} now={now} reveils={reveils} />}
             <Journal r={r!} base={base!} changements={changements} now={now} reveils={reveils} bruts={nuits?.reveils ?? []} ecrire={ecrire} />
             {!parti && (
               <button type="button" onClick={() => (tap(), setBrouillon({ ...base!, parents: [...base!.parents] }))} className="nuit-ligne presse mt-5 flex min-h-[56px] w-full items-center gap-3 rounded-groupe px-4 text-left">
@@ -346,6 +366,14 @@ function Inviter({ titre, texte, onInviter }: { titre: string; texte: string; on
     </div>
   )
 }
+
+/** Ce soir, le bébé dort dans son autre maison : pas de tour, pas de frise, et le jour où vos nuits reprennent. */
+const Ailleurs = ({ nom, autre, retour }: { nom: string; autre: string; retour: string | null }) => (
+  <section className="nuit-carte mt-1 px-4 pb-4 pt-4" aria-label="Cette nuit">
+    <h3 className="font-rond text-titre2">{nom} dort chez {autre}</h3>
+    <p className="mt-0.5 text-sous nuit-doux">Personne ne veille ici cette nuit.{retour ? ` Vos nuits reprennent ${direJour(retour)}.` : ''}</p>
+  </section>
+)
 
 /** L'autre parent a quitté la maison : plus de garde donnée à quelqu'un qui n'est plus là. Les heures et le journal restent ;
  *  on choisit avec qui continuer, ou on continue seul à noter. Pas un mot de plus : on ne sait pas pourquoi il est parti. */
