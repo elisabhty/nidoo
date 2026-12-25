@@ -9,6 +9,7 @@ import { useHome } from './store'
 import { vacancesDeLaZone } from './vacances'
 import type { Zone } from './cours'
 import { cleAttenteDeux, cleDeux as cle } from './deuxCopie'
+import { direDeux } from './deuxDirect'
 import { elideDe } from './elision'
 
 type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean; /** les enfants dont un autre parent de la maison garde le planning pour lui : rien n'en est montré */ caches: string[] }
@@ -20,6 +21,7 @@ const poser = (k: string, e: Etat) => {
   if (avant && avant.possible === e.possible && avant.caches.join() === e.caches.join() && JSON.stringify(avant.liste) === JSON.stringify(e.liste)) return
   etats.set(k, e)
   try { if (e.liste.length) localStorage.setItem(k, JSON.stringify(e.liste)); else localStorage.removeItem(k) } catch { /* plein */ }
+  direDeux()
   for (const f of ecoutes) f()
 }
 const vacancesVues = new Set<string>()

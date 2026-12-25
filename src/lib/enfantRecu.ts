@@ -24,6 +24,11 @@ export function enfantDuChemin(chemin: string): string | null {
   const [quoi, j] = chemin.split('/')
   return quoi === 'enfant' && jetonValable(j) ? j : null
 }
+/** « deux/<enfant> » : le widget « Ses deux maisons » a été touché, sa page s'ouvre. */
+export function deuxDuChemin(chemin: string): string | null {
+  const [quoi, enfant] = chemin.split('/')
+  return quoi === 'deux' && enfant ? enfant : null
+}
 export function recevoirEnfant(r: EnfantRecu) {
   enAttente = r
   if ('jeton' in r) garder(r.jeton)

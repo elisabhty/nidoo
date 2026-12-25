@@ -108,9 +108,19 @@ enum NuitsServeur {
     }
 
     static func appeler(_ fonction: String, _ arguments: [String: Any] = [:]) async -> Reponse {
+        let r = await demander(fonction, arguments)
+        if let data = r.data {
+            guard let e = try? JSONDecoder().decode(NuitsEtat.self, from: data) else { return .plusTard }
+            return .recu(e)
+        }
+        return ["NUIT_REFUSEE", "REVEIL_INVALIDE", "HEURE_REFUSEE"].contains(r.refus) ? .refus : .plusTard
+    }
+
+    /// Une question au serveur, avec la clé de ce téléphone : sa réponse, ou le mot de son refus (rien des deux : pas de réseau).
+    static func demander(_ fonction: String, _ arguments: [String: Any] = [:]) async -> (data: Data?, refus: String?) {
         guard Partage.branche, let base = Partage.url, let apikey = Partage.apikey, let cle = Partage.cle,
               let url = URL(string: base + "/rest/v1/rpc/" + fonction)
-        else { return .plusTard }
+        else { return (nil, nil) }
         var requete = URLRequest(url: url, timeoutInterval: 10)
         requete.httpMethod = "POST"
         requete.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -118,20 +128,13 @@ enum NuitsServeur {
         var corps = arguments
         corps["p_key"] = cle
         requete.httpBody = try? JSONSerialization.data(withJSONObject: corps)
-        guard let r = try? await URLSession.shared.data(for: requete), let http = r.1 as? HTTPURLResponse else { return .plusTard }
-        if http.statusCode < 300 {
-            guard let e = try? JSONDecoder().decode(NuitsEtat.self, from: r.0) else { return .plusTard }
-            return .recu(e)
-        }
+        guard let r = try? await URLSession.shared.data(for: requete), let http = r.1 as? HTTPURLResponse else { return (nil, nil) }
+        if http.statusCode < 300 { return (r.0, nil) }
         let objet = try? JSONSerialization.jsonObject(with: r.0) as? [String: Any]
-        switch objet?["message"] as? String ?? "" {
-        case "CLE_INCONNUE":
-            // la clé n'est plus bonne : l'appli en demandera une autre, ce qui attend partira avec elle
-            Partage.reglages.set(cle, forKey: "cle_refusee")
-            return .plusTard
-        case "NUIT_REFUSEE", "REVEIL_INVALIDE", "HEURE_REFUSEE": return .refus
-        default: return .plusTard
-        }
+        let mot = objet?["message"] as? String ?? ""
+        // la clé n'est plus bonne : l'appli en demandera une autre, ce qui attend partira avec elle
+        if mot == "CLE_INCONNUE" { Partage.reglages.set(cle, forKey: "cle_refusee") }
+        return (nil, mot)
     }
 }
 

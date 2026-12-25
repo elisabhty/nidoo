@@ -66,6 +66,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "lireSurTele", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sonNuit", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nuits", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deux", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendas", returnType: CAPPluginReturnPromise),
@@ -197,6 +198,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         if avant != "\(cle)|\(call.getString("url") ?? "")" {
             // une autre maison (ou un autre compte) : ce que les widgets avaient en mémoire n'est plus le bon
             for k in ["etat", "etat_le", "local", "cle_refusee"] { d.removeObject(forKey: k) }
+            DeuxMemoire.oublier()
             // (une nouvelle clé pour la même personne : les réveils notés sans réseau attendent toujours de partir)
             if chezQui != "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")" {
                 NuitsMemoire.oublier()
@@ -249,6 +251,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         Coffre.deposer()
         Coffre.ecrire("siri_attente", nil)
         NuitsMemoire.oublier()
+        DeuxMemoire.oublier()
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         if #available(iOS 16.2, *) {
             Direct.finir(nil)
@@ -679,6 +682,15 @@ extension NidooPlugin {
             await NuitsEnvoi.commun.actualiser()
             if #available(iOS 16.2, *) { await GardeEnCours.suivre(lancer: true) }
             WidgetCenter.shared.reloadTimelines(ofKind: NuitsMemoire.genre)
+            call.resolve()
+        }
+    }
+
+    /// Un enfant et ses deux maisons (Elisa, 25 déc.) : la page a lu le planning, et il a changé. Le widget le relit avec sa clé.
+    @objc func deux(_ call: CAPPluginCall) {
+        Task {
+            _ = await DeuxMemoire.actualiser()
+            WidgetCenter.shared.reloadTimelines(ofKind: DeuxMemoire.genre)
             call.resolve()
         }
     }

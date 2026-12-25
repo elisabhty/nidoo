@@ -1,0 +1,8261 @@
+{
+ "cas": [
+  {
+   "nom": "semaine, 2027-01-11",
+   "maintenant": "2027-01-11T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbaaaaaaabbbbbbbaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "semaine, 2027-01-12",
+   "maintenant": "2027-01-12T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbaaaaaaabbbbbbbaaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "semaine, 2027-01-14",
+   "maintenant": "2027-01-14T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "semaine, 2027-01-16",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "semaine, 2027-01-17",
+   "maintenant": "2027-01-17T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaabbbbbbbaaaaaaab",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "semaine, 2027-01-21",
+   "maintenant": "2027-01-21T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le jour du relais, 00:10",
+   "maintenant": "2027-01-14T23:10:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le jour du relais, 04:59",
+   "maintenant": "2027-01-15T03:59:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le jour du relais, 05:00",
+   "maintenant": "2027-01-15T04:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le jour du relais, 07:30",
+   "maintenant": "2027-01-15T06:30:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le jour du relais, 16:29",
+   "maintenant": "2027-01-15T15:29:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le jour du relais, 16:30",
+   "maintenant": "2027-01-15T15:30:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "vendredi 22",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le jour du relais, 23:59",
+   "maintenant": "2027-01-15T22:59:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "vendredi 22",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le lendemain du relais, 00:10",
+   "maintenant": "2027-01-15T23:10:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le lendemain du relais, 04:59",
+   "maintenant": "2027-01-16T03:59:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "le lendemain du relais, 05:00",
+   "maintenant": "2027-01-16T04:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-01-13, a",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baabbbaabbaaabbaabbba",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-01-13, b",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baabbbaabbaaabbaabbba",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-01-16, a",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-18",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbaabbaaabbaabbbaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-01-16, b",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-18",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbaabbaaabbaabbbaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-01-24, a",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-25",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aabbaabbbaabbbbbbbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-01-24, b",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-25",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aabbaabbbaabbbbbbbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-02-03, a",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-13",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "abbbbbbbbbbaaaaaaaaab",
+    "quand": "samedi 13",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "2-2-3, 2027-02-03, b",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "223",
+     "cycle": "aabbaaabbaabbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-13",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "abbbbbbbbbbaaaaaaaaab",
+    "quand": "samedi 13",
+    "ou": "10 h, chez Papa"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-01-13, a",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-18",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "abbbbbaabbaaaaabbbbba",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-01-13, b",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-18",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "abbbbbaabbaaaaabbbbba",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-01-16, a",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-18",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbaabbaaaaabbbbbaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-01-16, b",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-18",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbaabbaaaaabbbbbaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-01-24, a",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-27",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaabbbbbaabbbbbbbbbb",
+    "quand": "mercredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-01-24, b",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-27",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaabbbbbaabbbbbbbbbb",
+    "quand": "mercredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-02-03, a",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-13",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "abbbbbbbbbbaaaaaaaaaa",
+    "quand": "samedi 13",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "2-2-5-5, 2027-02-03, b",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "2255",
+     "cycle": "aabbaaaaabbbbb",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-13",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "abbbbbbbbbbaaaaaaaaaa",
+    "quand": "samedi 13",
+    "ou": "10 h, chez Papa"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-01-13, a",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaabbaaaaaaaaa",
+    "quand": "vendredi 22",
+    "ou": "18 h, chez Papa"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-01-13, b",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaabbaaaaaaaaa",
+    "quand": "vendredi 22",
+    "ou": "18 h"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-01-16, a",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbaaaaaaaaaaaa",
+    "quand": "vendredi",
+    "ou": "18 h, chez Papa"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-01-16, b",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbaaaaaaaaaaaa",
+    "quand": "vendredi",
+    "ou": "18 h"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-01-24, a",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaabbbbbbbb",
+    "quand": "vendredi 5",
+    "ou": "18 h, chez Papa"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-01-24, b",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaabbbbbbbb",
+    "quand": "vendredi 5",
+    "ou": "18 h"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-02-03, a",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaabbbbbbbbaaaaaaaaaa",
+    "quand": "vendredi",
+    "ou": "18 h, chez Papa"
+   }
+  },
+  {
+   "nom": "un week-end sur deux, 2027-02-03, b",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "aaaabbaaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "b",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaabbbbbbbbaaaaaaaaaa",
+    "quand": "vendredi",
+    "ou": "18 h"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-01-13, a",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-19",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "baaaaaabaabbaabaaaaaa",
+    "quand": "mardi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-01-13, b",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-19",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "baaaaaabaabbaabaaaaaa",
+    "quand": "mardi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-01-16, a",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-19",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "aaaabaabbaabaaaaaabaa",
+    "quand": "mardi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-01-16, b",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-19",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "aaaabaabbaabaaaaaabaa",
+    "quand": "mardi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-01-24, a",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-26",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "baabaaaaaabaabbbbbbbb",
+    "quand": "mardi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-01-24, b",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-26",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "baabaaaaaabaabbbbbbbb",
+    "quand": "mardi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-02-03, a",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "baabbbbbbbbaaaaaaaaaa",
+    "quand": "vendredi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "et le mercredi, 2027-02-03, b",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "weekend",
+     "cycle": "abaabbaabaaaaa",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": true
+    },
+    "nuits": "baabbbbbbbbaaaaaaaaaa",
+    "quand": "vendredi",
+    "ou": "18 h, à l’école"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-01-13, a",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-17",
+     "de": "b",
+     "vers": "a",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbaaaaaaabbbbbbbaa",
+    "quand": "dimanche",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-01-13, b",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-17",
+     "de": "b",
+     "vers": "a",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbaaaaaaabbbbbbbaa",
+    "quand": "dimanche",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-01-16, a",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-17",
+     "de": "b",
+     "vers": "a",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-01-16, b",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-17",
+     "de": "b",
+     "vers": "a",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaabbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-01-24, a",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-31",
+     "de": "b",
+     "vers": "a",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "abbbbbbbaaaaabbbbbbbb",
+    "quand": "dimanche 31",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-01-24, b",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-31",
+     "de": "b",
+     "vers": "a",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "abbbbbbbaaaaabbbbbbbb",
+    "quand": "dimanche 31",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-02-03, a",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaabbbbbbbbaaaaaaaabb",
+    "quand": "vendredi",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le dimanche, devant la gare, 2027-02-03, b",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaaabbbbbbba",
+     "ref": "2027-01-04",
+     "heure": "18:00",
+     "lieu": "maison",
+     "ou": "autre",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "adresse": "  devant la gare "
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aaabbbbbbbbaaaaaaaabb",
+    "quand": "vendredi",
+    "ou": "18 h, devant la gare"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-01-13, a",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "bbbaaaaaaabbbbbbbaaaa",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-01-13, b",
+   "maintenant": "2027-01-13T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-15",
+     "de": "b",
+     "vers": "a",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "bbbaaaaaaabbbbbbbaaaa",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-01-16, a",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-01-16, b",
+   "maintenant": "2027-01-16T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-01-24, a",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-29",
+     "de": "b",
+     "vers": "a",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "bbbbbbaaaaaaabbbbbbba",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-01-24, b",
+   "maintenant": "2027-01-24T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-29",
+     "de": "b",
+     "vers": "a",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "bbbbbbaaaaaaabbbbbbba",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-02-03, a",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "aaabbbbbbbaaaaaaabbbb",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "le lieu n’est pas dit, 2027-02-03, b",
+   "maintenant": "2027-02-03T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "09:05",
+     "lieu": "maison",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "09:05",
+     "ecole": false
+    },
+    "nuits": "aaabbbbbbbaaaaaaabbbb",
+    "quand": "vendredi",
+    "ou": "9 h 05"
+   }
+  },
+  {
+   "nom": "vacances, 2026-12-18",
+   "maintenant": "2026-12-18T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbaaaaaaaaaaaa",
+    "quand": "samedi 26",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2026-12-18",
+   "maintenant": "2026-12-18T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-18",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2026-12-26",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaabbbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2026-12-26",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-01",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, chez Papa"
+   }
+  },
+  {
+   "nom": "vacances, 2027-01-03",
+   "maintenant": "2027-01-03T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-08",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaabbbbbbbaaaaaaab",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-01-03",
+   "maintenant": "2027-01-03T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-08",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaabbbbbbbaaaaaaab",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2027-02-05",
+   "maintenant": "2027-02-05T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "abbbbbbbbaaaaaaaabbbb",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-02-05",
+   "maintenant": "2027-02-05T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "abbbbbbbaaaaaaabbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2027-02-09",
+   "maintenant": "2027-02-09T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-13",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbaaaaaaaabbbbbaaa",
+    "quand": "samedi",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-02-09",
+   "maintenant": "2027-02-09T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-12",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbbaaaaaaabbbbbbbaaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, chez Papa"
+   }
+  },
+  {
+   "nom": "vacances, 2027-02-13",
+   "maintenant": "2027-02-13T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-13",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaabbbbbaaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-02-13",
+   "maintenant": "2027-02-13T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-19",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, chez Papa"
+   }
+  },
+  {
+   "nom": "vacances, 2027-02-20",
+   "maintenant": "2027-02-20T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-21",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "aabbbbbaaaaaaabbbbbbb",
+    "quand": "demain",
+    "ou": "18 h, chez toi"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-02-20",
+   "maintenant": "2027-02-20T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2027-02-21",
+   "maintenant": "2027-02-21T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-21",
+     "de": "a",
+     "vers": "b",
+     "heure": "18:00",
+     "ecole": false
+    },
+    "nuits": "abbbbbaaaaaaabbbbbbba",
+    "quand": "aujourd’hui",
+    "ou": "18 h, chez toi"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-02-21",
+   "maintenant": "2027-02-21T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-02-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbaaaaaaabbbbbbba",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2027-04-02",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-04-02",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "abbbbbbbbaaaaaaaabbbb",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-04-02",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-04-02",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "abbbbbbbaaaaaaabbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2027-05-07",
+   "maintenant": "2027-05-07T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-07",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-05-07",
+   "maintenant": "2027-05-07T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-07",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, chez Papa"
+   }
+  },
+  {
+   "nom": "vacances, 2027-07-02",
+   "maintenant": "2027-07-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-01",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbbbbbbbbbb",
+    "quand": "le 1er août",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-07-02",
+   "maintenant": "2027-07-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-07-02",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "baaaaaaabbbbbbbaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2027-08-01",
+   "maintenant": "2027-08-01T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-01",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaaaaaaaaa",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-08-01",
+   "maintenant": "2027-08-01T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-06",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaabbbbbbbaaaaaaab",
+    "quand": "vendredi",
+    "ou": "16 h 30, chez Papa"
+   }
+  },
+  {
+   "nom": "vacances, 2027-08-31",
+   "maintenant": "2027-08-31T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-09-03",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaabbbbbbbaaaaaaabbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-08-31",
+   "maintenant": "2027-08-31T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-09-03",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaabbbbbbbaaaaaaabbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, 2027-10-16",
+   "maintenant": "2027-10-16T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-10-23",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaabbbbbbbbbbbbb",
+    "quand": "samedi 23",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-10-16",
+   "maintenant": "2027-10-16T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-10-22",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, chez Papa"
+   }
+  },
+  {
+   "nom": "vacances, 2027-10-25",
+   "maintenant": "2027-10-25T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-11-05",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbbbbbbaaaaaaabb",
+    "quand": "vendredi 5",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "vacances, comme d’habitude, 2027-10-25",
+   "maintenant": "2027-10-25T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "b",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-10-29",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "vendredi",
+    "ou": "16 h 30, chez Papa"
+   }
+  },
+  {
+   "nom": "une nuit, 2027-01-18",
+   "maintenant": "2027-01-18T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "deux nuits, 2027-01-18",
+   "maintenant": "2027-01-18T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": "2027-01-27"
+     },
+     {
+      "pour": "b",
+      "prend": "2027-01-27",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "une nuit, 2027-01-19",
+   "maintenant": "2027-01-19T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaabbbbbbbaaaaaaabbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "deux nuits, 2027-01-19",
+   "maintenant": "2027-01-19T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": "2027-01-27"
+     },
+     {
+      "pour": "b",
+      "prend": "2027-01-27",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaabbbbbbbaaaaaaabbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "une nuit, 2027-01-20",
+   "maintenant": "2027-01-20T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaabbbbbbbaaaaaaabbbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "deux nuits, 2027-01-20",
+   "maintenant": "2027-01-20T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": "2027-01-27"
+     },
+     {
+      "pour": "b",
+      "prend": "2027-01-27",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaabbbbbbbaaaaaaabbbb",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "une nuit, 2027-01-21",
+   "maintenant": "2027-01-21T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "deux nuits, 2027-01-21",
+   "maintenant": "2027-01-21T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": "2027-01-27"
+     },
+     {
+      "pour": "b",
+      "prend": "2027-01-27",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-22",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "une nuit, 2027-01-26",
+   "maintenant": "2027-01-26T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-29",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbaaaaaaabbbbbbbbaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "deux nuits, 2027-01-26",
+   "maintenant": "2027-01-26T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": "2027-01-27"
+     },
+     {
+      "pour": "b",
+      "prend": "2027-01-27",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-29",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbaaaaaaabbbbbbbbaa",
+    "quand": "vendredi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "une nuit, 2027-01-28",
+   "maintenant": "2027-01-28T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-29",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbaaaaaaabbbbbbbbaaaa",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "deux nuits, 2027-01-28",
+   "maintenant": "2027-01-28T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaabbbbbbbaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [
+     {
+      "pour": "a",
+      "prend": "2027-01-20",
+      "rend": "2027-01-27"
+     },
+     {
+      "pour": "b",
+      "prend": "2027-01-27",
+      "rend": null
+     }
+    ],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-01-29",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbaaaaaaabbbbbbbbaaaa",
+    "quand": "demain",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "jamais avant longtemps",
+   "maintenant": "2027-01-18T17:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "perso",
+     "cycle": "aaaaaaaaaaaaab",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "rythme",
+     "premiere": "b",
+     "annee": 2026
+    },
+    "vacances": [
+     {
+      "nom": "Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Hiver",
+      "debut": "2027-02-06",
+      "fin": "2027-02-22"
+     },
+     {
+      "nom": "Printemps",
+      "debut": "2027-04-03",
+      "fin": "2027-04-19"
+     },
+     {
+      "nom": "Ascension",
+      "debut": "2027-05-05",
+      "fin": "2027-05-10"
+     },
+     {
+      "nom": "Été",
+      "debut": "2027-07-03",
+      "fin": "2027-09-01"
+     },
+     {
+      "nom": "Toussaint",
+      "debut": "2027-10-16",
+      "fin": "2027-11-02"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-01-31",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaabaaaaaa",
+    "quand": "dimanche 31",
+    "ou": "16 h 30, chez toi"
+   }
+  }
+ ],
+ "noms": [
+  {
+   "l": [
+    "Noé"
+   ],
+   "dit": "Noé"
+  },
+  {
+   "l": [
+    "Noé",
+    "Lou"
+   ],
+   "dit": "Noé et Lou"
+  },
+  {
+   "l": [
+    "Noé",
+    "Lou",
+    "Léa"
+   ],
+   "dit": "Noé, Lou et Léa"
+  }
+ ]
+}

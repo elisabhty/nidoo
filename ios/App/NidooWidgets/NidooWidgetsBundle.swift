@@ -30,6 +30,7 @@ struct Tendresse: WidgetBundle {
         PhotoWidgetFamille()
         CompagnonWidget()
         NuitsWidget()
+        DeuxWidget()
     }
 }
 

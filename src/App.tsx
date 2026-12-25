@@ -19,7 +19,7 @@ import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
 import { majDernier } from './lib/dernierCompte'
 import { useStore } from './lib/store'
-import { enfantDuChemin, recevoirEnfant } from './lib/enfantRecu'
+import { deuxDuChemin, enfantDuChemin, recevoirEnfant } from './lib/enfantRecu'
 import { useDemandesDeux } from './lib/useDeux'
 import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
@@ -514,6 +514,9 @@ export default function App() {
         // le lien d'un enfant, reçu de son autre parent : l'accueil l'ouvre
         const enfant = enfantDuChemin(chemin)
         if (enfant) { navigate('maison'); return recevoirEnfant({ jeton: enfant }) }
+        // le widget « Ses deux maisons » : la page de cet enfant
+        const deux = deuxDuChemin(chemin)
+        if (deux) { navigate('maison'); return recevoirEnfant({ enfant: deux }) }
         const demande = demandeDuChemin(chemin)
         const urgence = urgenceDuChemin(chemin)
         const photo = photoDuChemin(chemin)

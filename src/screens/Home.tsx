@@ -129,7 +129,8 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   // un bébé dans la maison : ses nuits, à deux (Elisa, 9 déc.)
   const bebes = members.filter(estBebe)
   const loin = useLoin()
-  useEnfantRecu((r) => setSheet('jeton' in r ? { k: 'enfantRecu', jeton: r.jeton } : { k: 'deux', enfant: r.enfant }), active)
+  // (le widget d'un enfant qui n'est plus dans cette maison : l'accueil, tout simplement)
+  useEnfantRecu((r) => setSheet('jeton' in r ? { k: 'enfantRecu', jeton: r.jeton } : members.some((m) => m.id === r.enfant) ? { k: 'deux', enfant: r.enfant } : null), active)
   const inviter = async () => {
     tap()
     // un code expiré se remplace tout seul avant le partage ; sinon (pas responsable, pas de réseau) : la page Famille

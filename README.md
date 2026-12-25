@@ -71,7 +71,7 @@ Sans clés Supabase, l'app démarre en **mode démo** : la maison vit sur l'appa
 
 ## Widgets de l'écran d'accueil (iPhone)
 
-L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode, à côté de l'appli. Douze widgets (les mêmes que dans « Mes widgets », `src/lib/catalogueWidgets.ts`), dont les boutons agissent **sans ouvrir l'appli** :
+L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode, à côté de l'appli. Treize widgets (les mêmes que dans « Mes widgets », `src/lib/catalogueWidgets.ts`), dont les boutons agissent **sans ouvrir l'appli** :
 
 | Widget | Tailles | Ce qu'on y fait |
 | --- | --- | --- |
@@ -87,6 +87,7 @@ L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode,
 | Sondage | moyen, grand | voter |
 | Notre compagnon | petit, moyen | une friandise, et où il en est (bébé, jeune, adulte) |
 | Nos nuits | petit, moyen | quand je veille : depuis combien de temps la dernière tétée ou le dernier biberon, et noter le suivant (le bon côté est allumé), une couche, un câlin, avec « Annuler » ; des jumeaux : une ligne chacun ; quand l'autre veille : « Dors bien », sans bouton ; le jour : qui commence ce soir |
+| Ses deux maisons | petit, moyen | un enfant et ses deux parents : chez qui il dort ce soir, le jour où il change de maison (ce jour-là, l'heure et l'endroit), la demande de l'autre parent ; en moyen, sa semaine à partir d'aujourd'hui ; des frères et sœurs au même rythme : ensemble, sinon une ligne chacun. Le planning est privé : seul le parent qui décide le lit, sauf s'il l'a montré à sa maison. Ni île dynamique ni écran verrouillé, exprès. Règles : `DeuxRegles.swift`, comparées à `src/lib/garde.ts` par `ci/deux` |
 
 Et trois activités en direct, sur l'écran verrouillé et dans l'île dynamique : le prochain rendez-vous, un geste qui attend sa réponse, avec le bouton pour le rendre (`VuesDirect.swift`), et « Tu veilles sur Lou » (`VuesNuits.swift`), chez celui qui veille seulement : elle s'allume quand il ouvre l'appli pendant sa moitié de nuit ou au premier réveil noté dans le widget, et compte toute seule depuis la dernière tétée.
 

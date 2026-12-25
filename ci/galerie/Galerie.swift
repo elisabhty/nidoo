@@ -437,6 +437,14 @@ struct Planche: View {
         return x
     }
 
+    /// « Ses deux maisons » : un mardi soir, sauf si on dit un autre moment ; il change de maison dans `dans` jours.
+    private func deux(_ dans: Int = 3, chezMoi: Bool = true, h: Int = 18, fratrie: Bool = false, cycle: String? = nil, demandes: [DeuxEtat.Demande] = [], maison: String = "maison", sans: Bool = false, _ autrement: (inout DeuxEtat) -> Void = { _ in }) -> EntreeDeux {
+        let d = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 12, hour: h)) ?? Date()
+        var x = DeuxEtat.exemple(d, dans: dans, chezMoi: chezMoi, fratrie: fratrie, cycle: cycle, demandes: demandes, maison: maison, sans: sans)
+        autrement(&x)
+        return EntreeDeux(date: d, etat: x)
+    }
+
     /// Ma garde en direct : il y a tant de minutes, vraiment (l'île compte toute seule).
     private func garde(_ repas: String = "sein", jumeaux: Bool = false, note: Bool = false, releve: String? = nil) -> GardeNuit.ContentState {
         let d = Date()
@@ -868,6 +876,65 @@ struct Planche: View {
         case 82:
             Cadre(f: .systemLarge) { VueFamille(e: peu(0, aDeux), f: .systemLarge) }
             Cadre(f: .systemLarge) { VueFamille(e: peu(1, six), f: .systemLarge) }
+        case 83:
+            // Ses deux maisons (25 déc.) : chez moi, chez Papa, le jour du relais, une demande ; en petit puis en moyen
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDeux(e: deux(), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDeux(e: deux(5, chezMoi: false), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDeux(e: deux(0, h: 8), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDeux(e: deux(demandes: [.init(genre: "echange", mien: false, prend: "2027-01-14")]), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueDeux(e: deux(), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDeux(e: deux(5, chezMoi: false), f: .systemMedium) }
+        case 84:
+            Cadre(f: .systemMedium) { VueDeux(e: deux(0, h: 8), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDeux(e: deux(5, chezMoi: false, demandes: [.init(genre: "echange", mien: false, prend: "2027-01-14", rend: "2027-01-18")], maison: "chalet"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDeux(e: deux(1, chezMoi: false, fratrie: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDeux(e: deux(fratrie: true, cycle: "bbaabbbaabbaaa"), f: .systemMedium) }
+        case 85:
+            // la veille, des frères et sœurs, chacun son planning, le jour où il arrive, pas encore de planning, rien
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDeux(e: deux(1, maison: "chalet"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDeux(e: deux(5, chezMoi: false, fratrie: true), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDeux(e: deux(fratrie: true, cycle: "bbaabbbaabbaaa"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDeux(e: deux(0, chezMoi: false, h: 8, fratrie: true, maison: "appartement"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDeux(e: deux(sans: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDeux(e: deux { $0.enfants = [] }, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueDeux(e: deux(sans: true), f: .systemMedium) }
+        case 86:
+            // trois plannings, une longue phrase, et sur un iPhone SE
+            Cadre(f: .systemMedium) {
+                VueDeux(e: deux(fratrie: true, cycle: "bbaabbbaabbaaa") { x in
+                    var lou = x.enfants[1]
+                    lou.id = "exemple:ex-lou"
+                    lou.a = "exemple:ex-lou"
+                    lou.n = "Bébé Lou"
+                    lou.rythme?.cycle = "aaaabbaaaaaaaa"
+                    x.enfants.append(lou)
+                }, f: .systemMedium)
+            }
+            Cadre(f: .systemMedium) {
+                VueDeux(e: deux(10, chezMoi: false, fratrie: true) { x in
+                    for i in x.enfants.indices {
+                        x.enfants[i].autre = "Jean-Christophe"
+                        x.enfants[i].rythme?.lieu = "maison"
+                        x.enfants[i].rythme?.ou = "autre"
+                        x.enfants[i].rythme?.adresse = "devant la gare de Corbeil"
+                    }
+                }, f: .systemMedium)
+            }
+            HStack(spacing: 24) {
+                reduit(148, 148) { VueDeux(e: deux(1), f: .systemSmall) }
+                reduit(148, 148) { VueDeux(e: deux(0, h: 8, fratrie: true), f: .systemSmall) }
+            }
+            reduit(322, 148) { VueDeux(e: deux(1), f: .systemMedium) }
         case 80:
             // sur un iPhone SE, et le widget pas encore réglé
             HStack(spacing: 24) {

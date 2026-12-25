@@ -12,8 +12,9 @@ import { Demo } from './demo'
 import { PoserUnWidget } from './monPersonnage'
 import { Art, Btn, Nombre, Sheet } from './ui'
 
-/** Une appli installée avant « Câlins et bisous » reçoit cette page à distance, pas encore le widget : elle ne le propose pas. */
-const posable = (w: WidgetNidoo) => w.kind !== 'NidooGestes' || !NATIF_IOS || pontSait('gestesRendus')
+/** Une appli installée avant un widget reçoit cette page à distance, pas encore le widget : elle ne le propose pas. */
+const ARRIVES = { NidooGestes: 'gestesRendus', NidooNuits: 'nuits', NidooDeux: 'deux' } as const
+const posable = (w: WidgetNidoo) => !(w.kind in ARRIVES) || !NATIF_IOS || pontSait(ARRIVES[w.kind as keyof typeof ARRIVES])
 
 /** La taille la plus parlante, montrée d'abord. */
 const DABORD = (w: WidgetNidoo): Place => (w.tailles.includes('moyen') ? 'moyen' : w.tailles[0] ?? 'verrouille')
