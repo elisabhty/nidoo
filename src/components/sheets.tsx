@@ -1,3 +1,4 @@
+import { enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { peutModifierEvenement } from '../lib/droits'
 import { elideDe } from '../lib/elision'
 import { Loader2, Lock, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
@@ -66,7 +67,7 @@ import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet, Etage } from './ui'
+import { ArriveeDouce, Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet, Etage } from './ui'
 import { Rangee, ToutesLesTetes } from './rangee'
 import { MemberStack } from './folder'
 import { devant, quiParticipe } from '../lib/personnes'
@@ -1156,10 +1157,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const lieu = composerLieu(lieuS) ?? ''
   // le resto ou la sortie de la wishlist où l'on va (Elisa, 20 déc. : « c'est là qu'on doit faire le lien ») : choisi
   // ici, relié à l'enregistrement ; depuis « Planifier » sur sa carte, il est déjà choisi
-  const [lieuxEnvie, setLieuxEnvie] = useState<EnvieLieu[] | null>(null)
+  const [lieuxEnvie, setLieuxEnvie] = useState<EnvieLieu[] | null>(() => enviesLieuxConnus(state.family.id))
   useEffect(() => {
     let vivant = true
-    api.enviesLieux(state.family.id).then((l) => { if (vivant) setLieuxEnvie(l) }, () => undefined)
+    lireEnviesLieux(api, state.family.id).then((l) => { if (vivant) setLieuxEnvie(l) }, () => undefined)
     return () => { vivant = false }
   }, [api, state.family.id])
   /** celui qui est déjà relié dans la base (en modifiant un événement) */
@@ -1991,6 +1992,9 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const [tousLesGens, setTousLesGens] = useState(false)
   // les choses à faire pour cet événement (Elisa, 21 novembre) : tout le monde peut en ajouter et en cocher
   const peutLier = useLienTaches(api, state.items)
+  // ce qui n'était pas encore lu à l'ouverture se déplie, au lieu de pousser la fiche d'un coup
+  const apresCoup = useRef(false)
+  useEffect(() => { apresCoup.current = true }, [])
   const taches = uneParSerie(state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id))
   // ajouter une adresse sans passer par « Modifier » (Elisa, 21 novembre : « de ici pouvoir mettre une adresse »)
   const [ajoutLieu, setAjoutLieu] = useState(false)
@@ -2289,7 +2293,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       <BilletsEvenement key={`${state.me.id}:${ev.id}`} eventId={ev.id} createur={ev.created_by} />
       {/* sa wishlist et son album (Elisa, 15 déc.) */}
       {familial(ev) && <LiensEvenement ev={ev} fete={fete} passe={fin < d0} onPartir={onClose} />}
-      {peutLier && <PreparationEvenement ev={ev} taches={taches} passe={fin < d0} />}
+      {peutLier && <ArriveeDouce apres={apresCoup.current}><PreparationEvenement ev={ev} taches={taches} passe={fin < d0} /></ArriveeDouce>}
       {/* les trois actions dans une seule carte (avant : trois cartes) */}
       {actions.length > 0 && <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
         {actions}

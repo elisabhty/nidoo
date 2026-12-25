@@ -22,7 +22,8 @@ const GAUCHE = './art/jeu-biscuit-gauche-ombre.webp'
 const DROITE = './art/jeu-biscuit-droite-ombre.webp'
 const CHANGEMENT = 'nidoo-biscuit'
 const ANGLES = [-8, 4, -15, 13, -5, 9]
-const CONSIGNES = ['Trois petits coups pour l’ouvrir', 'Il se fissure… encore !', 'Dernier coup, vas-y !', 'Il s’ouvre…']
+// sans dire combien de coups : on garde le suspense (Elisa, 25 déc.)
+const CONSIGNES = ['À toi, essaie de l’ouvrir !', 'Oh, il se fissure…', 'Continue, ça craque !', 'Il s’ouvre…']
 
 /** La carte et la boîte suivent le même jour local, même en revenant d'une mise en veille. */
 function useRituel(memberId: string) {
@@ -344,7 +345,7 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
         </div>
         <button type="button" ref={bouton} disabled={ouvert} onClick={craquer}
           className={`biscuit-scene force-${ouvert ? 3 : etape} ${ouvert ? 'est-ouvert' : ''} ${ouvert && anime ? 'vient-de-souvrir' : ''}`}
-          aria-label={ouvert ? 'Biscuit ouvert' : `Craquer le biscuit, coup ${Math.min(etape + 1, 3)} sur 3`}>
+          aria-label={ouvert ? 'Biscuit ouvert' : etape ? 'Taper encore sur le biscuit' : 'Taper sur le biscuit pour l’ouvrir'}>
           <span className="biscuit-halo" aria-hidden />
           <span className="biscuit-entier" aria-hidden>
             <span className="biscuit-secousse" key={etape}>
@@ -374,10 +375,7 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
             anime={anime} rejouer={termine ? rejouer : undefined} apresPartage={apresPartage} />
         ) : (
           <div className="biscuit-consignes">
-            <span className="biscuit-coups" aria-hidden>
-              {[1, 2, 3].map(n => <i key={n} className={etape >= n ? 'fait' : ''} />)}
-            </span>
-            <p aria-live="polite" className="font-rond text-titre3 text-encre">{CONSIGNES[etape]}</p>
+            <p key={etape} aria-live="polite" className="anim-fondu font-rond text-titre3 text-encre">{CONSIGNES[etape]}</p>
             <p className={`biscuit-astuce ${etape > 0 ? 'invisible' : ''}`}><Hand size={16} aria-hidden />Tape directement sur le biscuit</p>
           </div>
         )}

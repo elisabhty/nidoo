@@ -1,3 +1,4 @@
+import { garderEnviesLieux, enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { surEcran } from './surEcran'
 import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, SmilePlus, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
@@ -132,17 +133,6 @@ export function BoiteEnvies(haut: { leading?: ReactNode; trailing?: ReactNode; b
   )
 }
 
-// ce qu'on a déjà lu : en revenant sur « Restos » ou « Sorties », la liste est là tout de suite (et se met à jour derrière)
-const lieuxLus = new Map<string, EnvieLieu[]>()
-// « Restos » et « Sorties » lisent la même liste : demandée par les deux au même moment, elle n'est lue qu'une fois
-let lectureLieux: { fid: string; t: number; p: Promise<EnvieLieu[]> } | null = null
-function lireLieux(api: ReturnType<typeof useHome>['api'], fid: string): Promise<EnvieLieu[]> {
-  const t = performance.now()
-  if (lectureLieux?.fid === fid && t - lectureLieux.t < 60) return lectureLieux.p
-  const p = api.enviesLieux(fid)
-  lectureLieux = { fid, t, p }
-  return p
-}
 /** Où est chaque adresse : quand ça change, la liste se réarrange en glissant. */
 const plan = (l: EnvieLieu[]) => l.map((x) => `${x.id}${x.fait_at ? '+' : ''}${(x.aussi ?? []).length}`).join()
 /** Les restos ou les sorties de la famille, tenus à jour (et rechargés quand une feuille en ajoute). `racine` : le bloc
@@ -151,18 +141,18 @@ const plan = (l: EnvieLieu[]) => l.map((x) => `${x.id}${x.fait_at ? '+' : ''}${(
 function useEnviesLieux(racine: RefObject<HTMLElement>, vue: boolean) {
   const { state, api } = useHome()
   const fid = state.family.id
-  const [liste, setListe] = useState<EnvieLieu[] | null>(() => lieuxLus.get(fid) ?? null)
+  const [liste, setListe] = useState<EnvieLieu[] | null>(() => enviesLieuxConnus(fid))
   const [erreur, setErreur] = useState(false)
   const courante = useRef(liste)
   courante.current = liste
   useEffect(() => {
-    if (liste) lieuxLus.set(fid, liste)
+    if (liste) garderEnviesLieux(fid, liste)
   }, [fid, liste])
   const req = useRef(0)
   const recharger = useCallback(async () => {
     const v = ++req.current
     try {
-      const l = await lireLieux(api, fid)
+      const l = await lireEnviesLieux(api, fid)
       if (v !== req.current) return
       const poser = () => { setListe(l); setErreur(false) }
       if (courante.current && plan(courante.current) !== plan(l)) enGlissant(racine.current, poser)

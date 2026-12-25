@@ -2,7 +2,7 @@ import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Vi
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { accompagnerDepli, Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre, Volet } from '../components/ui'
+import { accompagnerDepli, Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre } from '../components/ui'
 import { defilePilote } from '../lib/defilementVolet'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer } from '../components/videos'
@@ -291,7 +291,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
               disabled={envoi}
               aria-pressed={selected}
               onClick={() => void choisirVote(index)}
-              className={`relative flex min-h-[44px] w-full flex-col items-stretch justify-center overflow-hidden rounded-[14px] border px-3 py-2 text-left text-sous transition-[transform,scale,background-color,border-color] duration-200 active:scale-[0.98] ${
+              className={`relative flex min-h-[46px] w-full items-center overflow-hidden rounded-[14px] border px-3 py-2 text-left text-sous transition-[transform,scale,background-color,border-color] duration-200 active:scale-[0.98] ${
                 mine ? (selected ? 'border-white/70 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/50 bg-teinte-doux text-encre' : 'border-teinte/20 bg-teinte-doux/60 text-encre'
               }`}
               aria-label={`${option}${vu ? `, ${pct} %` : ''}${qui[index].length ? ` : ${qui[index].map((m) => (m.id === moi ? 'toi' : m.display_name)).join(', ')}` : ''}`}
@@ -304,19 +304,20 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
               />
               <span className="relative flex w-full items-center gap-3">
                 <span className="relative flex min-w-0 flex-1 items-center">
-                  <span key={selected ? `coche-${rebond}` : 'coche'} className={`flex shrink-0 ${selected && rebond ? 'anim-rebond' : ''}`} aria-hidden="true">
-                    <Check size={15} className="shrink-0 transition-[opacity,width,margin] duration-200" strokeWidth={3} style={{ opacity: selected ? 1 : 0, width: selected ? 15 : 0, marginRight: selected ? 6 : 0 }} />
+                  {/* un rond vide, puis coché : la même place avant et après, le texte ne bouge pas */}
+                  <span key={selected ? `coche-${rebond}` : 'coche'} className={`mr-2 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors duration-200 ${mine ? (selected ? 'border-white bg-white text-teinte-fonce' : 'border-white/55 text-transparent') : selected ? 'border-teinte bg-teinte text-white' : 'border-teinte/40 text-transparent'} ${selected && rebond ? 'anim-rebond' : ''}`} aria-hidden="true">
+                    <Check size={11} strokeWidth={4} />
                   </span>
-                  <span className="wrap-break-word">{option}</span>
+                  <span className="min-w-0 wrap-break-word">{option}</span>
                 </span>
-                <span className="relative shrink-0 font-bold tabular-nums transition-opacity duration-300" style={{ opacity: vu ? 1 : 0 }} aria-hidden="true">
+                {/* à côté, ceux qui l'ont choisie, puis le pourcentage. Leur place est gardée dès le départ : la réponse ne
+                    grandit pas quand on vote, et son texte ne passe pas à la ligne (Elisa, 25 déc. : « que ça reste à l'état
+                    initial et mettre l'icône à côté ») */}
+                <Votants qui={qui[index]} mine={mine} max={pleine ? 3 : 2} />
+                <span className="relative -ml-1.5 w-[46px] shrink-0 text-right font-bold tabular-nums transition-opacity duration-300" style={{ opacity: vu ? 1 : 0 }} aria-hidden="true">
                   <Nombre n={pct} /> %
                 </span>
               </span>
-              {/* dessous, ceux qui l'ont choisie : le pourcentage ne se lit plus à côté d'un « +1 » (Elisa, 25 déc.) */}
-              <Volet ouvert={total > 0} className="relative w-full">
-                <Votants qui={qui[index]} mine={mine} />
-              </Volet>
             </button>
           )
         })}
@@ -329,21 +330,19 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
   )
 }
 
-/** Qui a choisi cette réponse : des têtes de la même taille, l'une sur l'autre. Au-delà, un rond « +3 » termine la file :
- *  il compte des personnes, comme les têtes. */
-const TETES = 6
-function Votants({ qui, mine }: { qui: Member[]; mine: boolean }) {
-  const reste = qui.length > TETES ? qui.length - TETES + 1 : 0
+/** Qui a choisi cette réponse : des têtes de la même taille, l'une sur l'autre, sur la ligne. Au-delà de `max`, la dernière
+ *  devient « +3 » : il compte des personnes, comme les têtes. */
+function Votants({ qui, mine, max }: { qui: Member[]; mine: boolean; max: number }) {
+  const reste = qui.length > max ? qui.length - max + 1 : 0
   const rond = { boxShadow: `0 0 0 1.5px ${mine ? 'var(--color-teinte)' : '#fff'}` }
   return (
-    <span className="flex h-[30px] items-end pl-px" aria-hidden="true">
-      {!qui.length && <span className={`text-note leading-6 ${mine ? 'text-white/75' : 'text-brume'}`}>Aucun vote</span>}
-      {qui.slice(0, reste ? TETES - 1 : TETES).map((m, k) => (
-        <span key={m.id} className="anim-pop flex h-6 w-6 shrink-0 rounded-full" style={{ marginLeft: k ? -6 : 0, zIndex: TETES - k, ...rond }}>
+    <span className="relative flex h-6 shrink-0 items-center justify-end" style={{ width: 24 + (max - 1) * 16 }} aria-hidden="true">
+      {qui.slice(0, reste ? max - 1 : max).map((m, k) => (
+        <span key={m.id} className="anim-pop flex h-6 w-6 shrink-0 rounded-full" style={{ marginLeft: k ? -8 : 0, zIndex: max - k, ...rond }}>
           <Avatar m={m} size={24} />
         </span>
       ))}
-      {reste > 0 && <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-white px-1 text-[12px] font-extrabold tabular-nums text-teinte-fonce" style={{ marginLeft: 5 }}>+{reste}</span>}
+      {reste > 0 && <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-white px-1 text-[11.5px] font-extrabold tabular-nums text-teinte-fonce" style={{ marginLeft: -8, ...rond }}>+{reste}</span>}
     </span>
   )
 }

@@ -149,10 +149,7 @@
   pointer-events: none;
   opacity: 0;
 }
-.biscuit-consignes { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 120px; }
-.biscuit-coups { display: flex; gap: 8px; }
-.biscuit-coups i { width: 34px; height: 6px; border-radius: 99px; background: #e2d8fb; transition: background 0.25s; }
-.biscuit-coups i.fait { background: var(--color-teinte); }
+.biscuit-consignes { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 120px; padding-top: 14px; }
 .biscuit-astuce {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 14px;

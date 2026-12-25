@@ -7,6 +7,8 @@ import { nextOccurrence } from './util'
 // encore ce lien (la colonne event_id), l'appli n'en parle pas : rien ne se perd.
 
 let connu: boolean | null = null
+/** Lu d'avance (voir ficheEvenement.ts). */
+export const sonderLienTaches = async (api: Backend) => { if (connu === null) await api.lienTaches().then((v) => { connu = v }, () => undefined) }
 export function useLienTaches(api: Backend, items: ListItem[]): boolean {
   const vu = items.some((i) => 'event_id' in i)
   const [ok, setOk] = useState(connu ?? vu)

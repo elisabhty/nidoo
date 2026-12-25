@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { surEcran } from './surEcran'
 import { FileText, Plus, Paperclip, Trash2, X } from 'lucide-react'
-import { nomPiece, piecesParEvenement } from '../lib/piecesAgenda'
+import { lirePieces, piecesConnues, type Pieces } from '../lib/ficheEvenement'
+import { nomPiece } from '../lib/piecesAgenda'
 import { confirmer } from './ui'
 import { useHome } from '../lib/store'
 import { compressImage, errorText } from '../lib/util'
@@ -55,27 +56,24 @@ const signalerBillets = () => window.dispatchEvent(new Event(EVT_BILLETS))
 
 // Ce qu'on sait déjà, pour que la fiche d'un événement s'ouvre à sa vraie taille (Elisa, 18 déc. : « quand on ouvre
 // cette page ça saute » : le billet arrivait après coup et poussait tout le reste) : les billets d'un événement déjà
-// ouvert (le temps que leurs adresses signées restent bonnes), et combien en a chaque événement (lu par l'agenda).
+// ouvert (le temps que leurs adresses signées restent bonnes), et combien en a chaque événement (lib/ficheEvenement.ts, lu à l'ouverture de l'appli et par l'agenda).
 const billetsVus = new Map<string, { l: Billet[]; le: number }>()
 const FRAIS_MS = 40 * 60_000
-let dernieresPieces: { moi: string; pieces: ReturnType<typeof piecesParEvenement> } | null = null
 
 /** Un seul résumé pour les cartes et pour la grille de la fiche. */
 export function useBilletsMaison(actif: boolean) {
   const { state, api } = useHome()
   const fid = state.family.id
   const moi = state.me.id
-  const [resume, setResume] = useState<typeof dernieresPieces>(null)
+  const [resume, setResume] = useState<Pieces | null>(piecesConnues)
   useEffect(() => {
     if (!actif) return
     let vivant = true
     let demande = 0
     const lire = async () => {
       const n = ++demande
-      const lignes = await api.billetsDeLaMaison(fid).catch(() => null)
-      if (!vivant || n !== demande || !lignes) return
-      dernieresPieces = { moi, pieces: piecesParEvenement(lignes) }
-      setResume(dernieresPieces)
+      const lues = await lirePieces(api, fid, moi)
+      if (vivant && n === demande && lues) setResume(lues)
     }
     const retour = () => { if (!document.hidden) lire() }
     lire()
@@ -118,8 +116,9 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   useEffect(() => {
     if (liste) billetsVus.set(cle, { l: liste, le: Date.now() })
   }, [cle, liste])
+  const connues = piecesConnues()
   // pas encore lus : combien on en attend (0 si on ne sait pas : la ligne « Ajouter un billet », le cas le plus courant)
-  const attendus = liste ? liste.length : dernieresPieces?.moi === state.me.id ? (dernieresPieces.pieces.get(eventId)?.nombre ?? 0) : 0
+  const attendus = liste ? liste.length : (connues?.moi === state.me.id && connues.pieces.get(eventId)?.nombre) || 0
   const [vu, setVu] = useState<Billet | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // ceux qu'on vient d'ajouter : ils arrivent d'un petit rebond (Elisa, 19 déc. : « pas de micro-interaction »)

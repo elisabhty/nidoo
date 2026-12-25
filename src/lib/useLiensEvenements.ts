@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useHome } from './store'
-import type { LienListe } from './types'
+import type { Backend, LienListe } from './types'
 
 // Les wishlists reliées à un événement, lues une fois pour la maison (les règles : liensEvenements.ts).
 
@@ -14,6 +14,10 @@ export const signalerLiens = () => {
 // ce que la base a répondu la dernière fois, pour la maison : la fiche d'un événement s'ouvre avec ses lignes en place
 let vus: { maison: string; listes: LienListe[] } | null = null
 
+const lireLiens = (api: Backend, fid: string) => api.liensEvenements(fid).then((l) => { vus = l && { maison: fid, listes: l }; return l })
+/** Lues d'avance (voir ficheEvenement.ts). */
+export const sonderLiens = async (api: Backend, fid: string) => { if (vus?.maison !== fid) await lireLiens(api, fid).catch(() => undefined) }
+
 /** Les wishlists reliées à un événement ; `connu` : la base sait relier (sinon on n'en parle pas). */
 export function useLiensEvenements(actif = true): { connu: boolean; listes: LienListe[] } {
   const { api, state } = useHome()
@@ -22,10 +26,7 @@ export function useLiensEvenements(actif = true): { connu: boolean; listes: Lien
   useEffect(() => {
     if (!actif) return
     let vivant = true
-    const lire = () => void api.liensEvenements(fid).then((l) => {
-      vus = l && { maison: fid, listes: l }
-      if (vivant) setListes(l)
-    }, () => undefined)
+    const lire = () => void lireLiens(api, fid).then((l) => { if (vivant) setListes(l) }, () => undefined)
     const retour = () => { if (!document.hidden) lire() }
     lire()
     window.addEventListener(EVT, lire)

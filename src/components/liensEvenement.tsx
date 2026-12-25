@@ -6,15 +6,17 @@ import { demanderAlbum, demanderEnvies, demanderLieuEnvie } from '../lib/demande
 import { peutGererAlbum } from '../lib/droits'
 import { labelOccasion, listesDe, listesMasquees, OCCASIONS_PROPOSEES, type EnvieLieu } from '../lib/envies'
 import { contentLine, folderStats } from '../lib/folders'
+import { garderEnviesLieux, enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { success, tap } from '../lib/haptic'
 import { aConfirmer, aDesCadeaux, aDesPhotos, aQuiLaListe, aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement, listeDOffice, listePourEvenement, memeListe } from '../lib/liensEvenements'
 import { composerLieu } from '../lib/lieuEvenement'
+import { apresFeuille } from '../lib/mouvement'
 import { useHome } from '../lib/store'
 import type { FamEvent, Folder, Member } from '../lib/types'
 import { signalerLiens, useLiensEvenements } from '../lib/useLiensEvenements'
 import { errorText } from '../lib/util'
 import { FolderCover } from './folder'
-import { choisir, Sheet } from './ui'
+import { ArriveeDouce, choisir, Sheet } from './ui'
 
 /** Dans la fiche d'un événement, sous ses billets : sa wishlist et son album (Elisa, 15 déc.). Reliés, on les ouvre
  *  d'ici ; sinon on les crée à son nom, ou on relie ceux qu'on a déjà. */
@@ -25,20 +27,21 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   const [occupe, setOccupe] = useState<'liste' | 'album' | 'lieu' | null>(null)
   const enCours = useRef(false)
   const [choix, setChoix] = useState(false)
-  // les restos et sorties de la wishlist (Elisa, 20 déc. : « on peut relier à un resto / sortie ») : lus à l'ouverture
-  // de la fiche, pour dire celui qui est relié ou proposer d'en relier un
+  // les restos et sorties de la wishlist (Elisa, 20 déc. : « on peut relier à un resto / sortie ») : déjà lus
+  // (lib/ficheEvenement.ts), et relus à l'ouverture de la fiche, pour dire celui qui est relié ou proposer d'en relier un
   const avecLieu = aUnLieuEnvie(ev)
-  const [lieux, setLieux] = useState<EnvieLieu[] | null>(null)
+  const [lieux, setLieux] = useState<EnvieLieu[] | null>(() => enviesLieuxConnus(family.id))
   useEffect(() => {
     if (!avecLieu) return
     let vivant = true
-    const lire = () => api.enviesLieux(family.id).then((l) => { if (vivant) setLieux(l) }, () => undefined)
+    const lire = () => lireEnviesLieux(api, family.id).then((l) => { if (vivant) setLieux(l) }, () => undefined)
     void lire()
     // relié ou changé depuis le formulaire « Modifier » : la ligne suit
     const change = () => void lire()
     window.addEventListener('nidoo-envies', change)
     return () => { vivant = false; window.removeEventListener('nidoo-envies', change) }
   }, [api, family.id, avecLieu])
+  useEffect(() => { if (lieux) garderEnviesLieux(family.id, lieux) }, [family.id, lieux])
 
   // « Anniversaire de Léa », « Mariage de Sofia » : le nom de l'album qu'on crée d'ici (40 caractères dans la base)
   const nomAlbum = titreCalendrier(ev).trim().slice(0, 40).trim()
@@ -109,9 +112,11 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   })
 
   const relierAlbum = async (id: string) => {
-    if (!await run((a) => a.lierAlbum(id, ev.id), undefined, (s) => ({ ...s, folders: s.folders.map((f) => (f.id === id ? { ...f, event_id: ev.id } : f)) }))) return
+    // la feuille se range aussitôt, la ligne change sous les yeux
     success()
     setChoix(false)
+    await apresFeuille()
+    await run((a) => a.lierAlbum(id, ev.id), undefined, (s) => ({ ...s, folders: s.folders.map((f) => (f.id === id ? { ...f, event_id: ev.id } : f)) }))
   }
   const ajouterAlbum = () => seulAFaire('album', async () => {
     tap()
@@ -142,13 +147,20 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   }
   /** relié : la wishlist le dit (« Prévu … »), et l'événement prend son adresse s'il n'en a pas */
   const relier = async (x: EnvieLieu) => {
-    for (const y of lieux ?? []) if (y.event_id === ev.id && y.id !== x.id) await api.modifierEnvieLieu(family.id, y.id, { event_id: null })
-    await api.modifierEnvieLieu(family.id, x.id, { event_id: ev.id })
+    // la ligne change tout de suite ; si l'envoi échoue, elle reprend ce qu'elle disait
+    const avant = lieux
+    success()
     setLieux((l) => l?.map((y) => (y.id === x.id ? { ...y, event_id: ev.id } : y.event_id === ev.id ? { ...y, event_id: null } : y)) ?? l)
+    try {
+      for (const y of avant ?? []) if (y.event_id === ev.id && y.id !== x.id) await api.modifierEnvieLieu(family.id, y.id, { event_id: null })
+      await api.modifierEnvieLieu(family.id, x.id, { event_id: ev.id })
+    } catch (e) {
+      setLieux(avant)
+      throw e
+    }
     window.dispatchEvent(new Event('nidoo-envies'))
     const lieu = !ev.lieu?.trim() ? composerLieu({ nom: x.titre, adresse: x.adresse ?? '', complement: '' }) : null
     if (lieu) await run((a) => a.updateEvent(ev.id, { lieu }), undefined, (st) => ({ ...st, events: st.events.map((e) => (e.id === ev.id ? { ...e, lieu } : e)) }))
-    success()
   }
   const nomLieu = (x: EnvieLieu) => `${x.genre === 'resto' ? '🍽️' : '🎟️'} ${x.titre}${x.fait_at ? ' · déjà testé' : ''}`
   const choisirLieu = (titre: string, liste: EnvieLieu[]) => seulAFaire('lieu', async () => {
@@ -166,8 +178,14 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
     const quoi = actions[i].label
     if (quoi === 'Voir dans la wishlist') return ouvrirLieuEnvie(x)
     if (quoi === 'Ne plus relier') {
-      await api.modifierEnvieLieu(family.id, x.id, { event_id: null })
+      const avant = lieux
       setLieux((l) => l?.map((y) => (y.id === x.id ? { ...y, event_id: null } : y)) ?? l)
+      try {
+        await api.modifierEnvieLieu(family.id, x.id, { event_id: null })
+      } catch (e) {
+        setLieux(avant)
+        throw e
+      }
       window.dispatchEvent(new Event('nidoo-envies'))
       return
     }
@@ -189,9 +207,10 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   if (nouvelleListe) lignes.push({ cle: 'liste+', art: cadeau, titre: proprietaire === me.id ? 'Ajouter une wishlist' : `Ajouter une wishlist pour ${members.find((m) => m.id === proprietaire)!.display_name}`, plus: true, agir: () => void ajouterListe(), occupe: occupe === 'liste' })
   for (const f of albums) {
     const s = folderStats(folders, state.folderItems, f)
-    lignes.push({ cle: f.id, art: <MiniCouverture folder={f} cover={s.cover} />, titre: f.name === nomAlbum ? 'L’album' : f.name, detail: contentLine(s), agir: () => ouvrirAlbum(f.id) })
+    // (la première garde la place de « Associer un album » : reliée, la ligne change de texte, rien ne bouge)
+    lignes.push({ cle: f === albums[0] ? 'album' : f.id, art: <MiniCouverture folder={f} cover={s.cover} />, titre: f.name === nomAlbum ? 'L’album' : f.name, detail: contentLine(s), agir: () => ouvrirAlbum(f.id) })
   }
-  if (nouvelAlbum) lignes.push({ cle: 'album+', art: <Images size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: 'Associer un album photo', plus: true, agir: () => void ajouterAlbum(), occupe: occupe === 'album' })
+  if (nouvelAlbum) lignes.push({ cle: 'album', art: <Images size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: 'Associer un album photo', plus: true, agir: () => void ajouterAlbum(), occupe: occupe === 'album' })
   if (relie) {
     const I = relie.genre === 'resto' ? Utensils : Ticket
     // la sortie a eu lieu et personne n'a encore dit comment c'était : la ligne y mène tout droit (sa carte demande
@@ -200,15 +219,22 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
     lignes.push({ cle: 'lieu', art: relie.photo ? <img src={relie.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" /> : <I size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre: relie.titre, detail: avis ? 'Alors, c’était comment ? Donne ton avis' : relie.genre === 'resto' ? 'Retrouver ce resto dans la Wishlist' : 'Retrouver cette sortie dans la Wishlist', agir: avis ? () => { tap(); ouvrirLieuEnvie(relie) } : () => void gererLieu(relie), occupe: occupe === 'lieu' })
   } else if (proposes.length) {
     const titre = genres.length > 1 ? 'Relier un resto ou une sortie' : genres[0] === 'resto' ? 'Relier un resto de la wishlist' : 'Relier une sortie de la wishlist'
-    lignes.push({ cle: 'lieu+', art: genres[0] === 'lieu' ? <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <Utensils size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre, plus: true, agir: () => void choisirLieu(titre, proposes), occupe: occupe === 'lieu' })
+    lignes.push({ cle: 'lieu', art: genres[0] === 'lieu' ? <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <Utensils size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />, titre, plus: true, agir: () => void choisirLieu(titre, proposes), occupe: occupe === 'lieu' })
   }
-  if (!lignes.length) return null
+  // une ligne qui n'était pas là à l'ouverture se déplie ; les autres sont à leur place dès le premier instant
+  const vide = !lignes.length
+  const vides = useRef(vide)
+  const ouverte = useRef(false)
+  useEffect(() => { ouverte.current = true }, [])
+  if (vide) return null
 
   return (
     <>
+      <ArriveeDouce apres={ouverte.current && vides.current}>
       <div className="groupe mt-3">
         {lignes.map((l, i) => (
-          <button key={l.cle} type="button" disabled={!!occupe} onClick={l.agir} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3.5 py-2 text-left ${l.occupe ? 'opacity-60' : ''} ${i ? 'border-t border-trait' : ''}`}>
+          <ArriveeDouce key={l.cle} apres={ouverte.current && !vides.current}>
+          <button type="button" disabled={!!occupe} onClick={l.agir} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3.5 py-2 text-left ${l.occupe ? 'opacity-60' : ''} ${i ? 'border-t border-trait' : ''}`}>
             {l.art}
             <span className="min-w-0 flex-1">
               <span className="block wrap-break-word text-corps">{l.titre}</span>
@@ -216,8 +242,10 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
             </span>
             {l.plus ? <Plus size={19} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <ChevronRight size={17} className="shrink-0 text-pale" aria-hidden="true" />}
           </button>
+          </ArriveeDouce>
         ))}
       </div>
+      </ArriveeDouce>
       {choix && (
         <Sheet title="Quel album ?" onClose={() => setChoix(false)}>
           <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte">

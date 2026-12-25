@@ -34,6 +34,10 @@ export function folderStats(folders: Folder[], items: FolderItem[], folder: Fold
   return { photos, notes, messages, audios, videos, subfolders: ids.size - 1, last, cover: folder.cover_url ?? cover?.url ?? null }
 }
 
+/** La petite description d'un album : 200 caractères au plus (la base le vérifie), sans blancs autour, ou rien. */
+export const DESCRIPTION_MAX = 200
+export const descriptionPropre = (t: string) => t.trim().replace(/\n{3,}/g, '\n\n').slice(0, DESCRIPTION_MAX).trim() || null
+
 export const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
 
 export function contentLine(s: FolderStats): string {

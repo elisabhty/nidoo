@@ -225,6 +225,7 @@ function demoDossiers(f: Raw) {
 // Mise à niveau des maisons créées avec l'ancienne version des dossiers.
 function migrate(f: Raw, userId: string) {
   f.pollVotes ??= []
+  for (const d of f.folders ?? []) d.description ??= null
   f.folderMembers ??= []
   f.folderItems ??= []
   f.folders = ((f.folders ?? []) as (Folder | OldFolder)[]).map((d) => {
@@ -1918,7 +1919,7 @@ export function createLocalBackend(): Backend {
       if (x.parentId && !parent) throw new Error('DOSSIER_INCONNU')
       const id = uid()
       const now = new Date().toISOString()
-      f.folders.push({ id, family_id: fid, parent_id: parent?.id ?? null, root_id: parent?.root_id ?? id, owner_id: me, name: x.name.trim(), cover_path: null, reserve: !!x.reserve, created_at: now, updated_at: now })
+      f.folders.push({ id, family_id: fid, parent_id: parent?.id ?? null, root_id: parent?.root_id ?? id, owner_id: me, name: x.name.trim(), cover_path: null, reserve: !!x.reserve, description: null, created_at: now, updated_at: now })
       if (!parent) {
         const ids = new Set([me, ...(x.memberIds ?? []).filter((m) => f.members.some((y) => y.id === m))])
         for (const m of ids) f.folderMembers.push({ folder_id: id, member_id: m })
@@ -1929,6 +1930,13 @@ export function createLocalBackend(): Backend {
     async renameFolder(id, name) {
       folderById(id).d.name = name.trim()
       save()
+    },
+    async decrireAlbum(id, description) {
+      folderById(id).d.description = description
+      save()
+    },
+    async albumsDecrits() {
+      return true
     },
     async setFolderCover(folder, cover) {
       const { d } = folderById(folder.id)
@@ -2000,6 +2008,7 @@ export function createLocalBackend(): Backend {
         throw new Error('STOCKAGE_PLEIN')
       }
       if (x.kind === 'message') answerIn(f, d)
+      return item.id
     },
     async updateFolderItem(id, patch) {
       for (const f of Object.values(db.families)) {

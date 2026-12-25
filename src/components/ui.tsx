@@ -162,7 +162,8 @@ export function Screen({ title, trailing, leading, children, tete, pose = true, 
       <div className="barre-etat pointer-events-none absolute inset-x-0 top-0 z-30" style={{ height: 'var(--sat)', background: CIEL }} aria-hidden="true" />
       <div
         data-retour={leading ? '' : undefined}
-        className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${compact || pose_ ? 'ios-toolbar-active ciel-barre' : 'border-b border-transparent'}`}
+        className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-transparent ciel-barre`}
+        data-posee={compact || pose_ || undefined}
         style={{ paddingTop: 'var(--sat)' }}
       >
         <div className="relative flex h-[52px] items-center justify-between px-4">
@@ -172,17 +173,19 @@ export function Screen({ title, trailing, leading, children, tete, pose = true, 
         </div>
       </div>
       <div
-        className="nidoo-screen-scroll no-bar absolute inset-x-0 bottom-0 isolate overflow-y-auto overscroll-contain"
+        className={`nidoo-screen-scroll no-bar absolute inset-x-0 bottom-0 isolate overflow-y-auto overscroll-contain ${compact ? '' : 'ciel-derriere'}`}
         style={compact ? { top: 'calc(var(--sat) + 52px)' } : { top: 'var(--sat)', paddingTop: titreHaut ? '9px' : '52px' }}
         onScroll={(e) => { const y = e.currentTarget.scrollTop; setPose(y > 8); setScrolled(y > (titreHaut ? 8 : 34)) }}
       >
-{!compact && (
-          <header className="ciel" data-pose={pose || undefined}>
-            <h1 ref={titreRef} className={`wrap-break-word px-5 font-rond ${principal ? 'nidoo-titre-ecran pb-1 pt-1' : 'titre-page pb-1.5 pt-2'} ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>
-            {tete}
-          </header>
-        )}
-        {children}
+        <div className="ciel-corps">
+          {!compact && (
+            <header className="ciel" data-pose={pose || undefined}>
+              <h1 ref={titreRef} className={`wrap-break-word px-5 font-rond ${principal ? 'nidoo-titre-ecran pb-1 pt-1' : 'titre-page pb-1.5 pt-2'} ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>
+              {tete}
+            </header>
+          )}
+          {children}
+        </div>
       </div>
     </div>
   )
@@ -318,6 +321,14 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
  *  sans scroller »). */
 /** immersif : le contenu commence tout en haut, sous l'heure (la scène du compagnon, maquette d'Elisa, 15 déc.) ; la barre
  *  flotte dessus, et revient avec le titre une fois la scène passée. */
+/** Ce qui défile dans une page à bandeau : un fond plein, posé sur la lavande de la zone qui défile. En tirant la page vers
+ *  le bas, c'est cette lavande qu'on découvre au-dessus (iOS ne dessine rien de ce qui dépasse en haut du contenu : il
+ *  restait un trou blanc entre l'heure et le bandeau. Elisa, 25 déc. : « j'aime bien la forme mais comportement bizarre »). */
+function CorpsDePage({ ciel, compact, children }: { ciel: boolean; compact: boolean; children: ReactNode }) {
+  if (!ciel) return <>{children}</>
+  return <div className={`ciel-corps ${compact ? 'flex min-h-0 flex-1 flex-col' : ''}`}>{children}</div>
+}
+
 export function Page({ title, back = 'Retour', onClose, trailing, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const [bouge, setBouge] = useState(false)
@@ -423,7 +434,8 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
       <div
         // (Safari : la bande de l'heure reprend la couleur de la barre une fois la scène passée, voir bandeDuHaut.ts)
         data-bande={soleil ? soleil[0] : ciel ? CIEL : immersif && scrolled ? '#F8F7FC' : undefined}
-        className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${(ciel ? bouge || (compact && !tete) : scrolled) ? `ios-toolbar-active ${ciel ? 'ciel-barre' : ''}` : 'border-b border-transparent'}`}
+        className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${ciel ? 'ciel-barre border-b border-transparent' : scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
+        data-posee={(ciel && (bouge || (compact && !tete))) || undefined}
         style={{ paddingTop: 'var(--sat)' }}
       >
         <div className="relative flex h-[52px] items-center justify-between pl-1.5 pr-4">
@@ -443,10 +455,11 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
       </div>
       <div
         ref={body}
-        className={`no-bar absolute inset-x-0 bottom-0 isolate overflow-y-auto overscroll-contain ${compact ? 'flex flex-col' : ''}`}
+        className={`no-bar absolute inset-x-0 bottom-0 isolate overflow-y-auto overscroll-contain ${compact ? 'flex flex-col' : ''} ${ciel ? 'ciel-derriere' : ''}`}
         style={{ top: immersif ? 0 : 'var(--sat)', paddingTop: immersif ? 0 : '52px', paddingBottom: compact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 28px)' }}
         onScroll={(e) => { const y = e.currentTarget.scrollTop; setBouge(y > 8); setScrolled(y > (compact ? 4 : immersif ? 150 : 34)) }}
       >
+        <CorpsDePage ciel={ciel} compact={compact}>
         {!compact && !immersif && (
           <header className={soleil ? undefined : 'ciel'} data-pose={posee || undefined}>
             <h1 ref={grandTitre} className={soleil ? 'soiree-contour px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] text-white' : 'titre-page px-5 pb-1.5 pt-2 font-rond'}>{title}</h1>
@@ -457,6 +470,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
             (Elisa, 25 déc. : « en haut on a deux barres ») */}
         {compact && ciel && tete && <header className="ciel shrink-0" data-pose>{tete}</header>}
         {children}
+        </CorpsDePage>
       </div>
     </div>
   )
@@ -1625,6 +1639,36 @@ export function HauteurDouce({ children, className = '' }: { children: ReactNode
     anim.current = el.animate([{ height: `${vue}px` }, { height: `${h}px` }], { duration: 260, easing: SORTIE })
   })
   return <div ref={ref} className={`overflow-hidden ${className}`}>{children}</div>
+}
+
+/** « pastille-change » le temps que `valeur` vienne de changer (pas à l'ouverture) : on voit ce qui a bougé. */
+export function useVientDeChanger(valeur: string): string {
+  const avant = useRef(valeur)
+  const [la, setLa] = useState(false)
+  useEffect(() => {
+    if (avant.current === valeur) return
+    avant.current = valeur
+    setLa(true)
+    const t = window.setTimeout(() => setLa(false), 700)
+    return () => window.clearTimeout(t)
+  }, [valeur])
+  return la ? 'pastille-change' : ''
+}
+
+/** Ce qui arrive après coup dans une fiche déjà ouverte (`apres`) se déplie : le reste descend avec lui. Là dès le départ, il
+ *  est simplement à sa place. (Une fois déplié, il n'est plus dans rien : son ombre n'est pas coupée.) */
+export function ArriveeDouce({ apres, children }: { apres: boolean; children: ReactNode }) {
+  const [etape, setEtape] = useState<'plie' | 'ouvre' | 'pose'>(() => (apres && !animationsCalmes() ? 'plie' : 'pose'))
+  useEffect(() => {
+    if (etape === 'pose') return
+    const t = etape === 'plie' ? requestAnimationFrame(() => setEtape('ouvre')) : window.setTimeout(() => setEtape('pose'), 420)
+    return () => (etape === 'plie' ? cancelAnimationFrame(t) : window.clearTimeout(t))
+  }, [etape])
+  return (
+    <div className={etape === 'pose' ? undefined : 'grid'} style={etape === 'pose' ? undefined : { gridTemplateRows: etape === 'plie' ? '0fr' : '1fr', opacity: etape === 'plie' ? 0 : 1, transition: 'grid-template-rows 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease 90ms' }}>
+      <div className={etape === 'pose' ? 'flow-root' : 'min-h-0 overflow-hidden'}>{children}</div>
+    </div>
+  )
 }
 
 /** Une partie qui s'ouvre et se referme en glissant (sa hauteur suit), au lieu d'apparaître d'un coup et de pousser

@@ -1388,6 +1388,13 @@ export function createSupabaseBackend(): Backend {
     async renameFolder(id, name) {
       check(await sb.from('folders').update({ name: name.trim() }).eq('id', id))
     },
+    async decrireAlbum(id, description) {
+      check(await sb.from('folders').update({ description }).eq('id', id))
+    },
+    async albumsDecrits() {
+      const { error } = await sb.from('folders').select('description').limit(1)
+      return !error
+    },
     async setFolderCover(folder, cover) {
       let path: string | null = null
       if (cover && 'blob' in cover) {
@@ -1470,12 +1477,13 @@ export function createSupabaseBackend(): Backend {
         check(await sb.storage.from('dossiers').upload(path, i.blob, { contentType: asset.mime }))
       }
       try {
-        check(await sb.from('folder_items').insert({
+        const r = check(await sb.from('folder_items').insert({
           folder_id: folder.id, author_id: memberId, kind: i.kind, title: i.title?.trim() || null, body: i.body?.trim() || null,
           image_path: i.kind === 'photo' || i.kind === 'dessin' ? path : null,
           media_path: i.kind === 'audio' || i.kind === 'video' ? path : null,
           source_moment_id: i.sourceMomentId ?? null,
-        }))
+        }).select('id').single())
+        return (r as { id: string }).id
       } catch (error) {
         if (path) await sb.storage.from('dossiers').remove([path])
         throw error

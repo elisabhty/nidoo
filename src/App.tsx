@@ -1,3 +1,4 @@
+import { prechargerFiche } from './lib/ficheEvenement'
 import { CalendarDays, CircleUserRound, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BordRetour } from './components/bordRetour'
@@ -279,6 +280,14 @@ export default function App() {
       else globalThis.clearTimeout(attente)
     }
   }, [pret, state?.family.id])
+  // ce que la fiche d'un événement lit à part, d'avance : elle s'ouvre avec toutes ses lignes (lib/ficheEvenement.ts)
+  const moiId = state?.me.id
+  const maisonId = state?.family.id
+  useEffect(() => {
+    if (!pret || !maisonId || !moiId) return
+    const t = window.setTimeout(() => prechargerFiche(api, maisonId, moiId), 700)
+    return () => window.clearTimeout(t)
+  }, [pret, api, maisonId, moiId])
   // l'onglet ouvert repart du haut avant d'être dessiné (plus de saut visible pendant qu'il arrive)
   useLayoutEffect(() => {
     if (aRemonter.current !== tab) return

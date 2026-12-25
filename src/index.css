@@ -2287,6 +2287,16 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* une note dessinée, rognée sur son dessin, se pose sur son papier */
 .dessin-arrive { animation: entre 0.42s var(--ressort) both; }
 /* la couverture d'un album : le bas flouté et assombri, le nom se lit même sur une photo chargée ou très claire */
+/* ce qui change dans un album : la couverture en fondu, le nom qui se précise, le petit rond d'un envoi */
+.couverture-arrive { animation: fondu 0.42s cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes nomChange { from { opacity: 0.15; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
+.nom-change { animation: nomChange 0.42s ease-out; }
+.rond-envoi { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: rondEnvoi 0.75s linear infinite; }
+@keyframes rondEnvoi { to { transform: rotate(360deg); } }
+/* une pastille qui vient de changer (l'événement relié, qui voit l'album) : un léger rebond et un halo, une fois */
+@keyframes pastilleChange { 0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(104, 64, 204, 0.35); } 45% { transform: scale(1.035); } 100% { transform: none; box-shadow: 0 0 0 10px rgba(104, 64, 204, 0); } }
+.pastille-change { animation: pastilleChange 0.6s cubic-bezier(0.3, 0.7, 0.3, 1); border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .couverture-arrive, .nom-change, .pastille-change { animation: none; } .rond-envoi { animation-duration: 2s; } }
 .album-flou { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(to top, #000 40%, transparent); mask-image: linear-gradient(to top, #000 40%, transparent); }
 @media (prefers-reduced-transparency: reduce) { .album-flou { display: none; } }
 
@@ -2490,8 +2500,19 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   content: ''; position: absolute; z-index: -1; inset: -64px var(--cote) -38px; border-radius: 0 0 32px 32px;
   background: linear-gradient(rgba(243,238,253,0), #f3eefd 60px);
 }
-/* (la lavande est unie jusque sous l'heure, comme la zone de l'heure : partie d'en haut, la barre faisait une deuxième teinte) */
-.ios-toolbar-active.ciel-barre { background: linear-gradient(#e9e0fb var(--sat), rgba(240,234,253,.95)); border-bottom-color: rgba(104,64,204,.1); }
+/* La barre du haut, quand on descend : la même lavande que le bandeau, qui s'efface en bas au lieu de finir par un trait. Il
+   n'y a plus deux barres l'une sur l'autre, ni de ligne qui coupe le bandeau encore visible dessous (Elisa, 25 déc.).
+   (Sans flou derrière : rien à recalculer pendant qu'on défile.) */
+.ciel-barre::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 0 -14px; pointer-events: none;
+  background: linear-gradient(#e9e0fb calc(100% - 26px), rgba(233,224,251,.82) calc(100% - 14px), rgba(233,224,251,0));
+  opacity: 0; transition: opacity .18s ease;
+}
+.ciel-barre[data-posee]::before { opacity: 1; }
+/* derrière la page : la lavande en haut (tirée vers le bas), le fond de l'appli en bas */
+.ciel-derriere { background: linear-gradient(#e9e0fb 50%, var(--color-fond) 50%); }
+.ciel-corps { isolation: isolate; background: var(--color-fond); }
+.ciel-corps:not(.flex) { min-height: 100%; }
 .ciel-phrase { padding: 0 20px; font-size: var(--t-appel); line-height: var(--l-appel); color: #4d475f; }
 .titre-page { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.2px; }
 html.grand-texte .titre-page { font-size: 34px; line-height: 40px; }
@@ -3347,19 +3368,26 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 @media (prefers-reduced-motion:reduce) { .partie, .partie-geste, .partie-coche { animation-duration:.01s; animation-delay:0s } }
 
 /* ── Mot mystère : un signe par lettre, en plus de la couleur (components/motmystere.tsx) ── */
+/* la lettre et son signe forment un tout, au milieu de la case (sans compter son bord d'en bas, 3 px plus foncés) : la lettre
+   seule au milieu, avec son trait posé tout en bas, paraissait décentrée (Elisa, 25 déc.) */
 [data-signe] { position:relative }
+[data-signe="2"]:not(.touche-mot, .mot-legende) { padding-bottom:calc(.2em + 3px) }
+[data-signe="1"]:not(.touche-mot, .mot-legende) { padding-bottom:calc(.2em + 3px) }
+[data-signe="0"]:not(.touche-mot, .mot-legende) { padding-bottom:3px }
 [data-signe]::after { content:""; position:absolute; left:50%; background:currentColor; pointer-events:none }
-[data-signe="2"]::after { bottom:12%; width:36%; height:max(2px,.12em); border-radius:9px; transform:translateX(-50%) }
-[data-signe="1"]::after { bottom:9.5%; width:max(4px,.2em); height:max(4px,.2em); border-radius:50%; transform:translateX(-50%) }
-[data-signe="0"]::after { top:50%; width:66%; height:max(1.5px,.075em); border-radius:9px; opacity:.75; transform:translate(-50%,-50%) rotate(-34deg) }
+[data-signe="2"]::after { top:calc(50% - 1.5px + .45em); width:max(36%,.7em); height:max(2px,.12em); border-radius:9px; transform:translateX(-50%) }
+[data-signe="1"]::after { top:calc(50% - 1.5px + .43em); width:max(4px,.2em); height:max(4px,.2em); border-radius:50%; transform:translateX(-50%) }
+[data-signe="0"]::after { top:calc(50% - 1.5px); width:66%; height:max(1.5px,.075em); border-radius:9px; opacity:.75; transform:translate(-50%,-50%) rotate(-34deg) }
 [data-signe][data-revele]::after { animation:mot-signe .5s linear var(--mot-delai,0s) both }
 @keyframes mot-signe { 0%,49.9% { opacity:0 } }
 .mot-legende { display:grid; place-items:center; width:20px; height:20px; border-radius:6px; font-size:10.5px; font-weight:800; line-height:1; padding-bottom:3px }
 .mot-legende[data-signe="0"] { padding-bottom:0 }
-.mot-legende[data-signe="2"]::after { bottom:3px; height:1.75px; width:9px }
-.mot-legende[data-signe="1"]::after { bottom:2.5px; width:3.5px; height:3.5px }
-.touche-mot[data-signe="2"]::after { bottom:7px; width:14px }
-.touche-mot[data-signe="1"]::after { bottom:6px }
+.mot-legende[data-signe="0"]::after { top:50% }
+.mot-legende[data-signe="2"]::after { top:auto; bottom:3px; height:1.75px; width:9px }
+.mot-legende[data-signe="1"]::after { top:auto; bottom:2.5px; width:3.5px; height:3.5px }
+.touche-mot[data-signe="0"]::after { top:50% }
+.touche-mot[data-signe="2"]::after { top:auto; bottom:7px; width:14px }
+.touche-mot[data-signe="1"]::after { top:auto; bottom:6px }
 /* petit iPhone et grand texte : le titre de la barre passait sous « Retour » (« ouer ensemble ») */
 @media (max-width: 359px) { html.grand-texte .barre-titre { left: 114px; right: 104px; }
   /* « Personnag / e », « Cheveu / x » : les onglets se coupaient au milieu du mot */

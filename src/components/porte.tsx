@@ -846,7 +846,8 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
 export function PortePage({ onClose }: { onClose: () => void }) {
   const { state, api, reload, toast } = useHome()
   const { me, members, family } = state
-  const autres = members.filter((m) => m.id !== me.id)
+  // seulement ceux qui ont Nidoo sur leur téléphone, comme dans tous les jeux (Elisa, 25 déc.)
+  const autres = members.filter((m) => m.user_id && m.id !== me.id)
   const [avec, setAvec] = useState<string>('panda')
   const [ou, setOu] = useState<'ici' | 'direct'>('ici')
   const [records, setRecords] = useState<Records>(() => lireRecords(me.id))

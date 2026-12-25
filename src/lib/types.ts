@@ -154,6 +154,8 @@ export type Folder = {
   deleted_by?: string | null
   /** L'événement de l'agenda dont c'est l'album (20261215220655_liens_evenements.sql ; absent avant) */
   event_id?: string | null
+  /** Quelques mots sur l'album (20261225120000_albums_description.sql ; absent avant) */
+  description?: string | null
   /** Réservé à son créateur et aux personnes de folderMembers (20261215225612_albums_prives.sql ; absent avant) : pas à
    *  toute la maison. */
   reserve?: boolean
@@ -629,6 +631,10 @@ export interface Backend {
   // Dossiers
   createFolder(familyId: string, f: { name: string; parentId?: string | null; memberIds?: string[]; /** pas pour toute la maison : moi et memberIds */ reserve?: boolean }): Promise<string>
   renameFolder(id: string, name: string): Promise<void>
+  /** Quelques mots sur l'album (null : plus rien). */
+  decrireAlbum(id: string, description: string | null): Promise<void>
+  /** La base sait-elle garder une description (folders.description) ? */
+  albumsDecrits(): Promise<boolean>
   setFolderCover(folder: Folder, cover: FolderCover): Promise<void>
   /** Relier un album à un événement de l'agenda (null : l'en détacher) : la personne qui gère l'album. */
   lierAlbum(id: string, eventId: string | null): Promise<void>
@@ -639,7 +645,7 @@ export interface Backend {
   setFolderMembers(rootId: string, memberIds: string[]): Promise<void>
   leaveFolder(rootId: string, memberId: string): Promise<void>
   deleteFolder(folder: Folder): Promise<void>
-  addFolderItem(folder: Folder, memberId: string, i: { kind: ItemKind; title?: string; body?: string; blob?: Blob; sourceMomentId?: string }): Promise<void>
+  addFolderItem(folder: Folder, memberId: string, i: { kind: ItemKind; title?: string; body?: string; blob?: Blob; sourceMomentId?: string }): Promise<string>
   /** Une vidéo mise en ligne le temps de la regarder sur la télé : AirPlay a besoin d'une vraie adresse (une vidéo
    *  restée dans le téléphone n'y envoie que le son). Lien privé de 3 h, retiré quand on a fini ; null sans serveur. */
   /** `hls` : la vidéo redécoupée en flux HLS (src/lib/teleHls.ts), ce que lisent les télés AirPlay ; l'adresse rendue est

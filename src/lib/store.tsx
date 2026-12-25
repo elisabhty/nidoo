@@ -28,7 +28,7 @@ let boot: Promise<string> | null = null
 export type ActionToast = { label: string; run: () => void }
 type Toast = { id: number; text: string; tone: 'ok' | 'err' | 'info'; action?: ActionToast }
 
-type Store = {
+export type Store = {
   api: Backend
   status: 'loading' | 'ready' | 'error'
   error: string | null

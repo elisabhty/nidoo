@@ -2,7 +2,7 @@ import { ActionModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
 import { ProgressiveList } from '../components/listNavigation'
 import {
-  Check, Crop, ChevronLeft, ChevronRight, Ellipsis, FolderPlus, ImagePlus, Lock, Mic, Minus, NotebookPen, Plus, Video, Trash2, UsersRound, X,
+  Check, Crop, ChevronLeft, ChevronRight, Ellipsis, FolderPlus, ImagePlus, Lock, Mic, Minus, NotebookPen, Plus, RotateCw, Video, Trash2, UsersRound, X,
 } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PhotoEditeur } from '../components/photoEditeur'
@@ -10,7 +10,7 @@ import { LecteurVideo } from '../components/videos'
 import { BoutonDiaporama } from '../components/diaporama'
 import { Cadrage, imageCadree, type Cadre } from '../components/cadrage'
 import { PhotosDuFil, SouvenirMedia } from '../components/folderSouvenirs'
-import { FolderCover, MemberStack } from '../components/folder'
+import { FolderCover, LigneAlbum, MemberStack, NomAlbum } from '../components/folder'
 import { ChoixEvenement, EvenementDeLAlbum } from '../components/evenementLie'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
 import { ditAcces, MarqueReserve, PastilleAcces, QuiVoitAlbum } from '../components/accesAlbum'
@@ -19,7 +19,9 @@ import { accesEnvoye, peutQuitterAlbum, quiVoitAlbum, useAlbumsPrives } from '..
 import type { Acces } from '../lib/accesTaches'
 import { DessinSurPapier } from '../components/dessinPapier'
 import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
-import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
+import { contentLine, DESCRIPTION_MAX, descriptionPropre, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
+import { abandonner, caseDe, rangDe, reessayer, useEnvoisAlbum, type EtatEnvoi } from '../lib/envoisAlbum'
+import { changerCouverture, modifierAlbum, retirerAlbum, useAlbumsDecrits } from '../lib/gererAlbum'
 import { choc, select, success, tap } from '../lib/haptic'
 import { apresFeuille, deplier, enGlissant } from '../lib/mouvement'
 import { retirerConfirme } from '../lib/retirer'
@@ -64,7 +66,7 @@ export function AlbumsListe({ onOpen, onBack }: { onOpen: (id: string) => void; 
           </button>
         }
         trailing={<Rond label="Nouvel album" tint onClick={() => setCreating(true)}><FolderPlus size={19} /></Rond>}
-        tete={<p className="ciel-phrase">Photos, notes, dessins et vidéos, pour toute la maison{prives ? ' ou pour qui tu veux' : ''}.</p>}
+        tete={<p className="ciel-phrase [text-wrap:pretty]">Rassemble tes plus beaux souvenirs en photos, vidéos, dessins et petits mots. {prives ? 'Garde-les pour toi ou partage-les avec tes proches.' : 'Partage-les avec tes proches.'}</p>}
       >
         {total === 0 ? (
           <Vide art="picto-photo" title="Votre premier souvenir commence ici" text={`Un album rassemble les souvenirs que tu choisis. Toute la maison le voit${prives ? ', ou seulement les proches de ton choix' : ''}.`}>
@@ -97,7 +99,7 @@ export function AlbumsListe({ onOpen, onBack }: { onOpen: (id: string) => void; 
 
 function FolderCard({ folder, cover, line, last, onOpen, onEdit }: { folder: Folder; cover: string | null; line: string; last: number; onOpen: () => void; onEdit?: () => void }) {
   return (
-    <div className="relative">
+    <div data-retire={`album:${folder.id}`} className="relative">
     <button
       onClick={() => {
         tap()
@@ -108,17 +110,18 @@ function FolderCard({ folder, cover, line, last, onOpen, onEdit }: { folder: Fol
       <FolderCover folder={folder} url={cover} size="wide" />
       {/* une photo chargée (une capture d'écran) ou très claire : le bas se floute et s'assombrit, le nom ne se mêle
           plus à ce qu'il y a dessous (Elisa, 6 déc. : « Vacance » sur une capture, « Okk » blanc sur blanc) */}
-      {cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[58%]" />}
-      {cover && <span className="absolute inset-x-0 bottom-0 h-[72%] bg-linear-to-t from-black/75 via-black/30 to-transparent" />}
-      <span className={`absolute left-4 bottom-4 ${cover ? 'right-4 text-white' : 'right-[40%] text-encre'}`}>
-        <span className="line-clamp-2 font-rond text-titre2" style={cover ? { textShadow: '0 1px 10px rgba(0,0,0,0.35)' } : undefined}>{folder.name}</span>
+      {cover && <span className="album-flou anim-fondu absolute inset-x-0 bottom-0 h-[58%]" />}
+      <span className="absolute inset-x-0 bottom-0 h-[72%] bg-linear-to-t from-black/75 via-black/30 to-transparent transition-opacity duration-400" style={{ opacity: cover ? 1 : 0 }} />
+      <span className={`absolute left-4 bottom-4 transition-colors duration-400 ${cover ? 'right-4 text-white' : 'right-[40%] text-encre'}`}>
+        <span className="line-clamp-2 font-rond text-titre2" style={cover ? { textShadow: '0 1px 10px rgba(0,0,0,0.35)' } : undefined}><NomAlbum nom={folder.name} sur={!!cover} /></span>
+        {folder.description && <span className={`line-clamp-1 text-note ${cover ? 'text-white/95' : 'text-encre/80'}`}>{folder.description}</span>}
         <MarqueReserve folder={folder} className={`my-0.5 rounded-full px-2 py-0.5 text-mini font-semibold ${cover ? 'bg-white/25 text-white' : 'bg-white/70 text-encre'}`} />
-        <span className={`block truncate text-legende ${cover ? 'text-white/85' : 'text-encre/65'}`}>{line}</span>
+        <LigneAlbum id={folder.id} texte={line} className={`text-legende ${cover ? 'text-white/85' : 'text-encre/65'}`} />
         <span className={`block truncate text-mini ${cover ? 'text-white/80' : 'text-encre/65'}`}>{Ago(new Date(last).toISOString())}</span>
       </span>
     </button>
     {/* « Renommer » sur une petite pastille claire : posé à même l'image, son violet se mêlait au dessin (le tour du 19 déc.) */}
-    {onEdit && <div className="absolute right-2.5 top-1.5 [&_button>span]:rounded-full [&_button>span]:bg-white/85 [&_button>span]:px-2.5 [&_button>span]:py-1 [&_button>span]:shadow-[0_1px_4px_rgba(29,26,43,0.12)] [&_button>span]:backdrop-blur-sm"><ActionModifier label="Renommer" nom={folder.name} onClick={onEdit} /></div>}
+    {onEdit && <div className="absolute right-2.5 top-1.5 [&_button>span]:rounded-full [&_button>span]:bg-white/85 [&_button>span]:px-2.5 [&_button>span]:py-1 [&_button>span]:shadow-[0_1px_4px_rgba(29,26,43,0.12)] [&_button>span]:backdrop-blur-sm"><ActionModifier label={'description' in folder ? 'Modifier' : 'Renommer'} nom={folder.name} onClick={onEdit} /></div>}
     </div>
   )
 }
@@ -138,6 +141,8 @@ type Open =
 
 /** La couverture d'un album : entre la carte de la liste et le haut de l'album. */
 export const RATIO_COUVERTURE = 16 / 10
+/** La hauteur de la couverture en haut de l'album, l'heure comprise. */
+const HAUT_COUVERTURE = 'calc(var(--sat) + 218px)'
 
 /** Retirer un souvenir d'un album : effacé pour de bon (plus de corbeille de 30 jours, Elisa, 19 déc.). */
 function useRetirer() {
@@ -246,13 +251,16 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const { connu: peutRelier } = useLiensEvenements()
   // qui le voit : toute la maison, rien que moi, certaines personnes (Elisa, 15 déc.)
   const prives = useAlbumsPrives(api, folders)
+  const decrits = useAlbumsDecrits(api, folders)
   const stats = folderStats(folders, folderItems, folder)
 
   // pendant qu'on ajoute (la feuille est ouverte), l'album garde ce qu'il montrait : les nouveautés y arrivent une fois
   // la feuille redescendue, en glissant (Elisa, 19 déc. : « l'ajout un peu brutal, pas fluide »)
   const [gel, setGel] = useState<Set<string> | null>(null)
-  const own = folderItems.filter((i) => i.folder_id === id && (!gel || gel.has(i.id)))
-  const photos = own.filter((i) => i.kind === 'photo').sort((a, b) => b.created_at.localeCompare(a.created_at))
+  // les photos et les vidéos qu'on vient d'ajouter y sont tout de suite, pendant qu'elles partent (lib/envoisAlbum.ts)
+  const { items: enRoute, etats } = useEnvoisAlbum(id, folderItems)
+  const own = [...folderItems.filter((i) => i.folder_id === id), ...enRoute].filter((i) => !gel || gel.has(i.id))
+  const photos = own.filter((i) => i.kind === 'photo').sort((a, b) => rangDe(b).localeCompare(rangDe(a)))
   const notes = own.filter((i) => i.kind === 'note' || i.kind === 'dessin').sort((a, b) => b.updated_at.localeCompare(a.updated_at))
 
   const [scrolled, setScrolled] = useState(false)
@@ -265,6 +273,17 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const [preparing, setPreparing] = useState(false)
   const coverInput = useRef<HTMLInputElement>(null)
   const heroText = useRef<HTMLDivElement>(null)
+  const derriere = useRef<HTMLDivElement>(null)
+  const couverture = useRef<HTMLDivElement>(null)
+  /** La page tirée de `-y` px : la couverture de derrière prend le relais et remplit la place découverte. */
+  const etirer = (y: number) => {
+    const f = derriere.current
+    const c = couverture.current
+    if (!f || !c || (y >= 0 && f.style.visibility === 'hidden')) return
+    f.style.visibility = y < 0 ? 'visible' : 'hidden'
+    f.style.height = y < 0 ? `calc(${HAUT_COUVERTURE} + ${-y}px)` : HAUT_COUVERTURE
+    c.style.visibility = y < 0 ? 'hidden' : ''
+  }
   // la couverture qu'on cadre (une photo du téléphone, de l'album, ou celle d'aujourd'hui)
   const [aCadrer, setACadrer] = useState<Blob | string | null>(null)
 
@@ -284,7 +303,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   useLayoutEffect(() => {
     if (ajout) {
       ajoute.current = false
-      setGel(new Set(state.folderItems.filter((i) => i.folder_id === id).map((i) => i.id)))
+      setGel(new Set([...state.folderItems.filter((i) => i.folder_id === id), ...enRoute].map((i) => i.id)))
     }
   }, [ajout])
   // elle s'est refermée : ce qui a été ajouté arrive, une fois l'écran revenu
@@ -315,13 +334,17 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
       destructive: true,
     })
     if (!ok) return
-    const fait = await run((api) => api.deleteFolder(folder))
-    if (fait) onBack()
+    choc()
+    // on revient, et la carte de l'album se replie sous les yeux (avant : l'album restait là, sans rien dire, le temps
+    // que tout s'efface)
+    void retirerAlbum(run, folder, onBack, null, (t) => toast(t, 'info'))
   }
 
   const leave = async () => {
     const ok = await confirmer({ title: `Quitter « ${root.name} » ?`, message: 'Tu ne le verras plus. Son créateur pourra te réinviter.', confirm: 'Quitter l’album', destructive: true })
-    if (ok && (await run((api) => api.leaveFolder(root.id, me.id)))) onBack()
+    if (!ok) return
+    choc()
+    void retirerAlbum(run, root, onBack, me.id, (t) => toast(t, 'info'))
   }
 
   const changeCover = async () => {
@@ -331,12 +354,12 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
     if (label === 'Cadrer la couverture' && stats.cover) setACadrer(stats.cover)
     if (label === 'Choisir une photo') coverInput.current?.click()
     if (label === 'Parmi les photos de l’album') setSheet({ k: 'couverture' })
-    if (label === 'Retirer la couverture') void run((api) => api.setFolderCover(folder, null))
+    if (label === 'Retirer la couverture') { choc(); void changerCouverture(run, folder, null) }
   }
 
   const menu = async () => {
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
-      ...(admin ? [{ label: 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }, ...(peutRelier ? [{ label: folder.event_id ? 'Changer d’événement' : 'Lier à un événement', go: () => setSheet({ k: 'evenement' }) }] : []), ...(prives ? [{ label: 'Qui peut voir cet album ?', go: () => setSheet({ k: 'acces' }) }] : [])] : []),
+      ...(admin ? [{ label: decrits ? 'Nom et description' : 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }, ...(peutRelier ? [{ label: folder.event_id ? 'Changer d’événement' : 'Lier à un événement', go: () => setSheet({ k: 'evenement' }) }] : []), ...(prives ? [{ label: 'Qui peut voir cet album ?', go: () => setSheet({ k: 'acces' }) }] : [])] : []),
       // toute la maison voit un album ordinaire : le quitter ne changerait rien (depuis le 28 nov.)
       ...(peutQuitterAlbum(root, me.id) ? [{ label: 'Quitter l’album', destructive: true, go: leave }] : []),
       ...(admin ? [{ label: 'Supprimer l’album', destructive: true, go: remove }] : []),
@@ -345,7 +368,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
     if (i >= 0) actions[i].go()
   }
 
-  const media = own.filter(i => i.kind === 'audio' || i.kind === 'video').sort((a,b) => b.created_at.localeCompare(a.created_at))
+  const media = own.filter(i => i.kind === 'audio' || i.kind === 'video').sort((a,b) => rangDe(b).localeCompare(rangDe(a)))
   const empty = !photos.length && !notes.length && !media.length
   const normalise = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const q = normalise(query.trim())
@@ -431,21 +454,31 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           </div>
         </div>
 
-        <div className="no-bar h-full overflow-y-auto overscroll-contain pb-[120px]" onScroll={(e) => {
+        {/* tirée vers le bas, la page montre la même couverture, posée derrière, qui grandit sous le doigt (iOS ne dessine rien
+            au-dessus de ce qui défile : il restait un vide blanc en haut) */}
+        <div ref={derriere} aria-hidden="true" className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: HAUT_COUVERTURE, visibility: 'hidden' }}>
+          <FolderCover folder={folder} url={stats.cover} size="lg" />
+          {stats.cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[52%]" />}
+          {stats.cover && <span className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-black/30" />}
+        </div>
+        <div className="no-bar relative h-full overflow-y-auto overscroll-contain pb-[120px]" onScroll={(e) => {
             const y = e.currentTarget.scrollTop
+            etirer(y)
             setScrolled(y > 110)
             if (heroText.current) heroText.current.style.opacity = String(Math.max(0, 1 - y / 100))
           }}>
           {/* couverture : elle descend sous l'arrondi du contenu, sur toute sa hauteur (Elisa, 19 déc. : « l'arrondi, il y a
               comme un pic » : l'arrondi faisait 28 px et la photo ne passait que 20 px dessous ; le bas de l'arrondi
               tombait sur le fond, et la photo s'arrêtait net en pointe de chaque côté) */}
-          <div className="relative w-full overflow-hidden" style={{ height: 'calc(var(--sat) + 218px)' }}>
-            <FolderCover folder={folder} url={stats.cover} size="lg" />
-            {stats.cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[52%]" />}
-            {stats.cover && <span className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-black/30" />}
-            <div ref={heroText} className={`absolute bottom-9 left-5 ${stats.cover ? 'right-5 text-white' : 'right-[40%] text-encre'}`}>
-              <h1 className="wrap-break-word font-rond text-titre1" style={stats.cover ? { textShadow: '0 2px 16px rgba(0,0,0,0.25)' } : undefined}>{folder.name}</h1>
-              <p className={`mt-0.5 text-sous ${stats.cover ? 'text-white/85' : 'text-encre/65'}`}>{contentLine({ ...stats, photos: photos.length, notes: notes.length, subfolders: 0, audios: media.filter(m => m.kind === 'audio').length, videos: media.filter(m => m.kind === 'video').length })}</p>
+          <div className="relative w-full overflow-hidden" style={{ height: HAUT_COUVERTURE }}>
+            <div ref={couverture} className="absolute inset-0">
+              <FolderCover folder={folder} url={stats.cover} size="lg" />
+              {stats.cover && <span className="album-flou anim-fondu absolute inset-x-0 bottom-0 h-[52%]" />}
+              <span className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-black/30 transition-opacity duration-400" style={{ opacity: stats.cover ? 1 : 0 }} />
+            </div>
+            <div ref={heroText} className={`absolute bottom-9 left-5 transition-colors duration-400 ${stats.cover ? 'right-5 text-white' : 'right-[40%] text-encre'}`}>
+              <h1 className="wrap-break-word font-rond text-titre1" style={stats.cover ? { textShadow: '0 2px 16px rgba(0,0,0,0.25)' } : undefined}><NomAlbum nom={folder.name} sur={!!stats.cover} /></h1>
+              <LigneAlbum id={folder.id} className={`mt-0.5 text-sous ${stats.cover ? 'text-white/85' : 'text-encre/65'}`} texte={contentLine({ ...stats, photos: photos.length, notes: notes.length, subfolders: 0, audios: media.filter(m => m.kind === 'audio').length, videos: media.filter(m => m.kind === 'video').length })} />
             </div>
           </div>
 
@@ -458,6 +491,11 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
                 {prives && <PastilleAcces folder={folder} gere={admin} changer={() => setSheet({ k: 'acces' })} compact={peutRelier} />}
               </div>
             )}
+
+            {/* quelques mots sur l'album (Elisa, 25 déc.) ; la personne qui le gère les change d'un toucher */}
+            {folder.description && (admin
+              ? <button type="button" data-glisse="album-mots" onClick={() => (tap(), setSheet({ k: 'renommer' }))} aria-label={`${folder.description}. Modifier la description`} className="presse mx-5 mt-3 block text-left text-sous leading-relaxed text-encre/80"><span key={folder.description} className="nom-change block whitespace-pre-line wrap-anywhere [text-wrap:pretty]">{folder.description}</span></button>
+              : <p data-glisse="album-mots" className="mx-5 mt-3 whitespace-pre-line wrap-anywhere text-sous leading-relaxed text-encre/80 [text-wrap:pretty]">{folder.description}</p>)}
 
             {!empty && <>
               {/* chercher : quand l'album a de quoi s'y perdre (pour trois photos, le champ encombrait) */}
@@ -482,11 +520,12 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             </div>}
 
             {/* les photos : dans « Tout », seulement s'il y en a (« Ajouter », en haut, sert à en mettre) */}
-            {showPhotos && (visiblePhotos.length > 0 || (filter === 'photos' && !q)) && <Bloc title="Photos" action={<BoutonDiaporama folder={folder} photos={photos} />}>
+            {showPhotos && (visiblePhotos.length > 0 || (filter === 'photos' && !q)) && <Bloc title="Photos" haut={photos.length > 1} action={<BoutonDiaporama folder={folder} photos={photos} />}>
               {!visiblePhotos.length && <p className="-mt-1 mb-3 px-5 text-note text-brume">Ajoute des photos depuis ton téléphone ou le fil familial.</p>}
               <ProgressiveList key={filter + id + 'photos'} items={visiblePhotos} size={12}>{(pagePhotos) => <div data-photos-album="" className="cascade mx-4 grid grid-cols-3 gap-2">
-                {pagePhotos.map(p => <div key={tuiles.get(p.id) ?? p.id} data-glisse={tuiles.get(p.id) ?? p.id} className={`relative aspect-square overflow-hidden rounded-[16px] bg-remplissage transition-opacity duration-300 ${p.id.startsWith('envoi-') ? 'opacity-70' : ''}`}>
-                  <button onClick={() => setViewer(photos.indexOf(p))} className="absolute inset-0 h-full w-full" aria-label={p.body ?? 'Ouvrir la photo'}><ImageSansTrou src={p.image_url} className="h-full w-full object-cover" /></button>
+                {pagePhotos.map(p => <div key={tuiles.get(p.id) ?? caseDe(p.id)} data-glisse={tuiles.get(p.id) ?? caseDe(p.id)} className="relative aspect-square overflow-hidden rounded-[16px] bg-remplissage">
+                  <button onClick={() => setViewer(photos.indexOf(p))} className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${p.id.startsWith('envoi-') && etats.get(p.id) !== 'fait' ? 'opacity-55' : ''}`} aria-label={p.body ?? 'Ouvrir la photo'}><ImageSansTrou src={p.image_url} className="h-full w-full object-cover" /></button>
+                  {etats.has(p.id) && <EtatDeLaPhoto id={p.id} etat={etats.get(p.id)!} />}
                   {peutSupprimer(p.author_id, me, state.family) && !p.id.startsWith('envoi-') && <button onClick={(e) => retirerVite(p, e.currentTarget)} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Retirer cette photo de l’album"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><Minus size={17} /></span></button>}
                 </div>)}
                 {!q && !visiblePhotos.length && <button onClick={() => setSheet({k:'photos'})} className="presse flex aspect-square flex-col items-center justify-center gap-2 rounded-[16px] border-2 border-dashed border-teinte/30 bg-teinte-doux text-teinte-fonce" aria-label="Ajouter des photos"><Plus size={28} /><span className="text-note font-semibold">Ajouter</span></button>}
@@ -505,9 +544,9 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
               })}</div>}</ProgressiveList>
             </Bloc>}
             {(['audio','video'] as const).map(kind => { const entries = visibleMedia.filter(m => m.kind === kind); return entries.length > 0 && <Bloc key={kind} title={kind === 'audio' ? 'À écouter' : 'Vidéos'}>
-              <ProgressiveList key={filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="cascade space-y-3 px-4">{pageMedia.map(m => <div key={m.id} data-glisse={m.id} data-retire={`souvenir:${m.id}`} className="rounded-groupe bg-carte p-4 shadow-carte">
-                <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{peutSupprimer(m.author_id, me, state.family) && !m.id.startsWith('envoi-') && <button onClick={(e) => retirerVite(m, e.currentTarget)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
-                {m.media_url ? m.kind === 'audio' ? <audio src={m.media_url} controls preload="metadata" className="w-full" /> : <div className="overflow-hidden rounded-[14px]"><LecteurVideo id={m.id} url={m.media_url} poster={null} /></div> : <p className="text-sous text-brume">Ce souvenir ne peut pas être chargé. Réessaie dans un instant.</p>}
+              <ProgressiveList key={filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="cascade space-y-3 px-4">{pageMedia.map(m => <div key={caseDe(m.id)} data-glisse={caseDe(m.id)} data-retire={`souvenir:${m.id}`} className="rounded-groupe bg-carte p-4 shadow-carte">
+                <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{etats.has(m.id) && <EtatDeLaVideo id={m.id} etat={etats.get(m.id)!} />}{peutSupprimer(m.author_id, me, state.family) && !m.id.startsWith('envoi-') && <button onClick={(e) => retirerVite(m, e.currentTarget)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
+                {m.media_url ? m.kind === 'audio' ? <audio src={m.media_url} controls preload="metadata" className="w-full" /> : <div className="overflow-hidden rounded-[14px]"><LecteurVideo id={caseDe(m.id)} url={m.media_url} poster={null} /></div> : <p className="text-sous text-brume">Ce souvenir ne peut pas être chargé. Réessaie dans un instant.</p>}
                 <p className="mt-2 text-note text-brume">Ajouté par {members.find(member => member.id === m.author_id)?.display_name ?? 'un proche'} · {ago(m.created_at)}</p>
               </div>)}</div>}</ProgressiveList>
             </Bloc> })}
@@ -545,7 +584,9 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           onCadre={async (c: Cadre) => {
             try {
               const blob = await imageCadree(aCadrer, RATIO_COUVERTURE, c)
-              if (await run((api) => api.setFolderCover(folder, { blob }))) setACadrer(null)
+              // le cadrage se referme aussitôt ; la nouvelle couverture arrive en fondu et s'enregistre pendant qu'on la voit
+              setACadrer(null)
+              void changerCouverture(run, folder, blob)
             } catch (err) {
               toast(errorText(err), 'err')
             }
@@ -556,11 +597,31 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   )
 }
 
+/** Une photo en route : son petit rond, puis sa coche quand elle est arrivée. Pas partie : la toucher réessaie, la croix
+ *  l'abandonne. */
+function EtatDeLaPhoto({ id, etat }: { id: string; etat: EtatEnvoi }) {
+  if (etat === 'rate') return (
+    <span className="anim-fondu absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/55 text-encre">
+      <button type="button" onClick={() => (tap(), reessayer(id))} className="presse absolute inset-0 flex flex-col items-center justify-center gap-1 text-note font-bold" aria-label="Cette photo n’est pas partie. Réessayer"><RotateCw size={20} strokeWidth={2.6} aria-hidden="true" /> Réessayer</button>
+      <button type="button" onClick={() => (tap(), abandonner(id))} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Ne pas ajouter cette photo"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><X size={15} strokeWidth={2.8} aria-hidden="true" /></span></button>
+    </span>
+  )
+  return (
+    <span className="pointer-events-none absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-teinte shadow-carte" aria-hidden="true">
+      {etat === 'fait' ? <span className="anim-pop flex h-7 w-7 items-center justify-center rounded-full bg-teinte text-white"><Check size={15} strokeWidth={3.2} /></span> : <span className={`rond-envoi ${etat === 'attend' ? 'opacity-45' : ''}`} />}
+    </span>
+  )
+}
+function EtatDeLaVideo({ id, etat }: { id: string; etat: EtatEnvoi }) {
+  if (etat === 'rate') return <button type="button" onClick={() => (tap(), reessayer(id))} className="presse flex min-h-11 shrink-0 items-center gap-1.5 text-note font-bold text-teinte-fonce"><RotateCw size={15} strokeWidth={2.6} aria-hidden="true" /> Réessayer</button>
+  return <span className="flex h-11 shrink-0 items-center gap-1.5 text-note font-semibold text-teinte-fonce">{etat === 'fait' ? <><Check size={15} strokeWidth={3.2} className="anim-pop" aria-hidden="true" /> Ajoutée</> : <><span className="rond-envoi" aria-hidden="true" /> Envoi…</>}</span>
+}
+
 /** Une partie du dossier (Photos, Notes…) : son titre seul, le nombre est déjà sous le nom de l’album. */
-function Bloc({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Bloc({ title, action, haut = false, children }: { title: string; action?: ReactNode; /** la place du bouton, gardée avant qu'il arrive (« Diaporama », une fois les photos parties) */ haut?: boolean; children: ReactNode }) {
   return (
     <section data-glisse={`bloc-${title}`} className="mt-6">
-      <div className="mb-2.5 flex items-center gap-2 px-5">
+      <div className={`mb-2.5 flex items-center gap-2 px-5 ${haut ? 'min-h-11' : ''}`}>
         <h3 className="min-w-0 flex-1 font-rond text-titre3">{title}</h3>
         {action}
       </div>
@@ -657,7 +718,7 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
       >
         {photos.map((x, k) => (
           // sa légende glisse avec elle : la photo garde sa taille d'une page à l'autre (rien ne saute en route)
-          <div key={x.id} className="flex h-full w-full shrink-0 snap-center snap-always flex-col">
+          <div key={caseDe(x.id)} className="flex h-full w-full shrink-0 snap-center snap-always flex-col">
             <div className="relative min-h-0 flex-1">
               {x.image_url && (
                 <img
@@ -714,10 +775,16 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
 
   const save = async () => {
     if (busy || !modifiable || (!title.trim() && !body.trim())) return
+    if (note) {
+      // ses nouveaux mots tout de suite, la feuille se range ; la base suit
+      const x = { title: title.trim() || null, body: body.trim() || null }
+      success()
+      onSaved()
+      onClose()
+      return void run((api) => api.updateFolderItem(note.id, x), undefined, (st) => ({ ...st, folderItems: st.folderItems.map((i) => (i.id === note.id ? { ...i, ...x, updated_at: new Date().toISOString() } : i)) }))
+    }
     setBusy(true)
-    const ok = note
-      ? await run((api) => api.updateFolderItem(note.id, { title: title || null, body: body || null }))
-      : await run((api) => api.addFolderItem(folder, state.me.id, { kind: 'note', title, body }))
+    const ok = await run((api) => api.addFolderItem(folder, state.me.id, { kind: 'note', title, body }))
     setBusy(false)
     if (ok) {
       success()
@@ -787,7 +854,9 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
   const { me, members, family } = state
   const prives = useAlbumsPrives(api, state.folders)
   const [acces, setAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
+  const decrits = useAlbumsDecrits(api, state.folders)
   const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
   const nameId = useId()
   const [cover, setCover] = useState<Blob | null>(null)
   // la photo choisie, entière, et son cadrage : on peut la recadrer autant qu'on veut avant de créer l'album
@@ -803,19 +872,20 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
     if (busy || !name.trim()) return
     setBusy(true)
     let id = ''
+    const mots = descriptionPropre(description)
     const ok = await run(async (api) => {
       id = await api.createFolder(family.id, { name: name.trim(), parentId: null, ...accesEnvoye(acces, members) })
-      if (cover) {
-        const now = new Date().toISOString()
-        const made: Folder = { id, family_id: family.id, parent_id: null, root_id: id, owner_id: me.id, name, cover_path: null, created_at: now, updated_at: now }
-        await api.setFolderCover(made, { blob: cover })
-      }
+      if (mots && decrits) await api.decrireAlbum(id, mots)
     })
     setBusy(false)
-    if (ok && id) {
-      success()
-      onClose()
-      onCreated(id)
+    if (!id) return
+    if (ok) success()
+    onClose()
+    onCreated(id)
+    // sa couverture s'enregistre pendant qu'on y est déjà
+    if (cover) {
+      const now = new Date().toISOString()
+      void changerCouverture(run, { id, family_id: family.id, parent_id: null, root_id: id, owner_id: me.id, name: name.trim(), cover_path: null, created_at: now, updated_at: now }, cover)
     }
   }
 
@@ -843,6 +913,7 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
       <ChampRequis id={nameId} label="Nom de l’album" aide={prives ? undefined : 'Toute la famille le verra et pourra y ajouter des souvenirs.'} className="mb-5">
         <input enterKeyHint="done" id={nameId} required aria-describedby={`${nameId}-aide`} className={CHAMP_REQUIS} placeholder="Ex. : Vacances en famille" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
+      {decrits && <ChampDescription valeur={description} onChange={setDescription} className="-mt-1.5 mb-5" />}
 
       {/* la couverture telle qu'elle sera : on la choisit, puis on la cadre (et on peut la recadrer) */}
       <div className="relative w-full overflow-hidden rounded-[22px] shadow-carte" style={{ aspectRatio: String(RATIO_COUVERTURE) }}>
@@ -891,23 +962,46 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
   )
 }
 
-function RenameSheet({ folder, onClose }: { folder: Folder; onClose: () => void }) {
-  const { run } = useHome()
-  const [name, setName] = useState(folder.name)
-  const champ = useFocusPose<HTMLInputElement>()
+/** « Une petite description » d'un album, facultative (Elisa, 25 déc.). */
+function ChampDescription({ valeur, onChange, className = '' }: { valeur: string; onChange: (t: string) => void; className?: string }) {
+  const id = useId()
+  const reste = DESCRIPTION_MAX - valeur.length
   return (
-    <Sheet title="Renommer" onClose={onClose}>
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between px-1 text-sous font-bold">
+        <span>Petite description <span className="font-normal text-brume">(facultatif)</span></span>
+        {reste <= 40 && <span className="anim-fondu text-note font-semibold tabular-nums text-brume">{reste}</span>}
+      </label>
+      <textarea id={id} rows={3} maxLength={DESCRIPTION_MAX} value={valeur} onChange={(e) => onChange(e.target.value)} placeholder="Ex. : Notre premier Noël à quatre, chez Mamie" className="champ resize-none leading-snug" />
+    </div>
+  )
+}
+
+/** Le nom de l'album, et sa petite description quand la base sait la garder. */
+function RenameSheet({ folder, onClose }: { folder: Folder; onClose: () => void }) {
+  const { run, state, api } = useHome()
+  const decrits = useAlbumsDecrits(api, state.folders)
+  const [name, setName] = useState(folder.name)
+  const [description, setDescription] = useState(folder.description ?? '')
+  // (avec deux champs, le clavier ne s'ouvre pas tout seul sur le nom : on vient peut-être pour la description)
+  const champ = useFocusPose<HTMLInputElement>(!decrits)
+  const nom = name.trim()
+  const mots = descriptionPropre(description)
+  const change = nom !== folder.name || (decrits && mots !== (folder.description ?? null))
+  return (
+    <Sheet title={decrits ? 'Nom et description' : 'Renommer'} onClose={onClose}>
       <ChampRequis id="renommer-dossier" label="Nom de l’album" aide="Les proches qui y ont accès verront le nouveau nom.">
         <input enterKeyHint="done" ref={champ} id="renommer-dossier" required aria-describedby="renommer-dossier-aide" className={CHAMP_REQUIS} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
+      {decrits && <ChampDescription valeur={description} onChange={setDescription} className="mt-4" />}
       <Btn
         className="mt-4"
-        disabled={!name.trim() || name.trim() === folder.name}
+        disabled={!nom || !change}
         onClick={() => {
-          // le nouveau nom tout de suite, la feuille se range ; la base suit
-          const nom = name.trim()
+          // la feuille se range, le nouveau nom apparaît sous les yeux ; la base suit
+          success()
           onClose()
-          void run((api) => api.renameFolder(folder.id, nom), undefined, (st: FamilyState) => ({ ...st, folders: st.folders.map((f) => (f.id === folder.id ? { ...f, name: nom } : f)) }))
+          void modifierAlbum(run, folder, { name: nom, ...(decrits ? { description: mots } : {}) })
         }}
       >
         Enregistrer
