@@ -4,7 +4,8 @@
 // rejoindre la maison, aux responsables (20261221190000_notification_demandes.sql, sorte « demande ») ; et ce
 // qui se décide à deux pour un enfant qui a deux maisons (…_deux_maisons.sql, sorte « maisons ») ; un geste ou une photo
 // d'un proche (20261225050000_widgets_photos_gestes.sql, sortes « geste » et « photo ») : ses widgets se remettent à jour,
-// et le geste s'ouvre dans l'île dynamique de l'iPhone qui sait le faire.
+// et le geste s'ouvre dans l'île dynamique de l'iPhone qui sait le faire ; et « ta demande est acceptée », à celui qui
+// attendait devant la porte (20261225205000_demande_acceptee.sql, sorte « acceptee »).
 // Elle ne décide de rien : la base dit quoi envoyer et à quels iPhone (notification_a_envoyer), une seule fois, et
 // seulement pour une écriture de moins de 10 minutes ; l'appeler à la main ne renvoie donc rien.
 //
@@ -71,10 +72,19 @@ async function envoyer(jeton: string, bac: boolean, charge: unknown, auth: strin
   }
 }
 
+// « etat » : l'appli demande si une notification peut partir (la clé d'Apple est là, et elle se lit), pour ne promettre
+// de prévenir que si c'est vrai (l'écran d'attente). Un oui ou un non, rien d'autre.
+const APPLI = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type', 'access-control-allow-methods': 'POST' }
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: APPLI })
   if (req.method !== 'POST') return new Response('', { status: 405 })
   const { sorte, id } = ((await req.json().catch(() => ({}))) ?? {}) as { sorte?: string; id?: string }
-  if (!['tache', 'commentaire', 'jeu', 'demande', 'maisons', 'geste', 'photo'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
+  if (sorte === 'etat') {
+    const pret = !!(await jetonApple().catch(() => null))
+    return new Response(JSON.stringify({ pret }), { headers: { ...APPLI, 'content-type': 'application/json' } })
+  }
+  if (!['tache', 'commentaire', 'jeu', 'demande', 'acceptee', 'maisons', 'geste', 'photo'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
     return new Response(JSON.stringify({ envoye: 0 }), { status: 400 })
   }
   // sans la clé d'Apple, on ne touche à rien : la notification pourra partir au prochain appel
@@ -86,6 +96,8 @@ Deno.serve(async (req) => {
     ? await sb.rpc('notification_jeu_a_envoyer', { p_id: id })
     : sorte === 'demande'
       ? await sb.rpc('notification_demande_a_envoyer', { p_id: id })
+      : sorte === 'acceptee'
+      ? await sb.rpc('notification_acceptee_a_envoyer', { p_id: id })
       : sorte === 'maisons'
       ? await sb.rpc('notification_maisons_a_envoyer', { p_id: id })
       : sorte === 'geste' || sorte === 'photo'

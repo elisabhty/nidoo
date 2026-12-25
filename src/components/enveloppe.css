@@ -168,3 +168,5 @@
   [data-keyboard] .six-case { height:46px }
   [data-keyboard] .pc-page > form + .pc-alerte { margin-top:8px }
 }
+
+.porte-avis { white-space:nowrap }

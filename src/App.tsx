@@ -473,7 +473,8 @@ export default function App() {
   useEffect(() => {
     if (state) majDernier({ prenom: state.me.display_name, avatar: state.me.avatar, maison: state.family.name, type: state.family.house_type, responsable: state.me.role === 'responsable' })
   }, [state?.me.display_name, state?.me.avatar, state?.me.role, state?.family.name, state?.family.house_type]) // eslint-disable-line react-hooks/exhaustive-deps
-  const connecte = !!state
+  // (devant la porte d'une maison aussi : c'est ainsi que cet iPhone apprend que ma demande est acceptée)
+  const connecte = !!state || requests.length > 0
   useEffect(() => (connecte ? brancherPush({ enregistrer: (jeton) => api.enregistrerAppareil(jeton), ouvrir: (o) => ouvrirPush.current(o) }) : undefined), [connecte, api])
   // mes rappels d'événements (lib/rappelsEvenements.ts) : reposés à l'ouverture, et quand l'agenda change
   const agendaSignature = state ? state.events.map((e) => `${e.id}:${e.starts_at}:${e.all_day ? 1 : 0}:${e.repete ?? ''}`).join('|') : ''

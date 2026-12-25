@@ -78,18 +78,29 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
   }, [partie]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // « On te préviendra » n'est dit que si c'est vrai : cet iPhone est inscrit, et la base sait prévenir celui qui attend
-  const [avis, setAvis] = useState<'oui' | 'a-demander' | 'non'>('non')
+  const [avis, setAvis] = useState<'oui' | 'a-demander' | 'en-cours' | 'non'>('non')
+  /** cet iPhone est-il inscrit ? Son jeton arrive d'Apple un instant après : on regarde quelques fois avant de dire non */
+  const inscrit = async (fois: number) => {
+    for (let k = 0; k < fois; k++) {
+      if (k) await new Promise((f) => window.setTimeout(f, 1500))
+      const la = await api.previentAcceptation().catch(() => null)
+      if (!la || la.inscrit) return !!la
+    }
+    return false
+  }
   const regarder = async () => {
-    const la = await api.previentAcceptation().catch(() => null)
-    if (!la) return setAvis('non')
+    if (!(await api.previentAcceptation().catch(() => null))) return setAvis('non')
     const droit = await autorisationNotifications()
-    setAvis(droit === 'oui' ? (la.inscrit ? 'oui' : 'a-demander') : droit === 'a-demander' ? 'a-demander' : 'non')
+    if (droit === 'a-demander') return setAvis('a-demander')
+    setAvis(droit === 'oui' && (await inscrit(4)) ? 'oui' : 'non')
   }
   useEffect(() => { if (r && !refused) void regarder() }, [r?.id, refused]) // eslint-disable-line react-hooks/exhaustive-deps
   const mePrevenir = async () => {
     tap()
+    setAvis('en-cours')
     if ((await demanderNotifications()) !== 'oui') return setAvis('non')
     await inscrirePush()
+    if (!(await inscrit(5))) return setAvis('non'), toast('Ça n’a pas marché. Reviens voir de temps en temps', 'err')
     success()
     setAvis('oui')
   }
@@ -156,7 +167,7 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
         </IleNid>
       </div>
       {!refused && <p className="porte-etat" role="status">{annulee ? <><Check aria-hidden="true" className="anim-pop" /> Demande annulée</> : <><i aria-hidden="true" /> {attenteDepuis(r.created_at)}</>}</p>}
-      {!refused && !annulee && avis === 'a-demander' && <button type="button" className="pc-lien porte-avis" onClick={() => void mePrevenir()}><BellRing aria-hidden="true" /> Me prévenir quand c’est accepté</button>}
+      {!refused && !annulee && (avis === 'a-demander' || avis === 'en-cours') && <button type="button" className="pc-lien porte-avis" disabled={avis === 'en-cours'} onClick={() => void mePrevenir()}><BellRing aria-hidden="true" /> {avis === 'en-cours' ? 'Un instant…' : 'Me prévenir quand c’est accepté'}</button>}
     </Parcours>
   )
 }
