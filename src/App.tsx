@@ -52,6 +52,7 @@ import Onboarding from './screens/Onboarding'
 import DecouvrirNid from './screens/DecouvrirNid'
 import { arriveeAcceptee, nidADecouvrir, nidDecouvert, entreeDirecte } from './lib/nid'
 import { marquerScene } from './lib/scenesAccueil'
+import { lieuDuCiel } from './lib/soleil'
 import Organize from './screens/Organize'
 import Waiting from './screens/Waiting'
 import { useEnvols } from './components/envols'
@@ -93,8 +94,13 @@ function premiereOuverture() {
  *  chargement », à la place de l'image du film). Le même que celui d'avant le chargement, dans index.html (ses classes
  *  et ses animations y sont) : le mot « nidoo », son cœur qui bat, trois points. L'un remplace l'autre sans à-coup. */
 function Demarrage({ part = false }: { part?: boolean }) {
+  // la nuit qui tombe (index.html) continue où elle en est, au lieu de repartir du clair ; et l'heure s'y écrit en blanc
+  const [{ deja, haut }] = useState(() => {
+    const d = document.documentElement.dataset
+    return { deja: `${Math.min(0, Number(d.depart ?? Date.now()) - Date.now())}ms`, haut: 'premiere' in d ? '#793ae3' : 'nuit' in d ? '#2a1a6b' : undefined }
+  })
   return (
-    <div className={`demarrage ${part ? 'demarrage-part' : ''}`} role="status" aria-label="Nidoo se charge" aria-hidden={part || undefined}>
+    <div className={`demarrage ${part ? 'demarrage-part' : ''}`} style={{ ['--deja' as string]: deja }} data-bande={haut} role="status" aria-label="Nidoo se charge" aria-hidden={part || undefined}>
       <div>
         <svg viewBox="0 0 428 160" role="img" aria-label="Nidoo">
           <g stroke="#6840cc" fill="none" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round">
@@ -169,9 +175,16 @@ export default function App() {
     }, Math.max(0, DEMARRAGE_MIN - performance.now()))
     return () => (window.clearTimeout(t1), window.clearTimeout(t2))
   }, [chargeEncore, status])
-  // l'écran de chargement de la première ouverture est dans le ciel de l'accueil (index.html) : plus une fois chez soi
-  const chezSoi = status === 'ready' && !!state
+  // l'écran de chargement de la première ouverture est dans le ciel de l'accueil (index.html) : plus une fois chez soi, et
+  // seulement quand il a fini de s'effacer (retiré avant, il repassait au clair d'un coup, juste avant la maison)
+  const chezSoi = status === 'ready' && !!state && !demarrage
   useEffect(() => { if (chezSoi) delete document.documentElement.dataset.premiere }, [chezSoi])
+  // là où on regarde le ciel, pour que l'écran de chargement sache la prochaine fois s'il fait nuit (index.html)
+  useEffect(() => {
+    if (!state) return
+    const l = lieuDuCiel(state.endroits)
+    try { localStorage.setItem('nidoo.ciel', l ? `${l.lat.toFixed(1)},${l.lon.toFixed(1)}` : 'montre') } catch { /* la prochaine fois, Paris */ }
+  }, [state?.endroits]) // eslint-disable-line react-hooks/exhaustive-deps
   const { partage, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>('maison')
   const [visited, setVisited] = useState<Tab[]>(['maison'])

@@ -138,6 +138,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     rangerDeux(cs)
     const wanted = current.current && cs.some((c) => c.family.id === current.current) ? current.current : (cs[0]?.family.id ?? null)
     current.current = wanted
+    // gardée à chaque fois, pas seulement quand on la choisit : après une reconnexion, ce téléphone se croyait encore à sa
+    // première ouverture, et chaque lancement passait par l'écran du film (Elisa, 25 déc.)
+    try {
+      if (wanted) localStorage.setItem(LAST, wanted)
+      else localStorage.removeItem(LAST)
+    } catch {
+      /* sans conséquence */
+    }
     if (!wanted) {
       poser(null)
       // plus de maison : la copie de démarrage ne doit pas la remontrer au prochain lancement

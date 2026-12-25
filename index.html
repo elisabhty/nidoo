@@ -21,18 +21,45 @@
     <!-- Première ouverture (pas encore de maison sur ce téléphone) : le même écran, déjà dans le ciel de l'accueil
          (Elisa, 17 déc. : un parcours homogène du début à la fin). src/App.tsx retire la marque en entrant. -->
     <script>try { if (!localStorage.getItem('nidoo.maison')) document.documentElement.dataset.premiere = '' } catch (e) {}</script>
+    <!-- La nuit, l'accueil est bleu nuit et l'écran de chargement restait clair (Elisa, 25 déc. : « violette claire, après
+         violette foncée, ça fait bizarre la transition »). L'iPhone montre toujours d'abord son écran clair ; de là, la nuit
+         tombe doucement ici, et l'accueil arrive sur la même couleur. Le même soleil que src/lib/soleil.ts (cielDe), au
+         dixième de degré gardé par l'appli (« nidoo.ciel », src/App.tsx) ; Paris en attendant. `depart` : une mise à jour
+         posée au lancement recharge la page ; la nuit déjà tombée ne retombe pas. Pas sur grand écran : l'appli y est dans un
+         cadre, et la nuit remplirait toute la fenêtre. tests/lancement.test.mjs les compare. -->
+    <script>
+      function nidooNuit(t, lieu) {
+        if (lieu === 'montre') { var h = new Date(t).getHours(); return h >= 21 || h < 6 }
+        var c = /^-?[\d.]+,-?[\d.]+$/.test(lieu || '') ? lieu.split(',') : [48.9, 2.3], R = Math.PI / 180, J = 10957.5, lon = +c[1]
+        var m = Math.round(t / 864e5 - J - 0.0009 + lon / 360) + 0.0009 - lon / 360, M = R * (357.5291 + 0.98560028 * m)
+        var L = M + R * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + R * 282.9372
+        var midi = m + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L), D = Math.asin(Math.sin(L) * Math.sin(R * 23.44))
+        var k = (Math.sin(R * -6) - Math.sin(R * c[0]) * Math.sin(D)) / (Math.cos(R * c[0]) * Math.cos(D))
+        var demi = Math.acos(Math.max(-1, Math.min(1, k))) / (2 * Math.PI)
+        return t < (midi - demi + J) * 864e5 || t >= (midi + demi + J) * 864e5
+      }
+      (function (r, t, d, l) {
+        try { l = localStorage.getItem('nidoo.ciel'); d = +sessionStorage.getItem('nidoo.depart') } catch (e) {}
+        if (!(t - d >= 0 && t - d < 8000)) { d = t; try { sessionStorage.setItem('nidoo.depart', t) } catch (e) {} }
+        r.dataset.depart = d
+        r.style.setProperty('--deja', d - t + 'ms')
+        if (innerWidth < 640 && !('premiere' in r.dataset) && nidooNuit(t, l)) r.dataset.nuit = ''
+      })(document.documentElement, Date.now())
+    </script>
     <style>
       html, body { margin: 0; height: 100%; background: #f8f7fc; }
       .demarrage { position: fixed; inset: 0; display: grid; place-items: center; background: #f8f7fc; }
       .app-frame .demarrage { position: absolute; z-index: 200; }
       .demarrage-part { pointer-events: none; animation: demarrage-part 0.42s ease both; }
       @keyframes demarrage-part { to { opacity: 0; } }
-      .demarrage > div { display: grid; justify-items: center; gap: 30px; margin-top: -6vh; }
+      .demarrage::before { content: ''; position: absolute; inset: 0; opacity: 0; }
+      .demarrage > div { position: relative; display: grid; justify-items: center; gap: 30px; margin-top: -6vh; color: #6840cc; }
+      .demarrage g[stroke] { stroke: currentColor; }
       .demarrage svg { display: block; width: min(44vw, 172px); height: auto; overflow: visible; }
-      #demarrage svg { animation: demarrage-logo 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+      #demarrage svg { animation: demarrage-logo 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--deja, 0ms) both; }
       .demarrage-coeur { transform-box: fill-box; transform-origin: 50% 60%; animation: demarrage-coeur 1.3s ease-in-out infinite; }
       .demarrage p { display: flex; gap: 9px; margin: 0; }
-      .demarrage i { width: 8px; height: 8px; border-radius: 50%; background: #6840cc; opacity: 0.22; animation: demarrage-point 1.15s ease-in-out infinite; }
+      .demarrage i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.22; animation: demarrage-point 1.15s ease-in-out infinite; }
       .demarrage i:nth-child(2) { animation-delay: 0.17s; }
       .demarrage i:nth-child(3) { animation-delay: 0.34s; }
       @keyframes demarrage-logo { from { opacity: 0; transform: scale(0.94); } }
@@ -40,9 +67,15 @@
       @keyframes demarrage-point { 0%, 55%, 100% { opacity: 0.22; transform: none; } 28% { opacity: 1; transform: translateY(-5px); } }
       @media (prefers-reduced-motion: reduce) { #demarrage svg, .demarrage-coeur, .demarrage i { animation: none; } .demarrage i { opacity: 0.5; } }
       @media (min-width: 640px) { html, body, #demarrage { background: #e9e4f2; } }
-      html[data-premiere] .demarrage { background: #793ae3 linear-gradient(180deg, #793ae3 0 7%, #5b30bd 40%, #3c2690 76%, #2e1b7b 96%); }
-      html[data-premiere] .demarrage g[stroke] { stroke: #fff; }
-      html[data-premiere] .demarrage i { background: #fff; opacity: 0.35; }
+      /* la nuit de l'accueil (index.css, .ciel-fondu), ou le ciel du film : posés par-dessus le clair, en fondu */
+      html[data-nuit] .demarrage::before { opacity: 1; background: linear-gradient(#2a1a6b, #2c1b70 38%, #38258a); }
+      html[data-premiere] .demarrage::before { opacity: 1; background: #793ae3 linear-gradient(180deg, #793ae3 0 7%, #5b30bd 40%, #3c2690 76%, #2e1b7b 96%); }
+      /* le mot est blanc dès le début : il apparaît avec la nuit (en changeant de couleur, il s'y noyait un instant) */
+      html:is([data-nuit], [data-premiere]) .demarrage > div { color: #fff; }
+      @keyframes demarrage-ciel { from { opacity: 0; } }
+      @media (prefers-reduced-motion: no-preference) {
+        html:is([data-nuit], [data-premiere]) .demarrage::before { animation: demarrage-ciel 0.75s ease-in-out var(--deja, 0ms) both; }
+      }
       @media (max-width: 639px) { html[data-premiere], html[data-premiere] body { background: #2e1b7b; } }
     </style>
   </head>
