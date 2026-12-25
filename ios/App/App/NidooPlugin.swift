@@ -65,6 +65,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lireSurTele", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sonNuit", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "nuits", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendas", returnType: CAPPluginReturnPromise),
@@ -98,6 +99,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             if #available(iOS 16.2, *) {
                 Direct.nettoyer()
                 GesteEnCours.nettoyer()
+                // une garde finie pendant que l'appli dormait : elle quitte l'écran
+                Task { await GardeEnCours.suivre(lancer: false) }
             }
         }
         // l'appli passe derrière : les widgets reprennent la main, avec des données fraîches
@@ -187,12 +190,18 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let avant = "\(d.string(forKey: "cle") ?? "")|\(d.string(forKey: "url") ?? "")"
+        let chezQui = "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")"
         for k in ["url", "apikey", "cle", "famille", "moi"] {
             if let v = call.getString(k) { d.set(v, forKey: k) }
         }
         if avant != "\(cle)|\(call.getString("url") ?? "")" {
             // une autre maison (ou un autre compte) : ce que les widgets avaient en mémoire n'est plus le bon
             for k in ["etat", "etat_le", "local", "cle_refusee"] { d.removeObject(forKey: k) }
+            // (une nouvelle clé pour la même personne : les réveils notés sans réseau attendent toujours de partir)
+            if chezQui != "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")" {
+                NuitsMemoire.oublier()
+                if #available(iOS 16.2, *) { Task { await GardeEnCours.suivre(lancer: false) } }
+            }
         }
         Coffre.deposer()
         WidgetCenter.shared.reloadAllTimelines()
@@ -239,10 +248,12 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte"] { d.removeObject(forKey: k) }
         Coffre.deposer()
         Coffre.ecrire("siri_attente", nil)
+        NuitsMemoire.oublier()
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         if #available(iOS 16.2, *) {
             Direct.finir(nil)
             GesteEnCours.finir(sauf: nil)
+            Task { await GardeEnCours.suivre(lancer: false) }
         }
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
@@ -659,6 +670,17 @@ extension NidooPlugin {
     @objc func gesteFin(_ call: CAPPluginCall) {
         if #available(iOS 16.2, *) { GesteEnCours.finir(sauf: call.getString("sauf")) }
         call.resolve()
+    }
+
+    /// Les nuits du bébé (Elisa, 25 déc.) : la page les a lues, ou vient d'y toucher. L'iPhone les relit avec sa clé, envoie ce
+    /// qui attendait le réseau, et si c'est ma garde, l'allume dans l'île dynamique et sur l'écran verrouillé.
+    @objc func nuits(_ call: CAPPluginCall) {
+        Task {
+            await NuitsEnvoi.commun.actualiser()
+            if #available(iOS 16.2, *) { await GardeEnCours.suivre(lancer: true) }
+            WidgetCenter.shared.reloadTimelines(ofKind: NuitsMemoire.genre)
+            call.resolve()
+        }
     }
 
     /// Les gestes déjà rendus depuis le widget ou l'île : l'appli ne redemande pas d'y répondre. → { ids }

@@ -17,6 +17,7 @@ struct LotNidoo: WidgetBundle {
         Organisation().body
         RendezVousDirect()
         GesteEnDirect()
+        GardeEnDirect()
     }
 }
 
@@ -28,6 +29,7 @@ struct Tendresse: WidgetBundle {
         HumeurWidget()
         PhotoWidgetFamille()
         CompagnonWidget()
+        NuitsWidget()
     }
 }
 

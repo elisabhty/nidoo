@@ -13,6 +13,7 @@ import {
   type Changement, type Cote, type EtatNuit, type GenreReveil, type Nuits, type ReglageNuits, type Repas, type Reveil,
 } from '../lib/nuits'
 import { cleNuits } from '../lib/copieNuits'
+import { direNuits } from '../lib/nuitsDirect'
 import { select, success, tap, warn } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { Backend, Member } from '../lib/types'
@@ -71,7 +72,11 @@ async function charger(api: Backend, fid: string, moi: string) {
     const d = await api.nuits(fid)
     // un réveil noté pendant la lecture : on ne remontre pas l'ancien état
     // (seulement les nuits que je partage : celles des autres ne se gardent pas, ne se montrent pas)
-    if (v === e.version) poser(cle, e, d && pourMoi(d, moi))
+    if (v === e.version) {
+      const miennes = d && pourMoi(d, moi)
+      poser(cle, e, miennes)
+      direNuits(miennes)
+    }
   } catch {
     /* pas de réseau : on garde ce qu'on a */
   }

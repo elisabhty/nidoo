@@ -416,6 +416,48 @@ struct Planche: View {
         GesteDirect(id: "g0", de: "exemple:\(ex)", nom: nom, moi: "exemple:ex-1", monNom: "Elisa")
     }
 
+    /// « Les nuits » : à telle heure, avec ce qu'on vient de noter.
+    private func nuits(_ h: Int, _ m: Int = 10, repas: String = "sein", jumeaux: Bool = false, moiDabord: Bool = false, note: (k: String, c: String?)? = nil, notes: [(min: Double, k: String, c: String?)] = [(170, "tetee", "g"), (165, "couche", nil)], seul: Bool = false) -> EntreeNuits {
+        let d = EntreeNuits.a(h, m)
+        var x = EntreeNuits(date: d, etat: .exemple(d, repas: repas, jumeaux: jumeaux, moiDabord: moiDabord, notes: notes))
+        if let note {
+            let at = d.timeIntervalSince1970 - 5
+            x.note = .init(id: "n", bebe: "exemple:ex-lou", k: note.k, c: note.c, at: at)
+            x.etat?.bebes[0].reveils.insert(.init(id: "n", k: note.k, c: note.c, at: Nuits.iso(Date(timeIntervalSince1970: at)), de: "exemple:ex-1"), at: 0)
+        }
+        if seul { x.etat?.bebes[0].parents[1].la = false }
+        return x
+    }
+
+    /// Ma garde en direct : il y a tant de minutes, vraiment (l'île compte toute seule).
+    private func garde(_ repas: String = "sein", jumeaux: Bool = false, note: Bool = false, releve: String? = nil) -> GardeNuit.ContentState {
+        let d = Date()
+        var l = [GardeNuit.Bebe(id: "exemple:ex-lou", n: "Lou", repas: repas, dernier: d.addingTimeInterval(note ? -20 : -170 * 60), genre: repas == "biberon" ? "biberon" : "tetee", suivant: repas == "biberon" ? nil : "d")]
+        if jumeaux { l.append(GardeNuit.Bebe(id: "exemple:ex-sam", n: "Sam", repas: repas, dernier: d.addingTimeInterval(-25 * 60), genre: "biberon")) }
+        return .init(bebes: l, depuis: d.addingTimeInterval(-70 * 60), jusqua: d.addingTimeInterval(230 * 60), fin: releve == nil ? "7\u{00A0}h" : "2\u{00A0}h", releve: releve, note: note ? .init(id: "n", bebe: "exemple:ex-lou", k: "tetee", c: "d", at: d.timeIntervalSince1970) : nil)
+    }
+
+    private func ileGarde(_ s: GardeNuit.ContentState, fini: Bool = false) -> some View {
+        VStack(spacing: 6) {
+            if s.bebes.count == 1, !fini {
+                HStack {
+                    TeteGarde(b: s.bebes[0], taille: 42)
+                    Spacer()
+                    DepuisNuit(b: s.bebes[0], taille: 24)
+                }
+            }
+            IleGarde(s: s, fini: fini)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .frame(width: 370)
+        .background(RoundedRectangle(cornerRadius: 42, style: .continuous).fill(Color.black))
+    }
+
+    /// Le même widget sur un petit iPhone (SE, mini).
+    private func reduit<V: View>(_ large: CGFloat, _ haut: CGFloat, @ViewBuilder _ vue: () -> V) -> some View {
+        vue().frame(width: large, height: haut).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
     private func ilot<G: View, D: View>(@ViewBuilder gauche: () -> G, @ViewBuilder droite: () -> D) -> some View {
         HStack(spacing: 0) {
             gauche()
@@ -764,6 +806,60 @@ struct Planche: View {
             // Ma famille en grand : les tâches et les courses à la place des attentions (20 déc.), à cinq et à six
             Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
             Cadre(f: .systemLarge) { VueFamille(e: six, f: .systemLarge) }
+        case 75:
+            // Les nuits (25 déc.) : ma garde, noté, l'autre veille, le jour ; en petit puis en moyen
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, note: ("tetee", "d")), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, moiDabord: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(15), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, note: ("tetee", "d")), f: .systemMedium) }
+        case 76:
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, moiDabord: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(23), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(8, notes: [(90, "tetee", "g"), (200, "couche", nil), (400, "tetee", "d")]), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, repas: "biberon", jumeaux: true, notes: [(130, "biberon", nil)]), f: .systemMedium) }
+        case 77:
+            // au biberon, sein et biberon, rien de noté, des jumeaux, l'autre parent parti
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, repas: "biberon", notes: [(65, "biberon", nil)]), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, repas: "mixte"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, notes: []), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, repas: "biberon", jumeaux: true, notes: [(130, "biberon", nil)]), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, repas: "mixte"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, repas: "biberon", notes: [(65, "biberon", nil)], seul: true), f: .systemMedium) }
+        case 78:
+            // l'écran verrouillé : ma garde, noté, des jumeaux, la garde finie
+            VueGardeVerrou(s: garde()).modifier(Bandeau())
+            VueGardeVerrou(s: garde(note: true)).modifier(Bandeau())
+            VueGardeVerrou(s: garde("biberon", jumeaux: true)).modifier(Bandeau())
+            VueGardeVerrou(s: garde(releve: "Papa"), fini: true).modifier(Bandeau())
+        case 79:
+            // l'île dynamique : fermée, puis ouverte
+            ilot { TeteGarde(b: garde().bebes[0], taille: 23).frame(width: 25, height: 25) } droite: { DepuisNuit(b: garde().bebes[0], taille: 14) }
+            ileGarde(garde())
+            ileGarde(garde(note: true))
+            ileGarde(garde("biberon", jumeaux: true))
+            ileGarde(garde(), fini: true)
+        case 80:
+            // sur un iPhone SE, et le widget pas encore réglé
+            HStack(spacing: 24) {
+                reduit(148, 148) { VueNuits(e: nuits(3), f: .systemSmall) }
+                reduit(148, 148) { VueNuits(e: nuits(3, moiDabord: true), f: .systemSmall) }
+            }
+            reduit(322, 148) { VueNuits(e: nuits(3), f: .systemMedium) }
+            reduit(322, 148) { VueNuits(e: nuits(3, repas: "biberon", jumeaux: true, notes: [(130, "biberon", nil)]), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: EntreeNuits(date: Date(), etat: NuitsEtat(moi: "m", bebes: [])), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: EntreeNuits(date: Date(), branche: false), f: .systemSmall) }
+            }
         case 11, 55:
             // L'île dynamique et l'écran verrouillé (25 déc.) : le rendez-vous et ses heures, à plat (la vraie île : ci/galerie/Ile)
             VueRdvVerrou(id: "e1", genre: "rdv", s: rdv).modifier(Bandeau())

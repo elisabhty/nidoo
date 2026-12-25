@@ -220,6 +220,39 @@ export function useDemandeCompagnon(f: (lieu: LieuDemande) => void) {
   }, [])
 }
 
+// « Les nuits » (le widget, l'île dynamique et l'écran verrouillé, 25 déc.) : la Maison s'ouvre sur les nuits de ce bébé
+// (null : le widget n'est pas encore réglé, le premier bébé de la maison).
+export type DemandeNuits = { bebe: string | null }
+let nuitsEnAttente: DemandeNuits | null = null
+const ecoutesNuits = new Set<(d: DemandeNuits) => void>()
+
+export function demanderNuits(d: DemandeNuits) {
+  nuitsEnAttente = d
+  for (const f of ecoutesNuits) f(d)
+}
+
+export function useDemandeNuits(f: (d: DemandeNuits) => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = (d: DemandeNuits) => {
+      nuitsEnAttente = null
+      actuelle.current(d)
+    }
+    if (nuitsEnAttente) prendre(nuitsEnAttente)
+    ecoutesNuits.add(prendre)
+    return () => {
+      ecoutesNuits.delete(prendre)
+    }
+  }, [])
+}
+
+/** « nuits/<bébé> », ou « nuits » tout court. */
+export function nuitsDuChemin(chemin: string): DemandeNuits | null {
+  const [quoi, bebe] = chemin.split('/')
+  return quoi === 'nuits' ? { bebe: bebe || null } : null
+}
+
 // « Photos et dessins » (le widget, Elisa, 25 déc. : « les photos, le défi photo, qu'on veut envoyer à nos proches ») : la Maison
 // s'ouvre sur le défi du jour, sur l'appareil photo pour quelqu'un (null : on choisit d'abord à qui), ou sur la photo qu'un
 // proche m'a envoyée.

@@ -71,7 +71,7 @@ Sans clés Supabase, l'app démarre en **mode démo** : la maison vit sur l'appa
 
 ## Widgets de l'écran d'accueil (iPhone)
 
-L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode, à côté de l'appli. Onze widgets (les mêmes que dans « Mes widgets », `src/lib/catalogueWidgets.ts`), dont les boutons agissent **sans ouvrir l'appli** :
+L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode, à côté de l'appli. Douze widgets (les mêmes que dans « Mes widgets », `src/lib/catalogueWidgets.ts`), dont les boutons agissent **sans ouvrir l'appli** :
 
 | Widget | Tailles | Ce qu'on y fait |
 | --- | --- | --- |
@@ -86,21 +86,23 @@ L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode,
 | Repas de la semaine | moyen, grand | les menus des sept jours, les courses à cocher |
 | Sondage | moyen, grand | voter |
 | Notre compagnon | petit, moyen | une friandise, et où il en est (bébé, jeune, adulte) |
+| Les nuits | petit, moyen | pendant ma garde : depuis combien de temps la dernière tétée ou le dernier biberon, et noter le suivant (le bon côté est allumé), une couche, un câlin, avec « Annuler » ; des jumeaux : une ligne chacun ; quand l'autre veille : « Dors bien », sans bouton ; le jour : qui commence ce soir |
 
-Et deux activités en direct, sur l'écran verrouillé et dans l'île dynamique (`VuesDirect.swift`) : le prochain rendez-vous, et un geste qui attend sa réponse, avec le bouton pour le rendre.
+Et trois activités en direct, sur l'écran verrouillé et dans l'île dynamique : le prochain rendez-vous, un geste qui attend sa réponse, avec le bouton pour le rendre (`VuesDirect.swift`), et « Ta garde » (`VuesNuits.swift`), chez celui qui veille seulement : elle s'allume quand il ouvre l'appli pendant sa garde ou au premier réveil noté dans le widget, et compte toute seule depuis la dernière tétée.
 
 Comment ça marche :
 
 - **La clé widget.** Au premier lancement, l'appli demande au serveur une clé pour ce téléphone (`public.widget_cle`, migration `20261120200000_widgets.sql`) et la dépose dans le groupe d'apps `group.com.getupworkspace.nidoo` par le pont natif (`ios/App/App/NidooPlugin.swift`, côté web `src/lib/widgets.tsx`). Les widgets appellent `widget_etat` et `widget_agir` avec cette clé : ils ne touchent jamais à la session du compte (un compte invisible dont la session se perd, c'est une famille perdue). La clé ne donne accès qu'à une maison, pour lire ce que montrent les widgets et faire leurs actions (attention, tâche, humeur, coup de jeu, friandise, vote).
 - **Les personnages.** Un widget ne sait pas composer une figurine : l'appli photographie le buste de chaque proche, et pour « Notre maison » son personnage en entier (`pied-<id>`), (`src/lib/bustes.ts` redessine sur une toile ce que `Character` affiche) et le range dans le groupe d'apps. Un proche qui change de tenue est rephotographié à l'ouverture suivante de l'appli. Les gestes aussi : `src/lib/posesGestes.tsx` les dessine, `src/lib/posesVoulues.ts` dit lesquels.
 - **La mise à jour.** Un widget se redessine quand on touche un de ses boutons, quand l'appli passe derrière, et sinon environ tous les quarts d'heure (c'est iOS qui décide). Quand un proche envoie un geste ou une photo, la notification (`supabase/functions/notifier`) réveille l'appli un instant pour les remettre à jour, et ouvre l'île dynamique (iOS 17.2) : il faut la clé d'Apple dans les secrets de la fonction (`APNS_CLE`, `APNS_CLE_ID`, `APNS_EQUIPE`) ; sans elle, le quart d'heure.
+- **Les nuits.** Elles ne sont qu'aux deux parents du bébé : le widget les lit et les note par ses propres fonctions (`widget_nuits`, `widget_nuit_noter`, `widget_nuit_retirer`, migration `20261226010000_widgets_nuits.sql`), qui ne rendent rien aux autres. Un toucher compte tout de suite sur ce téléphone et part dès qu'il y a du réseau (`Partage/NuitsDirect.swift`). Les règles des gardes sont écrites deux fois, dans l'appli (`src/lib/nuits.ts`) et pour le widget (`Partage/NuitsRegles.swift`) : `ci/nuits` les compare à chaque compilation ; si l'une change, `node ci/nuits/fabriquer.mjs`.
 - **Ouvrir l'appli au bon endroit** : `nidoo://ouvrir/organiser`, `…/recus`, `…/fil/<publication>`, `…/defi`, `…/photo/<proche>`, `…/attentions/<dessin>`, `…/maison`.
 
 Dans Xcode, une seule fois : choisir son équipe (« Team ») dans *Signing & Capabilities* pour les **deux** cibles, `App` et `NidooWidgets`. Le groupe d'apps est déjà déclaré dans les deux. Si on change le numéro de version de l'appli, mettre le même sur `NidooWidgets`.
 
 Envoyer sur TestFlight d'une seule commande, sans ouvrir Xcode : `npm run testflight` (`scripts/testflight.sh` : build web, archive, envoi, numéro de build neuf commun à l'appli et aux widgets). Il signe avec une clé d'API App Store Connect (fichier `AuthKey_….p8`, rangé dans `~/.appstoreconnect/private_keys` ; la première fois, `ASC_ISSUER=<Issuer ID> npm run testflight`), sinon avec le compte connecté dans Xcode. Mode d'emploi en tête du script. Sans Mac : onglet **Actions** du dépôt > **TestFlight** > **Run workflow** (`.github/workflows/testflight.yml`, le même script sur un Mac de GitHub ; la clé d'API dans les secrets du dépôt `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`).
 
-Outils : `scripts/widgets_xcode.py` (ajoute la cible au projet Xcode ; à relancer si on ajoute un fichier Swift), `scripts/widgets_images.py` (les illustrations de l'appli en PNG pour l'extension), et `.github/workflows/ios.yml` qui, sur un Mac de GitHub (branche `widgets`), compile l'appli avec ses widgets et dessine chaque widget avec la famille d'exemple (`ci/galerie`).
+Outils : `scripts/xcode_ajouter.py` (ajoute un fichier Swift au projet Xcode ; `scripts/widgets_xcode.py`, qui a créé la cible des widgets, repart du projet d'avant : ne plus le relancer), `scripts/widgets_images.py` (les illustrations de l'appli en PNG pour l'extension), et `.github/workflows/ios.yml` qui, sur un Mac de GitHub (branche `widgets`), compile l'appli avec ses widgets et dessine chaque widget avec la famille d'exemple (`ci/galerie`).
 
 ## Brancher Supabase
 

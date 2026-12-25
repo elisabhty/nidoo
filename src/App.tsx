@@ -29,7 +29,7 @@ import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
 import { suivreGestes } from './lib/gesteDirect'
-import { demanderAlbum, demanderCompagnon, demanderInviter, demanderOrganiser, demanderPhoto, demandeDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
+import { demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
 import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { FinDuPartage } from './components/finDuPartage'
@@ -518,7 +518,12 @@ export default function App() {
         const urgence = urgenceDuChemin(chemin)
         const photo = photoDuChemin(chemin)
         const publication = publicationDuChemin(chemin)
-        if (photo) {
+        const nuits = nuitsDuChemin(chemin)
+        if (nuits) {
+          // le widget « Les nuits », l'île dynamique ou l'écran verrouillé : la feuille de nuit de ce bébé
+          navigate('maison')
+          demanderNuits(nuits)
+        } else if (photo) {
           // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
           navigate('maison')
           demanderPhoto(photo)

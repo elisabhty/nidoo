@@ -31,7 +31,7 @@ import { LigneUrgences } from '../components/urgences'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, MOODS, nextStage, petStage } from '../lib/data'
-import { demanderUrgences, demanderInviter, demanderOrganiser, useDemandeCompagnon, useDemandePhoto } from '../lib/demandes'
+import { demanderUrgences, demanderInviter, demanderOrganiser, useDemandeCompagnon, useDemandeNuits, useDemandePhoto } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
@@ -263,6 +263,12 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     setSheet(null)
     lieux.closeAll()
     lieux.open({ k: lieu })
+  })
+  // le widget « Les nuits » et l'île dynamique : la feuille de nuit, tout de suite (pas l'accueil, tout blanc à 3 h du matin)
+  useDemandeNuits((d) => {
+    const b = bebes.find((x) => x.id === d.bebe) ?? bebes[0]
+    lieux.closeAll()
+    setSheet(b ? { k: 'nuits', bebe: b.id } : null)
   })
   // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, ou celle qu'on m'a envoyée
   useDemandePhoto((d) => {

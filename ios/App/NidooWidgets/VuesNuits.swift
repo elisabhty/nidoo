@@ -1,0 +1,945 @@
+import ActivityKit
+import AppIntents
+import SwiftUI
+import WidgetKit
+
+// « Les nuits » (Elisa, 25 déc. : « faire en fonction des widgets. Un ou deux widgets, en petit, en moyen. Et une Dynamic
+// Island »). Ce que des familles d'essai cherchaient à 3 h du matin : depuis combien de temps la dernière tétée, et la noter
+// d'un toucher, sans rien de blanc. Celui qui dort ne voit aucun bouton. Le jour : qui commence ce soir.
+// Les règles : Partage/NuitsRegles.swift ; les touchers : Partage/NuitsDirect.swift.
+
+// ───────── Ce qu'on montre, instant par instant ─────────
+
+struct EntreeNuits: TimelineEntry {
+    var date: Date
+    var etat: NuitsEtat?
+    var note: NuitsMemoire.Note? = nil
+    /// un toucher attend le réseau depuis un moment
+    var attente = false
+    var branche = true
+    var rebrancher = false
+}
+
+struct FournisseurNuits: TimelineProvider {
+    func placeholder(in context: Context) -> EntreeNuits { .exemple }
+
+    func getSnapshot(in context: Context, completion: @escaping (EntreeNuits) -> Void) {
+        if context.isPreview { return completion(.exemple) }
+        Task { completion(await Self.lire()) }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<EntreeNuits>) -> Void) {
+        Task { completion(Self.suite(await Self.lire())) }
+    }
+
+    private static func lire() async -> EntreeNuits {
+        guard Partage.branche else { return EntreeNuits(date: Date(), branche: false) }
+        if let refusee = Partage.reglages.string(forKey: "cle_refusee"), refusee == Partage.cle {
+            return EntreeNuits(date: Date(), branche: false, rebrancher: true)
+        }
+        // un toucher vient de partir : l'appli s'en occupe, on montre ce qu'on sait déjà
+        let plusVieux = NuitsMemoire.attente.map(\.at).min() ?? .infinity
+        let enRoute = Date().timeIntervalSince1970 - plusVieux < 20 && plusVieux < .infinity
+        if !enRoute, NuitsMemoire.age > 15 { await NuitsEnvoi.commun.actualiser() }
+        let reste = NuitsMemoire.attente.map(\.at).min() ?? .infinity
+        return EntreeNuits(date: Date(), etat: NuitsMemoire.etat, note: NuitsMemoire.note, attente: Date().timeIntervalSince1970 - reste > 15)
+    }
+
+    /// Le widget change tout seul : à chaque relève, et toutes les 5 minutes pendant ma garde (« 2 h 50 »).
+    static func suite(_ base: EntreeNuits) -> Timeline<EntreeNuits> {
+        let ici = base.date
+        guard let etat = base.etat, !etat.bebes.isEmpty else {
+            return Timeline(entries: [base], policy: .after(ici.addingTimeInterval(base.branche ? 3 * 3600 : 6 * 3600)))
+        }
+        var instants: Set<Date> = []
+        if let n = base.note, n.visible(ici) { instants.insert(Date(timeIntervalSince1970: n.at + NuitsMemoire.Note.duree + 1)) }
+        var bornes: [Date] = []
+        for b in etat.bebes {
+            let g = Nuits.garde(b, ici)
+            bornes += [g.debut, g.releve, g.fin].filter { $0 > ici }
+        }
+        let borne = bornes.min() ?? ici.addingTimeInterval(6 * 3600)
+        for b in bornes where b < ici.addingTimeInterval(14 * 3600) { instants.insert(b.addingTimeInterval(1)) }
+        var veille = false
+        if case .jeVeille = MomentNuit.de(etat, ici) { veille = true }
+        if veille {
+            var d = ici.addingTimeInterval(300)
+            while d < min(borne, ici.addingTimeInterval(3 * 3600)) {
+                instants.insert(d)
+                d.addTimeInterval(300)
+            }
+        }
+        var entrees = [base]
+        for d in instants.sorted() where d > ici {
+            var e = base
+            e.date = d
+            entrees.append(e)
+        }
+        // deux minutes avant la relève, on relit : celui qui se lève voit ce que l'autre a noté
+        let relire = borne.addingTimeInterval(-120)
+        let suite = relire > ici.addingTimeInterval(60) ? relire : borne.addingTimeInterval(5)
+        return Timeline(entries: entrees, policy: .after(min(suite, ici.addingTimeInterval(veille ? 40 * 60 : 4 * 3600))))
+    }
+}
+
+/// À qui c'est le tour, vu de moi.
+enum MomentNuit {
+    /// c'est ma garde : les bébés que je peux noter (`seul` : l'autre parent a quitté la maison, on note sans parler de garde)
+    case jeVeille([NuitsEtat.Bebe], seul: Bool)
+    /// l'autre veille : je dors
+    case ilVeille([NuitsEtat.Bebe], Nuits.Garde)
+    /// le jour : ce soir
+    case journee(NuitsEtat.Bebe, Nuits.Garde)
+    case rien
+
+    static func de(_ e: NuitsEtat, _ date: Date) -> MomentNuit {
+        let nuit = e.bebes.filter { Nuits.garde($0, date).enCours }
+        let miens = nuit.filter { Nuits.seul($0) || Nuits.garde($0, date).qui == e.moi }
+        if !miens.isEmpty { return .jeVeille(miens, seul: miens.allSatisfy { Nuits.seul($0) }) }
+        if let b = nuit.first { return .ilVeille(nuit, Nuits.garde(b, date)) }
+        if let b = e.bebes.first { return .journee(b, Nuits.garde(b, date)) }
+        return .rien
+    }
+}
+
+// ───────── Les couleurs et les pièces ─────────
+
+enum CouleurNuit {
+    static let doux = Color(hex: 0xCFC8EE)
+    static let ambre = Color(hex: 0xF7C978)
+    static let bouton = Color(hex: 0xF2BE63)
+    static let encre = Color(hex: 0x2A2140)
+    /// ma garde, et celle de l'autre, sur la frise (comme dans l'appli)
+    static let mien = Color(hex: 0xF1C36E)
+    static let mienEncre = Color(hex: 0x33240C)
+    static let sien = Color(hex: 0xB6ACF2)
+    static let sienEncre = Color(hex: 0x221A4C)
+    static let anneau = Color(hex: 0x40337A)
+}
+
+/// Le ciel de la nuit, tamisé, et quelques étoiles.
+struct CielNuit: View {
+    private static let etoiles: [(x: CGFloat, y: CGFloat, o: Double)] = [(0.62, 0.09, 0.55), (0.88, 0.2, 0.5), (0.76, 0.33, 0.3), (0.44, 0.05, 0.3)]
+
+    var body: some View {
+        LinearGradient(colors: [Color(hex: 0x2A2154), Color(hex: 0x3A2D70), Color(hex: 0x5B478F)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay {
+                GeometryReader { g in
+                    ForEach(Array(Self.etoiles.enumerated()), id: \.offset) { _, s in
+                        Circle().fill(Color.white.opacity(s.o)).frame(width: 2.4, height: 2.4).position(x: g.size.width * s.x, y: g.size.height * s.y)
+                    }
+                }
+            }
+    }
+}
+
+struct TeteNuit: View {
+    let m: Etat.Membre
+    var taille: CGFloat
+    var bord: Color = .clear
+    var epais: CGFloat = 0
+
+    var body: some View {
+        let t = Theme.teinte(m.c)
+        ZStack {
+            Circle().fill(LinearGradient(colors: [t.clair, t.soutenu], startPoint: .top, endPoint: .bottom))
+            if let image = Persos.image(m) {
+                image.resizable().couleurs().scaledToFill()
+            } else {
+                Text(String(Nuits.prenomBebe(m.n).prefix(1)).uppercased()).font(rond(taille * 0.44)).foregroundStyle(t.vif)
+            }
+        }
+        .frame(width: taille, height: taille)
+        .clipShape(Circle())
+        .background(Circle().fill(bord).padding(-epais))
+    }
+}
+
+extension NuitsEtat.Bebe {
+    var membre: Etat.Membre { Etat.Membre(id: id, n: n, a: a ?? "", c: c, h: nil, tel: false) }
+    var prenom: String { Nuits.prenomBebe(n) }
+    func parent(_ id: String) -> Etat.Membre {
+        let p = parents.first { $0.id == id }
+        return Etat.Membre(id: id, n: p?.n ?? "", a: p?.a ?? "", c: p?.c ?? "lavande", h: nil, tel: true)
+    }
+}
+
+/// Ce qu'un bouton note, son mot et son icône (les mêmes que dans l'appli : une goutte, un biberon, des étincelles, un cœur).
+struct GenreNuit: Hashable {
+    var k: String
+    var cote: String? = nil
+
+    var mot: String {
+        switch k {
+        case "tetee": return cote == nil ? "Tétée" : cote == "g" ? "Gauche" : "Droit"
+        case "biberon": return "Biberon"
+        case "couche": return "Couche"
+        default: return "Câlin"
+        }
+    }
+
+    var icone: String {
+        switch k {
+        case "tetee": return "drop.fill"
+        case "biberon": return "waterbottle.fill"
+        case "couche": return "sparkles"
+        default: return "heart.fill"
+        }
+    }
+
+    /// Le bouton principal : la prochaine tétée (l'autre côté que la dernière), ou le biberon. Rien de noté encore au sein :
+    /// les deux côtés, on ne devine pas.
+    static func principal(_ repas: String, suivant: String?, dernier: String?) -> [GenreNuit] {
+        let bib = GenreNuit(k: "biberon")
+        if repas == "biberon" { return [bib] }
+        guard let suivant else { return repas == "mixte" ? [bib] : [GenreNuit(k: "tetee", cote: "g"), GenreNuit(k: "tetee", cote: "d")] }
+        let sein = GenreNuit(k: "tetee", cote: suivant)
+        if repas == "sein" { return [sein] }
+        return dernier == "biberon" ? [bib, sein] : [sein, bib]
+    }
+
+    /// Tous les boutons, dans l'ordre de l'appli.
+    static func tous(_ repas: String) -> [GenreNuit] {
+        var l: [GenreNuit] = []
+        if repas != "biberon" { l += [GenreNuit(k: "tetee", cote: "g"), GenreNuit(k: "tetee", cote: "d")] }
+        if repas != "sein" { l.append(GenreNuit(k: "biberon")) }
+        return l + [GenreNuit(k: "couche"), GenreNuit(k: "calin")]
+    }
+}
+
+struct BoutonNuit: View {
+    let bebe: String
+    let g: GenreNuit
+    var texte: String?
+    var allume = false
+    /// l'icône au-dessus du mot, ou à côté
+    var debout = false
+    var haut: CGFloat = 38
+    var rayon: CGFloat = 19
+    var taille: CGFloat = 14
+
+    var body: some View {
+        Button(intent: NoterNuit(bebe: bebe, k: g.k, cote: g.cote)) {
+            Group {
+                if debout {
+                    VStack(spacing: 3) { icone; mot }
+                } else {
+                    HStack(spacing: 6) { icone; mot }
+                }
+            }
+            .padding(.horizontal, 3)
+            .foregroundStyle(allume ? CouleurNuit.encre : Color.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: haut)
+            .contentShape(Rectangle())
+            .socle(RoundedRectangle(cornerRadius: rayon, style: .continuous), allume ? CouleurNuit.bouton : Color.white.opacity(0.13))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Noter : \(Nuits.nom(g.k, g.cote))")
+    }
+
+    private var icone: some View {
+        Image(systemName: g.icone).font(.system(size: texte == nil ? taille * 1.25 : taille * 1.02, weight: .bold)).frame(height: taille * 1.2)
+    }
+
+    @ViewBuilder private var mot: some View {
+        if let texte { Text(texte).font(rond(taille)).lineLimit(1).minimumScaleFactor(0.75) }
+    }
+}
+
+/// Les boutons d'un bébé, en ligne : celui qui vient est allumé.
+struct BoutonsNuit: View {
+    let bebe: String
+    let repas: String
+    var suivant: String?
+    var haut: CGFloat = 48
+
+    var body: some View {
+        let tous = GenreNuit.tous(repas)
+        HStack(spacing: tous.count > 4 ? 6 : 7) {
+            ForEach(tous, id: \.self) { g in
+                BoutonNuit(bebe: bebe, g: g, texte: g.mot, allume: allume(g), debout: true, haut: haut, rayon: 15, taille: tous.count > 4 ? 11.5 : 12.5)
+            }
+        }
+    }
+
+    private func allume(_ g: GenreNuit) -> Bool {
+        repas == "biberon" ? g.k == "biberon" : g.k == "tetee" && g.cote == suivant
+    }
+}
+
+/// « Noté à 3 h 12 », et « Annuler ».
+struct NoteNuit: View {
+    let n: NuitsMemoire.Note
+    let heure: String
+    var haut: CGFloat = 48
+
+    var body: some View {
+        HStack(spacing: 7) {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(CouleurNuit.ambre)
+                Text("\(Nuits.nom(n.k, n.c)), à \(heure)").font(rond(13.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 14).padding(.trailing, 6)
+            .frame(height: haut)
+            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(CouleurNuit.bouton.opacity(0.16)))
+            Button(intent: AnnulerNuit(id: n.id)) {
+                Text("Annuler").font(rond(13.5)).foregroundStyle(.white)
+                    .padding(.horizontal, 17)
+                    .frame(height: haut)
+                    .contentShape(Rectangle())
+                    .socle(RoundedRectangle(cornerRadius: 15, style: .continuous), Color.white.opacity(0.13))
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+        }
+    }
+}
+
+/// La nuit en frise : chacun sa part, celui qui veille en clair.
+struct FriseNuit: View {
+    let b: NuitsEtat.Bebe
+    let g: Nuits.Garde
+    let moi: String
+    var haut: CGFloat = 28
+    /// le jour : les heures dessous
+    var heures = false
+    var encre: Color = Theme.encre
+    var brume: Color = Theme.brume
+
+    var body: some View {
+        let cal = Nuits.calendrier(b)
+        let total = max(1, g.fin.timeIntervalSince(g.debut))
+        let part = min(0.68, max(0.32, g.releve.timeIntervalSince(g.debut) / total))
+        VStack(spacing: 5) {
+            GeometryReader { c in
+                HStack(spacing: 3) {
+                    segment(g.premier, premier: true, cal).frame(width: (c.size.width - 3) * part)
+                    segment(g.second, premier: false, cal)
+                }
+            }
+            .frame(height: haut)
+            if heures {
+                GeometryReader { c in
+                    ZStack(alignment: .topLeading) {
+                        HStack {
+                            Text(Nuits.heure(g.debut, cal))
+                            Spacer()
+                            Text(Nuits.heure(g.fin, cal))
+                        }
+                        .foregroundStyle(brume)
+                        Text(Nuits.heure(g.releve, cal)).font(rond(12)).foregroundStyle(encre).fixedSize().position(x: c.size.width * part, y: 8)
+                    }
+                    .font(rond(12, .semibold))
+                }
+                .frame(height: 16)
+                .padding(.horizontal, 3)
+            }
+        }
+    }
+
+    private func segment(_ qui: String, premier: Bool, _ cal: Calendar) -> some View {
+        let mien = qui == moi
+        let r = haut / 2, petit = haut * 0.18
+        let actif = !g.enCours || g.qui == qui
+        let nom = mien ? "Toi" : Nuits.prenom(b.parent(qui).n)
+        return HStack(spacing: haut * 0.2) {
+            TeteNuit(m: b.parent(qui), taille: haut * 0.75)
+            Text(g.enCours && actif ? "\(nom) · \(Nuits.heure(g.jusqua, cal))" : nom)
+                .font(rond(min(14, haut * 0.43)))
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, haut * 0.13)
+        .foregroundStyle(mien ? CouleurNuit.mienEncre : CouleurNuit.sienEncre)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .socle(
+            UnevenRoundedRectangle(topLeadingRadius: premier ? r : petit, bottomLeadingRadius: premier ? r : petit, bottomTrailingRadius: premier ? petit : r, topTrailingRadius: premier ? petit : r, style: .continuous),
+            mien ? CouleurNuit.mien : CouleurNuit.sien
+        )
+        .opacity(actif ? 1 : 0.45)
+    }
+}
+
+// ───────── Le widget ─────────
+
+struct NuitsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NidooNuits", provider: FournisseurNuits()) { e in
+            Selon { f in VueNuits(e: e, f: f) }
+        }
+        .configurationDisplayName("Les nuits")
+        .description("Qui veille sur bébé, et depuis quand il a mangé. Note une tétée, un biberon ou une couche d’un toucher, sans ouvrir l’appli.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
+struct VueNuits: View {
+    let e: EntreeNuits
+    let f: WidgetFamily
+    /// En veille sur la table de nuit (StandBy), iOS enlève le fond : les textes sombres du jour y seraient noirs sur noir.
+    @Environment(\.showsWidgetContainerBackground) private var fondVisible
+
+    private var petit: Bool { f == .systemSmall }
+
+    var body: some View {
+        if let etat = e.etat, e.branche {
+            switch MomentNuit.de(etat, e.date) {
+            case .jeVeille(let bebes, seul: let seul):
+                cadre(nuit: true, "nuits/\(bebes[0].id)") { u in
+                    if bebes.count > 1 {
+                        plusieurs(bebes, u)
+                    } else if petit {
+                        gardePetit(bebes[0], seul, u)
+                    } else {
+                        gardeMoyen(bebes[0], etat.moi, seul, u)
+                    }
+                }
+            case .ilVeille(let bebes, let g):
+                cadre(nuit: true, "nuits/\(bebes[0].id)") { u in dodo(bebes, g, etat.moi, u) }
+            case .journee(let b, let g):
+                cadre(nuit: !fondVisible, "nuits/\(b.id)") { u in jour(b, g, etat.moi, u) }
+            case .rien:
+                cadre(nuit: true, "nuits") { u in invite(u) }
+            }
+        } else {
+            VueVide(e: Entree(date: e.date, etat: nil, branche: e.branche, rebrancher: e.rebrancher), f: f, titre: "Les nuits")
+        }
+    }
+
+    /// Le widget d'un bord à l'autre ; `u` : sa taille, 1 sur un grand iPhone, 0,87 sur un petit.
+    private func cadre<C: View>(nuit: Bool, _ lien: String, @ViewBuilder _ contenu: @escaping (CGFloat) -> C) -> some View {
+        GeometryReader { g in
+            contenu(min(1.06, g.size.height / 170)).frame(width: g.size.width, height: g.size.height)
+        }
+        .fondPlein(f) {
+            if nuit { CielNuit() } else { Theme.lavande }
+        }
+        .widgetURL(Partage.lien(lien))
+    }
+
+    private func note(_ b: NuitsEtat.Bebe) -> NuitsMemoire.Note? {
+        guard let n = e.note, n.bebe == b.id, n.visible(e.date) else { return nil }
+        return n
+    }
+
+    // ── C'est ma garde ──
+
+    /// « 2 h 50 » et « depuis la tétée, côté gauche » ; rien depuis 12 h : on le dit.
+    private func dernier(_ b: NuitsEtat.Bebe, long: Bool) -> (gros: String, petit: String) {
+        guard let r = Nuits.derniers(b, e.date).repas, let le = Nuits.date(r.at) else {
+            return ("Rien de noté", "depuis 12\u{00A0}h")
+        }
+        let min = Nuits.depuis(le, e.date)
+        let cote = long && r.c != nil ? ", côté \(r.c == "g" ? "gauche" : "droit")" : ""
+        if min < 2 { return ("À l’instant", r.k == "biberon" ? "un biberon" : "une tétée\(cote)") }
+        return (Nuits.duree(min), r.k == "biberon" ? "depuis le biberon" : "depuis la tétée\(cote)")
+    }
+
+    private func gardePetit(_ b: NuitsEtat.Bebe, _ seul: Bool, _ u: CGFloat) -> some View {
+        let g = Nuits.garde(b, e.date), cal = Nuits.calendrier(b)
+        let n = note(b), d = dernier(b, long: false), r = Nuits.derniers(b, e.date)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8 * u) {
+                TeteNuit(m: b.membre, taille: 35 * u)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(seul ? b.prenom : "Ta garde").font(rond(14.5 * u, .heavy)).foregroundStyle(.white)
+                    Text("jusqu’à \(Nuits.heure(seul ? g.fin : g.jusqua, cal))").font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                }
+                .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 4 * u)
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 0) {
+                if let n {
+                    HStack(spacing: 6 * u) {
+                        Image(systemName: n.refus == true ? "exclamationmark" : "checkmark").font(.system(size: 16 * u, weight: .black))
+                        Text(n.refus == true ? "Pas noté" : Nuits.heure(Date(timeIntervalSince1970: n.at), cal)).font(rond(22 * u, .heavy))
+                    }
+                    .foregroundStyle(CouleurNuit.ambre)
+                    Text(n.refus == true ? "Ouvre NIDOO pour voir" : e.attente ? "Gardé, en attendant le réseau" : Nuits.nom(n.k, n.c))
+                        .font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                } else {
+                    Text(d.gros).font(rond(31 * u, .heavy)).foregroundStyle(.white).minimumScaleFactor(0.5)
+                    Text(d.petit).font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 4 * u)
+            Spacer(minLength: 0)
+            if let n, n.refus != true {
+                Button(intent: AnnulerNuit(id: n.id)) {
+                    Text("Annuler").font(rond(14 * u)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 38 * u)
+                        .contentShape(Rectangle())
+                        .socle(Capsule(), Color.white.opacity(0.13))
+                }
+                .buttonStyle(.plain)
+            } else {
+                boutonsPetit(b, r, u)
+            }
+        }
+        .padding(.horizontal, 12 * u)
+        .padding(.top, 14 * u)
+        .padding(.bottom, 12 * u)
+    }
+
+    private func boutonsPetit(_ b: NuitsEtat.Bebe, _ r: Nuits.Derniers, _ u: CGFloat) -> some View {
+        let l = GenreNuit.principal(b.repas, suivant: r.coteSuivant, dernier: r.repas?.k)
+        // (rien de noté au sein : les deux côtés, à égalité ; sein et biberon : l'autre, en petit)
+        let deuxCotes = l.count > 1 && l[1].k == l[0].k
+        let cote = l[0].cote == "g" ? "Côté gauche" : "Côté droit"
+        let texte = l.count == 1 && l[0].k == "tetee" ? cote : l[0].mot
+        let taille: CGFloat = deuxCotes ? 13 * u : 14 * u
+        return HStack(spacing: 6 * u) {
+            BoutonNuit(bebe: b.id, g: l[0], texte: texte, allume: !deuxCotes, haut: 38 * u, rayon: 19 * u, taille: taille)
+            if l.count > 1 {
+                if deuxCotes {
+                    BoutonNuit(bebe: b.id, g: l[1], texte: l[1].mot, haut: 38 * u, rayon: 19 * u, taille: taille)
+                } else {
+                    BoutonNuit(bebe: b.id, g: l[1], haut: 38 * u, rayon: 19 * u, taille: taille).frame(width: 42 * u)
+                }
+            }
+        }
+    }
+
+    private func gardeMoyen(_ b: NuitsEtat.Bebe, _ moi: String, _ seul: Bool, _ u: CGFloat) -> some View {
+        let g = Nuits.garde(b, e.date), r = Nuits.derniers(b, e.date), d = dernier(b, long: true), n = note(b)
+        return VStack(spacing: 0) {
+            HStack(spacing: 10 * u) {
+                TeteNuit(m: b.membre, taille: 42 * u)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(d.gros).font(rond(23 * u, .heavy)).foregroundStyle(.white)
+                    Text(d.petit).font(rond(12 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                }
+                .lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+                if let c = r.couche, let le = Nuits.date(c.at) {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(Nuits.duree(Nuits.depuis(le, e.date))).font(rond(13.5 * u)).foregroundStyle(.white)
+                        Text("la couche").font(rond(11 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                    }
+                    .fixedSize()
+                }
+            }
+            Spacer(minLength: 0)
+            if !seul {
+                FriseNuit(b: b, g: g, moi: moi, haut: 28 * u)
+                Spacer(minLength: 0)
+            }
+            if let n, n.refus != true {
+                NoteNuit(n: n, heure: Nuits.heure(Date(timeIntervalSince1970: n.at), Nuits.calendrier(b)), haut: 46 * u)
+            } else {
+                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: 46 * u)
+            }
+        }
+        .padding(.horizontal, 15 * u)
+        .padding(.top, 13 * u)
+        .padding(.bottom, 13 * u)
+    }
+
+    /// Des jumeaux : chacun sa ligne, un toucher chacun.
+    private func plusieurs(_ bebes: [NuitsEtat.Bebe], _ u: CGFloat) -> some View {
+        let l = Array(bebes.prefix(petit ? 2 : 3))
+        let titre = l.count < 3
+        let g = Nuits.garde(l[0], e.date)
+        return VStack(alignment: .leading, spacing: 0) {
+            if titre {
+                HStack(spacing: 5 * u) {
+                    Text("Ta garde").font(rond(13.5 * u, .heavy)).foregroundStyle(.white)
+                    Text("jusqu’à \(Nuits.heure(g.jusqua, Nuits.calendrier(l[0])))").font(rond(12 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                }
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.horizontal, petit ? 3 * u : 0)
+                Spacer(minLength: 0)
+            }
+            ForEach(Array(l.enumerated()), id: \.offset) { i, b in
+                rang(b, u, (titre ? 48 : 42) * u)
+                if i < l.count - 1 { Spacer(minLength: 0) }
+            }
+        }
+        .padding(.horizontal, (petit ? 12 : 15) * u)
+        .padding(.top, 13 * u)
+        .padding(.bottom, 13 * u)
+    }
+
+    private func rang(_ b: NuitsEtat.Bebe, _ u: CGFloat, _ haut: CGFloat) -> some View {
+        let r = Nuits.derniers(b, e.date), d = dernier(b, long: false), n = note(b)
+        let l = GenreNuit.principal(b.repas, suivant: r.coteSuivant, dernier: r.repas?.k)
+        let quoi = r.repas == nil ? "rien de noté" : Nuits.nomRepas(r.repas?.k ?? "")
+        let lettre: String? = l[0].k == "tetee" ? (l[0].cote == "g" ? "G" : "D") : nil
+        return HStack(spacing: (petit ? 7 : 10) * u) {
+            TeteNuit(m: b.membre, taille: haut * (petit ? 0.78 : 0.92))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(r.repas == nil ? "–" : d.gros).font(rond((petit ? 14.5 : 17) * u, .heavy)).foregroundStyle(.white)
+                Text(petit ? b.prenom : "\(b.prenom), \(quoi)").font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let n, n.refus != true {
+                Button(intent: AnnulerNuit(id: n.id)) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "checkmark").font(.system(size: 13 * u, weight: .black)).foregroundStyle(CouleurNuit.ambre)
+                        if !petit { Text("Annuler").font(rond(13.5 * u)).foregroundStyle(.white) }
+                    }
+                    .frame(width: (petit ? 44 : 104) * u, height: haut * 0.92)
+                    .socle(RoundedRectangle(cornerRadius: 15 * u, style: .continuous), Color.white.opacity(0.13))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Noté. Annuler")
+            } else if petit {
+                BoutonNuit(bebe: b.id, g: l[0], texte: lettre, allume: true, haut: haut * 0.9, rayon: 15 * u, taille: 13 * u).frame(width: 46 * u)
+            } else {
+                BoutonNuit(bebe: b.id, g: l[0], texte: l[0].mot, allume: true, haut: haut * 0.92, rayon: 15 * u, taille: 13.5 * u).frame(width: 104 * u)
+                BoutonNuit(bebe: b.id, g: GenreNuit(k: "couche"), haut: haut * 0.92, rayon: 15 * u, taille: 14 * u).frame(width: 46 * u)
+            }
+        }
+        .frame(height: haut)
+    }
+
+    // ── L'autre veille ──
+
+    private func dodo(_ bebes: [NuitsEtat.Bebe], _ g: Nuits.Garde, _ moi: String, _ u: CGFloat) -> some View {
+        let b = bebes[0], cal = Nuits.calendrier(b)
+        let lui = b.parent(g.qui ?? g.premier)
+        let noms = Nuits.ensemble(bebes.prefix(3).map(\.prenom))
+        let sous = g.avantReleve ? "\(Nuits.prenom(lui.n)) veille sur \(noms), à toi à \(Nuits.heure(g.releve, cal))" : "\(Nuits.prenom(lui.n)) veille sur \(noms) jusqu’à \(Nuits.heure(g.fin, cal))"
+        let tetes = HStack(spacing: -10 * u) {
+            TeteNuit(m: lui, taille: 54 * u, bord: CouleurNuit.anneau, epais: 2.5 * u)
+            ForEach(bebes.prefix(2)) { x in TeteNuit(m: x.membre, taille: 40 * u, bord: CouleurNuit.anneau, epais: 2.5 * u).offset(y: 7 * u) }
+        }
+        return Group {
+            if petit {
+                VStack(alignment: .leading, spacing: 0) {
+                    tetes
+                    Spacer(minLength: 0)
+                    Text("Dors bien").font(rond(18 * u, .heavy)).foregroundStyle(.white)
+                    Text(sous).font(rond(12.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux).lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 2 * u)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(spacing: 0) {
+                    HStack(spacing: 14 * u) {
+                        tetes
+                        VStack(alignment: .leading, spacing: 2 * u) {
+                            Text("Dors bien").font(rond(20 * u, .heavy)).foregroundStyle(.white)
+                            Text(sous).font(rond(13 * u, .semibold)).foregroundStyle(CouleurNuit.doux).lineLimit(2).minimumScaleFactor(0.85)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Spacer(minLength: 0)
+                    FriseNuit(b: b, g: g, moi: moi, haut: 30 * u)
+                }
+            }
+        }
+        .padding(16 * u)
+    }
+
+    // ── Le jour ──
+
+    private func jour(_ b: NuitsEtat.Bebe, _ g: Nuits.Garde, _ moi: String, _ u: CGFloat) -> some View {
+        let cal = Nuits.calendrier(b)
+        let encre = fondVisible ? Theme.encre : .white, brume = fondVisible ? Theme.brume : CouleurNuit.doux
+        let hier = Nuits.reveilsHier(b, e.date)
+        // (le matin, on dit la nuit qu'on vient de passer ; l'après-midi, ce n'est plus la question)
+        let nuit = Nuits.minutes(e.date, cal) < 12 * 60 && hier > 0 ? "Cette nuit : \(hier) réveil\(hier > 1 ? "s" : "")" : nil
+        let seul = Nuits.seul(b)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6 * u) {
+                Image(systemName: "moon.fill").font(.system(size: 14 * u, weight: .bold)).foregroundStyle(fondVisible ? Theme.violet : CouleurNuit.ambre)
+                Text(petit && !seul ? "Ce soir" : "Les nuits \(Nuits.de(b.prenom))").font(rond(15 * u)).foregroundStyle(encre).lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+                if !petit, let nuit { Text(nuit).font(rond(12 * u, .semibold)).foregroundStyle(brume).lineLimit(1) }
+            }
+            Spacer(minLength: 0)
+            if seul {
+                HStack(spacing: 10 * u) {
+                    TeteNuit(m: b.membre, taille: 48 * u)
+                    Text(nuit ?? "Tu peux noter ses réveils dès \(Nuits.heure(g.debut, cal))").font(rond(13 * u, .semibold)).foregroundStyle(brume).lineLimit(3).minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 0)
+            } else if petit {
+                ligne(b, g.premier, moi, "\(Nuits.heure(g.debut, cal)) – \(Nuits.heure(g.releve, cal))", encre, brume, u)
+                Spacer(minLength: 0)
+                ligne(b, g.second, moi, "\(Nuits.heure(g.releve, cal)) – \(Nuits.heure(g.fin, cal))", encre, brume, u)
+                Spacer(minLength: 0)
+            } else {
+                Text("Ce soir").font(rond(12.5 * u, .semibold)).foregroundStyle(brume).padding(.bottom, 6 * u)
+                FriseNuit(b: b, g: g, moi: moi, haut: 44 * u, heures: true, encre: encre, brume: brume)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(16 * u)
+    }
+
+    private func ligne(_ b: NuitsEtat.Bebe, _ qui: String, _ moi: String, _ heures: String, _ encre: Color, _ brume: Color, _ u: CGFloat) -> some View {
+        HStack(spacing: 10 * u) {
+            TeteNuit(m: b.parent(qui), taille: 42 * u, bord: .white, epais: 1.6 * u)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(qui == moi ? "Toi" : Nuits.prenom(b.parent(qui).n)).font(rond(15 * u, .heavy)).foregroundStyle(encre)
+                Text(heures).font(rond(12 * u, .semibold)).foregroundStyle(brume)
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+        }
+    }
+
+    // ── Pas encore de nuits ──
+
+    private func invite(_ u: CGFloat) -> some View {
+        VStack(spacing: 8 * u) {
+            Image(systemName: "moon.fill").font(.system(size: 22 * u, weight: .bold)).foregroundStyle(CouleurNuit.ambre)
+                .frame(width: 50 * u, height: 50 * u)
+                .background(Circle().fill(Color.white.opacity(0.13)))
+            Text("Les nuits de bébé").font(rond(15 * u, .heavy)).foregroundStyle(.white)
+            Text(petit ? "Partage-les à deux dans NIDOO" : "Partage-les à deux dans NIDOO : chacun dort d’affilée.").font(rond(12 * u, .semibold)).foregroundStyle(CouleurNuit.doux).multilineTextAlignment(.center).lineLimit(2)
+        }
+        .padding(14 * u)
+    }
+}
+
+// ───────── L'île dynamique et l'écran verrouillé ─────────
+
+/// « 2:50 » : iOS le fait avancer tout seul, sans secondes (rien qui clignote la nuit). Avant iOS 18, il ne sait compter
+/// qu'avec les secondes : on dit l'heure de la dernière tétée à la place.
+struct DepuisNuit: View {
+    let b: GardeNuit.Bebe
+    var taille: CGFloat
+
+    static var compte: Bool { if #available(iOS 18.0, *) { return true } else { return false } }
+
+    static func dit(_ b: GardeNuit.Bebe) -> String {
+        guard b.dernier != nil else { return "rien de noté" }
+        if b.genre == "biberon" { return compte ? "depuis le biberon" : "le biberon" }
+        return compte ? "depuis la tétée" : "la tétée"
+    }
+
+    var body: some View {
+        Group {
+            if let d = b.dernier {
+                if #available(iOS 18.0, *) {
+                    Text(TimeDataSource<Date>.currentDate, format: .timer(countingUpIn: d..<d.addingTimeInterval(86400), showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+                } else {
+                    Text(Temps.heure(d))
+                }
+            } else {
+                Image(systemName: "moon.fill")
+            }
+        }
+        .font(.system(size: taille, weight: .heavy, design: .rounded))
+        .monospacedDigit()
+        .multilineTextAlignment(.trailing)
+        .lineLimit(1)
+        .foregroundStyle(CouleurNuit.ambre)
+        .frame(width: taille * 2.9, alignment: .trailing)
+    }
+}
+
+/// La tête du bébé, dans l'anneau ambre de ma garde.
+struct TeteGarde: View {
+    let b: GardeNuit.Bebe
+    var taille: CGFloat
+    var body: some View { TeteDirect(m: EnDirect.membre(b.id, b.n), taille: taille, bord: CouleurNuit.bouton, epais: 1.8) }
+}
+
+/// Une ligne par bébé, quand ils sont deux.
+struct RangGarde: View {
+    let b: GardeNuit.Bebe
+    let note: NuitsMemoire.Note?
+
+    var body: some View {
+        let l = GenreNuit.principal(b.repas, suivant: b.suivant, dernier: b.genre)
+        HStack(spacing: 10) {
+            TeteGarde(b: b, taille: 38)
+            Text(b.n).font(rond(15, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            DepuisNuit(b: b, taille: 17)
+            if let note, note.bebe == b.id {
+                Button(intent: AnnulerNuit(id: note.id)) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "checkmark").font(.system(size: 12, weight: .black)).foregroundStyle(CouleurNuit.ambre)
+                        Text("Annuler").font(rond(13)).foregroundStyle(.white)
+                    }
+                    .frame(width: 144, height: 42)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.14)))
+                }
+                .buttonStyle(.plain)
+            } else {
+                BoutonNuit(bebe: b.id, g: l[0], texte: l[0].mot, allume: true, haut: 42, rayon: 14, taille: 13).frame(width: 96)
+                BoutonNuit(bebe: b.id, g: GenreNuit(k: "couche"), haut: 42, rayon: 14, taille: 13).frame(width: 42)
+            }
+        }
+    }
+}
+
+/// Les boutons sous la garde, ou « Noté · Annuler » juste après.
+struct BasGarde: View {
+    let s: GardeNuit.ContentState
+    var haut: CGFloat = 46
+
+    var body: some View {
+        if s.bebes.count > 1 {
+            VStack(spacing: 8) { ForEach(s.bebes, id: \.id) { b in RangGarde(b: b, note: s.note) } }
+        } else if let b = s.bebes.first {
+            if let n = s.note {
+                NoteNuit(n: n, heure: Temps.heure(Date(timeIntervalSince1970: n.at)), haut: haut)
+            } else {
+                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: b.suivant, haut: haut)
+            }
+        }
+    }
+}
+
+/// La garde est passée, et l'appli n'a pas encore été rouverte : un mot, sans bouton.
+struct FinGarde: View {
+    let s: GardeNuit.ContentState
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let b = s.bebes.first { TeteGarde(b: b, taille: 42) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(s.releve == nil ? "La nuit est passée" : "Ta garde est finie").font(rond(16.5, .heavy)).foregroundStyle(.white)
+                Text(s.releve.map { "\($0) prend le relais, dors bien" } ?? "Bonjour !").font(rond(13, .semibold)).foregroundStyle(CouleurNuit.doux)
+            }
+            .lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+struct VueGardeVerrou: View {
+    let s: GardeNuit.ContentState
+    var fini = false
+
+    var body: some View {
+        VStack(spacing: 11) {
+            if fini {
+                FinGarde(s: s)
+            } else {
+                if s.bebes.count == 1, let b = s.bebes.first {
+                    HStack(spacing: 11) {
+                        TeteGarde(b: b, taille: 42)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Ta garde").font(rond(16.5, .heavy)).foregroundStyle(.white)
+                            Text("jusqu’à \(s.fin)").font(rond(12.5, .semibold)).foregroundStyle(CouleurNuit.doux)
+                        }
+                        Spacer(minLength: 0)
+                        VStack(alignment: .trailing, spacing: -1) {
+                            DepuisNuit(b: b, taille: 24)
+                            Text(DepuisNuit.dit(b)).font(rond(11.5, .semibold)).foregroundStyle(CouleurNuit.doux)
+                        }
+                    }
+                    .lineLimit(1)
+                }
+                BasGarde(s: s)
+            }
+        }
+        .padding(.horizontal, 15)
+        .padding(.vertical, 14)
+        .background { CielNuit() }
+    }
+}
+
+struct GardeEnDirect: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: GardeNuit.self) { c in
+            VueGardeVerrou(s: c.state, fini: c.isStale)
+                .activityBackgroundTint(Color(hex: 0x2A2154))
+                .activitySystemActionForegroundColor(.white)
+                .widgetURL(Partage.lien(Self.lien(c.state)))
+        } dynamicIsland: { c in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    if !c.isStale, c.state.bebes.count == 1, let b = c.state.bebes.first {
+                        TeteGarde(b: b, taille: 42).padding(.leading, 4)
+                    }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if !c.isStale, c.state.bebes.count == 1, let b = c.state.bebes.first {
+                        DepuisNuit(b: b, taille: 24).frame(height: 42).padding(.trailing, 4)
+                    }
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    IleGarde(s: c.state, fini: c.isStale).padding(.horizontal, 4)
+                }
+            } compactLeading: {
+                if let b = c.state.bebes.first { TeteGarde(b: b, taille: 23).frame(width: 25, height: 25) }
+            } compactTrailing: {
+                if c.isStale {
+                    Image(systemName: "moon.zzz.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(CouleurNuit.ambre)
+                } else if let b = Self.presse(c.state) {
+                    DepuisNuit(b: b, taille: 14)
+                }
+            } minimal: {
+                if let b = c.state.bebes.first { TeteGarde(b: b, taille: 21).frame(width: 23, height: 23) }
+            }
+            .keylineTint(CouleurNuit.bouton)
+            .widgetURL(Partage.lien(Self.lien(c.state)))
+        }
+    }
+
+    static func lien(_ s: GardeNuit.ContentState) -> String { "nuits" + (s.bebes.first.map { "/\($0.id)" } ?? "") }
+    /// Des jumeaux : celui qui a mangé il y a le plus longtemps.
+    static func presse(_ s: GardeNuit.ContentState) -> GardeNuit.Bebe? { s.bebes.min { ($0.dernier ?? .distantPast) < ($1.dernier ?? .distantPast) } }
+}
+
+/// L'île ouverte (appui long), sous l'appareil photo.
+struct IleGarde: View {
+    let s: GardeNuit.ContentState
+    var fini = false
+
+    var body: some View {
+        if fini {
+            FinGarde(s: s)
+        } else {
+            VStack(spacing: 8) {
+                if s.bebes.count == 1, let b = s.bebes.first {
+                    HStack(spacing: 5) {
+                        Text("Ta garde").font(rond(14.5, .heavy)).foregroundStyle(.white)
+                        Text("jusqu’à \(s.fin)").font(rond(12.5, .semibold)).foregroundStyle(CouleurNuit.doux)
+                        Spacer(minLength: 0)
+                        Text(DepuisNuit.dit(b)).font(rond(12, .semibold)).foregroundStyle(CouleurNuit.doux)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                BasGarde(s: s, haut: 44)
+            }
+        }
+    }
+}
+
+// ───────── La famille d'exemple ─────────
+
+extension NuitsEtat {
+    /// Lou (et Sam) dans la nuit qui entoure `date` : Papa commence, je prends le relais à 2 h.
+    static func exemple(_ date: Date, repas: String = "sein", jumeaux: Bool = false, moiDabord: Bool = false, notes: [(min: Double, k: String, c: String?)] = [(170, "tetee", "g"), (165, "couche", nil)]) -> NuitsEtat {
+        let cal = Calendar.current
+        let c = cal.dateComponents([.year, .month, .day, .hour], from: date)
+        // la nuit de référence est celle-ci : après minuit, elle a commencé la veille
+        let soir = (c.hour ?? 0) < 12 ? (cal.date(byAdding: .day, value: -1, to: date) ?? date) : date
+        let s = cal.dateComponents([.year, .month, .day], from: soir)
+        let ref = String(format: "%04d-%02d-%02d", s.year ?? 2026, s.month ?? 1, s.day ?? 1)
+        func bebe(_ id: String, _ n: String, _ couleur: String, _ plusTard: Double) -> Bebe {
+            Bebe(id: id, n: n, c: couleur, debut: 1260, releve: 120, fin: 420, premier: moiDabord ? "exemple:ex-1" : "exemple:ex-3", ref: ref, repas: repas, parents: [
+                Parent(id: "exemple:ex-1", n: "Moi", c: "lavande", la: true, a: "exemple:ex-1"),
+                Parent(id: "exemple:ex-3", n: "Papa", c: "ciel", la: true, a: "exemple:ex-3"),
+            ], reveils: notes.enumerated().map { i, x in
+                Reveil(id: "\(id)-\(i)", k: x.k, c: x.c, at: Nuits.iso(date.addingTimeInterval(-(x.min - plusTard) * 60)), de: "exemple:ex-1")
+            }, a: id)
+        }
+        var l = [bebe("exemple:ex-lou", "Lou", "lavande", 0)]
+        if jumeaux { l.append(bebe("exemple:ex-sam", "Sam", "mousse", 105)) }
+        return NuitsEtat(moi: "exemple:ex-1", bebes: l)
+    }
+}
+
+extension EntreeNuits {
+    static func a(_ h: Int, _ m: Int) -> Date { Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: Date()) ?? Date() }
+
+    /// Dans la galerie des widgets : 3 h 10, c'est mon tour.
+    static var exemple: EntreeNuits {
+        let d = a(3, 10)
+        return EntreeNuits(date: d, etat: .exemple(d))
+    }
+}

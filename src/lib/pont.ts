@@ -28,6 +28,9 @@ export type Pont = {
   gesteFin(o: { sauf?: string }): Promise<void>
   /** Les gestes déjà rendus depuis le widget ou l'île dynamique. */
   gestesRendus(): Promise<{ ids: string[] }>
+  /** Les nuits du bébé ont été lues, ou changées : l'iPhone les relit avec sa clé pour le widget « Les nuits », et si c'est ma
+   *  garde, l'allume dans l'île dynamique et sur l'écran verrouillé (src/lib/nuitsDirect.ts). */
+  nuits(): Promise<void>
   /** Le jeton d'Apple qui ouvre l'île dynamique à distance (iOS 17.2 ; absent avant). */
   jetonDirect(): Promise<{ jeton?: string }>
   /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on
