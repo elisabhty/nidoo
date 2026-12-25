@@ -17,6 +17,8 @@ import { select, success, tap, warn } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { Backend, Member } from '../lib/types'
 import { uid } from '../lib/util'
+import { LecteurSons, LigneSons, SonsDoux } from './sonsNuit'
+import { useSonNuit } from '../lib/sonsNuit'
 import { Avatar, confirmer, Sheet } from './ui'
 
 // ───── Qui est qui ─────
@@ -179,6 +181,9 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   const [brouillon, setBrouillon] = useState<ReglageNuits | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const [souci, setSouci] = useState(0)
+  // la page des sons doux, dans la même feuille
+  const [sons, setSons] = useState(false)
+  const joue = !!useSonNuit()
   const nom = bebe ? prenomBebe(bebe) : 'bébé'
   // tous ceux qui ont leur téléphone peuvent prendre une garde : les adultes d'abord, d'après leur personnage, mais un dessin
   // ne dit pas l'âge, et personne n'est écarté pour ça (Reglages les montre sous « Quelqu'un d'autre »)
@@ -206,7 +211,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   useLayoutEffect(() => {
     const box = haut.current?.closest('.nidoo-sheet-scroll')
     if (box) box.scrollTop = 0
-  }, [regle])
+  }, [regle, sons])
 
   if (!bebe) return null
   const titre = `Les nuits ${de(nom)}`
@@ -232,16 +237,17 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
     setBrouillon(null)
   }
 
+  const ligneSons = <LigneSons nom={nom} onOuvrir={() => setSons(true)} />
   return (
     <Sheet
-      title={regle && base ? 'Les gardes et les heures' : titre}
+      title={sons ? 'Les sons doux' : regle && base ? 'Les gardes et les heures' : titre}
       onClose={onClose}
       sombre
       tall
       sansFilet
-      retour={base && brouillon ? () => setBrouillon(null) : undefined}
+      retour={sons ? () => setSons(false) : base && brouillon ? () => setBrouillon(null) : undefined}
       footer={
-        regle && b ? (
+        sons ? (joue ? <LecteurSons /> : undefined) : regle && b ? (
           <div>
             {souci > 0 && (
               <p key={souci} className="secoue mb-2 text-center text-note font-semibold nuit-ambre" role="status">
@@ -256,8 +262,10 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
         ) : undefined
       }
     >
-      <div ref={haut} key={regle ? 'reglages' : 'nuit'} className="anim-fondu">
-        {nuits === null ? (
+      <div ref={haut} key={sons ? 'sons' : regle ? 'reglages' : 'nuit'} className="anim-fondu">
+        {sons ? (
+          <SonsDoux nom={nom} />
+        ) : nuits === null ? (
           <p className="py-10 text-center text-sous nuit-doux">Les nuits arrivent bientôt dans ta maison.</p>
         ) : nuits === undefined && !base ? (
           <div className="grid place-items-center py-16" role="status" aria-label="Chargement">
@@ -267,17 +275,20 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
           <div className="flex flex-col items-center py-14 text-center">
             <span className="nuit-lune" aria-hidden="true"><Moon size={30} strokeWidth={2} /></span>
             <p className="mt-4 max-w-[280px] text-sous nuit-doux">Les nuits {de(nom)} sont déjà partagées. Seuls ses deux parents les voient.</p>
+            {ligneSons}
           </div>
         ) : regle ? (
           b ? (
             <>
               <Reglages depart={!base} b={b} avant={base} nom={nom} me={me} members={members} proches={proches} now={now} trace={!!nuits?.trace} onChange={(x) => (select(), setBrouillon(ajuster(x)))} />
+              {!base && ligneSons}
               <Traces liste={changements} tout now={now} />
             </>
           ) : (
             <>
               <Accroche nom={nom} />
               <Inviter titre="Il faut être deux" texte={`Invite l’autre parent dans la maison : vous pourrez vous partager les nuits ${de(nom)}.`} onInviter={onInviter} />
+              {ligneSons}
             </>
           )
         ) : (
@@ -287,6 +298,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
               ? <Seul nom={nom} proches={proches} onInviter={onInviter} onChoisir={(id) => (select(), setBrouillon(ajuster(remplacer(base!, parti, id))))} />
               : <CetteNuit r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} />}
             <Noter r={r!} nom={nom} now={now} reveils={reveils} ecrire={ecrire} />
+            {ligneSons}
             <Releve r={r!} seul={!!parti} now={now} reveils={reveils} />
             <Journal r={r!} base={base!} changements={changements} now={now} reveils={reveils} bruts={nuits?.reveils ?? []} ecrire={ecrire} />
             {!parti && (

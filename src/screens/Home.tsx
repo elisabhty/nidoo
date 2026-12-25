@@ -42,6 +42,7 @@ import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { FeuilleDate, PileMaison } from '../components/pileMaison'
 import { de, estAdulte, estBebe, lireNuit, NuitsSheet, prenomBebe, resumeNuits, useMaintenant, useNuits } from '../components/nuits'
+import { useSonEnCours } from '../components/sonsNuit'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
@@ -605,6 +606,7 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
   const { state } = useHome()
   const { nuits } = useNuits()
   const now = useMaintenant()
+  const son = useSonEnCours()
   const { me, members } = state
   if (nuits === null) return null
   return (
@@ -619,8 +621,8 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
           <LigneMaison
             key={b.id}
             titre={`Les nuits ${de(prenomBebe(b))}`}
-            detail={s.detail}
-            accent={s.accent}
+            detail={son ?? s.detail}
+            accent={!son && s.accent}
             icone={<Moon size={20} strokeWidth={2.2} />}
             teinte="nuit"
             noire={s.nuit}
