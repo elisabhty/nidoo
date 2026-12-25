@@ -145,7 +145,7 @@ $$;
 create or replace function private.deux_garder() returns trigger language plpgsql security definer set search_path = '' as $$
 declare e public.deux_maisons; l public.deux_parents;
 begin
-  for e in select m.* from public.deux_maisons m where case tg_table_name when 'deux_parents' then m.lien = old.id else m.id = old.id end loop
+  for e in select m.* from public.deux_maisons m where case tg_table_name when 'deux_parents' then m.lien = old.id when 'members' then m.a_enfant = old.id else m.id = old.id end loop
     select * into l from public.deux_parents where id = e.lien;
     -- (le lien s'efface avec ses enfants : il a déjà fait les copies, juste avant)
     if l.id is null or not exists (select 1 from public.deux_maisons_demandes d where d.enfant = e.id and not (d.etat = 'annule' and d.vu_at is null)) then continue; end if;
@@ -159,6 +159,8 @@ end;
 $$;
 create or replace trigger deux_garder before delete on public.deux_maisons for each row execute function private.deux_garder();
 create or replace trigger deux_garder before delete on public.deux_parents for each row execute function private.deux_garder();
+-- (l'enfant retiré de sa maison, ou la maison supprimée avec le compte : la copie se fait tant que son prénom est encore là)
+create or replace trigger deux_garder before delete on public.members for each row when (old.user_id is null) execute function private.deux_garder();
 -- plus personne à qui elle appartienne (effacée par les deux, ou comptes supprimés) : elle s'efface
 create or replace function private.deux_sans_personne() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
