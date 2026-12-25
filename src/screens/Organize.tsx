@@ -248,7 +248,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
                         {!e.lieu && notes.texte ? ` · ${notes.texte}` : ''}
                       </span>
-                      {(visio || e.lieu || liens.length > 0) && <span className="mt-1 flex w-fit max-w-full flex-wrap gap-x-4 gap-y-5"><LieuSobre ev={e} endroits={state.endroits} />{liens.map((l) => <PuceLien key={l.url} lien={l} sobre />)}</span>}
+                      {(visio || e.lieu || liens.length > 0) && <span className="mt-1.5 flex w-fit max-w-full flex-wrap gap-x-4 gap-y-5"><LieuSobre ev={e} endroits={state.endroits} />{liens.map((l) => <PuceLien key={l.url} lien={l} sobre />)}</span>}
                     </span>
                     {/* (personne à montrer : la place revient au nom) */}
                     <span data-reste="image" className="flex h-[42px] shrink-0 items-center empty:hidden" aria-hidden="true"><Qui e={e} taille={26} /></span>

@@ -102,6 +102,6 @@ export function LieuSobre({ ev, endroits }: { ev: Pick<FamEvent, 'title' | 'lieu
   const texte = e ? e.nom : colle ? colle.reste || colle.lien.nom : lieuDansListe(lieuSousTitre(ev.lieu, ev.title)) || (route ? 'Y aller' : lieuCourt(ev.lieu))
   if (!route) return <span className="agir-sobre" data-lu="">{e ? <IconeEndroit nom={e.nom} size={17} sobre /> : <MapPin size={17} strokeWidth={2.2} aria-hidden="true" />}<span>{texte}</span></span>
   return (
-    <button type="button" onClick={() => (tap(), suivreRoute(route))} aria-label={'lien' in route ? `Ouvrir ${route.lien.nom}` : `Itinéraire vers ${e?.nom ?? lieuCourt(ev.lieu)}`} className="presse doigt agir-sobre"><Pancarte size={17} /><span>{texte}</span></button>
+    <button type="button" onClick={() => (tap(), suivreRoute(route))} aria-label={'lien' in route ? `Ouvrir ${route.lien.nom}` : `Itinéraire vers ${e?.nom ?? lieuCourt(ev.lieu)}`} className="presse doigt agir-sobre"><Pancarte size={23} /><span>{texte}</span></button>
   )
 }

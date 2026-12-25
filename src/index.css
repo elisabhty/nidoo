@@ -2188,11 +2188,13 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* Une ligne de l'agenda : le contenu laisse passer le doigt jusqu'au bouton posé dessous, sauf ses propres boutons et liens */
 /* dans le calendrier, ce qu'on peut faire d'un événement : l'icône en violet, les mots en gris */
 .agir-sobre { display: flex; min-width: 0; align-items: flex-start; gap: 6px; text-align: left; font-size: var(--t-note); font-weight: 500; line-height: 1.35; color: var(--color-brume); }
-.agir-sobre > svg { --creux: var(--color-carte); flex: none; margin-top: 1px; color: var(--color-teinte-fonce); }
+/* (toutes dans la même case : les mots s'alignent) */
+.agir-sobre > svg { --creux: #fff; box-sizing: border-box; width: 23px; height: 23px; flex: none; margin: -2px 0; padding: 2px; color: var(--color-teinte-fonce); }
+.agir-sobre > svg.pancarte { padding: 0; }
 /* une seule couleur de point dans le mois : combien, pas quoi (Elisa, 25 déc. : trop de couleurs) */
 .mois-point { width: 5px; height: 5px; border-radius: 50%; background: #a98fe6; }
 /* un jour passé */
-.jour-passe :is([data-reste='image'], .agir-sobre > svg) { opacity: 0.55; }
+.jour-passe [data-reste='image'] { opacity: 0.55; }
 .jour-passe [data-nom] { color: var(--color-brume); }
 /* 44 pt pour le doigt */
 .agir-sobre.doigt::before { inset: -11px -8px -14px; }
