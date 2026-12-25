@@ -1829,13 +1829,16 @@ export function createSupabaseBackend(): Backend {
       void suivreJetonDirect((direct) => void sb.rpc('enregistrer_direct', { p_jeton: jeton, p_direct: direct }).then(() => undefined, () => undefined))
     },
     async reglagesNotifications() {
-      type R = { data: { taches: boolean; reponses: boolean; gestes?: boolean; demandes?: boolean } | null; error: { code?: string; message: string } | null }
-      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes').maybeSingle()) as R
+      type R = { data: { taches: boolean; reponses: boolean; gestes?: boolean; demandes?: boolean; maisons?: boolean; nuits?: boolean; relais?: boolean } | null; error: { code?: string; message: string } | null }
+      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais').maybeSingle()) as R
+      // (une base sans …_notifications_maisons_nuits.sql : pas encore de réglage pour les deux maisons ni pour les nuits)
+      const sansNuits = !!r.error && colonneAbsente(r.error)
+      if (sansNuits) r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes').maybeSingle()) as R
       // (une base sans 20261225050000_widgets_photos_gestes.sql : pas de réglage pour les gestes)
       const sansGestes = !!r.error && colonneAbsente(r.error)
       if (sansGestes) r = (await sb.from('reglages_notifications').select('taches, reponses').maybeSingle()) as R
       if (r.error) return null
-      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true, demandes: r.data?.demandes ?? true }) }
+      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true, demandes: r.data?.demandes ?? true }), ...(sansNuits ? {} : { maisons: r.data?.maisons ?? true, nuits: r.data?.nuits ?? true, relais: r.data?.relais ?? false }) }
     },
     async reglerNotifications(reglages) {
       check(await sb.from('reglages_notifications').upsert({ ...reglages }, { onConflict: 'user_id' }))

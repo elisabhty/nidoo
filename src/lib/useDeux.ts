@@ -10,6 +10,7 @@ import { vacancesDeLaZone } from './vacances'
 import type { Zone } from './cours'
 import { cleAttenteDeux, cleDeux as cle } from './deuxCopie'
 import { direDeux } from './deuxDirect'
+import { planifierRappelsMaisons } from './rappelsMaisons'
 import { elideDe } from './elision'
 
 type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean; /** les enfants dont un autre parent de la maison garde le planning pour lui : rien n'en est montré */ caches: string[] }
@@ -48,6 +49,7 @@ export function useDeux(souvent = false) {
       const brut = await api.deuxMaisons(fid), l = brut && pourMesYeux(brut)
       const avant = etats.get(k)?.liste ?? []
       poser(k, { liste: l ?? [], possible: l !== null, caches: cachesDe(brut) })
+      void planifierRappelsMaisons(fid, l ?? [])
       if (l?.some((x) => x.cote === 'b' && !avant.some((z) => z.id === x.id)) && lireAttente(ka)) poserAttente(ka, null)
       // l'enfant arrivé dans ma maison (l'autre parent vient de confirmer), ou sa fiche changée en face
       if (l?.some((x) => { const y = avant.find((z) => z.id === x.id); return (!y && x.cote === 'b') || (y && JSON.stringify(y.fiche) !== JSON.stringify(x.fiche)) })) void reload().catch(() => undefined)

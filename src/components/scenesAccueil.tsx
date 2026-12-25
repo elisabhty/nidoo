@@ -28,7 +28,7 @@ export function SceneAccueilPanda({ s, prenom, maison, onCarte, onBisou, onClose
           </>
         }
         sous="Toute la maison fait la fête pour toi"
-        ok="Merci Panda !"
+        ok="Merci Mochi !"
         onOk={onClose}
         mots={['Fais un vœu !', 'Encore un gâteau ?', 'Hihi, joyeux anniversaire !', 'Tu as soufflé combien de bougies ?']}
       />
@@ -61,9 +61,9 @@ export function SceneAccueilPanda({ s, prenom, maison, onCarte, onBisou, onClose
           </>
         }
         sous="Toute la famille est contente de t’accueillir"
-        ok="Merci Panda !"
+        ok="Merci Mochi !"
         onOk={onClose}
-        mots={['Un gros câlin !', 'Fais comme chez toi !', 'Je suis Panda, enchanté !']}
+        mots={['Un gros câlin !', 'Fais comme chez toi !', 'Je suis Mochi, enchanté !']}
       />
     )
   // un proche vient d'arriver : « La maison s'agrandit ! », Mochi tient son personnage (Elisa, 21 déc.)

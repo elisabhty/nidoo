@@ -62,8 +62,8 @@ export async function premiereNotification(prenom: string) {
       notifications: [
         {
           id: 1,
-          title: 'Panda 🐼',
-          body: prenom ? `Coucou ${prenom} ! C’est comme ça que je te dirai quand un proche pense à toi 💗` : 'Coucou ! C’est comme ça que je te dirai quand un proche pense à toi 💗',
+          title: 'Mochi 💜',
+          body: prenom ? `Coucou ${prenom} ! C’est comme ça que je te dirai quand un proche pense à toi.` : 'Coucou ! C’est comme ça que je te dirai quand un proche pense à toi.',
           schedule: { at: new Date(Date.now() + 2500) },
         },
       ],

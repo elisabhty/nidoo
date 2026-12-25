@@ -55,7 +55,7 @@ export function EcranPanda({
         <button
           type="button"
           data-calme
-          aria-label="Caresser Panda"
+          aria-label="Caresser Mochi"
           className="serie-scene"
           onClick={() => {
             tap()
