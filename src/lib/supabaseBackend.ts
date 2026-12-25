@@ -139,6 +139,7 @@ export function createSupabaseBackend(): Backend {
   const personnagesEnvoyes = new Map<string, NonNullable<MyRequest['moi']>>()
   /** « notifier » peut envoyer (supabase/functions/notifier, sorte « etat ») : un oui se retient, un non se redemande */
   let envoiPret = false
+  const envoiPossible = async () => (envoiPret ||= !!((await sb.functions.invoke('notifier', { body: { sorte: 'etat' } }).catch(() => null))?.data as { pret?: boolean } | null)?.pret)
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nidoo.auth' },
   })
@@ -838,8 +839,15 @@ export function createSupabaseBackend(): Backend {
       const { data, error } = await sb.rpc('previent_acceptation')
       if (error || typeof data !== 'boolean') return null
       // sans la clé d'Apple dans Supabase, rien ne partirait : l'écran ne promet pas de prévenir
-      if (!envoiPret) envoiPret = !!((await sb.functions.invoke('notifier', { body: { sorte: 'etat' } }).catch(() => null))?.data as { pret?: boolean } | null)?.pret
-      return envoiPret ? { inscrit: data } : null
+      return (await envoiPossible()) ? { inscrit: data } : null
+    },
+    async rappelerDemande(id) {
+      if (!(await envoiPossible())) return null
+      const { data, error } = await sb.rpc('rappeler_demande', { p_request: id })
+      // la base ne connaît pas encore les rappels
+      if (error?.code === 'PGRST202') return null
+      const dit = check({ data, error }) as string
+      return dit === 'envoye' ? 'envoye' : dit === 'trop_tot' ? 'trop-tot' : null
     },
     async answerRequest(id, accept) {
       check(await sb.rpc('answer_request', { p_request: id, p_accept: accept }))

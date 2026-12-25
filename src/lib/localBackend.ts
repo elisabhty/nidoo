@@ -382,6 +382,7 @@ const billetsDemo: Billet[] = []
 export function createLocalBackend(): Backend {
   let db = read()
   const listeners = new Set<() => void>()
+  const rappelees = new Set<string>()
   // les salons des jeux de soirée en direct (en mémoire : un salon dure le temps de la soirée)
   const salons = new Map<string, SalonDirect>()
   // les réponses cachées, par salon et par étape (« id:1 », « id:2 »), et le secret des jeux en deux temps
@@ -1594,6 +1595,12 @@ export function createLocalBackend(): Backend {
     async cancelRequest(id) {
       db.pending = (db.pending ?? []).filter((r) => r.id !== id)
       save()
+    },
+    // (la démo : le premier part, les suivants attendent)
+    async rappelerDemande(id) {
+      if (rappelees.has(id)) return 'trop-tot'
+      rappelees.add(id)
+      return 'envoye'
     },
     async previentAcceptation() {
       return null

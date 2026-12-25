@@ -605,6 +605,9 @@ export interface Backend {
   cancelRequest(id: string): Promise<void>
   /** la base sait prévenir celui qui attend sa réponse ; `inscrit` : elle connaît cet iPhone. null : elle ne sait pas encore */
   previentAcceptation(): Promise<{ inscrit: boolean } | null>
+  /** « Envoyer un petit rappel » : une notification à ceux qui peuvent m'ouvrir. null : elle ne peut pas partir (personne à
+   *  prévenir, ou la base ne sait pas encore le faire) */
+  rappelerDemande(id: string): Promise<'envoye' | 'trop-tot' | null>
   answerRequest(id: string, accept: boolean): Promise<void>
   /** « Je ne connais pas cette personne » : refusée, et au choix son compte bloqué et le code changé (le nouveau est renvoyé) */
   refuserEtProteger(id: string, o: { bloquer: boolean; nouveauCode: boolean }): Promise<string | null>
