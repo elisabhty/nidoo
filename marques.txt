@@ -1,0 +1,26 @@
+1798192878.55 ── poser photo
+1798192884.93 touche modifier (39.0, 19.0, 66.0, 28.0) 9 « Modifier »
+1798192892.97 touche ajouter (38.0, 72.0, 250.0, 42.0) 9 « Ajouter un widget »
+1798192905.27 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 « Nidoo »
+1798192915.08 photo 01-photo-fiche
+1798192926.85 photo 02-photo-page-3
+1798192932.70 touche poser (24.0, 766.0, 354.0, 50.0) 9 «  Ajouter le widget »
+1798192940.61 touche modifier (39.0, 19.0, 66.0, 28.0) 9 « Modifier »
+1798192948.02 touche ajouter (37.33333333333335, 72.0, 250.00000000000003, 42.0) 9 « Ajouter un widget »
+1798192965.46 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 « Nidoo »
+1798192980.01 photo 03-photo-page-0
+1798192981.18 touche poser (24.0, 766.0, 354.0, 50.0) 9 «  Ajouter le widget »
+1798192988.00 touche modifier (39.0, 19.0, 66.0, 28.0) 9 « Modifier »
+1798192996.79 touche ajouter (36.66666666666665, 72.0, 249.99999999999997, 42.0) 9 « Ajouter un widget »
+1798193009.71 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 « Nidoo »
+1798193023.93 photo 04-photo-page-2
+1798193025.41 touche poser (24.0, 766.0, 354.0, 50.0) 9 «  Ajouter le widget »
+1798193032.64 touche ok (297.0, 19.0, 66.0, 28.0) 9 « OK »
+1798193045.81 photo 05-photo-pose
+1798193045.81 FILM feuilleter 24
+1798193049.77 touche feuilleter (87.86666997273767, 314.86666742960614, 226.59999084472656, 178.2666778564453) 9 « Photo de Mamie. Voir la suivante »
+1798193051.82 photo 06-feuillete-1
+1798193054.10 photo 07-feuillete-2
+1798193054.94 touche coeur (148.99999745686847, 218.6666717529297, 32.00000000000003, 32.0) 9 « Lui envoyer un cœur »
+1798193058.28 photo 08-coeur
+1798193064.24 photo 09-photo-fin
