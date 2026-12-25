@@ -423,6 +423,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
                 gold={state.owned.includes('gamelle:or')}
                 fete={fete}
                 ciels
+                enPause={!active || !!sheet || lieux.isOpen}
                 onInviter={seul && !simple ? allerInviter : undefined}
               />
             </div>

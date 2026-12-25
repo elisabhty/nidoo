@@ -3,6 +3,7 @@ import { attenteGeste, gesteSuivant, MOUVEMENTS, type Geste } from '../lib/geste
 import { animal, boiteHabit, boiteImage, contourTete, depasse, dessinDe, HABITS, type Boite } from '../lib/habitsAnimaux'
 import { PAUPIERES } from '../lib/paupieres'
 import type { Pet } from '../lib/types'
+import { PetVivant, usePlanches, type OrdreAnimal } from './petVivant'
 
 // Le compagnon dessiné, avec ce qu'il porte. Jusqu'au 26 novembre 2026 l'habit était simplement posé par-dessus,
 // d'après trois repères approximatifs : le nœud et le bandana lui couvraient la bouche, le bonnet flottait au-dessus
@@ -114,9 +115,13 @@ function Paupieres({ species, fermees }: { species: string; fermees: boolean }) 
   )
 }
 
-export function PetFigure({ pet, className = '', style, filter, yeux = 'ouverts' }: { pet: Pick<Pet, 'species' | 'outfit'>; className?: string; style?: CSSProperties; filter?: string
-  /** ouverts (une vignette), cligne (il vit), fermes (il dort) */
-  yeux?: 'ouverts' | 'cligne' | 'fermes' }) {
+export function PetFigure({ pet, className = '', style, filter, yeux = 'ouverts', ordre, immobile }: { pet: Pick<Pet, 'species' | 'outfit'>; className?: string; style?: CSSProperties; filter?: string
+  /** ouverts (une vignette), cligne (il vit : il cligne, penche la tête, remue les oreilles et la queue), fermes (il dort) */
+  yeux?: 'ouverts' | 'cligne' | 'fermes'
+  /** un geste demandé : on le caresse, on le nourrit */
+  ordre?: OrdreAnimal | null
+  /** il se remet droit et attend (sa vidéo va partir de son dessin) */
+  immobile?: boolean }) {
   const outfit = pet.outfit && HABITS.includes(pet.outfit) ? pet.outfit : null
   const src = dessinDe(pet.species, outfit)
   const objet = outfit ? boiteHabit(outfit, pet.species) : null
@@ -124,12 +129,32 @@ export function PetFigure({ pet, className = '', style, filter, yeux = 'ouverts'
   const trop = depasse(outfit, pet.species)
   const tete = `polygon(${contourTete(animal(pet.species)).map(([x, y]) => `${x * 100}% ${y * 100}%`).join(', ')})`
   const paupieres = yeux !== 'ouverts' ? <Paupieres species={pet.species} fermees={yeux === 'fermes'} /> : null
+  const planches = usePlanches(pet.species, outfit === 'habit:pull', yeux !== 'ouverts', yeux === 'fermes')
+  const bonnet = surLaTete && objet ? <img src={`./art/habit-bonnet-${pet.species}.webp`} alt="" className="absolute block max-w-none" style={pct(objet)} draggable={false} /> : null
+  if (planches)
+    return (
+      <span className={`relative block aspect-square ${className}`} style={{ ...style, filter }}>
+        <span className="absolute inset-0 block" style={trop ? { transform: `scale(${1 / (1 + trop)})`, transformOrigin: '50% 100%' } : undefined}>
+          <PetVivant
+            species={pet.species}
+            planches={planches}
+            pull={outfit === 'habit:pull'}
+            dort={yeux === 'fermes'}
+            bonnet={surLaTete}
+            ordre={ordre}
+            immobile={immobile}
+            auCou={objet && outfit && !surLaTete ? <img src={`./art/${outfit.replace(':', '-')}.webp`} alt="" className="absolute block max-w-none" style={pct(boiteImage(outfit, objet))} draggable={false} /> : null}
+            surLaTete={bonnet}
+          />
+        </span>
+      </span>
+    )
   return (
     <span className={`relative block aspect-square ${className}`} style={{ ...style, filter }}>
       <span className="absolute inset-0 block" style={trop ? { transform: `scale(${1 / (1 + trop)})`, transformOrigin: '50% 100%' } : undefined}>
         <img src={src} alt="" className="absolute inset-0 block h-full w-full" draggable={false} />
         {surLaTete && paupieres}
-        {surLaTete && objet && <img src={`./art/habit-bonnet-${pet.species}.webp`} alt="" className="absolute block max-w-none" style={pct(objet)} draggable={false} />}
+        {bonnet}
         {objet && outfit && !surLaTete && (
           <>
             <img src={`./art/${outfit.replace(':', '-')}.webp`} alt="" className="absolute block max-w-none" style={pct(boiteImage(outfit, objet))} draggable={false} />

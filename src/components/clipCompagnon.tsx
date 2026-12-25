@@ -39,7 +39,7 @@ export function CompagnonAnime({ espece, joue, attente = 0, yeux = 'cligne', cla
   return (
     <span className={`relative block ${className}`} style={style}>
       <span key={bond} className={`block ${bond ? 'anim-pop' : ''}`}>
-        <PetFigure pet={{ species: espece, outfit: null }} yeux={yeux} className="w-full" style={phase === 'joue' ? { visibility: 'hidden' } : undefined} />
+        <PetFigure pet={{ species: espece, outfit: null }} yeux={yeux} immobile={phase !== 'fixe'} className="w-full" style={phase === 'joue' ? { visibility: 'hidden' } : undefined} />
       </span>
       {clip && phase !== 'fixe' && (
         <ClipPandaJoue

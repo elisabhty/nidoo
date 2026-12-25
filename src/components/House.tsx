@@ -7,9 +7,11 @@ import { jouer, sonCompagnon } from '../lib/sons'
 import { ilDort } from '../lib/compagnonDates'
 import { ANIMALS, CARE, moodOf, petStage } from '../lib/data'
 import type { HouseCare, HouseType, Member, Pet } from '../lib/types'
+import type { NomGeste } from '../lib/gestesPersos'
 import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { Character } from './Character'
+import { PersoVivant, type Ordre } from './PersoVivant'
 import { Smiley } from './Smiley'
 import { dayPhase, season as seasonOf, todayKey, type Season } from '../lib/util'
 import { animalMood, careFor, CareIcon, HandIcon, hungerOf, NoteIcon, RainCloud } from './care'
@@ -114,7 +116,7 @@ const LEAVES = ['#E8833A', '#D9572B', '#F2B33D', '#B5532A', '#E9A23B']
 const PETALS = ['#F9C4D5', '#FDE6EE', '#F4A9C2', '#FFFFFF']
 
 export default function House({
-  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, gold = false, fete = false, onInviter, ciels = false,
+  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, gold = false, fete = false, onInviter, ciels = false, enPause = false,
 }: {
   type: HouseType
   items: string[]
@@ -163,6 +165,8 @@ export default function House({
   onInviter?: () => void
   /** Le ciel passe du jour au crépuscule et à la nuit en fondu (sur la Maison, quand le soleil se couche). */
   ciels?: boolean
+  /** une page ou une fenêtre est posée dessus : personne ne fait de geste pour rien */
+  enPause?: boolean
 }) {
   const night = phase === 'nuit'
   // un identifiant par maison : plusieurs maisons sur la page (vignettes, choix du type), et une cachée prenait les
@@ -289,8 +293,10 @@ export default function House({
         <span className="block" style={{ animation: `pousse 0.6s var(--ressort) ${fresh.includes(key) ? 0 : 0.15 + ORDER.indexOf(key) * 0.07}s both`, transformOrigin: '50% 100%' }}>
           <span key={poked ? poke.n : 0} className="block" style={{ animation: poked ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
             {key === 'compagnon' && pet ? (
-              // il cligne des yeux, et dort la nuit (Elisa, 3 déc.), aux mêmes heures que sur sa page
-              <PetFigure pet={pet} yeux={ilDort() ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} />
+              // il cligne des yeux, et dort la nuit (Elisa, 3 déc.), aux mêmes heures que sur sa page ; nourri, il mange ;
+              // caressé, il ferme les yeux et roule la tête (25 déc.)
+              <PetFigure pet={pet} yeux={ilDort() ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} immobile={enPause}
+                ordre={gains.some((g) => g.key === key) ? { geste: 'mange', n: gains.find((g) => g.key === key)!.id } : pets.some((x) => x.key === key) ? { geste: 'content', n: pets.find((x) => x.key === key)!.id } : null} />
             ) : ANIM[key] ? (
               <span className="block aspect-square w-full overflow-hidden transition-[filter] duration-700" style={{ filter: look }}>
                 <img
@@ -759,7 +765,7 @@ export default function House({
       )}
 
       {/* la famille dans le jardin : chacun son personnage, sa taille, son humeur sur le visage et dans une bulle */}
-      {!bare && people.length > 0 && <Jardin people={people} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} />}
+      {!bare && people.length > 0 && <Jardin people={people} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} enPause={enPause} />}
       {!bare && onInviter && people.length === 1 && (
         <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex w-max -translate-x-1/2 flex-col items-center" style={{ left: '87%', bottom: '3%', zIndex: 8 }}>
           <span className="mb-1 whitespace-nowrap rounded-full bg-white px-[9px] py-[2px] text-[11px] font-bold leading-[15px] text-teinte-fonce shadow-[0_3px_8px_rgba(29,26,43,0.18)]">+ Inviter</span>
@@ -890,8 +896,25 @@ function BulleSeul({ m, x }: { m: Member; x: number }) {
   )
 }
 
+/** À la fenêtre, on ne voit que son buste. */
+const A_LA_FENETRE: NomGeste[] = ['coucou', 'regarde', 'rire', 'reflechit']
+
+/** Le geste d'une attention, chez celui qui l'envoie (`de`) et chez celui qui la reçoit. `cote` : où est celui qui envoie par
+ *  rapport à l'autre (-1 : à sa gauche). Lancé de loin (vers une fenêtre), on le fait de la main. */
+function demande(quoi: string, de: boolean, loin: boolean, cote: 1 | -1): Omit<Ordre, 'n'> {
+  const vers = (de ? -cote : cote) as 1 | -1
+  if (loin) return de ? { geste: quoi === 'courage' ? 'courage' : quoi === 'mot' ? 'coucou' : 'coeur', cote: vers } : { geste: quoi === 'courage' ? 'courage' : 'joie', cote: vers, attente: 900 }
+  switch (quoi) {
+    case 'calin': return { geste: 'calin', cote: vers }
+    case 'bisou': return de ? { geste: 'bisou', cote: vers } : { geste: 'rire', cote: vers, attente: 760 }
+    case 'courage': return { geste: 'courage', cote: vers, attente: de ? 0 : 320 }
+    case 'coeur': return de ? { geste: 'coeur', cote: vers } : { geste: 'applaudit', cote: vers, attente: 700 }
+    default: return de ? { geste: 'coucou', cote: vers } : { geste: 'coucou', cote: vers, attente: 420 }
+  }
+}
+
 function Jardin({
-  people, onTouch, onPerson, poke, scene, act, s = 1, op,
+  people, onTouch, onPerson, poke, scene, act, s = 1, op, enPause = false,
 }: {
   people: HousePerson[]
   onTouch: (key: string) => void
@@ -901,6 +924,7 @@ function Jardin({
   act: null | 'aller' | 'geste' | 'retour'
   s?: number
   op: Openings
+  enPause?: boolean
 }) {
   const { placed, extra } = arrange(people, op)
   // seul dans la maison : mon personnage le dit (et ce qu'on peut y faire)
@@ -915,6 +939,7 @@ function Jardin({
   const thrown = live && (fromWin || toWin)
   const doing = live && act === 'geste' ? scene!.kind : null
   const R = op.R
+  const nuit = ilDort()
   const height = (x: Placed, k = x.at.k) => (x.at.where === 'fenetre' ? (x.at.w ?? 10) * R * 1.08 : TAILLE * k * x.scale * s * 1.6 * R)
   // où va celui qui envoie (s'il bouge)
   const dest: At | null = !live || fromWin ? null : toWin ? { x: live.to.at.x, y: op.ground, k: 1, where: 'jardin' } : { ...live.to.at, x: live.to.at.x + live.side * 8 * live.to.at.k * s, where: 'jardin' }
@@ -975,6 +1000,14 @@ function Jardin({
           onTouch(p.m.id)
           onPerson?.(p.m)
         }
+        const look = lookOf(p.m.avatar, p.m.user_id ?? p.m.id)
+        // ce qu'on lui demande : la scène d'abord (il fait le câlin, ou il le reçoit), puis le doigt qui l'a touché
+        const ordre: Ordre | null =
+          doing && (isFrom || isTo)
+            ? { ...demande(doing, isFrom, !!thrown, live!.side as 1 | -1), n: `${scene!.id}${isFrom ? 'de' : 'a'}` }
+            : hop
+              ? { geste: 'saute', cote: i % 2 ? 1 : -1, n: poke!.n }
+              : null
 
         // ── à la fenêtre : le buste derrière le rebord, dans la lumière de la maison
         if (at.where === 'fenetre') {
@@ -984,9 +1017,23 @@ function Jardin({
               {bubble}
               <span className="relative block w-full overflow-hidden" style={{ aspectRatio: '1 / 1.08', borderRadius: '44% 44% 9% 9% / 36% 36% 7% 7%', background: 'radial-gradient(circle at 50% 30%, #FFF4D2 0%, #FFDB8F 52%, #F0B661 100%)' }}>
                 <span key={hop ? poke!.n : 0} className="absolute bottom-[-16%] left-[-5%] block w-[110%]" style={{ animation: hop || (isTo && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
-                  <span className="block" style={{ animation: busy && isFrom ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`, transformOrigin: '50% 100%' }}>
-                    <Character look={lookOf(p.m.avatar, p.m.user_id ?? p.m.id)} mood={p.mood} bust blush={doing === 'bisou' && isTo} className="block h-auto w-full" blinkDelay={i * 1.3} />
-                  </span>
+                  <PersoVivant
+                    look={look}
+                    mood={p.mood}
+                    bust
+                    blush={doing === 'bisou' && isTo}
+                    className="block h-auto w-full"
+                    vit={!busy && !p.loin && !enPause}
+                    gestes={A_LA_FENETRE}
+                    debut={2600 + i * 700}
+                    nuit={nuit}
+                    ordre={ordre}
+                    repli={
+                      <span className="block" style={{ animation: busy && isFrom ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`, transformOrigin: '50% 100%' }}>
+                        <Character look={look} mood={p.mood} bust blush={doing === 'bisou' && isTo} className="block h-auto w-full" blinkDelay={i * 1.3} />
+                      </span>
+                    }
+                  />
                 </span>
                 {/* le cadre de la fenêtre, par-dessus */}
                 <span className="pointer-events-none absolute inset-0" style={{ borderRadius: 'inherit', boxShadow: `inset 0 0 0 ${Math.max(1.5, 2.6 * s)}px ${op.frame}, inset 0 6px 10px rgba(255,255,255,0.35)` }} />
@@ -1022,22 +1069,39 @@ function Jardin({
           >
             {/* la bulle reste discrète pendant qu'on va voir quelqu'un */}
             {away && !md ? null : bubble}
-            {/* le personnage : il se promène, respire, cligne des yeux, saute quand on le touche */}
-            <span className="relative block w-full" style={{ animation: away || isTo || at.where === 'porte' ? undefined : `marche ${8 + i * 1.7}s ease-in-out ${-i * 2}s infinite`, ['--mx' as string]: `${i % 2 ? -7 : 7}px` }}>
-              <span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" />
-              <span key={hop || (isTo && thrown && doing) ? `${poke?.n ?? 0}${doing ?? ''}` : 0} className="block" style={{ animation: hop || (isTo && thrown && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
-                <span
-                  className="block transition-transform duration-500"
-                  style={{
-                    animation: walking ? 'sautille 0.42s ease-in-out infinite' : lookUp || (doing === 'courage' && isFrom) ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`,
-                    transform: lookUp ? `rotate(${live!.side * 6}deg)` : lean ? `rotate(${lean}deg)` : undefined,
-                    transformOrigin: '50% 100%',
-                  }}
-                >
-                  <Character look={lookOf(p.m.avatar, p.m.user_id ?? p.m.id)} mood={p.mood} extras pose={hug ? 'calin' : undefined} blush={doing === 'bisou' && isTo} className="block h-auto w-full" blinkDelay={i * 1.3} />
+            {/* le personnage, en marionnette : il fait quelques pas, salue, danse selon son humeur, cligne des yeux, saute quand
+                on le touche. En attendant qu'elle soit prête : sa figurine fixe, comme avant. */}
+            <PersoVivant
+              look={look}
+              mood={p.mood}
+              extras
+              blush={doing === 'bisou' && isTo}
+              className="block h-auto w-full"
+              vit={!away && !isTo && !isFrom && !enPause}
+              debut={1700 + i * 520}
+              nuit={nuit}
+              ordre={ordre}
+              marche={walking}
+              promenade={at.where === 'jardin'}
+              ombre={<span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" />}
+              repli={
+                <span className="relative block w-full" style={{ animation: away || isTo || at.where === 'porte' ? undefined : `marche ${8 + i * 1.7}s ease-in-out ${-i * 2}s infinite`, ['--mx' as string]: `${i % 2 ? -7 : 7}px` }}>
+                  <span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" />
+                  <span key={hop || (isTo && thrown && doing) ? `${poke?.n ?? 0}${doing ?? ''}` : 0} className="block" style={{ animation: hop || (isTo && thrown && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
+                    <span
+                      className="block transition-transform duration-500"
+                      style={{
+                        animation: walking ? 'sautille 0.42s ease-in-out infinite' : lookUp || (doing === 'courage' && isFrom) ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`,
+                        transform: lookUp ? `rotate(${live!.side * 6}deg)` : lean ? `rotate(${lean}deg)` : undefined,
+                        transformOrigin: '50% 100%',
+                      }}
+                    >
+                      <Character look={look} mood={p.mood} extras pose={hug ? 'calin' : undefined} blush={doing === 'bisou' && isTo} className="block h-auto w-full" blinkDelay={i * 1.3} />
+                    </span>
+                  </span>
                 </span>
-              </span>
-            </span>
+              }
+            />
           </button>
         )
       })}

@@ -1,5 +1,5 @@
 import { VISAGE_PROCHE } from '../lib/data'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { ACCESSORIES, echelleCarrure, encodeLook, EYES, HAIR_COLORS, HAIRSTYLES, porteA, portes, SKINS, TOPS, type Look } from '../lib/look'
 import { COULEURS_MONTURE, FORMES_LUNETTES, LUNETTES_IMG } from '../lib/lunettes'
 import { labHex, skinLab } from '../lib/personnalise'
@@ -61,7 +61,7 @@ function useCalcul(pid: string, cle: string | null, pret: () => string | undefin
 
 /** Les images déjà chargées (habits, ombres) : une tenue n'est montrée que quand les siennes le sont. */
 const chargees = new Set<string>()
-function useChargees(urls: string[]) {
+export function useChargees(urls: string[]): boolean {
   const cle = urls.join('|')
   const [, encore] = useState(0)
   useEffect(() => {
@@ -82,7 +82,9 @@ function useChargees(urls: string[]) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle])
-  if (urls.some((u) => !chargees.has(u))) attente++
+  const reste = urls.some((u) => !chargees.has(u))
+  if (reste) attente++
+  return !reste
 }
 
 /** Charger d'avance les images de ce qu'on pourrait mettre (la boutique le fait en s'ouvrant) : la tenue change
@@ -322,47 +324,42 @@ export function Character(props: Props) {
   )
 }
 
-function Figurine({ look, mood: humeur = null, bust = false, extras = false, className = '', pose, blush = false, recul = 1, onPret }: Props & { onPret?: () => void }) {
-  const mood = humeur ? VISAGE_PROCHE[humeur] ?? humeur : humeur
-  attente = 0
-  const p = persoOf(look)
-  // sa peau, ses cheveux, ses yeux et tout ce qui se porte sur le corps : une seule image, vraiment habillée (voir habille.ts)
-  const cle = cleHabille(look)
-  const src = useCalcul(p.id, cle || null, () => habillePret(look), () => habiller(look), figurineHD(p))
-  // ce qui se pose par-dessus : un chapeau, des boucles d'oreilles, une montre
+/** Ce qui se porte par-dessus la figurine (un chapeau, des boucles d'oreilles, une montre), et les images que cela demande. */
+export function parDessus(p: Perso, look: Look) {
   const tete = porteA(look, 'T'), oreilles = porteA(look, 'O'), poignet = porteA(look, 'P')
   const pl = tete ? accPlace(p, tete) : null
   const pOreilles = oreilles ? accPieces(p, oreilles) ?? [] : []
   const pPoignet = poignet ? accPieces(p, poignet, poignetHabille(p, look)) ?? [] : []
-  const [t, h, x, c, , bx0, by0, bs0] = p.m
+  return {
+    tete,
+    pl,
+    pOreilles,
+    pPoignet,
+    /** de combien un chapeau dépasse au-dessus de la toile */
+    depasse: pl ? Math.max(0, -accTop(pl)) : 0,
+    images: [...[...pOreilles, ...pPoignet].map((q) => `./art/persos/${q.art}.webp`), ...(tete ? [`./art/persos/acc-${tete}.webp`] : [])],
+  }
+}
+
+export function AuPoignet({ p, look }: { p: Perso; look: Look }) {
+  return <>{parDessus(p, look).pPoignet.map((q, i) => <Piece key={i} pc={q} />)}</>
+}
+
+/** Tout ce qui se dessine sur sa tête (toile 300x440) : le visage personnalisé, les joues roses, les boucles d'oreilles, le
+ *  chapeau et son ombre, les petits signes de l'humeur. `src` : la figurine habillée, à qui l'ombre du chapeau se découpe. */
+export function SurLaTete({ p, look, src, blush = false, mood = null, extras = false }: { p: Perso; look: Look; src: string; blush?: boolean; mood?: string | null; extras?: boolean }) {
+  const { tete, pl, pOreilles } = parDessus(p, look)
+  const [t, h, x, c] = p.m
   const R = CH / CW
   const hw = h * R
   const at = pl ? accTop(pl) : 0
-  useChargees([src, ...[...pOreilles, ...pPoignet].map((q) => `./art/persos/${q.art}.webp`), ...(tete ? [`./art/persos/acc-${tete}.webp`] : [])])
-  const complet = attente === 0
-  // la toute première fois, on ne montre pas la figurine dans une autre tenue que la sienne : elle arrive en fondu
-  const [vu, setVu] = useState(false)
-  useEffect(() => {
-    if (!complet) {
-      const t = window.setTimeout(() => setVu(true), 2500)
-      return () => window.clearTimeout(t)
-    }
-    setVu(true)
-    onPret?.()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complet])
   const ombre = (a: string, boites: Boite[], ar: number, art = `acc-${a}`) => {
     const o = OMBRES[a]
     return o && boites.length ? <Ombre src={src} art={art} ar={ar} boites={boites} dy={o.dy} force={o.force} /> : null
   }
   const boite = (a: string, q: NonNullable<typeof pl>, top: number): Boite => ({ l: q.x - q.w / 2, t: top, w: q.w, h: (q.w * q.ar) / R })
-  // la figurine, ce qu'on porte et les petits signes de l'humeur, dans la toile 300x440
-  const figure = (
-    <span className="absolute inset-0 block" style={{ opacity: vu || complet ? 1 : 0, transition: 'opacity 0.2s ease-out' }}>
-      <img src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />
-      {pPoignet.map((q, i) => (
-        <Piece key={i} pc={q} />
-      ))}
+  return (
+    <>
       <FaceExtras p={p} look={look} />
       {blush && (
         <>
@@ -395,14 +392,21 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
           z
         </span>
       )}
-    </span>
+    </>
   )
+}
 
+/** La toile de la figurine dans sa boîte : en pied (agrandie vers le haut si un chapeau dépasse), ou le cadre de son buste
+ *  (un peu plus loin avec `recul`). */
+export function Cadre({ p, look, bust = false, recul = 1, className = '', style, children }: { p: Perso; look: Look; bust?: boolean; recul?: number; className?: string; style?: CSSProperties; children: ReactNode }) {
+  const { pl, depasse: over } = parDessus(p, look)
+  const at = pl ? accTop(pl) : 0
+  const [, , x, , , bx0, by0, bs0] = p.m
   // la carrure choisie au curseur : la figurine et tout ce qu'elle porte s'élargissent (ou s'affinent) ensemble
   const carrure = echelleCarrure(look)
-  const large = carrure === 1 ? figure : (
+  const large = carrure === 1 ? children : (
     <span className="absolute inset-0 block" style={{ transform: `scaleX(${carrure})`, transformOrigin: `${x * 100}% 100%` }}>
-      {figure}
+      {children}
     </span>
   )
 
@@ -425,7 +429,7 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
       by -= extra * 0.3
     }
     return (
-      <span className={`relative block overflow-hidden ${className}`} style={{ aspectRatio: '1 / 1' }}>
+      <span className={`relative block overflow-hidden ${className}`} style={{ aspectRatio: '1 / 1', ...style }}>
         <span className="absolute block" style={{ width: `${(CW / bs) * 100}%`, left: `${(-bx / bs) * 100}%`, top: `${(-by / bs) * 100}%`, aspectRatio: `${CW} / ${CH}` }}>
           {large}
         </span>
@@ -433,13 +437,44 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
     )
   }
   // en pied ; un chapeau qui dépasse agrandit la boîte vers le haut, la figurine reste posée en bas
-  const over = pl ? Math.max(0, -at) : 0
   return (
-    <span className={`relative block ${className}`} style={{ aspectRatio: `${CW} / ${CH * (1 + over)}`, transform: pose === 'calin' ? 'scale(1.04, 0.98)' : undefined, transformOrigin: '50% 100%' }}>
+    <span className={`relative block ${className}`} style={{ aspectRatio: `${CW} / ${CH * (1 + over)}`, ...style }}>
       <span className="absolute inset-x-0 bottom-0 block" style={{ aspectRatio: `${CW} / ${CH}` }}>
         {large}
       </span>
     </span>
+  )
+}
+
+function Figurine({ look, mood: humeur = null, bust = false, extras = false, className = '', pose, blush = false, recul = 1, onPret }: Props & { onPret?: () => void }) {
+  const mood = humeur ? VISAGE_PROCHE[humeur] ?? humeur : humeur
+  attente = 0
+  const p = persoOf(look)
+  // sa peau, ses cheveux, ses yeux et tout ce qui se porte sur le corps : une seule image, vraiment habillée (voir habille.ts)
+  const cle = cleHabille(look)
+  const src = useCalcul(p.id, cle || null, () => habillePret(look), () => habiller(look), figurineHD(p))
+  useChargees([src, ...parDessus(p, look).images])
+  const complet = attente === 0
+  // la toute première fois, on ne montre pas la figurine dans une autre tenue que la sienne : elle arrive en fondu
+  const [vu, setVu] = useState(false)
+  useEffect(() => {
+    if (!complet) {
+      const t = window.setTimeout(() => setVu(true), 2500)
+      return () => window.clearTimeout(t)
+    }
+    setVu(true)
+    onPret?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [complet])
+  return (
+    <Cadre p={p} look={look} bust={bust} recul={recul} className={className} style={bust ? undefined : { transform: pose === 'calin' ? 'scale(1.04, 0.98)' : undefined, transformOrigin: '50% 100%' }}>
+      {/* la figurine, ce qu'on porte et les petits signes de l'humeur, dans la toile 300x440 */}
+      <span className="absolute inset-0 block" style={{ opacity: vu || complet ? 1 : 0, transition: 'opacity 0.2s ease-out' }}>
+        <img src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />
+        <AuPoignet p={p} look={look} />
+        <SurLaTete p={p} look={look} src={src} blush={blush} mood={mood} extras={extras} />
+      </span>
+    </Cadre>
   )
 }
 

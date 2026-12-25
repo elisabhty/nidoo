@@ -15,6 +15,7 @@ import { porteA, type Look } from './look'
 import { CORPS } from './corps'
 import { COUTURE, PEAU_POUPEE } from './couture'
 import { MAINS } from './mains'
+import { MANCHES, PLIS } from './manches'
 import { PEAUX } from './peaux'
 import { accPlace, accTop, CH, CW, menton, persoOf, PERSOS, type Perso } from './persos'
 import { TENUES } from './tenues'
@@ -97,6 +98,19 @@ function hauteur(q: Pose, y: number) {
   if (y <= q.ourlet) return REP.menton + ((y - q.menton) * (REP.ourlet - REP.menton)) / (q.ourlet - q.menton)
   if (y <= q.pied) return REP.ourlet + ((y - q.ourlet) * (REP.pied - REP.ourlet)) / (q.pied - q.ourlet)
   return REP.pied + (y - q.pied)
+}
+
+/** Le pli entre la manche et le corps d'un haut de la boutique, amené sur cette figurine : x (pixels) à la hauteur y. */
+export function pliDe(q: Pose, nom: string, cote: 0 | 1): ((y: number) => number) | null {
+  const t = MANCHES[nom]?.[cote]
+  if (!t) return null
+  return (y) => {
+    const v = hauteur(q, (y + 0.5) / LH)
+    const i = borne((v * LH - PLIS.y0) / PLIS.pas, 0, t.length - 1.001), a = Math.floor(i)
+    const x = t[a] + (t[a + 1] - t[a]) * (i - a)
+    const u = doux(borne((v - REP.ourlet) / (REP.cheville - REP.ourlet), 0, 1))
+    return (q.cx + (q.px - q.cx) * u) * LW + (x - (REP.cx + (REP.px - REP.cx) * u) * LW) * (q.sx + (q.sp - q.sx) * u)
+  }
 }
 
 // ───────── les images ─────────
@@ -274,8 +288,8 @@ function flou(d: Uint8ClampedArray, r: number) {
   }
 }
 
-/** Poser un calque sur ce qui est déjà là, avec son ombre douce sur ce qu'il recouvre. */
-function poser(o: Uint8ClampedArray, d: Uint8ClampedArray, ombre?: { dy: number; r: number; force: number }) {
+/** Poser un calque sur ce qui est déjà là, avec son ombre douce sur ce qu'il recouvre. `ombreSeule` : l'ombre, sans lui. */
+export function composer(o: Uint8ClampedArray, d: Uint8ClampedArray, ombre?: { dy: number; r: number; force: number }, ombreSeule = false) {
   const f = ombre ? flou(d, ombre.r) : null
   for (let y = 0; y < LH; y++)
     for (let x = 0; x < LW; x++) {
@@ -287,7 +301,7 @@ function poser(o: Uint8ClampedArray, d: Uint8ClampedArray, ombre?: { dy: number;
         o[i + 1] *= s
         o[i + 2] *= s
       }
-      if (!a) continue
+      if (!a || ombreSeule) continue
       if (a === 255 || !o[i + 3]) {
         o[i] = d[i]
         o[i + 1] = d[i + 1]
@@ -647,7 +661,7 @@ async function sansTraits(d: Uint8ClampedArray, m: Uint8ClampedArray, p: Perso, 
 /** Deux tenues à la fois, pas plus : toute la famille (ou la boutique) d'un coup ferait chauffer le téléphone. */
 let libres = 2
 const attendent: (() => void)[] = []
-async function tour<T>(f: () => Promise<T>): Promise<T> {
+export async function tour<T>(f: () => Promise<T>): Promise<T> {
   if (libres > 0) libres--
   else await new Promise<void>((ok) => attendent.push(ok))
   try {
@@ -686,14 +700,59 @@ async function rendre(p: Perso, look: Look, cle: string): Promise<string> {
       ok(bl ? URL.createObjectURL(bl) : cv.toDataURL())
     }, 'image/webp', 0.92))
   }
-  const masque = pixels(await charger(base(p, '-m')), 0, 0, LW, LH)
   // rien de la boutique sur le corps : la figurine entière, à ses couleurs
   if (![h.haut, h.robe, h.veste, h.bas, h.pieds, h.cou].some(Boolean)) {
+    const masque = pixels(await charger(base(p, '-m')), 0, 0, LW, LH)
     const d = pixels(await charger(base(p)), 0, 0, LW, LH)
     await sansTraits(d, masque, p, look)
     coloris(d, masque, p, look, true)
     return sortie(d)
   }
+  const c = await calquesDe(p, look)
+
+  // l'assemblage
+  const o = new Uint8ClampedArray(N * 4)
+  if (c.fond) composer(o, c.fond)
+  if (c.jambes) composer(o, c.jambes)
+  if (!c.bottesDevant) composer(o, c.pieds, c.jambes ? { dy: 2, r: 6, force: 0.25 } : undefined)
+  if (c.bas) composer(o, c.bas, { dy: 5, r: 8, force: c.mien.bas ? 0 : 0.3 })
+  if (c.bottesDevant) composer(o, c.pieds, { dy: -2, r: 6, force: 0.3 })
+  composer(o, c.haut, { dy: 6, r: 10, force: c.mien.haut && c.mien.bas ? 0 : 0.34 })
+  await souffler()
+  if (c.veste) composer(o, c.veste, { dy: 5, r: 10, force: 0.36 })
+  if (c.cou) composer(o, c.cou, { dy: 6, r: 10, force: 0.36 })
+  composer(o, c.tete, { dy: 7, r: 12, force: c.ombreTete })
+  return sortie(o)
+}
+
+/** Une figurine et sa tenue, calque par calque (600x880 chacun), de l'arrière vers l'avant. `rendre` les assemble en une
+ *  seule image ; la marionnette (marionnettes.ts) les découpe pour les faire bouger. */
+export type Calques = {
+  /** ses cheveux qui passent derrière ses épaules, sous un haut de la boutique */
+  fond: Uint8ClampedArray | null
+  jambes: Uint8ClampedArray | null
+  pieds: Uint8ClampedArray
+  bas: Uint8ClampedArray | null
+  haut: Uint8ClampedArray
+  veste: Uint8ClampedArray | null
+  cou: Uint8ClampedArray | null
+  tete: Uint8ClampedArray
+  /** les bottes par-dessus un pantalon étroit */
+  bottesDevant: boolean
+  /** ce qui est à elle (pas de la boutique) */
+  mien: { haut: boolean; bas: boolean; pieds: boolean }
+  ombreTete: number
+  /** les zones de la figurine d'origine (rouge : la peau, vert : les cheveux, bleu : la zone) */
+  masque: Uint8ClampedArray
+  /** où est la peau (les mains) dans ce qui couvre ses bras : son haut, celui de la boutique, ou la veste */
+  peauHaut: (k: number) => boolean
+  peauVeste: ((k: number) => boolean) | null
+}
+
+/** `derriereAussi` : ses cheveux derrière les épaules, même sous son propre haut (sa tête va bouger : marionnettes.ts). */
+export async function calquesDe(p: Perso, look: Look, derriereAussi = false): Promise<Calques> {
+  const h = porteDe(look)
+  const masque = pixels(await charger(base(p, '-m')), 0, 0, LW, LH)
   const q = poseDe(p)
   const { vers } = peauDe(p, look)
   const jl = TENUES[p.id]?.jl
@@ -708,6 +767,9 @@ async function rendre(p: Perso, look: Look, cle: string): Promise<string> {
     fond = calque(3)
     fond.fill(0, LIGNE * LW * 4)
     derriere(fond, tete, masque, q.cx * LW, q.menton * LH, !!p.b)
+  } else if (derriereAussi) {
+    fond = calque(3)
+    fond.fill(0, LIGNE * LW * 4)
   }
   await sansTraits(tete, masque, p, look)
   coloris(tete, masque, p, look, true)
@@ -772,30 +834,19 @@ async function rendre(p: Perso, look: Look, cle: string): Promise<string> {
   }
   await souffler()
 
-  // l'assemblage
-  const o = new Uint8ClampedArray(N * 4)
-  if (fond) {
-    coloris(fond, cheveuxPartout(masque, fond), p, look, true, true)
-    poser(o, fond)
-  }
-  if (jambes) poser(o, jambes)
-  if (!bottesDevant) poser(o, pieds, jambes ? { dy: 2, r: 6, force: 0.25 } : undefined)
-  if (bas) poser(o, bas, { dy: 5, r: 8, force: mien.bas ? 0 : 0.3 })
-  if (bottesDevant) poser(o, pieds, { dy: -2, r: 6, force: 0.3 })
-  poser(o, haut, { dy: 6, r: 10, force: mien.haut && mien.bas ? 0 : 0.34 })
-  await souffler()
-  if (veste) poser(o, veste.d, { dy: 5, r: 10, force: 0.36 })
+  if (fond) coloris(fond, cheveuxPartout(masque, fond), p, look, true, true)
+  let cou: Uint8ClampedArray | null = null
   if (h.cou) {
     const pl = accPlace(p, h.cou)
     if (pl) {
       const { ctx: c2 } = toile(LW, LH)
       c2.imageSmoothingQuality = 'high'
       c2.drawImage(await charger(`./art/persos/acc-${h.cou}.webp`), (pl.x - pl.w / 2) * LW, accTop(pl) * LH, pl.w * LW, ((pl.w * pl.ar * CW) / CH) * LH)
-      poser(o, c2.getImageData(0, 0, LW, LH).data, { dy: 6, r: 10, force: 0.36 })
+      cou = c2.getImageData(0, 0, LW, LH).data
     }
   }
-  poser(o, tete, { dy: 7, r: 12, force: dessus || veste || h.cou ? 0.3 : 0 })
-  return sortie(o)
+  const pv = veste?.peau
+  return { fond, jambes, pieds, bas, haut, veste: veste?.d ?? null, cou, tete, bottesDevant, mien, ombreTete: dessus || veste || h.cou ? 0.3 : 0, masque, peauHaut, peauVeste: pv ? (k) => pv[k] > 100 : null }
 }
 
 /** La hauteur de chaque moitié de l'atlas des calques (px). */

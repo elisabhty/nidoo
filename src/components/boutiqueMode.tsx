@@ -6,7 +6,9 @@ import { enlever, encodeLook, lookOf, mettre, mettreTenue, placeDe, portes, tout
 import { persoOf } from '../lib/persos'
 import { rebond } from '../lib/rebond'
 import { useHome } from '../lib/store'
+import type { NomGeste } from '../lib/gestesPersos'
 import { Character, prechargerHabits } from './Character'
+import { PersoVivant } from './PersoVivant'
 import { Art, confirmerAchat } from './ui'
 import './boutique.css'
 
@@ -34,6 +36,9 @@ const RAYONS: { k: string; label: string; groupe?: string }[] = [
 const GROUPES = RAYONS.flatMap((r) => (r.groupe ? [r.groupe] : []))
 
 const etoilesDe = (n: number) => `${n} étoile${n > 1 ? 's' : ''}`
+
+/** Devant la glace, il essaie sa tenue (sans sauter : son chapeau sortirait du miroir). */
+const DEVANT_LA_GLACE: NomGeste[] = ['danse', 'regarde', 'coucou', 'applaudit']
 
 export function BoutiqueMode() {
   const { state, run } = useHome()
@@ -153,7 +158,8 @@ export function BoutiqueMode() {
           <span className="bm-miroir" aria-label={manque.length ? `Tu essaies : ${manque.map((i) => i.name).join(', ')}` : 'Ta tenue'}>
             <span className="bm-sol" />
             <span ref={scene} className="bm-perso">
-              <Character look={vu} className="block w-full" onPret={pret} />
+              {/* il danse dans ce qu'il essaie (Elisa, 25 déc. : « faire bouger les personnages ») */}
+              <PersoVivant look={vu} className="block w-full" echelle={1} essayage onPret={pret} vit gestes={DEVANT_LA_GLACE} premier="danse" debut={250} />
             </span>
           </span>
           <div className="flex min-w-0 flex-1 flex-col justify-center">

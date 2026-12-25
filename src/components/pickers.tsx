@@ -13,7 +13,9 @@ import { VISAGES } from '../lib/visages'
 import { PEAUX } from '../lib/peaux'
 import { noterFigurine, type Presentation } from '../lib/presentation'
 import type { HouseType } from '../lib/types'
+import type { NomGeste } from '../lib/gestesPersos'
 import { Character } from './Character'
+import { PersoVivant } from './PersoVivant'
 import { DepuisPhoto } from './ressemblance'
 import House from './House'
 import { Avatar, Btn, Segments, Sheet, ChampRequis, CHAMP_REQUIS, montrerDans } from './ui'
@@ -56,6 +58,11 @@ const DECOUPE_ROND = { WebkitMaskImage: '-webkit-radial-gradient(white, black)',
 
 /** Le portrait : la figurine dans son rond. Un toucher alterne le zoom du visage et la vue entière.
  *  Elle tient toujours dans le rond : en entier (même à sa plus grande taille), ou zoomée sur le visage. */
+/** Dans le rond, il nous répond : un signe de la main, un sourire (Elisa, 25 déc. : « faire bouger les personnages »). */
+const FACE_A_SOI: NomGeste[] = ['coucou', 'regarde', 'rire', 'joie']
+/** De près, on choisit ses yeux, sa bouche : il ne les cache pas. */
+const DE_PRES: NomGeste[] = ['regarde']
+
 /** Le rond de l'aperçu. enfant : la figurine y prend toute sa place, comme un adulte dans le sien (Elisa, 3 déc. :
  *  « agrandir le personnage dans le cercle, il est beaucoup trop petit ») ; ailleurs, un enfant y paraît plus petit
  *  qu'un adulte. */
@@ -108,7 +115,7 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
           className="absolute block"
           style={{ ...cadre, transition: `left 0.42s ${doux}, top 0.42s ${doux}, width 0.42s ${doux}` }}
         >
-          <Character look={look} className="block h-auto w-full" />
+          <PersoVivant look={look} className="block h-auto w-full" echelle={1} essayage vit gestes={zoom ? DE_PRES : FACE_A_SOI} debut={900} />
         </span>
       </button>
       <button

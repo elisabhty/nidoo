@@ -4,6 +4,7 @@ import { useId, type ReactNode, type Ref } from 'react'
 import { elideDe } from '../lib/elision'
 import { nextStage, petStage, shopItem } from '../lib/data'
 import { arriveLe } from '../lib/compagnonDates'
+import type { NomGesteAnimal } from '../lib/gestesAnimaux'
 import type { Pet } from '../lib/types'
 import { CareIcon, HandIcon } from './care'
 import { PetFigure } from './pet'
@@ -80,12 +81,16 @@ function Affaires({ bed, gold, nuit }: { bed: string | null; gold: boolean; nuit
   )
 }
 
+/** Ce que lui fait chaque geste : il mange, il ferme les yeux sous la main, sa queue bat quand on joue. */
+const REPONSES: Record<string, NomGesteAnimal> = { repas: 'mange', friandise: 'mange', caresse: 'content', brosse: 'content', jeu: 'remue' }
+
 /** En haut de sa page : il vit, il parle, et on voit l'effet de chaque geste ; la nuit, il dort sous les étoiles. */
 export function SceneCompagnon({ pet, gold, nuit, dort, gestes, mot, fx, onFini, onCaresse, place }: {
   pet: Pet; gold: boolean; nuit: boolean; dort: boolean; gestes: { corps: Ref<HTMLSpanElement>; ombre: Ref<HTMLSpanElement> }
   /** ce qu'il dit */ mot: { emoji: string; texte: string }; fx: Effect[]; onFini: (id: number) => void; onCaresse: () => void; place: Ref<HTMLDivElement>
 }) {
   const stade = petStage(pet.love).key
+  const soin = fx[fx.length - 1]
   return (
     <section aria-label={`La prairie ${elideDe(pet.name)}`} data-bande={CIEL[nuit ? 1 : 0]} className="scene-compagnon relative overflow-hidden">
       <Prairie nuit={nuit} />
@@ -103,7 +108,7 @@ export function SceneCompagnon({ pet, gold, nuit, dort, gestes, mot, fx, onFini,
             <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#1C3A18]/35 blur-[6px]" />
           </span>
           <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
-            <PetFigure pet={pet} yeux={dort ? 'fermes' : 'cligne'} className="w-full" style={{ animation: dort ? 'respire 4.6s ease-in-out infinite' : 'respire 3s ease-in-out infinite', transformOrigin: '50% 100%' }} filter={nuit ? 'brightness(0.88) saturate(0.92)' : undefined} />
+            <PetFigure pet={pet} yeux={dort ? 'fermes' : 'cligne'} ordre={soin ? { geste: REPONSES[soin.kind] ?? 'content', n: soin.id } : null} className="w-full" style={{ animation: dort ? 'respire 4.6s ease-in-out infinite' : 'respire 3s ease-in-out infinite', transformOrigin: '50% 100%' }} filter={nuit ? 'brightness(0.88) saturate(0.92)' : undefined} />
           </span>
           {dort && (
             <span aria-hidden className="pointer-events-none absolute right-[6%] top-[2%] block font-rond font-extrabold text-white [text-shadow:0_1px_4px_rgba(20,16,60,0.5)]">

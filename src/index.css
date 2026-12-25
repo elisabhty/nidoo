@@ -419,6 +419,16 @@
 }
 .cadre-coucou { animation: cadre-coucou 0.95s ease-in-out 2; }
 @keyframes respire { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.984); } }
+/* les personnages et les animaux en marionnette (components/PersoVivant.tsx, membresAnimaux) : entre deux gestes, ils
+   respirent, leur tête et leurs bras suivent, chacun à son rythme (--mv). Tout part de la pose de repos. */
+@keyframes mvSouffle { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.007, 1.013); } }
+@keyframes mvTete { 0%, 100% { transform: rotate(0deg); } 27% { transform: rotate(-1.1deg); } 73% { transform: rotate(1.3deg); } }
+@keyframes mvBras { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(var(--mva, 2.4deg)); } }
+.mv-souffle { animation: mvSouffle var(--mv, 3.6s) ease-in-out infinite; }
+.mv-tete { animation: mvTete calc(var(--mv, 3.6s) * 1.9) ease-in-out infinite; }
+.mv-bras { animation: mvBras var(--mv, 3.6s) ease-in-out infinite; }
+.mv-bras-d { --mva: -2.4deg; }
+@media (prefers-reduced-motion: reduce) { .mv-souffle, .mv-tete, .mv-bras { animation: none; } }
 /* il dort : trois « z » montent de sa tête, l'un après l'autre */
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 20% { opacity: 0.95; } 100% { opacity: 0; transform: translate(var(--zx, 14px), -34px) scale(1.15); } }
 .zzz { animation: zzz 3s ease-out infinite both; }
