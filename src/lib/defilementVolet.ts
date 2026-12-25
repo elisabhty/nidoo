@@ -30,6 +30,8 @@ export function rythmeDepli(t: number): number {
 /** Une page qui descend (ou remonte) au rythme d'un bloc : pendant ce temps, personne d'autre ne la fait défiler. */
 let piloteJusqua = 0
 export const defilePilote = () => performance.now() < piloteJusqua
+/** Quelqu'un mène la page pour encore `ms` (0 : c'est fini). */
+export const piloter = (ms: number) => { piloteJusqua = ms ? performance.now() + ms : 0 }
 
 /** Fait glisser `zone` de `de` à `a`, au rythme d'un bloc qui se déplie ou se replie. Rend de quoi l'arrêter ; un doigt qui
  *  fait défiler, ou la molette, l'arrête aussi. */

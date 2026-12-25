@@ -11,6 +11,7 @@ import { installerHaptiques } from './lib/haptic'
 import { suivreLaBandeDuHaut } from './lib/bandeDuHaut'
 import { installerCurseurAuBout } from './lib/curseur'
 import { animerLesApparitions } from './lib/apparitions'
+import { suivreLesDeplis } from './lib/suivreDepli'
 
 surveillerMiseAJour()
 preparerClavier()
@@ -19,6 +20,7 @@ installerHaptiques()
 suivreLaBandeDuHaut()
 installerCurseurAuBout()
 animerLesApparitions()
+suivreLesDeplis()
 
 let affichee = false
 const afficher = () => {

@@ -19,11 +19,11 @@ export function joursAvantEcheance(iso: string, ref = new Date()): number {
   return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(ref.getFullYear(), ref.getMonth(), ref.getDate())) / 86400000)
 }
 
-/** Ce qu'on en dit sur la ligne, et si ça presse (aujourd'hui ou en retard : en pêche). */
-export function echeanceDite(iso: string, ref = new Date()): { texte: string; presse: boolean } {
+/** Ce qu'on en dit sur la ligne, et si ça presse (aujourd'hui en violet, en retard en corail : .echeance-presse). */
+export function echeanceDite(iso: string, ref = new Date()): { texte: string; presse: boolean; retard?: boolean } {
   const n = joursAvantEcheance(iso, ref)
   const court = jourEcheance(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/^./, (c) => c.toUpperCase())
-  if (n < 0) return { texte: `En retard · ${court}`, presse: true }
+  if (n < 0) return { texte: `En retard · ${court}`, presse: true, retard: true }
   if (n === 0) return { texte: 'Aujourd’hui', presse: true }
   if (n === 1) return { texte: 'Demain', presse: false }
   return { texte: court, presse: false }
@@ -35,7 +35,7 @@ export function Echeance({ iso, rythme, className = '' }: { iso: string; rythme?
   const d = echeanceDite(iso)
   const Signe = rythme ? Repeat : CalendarDays
   return (
-    <span className={`flex w-fit items-center gap-1 text-note font-semibold ${d.presse ? 'text-peche-fonce' : 'text-brume'} ${className}`}>
+    <span className={`flex w-fit items-center gap-1 text-note font-semibold ${d.presse ? 'echeance-presse' : 'text-brume'} ${className}`} data-retard={d.retard}>
       <Signe size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {d.texte}
       {rythme && <span className="sr-only">, {rythme.toLowerCase()}</span>}
     </span>

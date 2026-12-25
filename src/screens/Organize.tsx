@@ -2454,7 +2454,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                       <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${echeanceDite(i.echeance).presse ? 'bg-peche-doux text-peche-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}><CalendarDays size={17} strokeWidth={2.4} aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-corps first-letter:uppercase">{jourEcheance(i.echeance).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-                        <span className={`block text-note ${echeanceDite(i.echeance).presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{(() => { const n = joursAvantDate(jourEcheance(i.echeance)); return n < 0 ? 'En retard' : n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours` })()}</span>
+                        <span className={`block text-note ${echeanceDite(i.echeance).presse ? 'echeance-presse' : 'text-brume'}`} data-retard={echeanceDite(i.echeance).retard}>{(() => { const n = joursAvantDate(jourEcheance(i.echeance)); return n < 0 ? 'En retard' : n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours` })()}</span>
                       </span>
                     </p>
                     {rythmeDe(i) && (

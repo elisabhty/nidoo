@@ -134,7 +134,7 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
 
       {!auteurSeul && (
         <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={`${jour?.texte ?? ''}${ajout ? rythmeDit : ''}`} vide={!jour}
-          reponse={ajout && rythmeDit ? <><Repeat size={14} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />{rythmeDit}</> : jour ? <span className={jour.presse ? 'text-peche-fonce' : undefined}>{jour.texte}</span> : 'Pas de date'}>
+          reponse={ajout && rythmeDit ? <><Repeat size={14} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />{rythmeDit}</> : jour ? <span data-retard={jour.retard} className={jour.presse ? 'echeance-presse' : undefined}>{jour.texte}</span> : 'Pas de date'}>
           <div className={bord}>
             <ChoixEcheance grand sansDate value={echeance} disabled={disabled} onChange={(iso) => {
               onEcheance(iso)

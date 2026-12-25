@@ -10,7 +10,8 @@ import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
 import { isToday } from '../lib/util'
-import { deltaVolet, glisserZone } from '../lib/defilementVolet'
+import { defilePilote, deltaVolet, glisserZone } from '../lib/defilementVolet'
+import { bornesVisibles, zoneQuiDefile } from '../lib/suivreDepli'
 import { Character } from './Character'
 import { ouvrirChoixPhoto, photothequeDirecte } from '../lib/phototheque'
 import { Smiley } from './Smiley'
@@ -1570,23 +1571,12 @@ export function accompagnerDepli(el: HTMLElement | null, vers: 'voir' | 'debut' 
 function montrerVolet(el: HTMLElement, mode: 'contenu' | 'cadre' | 'fin') {
   const cible = mode === 'contenu' ? el : el.parentElement
   if (!cible || !cible.getClientRects().length) return
-  let boite = cible.parentElement
-  while (boite && !/(auto|scroll)/.test(getComputedStyle(boite).overflowY)) boite = boite.parentElement
+  // (la page suit déjà ce qui se déplie : lib/suivreDepli.ts)
+  if (defilePilote()) return
+  const boite = zoneQuiDefile(cible)
   if (!boite || !boite.clientHeight) return
-  const b = boite.getBoundingClientRect()
-  let haut = b.top + 12
-  let bas = b.bottom - 12
-  const dessus = boite.parentElement?.querySelector<HTMLElement>(':scope > .ios-topbar')
-  if (dessus && getComputedStyle(dessus).visibility !== 'hidden') haut = Math.max(haut, dessus.getBoundingClientRect().bottom + 12)
-  if (boite.classList.contains('nidoo-screen-scroll')) {
-    for (const barre of document.querySelectorAll<HTMLElement>('.ios-tabbar')) {
-      const style = getComputedStyle(barre)
-      const r = barre.getBoundingClientRect()
-      if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) continue
-      if (r.width && r.height && r.top > b.top && r.top < b.bottom && r.left < b.right && r.right > b.left)
-        bas = Math.min(bas, r.top - 12)
-    }
-  }
+  const v = bornesVisibles(boite)
+  const haut = v.haut + 12, bas = v.bas - 12
   const r = cible.getBoundingClientRect()
   // Si le volet seul est visé, inclure son en-tête quand il tient avec lui.
   const precedent = mode === 'contenu' ? el.previousElementSibling?.getBoundingClientRect() : undefined
@@ -1605,21 +1595,6 @@ export function apresClavier(fn: () => void) {
     champ.blur()
     window.setTimeout(fn, 320)
   } else fn()
-}
-
-/** Ce qu'on vient d'ouvrir plus bas (« Déjà testés ») : la page descend pour le montrer, une fois ouvert (Elisa, 17 déc. :
- *  « normalement ça doit nous pousser vers le bas »). Un doigt sur l'écran entre-temps, et elle ne bouge plus. */
-export function pousserVers(el: HTMLElement | null | undefined, dans = 440) {
-  const t = window.setTimeout(() => {
-    annuler()
-    if (el?.isConnected) montrerVolet(el, 'contenu')
-  }, dans)
-  const gestes = ['pointerdown', 'touchstart', 'wheel'] as const
-  const annuler = () => {
-    window.clearTimeout(t)
-    gestes.forEach((g) => window.removeEventListener(g, annuler))
-  }
-  gestes.forEach((g) => window.addEventListener(g, annuler, { passive: true }))
 }
 
 /** Ce qui change de hauteur sur place (des résultats qui arrivent pendant qu'on tape) : la boîte glisse d'une hauteur à

@@ -1601,8 +1601,8 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 /* sous la dernière tâche, l'air de sa ligne suffit */
 .pile-pied-taches { margin-top: 2px; padding-top: 12px; }
 /* l'air de la ligne (Elisa, 25 déc. : la date touchait le trait) ; à droite, la petite maison posée sur une tête dépasse */
-.pile-presse { font-weight: 600; color: var(--color-teinte-fonce); }
-.pile-presse[data-retard] { color: #b8402a; }
+.echeance-presse { font-weight: 600; color: var(--color-teinte-fonce); }
+.echeance-presse[data-retard] { color: #b8402a; }
 .pile-tache-ligne { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 9px 5px 9px 0; }
 .pile-tache + .pile-tache { border-top: 1px solid var(--color-trait); }
 .pile-tache-part { grid-template-rows: 0fr; opacity: 0; }
@@ -1611,24 +1611,48 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 html.grand-texte .pile-icone { display: none; }
 html.grand-texte .pile-onglet { font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .pile-vue, .ciel-arrive { animation: none; } .pile-tache, .nidoo-home-salut > *, .ciel-fondu { transition: none; } }
+/* ── la glace (Elisa, 25 déc. : « j'aime bien lavande, mais beaucoup plus glace… c'est vraiment violet transparent, et on voit
+   comme de la glace ») : un bloc translucide, plus clair en haut où la lumière entre, un peu de bleu et de violet dans
+   l'épaisseur, des reflets en biais, des veines de givre (art/glace.webp) et une arête qui brille. Tout est peint une fois :
+   pas de flou recalculé pendant qu'on défile. ── */
+.pile-carte {
+  background: radial-gradient(70% 46% at 100% 0, rgba(178, 208, 255, 0.34), transparent 72%), radial-gradient(80% 50% at 0 100%, rgba(196, 176, 255, 0.34), transparent 72%), linear-gradient(165deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.62));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 0 1.5px rgba(122, 96, 205, 0.13), 0 18px 34px -24px rgba(70, 48, 150, 0.45), inset 0 1.5px 0 #fff;
+}
+.glace, .rdv-ligne, .rdv-retire {
+  position: relative; isolation: isolate;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.86), rgba(236, 240, 255, 0.5) 60%, rgba(226, 217, 255, 0.5));
+  box-shadow: inset 0 1.5px 1px #fff, inset 0 -8px 14px -10px rgba(124, 98, 220, 0.28), 0 0 0 1px rgba(134, 112, 214, 0.15), 0 8px 16px -13px rgba(70, 48, 150, 0.4);
+}
+/* l'arête du bloc : la lumière en fait le tour */
+.glace::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; background: linear-gradient(135deg, #fff 8%, rgba(255, 255, 255, 0.2) 30%, rgba(150, 128, 235, 0.42) 52%, rgba(255, 255, 255, 0.95) 72%, rgba(150, 190, 255, 0.55)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 /* ── les rendez-vous de l'accueil : ce que montre le widget « Prochaines dates » (Elisa, 25 déc.) ── */
-.rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 9px 9px 9px 11px; border-radius: 20px; background: #fbfafd; box-shadow: inset 0 0 0 1px rgba(60, 56, 82, 0.08); }
-/* le prochain, sur la lavande de « Vérifier un document » (Elisa, 25 déc. : les fonds de couleur du widget, « j'aime pas trop ») :
-   la même pour tous, la couleur vient de l'image */
-.rdv-grand { border-radius: 22px; background: linear-gradient(170deg, #ece4fc, #f7f3fe 78%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 0 0 1px rgba(104, 64, 204, 0.09); }
+.rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 9px 9px 9px 11px; border-radius: 20px; }
+.rdv-grand {
+  border-radius: 22px; overflow: hidden;
+  background:
+    linear-gradient(116deg, transparent 24%, rgba(255, 255, 255, 0.62) 33%, rgba(255, 255, 255, 0.12) 42%, transparent 42.4%, transparent 47%, rgba(255, 255, 255, 0.42) 50%, transparent 54%),
+    radial-gradient(75% 85% at 8% 0, rgba(255, 255, 255, 0.95), transparent 68%),
+    radial-gradient(60% 90% at 78% 0, rgba(158, 200, 255, 0.5), transparent 72%),
+    radial-gradient(75% 95% at 100% 100%, rgba(146, 116, 245, 0.42), transparent 74%),
+    radial-gradient(60% 80% at 0 100%, rgba(188, 164, 255, 0.36), transparent 72%),
+    rgba(240, 238, 255, 0.6);
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.75), inset 0 -14px 22px -14px rgba(112, 82, 222, 0.36), 0 0 0 1px rgba(134, 112, 214, 0.16), 0 16px 26px -20px rgba(70, 48, 150, 0.6);
+}
+.rdv-grand::before { content: ''; position: absolute; z-index: -1; inset: 0; background: url('/art/glace.webp') 50% 50% / cover; pointer-events: none; }
+.rdv-retire { display: flex; align-items: center; min-height: 64px; padding: 9px 11px; border-radius: 20px; }
 .rdv-titre { font-size: 16px; letter-spacing: -0.02em; }
 html.grand-texte .rdv-titre { font-size: 18px; }
-.rdv-retire { display: flex; align-items: center; min-height: 64px; padding: 9px 11px; border-radius: 20px; background: #fbfafd; box-shadow: inset 0 0 0 1px rgba(60, 56, 82, 0.08); }
 /* le jour même, son image flotte à peine */
 .rdv-flotte { animation: rdvFlotte 3.6s ease-in-out 0.9s infinite; }
 @keyframes rdvFlotte { 50% { transform: translateY(-3px) rotate(-2deg); } }
 
 /* la bulle du temps qui reste (components/bulleTemps.tsx) : le rond de verre des widgets */
 .bulle-temps {
-  --cote: calc(var(--b) * var(--k, 1)); --vif: #8f6fe6; --chiffre: #3a2a70; --mot: #625e70; --retard: calc(var(--i, 0) * 80ms + 80ms);
+  --cote: calc(var(--b) * var(--k, 1)); --vif: rgba(124, 92, 232, 0.82); --chiffre: #3a2a70; --mot: #625e70; --retard: calc(var(--i, 0) * 80ms + 80ms);
   position: relative; display: grid; flex: none; place-items: center; width: var(--cote); height: var(--cote); border-radius: 50%;
-  background: linear-gradient(155deg, #fff 22%, rgba(255, 255, 255, 0.62) 58%, rgba(236, 228, 252, 0.85));
-  box-shadow: 0 4px 9px -3px rgba(74, 58, 120, 0.32), 0 0 0 0.5px rgba(74, 58, 120, 0.06), inset 0 2px 3px #fff, inset 0 -3px 5px rgba(74, 58, 120, 0.1);
+  background: radial-gradient(62% 40% at 50% 14%, #fff, rgba(255, 255, 255, 0) 100%), linear-gradient(155deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.36) 55%, rgba(206, 190, 255, 0.5));
+  box-shadow: 0 5px 10px -4px rgba(70, 48, 150, 0.38), inset 0 2px 3px #fff, inset 0 -4px 7px rgba(112, 82, 222, 0.2);
   animation: bullePose 0.55s var(--ease-rebond) var(--retard) backwards;
 }
 html.grand-texte .bulle-temps { --k: 1.12; }
@@ -1653,12 +1677,16 @@ html.grand-texte .bulle-temps { --k: 1.12; }
 @keyframes bulleOnde { 0% { opacity: 0.5; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.32); } }
 
 /* rejoindre, y aller, voir l'album (components/gestesEvenement.tsx) */
-.geste-pilule, .geste-rond { --creux: #fff; position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 99px; background: rgba(255, 255, 255, 0.82); color: var(--color-teinte-fonce); font-weight: 700; }
-.geste-pilule { gap: 7px; min-height: 40px; padding: 0 15px; font-size: 14.5px; box-shadow: 0 2px 6px -3px rgba(74, 58, 120, 0.3); }
+.geste-pilule, .geste-rond { --creux: #fff; position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 99px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.5)); box-shadow: inset 0 1.5px 1px #fff, inset 0 -5px 8px -5px rgba(112, 82, 222, 0.3), 0 0 0 1px rgba(134, 112, 214, 0.16), 0 5px 10px -7px rgba(70, 48, 150, 0.45); color: var(--color-teinte-fonce); font-weight: 700; }
+.geste-pilule { gap: 7px; min-height: 40px; padding: 0 15px; font-size: 14.5px; }
 .geste-pilule.flex-1 { flex-shrink: 1; }
 .geste-pilule.geste-seul { width: 40px; padding: 0; }
-.geste-rond { width: 34px; height: 34px; background: #fff; box-shadow: 0 1px 4px rgba(43, 30, 70, 0.1); }
-.geste-plein { --creux: var(--color-teinte); background: var(--color-teinte); color: #fff; box-shadow: 0 5px 12px -5px rgba(104, 64, 204, 0.65); }
+.geste-rond { width: 34px; height: 34px; }
+/* le jour même : du verre violet, la lumière passe au travers */
+.geste-plein { --creux: #6d48d4; background: linear-gradient(170deg, rgba(126, 92, 226, 0.92), rgba(104, 64, 204, 0.88)); color: #fff; box-shadow: inset 0 1.2px 0.5px rgba(255, 255, 255, 0.55), inset 0 -1px 0.5px rgba(214, 200, 255, 0.4), inset 0 0 12px rgba(200, 182, 255, 0.32), 0 10px 18px -11px rgba(96, 58, 200, 0.85); }
+/* les onglets, du même verre */
+.pile-onglets { background: linear-gradient(170deg, rgba(255, 255, 255, 0.9), rgba(240, 238, 255, 0.62)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 0 1.5px rgba(122, 96, 205, 0.13), 0 12px 24px -20px rgba(70, 48, 150, 0.5), inset 0 1.5px 0 #fff; }
+.pile-curseur { background: linear-gradient(170deg, rgba(126, 92, 226, 0.94), rgba(104, 64, 204, 0.9)); box-shadow: inset 0 1.2px 0.5px rgba(255, 255, 255, 0.5), inset 0 0 12px rgba(200, 182, 255, 0.3), 0 6px 12px -8px rgba(96, 58, 200, 0.8); }
 /* le doigt a de la marge, sans prendre le bouton d'à côté */
 .geste-pilule::before { content: ''; position: absolute; inset: -4px 0; }
 .geste-rond::before { content: ''; position: absolute; inset: -7px -4px; }

@@ -105,8 +105,8 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
   }
   return (
     <section aria-label="En ce moment">
-      <div ref={barre} role="tablist" aria-label="En ce moment" className="pile-onglets relative isolate grid grid-cols-3 rounded-full bg-carte p-1 shadow-carte">
-        <span aria-hidden="true" className="absolute bottom-1 left-1 top-1 -z-10 rounded-full bg-teinte transition-transform duration-300 motion-reduce:transition-none" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${i * 100}%)`, transitionTimingFunction: 'var(--ressort)' }} />
+      <div ref={barre} role="tablist" aria-label="En ce moment" className="pile-onglets relative isolate grid grid-cols-3 rounded-full p-1">
+        <span aria-hidden="true" className="absolute bottom-1 left-1 top-1 pile-curseur -z-10 rounded-full transition-transform duration-300 motion-reduce:transition-none" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${i * 100}%)`, transitionTimingFunction: 'var(--ressort)' }} />
         {onglets.map((o, j) => (
           <button key={o.k} type="button" role="tab" id={`pile-${o.k}`} aria-selected={o.k === onglet} aria-controls={`pile-vue-${o.k}`} tabIndex={o.k === onglet ? 0 : -1} onClick={() => choisir(o.k)}
             onKeyDown={(e) => {
@@ -125,7 +125,7 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
           </button>
         ))}
       </div>
-      <div className="mt-2.5 rounded-[26px] bg-carte p-3.5 shadow-carte">
+      <div className="pile-carte mt-2.5 rounded-[26px] p-3.5">
         <div ref={cadre}>
           {/* (flow-root : les marges négatives de ses bords comptent dans sa hauteur, sinon la carte bougeait de 8 px) */}
           <div ref={contenu} className="flow-root">
@@ -227,7 +227,7 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
                 <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left">
                   <span className="min-w-0 flex-1">
                     <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume' : ''}`}><span className={`trait-barre ${fait ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
-                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'pile-presse' : 'text-brume'}`} data-retard={pour.texte.startsWith('En retard') || undefined}>{pour.texte}</span>}
+                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'echeance-presse' : 'text-brume'}`} data-retard={pour.retard}>{pour.texte}</span>}
                   </span>
                   {/* le temps qui reste, dans la même bulle que les rendez-vous (Elisa, 25 déc.) */}
                   {t.echeance && !fait && <BulleTemps c={compteTache(jourEcheance(t.echeance), maintenant)} taille={44} rang={rang} />}
@@ -340,7 +340,7 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
                 </div>
               ) : (
               // (retirée, elle garde sa hauteur : rien ne saute)
-              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-kind={e.kind} className={`${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-kind={e.kind} className={`${grand ? 'glace rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
                 <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
                   {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
                   <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
