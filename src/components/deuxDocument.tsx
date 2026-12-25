@@ -117,7 +117,7 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
 
       <div className="mx-4 mt-5"><Bouton vert={vert} desactive={mauvais} onClick={telecharger}><Download size={19} strokeWidth={2.4} />{pret ? 'Ton PDF est prêt : l’enregistrer' : 'Télécharger le PDF'}</Bouton></div>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
-      <p className="mx-8 mt-2.5 min-h-[2.8em] text-center text-[14.5px] leading-snug text-brume" aria-live="polite">{n === undefined ? '' : n ? `${n} demande${n > 1 ? 's' : ''} dans ce document, avec les réponses, les heures et les motifs.` : tout ? 'Aucune demande pour l’instant.' : 'Aucune demande pendant cette période.'}{n !== undefined && <> Il ne remplace pas une décision de justice.</>}</p>
+      <p className="mx-8 mt-2.5 min-h-[5.5em] text-center text-[14.5px] leading-snug text-brume" aria-live="polite">{n === undefined ? '' : n ? `${n} demande${n > 1 ? 's' : ''} dans ce document, avec les réponses, les heures et les motifs.` : tout ? 'Aucune demande pour l’instant.' : 'Aucune demande pendant cette période.'}{n !== undefined && <> Nidoo en garde le contenu 5 ans, pour qu’on puisse le vérifier. Il ne remplace pas une décision de justice.</>}</p>
     </div>
   )
 }
