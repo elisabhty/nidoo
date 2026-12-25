@@ -1597,9 +1597,11 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .pile-vue, .ciel-arrive { animation: none; } .pile-tache, .nidoo-home-salut > *, .ciel-fondu { transition: none; } }
 /* le rituel : trois cartes qui se retournent */
 /* quatre cartes, deux par deux (Elisa, 18 déc. : le biscuit porte-bonheur à côté du mot) : plus larges, leurs textes tiennent */
-.rituel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* les quatre de la même taille (Elisa, 25 déc.) : les rangées se règlent sur la carte la plus haute (`1fr`), et toutes ont
+   la hauteur du mot mystère, avec une ou deux lignes dessous : la page ne bouge pas quand un proche joue */
+.rituel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
 .rituel-carte { min-width: 0; perspective: 900px; }
-.rituel-pivot { display: grid; height: 100%; min-height: 118px; transform-style: preserve-3d; transition: transform 0.62s cubic-bezier(0.34, 1.35, 0.64, 1); }
+.rituel-pivot { display: grid; height: 100%; min-height: 147px; transform-style: preserve-3d; transition: transform 0.62s cubic-bezier(0.34, 1.35, 0.64, 1); }
 .rituel-carte[data-dos] .rituel-pivot { transform: rotateY(180deg); }
 .rituel-face { position: relative; grid-area: 1 / 1; display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--defi-trait); border-radius: 20px; color: var(--defi-encre); text-align: left; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 4px 14px -8px rgba(60, 40, 110, 0.28); }
 .rituel-recto { background: linear-gradient(160deg, #ffffff7a, transparent 70%), var(--defi-fond); }
@@ -3281,8 +3283,6 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @media (max-height: 700px) { .mot-regles-image { display: none; } }
 @media (max-height: 619px) { .mot-attente { padding-block: 7px; } .mot-attente-tetes { padding: 2px; } .mot-attente-signe { min-height: 40px; margin-top: 8px; } }
 /* sur la carte de l'accueil (Elisa, 23 déc.) : qui a commencé, l'inconnu, le nombre d'essais */
-/* une ou deux lignes de texte dessous : la carte garde sa hauteur, la page ne bouge pas quand un proche joue */
-html:not(.grand-texte) .maison-defi-mot .rituel-pivot { min-height: 146px; }
 .mot-essais { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
 .mot-essais-tetes { display: flex; flex: none; padding-left: 2px; }
 .mot-essais-tete { position: relative; border-radius: 99px; box-shadow: 0 0 0 2px #fff6f1; animation: motAuteur 0.4s var(--ressort) both; }
