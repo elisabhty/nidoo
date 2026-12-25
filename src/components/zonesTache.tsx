@@ -38,7 +38,7 @@ export function ZonesTache({
       {editing ? (
         <div className={contenu}>{children}</div>
       ) : (
-        <button type="button" onClick={onModifier} disabled={occupee} aria-label={`Modifier ${titre}`} className={`presse-ligne ${contenu}`}>
+        <button type="button" onClick={onModifier} disabled={occupee} aria-label={`Modifier ${titre}`} className={`presse-ligne [--pl-gauche:-3px] ${contenu}`}>
           {children}
         </button>
       )}

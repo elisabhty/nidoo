@@ -260,7 +260,7 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
 export function LigneHoraire({ h, moi, onVoir, className = '' }: { h: HoraireAgenda; moi: string; onVoir?: () => void; className?: string }) {
   const qui = h.m.id === moi ? 'Moi' : h.m.display_name
   return (
-    <button type="button" onClick={() => (tap(), onVoir?.())} className={`presse-ligne flex min-h-[52px] w-full items-center gap-2.5 py-2 pr-2 text-left ${className}`}
+    <button type="button" onClick={() => (tap(), onVoir?.())} className={`presse-ligne presse-gauche flex min-h-[52px] w-full items-center gap-2.5 py-2 pr-2 text-left ${className}`}
       aria-label={`${h.c.titre}, ${qui === 'Moi' ? 'mon emploi du temps' : `emploi du temps ${elideDe(qui)}`}, de ${heureDite(h.c.debut)} à ${heureDite(h.c.fin)}`}>
       <span className="shrink-0 opacity-90"><Avatar m={h.m} size={30} /></span>
       <span className="min-w-0 flex-1">
@@ -1689,7 +1689,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
       <p className="mb-1.5 text-note font-semibold text-brume">Lien du calendrier</p>
       <div className="flex items-center gap-2">
         <input enterKeyHint="done" id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
-        <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse cible flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[14px] bg-teinte-doux text-teinte-fonce"><ClipboardPaste size={19} strokeWidth={2.4} /></button>
+        <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse flex h-[48px] shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce"><ClipboardPaste size={16} strokeWidth={2.4} aria-hidden="true" /> Coller</button>
       </div>
       {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
       <div className="groupe mt-3 bg-fond">

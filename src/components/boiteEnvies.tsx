@@ -1219,7 +1219,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
             <Link size={18} className="shrink-0" aria-hidden="true" />
             <input ref={champLien} id={formId + '-lien'} className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"
               aria-label={avecLien ? 'Lien ou texte' : 'Lien'} autoComplete="off" autoCorrect="off" autoCapitalize="none" inputMode={avecLien ? 'text' : 'url'}
-              enterKeyHint="done" placeholder={avecLien ? 'Lien TikTok, Insta, Maps…' : 'https://…'} value={url} readOnly={busy || lit}
+              enterKeyHint="done" placeholder="Lien TikTok, Insta, Maps…" value={url} readOnly={busy || lit}
               onChange={(e) => changerSource(e.target.value)}
               onBlur={(e) => {
                 if (aLire && lienEnvie(url) && e.relatedTarget?.matches('input')) void lire(url)

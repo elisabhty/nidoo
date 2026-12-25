@@ -1,12 +1,12 @@
 // L'image d'une de nos adresses, devinée à son nom : « École » a son cartable, « Bureau de Papa » sa mallette,
 // « Chez Mamie » un cœur. Personne n'a d'icône à choisir : on écrit le nom, l'image suit.
-import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, ChevronRight, Link2, Video, type LucideIcon } from 'lucide-react'
+import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, Video, type LucideIcon } from 'lucide-react'
 import { endroitNomme, genreEndroit, nomDuLieu, type GenreEndroit } from '../lib/endroits'
 import { lieuCourt, lieuDansListe, lieuSousTitre } from '../lib/lieuEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
 import { lienDuLieu } from '../lib/liensNotes'
 import { ouvrirAdresse, suivreRoute } from '../lib/plans'
-import { nomVisio, visioDe, visioDuLieu, visioMontree } from '../lib/visio'
+import { nomVisio, visioMontree } from '../lib/visio'
 import { tap } from '../lib/haptic'
 import type { Endroit, FamEvent } from '../lib/types'
 import { Pancarte } from './gestesEvenement'
@@ -45,53 +45,10 @@ export function PastilleEndroit({ nom, size = 44, vivante = false }: { nom: stri
   )
 }
 
-/** Le lieu d'un événement dans une liste : une de nos adresses avec son image et son nom (« École »), sinon le texte.
- *  Quand on sait où c'est, il se touche et on y va (Elisa, 17 déc. : « on peut pas aller facilement sur Maps ») : il
- *  passe alors en violet, la couleur des boutons. La ligne autour ouvre la fiche : le lieu est posé à côté de son
- *  bouton, jamais dedans. */
-export function LieuEvt({ ev: evenement, endroits }: { ev: Pick<FamEvent, 'title' | 'lieu' | 'description' | 'visio'>; endroits: readonly Endroit[] }) {
-  // une réunion en visio (Elisa, 18 déc.) : sans autre lieu, son service en violet, et on la rejoint d'un toucher ; un
-  // lien de visio collé dans le lieu (avant qu'elle ait son champ) compte pareil
-  const visio = visioDe(evenement)
-  const avecVisio = visioDuLieu(evenement.lieu)
-  const ev = avecVisio ? { ...evenement, lieu: avecVisio.reste || null } : evenement
-  if (!ev.lieu) {
-    if (!visio) return null
-    return (
-      <button type="button" onClick={() => (tap(), ouvrirAdresse(visio))} aria-label={`Rejoindre la réunion sur ${nomVisio(visio)}`} className="presse doigt mt-0.5 flex items-start gap-1 text-left text-note text-teinte-fonce">
-        <Video size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />
-        <span className="min-w-0 wrap-break-word font-semibold">
-          {nomVisio(visio)}
-          <ChevronRight size={13} strokeWidth={2.8} className="-mt-px ml-0.5 inline align-middle" aria-hidden="true" />
-        </span>
-      </button>
-    )
-  }
-  const route = routeEvenement(ev, endroits)
-  const colle = lienDuLieu(ev.lieu)
-  const e = endroitNomme(nomDuLieu(ev.lieu), endroits)
-  const texte = e ? e.nom : colle ? colle.reste || colle.lien.nom : lieuDansListe(lieuSousTitre(ev.lieu, ev.title)) || (route ? 'Y aller' : lieuCourt(ev.lieu))
-  const dedans = (
-    <>
-      {e ? <IconeEndroit nom={e.nom} size={12} className="mt-[3px]" /> : colle && colle.lien.genre !== 'carte' ? <Link2 size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />}
-      <span className={`min-w-0 wrap-break-word ${route || e ? 'font-medium' : ''}`}>
-        {texte}
-        {/* la flèche dit qu'on y va : « Dans 8 jours », juste au-dessus, est violet aussi et ne se touche pas */}
-        {route && <ChevronRight size={13} strokeWidth={2.8} className="-mt-px ml-0.5 inline align-middle" aria-hidden="true" />}
-      </span>
-    </>
-  )
-  // sans adresse : le texte en gris, l'icône à la couleur du lieu ; le violet reste aux boutons (Elisa, 1er déc.)
-  if (!route) return <span className="mt-0.5 flex items-start gap-1 text-note text-brume">{dedans}</span>
-  return (
-    <button type="button" onClick={() => (tap(), suivreRoute(route))} aria-label={'lien' in route ? `Ouvrir ${route.lien.nom}` : `Itinéraire vers ${e?.nom ?? lieuCourt(ev.lieu)}`} className="presse doigt mt-0.5 flex items-start gap-1 text-left text-note text-teinte-fonce">
-      {dedans}
-    </button>
-  )
-}
-
-/** Le même, dans le calendrier (Elisa, 25 déc. : « ici peut-être les couleurs ça fait trop ? ») : les mots en gris, et en violet
- *  seulement l'icône qui agit, celle de l'accueil. En visio, elle passe avant l'adresse. */
+/** Le lieu d'un événement dans une liste : une de nos adresses par son nom (« École »), sinon le texte. Quand on sait où c'est, il se
+ *  touche et on y va (Elisa, 17 déc. : « on peut pas aller facilement sur Maps »). Les mots en gris, et en violet seulement l'icône
+ *  qui agit, celle de l'accueil (Elisa, 25 déc. : « ici peut-être les couleurs ça fait trop ? »). En visio, elle passe avant
+ *  l'adresse. La ligne autour ouvre la fiche : le lieu est posé à côté de son bouton, jamais dedans. */
 export function LieuSobre({ ev, endroits }: { ev: Pick<FamEvent, 'title' | 'lieu' | 'description' | 'visio'>; endroits: readonly Endroit[] }) {
   const visio = visioMontree(ev)
   if (visio) return (

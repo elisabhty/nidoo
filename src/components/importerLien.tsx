@@ -239,7 +239,7 @@ export function ImporterLienSheet({
               }
             }}
             maxLength={2000}
-            placeholder="Colle le lien ici"
+            placeholder="Lien TikTok, Insta, site…"
             className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-hidden"
           />
           {texte ? (
@@ -256,9 +256,8 @@ export function ImporterLienSheet({
         {etape.k === 'saisie' && (
           <div className="anim-fondu mt-4 px-1">
             <p className="text-sous text-brume">
-              {pour === 'courses' ? 'Une recette ou une vidéo de cuisine : je trouve les ingrédients. Un produit : il part dans ta wishlist.' : 'Un produit : son nom, son prix et sa photo. Une recette : ses ingrédients pour les courses.'}
+              {pour === 'courses' ? <>Une recette : ses ingrédients vont dans les courses.<br />Un produit : il va dans ta wishlist.</> : <>Un produit : son nom, son prix et sa photo.<br />Une recette : ses ingrédients pour les courses.</>}
             </p>
-            <p className="mt-2 text-note font-semibold text-encre/80">Ça marche avec TikTok, Instagram, YouTube, les sites de recettes et les boutiques.</p>
           </div>
         )}
 

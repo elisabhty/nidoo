@@ -2553,10 +2553,10 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
           {/* un étage : le champ s'ouvre au rythme de la feuille (le haut remontait puis redescendait d'un coup) */}
           <Etage ouvert={champLien}>
             <div className="mx-4 mb-3 rounded-[14px] bg-doux p-2">
-              <label htmlFor="publication-lien" className="block px-1 pb-1 text-note font-semibold text-brume">Coller un lien TikTok, Instagram, YouTube…</label>
+              <label htmlFor="publication-lien" className="sr-only">Lien TikTok, Instagram, YouTube…</label>
               <div className="flex items-center gap-2">
                 <input enterKeyHint="go" id="publication-lien" ref={focusSansDefiler} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
-                  placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-hidden focus:ring-2 focus:ring-teinte/40"
+                  placeholder="Lien TikTok, Insta, YouTube…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-hidden focus:ring-2 focus:ring-teinte/40"
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (lienSaisi && !lienTropLong) ajouterLien(lienSaisi.url) } }} />
                 <button type="button" disabled={!lienSaisi || lienTropLong} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/6 disabled:text-encre/35">Ajouter</button>
               </div>

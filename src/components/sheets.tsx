@@ -1700,7 +1700,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           </div>
         ) : (
           <div className="border-t border-trait">
-            <button type="button" onClick={() => deplier('qui')} aria-expanded={ouvert === 'qui'} className={`${ligne} presse-ligne w-full text-left`}>
+            <button type="button" onClick={() => deplier('qui')} aria-expanded={ouvert === 'qui'} className={`${ligne} presse-ligne presse-large w-full text-left`}>
               <span className="flex items-center gap-3"><Users size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" /> Qui participe ?</span>
               <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
                 <span key={quiResume} className="anim-entre truncate">{quiResume}</span>
@@ -1721,7 +1721,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         <div className="border-t border-trait">
           {peutReglerAcces ? (
             <>
-              <button type="button" onClick={() => deplier('acces')} aria-expanded={ouvert === 'acces'} className={`${ligne} presse-ligne w-full text-left`}>
+              <button type="button" onClick={() => deplier('acces')} aria-expanded={ouvert === 'acces'} className={`${ligne} presse-ligne presse-large w-full text-left`}>
                 <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" /> Qui peut voir ?</span>
                 <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
                   <span key={audience} className="anim-entre truncate">{audience}</span>
@@ -1882,7 +1882,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             // un fichier (une convocation, une invitation, un billet en PDF ou en photo) : la photothèque, l'appareil ou
             // les fichiers de l'iPhone s'ouvrent tout de suite
             <div data-remonter>
-              <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
+              <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne presse-large flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
                 <Paperclip size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
                 <span className="flex-1">Pièce jointe</span>
                 <Plus size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
@@ -1954,7 +1954,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte, valeurDessous }: { icone: typeof CalendarDays; label: string; valeur: string; valeurDessous?: boolean; ouvert: boolean; onToggle: () => void; children: React.ReactNode; alerte?: string }) {
   return (
     <div data-remonter>
-      <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
+      <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne presse-large flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
         <I size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
         <span className={valeurDessous ? 'min-w-0 flex-1 py-2' : 'flex-1'}>
           {label}

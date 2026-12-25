@@ -368,7 +368,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
                 }
               }}
               maxLength={2000}
-              placeholder="Le lien TikTok, Instagram, d’un site…"
+              placeholder="Lien TikTok, Insta, site…"
               disabled={etape.k === 'lecture'}
               className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-hidden"
             />

@@ -212,7 +212,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   return surEcran(
     <Sheet title="Importer un événement" onClose={onClose}>
       <form className="space-y-4 pb-3" onSubmit={(e) => (e.preventDefault(), lire(url))}>
-        <p className="text-sous text-brume">Nidoo cherche la date, l’heure et le lieu. Tu pourras les vérifier avant d’ajouter l’événement.</p>
+        <p className="text-sous text-brume">Nidoo trouve la date, l’heure et le lieu.</p>
         <div className="flex gap-2">
           <label htmlFor="evt-lien" className="sr-only">Lien ou texte de l’événement</label>
           <input enterKeyHint="go"
@@ -220,7 +220,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
             className="champ min-w-0 flex-1"
             autoComplete="off"
             autoCapitalize="none"
-            placeholder="Lien ou texte"
+            placeholder="Colle un lien ou un texte"
             value={url}
             disabled={lit}
             onChange={(e) => setUrl(e.target.value)}

@@ -192,7 +192,7 @@
   &::before {
     content: '';
     position: absolute;
-    inset: 3px 4px;
+    inset: var(--pl-haut, 3px) var(--pl-droite, 4px) var(--pl-haut, 3px) var(--pl-gauche, 4px);
     z-index: -1;
     border-radius: 12px;
     background-color: transparent;
@@ -203,6 +203,17 @@
     background-color: rgba(60, 56, 82, 0.04);
     transition-duration: 0s;
   }
+}
+
+/* La ligne n'a pas de marge à elle (c'est la carte autour qui en a) : le gris déborde, et entoure l'icône au lieu de la couper
+   (Elisa, 26 déc. : « mieux cadrer le gris de sélection »). `presse-large` : des deux côtés ; `presse-gauche` : à gauche. */
+@utility presse-large {
+  --pl-haut: 1px;
+  --pl-gauche: -10px;
+  --pl-droite: -10px;
+}
+@utility presse-gauche {
+  --pl-gauche: -7px;
 }
 
 /* Le titre d'une rubrique : le même partout, celui des grandes pages (plus de petites capitales grises : Elisa, 25 déc.) */

@@ -40,7 +40,7 @@ function Information({ on, titre, dit, vide, ajouter, dernier, onClick, children
   return (
     <div className="pl-4">
       <div className={dernier ? '' : 'border-b border-trait'}>
-        <button type="button" {...(ajouter ? {} : { role: 'checkbox', 'aria-checked': on })} disabled={vide} onClick={() => (select(), onClick())} className="presse-ligne flex min-h-[58px] w-full items-center gap-3 py-2 pr-4 text-left disabled:opacity-55">
+        <button type="button" {...(ajouter ? {} : { role: 'checkbox', 'aria-checked': on })} disabled={vide} onClick={() => (select(), onClick())} className="presse-ligne presse-gauche flex min-h-[58px] w-full items-center gap-3 py-2 pr-4 text-left disabled:opacity-55">
           <span className="min-w-0 flex-1"><span className="block text-corps font-semibold leading-snug">{titre}</span><span className="block truncate text-note text-brume">{dit}</span></span>
           {ajouter ? <span className="flex shrink-0 items-center gap-1 text-note font-semibold text-teinte-fonce" aria-hidden="true"><Plus size={15} strokeWidth={2.8} />Ajouter</span> : <span className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] transition-[background-color,box-shadow] duration-200 ${on ? PUCE_CHOISIE : 'bg-carte shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.28)]'}`} aria-hidden="true">{on && <Check size={16} strokeWidth={3.2} className="anim-pop" />}</span>}
         </button>

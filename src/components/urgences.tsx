@@ -567,7 +567,7 @@ function MesContacts({ contacts, ouvrir, titre = true, lienSms = lienMessage }: 
               {initiale(c.nom)}
             </span>
             {gerer ? (
-              <button type="button" onClick={() => (tap(), ouvrir({ c, rang: i }))} aria-label={`Modifier ${c.nom}`} className="presse-ligne flex min-h-[60px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 text-left">
+              <button type="button" onClick={() => (tap(), ouvrir({ c, rang: i }))} aria-label={`Modifier ${c.nom}`} className="presse-ligne presse-gauche flex min-h-[60px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 text-left">
                 <span className="min-w-0 flex-1">
                   <span className="block wrap-break-word text-corps font-semibold">{c.nom}</span>
                   <span className="block text-note text-brume">{sousTitreContact(c, i)}</span>
