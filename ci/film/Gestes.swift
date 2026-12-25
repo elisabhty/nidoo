@@ -104,8 +104,11 @@ final class Gestes: XCTestCase {
             a.launchArguments = ["-fois", String(fois)]
             a.launch(); attendre(3)
             note("quitte \(i) fois=\(fois)")
-            XCUIDevice.shared.press(.home)
-            attendre(12)
+            // (on revient d'abord sur la page de l'icône ; un deuxième appui ramène à la première page, celle du widget)
+            XCUIDevice.shared.press(.home); attendre(2.5)
+            XCUIDevice.shared.press(.home); attendre(1)
+            note("revenu \(i)")
+            attendre(17)
             note("fin \(i)")
         }
         photo("apres", arbre: false)

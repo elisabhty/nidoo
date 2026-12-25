@@ -44,7 +44,7 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec h264 --force ~/film/film.mov & R=$!
           xcodebuild test-without-building -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/testClignote 2>&1 | tee ~/film/test.log | grep -E "NOTE|error|failed|passed" || true
           kill -INT $R; wait $R || true
-          cd ~/film; ffmpeg -loglevel error -y -i film.mov -vf "scale=402:-2" -vsync vfr -crf 20 petit.mp4; ls -la; rm -f film.mov; tail -c 200000 test.log > t && mv t test.log
+          cd ~/film; ffmpeg -loglevel error -y -i film.mov -vf "scale=402:-2" -fps_mode vfr -crf 20 petit.mp4; ls -la; rm -f film.mov; tail -c 200000 test.log > t && mv t test.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:

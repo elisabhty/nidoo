@@ -9,8 +9,8 @@ final class Derriere: NSObject, UIApplicationDelegate {
         let fois = args.firstIndex(of: "-fois").flatMap { args.count > $0 + 1 ? Int(args[$0 + 1]) : nil } ?? 1
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             let t = a.beginBackgroundTask()
-            for i in 0..<fois { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5 + Double(i) * 1.5) { WidgetCenter.shared.reloadAllTimelines() } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 14) { a.endBackgroundTask(t) }
+            for i in 0..<fois { DispatchQueue.main.asyncAfter(deadline: .now() + 9 + Double(i) * 2) { WidgetCenter.shared.reloadAllTimelines() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 22) { a.endBackgroundTask(t) }
         }
         return true
     }
