@@ -121,6 +121,8 @@ export async function suivreRendezVous(e: FamEvent, members: Member[], moi: stri
       // une de nos adresses : son nom (« École »), plutôt que le début de l'adresse
       ...(e.lieu?.trim() ? { lieu: (endroitNomme(nomDuLieu(e.lieu), endroits)?.nom ?? lieuCourt(e.lieu)).slice(0, 60) } : {}),
       ...(avecQui(e, members, moi) ? { avec: avecQui(e, members, moi)! } : {}),
+      // leurs têtes, au bout du chemin (Elisa, 25 déc.) : les proches choisis ; toute la maison : pas de têtes à choisir
+      ...((e.members ?? []).length ? { gens: e.members!.filter((id) => members.some((m) => m.id === id)).slice(0, 3) } : {}),
       ...(apres ? { apres } : {}),
     })
     if (r.etat === 'lancee') {

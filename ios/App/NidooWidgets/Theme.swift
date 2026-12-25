@@ -143,6 +143,24 @@ extension View {
         }
     }
 
+    /// Une scène qui va d'un bord à l'autre du widget (sans les marges d'iOS : contentMarginsDisabled), et son fond.
+    @ViewBuilder
+    func fondPlein<F: View>(_ famille: WidgetFamily, @ViewBuilder _ dessin: () -> F) -> some View {
+        if Contexte.galerie {
+            if famille.surEcranVerrouille { self } else { self.frame(maxWidth: .infinity, maxHeight: .infinity).background(dessin()) }
+        } else if famille.surEcranVerrouille {
+            self.containerBackground(for: .widget) { Color.clear }
+        } else {
+            self.containerBackground(for: .widget) { dessin() }
+        }
+    }
+
+    /// Le fond d'un bouton ou d'une carte. Sur un écran d'accueil teinté (iOS 18), iOS ne garde des couleurs que leur
+    /// transparence : un fond plein avalerait le texte posé dessus, il devient un voile.
+    func socle<S: Shape>(_ forme: S, _ couleur: Color, ombre: Color = .clear, flou: CGFloat = 0, y: CGFloat = 0) -> some View {
+        modifier(Socle(forme: forme, couleur: couleur, ombre: ombre, flou: flou, y: y))
+    }
+
     /// Le message d'erreur d'un bouton, quelques secondes, en bas du widget.
     func bandeau(_ e: Entree) -> some View {
         overlay(alignment: .bottom) {
@@ -158,6 +176,19 @@ extension View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+    }
+}
+
+struct Socle<S: Shape>: ViewModifier {
+    @Environment(\.widgetRenderingMode) private var rendu
+    let forme: S
+    let couleur: Color
+    let ombre: Color
+    let flou: CGFloat
+    let y: CGFloat
+
+    func body(content: Content) -> some View {
+        content.background(forme.fill(rendu == .accented ? couleur.opacity(0.2) : couleur).shadow(color: rendu == .accented ? .clear : ombre, radius: flou, y: y))
     }
 }
 
@@ -274,7 +305,7 @@ struct Pilule<Contenu: View>: View {
         contenu()
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
-            .background(Capsule().fill(teinte).shadow(color: Theme.violetFonce.opacity(0.12), radius: 3, y: 1.5))
+            .socle(Capsule(), teinte, ombre: Theme.violetFonce.opacity(0.12), flou: 3, y: 1.5)
     }
 }
 

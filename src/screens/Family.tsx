@@ -1163,6 +1163,15 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
               </div>
               <Switch on={proches.taches} label="Quand un proche te confie une tâche" onChange={(v) => regler({ ...proches, taches: v })} />
             </div>
+            {proches.gestes !== undefined && (
+              <div className="flex items-center gap-3 border-b border-trait px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-corps font-semibold">Te fait un câlin</p>
+                  <p className="text-note text-brume">Un câlin, un bisou, un petit mot, une photo pour toi</p>
+                </div>
+                <Switch on={proches.gestes} label="Quand un proche te fait un câlin" onChange={(v) => regler({ ...proches, gestes: v })} />
+              </div>
+            )}
             <div className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-corps font-semibold">Te répond</p>
@@ -1173,7 +1182,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
           </div>
         </>
       )}
-      <p className="mt-2 px-1 text-note text-brume">{proches ? 'Le reste des nouvelles (câlins, humeurs, photos) se découvre en ouvrant l’appli.' : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
+      <p className="mt-2 px-1 text-note text-brume">{proches ? `Le reste des nouvelles (${proches.gestes === undefined ? 'câlins, humeurs, photos' : 'humeurs, publications du fil'}) se découvre en ouvrant l’appli.` : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
     </Sheet>
   )
 }

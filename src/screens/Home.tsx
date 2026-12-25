@@ -31,7 +31,7 @@ import { LigneUrgences } from '../components/urgences'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, MOODS, nextStage, petStage } from '../lib/data'
-import { demanderUrgences, demanderInviter, demanderOrganiser, useDemandeCompagnon } from '../lib/demandes'
+import { demanderUrgences, demanderInviter, demanderOrganiser, useDemandeCompagnon, useDemandePhoto } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
@@ -55,7 +55,8 @@ type Open =
   /** la mienne, ou celle d'un proche sans téléphone (`de`) */
   | { k: 'humeur'; de?: Member }
   | { k: 'pensee'; to?: Member }
-  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean }
+  /** photo : l'appareil s'ouvre tout de suite (le widget « Notre photo ») */
+  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; photo?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
   | { k: 'decor' }
@@ -260,6 +261,13 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     setSheet(null)
     lieux.closeAll()
     lieux.open({ k: lieu })
+  })
+  // le widget « Notre photo » : le défi du jour, une photo à envoyer, ou celle qu'on m'a envoyée
+  useDemandePhoto((d) => {
+    lieux.closeAll()
+    setSheet(d.k === 'defi' ? { k: 'defiPhoto' }
+      : d.k === 'envoyer' ? { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true }
+      : { k: 'dessins', start: state.drawings.find((x) => x.id === d.id) })
   })
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
@@ -548,6 +556,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           to={sheet.to}
           carte={sheet.carte}
           pourTous={sheet.tous}
+          photo={sheet.photo}
           onClose={() => setSheet(null)}
           onInvite={sheet.depuisAccueil && actifs > 0 && actifs < 3 ? () => (setSheet(null), void inviter()) : undefined}
         />

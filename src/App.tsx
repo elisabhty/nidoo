@@ -26,7 +26,8 @@ import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
-import { demanderCompagnon, demanderInviter, demanderOrganiser, demandeDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
+import { suivreGestes } from './lib/gesteDirect'
+import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderPhoto, demandeDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
 import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { FinDuPartage } from './components/finDuPartage'
@@ -327,6 +328,17 @@ export default function App() {
     setPublication({ maison: state.family.id, id })
     navigate('fil', false)
   }
+  // une photo touchée dans le widget « Notre photo » : sa publication, dès que la maison est là
+  const [publicationDemandee, demanderPublication] = useState<string | null>(null)
+  useEffect(() => {
+    if (!state || !publicationDemandee) return
+    demanderPublication(null)
+    ouvrirPublication(publicationDemandee)
+  }, [state?.family.id, publicationDemandee]) // eslint-disable-line react-hooks/exhaustive-deps
+  // un geste reçu qui attend sa réponse : dans l'île dynamique et sur l'écran verrouillé, une fois l'appli quittée
+  useEffect(() => {
+    if (state) suivreGestes(state.thoughts, state.members, state.me)
+  }, [state?.thoughts, state?.members, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // Les widgets de l'écran d'accueil (iPhone) : ils suivent la maison, et ouvrent l'appli au bon endroit.
   useEffect(() => {
     if (state) synchroniserWidgets(api, state)
@@ -408,6 +420,15 @@ export default function App() {
       // l'autre parent d'un enfant propose, ou répond : ses deux maisons
       navigate('maison')
       recevoirEnfant({ enfant: o.enfant })
+    } else if (o.ecran === 'recus') {
+      // un câlin, un bisou : la figurine qui le fait, et « Rendre » (relu d'abord : l'appli dormait)
+      navigate('maison')
+      void reload().catch(() => undefined).finally(() => setAttention({}))
+    } else if (o.ecran === 'attention' && o.attention && (!state || o.maison === state.family.id)) {
+      // la photo (ou le dessin) qu'un proche m'a envoyée
+      const id = o.attention
+      navigate('maison')
+      void reload().catch(() => undefined).finally(() => demanderPhoto({ k: 'voir', id }))
     } else if (o.ecran === 'demandes') {
       // quelqu'un frappe à la porte (Elisa, 21 déc.) : Notre famille › Réglages › Demandes en attente, pour accepter
       // ou refuser d'un toucher ; les demandes sont relues d'abord (l'appli dormait peut-être depuis longtemps)
@@ -464,7 +485,16 @@ export default function App() {
         if (enfant) { navigate('maison'); return recevoirEnfant({ jeton: enfant }) }
         const demande = demandeDuChemin(chemin)
         const urgence = urgenceDuChemin(chemin)
-        if (urgence) {
+        const photo = photoDuChemin(chemin)
+        const publication = publicationDuChemin(chemin)
+        if (photo) {
+          // le widget « Notre photo » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
+          navigate('maison')
+          demanderPhoto(photo)
+        } else if (publication) {
+          navigate('fil')
+          demanderPublication(publication)
+        } else if (urgence) {
           // le widget « Urgences » : « Qui appeler ? », le message prêt, ou un contact
           setUrgences(urgence)
         } else if (chemin === 'recus') {

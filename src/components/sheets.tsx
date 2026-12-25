@@ -12,7 +12,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { attentionsEnAttente, joignables } from '../lib/attentions'
 import { sujet } from '../lib/deuxMots'
 import { rebond } from '../lib/rebond'
-import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
+import { moodOf, MOODS, THOUGHTS } from '../lib/data'
 import { Smiley } from './Smiley'
 import { confettis, humeurEnVol, photoEnVol } from '../lib/fete'
 import { envol } from '../lib/sons'
@@ -38,7 +38,7 @@ import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
-import type { BilletALier, EventKind, FamEvent, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
+import type { BilletALier, EventKind, FamEvent, Member, Repete, Sticker, Thought, ThoughtKind } from '../lib/types'
 import { nomPiece } from '../lib/piecesAgenda'
 import { BilletsEvenement, billetDuFichier } from './billets'
 import { LiensEvenement } from './liensEvenement'
@@ -67,6 +67,7 @@ import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
+import { GESTE_DIT, Personnages, TEINTE_GESTE } from './scenesGestes'
 import { ArriveeDouce, Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet, Etage } from './ui'
 import { Rangee, ToutesLesTetes } from './rangee'
 import { MemberStack } from './folder'
@@ -177,13 +178,13 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   const [busy, setBusy] = useState(false)
   // le défi va aussi dans le fil (comme avant) ; on peut le garder dans le défi du jour seulement (Elisa, 29 nov.)
   const [dansFil, setDansFil] = useState(!souvenir)
-  // et sur les widgets de la famille, « Notre photo » (Elisa, 12 déc. : « pouvoir partager dans le widget ») : le
-  // dernier choix est gardé sur ce téléphone
+  // et sur les widgets de la famille, « Notre photo » (Elisa, 12 déc. : « pouvoir partager dans le widget ») : oui, tant
+  // qu'on n'a pas dit non (25 déc. : le widget est fait pour elles) ; le dernier choix est gardé sur ce téléphone
   const [surWidget, setSurWidget] = useState(() => {
     try {
-      return localStorage.getItem(CLE_PHOTO_WIDGET) === '1'
+      return localStorage.getItem(CLE_PHOTO_WIDGET) !== '0'
     } catch {
-      return false
+      return true
     }
   })
   const choisirWidget = (on: boolean) => {
@@ -191,7 +192,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
     try {
       localStorage.setItem(CLE_PHOTO_WIDGET, on ? '1' : '0')
     } catch {
-      /* le choix reviendra à « non » la prochaine fois */
+      /* le choix reviendra à « oui » la prochaine fois */
     }
   }
   const [releve, setReleve] = useState(false)
@@ -493,7 +494,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                 <div className={`flex items-center gap-3 py-2 pl-3.5 pr-2.5 ${challenge && state.defiHorsFil ? 'border-t border-trait' : ''}`}>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sous font-semibold">Sur les widgets</span>
-                    <span className="block text-note text-brume">{surWidget ? 'Cette photo pourra réapparaître comme souvenir du jour pour ta famille.' : 'Seulement dans l’appli'}</span>
+                    <span className="block text-note text-brume">{surWidget ? 'Elle s’affiche aussi sur « Notre photo », chez ta famille' : 'Seulement dans l’appli'}</span>
                   </span>
                   <Switch on={surWidget} label="Mettre la photo sur les widgets de la famille" disabled={outilsBloques} onChange={choisirWidget} />
                 </div>
@@ -877,12 +878,14 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
   const { state, run } = useHome()
   const [reply, setReply] = useState<string | null | undefined>(undefined)
   const [enCours, setEnCours] = useState(false)
+  // le geste qu'on vient de rendre reste un instant : on se voit s'enlacer, les cœurs s'envolent, puis le suivant
+  const [rendu, setRendu] = useState<Thought | null>(null)
   const verrou = useRef(false)
   const drawings = useUnseenDrawings(state)
   const file = attentionsEnAttente(state.thoughts, drawings, state.me.id, dessinPrioritaire)
   const premiere = file[0]
   const restant = file.length - 1
-  const t = premiere?.kind === 'geste' ? premiere.item : undefined
+  const t = rendu ?? (premiere?.kind === 'geste' ? premiere.item : undefined)
   const id = t?.id
   const kind = t?.kind
   useEffect(() => {
@@ -911,45 +914,63 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
   }
   const from = state.members.find((m) => m.id === t.from_member)
   const nom = from?.display_name ?? 'Un proche'
-  const th = thoughtOf(t.kind)
   const art = `geste-${t.kind}`
-  const avancer = async (calin = false) => {
+  const dit = GESTE_DIT[t.kind], teinte = TEINTE_GESTE[rendu ? dit.retour : t.kind]
+  // ce qu'on lui rend : le même câlin ; pour le reste, c'est moi qui l'embrasse, moi qui pense à lui
+  const retour = from && (dit.retour === 'calin' ? { k: dit.retour, de: from, a: state.me } : { k: dit.retour, de: state.me, a: from })
+  // rendre le geste (le même que le widget : un câlin pour un câlin, un bisou pour un bisou…), ou juste le regarder
+  const avancer = async (rendre = false) => {
     if (verrou.current) return
     verrou.current = true
     setEnCours(true)
+    const debut = Date.now()
+    if (rendre) (setRendu(t), success())
     try {
       const ok = await run(async (api) => {
-        if (calin && from) await api.sendThought(state.family.id, state.me.id, from.id, 'calin')
+        if (rendre && from) await api.sendThought(state.family.id, state.me.id, from.id, dit.retour)
         await api.markSeen([t.id])
-      }, calin ? `Câlin envoyé à ${nom}` : undefined)
+      })
+      if (ok && rendre) await new Promise((r) => setTimeout(r, Math.max(0, 1900 - (Date.now() - debut))))
       if (ok && !restant) onClose?.()
     } finally {
+      setRendu(null)
       verrou.current = false
       setEnCours(false)
     }
   }
+  // une lettre se lit sur sa feuille ; trop longue, elle s'écrit aussi en entier dessous
+  const dessous = t.message && (t.kind !== 'mot' || t.message.length > 64) ? t.message : null
 
   if (reply !== undefined) return sheet || null
   return (
-    <div data-sortie="carte" className="absolute inset-0 z-40 flex items-center justify-center px-9" role="dialog" aria-modal="true" aria-label="Attention reçue">
+    <div data-sortie="carte" className="absolute inset-0 z-40 flex items-center justify-center px-7" role="dialog" aria-modal="true" aria-label="Attention reçue">
       <div className="anim-fondu absolute inset-0 bg-black/35 backdrop-blur-md" />
       <Envol key={t.id} art={art} />
-      <div className="anim-pop relative z-60 w-full max-w-[310px] rounded-feuille bg-fond px-5 pb-5 pt-7 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
-        <div className="relative mx-auto w-fit">
-          <span className="anim-bat inline-block">
-            {from ? <Avatar m={from} size={96} /> : <Art name="geste-coeur" size={96} />}
-          </span>
-          <Art name={art} size={46} className="absolute -bottom-2 -right-4 drop-shadow-md" />
+      <div className="anim-pop relative z-60 max-h-full w-full max-w-[330px] overflow-y-auto rounded-feuille bg-fond text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
+        {/* la même scène que le widget « Câlins et bisous » (scenesGestes.tsx) */}
+        <div className="relative h-[214px] overflow-hidden" style={{ background: `linear-gradient(180deg, ${teinte.haut}, ${teinte.bas})` }}>
+          {from && retour ? (
+            <div key={t.id} className="absolute left-1/2 top-0 h-[214px] w-[330px] -translate-x-1/2">
+              <div className={rendu ? 'invisible' : ''}><Personnages s={{ k: t.kind, de: from, a: state.me, mot: t.message }} cx={165} bas={214} e={1.48} /></div>
+              {/* déjà dessinée derrière : elle arrive sans attendre */}
+              <div className={rendu ? 'anim-fondu' : 'invisible'}><Personnages s={retour} cx={165} bas={214} e={1.48} fete /></div>
+            </div>
+          ) : <span className="grid h-full place-items-center"><Art name={art} size={110} /></span>}
         </div>
-        <p className="mt-4 font-rond text-titre2">
-          {nom} {th.said}
-        </p>
-        {t.message && <p className="mt-3 rounded-[18px] bg-carte px-4 py-3 text-corps">« {t.message} »</p>}
-        {from && <Btn className="mt-5" disabled={enCours} onClick={() => void avancer(true)}>Lui renvoyer un câlin</Btn>}
-        <Btn kind="gris" className="mt-2" disabled={enCours} onClick={() => void avancer()}>
-          {restant > 0 ? `Suivant (${restant} de plus)` : from ? `Merci, ${nom}` : 'Merci'}
-        </Btn>
-        {onClose && <button onClick={onClose} disabled={enCours} className="mt-1 min-h-11 text-sous text-teinte-fonce">Revoir plus tard</button>}
+        <div className="px-5 pb-4 pt-4">
+          <p className="font-rond text-titre2">{rendu ? `Toi et ${nom}` : <>{nom} <span style={{ color: teinte.encre }}>{dit.fait}</span></>}</p>
+          {dessous && !rendu && <p className="mt-3 max-h-40 overflow-y-auto rounded-[18px] bg-carte px-4 py-3 text-corps">« {dessous} »</p>}
+          {rendu
+            ? <p role="status" className="mt-4 flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-carte text-corps font-bold shadow-carte" style={{ color: teinte.encre }}><Check size={20} strokeWidth={3.2} aria-hidden="true" />{dit.rendu}</p>
+            : from && <button type="button" disabled={enCours} onClick={() => void avancer(true)} className="presse mt-4 flex min-h-[52px] w-full items-center justify-center rounded-full px-5 text-corps font-bold text-white disabled:opacity-60" style={{ background: teinte.bouton }}>{dit.rendre}</button>}
+          {/* le temps de se voir s'enlacer, le reste s'efface sans que la fenêtre bouge */}
+          <div className={rendu ? 'invisible' : ''}>
+            <Btn kind="gris" className="mt-2" disabled={enCours} onClick={() => void avancer()}>
+              {restant > 0 ? `Suivant (${restant} de plus)` : from ? `Merci, ${nom}` : 'Merci'}
+            </Btn>
+            {onClose && <button onClick={onClose} disabled={enCours} className="mt-1 min-h-11 text-sous text-teinte-fonce">Revoir plus tard</button>}
+          </div>
+        </div>
       </div>
     </div>
   )

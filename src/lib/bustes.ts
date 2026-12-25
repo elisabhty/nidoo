@@ -16,6 +16,11 @@ type Cadre = { base: DOMRect; k: number; W: number; H: number }
 
 /** Dessine `racine` (et tout ce qu'il contient) sur une toile de `cote` pixels de large ; renvoie un PNG (data URL). */
 export async function photographier(racine: HTMLElement, cote: number): Promise<string> {
+  return (await toileDe(racine, cote)).toDataURL('image/png')
+}
+
+/** La même photographie, sur sa toile : pour la retoucher avant d'en faire une image (lib/posesGestes.ts). */
+export async function toileDe(racine: HTMLElement, cote: number): Promise<HTMLCanvasElement> {
   const base = racine.getBoundingClientRect()
   if (!base.width || !base.height) throw new Error('RIEN_A_DESSINER')
   const k = cote / base.width
@@ -25,7 +30,7 @@ export async function photographier(racine: HTMLElement, cote: number): Promise<
   const ctx = toile.getContext('2d')
   if (!ctx) throw new Error('TOILE')
   await peindre(ctx, racine, { base, k, W: toile.width, H: toile.height }, false)
-  return toile.toDataURL('image/png')
+  return toile
 }
 
 async function peindre(ctx: CanvasRenderingContext2D, el: Element, c: Cadre, miroir: boolean): Promise<void> {

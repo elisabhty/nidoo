@@ -220,6 +220,45 @@ export function useDemandeCompagnon(f: (lieu: LieuDemande) => void) {
   }, [])
 }
 
+// « Notre photo » (le widget, Elisa, 25 déc. : « les photos, le défi photo, qu'on veut envoyer à nos proches ») : la Maison
+// s'ouvre sur le défi du jour, sur l'appareil photo pour quelqu'un (null : on choisit d'abord à qui), ou sur la photo qu'un
+// proche m'a envoyée.
+export type DemandePhoto = { k: 'defi' } | { k: 'envoyer'; pour: string | null } | { k: 'voir'; id: string }
+let photoEnAttente: DemandePhoto | null = null
+const ecoutesPhoto = new Set<(d: DemandePhoto) => void>()
+
+export function demanderPhoto(d: DemandePhoto) {
+  photoEnAttente = d
+  for (const f of ecoutesPhoto) f(d)
+}
+
+export function useDemandePhoto(f: (d: DemandePhoto) => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = (d: DemandePhoto) => {
+      photoEnAttente = null
+      actuelle.current(d)
+    }
+    if (photoEnAttente) prendre(photoEnAttente)
+    ecoutesPhoto.add(prendre)
+    return () => {
+      ecoutesPhoto.delete(prendre)
+    }
+  }, [])
+}
+
+/** « defi », « photo », « photo/<proche> », « attentions/<dessin> » : ce que le widget demande à la Maison. */
+export function photoDuChemin(chemin: string): DemandePhoto | null {
+  const [quoi, id] = chemin.split('/')
+  if (quoi === 'defi') return { k: 'defi' }
+  if (quoi === 'photo') return { k: 'envoyer', pour: id || null }
+  if (quoi === 'attentions' && id) return { k: 'voir', id }
+  return null
+}
+/** « fil/<publication> » : la photo touchée, dans le fil. */
+export const publicationDuChemin = (chemin: string) => /^fil\/(.+)$/.exec(chemin)?.[1] ?? null
+
 // ───────── Un événement ↔ un resto ou une sortie de la wishlist (Elisa, 20 déc.) ─────────
 
 const ecoutesVoirOrganiser = new Set<() => void>()

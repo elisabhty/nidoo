@@ -58,6 +58,10 @@ struct RendezVous: ActivityAttributes {
         /// L'heure venue, ce que l'île propose d'un toucher à la place de « C'est l'heure » (Elisa, 19 déc.) :
         /// "billet" (le billet en grand), "visio" (rejoindre), "route" (l'itinéraire) ; nil : « C'est l'heure ».
         var apres: String? = nil
+        /// Ceux qui viennent (leurs identifiants, trois au plus : on voit leurs têtes), et depuis quand on compte : la
+        /// barre qui avance de la maison au rendez-vous (Elisa, 25 déc. : « améliore le design de l'île dynamique »).
+        var gens: [String]? = nil
+        var depuis: Date? = nil
     }
 
     /// l'événement de l'agenda, et son genre (evenement, rdv, anniversaire) pour l'illustration

@@ -117,6 +117,10 @@ struct Etat: Codable {
         var l: String?
         /// Absent avec un ancien serveur ou un état sauvegardé avant les réactions.
         var aime: Bool? = nil
+        /// Une photo (ou un dessin) qu'un proche a envoyée : à moi, ou à toute la famille. Absent : une photo du fil.
+        var pour: String? = nil
+
+        var recue: Bool { pour != nil }
     }
 
     var v: Int
@@ -135,6 +139,10 @@ struct Etat: Codable {
     var sondage: Sondage?
     /// absent des états gardés avant « Notre photo »
     var photo: Photo?
+    /// toutes les photos à feuilleter, la plus récente d'abord (25 déc.) ; absentes d'un ancien serveur : `photo` seule
+    var photos: [Photo]? = nil
+    /// ai-je déjà relevé le défi photo du jour ? (absent d'un ancien serveur)
+    var defi_fait: Bool? = nil
     /// absent des états gardés avant « Repas de la semaine » (20 déc.)
     var menus: [Plat]?
 
@@ -194,6 +202,20 @@ struct Local: Codable {
     var erreurLe: Double?
     /// « Mon humeur » en petit : la page d'humeurs affichée (quatre par page)
     var pageHumeur: Int?
+    /// « Câlins et bisous » : les gestes qui ont eu leur réponse (lequel → quand), celui qu'on a choisi de regarder, et le
+    /// geste qu'on s'apprête à envoyer (un câlin, sauf si on en choisit un autre)
+    var rendus: [String: Double]?
+    var geste: Choix?
+    var aEnvoyer: String?
+    /// « Notre photo » : celle qu'on a choisi de regarder (« defi » et « envoyer » : les cartes du bout de la pile)
+    var photo: Choix?
+
+    /// Ce qu'on a choisi de regarder dans un widget, et quand : un moment après, il reprend la main.
+    struct Choix: Codable {
+        var id: String
+        var le: Double
+        func valable(_ date: Date) -> Bool { date.timeIntervalSince1970 - le < 1800 }
+    }
 
     /// Vient-on d'envoyer ce geste à ce proche ? (la confirmation reste quelques secondes)
     func vientDEnvoyer(a: String, k: String? = nil, date: Date) -> Bool {
@@ -401,11 +423,27 @@ enum Mots {
         return ["bof": "Bof", "malade": "Pas en forme", "agace": "Agacé", "chagrin": "Triste"][h]
     }
 
+    /// L'illustration d'un événement, la même que dans l'appli (src/lib/categories.ts).
     static func art(date k: String) -> String {
         switch k {
         case "anniversaire": return "picto-gateau"
-        case "rdv": return "picto-lieu"
+        case "rdv", "activite", "repas", "sortie", "vacances", "ecole", "autre": return "picto-\(k)"
         default: return "picto-fete"
+        }
+    }
+
+    /// Le fond d'une date, de la couleur de sa catégorie dans l'agenda (un anniversaire pêche, un rendez-vous bleu…).
+    static func fond(date k: String) -> (haut: UInt32, bas: UInt32) {
+        switch k {
+        case "anniversaire": return (0xFFF3EA, 0xFFD5BF)
+        case "rdv": return (0xF0F7FF, 0xC6E0F8)
+        case "activite": return (0xF2FAEC, 0xCDE9BF)
+        case "repas": return (0xFFF9E6, 0xFBE4A6)
+        case "sortie": return (0xEBFAF7, 0xBDE9E1)
+        case "vacances": return (0xFFF1F8, 0xF9CADF)
+        case "ecole": return (0xFFF2F1, 0xF9CECB)
+        case "autre": return (0xF6F5FA, 0xDCD9E8)
+        default: return (0xF5F0FF, 0xDACBFA)
         }
     }
 

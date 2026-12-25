@@ -19,9 +19,17 @@ export type Pont = {
   positionSuivre(o: { oui: boolean }): Promise<{ etat: Autorisation }>
   /** L'activité en direct « prochain rendez-vous » (écran verrouillé, île dynamique) : la lancer ou la mettre à jour,
    *  la retirer, savoir lesquelles sont à l'écran. */
-  activite(o: { id: string; genre: string; titre: string; debut: number; lieu?: string; avec?: string; apres?: 'billet' | 'visio' | 'route' }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
+  activite(o: { id: string; genre: string; titre: string; debut: number; lieu?: string; avec?: string; apres?: 'billet' | 'visio' | 'route'; /** ceux qui viennent : leurs têtes */ gens?: string[] }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
   activiteFin(o: { id?: string }): Promise<void>
   activites(): Promise<{ possible: boolean; ids: string[] }>
+  /** Un geste reçu qui attend sa réponse (Elisa, 25 déc.) : dans l'île dynamique et sur l'écran verrouillé, avec le bouton
+   *  pour le rendre ; puis le retirer (`sauf` : celui-là reste). Une coque d'avant ne les connaît pas (pontSait). */
+  geste(o: { id: string; k: string; de: string; nom: string; moi: string; monNom: string; mot?: string }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
+  gesteFin(o: { sauf?: string }): Promise<void>
+  /** Les gestes déjà rendus depuis le widget ou l'île dynamique. */
+  gestesRendus(): Promise<{ ids: string[] }>
+  /** Le jeton d'Apple qui ouvre l'île dynamique à distance (iOS 17.2 ; absent avant). */
+  jetonDirect(): Promise<{ jeton?: string }>
   /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on
    *  ne reçoit que la personne et le numéro choisis. */
   choisirContact(): Promise<{ nom?: string; numero?: string; annule?: boolean }>
@@ -67,6 +75,8 @@ export type Pont = {
   /** Le son a changé sans l'appli : écran verrouillé, appel, écouteurs retirés, fin de la minuterie. */
   addListener(nom: 'sonNuit', f: (e: { id: string; pause: boolean; reste: number }) => void): Promise<PluginListenerHandle>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
+  /** Apple a changé le jeton de l'île dynamique. */
+  addListener(nom: 'jetonDirect', f: (e: { jeton: string }) => void): Promise<PluginListenerHandle>
 }
 
 /** Vrai dans l'appli iPhone (le pont existe) ; sur le web et en démo, rien de tout ceci ne tourne. */

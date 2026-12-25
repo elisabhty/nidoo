@@ -1,11 +1,12 @@
 // Dans « Mes widgets », ceux de l'écran verrouillé, dessinés comme le vrai (ios/App/NidooWidgets), avec la vraie famille.
 // (Ceux de l'écran d'accueil sont montrés pour de vrai depuis le 25 déc. : voir demo.tsx.)
-import { CalendarDays, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Leaf, Moon, PartyPopper, Siren, Sparkles, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
+import { BicepsFlexed, CalendarDays, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Heart, HeartHandshake, Leaf, Mail, Moon, PartyPopper, Siren, Sparkles, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useHome } from '../lib/store'
-import type { Member } from '../lib/types'
+import type { Member, ThoughtKind } from '../lib/types'
 import { isToday } from '../lib/util'
 import { upcoming } from '../screens/Home'
+import { GESTE_DIT, useGeste } from './scenesGestes'
 import { Avatar } from './ui'
 
 /** Les humeurs du widget « Mon humeur » (Mots.humeurs), dans son ordre. */
@@ -17,6 +18,8 @@ const HUMEURS = [
 const VOILE = 'rgba(255,255,255,0.16)'
 /** Les humeurs en symboles, comme le widget (VueFamille.symbole). */
 const SYMBOLE_HUMEUR: Record<string, LucideIcon> = { heureux: Sun, serein: Leaf, motive: Zap, fete: PartyPopper, nostalgique: Sparkles, bof: CircleMinus, fatigue: Moon, malade: Thermometer, stresse: Tornado, agace: CloudLightning, triste: CloudRain, chagrin: CloudDrizzle }
+/** Un geste en symbole (Geste.symbole, Gestes.swift). */
+const SYMBOLE_GESTE: Record<ThoughtKind, LucideIcon> = { calin: HeartHandshake, bisou: Heart, coeur: Heart, courage: BicepsFlexed, mot: Mail }
 const Rond = ({ children, label }: { children: ReactNode; label?: string }) => (
   <span aria-label={label} className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-full text-white" style={{ background: VOILE }}>{children}</span>
 )
@@ -33,6 +36,13 @@ function Verrouille({ children }: { children: ReactNode }) {
       <div className="mt-4 flex items-center gap-2.5">{children}</div>
     </div>
   )
+}
+
+/** Le geste, fait par les figurines, comme l'écran verrouillé le dessine : sans couleurs. */
+function PoseVerrou({ k, de, a }: { k: ThoughtKind; de: Member; a: Member }) {
+  const deux = k === 'calin' || k === 'bisou'
+  const u = useGeste(deux ? k : k === 'coeur' ? 'pense' : 'joie', de, deux ? a : undefined)
+  return <span className={`block h-[52px] shrink-0 ${deux ? 'w-[74px]' : 'w-[52px]'}`}>{u && <img src={u} alt="" draggable={false} className="anim-fondu h-full w-full object-contain opacity-95 [filter:grayscale(1)_brightness(1.3)]" />}</span>
 }
 
 /** Les versions d'écran verrouillé d'un widget (null : il n'en a pas). */
@@ -59,6 +69,26 @@ export function ApercuVerrouille({ kind }: { kind: string }) {
               </span>
             ))}
           </span>
+        </Rect>
+      </Verrouille>
+    )
+  }
+  if (kind === 'NidooGestes') {
+    const t = state.thoughts.filter((x) => x.to_member === state.me.id).sort((x, y) => y.created_at.localeCompare(x.created_at))[0]
+    const de = t && state.members.find((m) => m.id === t.from_member)
+    const Sym = de ? SYMBOLE_GESTE[t.kind] : Heart
+    return (
+      <Verrouille>
+        <Rond label={de ? `${de.display_name} ${GESTE_DIT[t.kind].fait}` : 'Câlins et bisous'}>
+          <span className="flex flex-col items-center gap-0.5 leading-none"><Sym size={de ? 21 : 26} strokeWidth={2.3} fill={Sym === Heart ? 'currentColor' : 'none'} />{de && <span className="max-w-[56px] truncate text-[10px] font-extrabold">{de.display_name}</span>}</span>
+        </Rond>
+        <Rect>
+          {de ? (
+            <span className="flex items-center gap-2">
+              <PoseVerrou k={t.kind} de={de} a={state.me} />
+              <span className="min-w-0"><span className="block truncate text-[15px] font-bold leading-tight">{de.display_name}</span><span className="line-clamp-2 text-[12px] font-semibold leading-tight opacity-85">{t.kind === 'mot' && t.message ? t.message : GESTE_DIT[t.kind].fait}</span></span>
+            </span>
+          ) : <span className="text-[13px] font-bold leading-tight">Fais un câlin à quelqu’un</span>}
         </Rect>
       </Verrouille>
     )

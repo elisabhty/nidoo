@@ -75,7 +75,7 @@ export function PoserUnWidget({ accueil = false, nom, taille, verrouille = false
       {!accueil && !nom && <p className="mb-3 text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher…</p>}
       <div style={{ ['--demo-h' as string]: 'clamp(200px, 35vh, 350px)' }}><Demo nom={verrouille ? 'widget-verrou' : 'widget-accueil'} dits={!nom ? undefined : verrouille ? [undefined, undefined, `Touche « ${nom} » : il se pose tout seul.`] : [undefined, undefined, undefined, `Balaye jusqu’à « ${nom} »${taille ? `, en ${taille.toLowerCase()}` : ''}, puis « Ajouter le widget ».`]} /></div>
       <p className="mx-auto mt-4 max-w-[330px] text-center text-note text-brume [text-wrap:pretty]">
-        {verrouille ? 'Selon ton iPhone, choisis d’abord « Écran verrouillé ». Ton code peut t’être demandé.' : accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi.' : 'Pour changer de proche ou de liste : reste appuyé sur le widget, puis « Modifier le widget ».'}
+        {verrouille ? 'Selon ton iPhone, choisis d’abord « Écran verrouillé ». Ton code peut t’être demandé.' : accueil ? 'Ajoute chaque widget séparément. Pour tes photos, garde « Sur les widgets » activé à l’envoi.' : 'Pour changer de proche ou de liste : reste appuyé sur le widget, puis « Modifier le widget ».'}
       </p>
     </>
   )
