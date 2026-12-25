@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import WidgetKit
 
@@ -6,7 +7,11 @@ import WidgetKit
 
 @main
 struct GalerieApp: App {
-    init() { Contexte.galerie = true }
+    init() {
+        Contexte.galerie = true
+        // les polices des widgets (dans l'appli, c'est l'Info.plist de l'extension qui les déclare)
+        for u in Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] { CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil) }
+    }
 
     var body: some Scene {
         WindowGroup {

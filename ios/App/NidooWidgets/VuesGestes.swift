@@ -220,7 +220,7 @@ struct SceneGeste: View {
             Rayons().fill(Color.white.opacity(0.36)).frame(width: 460 * e, height: 460 * e).position(x: cx, y: bas - 58 * e)
             tient(104, haut: 52, tete: 0.72, angle: -2, papier: Color(hex: 0xFFFDF6), ombre: Color(hex: 0x8A4F00, opacite: 0.28)) {
                 Text(verbatim: allez)
-                    .font(.custom("Noteworthy-Bold", fixedSize: 21 * e))
+                    .font(rondTitre(20 * e))
                     .foregroundStyle(Color(hex: 0xB75208))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -247,10 +247,10 @@ struct SceneGeste: View {
         return ZStack {
             tient(grande ? 82 : 90, haut: grande ? 66 : 58, tete: 0.745, angle: 1.2, papier: Color(hex: 0xFFFBF1), ombre: Color(hex: 0x1B659C, opacite: 0.26)) {
                 Text(mot)
-                    .font(.custom("Noteworthy-Bold", fixedSize: ecrit * e))
+                    .font(court ? rondTitre(ecrit * e) : rond((ecrit - 0.6) * e, .semibold))
                     .foregroundStyle(Color(hex: 0x3B3350))
                     .lineLimit(lignes)
-                    .lineSpacing(-1 * e)
+                    .lineSpacing(1.5 * e)
                     .minimumScaleFactor(0.85)
                     .multilineTextAlignment(court ? .center : .leading)
                     .padding(.horizontal, 11 * e)
