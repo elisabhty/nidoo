@@ -7,9 +7,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // « Où est la famille » : si on partage sa position, le suivi reprend (aussi quand iOS relance l'appli
-        // en arrière-plan après un déplacement, sans écran)
-        Suivi.partage.reprendre()
+        // plus personne n'est suivi (25 déc.) : un suivi resté d'une version d'avant s'arrête ici
+        Suivi.partage.arreter()
         // « Dis Siri, ajoute une mangue dans NIDOO »
         Siri.presenter()
         return true

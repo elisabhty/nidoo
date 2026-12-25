@@ -49,8 +49,6 @@ struct Cadre<Vue: View>: View {
 
 struct Planche: View {
     let page: Int
-    /// « Où sont mes proches ? » : les cartes de Plans, faites au lancement (pages 10, 12 et 13)
-    @State private var cartes: [String: CarteRendue] = [:]
 
     private var e: Entree { .exemple() }
 
@@ -166,12 +164,11 @@ struct Planche: View {
         return f.string(from: Calendar.current.date(byAdding: .day, value: n, to: d) ?? d)
     }
 
-    /// Seul dans la maison : personne d'autre, personne ne partage sa position, aucune attention.
+    /// Seul dans la maison : personne d'autre, aucune attention.
     private var toutSeul: Entree {
         var x = Entree.exemple()
         let moiSeul = x.etat?.membres.filter { $0.id == "moi" } ?? []
         x.etat?.membres = moiSeul
-        x.etat?.positions = []
         x.etat?.recues = []
         return x
     }
@@ -231,116 +228,6 @@ struct Planche: View {
         var x = vers(15)
         x.etat?.menus = [Etat.Plat(id: "m", j: jourDe(x.date, 0), r: "midi", t: "Salade de lentilles", e: "🥗")]
         return x
-    }
-
-    /// Plusieurs villes (20 déc. : « une personne à Bordeaux, une à Paris ») : (qui, lat, lon, lieu, ville, précision, minutes)
-    private func dans(_ places: [(String, Double, Double, String?, String, Int, Double)], membres extra: Int = 0) -> Entree {
-        var x = six
-        func ilYA(_ minutes: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60)) }
-        if extra > 0, var m = x.etat?.membres {
-            let noms = ["Papi", "Tonton", "Tata", "Lou", "Jade", "Hugo", "Marie-Christine", "Ibrahim"]
-            let images = ["ex-2", "ex-3", "ex-4", "ex-5", "ex-6", "ex-1", "ex-2", "ex-3"]
-            let teintes = ["ciel", "rose", "peche", "mousse", "soleil", "lavande", "rose", "ciel"]
-            for i in 0..<extra {
-                m.append(Etat.Membre(id: "x\(i)", n: noms[i % noms.count], a: "exemple:\(images[i % images.count])", c: teintes[i % teintes.count], h: nil, tel: true))
-            }
-            x.etat?.membres = m
-        }
-        x.etat?.positions = places.map { q in
-            Etat.Position(id: q.0, la: q.1, lo: q.2, p: q.5, l: q.3, v: q.4, b: 60, q: ilYA(q.6))
-        }
-        return x
-    }
-
-    /// Paris et Bordeaux ; ma position est celle des antennes (à 900 m près) : « ≈ Paris » et un halo.
-    private var deuxVilles: Entree {
-        dans([("moi", 48.8566, 2.3522, "Rue des Martyrs", "Paris", 900, 2), ("papa", 48.8606, 2.3376, "Rue de Rivoli", "Paris", 15, 8),
-              ("lea", 44.8378, -0.5792, "École", "Bordeaux", 20, 4), ("mamie", 44.8412, -0.5700, "Rue Sainte-Catherine", "Bordeaux", 20, 50)])
-    }
-
-    /// Quatre villes : Paris, Lyon, Bordeaux, Marseille.
-    private var quatreVilles: Entree {
-        dans([("moi", 48.8566, 2.3522, "Rue des Martyrs", "Paris", 15, 2), ("papa", 48.8606, 2.3376, "Rue de Rivoli", "Paris", 15, 8),
-              ("lea", 44.8378, -0.5792, "École", "Bordeaux", 20, 4), ("mamie", 45.7640, 4.8357, "Place Bellecour", "Lyon", 20, 30),
-              ("tom", 43.2965, 5.3698, "Vieux-Port", "Marseille", 20, 60), ("noe", 45.7600, 4.8500, "Rue de la République", "Lyon", 20, 15)])
-    }
-
-    /// Douze personnes dans sept villes : ma ville, et « +N ailleurs ».
-    private var douze: Entree {
-        dans([("moi", 48.8566, 2.3522, "Rue des Martyrs", "Paris", 15, 2), ("papa", 48.8606, 2.3376, "Rue de Rivoli", "Paris", 15, 8),
-              ("x0", 48.8530, 2.3499, "Île de la Cité", "Paris", 15, 20), ("x1", 48.8584, 2.2945, "Tour Eiffel", "Paris", 15, 25),
-              ("lea", 44.8378, -0.5792, "École", "Bordeaux", 20, 4), ("mamie", 44.8412, -0.5700, "Rue Sainte-Catherine", "Bordeaux", 20, 50),
-              ("tom", 45.7640, 4.8357, "Place Bellecour", "Lyon", 20, 30), ("noe", 45.7600, 4.8500, "Rue de la République", "Lyon", 20, 15),
-              ("x2", 43.2965, 5.3698, "Vieux-Port", "Marseille", 20, 60), ("x3", 50.6292, 3.0573, "Grand-Place", "Lille", 20, 90),
-              ("x4", 43.6047, 1.4442, "Capitole", "Toulouse", 20, 120), ("x5", 47.2184, -1.5536, "Île de Nantes", "Nantes", 20, 200)],
-             membres: 6)
-    }
-
-    /// Tout le monde au même endroit (six à la maison) : un seul repère, trois têtes et « 6 ».
-    private var memeEndroit: Entree {
-        dans(["moi", "papa", "mamie", "lea", "tom", "noe"].enumerated().map { i, q -> (String, Double, Double, String?, String, Int, Double) in
-            (q, 45.9029 + Double(i) * 0.00002, 6.1269, "Maison", "Annecy", 15, Double(i * 5 + 1))
-        })
-    }
-
-    /// La carte de cette taille posée sur l'état (« petit », « moyen », « grand », « grand-discret »).
-    private func avecCarte(_ x: Entree, _ cle: String) -> Entree {
-        var y = x
-        y.carte = cartes[cle]
-        return y
-    }
-
-    /// Léa partage une position approximative, Papa pour une heure.
-    private var discret: Entree {
-        var x = Entree.exemple()
-        if var ps = x.etat?.positions {
-            ps[0].a = true
-            ps[0].l = nil
-            ps[0].v = "Annecy"
-            ps[0].la = 45.91
-            ps[0].lo = 6.15
-            ps[0].p = 1000
-            ps[1].j = ISO8601DateFormatter().string(from: Date().addingTimeInterval(3600))
-            x.etat?.positions = ps
-        }
-        return x
-    }
-
-    /// Personne d'autre ne partage sa position.
-    private var seul: Entree {
-        var x = Entree.exemple()
-        let restent = x.etat?.positions?.filter { $0.id == "moi" }
-        x.etat?.positions = restent
-        return x
-    }
-
-    private func chargerCartes() async {
-        guard [10, 12, 13, 23, 35, 36, 37].contains(page) else { return }
-        var c: [String: CarteRendue] = [:]
-        let petit = CGSize(width: 170, height: 170), moyen = CGSize(width: 364, height: 170), grand = CGSize(width: 364, height: 382)
-        let villes: [Int: Entree] = [35: deuxVilles, 36: quatreVilles, 37: douze]
-        let tailles: [(String, WidgetFamily, CGSize, Entree)] = page >= 35 ? [
-            ("petit", .systemSmall, petit, villes[page] ?? six),
-            ("moyen", .systemMedium, moyen, villes[page] ?? six),
-            ("grand", .systemLarge, grand, villes[page] ?? six),
-            ("meme", .systemMedium, moyen, memeEndroit),
-        ] : page == 23 ? [
-            ("petit", .systemSmall, CGSize(width: 170, height: 170), six),
-            ("moyen", .systemMedium, CGSize(width: 364, height: 170), six),
-            ("grand", .systemLarge, CGSize(width: 364, height: 382), six),
-        ] : [
-            ("petit", .systemSmall, CGSize(width: 170, height: 170), Entree.exemple()),
-            ("moyen", .systemMedium, CGSize(width: 364, height: 170), Entree.exemple()),
-            ("grand", .systemLarge, CGSize(width: 364, height: 382), Entree.exemple()),
-            ("grand-discret", .systemLarge, CGSize(width: 364, height: 382), discret),
-            ("seul-petit", .systemSmall, CGSize(width: 170, height: 170), seul),
-            ("seul-moyen", .systemMedium, CGSize(width: 364, height: 170), seul),
-        ]
-        // l'une après l'autre (le simulateur est lent : en même temps, les instantanés dépassent le délai)
-        for (cle, f, taille, x) in tailles {
-            c[cle] = await CarteProches.pour(x.etat, f: f, widget: taille)
-        }
-        cartes = c
     }
 
     /// Le rendez-vous d'exemple de l'activité en direct : dans 42 minutes.
@@ -409,7 +296,6 @@ struct Planche: View {
                 contenu
             }
         }
-        .task { await chargerCartes() }
     }
 
     @ViewBuilder
@@ -462,27 +348,6 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueCompagnon(e: erreur, f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueSondage(e: pasBranche, f: .systemMedium) }
-        case 10:
-            // Où sont mes proches ? : la carte, en petit, en moyen et en grand
-            HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueOu(e: avecCarte(e, "petit"), f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueOu(e: pasBranche, f: .systemSmall) }
-            }
-            Cadre(f: .systemMedium) { VueOu(e: avecCarte(e, "moyen"), f: .systemMedium) }
-            Cadre(f: .systemLarge) { VueOu(e: avecCarte(e, "grand"), f: .systemLarge) }
-        case 12:
-            // Où sont mes proches ? : « Je suis en route » envoyé ; sans carte (pas de réseau) ; personne d'autre (ma position,
-            // sur la carte : Elisa, 20 déc.)
-            Cadre(f: .systemMedium) { VueOu(e: avecCarte(envoye(a: "tous", k: "en_route"), "moyen"), f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueOu(e: avecCarte(seul, "seul-moyen"), f: .systemMedium) }
-            HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueOu(e: seul, f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueOu(e: avecCarte(seul, "seul-petit"), f: .systemSmall) }
-            }
-        case 13:
-            // Où sont mes proches ? : une position approximative (le halo), un partage pour une heure ; sans carte
-            Cadre(f: .systemLarge) { VueOu(e: avecCarte(discret, "grand-discret"), f: .systemLarge) }
-            Cadre(f: .systemLarge) { VueOu(e: discret, f: .systemLarge) }
         case 14:
             // Urgences : en petit, en moyen (avec un contact principal, et sans), sur l'écran verrouillé
             HStack(spacing: 24) {
@@ -536,14 +401,6 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueCompagnon(e: six, f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueCompagnon(e: six, f: .systemMedium) }
-        case 23:
-            // Six : Où sont mes proches ? (Noé ne partage pas, Tom à peu près, Papa pour une heure)
-            HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueOu(e: avecCarte(six, "petit"), f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueOu(e: six, f: .systemSmall) }
-            }
-            Cadre(f: .systemMedium) { VueOu(e: avecCarte(six, "moyen"), f: .systemMedium) }
-            Cadre(f: .systemLarge) { VueOu(e: avecCarte(six, "grand"), f: .systemLarge) }
         case 24:
             // Six : À faire (petit, moyen, grand), Prochaines dates en petit
             HStack(spacing: 24) {
@@ -599,20 +456,6 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueRepas(e: e, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueRepas(e: sansMenus, f: .systemMedium) }
             Cadre(f: .systemLarge) { VueRepas(e: e, f: .systemLarge) }
-        case 35, 36, 37:
-            // Plusieurs villes (20 déc.) : 35 Paris et Bordeaux (ma position à 900 m près), 36 quatre villes, 37 douze
-            // personnes dans sept villes ; dessous (37), six au même endroit
-            let x = page == 35 ? deuxVilles : page == 36 ? quatreVilles : douze
-            HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueOu(e: avecCarte(x, "petit"), f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueOu(e: x, f: .systemSmall) }
-            }
-            Cadre(f: .systemMedium) { VueOu(e: avecCarte(x, "moyen"), f: .systemMedium) }
-            if page == 37 {
-                Cadre(f: .systemMedium) { VueOu(e: avecCarte(memeEndroit, "meme"), f: .systemMedium) }
-            } else {
-                Cadre(f: .systemLarge) { VueOu(e: avecCarte(x, "grand"), f: .systemLarge) }
-            }
         case 33:
             // Les pires cas (20 déc.) : semaine pleine et huit courses, en grand et sur le plus petit iPhone (329 × 345)
             Cadre(f: .systemLarge) { VueRepas(e: semainePleine, f: .systemLarge) }
@@ -626,14 +469,10 @@ struct Planche: View {
                 .frame(width: 329, height: 345)
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         case 40:
-            // Seul dans la maison (22 déc.) : la maison, personne sur la carte, Ma famille
-            HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueMaison(e: toutSeul, f: .systemSmall) }
-                Cadre(f: .systemSmall) { VueOu(e: toutSeul, f: .systemSmall) }
-            }
+            // Seul dans la maison (22 déc.) : la maison, Ma famille
+            Cadre(f: .systemSmall) { VueMaison(e: toutSeul, f: .systemSmall) }
             Cadre(f: .systemMedium) { VueMaison(e: toutSeul, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueFamille(e: toutSeul, f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueOu(e: toutSeul, f: .systemMedium) }
         case 41:
             // Dix à la maison, moi en dernier : « +N », et je reste dessiné
             HStack(spacing: 24) {
@@ -722,8 +561,7 @@ struct Planche: View {
 
 extension Etat {
     /// Six à la maison, chacun dans un état différent : six humeurs (dont une pas encore donnée), des attentions de
-    /// plusieurs, une tâche chacun, un sondage à six choix et six votes, des positions de toutes sortes (Noé ne partage
-    /// pas, Tom à peu près, Papa pour une heure, Mamie Jo il y a deux heures avec peu de batterie).
+    /// plusieurs, une tâche chacun, un sondage à six choix et six votes.
     static var six: Etat {
         func ilYA(_ minutes: Double) -> String {
             ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60))
@@ -757,14 +595,6 @@ extension Etat {
         ]
         x.sondage = Sondage(id: "s6", q: "Ce soir, on mange quoi ?", de: "noe",
                             choix: ["Pizza", "Raclette", "Crêpes", "Sushis", "Tacos", "Soupe"], voix: [1, 2, 1, 0, 1, 1], moi: 1)
-        x.positions = [
-            Position(id: "moi", la: 45.9029, lo: 6.1269, p: 12, l: "Place de l’Hôtel de Ville", v: "Annecy", b: 71, q: ilYA(1)),
-            Position(id: "lea", la: 45.9061, lo: 6.1453, p: 20, l: "École", v: nil, b: 18, q: ilYA(4)),
-            Position(id: "papa", la: 45.9135, lo: 6.13, p: 20, l: "Avenue de Brogny", v: "Annecy", b: 64, q: ilYA(12),
-                     j: ISO8601DateFormatter().string(from: Date().addingTimeInterval(3600))),
-            Position(id: "mamie", la: 45.8993, lo: 6.1244, p: 20, l: "Rue Sainte-Claire", v: "Annecy", b: 9, q: ilYA(130)),
-            Position(id: "tom", la: 45.91, lo: 6.15, p: 1000, l: nil, v: "Annecy", b: 52, q: ilYA(25), a: true),
-        ]
         x.photo = Photo(id: "exemple", de: "noe", q: ilYA(40), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true)
         x.compagnon = Compagnon(e: "renard", n: "Cannelle", a: 58, tenue: nil, friandises: 2)
         return x

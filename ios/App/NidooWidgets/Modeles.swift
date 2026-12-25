@@ -106,45 +106,6 @@ struct Etat: Codable {
         var moi: Int?
     }
 
-    /// « Où sont mes proches ? » : la dernière position de ceux qui la partagent.
-    struct Position: Codable, Identifiable {
-        var id: String
-        var la: Double
-        var lo: Double
-        var p: Int?
-        /// la rue (ou le nom d'un de nos lieux), la ville, la batterie du téléphone
-        var l: String?
-        var v: String?
-        var b: Int?
-        var q: String
-        /// partagée jusqu'à (pour un temps) ; approximative (la ville, à 1 km près)
-        var j: String?
-        var a: Bool?
-
-        var approx: Bool { a == true }
-
-        /// À plus de 200 m près : une position des antennes (l'appli fermée, iOS ne rallume pas le GPS). Sa rue serait
-        /// fausse (Elisa, 20 déc. : « c'est la mauvaise localisation ») : on dit la ville, avec « ≈ », et un halo.
-        var imprecise: Bool { !approx && (p ?? 0) > 200 }
-        /// Approximative, qu'on l'ait voulu (la ville, à 1 km près) ou non (la mesure).
-        var floue: Bool { approx || imprecise }
-        /// Le rayon de son halo sur la carte, en mètres.
-        var rayonFlou: Double { approx ? max(Double(p ?? 0), 1000) : Double(p ?? 0) }
-
-        /// « Rue Sainte-Claire, Annecy » ; sans rue : la ville ; approximative : « ≈ Annecy ».
-        var libelle: String {
-            if floue { return "≈ " + (v ?? "Position approximative") }
-            if let l, let v, !l.localizedCaseInsensitiveContains(v) { return "\(l), \(v)" }
-            return l ?? v ?? "Position partagée"
-        }
-
-        /// Partagée pour un temps, et l'heure est passée.
-        func finie(_ maintenant: Date) -> Bool {
-            guard let j, let fin = Temps.date(j) else { return false }
-            return fin <= maintenant
-        }
-    }
-
     /// « Notre photo » : le souvenir du jour partagé sur les widgets (l'image vient à part, voir PhotoWidget).
     struct Photo: Codable, Identifiable {
         var id: String
@@ -172,10 +133,6 @@ struct Etat: Codable {
     var parties: [Partie]
     var compagnon: Compagnon?
     var sondage: Sondage?
-    /// absent des états gardés avant « Où est la famille »
-    var positions: [Position]?
-    /// le serveur sait faire « Je suis en route » (sinon, le widget n'en montre pas le bouton)
-    var en_route: Bool?
     /// absent des états gardés avant « Notre photo »
     var photo: Photo?
     /// absent des états gardés avant « Repas de la semaine » (20 déc.)
@@ -212,7 +169,7 @@ struct Etat: Codable {
         dates.filter { Temps.dans($0.f, depuis: date) >= 0 }
     }
 
-    /// Les proches qui ont NIDOO sur leur téléphone (ils reçoivent les cœurs, « Je suis en route »).
+    /// Les proches qui ont NIDOO sur leur téléphone (ils reçoivent les cœurs).
     var autresAvecTelephone: [Membre] { autres.filter(\.tel) }
 
     func choses(_ liste: String) -> [Chose] {
@@ -393,8 +350,6 @@ enum Temps {
 /// Les mots de l'appli.
 enum Mots {
     static let gestes = ["coeur", "calin", "courage", "bisou"]
-    /// le petit mot du bouton « Je suis en route » (le même que dans l'appli, sans l'heure)
-    static let enRoute = "Je suis en route\u{00A0}🚗"
 
     /// Un prénom long, là où il n'a presque pas de place (écran verrouillé) : « Jean-Baptiste » → « Jean-B. », « Tata
     /// Bénédicte » → « Tata B. ». Coupé au milieu, « Jean-B… » ne disait rien de plus.
