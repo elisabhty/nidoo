@@ -81,18 +81,35 @@ function ResteAPreparer({ nom, p, onClick }: { nom: string; p: { faites: number;
   )
 }
 
-/** À qui est cette date : ses têtes, la maison quand c'est pour tout le monde, le cadenas quand moi seul la vois. La maison et le
- *  cadenas sont nus et gris : dans un disque lilas, on les prenait pour des boutons (l'expert UX, 25 déc.). */
+/** Pour qui est cette date, d'un seul signe : la maison (toute la maison) ou le cadenas (moi seul la vois). Avec des têtes, la maison
+ *  se tait : elles le disent ; le cadenas reste toujours. */
+function signeDe(e: FamEvent, moi: string) {
+  const { visibilite } = accesAgenda(e, moi)
+  return visibilite === 'prive' ? 'prive' as const : visibilite === 'famille' && !e.members?.length ? 'maison' as const : null
+}
+const DIT = { prive: 'Moi uniquement', maison: 'Toute la maison' }
+
+/** Son image, et son signe dans le coin (Elisa, 25 déc. au soir : « dans l'icône »). Toujours au même endroit, comme la maison dans
+ *  Organiser ; les couleurs sont celles de Tâches : lilas pour la maison, gris pour le cadenas. VoiceOver le dit avec la ligne. */
+function ImageSignee({ e, taille }: { e: FamEvent; taille: number }) {
+  const { state } = useHome()
+  const signe = signeDe(e, state.me.id), Dessin = signe === 'prive' ? Lock : House
+  return (
+    <span className="relative block">
+      <EventIcon event={e} size={taille} />
+      {signe && <span className="rdv-coin" data-coin={signe}><Dessin strokeWidth={2.5} aria-hidden="true" /></span>}
+    </span>
+  )
+}
+
+/** Au bout de la ligne, seulement les têtes : ceux que ça concerne, ou à défaut ceux qui la voient. */
 function Qui({ e, taille }: { e: FamEvent; taille: number }) {
   const { state } = useHome()
   const acces = accesAgenda(e, state.me.id)
   const tetes = (l: string[] | undefined) => (l ?? []).map((id) => state.members.find((m) => m.id === id)).filter((m): m is Member => !!m)
-  const pour = tetes(e.members), signe = Math.round(taille * 0.62)
-  if (!pour.length && acces.visibilite !== 'selection') return (
-    <span className="rdv-signe" role="img" aria-label={acces.visibilite === 'prive' ? 'Moi uniquement' : 'Toute la maison'}>{acces.visibilite === 'prive' ? <Lock size={signe - 1} strokeWidth={2.3} aria-hidden="true" /> : <House size={signe} strokeWidth={2.2} aria-hidden="true" />}</span>
-  )
-  // (ses têtes suffisent : pas de petite maison dans leur coin, comme dans Organiser)
-  return <SigneTache pour={pour} voient={tetes([state.me.id, ...acces.visible_par])} acces={acces.visibilite === 'prive' ? 'prive' : 'selection'} taille={taille} />
+  const pour = tetes(e.members)
+  if (!pour.length && acces.visibilite !== 'selection') return null
+  return <SigneTache pour={pour} voient={tetes([state.me.id, ...acces.visible_par])} acces="selection" taille={taille} />
 }
 
 const jourCourt = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -196,7 +213,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
       </div>
     )
     const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
-    const p = prep.get(e.id)
+    const p = prep.get(e.id), signe = signeDe(e, state.me.id)
     const agir = y === tete ? gestesDe(e, state.endroits).slice(0, 1) : []
     const cestLeMoment = e.all_day || at.getTime() - maintenant.getTime() <= (agir[0]?.cle === 'visio' ? AVANT_DE_REJOINDRE : AVANT_DE_PARTIR)
     // les photos, quand il y en a à revoir : pendant, et après
@@ -209,8 +226,8 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     return (
       // (retirée, elle garde sa hauteur : rien ne saute)
       <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-rdv={e.id} data-kind={e.kind} data-passe={y.passe || undefined} className={`rdv-ligne ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
-        <button type="button" onClick={() => (tap(), onEvenement(e, at))} aria-label={`Ouvrir : ${[e.title, dit, repas, ou].filter(Boolean).join(', ')}`} className="rdv-ouvre" />
-        <span data-reste="date" className={`rdv-image ${y === tete ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={42} /></span>
+        <button type="button" onClick={() => (tap(), onEvenement(e, at))} aria-label={`Ouvrir : ${[e.title, dit, repas, ou, signe && DIT[signe]].filter(Boolean).join(', ')}`} className="rdv-ouvre" />
+        <span data-reste="date" className={`rdv-image ${y === tete ? 'rdv-flotte' : ''}`} aria-hidden="true"><ImageSignee e={e} taille={42} /></span>
         <div className="rdv-corps">
           <span data-nom="" className="rdv-titre" aria-hidden="true">{e.title}</span>
           <div className="rdv-bas">
@@ -260,10 +277,11 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
 function JourReplie({ jour, lignes, titre, heure, maintenant, onClick, seul = false }: { jour: Date; lignes: (FamEvent | null)[]; /** le premier de la journée */ titre: string; /** la sienne ; à plusieurs, « dès 10h00 » */ heure: string; maintenant: Date; onClick: () => void; /** elle ouvre la fiche, pas la journée */ seul?: boolean }) {
   const [nom, longue] = jourTitre(jour, maintenant), date = jourCourt(jour)
   const un = lignes.length === 1 ? lignes[0] : null, loin = joursEntre(maintenant, jour) > 14, autres = lignes.length - 1, plus = autres > 0 ? `+ ${autres} autre${autres > 1 ? 's' : ''}` : ''
+  const { state } = useHome(), signe = un && signeDe(un, state.me.id)
   const quand = heure && heure.length <= 5 ? `${autres > 0 ? 'dès ' : ''}${heure}` : ''
   return (
-    <button type="button" onClick={() => (seul ? tap() : select(), onClick())} aria-expanded={seul ? undefined : false} aria-label={`${[loin ? '' : nom, longue, quand || heure].filter(Boolean).join(', ')} : ${[titre, plus].filter(Boolean).join(' ')}${seul ? '' : '. Ouvrir cette journée'}`} className="rdv-replie presse">
-      <span className="rdv-petites" aria-hidden="true">{lignes.slice(0, 2).map((e, k) => <span key={e?.id ?? k}>{e ? <EventIcon event={e} size={28} /> : <Art name="maison-maison" size={28} />}</span>)}</span>
+    <button type="button" onClick={() => (seul ? tap() : select(), onClick())} aria-expanded={seul ? undefined : false} aria-label={`${[loin ? '' : nom, longue, quand || heure].filter(Boolean).join(', ')} : ${[titre, plus].filter(Boolean).join(' ')}${signe ? `, ${DIT[signe]}` : ''}${seul ? '' : '. Ouvrir cette journée'}`} className="rdv-replie presse">
+      <span className="rdv-petites" aria-hidden="true">{un ? <ImageSignee e={un} taille={28} /> : lignes.slice(0, 2).map((e, k) => <span key={e?.id ?? k}>{e ? <EventIcon event={e} size={28} /> : <Art name="maison-maison" size={28} />}</span>)}</span>
       <span className="min-w-0 flex-1" aria-hidden="true">
         <span className="rdv-replie-quand">{loin ? longue.replace(/^./, (x) => x.toUpperCase()) : <><b>{nom}{quand && `, ${quand}`}</b> <span className="rdv-point">·</span> <span className="whitespace-nowrap">{date}</span></>}</span>
         <span className="rdv-replie-nom"><span>{titre}</span>{plus && <i>{plus}</i>}</span>

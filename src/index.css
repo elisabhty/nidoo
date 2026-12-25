@@ -1668,8 +1668,13 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-quand[data-encours] { font-weight: 700; color: var(--color-encre); }
 .rdv-ou { min-width: 0; flex: 1 1 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .rdv-ou::before { content: '·'; margin: 0 6px 0 -2px; }
-/* à qui c'est, sans disque ; et le jour même, dessous, ce qu'on peut faire */
-.rdv-signe { display: grid; flex: none; place-items: center; color: #8d86a3; }
+/* la maison ou le cadenas, dans le coin de l'image */
+.rdv-coin { position: absolute; right: -2px; bottom: -4px; display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--color-teinte-doux); color: var(--color-teinte-fonce); box-shadow: 0 0 0 2px var(--color-carte); }
+.rdv-coin[data-coin='prive'] { background: #eceaf3; color: #57506b; }
+.rdv-coin > svg { width: 13px; height: 13px; }
+.rdv-petites .rdv-coin { right: -5px; bottom: -5px; width: 18px; height: 18px; }
+.rdv-petites .rdv-coin > svg { width: 11px; height: 11px; }
+/* au bout, les têtes ; et le jour même, dessous, ce qu'on peut faire */
 .rdv-fleche { flex: none; color: var(--color-brume); }
 .rdv-ligne > .rdv-fleche { margin: 0 -2px 0 -7px; }
 .rdv-bout { display: flex; flex: none; align-items: center; gap: 8px; }
