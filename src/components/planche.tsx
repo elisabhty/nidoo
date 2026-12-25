@@ -629,7 +629,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           <Art name="geste-mot" size={44} />
           <span className="min-w-0 flex-1">
             <span className="block text-appel font-semibold">Un petit mot</span>
-            <span className="block text-note text-brume">À lire sur {recipient ? 'son' : 'leur'} écran d’accueil</span>
+            <span className="block text-note text-brume">Il s’affiche aussi dans {recipient ? 'son' : 'leur'} widget</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-brume" aria-hidden="true" />
         </button>

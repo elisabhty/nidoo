@@ -11,11 +11,18 @@ export function PetitMot({ de, a, valeur, onChange, onEnvoyer }: { de: Member; a
   const champ = useRef<HTMLTextAreaElement>(null)
   const [large, setLarge] = useState(0)
   useLayoutEffect(() => {
-    const mesurer = () => setLarge(Math.min(364, cadre.current?.clientWidth ?? 0))
+    const ecran = cadre.current?.closest('.app-frame')
+    // petit iPhone, clavier ouvert : le widget se fait petit, pour qu'on voie ce qu'on écrit
+    const mesurer = () => {
+      const h = ecran?.clientHeight ?? window.innerHeight
+      setLarge(Math.min(364, cadre.current?.clientWidth ?? 0, h < 480 ? Math.max(170, 364 - (480 - h) * 2.2) : 364))
+    }
     mesurer()
-    window.addEventListener('resize', mesurer)
+    const ro = new ResizeObserver(mesurer)
+    if (ecran) ro.observe(ecran)
+    if (cadre.current) ro.observe(cadre.current)
     champ.current?.focus({ preventScroll: true })
-    return () => window.removeEventListener('resize', mesurer)
+    return () => ro.disconnect()
   }, [])
   const n = longueurDuMot(valeur), plein = n >= MOT_MAX
   return (
