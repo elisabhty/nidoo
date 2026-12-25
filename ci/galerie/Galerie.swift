@@ -419,7 +419,8 @@ struct Planche: View {
     /// La même maison, avec seulement n choses à faire.
     private func peu(_ n: Int, _ base: Entree) -> Entree {
         var x = base
-        x.etat?.liste = Array((x.etat?.liste ?? []).prefix(n))
+        let choses = base.etat?.liste ?? []
+        x.etat?.liste = Array(choses.prefix(n))
         return x
     }
 
