@@ -438,7 +438,7 @@ struct IleGeste: View {
         let a = g.attention(s)
         let p = Self.place(a.k)
         HStack(spacing: 12) {
-            SceneGeste(s: a, cx: 78, bas: p.bas, e: p.e, battement: a.etape == .rendu ? 1 : 0)
+            SceneGeste(s: a, cx: 78, bas: p.bas, e: p.e, battement: a.etape == .rendu ? 1 : 0, lignes: 2)
                 .frame(width: 156, height: Self.haut)
                 .background(Geste.teinte(a.k).fond)
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
