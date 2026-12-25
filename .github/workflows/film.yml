@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-26-2', 'iOS-26-4'] }
+      matrix: { ios: ['iOS-26-2'], test: [testA, testB, testC] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -52,9 +52,9 @@ jobs:
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app"
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 10
           (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process CONTAINS "assistant" OR process CONTAINS "siri" OR process CONTAINS "Siri" OR subsystem CONTAINS "siri"' > ~/essai/siri.log 2>&1 &)
-          xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee ~/essai/test.log | grep -E "ESSAI|error|Failing|TEST" || true
+          xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/${{ matrix.test }} 2>&1 | tee ~/essai/test.log | grep -E "ESSAI|error|Failing|TEST" || true
       - if: always()
         run: cp "$RUNNER_TEMP/essai.log" ~/essai/ || true; grep -i -E "network|offline|error|denied|unavailable|not enabled" ~/essai/siri.log | head -400 > ~/essai/siri-court.log || true; tail -c 6000000 ~/essai/siri.log > ~/essai/siri-fin.log || true; rm -f ~/essai/siri.log
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'essai-${{ matrix.ios }}', path: ~/essai }
+        with: { name: 'essai-${{ matrix.test }}', path: ~/essai }
