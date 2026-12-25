@@ -17,6 +17,8 @@
 .app-clavier[data-keyboard] .visite-banniere p span { display:none }
 .app-clavier[data-keyboard] .visite-banniere img { width:24px; height:24px }
 @media (max-height:620px) { .visite-banniere p > span:not(.anim-fondu) { display:none } .visite-banniere img { width:26px; height:26px } }
+/* sur grand écran, la barre est à gauche : elle commence sous la bannière */
+@media (min-width:960px) and (min-height:570px) and (pointer:fine) { .nidoo-interieur .visite .ios-tabbar { padding-top:76px } }
 /* ma demande attend toujours ; une réponse est arrivée */
 .visite-signal { position:absolute; left:50%; top:6px; margin-left:8px; width:10px; height:10px; border-radius:50%; background:#f3b34c; box-shadow:0 0 0 2px #fff }
 .visite-signal[data-reponse] { background:var(--color-rouge,#e5484d) }
