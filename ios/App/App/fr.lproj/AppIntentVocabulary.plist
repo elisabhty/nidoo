@@ -25,6 +25,15 @@
 				<string>Nouvelle note dans NIDOO : on n’a plus de lait</string>
 			</array>
 		</dict>
+		<dict>
+			<key>IntentName</key>
+			<string>INSendMessageIntent</string>
+			<key>IntentExamples</key>
+			<array>
+				<string>Envoie un câlin à Papa dans NIDOO</string>
+				<string>Dis à ma famille que je rentre tard dans NIDOO</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

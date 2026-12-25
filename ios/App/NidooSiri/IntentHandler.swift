@@ -5,12 +5,12 @@ import WidgetKit
 /// libre de Siri (SiriKit, listes et notes). C'est le seul chemin où la chose peut être n'importe quoi, sans liste apprise
 /// d'avance. Apple conseille désormais les App Intents, mais son nouveau Siri n'est pas ouvert sur iPhone dans l'Union
 /// européenne (déc. 2026) : ici, c'est celui-ci qui comprend. Le nom de la liste dit où ranger.
-final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIntentHandling {
+final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIntentHandling, INSendMessageIntentHandling {
     override func handler(for intent: INIntent) -> Any { self }
 
     /// « ma wishlist » → les envies, « mes tâches » → à faire, « l'agenda », « le menu », « mes restos ». Sans liste
     /// (« rappelle-moi d'aller à la CPAM demain dans Nidoo »), la phrase dit elle-même où elle va.
-    private func genre(_ liste: INTaskList?, _ dits: [INSpeakableString]? = nil) -> String {
+    private func genre(_ liste: INTaskList?, _ dits: [INSpeakableString]? = nil, _ quand: String? = nil) -> String {
         let nom = (liste?.title.spokenPhrase ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
         let dit = { (mots: [String]) in mots.contains { nom.contains($0) } }
         if dit(["course"]) { return "course" }
@@ -20,16 +20,18 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         if dit(["resto", "sortie", "adresse"]) { return "lieu" }
         if dit(["tache", "faire", "todo"]) { return "tache" }
         guard nom.isEmpty, let premier = dits?.first?.spokenPhrase else { return "course" }
-        return libre(Dit.demande(premier), nil).first?["genre"] as? String ?? "tache"
+        if attention(premier) != nil { return "geste" }
+        // (avec le moment : « rappelle-moi le dentiste demain à 14 h » est un rendez-vous, « … les poubelles demain » une tâche)
+        return libre(Dit.demande(premier), quand).first?["genre"] as? String ?? "tache"
     }
 
     private func liste(_ g: String, _ taches: [INTask] = []) -> INTaskList {
-        let noms = ["course": "Courses", "envie": "Wishlist", "evenement": "Agenda", "repas": "Menu", "lieu": "Restos et sorties", "tache": "À faire", "mot": "Fil de la famille"]
+        let noms = ["course": "Courses", "envie": "Wishlist", "evenement": "Agenda", "repas": "Menu", "lieu": "Restos et sorties", "tache": "À faire", "mot": "Fil de la famille", "geste": "Attentions"]
         return INTaskList(title: INSpeakableString(spokenPhrase: noms[g] ?? "Courses"), tasks: taches, groupName: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: g)
     }
 
     func resolveTargetTaskList(for intent: INAddTasksIntent, with completion: @escaping (INAddTasksTargetTaskListResolutionResult) -> Void) {
-        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles)))))
+        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles, moment(intent))))))
     }
 
     func resolveTaskTitles(for intent: INAddTasksIntent, with completion: @escaping ([INSpeakableStringResolutionResult]) -> Void) {
@@ -102,7 +104,20 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
 
     func handle(intent: INAddTasksIntent, completion: @escaping (INAddTasksIntentResponse) -> Void) {
         guard Partage.branche else { return completion(INAddTasksIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil)) }
-        let g = genre(intent.targetTaskList, intent.taskTitles)
+        let gestes = (intent.taskTitles ?? []).compactMap { attention($0.spokenPhrase) }
+        if !gestes.isEmpty {
+            Task {
+                var faits: [INTask] = []
+                for (g, a) in gestes where await SiriListe.geste(g.cle, a) { faits.append(INTask(title: INSpeakableString(spokenPhrase: dire(g, a)), status: .completed, taskType: .completable, spatialEventTrigger: nil, temporalEventTrigger: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: nil)) }
+                let r = INAddTasksIntentResponse(code: faits.isEmpty ? .failure : .success, userActivity: nil)
+                r.addedTasks = faits
+                r.modifiedTaskList = self.liste("geste", faits)
+                WidgetCenter.shared.reloadAllTimelines()
+                completion(r)
+            }
+            return
+        }
+        let g = genre(intent.targetTaskList, intent.taskTitles, moment(intent))
         let aEcrire = lignes(g, (intent.taskTitles ?? []).map(\.spokenPhrase), moment(intent))
         Task {
             guard let r = await SiriListe.noter(aEcrire) else {
@@ -117,6 +132,87 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             reponse.modifiedTaskList = self.liste(g, taches)
             WidgetCenter.shared.reloadAllTimelines()
             completion(reponse)
+        }
+    }
+
+    // ───────── « Envoie un câlin à Papa dans Nidoo », « Dis à ma famille que je rentre tard dans Nidoo » ─────────
+    // Pour Siri, « envoie… à quelqu'un » est toujours un message (essayé le 25 déc. : la phrase du câlin finissait en erreur).
+    // Nidoo le reçoit donc comme un message, et en fait un geste, un mot dans le fil de la famille, ou un petit mot à une seule
+    // personne.
+
+    private func attention(_ dit: String) -> (GesteDit, [Proche])? {
+        guard let g = GesteDit.lire(dit), let pour = g.pour else { return nil }
+        let a = Proche.nommes(pour, Proche.tous(Cerveau.contexte))
+        return a.isEmpty ? nil : (g, a)
+    }
+
+    private func dire(_ g: GesteDit, _ a: [Proche]) -> String {
+        "\(GesteDit.noms[g.cle] ?? "Geste") à \(g.pour.map(Proche.famille) == true ? "toute la famille" : a.map(\.nom).joined(separator: " et "))"
+    }
+
+    private static let famille = "famille"
+
+    /// Les noms que Siri a entendus, que ces personnes soient dans les contacts de l'iPhone ou non ; `famille` : à tout le monde.
+    private func destinataires(_ intent: INSendMessageIntent) -> (proches: [Proche], famille: Bool) {
+        let tous = Proche.tous(Cerveau.contexte)
+        if let r = intent.recipients, !r.isEmpty {
+            var l: [Proche] = []
+            for p in r {
+                if p.customIdentifier == Self.famille || Proche.famille(p.displayName) { return (tous, true) }
+                let ids = [p.customIdentifier, p.personHandle?.value].compactMap { $0 }
+                let n = tous.filter { ids.contains($0.id) }
+                let m = n.isEmpty ? Proche.nommes(p.displayName, tous) : n
+                if m.isEmpty { return ([], false) }
+                l += m.filter { !l.contains($0) }
+            }
+            return (l, false)
+        }
+        if let g = intent.speakableGroupName?.spokenPhrase { return (Proche.nommes(g, tous), Proche.famille(g)) }
+        return ([], false)
+    }
+
+    private func personne(_ p: Proche) -> INPerson {
+        INPerson(personHandle: INPersonHandle(value: p.id, type: .unknown), nameComponents: nil, displayName: p.nom, image: nil, contactIdentifier: nil, customIdentifier: p.id)
+    }
+
+    func resolveRecipients(for intent: INSendMessageIntent, with completion: @escaping ([INSendMessageRecipientResolutionResult]) -> Void) {
+        let l = destinataires(intent)
+        if l.famille, !l.proches.isEmpty { return completion([.success(with: personne(Proche(id: Self.famille, nom: "Toute la famille")))]) }
+        if !l.proches.isEmpty { return completion(l.proches.map { .success(with: personne($0)) }) }
+        // rien de dit : « À qui ? », parmi ses proches. Un nom qui n'est pas de la maison : jamais à quelqu'un d'autre sans le demander.
+        let tous = Proche.tous(Cerveau.contexte), nomme = !(intent.recipients ?? []).isEmpty || intent.speakableGroupName != nil
+        if tous.count > 1 { return completion([.disambiguation(with: tous.prefix(10).map(personne))]) }
+        completion([nomme || tous.isEmpty ? .unsupported() : .success(with: personne(tous[0]))])
+    }
+
+    func resolveContent(for intent: INSendMessageIntent, with completion: @escaping (INStringResolutionResult) -> Void) {
+        completion(intent.content.map { .success(with: $0) } ?? .needsValue())
+    }
+
+    func resolveSpeakableGroupName(for intent: INSendMessageIntent, with completion: @escaping (INSpeakableStringResolutionResult) -> Void) {
+        completion(intent.speakableGroupName.map { .success(with: $0) } ?? .notRequired())
+    }
+
+    func confirm(intent: INSendMessageIntent, completion: @escaping (INSendMessageIntentResponse) -> Void) {
+        completion(INSendMessageIntentResponse(code: Partage.branche ? .ready : .failureRequiringAppLaunch, userActivity: nil))
+    }
+
+    func handle(intent: INSendMessageIntent, completion: @escaping (INSendMessageIntentResponse) -> Void) {
+        let fini = { (c: INSendMessageIntentResponseCode) in completion(INSendMessageIntentResponse(code: c, userActivity: nil)) }
+        guard Partage.branche else { return fini(.failureRequiringAppLaunch) }
+        let (a, famille) = destinataires(intent), dit = (intent.content ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !a.isEmpty, !dit.isEmpty else { return fini(.failure) }
+        Task {
+            if let g = GesteDit.lire(dit) {
+                let ok = await SiriListe.geste(g.cle, a)
+                WidgetCenter.shared.reloadAllTimelines()
+                return fini(ok ? .success : .failure)
+            }
+            let mot = dit.prefix(1).uppercased() + dit.dropFirst()
+            // à toute la famille : dans le fil. À une seule personne : c'est entre eux, jamais dans le fil ; l'appli l'envoie en s'ouvrant.
+            if famille { return fini(await SiriListe.noter([["genre": "mot", "titre": mot]]) == nil ? .failure : .success) }
+            SiriListe.petitMot(mot, a)
+            fini(.failureRequiringAppLaunch)
         }
     }
 }

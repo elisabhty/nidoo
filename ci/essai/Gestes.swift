@@ -27,29 +27,32 @@ final class Gestes: XCTestCase {
             XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
         }
     }
-    /// Tous les types de phrases. « > » : la réponse à la question de Siri. La première : « Note dans Nidoo », puis on touche
-    /// « Activer » (au jugé : interroger l'écran de Siri bloque l'essai).
-    func parler(_ phrases: [String]) {
+    static let journal = "/tmp/essai-nidoo.log"
+    func ecrire(_ t: String) { if let h = FileHandle(forWritingAtPath: Self.journal) { h.seekToEndOfFile(); h.write(Data((t + "\n").utf8)); try? h.close() } }
+    var lignes: Int { ((try? String(contentsOfFile: Self.journal, encoding: .utf8)) ?? "").components(separatedBy: "\n").filter { $0.hasPrefix("ESSAI-") }.count }
+    /// Dit, attend que Nidoo ait reçu quelque chose (douze secondes au plus), prend des photos, ferme Siri.
+    @discardableResult func dire1(_ nom: String, _ p: String) -> Bool {
+        let avant = lignes
+        ecrire("DIT \(nom) : \(p)"); note("DIT \(nom) : \(p)")
+        XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
+        for k in 0..<4 { attendre(3); photo("\(nom)-\(k)"); if lignes > avant, k > 0 { attendre(1.5); photo("\(nom)-z"); break } }
+        XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(3)
+        return lignes > avant
+    }
+    /// Siri met un moment à recevoir la liste des applis de l'iPhone : tant qu'il ne connaît pas « Nidoo », rien ne prouve rien.
+    func tout(_ phrases: [String]) {
         let app = XCUIApplication(); app.launch(); attendre(8)
         for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(2) } }
-        attendre(6); photo("00-appli")
-        XCUIDevice.shared.press(.home); attendre(300)
-        note("ACTIVER")
-        XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Note dans Nidoo"); attendre(7); photo("00-a")
-        sb.coordinate(withNormalizedOffset: CGVector(dx: 0.735, dy: 0.283)).tap(); attendre(4); photo("00-b")
-        XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
-        for (i, tout) in phrases.enumerated() {
-            for (j, p) in tout.components(separatedBy: " > ").enumerated() {
-                note("DIT \(i + 1).\(j) : \(p)")
-                XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
-                for k in 0..<4 { attendre(2.5); photo(String(format: "%02d-%d-%d", i + 1, j, k)) }
-            }
-            XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
-        }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(90)
+        var pret = false
+        for i in 0..<12 where !pret { pret = dire1("temoin\(i)", "Ajoute une mangue à ma liste de courses dans Nidoo"); if !pret { attendre(30) } }
+        ecrire(pret ? "PRET" : "JAMAIS PRET")
+        for (i, p) in phrases.enumerated() { dire1(String(format: "%02d", i + 1), p) }
+        dire1("temoin-fin", "Ajoute une mangue à ma liste de courses dans Nidoo")
     }
-    func testK() { parler(["Ajoute un rendez-vous dans Nidoo > Dentiste demain à 14 heures", "Ajoute un rendez-vous chez le dentiste demain à 14 heures dans Nidoo", "Ajoute dentiste demain à 14 heures dans Nidoo", "Nouveau rendez-vous dans Nidoo > Coiffeur samedi à 10 heures", "Ajoute dentiste demain à 14 heures à mon agenda dans Nidoo", "Est-ce que tu peux m’ajouter un rendez-vous dans Nidoo > Pédiatre lundi à 9 heures"]) }
-    func testL() { parler(["Ajoute une tâche dans Nidoo > Sortir les poubelles demain", "Rappelle-moi de sortir les poubelles demain dans Nidoo", "Ajoute sortir les poubelles à ma liste de tâches dans Nidoo", "Ajoute sortir les poubelles dans Nidoo", "Nouvelle tâche dans Nidoo > Appeler le plombier", "Rappelle-moi d’appeler le plombier dans Nidoo"]) }
-    func testM() { parler(["Ajoute un cadeau dans Nidoo > Un casque", "Ajoute un casque à ma wishlist dans Nidoo", "Ajoute un casque à ma liste de cadeaux dans Nidoo", "Ajoute un resto dans Nidoo > Chez Marcel à Lyon", "Ajoute Chez Marcel à ma liste de restos dans Nidoo", "Ajoute un casque à mes courses dans Nidoo"]) }
-    func testN() { parler(["Ajoute un repas dans Nidoo > Des lasagnes samedi soir", "Ajoute des lasagnes au menu dans Nidoo", "Écris à ma famille dans Nidoo > Je rentre un peu plus tard", "Envoie un câlin à Papa dans Nidoo", "Dis à ma famille que je rentre tard dans Nidoo", "Envoie un bisou à Léa avec Nidoo"]) }
-    func testO() { parler(["Note dans Nidoo > Dentiste demain à 14 heures", "Note dans Nidoo > Est-ce que tu peux m’ajouter du lait et des œufs", "Crée une note dans Nidoo rendez-vous à la CPAM demain à 14 heures", "Ajoute une mangue dans Nidoo", "Ajoute une mangue à ma liste de courses dans Nidoo", "Ajoute du lait et des œufs à ma liste de courses dans Nidoo", "Courses Nidoo > Du beurre et trois citrons"]) }
+    func testP() { tout(["Envoie un câlin à Papa dans Nidoo", "Ajoute un câlin à Papa dans Nidoo", "Fais un câlin à Papa dans Nidoo", "Câlin à Papa dans Nidoo", "Un câlin pour Papa dans Nidoo", "Envoie plein de bisous à Léa dans Nidoo", "Ajoute un bisou à Léa dans Nidoo", "Envoie un cœur à toute la famille dans Nidoo", "Ajoute un câlin à toute la famille dans Nidoo", "Ajoute un bisou pour Papa et Léa dans Nidoo", "Note un câlin à Papa dans Nidoo", "Envoie un câlin à Papa avec Nidoo"]) }
+    func testQ() { tout(["Dis à ma famille que je rentre tard dans Nidoo", "Dis à toute la famille que je rentre tard dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard", "Envoie je rentre tard à la famille dans Nidoo", "Écris à ma famille que je rentre tard dans Nidoo", "Dis à Papa que je rentre tard dans Nidoo", "Note dire à la famille que je rentre tard dans Nidoo", "Ajoute je rentre tard au fil de la famille dans Nidoo", "Note pour la famille je rentre tard dans Nidoo", "Crée une note dans Nidoo dis à la famille que je rentre tard", "Ajoute je rentre tard à ma liste famille dans Nidoo", "Rappelle à la famille que je rentre tard dans Nidoo"]) }
+    func testR() { tout(["Rappelle-moi dentiste demain à 14 heures dans Nidoo", "Rappelle-moi le dentiste demain à 14 heures dans Nidoo", "Rappelle-moi le rendez-vous chez le dentiste demain à 14 heures dans Nidoo", "Rappelle-moi que j’ai dentiste demain à 14 heures dans Nidoo", "Note dentiste demain à 14 heures dans Nidoo", "Note que j’ai dentiste demain à 14 heures dans Nidoo", "Crée une note dans Nidoo dentiste demain à 14 heures", "Ajoute dentiste demain à 14 heures à ma liste dans Nidoo", "Ajoute dentiste demain à 14 heures à ma liste de rendez-vous dans Nidoo", "Ajoute un rappel dentiste demain à 14 heures dans Nidoo", "Rappelle-moi la réunion de l’école mardi à 18 heures dans Nidoo", "Rappelle-moi de sortir les poubelles demain dans Nidoo", "Rappelle-moi de sortir les poubelles demain à 7 heures dans Nidoo"]) }
+    func testS() { tout(["Ajoute des lasagnes à ma liste de repas dans Nidoo", "Ajoute des lasagnes à mes repas dans Nidoo", "Ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo", "Note lasagnes samedi soir dans Nidoo", "Rappelle-moi lasagnes samedi soir dans Nidoo", "Ajoute des lasagnes à ma liste menu dans Nidoo", "Ajoute lasagnes dans Nidoo", "Ajoute du papier cadeau dans Nidoo", "Rajoute du lait et des œufs à ma liste de courses dans Nidoo", "Mets du lait dans ma liste de courses dans Nidoo", "Note du lait dans Nidoo", "Achète du lait dans Nidoo", "Ajoute un resto Chez Marcel dans Nidoo"]) }
+    func testT() { tout(["Ajoute un avocat à ma liste de courses Nidoo", "Nidoo ajoute un avocat à ma liste de courses", "Avec Nidoo ajoute un avocat à ma liste de courses", "Dans Nidoo ajoute un avocat à ma liste de courses", "Dans Nidoo rappelle-moi le dentiste demain à 14 heures", "Ajoute un avocat à ma liste de courses dans Nidou", "Ajoute un avocat à ma liste de courses dans Nido", "Ajoute un avocat à ma liste de courses dans Niloo", "Ajoute un avocat à ma liste de courses dans Nilou", "Ajoute un avocat à ma liste de courses dans Nidoux", "Utilise Nidoo pour ajouter un avocat à ma liste de courses", "Demande à Nidoo d’ajouter un avocat à ma liste de courses", "Ajoute une mangue dans Nidoo"]) }
 }

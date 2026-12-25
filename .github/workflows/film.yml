@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-26-2'], test: [testK, testL, testM, testN, testO] }
+      matrix: { ios: ['iOS-26-2'], test: [testP, testQ, testR, testS, testT] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -49,15 +49,15 @@ jobs:
           xcodebuild build-for-testing -project Essai.xcodeproj -scheme Essai -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/essai.log" | grep -E "error|BUILD|Application name|\*\*" || (tail -60 "$RUNNER_TEMP/essai.log"; exit 1)
       - name: Parler à Siri
         run: |
-          mkdir -p ~/essai; cd ci/essai
+          mkdir -p ~/essai; : > /tmp/essai-nidoo.log; chmod 666 /tmp/essai-nidoo.log; cd ci/essai
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app"
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 10
           (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process CONTAINS "assistant" OR process CONTAINS "siri" OR process CONTAINS "Siri" OR subsystem CONTAINS "siri" OR subsystem == "essai"' > ~/essai/siri.log 2>&1 &)
           xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/${{ matrix.test }} 2>&1 | tee ~/essai/test.log | grep -E "ESSAI|error|Failing|TEST" || true
       - if: always()
-        run: grep -a "ESSAI-" ~/essai/siri.log > ~/essai/ecrit.log || true
+        run: cp /tmp/essai-nidoo.log ~/essai/ecrit.log || true
       - if: always()
-        run: cp "$RUNNER_TEMP/essai.log" ~/essai/ || true; grep -i -E "network|offline|error|denied|unavailable|not enabled" ~/essai/siri.log | head -400 > ~/essai/siri-court.log || true; tail -c 6000000 ~/essai/siri.log > ~/essai/siri-fin.log || true; rm -f ~/essai/siri.log
+        run: cp "$RUNNER_TEMP/essai.log" ~/essai/ || true; grep -i -E "network|offline|error|denied|unavailable|not enabled" ~/essai/siri.log | head -400 > ~/essai/siri-court.log || true; tail -c 14000000 ~/essai/siri.log > ~/essai/siri-fin.log || true; rm -f ~/essai/siri.log
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'essai-${{ matrix.test }}', path: ~/essai }
