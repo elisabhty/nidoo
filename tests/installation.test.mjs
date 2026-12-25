@@ -162,14 +162,20 @@ test('un rendez-vous du téléphone devient un événement de Nidoo', () => {
   assert.equal(A.versEvenement(rdv('z', 20, { titre: 'a'.repeat(200) })).title.length, 60)
 })
 
-test('la barre est la même du début à la fin : les questions de la maison repartent où la création s’arrête', () => {
-  for (const [role, pages, etapes, siri] of [['cree', 10, 8, false], ['rejoint', 6, 6, false], ['cree', 11, 8, true], ['rejoint', 7, 6, true]]) {
-    assert.equal(I.avance(role, 0, siri), 0)
-    for (let k = 1; k <= etapes; k++) assert.ok(I.avance(role, k, siri) > I.avance(role, k - 1, siri))
-    assert.equal(Math.round(100 * I.avance(role, etapes, siri)), I.pourcentage(role, pages, 0))
-    // une page de moins que prévu (pas d'emploi du temps, les notifications déjà données) : elle ne recule pas
-    assert.ok(I.pourcentage(role, pages - 1, 0) >= I.pourcentage(role, pages, 0))
-  }
+test('on arrive, on entre : les questions attendent, sans se rouvrir toutes seules (l’audit du 25 déc.)', () => {
+  const rang = { getItem: (k) => rang[k] ?? null, setItem: (k, v) => { rang[k] = v }, removeItem: (k) => { delete rang[k] } }
+  const avant = globalThis.localStorage
+  Object.defineProperty(globalThis, 'localStorage', { value: rang, configurable: true })
+  try {
+    I.preparerInstallation('f', 'cree', true)
+    assert.equal(I.lireInstallation('f').pause, true)
+    I.reprendreInstallation('f')
+    assert.equal(I.lireInstallation('f').pause, undefined, 'reprise depuis l’accueil ou les réglages')
+    I.preparerInstallation('g', 'rejoint')
+    assert.equal(I.lireInstallation('g').pause, undefined)
+  } finally { Object.defineProperty(globalThis, 'localStorage', { value: avant, configurable: true, writable: true }) }
+  // une page de moins que prévu : la barre ne recule pas
+  for (const role of ['cree', 'rejoint']) assert.ok(I.pourcentage(role, 5, 0) >= I.pourcentage(role, 6, 0))
 })
 
 test('« Chacun son rythme » : tous ceux qu’on vient d’ajouter, le bébé et le grand-parent aussi (Elisa, 23 déc.)', () => {
@@ -187,5 +193,5 @@ test('la flèche de la première question ne fait pas entrer dans la maison : se
   const { readFileSync } = await import('node:fs')
   const code = readFileSync('src/screens/Installation.tsx', 'utf8')
   assert.equal(code.match(/suspendreInstallation\(/g).length, 1, 'on ne sort des questions que par le lien qui le dit')
-  assert.match(code, /label: 'Entrer, et finir plus tard', go: plusTardTout/)
+  assert.match(code, /'Finir plus tard', go: plusTardTout/)
 })

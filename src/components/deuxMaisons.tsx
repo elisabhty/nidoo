@@ -1,7 +1,7 @@
 // Dans l'appli : un enfant et ses deux maisons (Elisa, 24 déc.). La carte de l'accueil dit où il dort et dans combien de
 // nuits ça change ; sa page montre le mois, les arrivées et les départs, les demandes ; depuis sa fiche, on relie l'autre maison.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowLeftRight, CalendarPlus, Check, House, KeyRound, ChevronDown, ChevronRight, CircleHelp, Eye, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
+import { ArrowLeftRight, CalendarPlus, Check, House, KeyRound, ChevronDown, ChevronRight, CircleHelp, Eye, FileText, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
 import { direDate, direRythme, jourDe, ouEnEst } from '../lib/garde'
 import { cleNidoo, codeAcces } from '../lib/codeAcces'
 import { aConfirmer, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, enReponseA, aGarder, estPrive, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type AppareilLien, type CopieDeux, type Deux } from '../lib/deuxMaisons'
@@ -16,7 +16,7 @@ import type { Member } from '../lib/types'
 import { useDeux } from '../lib/useDeux'
 import type { Zone } from '../lib/cours'
 import { Bandeau, Bascule, Bouton, Carte, Choix, Code, Entree, Img, Lequel, Nombre, Paysage, SaisirCode, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
-import { Abonner, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces } from './deuxEcrans'
+import { Abonner, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces, VoirHistorique } from './deuxEcrans'
 import { Copies, Document, sourceDe } from './deuxDocument'
 import { Histoire, type PourHistoire } from './deuxHistoire'
 import { Avatar, confirmer, Page } from './ui'
@@ -93,7 +93,7 @@ export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => v
 
 // ───── Sa page ─────
 type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'agenda' | 'lien' | 'voir' | 'histoire'
-const TITRES: Record<Vue, (x: Deux) => string> = { echanger: (x) => { const d = enAttente(x, 'echange'); return d && d.par !== x.cote ? 'Proposer une autre date' : 'Proposer un changement' }, repondre: () => 'Ta réponse', regler: () => 'Votre planning de garde', traces: () => 'Vos demandes', document: () => 'Ton document', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), voir: () => 'Qui voit ce planning ?', histoire: () => 'Comment ça fonctionne' }
+const TITRES: Record<Vue, (x: Deux) => string> = { echanger: (x) => { const d = enAttente(x, 'echange'); return d && d.par !== x.cote ? 'Proposer une autre date' : 'Proposer un changement' }, repondre: () => 'Ta réponse', regler: () => 'Votre planning de garde', traces: () => 'Historique des demandes', document: () => 'Ton document', agenda: () => 'Ajouter à mon agenda', lien: (x) => (x.cote === 'b' || x.maison ? `Toi et ${x.autre}` : `L’accès ${elideDe(x.autre)}`), voir: () => 'Qui voit ce planning ?', histoire: () => 'Comment ça fonctionne' }
 
 export function DeuxPage({ enfant: depart, onClose }: { enfant: string; onClose: () => void }) {
   // (et ses frères et sœurs reliés, d'une touche)
@@ -113,6 +113,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   /** la demande ouverte : il peut y en avoir deux (un planning, un changement de date) */
   const [laquelle, setLaquelle] = useState<string | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
+  const gardes = useCopiesDeux(), [anciens, setAnciens] = useState(false)
   const maisons = maisonsDe(state.family.house_type), g = gardeDe(x), p = x.fiche.prenom, a = x.autre
   const fratrie = tous.filter((y) => y.lien === x.lien && y.id !== x.id && y.decide), eux = nomsDe([x, ...fratrie].map((y) => y.fiche)), nidoo = x.cote === 'b' || !!x.maison
   useEffect(() => { if (!x.rythme) void api.cours(state.family.id).then((d) => setZone(d.zone ?? null)).catch(() => undefined) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,7 +141,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   const partager = envoyee ? 'Renvoyer le lien' : 'Partager le lien', invite = () => envoyer(messageInvitation(eux, elideDe))
   const retirer = (d: Deux['demandes'][number]) => fait(() => agir(x.id, 'repondre', { demande: d.id, oui: false }), d.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée')
   const rappel = (d: Deux['demandes'][number]) => (r.prevenir && x.relie ? () => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${p}. Tu peux répondre ici :` : `Je t’ai proposé un changement dans le planning ${elideDe(p)}. Tu peux y répondre ici :`) : undefined)
-  // (« Ton document » s'ouvre depuis « Vos demandes » : on y revient)
+  // (« Ton document » s'ouvre depuis l'historique : on y revient)
   const fermer = () => setVue(vue === 'document' ? 'traces' : null)
   const d = dire(x, maintenant)
   const histoire: PourHistoire = { enfant: x.fiche, autre: a, moi: state.me, lui: persoDe(a), maisons }
@@ -167,6 +168,8 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
             <>
               <Carte className="mb-3 p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17.5px] font-bold leading-tight">{d.titre}</h2><p className="mt-0.5 text-[15px] leading-snug text-brume">{d.suite}</p></div></div><Chemin x={x} maisons={maisons} m={maintenant} />{x.decide && <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[14px] font-semibold text-brume">{estPrive(x) ? <><Lock size={14} strokeWidth={2.7} className="flex-none" />Privé : personne d’autre ne le voit dans ta maison</> : <><Users size={15} strokeWidth={2.5} className="flex-none" />Toute ta maison le voit</>}</p>}</Carte>
               <Mois r={r} g={g} demande={enAttente(x, 'echange')?.contenu} />
+              {/* l'historique, là où l'on regarde le planning (Elisa, 25 déc. : « mettre un lien dans la page de garde ») */}
+              {x.decide && <Carte className="mt-3 py-1"><VoirHistorique r={r} onClick={() => setVue('traces')} /></Carte>}
               <Titre3>À venir</Titre3>
               <Passages r={r} g={g} />
               {/* sans accès, personne ne recevrait la demande : on propose d'abord de le lui rendre */}
@@ -180,16 +183,18 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           {x.decide && (
             <Carte className="mt-5 py-1">
               {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
-              {aGarder(x.demandes).length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} nombre={attendues.length} titre="Vos demandes" dit={rep ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
+              {!g && aGarder(x.demandes).length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} nombre={attendues.length} titre="Vos demandes" dit={rep ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {x.partage && <Entree icone={estPrive(x) ? <Lock size={18} strokeWidth={2.4} /> : <Users size={19} strokeWidth={2.3} />} titre="Qui voit ce planning ?" dit={estPrive(x) ? 'Toi uniquement' : 'Toute ta maison'} onClick={() => setVue('voir')} />}
               {g && x.agenda && <Entree icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               <Entree icone={<Link2 size={19} strokeWidth={2.3} />} titre={nidoo ? `Toi et ${a}` : `L’accès ${elideDe(a)}`} dit={nidoo ? 'Vos deux maisons Nidoo' : conf ? 'À valider' : x.relie ? 'Validé' : retire ? 'Partage suspendu' : expire ? 'Lien expiré' : envoyee ? 'Lien envoyé' : 'Lien prêt à partager'} onClick={() => setVue('lien')} />
               {g && <Bascule icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche sur l’accueil' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
+              {gardes.copies.length > 0 && <Entree icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setAnciens(true)} />}
               <Entree icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('histoire')} />
             </Carte>
           )}
         </div>
       </Page>
+      {anciens && <HistoriquesDeux {...gardes} onClose={() => setAnciens(false)} />}
       {vue && (
         <Page title={TITRES[vue](x)} compact={vue === 'histoire'} back={vue === 'document' ? 'Retour' : p.length <= 6 ? p : 'Retour'} scrollKey={vue} onClose={fermer}>
           <div className={`deux ${vue === 'histoire' ? 'flex min-h-0 flex-1 flex-col px-4 pt-2' : ''}`}>
@@ -313,6 +318,9 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
   const { state, api, toast } = useHome(), { liste, relire } = useDeux()
   // déjà relié à quelqu'un pour un frère ou une sœur : c'est sans doute la même maison, et il n'y a rien à renvoyer
   const connus = liste.filter((x, i) => x.decide && liste.findIndex((y) => y.lien === x.lien) === i)
+  // un planning supprimé laisse son historique : il s'ouvre aussi d'ici
+  const gardes = useCopiesDeux(), [anciens, setAnciens] = useState(false)
+  const ancien = gardes.copies.length > 0 && <Carte className="!mx-0 mt-5 py-1"><Entree icone={<History size={19} strokeWidth={2.3} />} titre="Voir l’historique" dit="D’un planning supprimé" onClick={() => setAnciens(true)} /></Carte>
   const [etape, setEtape] = useState<'deja' | 'histoire' | 'qui'>(connus.length ? 'deja' : 'histoire')
   const [moi, setMoi] = useState(() => nomDe(state.me))
   const [autre, setAutre] = useState(() => (nomDe(state.me) === 'Papa' ? 'Maman' : 'Papa'))
@@ -331,6 +339,7 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
   }
   const fiche = { prenom: p, avatar: m.avatar, color: m.color }
   if (etape === 'deja') return (
+    <>
     <Page title="Deux maisons" compact onClose={onClose}>
       <div className="deux px-4 pb-6">
         <div className="overflow-hidden rounded-[28px]"><Paysage fiche={fiche} maisons={maisons} h={230} /></div>
@@ -340,10 +349,14 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
           {connus.map((x) => <Bouton key={x.lien} onClick={() => avec(x)}>Oui, avec {x.autre}</Bouton>)}
           <Bouton genre="doux" onClick={() => setEtape('qui')}>Choisir une autre personne</Bouton>
         </div>
+        {ancien}
       </div>
     </Page>
+    {anciens && <HistoriquesDeux {...gardes} onClose={() => setAnciens(false)} />}
+    </>
   )
   return (
+    <>
     <Page title={etape === 'histoire' ? 'Deux maisons' : `L’autre maison ${elideDe(p)}`} compact={etape === 'histoire'} scrollKey={etape} onClose={etape === 'histoire' ? onClose : () => setEtape(connus.length ? 'deja' : 'histoire')}>
       {etape === 'histoire' ? (
         <div className="deux flex min-h-0 flex-1 flex-col px-4 pt-2"><Histoire pour={{ enfant: fiche, autre: '', moi: state.me, lui: persoDe(a || 'Papa'), maisons, court: true }} fin="Préparer l’invitation" onFin={() => (select(), setEtape('qui'))} onPasser={() => setEtape('qui')} /></div>
@@ -360,9 +373,12 @@ function Relier({ m, onClose }: { m: Member; onClose: () => void }) {
             {([[<Smartphone size={20} strokeWidth={2.3} />, 'Sans Nidoo', `${a || 'L’autre parent'} accède au planning depuis un simple lien.`], [<Img n={maisons[1]} size={34} />, 'Avec Nidoo', `${p} apparaît également dans sa maison sur Nidoo.`], [<Lock size={19} strokeWidth={2.4} />, 'Privé dans ta maison', 'Personne d’autre que toi ne voit ce planning, même si des proches arrivent. Tu peux le montrer à ta famille quand tu veux.'], [<KeyRound size={19} strokeWidth={2.4} />, 'Un accès personnel', `Tu valides l’accès ${a ? elideDe(a) : 'de l’autre parent'} avec un code, avant que le planning s’affiche.`]] as [ReactNode, string, string][]).map(([k, t, d]) => <div key={t} className="deux-ligne flex items-center gap-3 py-3"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px] bg-[#f3eefb] text-teinte-fonce">{k}</span><span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{t}</span><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{d}</span></span></div>)}
           </Carte>
           <div className="mt-5"><Bouton desactive={!a || !moi.trim() || pareil} onClick={creer}><Send size={18} strokeWidth={2.4} />{a ? `Envoyer l’invitation à ${a}` : 'Envoyer l’invitation'}</Bouton></div>
+          {ancien}
         </div>
       )}
     </Page>
+    {anciens && <HistoriquesDeux {...gardes} onClose={() => setAnciens(false)} />}
+    </>
   )
 }
 

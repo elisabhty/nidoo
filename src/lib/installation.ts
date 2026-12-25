@@ -112,11 +112,6 @@ export function pageVoisine(pages: readonly Page[], page: Page, sens: 1 | -1): P
  *  personnage, le compagnon, la maison, la relecture, l'invitation. Celui qui rejoint : le code et les mêmes questions
  *  sur lui. */
 const DEJA: Record<Role, number> = { cree: 8, rejoint: 6 }
-/** Les pages qu'on attend ensuite (il peut y en avoir un peu moins : voir pagesDe). */
-const PREVUES: Record<Role, number> = { cree: 10, rejoint: 6 }
-/** La barre de lumière pendant la création, de 0 à 1 : la même que celle des questions qui suivent, elle ne repart pas de
- *  zéro (Elisa, 17 déc. : « pas homogène »). */
-export const avance = (role: Role, faites: number, siri = false) => Math.min(faites, DEJA[role]) / (DEJA[role] + PREVUES[role] + (siri ? 1 : 0))
 /** Où on en est, en vrai : les étapes faites sur toutes les étapes (création comprise). `faites` : les pages passées. */
 export const pourcentage = (role: Role, pages: number, faites: number) => Math.round((100 * (DEJA[role] + Math.min(faites, pages))) / (DEJA[role] + pages))
 
@@ -185,7 +180,8 @@ export function garderInstallation(fid: string, i: Installation) {
   }
 }
 /** La maison vient d'être créée (ou la demande envoyée) : les questions l'attendront à l'entrée. */
-export const preparerInstallation = (fid: string, role: Role) => garderInstallation(fid, installationVide(role))
+/** `plusTard` : on vient d'arriver, on entre d'abord ; les questions attendent sur l'accueil et dans les réglages (l'audit du 25 déc.). */
+export const preparerInstallation = (fid: string, role: Role, plusTard = false) => garderInstallation(fid, { ...installationVide(role), ...(plusTard ? { pause: true } : {}) })
 export function suspendreInstallation(fid: string) {
   const i = lireInstallation(fid)
   if (i) garderInstallation(fid, { ...i, pause: true })

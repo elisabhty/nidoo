@@ -34,7 +34,7 @@ import { SuiviSiri } from './components/siri'
 import { OUVRIR_SIRI } from './lib/siri'
 import { SiriSeul } from './screens/Eveil'
 import { enfantsDe } from './components/cours'
-import { lireInstallation, preparerInstallation, reprendreInstallation } from './lib/installation'
+import { lireInstallation, preparerInstallation, reprendreInstallation, suspendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
 import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
 import { brancherBillets, suivreLesChangements, suivreProchain } from './lib/direct'
@@ -46,7 +46,7 @@ import Installation from './screens/Installation'
 import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
 import DecouvrirNid from './screens/DecouvrirNid'
-import { arriveeAcceptee, nidADecouvrir, nidDecouvert } from './lib/nid'
+import { arriveeAcceptee, nidADecouvrir, nidDecouvert, entreeDirecte } from './lib/nid'
 import { marquerScene } from './lib/scenesAccueil'
 import Organize from './screens/Organize'
 import Waiting from './screens/Waiting'
@@ -620,7 +620,7 @@ export default function App() {
             {/* ce qui a été dit à Siri sans réseau */}
             <SuiviSiri key={`siri-${state.family.id}`} />
             <div ref={panes} data-sans-place="ici" className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
-              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison' && !installe && !auNid} /></div>
+              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} onInstaller={installer} active={tab === 'maison' && !installe && !auNid} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
                 <FilFamilial raccourci={raccourciFil ? {
                   id: raccourciFil.id,
@@ -686,16 +686,17 @@ export default function App() {
             {installe && <Installation key={`installation-${maison}`} aLaSuite={aLaSuite} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
             {siriSeul && !installe && !nid && <SiriSeul onClose={() => setSiriSeul(false)} />}
             {nid && maison && state && <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'}
-              arrivee={arrivee ?? undefined}
+              arrivee={arrivee ?? undefined} direct={entreeDirecte(maison)}
               onOuvre={() => {
                 nidDecouvert(maison)
                 setNid('ouvert')
+                if (arrivee || entreeDirecte(maison)) closeGuide()
                 if (!arrivee) return
                 // l'accueil de Panda sur la maison ne redit pas bienvenue : la porte vient de le faire
                 marquerScene(`bienvenue:${state.me.id}`)
-                // les questions de départ attendaient derrière la porte
-                const i = lireInstallation(maison)
-                if (i && !i.pause) (setInstallation(maison), setALaSuite(true))
+                // « Entrer dans la maison » y mène tout droit : les questions attendent sur l'accueil et dans les réglages
+                // (l'audit du 25 déc.)
+                suspendreInstallation(maison)
               }}
               onEntrer={() => setNid(null)} />}
             <LiveInvites pause={installe || auNid} />

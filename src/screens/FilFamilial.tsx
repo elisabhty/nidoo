@@ -39,7 +39,7 @@ import { lireVerdict } from '../lib/verdictFil'
 import { CarteEnvieFil } from '../components/partagerEnvie'
 import { lireEnvieFil } from '../lib/envieFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
-import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
+import { Ago, ago, compressImage, familyLabel, todayKey, uid } from '../lib/util'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { peutSupprimer } from '../lib/droits'
 import { devinerUnivers, UNIVERS } from '../lib/envies'
@@ -1119,7 +1119,7 @@ function Publication({
               {grille.lignes.map((l, k) => (
                 <span key={k} className="flex gap-[3px]">
                   {[...l].map((c, j) => (
-                    <span key={j} className="block h-[13px] w-[13px] rounded-[3.5px]" style={{ background: COULEURS_MOT[c] }} />
+                    <span key={j} data-signe={c} className="block h-[13px] w-[13px] rounded-[3.5px] text-[9px]" style={{ background: COULEURS_MOT[c], color: c === '0' ? '#6B6780' : '#fff' }} />
                   ))}
                 </span>
               ))}
@@ -2450,7 +2450,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
   return (
     <>
       <Sheet
-        title="Nouvelle publication"
+        // (sur un petit écran, le titre long touchait « Publier »)
+        title={window.innerWidth < 360 ? 'Publication' : 'Nouvelle publication'}
         // une fenêtre à la taille de ce qu'on écrit (Elisa, 6 déc. : « je veux réduire la fenêtre ») ; elle ne prend
         // toute la hauteur que pour une photo (qui s'y adapte)
         tall={!!photo}
@@ -2537,7 +2538,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-corps font-bold">{me.display_name}</p>
-              <p className="flex items-center gap-1 text-note text-brume"><House size={14} strokeWidth={2.2} aria-hidden="true" /> Toute la maison</p>
+              {/* qui le verra, et dans quelle maison : on le sait avant de toucher « Publier » (l'audit du 25 déc.) */}
+              <p className="mt-0.5 flex items-start gap-1.5 text-note leading-snug text-brume"><House size={14} strokeWidth={2.2} className="mt-[2px] shrink-0" aria-hidden="true" /> <span className="min-w-0 wrap-break-word">Pour toute la maison · <b className="font-semibold text-encre">{familyLabel(family.name)}</b></span></p>
             </div>
           </div>
 

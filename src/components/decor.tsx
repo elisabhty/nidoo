@@ -1,6 +1,6 @@
 import { Check, Lock, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { ANIMALS, CARE, DECOS, FOOD, pourQuiCroquettes, type Deco } from '../lib/data'
+import { useRef, useState } from 'react'
+import { ANIMALS, CARE, DECOS, FOOD, type Deco } from '../lib/data'
 import { success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { StarEntry } from '../lib/types'
@@ -22,35 +22,32 @@ const GROUPS: { title: string; hint?: string; keys: string[] }[] = [
   { title: 'La maison et le ciel', keys: ['fumee', 'montgolfiere'] },
 ]
 
-/** food : on arrive ici pour racheter des croquettes (la ligne est mise en avant). */
-export function DecorPage({ onClose, food: forFood = false }: { onClose: () => void; food?: boolean }) {
+export function DecorPage({ onClose }: { onClose: () => void }) {
   const { state, run } = useHome()
   const { family, houseItems, cares } = state
-  const foodRef = useRef<HTMLDivElement>(null)
-  const [glow, setGlow] = useState(forFood)
-  const showFood = () => {
-    montrerDans(foodRef.current, 'center')
-    setGlow(true)
-  }
-  const care = useCare(showFood)
   const lieux = useLieux()
+  // plus rien à donner aux oiseaux : les croquettes sont à la supérette
+  const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à la maison' } }))
   const petAnimal = usePet()
-  useEffect(() => {
-    if (!forFood) return
-    const t = window.setTimeout(() => montrerDans(foodRef.current, 'center'), 450)
-    return () => window.clearTimeout(t)
-  }, [forFood])
-  useEffect(() => {
-    if (!glow) return
-    const t = window.setTimeout(() => setGlow(false), 2600)
-    return () => window.clearTimeout(t)
-  }, [glow])
-  const canFood = family.stars >= FOOD.cost && family.food <= FOOD.max - FOOD.meals
+  // on touche une décoration : elle se pose sur la maison, sans rien dépenser ; on l'achète ensuite, si elle plaît
+  // (l'audit du 25 déc. : « essayer avant d'acheter »)
+  const [choix, setEssai] = useState<string | null>(null)
+  const essai = choix && !houseItems.includes(choix) ? DECOS.find((d) => d.key === choix) ?? null : null
+  const maison = useRef<HTMLDivElement>(null)
+  const essayer = (key: string) => {
+    tap()
+    setEssai(choix === key ? null : key)
+    if (choix !== key) montrerDans(maison.current, 'center')
+  }
   const [adopt, setAdopt] = useState<Deco | null>(null)
   const [stars, setStars] = useState(false)
   const next = DECOS.find((d) => !houseItems.includes(d.key))
   const day = todayKey()
 
+  const acheter = async (d: Deco) => {
+    if (CARE[d.key]) return tap(), setAdopt(d)
+    if (await confirmerAchat(d.name.toLowerCase(), d.cost)) await install(d)
+  }
   const install = async (d: Deco) => {
     success()
     await run((api) => api.unlock(family.id, d.key))
@@ -75,14 +72,15 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
         }
       >
         <p className="-mt-1 px-5 text-sous text-brume">
-          Niveau {houseItems.length + 1} · avec les étoiles gagnées par toute la famille.
+          Touche une décoration pour l’essayer sur ta maison.
         </p>
 
-        <div className="mx-4 mt-4 overflow-hidden rounded-[28px] bg-carte shadow-carte">
+        <div ref={maison} className="mx-4 mt-4 overflow-hidden rounded-[28px] bg-carte shadow-carte">
           <House
             type={family.house_type}
-            items={houseItems}
-            cares={cares}
+            items={essai ? [...houseItems, essai.key] : houseItems}
+            // à l'essai, il n'a ni faim ni soif
+            cares={essai && CARE[essai.key] ? [...cares, { item_key: essai.key, day, member_id: state.me.id, created_at: new Date().toISOString() } as (typeof cares)[number]] : cares}
             onCare={care}
             since={state.houseSince}
             petted={pettedToday(state.starLog, state.me.id)}
@@ -90,18 +88,39 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
             pet={state.pet}
             gold={state.owned.includes('gamelle:or')}
           />
-          {next && (
-            <div className="flex items-center gap-3 px-4 py-3">
-              <Art name={`deco-${next.key}`} size={40} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-sous font-semibold">Prochaine : {next.name}</span>
-                  <span className="shrink-0 text-note text-brume">{Math.min(family.stars, next.cost)}/{next.cost}</span>
+          {(essai || next) && (
+            <div key={essai?.key ?? 'suite'} className="anim-fondu flex min-h-[72px] items-center gap-3 px-4 py-3" role="status">
+              <Art name={`deco-${(essai ?? next)!.key}`} size={42} />
+              {essai ? (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sous font-bold leading-tight">{essai.name}</span>
+                    <span className="mt-0.5 block text-note leading-snug text-brume">{family.stars < essai.cost ? <>Encore {essai.cost - family.stars} étoile{essai.cost - family.stars > 1 ? 's' : ''}</> : 'À l’essai'}</span>
+                  </span>
+                  <button type="button" disabled={family.stars < essai.cost} onClick={() => void acheter(essai)} aria-label={`Acheter : ${essai.name.toLowerCase()}, ${essai.cost} étoiles`}
+                    className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-note font-bold tabular-nums disabled:opacity-100 ${family.stars < essai.cost ? 'bg-remplissage text-brume' : 'bg-teinte text-white'}`}>
+                    {family.stars < essai.cost && <Lock size={13} strokeWidth={2.6} aria-hidden="true" />} Acheter · {essai.cost} <Art name="picto-etoile" size={16} />
+                  </button>
+                </>
+              ) : next && family.stars >= next.cost ? (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sous font-bold leading-tight">{next.name}</span>
+                    <span className="mt-0.5 block text-note leading-snug text-brume">Vous avez assez d’étoiles</span>
+                  </span>
+                  <button type="button" onClick={() => essayer(next.key)} className="presse min-h-11 shrink-0 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">Essayer</button>
+                </>
+              ) : next && (
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <span className="text-sous font-bold leading-tight">{next.name}</span>
+                    <span className="text-note text-brume">Encore {next.cost - family.stars} étoile{next.cost - family.stars > 1 ? 's' : ''}</span>
+                  </div>
+                  <div className="mt-1.5 h-[6px] overflow-hidden rounded-full bg-remplissage">
+                    <div className="h-full rounded-full bg-teinte transition-all duration-500" style={{ width: `${Math.min(100, (family.stars / next.cost) * 100)}%` }} />
+                  </div>
                 </div>
-                <div className="mt-1.5 h-[6px] overflow-hidden rounded-full bg-remplissage">
-                  <div className="h-full rounded-full bg-teinte transition-all duration-500" style={{ width: `${Math.min(100, (family.stars / next.cost) * 100)}%` }} />
-                </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -110,36 +129,6 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
           <div key={g.title} className="mt-6">
             <p className="entete">{g.title}</p>
             {g.hint && <p className="-mt-1 px-5 pb-2.5 text-note text-brume">{g.hint}</p>}
-            {g.keys.includes('compagnon') && (
-              <div ref={foodRef} className={`groupe mx-4 mb-2.5 flex items-center gap-3 p-3 pr-3.5 shadow-carte transition-shadow duration-500 ${glow ? 'ring-2 ring-teinte' : ''}`}>
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-peche-doux">
-                  <BagIcon size={40} empty={family.food === 0} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-corps font-semibold">Sac de croquettes</p>
-                  <p className={`text-note ${family.food ? 'text-brume' : 'font-semibold text-rouge'}`}>
-                    {family.food ? `Il reste ${family.food} repas` : 'Le placard est vide'} · pour {pourQuiCroquettes(state.pet?.name, state.houseItems)}
-                  </p>
-                  <span className="mt-1.5 flex gap-[3px]" aria-hidden>
-                    {Array.from({ length: FOOD.meals }).map((_, i) => (
-                      <span key={i} className={`h-[6px] flex-1 rounded-full ${i < Math.min(family.food, FOOD.meals) ? 'bg-peche' : 'bg-remplissage'}`} />
-                    ))}
-                  </span>
-                </div>
-                <button
-                  disabled={!canFood}
-                  onClick={async () => {
-                    if (!(await confirmerAchat('un sac de croquettes', FOOD.cost))) return
-                    success()
-                    void run((api) => api.buyFood(family.id), `Un sac de croquettes : +${FOOD.meals} repas`)
-                  }}
-                  className={`presse flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sous font-semibold disabled:opacity-100 ${canFood ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
-                  aria-label={`Acheter un sac de croquettes : ${FOOD.meals} repas pour ${FOOD.cost} étoiles`}
-                >
-                  {canFood ? <Art name="picto-etoile" size={16} /> : <Lock size={12} strokeWidth={2.6} />} {FOOD.cost}
-                </button>
-              </div>
-            )}
             <div className="mx-4 grid grid-cols-3 gap-2.5">
               {g.keys.map((key) => {
                 // le compagnon n'est pas une décoration : on le choisit, puis il a sa page
@@ -167,42 +156,37 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
                 const owned = houseItems.includes(key)
                 const can = family.stars >= d.cost
                 const done = c && cares.some((x) => x.item_key === key && x.day === day)
-                return (
-                  <div key={key} className="groupe relative flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center shadow-carte">
-                    <Art name={`deco-${key}`} size={58} className={!owned && !can ? 'opacity-55' : ''} />
+                const vedette = essai?.key === key
+                const dedans = (
+                  <>
+                    <Art name={`deco-${key}`} size={58} />
                     <span className="mt-1.5 line-clamp-2 flex min-h-[32px] items-center text-legende font-medium">{d.name}</span>
-                    {owned && c ? (
-                      done ? (
-                        <span className="verre-gris mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold text-brume">
-                          <Check size={13} strokeWidth={3} /> {c.kind === 'nourrir' ? 'Nourri' : 'Arrosé'}
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => care(key)}
-                          className="presse cible mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-teinte-doux pl-1.5 pr-2.5 text-legende font-semibold text-teinte-fonce"
-                          aria-label={`${c.verb} : +${c.stars}`}
-                        >
-                          <CareIcon k={key} size={17} /> +{c.stars}
-                        </button>
-                      )
-                    ) : owned ? (
-                      <span className="verre-gris mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold text-brume">
-                        <Check size={13} strokeWidth={3} /> Installé
-                      </span>
-                    ) : (
-                      <button
-                        disabled={!can}
-                        onClick={async () => (c ? (tap(), setAdopt(d)) : (await confirmerAchat(d.name.toLowerCase(), d.cost)) && void install(d))}
-                        className={`presse cible mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
-                        aria-label={`${d.name} : ${d.cost} étoiles`}
-                      >
-                        {can ? <Art name="picto-etoile" size={15} /> : <Lock size={11} strokeWidth={2.6} />} {d.cost}
-                      </button>
-                    )}
                     {c && !owned && (
                       <span className="absolute right-1.5 top-1.5 flex rounded-full bg-white p-[2px] shadow-[0_1px_4px_rgba(29,26,43,0.18)]" title={c.kind === 'nourrir' ? 'À nourrir chaque jour' : 'À arroser chaque jour'}>
                         <CareIcon k={key} size={16} />
                       </span>
+                    )}
+                  </>
+                )
+                const cadre = 'groupe relative flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center'
+                const pastille = 'mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold'
+                if (!owned)
+                  return (
+                    <button key={key} type="button" onClick={() => essayer(key)} aria-pressed={vedette} aria-label={`${vedette ? 'Ne plus essayer' : 'Essayer'} : ${d.name.toLowerCase()}, ${d.cost} étoiles`}
+                      className={`presse ${cadre} transition-shadow duration-200 ${vedette ? 'shadow-[0_0_0_2px_var(--color-teinte)]' : 'shadow-carte'}`}>
+                      {dedans}
+                      <span className={`${pastille} ${vedette ? 'bg-teinte-doux text-teinte-fonce' : 'text-encre shadow-[inset_0_0_0_1.5px_#ddd5f0]'}`}>{vedette ? 'À l’essai' : <>{!can && <Lock size={11} strokeWidth={2.6} className="text-brume" aria-hidden="true" />} {d.cost} <Art name="picto-etoile" size={15} /></>}</span>
+                    </button>
+                  )
+                return (
+                  <div key={key} className={`${cadre} shadow-carte`}>
+                    {dedans}
+                    {c && !done ? (
+                      <button onClick={() => care(key)} className="presse cible mt-1.5 flex h-[26px] items-center gap-1 rounded-full bg-teinte-doux pl-1.5 pr-2.5 text-legende font-semibold text-teinte-fonce" aria-label={`${c.verb} : +${c.stars}`}>
+                        <CareIcon k={key} size={17} /> +{c.stars}
+                      </button>
+                    ) : (
+                      <span className={`verre-gris ${pastille} text-brume`}><Check size={13} strokeWidth={3} /> {!c ? 'Installé' : c.kind === 'nourrir' ? 'Nourri' : 'Arrosé'}</span>
                     )}
                   </div>
                 )
@@ -210,7 +194,7 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
             </div>
           </div>
         ))}
-        <p className="px-5 pt-5 text-note text-brume">Chaque décoration installée fait monter la maison d’un niveau.</p>
+        <p className="px-5 pt-5 text-note text-brume">Ta maison est au niveau {houseItems.length + 1}. Chaque décoration installée la fait monter d’un niveau.</p>
       </Page>
 
       {adopt && (

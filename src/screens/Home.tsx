@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Moon, Sun, Sunrise, Sunset, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, Moon, Sun, Sunrise, Sunset, UserRoundPlus, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { BoiteFortuneCookies } from '../components/BoiteFortuneCookies'
@@ -22,7 +22,7 @@ import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
 import { CarteDuMoment, SemaineSheet, type ActionMoment } from '../components/carteDuMoment'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
-import { useConfort } from '../lib/confort'
+import { useConfort, reglerModeSimple } from '../lib/confort'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
 import { Smiley } from '../components/Smiley'
@@ -104,7 +104,7 @@ type Phase = ReturnType<typeof dayPhase>
  *  de l'iPhone s'écrit en blanc ou en noir selon lui (src/lib/bandeDuHaut.ts). */
 const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#2a1a6b' }
 
-export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
+export default function Home({ go, ouvrirPublication, onInstaller, active = true }: { /** les questions de la maison, quand on veut */ onInstaller: () => void; go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
   const [sheet, setSheet] = useState<Open>(null)
   // la photo qu'on vient de décrocher (elle tombe), puis le cadre « + » qui fait coucou
@@ -138,6 +138,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const surMoment = (a: ActionMoment) => {
     if (a.k === 'recus') go('recus')
     else if (a.k === 'carte') setSheet({ k: 'dessin', to: a.to, carte: 'anniversaire' })
+    else if (a.k === 'inviter') void inviter()
+    else if (a.k === 'installer') onInstaller()
     else setSheet({ k: a.k })
   }
   // un rappel touché (la question du soir, la semaine du dimanche) : on l'ouvre
@@ -532,6 +534,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                   <span className="text-appel font-bold leading-tight">{x.label}</span>
                 </button>
               ))}
+              {/* on l'a essayé d'un toucher : on en revient d'un toucher */}
+              <button type="button" onClick={() => (tap(), reglerModeSimple(false))} className="presse col-span-2 flex min-h-12 items-center justify-center gap-2 text-sous font-bold text-teinte-fonce"><Undo2 size={19} strokeWidth={2.4} aria-hidden="true" /> Revenir à l’affichage habituel</button>
             </section>
           ) : null}
 

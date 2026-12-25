@@ -3,9 +3,10 @@
 import { tachesAFaire } from './tachesRepetees'
 import type { ListItem, Member } from './types'
 
-/** Les cartes du moment qui ne peuvent pas attendre : un proche pense à toi, un anniversaire aujourd'hui.
+/** Les cartes du moment qui ne peuvent pas attendre : un proche pense à toi, un anniversaire aujourd'hui, et
+ *  le mode simple proposé à un grand-parent (avant la liste des rendez-vous).
  *  Elles se montrent tout en haut, dans la carte de la maison ; les autres restent dans « Pour toi ». */
-const MOMENTS_EN_HAUT = ['pense', 'anniv']
+const MOMENTS_EN_HAUT = ['pense', 'anniv', 'simple']
 
 /** Cette carte du moment se montre-t-elle à cette place ? (sans place : partout, comme avant) */
 export const momentIci = (carte: string, place?: 'haut' | 'bas') => !place || (place === 'haut') === MOMENTS_EN_HAUT.includes(carte)

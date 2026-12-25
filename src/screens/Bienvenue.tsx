@@ -251,26 +251,3 @@ export function BienvenueChez({ nom, compagnon, deja = false }: { nom: string; c
   return <Titre sous={`Toi et ${compagnon} êtes chez vous.`}>{bienvenueA(nom)}<br/><em>{nom}</em></Titre>
 }
 
-const HUMEURS = ['heureux', 'serein', 'motive', 'bof', 'fatigue', 'chagrin']
-
-/** L'humeur du jour : mon personnage y pense, et la bulle change avec ce qu'on choisit. */
-export function Humeur({ prenom, avatar, humeur, choisir, attente }: { prenom: string; avatar: string; humeur: string; choisir: (h: string) => void; attente: boolean }) {
-  return <>
-    <Titre sous="Ta famille la verra, si tu la partages.">{prenom}, comment tu te sens ?</Titre>
-    <div className="pc-scene" aria-hidden="true">
-      <div className="pc-portrait">
-        <i className="pc-halo"/>
-        <i className="pc-ombre"/>
-        <span className="pc-perso relative block h-full"><Character look={lookOf(avatar)} className="h-full"/></span>
-        <span className="pc-pensee"><img key={humeur} src={humeur ? `./art/humeur-${humeur}.webp` : './art/picto-message.webp'} alt=""/></span>
-      </div>
-    </div>
-    <div className="pc-humeurs" role="group" aria-label="Ton humeur">
-      {MOODS.filter(m => HUMEURS.includes(m.key)).map(m => (
-        <button key={m.key} type="button" disabled={attente} aria-pressed={humeur === m.key} onClick={e => { tap(); choisir(m.key); humeurEnVol(e.currentTarget, m.key, 4) }}>
-          <img alt="" src={`./art/humeur-${m.key}.webp`}/>{m.label}
-        </button>
-      ))}
-    </div>
-  </>
-}

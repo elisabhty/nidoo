@@ -3,7 +3,7 @@
 // publie dans le fil. Le dessin et la vidéo sont dans src/lib/diaporama.ts.
 import {
   Airplay, ArrowLeft, ArrowRight, Ban, Bike, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Images, Monitor, Moon, Music, Pause, PartyPopper, Play,
-  Plus, Send, Settings2, Share2, Smartphone, Smile, Snowflake, Sparkles, Star, Sun, Trash2, Tv, Type, VolumeX, X, FolderDown, RotateCcw,
+  Plus, Send, Settings2, Share2, Smartphone, Smile, Snowflake, Sparkles, Star, Sun, Trash2, Tv, Type, VolumeX, X, FolderDown, RotateCcw, House,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -12,7 +12,7 @@ import { couleurPuce } from '../lib/puces'
 import { reserverAudioDiaporama } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Folder, FolderItem } from '../lib/types'
-import { errorText } from '../lib/util'
+import { errorText, familyLabel } from '../lib/util'
 import { airPlayDisponible, connecterTele, reserverTele, type VideoAirPlay } from '../lib/lectureTele'
 import { VIDEO_FIL_MAX_S } from '../lib/video'
 import {
@@ -798,9 +798,13 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   // ── la vidéo : pour la télé, le partage, l'album, le fil ──
   const [prete, setPrete] = useState<Pret | null>(null)
   const [prepa, setPrepa] = useState<{ p: number; pour: string; transfert?: boolean } | null>(null)
-  const [panneau, setPanneau] = useState<null | 'tele' | 'partager'>(null)
+  const [panneau, setPanneau] = useState<null | 'tele' | 'choix' | 'partager'>(null)
   const [fait, setFait] = useState<{ album?: boolean; fil?: boolean }>({})
   const [erreur, setErreur] = useState<string | null>(null)
+  /** ce qui vient d'être fait, et où ; s'en va tout seul */
+  const [dit, setDit] = useState<string | null>(null)
+  useEffect(() => { if (!dit) return; const t = window.setTimeout(() => setDit(null), 3200); return () => window.clearTimeout(t) }, [dit])
+  const chezNous = familyLabel(state.family.name)
   const [lien, setLien] = useState<string | null>(null)
   const [echecTele, setEchecTele] = useState(false)
   const ctrl = useRef<AbortController | null>(null)
@@ -871,6 +875,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
     }
   }
   const publier = async () => {
+    setPanneau(null)
     const p = await preparer(dureeFil, 'le fil')
     if (!p) return
     try {
@@ -878,6 +883,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       await reload().catch(() => undefined)
       success()
       setFait((f) => ({ ...f, fil: true }))
+      setDit(`Publié dans le fil · ${chezNous}`)
     } catch (e) {
       setErreur(errorText(e))
     }
@@ -912,6 +918,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
     jouer(0)
   }
   const partager = async () => {
+    setPanneau(null)
     if (await preparer(d.duree, 'le partage')) setPanneau('partager')
   }
 
@@ -962,10 +969,11 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       </div>
       {/* les commandes rapides */}
       <div className="grid grid-cols-2 gap-2 px-4 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+        {/* regarder ensemble, partager (dans le fil ou ailleurs, on choisit), garder : trois gestes, trois endroits (l'audit
+            du 25 déc.) */}
         <Rapide icone={<Tv size={18} />} nom="Sur la télé" onClick={ouvrirTele} />
-        <Rapide icone={<Share2 size={18} />} nom="Partager" onClick={() => void partager()} />
-        <Rapide icone={fait.album ? <Check size={18} /> : <FolderDown size={18} />} nom={fait.album ? 'Dans l’album' : 'Ajouter à l’album'} disabled={fait.album} onClick={() => void garder()} />
-        <Rapide icone={fait.fil ? <Check size={18} /> : <Send size={18} />} nom={fait.fil ? 'Publié dans le fil' : filPossible ? 'Publier dans le fil' : `Fil : ${Math.floor((VIDEO_FIL_MAX_S - intro - FIN) / 1.6)} photos max`} disabled={fait.fil || !filPossible} onClick={() => void publier()} />
+        <Rapide icone={<Share2 size={18} />} nom="Partager" onClick={() => (pause(), setPanneau('choix'))} />
+        <Rapide icone={fait.album ? <Check size={18} /> : <FolderDown size={18} />} large nom={fait.album ? `Enregistré dans ${folder.name}` : 'Enregistrer le diaporama'} disabled={fait.album} onClick={() => void garder()} />
       </div>
 
       </>}
@@ -990,6 +998,20 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
           <button onClick={() => setErreur(null)} className="presse mt-1 min-h-11 text-sous font-semibold text-teinte-fonce">OK</button>
         </div>
       )}
+      {dit && !erreur && (
+        <p className="anim-fondu pointer-events-none absolute inset-x-6 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded-full bg-carte py-2.5 pl-3 pr-4 text-sous font-bold text-encre shadow-carte" style={{ bottom: 'calc(var(--sab) + 184px)' }} role="status">
+          <span className="verre-vert grid h-6 w-6 shrink-0 place-items-center rounded-full"><Check size={14} strokeWidth={3.2} aria-hidden="true" /></span> <span className="min-w-0">{dit}</span>
+        </p>
+      )}
+      {panneau === 'choix' && (
+        <Sheet title="Partager le diaporama" onClose={() => setPanneau(null)}>
+          <div className="space-y-2.5 pb-1">
+            <Destination icone={fait.fil ? <Check size={22} strokeWidth={2.6} /> : <House size={22} strokeWidth={2.2} />} nom={fait.fil ? 'Publié dans le fil' : 'Publier dans le fil'} disabled={fait.fil || !filPossible} onClick={() => void publier()}
+              dit={filPossible ? `Pour toute la maison · ${chezNous}` : `${Math.floor((VIDEO_FIL_MAX_S - intro - FIN) / 1.6)} photos au plus dans le fil : tu en as ${d.diapos.length}`} />
+            <Destination icone={<Share2 size={21} strokeWidth={2.2} />} nom="Partager ailleurs" dit="Un message, Photos ou un autre appareil" onClick={() => void partager()} />
+          </div>
+        </Sheet>
+      )}
       {panneau === 'partager' && prete && <PartageVideo p={prete} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
       {panneau === 'tele' && <Sheet title="Sur la télé" onClose={fermerTele}>
         {lien && prete
@@ -1001,9 +1023,20 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   )
 }
 
-function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; nom: string; onClick: () => void; disabled?: boolean }) {
+/** Où part le diaporama : chaque choix dit qui le verra. */
+function Destination({ icone, nom, dit, onClick, disabled = false }: { icone: ReactNode; nom: string; dit: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button disabled={disabled} onClick={(e) => { e.stopPropagation(); tap(); onClick() }} className="presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-full bg-white/15 px-3 text-sous font-semibold text-white ring-1 ring-white/20 disabled:opacity-60">
+    <button type="button" disabled={disabled} onClick={() => (tap(), onClick())} className="presse flex min-h-[72px] w-full items-center gap-3.5 rounded-[22px] bg-carte p-3.5 text-left shadow-carte disabled:opacity-100">
+      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] ${disabled ? 'bg-neutre text-brume' : 'bg-teinte-doux text-teinte-fonce'}`} aria-hidden="true">{icone}</span>
+      <span className="min-w-0 flex-1"><span className="block text-corps font-bold leading-tight">{nom}</span><span className="mt-0.5 block text-note leading-snug text-brume">{dit}</span></span>
+      {!disabled && <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />}
+    </button>
+  )
+}
+
+function Rapide({ icone, nom, onClick, disabled = false, large = false }: { icone: ReactNode; nom: string; onClick: () => void; disabled?: boolean; large?: boolean }) {
+  return (
+    <button disabled={disabled} onClick={(e) => { e.stopPropagation(); tap(); onClick() }} className={`presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-full bg-white/15 px-3 text-sous font-semibold text-white ring-1 ring-white/20 disabled:opacity-80 ${large ? 'col-span-2' : ''}`}>
       {icone}
       <span className="truncate">{nom}</span>
     </button>

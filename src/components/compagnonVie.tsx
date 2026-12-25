@@ -5,7 +5,7 @@ import { Check, ChevronRight } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { anniversaireAdoption, ilDort } from '../lib/compagnonDates'
-import { BROSSAGE_RECOMPENSE, LOVE, petStage, SHOP, shopItem } from '../lib/data'
+import { FOOD, BROSSAGE_RECOMPENSE, LOVE, petStage, SHOP, shopItem } from '../lib/data'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonCompagnon } from '../lib/sons'
@@ -13,7 +13,7 @@ import { useHome } from '../lib/store'
 import { tirer, type Categorie, type Contexte, type Mot } from '../lib/petitsMots'
 import type { Member, Pet } from '../lib/types'
 import { dayPhase, isToday, todayKey } from '../lib/util'
-import { CareIcon, HandIcon, pettedToday, useCare, usePet } from './care'
+import { BagIcon, CareIcon, HandIcon, pettedToday, useCare, usePet } from './care'
 import { BoutiqueCompagnon, type Rayon } from './compagnonBoutique'
 import { BrosseIcon, CIEL, FicheCompagnon, SceneCompagnon, type Effect, type Humeur } from './compagnonScene'
 import { useMaintenant } from './nuits'
@@ -283,21 +283,24 @@ function RepasDuJour({ nom, reserve, fait, par, moi, enCours, onServir, onAchete
           </div>
           {/* pas de tête ici : la phrase dit déjà qui l'a servi, et sa tête est au-dessus, à côté d'« Aujourd'hui »
               (Elisa, 21 déc. : deux fois la même) */}
-          {!reserve && <button type="button" onClick={onAcheter} className="presse min-h-11 shrink-0 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">Acheter</button>}
         </div>
+        {!reserve && <button type="button" onClick={onAcheter} className="presse mt-3 min-h-11 w-full rounded-full bg-teinte-doux px-3.5 text-sous font-bold text-teinte-fonce">Voir les croquettes</button>}
         <p className="mt-3 border-t border-trait pt-2.5 text-note leading-snug text-brume">{nom} mange une fois par jour : le premier de la famille qui le nourrit lui donne son repas.</p>
       </div>
     )
   const pret = reserve > 0
   return (
-    <div className="flex items-center gap-3 rounded-[24px] p-4 text-white shadow-[0_14px_28px_-12px_rgba(104,64,204,0.6)]" style={{ background: 'linear-gradient(135deg, #6840CC 0%, #7F57DD 100%)' }}>
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-white/20"><CareIcon k="compagnon" size={34} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[11.5px] font-bold uppercase leading-tight tracking-[0.06em] text-white/85">{pret ? restants : 'Repas du jour'}</p>
-        <p className="mt-0.5 font-rond text-corps font-bold leading-tight">{pret ? 'Gamelle prête\u202F!' : 'Le placard est vide'}</p>
-        {pret ? <p className="mt-1.5 flex"><Gain fonce etoiles={3} amour={LOVE.feed} /></p> : <p className="mt-0.5 text-note leading-snug text-white/90">Il lui faut des croquettes</p>}
+    <div className="rounded-[24px] p-4 text-white shadow-[0_14px_28px_-12px_rgba(104,64,204,0.6)]" style={{ background: 'linear-gradient(135deg, #6840CC 0%, #7F57DD 100%)' }}>
+      <div className="flex items-center gap-3">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-white/20">{pret ? <CareIcon k="compagnon" size={34} /> : <BagIcon size={34} />}</span>
+        <div className="min-w-0 flex-1">
+          <p className="font-rond text-corps font-bold leading-tight">{pret ? 'Gamelle prête\u202F!' : 'Le placard est vide'}</p>
+          {/* ce qui reste, ou ce que coûte un sac : on le sait avant de toucher (l'audit du 25 déc.) */}
+          <p className="mt-0.5 text-note leading-snug text-white/90">{pret ? restants : `${FOOD.meals} repas pour ${FOOD.cost} étoiles`}</p>
+        </div>
+        {pret && <Gain fonce etoiles={3} amour={LOVE.feed} />}
       </div>
-      <button type="button" disabled={enCours} onClick={pret ? onServir : onAcheter} className="presse min-h-11 shrink-0 rounded-full bg-white px-4 text-note font-bold text-teinte-fonce disabled:opacity-70">{enCours ? 'Miam…' : pret ? 'Servir' : 'Acheter'}</button>
+      <button type="button" disabled={enCours} onClick={pret ? onServir : onAcheter} className="presse mt-3 min-h-11 w-full rounded-full bg-white px-4 text-sous font-bold text-teinte-fonce disabled:opacity-70">{enCours ? 'Miam…' : pret ? `Servir ${nom}` : 'Voir les croquettes'}</button>
     </div>
   )
 }

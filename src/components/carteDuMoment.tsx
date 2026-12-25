@@ -1,6 +1,7 @@
+import { lireInstallation } from '../lib/installation'
 import { Capacitor } from '@capacitor/core'
 import { elideDe } from '../lib/elision'
-import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon } from 'lucide-react'
+import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon, UserRoundPlus, Sparkles } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { momentALaPlace } from '../lib/accueil'
 import { attentionsEnAttente } from '../lib/attentions'
@@ -32,6 +33,8 @@ export type ActionMoment =
   | { k: 'naissance' }
   | { k: 'perso' }
   | { k: 'widgets' }
+  | { k: 'inviter' }
+  | { k: 'installer' }
 
 const VU = 'nidoo.moment.'
 const vu = (k: string) => {
@@ -57,6 +60,9 @@ function bienvenue(): { age?: string } {
     return {}
   }
 }
+
+/** Combien de jours depuis qu'on a répondu « Plus tard » (jamais : longtemps). */
+const passes = (jour: string | null) => (jour && /^\d{4}-\d\d-\d\d$/.test(jour) ? Math.round((Date.parse(todayKey()) - Date.parse(jour)) / 86400e3) : 99)
 
 const demain = () => {
   const d = new Date()
@@ -142,6 +148,16 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
       visuel: anniv.m ? <Avatar m={anniv.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       go: () => onAction({ k: 'carte', to: anniv.m?.id ?? null }),
     })
+  // le mode simple d'abord : c'est l'écran entier qui devient plus lisible
+  if (!repos && bienvenue().age === 'senior' && !confort.simple && !vu('simple'))
+    cartes.push({
+      k: 'simple',
+      titre: 'Essayer le mode simple ?',
+      texte: 'L’essentiel en gros : les nouvelles, les photos, un bisou d’un toucher.',
+      visuel: <Pastille Icon={ALargeSmall} />,
+      cta: { label: 'Essayer', go: () => (success(), reglerModeSimple(true), ranger('simple')) },
+      plusTard: () => ranger('simple'),
+    })
   const annivDemain = others.length && !anniv ? anniversaire(events, others, me, demain()) : undefined
   if (annivDemain && vu(`anniv-${annivDemain.e.id}`) !== todayKey())
     cartes.push({
@@ -163,6 +179,26 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
     })
   if (!repos) {
     // (son humeur n'est plus une carte du moment : c'est une ligne de « Ton quotidien », toujours là — 3 déc.)
+    // on vient d'entrer dans sa maison : inviter, puis la régler, quand on veut (l'audit du 25 déc.)
+    if (others.every((m) => !m.user_id) && passes(vu('inviter')) >= 3)
+      cartes.push({
+        k: 'inviter',
+        titre: 'Inviter mes proches',
+        texte: 'La maison est prête. Un lien, et ta famille te rejoint.',
+        visuel: <Pastille Icon={UserRoundPlus} />,
+        cta: { label: 'Envoyer l’invitation', go: () => onAction({ k: 'inviter' }) },
+        plusTard: () => ranger('inviter', todayKey()),
+      })
+    const aRegler = lireInstallation(state.family.id)
+    if (aRegler?.pause && passes(vu('installer')) >= 3)
+      cartes.push({
+        k: 'installer',
+        titre: aRegler.role === 'cree' ? 'Personnaliser ma maison' : 'Compléter mon profil',
+        texte: aRegler.role === 'cree' ? 'Tes journées, vos repas, ta voix : quelques questions courtes.' : 'Tes journées et tes rappels : quelques questions courtes.',
+        visuel: <Pastille Icon={Sparkles} />,
+        cta: { label: aRegler.commence ? 'Continuer' : 'Commencer', go: () => onAction({ k: 'installer' }) },
+        plusTard: () => ranger('installer', todayKey()),
+      })
     const natif = Capacitor.isNativePlatform() || import.meta.env.MODE === 'demo'
     if (natif && (notifs === null || (notifs === 'plus-tard' && vu('notifs-plus-tard') !== todayKey())))
       cartes.push({
@@ -185,15 +221,6 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
           },
         },
         plusTard: () => (noterNotifications('plus-tard'), ranger('notifs-plus-tard', todayKey())),
-      })
-    if (bienvenue().age === 'senior' && !confort.simple && !vu('simple'))
-      cartes.push({
-        k: 'simple',
-        titre: 'Essayer le mode simple ?',
-        texte: 'L’essentiel en gros : les nouvelles, les photos, un bisou d’un toucher.',
-        visuel: <Pastille Icon={ALargeSmall} />,
-        cta: { label: 'Essayer', go: () => (success(), reglerModeSimple(true), ranger('simple')) },
-        plusTard: () => ranger('simple'),
       })
     // (gardé dans mon profil, rien que pour moi : c'est mon choix, on ne le redemande pas)
     if (!anniversaireDe(me, events) && !naissanceEnAttente() && !naissanceProfil() && !vu('naissance'))

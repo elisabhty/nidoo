@@ -12,6 +12,10 @@ export function attendreAuNid(fid: string) {
     /* on entrera sans le film */
   }
 }
+/** On vient de tourner la clé et de toucher « Entrer dans ma maison » : la porte s'ouvre et on passe, sans un bouton de plus. */
+let direct: string | null = null
+export const entrerDirect = (fid: string) => { direct = fid }
+export const entreeDirecte = (fid: string) => direct === fid
 export function nidADecouvrir(fid: string): boolean {
   try {
     return localStorage.getItem(cle(fid)) === 'voir' || !localStorage.getItem(VU)

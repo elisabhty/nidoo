@@ -2,7 +2,7 @@ import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Vi
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { accompagnerDepli, Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre } from '../components/ui'
+import { accompagnerDepli, Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre, Volet } from '../components/ui'
 import { defilePilote } from '../lib/defilementVolet'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer } from '../components/videos'
@@ -14,7 +14,7 @@ import { apercuMedia, apercuPersonnalise, extraireLienMedia, liensMedia, masqueL
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { texteLong } from '../lib/suite'
 import { useHome } from '../lib/store'
-import type { Moment } from '../lib/types'
+import type { Member, Moment } from '../lib/types'
 
 // Ce qui fait une publication du fil : le texte et ses liens, l'aperçu du premier lien, les vocaux, les sondages, la
 // photo ; et l'enregistreur de vocaux. Le fil lui-même (un fil d'actualité, façon Facebook, depuis le 27 novembre) est
@@ -291,7 +291,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
               disabled={envoi}
               aria-pressed={selected}
               onClick={() => void choisirVote(index)}
-              className={`relative flex min-h-[44px] w-full items-center gap-2 overflow-hidden rounded-[12px] border px-3 py-2 text-left text-sous transition-[transform,scale,background-color,border-color] duration-200 active:scale-[0.98] ${
+              className={`relative flex min-h-[44px] w-full flex-col items-stretch justify-center overflow-hidden rounded-[14px] border px-3 py-2 text-left text-sous transition-[transform,scale,background-color,border-color] duration-200 active:scale-[0.98] ${
                 mine ? (selected ? 'border-white/70 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/50 bg-teinte-doux text-encre' : 'border-teinte/20 bg-teinte-doux/60 text-encre'
               }`}
               aria-label={`${option}${vu ? `, ${pct} %` : ''}${qui[index].length ? ` : ${qui[index].map((m) => (m.id === moi ? 'toi' : m.display_name)).join(', ')}` : ''}`}
@@ -302,28 +302,21 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
                 style={{ width: `${vu ? pct : 0}%`, transition: 'width 0.45s cubic-bezier(0.22, 0.8, 0.24, 1)' }}
                 aria-hidden="true"
               />
-              <span className="relative flex min-w-0 flex-1 items-center gap-1.5">
-                <span key={selected ? `coche-${rebond}` : 'coche'} className={`flex shrink-0 ${selected && rebond ? 'anim-rebond' : ''}`} aria-hidden="true">
-                  <Check size={15} className="shrink-0 transition-[opacity,width] duration-200" strokeWidth={3} style={{ opacity: selected ? 1 : 0, width: selected ? 15 : 0 }} />
+              <span className="relative flex w-full items-center gap-3">
+                <span className="relative flex min-w-0 flex-1 items-center">
+                  <span key={selected ? `coche-${rebond}` : 'coche'} className={`flex shrink-0 ${selected && rebond ? 'anim-rebond' : ''}`} aria-hidden="true">
+                    <Check size={15} className="shrink-0 transition-[opacity,width,margin] duration-200" strokeWidth={3} style={{ opacity: selected ? 1 : 0, width: selected ? 15 : 0, marginRight: selected ? 6 : 0 }} />
+                  </span>
+                  <span className="wrap-break-word">{option}</span>
                 </span>
-                <span className="wrap-break-word">{option}</span>
-              </span>
-              {/* qui a choisi cette réponse : leurs portraits, l'un sur l'autre */}
-              {qui[index].length > 0 && (
-                <span className="relative flex shrink-0 items-center pl-1" aria-hidden="true">
-                  {qui[index].slice(0, 4).map((m, k) => (
-                    // un cercle net de la taille du portrait (pas de boîte de texte autour, qui l'ovalisait),
-                    // avec un fin liseré blanc qui sépare les portraits superposés
-                    <span key={m.id} className="anim-pop flex h-6 w-6 shrink-0 rounded-full" style={{ marginLeft: k ? -7 : 0, zIndex: 4 - k, boxShadow: '0 0 0 1.5px rgba(255,255,255,0.9)' }}>
-                      <Avatar m={m} size={24} />
-                    </span>
-                  ))}
-                  {qui[index].length > 4 && <span className="ml-1 text-note font-bold">+{qui[index].length - 4}</span>}
+                <span className="relative shrink-0 font-bold tabular-nums transition-opacity duration-300" style={{ opacity: vu ? 1 : 0 }} aria-hidden="true">
+                  <Nombre n={pct} /> %
                 </span>
-              )}
-              <span className="relative shrink-0 font-bold tabular-nums transition-opacity duration-300" style={{ opacity: vu ? 1 : 0 }} aria-hidden="true">
-                <Nombre n={pct} /> %
               </span>
+              {/* dessous, ceux qui l'ont choisie : le pourcentage ne se lit plus à côté d'un « +1 » (Elisa, 25 déc.) */}
+              <Volet ouvert={total > 0} className="relative w-full">
+                <Votants qui={qui[index]} mine={mine} />
+              </Volet>
             </button>
           )
         })}
@@ -333,6 +326,25 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
         {vu ? ' · Tu peux changer ton vote' : ' · Choisis une réponse'}
       </p>
     </div>
+  )
+}
+
+/** Qui a choisi cette réponse : des têtes de la même taille, l'une sur l'autre. Au-delà, un rond « +3 » termine la file :
+ *  il compte des personnes, comme les têtes. */
+const TETES = 6
+function Votants({ qui, mine }: { qui: Member[]; mine: boolean }) {
+  const reste = qui.length > TETES ? qui.length - TETES + 1 : 0
+  const rond = { boxShadow: `0 0 0 1.5px ${mine ? 'var(--color-teinte)' : '#fff'}` }
+  return (
+    <span className="flex h-[30px] items-end pl-px" aria-hidden="true">
+      {!qui.length && <span className={`text-note leading-6 ${mine ? 'text-white/75' : 'text-brume'}`}>Aucun vote</span>}
+      {qui.slice(0, reste ? TETES - 1 : TETES).map((m, k) => (
+        <span key={m.id} className="anim-pop flex h-6 w-6 shrink-0 rounded-full" style={{ marginLeft: k ? -6 : 0, zIndex: TETES - k, ...rond }}>
+          <Avatar m={m} size={24} />
+        </span>
+      ))}
+      {reste > 0 && <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-white px-1 text-[12px] font-extrabold tabular-nums text-teinte-fonce" style={{ marginLeft: 5 }}>+{reste}</span>}
+    </span>
   )
 }
 

@@ -427,7 +427,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         </GroupeReglages>
         <GroupeReglages titre="Aide et informations">
           {/* les questions de l'accueil (famille, emplois du temps, repas, autorisations) : à finir, ou à refaire */}
-          <Row icon={<ListChecks size={17} strokeWidth={2.4} />} tint="#236345" label="Installer la maison" value={lireInstallation(state.family.id) ? 'À finir' : undefined} onClick={onInstaller} />
+          <Row icon={<ListChecks size={17} strokeWidth={2.4} />} tint="#236345" label={lireInstallation(state.family.id)?.role === 'rejoint' ? 'Compléter mon profil' : 'Personnaliser ma maison'} value={lireInstallation(state.family.id) ? 'À finir' : undefined} onClick={onInstaller} />
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
           <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Partager un lien vers Nidoo" onClick={() => setSheet('partagerLien')} />
           <MiseAJourRow />

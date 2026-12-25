@@ -80,19 +80,19 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
       occupe.current = false
     }
   }
-  const prix = (it: ShopItem | null) => {
+  const prix = (it: ShopItem | null, mots?: string) => {
     const cout = it?.cost ?? FOOD.cost
     const assez = family.stars >= cout
     const plein = !it && family.food > FOOD.max - FOOD.meals
     if (plein) return <span className="shrink-0 px-1 text-note font-semibold text-brume">Placard plein</span>
     return (
       <button type="button" onClick={(e) => void acheter(it, e.currentTarget)} aria-label={`Acheter ${it?.name.toLowerCase() ?? 'un sac de croquettes'} : ${cout} étoiles`}
-        className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold tabular-nums ${assez ? 'bg-teinte text-white' : 'bg-neutre text-brume'}`}>
-        {!assez && <Lock size={12} strokeWidth={2.6} aria-hidden="true" />} {cout} <Art name="picto-etoile" size={16} />
+        className={`presse flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full px-3.5 font-bold tabular-nums ${mots ? 'w-full text-sous' : 'text-note'} ${!assez ? 'bg-neutre text-brume' : mots && onServir ? 'bg-teinte-doux text-teinte-fonce' : 'bg-teinte text-white'}`}>
+        {!assez && <Lock size={12} strokeWidth={2.6} aria-hidden="true" />} {mots ? `${mots} · ${cout}` : cout} <Art name="picto-etoile" size={16} />
       </button>
     )
   }
-  const ligne = (cle: string, image: ReactNode, nom: string, texte: string, reserve: ReactNode, action: ReactNode, o: { porte?: boolean; essayer?: () => void; alEssai?: boolean } = {}) => {
+  const ligne = (cle: string, image: ReactNode, nom: string, texte: string, reserve: ReactNode, action: ReactNode, o: { porte?: boolean; essayer?: () => void; alEssai?: boolean; /** le bouton prend toute la largeur, sous l'article */ dessous?: boolean } = {}) => {
     const dedans = (
       <>
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-doux">{image}</span>
@@ -105,7 +105,7 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
       </>
     )
     return (
-      <li key={cle} className={`flex items-center gap-2 rounded-[20px] bg-carte p-2 pr-2.5 transition-shadow duration-200 ${o.alEssai || o.porte ? 'shadow-[0_0_0_2px_var(--color-teinte)]' : 'shadow-carte'}`}>
+      <li key={cle} className={`flex gap-2 rounded-[20px] ${o.dessous ? 'flex-col' : 'items-center'} bg-carte p-2 pr-2.5 transition-shadow duration-200 ${o.alEssai || o.porte ? 'shadow-[0_0_0_2px_var(--color-teinte)]' : 'shadow-carte'}`}>
         {o.essayer ? (
           <button type="button" onClick={o.essayer} aria-pressed={!!o.alEssai} aria-label={`${o.alEssai ? 'Ne plus essayer' : 'Essayer'} : ${nom.toLowerCase()}`} className="presse flex min-w-0 flex-1 items-center gap-3 rounded-[16px] text-left">{dedans}</button>
         ) : (
@@ -119,7 +119,7 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
   const seMet = rayon === 'tenues' || rayon === 'nid'
   return (
       <Sheet title={t.titre} onClose={onClose} tall
-        footer={onServir && rayon === 'superette' ? <Btn onClick={onServir}>Servir son repas à {pet.name}</Btn> : undefined}>
+        footer={onServir && rayon === 'superette' ? <><p className="pb-2 text-center text-note font-bold text-vert-fonce" role="status"><Nombre n={family.food} /> repas en réserve</p><Btn onClick={onServir}>Servir {pet.name}</Btn></> : undefined}>
         <div className="-mt-1 mb-3 flex items-center justify-between gap-3">
           <p className="min-w-0 text-note text-brume"><PhraseQuiChange phrases={Object.values(TITRES).map((x) => x.sous)} vue={t.sous} /></p>
           <span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#FFF4DD] pl-2 pr-3 text-sous font-bold" aria-label={`${family.stars} étoiles`}><Etoiles n={family.stars} taille={20} /></span>
@@ -136,7 +136,7 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
             <ApercuCompagnon pet={pet} outfit={outfit} bed={bed} gold={gold} jouet={rayon === 'animalerie' && essai?.startsWith('jeu:') ? essai : null} gamelle={rayon === 'superette' && family.food > 0} />
           </div>
           <ul className="space-y-2.5">
-            {rayon === 'superette' && ligne('croquettes', <BagIcon size={44} empty={family.food === 0} />, 'Sac de croquettes', `${FOOD.meals} repas`, family.food ? <><Nombre n={family.food} /> repas en réserve</> : null, prix(null))}
+            {rayon === 'superette' && ligne('croquettes', <BagIcon size={44} empty={family.food === 0} />, 'Sac de croquettes', `${FOOD.meals} repas`, family.food && !onServir ? <><Nombre n={family.food} /> repas en réserve</> : null, prix(null, 'Acheter le sac'), { dessous: true })}
             {ARTICLES[rayon].map((it) => {
               const a = owned.includes(it.key)
               const porte = pet.outfit === it.key || pet.bed === it.key

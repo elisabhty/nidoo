@@ -14,11 +14,15 @@ import './decouvrirNid.css'
 /** Le temps de passer la porte (voir decouvrirNid.css). */
 const ENTREE_MS = 1050
 
-export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
+/** « Entrer dans ma maison » vient d'être touché : le film part au moment où Panda ouvre la porte, et on passe tout seul. */
+const OUVRE_A = 2.7, PASSE_MS = 3300
+
+export default function DecouvrirNid({ seul, arrivee, direct = false, onOuvre, onEntrer }: {
   /** à l'ouverture de l'appli : rien à montrer dessous pendant qu'il arrive en fondu */ seul: boolean
   /** tout juste accepté dans la maison (Elisa, 21 déc.) : le nom de la maison en haut, « Bienvenue chez toi, Ely ! »,
    *  les lumières de la maison qui s'allument, et « Entrer dans la maison » */
   arrivee?: { prenom: string; maison: string }
+  /** on entre sans un bouton de plus (toucher l'écran passe tout de suite) */ direct?: boolean
   /** la porte est passée : la maison peut s'animer dessous */ onOuvre: () => void
   onEntrer: () => void
 }) {
@@ -47,6 +51,7 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
   useEffect(() => {
     racine.current?.focus({ preventScroll: true })
     if (fixe) return
+    if (direct && film.current) film.current.currentTime = OUVRE_A
     lancer()
     const visible = () => (document.hidden ? film.current?.pause() : lancer())
     document.addEventListener('visibilitychange', visible)
@@ -69,6 +74,11 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
     window.setTimeout(() => film.current?.pause(), 420)
     window.setTimeout(onEntrer, calme ? 320 : ENTREE_MS)
   }
+  useEffect(() => {
+    if (!direct) return
+    const t = window.setTimeout(entrer, calme ? 700 : PASSE_MS)
+    return () => window.clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const basculerSon = () => {
     tap()
     const v = film.current
@@ -83,7 +93,7 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
   }
 
   return (
-    <div ref={racine} tabIndex={-1} className="entree nid" data-seul={seul || undefined} data-arrivee={arrivee ? '' : undefined} data-part={part || undefined} data-ouverte={ouverte || undefined} role="dialog" aria-modal="true"
+    <div ref={racine} tabIndex={-1} className="entree nid" data-seul={seul || undefined} data-arrivee={arrivee ? '' : undefined} data-part={part || undefined} data-ouverte={ouverte || undefined} role="dialog" aria-modal="true" onClick={direct ? entrer : undefined}
       aria-label={arrivee ? `Bienvenue chez toi, ${arrivee.prenom} ! Ta demande a été acceptée.` : 'Panda t’ouvre la porte de ta maison'}>
       <div className="nid-decor" aria-hidden="true">
       <div className="nid-ciel" data-bande="#793ae3" />
@@ -107,12 +117,12 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
           <span>{familyLabel(arrivee.maison)}</span>
         </p>
       )}
-      {!fixe && !arrivee && (
+      {!fixe && !arrivee && !direct && (
         <button type="button" className="nid-son" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>
           {son ? <Volume2 /> : <VolumeX />}
         </button>
       )}
-      <div className="nid-bas">
+      {!direct && <div className="nid-bas">
         {arrivee ? (
           <>
             <h1 className="nid-titre">Bienvenue chez toi, <em>{arrivee.prenom}</em> !</h1>
@@ -122,7 +132,7 @@ export default function DecouvrirNid({ seul, arrivee, onOuvre, onEntrer }: {
         ) : (
           <button type="button" className="pc-suite nid-bouton" disabled={part} onClick={entrer}>Découvrir mon nid <ArrowRight aria-hidden="true" /></button>
         )}
-      </div>
+      </div>}
     </div>
   )
 }

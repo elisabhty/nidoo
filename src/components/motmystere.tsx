@@ -29,6 +29,10 @@ const CASE_MIN = 26
 const LEGENDE_MIN = 32
 const LEGENDE = { '2': 'bonne place', '1': 'ailleurs', '0': 'absente' } as const
 const VIDE = '     '
+/** Les couleurs ne suffisent pas à tout le monde (l'audit du 25 déc.) : un trait dessous, bien placée ; un point dessous,
+ *  ailleurs ; barrée, absente. Les mêmes signes sur la grille, le clavier, la légende et les règles (data-signe, index.css). */
+const DITES = { '2': 'bien placée', '1': 'ailleurs dans le mot', '0': 'absente du mot' } as const
+const RANGS = ['première', 'deuxième', 'troisième', 'quatrième', 'cinquième']
 const prenomDe = (m: Member) => m.display_name.split(' ')[0]
 
 /** Tout tient dans l'écran, sans défiler (Elisa, 27 nov. : « tout doit tenir dans l'écran » ; 22 déc. : « il faut que
@@ -298,7 +302,12 @@ export function MotPage({ onClose }: { onClose: () => void }) {
                     // une lettre tapée se pose d'un petit pop dans sa case ; validée, la même case se retourne (jamais une autre)
                     key={k}
                     className="flex aspect-square items-center justify-center rounded-[10px] font-rond font-bold"
+                    data-signe={m?.[k]}
+                    data-revele={m && i === revelation && i !== joie ? '' : undefined}
+                    role={m ? 'img' : undefined}
+                    aria-label={m ? `${ch}, ${RANGS[k]} lettre, ${DITES[m[k] as keyof typeof DITES]}` : undefined}
                     style={{
+                      ['--mot-delai' as string]: `${k * 0.11}s`,
                       fontSize: Math.round(Math.min(24, tuile * 0.46)),
                       ['--mot-fond' as string]: m ? COULEUR[m[k]] : undefined,
                       ['--mot-encre' as string]: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : undefined,
@@ -327,7 +336,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
           <p key={refus.n} role="status" className="anim-fondu text-balance text-center text-note font-semibold leading-tight text-peche-fonce">{refus.texte}</p>
         ) : (
           <p className="flex flex-wrap justify-center gap-x-3 text-mini leading-tight text-brume">
-            {(['2', '1', '0'] as const).map((c) => <span key={c} className="flex items-center gap-1"><span className="h-3 w-3 rounded-[4px]" style={{ background: COULEUR[c] }} aria-hidden="true" /> {LEGENDE[c]}</span>)}
+            {(['2', '1', '0'] as const).map((c) => <span key={c} className="flex items-center gap-1"><span className="mot-legende" data-signe={c} style={{ background: COULEUR[c], color: c === '0' ? '#5E5A70' : '#fff' }} aria-hidden="true">A</span> {LEGENDE[c]}</span>)}
           </p>
         )}
       </div>
@@ -354,6 +363,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
                 key={ch}
                 onClick={() => tape(ch)}
                 className="presse touche-mot col-span-2 rounded-[10px] text-sous font-bold"
+                data-signe={touches[ch]}
+                aria-label={touches[ch] ? `${ch}, ${DITES[touches[ch] as keyof typeof DITES]}` : undefined}
                 style={{ height: touche, background: touches[ch] ? COULEUR[touches[ch]] : '#FFFFFF', color: touches[ch] && touches[ch] !== '0' ? '#fff' : touches[ch] === '0' ? '#8A869A' : '#2B2540', boxShadow: '0 2px 0 rgba(0,0,0,0.08)' }}
               >
                 {ch}
@@ -464,7 +475,7 @@ function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) 
           <ul className="mt-2 grid gap-2">
             {INDICES.map(([c, l, nom, encre, t]) => (
               <li key={c} className="flex items-center gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] font-rond text-appel font-bold" style={{ background: COULEUR[c], color: c === '0' ? '#5E5A70' : '#fff', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.1)' }} aria-hidden="true">{l}</span>
+                <span data-signe={c} className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] font-rond text-appel font-bold" style={{ background: COULEUR[c], color: c === '0' ? '#5E5A70' : '#fff', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.1)' }} aria-hidden="true">{l}</span>
                 <span className="min-w-0 leading-snug"><b className="block text-note font-extrabold leading-tight" style={{ color: encre }}>{nom}</b><span className="block text-note text-encre [text-wrap:pretty]">{t}</span></span>
               </li>
             ))}

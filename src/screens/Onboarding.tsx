@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { elideDe } from '../lib/elision'
-import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, DoorOpen, FlaskConical, Heart, Info, Keyboard, KeyRound, ListChecks, Mail, MapPin, Pencil, Plus, Rows3, Share, Sparkles, UsersRound } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, DoorOpen, FlaskConical, Heart, Info, Keyboard, KeyRound, ListChecks, Mail, MapPin, Pencil, Plus, Rows3, Share, Sparkles, UsersRound, House } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Character } from '../components/Character'
 import { CompagnonAnime } from '../components/clipCompagnon'
@@ -26,13 +26,13 @@ import { CARACTERES, HOUSES, SPECIES } from '../lib/data'
 import { garderDernier, lireDernier, oublierMaison } from '../lib/dernierCompte'
 import { coeurs, confettis, petille } from '../lib/fete'
 import { choc, select as cran, success, tap, warn } from '../lib/haptic'
-import { avance, preparerInstallation } from '../lib/installation'
+import { preparerInstallation } from '../lib/installation'
 import { siriPossible } from '../lib/siri'
 import { invitationEnAttente, lienVersAppli, oublierInvitation, retenirDemande, SITE_SUR_IPHONE, useInvitationRecue, type InvitationRecue } from '../lib/invitationRecue'
 import { encodeLook, lookOf, randomLook, type Look } from '../lib/look'
 import { FENETRES } from '../lib/maisonNuit'
 import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
-import { attendreAuNid } from '../lib/nid'
+import { attendreAuNid, entrerDirect } from '../lib/nid'
 import { habiller } from '../lib/habille'
 import { PEAUX } from '../lib/peaux'
 import { peauProche, persoImg, skinLab } from '../lib/personnalise'
@@ -46,7 +46,7 @@ import { ONBOARDING as T } from '../lib/textes'
 import type { Apercu, HouseType } from '../lib/types'
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { errorText, familyLabel } from '../lib/util'
-import { BienvenueChez, Humeur, IntroVideo } from './Bienvenue'
+import { BienvenueChez, IntroVideo } from './Bienvenue'
 import { PageCompte, Relie } from './etapeCompte'
 import { PageEnvoi, PageRecue, SixCases, type PliRecu } from './etapesInvitation'
 import { accorder, Anniversaire, Genre, MOIS, Prenom, type Naissance } from './etapesProfil'
@@ -63,7 +63,7 @@ const select = () => { cran(); jouer('choix', 0.45) }
    L'invitation se vérifie avant de demander un profil. Depuis Famille, une deuxième maison prend un chemin plus court. */
 type Step = 'bonjour' | 'moments' | 'widget' | 'nid' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'compagnon' | 'maison' | 'connexion'
   /** la clé de la maison : Apple ou Google ; et « J'ai déjà un compte », depuis le film */ | 'compte' | 'revenir'
-  | 'choix' | 'code' | 'perso' | 'construction' | 'revele' | 'humeur' | 'invite'
+  | 'choix' | 'code' | 'perso' | 'construction' | 'revele' | 'invite'
 
 const NAME_MAX = 40 // comme dans la base, et dans « Notre famille »
 /** Les réponses qui allument une lumière, dans l'ordre. */
@@ -631,7 +631,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     const i = flow.indexOf(step)
     if (i >= 0 && i < flow.length - 1) aller(flow[i + 1])
   }
-  /** l'humeur et l'invitation : la maison est déjà créée */ const apresCreation = !onCancel && (step === 'humeur' || step === 'invite')
+  /** l'invitation : la maison est déjà créée */ const apresCreation = !onCancel && step === 'invite'
   const back = () => {
     if (correction) {
       tap()
@@ -641,9 +641,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       return
     }
     if (step === 'revenir') { tap(); if (habite) { setHabite(false); aller('code', true) } else aller('bonjour', true); return }
-    // la maison existe : on ne la refait pas, mais on peut revenir sur l'humeur (Elisa, 23 déc. : « on ne peut pas revenir
-    // en arrière »)
-    if (apresCreation) { tap(); aller(step === 'invite' && created?.membre ? 'humeur' : 'revele', true); return }
+    // la maison existe : on ne la refait pas, mais on revient à la bienvenue
+    if (apresCreation) { tap(); aller('revele', true); return }
     // un personnage déjà là : on revient d'abord au choix (une photo, ou toutes les figurines)
     if (step === 'figurine' && persoPret) { tap(); setLecture(null); setPersoPret(false); return }
     if (step === 'maison' && !onCancel) setGratte(false)
@@ -816,7 +815,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       effacerBrouillon()
       garderReponses()
       // les questions qui remplissent la maison l'attendent à l'entrée (Elisa, 17 déc.) ; pas pour une deuxième maison
-      if (!onCancel) (preparerInstallation(id, 'cree'), attendreAuNid(id))
+      if (!onCancel) (preparerInstallation(id, 'cree', true), attendreAuNid(id), entrerDirect(id))
       const cs = await api.circles().catch(() => api.circles().catch(() => []))
       const cercle = cs.find(c => c.family.id === id)
       const reveler = !onCancel
@@ -843,7 +842,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       // Le code ne fait pas entrer : il envoie une demande à la famille.
       const id = await api.joinFamily({ code, displayName: name.trim(), avatar, color })
       garderReponses()
-      if (!onCancel) preparerInstallation(id, 'rejoint')
+      if (!onCancel) preparerInstallation(id, 'rejoint', true)
       // une fois acceptée, la porte s'ouvrira sur « Bienvenue chez toi » (même pour une deuxième maison)
       attendreAuNid(id)
       retenirDemande({ de: invitePar, avatar })
@@ -946,31 +945,16 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (vivant.current) setBusy(false)
   }
 
-  // l'humeur du jour, juste après l'arrivée : la famille ne la voit que si on la partage
-  const [humeur, setHumeur] = useState('')
-  const partagerHumeur = async () => {
-    if (busy || !humeur || !created?.membre) return
-    setBusy(true)
-    setSubmitError('')
-    try {
-      await api.setMood(created.membre, humeur, null)
-      success()
-      aller('invite')
-    } catch {
-      setSubmitError('Enregistrement impossible. Vérifie ta connexion et réessaie.')
-    }
-    setBusy(false)
-  }
   const prenom = name.trim()
 
-  // où on en est, pour la barre de lumière et le ciel : la création, puis l'humeur et l'invitation, puis les questions
-  // de la maison (screens/Installation.tsx), qui repartent du même point
+  // où on en est, pour la barre de lumière et le ciel : la création, puis la bienvenue et l'invitation
   const role = rejoint ? 'rejoint' : 'cree'
   const reponses = etapes.filter((s) => s !== 'compte').length
-  const apres: Partial<Record<Step, number>> = { compte: reponses - 0.4, connexion: reponses, construction: reponses + 0.3, revele: reponses + 0.3, humeur: reponses + 0.6, invite: reponses + 1 }
+  const apres: Partial<Record<Step, number>> = { compte: reponses - 0.4, connexion: reponses, construction: reponses + 0.3, revele: reponses + 0.3, invite: reponses + 1 }
   const fait = correction ? reponses : apres[step] ?? rang
-  const part = DECOUVERTE.includes(step) ? null : onCancel ? (step === 'invite' ? 1 : rang / etapes.length) : avance(role, fait, siriPossible())
-  const pas = flow.includes(step) ? flow.indexOf(step) : flow.length + (step === 'invite' ? 2 : step === 'humeur' ? 1 : 0)
+  // la barre va jusqu'au bout quand la maison est prête : « Bienvenue » avec une barre à mi-chemin disait le contraire
+  const part = DECOUVERTE.includes(step) ? null : step === 'revele' || step === 'invite' ? 1 : Math.min(1, fait / etapes.length)
+  const pas = flow.includes(step) ? flow.indexOf(step) : flow.length + (step === 'invite' ? 1 : 0)
 
   const codeInvitation = { label: 'J’ai un code d’invitation', icone: <KeyRound aria-hidden="true" />, go: () => { tap(); avantCode.current = step; setPath('rejoindre'); aller('code') } }
   const ouvrirMaison = async () => {
@@ -1136,14 +1120,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         return { label: '', go: () => undefined, remplace: <TourneCle key={essais} off={busy} fini={() => void create()} />, second: relire }
       }
       case 'revele':
-        return { label: 'Continuer', go: avecTap(() => aller(created?.membre ? 'humeur' : 'invite')) }
-      case 'humeur':
-        return {
-          label: busy ? 'Enregistrement…' : 'Partager mon humeur', ok: !!humeur && !busy, icone: <UsersRound aria-hidden="true" />, go: avecTap(() => void partagerHumeur()),
-          second: { label: 'Ne pas partager', off: busy, go: avecTap(() => aller('invite')) },
-        }
+        // le premier toucher après la bienvenue ouvre la maison (l'audit du 25 déc.) : les questions attendent sur l'accueil
+        return { label: busy ? 'Ouverture…' : 'Entrer dans ma maison', ok: !busy, icone: <House aria-hidden="true" />, go: () => void ouvrirMaison(), second: created?.code ? { label: 'Inviter mes proches', icone: <UsersRound aria-hidden="true" />, off: busy, go: avecTap(() => aller('invite')) } : undefined }
       case 'invite': {
-        const entrerIci = { label: busy ? 'Ouverture…' : onCancel ? T.invite.enter : 'Continuer', ok: !busy && partage !== 'attente', go: () => void ouvrirMaison() }
+        const entrerIci = { label: busy ? 'Ouverture…' : onCancel ? T.invite.enter : 'Entrer dans ma maison', ok: !busy && partage !== 'attente', go: () => void ouvrirMaison() }
         if (!created?.code) return entrerIci
         // envolée : on entre, ou on en envoie une autre
         if (envoi === 'partie') return null
@@ -1237,7 +1217,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   return (
     <Parcours etape={page} scene={scene} enScene={enScene} nuit={nuitNoire} pas={pas} part={part} partTexte={correction ? 'Modification' : rang > 0 ? `Étape ${rang} sur ${etapes.length}` : undefined} sens={retour ? 'retour' : 'suite'}
       retour={peutRevenir ? back : null} retourLabel={correction ? 'Annuler la modification' : rang === 1 && onCancel ? 'Annuler' : 'Retour'} retourOff={busy || checking || enLecture || !!chez || (step === 'invite' && envoi === 'partie')}
-      pied={pied} piedAvant={submitError && <p role="alert" className="pc-alerte">{submitError}</p>} corps={container} recit={step === 'moments' || step === 'widget'} liste={['compagnon', 'qui', 'humeur', 'perso'].includes(step)}>
+      pied={pied} piedAvant={submitError && <p role="alert" className="pc-alerte">{submitError}</p>} corps={container} recit={step === 'moments' || step === 'widget'} liste={['compagnon', 'qui', 'perso'].includes(step)}>
 
       {step === 'moments' && <MomentsRelies />}
       {step === 'widget' && <WidgetAccueil maman={cadragePortrait(SOUVENIRS[0].photo, SOUVENIRS[0].portrait)} aide={widgetsAide} fermerAide={() => setWidgetsAide(false)} />}
@@ -1430,7 +1410,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         <div className="pc-scene" data-vue="" />
       </>}
 
-      {step === 'humeur' && <Humeur prenom={prenom} avatar={avatar} humeur={humeur} choisir={setHumeur} attente={busy} />}
 
       {step === 'invite' && created && <PageEnvoi etat={envoi} code={created.code} maison={houseType} compagnon={{ espece: compagnon, nom: nomCompagnon }} />}
     </Parcours>

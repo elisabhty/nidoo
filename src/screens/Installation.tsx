@@ -473,7 +473,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
     return (
       <Parcours {...commun} liste etape="depart" sens={sens === 1 ? 'suite' : 'retour'} pas={depart} part={pourcentage(d.role, pages.length, 0) / 100}
         // on peut remettre à plus tard, mais on le dit : une croix en haut faisait entrer sans prévenir (Elisa, 23 déc.)
-        pied={{ label: 'C’est parti', go: () => (tap(), setSens(1), changer((x) => ({ ...x, commence: true })), setPhase('questions')), second: { label: 'Entrer, et finir plus tard', go: plusTardTout } }}
+        pied={{ label: 'C’est parti', go: () => (tap(), setSens(1), changer((x) => ({ ...x, commence: true })), setPhase('questions')), second: { label: nid ? 'Entrer, et finir plus tard' : 'Finir plus tard', go: plusTardTout } }}
         feuilles={<>
           {feuille?.k === 'reponses' && <ReponsesSheet cree={d.role === 'cree'} onClose={fermer} onOuvrir={(k) => setFeuille({ k })} />}
           {feuille?.k === 'perso' && <PersonnageSheet onClose={fermer} />}

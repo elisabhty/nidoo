@@ -278,7 +278,7 @@ const ERRORS: Record<string, string> = {
   PAS_INSTALLE: 'Il n’est pas encore dans votre jardin.',
   PAS_DE_SOIN: 'Celui-là n’a besoin de rien.',
   REPONSE_VIDE: 'Écris une réponse ou ajoute une photo.',
-  PLUS_DE_CROQUETTES: 'Plus de croquettes ! Rachetez un sac dans « Décorer la maison ».',
+  PLUS_DE_CROQUETTES: 'Plus de croquettes ! Il y en a à la supérette.',
   STOCK_PLEIN: 'Le placard est plein : utilisez d’abord ce qu’il y a dedans.',
   DEJA_ACHETE: 'La famille l’a déjà.',
   PRIX_COMPAGNON_CHANGE: 'Le prix a changé. Ferme puis rouvre cette fiche pour vérifier les étoiles.',

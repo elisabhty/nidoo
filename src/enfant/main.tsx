@@ -6,7 +6,7 @@ import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, FileText, Histor
 import '../index.css'
 import './enfant.css'
 import { Bandeau, Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
-import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, Repondre, Traces, useMinute, useVacances } from '../components/deuxEcrans'
+import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, Repondre, Traces, VoirHistorique, useMinute, useVacances } from '../components/deuxEcrans'
 import { Copies, Document, sourceDe } from '../components/deuxDocument'
 import { Histoire } from '../components/deuxHistoire'
 import { codeAcces } from '../lib/codeAcces'
@@ -153,6 +153,7 @@ function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { e
               <>
                 <Carte className="p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold leading-tight">{d.suite}</h2></div></div><Chemin x={x} maisons={MAISONS} m={maintenant} /></Carte>
                 <Mois r={r} g={g} demande={enAttente(x, 'echange')?.contenu} className="mt-3" />
+                <Carte className="mt-3 py-1"><VoirHistorique r={r} vert onClick={() => setVue('traces')} /></Carte>
                 <Titre3>À venir</Titre3><Passages r={r} g={g} />
                 <div className="mx-4 mt-4"><Bouton vert onClick={() => setVue('echanger')}><ArrowLeftRight size={19} strokeWidth={2.4} />Proposer un changement</Bouton></div>
               </>
@@ -164,7 +165,7 @@ function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { e
             {mienne && <Attente r={r} d={mienne} vert court={!g} onRappeler={() => partagerTexte(`Je t’ai fait une proposition pour ${p}. Tu peux y répondre dans Nidoo.`)} onModifier={!g ? () => setVue('regler') : undefined} onRetirer={() => r.agir('repondre', { demande: mienne.id, oui: false }).then(() => setDit(mienne.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée'), (e: Error) => setDit(e.message))} />}
             <Carte className="mt-5 py-1">
               {g && <Entree vert icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
-              {aGarder(x.demandes).length > 0 && <Entree vert nombre={attendues.length} icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={attendue ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
+              {!g && aGarder(x.demandes).length > 0 && <Entree vert nombre={attendues.length} icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={attendue ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               {!!copies?.length && <Entree vert icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setVue('copies')} />}
@@ -174,7 +175,7 @@ function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { e
           </>
         )}
       </main>
-      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Vos demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} key={vue === 'document' ? 'document' : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : setVue(null))}>
+      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Historique des demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda', histoire: 'Comment ça fonctionne' }[vue]} plein={vue === 'histoire'} key={vue === 'document' ? 'document' : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : setVue(null))}>
         {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}

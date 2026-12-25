@@ -7,11 +7,12 @@ const tache = (id, o = {}) => ({ id, family_id: 'f', kind: 'tache', title: id, d
 const membres = [{ id: 'moi', display_name: 'Elisa' }, { id: 'papa', display_name: 'Papa' }]
 
 test('ce qui ne peut pas attendre remonte sous la maison, le reste demeure dans « Pour toi » (Elisa, 2 déc.)', () => {
-  for (const k of ['pense', 'anniv']) {
+  // le mode simple aussi : un grand-parent le voit avant la liste des rendez-vous (l'audit du 25 déc.)
+  for (const k of ['pense', 'anniv', 'simple']) {
     assert.equal(momentIci(k, 'haut'), true, k)
     assert.equal(momentIci(k, 'bas'), false, k)
   }
-  for (const k of ['anniv-demain', 'semaine', 'humeur', 'notifs', 'simple', 'naissance', 'perso', 'widgets']) {
+  for (const k of ['anniv-demain', 'semaine', 'humeur', 'inviter', 'installer', 'notifs', 'naissance', 'perso', 'widgets']) {
     assert.equal(momentIci(k, 'haut'), false, k)
     assert.equal(momentIci(k, 'bas'), true, k)
   }

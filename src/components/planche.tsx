@@ -1,8 +1,9 @@
-import { Brush, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { Brush, Check, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
 import { joignables } from '../lib/attentions'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CADRES, vignettesCadres } from '../lib/cadres'
 import { carteDe, CARTES, prenom } from '../lib/cartes'
 import { coloriageUrl, COLORIAGES } from '../lib/coloriages'
@@ -47,6 +48,35 @@ export type Live = { session: string; partner: string; hote: boolean }
 
 type Phase = 'destinataire' | 'format' | 'cartes' | 'coloriages' | 'edition'
 
+/** « Envoyé à Mamie Jo » : sa tête, le geste, une coche. La carte s'en va toute seule ; un toucher la ferme tout de suite. */
+const RESTE_MS = 2000
+function AttentionPartie({ art, pour, dit, onFini }: { art: string | null; pour: Member[]; dit: string; onFini: () => void }) {
+  // VoiceOver l'entend une fois : la zone est déjà là quand les mots y arrivent
+  const [annonce, setAnnonce] = useState('')
+  const fini = useRef(onFini)
+  fini.current = onFini
+  useEffect(() => {
+    const t1 = window.setTimeout(() => setAnnonce(dit), 80)
+    const t2 = window.setTimeout(() => fini.current(), RESTE_MS)
+    return () => (window.clearTimeout(t1), window.clearTimeout(t2))
+  }, [dit])
+  return createPortal(
+    <div data-sortie="carte" className="partie" onClick={onFini}>
+      <Envol art={art ?? 'geste-coeur'} count={8} />
+      <div className="partie-carte anim-pop" aria-hidden="true">
+        <span className="partie-tetes">
+          {pour.slice(0, 3).map((m, k) => <span key={m.id} style={{ marginLeft: k ? -26 : 0, zIndex: 3 - k }}><Avatar m={m} size={pour.length > 1 ? 72 : 92} /></span>)}
+          <img src={`./art/${art ?? 'geste-coeur'}.webp`} alt="" className="partie-geste" />
+          <i className="partie-coche"><Check size={17} strokeWidth={3.4} /></i>
+        </span>
+        <p>{dit}</p>
+      </div>
+      <p role="status" className="sr-only">{annonce}</p>
+    </div>,
+    document.querySelector('.app-frame') ?? document.body,
+  )
+}
+
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
 export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
@@ -65,6 +95,9 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const [sent, setSent] = useState<false | 'moi' | 'partenaire'>(false)
   // un signe d'un toucher (un câlin, des bisous…) ou un petit mot, envoyés tout de suite : l'image qui s'envole
   const [geste, setGeste] = useState<string | null>(null)
+  const [rate, setRate] = useState(false)
+  /** le doigt trace : l'aide s'efface dès qu'il touche la feuille, sans attendre qu'il se lève */
+  const [trace, setTrace] = useState(false)
   const [envoiGeste, setEnvoiGeste] = useState(false)
   const [strokes, setStrokes] = useState<Stroke[]>(() => draft?.strokes ?? [])
   const [stickers, setStickers] = useState<Sticker[]>(() => draft?.stickers ?? modele?.k ?? [])
@@ -427,7 +460,6 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       : await confirmer({ title: 'Envoyer à toute la famille ?', message: 'Tous les membres de cette maison pourront voir cette attention.', confirm: 'Envoyer mon attention' })
     if (!confirmed) return
     setBusy(true)
-    const what = live ? 'Votre dessin à deux est envoyé' : pic ? (strokes.length || stickers.length ? 'Photo décorée envoyée' : 'Photo envoyée') : col ? 'Coloriage envoyé' : 'Dessin envoyé'
     const ok = await run(
       (api) =>
         api.sendDrawing(
@@ -437,9 +469,10 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           { v: 1, bg, s: strokes, ...(stickers.length ? { k: stickers } : {}), ...(pic ? { py: Math.round(py * 1000) / 1000 } : {}), ...(fr ? { fr } : {}), ...(col ? { col } : {}) },
           pic?.blob ?? null,
         ),
-      live ? what : recipient ? `${what} à ${recipient.display_name}` : `${what} à toute la famille`,
     )
     setBusy(false)
+    // pas parti : le dessin reste là, et le bouton propose de réessayer
+    setRate(!ok)
     if (ok) {
       success()
       send({ t: 'fin', who: me.id })
@@ -448,37 +481,10 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     }
   }
 
+  // parti : une seule confirmation, et on revient d'où l'on vient tout seul (l'audit du 25 déc. : plus de fenêtre à fermer)
   if (sent)
-    return (
-      <>
-      {geste && <Envol art={geste} />}
-      <Sheet title={live ? 'Dessin à deux' : 'Attention envoyée'} onClose={onClose}>
-        <div className="flex flex-col items-center py-8 text-center">
-          {/* arrivée d'un pop, puis l'illustration flotte doucement (pas de bannière : c'est elle qui dit que c'est parti) */}
-          <span className="flotte-doux inline-flex">
-            <img src={`./art/${geste ?? 'geste-coeur'}.webp`} alt="" className="anim-pop h-24 w-24 object-contain" />
-          </span>
-          {/* ce qui est parti, en une pastille (la relecture du 6 déc.) */}
-          {geste && !live && (
-            <span className="anim-entre mt-3 rounded-full bg-carte px-3.5 py-1.5 text-note font-bold text-encre shadow-carte">
-              {geste === 'geste-mot' ? 'Un petit mot' : THOUGHTS.find((t) => `geste-${t.key}` === geste)?.label ?? 'Un petit geste'}
-            </span>
-          )}
-          <h3 className="mt-5 font-rond text-titre1">{live ? 'Un dessin fait à quatre mains.' : 'Un petit geste qui compte.'}</h3>
-          <p className="mt-3 text-corps text-brume">
-            {sent === 'partenaire'
-              ? `${partner?.display_name ?? 'Ton proche'} a envoyé votre dessin. Il est dans vos attentions.`
-              : live
-                ? `Votre dessin est envoyé à ${recipient?.display_name ?? 'ton proche'}.`
-                : recipient
-                  ? `${recipient.display_name} la verra en ouvrant Nidoo.`
-                  : 'Chacun la verra en ouvrant Nidoo.'}
-          </p>
-        </div>
-        <Btn onClick={onClose}>C’est fait</Btn>
-      </Sheet>
-      </>
-    )
+    return <AttentionPartie art={geste} pour={recipient ? [recipient] : others} onFini={onClose}
+      dit={sent === 'partenaire' ? `${partner?.display_name ?? 'Ton proche'} a envoyé votre dessin` : live ? `Votre dessin est envoyé à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyé à ${recipient.display_name}` : 'Envoyé à toute la famille'} />
 
   if (phase === 'destinataire')
     return (
@@ -706,9 +712,9 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       footer={
         <>
           <Btn onClick={envoyer} disabled={empty || busy}>
-            {busy ? 'Envoi…' : live ? `Envoyer notre dessin à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}
+            {busy ? 'Envoi…' : rate ? 'Réessayer' : live ? `Envoyer notre dessin à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}
           </Btn>
-          <p className="pt-2 text-center text-note text-brume">{live ? 'Vous dessinez sur la même feuille, en direct.' : recipient ? `Une attention pour ${recipient.display_name}.` : 'Visible par toute la famille.'}</p>
+          <p className={`pt-2 text-center text-note ${rate && !busy ? 'font-semibold text-encre' : 'text-brume'}`}>{rate && !busy ? 'Pas encore envoyé. Ton dessin est gardé.' : live ? 'Vous dessinez sur la même feuille, en direct.' : recipient ? `Une attention pour ${recipient.display_name}.` : 'Visible par toute la famille.'}</p>
         </>
       }
     >
@@ -819,6 +825,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             e.currentTarget.setPointerCapture(e.pointerId)
             const s: Stroke = { o: t, c: color, w: WIDTHS[t][size], p: [x, y] }
             current.current = { id: e.pointerId, s }
+            setTrace(true)
             full.current = false
             if (live) {
               const id = uid()
@@ -867,6 +874,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               envoi.current = null
             }
             current.current = null
+            setTrace(false)
             snap()
             setStrokes((s) => [...s, cur.s])
             requestAnimationFrame(drawLive)
@@ -879,6 +887,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               envoi.current = null
             }
             current.current = null
+            setTrace(false)
             requestAnimationFrame(drawLive)
           }}
         />
@@ -899,7 +908,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         />
         {/* l'aide s'efface en fondu dès le premier trait (ou sticker, ou photo), et revient si la feuille redevient vide */}
         {!col && (
-          <p aria-hidden={!empty} className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sous font-medium transition-opacity duration-300 ${empty ? 'opacity-100' : 'opacity-0'} ${bg === '#1E1B33' ? 'text-white/75' : 'text-brume'}`}>
+          <p aria-hidden={!empty || trace} className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sous font-medium transition-opacity duration-150 ${empty && !trace ? 'opacity-100' : 'opacity-0'} ${bg === '#1E1B33' ? 'text-white/75' : 'text-brume'}`}>
             {live ? 'Dessinez ici, chacun avec son doigt' : 'Dessine ici avec ton doigt, ajoute une photo ou des stickers'}
           </p>
         )}

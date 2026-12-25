@@ -1,10 +1,10 @@
 // Ce qu'on fait à deux pour un enfant : lire le mois, proposer un changement, répondre, régler le rythme, l'avoir dans son
 // agenda. Les mêmes écrans dans l'appli et sur la page du lien (enfant.html) ; `Regard` dit qui regarde.
-import { STATUTS, verre } from '../lib/deuxTeintes'
+import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeftRight, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, MapPin, Mic, MoveRight, Send, Square, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, MoveRight, Send, Square, Undo2 } from 'lucide-react'
 import { appliquerPhrase, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitDemandable, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
-import { adresseAgenda, adresseIphone, aGarder, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
+import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
 import { useDictee } from '../lib/dictee'
 import { colle, congeDe, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
@@ -13,7 +13,7 @@ import { select, success, tap } from '../lib/haptic'
 import { Motif, MotifDit } from './deuxDocument'
 import { copy } from '../lib/share'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
-import { Bouton, Carte, chez, Choix, Img, lautre, Maj, PourQui, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
+import { Bouton, Carte, chez, Choix, Entree, Img, lautre, Maj, PourQui, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
 
 const vu = (r: Pick<Regard, 'x'>) => ({ moi: r.x.cote, autre: r.x.autre })
 const ici = (r: Pick<Regard, 'x'>, c: Cote) => (c === r.x.cote ? 'ici' : 'la')
@@ -543,11 +543,16 @@ const dateHeure = (s: string) => { const d = new Date(s); return `${new Intl.Dat
 const ETATS = { oui: 'Acceptée', non: 'Déclinée', attend: 'En attente', annule: 'Retirée' } as const
 /** « Une semaine sur deux, le dimanche à 18 h », « Le 17 février chez toi et le 26 chez Papa » */
 export const direDemande = (r: Pick<Regard, 'x'>, d: Demande) => Maj(d.genre === 'rythme' ? direPlanning(d.contenu) : direChangement(d.contenu, vu(r)))
+/** Sous le calendrier, chez les deux parents : tout ce qui s'est demandé, et ce qui attend une réponse. */
+export function VoirHistorique({ r, vert, onClick }: { r: Regard; vert?: boolean; onClick: () => void }) {
+  const n = aRepondreTout(r.x).length, mienne = r.x.demandes.some((d) => d.etat === 'attend' && d.par === r.x.cote)
+  return <Entree vert={vert} icone={<History size={19} strokeWidth={2.3} />} nombre={n} titre="Voir l’historique" dit={n ? `${r.x.autre} attend ta réponse` : mienne ? 'Ta demande attend une réponse' : 'Vos demandes et vos réponses'} onClick={onClick} />
+}
 export function Traces({ r, vert, onDocument }: { r: Regard; vert?: boolean; onDocument: () => void }) {
   // une demande retirée avant d'avoir été vue n'a existé pour personne : elle n'est pas dans l'historique
   const tout = aGarder(r.x.demandes), a = r.x.autre
   const Ligne = ({ c, quand: q, children }: { c: Cote; quand: string; children: ReactNode }) => <li className="flex items-start gap-2.5 text-[15px] leading-snug"><TeteDe m={c === r.x.cote ? r.moi : r.lui} maison={maison(r, c)} size={28} /><span className="min-w-0 flex-1 pt-0.5">{children}<span className="block text-[13.5px] text-brume">{dateHeure(q)}</span></span></li>
-  if (!tout.length) return <p className="mx-8 mt-8 text-center text-[16px] leading-snug text-brume">Rien pour l’instant. Vos demandes et vos réponses apparaîtront ici.</p>
+  if (!tout.length) return <Carte className="flex flex-col items-center px-6 py-7 text-center"><span className="grid h-14 w-14 place-items-center rounded-full" style={verre(TEINTES[r.x.cote])} aria-hidden="true"><History size={25} strokeWidth={2.2} /></span><h2 className="mt-3 text-[18px] font-bold leading-tight">Rien pour l’instant</h2><p className="mt-1 text-[15.5px] leading-snug text-brume">Vos demandes et vos réponses apparaîtront ici.</p></Carte>
   // une demande, l'autre date proposée en réponse, puis l'accord : une seule histoire, dans l'ordre
   const suivies = new Set(tout.filter((d) => remplaceePar(tout, d)).map((d) => d.id))
   const histoires = tout.filter((d) => !suivies.has(d.id)).map((d) => { const l = [d]; for (;;) { const avant = tout.find((z) => remplaceePar(tout, z)?.id === l[0].id && !l.includes(z)); if (!avant) return l; l.unshift(avant) } })
