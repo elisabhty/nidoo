@@ -1,0 +1,5 @@
+1798174356.34 photo 01-verrou-geste
+1798174356.94 touche rendre, verrouillé (222.0, 588.3333333333331, 106.66666412353516, 36.0) 9 « Rendre le câlin »
+1798174359.03 photo 02-verrou-rendu
+1798174408.13 photo 03-verrou-mot
+1798174433.35 photo 04-verrou-rdv

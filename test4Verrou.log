@@ -1,0 +1,95 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Essais/Essais/test4Verrou"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-25 04:51:57.329694+0000 Essais-Runner[10721:39042] [Default] Running tests...
+objc[10721]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x107a64310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1065dc398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 04:52:07.536.
+Test Suite 'Essais.xctest' started at 2026-12-25 04:52:07.536.
+Test Suite 'Essais' started at 2026-12-25 04:52:07.537.
+Test Case '-[Essais.Essais test4Verrou]' started.
+    t =     0.00s Start Test at 2026-12-25 04:52:07.538
+    t =     0.80s Set Up
+    t =     0.85s Open com.getupworkspace.nidoo.essai
+    t =     0.85s     Launch com.getupworkspace.nidoo.essai
+    t =     0.85s         Terminate com.getupworkspace.nidoo.essai:9646
+2026-12-25 04:52:13.580 xcodebuild[10173:37635] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 04:52:13.580 xcodebuild[10173:37635] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    12.52s         Setting up automation session
+    t =    12.73s         Wait for com.getupworkspace.nidoo.essai to idle
+    t =    16.74s Pressing Home button
+    t =    18.94s Pressing lock button
+    t =    23.36s Pressing Home button
+    t =    27.08s Checking existence of `Any (First Match)`
+    t =    27.84s Requesting snapshot of accessibility hierarchy for app with pid 3760
+    t =    28.69s Requesting snapshot of accessibility hierarchy for app with pid 3760
+NOTE 1798174356.34 photo 01-verrou-geste
+
+    t =    28.81s Checking existence of `Button (First Match)`
+    t =    28.92s Find the Button (First Match)
+    t =    29.03s Find the "Rendre le câlin" Button
+    t =    29.30s Find the "Rendre le câlin" Button
+NOTE 1798174356.94 touche rendre, verrouillé (222.0, 588.3333333333331, 106.66666412353516, 36.0) 9 « Rendre le câlin »
+
+    t =    29.40s Find the "Rendre le câlin" Button
+    t =    29.52s Tap "Rendre le câlin" Button
+    t =    29.52s     Wait for com.apple.springboard to idle
+    t =    29.52s     Find the "Rendre le câlin" Button
+    t =    29.61s     Check for interrupting elements affecting "Rendre le câlin" Button
+    t =    29.66s     Synthesize event
+    t =    29.98s     Wait for com.apple.springboard to idle
+NOTE 1798174359.03 photo 02-verrou-rendu
+
+    t =    37.50s Pressing Home button
+    t =    39.57s Pressing Home button
+    t =    46.71s Open com.getupworkspace.nidoo.essai
+    t =    46.71s     Launch com.getupworkspace.nidoo.essai
+    t =    46.71s         Terminate com.getupworkspace.nidoo.essai:11372
+2026-12-25 04:52:57.337 xcodebuild[10173:37635] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 04:52:57.337 xcodebuild[10173:37635] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    52.02s         Setting up automation session
+    t =    53.59s         Wait for com.getupworkspace.nidoo.essai to idle
+    t =    58.06s Pressing Home button
+    t =    60.97s Pressing lock button
+    t =    68.77s Pressing Home button
+    t =    75.37s Checking existence of `Any (First Match)`
+NOTE 1798174408.13 photo 03-verrou-mot
+
+    t =    80.59s Pressing Home button
+    t =    83.42s Pressing Home button
+    t =    85.73s Open com.getupworkspace.nidoo.essai
+    t =    85.73s     Launch com.getupworkspace.nidoo.essai
+    t =    85.73s         Terminate com.getupworkspace.nidoo.essai:11891
+2026-12-25 04:53:34.381 xcodebuild[10173:37635] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 04:53:34.381 xcodebuild[10173:37635] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    88.62s         Setting up automation session
+    t =    90.69s         Wait for com.getupworkspace.nidoo.essai to idle
+    t =    95.24s Pressing Home button
+    t =    97.32s Pressing lock button
+    t =   101.21s Pressing Home button
+    t =   104.73s Checking existence of `Any (First Match)`
+NOTE 1798174433.35 photo 04-verrou-rdv
+
+    t =   105.82s Pressing Home button
+    t =   108.20s Tear Down
+Test Case '-[Essais.Essais test4Verrou]' passed (117.490 seconds).
+Test Suite 'Essais' passed at 2026-12-25 04:54:05.037.
+	 Executed 1 test, with 0 failures (0 unexpected) in 117.490 (117.500) seconds
+Test Suite 'Essais.xctest' passed at 2026-12-25 04:54:05.038.
+	 Executed 1 test, with 0 failures (0 unexpected) in 117.490 (117.501) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 04:54:05.038.
+	 Executed 1 test, with 0 failures (0 unexpected) in 117.490 (117.502) seconds
+2026-12-25 04:55:41.354207+0000 Essais-Runner[10721:39144] [Default] Xcode took 96.06 seconds to acknowledge that testing finished.
+2026-12-25 04:55:47.226 xcodebuild[10173:37635] [MT] IDETestOperationsObserverDebug: 236.980 elapsed -- Testing started completed.
+2026-12-25 04:55:47.262 xcodebuild[10173:37635] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 04:55:47.262 xcodebuild[10173:37635] [MT] IDETestOperationsObserverDebug: 236.980 sec, +236.980 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Essai-2026.12.25_04-51-47-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
