@@ -90,7 +90,7 @@ struct VuePhoto: View {
         switch dessus(etat).page {
         case .photo(let id): return cheminDe(Pile.photos(etat).first { $0.id == id })
         case .defi: return "defi"
-        case .envoyer: return "photo"
+        case .envoyer: return etat.autres.isEmpty ? "inviter" : "photo"
         }
     }
 
@@ -124,10 +124,10 @@ struct VuePhoto: View {
         }
     }
 
-    /// « Défi photo » : d'où vient cette photo. Rien sur celle qu'on m'envoie : elle cacherait ses stickers, c'est écrit dessous.
+    /// « Défi du jour » (Elisa, 26 déc. : « au lieu de défi photo ») : d'où vient cette photo. Rien sur celle qu'on m'envoie : elle cacherait ses stickers, c'est écrit dessous.
     @ViewBuilder
     private func etiquette(_ p: Etat.Photo, _ u: CGFloat) -> some View {
-        if !p.recue, let d = p.defi, !d.isEmpty { badge("Défi photo", "picto-photo", Theme.violetFonce, u) }
+        if !p.recue, let d = p.defi, !d.isEmpty { badge("Défi du jour", "picto-photo", Theme.violetFonce, u) }
     }
 
     /// « pour toi », « pour nous » : à qui un proche l'a envoyée.
@@ -203,9 +203,13 @@ struct VuePhoto: View {
                 if p.tirage { recue(p, d.suivante, etat, t) } else { plein(p, d.suivante, etat, t) }
             }
         case .defi:
-            invitation("Défi photo du jour", Defis.duJour(e.date), "Je relève", Color(hex: 0xB75208), d.suivante, t)
+            invitation("Défi du jour", Defis.duJour(e.date), "Je relève", Color(hex: 0xB75208), d.suivante, t)
         case .envoyer:
-            invitation("Défi relevé\u{00A0}!", "Avec qui partager ton instant\u{00A0}?", "Choisir", Theme.violetFonce, d.suivante, t)
+            if etat.autres.isEmpty {
+                invitation("Défi relevé\u{00A0}!", "Invite un proche pour partager", "Inviter", Theme.violetFonce, d.suivante, t)
+            } else {
+                invitation("Défi relevé\u{00A0}!", "Avec qui partager ton instant\u{00A0}?", "Choisir", Theme.violetFonce, d.suivante, t)
+            }
         }
     }
 
@@ -410,7 +414,7 @@ struct VuePhoto: View {
     }
 
     /// À côté du visage, en petit : le prénom, et la légende entière dessous si elle tient. Un défi trop long pour la place ne se
-    /// coupe pas : l'heure à sa place (« Défi photo » est déjà sur l'image). Un mot écrit par un proche passe sur deux lignes,
+    /// coupe pas : l'heure à sa place (« Défi du jour » est déjà sur l'image). Un mot écrit par un proche passe sur deux lignes,
     /// et s'il en faut trois, il prend la place du prénom (son visage dit déjà qui l'envoie). `largeur` : la place, à côté du cœur.
     @ViewBuilder
     private func mots(_ p: Etat.Photo, _ etat: Etat, sinon: String, _ fort: Color, _ doux: Color, _ largeur: CGFloat, _ u: CGFloat) -> some View {
@@ -467,9 +471,9 @@ struct VuePhoto: View {
                 if fait {
                     question(etat, u)
                     Spacer(minLength: 1 * u)
-                    destinataires(etat, u)
+                    if etat.autres.isEmpty { inviter(u) } else { destinataires(etat, u) }
                 } else {
-                    Text("Défi photo du jour").font(rond(11 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
+                    Text("Défi du jour").font(rond(11 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
                     Text(Defis.duJour(e.date)).font(rond(14.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 1 * u)
                     Spacer(minLength: 3 * u)
                     deuxBoutons(etat, u)
@@ -485,33 +489,28 @@ struct VuePhoto: View {
     }
 
     /// « Défi relevé ! Avec qui veux-tu partager ton instant ? » (les mots d'Elisa, 25 déc.), des confettis à côté. Quelqu'un est
-    /// choisi : « Ton instant avec Mamie », et le bouton qui ouvre l'appli, prête à prendre la photo pour lui.
+    /// choisi : la question reste (26 déc. : « ne pas changer le titre quand on choisit »), et « Capturer » prend la place des
+    /// confettis ; il ouvre l'appli, prête à prendre la photo pour lui.
     private func question(_ etat: Etat, _ u: CGFloat) -> some View {
         let choisi = e.local.partageAvec(e.date).flatMap { id in etat.autres.first { $0.id == id } }
-        return HStack(alignment: .center, spacing: 8 * u) {
+        return HStack(alignment: .center, spacing: 6 * u) {
             VStack(alignment: .leading, spacing: 1 * u) {
                 Text("Défi relevé\u{00A0}!").font(rond(10.5 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
-                Group {
-                    if let choisi {
-                        Text("Ton instant avec\n\(choisi.n)")
-                    } else {
-                        Text("Avec qui veux-tu\npartager ton instant\u{00A0}?")
-                    }
-                }
-                .font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                Text(etat.autres.isEmpty ? "Invite un proche pour\npartager tes instants" : "Avec qui veux-tu\npartager ton instant\u{00A0}?")
+                    .font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let choisi {
                 Link(destination: Partage.lien("photo/\(choisi.id)")) {
-                    HStack(spacing: 5 * u) {
-                        Image(systemName: "camera.fill").font(.system(size: 11 * u, weight: .bold))
-                        Text("C’est parti").font(rond(12 * u)).lineLimit(1).fixedSize()
+                    HStack(spacing: 4.5 * u) {
+                        Image(systemName: "camera.fill").font(.system(size: 10.5 * u, weight: .bold))
+                        Text("Capturer").font(rond(12 * u)).lineLimit(1).fixedSize()
                     }
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 12 * u).frame(height: 33 * u)
+                    .padding(.horizontal, 9.5 * u).frame(height: 33 * u)
                     .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.3), flou: 3 * u, y: 1.5 * u)
                 }
-                .accessibilityLabel("Prendre une photo pour \(choisi.n)")
+                .accessibilityLabel("Capturer un instant pour \(choisi.n)")
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
             } else {
                 Art("picto-fete").frame(width: 38 * u, height: 38 * u).padding(.trailing, 6 * u).transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -519,11 +518,25 @@ struct VuePhoto: View {
         }
     }
 
+    /// Seul dans la maison : personne à choisir, on invite.
+    private func inviter(_ u: CGFloat) -> some View {
+        Link(destination: Partage.lien("inviter")) {
+            HStack(spacing: 5 * u) {
+                Image(systemName: "person.badge.plus").font(.system(size: 12 * u, weight: .bold))
+                Text("Inviter un proche").font(rond(12.5 * u)).lineLimit(1)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity).frame(height: 36 * u)
+            .socle(Capsule(), Color(hex: 0x6D4AD6))
+        }
+        .padding(.bottom, 5 * u)
+    }
+
     private func deuxBoutons(_ etat: Etat, _ u: CGFloat) -> some View {
         HStack(spacing: 7 * u) {
             Link(destination: Partage.lien("defi")) {
                 Text("J’y vais").font(rond(12.5 * u)).foregroundStyle(.white).lineLimit(1)
-                    .padding(.horizontal, 14 * u).frame(height: 34 * u)
+                    .padding(.horizontal, 14 * u).frame(maxWidth: etat.autres.isEmpty ? .infinity : nil).frame(height: 34 * u)
                     .socle(Capsule(), Color(hex: 0x6D4AD6))
             }
             if !etat.autres.isEmpty {

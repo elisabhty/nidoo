@@ -24,7 +24,7 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooFamille', nom: 'Ma famille', court: 'Tout le monde et son humeur', long: 'L’humeur du jour de chacun. En grand, aussi ce qu’il reste à faire et à acheter. Sur l’écran verrouillé, les humeurs d’un coup d’œil.', art: 'humeur-heureux', tailles: ['moyen', 'grand'], verrouille: true },
   // (Elisa, 25 déc. : « un widget qui retranscrit les gestes, câlin etc., pour celui qui reçoit, et la possibilité de le rendre »)
   { kind: 'NidooGestes', nom: 'Câlins et bisous', court: 'Le geste d’un proche, à lui rendre', long: 'Un câlin, un bisou, un petit mot : vos figurines le font. Rien de nouveau ? Choisis à qui en envoyer un.', art: 'geste-calin', tailles: ['petit', 'moyen'], verrouille: true },
-  { kind: 'NidooPhoto', nom: 'Photos et dessins', court: 'Le défi photo, vos photos, vos dessins', long: 'Tout au même endroit : le défi photo, les photos du fil, et les photos et dessins qu’on t’envoie. Touche pour voir le suivant.', art: 'picto-photo', tailles: ['petit', 'grand'] },
+  { kind: 'NidooPhoto', nom: 'Photos et dessins', court: 'Le défi du jour, vos photos, vos dessins', long: 'Tout au même endroit : le défi du jour, les photos du fil, et les photos et dessins qu’on t’envoie. Touche pour voir le suivant.', art: 'picto-photo', tailles: ['petit', 'grand'] },
   { kind: 'NidooHumeur', nom: 'Mon humeur', court: 'Dis comment tu te sens', long: 'Sur l’écran verrouillé, ton humeur du jour.', art: 'humeur-serein', tailles: ['petit', 'moyen'], verrouille: true },
   // (Où sont mes proches ? est parti le 25 déc., avec la page)
   // (Elisa, 25 déc. : « un ou deux widgets, genre en petit, en moyen, et une Dynamic Island »)

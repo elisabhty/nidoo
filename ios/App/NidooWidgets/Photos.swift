@@ -233,7 +233,7 @@ struct FournisseurPhoto: TimelineProvider {
 // ───────── Les boutons ─────────
 
 /// Avec qui partager son instant : le toucher le choisit (le retoucher l'enlève), sans réseau. L'appli s'ouvre ensuite avec
-/// « C'est parti ».
+/// « Capturer ».
 struct ChoisirAvecQui: AppIntent {
     static var title: LocalizedStringResource = "Choisir avec qui partager une photo"
     static var isDiscoverable: Bool = false

@@ -423,6 +423,25 @@ struct Planche: View {
         return x
     }
 
+    /// Seul dans la maison ; `fait` : son défi du jour est relevé.
+    private func toutSeul(_ fait: Bool) -> Entree {
+        var x = fait ? releve("Ton petit-déjeuner du jour") : photo("exemple-4")
+        if var e = x.etat {
+            e.membres = e.membres.filter { $0.id == e.moi }
+            e.photos = (e.photos ?? []).filter { $0.id == "exemple-4" }.map { var p = $0; p.de = e.moi; p.pour = nil; p.aime = false; p.s = nil; if p.d == nil { p.l = "Mon premier dessin" }; return p }
+            x.etat = e
+        }
+        return x
+    }
+
+    /// Le cœur n'est pas parti : pas de réseau.
+    private var coeurRate: Entree {
+        var x = photo("exemple-1", aimee: false)
+        x.local.erreur = Mots.erreur(API.Erreur.reseau)
+        x.local.erreurLe = x.date.timeIntervalSince1970
+        return x
+    }
+
     /// Au bout de la pile, le défi relevé.
     private var auBout: Entree {
         var x = releve("Ton petit-déjeuner du jour")
@@ -951,6 +970,57 @@ struct Planche: View {
         case 88:
             Cadre(f: .systemLarge) { VuePhoto(e: releve("Ton petit-déjeuner du jour", gens: 1), f: .systemLarge) }
             reduit(329, 345) { VuePhoto(e: releve("Un objet que tout le monde cherche toujours à la maison", gens: 3), f: .systemLarge) }
+        // ───── Tous les états de « Photos et dessins » (Elisa, 26 déc. : « me montrer tous les états du widget ») ─────
+        case 92:
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: true), f: .systemLarge) }
+        case 93:
+            Cadre(f: .systemLarge) { VuePhoto(e: releve("Ce que tu vois en levant les yeux, là, maintenant"), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", clin: true, releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
+        case 94:
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("mamie", releve("Ton petit-déjeuner du jour", gens: 2)), f: .systemLarge) }
+        case 95:
+            Cadre(f: .systemLarge) { VuePhoto(e: releve("Ton petit-déjeuner du jour", gens: 1), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("tonton", aCinq), f: .systemLarge) }
+        case 96:
+            Cadre(f: .systemLarge) { VuePhoto(e: recue("On arrive dans dix minutes, mets la table !"), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-4", aimee: true), f: .systemLarge) }
+        case 97:
+            Cadre(f: .systemLarge) { VuePhoto(e: sansPhoto, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: toutSeul(false), f: .systemLarge) }
+        case 98:
+            Cadre(f: .systemLarge) { VuePhoto(e: toutSeul(true), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: coeurRate, f: .systemLarge) }
+        case 99:
+            Cadre(f: .systemLarge) { VuePhoto(e: pasBranche, f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: Entree(date: Date(), etat: nil), f: .systemLarge) }
+        case 100:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("defi"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: auBout, f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1", aimee: true), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-3", aimee: false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: recue("On arrive dans dix minutes, mets la table !"), f: .systemSmall) }
+            }
+        case 101:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: recue(nil), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-4", aimee: true), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: { var x = toutSeul(true); x.local.photo = Local.Choix(id: "envoyer", le: x.date.timeIntervalSince1970); return x }(), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: coeurRate, f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: pasBranche, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: Entree(date: Date(), etat: nil), f: .systemSmall) }
+            }
         case 90:
             // choisir avec qui partager : le clin d'œil, puis Mochi rouvre l'œil
             Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", clin: true, releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
