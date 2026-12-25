@@ -496,13 +496,14 @@ export function tourDuMot(g: MotMaison | null, moi: string, joueurs: number, mai
 
 /** Sur la carte de l'accueil (Elisa, 23 déc. : « le nombre d'essais et celui qui a joué en premier ») : qui a commencé, et
  *  à qui le tour. `premier` : son prénom, « moi » si c'est moi ; `tourDe` : « de Paul » quand on n'attend que lui (`sonTour` :
- *  c'est aussi lui qui a commencé). */
+ *  c'est aussi lui qui a commencé). Une seule personne lit la carte (Elisa, 25 déc.) : « à ton tour » quand c'est à elle ;
+ *  quand elle vient de jouer, on le lui dit d'abord, sinon « Mamie a commencé, au tour des autres » avait l'air de l'appeler. */
 export function motCarteTexte(x: { n: number; seul: boolean; premier: string; tour: 'fini' | 'moi' | 'autres'; jeViensDeJouer?: boolean; tourDe?: string; sonTour?: boolean }): string {
   if (x.seul) return x.n ? 'À toi de continuer' : 'À toi de deviner'
   if (!x.n) return 'Qui va commencer ?'
   const debut = x.premier === 'moi' ? 'Tu as commencé' : `${x.premier} a commencé`
-  if (x.tour === 'autres') return x.sonTour ? `${debut}, c’est son tour` : `${debut}, au tour ${x.tourDe ?? 'des autres'}`
-  return `${debut}, ${x.jeViensDeJouer ? 'à toi de rejouer' : 'à toi'}\u00A0!`
+  if (x.tour === 'autres') return x.sonTour ? `${debut}, c’est son tour` : `${x.premier === 'moi' ? debut : 'Tu as joué'}, au tour ${x.tourDe ?? 'des autres'}`
+  return `${debut}, ${x.jeViensDeJouer ? 'à toi de rejouer' : 'à\u00A0ton\u00A0tour'}\u00A0!`
 }
 /** Le nombre d'essais, à côté des têtes ; quand il n'en reste qu'un, on le dit. */
 export const motEssaisTexte = (n: number, fini = false) => (n === MOT_ESSAIS - 1 && !fini ? 'Dernier essai' : n ? `${n} essai${n > 1 ? 's' : ''} sur ${MOT_ESSAIS}` : `${MOT_ESSAIS} essais`)
