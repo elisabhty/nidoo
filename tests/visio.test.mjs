@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadTs } from './loadTs.mjs'
-const { serviceVisio, nomVisio, lireVisio, visioDe, visioDuLieu } = await loadTs('src/lib/visio.ts')
+const { serviceVisio, nomVisio, lireVisio, visioDe, visioDuLieu, visioMontree } = await loadTs('src/lib/visio.ts')
 const { demandeDuChemin } = await loadTs('src/lib/demandes.ts', { sansReact: true })
 
 // Le lien d'une réunion dans l'agenda (Elisa, 18 déc. : « pouvoir la rejoindre via le widget quand c'est renseigné »)
@@ -38,6 +38,23 @@ test('la visio d’un événement : son champ, ou un lien de visio collé dans l
   assert.equal(visioDe({ lieu: 'Chez Mamie' }), null)
   assert.deepEqual(visioDuLieu('Salle B https://zoom.us/j/9'), { visio: 'https://zoom.us/j/9', reste: 'Salle B' })
   assert.equal(visioDuLieu('3 rue des Lilas, Annecy'), null)
+})
+
+test('sur l’accueil : la visio passe avant l’adresse, même collée dans les notes', () => {
+  assert.equal(visioMontree({ visio: 'https://zoom.us/j/1', lieu: 'Bureau', description: null }), 'https://zoom.us/j/1')
+  assert.equal(visioMontree({ visio: null, lieu: 'https://meet.google.com/abc-defg-hij', description: null }), 'https://meet.google.com/abc-defg-hij')
+  assert.equal(visioMontree({ visio: null, lieu: null, description: 'Lien : https://meet.google.com/abc-defg-hij' }), 'https://meet.google.com/abc-defg-hij')
+  assert.equal(visioMontree({ visio: null, lieu: 'Salle des fêtes', description: 'https://meet.google.com/abc-defg-hij' }), 'https://meet.google.com/abc-defg-hij')
+  // pas forcément Meet : Zoom, Teams, un appel WhatsApp, la visio d'une mairie
+  for (const u of ['https://us02web.zoom.us/j/1', 'https://teams.microsoft.com/l/x', 'https://call.whatsapp.com/video/abc', 'https://visio.mairie-annecy.fr/salle/3', 'https://webconf.numerique.gouv.fr/x']) {
+    assert.equal(visioMontree({ visio: null, lieu: 'Salle des fêtes', description: `Le lien : ${u}` }), u)
+    assert.equal(visioMontree({ visio: null, lieu: u, description: null }), u)
+  }
+  // son champ : n'importe quel lien ; ailleurs, une carte ou un site n'est pas une visio
+  assert.equal(visioMontree({ visio: 'https://salle.ecole.fr/3', lieu: 'École', description: null }), 'https://salle.ecole.fr/3')
+  assert.equal(visioMontree({ visio: null, lieu: 'https://maps.app.goo.gl/xyz', description: null }), null)
+  assert.equal(visioMontree({ visio: null, lieu: 'Salle des fêtes', description: 'https://ecole.fr/programme' }), null)
+  assert.equal(visioMontree({ visio: null, lieu: null, description: 'Programme : https://ecole.fr/programme' }), null)
 })
 
 test('les boutons du widget « Prochaines dates » : rejoindre, y aller', () => {

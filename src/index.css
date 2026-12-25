@@ -1679,6 +1679,8 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-ligne > .rdv-fleche { margin: 0 -2px 0 -7px; }
 .rdv-bout { display: flex; flex: none; align-items: center; gap: 8px; }
 .rdv-bout[data-agir] { flex-direction: column; align-items: flex-end; gap: 10px; }
+/* sur un tout petit écran, les têtes toujours au-dessus du bouton : le nom garde sa place */
+@media (max-width: 359px) { .rdv-bout[data-geste] { flex-direction: column; align-items: flex-end; gap: 8px; } }
 /* « 1 préparatif restant » : un petit bouton lilas, son anneau se remplit à mesure ; tout est prêt, une coche au contour vert */
 .rdv-prep { position: relative; display: flex; align-items: center; gap: 5px; height: 25px; padding: 0 10px 0 6px; border-radius: 99px; background: rgba(235, 226, 255, 0.72); font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; color: var(--color-teinte-fonce); }
 /* (le doigt a 44 px, pris surtout vers le bas : le nom, juste au-dessus, ouvre la fiche) */

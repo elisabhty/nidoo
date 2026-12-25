@@ -1,7 +1,7 @@
 // Ce qu'on peut faire d'un rendez-vous sans ouvrir sa fiche (Elisa, 25 déc. : « une icône caméra s'il y a un lien », ses
 // albums, comme les boutons du widget « Prochaines dates ») : rejoindre la visio, y aller, voir ses photos. Les mêmes petits
-// boutons pour tous (Elisa, 25 déc. au soir : « harmoniser les boutons Itinéraire entre les événements ») : le mot est écrit,
-// une flèche seule ne disait pas où elle menait. Le jour même, celui du prochain est en violet plein.
+// ronds pour tous (Elisa, 25 déc. au soir : « harmoniser les boutons Itinéraire entre les événements », puis « mets pas rejoindre,
+// on reste sur l'icône ») : le signe seul, son nom pour VoiceOver. Quand c'est le moment, celui du prochain est en violet plein.
 import { Images, Video } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { routeEvenement } from '../lib/allerEvenement'
@@ -10,7 +10,7 @@ import { subtreeIds } from '../lib/folders'
 import { tap } from '../lib/haptic'
 import { ouvrirAdresse, suivreRoute } from '../lib/plans'
 import type { Endroit, FamEvent, Folder, FolderItem } from '../lib/types'
-import { nomVisio, visioDe, visioDuLieu } from '../lib/visio'
+import { nomVisio, visioDuLieu, visioMontree } from '../lib/visio'
 
 /** La pancarte « y aller » (la même que dans le widget) : un losange, et la flèche en creux. */
 const Pancarte = ({ size }: { size: number }) => (
@@ -20,16 +20,16 @@ const Pancarte = ({ size }: { size: number }) => (
   </svg>
 )
 
-export type Geste = { cle: 'visio' | 'route'; mot: string; dit: string; icone: (size: number) => ReactNode; agir: () => void }
+export type Geste = { cle: 'visio' | 'route'; dit: string; icone: (size: number) => ReactNode; agir: () => void }
 export type AlbumLie = { id: string; nom: string; n: number; photos: string[] }
 
 /** La visio d'abord, comme dans le widget, puis l'itinéraire. */
 export function gestesDe(ev: FamEvent, endroits: readonly Endroit[]): Geste[] {
-  const visio = visioDe(ev), dansLieu = visioDuLieu(ev.lieu)
+  const visio = visioMontree(ev), dansLieu = visioDuLieu(ev.lieu)
   const route = routeEvenement(dansLieu ? { ...ev, lieu: dansLieu.reste || null } : ev, endroits)
   return [
-    ...(visio ? [{ cle: 'visio' as const, mot: 'Rejoindre', dit: `Rejoindre la réunion sur ${nomVisio(visio)}`, icone: (s: number) => <Video size={s} strokeWidth={2.2} fill="currentColor" className="shrink-0" aria-hidden="true" />, agir: () => ouvrirAdresse(visio) }] : []),
-    ...(route ? [{ cle: 'route' as const, mot: 'Y aller', dit: `Itinéraire pour ${ev.title}`, icone: (s: number) => <Pancarte size={s + 2} />, agir: () => suivreRoute(route) }] : []),
+    ...(visio ? [{ cle: 'visio' as const, dit: `Rejoindre la réunion sur ${nomVisio(visio)}`, icone: (s: number) => <Video size={s} strokeWidth={2.2} fill="currentColor" className="shrink-0" aria-hidden="true" />, agir: () => ouvrirAdresse(visio) }] : []),
+    ...(route ? [{ cle: 'route' as const, dit: `Itinéraire pour ${ev.title}`, icone: (s: number) => <Pancarte size={s + 2} />, agir: () => suivreRoute(route) }] : []),
   ]
 }
 
@@ -54,16 +54,16 @@ function Eventail({ album, rang }: { album: AlbumLie; rang: number }) {
 
 const dire = (a: AlbumLie) => `Voir l’album ${a.nom}${a.n ? `, ${a.n} photo${a.n > 1 ? 's' : ''}` : ''}`
 
-/** Au bout de la seconde ligne d'un rendez-vous : le premier geste avec son mot, le second en rond, puis l'album. Un album
+/** Au bout de la ligne d'un rendez-vous : ce qu'on peut faire, en rond, puis l'album. Un album
  *  encore vide attend dans la fiche : rien à voir ici (Elisa, 25 déc.). */
-export function ActionsEvenement({ gestes, album, plein, rang, court = false }: { gestes: Geste[]; album: AlbumLie | null; /** le prochain rendez-vous, le jour même */ plein: boolean; rang: number; /** les jours d'avant : le signe seul, en rond */ court?: boolean }) {
+export function ActionsEvenement({ gestes, album, plein, rang }: { gestes: Geste[]; album: AlbumLie | null; /** c'est le moment d'y aller, ou de rejoindre */ plein: boolean; rang: number }) {
   const photos = album?.n || album?.photos.length ? album : null
   if (!gestes.length && !photos) return null
   return (
     <span className="rdv-gestes">
       {gestes.map((g, k) => (
-        <button key={g.cle} type="button" onClick={() => (tap(), g.agir())} aria-label={g.dit} className={`geste presse ${k || court ? 'geste-rond' : ''} ${plein && !k ? 'geste-plein' : ''}`}>
-          {g.icone(court ? 17 : 15)}{!k && !court && <span>{g.mot}</span>}
+        <button key={g.cle} type="button" onClick={() => (tap(), g.agir())} aria-label={g.dit} className={`geste geste-rond presse ${plein && !k ? 'geste-plein' : ''}`}>
+          {g.icone(17)}
         </button>
       ))}
       {photos && (
