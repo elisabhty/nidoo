@@ -134,7 +134,7 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
   const titre = etape.k === 'reconnaitre' ? `Tu reconnais ${nom} ?`
     : etape.k === 'refuser' ? `Refuser la demande ${elideDe(nom)} ?`
     : etape.k === 'inconnu' ? 'Tu ne reconnais pas cette personne ?'
-    : etape.k === 'protegee' ? (etape.bloque ? 'Votre maison est protégée' : 'Votre code a changé')
+    : etape.k === 'protegee' ? (etape.bloque ? 'Demande refusée, personne bloquée' : 'Demande refusée, code renouvelé')
     : liste ? 'Qui rejoint la maison ?' : 'Quelqu’un souhaite vous rejoindre !'
 
   const boutons = (d: JoinRequest, compact: boolean) => (
@@ -233,15 +233,15 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
           {etape.k === 'protegee' && <Texte
             haut={<span className="protegee" aria-hidden="true"><img src="./art/porte-panda.webp" alt="" draggable={false} /><i><ShieldCheck size={34} strokeWidth={2.1} /></i></span>}
             texte={etape.bloque
-              ? etape.code ? 'Cette personne a été bloquée et votre ancien code d’invitation n’est plus valide.' : 'Cette personne a été bloquée. Votre code d’invitation reste le même.'
-              : 'La demande a été refusée et votre ancien code d’invitation n’est plus valide.'}>
+              ? `Cette personne ne pourra plus envoyer de demande avec ce compte. ${etape.code ? 'Ton ancien code d’invitation a également été désactivé.' : 'Ton code d’invitation n’a pas changé.'}`
+              : 'Ton ancien code d’invitation a été désactivé. Cette personne n’est pas bloquée : avec le nouveau code, elle pourrait refaire une demande.'}>
             {etape.code && <Btn onClick={() => void partager(etape.code!)}>
               <span className="bascule" data-on={copie}>
                 <span className="bascule-off inline-flex items-center gap-2" aria-hidden={copie}><Share size={18} aria-hidden="true" /> Partager le nouveau code</span>
                 <span className="bascule-on inline-flex items-center gap-2" aria-hidden="true"><Check size={19} strokeWidth={3} /> Invitation copiée</span>
               </span>
             </Btn>}
-            <button type="button" onClick={() => (tap(), etape.reste ? setEtape({ k: 'voir' }) : onClose())} className="presse mt-1 min-h-11 w-full rounded-full text-sous font-semibold text-teinte-fonce">Terminé</button>
+            <button type="button" onClick={() => (tap(), etape.reste ? setEtape({ k: 'voir' }) : onClose())} className="presse mt-1 min-h-11 w-full rounded-full text-sous font-semibold text-teinte-fonce">Terminer</button>
           </Texte>}
         </div>
       </HauteurDouce>

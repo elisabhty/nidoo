@@ -49,7 +49,9 @@ import Home from './screens/Home'
 import Installation from './screens/Installation'
 import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
+import { ordreAccueil } from './lib/arrivee'
 import DecouvrirNid from './screens/DecouvrirNid'
+import ArriveeMaison from './screens/ArriveeMaison'
 import { arriveeAcceptee, nidADecouvrir, nidDecouvert, entreeDirecte } from './lib/nid'
 import { marquerScene } from './lib/scenesAccueil'
 import { lieuDuCiel } from './lib/soleil'
@@ -452,6 +454,10 @@ export default function App() {
       const id = o.attention
       navigate('maison')
       void reload().catch(() => undefined).finally(() => demanderPhoto({ k: 'voir', id }))
+    } else if (o.ecran === 'bienvenue') {
+      // ma demande est acceptée : sa porte s'ouvre toute seule (ArriveeMaison), rien ne passe devant
+      if (state && o.maison && o.maison !== state.family.id) void open(o.maison)
+      else void reload().catch(() => undefined)
     } else if (o.ecran === 'demandes') {
       // quelqu'un frappe à la porte (Elisa, 21 déc.) : Notre famille › Réglages › Demandes en attente, pour accepter
       // ou refuser d'un toucher ; les demandes sont relues d'abord (l'appli dormait peut-être depuis longtemps)
@@ -757,20 +763,26 @@ export default function App() {
             {guide && !installe && !nid && <Guide onClose={closeGuide} />}
             {installe && <Installation key={`installation-${maison}`} aLaSuite={aLaSuite} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
             {siriSeul && !installe && !nid && <SiriSeul onClose={() => setSiriSeul(false)} />}
-            {nid && maison && state && <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'}
-              arrivee={arrivee ?? undefined} direct={entreeDirecte(maison)}
+            {nid && maison && state && (arrivee ? <ArriveeMaison key={`arrivee-${maison}`} prenom={arrivee.prenom} maison={arrivee.maison} type={state.family.house_type}
+              moi={state.me} proches={ordreAccueil(state.members, state.me.id)} compagnon={state.pet ? { espece: state.pet.species, nom: state.pet.name } : null}
               onOuvre={() => {
                 nidDecouvert(maison)
                 setNid('ouvert')
-                if (arrivee || entreeDirecte(maison)) closeGuide()
-                if (!arrivee) return
+                closeGuide()
                 // l'accueil de Panda sur la maison ne redit pas bienvenue : la porte vient de le faire
                 marquerScene(`bienvenue:${state.me.id}`)
                 // « Entrer dans la maison » y mène tout droit : les questions attendent sur l'accueil et dans les réglages
                 // (l'audit du 25 déc.)
                 suspendreInstallation(maison)
               }}
-              onEntrer={() => setNid(null)} />}
+              onEntrer={() => setNid(null)} />
+            : <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'} direct={entreeDirecte(maison)}
+              onOuvre={() => {
+                nidDecouvert(maison)
+                setNid('ouvert')
+                if (entreeDirecte(maison)) closeGuide()
+              }}
+              onEntrer={() => setNid(null)} />)}
             <LiveInvites pause={installe || auNid} />
             {urgences && <UrgencesSheet key={urgences} mode={urgences} onClose={() => setUrgences(null)} />}
           </>

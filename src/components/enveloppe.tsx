@@ -12,7 +12,7 @@ export const CALQUES_PLI = ['dos', 'rabat-leve', 'poche', 'rabat', 'sceau'].map(
  *  envolée ; posee : la maison seule, l'enveloppe est en route. */
 export type EtatPli = 'scellee' | 'sortie' | 'dedans' | 'partie' | 'posee'
 
-export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0, personnes = 0, proches = [], onSceau, sceauDit = 'Ouvrir mon invitation', children }: {
+export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0, personnes = 0, proches = [], expiree = false, onSceau, sceauDit = 'Ouvrir mon invitation', children }: {
   etat: EtatPli
   /** déjà dans cet état en arrivant (on revient sur la page) : pas de mouvement */ direct?: boolean
   /** la maison était dehors : elle rentre dans l'enveloppe (sinon l'enveloppe arrive avec elle dedans) */ rentre?: boolean
@@ -21,6 +21,7 @@ export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0
   /** change à chaque code refusé : elle fait non */ secoue?: number
   /** un cœur doré par personne qui attend dans la maison */ personnes?: number
   /** les personnages de ceux que la maison montre (Elisa, 25 déc.) : ils prennent la place des premiers cœurs */ proches?: { avatar: string; color: string }[]
+  /** le code a plus de 7 jours : une petite horloge posée devant (Elisa, 25 déc.) */ expiree?: boolean
   onSceau?: () => void; sceauDit?: string
   /** la maison (IleNid) */ children?: ReactNode
 }) {
@@ -32,7 +33,7 @@ export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0
   }, [secoue])
   const n = Math.min(personnes, 9)
   return (
-    <div ref={racine} className="env" data-etat={etat} data-direct={direct || undefined} data-rentre={rentre || undefined} data-cherche={cherche || undefined} style={{ '--lueur': lueur } as React.CSSProperties}>
+    <div ref={racine} className="env" data-etat={etat} data-direct={direct || undefined} data-rentre={rentre || undefined} data-cherche={cherche || undefined} data-expiree={expiree || undefined} style={{ '--lueur': lueur } as React.CSSProperties}>
       <div className="env-flotte">
         <i className="env-halo" aria-hidden="true" />
         <span className="env-pli env-arriere" aria-hidden="true">
@@ -56,6 +57,7 @@ export function Enveloppe({ etat, direct, rentre, lueur = 0, cherche, secoue = 0
           <img className="env-rabat" src={calque('rabat')} alt="" draggable={false} />
           <img className="env-sceau" src={calque('sceau')} alt="" draggable={false} />
         </span>
+        {expiree && <img className="env-horloge" src="./art/accueil/horloge.webp" alt="" draggable={false} />}
         {etat === 'scellee' && onSceau && <button type="button" data-calme className="env-touche" aria-label={sceauDit} onClick={onSceau} />}
         <span className="env-trainee" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</span>
       </div>

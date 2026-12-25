@@ -197,13 +197,14 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   // les grands moments avec Panda (l'anniversaire du jour, une arrivée dans la maison, Elisa, 6 déc.) : après l'étoile
   // du jour, quand aucune feuille n'est ouverte ; un seul par lancement, et chacun une seule fois
   const [moment, setMoment] = useState<SceneAccueil | null>(null)
+  // (`active` : jamais par-dessus la porte qui s'ouvre à l'arrivée ; le gros câlin passait devant)
   useEffect(() => {
-    if (!jourRegle || sheet || moment || momentDejaMontre()) return
+    if (!active || !jourRegle || sheet || moment || momentDejaMontre()) return
     const s = sceneAccueil({ me, members: state.members, events: state.events, monMmjj: naissanceProfil(), vues: sceneVue })
     if (!s) return
     marquerScene(s.cle)
     setMoment(s)
-  }, [jourRegle, sheet, moment, me, state.members, state.events])
+  }, [active, jourRegle, sheet, moment, me, state.members, state.events])
   const { simple } = useConfort()
   const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une

@@ -824,6 +824,10 @@ export function createSupabaseBackend(): Backend {
     async cancelRequest(id) {
       check(await sb.from('join_requests').delete().eq('id', id))
     },
+    async previentAcceptation() {
+      const { data, error } = await sb.rpc('previent_acceptation')
+      return error || typeof data !== 'boolean' ? null : { inscrit: data }
+    },
     async answerRequest(id, accept) {
       check(await sb.rpc('answer_request', { p_request: id, p_accept: accept }))
     },

@@ -56,7 +56,7 @@ export function SixCases({ code, changer, coller, valider, refus, cherche, aide,
 }
 
 /** La page de celui qui arrive. */
-export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueur, cherche, secoue, souci, ouvrir, saisie }: {
+export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueur, cherche, secoue, souci, expiree = false, ouvrir, saisie }: {
   pli: PliRecu
   /** on revient sur une invitation déjà ouverte */ direct: boolean
   de: string; apercu: Apercu | null
@@ -65,6 +65,7 @@ export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueu
   /** « J'y habite déjà » (l'appli iPhone, pas encore connecté) */ habite?: () => void
   lueur: number; cherche: boolean; secoue: number
   /** un souci à dire sous l'enveloppe cachetée (pas de réseau) */ souci: string
+  /** le code a plus de 7 jours */ expiree?: boolean
   ouvrir: () => void
   /** les cases et leur aide */ saisie: ReactNode
 }) {
@@ -86,9 +87,10 @@ export function PageRecue({ pli, direct, de, apercu, role, chezLui, habite, lueu
       </div>
     ) : pli === 'scellee'
       ? <Titre key="scellee" sous="Une maison t’attend à l’intérieur. Touche l’enveloppe pour l’ouvrir.">{de ? `${de} t’invite${NB}!` : 'Une invitation pour toi'}</Titre>
+      : expiree ? <Titre key="expiree" sous={T.join.expired_code}>{T.join.expired_title}</Titre>
       : <Titre key="saisie" sous={T.join.description}>{T.join.title}</Titre>}
     <div className="pc-scene">
-      <Enveloppe etat={pli === 'ouverte' ? 'sortie' : 'scellee'} direct={direct} lueur={pli === 'scellee' ? 0.7 : lueur} cherche={cherche} secoue={secoue} personnes={personnes} proches={proches}
+      <Enveloppe etat={pli === 'ouverte' ? 'sortie' : 'scellee'} direct={direct} lueur={pli === 'scellee' ? 0.7 : lueur} cherche={cherche} secoue={secoue} personnes={personnes} proches={proches} expiree={expiree}
         onSceau={pli === 'scellee' ? ouvrir : undefined}>
         {maison && <IleNid type={maison.maison}><MochiALaCle />{animal && <CompagnonIci espece={animal.espece} nom={animal.nom} />}</IleNid>}
       </Enveloppe>

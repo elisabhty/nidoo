@@ -1,0 +1,54 @@
+/* Ma demande est acceptée : la même maison, de la clé à la porte qu'on passe (src/screens/ArriveeMaison.tsx). */
+.am { position:absolute; inset:0; z-index:45; overflow:hidden }
+.am .pc { z-index:0 }
+.am .pc-corps { overflow:visible }
+/* les deux textes occupent la même place : la maison ne bouge pas quand ils changent */
+.am-mots { display:grid }
+.am-mots > div { grid-area:1/1; opacity:0; visibility:hidden }
+.am-mots > [data-la] { opacity:1; visibility:visible }
+.am-mots em { font-style:normal; color:#ffdc94 }
+.am .porte-etat[data-passe] { opacity:0 }
+/* chacun à sa place, sur l'arrondi de l'herbe */
+.am .ile-habitant { z-index:2 }
+.am-proche { position:absolute; padding:0; filter:drop-shadow(0 5px 4px #1c2b0a73) }
+.am-proche > span { display:block; transform-origin:50% 100% }
+.am-animal { position:absolute; aspect-ratio:1 }
+.am .am-animal .ile-animal { left:0; bottom:0; width:100% }
+.am .mochi-porte { z-index:1 }
+.am[data-phase="3"] .mochi-porte, .am[data-phase="4"] .mochi-porte { z-index:0 }
+.am-nom { position:absolute; z-index:40; translate:-50% 0; padding:6px 13px 7px; border-radius:99px; background:#fff; color:#33205f; font-family:var(--font-rond); font-size:16px; font-weight:650; line-height:1.15; white-space:nowrap; box-shadow:0 8px 18px -8px #180a4ab3; pointer-events:none }
+.am-lumiere { position:absolute; left:var(--lx,50%); top:var(--ly,55%); width:150cqh; height:150cqh; width:240vmax; height:240vmax; translate:-50% -50%; border-radius:50%; opacity:0; scale:.02; background:radial-gradient(circle,#fffaf0 0 24%,#ffe9b8 40%,#ffd27aa6 56%,transparent 70%); pointer-events:none }
+
+@media (prefers-reduced-motion:no-preference) {
+  .am-mots > div { transition:opacity .3s,visibility 0s .3s }
+  .am-mots > [data-la] { transition:opacity .45s .25s,visibility 0s .25s }
+  .am .porte-etat { transition:opacity .4s }
+  /* la caméra s'approche de la serrure, puis recule quand la maison s'allume */
+  .am .ile { transform-origin:var(--kx) var(--ky); transition:transform 1.1s cubic-bezier(.45,.02,.2,1) }
+  .am[data-phase="1"] .ile { transform:scale(1.42) }
+  /* un petit écran : elle s'approche moins, le toit ne passe pas sous les textes */
+  @media (max-height:720px) { .am[data-phase="1"] .ile { transform:scale(1.14) } }
+  .am[data-phase="2"] .ile { transform:scale(1.12); transition-duration:1.4s }
+  .am:is([data-phase="3"],[data-phase="4"]):not([data-part]) .ile { transform:scale(1.06) }
+  .am .facade-jour { transition:opacity .9s .1s }
+  .am .ile[data-nuit] .ile-jour { transition:opacity 1.1s .1s }
+  .am .ile[data-nuit] :is(.ile-ballon,.ile-coeur,.ile-fumee,.ile-halo) { transition:opacity 1s .4s }
+  .am .pc-minuit { transition:opacity 1.3s ease }
+  .am .ile-habitant { transition:left .8s cubic-bezier(.4,.05,.3,1),bottom .8s cubic-bezier(.4,.05,.3,1),width .8s cubic-bezier(.4,.05,.3,1) }
+  .am-proche { animation:am-sort .95s cubic-bezier(.3,.6,.3,1) both }
+  .am-proche > span { animation:am-pas .95s ease-in-out both,am-coucou .6s 1s cubic-bezier(.3,1.5,.5,1) both }
+  .am-nom { animation:porte-dit .34s .35s cubic-bezier(.2,1.3,.4,1) both; transform-origin:50% 120% }
+  .am .pc-suite { animation:am-bouton .5s .7s cubic-bezier(.2,.9,.3,1.15) both }
+  /* on entre : on avance vers la porte, la lumière grandit et s'ouvre sur la vraie maison */
+  .am[data-part] { pointer-events:none; animation:am-laisse .42s ease-in .63s both }
+  .am[data-part] .ile { transform-origin:var(--px) var(--py); transform:scale(4.2); transition:transform 1.05s cubic-bezier(.55,.05,.75,.4) }
+  .am[data-part] .am-lumiere { animation:am-lumiere .82s cubic-bezier(.45,.05,.6,.6) .1s both }
+  .am[data-part] :is(.am-mots,.pc-tete,.pc-pied,.am-nom) { opacity:0; transition:opacity .22s ease-out }
+}
+@media (prefers-reduced-motion:reduce) { .am { transition:opacity .28s } .am[data-part] { opacity:0 } }
+@keyframes am-sort { 0% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.4) } 16% { opacity:1; transform:translate(var(--dx),var(--dy)) scale(.46) } 100% { opacity:1; transform:none } }
+@keyframes am-pas { 0%,16% { transform:none } 32%,64% { transform:translateY(-5%) rotate(-2.5deg) } 48%,80% { transform:translateY(-5%) rotate(2.5deg) } 100% { transform:none } }
+@keyframes am-coucou { 0% { transform:none } 45% { transform:translateY(-9%) } 100% { transform:none } }
+@keyframes am-bouton { from { opacity:0; transform:translateY(18px) } }
+@keyframes am-lumiere { 0% { opacity:0; scale:.02 } 30% { opacity:1 } 100% { opacity:1; scale:1 } }
+@keyframes am-laisse { to { opacity:0 } }

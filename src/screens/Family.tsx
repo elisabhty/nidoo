@@ -40,6 +40,7 @@ import { numeroAvecDrapeau } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, mettreAJour, VERSION_APPLI } from '../lib/majDistance'
 import Onboarding from './Onboarding'
+import Waiting from './Waiting'
 import { LettresCode, useCopie } from '../components/copie'
 import { estGrand, nouveauProche, petitDe, PetitSheet, type Petit } from '../components/petit'
 import { DeuxPage, direDeux, direSoir, HistoriquesDeux, useCopiesDeux } from '../components/deuxMaisons'
@@ -69,6 +70,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
   const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
+  const [attente, setAttente] = useState<string | null>(null)
   // Réglages : mes contacts d'urgence (sur ce téléphone), 
   const [nbContacts, setNbContacts] = useState(() => lireContacts().length)
   // Mes maisons › Personnalisation : la boutique de la maison, et les pages du compagnon
@@ -192,6 +194,8 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
 
   const vue = sens ? `vue-${sens}` : ''
 
+  // ma demande pour une autre maison : le même écran d'attente qu'à l'arrivée (Elisa, 25 déc.)
+  if (attente) return <div className="absolute inset-0 z-40"><Waiting id={attente} retour={() => setAttente(null)} /></div>
   if (sheet === 'ajouter') {
     return (
       <div className="absolute inset-0 z-40">
@@ -347,15 +351,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
               tint={r.status === 'refusee' ? '#FF3B30' : '#8E8E93'}
               label={familyLabel(r.family_name)}
               value={r.status === 'refusee' ? 'Refusée' : 'En attente'}
-              chevron={false}
-              onClick={async () => {
-                const ok = await confirmer(
-                  r.status === 'refusee'
-                    ? { title: `« ${familyLabel(r.family_name)} » n’a pas accepté ta demande.`, confirm: 'Effacer' }
-                    : { title: `Annuler ta demande pour « ${familyLabel(r.family_name)} » ?`, confirm: 'Annuler la demande', destructive: true },
-                )
-                if (ok) void run((a) => a.cancelRequest(r.id))
-              }}
+              onClick={() => (tap(), setAttente(r.id))}
             />
           ))}
           <Row icon={<Plus size={18} strokeWidth={2.6} />} tint="#7A5AE0" label="Ajouter une maison" hint="Un espace familial indépendant" onClick={() => setSheet('ajouter')} last />

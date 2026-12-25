@@ -1,0 +1,51 @@
+/* La porte, et Mochi devant elle (components/ileNid.tsx) : il attend, il tourne la clé, elle s'ouvre (Elisa, 25 déc. :
+   « faire évoluer la même maison tout au long du parcours »). */
+.ile-porte { position:absolute; display:block; perspective:300px }
+.ile-porte > img { position:absolute; inset:0; width:100%; height:100%; display:block }
+/* la lumière qui sort, sur les marches et l'herbe */
+.ile-porte > i { position:absolute; left:50%; top:52%; width:330%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background:radial-gradient(closest-side,#ffe9b8b8 0,#ffd27a66 34%,#ffc96d1f 64%,transparent); pointer-events:none }
+.ile-battant { transform-origin:0 50%; transform:rotateY(-112deg); filter:brightness(.88) }
+.ile-porte[data-charniere=droite] .ile-battant { transform-origin:100% 50%; transform:rotateY(112deg) }
+
+/* Mochi va et vient */
+.mochi-pas { display:block }
+.mochi-porte[data-miroir] .mochi-pas { scale:-1 1 }
+.ile .mochi-porte img { transform-origin:50% 100% }
+
+/* la clé, les dents en avant, sous sa patte */
+.ile-serrure { position:absolute; width:0; height:0; perspective:260px }
+.ile-serrure img { position:absolute; right:-4px; top:0; width:44px; max-width:none; translate:0 -50% }
+.ile-serrure[data-cote=droite] { scale:-1 1 }
+.ile-serrure i { position:absolute; left:0; top:0; width:120px; height:120px; margin:-60px; border-radius:50%; background:radial-gradient(closest-side,#ffe9b8d9 0,#ffd27a80 30%,#ffc96d26 62%,transparent) }
+@supports (width:1cqw) { .ile-serrure img { width:min(12.6cqw,44px) } }
+
+/* moi : de l'autre côté de la poignée */
+.pc-page:is([data-etape=attente],[data-etape=entree]) .ile[data-cote=droite] .ile-habitant { left:18% }
+.pc-page[data-etape=refus] .ile-habitant { left:47%; bottom:5% }
+.pc-page[data-etape=refus] .ile[data-cote=droite] .ile-habitant { left:28% }
+
+/* ce qu'il dit */
+.porte-mot[data-ou=droite] { left:auto; right:3%; transform-origin:calc(100% - 46px) 110% }
+.porte-mot[data-ou=droite]::after { left:auto; right:46px }
+.porte-mot[data-ou=centre] { translate:-50% 0; transform-origin:50% 110% }
+.porte-mot[data-ou=centre]::after { left:calc(50% - 6px) }
+
+@media (prefers-reduced-motion:no-preference) {
+  .mochi-porte { transition:left .85s cubic-bezier(.4,.05,.3,1),bottom .85s cubic-bezier(.4,.05,.3,1),width .85s cubic-bezier(.4,.05,.3,1) }
+  .mochi-pas { animation:mochi-marche .85s ease-in-out }
+  .ile .mochi-porte img:not(.panda-saute) { animation:mochi-pose .42s ease-out both,mochi-respire 3.2s .5s ease-in-out infinite alternate }
+  .ile-battant { animation:battant-gauche 1.15s cubic-bezier(.35,.02,.25,1.12) both }
+  .ile-porte[data-charniere=droite] .ile-battant { animation-name:battant-droite }
+  .ile-porte > i { animation:porte-lueur 1.3s .1s ease-out both }
+  .ile-serrure img { animation:cle-entre .42s .5s cubic-bezier(.3,1.2,.5,1) both,cle-tourne .95s 1s cubic-bezier(.5,0,.3,1.1) both }
+  .ile-serrure i { animation:porte-lueur .9s 1s ease-out both }
+}
+@keyframes mochi-marche { 0%,100% { transform:none } 18% { transform:translateY(-6%) rotate(-3deg) } 36% { transform:rotate(2deg) } 54% { transform:translateY(-6%) rotate(3deg) } 72% { transform:rotate(-2deg) } 88% { transform:translateY(-3%) } }
+@keyframes mochi-pose { from { opacity:0 } }
+@keyframes mochi-respire { to { transform:scale(1.012,1.022) } }
+@keyframes battant-gauche { from { transform:none; filter:none } }
+@keyframes battant-droite { from { transform:none; filter:none } }
+@keyframes porte-lueur { from { opacity:0; scale:.3 } }
+@keyframes cle-entre { from { opacity:0; margin-right:22px } }
+@keyframes cle-tourne { from { transform:none } to { transform:rotateX(180deg) } }
+@media (prefers-reduced-motion:reduce) { .ile-serrure img { transform:rotateX(180deg) } }

@@ -48,6 +48,7 @@ import { useChampAccueil } from '../lib/useChampAccueil'
 import { errorText, familyLabel } from '../lib/util'
 import { BienvenueChez, IntroVideo } from './Bienvenue'
 import { PageCompte, Relie } from './etapeCompte'
+import Waiting from './Waiting'
 import { PageEnvoi, PageRecue, SixCases, type PliRecu } from './etapesInvitation'
 import { accorder, Anniversaire, Genre, MOIS, Prenom, type Naissance } from './etapesProfil'
 import { useFeuilletage } from './useFeuilletage'
@@ -377,7 +378,7 @@ function Regarde() {
 }
 
 export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
-  const { api, open, toast, reload, connecter, circles } = useStore()
+  const { api, open, toast, reload, connecter, circles, requests } = useStore()
   // arrivé par un lien d'invitation : le code et qui invite (« ?de=Marie », maquette de l'invitation, 9 déc.)
   const [recue] = useState(invitationEnAttente)
   // l'appli s'est fermée en route : on reprend où on en était
@@ -669,6 +670,15 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // un lien dont le code ne marche plus : on peut en écrire un autre
     if (quoi !== 'reseau') setPli('saisie')
   }
+  // plus de 7 jours : pas une faute de frappe. Rien ne tremble ni ne rougit, la page le dit et propose d'en demander un autre
+  const expirer = () => {
+    warn()
+    setSouci('expire')
+    veutOuvrir.current = false
+    setPli('saisie')
+  }
+  // ce code, je l'ai déjà utilisé (Elisa, 25 déc. : « retour direct à l'écran d'attente ») : on ne redemande pas mon prénom
+  const [attente, setAttente] = useState<string | null>(null)
   const sortir = (personnes: number) => {
     veutOuvrir.current = false
     setPliDirect(false)
@@ -702,8 +712,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       if (a.etat === 'inconnu') {
         const pistes = lettresImpossibles(c)
         refuser(pistes ? `Oups\u00a0! ${pistes} : regarde ton code de près.` : T.join.invalid_code, 'code')
-      } else if (a.etat === 'expire') refuser(T.join.expired_code, 'expire')
+      } else if (a.etat === 'expire') expirer()
       else {
+        const deja = a.etat === 'dedans' || !('nom' in a) ? undefined : requests.find((r) => r.status === 'attente' && r.family_name === a.nom && r.house_type === a.maison)
+        if (deja) return setChecking(false), setAttente(deja.id)
         setApercu(a)
         if (pli === 'saisie' || veutOuvrir.current) sortir(habitants(a))
       }
@@ -1061,7 +1073,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             label: chez ? 'Un instant…' : `Continuer avec ${NOMS[dernier!.chez]}`, attente: !!chez, go: () => void ouvrirAvec(dernier!.chez),
             second: { label: 'Ce n’est pas moi', off: !!chez, go: avecTap(() => setPasMoi(true)) },
           }
-          return { label: 'Rejoindre cette maison', icone: <Heart aria-hidden="true" />, go: avecTap(() => aller(flow[flow.indexOf('code') + 1] ?? 'perso')), second: { label: 'Ce n’est pas ma maison', go: avecTap(autreCode) } }
+          return { label: 'Demander à rejoindre la maison', icone: <Heart aria-hidden="true" />, go: avecTap(() => aller(flow[flow.indexOf('code') + 1] ?? 'perso')), second: { label: 'Ce n’est pas ma maison', go: avecTap(autreCode) } }
         }
         if (pli === 'scellee') return {
           label: checking && veutOuvrir.current ? 'Un instant…' : souci === 'reseau' ? 'Réessayer' : T.join.submit, attente: checking && veutOuvrir.current, go: ouvrir,
@@ -1214,6 +1226,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       { etape: 'maison', titre: 'Maison', valeur: family.trim() },
     ] as const : []),
   ] as const
+  if (attente) return <Waiting id={attente} retour={() => { setAttente(null); onCancel?.() }} />
   return (
     <Parcours etape={page} scene={scene} enScene={enScene} nuit={nuitNoire} pas={pas} part={part} partTexte={correction ? 'Modification' : rang > 0 ? `Étape ${rang} sur ${etapes.length}` : undefined} sens={retour ? 'retour' : 'suite'}
       retour={peutRevenir ? back : null} retourLabel={correction ? 'Annuler la modification' : rang === 1 && onCancel ? 'Annuler' : 'Retour'} retourOff={busy || checking || enLecture || !!chez || (step === 'invite' && envoi === 'partie')}
@@ -1305,7 +1318,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       </>}
 
       {step === 'code' && <PageRecue pli={pli} direct={pliDirect} de={invitePar} apercu={apercu} role={apercu?.etat === 'dedans' ? circles.find((c) => c.family.id === apercu.id)?.me.role : undefined} chezLui={estChezLui ? dernier : null}
-        habite={avecCompte && !relie && !estChezLui && pli === 'ouverte' && pliPret && preview && preview.etat !== 'dedans' ? habiteDeja.go : undefined} lueur={code.length / CODE_LEN} cherche={checking} secoue={refus} souci={codeError} ouvrir={ouvrir}
+        habite={avecCompte && !relie && !estChezLui && pli === 'ouverte' && pliPret && preview && preview.etat !== 'dedans' ? habiteDeja.go : undefined} lueur={code.length / CODE_LEN} cherche={checking} secoue={refus} souci={codeError} expiree={souci === 'expire'} ouvrir={ouvrir}
         saisie={<>
           <SixCases code={code} refus={!!codeError} cherche={checking} bloque={checking} aide="code-aide" valider={() => void verify()} coller={collerInvitation}
             changer={(c) => {

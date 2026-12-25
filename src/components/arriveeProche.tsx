@@ -8,7 +8,7 @@ import type { Member } from '../lib/types'
 import { familyLabel } from '../lib/util'
 import { Avatar } from './ui'
 
-// L'arrivée d'un proche, côté famille (Elisa, 21 déc., sa maquette ; ses mots du 25 déc. : « Et un de plus à la maison ! ») : Mochi tient le personnage
+// L'arrivée d'un proche, côté famille (Elisa, 21 déc., sa maquette ; ses mots du 25 déc. : « La maison s'agrandit ! ») : Mochi tient le personnage
 // du nouveau venu dans un cadre, le nom de la maison en haut, des confettis discrets ; le
 // bouton jaune envoie une petite attention. Pour le responsable qui vient d'accepter, et pour les autres à leur
 // prochaine ouverture de l'appli (lib/scenesAccueil.ts).
@@ -145,9 +145,9 @@ export function ArriveeProche({ membre, maison, onBienvenue, onContinuer }: {
           </div>
         </div>
         <h2 id={id} className="serie-titre arrivee-titre">
-          Et <em>un de plus</em> à la maison{'\u00a0'}!
+          La maison <em>s’agrandit</em>{'\u00a0'}!
         </h2>
-        <p className="serie-sous arrivee-sous">{membre.display_name} fait désormais partie de votre petit monde.</p>
+        <p className="serie-sous arrivee-sous">{membre.display_name} vient de vous rejoindre. De nouveaux souvenirs vous attendent{'\u00a0'}!</p>
       </div>
       <button type="button" className="serie-ok arrivee-ok" onClick={onBienvenue}>
         <Heart aria-hidden="true" strokeWidth={2.6} /> Lui souhaiter la bienvenue

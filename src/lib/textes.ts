@@ -4,11 +4,12 @@
 export const ONBOARDING = {
   join: {
     title: 'Une invitation pour toi ?',
-    description: 'Entre le code à 6 caractères que ton proche t’a envoyé.',
+    description: 'Entre le code à 6 caractères envoyé par ton proche.',
     field_label: 'Code d’invitation',
     submit: 'Ouvrir mon invitation',
-    helper: 'Tu peux aussi coller tout le message reçu : le code se lit tout seul.',
-    expired_code: 'Cette invitation a plus de 7 jours : son code ne marche plus. Demande-en une nouvelle à ton proche.',
+    helper: 'Tu peux aussi coller directement le message reçu.',
+    expired_title: 'Cette invitation a expiré',
+    expired_code: 'Un code est valable 7 jours. Demande‑en un nouveau à ton proche.',
     paste_empty: 'Pas de code dans ce que tu as copié. Copie le message ou le lien reçu, puis réessaie.',
     empty_code: 'Entre ton code pour continuer.',
     incomplete_code: 'Le code doit contenir 6 caractères.',

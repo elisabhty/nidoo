@@ -1594,6 +1594,9 @@ export function createLocalBackend(): Backend {
       db.pending = (db.pending ?? []).filter((r) => r.id !== id)
       save()
     },
+    async previentAcceptation() {
+      return null
+    },
     async answerRequest(id, accept) {
       for (const f of Object.values(db.families)) {
         const r = f.requests.find((x) => x.id === id)

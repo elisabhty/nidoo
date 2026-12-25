@@ -66,6 +66,6 @@ export function SceneAccueilPanda({ s, prenom, maison, onCarte, onBisou, onClose
         mots={['Un gros câlin !', 'Fais comme chez toi !', 'Je suis Panda, enchanté !']}
       />
     )
-  // un proche vient d'arriver : « Et un de plus à la maison ! », Mochi tient son personnage (Elisa, 21 déc.)
+  // un proche vient d'arriver : « La maison s'agrandit ! », Mochi tient son personnage (Elisa, 21 déc.)
   return <ArriveeProche membre={s.m} maison={maison} onBienvenue={() => onBisou(s.m)} onContinuer={onClose} />
 }

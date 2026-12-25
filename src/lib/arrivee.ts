@@ -12,6 +12,45 @@ export function quiAttend(personnes: number, de: string, compagnon: string | nul
   return `${qui.join(' et ')} ${n > 1 || compagnon ? 't’attendent' : 't’attend'}${NB}!`
 }
 
+/** « Ta demande a été envoyée à la Famille des Tilleuls », « à « Les Martin » » : `maison`, le nom déjà mis en forme. */
+export const aLaMaison = (maison: string) => (/^famille\s/i.test(maison) ? `à la ${maison}` : `à «${NB}${maison}${NB}»`)
+
+/** « En attente depuis 3 min », « depuis ce matin », « depuis hier » : jamais des heures qui s'empilent. */
+export function attenteDepuis(iso: string, maintenant = new Date()): string {
+  const min = Math.floor((maintenant.getTime() - Date.parse(iso)) / 60e3)
+  if (min < 1) return 'En attente depuis un instant'
+  if (min < 60) return `En attente depuis ${min}${NB}min`
+  const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const j = Math.round((minuit(maintenant) - minuit(new Date(iso))) / 86400e3)
+  const h = new Date(iso).getHours()
+  return j < 1 ? `En attente depuis ${h < 12 ? 'ce matin' : h < 18 ? 'cet après-midi' : 'ce soir'}` : j === 1 ? 'En attente depuis hier' : `En attente depuis ${j}${NB}jours`
+}
+
+/** À la porte qui s'ouvre : « Mamie Jo, Papa et Flocon t'attendaient. », « Papa, Léa, Noé et 3 autres proches t'attendaient. » */
+export function quiAttendait(noms: string[], compagnon: string | null, max = 5): string {
+  // « Bébé Lou » ne se coupe pas en bout de ligne
+  const vus = (noms.length > max ? noms.slice(0, max - 1) : noms).map((n) => n.replace(/ /g, NB))
+  const autres = noms.length - vus.length
+  const qui = [...vus, ...(autres ? [`${autres}${NB}autres proches`] : []), ...(compagnon ? [compagnon] : [])]
+  if (!qui.length) return 'La maison t’attendait.'
+  const dit = qui.length === 1 ? qui[0] : `${qui.slice(0, -1).join(', ')} et ${qui[qui.length - 1]}`
+  return `${dit} ${qui.length > 1 || autres ? 't’attendaient' : 't’attendait'}.`
+}
+
+/** Ceux qui sortent m'accueillir : les grands d'abord (dans l'ordre où ils sont arrivés), puis les petits sans téléphone. */
+export function ordreAccueil<M extends { id: string; user_id: string | null; joined_at: string }>(membres: M[], moi: string): M[] {
+  return membres.filter((m) => m.id !== moi).sort((a, b) => Number(!a.user_id) - Number(!b.user_id) || Date.parse(a.joined_at) - Date.parse(b.joined_at))
+}
+
+/** Où chacun se tient devant la maison, en % de l'île : moi au milieu, puis un de chaque côté, sur l'arrondi de l'herbe. */
+export function placesAccueil(combien: number): { x: number; y: number }[] {
+  const pas = combien > 5 ? 13.6 : 15.5
+  return Array.from({ length: combien }, (_, i) => {
+    const x = 50 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * pas
+    return { x, y: 1 + 10.5 * ((x - 50) / 42) ** 2 }
+  })
+}
+
 /** Ce que Mochi répond à une date : il compte les jours, et ne se laisse pas surprendre. */
 export function motAnniversaire(jour: number, mois: number, nomMois: string, maintenant = new Date()): string {
   const auj = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate())
