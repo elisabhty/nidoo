@@ -429,8 +429,10 @@ struct ArticlesCourants: EntityStringQuery {
 }
 
 /// Les phrases que Siri, Spotlight et le bouton Action connaissent sans réglage, le plus utile d'abord. Dix raccourcis au plus,
-/// et 1 000 phrases une fois les mots variables dépliés (quatre tournures × 136 articles, deux × 46 rendez-vous, deux × les
-/// attentions, quatre par proche).
+/// et 1 000 phrases une fois les mots variables dépliés (cinq tournures × 136 articles, deux × 46 rendez-vous, et les attentions,
+/// quatre par proche). Les tournures sont celles qu'on dit vraiment (Elisa, 25 déc. : « est-ce que tu peux noter dans ma liste de
+/// courses Nidoo un avocat » était partie dans les Rappels d'Apple). Le nom de l'appli est souvent mal entendu : « Niloo » est dans
+/// Info.plist, avec « Nidou » et « Nido » (trois noms proches au plus).
 @available(iOS 16.0, *)
 struct NidooRaccourcis: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -454,8 +456,9 @@ struct NidooRaccourcis: AppShortcutsProvider {
             phrases: [
                 "Ajoute \(\.$article) dans \(.applicationName)",
                 "Rajoute \(\.$article) dans \(.applicationName)",
-                "Ajoute \(\.$article) aux courses dans \(.applicationName)",
-                "Rajoute \(\.$article) dans les courses de \(.applicationName)",
+                "Ajoute \(\.$article) dans ma liste de courses \(.applicationName)",
+                "Note \(\.$article) dans ma liste de courses \(.applicationName)",
+                "Note dans ma liste de courses \(.applicationName) \(\.$article)",
             ],
             shortTitle: "Ajouter un article",
             systemImageName: "cart.badge.plus"
@@ -467,6 +470,12 @@ struct NidooRaccourcis: AppShortcutsProvider {
                 "Mes courses dans \(.applicationName)",
                 "Ajoute aux courses dans \(.applicationName)",
                 "Ajoute à ma liste de courses dans \(.applicationName)",
+                "Liste de courses \(.applicationName)",
+                "Ma liste de courses \(.applicationName)",
+                "Ajoute dans ma liste de courses \(.applicationName)",
+                "Note dans ma liste de courses \(.applicationName)",
+                "Est-ce que tu peux noter dans ma liste de courses \(.applicationName)",
+                "Est-ce que tu peux ajouter dans ma liste de courses \(.applicationName)",
                 "Il manque quelque chose dans \(.applicationName)",
                 "Est-ce que tu peux ajouter des courses dans \(.applicationName)",
             ],
@@ -555,7 +564,6 @@ struct NidooRaccourcis: AppShortcutsProvider {
             intent: EnvoyerUneAttention(),
             phrases: [
                 "Envoie \(\.$attention) dans \(.applicationName)",
-                "Envoie \(\.$attention) avec \(.applicationName)",
             ],
             shortTitle: "Envoyer une attention",
             systemImageName: "heart"
