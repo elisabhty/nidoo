@@ -248,7 +248,7 @@ function ListeLieux({ genre, vue, onGarde, cible }: { genre: GenreLieu; vue: boo
   const filtreActif: FiltreFaits = filtres && (filtre === 'tout' || verdictsDonnes.some((v) => v.cle === filtre)) ? filtre : 'tout'
   const faitsVus = filtreActif === 'tout' ? faits : faits.filter((x) => x.verdict === filtreActif)
   return (
-    <div ref={racine} className="mx-4 mt-5 pb-5">
+    <div ref={racine} className="mx-4 mt-1 pb-5">
       {/* le nombre à côté du titre, comme « Déjà testés 2 » (« Restos », « Restos à tester », « 1 adresse à essayer » le
           disaient trois fois) */}
       {miens.length > 0 && <h2 className="mb-1 px-1 font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}{nombre > 0 && <span className="ml-1.5 text-sous font-semibold text-brume"><Nombre n={nombre} /></span>}</h2>}
