@@ -11,13 +11,11 @@ jobs:
     name: Version ${{ matrix.v }}
     runs-on: macos-26
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { v: [A, B, C, D] } }
+    strategy: { fail-fast: false, matrix: { v: [A] } }
     env: { VARIANTE: "${{ matrix.v }}" }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen ffmpeg
-      - if: matrix.v == 'A'
-        run: git fetch -q --depth 1 origin main && git checkout FETCH_HEAD -- ios/App/NidooWidgets/VuesPhotos.swift ios/App/NidooWidgets/Theme.swift
       - run: python3 ci/film/patch.py && cd ci/film && xcodegen generate
       - name: L'iPhone, en français
         run: |

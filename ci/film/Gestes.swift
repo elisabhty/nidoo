@@ -99,21 +99,8 @@ final class Gestes: XCTestCase {
         toucher(["Ajouter le widget", "Add Widget"], "poser", types: [.button, .staticText]); attendre(4)
         toucher(["OK", "Terminé", "Done"], "ok", types: [.button]); attendre(8)
         photo("pose", arbre: false)
-        for (i, fois) in [3].enumerated() {
-            let a = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo.film")
-            a.launchArguments = ["-fois", String(fois)]
-            a.launch(); attendre(3)
-            note("quitte \(i) fois=\(fois)")
-            // (on revient d'abord sur la page de l'icône ; un deuxième appui ramène à la première page, celle du widget)
-            XCUIDevice.shared.press(.home); attendre(2.5)
-            XCUIDevice.shared.press(.home); attendre(1)
-            note("revenu \(i)")
-            attendre(17)
-            note("fin \(i)")
-        }
-        photo("apres", arbre: false)
         // et les gestes voulus restent animés : la photo glisse sous la pile, le cœur se remplit
-        for (nom, x, y) in [("tourne", 0.5, 0.24), ("tourne2", 0.5, 0.24), ("coeur", 0.728, 0.36)] {
+        for (nom, x, y) in [("mamie", 0.370, 0.462), ("lea", 0.673, 0.462), ("personne", 0.673, 0.462), ("coeur", 0.724, 0.350), ("tourne", 0.5, 0.24), ("tourne2", 0.5, 0.24)] {
             note("touche \(nom)")
             point(x, y).tap(); attendre(5)
             photo(nom, arbre: false)

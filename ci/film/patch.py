@@ -16,7 +16,7 @@ s=s[:i]+'''    static func envoyer(_ fonction: String, _ corps: [String: Any], r
         var local = Memoire.local
         var e = Memoire.etat() ?? .exemple
         let a = corps["p_args"] as? [String: Any] ?? [:]
-        if fonction == "widget_photo_coeur" { e.photo?.aime = corps["p_aimer"] as? Bool ?? true }
+        if fonction == "widget_photo_coeur" { try? await Task.sleep(nanoseconds: 700_000_000); if let k = e.photos?.firstIndex(where: { $0.id == corps["p_photo"] as? String }) { e.photos?[k].aime = corps["p_aimer"] as? Bool ?? true } }
         switch corps["p_action"] as? String ?? "" {
         case "tache": let id = a["id"] as? String; e.liste.removeAll { $0.id == id }
         case "humeur": if let k = e.membres.firstIndex(where: { $0.id == "moi" }) { e.membres[k].h = a["h"] as? String }
@@ -57,16 +57,8 @@ s=s[:i]+'''    static func pour(_ etat: Etat?, rang: Int, grand: Bool) async -> 
 
 '''+s[j:]
 open(p,'w').write(s)
-# A : la version d'avant (celle de main) ; B : la nouvelle ; C : la nouvelle, sans remplacer les images d'un coup ; D : la nouvelle, en petit
-if V=='C':
-    p=S+'/Theme.swift'; s=open(p).read()
-    assert s.count('.contentTransition(.identity)')==2
-    s=s.replace('self.widgetAccentedRenderingMode(.fullColor).contentTransition(.identity)','self.widgetAccentedRenderingMode(.fullColor)').replace('self.contentTransition(.identity)','self')
-    open(p,'w').write(s)
-if V=='D':
-    p=S+'/NidooWidgetsBundle.swift'; s=open(p).read()
-    assert '.supportedFamilies([.systemLarge])' in s
-    s=s.replace('.supportedFamilies([.systemLarge])\n        .contentMarginsDisabled()','.supportedFamilies([.systemSmall])\n        .contentMarginsDisabled()'); open(p,'w').write(s)
-    p='ci/film/Gestes.swift'; s=open(p).read()
-    a='[("tourne", 0.5, 0.24), ("tourne2", 0.5, 0.24), ("coeur", 0.728, 0.36)]'; assert a in s
-    s=s.replace(a,'[("tourne", 0.2, 0.15), ("tourne2", 0.2, 0.15), ("tourne3", 0.2, 0.15), ("tourne4", 0.2, 0.15), ("tourne5", 0.2, 0.15)]'); open(p,'w').write(s)
+# le défi est relevé (on choisit avec qui partager), et la première photo n'a pas encore son cœur
+p=S+'/Donnees.swift'; s=open(p).read()
+for a,b in (('            defi_fait: false,','            defi_fait: true,'),('l: "Notre fou rire", aime: true)','l: "Notre fou rire", aime: false)')):
+    assert s.count(a)==1; s=s.replace(a,b)
+open(p,'w').write(s)
