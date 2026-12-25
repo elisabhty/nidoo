@@ -24,9 +24,10 @@ export function TexteNotes({ morceaux }: { morceaux: Morceau[] }) {
   )
 }
 
-/** Un lien seul, en pastille, à côté de « Billet » et « Album ». */
-export function PuceLien({ lien }: { lien: LienNote }) {
+/** Un lien seul, en pastille, à côté de « Billet » et « Album ». `sobre` (le calendrier) : l'icône en violet, le mot en gris, sans fond. */
+export function PuceLien({ lien, sobre = false }: { lien: LienNote; sobre?: boolean }) {
   const Icone = lien.video ? Clapperboard : lien.genre === 'site' ? Link2 : ICONES_LIEN[lien.genre]
+  if (sobre) return <a {...versLien(lien)} onClick={() => tap()} aria-label={libelleLien(lien)} className="presse doigt agir-sobre"><Icone size={17} strokeWidth={2.2} aria-hidden="true" /><span>{lien.genre === 'tel' ? 'Appeler' : lien.nom}</span></a>
   return (
     <a {...versLien(lien)} onClick={() => tap()} aria-label={libelleLien(lien)} className="presse cible flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
       <Icone size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span className="truncate">{lien.genre === 'tel' ? 'Appeler' : lien.nom}</span>

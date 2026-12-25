@@ -19,10 +19,14 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         if dit(["menu", "repas"]) { return "repas" }
         if dit(["resto", "sortie", "adresse"]) { return "lieu" }
         if dit(["tache", "faire", "todo"]) { return "tache" }
-        guard nom.isEmpty, let premier = dits?.first?.spokenPhrase else { return "course" }
+        if dit(["famille"]) || nom == "fil" { return "mot" }
+        // une autre liste, ou aucune : c'est la chose elle-même qui dit où elle va
+        guard let premier = dits?.first?.spokenPhrase else { return "course" }
         if attention(premier) != nil { return "geste" }
         // (avec le moment : « rappelle-moi le dentiste demain à 14 h » est un rendez-vous, « … les poubelles demain » une tâche)
-        return libre(Dit.demande(premier), quand).first?["genre"] as? String ?? "tache"
+        let l = libre(Dit.demande(premier), quand).first
+        if l?["genre"] as? String == "evenement", l?["kind"] as? String == "autre" { return "tache" }
+        return l?["genre"] as? String ?? "tache"
     }
 
     private func liste(_ g: String, _ taches: [INTask] = []) -> INTaskList {
@@ -39,12 +43,16 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         completion(titres.map { .success(with: $0) })
     }
 
-    /// Le moment que Siri a compris lui-même (« … demain à 15 h ») : redit au cerveau, en français.
+    /// Le moment que Siri a compris lui-même (« … demain à 15 h ») : redit au cerveau, en français. « Samedi soir » est une
+    /// plage pour lui (de 19 h à minuit), et « demain » tout court devient demain à 7 h pile : seul le jour compte alors, sinon la
+    /// tâche s'appelait « Sortir les poubelles à 7h00 » (essayé sur iOS 26.2 le 26 déc.).
     private func moment(_ intent: INAddTasksIntent) -> String? {
-        guard let c = intent.temporalEventTrigger?.dateComponentsRange.startDateComponents, let d = Calendar.current.date(from: c) else { return nil }
+        guard let plage = intent.temporalEventTrigger?.dateComponentsRange, let c = plage.startDateComponents, let d = Calendar.current.date(from: c) else { return nil }
+        let fin = plage.endDateComponents.flatMap { Calendar.current.date(from: $0) }
         let f = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = c.hour == nil ? "'le' d MMMM yyyy" : "'le' d MMMM yyyy 'à' H'h'mm"
+        let sansHeure = c.hour == nil || (c.hour == 7 && (c.minute ?? 0) == 0)
+        f.dateFormat = sansHeure || fin.map { $0.timeIntervalSince(d) > 3_600 } == true ? "'le' d MMMM yyyy" : (c.minute ?? 0) == 0 ? "'le' d MMMM yyyy 'à' H' h'" : "'le' d MMMM yyyy 'à' H' h 'mm"
         return f.string(from: d)
     }
 
@@ -52,7 +60,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     private func lignes(_ g: String, _ dits: [String], _ quand: String?) -> [[String: Any]] {
         if g == "course" { return dits.flatMap(Dit.articles).map { ["genre": "course", "titre": $0] } }
         return dits.map(Dit.demande).flatMap { dit -> [[String: Any]] in
-            if let c = Cerveau.lire(g, dit, quand: quand, heure: g == "evenement" ? (quand ?? "toute la journée") : nil), c.manque == nil { return c.lignes }
+            if let c = Cerveau.lire(g, dit, quand: quand, heure: g == "evenement" ? "toute la journée" : nil), c.manque == nil { return c.lignes }
             if let c = Cerveau.lire("tache", dit, quand: quand), c.manque == nil { return c.lignes }
             return []
         }
@@ -61,7 +69,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     /// Une phrase qui ne dit pas où la ranger. Ici on ne peut pas redemander : sans heure, toute la journée ; sans jour, ou si on
     /// ne sait pas, une chose à faire. Rien ne se perd.
     private func libre(_ dit: String, _ quand: String?) -> [[String: Any]] {
-        if let c = Cerveau.lire("auto", dit, quand: quand, heure: quand ?? "toute la journée"), c.manque == nil { return c.lignes }
+        if let c = Cerveau.lire("auto", dit, quand: quand, heure: "toute la journée"), c.manque == nil { return c.lignes }
         if let c = Cerveau.lire("tache", dit, quand: quand), c.manque == nil { return c.lignes }
         return []
     }
@@ -161,7 +169,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
                 if p.customIdentifier == Self.famille || Proche.famille(p.displayName) { return (tous, true) }
                 let ids = [p.customIdentifier, p.personHandle?.value].compactMap { $0 }
                 let n = tous.filter { ids.contains($0.id) }
-                let m = n.isEmpty ? Proche.nommes(p.displayName, tous) : n
+                let m = !n.isEmpty ? n : !p.displayName.isEmpty ? Proche.nommes(p.displayName, tous) : p.relationship.map { Proche.parents($0.rawValue, tous) } ?? []
                 if m.isEmpty { return ([], false) }
                 l += m.filter { !l.contains($0) }
             }

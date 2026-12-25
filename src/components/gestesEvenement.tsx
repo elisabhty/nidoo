@@ -12,11 +12,13 @@ import { ouvrirAdresse, suivreRoute } from '../lib/plans'
 import type { Endroit, FamEvent, Folder, FolderItem } from '../lib/types'
 import { nomVisio, visioDuLieu, visioMontree } from '../lib/visio'
 
-/** La pancarte « y aller » (la même que dans le widget) : un losange, et la flèche en creux. */
-const Pancarte = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
-    <rect x="4.1" y="4.1" width="15.8" height="15.8" rx="3.4" transform="rotate(45 12 12)" fill="currentColor" />
-    <path d="M9 15.4v-2.7a1.9 1.9 0 0 1 1.9-1.9h4.3M13 8.3l2.5 2.5-2.5 2.5" fill="none" stroke="var(--creux)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+/** La pancarte « y aller », le signe de Plans et de Google Maps (la même que dans le widget) : un losange, et une flèche épaisse à la
+ *  pointe pleine. Dessinée pour les petites tailles (Elisa, 26 déc. : « améliore l'icône itinéraire, on voit rien »). */
+export const Pancarte = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className="pancarte shrink-0" aria-hidden="true">
+    <rect x="3.7" y="3.7" width="16.6" height="16.6" rx="3.6" transform="rotate(45 12 12)" fill="currentColor" />
+    <path d="M8.3 16.3v-2.5a2.9 2.9 0 0 1 2.9-2.9h2.6" fill="none" stroke="var(--creux)" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M13.6 7.5v6.8l4-3.4z" fill="var(--creux)" stroke="var(--creux)" strokeWidth="1.1" strokeLinejoin="round" />
   </svg>
 )
 
@@ -29,7 +31,7 @@ export function gestesDe(ev: FamEvent, endroits: readonly Endroit[]): Geste[] {
   const route = routeEvenement(dansLieu ? { ...ev, lieu: dansLieu.reste || null } : ev, endroits)
   return [
     ...(visio ? [{ cle: 'visio' as const, dit: `Rejoindre la réunion sur ${nomVisio(visio)}`, icone: (s: number) => <Video size={s} strokeWidth={2.2} fill="currentColor" className="shrink-0" aria-hidden="true" />, agir: () => ouvrirAdresse(visio) }] : []),
-    ...(route ? [{ cle: 'route' as const, dit: `Itinéraire pour ${ev.title}`, icone: (s: number) => <Pancarte size={s + 2} />, agir: () => suivreRoute(route) }] : []),
+    ...(route ? [{ cle: 'route' as const, dit: `Itinéraire pour ${ev.title}`, icone: (s: number) => <Pancarte size={s + 6} />, agir: () => suivreRoute(route) }] : []),
   ]
 }
 

@@ -25,11 +25,12 @@ import { IdeeSiri } from '../components/siri'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
 import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
-import { LieuEvt } from '../components/iconeEndroit'
+import { LieuEvt, LieuSobre } from '../components/iconeEndroit'
 import { PuceLien, TexteNotes } from '../components/notesEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
 import { ouvrirAdresse, suivreRoute } from '../lib/plans'
-import { visioDe } from '../lib/visio'
+import { visioDe, visioMontree } from '../lib/visio'
+import { DIT, ImageSignee, Qui, signeDe } from '../components/signeEvenement'
 import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
@@ -173,23 +174,19 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
         // un jour férié (Elisa, 3 déc.) : sa date en pêche, et son nom au-dessus de ce qui est prévu
         const fe = ferie(day)
         const ferieLigne = fe && (
-          <p className={`flex min-h-[34px] items-center gap-1.5 pr-2 pt-1 text-note font-bold text-peche-fonce ${past ? 'opacity-60' : ''}`}>
-            <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />
-            {fe} · jour férié
-          </p>
+          <p className="flex min-h-[34px] items-center pr-2 pt-1 text-note text-brume">{fe} · jour férié</p>
         )
         const date = (
-          <span className={`flex w-[58px] shrink-0 flex-col items-center self-start pb-2 pt-2.5 ${past ? 'opacity-50' : ''}`} aria-hidden="true">
+          <span className="flex w-[58px] shrink-0 flex-col items-center self-start pb-2 pt-2.5" aria-hidden="true">
             <span className={`text-legende font-bold uppercase tracking-wide ${now ? 'text-teinte-fonce' : 'text-brume'}`}>{day.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
-            <span className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full font-rond text-[17px] font-bold ${now ? 'bg-teinte text-white' : fe ? 'bg-peche-doux text-peche-fonce' : 'text-encre'}`}>{day.getDate()}</span>
+            <span className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full font-rond text-[17px] font-bold ${now ? 'bg-teinte text-white' : fe ? 'bg-peche-doux text-peche-fonce' : past ? 'text-brume' : 'text-encre'}`}>{day.getDate()}</span>
           </span>
         )
         const plus = (
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
-            <Plus size={18} strokeWidth={2.6} />
-          </span>
+          // (gris et nu : le violet plein reste au « + » du haut ; Elisa, 25 déc., « les couleurs ça fait trop »)
+          <span className="flex h-10 w-10 items-center justify-center rounded-full text-pale"><Plus size={20} strokeWidth={2.1} /></span>
         )
-        const ligne = `flex w-full scroll-mt-[110px] ${n ? 'border-t border-trait' : ''} ${now ? 'bg-teinte-doux/40' : ''}`
+        const ligne = `flex w-full scroll-mt-[110px] ${n ? 'border-t border-trait' : ''} ${now ? 'jour-ajd bg-teinte-doux/40' : ''}`
         // les créneaux des emplois du temps affichés, chacun à son heure : avant le premier rendez-vous qui commence après
         const hs = horaires?.(day) ?? []
         const minutesDe = (x: Ouvert) => (x.e.all_day || x.e.kind === 'anniversaire' ? -1 : x.at.getHours() * 60 + x.at.getMinutes())
@@ -204,10 +201,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
               <button onClick={() => (tap(), onAdd(day))} className="presse-ligne flex min-h-[60px] w-full items-center pr-2.5 text-left" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''} : rien de prévu. Ajouter un événement`}>
                 {date}
                 {fe ? (
-                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sous font-bold text-peche-fonce">
-                    <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />
-                    <span className="wrap-break-word">{fe} · jour férié</span>
-                  </span>
+                  <span className="min-w-0 flex-1 wrap-break-word text-sous text-brume">{fe} · jour férié</span>
                 ) : (
                   <span className="min-w-0 flex-1 text-sous text-pale">{now ? 'Rien de prévu aujourd’hui' : 'Rien de prévu'}</span>
                 )}
@@ -218,7 +212,8 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
         return (
           <div key={k} className={ligne} role="group" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''}`}>
             {date}
-            <div className={`min-w-0 flex-1 ${past ? 'opacity-60' : ''}`}>
+            {/* (passé : l'image pâlit, le texte reste lisible, comme sur l'accueil) */}
+            <div className={`min-w-0 flex-1 ${past ? 'jour-passe' : ''}`}>
               {ferieLigne}
               {rangees.length ? (
                 rangees.map((r, i) => {
@@ -234,30 +229,29 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   if (r.t === 'h') return <LigneHoraire key={`h-${r.h.c.cle}-${r.h.m.id}`} h={r.h} moi={state.me.id} onVoir={() => onVoirHoraire?.(r.h.m.id)} className={trait} />
                   const { e, at } = r.x
                   const notes = lireNotes(e.description)
-                  const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !routeEvenement(e, state.endroits)).slice(0, 2)
+                  const visio = visioMontree(e), signe = signeDe(e, state.me.id)
+                  const liens = notes.seuls.filter((l) => l.url !== visio && (l !== notes.carte || !e.lieu || !routeEvenement(e, state.endroits))).slice(0, 2)
                   // supprimé : il se barre à sa place, « Annuler » au bout, puis sa ligne se replie (Elisa, 17 déc.)
                   const retrait = retraits.get(cleEvenement(e.id))
                   return (
                   <Repli key={e.id} retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part'}>
                   {retrait ? (
-                    <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>} className={`min-h-[60px] gap-2.5 py-2 pr-2 ${trait}`} />
+                    <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={34} /></span>} className={`min-h-[60px] gap-3 py-2 pr-2 ${trait}`} />
                   ) : (
-                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${trait} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
-                    <span data-reste="image" className="flex shrink-0 flex-col items-center gap-1">
-                      <EventIcon event={e} size={28} />
-                      {e.members?.length ? <MemberStack ids={e.members} size={20} max={2} /> : familial(e) && <SigneMaison />}
-                    </span>
+                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-start gap-3 py-2.5 pr-2 ${trait} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
+                    <span data-reste="image" className="mt-[3px] shrink-0" aria-hidden="true"><ImageSignee e={e} taille={34} /></span>
                     <span className="min-w-0 flex-1">
-                      <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold"><AccesDate e={e} />{titreCalendrier(e)}</span>
+                      <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold">{titreCalendrier(e)}{signe && <span className="sr-only">, {DIT[signe]}</span>}</span>
                       <span id={`jour-${k}-${e.id}-q`} aria-hidden="true" className="block wrap-break-word text-note text-brume">
                         {/* un anniversaire dure toujours toute la journée : dans combien de jours, à la place */}
                         {(e.kind === 'anniversaire' && libelleCompteAReboursAnniversaire(at)) || (e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at))}
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
                         {!e.lieu && notes.texte ? ` · ${notes.texte}` : ''}
                       </span>
-                      <LieuEvt ev={e} endroits={state.endroits} />
-                      {liens.length > 0 && <span className="mt-1.5 flex w-fit max-w-full flex-wrap gap-1.5">{liens.map((l) => <PuceLien key={l.url} lien={l} />)}</span>}
+                      {(visio || e.lieu || liens.length > 0) && <span className="mt-1.5 flex w-fit max-w-full flex-wrap gap-x-4 gap-y-5"><LieuSobre ev={e} endroits={state.endroits} />{liens.map((l) => <PuceLien key={l.url} lien={l} sobre />)}</span>}
                     </span>
+                    {/* (personne à montrer : la place revient au nom) */}
+                    <span data-reste="image" className="flex h-[42px] shrink-0 items-center empty:hidden" aria-hidden="true"><Qui e={e} taille={26} /></span>
                   </LigneEvt>
                   )}
                   </Repli>
@@ -267,7 +261,8 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                 <p className="flex min-h-[60px] items-center text-sous text-pale">Rien ce jour-là</p>
               )}
             </div>
-            {!past && (
+            {/* (passé : la même place à droite, pour que toutes les têtes s'alignent) */}
+            {past ? <span className="w-[50px] shrink-0 max-[359px]:w-0" aria-hidden="true" /> : (
               <button onClick={() => (tap(), onAdd(day))} className="presse flex shrink-0 items-start self-start pr-2.5 pt-2.5" aria-label={`Ajouter un événement le ${nom}`}>
                 {plus}
               </button>
@@ -348,11 +343,11 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
       <FiltreHoraires h={horaires} className="mx-4 mb-2.5 justify-end" />
       <div className="groupe mx-4 px-2 shadow-carte">
         <div className="flex items-center justify-between pt-1.5">
-          <button onClick={() => bouger(-1)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte" aria-label={semaine ? 'Semaine précédente' : 'Mois précédent'}>
+          <button onClick={() => bouger(-1)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brume" aria-label={semaine ? 'Semaine précédente' : 'Mois précédent'}>
             <ChevronLeft size={22} strokeWidth={2.4} />
           </button>
           <h2 className="text-center text-corps font-semibold first-letter:uppercase" aria-live="polite">{titre}</h2>
-          <button onClick={() => bouger(1)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte" aria-label={semaine ? 'Semaine suivante' : 'Mois suivant'}>
+          <button onClick={() => bouger(1)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brume" aria-label={semaine ? 'Semaine suivante' : 'Mois suivant'}>
             <ChevronRight size={22} strokeWidth={2.4} />
           </button>
         </div>
@@ -400,9 +395,9 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
                     </span>
                     <span className="flex h-[6px] items-center gap-[3px]">
                       {l.filter((x) => !retraits.has(cleEvenement(x.e.id))).slice(0, 3).map((x) => (
-                        <span key={x.e.id} className="h-[5px] w-[5px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
+                        <span key={x.e.id} className="mois-point" />
                       ))}
-                      {changements.some((c) => c.jour === iso) && <span className="h-[5px] w-[5px] rounded-full bg-[#5fb585]" />}
+                      {changements.some((c) => c.jour === iso) && <span className="mois-point" />}
                     </span>
                   </button>
                 )

@@ -217,7 +217,7 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
   return (
     <div className={`flex ${className}`}>
       <button type="button" onClick={() => (tap(), setTouches([]), setOuvert(true))} aria-haspopup="dialog"
-        className={`presse flex min-h-11 max-w-full items-center gap-1.5 rounded-full text-note font-semibold text-teinte-fonce ${actif ? 'bg-teinte-doux py-1 pl-1 pr-3' : 'bg-carte px-3 shadow-carte'}`}>
+        className={`presse flex min-h-11 max-w-full items-center gap-1.5 rounded-full text-note font-semibold ${actif ? 'bg-teinte-doux py-1 pl-1 pr-3 text-teinte-fonce' : 'bg-carte px-3 text-brume shadow-carte'}`}>
         {actif
           ? <span className="flex shrink-0 -space-x-2" aria-hidden="true">{h.actifs.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-teinte-doux"><Avatar m={m} size={24} /></span>)}</span>
           : <CalendarClock size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}

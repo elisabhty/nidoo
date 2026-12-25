@@ -27,7 +27,7 @@ a = "    func handle(intent: INCreateNoteIntent, completion: @escaping (INCreate
 assert s.count(a) == 1
 s = s.replace(a, a + """        Journal.dit("ESSAI-RECU note titre=\\(intent.title?.spokenPhrase ?? "-") contenu=\\((intent.content as? INTextNoteContent)?.text ?? "-") groupe=\\(intent.groupName?.spokenPhrase ?? "-")")
 """)
-qui = """(intent.recipients ?? []).map { "\\($0.displayName)/\\($0.customIdentifier ?? "-")" }.joined(separator: "+")"""
+qui = """(intent.recipients ?? []).map { "\\($0.displayName)/\\($0.customIdentifier ?? "-")/lien=\\($0.relationship?.rawValue ?? "-")/dit=\\($0.spokenPhrase)/\\($0.personHandle?.value ?? "-")/\\($0.nameComponents.map { String(describing: $0) } ?? "-")" }.joined(separator: "+")"""
 for a, t in (("    func resolveRecipients(for intent: INSendMessageIntent, with completion: @escaping ([INSendMessageRecipientResolutionResult]) -> Void) {\n", "ESSAI-ETAPE qui"),
              ("    func confirm(intent: INSendMessageIntent, completion: @escaping (INSendMessageIntentResponse) -> Void) {\n", "ESSAI-ETAPE confirme"),
              ("    func handle(intent: INSendMessageIntent, completion: @escaping (INSendMessageIntentResponse) -> Void) {\n", "ESSAI-RECU message")):

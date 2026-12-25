@@ -98,6 +98,7 @@ struct Essais {
             let ids = Proche.nommes(dit, proches).map(\.id)
             if ids != attendu { rates += 1; print("::error::« \(dit) » → \(ids), attendu \(attendu)") }
         }
+        if Proche.parents("father", proches).map(\.id) != ["p"] || Proche.parents("_$!<Mother>!$_", proches).map(\.id) != ["m"] || !Proche.parents("sister", proches).isEmpty { rates += 1; print("::error::les liens de parenté") }
         if Proche.tous(maison).map(\.id) != ["l"] { rates += 1; print("::error::les proches de la maison") }
         print("gestes : \(gestes.count + gens.count) phrases essayées")
         // un cerveau plus récent, donné par la page : gardé s'il marche, refusé sinon

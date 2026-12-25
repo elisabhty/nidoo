@@ -50,11 +50,26 @@ final class Gestes: XCTestCase {
         for (i, p) in phrases.enumerated() { dire1(String(format: "%02d", i + 1), p) }
         dire1("temoin-fin", "Ajoute une mangue à ma liste de courses dans Nidoo")
     }
-    func testP() { tout(["Envoie un câlin à Papa dans Nidoo", "Ajoute un câlin à Papa dans Nidoo", "Fais un câlin à Papa dans Nidoo", "Câlin à Papa dans Nidoo", "Un câlin pour Papa dans Nidoo", "Envoie plein de bisous à Léa dans Nidoo", "Ajoute un bisou à Léa dans Nidoo", "Envoie un cœur à toute la famille dans Nidoo", "Ajoute un câlin à toute la famille dans Nidoo", "Ajoute un bisou pour Papa et Léa dans Nidoo", "Note un câlin à Papa dans Nidoo", "Envoie un câlin à Papa avec Nidoo"]) }
-    func testQ() { tout(["Dis à ma famille que je rentre tard dans Nidoo", "Dis à toute la famille que je rentre tard dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard", "Envoie je rentre tard à la famille dans Nidoo", "Écris à ma famille que je rentre tard dans Nidoo", "Dis à Papa que je rentre tard dans Nidoo", "Note dire à la famille que je rentre tard dans Nidoo", "Ajoute je rentre tard au fil de la famille dans Nidoo", "Note pour la famille je rentre tard dans Nidoo", "Crée une note dans Nidoo dis à la famille que je rentre tard", "Ajoute je rentre tard à ma liste famille dans Nidoo", "Rappelle à la famille que je rentre tard dans Nidoo"]) }
-    func testR() { tout(["Rappelle-moi dentiste demain à 14 heures dans Nidoo", "Rappelle-moi le dentiste demain à 14 heures dans Nidoo", "Rappelle-moi le rendez-vous chez le dentiste demain à 14 heures dans Nidoo", "Rappelle-moi que j’ai dentiste demain à 14 heures dans Nidoo", "Note dentiste demain à 14 heures dans Nidoo", "Note que j’ai dentiste demain à 14 heures dans Nidoo", "Crée une note dans Nidoo dentiste demain à 14 heures", "Ajoute dentiste demain à 14 heures à ma liste dans Nidoo", "Ajoute dentiste demain à 14 heures à ma liste de rendez-vous dans Nidoo", "Ajoute un rappel dentiste demain à 14 heures dans Nidoo", "Rappelle-moi la réunion de l’école mardi à 18 heures dans Nidoo", "Rappelle-moi de sortir les poubelles demain dans Nidoo", "Rappelle-moi de sortir les poubelles demain à 7 heures dans Nidoo"]) }
-    func testS() { tout(["Ajoute des lasagnes à ma liste de repas dans Nidoo", "Ajoute des lasagnes à mes repas dans Nidoo", "Ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo", "Note lasagnes samedi soir dans Nidoo", "Rappelle-moi lasagnes samedi soir dans Nidoo", "Ajoute des lasagnes à ma liste menu dans Nidoo", "Ajoute lasagnes dans Nidoo", "Ajoute du papier cadeau dans Nidoo", "Rajoute du lait et des œufs à ma liste de courses dans Nidoo", "Mets du lait dans ma liste de courses dans Nidoo", "Note du lait dans Nidoo", "Achète du lait dans Nidoo", "Ajoute un resto Chez Marcel dans Nidoo"]) }
-    func testT() { tout(["Ajoute un avocat à ma liste de courses Nidoo", "Nidoo ajoute un avocat à ma liste de courses", "Avec Nidoo ajoute un avocat à ma liste de courses", "Dans Nidoo ajoute un avocat à ma liste de courses", "Dans Nidoo rappelle-moi le dentiste demain à 14 heures", "Ajoute un avocat à ma liste de courses dans Nidou", "Ajoute un avocat à ma liste de courses dans Nido", "Ajoute un avocat à ma liste de courses dans Niloo", "Ajoute un avocat à ma liste de courses dans Nilou", "Ajoute un avocat à ma liste de courses dans Nidoux", "Utilise Nidoo pour ajouter un avocat à ma liste de courses", "Demande à Nidoo d’ajouter un avocat à ma liste de courses", "Ajoute une mangue dans Nidoo"]) }
+    /// Une phrase sans effet ne prouve rien tant que Siri a perdu l'appli : on vérifie avec la phrase témoin, puis on la redit.
+    func sur(_ phrases: [String]) {
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(2) } }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(60)
+        let temoin = "Ajoute une mangue à ma liste de courses dans Nidoo"
+        var fois = 0
+        func pret() -> Bool { for _ in 0..<8 { fois += 1; if dire1("temoin\(fois)", temoin) { return true }; attendre(25) }; return false }
+        ecrire(pret() ? "PRET" : "JAMAIS PRET")
+        for (i, p) in phrases.enumerated() {
+            let nom = String(format: "%02d", i + 1)
+            if dire1(nom, p) { continue }
+            guard dire1("temoin-\(nom)", temoin) || pret() else { ecrire("PERDU"); continue }
+            ecrire(dire1(nom + "b", p) ? "OK A LA DEUXIEME" : "VRAIMENT RIEN : \(p)")
+        }
+    }
+    func testV() { sur(["Envoie un câlin à Papa dans Nidoo", "Envoie un câlin à Léa dans Nidoo", "Envoie un câlin à toute la famille dans Nidoo", "Ajoute un bisou à Léa dans Nidoo", "Ajoute un câlin à toute la famille dans Nidoo", "Ajoute un cœur pour Papa et Léa dans Nidoo", "Dis à Léa que je rentre tard dans Nidoo", "Dis à Papa que je rentre tard dans Nidoo"]) }
+    func testW() { sur(["Rappelle-moi le dentiste demain à 14 heures dans Nidoo", "Rappelle-moi que j’ai dentiste demain à 14 heures dans Nidoo", "Rappelle-moi de sortir les poubelles demain dans Nidoo", "Rappelle-moi lasagnes samedi soir dans Nidoo", "Note pour la famille je rentre tard dans Nidoo", "Ajoute je rentre tard à la liste famille dans Nidoo", "Dis à ma famille que je rentre tard dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard"]) }
+    func testX() { sur(["Ajoute un avocat à ma liste de courses dans Niloo", "Ajoute un avocat à ma liste de courses dans Nilou", "Ajoute un avocat à ma liste de courses dans Nidoux", "Nidoo ajoute un avocat à ma liste de courses", "Dans Nidoo envoie un câlin à Papa", "Ajoute lasagnes dans Nidoo", "Achète du lait dans Nidoo", "Ajoute un resto Chez Marcel dans Nidoo"]) }
+    func testY() { sur(["Ajoute un rendez-vous dans Nidoo", "Ajoute une tâche dans Nidoo", "Ajoute un cadeau dans Nidoo", "Écris à ma famille dans Nidoo", "Ajoute une mangue dans Nidoo", "Envoie un câlin à Papa dans Nidoo"]) }
     /// Sans dire « dans Nidoo » : ce qui arrive dans les Rappels, relu en rouvrant l'appli.
     func testU() {
         let app = XCUIApplication(); app.launch(); attendre(8)

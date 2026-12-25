@@ -137,6 +137,22 @@ struct Proche: Equatable {
     }
 }
 
+extension Proche {
+    /// « Papa », « Maman », « ma sœur » : Siri n'entend pas un prénom mais un lien (« father »). Celui de la maison qui s'appelle ainsi.
+    static func parents(_ lien: String, _ proches: [Proche]) -> [Proche] {
+        let noms: [String: [String]] = [
+            "father": ["papa", "père", "papounet", "daddy"], "mother": ["maman", "mère", "mamounette", "mummy"], "parent": ["papa", "maman"],
+            "brother": ["frère", "frérot"], "sister": ["sœur", "soeur", "frangine"], "grandmother": ["mamie", "mamy", "mémé", "grand-mère"], "grandfather": ["papi", "papy", "pépé", "grand-père"],
+            "aunt": ["tata", "tatie", "tante"], "uncle": ["tonton", "oncle"], "spouse": ["chéri", "chérie"], "partner": ["chéri", "chérie"],
+        ]
+        let l = lien.lowercased()
+        for (cle, mots) in noms where l.contains(cle) {
+            for m in mots { let p = nommes(m, proches); if !p.isEmpty { return p } }
+        }
+        return []
+    }
+}
+
 /// Un câlin, un bisou, un cœur, du courage : dit à Siri comme on le dit (« plein de bisous à Léa »).
 struct GesteDit: Equatable {
     /// « calin », « bisou », « coeur », « courage » (le serveur ne connaît que ceux-là)

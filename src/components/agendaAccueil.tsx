@@ -2,9 +2,8 @@
 // constats : on ne voyait pas qui était concerné, les boutons prenaient le dessus la veille alors qu'ils servent le jour même,
 // et les cadres s'emboîtaient. Une seule carte, comme Tâches et Menu ; une journée ouverte ; à droite, les têtes ; en violet,
 // seulement ce qui se touche.
-import { CalendarDays, CalendarSync, Check, ChevronDown, ChevronRight, CloudOff, House, Lock, Plus, RotateCw } from 'lucide-react'
+import { CalendarDays, CalendarSync, Check, ChevronDown, ChevronRight, CloudOff, Plus, RotateCw } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { accesAgenda } from '../lib/accesAgenda'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { select, tap } from '../lib/haptic'
 import { homeStories } from '../lib/homeStories'
@@ -14,15 +13,15 @@ import { useRetraits } from '../lib/repentirs'
 import { cleEvenement } from '../lib/retirer'
 import { useHome } from '../lib/store'
 import { useSynchro } from '../lib/synchro'
-import type { FamEvent, Member } from '../lib/types'
+import type { FamEvent } from '../lib/types'
 import type { Changement } from '../lib/useDeux'
 import { nextOccurrence } from '../lib/util'
 import { visioMontree } from '../lib/visio'
 import { AgendaTelephoneSheet } from './agendaTelephone'
-import { SigneTache } from './choixQui'
 import { LigneRetiree, Repli } from './gestes'
 import { ActionsEvenement, albumDe, gestesDe } from './gestesEvenement'
 import { EventIcon } from './sheets'
+import { DIT, ImageSignee, Qui, signeDe } from './signeEvenement'
 import { Art, Nombre } from './ui'
 
 type Contenu = { e: FamEvent; c: null } | { e: null; c: Changement }
@@ -80,37 +79,6 @@ function ResteAPreparer({ nom, p, onClick }: { nom: string; p: { faites: number;
       {n ? <span><Nombre n={n} /> {motsPreparatifs(n)}</span> : <span className="anim-fondu">Prêt</span>}
     </button>
   )
-}
-
-/** Pour qui est cette date, d'un seul signe : la maison (toute la maison) ou le cadenas (moi seul la vois). Avec des têtes, la maison
- *  se tait : elles le disent ; le cadenas reste toujours. */
-function signeDe(e: FamEvent, moi: string) {
-  const { visibilite } = accesAgenda(e, moi)
-  return visibilite === 'prive' ? 'prive' as const : visibilite === 'famille' && !e.members?.length ? 'maison' as const : null
-}
-const DIT = { prive: 'Moi uniquement', maison: 'Toute la maison' }
-
-/** Son image, et son signe dans le coin (Elisa, 25 déc. au soir : « dans l'icône »). Toujours au même endroit, comme la maison dans
- *  Organiser ; les couleurs sont celles de Tâches : lilas pour la maison, gris pour le cadenas. VoiceOver le dit avec la ligne. */
-function ImageSignee({ e, taille }: { e: FamEvent; taille: number }) {
-  const { state } = useHome()
-  const signe = signeDe(e, state.me.id), Dessin = signe === 'prive' ? Lock : House
-  return (
-    <span className="relative block">
-      <EventIcon event={e} size={taille} />
-      {signe && <span className="rdv-coin" data-coin={signe}><Dessin strokeWidth={2.5} aria-hidden="true" /></span>}
-    </span>
-  )
-}
-
-/** Au bout de la ligne, seulement les têtes : ceux que ça concerne, ou à défaut ceux qui la voient. */
-function Qui({ e, taille }: { e: FamEvent; taille: number }) {
-  const { state } = useHome()
-  const acces = accesAgenda(e, state.me.id)
-  const tetes = (l: string[] | undefined) => (l ?? []).map((id) => state.members.find((m) => m.id === id)).filter((m): m is Member => !!m)
-  const pour = tetes(e.members)
-  if (!pour.length && acces.visibilite !== 'selection') return null
-  return <SigneTache pour={pour} voient={tetes([state.me.id, ...acces.visible_par])} acces="selection" taille={taille} />
 }
 
 const jourCourt = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })

@@ -6,10 +6,10 @@ concurrency: { group: 'essai-siri-${{ github.sha }}', cancel-in-progress: false 
 jobs:
   essai:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 70
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-26-2'], test: [testU] }
+      matrix: { ios: ['iOS-26-2'], test: [testV, testW, testX, testY] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
