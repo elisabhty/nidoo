@@ -1,13 +1,13 @@
 // Le compagnon au quotidien, d'après la maquette d'Elisa (15 déc.) : sa prairie en plein écran, sa fiche, le repas du
-// jour, les quatre petits soins, puis son univers. Il n'est jamais malade et ne fait jamais de reproche (Elisa, 3 déc. :
+// les quatre gestes, le repas du jour, puis son univers. Il n'est jamais malade et ne fait jamais de reproche (Elisa, 3 déc. :
 // « par affection, et non par culpabilité ») ; la nuit, il dort, et un câlin le réveille le temps d'un câlin.
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight, Plus } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { anniversaireAdoption, ilDort } from '../lib/compagnonDates'
-import { FOOD, BROSSAGE_RECOMPENSE, LOVE, petStage, SHOP, shopItem } from '../lib/data'
+import { FOOD, BROSSAGE_RECOMPENSE, LOVE, petStage, SHOP, shopItem, type ShopItem } from '../lib/data'
 import { confettis } from '../lib/fete'
-import { success, tap } from '../lib/haptic'
+import { select, success, tap } from '../lib/haptic'
 import { jouer, sonCompagnon } from '../lib/sons'
 import { useHome } from '../lib/store'
 import { tirer, type Categorie, type Contexte, type Mot } from '../lib/petitsMots'
@@ -134,6 +134,21 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
     const barre = zone.parentElement?.querySelector('.ios-topbar')?.getBoundingClientRect().bottom ?? 0
     if (place.current.getBoundingClientRect().top < barre) zone.scrollTo({ top: 0, behavior: 'smooth' })
   }
+  /** sa caisse à jouets, sous « Jouer » ; sur un petit iPhone, la page monte juste ce qu'il faut pour la voir, lui compris */
+  const [caisse, setCaisse] = useState(false)
+  const gestesDuJour = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!caisse) return
+    const t = window.setTimeout(() => {
+      const zone = place.current?.closest<HTMLElement>('.overflow-y-auto')
+      if (!zone || !place.current || !gestesDuJour.current) return
+      const barre = zone.parentElement?.querySelector('.ios-topbar')?.getBoundingClientRect().bottom ?? 0
+      const manque = gestesDuJour.current.getBoundingClientRect().bottom + 14 - zone.getBoundingClientRect().bottom
+      const libre = place.current.getBoundingClientRect().top - barre - 4
+      if (manque > 0 && libre > 0) zone.scrollBy({ top: Math.min(manque, libre), behavior: 'smooth' })
+    }, 340)
+    return () => window.clearTimeout(t)
+  }, [caisse])
   const effet = (e: Omit<Effect, 'id'>) => {
     const id = Date.now() + Math.random()
     setFx((all) => [...all, { ...e, id }])
@@ -217,25 +232,29 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
             <h2 id="soins-du-jour" className="font-rond text-titre3">Soins du jour</h2>
             <Soigneurs membres={soigneurs} nom={pet.name} />
           </div>
-          <RepasDuJour nom={pet.name} reserve={family.food} fait={!!repas} par={nourriPar ?? null} moi={me.id} enCours={repasEnCours} onServir={() => void feed()} onAcheter={() => { if (Date.now() - servi.current > 900) { tap(); ouvrir('superette') } }} />
-          <div className="soins-grille mt-2.5">
-            <Soin icone={<HandIcon size={34} />} fond="#FDE8EF" titre="Caresser" sous={petted ? 'Pour le plaisir' : <Gain etoiles={1} amour={LOVE.pet} />} onClick={() => void caress()}
-              badge={caliners.length > 1 ? { texte: <span><Nombre n={calins} />/{caliners.length}</span>, dit: `${calins} câlin${calins > 1 ? 's' : ''} sur ${caliners.length} aujourd’hui` } : etat(petted)} />
-            <Soin icone={<Art name="shop-friandises" size={36} />} fond="#FFF3DC" titre="Friandises" sous={treats ? <Gain amour={LOVE.treat} /> : 'À la supérette'} lien={!treats} onClick={() => void treat()}
-              badge={{ texte: treats ? <span><Nombre n={treats} /> en stock</span> : 'Aucune', dit: treats ? `${treats} en stock` : undefined }} />
-            <Soin icone={<Art name={toys[0]?.art ?? 'jeu-balle'} size={36} />} fond="#EEE8FB" titre="Jouer" sous={!toys.length ? 'À l’animalerie' : played ? 'Pour le plaisir' : <Gain etoiles={1} amour={LOVE.play} />} lien={!toys.length}
-              onClick={() => (toys.length ? void playWith(toys[Math.floor(Math.random() * toys.length)].key) : (tap(), ouvrir('animalerie')))} badge={toys.length ? etat(played) : { texte: 'Aucun' }} />
-            <Soin icone={<BrosseIcon size={36} />} fond="#E6F0FD" titre="Brossage" sous={BROSSAGE_RECOMPENSE && !brosse ? <Gain etoiles={1} amour={LOVE.brush} /> : 'Pour le plaisir'} onClick={() => void brosser()} badge={brosse ? { texte: 'Tout doux', fait: true } : etat(false)} />
-          </div>
-          {toys.length > 1 && (
-            <div className="no-bar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 py-0.5" role="group" aria-label="Choisir son jouet">
-              {toys.map((t) => (
-                <button key={t.key} type="button" onClick={() => void playWith(t.key)} className="presse flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-carte pl-1.5 pr-3.5 text-note font-semibold shadow-carte">
-                  <Art name={t.art} size={30} /> {t.name}
-                </button>
-              ))}
+          {/* les gestes, juste sous lui et sur une ligne : on les voit sans descendre, et on le voit réagir (Elisa, 25 déc. :
+              « la partie jouer et tout, la mettre plus haut ») */}
+          <div ref={gestesDuJour} className="rounded-[24px] bg-carte px-2 py-3 shadow-carte">
+            <div className="soins-grille">
+              <Geste icone={<HandIcon size={36} />} fond="#FDE8EF" titre="Caresser" onClick={() => void caress()}>
+                {!petted ? <Gain etoiles={1} /> : caliners.length > 1 ? <Fait dit={`${calins} câlin${calins > 1 ? 's' : ''} sur ${caliners.length} aujourd’hui`}><Nombre n={calins} />/{caliners.length}</Fait> : <Fait />}
+              </Geste>
+              <Geste icone={<Art name={toys[0]?.art ?? 'jeu-balle'} size={38} />} fond="#EEE8FB" titre="Jouer" ouvert={toys.length > 1 ? caisse : undefined}
+                onClick={() => (!toys.length ? (tap(), ouvrir('animalerie')) : toys.length > 1 ? (select(), setCaisse(!caisse)) : void playWith(toys[0].key))}>
+                {!toys.length ? <Acheter /> : played ? <Fait /> : <Gain etoiles={1} />}
+              </Geste>
+              <Geste icone={<Art name="shop-friandises" size={38} />} fond="#FFF3DC" titre="Friandise" onClick={() => void treat()}>
+                {treats ? <span className="rounded-full bg-neutre px-2 py-0.5 text-mini font-bold tabular-nums text-brume"><span className="sr-only">{treats} en stock</span><span aria-hidden="true">×<Nombre n={treats} /></span></span> : <Acheter />}
+              </Geste>
+              <Geste icone={<BrosseIcon size={38} />} fond="#E6F0FD" titre="Brosser" onClick={() => void brosser()}>
+                {brosse ? <Fait /> : BROSSAGE_RECOMPENSE ? <Gain etoiles={1} /> : null}
+              </Geste>
             </div>
-          )}
+            {toys.length > 1 && <CaisseAJouets ouverte={caisse} jouets={toys} complete={SHOP.every((i) => !i.key.startsWith('jeu:') || owned.includes(i.key))} onJouer={(k) => void playWith(k)} onAutre={() => (tap(), ouvrir('animalerie'))} />}
+          </div>
+          <div className="mt-2.5">
+            <RepasDuJour nom={pet.name} reserve={family.food} fait={!!repas} par={nourriPar ?? null} moi={me.id} enCours={repasEnCours} onServir={() => void feed()} onAcheter={() => { if (Date.now() - servi.current > 900) { tap(); ouvrir('superette') } }} />
+          </div>
         </section>
 
         <section aria-labelledby="son-univers" className="mt-6">
@@ -305,21 +324,48 @@ function RepasDuJour({ nom, reserve, fait, par, moi, enCours, onServir, onAchete
   )
 }
 
-type Badge = { texte: ReactNode; fait?: boolean; pret?: boolean; dit?: string }
-const etat = (fait: boolean): Badge => (fait ? { texte: 'Fait', fait: true } : { texte: 'Prêt', pret: true })
-/** Un petit soin : une tuile. `lien` : il faut d'abord passer à la boutique. */
-function Soin({ icone, fond, titre, sous, badge, lien = false, onClick }: { icone: ReactNode; fond: string; titre: string; /** ce qu'on y gagne, ou ce qu'il faut faire */ sous: ReactNode; badge: Badge; lien?: boolean; onClick: () => void }) {
+/** Un geste : son dessin, son nom, et dessous ce qu'il rapporte ou où on en est. `ouvert` : il ouvre quelque chose. */
+function Geste({ icone, fond, titre, ouvert, onClick, children }: { icone: ReactNode; fond: string; titre: string; ouvert?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="presse flex flex-col rounded-[22px] bg-carte p-3.5 text-left shadow-carte">
-      <span className="mb-2 flex w-full items-start justify-between gap-1.5">
-        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[15px] ${lien ? 'opacity-70' : ''}`} style={{ background: fond }} aria-hidden="true">{icone}</span>
-        <span className={`flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-mini font-bold whitespace-nowrap tabular-nums ${badge.fait || badge.pret ? 'bg-vert-doux text-vert-fonce' : 'bg-neutre text-brume'}`}>
-          {badge.fait && <Check size={12} strokeWidth={3.2} aria-hidden="true" />} {badge.dit ? <><span className="sr-only">{badge.dit}</span><span aria-hidden="true">{badge.texte}</span></> : badge.texte}
-        </span>
-      </span>
-      <span className="font-rond text-corps font-bold leading-tight">{titre}</span>
-      <span className={`${typeof sous === 'string' ? 'mt-0.5' : 'mt-1.5 flex'} text-note leading-snug ${lien ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{sous}</span>
+    <button type="button" onClick={onClick} aria-expanded={ouvert} aria-controls={ouvert === undefined ? undefined : 'caisse-a-jouets'} className="presse flex min-w-0 flex-col items-center rounded-[18px] px-0.5 py-1 text-center">
+      <span className={`grid h-[58px] w-[58px] place-items-center rounded-[20px] transition-shadow duration-200 ${ouvert ? 'ring-2 ring-teinte/45' : ''}`} style={{ background: fond }} aria-hidden="true">{icone}</span>
+      <span className={`mt-1.5 text-sous font-bold leading-tight ${ouvert ? 'text-teinte-fonce' : ''}`}>{titre}</span>
+      <span className="mt-1.5 flex min-h-6 items-center">{children}</span>
     </button>
+  )
+}
+const Fait = ({ dit, children = 'Fait' }: { dit?: string; children?: ReactNode }) => (
+  <span className="anim-pop flex items-center gap-1 whitespace-nowrap rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold tabular-nums text-vert-fonce">
+    <Check size={12} strokeWidth={3.2} aria-hidden="true" /> {dit && <span className="sr-only">{dit}</span>}<span aria-hidden={dit ? true : undefined}>{children}</span>
+  </span>
+)
+const Acheter = () => <span className="text-mini font-bold text-teinte-fonce">Acheter</span>
+
+/** Sa caisse à jouets : elle s'ouvre sous « Jouer », avec tous ses jouets d'un coup (cinq par ligne : dix tiennent sur deux
+ *  lignes, rien ne se cache sur le côté). Elle reste ouverte : on en lance un, puis un autre, en le regardant jouer. */
+function CaisseAJouets({ ouverte, jouets, complete, onJouer, onAutre }: { ouverte: boolean; jouets: ShopItem[]; /** il les a tous */ complete: boolean; onJouer: (k: string) => void; onAutre: () => void }) {
+  const [lance, setLance] = useState<{ k: string; n: number } | null>(null)
+  return (
+    <div id="caisse-a-jouets" className={`caisse ${ouverte ? 'caisse-ouverte' : ''}`}>
+      <div className="min-h-0 overflow-hidden">
+        <div role="group" aria-label="Choisir son jouet" className="caisse-grille mx-1.5 mt-2 border-t border-trait pt-3">
+          {jouets.map((t) => (
+            <button key={t.key} type="button" onClick={() => (setLance((l) => ({ k: t.key, n: (l?.n ?? 0) + 1 })), onJouer(t.key))} className="presse flex min-w-0 flex-col items-center">
+              <span className="grid h-[52px] w-[52px] place-items-center rounded-[17px] bg-[#F4F0FD]" aria-hidden="true">
+                <span key={lance?.k === t.key ? lance.n : 0} className={lance?.k === t.key ? 'jouet-lance' : ''}><Art name={t.art} size={38} /></span>
+              </span>
+              <span className="mt-1 w-full text-balance text-[12px] font-semibold leading-[1.15]">{t.name}</span>
+            </button>
+          ))}
+          {!complete && (
+            <button type="button" onClick={onAutre} className="presse flex min-w-0 flex-col items-center">
+              <span className="grid h-[52px] w-[52px] place-items-center rounded-[17px] border-[1.5px] border-dashed border-[#CFC4EE] text-teinte" aria-hidden="true"><Plus size={22} strokeWidth={2.4} /></span>
+              <span className="mt-1 w-full text-[12px] font-semibold leading-[1.15] text-teinte-fonce">Un autre</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 

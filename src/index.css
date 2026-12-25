@@ -1889,9 +1889,16 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 @keyframes bulleFlotte { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 @keyframes brosse { 0%, 100% { transform: translate(-16%, -14%) rotate(-6deg); } 50% { transform: translate(10%, 16%) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .prairie-nuage, .scene-bulle-flotte { animation: none; } }
-/* les soins : des tuiles égales, deux par deux */
-.soins-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-html.grand-texte .soins-grille { grid-template-columns: 1fr; }
+/* les gestes, sur une ligne ; sa caisse à jouets s'ouvre dessous, cinq par ligne */
+.soins-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.caisse { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.34s var(--ressort), opacity 0.2s ease, visibility 0s 0.34s; }
+.caisse-ouverte { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 0.34s var(--ressort), opacity 0.24s ease 0.06s, visibility 0s; }
+.caisse-grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 6px; padding-bottom: 4px; }
+.jouet-lance { display: block; animation: jouetLance 0.62s var(--ressort); }
+@keyframes jouetLance { 0% { transform: none; } 38% { transform: translateY(-13px) rotate(-14deg) scale(1.08); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .caisse, .caisse-ouverte { transition: none; } .jouet-lance { animation: none; } }
+html.grand-texte .soins-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 2px; }
+html.grand-texte .caisse-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .boutiques-intro {
   display: flex;
