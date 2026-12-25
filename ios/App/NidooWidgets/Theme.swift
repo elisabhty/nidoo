@@ -48,9 +48,16 @@ enum Theme {
     static let miel = degrade(0xFFF9E6, 0xFBE7B0)
 }
 
-/// La police ronde de NIDOO.
+/// La police des textes de l'appli, Plus Jakarta Sans (Elisa, 25 déc. : « j'aime pas du tout la police »). Les fichiers :
+/// Polices/, faits par scripts/widgets_polices.py ; ils ont la hauteur de ligne de celle d'Apple.
 func rond(_ taille: CGFloat, _ poids: Font.Weight = .bold) -> Font {
-    .system(size: taille, weight: poids, design: .rounded)
+    let style = poids == .heavy || poids == .black ? "ExtraBold" : poids == .bold ? "Bold" : poids == .semibold ? "SemiBold" : "Medium"
+    return .custom("NidooTexte-\(style)", fixedSize: taille)
+}
+
+/// La police des grands titres de l'appli, Bricolage Grotesque : ce qu'un proche écrit en grand (« Allez Elisa ! »).
+func rondTitre(_ taille: CGFloat) -> Font {
+    .custom("NidooTitre-ExtraBold", fixedSize: taille)
 }
 
 /// Les espaces, les mêmes dans tous les widgets (Elisa, 20 déc. : « fais attention aux espaces, que ce soit joli ») :

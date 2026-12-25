@@ -98,7 +98,7 @@ struct VuePhoto: View {
     private func badge(_ texte: String, _ art: String, _ couleur: Color, _ u: CGFloat) -> some View {
         HStack(spacing: 4 * u) {
             Art(art).frame(width: 15 * u, height: 15 * u)
-            Text(texte).font(rond(10.5 * u, .heavy)).foregroundStyle(couleur).lineLimit(1)
+            Text(texte).font(rond(10.5 * u, .heavy)).foregroundStyle(couleur).lineLimit(1).fixedSize()
         }
         .padding(.leading, 6 * u)
         .padding(.trailing, 9 * u)
@@ -183,10 +183,10 @@ struct VuePhoto: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
-                VStack(alignment: .leading, spacing: -1 * u) {
+                VStack(alignment: .leading, spacing: 1 * u) {
                     Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                     Text(legende(p) ?? Temps.ilYA(p.q, maintenant: e.date))
-                        .font(.custom("Noteworthy-Bold", fixedSize: 12 * u)).foregroundStyle(.white.opacity(0.95)).lineLimit(1).minimumScaleFactor(0.75)
+                        .font(rond(11.5 * u, .semibold)).foregroundStyle(.white.opacity(0.95)).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 Spacer(minLength: 0)
@@ -231,10 +231,10 @@ struct VuePhoto: View {
             passer(suivante, 8 * u, t, u)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
-                VStack(alignment: .leading, spacing: -1 * u) {
+                VStack(alignment: .leading, spacing: 1 * u) {
                     Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
                     Text(legende(p) ?? pourQui(p, etat))
-                        .font(.custom("Noteworthy-Bold", fixedSize: 12 * u)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.75)
+                        .font(rond(11.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
                 coeur(p, etat, 33 * u)
@@ -343,11 +343,11 @@ struct VuePhoto: View {
     private func signature(_ p: Etat.Photo, _ etat: Etat, _ u: CGFloat) -> some View {
         HStack(spacing: 8 * u) {
             Pastille(m: etat.membre(p.de), taille: 30 * u, humeur: false)
-            VStack(alignment: .leading, spacing: -2 * u) {
-                Text(legende(p) ?? (p.recue ? "Une photo \(pourQui(p, etat))" : "En famille")).font(.custom("Noteworthy-Bold", fixedSize: 16.5 * u)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 1.5 * u) {
+                Text(legende(p) ?? (p.recue ? "Une photo \(pourQui(p, etat))" : "En famille")).font(rond(15 * u, .heavy)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
                 Text("\(nom(p, etat)) · \(p.recue && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            Spacer(minLength: 46 * u)
+            Spacer(minLength: 52 * u)
         }
         .padding(.leading, 10 * u)
         .frame(width: 252 * u, height: 51 * u)
@@ -364,7 +364,7 @@ struct VuePhoto: View {
                         Art("picto-photo").frame(width: 92 * u, height: 92 * u)
                     }
                     .frame(width: 182 * u, height: 148 * u)
-                    Text("Votre première photo").font(.custom("Noteworthy-Bold", fixedSize: 15 * u)).foregroundStyle(ecriture)
+                    Text("Votre première photo").font(rond(14 * u, .heavy)).foregroundStyle(ecriture)
                 }
             }
             .offset(x: -26 * u)

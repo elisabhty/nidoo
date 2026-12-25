@@ -61,6 +61,11 @@
 		A1D0B75AA9C669825998CAAD /* Gestes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06C0FF33D674C3C0C5859 /* Gestes.swift */; };
 		A1D06C371FAB949C420DFDCA /* GesteDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */; };
 		A1D022E5F572951C5FD89141 /* GesteDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */; };
+		A1D01FF73764C38AA3306F51 /* NidooTexte-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D07E968DBB9CE7F9A33747 /* NidooTexte-Medium.ttf */; };
+		A1D08CF01E82097C049CB872 /* NidooTexte-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */; };
+		A1D0E83EA8806FE2FA33593A /* NidooTexte-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */; };
+		A1D06A19F9B6BBAC19AAA06D /* NidooTexte-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */; };
+		A1D0D76EB4F050DC31966B7A /* NidooTitre-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D08F72539B0DBB5FAF7EF0 /* NidooTitre-ExtraBold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -149,6 +154,11 @@
 		A1D0BAB4BBE5AA5AD5C5ADF1 /* Photos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Photos.swift; sourceTree = "<group>"; };
 		A1D06C0FF33D674C3C0C5859 /* Gestes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gestes.swift; sourceTree = "<group>"; };
 		A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GesteDirect.swift; sourceTree = "<group>"; };
+		A1D07E968DBB9CE7F9A33747 /* NidooTexte-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-Medium.ttf"; sourceTree = "<group>"; };
+		A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-SemiBold.ttf"; sourceTree = "<group>"; };
+		A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-Bold.ttf"; sourceTree = "<group>"; };
+		A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-ExtraBold.ttf"; sourceTree = "<group>"; };
+		A1D08F72539B0DBB5FAF7EF0 /* NidooTitre-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTitre-ExtraBold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -243,6 +253,7 @@
 				A1D0F882478FC3848FB49E44 /* VuesOrganisation.swift */,
 				A1D0A7AE37399237217AC37E /* VuesTendresse.swift */,
 				A1D0C0DE00000000000000C1 /* VuesUrgences.swift */,
+				A1D0BBC72FCEF3A5E82DB9F8 /* Polices */,
 				A1D063744C4C2ED4E7AFEF17 /* Assets.xcassets */,
 				A1D0C0DE00000000000000B1 /* PrivacyInfo.xcprivacy */,
 				A1D0C17300FB869013ED1EFF /* Info.plist */,
@@ -274,6 +285,18 @@
 				A1D07B07769D16DF7A44D6B4 /* NidooSiri.entitlements */,
 			);
 			path = NidooSiri;
+			sourceTree = "<group>";
+		};
+		A1D0BBC72FCEF3A5E82DB9F8 /* Polices */ = {
+			isa = PBXGroup;
+			children = (
+				A1D07E968DBB9CE7F9A33747 /* NidooTexte-Medium.ttf */,
+				A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */,
+				A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */,
+				A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */,
+				A1D08F72539B0DBB5FAF7EF0 /* NidooTitre-ExtraBold.ttf */,
+			);
+			path = Polices;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -406,6 +429,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1D097ED9D0966C7C50BC71D /* Assets.xcassets in Resources */,
+				A1D01FF73764C38AA3306F51 /* NidooTexte-Medium.ttf in Resources */,
+				A1D08CF01E82097C049CB872 /* NidooTexte-SemiBold.ttf in Resources */,
+				A1D0E83EA8806FE2FA33593A /* NidooTexte-Bold.ttf in Resources */,
+				A1D06A19F9B6BBAC19AAA06D /* NidooTexte-ExtraBold.ttf in Resources */,
+				A1D0D76EB4F050DC31966B7A /* NidooTitre-ExtraBold.ttf in Resources */,
 				A1D0C0DE00000000000000B2 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -17,6 +17,7 @@ targets:
         excludes:
           - NidooWidgetsBundle.swift
           - Info.plist
+          - Polices/LICENCE.txt
           - "*.entitlements"
     settings:
       base:

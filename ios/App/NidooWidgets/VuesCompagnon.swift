@@ -38,6 +38,12 @@ struct VueCompagnon: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// Le « ♥ » d'une phrase, dessiné : la police ne l'a pas, iOS y mettrait un gros cœur rouge d'emoji.
+    private func avecCoeur(_ phrase: String) -> Text {
+        let bouts = phrase.components(separatedBy: "♥")
+        return bouts.dropFirst().reduce(Text(bouts[0])) { $0 + Text(Image(systemName: "heart.fill")) + Text($1) }
+    }
+
     /// Les étapes de sa vie (PET_STAGES, src/lib/data.ts) : bébé, jeune à 20 cœurs, adulte à 60.
     private func etape(_ amour: Int) -> (nom: String, part: Double, reste: String?) {
         if amour < 20 { return ("Bébé", Double(amour) / 20, "encore \(20 - amour) ♥ pour grandir") }
@@ -100,7 +106,7 @@ struct VueCompagnon: View {
                         }
                     }
                     .frame(height: 7)
-                    Text(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(10.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.75)
+                    avecCoeur(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(10.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
                 if c.friandises > 0 {

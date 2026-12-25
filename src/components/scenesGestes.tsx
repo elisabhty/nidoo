@@ -69,7 +69,8 @@ const Rayons = ({ x, y }: { x: number; y: number }) => (
   </svg>
 )
 
-const ECRITURE = 'Noteworthy, "Bradley Hand", "Segoe Print", cursive'
+// (les polices de l'appli, comme dans les widgets : Elisa, 25 déc., « j'aime pas du tout la police » de l'écriture à la main)
+const petitMot = (court: boolean, t: number, e: number) => (court ? `800 ${t * e}px/1.24 var(--font-rond)` : `600 ${(t - 0.6) * e}px/1.28 var(--font-sans)`)
 
 export type Scene = { k: ThoughtKind; de: Member; a: Member; mot?: string | null }
 
@@ -130,10 +131,10 @@ export function Personnages({ s, cx, bas, e, fete, lignes = 3 }: { s: Scene; cx:
       <Pose u={joie} x={cx - l / 2} y={bas - haut - (mot ? 0.745 : 0.72) * l} l={l} h={l} />
       <div style={place(cx - 74 * e, bas - haut, 148 * e, haut + 26 * e, { borderRadius: 10 * e, overflow: 'hidden', ...papier })}>
         {mot
-          ? <p style={{ margin: 0, padding: `${(court ? 13 : 11) * e}px ${11 * e}px 0`, font: `600 ${ecrit * e}px/1.24 ${ECRITURE}`, color: '#3B3350', textAlign: court ? 'center' : 'left', display: '-webkit-box', WebkitLineClamp: lignes, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{texte}</p>
+          ? <p style={{ margin: 0, padding: `${(court ? 13 : 11) * e}px ${11 * e}px 0`, font: petitMot(court, ecrit, e), color: '#3B3350', textAlign: court ? 'center' : 'left', display: '-webkit-box', WebkitLineClamp: lignes, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{texte}</p>
           : <>
             <span style={place(4 * e, 4 * e, 140 * e, haut + 40 * e, { borderRadius: 7 * e, border: `${1.4 * e}px dashed #F2B34B` })} />
-            <p style={{ margin: 0, paddingTop: 13 * e, textAlign: 'center', font: `700 ${20 * e}px/1.2 ${ECRITURE}`, color: '#B75208', whiteSpace: 'nowrap' }}>Allez {a.display_name.split(' ')[0]}{N}!</p>
+            <p style={{ margin: 0, paddingTop: 13 * e, textAlign: 'center', font: petitMot(true, 19, e), letterSpacing: '-0.02em', color: '#B75208', whiteSpace: 'nowrap' }}>Allez {a.display_name.split(' ')[0]}{N}!</p>
           </>}
       </div>
       <Pose u={main} x={cx - 68 * e} y={bas - haut - 13 * e} l={26 * e} h={26 * e} />
