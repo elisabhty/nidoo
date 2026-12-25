@@ -7,7 +7,7 @@
 // et le geste s'ouvre dans l'île dynamique de l'iPhone qui sait le faire ; et « ta demande est acceptée », à celui qui
 // attendait devant la porte (20261225205000_demande_acceptee.sql, sorte « acceptee ») ; une fiche confiée à quelqu'un sans
 // Nidoo, qui vient d'être ouverte, ou une modification proposée (20261225193000_partages_fiche.sql, sortes « fiche » et
-// « correction »).
+// « correction ») ; et le petit rappel de celui qui attend, à ceux qui peuvent lui ouvrir (…_rappel_demande.sql, sorte « rappel »).
 // Elle ne décide de rien : la base dit quoi envoyer et à quels iPhone (notification_a_envoyer), une seule fois, et
 // seulement pour une écriture de moins de 10 minutes ; l'appeler à la main ne renvoie donc rien.
 //
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
     const pret = !!(await jetonApple().catch(() => null))
     return new Response(JSON.stringify({ pret }), { headers: { ...APPLI, 'content-type': 'application/json' } })
   }
-  if (!['tache', 'commentaire', 'jeu', 'demande', 'acceptee', 'maisons', 'geste', 'photo', 'fiche', 'correction'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
+  if (!['tache', 'commentaire', 'jeu', 'demande', 'rappel', 'acceptee', 'maisons', 'geste', 'photo', 'fiche', 'correction'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
     return new Response(JSON.stringify({ envoye: 0 }), { status: 400 })
   }
   // sans la clé d'Apple, on ne touche à rien : la notification pourra partir au prochain appel
@@ -98,6 +98,8 @@ Deno.serve(async (req) => {
     ? await sb.rpc('notification_jeu_a_envoyer', { p_id: id })
     : sorte === 'demande'
       ? await sb.rpc('notification_demande_a_envoyer', { p_id: id })
+      : sorte === 'rappel'
+      ? await sb.rpc('notification_rappel_a_envoyer', { p_id: id })
       : sorte === 'acceptee'
       ? await sb.rpc('notification_acceptee_a_envoyer', { p_id: id })
       : sorte === 'maisons'
