@@ -27,8 +27,9 @@ final class Gestes: XCTestCase {
             XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
         }
     }
-    // iOS range les phrases à variable après coup : on lui laisse cinq minutes
-    func testD() { attendreAppli = 300; dire(["Quelle heure est-il", "Ajoute une mangue dans Nidoo", "Ajoute un avocat dans Niloo", "Note dans Nidoo"]) }
-    func testE() { attendreAppli = 60; dire(["Quelle heure est-il", "Ajoute un avocat à ma liste de courses dans Niloo", "Est-ce que tu peux ajouter un avocat à ma liste de courses dans Nidoo", "Est-ce que tu peux noter un avocat dans ma liste de courses dans Nidoo"]) }
-    func testF() { attendreAppli = 60; dire(["Quelle heure est-il", "Ajoute un avocat à ma liste de courses avec Nidoo", "Ajoute un avocat à ma liste de courses sur Nidoo", "Ajoute un avocat à ma liste Nidoo"]) }
+    // iOS range les phrases à variable après coup : on lui laisse cinq minutes. Une feuille « Activer » avale la phrase suivante :
+    // on glisse l'heure entre deux.
+    func testG() { attendreAppli = 300; dire(["Ajoute une mangue dans ma liste de courses Nidoo", "Quelle heure est-il", "Est-ce que tu peux noter dans ma liste de courses Nidoo un avocat"]) }
+    func testH() { attendreAppli = 300; dire(["Est-ce que tu peux noter dans ma liste de courses Niloo un avocat", "Quelle heure est-il", "Ajoute une mangue dans ma liste de courses Niloo"]) }
+    func testI() { attendreAppli = 300; dire(["Ajoute un avocat dans Niloo", "Quelle heure est-il", "Note dans ma liste de courses Nidoo un avocat"]) }
 }
