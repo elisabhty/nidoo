@@ -242,7 +242,8 @@ struct VuePhoto: View {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
                 VStack(alignment: .leading, spacing: 1 * u) {
                     Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
-                    Text(legende(p) ?? "\(quoi(p).seul) \(pourQui(p, etat))")
+                    // (« Dessin pour nous » ne tient pas à côté du cœur)
+                    Text(legende(p) ?? (p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous"))
                         .font(rond(11.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)

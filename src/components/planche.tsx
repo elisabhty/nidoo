@@ -1155,7 +1155,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         <div className="mt-5 flex items-center gap-3 rounded-[18px] bg-carte py-3 pl-4 pr-3 shadow-carte">
           <span className="min-w-0 flex-1">
             <span className="block text-sous font-semibold">Publier aussi dans le fil</span>
-            <span className="block text-note text-brume">{dansFil ? 'La famille pourra y revenir' : 'Sinon, visible 24 h seulement'}</span>
+            <span className="block text-note text-brume">{dansFil ? 'La famille pourra y revenir' : 'Sinon, 24 h dans les photos du jour'}</span>
           </span>
           <Switch on={dansFil} label="Publier aussi dans le fil" disabled={busy} onChange={setDansFil} />
         </div>

@@ -476,7 +476,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                 <div className="flex items-center gap-3 py-2 pl-3.5 pr-2.5">
                   <span className="min-w-0 flex-1">
                     <span className="block text-sous font-semibold">{souvenir ? 'Publier dans le fil familial' : 'Publier aussi dans le fil'}</span>
-                    <span className="block text-note text-brume">{souvenir ? (dansFil ? 'Dans la maison et dans le fil' : 'Uniquement dans la maison') : dansFil ? 'La famille pourra y revenir' : 'Sinon, visible 24 h seulement'}</span>
+                    <span className="block text-note text-brume">{souvenir ? (dansFil ? 'Dans la maison et dans le fil' : 'Uniquement dans la maison') : dansFil ? 'La famille pourra y revenir' : 'Sinon, 24 h dans les photos du jour'}</span>
                   </span>
                   <Switch on={dansFil} label="Publier aussi dans le fil" disabled={outilsBloques} onChange={setDansFil} />
                 </div>
