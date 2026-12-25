@@ -106,7 +106,7 @@ export function PageEnvoi({ etat, code, maison, compagnon }: { etat: Extract<Eta
   if (etat === 'posee') dehors.current = true
   return <>
     {etat === 'dedans'
-      ? <Titre key="dedans" sous={code ? 'Ta maison est dans l’enveloppe. Envoie-⁠la à tes proches.' : 'Tu retrouveras ton invitation dans « Notre famille ».'}>Invite ta famille</Titre>
+      ? <Titre key="dedans" sous={code ? 'Ta maison est dans l’enveloppe. Envoie-⁠la à tes proches.' : 'Tu retrouveras ton invitation dans « Compte ».'}>Invite ta famille</Titre>
       : <Titre key="partie" sous="Dès qu’un proche l’ouvre, tu reçois sa demande. Tu choisis qui entre.">Invitation envoyée</Titre>}
     <div className="pc-scene">
       <Enveloppe etat={etat} rentre={dehors.current}>

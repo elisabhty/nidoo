@@ -24,7 +24,7 @@ import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
 import { Avatar, Btn, Sheet, Switch, Volet } from './ui'
 
-/** Le petit bouton, en haut à droite de Notre famille. */
+/** Le petit bouton, en haut à droite de Compte (Elisa, 25 déc. : « en icône en haut, avec écrit urgence »). */
 export function BoutonUrgences({ onClick }: { onClick: () => void }) {
   return (
     <button
@@ -50,7 +50,7 @@ const adresseDe = (i: Ici | null) => (i ? [i.rue, i.ville].filter(Boolean).join(
  *  à copier ou à partager. */
 type EtatPosition = 'attente' | 'cherche' | 'ok' | 'erreur'
 
-/** Au bas de la Maison : toujours là, sans prendre la place du quotidien (Elisa, 25 déc. : « garder urgence quelque part »). */
+/** Au bas de la Maison, en mode simple seulement : ailleurs, les urgences sont dans Compte (Elisa, 25 déc.). */
 export function LigneUrgences({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={() => (select(), onClick())} aria-haspopup="dialog" className="presse urgences-bouton flex min-h-[68px] w-full items-center gap-3 rounded-[24px] bg-carte p-3 pr-4 text-left shadow-carte">

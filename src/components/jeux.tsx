@@ -460,7 +460,7 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
       {players.length || avecCompagnon ? (
         <AvecQui choisi={who} onChoix={setWho} compagnon={avecCompagnon} proches={players} />
       ) : (
-        <p className="mt-3 text-center text-note text-brume">Invite d’abord un proche dans la maison (Famille › Inviter) : il faut l’appli sur son téléphone pour jouer.</p>
+        <p className="mt-3 text-center text-note text-brume">Invite d’abord un proche dans la maison (Compte › Mes proches) : il faut l’appli sur son téléphone pour jouer.</p>
       )}
 
     </Sheet>

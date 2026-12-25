@@ -215,7 +215,7 @@ function EnfantSheet({ age, onClose, onAjoute, onAttendu }: { age: Age; onClose:
               </button>
             ))}
           </div>
-          <p className="mt-1.5 px-1 text-note text-brume">Tu pourras l’habiller et le changer dans « Notre famille ».</p>
+          <p className="mt-1.5 px-1 text-note text-brume">Tu pourras l’habiller et le changer dans « Compte ».</p>
         </>
       )}
     </Sheet>
@@ -504,7 +504,7 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
         <Personnalisation moi={moi} jusqua={100} duree={3600} retenu={!pret} lignes={lignes.map((texte) => ({ texte, fait: true }))}
           onFini={() => { setArrive(true); success(); petille(document.querySelector('.anneau')) }}
           titre={arrive ? `C’est prêt, ${moi.display_name.split(' ')[0]} !` : 'On personnalise ton expérience…'}
-          sous={arrive ? 'Tout se change quand tu veux, dans « Notre famille ».' : 'Nidoo se règle avec tes réponses.'} />
+          sous={arrive ? 'Tout se change quand tu veux, dans « Compte ».' : 'Nidoo se règle avec tes réponses.'} />
       </Parcours>
     )
   }

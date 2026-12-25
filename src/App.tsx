@@ -1,4 +1,4 @@
-import { CalendarDays, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
+import { CalendarDays, CircleUserRound, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BordRetour } from './components/bordRetour'
 import { BarreOk } from './components/barreOk'
@@ -67,9 +67,10 @@ const TABS: { key: Tab; label: string; icon: typeof HouseIcon }[] = [
   { key: 'organiser', label: 'Organiser', icon: CalendarDays },
   // les cadeaux, les restos, les sorties : leur onglet à eux (Elisa, 11 déc.)
   { key: 'envies', label: 'Wishlist', icon: Gift },
-  // (la carte « Où sont mes proches ? » est partie le 25 déc., à sa demande ; les urgences sont sur la Maison)
-  // « Notre famille » (les proches, les maisons, les réglages) n'est plus un onglet : on l'ouvre en touchant son
-  // avatar, en haut de Maison, marqué d'une clé (Elisa, 11 déc. : 5 onglets, pas 6 ; quatre depuis le 25 déc.)
+  // (la carte « Où sont mes proches ? » est partie le 25 déc., à sa demande)
+  // les proches, les maisons, les réglages : de nouveau un onglet (Elisa, 25 déc. : « on doit mettre un onglet réglage ou
+  // compte »), avec « Urgences » en haut, qui n'est plus sur la Maison ; mon avatar, en haut de Maison, y mène aussi
+  { key: 'famille', label: 'Compte', icon: CircleUserRound },
 ]
 /** Les anciens chemins (un widget, un lien) : « moments » et « souvenirs » mènent au fil. */
 const ANCIENS: Record<string, Tab> = { moments: 'fil', souvenirs: 'fil', carte: 'maison', ouest: 'maison' }
@@ -180,14 +181,14 @@ export default function App() {
   }
   // Passer d'un onglet à l'autre (Elisa, 12 déc. : « rends le passage de page en page plus fluide ») : la page qu'on
   // quitte ne disparaît plus d'un coup, elle s'efface par-dessus l'autre, déjà là, sur place
-  // (« Notre famille » se pousse par la droite, comme une page iOS, et repart par où elle est venue).
+  // (une page ouverte depuis une autre se pousse par la droite, comme une page iOS, et repart par où elle est venue).
   const [parti, setParti] = useState<{ tab: Tab; n: number } | null>(null)
   const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | null>(null)
   const finParti = useRef(0)
   const aRemonter = useRef<Tab | null>(null)
   // Organiser ouvert depuis la Maison (« Tout l'agenda », une tâche, le repas du soir) : une page poussée, avec
   // « ‹ Accueil » pour revenir là où on était (Elisa, 15 déc.) ; par la barre du bas, c'est l'onglet ordinaire.
-  // Pareil pour la wishlist et l'album ouverts depuis un événement : « ‹ Agenda » (ou « ‹ Accueil ») y ramène. Pour
+  // Pareil pour Compte, ouvert depuis mon avatar, et pour la wishlist et l'album ouverts depuis un événement : « ‹ Agenda » (ou « ‹ Accueil ») y ramène. Pour
   // chaque page poussée, celle d'où l'on vient ; revenir d'une page garde le retour de la précédente.
   const [retours, setRetours] = useState<Partial<Record<Tab, Tab>>>({})
   const enPartant = useRef<{ tab: Tab; vers?: Tab } | null>(null)
@@ -207,8 +208,8 @@ export default function App() {
     setVisited(current => current.includes(next) ? current : [...current, next])
     if (next !== tab) {
       const rang = (t: Tab) => TABS.findIndex((x) => x.key === t)
-      const entre = next === 'famille' || mode === 'pousse'
-      const sort = !entre && (tab === 'famille' || mode === 'retour')
+      const entre = mode === 'pousse'
+      const sort = !entre && mode === 'retour'
       // (la page qu'on quitte garde son bouton de retour jusqu'à ce qu'elle soit partie : son titre remontait de 43 px
       // pendant qu'elle glissait dehors)
       enPartant.current = { tab, vers: retours[tab] }
@@ -230,7 +231,7 @@ export default function App() {
     setTab(next)
   }
   /** L'onglet ouvert depuis un autre, avec son bouton de retour : on en revient aussi en glissant depuis le bord. */
-  const venuDe = tab === 'famille' ? 'maison' : tab === 'organiser' || tab === 'envies' ? retours[tab] : undefined
+  const venuDe = tab === 'famille' || tab === 'organiser' || tab === 'envies' ? retours[tab] : undefined
   const pan = (t: Tab) => panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${t}"]`)
   /** Le bouton de retour d'un onglet ouvert depuis un autre : où il ramène, là où on l'avait laissé. */
   const retourDe = (t: Tab): Retour | undefined => {
@@ -258,7 +259,7 @@ export default function App() {
   const pret = status === 'ready' && !!state
   useEffect(() => {
     if (!pret) return
-    const file: Tab[] = ['fil', 'organiser', 'envies']
+    const file: Tab[] = ['fil', 'organiser', 'envies', 'famille']
     let minuterie = 0
     let attente = 0
     const oisif = typeof window.requestIdleCallback === 'function'
@@ -298,7 +299,7 @@ export default function App() {
     return () => window.removeEventListener('statusTap', remonter)
   }, [])
   const [attention, setAttention] = useState<{ dessin?: string } | null>(null)
-  // les urgences : par-dessus tout le reste, depuis la Maison, Notre famille ou le widget
+  // les urgences : par-dessus tout le reste, depuis Compte, la Maison en mode simple ou le widget
   const [urgences, setUrgences] = useState<ModeUrgences | null>(null)
   useDemandeUrgences(setUrgences)
   // « Sa wishlist » sur un anniversaire de l'agenda : l'onglet Wishlist, qui s'ouvre sur ce proche
@@ -310,7 +311,7 @@ export default function App() {
   useDemandeAlbumVue(() => { if (tab !== 'fil') navigate('fil', false, 'pousse') })
   const go = (g: Go, remonter = true) => {
     if (g === 'recus') {setAttention({}); return}
-    navigate(g, remonter, g === 'organiser' ? 'pousse' : 'onglet')
+    navigate(g, remonter, g === 'organiser' || g === 'famille' ? 'pousse' : 'onglet')
   }
   const ouvrirPublication = (id: string) => {
     if (!state) return
@@ -579,8 +580,6 @@ export default function App() {
     ? state.moments.filter((m) => !m.hors_fil && m.member_id !== state.me.id && m.created_at > filVu).length +
       state.folderItems.filter((i) => i.author_id !== state.me.id && !i.source_moment_id && i.created_at > filVu).length
     : 0
-  // « Notre famille » s'ouvre depuis Maison : la barre garde Maison allumée, comme une page poussée
-  const courant: Tab = tab === 'famille' ? 'maison' : tab
   const unseen = (state ? state.thoughts.filter((t) => t.to_member === state.me.id && !t.seen_at).length : 0) + drawingsUnseen
 
   return (
@@ -614,7 +613,7 @@ export default function App() {
               </div>}
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><Organize retour={retourDe('organiser')} /></div>}
               {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><Wishlist retour={retourDe('envies')} /></div>}
-              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onInstaller={installer} onRetour={() => navigate('maison', false)} /></div>}
+              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onInstaller={installer} retour={retourDe('famille')} /></div>}
               {venuDe && !parti && <BordRetour key={tab} page={() => pan(tab)} dessous={() => pan(venuDe)} onRetour={() => navigate(venuDe, false, 'glisse')} />}
             </div>
 
@@ -623,10 +622,10 @@ export default function App() {
                 d'en bas (Elisa, 21 novembre : « quand on ajoute une tâche, la barre de nav remonte, redescend ») */}
             <nav className={`ios-tabbar absolute inset-x-5 z-30 flex h-[66px] items-center rounded-full p-1.5 ${keyboard ? 'barre-cachee' : ''}`} style={{ bottom: 'var(--nidoo-nav-bottom)' }} aria-label="Navigation principale">
               <div className="nidoo-nav-marque" aria-hidden="true"><img src="./panda.webp" alt="" width={36} height={36} /> <span>Nidoo</span></div>
-              <span aria-hidden="true" className="ios-tab-selection" style={{width:`calc((100% - 12px) / ${TABS.length})`,transform:`translateX(${TABS.findIndex(t => t.key === courant) * 100}%)`}} />
+              <span aria-hidden="true" className="ios-tab-selection" style={{width:`calc((100% - 12px) / ${TABS.length})`,transform:`translateX(${TABS.findIndex(t => t.key === tab) * 100}%)`}} />
               {TABS.map((t) => {
-                const on = courant === t.key
-                const n = on ? 0 : t.key === 'maison' ? unseen + demandesDeux : 0
+                const on = tab === t.key
+                const n = on ? 0 : t.key === 'maison' ? unseen + demandesDeux : t.key === 'famille' ? state.requests.length : 0
                 const nouveau = !on && t.key === 'fil' && filNonLus > 0
                 const annonce = n && t.key === 'maison'
                   ? [unseen && `${unseen} attention${unseen === 1 ? '' : 's'} à découvrir`, demandesDeux && `${demandesDeux} demande${demandesDeux === 1 ? '' : 's'} pour la garde`].filter(Boolean).join(', ')

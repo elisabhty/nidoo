@@ -7,7 +7,7 @@ import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { MoodSheet } from '../components/sheets'
 import { JoinRequests, nomsDemandes, titreDemandes } from '../components/requests'
-import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, RetourAccueil, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, BoutonRetour, type Retour, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../lib/dernierCompte'
@@ -64,7 +64,7 @@ const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as 
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
-export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: () => void; /** les questions de départ de la maison, reprises ou refaites */ onInstaller: () => void; onRetour: () => void }) {
+export default function Family({ onGuide, onInstaller, retour }: { onGuide: () => void; /** les questions de départ de la maison, reprises ou refaites */ onInstaller: () => void; /** ouvert depuis la Maison (mon avatar) */ retour?: Retour }) {
   const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
@@ -213,11 +213,11 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
     <>
       <Screen
         principal
-        title="Notre famille"
-        leading={<RetourAccueil onClick={onRetour} />}
+        title="Compte"
+        leading={retour && <BoutonRetour retour={retour} />}
         trailing={<BoutonUrgences onClick={() => demanderUrgences('appeler')} />}
         // le titre de la barre à côté de « ‹ Accueil », pas dessous (sur un petit écran ils se chevauchaient)
-        barreClasse="left-[150px] right-5"
+        barreClasse={retour ? 'left-[126px] right-[126px]' : 'inset-x-[126px]'}
         pose={false}
         tete={<div className="mx-4 mt-1.5"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>}
       >

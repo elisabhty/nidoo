@@ -218,7 +218,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           })}
         </Rangee>
       ) : (
-        <p className="mt-3 text-center text-note text-brume">Invite d’abord des proches dans la maison (Famille › Inviter) : il faut l’appli sur son téléphone pour jouer.</p>
+        <p className="mt-3 text-center text-note text-brume">Invite d’abord des proches dans la maison (Compte › Mes proches) : il faut l’appli sur son téléphone pour jouer.</p>
       )}
       {kind === 'quidenous' && (
         <>

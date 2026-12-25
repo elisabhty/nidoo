@@ -345,10 +345,10 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
         {/* l'en-tête reste en haut : sur le ciel, la salutation ; dès qu'on descend, une barre de verre avec le nom de la
             maison. Mon avatar et les étoiles ne bougent pas (maquette d'Elisa, 15 déc.). */}
         <header className={`nidoo-home-titre ${scrolled ? 'ios-toolbar-active' : ''}`} data-phase={scrolled ? undefined : phase} data-bande={scrolled ? '#F8F7FC' : HAUT_DU_CIEL[phase]}>
-          {/* mon avatar ouvre « Notre famille » : proches, maisons, réglages (l'ancien onglet Famille). La clé dit
-              « réglages » d'un coup d'œil, la pastille compte les demandes à examiner (Elisa, 11 déc.). L'humeur du
+          {/* mon avatar mène aussi à Compte : proches, maisons, réglages. La clé dit « réglages » d'un coup d'œil (Elisa,
+              11 déc.) ; les demandes à examiner se comptent sur l'onglet Compte (25 déc.). L'humeur du
               jour se partage toujours depuis ma tête, dans la rangée de la famille. */}
-          <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative z-[3] flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label={state.requests.length ? `Notre famille et réglages. ${state.requests.length} demande${state.requests.length > 1 ? 's' : ''} en attente` : 'Notre famille et réglages'}>
+          <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative z-[3] flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label="Mon compte et réglages">
             {/* sans le petit panda de l'humeur : il dépassait derrière la clé, et la maison le montre déjà */}
             <Avatar m={me} size={40} />
             {/* la clé des réglages : tout entière dans son rond (Elisa, 12 déc. : « c'était le rond clé aussi »), petit
@@ -356,11 +356,6 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
             <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white shadow-[0_1px_4px_rgba(60,40,140,0.32)]">
               <img src="./art/cle-reglages.webp" alt="" width={12} height={12} className="h-3 w-3 object-contain" />
             </span>
-            {state.requests.length > 0 && (
-              <span aria-hidden="true" className="absolute -right-1.5 -top-1 h-[18px] min-w-[18px] rounded-full bg-rouge px-[5px] text-center text-[11px] font-bold leading-[18px] tabular-nums text-white ring-2 ring-white">
-                {state.requests.length > 9 ? '9+' : state.requests.length}
-              </span>
-            )}
           </button>
           <div className="nidoo-home-salut min-w-0">
             <h1 data-long={me.display_name.length > 10 || undefined} className={`nidoo-home-nom font-rond font-extrabold ${scrolled ? 'nidoo-home-parti' : ''}`} aria-label={`${greeting(instant)}, ${me.display_name}. ${familyLabel(family.name)}`}>
@@ -540,9 +535,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
               {/* on l'a essayé d'un toucher : on en revient d'un toucher */}
               <button type="button" onClick={() => (tap(), reglerModeSimple(false))} className="presse col-span-2 flex min-h-12 items-center justify-center gap-2 text-sous font-bold text-teinte-fonce"><Undo2 size={19} strokeWidth={2.4} aria-hidden="true" /> Revenir à l’affichage habituel</button>
             </section>
-          ) : (
-            <div className={`mx-4 mt-6 ${cascade(6).className}`} style={cascade(6).style}><LigneUrgences onClick={() => demanderUrgences('appeler')} /></div>
-          )}
+          ) : null}
 
         </div>
       </div>
