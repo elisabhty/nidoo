@@ -26,7 +26,7 @@ jobs:
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array fr-FR
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string fr_FR
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --operatorName ' ' || true
       - name: Construire
         run: |
           cd ci/film && set -o pipefail
@@ -37,7 +37,7 @@ jobs:
           cd ci/film; mkdir -p ~/film
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app" || true
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
-          for t in ${TESTS:-testAccueil testVerrou testAgenda testRaccourci}; do
+          for t in ${TESTS:-testAccueil testVerrou testRaccourci testAgenda}; do
             xcodebuild test-without-building -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/$t 2>&1 | tee ~/film/$t.log | grep -E "NOTE|error|failed|passed" || true
           done
           ls -la ~/film
