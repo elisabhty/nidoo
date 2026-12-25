@@ -137,7 +137,7 @@ struct GroupeDeux: Identifiable {
             if court { return (quoi, "Aujourd’hui à\u{00A0}\(Deux.direHeure(p.heure))", lieu == "chez \(autre)" && !arrive ? "" : lieu) }
             return ("\(quoi)\(arrive ? " chez toi" : "") aujourd’hui", "À \(Deux.ouQuand(p, g, moi: moi, autre: autre))", "")
         }
-        let ou = chezMoi ? "chez toi" : "chez \(autre)"
+        let ou = chezMoi ? "chez\u{00A0}toi" : "chez\u{00A0}\(autre)"
         let titre = court ? "\(ou.prefix(1).uppercased())\(ou.dropFirst()) ce soir" : "\(noms) \(plusieurs ? "dorment" : "dort") \(ou) ce soir"
         guard let p = m.prochain else { return (titre, "Aucun relais prévu", "") }
         let quand = Deux.quand(p.jour, auj), mot = chezMoi ? "Départ" : "De retour"
@@ -432,8 +432,16 @@ struct VueDeux: View {
 
     /// Le titre, et le cadenas quand je suis le seul à le voir dans ma maison (le même signe partout dans Nidoo).
     private func titre(_ t: String, _ x: GroupeDeux, _ taille: CGFloat) -> some View {
-        let cadenas = x.x.prive ? Text(" ") + Text(Image(systemName: "lock.fill")).font(.system(size: taille * 0.66, weight: .bold)).foregroundColor(brume) : Text("")
-        return (Text(t).font(rond(taille, .heavy)).foregroundColor(encre) + cadenas).lineLimit(2).minimumScaleFactor(0.75)
+        func ecrit(_ n: CGFloat) -> Text {
+            let mots = Text(t).font(rond(n, .heavy)).foregroundColor(encre)
+            guard x.x.prive else { return mots }
+            return mots + Text("\u{00A0}").font(rond(n, .heavy)) + Text(Image(systemName: "lock.fill")).font(.system(size: n * 0.66, weight: .bold)).foregroundColor(brume)
+        }
+        // (un rien plus petit s'il le faut, pour que le cadenas ne tombe pas tout seul à la ligne)
+        return ViewThatFits(in: .horizontal) {
+            ForEach([1, 0.95, 0.9, 0.86], id: \.self) { (k: CGFloat) in ecrit(taille * k).lineLimit(1).fixedSize() }
+            ecrit(taille).lineLimit(2).minimumScaleFactor(0.75)
+        }
     }
 
     // ── Petit ──
@@ -464,7 +472,7 @@ struct VueDeux: View {
         let tete = (trois ? 38 : 50) * u
         return VStack(alignment: .leading, spacing: (trois ? 9 : 14) * u) {
             ForEach(l) { x in
-                HStack(spacing: (trois ? 11 : 12) * u) {
+                HStack(spacing: (trois ? 13 : 16) * u) {
                     tetes(x, m, tete)
                     VStack(alignment: .leading, spacing: 0) {
                         let d = ligne(x)
@@ -478,7 +486,7 @@ struct VueDeux: View {
                 .accessibilityLabel(lu(x))
             }
         }
-        .padding(.leading, 14 * u).padding(.trailing, 9 * u)
+        .padding(.leading, 13 * u).padding(.trailing, 8 * u)
     }
 
     private func ligne(_ x: GroupeDeux) -> (titre: String, suite: String) {

@@ -917,11 +917,12 @@ struct Planche: View {
                     lou.a = "exemple:ex-lou"
                     lou.n = "Bébé Lou"
                     lou.rythme?.cycle = "aaaabbaaaaaaaa"
+                    lou.demandes = [.init(genre: "echange", mien: false, prend: "2027-01-14")]
                     x.enfants.append(lou)
                 }, f: .systemMedium)
             }
             Cadre(f: .systemMedium) {
-                VueDeux(e: deux(10, chezMoi: false, fratrie: true) { x in
+                VueDeux(e: deux(5, chezMoi: false, fratrie: true) { x in
                     for i in x.enfants.indices {
                         x.enfants[i].autre = "Jean-Christophe"
                         x.enfants[i].rythme?.lieu = "maison"
