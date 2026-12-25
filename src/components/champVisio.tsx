@@ -1,6 +1,7 @@
 // Le lien de la réunion, dans la fiche d'un événement (Elisa, 18 déc. : « pouvoir mettre le lien d'une réunion dans
-// agenda »). On le colle : le lien seul, ou l'invitation entière (Zoom, Teams en mettent plusieurs) ; on garde le lien.
-import { ClipboardPaste, X } from 'lucide-react'
+// agenda »). On le colle : le lien seul, ou l'invitation entière (Zoom, Teams en mettent plusieurs) ; on garde le lien. Ça se fait tout
+// seul, sans le dire (Elisa, 26 déc. : « comment ça toute l'invitation ? ») : l'exemple est dans le champ, et une fois le lien collé, son nom.
+import { Check, ClipboardPaste, X } from 'lucide-react'
 import { useRef } from 'react'
 import { select, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
@@ -51,7 +52,7 @@ export function ChampVisio({ valeur, onChange, onValider }: { valeur: string; on
           enterKeyHint="done"
           maxLength={500}
           aria-label="Lien de la réunion"
-          placeholder="Lien de la réunion"
+          placeholder="Lien Zoom, Meet, Teams…"
           className="h-11 min-w-0 flex-1 rounded-[14px] bg-doux px-3.5 text-corps outline-hidden placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]"
         />
         {valeur ? (
@@ -66,8 +67,8 @@ export function ChampVisio({ valeur, onChange, onValider }: { valeur: string; on
       </div>
       {valeur.trim() && !lien ? (
         <p className="anim-entre mt-2 px-0.5 text-note text-peche-fonce" role="status">Ce n’est pas un lien : il commence par https://</p>
-      ) : (
-        <p className="mt-2 px-0.5 text-note text-brume">{lien ? `${nomVisio(lien)} · On la rejoint d’un toucher, ici et depuis le widget.` : 'Zoom, Meet, Teams… Le lien seul, ou toute l’invitation.'}</p>
+      ) : lien && (
+        <p className="anim-entre mt-2 flex items-center gap-1.5 px-0.5 text-note text-brume" role="status"><Check size={14} strokeWidth={2.8} className="shrink-0 text-vert-fonce" aria-hidden="true" /> <span className="min-w-0 truncate">{nomVisio(lien)}</span></p>
       )}
     </div>
   )
