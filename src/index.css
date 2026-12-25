@@ -1598,6 +1598,10 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 @media (max-width: 379px) { .pile-lien { padding: 0 3px; } .pile-icone { display: none; } }
 .pile-tache { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.32s var(--ease-ressort), opacity 0.25s ease; }
 .pile-tache > div { min-height: 0; }
+/* sous la dernière tâche, l'air de sa ligne suffit */
+.pile-pied-taches { margin-top: 2px; padding-top: 12px; }
+/* l'air de la ligne (Elisa, 25 déc. : la date touchait le trait) ; à droite, la petite maison posée sur une tête dépasse */
+.pile-tache-ligne { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 9px 5px 9px 0; }
 .pile-tache + .pile-tache { border-top: 1px solid var(--color-trait); }
 .pile-tache-part { grid-template-rows: 0fr; opacity: 0; }
 .pile-tache-part > div { min-height: 0 !important; }
@@ -1605,6 +1609,81 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 html.grand-texte .pile-icone { display: none; }
 html.grand-texte .pile-onglet { font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .pile-vue, .ciel-arrive { animation: none; } .pile-tache, .nidoo-home-salut > *, .ciel-fondu { transition: none; } }
+/* ── les rendez-vous de l'accueil : ce que montre le widget « Prochaines dates » (Elisa, 25 déc.) ── */
+.rdv-ligne { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 9px 9px 9px 11px; border-radius: 20px; background-color: rgba(237, 230, 247, 0.45); }
+/* le prochain, sur le fond de sa catégorie : les teintes de Mots.fond (ios/App/NidooWidgets/Modeles.swift) */
+.rdv-grand { --haut: #f5f0ff; --bas: #dacbfa; border-radius: 22px; background: linear-gradient(135deg, var(--haut), var(--bas)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.rdv-grand[data-kind='anniversaire'] { --haut: #fff3ea; --bas: #ffd5bf; }
+.rdv-grand[data-kind='rdv'] { --haut: #f0f7ff; --bas: #c6e0f8; }
+.rdv-grand[data-kind='activite'] { --haut: #f2faec; --bas: #cde9bf; }
+.rdv-grand[data-kind='repas'] { --haut: #fff9e6; --bas: #fbe4a6; }
+.rdv-grand[data-kind='sortie'] { --haut: #ebfaf7; --bas: #bde9e1; }
+.rdv-grand[data-kind='vacances'] { --haut: #fff1f8; --bas: #f9cadf; }
+.rdv-grand[data-kind='ecole'] { --haut: #fff2f1; --bas: #f9cecb; }
+.rdv-grand[data-kind='autre'] { --haut: #f6f5fa; --bas: #dcd9e8; }
+.rdv-titre { font-size: 16px; letter-spacing: -0.02em; }
+html.grand-texte .rdv-titre { font-size: 18px; }
+.rdv-retire { display: flex; align-items: center; min-height: 64px; padding: 9px 11px; border-radius: 20px; background: rgba(237, 230, 247, 0.45); }
+/* le jour même, son image flotte à peine */
+.rdv-flotte { animation: rdvFlotte 3.6s ease-in-out 0.9s infinite; }
+@keyframes rdvFlotte { 50% { transform: translateY(-3px) rotate(-2deg); } }
+
+/* la bulle du temps qui reste (components/bulleTemps.tsx) : le rond de verre des widgets */
+.bulle-temps {
+  --cote: calc(var(--b) * var(--k, 1)); --vif: var(--color-teinte); --mot: #57506a; --retard: calc(var(--i, 0) * 80ms + 80ms);
+  position: relative; display: grid; flex: none; place-items: center; width: var(--cote); height: var(--cote); border-radius: 50%;
+  background: linear-gradient(155deg, #fff 22%, rgba(255, 255, 255, 0.62) 58%, rgba(236, 228, 252, 0.85));
+  box-shadow: 0 4px 9px -3px rgba(74, 58, 120, 0.32), 0 0 0 0.5px rgba(74, 58, 120, 0.06), inset 0 2px 3px #fff, inset 0 -3px 5px rgba(74, 58, 120, 0.1);
+  animation: bullePose 0.55s var(--ease-rebond) var(--retard) backwards;
+}
+html.grand-texte .bulle-temps { --k: 1.12; }
+.bulle-anneau { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.bulle-anneau circle { fill: none; stroke-width: 4.2; stroke-linecap: round; stroke: var(--vif); }
+.bulle-anneau .bulle-piste { opacity: 0.13; }
+.bulle-trait { stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--part) * 100); transition: stroke-dashoffset 0.8s var(--ease-ressort); animation: bulleTrait 1s var(--ease-ressort) calc(var(--retard) + 160ms) backwards; }
+.bulle-mots { display: flex; flex-direction: column; align-items: center; line-height: 1; white-space: nowrap; }
+.bulle-mots b { display: block; font-weight: 800; letter-spacing: -0.03em; color: var(--vif); }
+.bulle-mots small { font-size: calc(var(--cote) * 0.19); font-weight: 700; letter-spacing: -0.01em; color: var(--mot); }
+.bulle-mots b + small { margin-top: 1px; }
+.bulle-chiffre { animation: bulleChiffre 0.5s var(--ease-rebond) calc(var(--retard) + 120ms) backwards; }
+/* un reflet passe sur le verre, une fois */
+.bulle-temps::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.95) 50%, transparent 60%) no-repeat 0 0 / 300% 100%; animation: bulleReflet 0.9s ease-in-out calc(var(--retard) + 560ms) backwards; }
+.bulle-temps[data-etat='presse']::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--vif); border-radius: 50%; pointer-events: none; opacity: 0; animation: bulleOnde 2.4s ease-out 1.2s infinite; }
+.bulle-temps[data-etat='retard'] { --vif: #c25a26; --mot: #8a4a2a; background: linear-gradient(155deg, #fff 22%, rgba(255, 255, 255, 0.62) 58%, #fde7db); }
+.bulle-temps[data-etat='fini'] { --vif: #8f88a3; color: var(--vif); }
+@keyframes bullePose { from { opacity: 0; transform: scale(0.55); } }
+@keyframes bulleTrait { from { stroke-dashoffset: 100; } }
+@keyframes bulleChiffre { from { opacity: 0; transform: translateY(-55%); } }
+@keyframes bulleReflet { from { background-position: 100% 0; } }
+@keyframes bulleOnde { 0% { opacity: 0.5; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.32); } }
+
+/* rejoindre, y aller, voir l'album (components/gestesEvenement.tsx) */
+.geste-pilule, .geste-rond { --creux: #fff; position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 99px; background: rgba(255, 255, 255, 0.82); color: var(--color-teinte-fonce); font-weight: 700; }
+.geste-pilule { gap: 7px; min-height: 40px; padding: 0 15px; font-size: 14.5px; box-shadow: 0 2px 6px -3px rgba(74, 58, 120, 0.3); }
+.geste-pilule.flex-1 { flex-shrink: 1; }
+.geste-pilule.geste-seul { width: 40px; padding: 0; }
+.geste-rond { width: 34px; height: 34px; background: #fff; box-shadow: 0 1px 4px rgba(43, 30, 70, 0.1); }
+.geste-plein { --creux: var(--color-teinte); background: var(--color-teinte); color: #fff; box-shadow: 0 5px 12px -5px rgba(104, 64, 204, 0.65); }
+/* le doigt a de la marge, sans prendre le bouton d'à côté */
+.geste-pilule::before { content: ''; position: absolute; inset: -4px 0; }
+.geste-rond::before { content: ''; position: absolute; inset: -7px -4px; }
+/* c'est maintenant : l'icône fait un petit signe */
+.geste-pilule[data-presse] > svg { animation: gesteAppel 3.2s ease-in-out 1.6s infinite; }
+@keyframes gesteAppel { 0%, 70%, 100% { transform: none; } 77% { transform: scale(1.22) rotate(-8deg); } 84% { transform: scale(1.12) rotate(7deg); } 91% { transform: scale(1.04) rotate(-3deg); } }
+/* les photos de l'album : deux tirages, qui s'ouvrent en éventail */
+.eventail { position: relative; display: block; flex: none; width: 34px; height: 28px; }
+.eventail img { position: absolute; left: 6px; top: 2px; width: 22px; height: 25px; border: 2px solid #fff; border-radius: 5px; background: #fff; object-fit: cover; box-shadow: 0 1px 4px rgba(43, 30, 70, 0.28); transform: translateX(5px) rotate(9deg); animation: eventail 0.6s var(--ease-rebond) calc(var(--i, 0) * 80ms + 420ms) backwards; }
+.eventail img:last-child { transform: translateX(-3px) rotate(-7deg); }
+.geste-photos { background: none; box-shadow: none; }
+.geste-photos .eventail { width: 34px; height: 32px; }
+.geste-photos .eventail img { left: 5px; top: 2px; width: 24px; height: 28px; }
+@keyframes eventail { from { opacity: 0; transform: none; } }
+/* petit écran : les mots d'abord */
+@media (max-width: 359px) { .rdv-ligne .rdv-image, .geste-seul:not(:last-child) { display: none; } .rdv-grand .rdv-image { zoom: 0.76; } }
+@media (prefers-reduced-motion: reduce) {
+  .rdv-flotte, .bulle-temps, .bulle-temps::after, .bulle-temps[data-etat='presse']::before, .bulle-trait, .bulle-chiffre, .geste-pilule[data-presse] > svg, .eventail img { animation: none; }
+  .bulle-trait { transition: none; }
+}
 /* le rituel : trois cartes qui se retournent */
 /* quatre cartes, deux par deux (Elisa, 18 déc. : le biscuit porte-bonheur à côté du mot) : plus larges, leurs textes tiennent */
 /* les quatre de la même taille (Elisa, 25 déc.) : les rangées se règlent sur la carte la plus haute (`1fr`), et toutes ont
@@ -2118,13 +2197,13 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* un rendez-vous qui vient d'arriver : il se pose et s'illumine, sa feuille de calendrier tourne */
 .agenda-arrive { animation: agendaArrive 1.5s var(--ease-ressort) 0.28s both; }
 @keyframes agendaArrive { 0% { opacity: 0; transform: translateY(14px) scale(0.95); box-shadow: 0 0 0 0 rgba(112, 80, 213, 0); } 24% { opacity: 1; transform: scale(1.015); box-shadow: 0 0 0 3px rgba(112, 80, 213, 0.5); } 40% { transform: none; } 100% { opacity: 1; transform: none; box-shadow: 0 0 0 3px rgba(112, 80, 213, 0); } }
-.agenda-arrive .feuille-date { animation: feuilleTourne 0.6s var(--ease-rebond) 0.52s backwards; }
+.agenda-arrive .rdv-image { animation: feuilleTourne 0.6s var(--ease-rebond) 0.52s backwards; }
 @keyframes feuilleTourne { from { transform: perspective(160px) rotateX(-88deg); } to { transform: perspective(160px) rotateX(0); } }
 /* « + » : il tourne d'un quart sous le doigt */
 .plus-tourne svg { transition: transform 0.32s var(--ease-rebond); }
 .plus-tourne:active svg { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) {
-  .geste-annuler, .jour-recoit, .jour-saute, .plat-rebond, .agenda-arrive, .agenda-arrive .feuille-date { animation: none; }
+  .geste-annuler, .jour-recoit, .jour-saute, .plat-rebond, .agenda-arrive, .agenda-arrive .rdv-image { animation: none; }
   .jour-recoit { display: none; }
   .trait-tire { animation: none; }
   .trait-barre, .trait-barre-mis, .repli, .plus-tourne svg { transition: none; }

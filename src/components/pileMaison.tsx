@@ -15,14 +15,18 @@ import { progressionParEvenement, textePreparatifs } from '../lib/lienTaches'
 import { useHome } from '../lib/store'
 import type { FamEvent, ListItem, Member } from '../lib/types'
 import { tachesAFaire } from '../lib/tachesRepetees'
-import { nextOccurrence } from '../lib/util'
+import { nextOccurrence, timeLabel } from '../lib/util'
 import { CeSoir } from './ceSoir'
-import { echeanceDite } from './choixEcheance'
+import { echeanceDite, jourEcheance } from './choixEcheance'
 import { SigneTache } from './choixQui'
 import { BoutonAnnuler, LigneRetiree, Repli } from './gestes'
 import { useChangements, type Changement } from '../lib/useDeux'
 import { jourDe as isoLocal, quand as quandJour } from '../lib/garde'
-import { Avatar, Nombre } from './ui'
+import { compteEvenement, compteTache, joursEntre, moment, placeDe } from '../lib/compteARebours'
+import { BulleTemps, useMaintenant } from './bulleTemps'
+import { BoutonsEvenement, RondsEvenement, albumDe, gestesDe } from './gestesEvenement'
+import { EventIcon } from './sheets'
+import { Art, Avatar, Nombre } from './ui'
 
 type Onglet = 'agenda' | 'taches' | 'menu'
 // l'onglet qu'on regardait, gardé tant que l'appli reste ouverte
@@ -54,7 +58,8 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
   const sEnVa = (x: { e: FamEvent }) => retraits.get(cleEvenement(x.e.id))?.phase === 'part'
   // les arrivées et les départs d'un enfant entre ses deux maisons, à leur date parmi les rendez-vous
   const auj = isoLocal(new Date()), bouge = useChangements(auj, isoLocal(new Date(Date.now() + 14 * 864e5))).filter((c) => c.at.getTime() > Date.now())
-  const premiers = [...visibles.filter((x) => !sEnVa(x)).map((x) => ({ at: x.at.getTime(), x, c: null })), ...bouge.map((c) => ({ at: c.at.getTime(), x: null, c }))].sort((a, b) => a.at - b.at).slice(0, 3)
+  const maintenant = useMaintenant()
+  const premiers = [...visibles.filter((x) => !sEnVa(x)).map((x) => ({ at: placeDe(x.e, x.at, maintenant), x, c: null })), ...bouge.map((c) => ({ at: c.at.getTime(), x: null, c }))].sort((a, b) => a.at - b.at).slice(0, 3)
   const restent = premiers.flatMap((y) => (y.x ? [y.x] : [])), changements = premiers.flatMap((y) => (y.c ? [y.c] : []))
   const montres = visibles.filter((x) => sEnVa(x) || restent.includes(x))
   const vue = onglet === 'agenda' ? `agenda ${montres.length || changements.length ? [...restent.map((x) => x.e.id), ...changements.map((c) => c.cle)].join() : 'vide'}` : onglet
@@ -69,11 +74,16 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
     const c = cadre.current, h = contenu.current?.getBoundingClientRect().height ?? 0
     const a = avant.current
     avant.current = { vue, h }
-    if (!c || !a || a.vue === vue || !a.h || !h || Math.abs(a.h - h) < 1 || calme() || !c.animate) return
+    // (un rendez-vous qui se replie, un autre qui s'ouvre à sa suite : on va vers la hauteur qu'il y aura après, pas vers
+    // celle de cet instant ; sinon la carte grandissait, puis sautait de 77 px)
+    const plis = [...(contenu.current?.querySelectorAll<HTMLElement>('.repli-ferme') ?? [])].reduce((n, x) => n + x.offsetHeight, 0)
+    const ouvre = [...(contenu.current?.querySelectorAll<HTMLElement>('.ligne-grandit') ?? [])].reduce((n, x) => n + (x.firstElementChild?.scrollHeight ?? 0) - x.offsetHeight, 0)
+    const apres = h - plis + ouvre
+    if (!c || !a || a.vue === vue || !a.h || !h || Math.abs(a.h - apres) < 1 || calme() || !c.animate) return
     // (la coupe se pose et s'enlève à la main : dans l'animation, l'iPhone la gardait parfois après, et le bord des
     // contenus était coupé)
     c.style.overflow = 'clip'
-    const an = c.animate([{ height: `${a.h}px` }, { height: `${h}px` }], { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    const an = c.animate([{ height: `${a.h}px` }, { height: `${apres}px` }], { duration: plis || ouvre ? 420 : 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
     const fin = () => { c.style.overflow = '' }
     an.onfinish = fin
     an.oncancel = fin
@@ -117,11 +127,12 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
       </div>
       <div className="mt-2.5 rounded-[26px] bg-carte p-3.5 shadow-carte">
         <div ref={cadre}>
-          <div ref={contenu}>
+          {/* (flow-root : les marges négatives de ses bords comptent dans sa hauteur, sinon la carte bougeait de 8 px) */}
+          <div ref={contenu} className="flow-root">
             {/* le repas reste monté : ses menus ne se rechargent pas à chaque passage */}
             <div role="tabpanel" id="pile-vue-menu" aria-labelledby="pile-menu" hidden={onglet !== 'menu'} className={onglet === 'menu' ? 'pile-vue' : undefined}><CeSoir go={go} onQuand={setQuand} /></div>
-            {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue"><VueTaches taches={taches} onTaches={onTaches} /></div>}
-            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={montres} changements={changements} onChangement={onChangement} onEvenement={onEvenement} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
+            {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue"><VueTaches taches={taches} maintenant={maintenant} onTaches={onTaches} /></div>}
+            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={montres} maintenant={maintenant} changements={changements} onChangement={onChangement} onEvenement={onEvenement} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
           </div>
         </div>
       </div>
@@ -133,7 +144,7 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
 const REPENTIR = 3600
 /** Trois tâches au plus : celles qui pressent d'abord, puis les miennes. On coche d'un toucher ; la ligne se barre et
  *  propose « Annuler » sur place (plus de notification : Elisa, 16 déc.), puis la suivante prend sa place. */
-function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: string, saisir?: boolean) => void }) {
+function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maintenant: Date; onTaches: (id?: string, saisir?: boolean) => void }) {
   const { state, run } = useHome()
   const { me, members } = state
   /** celles qu'on vient de cocher : encore là, barrées, puis elles se replient */
@@ -207,25 +218,30 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
           const pour = t.echeance ? echeanceDite(t.echeance) : null
           return (
             <li key={t.id} className={`pile-tache ${part ? 'pile-tache-part' : ''} ${reagit?.id === t.id && reagit.quoi === 'rate' ? 'secoue' : ''}`}>
-              <div className="flex min-h-[52px] items-center gap-1 overflow-hidden">
+              {/* (le repli ne laisse aucune hauteur à cette boîte : l'air de la ligne est sur celle du dedans) */}
+              <div className="overflow-hidden">
+              <div className="pile-tache-ligne">
                 <button type="button" role="checkbox" aria-checked={fait} aria-label={`${t.title} : ${fait ? 'fait, toucher pour annuler' : 'cocher'}`} onClick={(e) => void cocher(t, rang, e.currentTarget)} className="presse -ml-1.5 grid h-11 w-11 shrink-0 place-items-center">
                   <span className={`grid h-[26px] w-[26px] place-items-center rounded-full transition-colors duration-200 ${fait ? 'coche-saut bg-vert text-white' : `shadow-[inset_0_0_0_2px_#CFC9DC] ${reagit?.id === t.id ? 'coche-retire' : ''}`}`}>{fait && <Check size={15} strokeWidth={3.4} />}</span>
                 </button>
-                <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
+                <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left">
                   <span className="min-w-0 flex-1">
                     <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume' : ''}`}><span className={`trait-barre ${fait ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
-                    {pour && !fait && <span className={`block text-note leading-snug ${pour.presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{pour.texte}</span>}
+                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{pour.texte}</span>}
                   </span>
+                  {/* le temps qui reste, dans la même bulle que les rendez-vous (Elisa, 25 déc.) */}
+                  {t.echeance && !fait && <BulleTemps c={compteTache(jourEcheance(t.echeance), maintenant)} taille={44} rang={rang} />}
                   {/* la maison (toute la maison), les têtes, le cadenas d'une tâche privée : comme dans Organiser (Elisa, 20 déc.) */}
                   {!fait && <SigneTache pour={gens} voient={quiVoitTache(t, members)} acces={accesDe(t)} taille={26} />}
                 </button>
                 {fait && <BoutonAnnuler dit={`${t.title} : fait`} duree={REPENTIR} onClick={() => annuler(t)} />}
               </div>
+              </div>
             </li>
           )
         })}
       </ul>
-      <div className="pile-pied">
+      <div className="pile-pied pile-pied-taches">
         <button type="button" onClick={() => (tap(), onTaches(undefined, true))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Ajouter</button>
         <button type="button" onClick={() => (tap(), onTaches())} aria-label={`Voir les ${taches.length} tâches`} className="pile-lien presse ml-auto">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
@@ -233,8 +249,9 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
   )
 }
 
-/** Les trois prochains rendez-vous (quinze jours) : la date se lit d'un coup d'œil, un toucher ouvre la fiche. */
-function VueAgenda({ prochains, changements, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; changements: Changement[]; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
+/** Les trois prochains rendez-vous (quinze jours), avec les mêmes informations que le widget « Prochaines dates » (Elisa,
+ *  25 déc.) : le temps qui reste dans sa bulle, la visio, l'itinéraire et l'album d'un toucher ; la ligne ouvre la fiche. */
+function VueAgenda({ prochains, maintenant, changements, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
   const { state } = useHome()
   const prep = progressionParEvenement(state.items)
   // un rendez-vous qui vient d'arriver (ajouté ici, ou par un proche) s'illumine ; trop loin pour être sur la carte, la
@@ -255,6 +272,7 @@ function VueAgenda({ prochains, changements, onChangement, onEvenement, onAjoute
   const loin = state.events.find((e) => neufs.includes(e.id) && e.created_by === state.me.id && !prochains.some((x) => x.e.id === e.id))
   const dateLoin = loin && nextOccurrence(loin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   const retraits = useRetraits()
+  const hauteurs = useRef(new Map<string, number>())
   // celui qui prend la place d'un rendez-vous supprimé ouvre la sienne en même temps que l'autre se replie
   const unPart = prochains.some((x) => retraits.get(cleEvenement(x.e.id))?.phase === 'part')
   const dejaLa = useRef(new Set(prochains.map((x) => x.e.id)))
@@ -275,40 +293,66 @@ function VueAgenda({ prochains, changements, onChangement, onEvenement, onAjoute
         <button type="button" aria-label="Ajouter un événement" onClick={() => (tap(), onAjouter())} className="presse plus-tourne grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
       </div>
     )
+  const place = (y: { e: FamEvent | null; at: Date }) => (y.e ? placeDe(y.e, y.at, maintenant) : y.at.getTime())
+  const lignes = [...prochains.map((x) => ({ ...x, c: null })), ...changements.map((c) => ({ e: null, at: c.at, c }))]
+    .map((y) => ({ ...y, passe: !!y.e && moment(y.e, y.at, maintenant) === 'passe' }))
+    .sort((a, b) => place(a) - place(b))
+  const part = (y: (typeof lignes)[number]) => !!y.e && retraits.get(cleEvenement(y.e.id))?.phase === 'part'
+  // le premier rendez-vous en grand, comme le widget « Prochaines dates » (Elisa, 25 déc.) ; celui qu'on supprime lui laisse
+  // la place en se repliant
+  const tete = lignes.find((y) => !part(y))
+  const enGrand = tete?.e && !tete.passe ? tete.e.id : null
   return (
     <>
       <ul className="-mb-2">
-        {[...prochains.map((x) => ({ ...x, c: null })), ...changements.map((c) => ({ e: null, at: c.at, c }))].sort((a, b) => a.at.getTime() - b.at.getTime()).map(({ e, at, c }) => {
+        {lignes.map((y, rang) => {
+          const { e, at, c } = y
           if (c || !e) return c && (
             <li key={c.cle} className="pb-2">
-              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className={`presse flex w-full items-center gap-3 rounded-[18px] p-2.5 text-left ${c.arrive ? 'bg-teinte-doux/45' : 'bg-vert-doux/70'}`}>
-                <span data-reste="date" className={`feuille-date grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white shadow-[0_1px_4px_rgba(43,30,70,0.1)] ${c.arrive ? 'text-teinte-fonce' : 'text-vert-fonce'}`} aria-hidden="true"><FeuilleDate d={at} /></span>
+              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className={`rdv-ligne presse w-full text-left ${c.arrive ? '' : 'bg-vert-doux/70'}`}>
+                <Art name="maison-maison" size={36} className="rdv-image shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
-                  <span className="line-clamp-2 text-note leading-snug text-brume">{quandDit(c.jour)}{c.detail}</span>
+                  <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{quandDit(c.jour)}{c.detail}</span>
                 </span>
-                <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+                <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
+                <span className="grid w-[34px] shrink-0 place-items-center text-brume" aria-hidden="true"><ChevronRight size={17} /></span>
               </button>
             </li>
           )
           const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
           const p = prep.get(e.id)
           const retrait = retraits.get(cleEvenement(e.id))
+          const grand = e.id === enGrand
+          const compte = compteEvenement(e, at, maintenant)
+          const jourJ = !y.passe && joursEntre(maintenant, at) <= 0
+          const gestes = gestesDe(e, state.endroits), album = albumDe(e, state.folders, state.folderItems)
+          const heure = e.all_day ? '' : timeLabel(at)
+          // la date en clair (« Mer. 30 déc. ») dès qu'elle est à plus d'un jour ; où, ou avec qui, seulement si on le sait
+          const quand = (joursEntre(maintenant, at) > 1 ? [at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (x) => x.toUpperCase()), heure].filter(Boolean).join(' · ') : s?.label ?? '').replace(/ · /g, ' ·\u00a0')
+          const plus = p ? textePreparatifs(p) : s?.precis ? s.detail : ''
           return (
             <li key={e.id} className={unPart && !dejaLa.current.has(e.id) ? 'ligne-grandit' : ''}>
               <Repli retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part'}>
               <div className="pb-2">
               {retrait ? (
-                <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="feuille-date grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white text-teinte-fonce opacity-60 shadow-[0_1px_4px_rgba(43,30,70,0.1)]" aria-hidden="true"><FeuilleDate d={at} /></span>} className="min-h-[64px] rounded-[18px] bg-teinte-doux/45 p-2.5" />
+                <div className="rdv-retire" style={{ minHeight: hauteurs.current.get(e.id) }}>
+                  <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="image" className="rdv-image shrink-0 opacity-60"><EventIcon event={e} size={36} /></span>} className="w-full" />
+                </div>
               ) : (
-              <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex w-full items-center gap-3 rounded-[18px] bg-teinte-doux/45 p-2.5 text-left ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
-                <span data-reste="date" className="feuille-date grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white text-teinte-fonce shadow-[0_1px_4px_rgba(43,30,70,0.1)]" aria-hidden="true"><FeuilleDate d={at} /></span>
-                <span className="min-w-0 flex-1">
-                  <span data-nom="" className="line-clamp-2 text-sous font-extrabold leading-snug">{e.title}</span>
-                  <span className="line-clamp-2 text-note leading-snug text-brume">{[s?.label, p ? textePreparatifs(p) : s?.detail].filter(Boolean).join(' · ')}</span>
-                </span>
-                <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
-              </button>
+              // (retirée, elle garde sa hauteur : rien ne saute)
+              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-kind={e.kind} className={`${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+                <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
+                  <span data-reste="image" className={`rdv-image shrink-0 ${grand && jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={grand ? 50 : 36} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span data-nom="" className={`line-clamp-2 font-extrabold leading-snug ${grand ? 'rdv-titre' : 'text-sous'}`}>{e.title}</span>
+                    <span className={`mt-0.5 block text-note leading-snug ${grand ? 'font-semibold text-encre/70' : 'text-brume'}`}>{quand}</span>
+                    {plus && (grand || p) && <span className={`block truncate text-note leading-snug ${grand ? 'text-encre/65' : 'text-brume'}`}>{plus}</span>}
+                  </span>
+                  <BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} />
+                </button>
+                {grand ? <BoutonsEvenement gestes={gestes} album={album} jourJ={jourJ} presse={compte.etat === 'presse'} /> : <RondsEvenement gestes={y.passe ? [] : gestes} album={album} jourJ={jourJ} rang={rang} />}
+              </div>
               )}
               </div>
               </Repli>

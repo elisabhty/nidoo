@@ -12,6 +12,8 @@ export type HomeStory = {
   label: string
   title: string
   detail: string
+  /** un événement : le détail dit vraiment quelque chose (son lieu, qui sera là), pas une phrase pour remplir */
+  precis?: boolean
   target: 'fil' | 'organiser' | 'famille'
   publicationId?: string
   event?: FamEvent
@@ -75,6 +77,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
           (next.e.lieu ? (endroitNomme(nomDuLieu(next.e.lieu), state.endroits ?? [])?.nom ?? lieuCourt(next.e.lieu)) : '') ||
           (avec.length ? `Avec ${avec.length > 3 ? `${avec.slice(0, 2).join(', ')} et ${avec.length - 2} autres` : [avec.slice(0, -1).join(', '), avec[avec.length - 1]].filter(Boolean).join(' et ')}` : pourMoi && hasOthers ? 'Pour toi' : '') ||
           (next.e.kind === 'anniversaire' ? 'Pense à lui faire une surprise' : next.e.all_day ? 'Toute la journée, toute la maison' : 'Toute la maison'),
+        precis: !!next.e.lieu || !!avec.length || (pourMoi && hasOthers),
         target: 'organiser',
         event: next.e,
         at: next.at,
