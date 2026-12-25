@@ -1,10 +1,10 @@
 """Les widgets des démonstrations (src/lib/demos.ts), avant et après le toucher.
 
-La galerie (ci/galerie, pages 60 à 71) les dessine sur un iPhone simulé ; ici, on les découpe dans ses captures en pleine
+La galerie (ci/galerie, pages 60 à 71, et 75 pour les nuits) les dessine sur un iPhone simulé ; ici, on les découpe dans ses captures en pleine
 taille, et on note où se pose le doigt. À refaire quand un widget change d'allure :
     1. .github/workflows/ios.yml, lancé sur ces pages (« 60 61 … 71 ») ;
     2. son artefact « widgets », déplié : les captures en pleine taille sont dans captures-hd ;
-    3. python3 scripts/demo_widgets.py <dossier>
+    3. python3 scripts/demo_widgets.py <dossier> [NidooNuits …] (sans nom : tous)
 """
 import json
 import os
@@ -17,7 +17,7 @@ SORTIE = os.path.join(RACINE, 'public/art/demo')
 PLANS = os.path.join(RACINE, 'src/lib/demosPlans.json')
 HAUT = {'p': 510, 'm': 510, 'g': 1146}  # petit, moyen, grand, en pixels
 # chaque page, de haut en bas (« pp » : deux petits côte à côte)
-PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 'm m m m', 66: 'g g', 67: 'm m m m', 68: 'g g', 69: 'pp m m pp', 70: 'm m pp pp', 71: 'g g'}
+PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 'm m m m', 66: 'g g', 67: 'm m m m', 68: 'g g', 69: 'pp m m pp', 70: 'm m pp pp', 71: 'g g', 75: 'pp pp m m'}
 # le widget : ses images (page, rang), et le doigt (de 0 à 1) sur chacune
 FILMS = {
     'NidooMaison-moyen': [((60, 0), (.735, .74)), ((60, 1), None)], 'NidooMaison-petit': [((60, 2), (.33, .84)), ((60, 3), None)],
@@ -30,6 +30,7 @@ FILMS = {
     'NidooRepas-moyen': [((69, 2), (.55, .75))], 'NidooRepas-grand': [((66, 0), (.073, .792)), ((66, 1), None)],
     'NidooSondage-moyen': [((67, 0), (.4, .575)), ((67, 1), None)], 'NidooSondage-grand': [((68, 0), (.36, .325)), ((68, 1), None)],
     'NidooDates-petit': [((69, 0), None), ((69, 1), (.5, .82))], 'NidooDates-moyen': [((67, 2), None), ((67, 3), (.208, .82))],
+    'NidooNuits-petit': [((75, 0), (.5, .82)), ((75, 1), None)], 'NidooNuits-moyen': [((75, 4), (.38, .8)), ((75, 5), None)],
     'NidooUrgences-petit': [((69, 4), (.26, .25))], 'NidooUrgences-moyen': [((69, 3), (.265, .58))],
 }
 
@@ -45,9 +46,11 @@ def boites(rangs):
     return out
 
 
-def main(dossier):
+def main(dossier, *seuls):
     plans = json.load(open(PLANS))
     for nom, film in FILMS.items():
+        if seuls and nom.split('-')[0] not in seuls:
+            continue
         petit, x = nom.endswith('petit'), {}
         os.makedirs(f'{SORTIE}/{nom}', exist_ok=True)
         for i, ((page, rang), doigt) in enumerate(film, 1):
@@ -60,4 +63,4 @@ def main(dossier):
         f.write(json.dumps(plans, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
-main(sys.argv[1])
+main(*sys.argv[1:])

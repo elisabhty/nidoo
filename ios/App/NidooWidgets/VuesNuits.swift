@@ -701,13 +701,13 @@ struct VueNuits: View {
 
 // ───────── L'île dynamique et l'écran verrouillé ─────────
 
-/// « 2 h 50 min » : iOS le fait avancer tout seul, sans secondes (rien qui clignote la nuit). Avant iOS 18, il ne sait compter
+/// « 2 h 50 min », ou « 2:50 » dans l'île fermée : iOS le fait avancer tout seul, sans secondes (rien qui clignote la nuit). Avant iOS 18, il ne sait compter
 /// qu'avec les secondes : on dit l'heure de la dernière tétée à la place.
 struct DepuisNuit: View {
     let b: GardeNuit.Bebe
     var taille: CGFloat
-    /// (un texte qui compte prend toute la largeur qu'on lui laisse : on lui donne celle de ses mots)
-    var large: CGFloat? = nil
+    /// l'île fermée : « 2:50 » (iOS choisit ses mots d'après la largeur qu'on lui donne)
+    var serre = false
     var cote: Alignment = .trailing
 
     static var compte: Bool { if #available(iOS 18.0, *) { return true } else { return false } }
@@ -723,6 +723,7 @@ struct DepuisNuit: View {
             if let d = b.dernier {
                 if #available(iOS 18.0, *) {
                     Text(TimeDataSource<Date>.currentDate, format: .timer(countingUpIn: d..<d.addingTimeInterval(86400), showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+                        .textVariant(.sizeDependent)
                 } else {
                     Text(Temps.heure(d))
                 }
@@ -733,9 +734,9 @@ struct DepuisNuit: View {
         .font(rond(taille, .heavy))
         .multilineTextAlignment(cote == .leading ? .leading : .trailing)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
         .foregroundStyle(CouleurNuit.ambre)
-        .frame(width: large ?? taille * 5.6, alignment: cote)
+        .frame(width: taille * (serre ? 3.7 : 5.25), alignment: cote)
+        .environment(\.locale, Temps.fr)
     }
 }
 
@@ -874,7 +875,7 @@ struct GardeEnDirect: Widget {
                 if c.isStale {
                     Image(systemName: "moon.zzz.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(CouleurNuit.ambre)
                 } else if let b = Self.presse(c.state) {
-                    DepuisNuit(b: b, taille: 12, large: 60)
+                    DepuisNuit(b: b, taille: 13.5, serre: true)
                 }
             } minimal: {
                 if let b = c.state.bebes.first { TeteGarde(b: b, taille: 21).frame(width: 23, height: 23) }

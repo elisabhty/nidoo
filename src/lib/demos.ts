@@ -116,6 +116,8 @@ const ETAPES = {
   'NidooPhoto-grand': [{ dit: 'Touche la photo pour voir la suivante. Le cœur, pour réagir.', plans: ['1', '2', '3'] }],
   'NidooHumeur-petit': [{ dit: 'Touche ton humeur. Les flèches montrent les autres.', plans: ['1', '2', '3'] }],
   'NidooHumeur-moyen': [{ dit: 'Touche ton humeur : ta famille la voit.', plans: ['1', '2'] }],
+  'NidooNuits-petit': [{ dit: 'Touche « Côté droit » : c’est noté, avec l’heure.', plans: ['1', '2'] }],
+  'NidooNuits-moyen': [{ dit: 'Touche ce que tu viens de faire : c’est noté, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooUrgences-petit': [{ dit: 'Touche‑le, puis choisis qui appeler.', plans: ['1'] }],
   'NidooUrgences-moyen': [{ dit: '« Appeler » : choisis un proche ou les secours.', plans: ['1'] }],
   'NidooDates-petit': [{ dit: 'Le jour venu, « Rejoindre » ouvre la visio.', plans: ['1', '2'] }],

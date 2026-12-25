@@ -843,32 +843,11 @@ struct Planche: View {
             VueGardeVerrou(s: garde(releve: "Papa"), fini: true).modifier(Bandeau())
         case 79:
             // l'île dynamique : fermée, puis ouverte
-            ilot { TeteGarde(b: garde().bebes[0], taille: 23).frame(width: 25, height: 25) } droite: { DepuisNuit(b: garde().bebes[0], taille: 12, large: 60) }
+            ilot { TeteGarde(b: garde().bebes[0], taille: 23).frame(width: 25, height: 25) } droite: { DepuisNuit(b: garde().bebes[0], taille: 13.5, serre: true) }
             ileGarde(garde())
             ileGarde(garde(note: true))
             ileGarde(garde("biberon", jumeaux: true))
             ileGarde(garde(), fini: true)
-        case 81:
-            // ce qu'iOS écrit pour un temps qui avance sans secondes, selon la place (page d'essai)
-            if #available(iOS 18.0, *) {
-                ForEach([170.0, 25, 725], id: \.self) { min in
-                    let d = Date().addingTimeInterval(-min * 60)
-                    VStack(alignment: .leading, spacing: 5) {
-                        ForEach([54.0, 66, 84, 110, 150], id: \.self) { large in
-                            HStack(spacing: 6) {
-                                Text(TimeDataSource<Date>.currentDate, format: .timer(countingUpIn: d..<d.addingTimeInterval(86400), showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
-                                    .textVariant(.sizeDependent).lineLimit(1).frame(width: large, alignment: .leading).background(Color.yellow.opacity(0.4))
-                                Text(TimeDataSource<Date>.currentDate, format: .offset(to: d, allowedFields: [.hour, .minute], maxFieldCount: 2, sign: .never))
-                                    .textVariant(.sizeDependent).lineLimit(1).frame(width: large, alignment: .leading).background(Color.green.opacity(0.3))
-                                if large < 100 { Text(d, style: .relative).lineLimit(1).frame(width: large, alignment: .leading).background(Color.pink.opacity(0.3)) }
-                            }
-                        }
-                        Text(d, style: .relative).font(rond(20, .heavy))
-                    }
-                    .font(rond(13, .heavy)).frame(width: 350, alignment: .leading).padding(8).background(Color.white)
-                }
-                .environment(\.locale, Locale(identifier: "fr_FR"))
-            }
         case 80:
             // sur un iPhone SE, et le widget pas encore réglé
             HStack(spacing: 24) {

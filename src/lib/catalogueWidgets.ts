@@ -27,6 +27,8 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooPhoto', nom: 'Photos et dessins', court: 'Le défi photo, vos photos, vos dessins', long: 'Tout au même endroit : le défi photo, les photos du fil, et les photos et dessins qu’on t’envoie. Touche pour voir le suivant.', art: 'picto-photo', tailles: ['petit', 'grand'] },
   { kind: 'NidooHumeur', nom: 'Mon humeur', court: 'Dis comment tu te sens', long: 'Sur l’écran verrouillé, ton humeur du jour.', art: 'humeur-serein', tailles: ['petit', 'moyen'], verrouille: true },
   // (Où sont mes proches ? est parti le 25 déc., avec la page)
+  // (Elisa, 25 déc. : « un ou deux widgets, genre en petit, en moyen, et une Dynamic Island »)
+  { kind: 'NidooNuits', nom: 'Les nuits', court: 'Qui veille, et noter un réveil', long: 'Pour les deux parents de bébé. Pendant ta garde, le temps depuis la dernière tétée s’affiche aussi dans l’île dynamique et sur l’écran verrouillé. Quand l’autre veille : « Dors bien ».', art: 'nuits-bebe', tailles: ['petit', 'moyen'] },
   { kind: 'NidooUrgences', nom: 'Urgences', court: 'Appeler ou prévenir, d’un toucher', long: 'En moyen, « Prévenir » prépare un message à ton contact principal, avec ta position.', art: 'picto-cloche', tailles: ['petit', 'moyen'], verrouille: true },
   { kind: 'NidooDates', nom: 'Prochaines dates', court: 'Le compte à rebours', long: 'Avant, il compte les jours : anniversaire, repas, vacances… « Y aller » ouvre l’itinéraire.', art: 'picto-agenda', tailles: ['petit', 'moyen'], verrouille: true },
   { kind: 'NidooAFaire', nom: 'À faire', court: 'Les tâches ou les courses à cocher', long: 'Les tâches ou les courses de la maison. Quand il y en a trop : « Voir les autres dans NIDOO ».', art: 'picto-missions', tailles: ['moyen'] },
