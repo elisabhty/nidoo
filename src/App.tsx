@@ -332,7 +332,7 @@ export default function App() {
     setPublication({ maison: state.family.id, id })
     navigate('fil', false)
   }
-  // une photo touchée dans le widget « Notre photo » : sa publication, dès que la maison est là
+  // une photo touchée dans le widget « Photos et dessins » : sa publication, dès que la maison est là
   const [publicationDemandee, demanderPublication] = useState<string | null>(null)
   useEffect(() => {
     if (!state || !publicationDemandee) return
@@ -495,7 +495,7 @@ export default function App() {
         const photo = photoDuChemin(chemin)
         const publication = publicationDuChemin(chemin)
         if (photo) {
-          // le widget « Notre photo » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
+          // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
           navigate('maison')
           demanderPhoto(photo)
         } else if (publication) {

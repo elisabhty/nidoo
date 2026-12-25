@@ -55,7 +55,7 @@ type Open =
   /** la mienne, ou celle d'un proche sans téléphone (`de`) */
   | { k: 'humeur'; de?: Member }
   | { k: 'pensee'; to?: Member }
-  /** photo : l'appareil s'ouvre tout de suite (le widget « Notre photo ») */
+  /** photo : l'appareil s'ouvre tout de suite (le widget « Photos et dessins ») */
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; photo?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
@@ -262,7 +262,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     lieux.closeAll()
     lieux.open({ k: lieu })
   })
-  // le widget « Notre photo » : le défi du jour, une photo à envoyer, ou celle qu'on m'a envoyée
+  // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, ou celle qu'on m'a envoyée
   useDemandePhoto((d) => {
     lieux.closeAll()
     setSheet(d.k === 'defi' ? { k: 'defiPhoto' }

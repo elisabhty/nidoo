@@ -1,5 +1,5 @@
 // L'image d'une attention, telle qu'on la voit : la photo cadrée, les traits, les stickers et le cadre en un seul fichier.
-// Le widget « Notre photo » de celui qui la reçoit la montre ; un widget ne sait pas les composer (Elisa, 25 déc. : « dans
+// Le widget « Photos et dessins » de celui qui la reçoit la montre ; un widget ne sait pas les composer (Elisa, 25 déc. : « dans
 // le widget photo il y aura les photos […] qu'on veut envoyer à nos proches »).
 // Toujours à la forme d'un tirage du widget (1000 × 786) : il la montre d'un bord à l'autre, sans rien couper ni combler.
 import { peindreCadre } from './cadres'

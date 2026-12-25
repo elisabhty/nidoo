@@ -131,14 +131,15 @@ struct CompagnonWidget: Widget {
     }
 }
 
-/// « Notre photo » : la pile de photos à feuilleter, le défi photo, et une photo à envoyer.
+/// « Photos et dessins » : un seul widget pour les photos du fil, le défi photo, et les photos et dessins qu'on m'envoie
+/// (Elisa, 25 déc. : « fusionner les widgets avec les défis photos […] les photos spontanées et tout, les dessins »).
 struct PhotoWidgetFamille: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NidooPhoto", provider: FournisseurPhoto()) { e in
             Selon { f in VuePhoto(e: e, f: f) }
         }
-        .configurationDisplayName("Notre photo")
-        .description("Les photos de la famille à feuilleter, le défi photo du jour, et une photo à envoyer à qui tu veux.")
+        .configurationDisplayName("Photos et dessins")
+        .description("Le défi photo, les photos de la famille, et les dessins qu’on t’envoie, à feuilleter.")
         .supportedFamilies([.systemSmall, .systemLarge])
         .contentMarginsDisabled()
     }

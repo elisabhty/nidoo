@@ -1357,7 +1357,7 @@ export function createSupabaseBackend(): Backend {
           ...(video_path ? { video_path, poster_path } : {}),
           ...(photos.length ? { photos } : {}),
           ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),
-          // sur les widgets de la famille (« Notre photo », supabase/migrations/20261212170000_photo_widget.sql)
+          // sur les widgets de la famille (« Photos et dessins », supabase/migrations/20261212170000_photo_widget.sql)
           ...(m.widget && image_path ? { widget: true } : {}),
         })
       if (r.error) {
@@ -1552,7 +1552,7 @@ export function createSupabaseBackend(): Backend {
         return chemin
       }
       const photo_path = photo ? await poser(photo) : null
-      // telle qu'on la voit, pour le widget « Notre photo » de celui qui la reçoit (une photo nue : la photo elle-même) ;
+      // telle qu'on la voit, pour le widget « Photos et dessins » de celui qui la reçoit (une photo nue : la photo elle-même) ;
       // si cette image échoue, l'attention part quand même
       const ligne = { family_id: fid, from_member: from, to_member: to, data, photo_path }
       const avec = Date.now() - sansVignette > 15 * 60e3

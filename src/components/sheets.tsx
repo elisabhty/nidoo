@@ -47,6 +47,7 @@ import type { EnvieLieu } from '../lib/envies'
 import { aUnLieuEnvie, genresPourEvenement, lieuxPourEvenement } from '../lib/liensEvenements'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
+import { choisirSurWidgets, surWidgets } from '../lib/surWidgets'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
 import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
@@ -141,8 +142,6 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 
 type SouvenirMaison = { photo: Blob; compteur: number; changer: () => void; accrocher: (blob: Blob, partager: boolean) => Promise<void> }
 
-const CLE_PHOTO_WIDGET = 'nidoo.photo.widget'
-
 export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot'; souvenir?: SouvenirMaison }) {
   const { state, run, toast, api, ecrire, reload } = useHome()
   // la photo d'origine ; celle qu'on montre est filtrée, les stickers sont collés au moment d'envoyer
@@ -179,22 +178,12 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   const [busy, setBusy] = useState(false)
   // le défi va aussi dans le fil (comme avant) ; on peut le garder dans le défi du jour seulement (Elisa, 29 nov.)
   const [dansFil, setDansFil] = useState(!souvenir)
-  // et sur les widgets de la famille, « Notre photo » (Elisa, 12 déc. : « pouvoir partager dans le widget ») : oui, tant
+  // et sur les widgets de la famille, « Photos et dessins » (Elisa, 12 déc. : « pouvoir partager dans le widget ») : oui, tant
   // qu'on n'a pas dit non (25 déc. : le widget est fait pour elles) ; le dernier choix est gardé sur ce téléphone
-  const [surWidget, setSurWidget] = useState(() => {
-    try {
-      return localStorage.getItem(CLE_PHOTO_WIDGET) !== '0'
-    } catch {
-      return true
-    }
-  })
+  const [surWidget, setSurWidget] = useState(surWidgets)
   const choisirWidget = (on: boolean) => {
     setSurWidget(on)
-    try {
-      localStorage.setItem(CLE_PHOTO_WIDGET, on ? '1' : '0')
-    } catch {
-      /* le choix reviendra à « oui » la prochaine fois */
-    }
+    choisirSurWidgets(on)
   }
   const [releve, setReleve] = useState(false)
   const [confirmation, setConfirmation] = useState(false)
@@ -495,7 +484,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                 <div className={`flex items-center gap-3 py-2 pl-3.5 pr-2.5 ${challenge && state.defiHorsFil ? 'border-t border-trait' : ''}`}>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sous font-semibold">Sur les widgets</span>
-                    <span className="block text-note text-brume">{surWidget ? 'Elle s’affiche aussi sur « Notre photo », chez ta famille' : 'Seulement dans l’appli'}</span>
+                    <span className="block text-note text-brume">{surWidget ? 'Elle s’affiche aussi sur « Photos et dessins », chez ta famille' : 'Seulement dans l’appli'}</span>
                   </span>
                   <Switch on={surWidget} label="Mettre la photo sur les widgets de la famille" disabled={outilsBloques} onChange={choisirWidget} />
                 </div>

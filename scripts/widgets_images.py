@@ -28,7 +28,7 @@ for n in ['morpion', 'puissance4']:
 IMAGES['friandises'] = ('shop-friandises', 120)
 IMAGES['panda'] = ('../panda', 300)
 IMAGES['panda-photo'] = ('mochi-photo', 330)
-# « Notre photo » dans la galerie des widgets d'iOS : les photos de l'accueil de l'appli
+# « Photos et dessins » dans la galerie des widgets d'iOS : les photos de l'accueil de l'appli
 PHOTOS = {'photo-exemple-1': 'widget-mamie', 'photo-exemple-3': 'widget-papi'}
 
 

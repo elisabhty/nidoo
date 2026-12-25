@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
+import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smartphone, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -17,7 +17,7 @@ import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib
 import { grilleDuJour, motFini } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
-import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Etage, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Etage, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, Switch, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -31,6 +31,7 @@ import { finirEntrees } from '../lib/mouvement'
 import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
+import { choisirSurWidgets, surWidgets } from '../lib/surWidgets'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
 import { apercuMedia, apercuPersonnalise, amorceLien, NOTES_LIEN, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
@@ -2115,6 +2116,9 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
   const [photos, setPhotos] = useState<Photo_[]>([])
   const photo = photos[0] ?? null
   const vignetteActive = !!lien && lien.url === vignetteUrl && photos.length === 1
+  // la photo passe aussi sur « Photos et dessins », le widget de la famille, comme celle du défi (Elisa, 25 déc. : « qu'il y
+  // ait les photos spontanées et tout ») : le même réglage, gardé d'une fois à l'autre
+  const [surWidget, setSurWidget] = useState(surWidgets)
   const [sticker, setSticker] = useState<string | null>(brouillon?.sticker ?? null)
   const [tiroir, setTiroir] = useState(outil === 'sticker')
   const tiroirBas = useRef<HTMLDivElement>(null)
@@ -2353,7 +2357,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
       })
     } else {
       const p = videoPrete ? video!.prep! : null
-      const m: NouvelEnvoi = { body: t || undefined, apercuLien: lien && (titreActuel.trim() || vignetteActive) ? {url:lien.url, titre:titreActuel.trim() || undefined, vignette:vignetteActive} : null, apercuLienMasque: lienDetecte?.url === masqueLien ? masqueLien : null, blob: photo?.blob, photos: photos.length > 1 ? photos.slice(1).map((x) => x.blob) : undefined, sticker: sticker ?? undefined, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined }
+      const m: NouvelEnvoi = { body: t || undefined, apercuLien: lien && (titreActuel.trim() || vignetteActive) ? {url:lien.url, titre:titreActuel.trim() || undefined, vignette:vignetteActive} : null, apercuLienMasque: lienDetecte?.url === masqueLien ? masqueLien : null, blob: photo?.blob, ...(photo && !vignetteActive && surWidget ? { widget: true } : {}), photos: photos.length > 1 ? photos.slice(1).map((x) => x.blob) : undefined, sticker: sticker ?? undefined, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined }
       onDepart?.()
       ok = await run((api) => api.postMoment(family.id, me.id, m))
     }
@@ -2690,6 +2694,11 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
                     </button>
                   </div>
                 ))}
+              </div>
+              <div className="mx-4 flex items-center gap-2.5 border-t border-trait pt-3">
+                <Smartphone size={18} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-sous font-semibold">{photos.length > 1 ? 'La première, aussi sur les widgets' : 'Aussi sur les widgets'}</span>
+                <Switch on={surWidget} label="Mettre la photo sur les widgets de la famille" disabled={envoi} onChange={(on) => (setSurWidget(on), choisirSurWidgets(on))} />
               </div>
             </div>
           )}

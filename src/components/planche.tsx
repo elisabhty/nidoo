@@ -79,7 +79,7 @@ function AttentionPartie({ art, pour, dit, onFini }: { art: string | null; pour:
 }
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
-/** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Notre photo », Elisa, 25 déc.). */
+/** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Photos et dessins », Elisa, 25 déc.). */
 export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
   const { me, members, family } = state
@@ -873,7 +873,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         ) : null}
       </div>
 
-      {/* la feuille ; avec une photo, à la forme de son tirage dans le widget « Notre photo » */}
+      {/* la feuille ; avec une photo, à la forme de son tirage dans le widget « Photos et dessins » */}
       <div ref={feuille} className="relative -mx-1.5 mt-3 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: forme({ h: H }), background: pic ? '#1D1A2B' : bg }}>
         <canvas ref={base} className="absolute inset-0 h-full w-full" />
         {live && <canvas ref={remote} className="pointer-events-none absolute inset-0 h-full w-full" />}
