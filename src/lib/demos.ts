@@ -113,7 +113,10 @@ const ETAPES = {
   'NidooGestes-moyen': [{ dit: 'Touche « Rendre le câlin » : il part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooGestes-petit': [{ dit: 'Touche « Rendre le câlin » : il part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooPhoto-petit': [{ dit: 'Touche la photo du coin : elle passe devant. Le cœur, pour réagir.', plans: ['1', '2', '3'] }],
-  'NidooPhoto-grand': [{ dit: 'Touche la photo pour voir la suivante. Le cœur, pour réagir.', plans: ['1', '2', '3'] }],
+  'NidooPhoto-grand': [
+    { dit: 'Touche la photo pour voir la suivante. Le cœur, pour réagir.', plans: ['1', '2', '3'] },
+    { dit: 'Défi relevé ? Choisis avec qui partager ton instant, puis « C’est parti ».', plans: ['4', '5'] },
+  ],
   'NidooHumeur-petit': [{ dit: 'Touche ton humeur. Les flèches montrent les autres.', plans: ['1', '2', '3'] }],
   'NidooHumeur-moyen': [{ dit: 'Touche ton humeur : ta famille la voit.', plans: ['1', '2'] }],
   'NidooNuits-petit': [{ dit: 'Touche « Côté droit » : c’est noté, avec l’heure.', plans: ['1', '2'] }],

@@ -466,7 +466,7 @@ struct VuePhoto: View {
             VStack(alignment: .leading, spacing: 0) {
                 if fait {
                     question(etat, u)
-                    Spacer(minLength: 3 * u)
+                    Spacer(minLength: 1 * u)
                     destinataires(etat, u)
                 } else {
                     Text("Défi photo du jour").font(rond(11 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
@@ -475,8 +475,8 @@ struct VuePhoto: View {
                     deuxBoutons(etat, u)
                 }
             }
-            .padding(.top, (fait ? 9 : 11) * u)
-            .padding(.bottom, (fait ? 7 : 11) * u)
+            .padding(.top, (fait ? 8 : 11) * u)
+            .padding(.bottom, (fait ? 6 : 11) * u)
         }
         .padding(.leading, 5 * u)
         .padding(.trailing, 11 * u)
@@ -498,7 +498,7 @@ struct VuePhoto: View {
                         Text("Avec qui veux-tu\npartager ton instant\u{00A0}?")
                     }
                 }
-                .font(rond(12.75 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                .font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let choisi {
@@ -554,15 +554,15 @@ struct VuePhoto: View {
                 Button(intent: ChoisirAvecQui(id: m.id)) {
                     if peu {
                         HStack(spacing: 8 * u) {
-                            tete(m, 34 * u, lui, u)
+                            tete(m, 33 * u, lui, u)
                             Text(m.n).font(rond(13 * u)).foregroundStyle(Theme.violetFonce).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         .padding(.leading, 5 * u).padding(.trailing, 11 * u)
-                        .frame(maxWidth: .infinity, alignment: gens.count == 1 ? .center : .leading).frame(height: 44 * u)
+                        .frame(maxWidth: .infinity, alignment: gens.count == 1 ? .center : .leading).frame(height: 43 * u)
                         .socle(Capsule(), Color(hex: 0xE9E0FF))
                     } else {
-                        VStack(spacing: 5 * u) {
-                            tete(m, 34 * u, lui, u)
+                        VStack(spacing: 4.5 * u) {
+                            tete(m, 33 * u, lui, u)
                             // (« Tonton Karim » ne tient pas sous une tête : « Tonton »)
                             ViewThatFits(in: .horizontal) {
                                 ForEach([10, 9.25], id: \.self) { (n: CGFloat) in Text(m.n).font(rond(n * u, lui ? .heavy : .semibold)).lineLimit(1).fixedSize() }

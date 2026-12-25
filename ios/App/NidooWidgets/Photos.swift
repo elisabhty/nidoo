@@ -217,7 +217,7 @@ struct FournisseurPhoto: TimelineProvider {
                 if base.date.timeIntervalSince1970 - choix.le < 4 {
                     suite[0].battement = 1
                     var apres = base
-                    apres.date = base.date.addingTimeInterval(1.6)
+                    apres.date = base.date.addingTimeInterval(2.4)
                     suite.append(apres)
                 }
                 var plus = base
