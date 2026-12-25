@@ -471,7 +471,7 @@ function Coche({ fait }: { fait: boolean }) {
 /** Une ligne de la liste. Retirée (poubelle ou « Retirer ») : elle frémit, s'efface en glissant un peu, et la place
  *  se referme d'un seul mouvement. Plus de bande rouge ni de fond rose, plus de glisser pour retirer (Elisa, 21 novembre :
  *  « j'aime pas le truc rouge qui apparaît, ça sert à rien »). */
-function Ligne({ children, partant = false, range = false, entre = false, retire }: { children: ReactNode; /** (data-retire : voir surPlace) */ retire?: string; partant?: boolean; range?: boolean; entre?: boolean }) {
+function Ligne({ children, partant = false, range = false, entre = false, avec = false, retire }: { children: ReactNode; /** (data-retire : voir surPlace) */ retire?: string; partant?: boolean; range?: boolean; entre?: boolean; /** elle s'ouvre pendant qu'une autre s'en va : au même rythme */ avec?: boolean }) {
   // une ligne qui arrive ouvre sa place en douceur : les lignes dessous glissent, elles ne sautent plus
   const [ouverte, setOuverte] = useState(!entre)
   useLayoutEffect(() => {
@@ -480,7 +480,7 @@ function Ligne({ children, partant = false, range = false, entre = false, retire
     return () => cancelAnimationFrame(i)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div data-retire={retire} className={`grid transition-[grid-template-rows,opacity] duration-320 ease-ressort ${partant ? 'delay-140' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
+    <div data-retire={retire} className={`grid transition-[grid-template-rows,opacity] duration-320 ease-ressort ${partant || range ? 'depart-doux' : avec ? 'arrive-douce' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
       <div className="min-h-0 overflow-hidden">
         <div
           className="bg-carte"
@@ -499,7 +499,7 @@ function Ligne({ children, partant = false, range = false, entre = false, retire
  * parti d'un coup, et la liste remonte sans sauter. Il s'ouvre de même quand il arrive. Le bord n'est coupé que pendant
  * le mouvement : au repos, l'ombre de la carte reste entière.
  */
-function Pli({ ferme = false, entre = false, coupe = false, className = '', children }: { ferme?: boolean; entre?: boolean; /** toujours coupé à son bord (son contenu garde de quoi montrer son ombre) : rien ne dépasse sous ce qui suit */ coupe?: boolean; className?: string; children: ReactNode }) {
+function Pli({ ferme = false, entre = false, avec = false, coupe = false, className = '', children }: { ferme?: boolean; entre?: boolean; /** il s'ouvre pendant qu'une ligne s'en va : au même rythme */ avec?: boolean; /** toujours coupé à son bord (son contenu garde de quoi montrer son ombre) : rien ne dépasse sous ce qui suit */ coupe?: boolean; className?: string; children: ReactNode }) {
   const [ouvert, setOuvert] = useState(!entre)
   const [bouge, setBouge] = useState(entre)
   useLayoutEffect(() => {
@@ -516,12 +516,14 @@ function Pli({ ferme = false, entre = false, coupe = false, className = '', chil
   return (
     <div
       onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows') setBouge(false) }}
-      className={`grid transition-[grid-template-rows,opacity,margin-top] duration-300 ease-ressort motion-reduce:transition-none ${plie ? 'mt-0! grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'} ${className}`}
+      className={`grid transition-[grid-template-rows,opacity,margin-top] duration-300 ease-ressort motion-reduce:transition-none ${ferme ? 'depart-doux' : avec ? 'arrive-douce' : ''} ${plie ? 'mt-0! grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'} ${className}`}
     >
       <div className={`min-h-0 min-w-0 ${plie || bouge || coupe ? 'overflow-hidden' : ''}`}>{children}</div>
     </div>
   )
 }
+
+const calmeMaintenant = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Un bouton qui ne prend pas le clavier : toucher une idée pendant qu'on écrit ne ferme pas le clavier
  *  (avant, le clavier se fermait puis se rouvrait : tout l'écran sautait). */
@@ -1437,17 +1439,25 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   }
   // cocher (Elisa, 21 novembre) : le rond se coche, le nom se barre lentement, des confettis jaillissent,
   // puis la ligne se range et part dans « terminées » / le panier. Décocher reste immédiat.
+  // Son « Annuler » s'ouvre en haut pendant qu'elle se referme : la liste, dessous, ne bouge presque pas. Avant, elle
+  // remontait, puis sautait de 50 px : il s'ouvrait à l'instant où toute la page se refaisait (Elisa, 25 déc.).
   const [barres, setBarres] = useState<string[]>([])
   const [ranges, setRanges] = useState<string[]>([])
   const tachesOccupees = useRef(new Set<string>())
   const validationsEnCours = useRef(new Set<string>())
   // le dernier bandeau « terminée » montré : il reste écrit pendant qu'il se referme
-  const derniersAnnulables = useRef<[string, AnnulationTache][]>([])
+  // (`la` : celles qui y étaient ouvertes la dernière fois)
+  const bandeau = useRef<{ montres: [string, AnnulationTache][]; la: Set<string>; ouvert: boolean }>({ montres: [], la: new Set(), ouvert: false })
+  const bandeauRendu = useRef(bandeau.current)
+  useEffect(() => { bandeau.current = bandeauRendu.current })
   // les cartes de la liste des tâches déjà montrées (les libres, « Pour les événements », une par événement) : une carte
   // qui revient (« Annuler », une tâche ajoutée à un événement) s'ouvre en douceur au lieu d'apparaître d'un coup
   const blocsVus = useRef<Set<string> | null>(null)
   const blocsMontres = useRef<string[]>([])
   useEffect(() => { blocsVus.current = new Set(blocsMontres.current) })
+  // celles qu'on vient de finir : dans « Terminées » ou « Dans le panier », leur ligne s'ouvre au lieu d'apparaître d'un coup
+  const justeFaites = useRef(new Set<string>())
+  const arriveFaite = (l: ListItem[]) => l.length > 0 && l.every((i) => justeFaites.current.has(i.id))
   const nouveauBloc = (k: string) => {
     blocsMontres.current.push(k)
     return !!blocsVus.current && !blocsVus.current.has(k)
@@ -1542,9 +1552,17 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     }
     const calme = tache && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const derniere = todo.filter((x) => !x.id.startsWith('attente-') && !barres.includes(x.id) && (x.id === i.id || !tache || !validationsEnCours.current.has(x.id))).length === 1
+    // `attente` : sa ligne se referme encore, rien n'est enregistré ; « Annuler » la rend tout de suite
+    const proposerAnnuler = (jeton: symbol, annuler: () => void) => {
+      annulations.current.set(i.id, { jeton, titre: i.title, suite: repeteOk ? revientDit(i) : null, annuler })
+      actualiserAnnulations(n => n + 1)
+    }
     const terminer = () => {
+      const dejaPropose = annulations.current.has(i.id)
       if (tache) validationsEnCours.current.delete(i.id)
       if (timers.vivant) {
+        justeFaites.current.add(i.id)
+        timers.planifier(() => justeFaites.current.delete(i.id), 1200)
         setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: true } }))
         setBarres((b) => b.filter((x) => x !== i.id))
         setRanges((r) => r.filter((x) => x !== i.id))
@@ -1552,18 +1570,14 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       }
       const ecriture = enregistrerEtat(i)
       if (tache && timers.vivant) {
-        effacerAnnulation(i.id)
         const jeton = Symbol(i.id)
-        annulations.current.set(i.id, {
-          jeton, titre: i.title, suite: repeteOk ? revientDit(i) : null,
-          annuler: () => {
-            if (!effacerAnnulation(i.id, jeton)) return
-            tap()
-            void annulerApresValidation(ecriture, () => rouvrirTache(i))
-          },
+        proposerAnnuler(jeton, () => {
+          if (!effacerAnnulation(i.id, jeton)) return
+          tap()
+          void annulerApresValidation(ecriture, () => rouvrirTache(i))
         })
-        actualiserAnnulations(n => n + 1)
-        timers.planifier(() => effacerAnnulation(i.id, jeton), REPENTIR)
+        // (l'anneau tourne depuis qu'il s'est ouvert)
+        timers.planifier(() => effacerAnnulation(i.id, jeton), dejaPropose ? REPENTIR - PLI_MS : REPENTIR)
         void ecriture.then(ok => {
           if (!ok) effacerAnnulation(i.id, jeton)
         })
@@ -1575,8 +1589,21 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       success()
       bravo(el?.firstElementChild ?? el)
     }, 650)
-    timers.planifier(() => setRanges((r) => [...r, i.id]), 1050)
-    timers.planifier(terminer, 1350, true)
+    timers.planifier(() => {
+      setRanges((r) => [...r, i.id])
+      if (!tache) return
+      const jeton = Symbol(i.id)
+      proposerAnnuler(jeton, () => {
+        if (!effacerAnnulation(i.id, jeton)) return
+        tap()
+        timers.annuler(fin)
+        validationsEnCours.current.delete(i.id)
+        setRanges((r) => r.filter((x) => x !== i.id))
+        setBarres((b) => b.filter((x) => x !== i.id))
+        libererTaches([i.id])
+      })
+    }, 1050)
+    const fin = timers.planifier(terminer, 1050 + PLI_MS, true)
   }
   // ajouter et retirer se sentent et se voient (Elisa, 21 novembre) : la ligne qui arrive s'éclaire un instant,
   // celle qui part vibre, file vers la gauche et la place se referme
@@ -1613,7 +1640,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         faire: async () => {
           if (timers.vivant) {
             setPartants((p) => [...p, id])
-            await new Promise((ok) => window.setTimeout(ok, PLI_MS + 140))
+            await new Promise((ok) => window.setTimeout(ok, PLI_MS))
           }
           await retirer([id])
           if (timers.vivant) setPartants((p) => p.filter((x) => x !== id))
@@ -1629,7 +1656,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     timers.planifier(() => {
       setChanges((c) => ({ ...c, ...Object.fromEntries(ids.map((id) => [id, { ...c[id], parti: true }])) }))
       setPartants((p) => p.filter((x) => !ids.includes(x)))
-    }, PLI_MS + 140)
+    }, PLI_MS)
     retirerPlusTard({
       cle: `lot:${family.id}:${kind}`,
       faire: () => retirer(ids),
@@ -1813,7 +1840,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
 
   // plusieurs retirés d'un coup : une seule ligne, là où on les a retirés (le panier en bas, les tâches en haut)
   const bandeLot = (
-    <Repli ferme={lot?.phase !== 'attend'}>
+    <Repli depart ferme={lot?.phase !== 'attend'}>
       {(lot || dernierLot.current) && (
         <div className="groupe mx-4 mt-3 flex min-h-[52px] items-center gap-2.5 px-3.5 shadow-carte">
           <Trash2 size={16} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
@@ -2126,24 +2153,31 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       {/* la tâche cochée, barrée, et « Annuler » : elle glisse en place et repart de même (il arrivait d'un coup et poussait la liste,
           Elisa, 14 déc. : « pas fluide ») ; en partant, il garde son texte le temps de se refermer */}
       {tache && (() => {
-        const ouverts = [...annulations.current.entries()]
-        if (ouverts.length) derniersAnnulables.current = ouverts
-        const montres = ouverts.length ? ouverts : derniersAnnulables.current
+        const ouverts = annulations.current
+        // (plusieurs à la suite : chacune s'ouvre et se referme dans la même carte)
+        const avant = bandeau.current
+        const deja = avant.ouvert ? avant.montres : []
+        const montres = ouverts.size ? [...deja.map(([id, a]) => [id, ouverts.get(id) ?? a] as [string, AnnulationTache]), ...[...ouverts].filter(([id]) => !deja.some(([x]) => x === id))] : avant.montres
+        const la = ouverts.size ? new Set(ouverts.keys()) : avant.la
+        bandeauRendu.current = { montres, la, ouvert: ouverts.size > 0 }
+        const premiere = montres.findIndex(([id]) => la.has(id))
         return (
           // (toujours coupé : sur l'iPhone, la carte « Annuler » finissait cachée sous la tâche suivante, Elisa, 21 déc.)
-          <Pli className="mt-0.5" coupe ferme={!ouverts.length}>
+          <Pli className="mt-0.5" coupe avec ferme={!ouverts.size}>
             <div className="py-1">
-            <div className="groupe mx-4 divide-y divide-trait shadow-carte" aria-hidden={!ouverts.length || undefined}>
-              {montres.map(([id, a]) => (
-                <div key={id} className="flex min-h-[52px] items-center gap-2 px-3.5">
+            <div className="groupe mx-4 overflow-hidden shadow-carte" aria-hidden={!ouverts.size || undefined}>
+              {montres.map(([id, a], k) => (
+                <Ligne key={id} avec entre={avant.ouvert} range={!la.has(id)}>
+                <div className={`flex min-h-[52px] items-center gap-2 px-3.5 ${k > premiere ? 'border-t border-trait' : ''}`}>
                   <Check size={15} strokeWidth={2.5} className="shrink-0 text-vert-fonce" aria-hidden="true" />
                   <span className="min-w-0 flex-1 py-1.5 text-note font-semibold text-brume">
                     <span className="block truncate"><span className="trait-tire">{a.titre}</span></span>
                     {/* elle se répète : quand on la reverra, sous son nom */}
                     {a.suite && <span className="flex items-center gap-1 text-encre"><Repeat size={12} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />{a.suite.replace(/^./, (c) => c.toUpperCase())}</span>}
                   </span>
-                  <BoutonAnnuler dit={`${a.titre} : terminée${a.suite ? `, ${a.suite}` : ''}`} duree={REPENTIR} disabled={!ouverts.length} onPointerDown={garderLeClavier} onClick={a.annuler} className="-mr-1.5" />
+                  <BoutonAnnuler dit={`${a.titre} : terminée${a.suite ? `, ${a.suite}` : ''}`} duree={REPENTIR} disabled={!ouverts.has(id)} onPointerDown={garderLeClavier} onClick={a.annuler} className="-mr-1.5" />
                 </div>
+                </Ligne>
               ))}
             </div>
             </div>
@@ -2310,7 +2344,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           lien dans « Ajouter un article » marche aussi */}
       {!tache && items.length > 0 && <div className="mt-5 px-4"><BarreLien texte="Colle un lien de recette" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       {doneVisible.length > 0 && (
-        <>
+        // (il s'ouvre avec le premier article coché, et part avec le dernier retiré)
+        <Pli entre={!calmeMaintenant() && arriveFaite(doneVisible)} ferme={doneVisible.every((i) => partants.includes(i.id))}>
           {/* le filtre « Terminées » choisi : pas de titre qui le redit, ni de grand vide au-dessus. Les tâches : plus de
               « Effacer les tâches terminées » ici, il est déjà dans les trois petits points (Elisa, 6 déc. : « ça fait
               une redondance ») */}
@@ -2330,7 +2365,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               const who = tache ? null : members.find((m) => m.id === i.done_by)
               const pourQui = tache ? assignes(i).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m) : []
               return (
-                <Ligne key={i.id} partant={partants.includes(i.id)}>
+                <Ligne key={i.id} entre={!calmeMaintenant() && justeFaites.current.has(i.id) && !arriveFaite(doneVisible)} partant={partants.includes(i.id)}>
                   <div data-ligne-tache={tache ? '' : undefined} className="flex items-center">
                   {tache ? (
                     <>
@@ -2371,7 +2406,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               )
             })}
           </div>
-        </>
+        </Pli>
       )}
       {/* celles qui attendent leur jour : rangées sous un titre, qu'on ouvre d'un toucher ; on peut les modifier, ou les cocher
           en avance */}
@@ -2520,7 +2555,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               </div>
               <div className="nidoo-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
                 {rayons.map(({ r, items }) => ({ r, items: items.filter((i) => !retraitDe(i)) })).filter((x) => x.items.length).map(({ r, items: dans }) => (
-                  <div key={r.key}>
+                  <Pli key={r.key} ferme={dans.every((i) => quitte(i.id))}>
                     <p className="mb-1.5 mt-3 flex items-center gap-2 px-1 text-sous font-bold text-brume">
                       <PastilleRayon rayon={r.key} taille={26} /> {r.label}
                     </p>
@@ -2544,7 +2579,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         )
                       })}
                     </div>
-                  </div>
+                  </Pli>
                 ))}
                 {!todo.length && (
                   <div className="flex flex-col items-center px-6 pt-10 text-center">
@@ -2554,21 +2589,23 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   </div>
                 )}
                 {done.length > 0 && (
-                  <>
+                  <Pli entre={!calmeMaintenant() && arriveFaite(done)}>
                     <p className="mb-1.5 mt-6 px-1 text-sous font-bold text-brume">Dans le panier · {done.length}</p>
                     <div className="groupe overflow-hidden shadow-carte">
                       {done.map((i, k) => {
                         const art = lireArticle(i.title)
                         return (
-                          <button key={i.id} onClick={() => basculer(i)} className={`presse-ligne flex min-h-[54px] w-full items-center gap-3 pl-4 pr-4 text-left ${k < done.length - 1 ? 'border-b border-trait' : ''}`} aria-label={`Décocher ${art.nom}`}>
+                          <Ligne key={i.id} entre={!calmeMaintenant() && justeFaites.current.has(i.id) && !arriveFaite(done)}>
+                          <button onClick={() => basculer(i)} className={`presse-ligne flex min-h-[54px] w-full items-center gap-3 pl-4 pr-4 text-left ${k < done.length - 1 ? 'border-b border-trait' : ''}`} aria-label={`Décocher ${art.nom}`}>
                             <Coche fait />
                             <span className="min-w-0 flex-1 text-corps text-pale line-through">{art.nom}</span>
                             {art.qte && <span className="text-note font-semibold text-pale">{qteLisible(art.qte)}</span>}
                           </button>
+                          </Ligne>
                         )
                       })}
                     </div>
-                  </>
+                  </Pli>
                 )}
               </div>
               {!todo.length && done.length > 0 && (
@@ -2942,7 +2979,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
               }
               const moisParti = list.every(sEnVa)
               return (
-                <Repli key={month} ferme={moisParti}>
+                <Repli key={month} depart ferme={moisParti}>
                 <section aria-label={month} className="pb-3.5">
                   <h2 className={`entete ${filtreAnniv && month === 'Prochainement' ? 'text-teinte-fonce!' : ''}`}>{month}</h2>
                   <div className="mx-4">
@@ -2951,7 +2988,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                       // la date est sur le premier de la journée ; celui qui s'en va la passe au suivant
                       const tete = Math.max(0, jour.findIndex((x) => !sEnVa(x)))
                       return (
-                      <Repli key={jourDe(jour[0].at)} ferme={jourParti && !moisParti}>
+                      <Repli key={jourDe(jour[0].at)} depart ferme={jourParti && !moisParti}>
                       <div className="pb-2.5">
                       <div className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
                         {jour.map(({ e, at }, i) => {

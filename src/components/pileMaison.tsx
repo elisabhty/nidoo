@@ -84,7 +84,8 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
     // (la coupe se pose et s'enlève à la main : dans l'animation, l'iPhone la gardait parfois après, et le bord des
     // contenus était coupé)
     c.style.overflow = 'clip'
-    const an = c.animate([{ height: `${a.h}px` }, { height: `${apres}px` }], { duration: plis || ouvre ? 420 : 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    // (au même rythme que la ligne qui part et que celle qui la remplace : .depart-doux, .ligne-grandit)
+    const an = c.animate([{ height: `${a.h}px` }, { height: `${apres}px` }], plis || ouvre ? { duration: 440, delay: 100, easing: 'cubic-bezier(0.45, 0, 0.1, 1)', fill: 'backwards' } : { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' })
     const fin = () => { c.style.overflow = '' }
     an.onfinish = fin
     an.oncancel = fin

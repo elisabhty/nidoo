@@ -25,7 +25,7 @@ function couper(el: HTMLElement): string {
   return depart
 }
 const revenir = (el: HTMLElement, depart: string) => {
-  if (depart !== 'none') el.animate([{ transform: depart }, { transform: 'none' }], { duration: 220, easing: 'ease-out', id: 'geste' })
+  if (depart !== 'none') el.animate([{ transform: depart }, { transform: 'none' }], { duration: 220, easing: 'ease-out', fill: 'backwards', id: 'geste' })
 }
 
 /** Jouer `pistes` sur les membres. Interrompu en plein geste, le nouveau part de là où il en était. */

@@ -208,7 +208,7 @@ function ListeLieux({ genre, vue, onGarde, cible }: { genre: GenreLieu; vue: boo
   const ranger = (id: string, patch: Partial<EnvieLieu>) => enGlissant(racine.current, () => {
     setListe((l) => l?.map((y) => (y.id === id ? { ...y, ...patch } : y)) ?? l)
     if (patch.fait_at) { setFaitsOuverts(true); setFiltre('tout') }
-  })
+  }, { ample: true })
 
   const miens = (liste ?? []).filter((x) => x.genre === genre)
   // les envies communes d'abord (« À deux »), puis les plus récentes

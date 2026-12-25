@@ -12,6 +12,8 @@ const calme = () => typeof window === 'undefined' || !!window.matchMedia?.('(pre
 const COURBE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 /** Une ligne finie s'en va (`depart`) : la place se referme sans à-coup, le départ aussi doux que l'arrivée. */
 const COURBE_DEPART = 'cubic-bezier(0.45, 0, 0.1, 1)'
+// (Partout, `fill: 'backwards'` : une animation démarre parfois un rien après l'image où on la lance. Sans lui, cette
+// image-là montrait tout à sa place d'arrivée, puis tout repartait du départ : un flash, au hasard.)
 /** Nos propres mouvements, reconnaissables : un deuxième geste pendant le premier repart de là où tout en est. */
 const NOM = 'nidoo-glisse'
 const arreter = (els: Element[]) => els.forEach((el) => el.getAnimations?.().forEach((a) => a.id === NOM && a.cancel()))
@@ -131,11 +133,12 @@ export function poserCopie({ c, enLigne }: Copie, r: DOMRect, cadre: HTMLElement
  *  `poses` : ceux qui sont déjà là à l'écran, sous une autre forme (le texte qu'on vient de taper devient la ligne : il ne
  *  s'efface pas pour revenir). `naissant` : celui qui sort de dessous eux (la ligne vide, prête pour la suite).
  *  `depart` : personne ne vient de toucher, une ligne finie s'en va toute seule (une tâche cochée) : elle s'efface
- *  d'abord, entière, puis les autres prennent sa place. Les comptes à rebours des autres lignes continuent. */
-export function enGlissant(racine: HTMLElement | null, changer: () => void, { poses, naissant, depart = false }: { poses?: ReadonlySet<string>; naissant?: string; depart?: boolean } = {}) {
+ *  d'abord, entière, puis les autres prennent sa place. Les comptes à rebours des autres lignes continuent.
+ *  `ample` : une grande carte traverse la page (« C'est reçu », « Testé ») : elle prend son élan, on la suit des yeux. */
+export function enGlissant(racine: HTMLElement | null, changer: () => void, { poses, naissant, depart = false, ample = false }: { poses?: ReadonlySet<string>; naissant?: string; depart?: boolean; ample?: boolean } = {}) {
   if (!racine || calme() || !racine.offsetParent || document.hidden) return changer()
   prendreEnMain(racine, depart ? 700 : undefined)
-  const chemin: KeyframeAnimationOptions = depart ? { duration: 440, delay: 120, easing: COURBE_DEPART, fill: 'backwards', id: NOM } : { duration: 420, easing: COURBE, id: NOM }
+  const chemin: KeyframeAnimationOptions = depart ? { duration: 440, delay: 120, easing: COURBE_DEPART, fill: 'backwards', id: NOM } : ample ? { duration: 520, easing: COURBE_DEPART, fill: 'backwards', id: NOM } : { duration: 420, easing: COURBE, fill: 'backwards', id: NOM }
   const suivis = () => [...racine.querySelectorAll<HTMLElement>('[data-glisse]')]
   const avant = new Map(suivis().map((el) => [el.dataset.glisse!, { el, r: el.getBoundingClientRect() }]))
   const h0 = racine.offsetHeight
@@ -169,7 +172,7 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void, { po
       if (c) copies.push({ c, r: a.r, vers: r })
       const avantStyle = { position: el.style.position, zIndex: el.style.zIndex }
       Object.assign(el.style, { position: 'relative', zIndex: '2' })
-      const anim = el.animate([{ opacity: c ? 0 : 1, transform: depuis }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: 'none' }], { duration: 460, easing: COURBE, id: NOM })
+      const anim = el.animate([{ opacity: c ? 0 : 1, transform: depuis }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: 'none' }], ample ? chemin : { duration: 460, easing: COURBE, fill: 'backwards', id: NOM })
       const ranger = () => void Object.assign(el.style, avantStyle)
       anim.onfinish = ranger
       anim.oncancel = ranger
@@ -187,7 +190,7 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void, { po
   for (const { c, r, vers } of copies) {
     const image = poserCopie(c, r, racine)
     const anim = vers
-      ? image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: 0.5 }, { opacity: 0, transform: `translate(${vers.left - r.left}px, ${vers.top - r.top}px)` }], { duration: 460, easing: COURBE, fill: 'forwards' })
+      ? image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: 0.5 }, { opacity: 0, transform: `translate(${vers.left - r.left}px, ${vers.top - r.top}px)` }], { duration: ample ? 520 : 460, easing: ample ? COURBE_DEPART : COURBE, fill: 'forwards' })
       : image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: depart ? 'none' : 'scale(0.975)' }], { duration: depart ? 240 : 190, easing: depart ? 'ease-in-out' : 'ease-out', fill: 'forwards' })
     anim.onfinish = () => image.remove()
     window.setTimeout(() => image.remove(), 700)
@@ -215,7 +218,7 @@ export function deplier(el: HTMLElement | null) {
   const bas = getComputedStyle(el).marginBottom
   const avant = el.style.overflow
   el.style.overflow = 'hidden'
-  const a = el.animate([{ height: '0px', marginBottom: '0px', opacity: 0 }, { height: `${h}px`, marginBottom: bas, opacity: 1 }], { duration: 420, easing: COURBE, id: NOM })
+  const a = el.animate([{ height: '0px', marginBottom: '0px', opacity: 0 }, { height: `${h}px`, marginBottom: bas, opacity: 1 }], { duration: 420, easing: COURBE, fill: 'backwards', id: NOM })
   const fin = () => void (el.style.overflow = avant)
   a.onfinish = fin
   a.oncancel = fin
@@ -276,6 +279,8 @@ export function surPlace(cle: string, changer: () => void) {
     const h0 = a.r.height
     const h1 = el.getBoundingClientRect().height
     const tasse = h1 < h0
+    // (retirée : ce qui l'entoure pâlit d'abord, puis elle se tasse ; « Annuler » : elle revient tout de suite)
+    const courbe = tasse ? COURBE_DEPART : COURBE
     const places = new Map([...restent].map(([k, n]) => [k, n.getBoundingClientRect()]))
     const fini: (() => void)[] = []
     const poser = (n: HTMLElement, style: Partial<CSSStyleDeclaration>) => {
@@ -284,7 +289,7 @@ export function surPlace(cle: string, changer: () => void) {
       fini.push(() => void Object.assign(n.style, d))
     }
     const jouer = (n: HTMLElement, k: Keyframe[], o: KeyframeAnimationOptions) => {
-      const x = n.animate(k, { easing: COURBE, id: NOM, ...o })
+      const x = n.animate(k, { easing: courbe, fill: 'backwards', id: NOM, ...o })
       fini.push(() => x.cancel())
       return x
     }
@@ -299,7 +304,7 @@ export function surPlace(cle: string, changer: () => void) {
         // sa carte reste, et se tasse jusqu'à la taille de la ligne barrée, posée dessus sans fond le temps d'y être
         ;[...fond.children].forEach((f) => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: 'ease-out', fill: 'forwards' }))
         Object.assign(fond.style, { overflow: 'hidden', minHeight: '0' })
-        fond.animate([{ height: `${fond.offsetHeight}px` }, { height: `${carte.offsetHeight}px` }], { duration: DUREE_TASSE, easing: COURBE, fill: 'forwards' })
+        fond.animate([{ height: `${fond.offsetHeight}px` }, { height: `${carte.offsetHeight}px` }], { duration: DUREE_TASSE, easing: courbe, fill: 'forwards' })
         poser(carte, { background: 'transparent', boxShadow: 'none' })
       } else {
         if (fond && !tasse) Object.assign(fond.style, { background: 'transparent', boxShadow: 'none' })
@@ -353,16 +358,16 @@ export async function replier(cle: string): Promise<() => void> {
     el.style.overflow = 'hidden'
     // dans une rangée (les billets), c'est la largeur qui se referme
     const rangee = !colonne && cadre?.display.includes('flex')
-    const a = rangee ? el.animate([
-      { width: `${el.offsetWidth}px`, opacity: 1, transform: 'none', marginRight: s.marginRight },
-      { opacity: 0, transform: 'scale(0.9)', offset: 0.5 },
-      { width: '0px', opacity: 0, transform: 'scale(0.9)', marginRight: `${-(parseFloat(cadre!.columnGap) || 0)}px` },
-    ], { duration: 460, easing: COURBE, fill: 'forwards', id: NOM }) : el.animate([
-      { height: `${el.offsetHeight}px`, minHeight: '0px', opacity: 1, marginTop: s.marginTop, marginBottom: s.marginBottom, paddingTop: s.paddingTop, paddingBottom: s.paddingBottom },
-      { opacity: 0, offset: 0.55 },
-      { height: '0px', minHeight: '0px', opacity: 0, marginTop: `${-marge}px`, marginBottom: `${-ecart}px`, paddingTop: '0px', paddingBottom: '0px' },
-    ], { duration: 460, easing: COURBE, fill: 'forwards', id: NOM })
-    return { a, defaire: () => { a.cancel(); el.style.overflow = overflow } }
+    // elle s'efface d'abord, entière, puis sa place se referme (comme .depart-doux)
+    const fondu = el.animate([{ opacity: s.opacity, transform: 'none' }, { opacity: 0, transform: rangee ? 'scale(0.9)' : 'none' }], { duration: 200, easing: 'ease-in-out', fill: 'forwards', id: NOM })
+    const a = el.animate(rangee ? [
+      { width: `${el.offsetWidth}px`, marginRight: s.marginRight },
+      { width: '0px', marginRight: `${-(parseFloat(cadre!.columnGap) || 0)}px` },
+    ] : [
+      { height: `${el.offsetHeight}px`, minHeight: '0px', marginTop: s.marginTop, marginBottom: s.marginBottom, paddingTop: s.paddingTop, paddingBottom: s.paddingBottom },
+      { height: '0px', minHeight: '0px', marginTop: `${-marge}px`, marginBottom: `${-ecart}px`, paddingTop: '0px', paddingBottom: '0px' },
+    ], { duration: 440, delay: 100, easing: COURBE_DEPART, fill: 'both', id: NOM })
+    return { a, defaire: () => { fondu.cancel(); a.cancel(); el.style.overflow = overflow } }
   })
   if (anims.length) await Promise.race([Promise.allSettled(anims.map((x) => x.a.finished)), new Promise((ok) => window.setTimeout(ok, 700))])
   return () => anims.forEach((x) => x.defaire())
@@ -449,13 +454,13 @@ export function passerContenu(ancre: Element | null | undefined, changer: () => 
   nouveaux.forEach(finirEntrees)
   // la page, plus courte, ne peut plus rester où elle était : elle remonte, et l'image de l'ancien avec elle
   const remonte = ancreVue ? defile - zone.scrollTop : 0
-  if (Math.abs(remonte) > 1) for (const el of zone.children) el.animate([{ transform: `translateY(${-remonte}px)` }, { transform: 'none' }], { duration: 320, easing: COURBE, id: NOM })
+  if (Math.abs(remonte) > 1) for (const el of zone.children) el.animate([{ transform: `translateY(${-remonte}px)` }, { transform: 'none' }], { duration: 320, easing: COURBE, fill: 'backwards', id: NOM })
   // un bloc au milieu de la page (`jusqua`) prend sa nouvelle hauteur en douceur : ce qui est dessous ne saute pas
-  if (limite !== zone && Math.abs(limite.offsetHeight - l.height) > 2) limite.animate([{ height: `${l.height}px`, overflow: 'clip' }, { height: `${limite.offsetHeight}px`, overflow: 'clip' }], { duration: 320, easing: COURBE, id: NOM })
+  if (limite !== zone && Math.abs(limite.offsetHeight - l.height) > 2) limite.animate([{ height: `${l.height}px`, overflow: 'clip' }, { height: `${limite.offsetHeight}px`, overflow: 'clip' }], { duration: 320, easing: COURBE, fill: 'backwards', id: NOM })
   if (!copies.length) return
   if (!copies.every((x) => x.c)) {
     // une vidéo, un dessin : rien à montrer de l'ancien, le nouveau se pose en fondu
-    for (const el of nouveaux) if (visible(el.getBoundingClientRect())) el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FONDU, easing: 'ease-out', id: NOM })
+    for (const el of nouveaux) if (visible(el.getBoundingClientRect())) el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FONDU, easing: 'ease-out', fill: 'backwards', id: NOM })
     return
   }
   // l'image de l'ancien, découpée à la zone qui défile (elle ne passe ni sur la barre du haut, ni sur ce qui l'entoure)

@@ -307,7 +307,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       if (oui) setRecusOuverts((o) => ({ ...o, [w.owner_id + w.occasion]: true }))
       setData((d) => d && { ...d, wishes: d.wishes.map((x) => (x.id === w.id ? { ...x, received: oui } : x)) })
       setBusy(true)
-    })
+    }, { ample: true })
     try {
       await api.modifierEnvie(fid, w.id, { received: oui })
     } catch (e) {

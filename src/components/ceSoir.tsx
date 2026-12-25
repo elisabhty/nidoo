@@ -367,7 +367,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     const h = el.offsetHeight
     avant.current = { cle: cleVue, h }
     if (!a || a.cle === cleVue || !a.h || !h || Math.abs(a.h - h) < 2 || calme() || !el.animate) return
-    el.animate([{ height: `${a.h}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    el.animate([{ height: `${a.h}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' })
   })
 
   // ce qui va avec, en deux mots : « + entrée et dessert » (le pain et le fromage ne se disent que s'il n'y a qu'eux)

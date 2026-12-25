@@ -654,7 +654,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       hauteurVue.current = apres
       if (performance.now() < feuilleSuitJusqua) return
       if (!duContenu || avant < 0 || reduit || Math.abs(apres - avant) < 2) return
-      animHauteur.current = p.animate([{ height: `${avant}px` }, { height: `${apres}px` }], { duration: 280, easing: SORTIE })
+      animHauteur.current = p.animate([{ height: `${avant}px` }, { height: `${apres}px` }], { duration: 280, easing: SORTIE, fill: 'backwards' })
     })
     ro.observe(p)
     ro.observe(c)
@@ -671,7 +671,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
     const h = p.getBoundingClientRect().height
     hauteurVue.current = h
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || Math.abs(h - relais.hauteur) < 2) return
-    animHauteur.current = p.animate([{ height: `${relais.hauteur}px` }, { height: `${h}px` }], { duration: 280, easing: SORTIE })
+    animHauteur.current = p.animate([{ height: `${relais.hauteur}px` }, { height: `${h}px` }], { duration: 280, easing: SORTIE, fill: 'backwards' })
   }, [relais])
   const close = useRef(onClose)
   close.current = onClose
@@ -1611,7 +1611,7 @@ export function HauteurDouce({ children, className = '' }: { children: ReactNode
     const h = el.offsetHeight
     avant.current = h
     if (!vue || !h || Math.abs(vue - h) < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    anim.current = el.animate([{ height: `${vue}px` }, { height: `${h}px` }], { duration: 260, easing: SORTIE })
+    anim.current = el.animate([{ height: `${vue}px` }, { height: `${h}px` }], { duration: 260, easing: SORTIE, fill: 'backwards' })
   })
   return <div ref={ref} className={`overflow-hidden ${className}`}>{children}</div>
 }

@@ -104,7 +104,7 @@ function decaler(el: Element, dx: number, dy: number, duree: number) {
   if (bouges.has(el)) return
   bouges.add(el)
   const [x, y] = place(el)
-  el.animate([{ translate: `calc(${x} + ${dx}px) calc(${y} + ${dy}px)` }, { translate: `${x} ${y}` }], { duration: duree, easing: COURBE, id: NOM })
+  el.animate([{ translate: `calc(${x} + ${dx}px) calc(${y} + ${dy}px)` }, { translate: `${x} ${y}` }], { duration: duree, easing: COURBE, fill: 'backwards', id: NOM })
 }
 /** Découvre (ou recouvre) un bloc par le bas, au rythme de ce qui glisse dessous. */
 const MARGE = 24
@@ -264,7 +264,7 @@ function animer({ boite, o0, h0, h1, avant, voisins, dedans, partis, ajoutes, zo
     const bord = Math.min(h0, ...suivants.map((s) => haut0(avant.get(s)!)))
     const cache = Math.min(r.height, haut1(r) + r.height - bord)
     if (cache > 2) {
-      const a = n.animate(rideau(cache, -MARGE), { duration: DUREE, easing: COURBE, id: NOM })
+      const a = n.animate(rideau(cache, -MARGE), { duration: DUREE, easing: COURBE, fill: 'backwards', id: NOM })
       // (l'iPhone garde parfois une découpe après la fin d'une animation : on lui fait redessiner le bloc entier)
       a.onfinish = () => {
         n.style.clipPath = 'none'
@@ -293,7 +293,7 @@ function animer({ boite, o0, h0, h1, avant, voisins, dedans, partis, ajoutes, zo
   }
   // la page ne remonte pas d'un coup quand elle raccourcit : la hauteur suit
   if (Math.abs(h1 - h0) > 1) {
-    boite.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: DUREE, easing: COURBE, id: NOM })
+    boite.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: DUREE, easing: COURBE, fill: 'backwards', id: NOM })
     // (seulement si c'est la page trop courte qui l'a remontée : un retour en haut voulu reste un retour en haut)
     // elle remonte au même rythme que le bloc se replie. (Avant, on la laissait buter contre le bas de la page : elle
     // restait sur place, puis sautait d'un coup à la fin : le carnet des biscuits, Elisa, 23 déc.)

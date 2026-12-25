@@ -9,8 +9,8 @@ type Interne = Retrait & { faire: () => unknown; annule?: () => void; timer: Ret
 
 /** Le temps pour changer d'avis, partout le même. */
 export const REPENTIR = 5000
-/** Le temps que la ligne se replie, avant que la liste change pour de bon. */
-export const PLI_MS = 440
+/** Le temps que la ligne s'efface et se replie (.depart-doux, 540 ms), avant que la liste change pour de bon. */
+export const PLI_MS = 560
 const APRES_MS = 120
 
 const enCours = new Map<string, Interne>()

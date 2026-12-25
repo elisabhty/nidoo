@@ -2187,7 +2187,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
     for (const el of cadre.ref.current?.querySelectorAll<HTMLElement>('[data-photo]') ?? []) {
       const x = avant.get(el.dataset.photo!)
       const dx = x === undefined ? 0 : x - el.getBoundingClientRect().left
-      if (Math.abs(dx) > 1) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+      if (Math.abs(dx) > 1) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' })
     }
   }, [photos])
   const retirerPhoto = (id: string) => {
@@ -2447,7 +2447,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
     requestAnimationFrame(() => champ?.setSelectionRange(t.length, t.length))
     // le début de phrase arrive en glissant dans le champ
     if (t && champ && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      champ.animate([{ opacity: 0.25, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' })
+      champ.animate([{ opacity: 0.25, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)', fill: 'backwards' })
     }
   }
 

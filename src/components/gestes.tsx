@@ -40,8 +40,8 @@ export function BoutonAnnuler({ dit, duree, onClick, className = '', disabled, o
 }
 
 /** Se replie en douceur : ce qui est dessous remonte, rien ne saute. */
-export function Repli({ ferme, glisse, retire, className = '', children }: { ferme: boolean; /** (data-glisse, pour les listes d'enGlissant) */ glisse?: string; /** (data-retire, la clé de ce qu'on retire : voir surPlace) */ retire?: string; className?: string; children: ReactNode }) {
-  return <div data-glisse={glisse} data-retire={retire} aria-hidden={ferme || undefined} className={`repli ${ferme ? 'repli-ferme' : ''} ${className}`}><div>{children}</div></div>
+export function Repli({ ferme, glisse, retire, depart = false, className = '', children }: { ferme: boolean; /** elle part avec ce qu'on retire (la carte d'un jour vide) : au même rythme que lui */ depart?: boolean; /** (data-glisse, pour les listes d'enGlissant) */ glisse?: string; /** (data-retire, la clé de ce qu'on retire : voir surPlace) */ retire?: string; className?: string; children: ReactNode }) {
+  return <div data-glisse={glisse} data-retire={retire} aria-hidden={ferme || undefined} className={`repli ${ferme ? 'repli-ferme' : ''} ${depart ? 'repli-depart' : ''} ${className}`}><div>{children}</div></div>
 }
 
 /** Ce qu'on vient de retirer, à sa place dans la liste : son nom se barre, « Annuler » au bout. */

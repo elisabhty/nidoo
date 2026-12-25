@@ -346,7 +346,7 @@ function Salon({ jeu }: { jeu: Def }) {
     const h = el.getBoundingClientRect().height
     hauteur.current = h
     if (!avant || Math.abs(avant - h) < 6 || animationsCalmes() || typeof el.animate !== 'function') return
-    el.animate([{ height: `${avant}px`, flexGrow: 0, flexShrink: 0 }, { height: `${h}px`, flexGrow: 0, flexShrink: 0 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    el.animate([{ height: `${avant}px`, flexGrow: 0, flexShrink: 0 }, { height: `${h}px`, flexGrow: 0, flexShrink: 0 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' })
   }, [cleVue])
   // ce que montre le bas de la carte : pendant l'envoi, on reste sur ses choix (le sien allumé) ; seul, on passe
   // directement au verdict, sans l'écran « Ta réponse est envoyée » entre les deux

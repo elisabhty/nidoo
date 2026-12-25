@@ -179,14 +179,14 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     flushSync(() => setListe((l) => (l ?? []).filter((x) => x.id !== b.id)))
     // une rangée de moins : la grille se resserre en douceur, ce qui suit dans la fiche remonte avec elle
     const g = grille.current
-    if (g && !calme && g.offsetHeight !== hauteur) g.animate([{ height: `${hauteur}px` }, { height: `${g.offsetHeight}px` }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+    if (g && !calme && g.offsetHeight !== hauteur) g.animate([{ height: `${hauteur}px` }, { height: `${g.offsetHeight}px` }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' })
     if (!calme)
       for (const [el, r] of avant) {
         if (!el.isConnected) continue
         const n = el.getBoundingClientRect()
         const dx = r.left - n.left
         const dy = r.top - n.top
-        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' })
       }
     try {
       await api.retirerBillet(state.family.id, b)
