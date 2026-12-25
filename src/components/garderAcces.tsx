@@ -45,7 +45,7 @@ export const BoutonGarder = ({ g, className = '' }: { g: Garder; className?: str
   </button>
 )
 /** Sur une ligne, sans rien déplacer. */
-export const direGarder = (g: Garder, quoi: string) => (g.etat === 'annule' ? 'Pas encore activé. Touche pour réessayer.' : g.etat === 'souci' ? `Ton ${appareilDit()} n’y arrive pas.` : `Pour rouvrir ${quoi} sans code`)
+export const direGarder = (g: Garder, repos: string) => (g.etat === 'annule' ? 'Pas encore activé. Touche pour réessayer.' : g.etat === 'souci' ? `Ton ${appareilDit()} n’y arrive pas.` : repos)
 export const SouciGarder = ({ g }: { g: Garder }) => (g.etat === 'annule' || g.etat === 'souci' ? <p role="status" className="mt-2 text-center text-[15px] font-semibold leading-snug text-[#7a4b00]">{g.etat === 'annule' ? 'Ce n’est pas encore activé. Tu peux réessayer.' : `Ton ${appareilDit()} n’y arrive pas. Tu pourras toujours demander un nouveau code.`}</p> : null)
 /** Le petit rond posé sur l'image : on comprend avant de lire. */
 export const Pastille = ({ children }: { children: ReactNode }) => (

@@ -9,7 +9,7 @@ import '../enfant/enfant.css'
 import { FicheLecture } from '../components/ficheLecture'
 import { IconeReconnaitre, Pastille, Retrouver, direGarder, useGarder, type Garder } from '../components/garderAcces'
 import { Btn } from '../components/ui'
-import { appareilDit, moyenDeReconnaitre } from '../lib/accesGarde'
+import { moyenDeReconnaitre } from '../lib/accesGarde'
 import { elideDe } from '../lib/elision'
 import { nouveautes, tracesDe, type Traces } from '../lib/nouveautes'
 import { jetonPartage, lireFichePartagee, signalerFiche, type Lecture, type VuePartage } from '../lib/partages'
@@ -116,7 +116,7 @@ function EntreeCode({ faux, attend, ouvre, onOuvert, onCode }: { faux: { reste: 
   )
 }
 
-/** « Signaler une information à corriger » : discret, en bas. Une suggestion pour le parent ; la fiche, elle, ne change pas d'ici. */
+/** « Suggérer une correction » : discret, en bas. Une suggestion pour le parent ; la fiche, elle, ne change pas d'ici. */
 function Signaler({ jeton, de }: { jeton: string; de: string }) {
   const [etat, setEtat] = useState<'ferme' | 'ouvert' | 'envoi' | 'fait' | 'souci'>('ferme')
   const [t, setT] = useState('')
@@ -127,7 +127,7 @@ function Signaler({ jeton, de }: { jeton: string; de: string }) {
       <p className="min-w-0 flex-1 text-[15.5px] leading-snug"><b className="block text-[17px] font-bold text-encre">Ta suggestion a été envoyée</b>{de || 'La personne qui te l’a confiée'} la vérifiera avant de modifier la fiche.</p>
     </div>
   )
-  if (etat === 'ferme') return <button type="button" onClick={() => { setEtat('ouvert'); window.setTimeout(() => boite.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60) }} className="presse mx-auto mt-1.5 flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-semibold text-teinte-fonce"><PencilLine size={15} strokeWidth={2.3} aria-hidden="true" />Signaler une information à corriger</button>
+  if (etat === 'ferme') return <button type="button" onClick={() => { setEtat('ouvert'); window.setTimeout(() => boite.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60) }} className="presse mx-auto mt-1.5 flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-semibold text-teinte-fonce"><PencilLine size={15} strokeWidth={2.3} aria-hidden="true" />Suggérer une correction</button>
   const envoyer = async () => {
     setEtat('envoi')
     try { setEtat((await signalerFiche(jeton, appareil, t)) ? 'fait' : 'souci') } catch { setEtat('souci') }
@@ -154,7 +154,7 @@ const LigneGarder = ({ g }: { g: Garder }) => (
     <div className={`mb-4 flex min-h-[60px] items-center rounded-[20px] pl-3.5 pr-1 transition-colors duration-300 ${g.etat === 'fait' ? 'bg-vert-doux text-vert-fonce' : 'bg-white/90 shadow-[0_0_0_1px_rgba(150,122,235,0.17)]'}`}>
       <button type="button" disabled={g.etat === 'attend' || g.etat === 'fait'} onClick={() => void g.garder()} className="presse flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 text-left">
         <span className={g.etat === 'fait' ? '' : 'text-teinte-fonce'} aria-hidden="true">{g.etat === 'fait' ? <Check size={24} strokeWidth={2.8} className="anim-pop" /> : <IconeReconnaitre size={25} />}</span>
-        {g.etat === 'fait' ? <b role="status" className="text-[16.5px]">C’est activé</b> : <span className="min-w-0 flex-1 text-[14.5px] leading-snug text-brume"><b className="block text-[16.5px] leading-tight text-teinte-fonce">Activer {moyenDeReconnaitre()}</b><span role={g.etat === 'annule' || g.etat === 'souci' ? 'status' : undefined}>{direGarder(g, 'la fiche')}</span></span>}
+        {g.etat === 'fait' ? <b role="status" className="text-[16.5px]">C’est activé</b> : <span className="min-w-0 flex-1 text-[14.5px] leading-snug text-brume"><b className="block text-[16.5px] leading-tight text-teinte-fonce">Activer {moyenDeReconnaitre()}</b><span role={g.etat === 'annule' || g.etat === 'souci' ? 'status' : undefined}>{direGarder(g, 'Accède à cette fiche sans avoir à saisir de code à chaque fois.')}</span></span>}
       </button>
       {g.enGrand && g.etat !== 'fait' && <button type="button" onClick={g.tard} aria-label="Plus tard" className="presse grid h-11 w-11 shrink-0 place-items-center text-brume"><X size={19} strokeWidth={2.4} /></button>}
     </div>
@@ -236,8 +236,9 @@ function Page() {
     <main className="pe-centre">
       <Pastille><Mochi pose="enveloppe" /></Pastille>
       <h1>C’est bien toi ?</h1>
-      <p>Ouvre la fiche comme pour déverrouiller ton {appareilDit()}.</p>
-      <div className="pe-bas"><Retrouver sorte="fiche" onCle={retrouve} /><p className="pe-note">Ça ne s’ouvre pas ? Demande un nouveau code à la personne qui t’a envoyé le lien.</p></div>
+      {/* (sans le prénom : le lien a pu être transféré) */}
+      <p>Pour protéger les informations de cette fiche, confirme ton identité avec {moyenDeReconnaitre()}.</p>
+      <div className="pe-bas"><Retrouver sorte="fiche" onCle={retrouve} /><p className="pe-note" style={{ marginTop: 10 }}><b className="block font-semibold text-encre">Tu n’arrives pas à accéder à la fiche ?</b>{DEMANDE}</p></div>
     </main>
   )
   if (vue.etat === 'bloque') return <Message pose="perplexe" titre="Accès temporairement bloqué">Il se rouvrira avec un nouveau code. Demande-le à la personne qui t’a envoyé le lien.</Message>
@@ -256,7 +257,7 @@ function Page() {
             </section>
           )}
           {garder.enGrand && long && <LigneGarder g={garder} />}
-          <FicheLecture l={fiche} neuves={neuves} signaler={<><p>{fiche.de || 'La personne qui te l’a confiée'} voit quand tu la consultes.</p><Signaler jeton={jeton} de={fiche.de} />{garder.aFaire && !garder.enGrand && long && <div className="-mx-3 mt-3"><LigneGarder g={garder} /></div>}</>} />
+          <FicheLecture l={fiche} neuves={neuves} signaler={<><p className="mt-3">{fiche.de || 'La personne qui te l’a confiée'} peut voir quand tu consultes cette fiche.</p><Signaler jeton={jeton} de={fiche.de} />{garder.aFaire && !garder.enGrand && long && <div className="-mx-3 mt-3"><LigneGarder g={garder} /></div>}</>} />
         </main>
       )}
       {(!fiche || efface) && (

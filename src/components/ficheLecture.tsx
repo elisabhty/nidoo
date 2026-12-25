@@ -26,13 +26,15 @@ const Texte = ({ children }: { children: string }) => <p className="whitespace-p
 export function FicheLecture({ l, apercu = false, neuves, signaler }: { l: Lecture; apercu?: boolean; /** les lignes qui viennent de changer (lib/nouveautes.ts), un instant en lumière */ neuves?: string[]; /** « Signaler une information à corriger » */ signaler?: ReactNode }) {
   const severe = !!l.allergies?.liste.some((x) => x.gravite === 'severe')
   const p = pronom(l.enfant)
+  // « Tout ce qu'il faut savoir » (Elisa, 26 déc.), sauf quand les allergies n'y sont pas : la phrase dirait qu'il n'y en a pas
+  const complet = l.allergies?.statut === 'liste' || l.allergies?.statut === 'aucune'
   const ligne = (id: string) => ({ 'data-ligne': id }), lumiere = (id: string) => (neuves?.includes(id) ? ' ligne-neuve' : '')
   return (
     <div className="flex flex-col gap-3">
       {/* le personnage en petit, à côté : l'important remonte (Elisa, 25 déc.) */}
-      <header className="flex items-center justify-center gap-3.5 pb-1.5">
+      <header className="flex items-center justify-center gap-3.5 px-1.5 pb-1.5">
         <Tete m={l.enfant} size={58} ring />
-        <div className="min-w-0"><h1 className="font-rond text-[27px] font-extrabold leading-[1.1] tracking-[-0.01em] wrap-anywhere">{l.enfant.prenom}</h1><p className="mt-0.5 text-[15.5px] leading-snug text-brume" style={{ textWrap: 'balance' }}>Les essentiels pour prendre soin {p === 'il' ? 'de lui' : p === 'elle' ? 'd’elle' : elideDe(l.enfant.prenom)}</p></div>
+        <div className="min-w-0"><h1 className="font-rond text-[27px] font-extrabold leading-[1.1] tracking-[-0.01em] wrap-anywhere">{l.enfant.prenom}</h1><p className="mt-0.5 text-[15.5px] leading-snug text-brume" style={{ textWrap: 'balance' }}>{complet ? 'Tout ce qu’il faut savoir' : 'L’essentiel'} pour prendre soin {p === 'il' ? 'de lui' : p === 'elle' ? 'd’elle' : elideDe(l.enfant.prenom)}.</p></div>
       </header>
 
       {l.allergies ? (
@@ -43,7 +45,7 @@ export function FicheLecture({ l, apercu = false, neuves, signaler }: { l: Lectu
                 <li key={x.k} {...ligne(LIGNE.allergie(x.k))} className={`flex min-h-[46px] items-center justify-between gap-3 py-1.5 ${i ? 'border-t border-trait' : ''}${lumiere(LIGNE.allergie(x.k))}`}>
                   <span className="min-w-0 text-[18px] font-bold leading-snug wrap-anywhere">{nomAllergie(x.k)}</span>
                   {x.gravite
-                    ? <span className={`flex shrink-0 items-center gap-1.5 text-[15px] font-bold ${x.gravite === 'severe' ? 'text-[#B03A2E]' : 'text-[#8A5A08]'}`}><i className={`h-2 w-2 rounded-full ${x.gravite === 'severe' ? 'bg-[#D6493C]' : 'bg-[#E79A3C]'}`} aria-hidden="true" />{GRAVITES[x.gravite]}</span>
+                    ? <span className={`flex shrink-0 items-center gap-1.5 text-[15px] font-bold ${x.gravite === 'severe' ? 'text-[#B03A2E]' : 'text-[#8A5A08]'}`}><i className={`h-2 w-2 rounded-full ${x.gravite === 'severe' ? 'bg-[#D6493C]' : 'bg-[#E79A3C]'}`} aria-hidden="true" />Allergie {GRAVITES[x.gravite].toLowerCase()}</span>
                     : <span className="shrink-0 text-[15px] font-medium text-brume">Gravité non précisée</span>}
                 </li>
               ))}
@@ -53,8 +55,18 @@ export function FicheLecture({ l, apercu = false, neuves, signaler }: { l: Lectu
       ) : <p className="rounded-[18px] bg-white/70 px-4 py-3 text-[15px] leading-snug text-brume">Ses allergies ne sont pas sur cette fiche. Demande à {l.de || 'la personne qui te l’a confiée'}.</p>}
 
       {l.savoir && <Bloc icone={<NotebookPen strokeWidth={2.3} />} titre="Bon à savoir"><div {...ligne(LIGNE.savoir)} className={`py-0.5${lumiere(LIGNE.savoir)}`}><Texte>{l.savoir}</Texte></div></Bloc>}
+      {l.habitudes.length > 0 && (
+        <Bloc icone={<Nounours strokeWidth={2.1} />} titre="Ses petites habitudes">
+          <ul className="flex flex-col gap-2 pt-1">
+            {l.habitudes.map(({ k, t }) => {
+              const I = ICONES_HABITUDES[k] ?? Nounours
+              return <li key={k} {...ligne(LIGNE.habitude(k))} className={`flex items-start gap-3 py-0.5${lumiere(LIGNE.habitude(k))}`}><I size={19} strokeWidth={2.2} className="mt-1 shrink-0 text-teinte-fonce" aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-brume">{direHabitude(k)}</span><Texte>{t}</Texte></span></li>
+            })}
+          </ul>
+        </Bloc>
+      )}
       {l.contacts.length > 0 && (
-        <Bloc icone={<Phone strokeWidth={2.4} />} titre="Personnes à prévenir">
+        <Bloc icone={<Phone strokeWidth={2.4} />} titre="Qui contacter en cas de besoin ?">
           <ul>
             {l.contacts.map((c, i) => (
               <li key={`${c.nom}${i}`} {...ligne(LIGNE.contact(c.nom))} className={`flex min-h-[58px] items-center gap-3 py-2 ${i ? 'border-t border-trait' : ''}${lumiere(LIGNE.contact(c.nom))}`}>
@@ -68,19 +80,10 @@ export function FicheLecture({ l, apercu = false, neuves, signaler }: { l: Lectu
           </ul>
         </Bloc>
       )}
-      {l.habitudes.length > 0 && (
-        <Bloc icone={<Nounours strokeWidth={2.1} />} titre="Ses petites habitudes">
-          <ul className="flex flex-col gap-2 pt-1">
-            {l.habitudes.map(({ k, t }) => {
-              const I = ICONES_HABITUDES[k] ?? Nounours
-              return <li key={k} {...ligne(LIGNE.habitude(k))} className={`flex items-start gap-3 py-0.5${lumiere(LIGNE.habitude(k))}`}><I size={19} strokeWidth={2.2} className="mt-1 shrink-0 text-teinte-fonce" aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-brume">{direHabitude(k)}</span><Texte>{t}</Texte></span></li>
-            })}
-          </ul>
-        </Bloc>
-      )}
       <footer className="px-3 pt-2 text-center text-[14px] leading-relaxed text-brume" style={{ textWrap: 'balance' }}>
-        <p>{l.de && <>Partagée par <b className="font-semibold text-encre">{l.de}</b> · </>}Accessible {jusqua(l.fin)}.</p>
-        <p>Dernière mise à jour {direMaj(l.maj_le)}.</p>
+        {l.de && <p>Fiche partagée par <b className="font-semibold text-encre">{l.de}</b></p>}
+        <p>Accessible {jusqua(l.fin)}.</p>
+        <p>Mise à jour {direMaj(l.maj_le)}.</p>
         {signaler}
       </footer>
     </div>

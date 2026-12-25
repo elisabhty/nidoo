@@ -89,7 +89,7 @@ function Lien({ jeton }: { jeton: string }) {
       <main className="pe-centre">
         <Pastille><Img n="autre-maison" size={128} /></Pastille>
         <h1>C’est bien toi ?</h1>
-        <p>Ouvre le planning {elideDe(p)} comme pour déverrouiller ton {appareilDit()}.</p>
+        <p>Pour protéger les informations {elideDe(p)}, confirme ton identité avec {moyenDeReconnaitre()}.</p>
         <div className="pe-bas"><Retrouver sorte="planning" onCle={retrouve} />{garder.possible && <Bouton genre="texte" onClick={() => setInvite(true)}>Je n’ai pas activé {moyenDeReconnaitre()}</Bouton>}</div>
       </main>
     </Cadre>
@@ -208,7 +208,7 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               {!!copies?.length && <Entree vert icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setVue('copies')} />}
-              {garder.aFaire && <Entree vert icone={<IconeReconnaitre size={19} />} titre={garder.etat === 'fait' ? 'C’est activé' : `Activer ${moyenDeReconnaitre()}`} dit={direGarder(garder, 'cette page')} onClick={() => void garder.garder()} />}
+              {garder.aFaire && <Entree vert icone={<IconeReconnaitre size={19} />} titre={garder.etat === 'fait' ? 'C’est activé' : `Activer ${moyenDeReconnaitre()}`} dit={direGarder(garder, 'Pour rouvrir cette page sans code')} onClick={() => void garder.garder()} />}
               <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('aide')} />
             </Carte>
             {g && <section className="pe-maison"><div><Img n="autre-maison" size={118} /><span className="-ml-4"><Tete m={x.fiche} size={52} ring /></span></div><h2>Une maison Nidoo pour {nomsDe(enfants.map((e) => e.fiche))} chez toi</h2><p>Tes photos, tes repas, vos jeux en famille. Cette maison reste privée, {a} n’y a pas accès.</p><button type="button" className="presse" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>{IPHONE ? 'Ouvrir dans l’application Nidoo' : 'Créer ma maison Nidoo'}</button>{IPHONE && <a href={`./index.html#enfant=${jeton}`}>Je n’ai pas encore l’application</a>}</section>}
