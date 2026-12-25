@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle, Sparkles } from 'lucide-react'
 import {
   BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, DEBUT_FIL, dernierBiscuit, messageBiscuit,
   msAvantMinuit, ouvrirBiscuit, preparerBoite, texteFilBiscuit, type Billet, type BiscuitOuvert,
@@ -304,8 +304,9 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
         <div className="biscuit-choix">
           <img className="biscuit-panda" src="./art/jeu-biscuit-panda-ombre.webp" alt="" />
           <div className="biscuit-plateau">
-            <h3 className="font-rond text-titre2 text-encre">Lequel t’appelle&nbsp;?</h3>
-            <p className="mt-1 text-balance text-sous text-brume">Six biscuits, six messages.</p>
+            {/* c'est Panda qui parle (les mots d'Elisa, 25 déc.) ; son étincelle est dessinée, comme celles du biscuit ouvert */}
+            <h3 className="text-balance font-rond text-titre2 text-encre">Fais confiance à ton <span className="whitespace-nowrap">intuition <Sparkles size={20} strokeWidth={1.8} className="inline-block -translate-y-[2px] fill-amber-300 text-amber-400" aria-hidden /></span></h3>
+            <p className="mt-1.5 text-balance text-sous text-brume">Hihi, j’ai glissé un petit mot dans chaque biscuit… Lequel t’appelle&nbsp;?</p>
             <div className={`biscuit-boite ${pris !== null ? 'a-choisi' : ''}`}>
               {boite.map((numero, i) => (
                 <button key={numero} type="button" aria-label={`Choisir le biscuit ${i + 1} sur 6`}
