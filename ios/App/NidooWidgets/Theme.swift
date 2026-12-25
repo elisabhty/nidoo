@@ -234,13 +234,14 @@ extension View {
 }
 
 extension Image {
-    /// Sur un écran d'accueil teinté (iOS 18), l'illustration garde ses couleurs.
+    /// Sur un écran d'accueil teinté (iOS 18), l'illustration garde ses couleurs. Et quand le widget se redessine, elle est
+    /// remplacée d'un coup : l'image est relue à chaque fois, et son fondu avec elle-même la faisait clignoter (25 déc.).
     @ViewBuilder
     func couleurs() -> some View {
         if #available(iOS 18.0, *) {
-            self.widgetAccentedRenderingMode(.fullColor)
+            self.widgetAccentedRenderingMode(.fullColor).contentTransition(.identity)
         } else {
-            self
+            self.contentTransition(.identity)
         }
     }
 }

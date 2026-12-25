@@ -61,7 +61,8 @@ enum Fraicheur {
 
     private static var attente: DispatchWorkItem?
 
-    /// Dans un instant, une fois que les images auront fini d'arriver (sur le fil principal).
+    /// Une fois que les images auront fini d'arriver (sur le fil principal) : une toutes les deux ou trois secondes, et l'appli est
+    /// devant, personne ne regarde les widgets. Si on la quitte avant, elles se dessinent à ce moment-là.
     static func bientot() {
         attente?.cancel()
         let t = DispatchWorkItem {
@@ -69,7 +70,7 @@ enum Fraicheur {
             WidgetCenter.shared.reloadAllTimelines()
         }
         attente = t
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: t)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: t)
     }
 
     /// L'appli s'en va : ce qui attendait se dessinera avec le reste (vrai : quelque chose attendait).

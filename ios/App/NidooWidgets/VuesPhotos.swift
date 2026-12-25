@@ -192,12 +192,8 @@ struct VuePhoto: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
-                VStack(alignment: .leading, spacing: 1 * u) {
-                    Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
-                    suite(p, sinon: Temps.ilYA(p.q, maintenant: e.date), .white.opacity(0.95), u)
-                }
-                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                Spacer(minLength: 0)
+                mots(p, etat, sinon: Temps.ilYA(p.q, maintenant: e.date), .white, .white.opacity(0.95), u)
+                    .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 coeur(p, etat, 35 * u)
             }
             .padding(.leading, 9 * u)
@@ -239,12 +235,8 @@ struct VuePhoto: View {
             passer(suivante, 8 * u, t, u)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
-                VStack(alignment: .leading, spacing: 1 * u) {
-                    Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
-                    // (« Dessin pour nous » ne tient pas à côté du cœur)
-                    suite(p, sinon: p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous", Color(hex: 0x705D70), u)
-                }
-                Spacer(minLength: 0)
+                // (« Dessin pour nous » ne tient pas à côté du cœur)
+                mots(p, etat, sinon: p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous", Theme.encre, Color(hex: 0x705D70), u)
                 coeur(p, etat, 33 * u)
             }
             .padding(.horizontal, 10 * u)
@@ -372,23 +364,45 @@ struct VuePhoto: View {
             }
             Text(t).font(rond(11 * u, .heavy)).lineLimit(3).minimumScaleFactor(0.85)
         }
+        .multilineTextAlignment(.leading)
         .foregroundStyle(ecriture)
     }
 
-    /// Sous le prénom, en petit : la légende entière si elle tient. Un défi trop long pour la place ne se coupe pas : l'heure à sa
-    /// place (« Défi photo » est déjà sur l'image) ; un mot écrit par un proche passe sur deux lignes.
-    private func suite(_ p: Etat.Photo, sinon: String, _ couleur: Color, _ u: CGFloat) -> some View {
-        ViewThatFits(in: .horizontal) {
+    /// À côté du visage, en petit : le prénom, et la légende entière dessous si elle tient. Un défi trop long pour la place ne se
+    /// coupe pas : l'heure à sa place (« Défi photo » est déjà sur l'image). Un mot écrit par un proche passe sur deux lignes,
+    /// et s'il en faut trois, il prend la place du prénom (son visage dit déjà qui l'envoie).
+    private func mots(_ p: Etat.Photo, _ etat: Etat, sinon: String, _ fort: Color, _ doux: Color, _ u: CGFloat) -> some View {
+        let prenom = Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(fort).lineLimit(1).minimumScaleFactor(0.75)
+            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        return ViewThatFits(in: .horizontal) {
             if let l = legende(p) {
-                ForEach([11.5, 10.5], id: \.self) { (n: CGFloat) in Text(l).font(rond(n * u, .semibold)).lineLimit(1).fixedSize() }
+                ForEach([11.5, 10.5], id: \.self) { (n: CGFloat) in
+                    VStack(alignment: .leading, spacing: 1 * u) {
+                        prenom
+                        Text(l).font(rond(n * u, .semibold)).foregroundStyle(doux).lineLimit(1).fixedSize()
+                    }
+                }
             }
             if let l = legende(p), l != p.defi {
-                Text(l).font(rond(10.5 * u, .semibold)).lineLimit(2).minimumScaleFactor(0.85)
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        prenom
+                        Text(l).font(rond(10.5 * u, .semibold)).foregroundStyle(doux).fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach([11.5, 10.75, 10], id: \.self) { (n: CGFloat) in
+                        Text(l).font(rond(n * u, .bold)).foregroundStyle(fort).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(l).font(rond(10 * u, .bold)).foregroundStyle(fort).lineLimit(3).minimumScaleFactor(0.9)
+                }
             } else {
-                Text(sinon).font(rond(11.5 * u, .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                VStack(alignment: .leading, spacing: 1 * u) {
+                    prenom
+                    Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.75)
+                }
             }
         }
-        .foregroundStyle(couleur)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, maxHeight: 41 * u, alignment: .leading)
     }
 
     /// Pas encore de photo : deux tirages vides attendent les vôtres.
