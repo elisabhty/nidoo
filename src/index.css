@@ -1628,90 +1628,86 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .pile-onglets { background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px rgba(150, 122, 235, 0.1); }
 .pile-curseur, .jour-opaline { background: #ebe2ff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9); }
 .pile-carte { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.66)); box-shadow: inset 0 0 0 1.4px #fff, 0 0 0 1px rgba(150, 122, 235, 0.1), 0 14px 26px -24px rgba(96, 66, 180, 0.3); }
-/* ── les rendez-vous de l'accueil : ce que montre le widget « Prochaines dates » (Elisa, 25 déc.) ── */
-/* un jour, une carte (Elisa, 25 déc. : « on distingue pas combien il y a d'événements et lesquels séparer de l'autre », puis
-   « mettre les mêmes jours dans la même carte ») : blanche, posée sur un plateau presque blanc (« le fond du violet plus
-   clair ») ; dans la carte, un trait entre deux événements. Le plateau est à part, il arrive en fondu quand on change
-   d'onglet. */
+/* ── l'agenda de l'accueil (Elisa, 25 déc. au soir, avec trois designers) : une seule carte, comme Tâches et Menu ; une journée
+   ouverte, les suivantes en une ligne. En violet, seulement ce qui se touche. ── */
 .pile-carte { position: relative; isolation: isolate; }
-.pile-carte::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, #f5f1ff, #f8f5ff); box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.3s ease; }
-.pile-carte[data-plateau]::after { opacity: 1; }
-/* (deux jours : 12 px entre leurs cartes ; sous la dernière, le bord du plateau suffit) */
-.rdv-place { padding-bottom: 12px; }
-.rdv-jours > :last-child .rdv-place { padding-bottom: 0; }
-[data-pose] .rdv-place { animation: rdvPose 0.5s var(--ease-ressort) calc(var(--i, 0) * 70ms) backwards; }
-@keyframes rdvPose { from { opacity: 0; transform: translateY(12px); } }
-/* le jour, en avant, au-dessus de sa carte (Elisa, 25 déc. : « mettre en avant les demain, lundi, etc. ») ; au bout du premier,
-   « Voir tout » : le doigt a ses 44 px, la ligne n'en prend que 21 */
-.rdv-entete { --h: 21px; display: flex; align-items: center; gap: 8px; height: var(--h); margin: 2px 4px 7px 6px; }
-.rdv-entete .pile-lien { margin: -12px 0; padding: 0 2px 0 6px; }
-.rdv-jour { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 6px; font-size: var(--t-note); font-weight: 600; line-height: var(--h); letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
+.rdv-journee + .rdv-journee > div { box-shadow: inset 0 1px 0 rgba(150, 122, 235, 0.16); }
+.rdv-journee > div { transition: box-shadow 0.24s ease; }
+/* le jour, en avant, en haut de sa journée (Elisa, 25 déc. : « mettre en avant les demain, lundi, etc. ») ; au bout du premier,
+   « Voir tout » : le doigt a ses 44 px, la ligne n'en prend que 34 */
+.rdv-entete { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 2px 0 4px; }
+.rdv-entete .pile-lien { margin: -5px 0; padding: 0 2px 0 8px; }
+.rdv-jour { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 7px; font-size: var(--t-note); font-weight: 600; line-height: 24px; letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
 .rdv-jour span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-html.grand-texte .rdv-entete { --h: 24px; }
-html.grand-texte .rdv-jour b { font-size: 18.5px; }
-.rdv-jour b { flex: none; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #5a35bd; }
-/* (celui qui s'en va s'efface dans la carte, qui reste blanche et entière) */
-.rdv-carte { border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.09), 0 3px 8px -5px rgba(82, 54, 170, 0.2); }
+.rdv-jour b, .rdv-rien { flex: none; font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.025em; color: var(--color-encre); }
+.rdv-rien { display: block; }
 .rdv-evt { position: relative; }
 /* le trait est au-dessus de chacun sauf du premier, et ne prend pas de place : il s'efface quand le premier s'en va */
-.rdv-evt::before { content: ''; position: absolute; z-index: 1; inset: 0 12px auto 62px; height: 1px; background: rgba(150, 122, 235, 0.16); opacity: 0; transition: opacity 0.24s ease; }
+.rdv-evt::before { content: ''; position: absolute; z-index: 1; inset: 0 4px auto 58px; height: 1px; background: rgba(150, 122, 235, 0.16); opacity: 0; transition: opacity 0.24s ease; }
 .rdv-evt[data-trait]::before { opacity: 1; }
-/* deux lignes, les mêmes pour tous : le nom et l'heure ; dessous, ce qu'il reste à préparer et ce qu'on peut faire */
-.rdv-ligne { position: relative; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 9px 10px 9px 12px; border-radius: 18px; }
+/* toujours le même gabarit : l'image, le nom, l'heure et une seule chose, puis à qui c'est */
+.rdv-ligne { position: relative; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 9px 4px; border-radius: 16px; }
 /* toute la ligne ouvre la fiche ; ses petits boutons passent au-dessus */
-.rdv-ouvre { position: absolute; inset: 0; border-radius: inherit; transition: background-color 0.18s ease; }
+.rdv-ouvre { position: absolute; inset: 0 -4px; border-radius: inherit; transition: background-color 0.18s ease; }
 .rdv-ouvre:active { background: rgba(150, 122, 235, 0.08); }
 .rdv-ligne > :not(.rdv-ouvre) { position: relative; pointer-events: none; }
 .rdv-ligne :is(.rdv-prep, .geste) { pointer-events: auto; }
-.rdv-ligne[data-passe] > .rdv-image { opacity: 0.5; }
+.rdv-ligne[data-passe] > :is(.rdv-image, .rdv-corps) { opacity: 0.5; }
 .rdv-image { flex: none; transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
 .rdv-ouvre:active ~ .rdv-image { transform: scale(1.08); transition-duration: 0.1s; }
-.rdv-corps { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
-.rdv-tete { display: flex; align-items: baseline; gap: 8px; }
-.rdv-titre { display: -webkit-box; min-width: 0; flex: 1; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15.5px; font-weight: 800; line-height: 1.28; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.rdv-heure { flex: none; font-size: var(--t-note); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-brume); }
-/* (à l'étroit, les boutons passent ensemble à la ligne plutôt que de couper les mots) */
-.rdv-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.rdv-bas:empty { display: none; }
-.rdv-entier { flex: none !important; }
-.rdv-dessous { min-width: 0; flex: 1 1 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-note); line-height: 1.35; color: var(--color-brume); }
-/* « 1 préparatif restant » : l'anneau se remplit à mesure ; tout est prêt, une coche au contour vert */
-.rdv-prep { position: relative; display: flex; align-items: center; gap: 5px; min-height: 30px; font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; color: var(--color-teinte-fonce); }
-.rdv-prep::before { content: ''; position: absolute; inset: -7px -4px -7px -8px; }
-.rdv-prep[data-pret] { font-weight: 600; color: var(--color-brume); }
-.rdv-anneau { --part: 0%; display: grid; width: 15px; height: 15px; flex: none; place-items: center; border-radius: 50%; background: conic-gradient(#7a56d6 var(--part), rgba(122, 86, 214, 0.24) 0); }
+.rdv-corps { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
+.rdv-titre { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; font-weight: 750; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+/* (à l'étroit, le préparatif passe à la ligne plutôt que de couper les mots) */
+.rdv-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; }
+.rdv-quand, .rdv-ou { font-size: var(--t-note); font-weight: 600; line-height: 1.3; color: var(--color-brume); }
+.rdv-quand { flex: none; max-width: 100%; font-variant-numeric: tabular-nums; }
+.rdv-ou { min-width: 0; flex: 1 1 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.rdv-ou::before { content: '·'; margin: 0 6px 0 -2px; }
+/* à qui c'est ; et le jour même, dessous, ce qu'on peut faire */
+.rdv-bout { display: flex; flex: none; align-items: center; gap: 8px; }
+.rdv-bout[data-agir] { flex-direction: column; align-items: flex-end; gap: 10px; }
+/* « 1 préparatif restant » : un petit bouton lilas, son anneau se remplit à mesure ; tout est prêt, une coche au contour vert */
+.rdv-prep { position: relative; display: flex; align-items: center; gap: 5px; height: 25px; padding: 0 10px 0 6px; border-radius: 99px; background: rgba(235, 226, 255, 0.72); font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; color: var(--color-teinte-fonce); }
+/* (le doigt a 44 px, pris surtout vers le bas : le nom, juste au-dessus, ouvre la fiche) */
+.rdv-prep::before { content: ''; position: absolute; inset: -6px -4px -13px; }
+.rdv-prep[data-pret] { padding: 0; background: none; font-weight: 600; color: var(--color-brume); }
+.rdv-anneau { --part: 0%; display: grid; width: 15px; height: 15px; flex: none; place-items: center; border-radius: 50%; background: conic-gradient(#7a56d6 var(--part), rgba(122, 86, 214, 0.28) 0); }
 .rdv-prep:not([data-pret]) .rdv-anneau { -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); }
 .rdv-prep[data-pret] .rdv-anneau { background: none; box-shadow: inset 0 0 0 1.5px #7cc7a2; color: #2f8a5f; }
-.rdv-retire { display: flex; align-items: center; min-height: 62px; padding: 9px 10px 9px 12px; }
-html.grand-texte .rdv-titre { font-size: 18px; }
-html.grand-texte .rdv-prep { font-size: 15px; }
-.agenda-arrive { border-radius: 18px; }
+.rdv-retire { display: flex; align-items: center; min-height: 66px; padding: 9px 4px; }
+.agenda-arrive { border-radius: 16px; }
 /* le jour même, son image flotte à peine */
 .rdv-flotte { animation: rdvFlotte 3.6s ease-in-out 0.9s infinite; }
 @keyframes rdvFlotte { 50% { translate: 0 -2px; rotate: -2deg; } }
-/* sous les cartes, ou sous l'agenda vide : une ligne discrète, quand elle a quelque chose à dire */
-.rdv-suite { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 44px; margin-bottom: -8px; padding: 0 6px; border-radius: 12px; text-align: left; font-size: var(--t-note); font-weight: 600; line-height: 1.3; color: var(--color-brume); }
+/* les journées suivantes, repliées : leur image, leur jour, leur nom */
+.rdv-replie { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 56px; padding: 7px 4px; border-radius: 16px; text-align: left; }
+.rdv-petites { display: flex; width: 42px; flex: none; align-items: center; justify-content: center; }
+.rdv-petites > span + span { margin-left: -12px; }
+[data-journee='ouverte'] { animation: journeeOuvre 0.34s var(--ease-ressort) backwards; }
+@keyframes journeeOuvre { from { opacity: 0; transform: translateY(-6px); } }
+/* sous les lignes, ou sous l'agenda vide : une ligne discrète, quand elle a quelque chose à dire */
+.rdv-suite { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border-radius: 12px; text-align: left; font-size: var(--t-note); font-weight: 600; line-height: 1.3; color: var(--color-brume); }
+[data-journee] > .rdv-suite { padding-left: 58px; }
 /* « Ajouter », « Réessayer » */
 .rdv-bouton { position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 14px 0 11px; border-radius: 99px; background: var(--color-teinte-doux); color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; }
 .rdv-bouton::before { content: ''; position: absolute; inset: -4px 0; }
 .rdv-suite .rdv-bouton { min-height: 32px; }
 /* l'agenda qui se lit : la place des vraies lignes, qui respire */
 .rdv-attente { animation: fondu 0.3s ease 0.15s backwards; }
-.rdv-attente > .rdv-os { margin: 6px 6px 10px; }
-.rdv-attente .rdv-ligne { min-height: 74px; }
 .rdv-os { display: block; border-radius: 99px; background: rgba(150, 122, 235, 0.15); animation: rdvRespire 1.5s ease-in-out infinite; }
 @keyframes rdvRespire { 50% { opacity: 0.45; } }
 .synchro-tourne { animation: synchroTourne 0.95s linear infinite; }
 @keyframes synchroTourne { to { transform: rotate(360deg); } }
-
+html.grand-texte :is(.rdv-titre, .rdv-jour b, .rdv-rien) { font-size: 19px; }
+html.grand-texte .rdv-prep { height: 29px; font-size: 15px; }
 /* rejoindre, y aller, voir l'album (components/gestesEvenement.tsx) : la même taille pour tous */
 .rdv-gestes { display: flex; flex: none; align-items: center; gap: 5px; margin-left: auto; }
-.geste { --creux: #fff; position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 4px; height: 30px; padding: 0 10px 0 6px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.2); color: var(--color-teinte-fonce); font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; }
-.geste-rond { width: 30px; padding: 0; }
+.geste { --creux: #fff; position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 12px 0 8px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.2); color: var(--color-teinte-fonce); font-size: 13px; font-weight: 700; letter-spacing: -0.012em; white-space: nowrap; }
+.geste-rond { width: 32px; padding: 0; }
 /* le jour même : le seul violet plein de la carte */
 .geste-plein { --creux: var(--color-teinte); background: var(--color-teinte); color: #fff; box-shadow: none; }
 /* le doigt a de la marge, sans prendre le bouton d'à côté */
-.geste::before { content: ''; position: absolute; inset: -7px -3px; }
+.geste::before { content: ''; position: absolute; inset: -6px -3px; }
 html.grand-texte .geste { font-size: 15px; }
 /* les photos de l'album : deux tirages, qui s'ouvrent en éventail */
 .eventail { position: relative; display: block; width: 30px; height: 28px; }
@@ -1723,9 +1719,9 @@ html.grand-texte .geste { font-size: 15px; }
 @keyframes eventail { from { opacity: 0; transform: none; } }
 /* petit écran : les mots tiennent encore */
 @media (max-width: 359px) { .rdv-vide-image { display: none; } }
-@media (max-width: 379px) { html:not(.grand-texte) :is(.rdv-prep, .geste) { font-size: 12.5px; } .geste { padding: 0 9px 0 5px; } .geste-rond { padding: 0; } .rdv-ligne { gap: 8px; padding-left: 10px; } .rdv-evt::before { left: 58px; } }
+@media (max-width: 379px) { html:not(.grand-texte) :is(.rdv-prep, .geste) { font-size: 12.5px; } .rdv-ligne, .rdv-replie { gap: 9px; } .rdv-evt::before { left: 55px; } }
 @media (prefers-reduced-motion: reduce) {
-  [data-pose] .rdv-place, .rdv-flotte, .eventail img, .rdv-os, .rdv-attente { animation: none; }
+  [data-journee='ouverte'], .rdv-flotte, .eventail img, .rdv-os, .rdv-attente { animation: none; }
   .rdv-image, .rdv-ouvre { transition: none; }
   .synchro-tourne { animation-duration: 2.4s; }
 }

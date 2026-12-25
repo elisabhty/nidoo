@@ -34,11 +34,6 @@ export function placeDe(e: Rdv, at: Date, now: Date): number {
 /** Le jour où on le vit : un séjour commencé avant-hier, c'est aujourd'hui. */
 export const jourVu = (e: Rdv, at: Date, now: Date) => (moment(e, at, now) === 'encours' ? now : at)
 
-/** « aujourd'hui », « demain », « mercredi », « le 7 janv. » */
-function jourDit(d: Date, now: Date) {
-  const n = joursEntre(now, d)
-  return n <= 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n < 7 ? d.toLocaleDateString('fr-FR', { weekday: 'long' }) : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
-}
 /** « Aujourd'hui », « Demain », « Dans 3 jours » */
 export function dansJours(d: Date, now: Date): string {
   const n = joursEntre(now, d)
@@ -65,13 +60,24 @@ export function motDuRepas(e: Rdv & Pick<FamEvent, 'kind' | 'title'>, at: Date):
   return e.all_day || surPlusieursJours(e) ? 'Repas' : h >= 18 || h < 4 ? 'Dîner' : h >= 11 && h < 15 ? 'Déjeuner' : 'Repas'
 }
 
-/** Ce que l'accueil ne montre pas : « + 2 autres à venir ». S'il en reste le jour de la dernière carte, il le dit (« + 2 autres,
- *  dont 1 aujourd'hui ») : le quatrième rendez-vous de la journée ne passe pas pour un rendez-vous lointain. */
-export function autresDits(vus: { jour: Date; passe: boolean }[], caches: { jour: Date; passe: boolean }[], now: Date): string {
-  const t = caches.length
-  if (!t) return ''
-  const debut = `+ ${t} ${t > 1 ? 'autres' : 'autre'}`, dernier = vus.filter((x) => !x.passe).pop()
-  const meme = dernier ? caches.filter((x) => !x.passe && joursEntre(dernier.jour, x.jour) === 0).length : 0
-  if (meme) return meme === t ? `${debut} ${jourDit(dernier!.jour, now)}` : `${debut}, dont\u00a0${meme}\u00a0${jourDit(dernier!.jour, now)}`
-  return caches.some((x) => x.passe) ? debut : `${debut} à venir`
+type Rang<T> = { e: Rdv | null; at: Date; /** il s'en va : il garde sa place, le temps de se replier */ part: boolean } & T
+export type Journee<T> = { cle: string; jour: Date; lignes: (Rang<T> & { passe: boolean })[] }
+const cleJour = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+/** Une journée, une carte (Elisa, 25 déc. : « mettre les mêmes jours dans la même carte »), dans l'ordre où on les vit ; ce qui
+ *  est déjà passé, en dernier de la sienne. */
+export function rangerJours<T extends object>(liste: Rang<T>[], now: Date): Journee<T>[] {
+  const place = (y: Rang<T>) => (y.e ? placeDe(y.e, y.at, now) : y.at.getTime())
+  const jours = new Map<string, Journee<T>>()
+  for (const y of [...liste].sort((a, b) => place(a) - place(b))) {
+    const jour = y.e ? jourVu(y.e, y.at, now) : y.at, cle = cleJour(jour)
+    if (!jours.has(cle)) jours.set(cle, { cle, jour, lignes: [] })
+    jours.get(cle)!.lignes.push({ ...y, passe: !!y.e && moment(y.e, y.at, now) === 'passe' })
+  }
+  return [...jours.values()].sort((a, b) => a.cle.localeCompare(b.cle))
+}
+/** Celle qui s'ouvre : la journée touchée ; sinon la première où il reste quelque chose à vivre (le soir, quand tout est passé,
+ *  c'est demain). */
+export function jourOuvert<T extends object>(jours: Journee<T>[], choisi: string | null): Journee<T> | undefined {
+  const la = jours.filter((d) => d.lignes.some((y) => !y.part))
+  return la.find((d) => d.cle === choisi) ?? la.find((d) => d.lignes.some((y) => !y.part && !y.passe)) ?? la[0]
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
-const { autresDits, heureDite, jourTitre, jourVu, moment, placeDe } = await loadTs('src/lib/joursAccueil.ts')
+const { heureDite, jourOuvert, jourTitre, jourVu, moment, placeDe, rangerJours } = await loadTs('src/lib/joursAccueil.ts')
 // (heures d'ici, quel que soit le fuseau de la machine)
 const a = (j, h = 0, m = 0) => new Date(2026, 11, j, h, m)
 const now = a(25, 14, 7)
@@ -19,18 +19,20 @@ test('l’ordre : ce qui a une heure, l’anniversaire du jour, demain, puis ce 
   assert.deepEqual(ordre, ['judo', 'anniv', 'demain', 'marche'])
 })
 
-test('ce que la carte ne montre pas : le jour de la dernière carte est nommé, le reste est « à venir »', () => {
-  const x = (j, passe = false) => ({ jour: a(j, 18), passe }), dit = (vus, caches) => autresDits(vus, caches, now).replace(/\u00a0/g, ' ')
-  assert.equal(dit([x(25)], []), '')
-  assert.equal(dit([x(25), x(26), x(30)], [x(31)]), '+ 1 autre à venir')
-  // quatre le même jour : le dernier ne passe pas pour un rendez-vous lointain
-  assert.equal(dit([x(25), x(25), x(25)], [x(25)]), '+ 1 autre aujourd’hui')
-  assert.equal(dit([x(25), x(25), x(25)], [x(25), x(31)]), '+ 2 autres, dont 1 aujourd’hui')
-  assert.equal(dit([x(25), x(26), x(26)], [x(26), x(26)]), '+ 2 autres demain')
-  assert.equal(dit([x(25), x(26), x(30)], [x(30), x(31)]), '+ 2 autres, dont 1 mercredi')
-  // un rendez-vous passé n'est pas « à venir », et la carte d'un rendez-vous passé ne donne pas son jour
-  assert.equal(dit([x(26), x(27), x(28)], [x(25, true)]), '+ 1 autre')
-  assert.equal(dit([x(26), x(27), x(25, true)], [x(25, true)]), '+ 1 autre')
+test('une journée, une carte ; la première où il reste quelque chose à vivre s’ouvre, ou celle qu’on touche', () => {
+  const l = (nom, at, plus = {}, part = false) => ({ e: { ...ev(at, plus), nom }, at, part })
+  const jours = rangerJours([l('ski', a(28), { all_day: true, ends_on: '2027-01-02' }), l('marche', a(25, 9)), l('judo', a(26, 10)), l('film', a(25, 20)), l('dejeuner', a(26, 12))], now)
+  assert.deepEqual(jours.map((d) => [d.cle, d.lignes.map((y) => y.e.nom)]), [['2026-12-25', ['film', 'marche']], ['2026-12-26', ['judo', 'dejeuner']], ['2026-12-28', ['ski']]])
+  assert.deepEqual(jours[0].lignes.map((y) => y.passe), [false, true])
+  assert.equal(jourOuvert(jours, null).cle, '2026-12-25')
+  assert.equal(jourOuvert(jours, '2026-12-28').cle, '2026-12-28')
+  // une journée touchée qui n'existe plus : on revient à la première
+  assert.equal(jourOuvert(jours, '2026-12-27').cle, '2026-12-25')
+  // le soir, tout est passé : c'est demain qui s'ouvre
+  assert.equal(jourOuvert(rangerJours([l('marche', a(25, 9)), l('judo', a(26, 10))], a(25, 21)), null).cle, '2026-12-26')
+  // celui qu'on retire garde sa place le temps de se replier, mais n'ouvre plus sa journée
+  assert.equal(jourOuvert(rangerJours([l('film', a(25, 20), {}, true), l('judo', a(26, 10))], now), null).cle, '2026-12-26')
+  assert.equal(jourOuvert([], null), undefined)
 })
 
 test('un séjour commencé avant-hier se vit aujourd\'hui', () => {

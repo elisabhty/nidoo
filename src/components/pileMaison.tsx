@@ -1,7 +1,7 @@
 // La pile du moment, juste sous la maison (maquette d'Elisa, 15 déc. : « édition immersive ») : l'agenda, les tâches et
 // le repas dans une seule carte, un onglet chacun, dans cet ordre (Elisa, 15 déc. au soir). Elle réunit « Ton quotidien » et « Ce soir, on mange quoi ? » : on
 // coche une tâche, on règle les convives ou on ouvre un rendez-vous sans quitter la Maison.
-import { CalendarDays, CalendarSync, Check, ChevronRight, CircleCheck, CloudOff, ListChecks, Plus, RotateCw, Utensils } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utensils } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { assignes, tachePourMoi } from '../lib/ajoutTache'
@@ -12,32 +12,25 @@ import { homeStories } from '../lib/homeStories'
 import { enGlissant } from '../lib/mouvement'
 import { useRetraits } from '../lib/repentirs'
 import { cleEvenement } from '../lib/retirer'
-import { agendaPossible, lireSync } from '../lib/agendaTelephone'
-import { motsPreparatifs, progressionParEvenement, resteAPreparer, textePreparatifs } from '../lib/lienTaches'
 import { useHome } from '../lib/store'
 import { useSynchro } from '../lib/synchro'
 import type { FamEvent, ListItem, Member } from '../lib/types'
 import { tachesAFaire } from '../lib/tachesRepetees'
-import { nextOccurrence } from '../lib/util'
 import { CeSoir } from './ceSoir'
 import { echeanceDite, jourEcheance } from './choixEcheance'
 import { SigneTache } from './choixQui'
-import { BoutonAnnuler, LigneRetiree, Repli } from './gestes'
-import { useChangements, type Changement } from '../lib/useDeux'
-import { jourDe as isoLocal, quand as quandJour } from '../lib/garde'
-import { autresDits, dansJours, heureDite, jourTitre, jourVu, joursEntre, moment, motDuRepas, placeDe } from '../lib/joursAccueil'
+import { BoutonAnnuler } from './gestes'
+import { useChangements } from '../lib/useDeux'
+import { jourDe as isoLocal } from '../lib/garde'
+import { dansJours, jourOuvert, joursEntre, placeDe, rangerJours } from '../lib/joursAccueil'
 import { useMaintenant } from '../lib/maintenant'
-import { AgendaTelephoneSheet } from './agendaTelephone'
-import { ActionsEvenement, albumDe, gestesDe } from './gestesEvenement'
-import { EventIcon } from './sheets'
-import { Art, Avatar, Nombre } from './ui'
+import { VueAgenda } from './agendaAccueil'
+import { Nombre } from './ui'
 
 type Onglet = 'agenda' | 'taches' | 'menu'
 // l'onglet qu'on regardait, gardé tant que l'appli reste ouverte
 let dernier: Onglet = 'agenda'
 
-/** « Demain, », « Samedi 13, » */
-const quandDit = (j: string) => { const q = quandJour(j, isoLocal(new Date())); return `${q[0].toUpperCase()}${q.slice(1)}, ` }
 const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function PileMaison({ go, prochains, onEvenement, onPreparatifs, onChangement, onAjouter, onAgenda, onTaches }: {
@@ -64,17 +57,16 @@ export function PileMaison({ go, prochains, onEvenement, onPreparatifs, onChange
   const auj = isoLocal(new Date()), bouge = useChangements(auj, isoLocal(new Date(Date.now() + 14 * 864e5))).filter((c) => c.at.getTime() > Date.now())
   const maintenant = useMaintenant()
   const tous = [...visibles.filter((x) => !sEnVa(x)).map((x) => ({ at: placeDe(x.e, x.at, maintenant), x, c: null })), ...bouge.map((c) => ({ at: c.at.getTime(), x: null, c }))].sort((a, b) => a.at - b.at)
-  const premiers = tous.slice(0, 3)
-  const restent = premiers.flatMap((y) => (y.x ? [y.x] : [])), changements = premiers.flatMap((y) => (y.c ? [y.c] : []))
-  const montres = visibles.filter((x) => sEnVa(x) || restent.includes(x))
-  // ceux que la carte ne montre pas : l'onglet dit 5, on en voit 3, le bas de la carte dit « + 2 autres, dont 1 aujourd'hui »
-  const quandVu = (y: (typeof tous)[number]) => (y.x ? { jour: jourVu(y.x.e, y.x.at, maintenant), passe: moment(y.x.e, y.x.at, maintenant) === 'passe' } : { jour: y.c!.at, passe: false })
-  const caches = tous.slice(3).map(quandVu), autres = autresDits(premiers.map(quandVu), caches, maintenant)
-  const rien = !montres.length && !changements.length
+  // par journée ; ceux qui s'en vont restent à leur place le temps de se replier
+  const jours = rangerJours([...visibles.map((x) => ({ e: x.e, at: x.at, c: null, part: sEnVa(x) })), ...bouge.map((c) => ({ e: null, at: c.at, c, part: false }))], maintenant)
+  const rien = !jours.length
   // rien à montrer, mais on ne le sait que par la copie gardée sur le téléphone : on attend la vraie réponse
   const synchro = useSynchro()
   const attend = rien && !synchro.fraiche ? (synchro.echec ? 'rate' : 'lit') : null
-  const vue = onglet === 'agenda' ? `agenda ${rien ? attend ?? 'vide' : [...restent.map((x) => x.e.id), ...changements.map((c) => c.cle)].join()}` : onglet
+  // la journée ouverte : celle qu'on a touchée, sinon la première
+  const [choisi, setChoisi] = useState<string | null>(null)
+  const ouvert = jourOuvert(jours, choisi)
+  const vue = onglet === 'agenda' ? `agenda ${attend ?? `${ouvert?.cle ?? 'vide'} ${tous.map((y) => y.x?.e.id ?? y.c?.cle).join()}`}` : onglet
   // (la hauteur d'avant est celle qu'on voyait : une ligne a pu se replier depuis)
   useEffect(() => {
     if (!contenu.current || typeof ResizeObserver === 'undefined') return
@@ -138,14 +130,14 @@ export function PileMaison({ go, prochains, onEvenement, onPreparatifs, onChange
           </button>
         ))}
       </div>
-      <div className="pile-carte mt-2.5 rounded-[26px] p-2.5" data-plateau={(onglet === 'agenda' && (!rien || attend === 'lit')) || undefined}>
+      <div className="pile-carte mt-2.5 rounded-[26px] p-2.5" data-agenda={onglet === 'agenda' || undefined}>
         <div ref={cadre}>
           {/* (flow-root : les marges négatives de ses bords comptent dans sa hauteur, sinon la carte bougeait de 8 px) */}
           <div ref={contenu} className="flow-root">
             {/* le repas reste monté : ses menus ne se rechargent pas à chaque passage */}
             <div role="tabpanel" id="pile-vue-menu" aria-labelledby="pile-menu" hidden={onglet !== 'menu'} className={onglet === 'menu' ? 'pile-vue p-1' : undefined}><CeSoir go={go} onQuand={setQuand} /></div>
             {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue p-1"><VueTaches taches={taches} maintenant={maintenant} onTaches={onTaches} /></div>}
-            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue">{attend === 'lit' ? <AgendaSeLit /> : attend === 'rate' ? <AgendaPasLu /> : <VueAgenda prochains={montres} maintenant={maintenant} changements={changements} autres={autres} onChangement={onChangement} onEvenement={onEvenement} onPreparatifs={onPreparatifs} onAjouter={onAjouter} onAgenda={onAgenda} />}</div>}
+            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda jours={jours} ouvert={ouvert} attend={attend} maintenant={maintenant} onJour={setChoisi} onChangement={onChangement} onEvenement={onEvenement} onPreparatifs={onPreparatifs} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
           </div>
         </div>
       </div>
@@ -265,226 +257,6 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
         <button type="button" onClick={() => (tap(), onTaches())} aria-label={`Voir les ${taches.length} tâches`} className="pile-lien presse ml-auto">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
     </div>
-  )
-}
-
-/** Relire la maison, d'un toucher : la flèche tourne tant qu'on ne sait pas. */
-function BoutonReessayer() {
-  const { reload } = useHome()
-  const [essaie, setEssaie] = useState(false)
-  const vivant = useRef(true)
-  useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
-  return (
-    <button type="button" aria-busy={essaie || undefined} onClick={() => { if (essaie) return; tap(); setEssaie(true); void reload().catch(() => undefined).finally(() => vivant.current && setEssaie(false)) }} className="rdv-bouton presse">
-      <RotateCw size={14} strokeWidth={2.7} className={essaie ? 'synchro-tourne' : ''} aria-hidden="true" /> Réessayer
-    </button>
-  )
-}
-/** On ne sait pas encore : deux lignes de la taille des vraies, qui respirent (Elisa, 25 déc. : rien ne saute à l'arrivée). */
-function AgendaSeLit() {
-  return (
-    <div role="status" aria-busy="true" aria-label="L’agenda se charge" className="rdv-attente">
-      <span className="rdv-os h-3.5 w-[42%]" />
-      <div className="rdv-carte">
-        {[62, 44].map((l, k) => (
-          <div key={l} className="rdv-evt" data-trait={k || undefined}>
-            <div className="rdv-ligne"><span className="rdv-os h-10 w-10 shrink-0 !rounded-[13px]" /><span className="rdv-corps"><span className="rdv-os h-3.5" style={{ width: `${l}%` }} /><span className="rdv-os mt-2.5 h-3 w-[34%]" /></span></div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-/** Pas de réseau, et rien de gardé à montrer : on le dit, au lieu de laisser croire que rien n'est prévu. */
-function AgendaPasLu() {
-  return (
-    <div role="alert" className="flex items-center gap-3 px-1 py-1.5">
-      <span className="rdv-vide-image grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-neutre text-brume" aria-hidden="true"><CloudOff size={22} strokeWidth={2.2} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sous font-extrabold">Synchro impossible</span>
-        <span className="block text-note leading-snug text-brume">Vérifie ta connexion</span>
-      </span>
-      <BoutonReessayer />
-    </div>
-  )
-}
-
-/** Ce qu'il reste à préparer (Elisa, 25 déc. : « 1 préparatif restant ») : un anneau qui se remplit et les mots ; un toucher
- *  ouvre la liste à cocher. Tout est fait : une coche au contour vert, jamais de vert plein. */
-function ResteAPreparer({ nom, p, onClick }: { nom: string; p: { faites: number; total: number }; onClick: () => void }) {
-  const n = resteAPreparer(p)
-  return (
-    <button type="button" onClick={() => (tap(), onClick())} aria-label={`${nom} : ${textePreparatifs(p)}. Voir les préparatifs`} aria-haspopup="dialog" className="rdv-prep presse" data-pret={!n || undefined}>
-      <span className="rdv-anneau" style={{ '--part': `${(p.faites / p.total) * 100}%` } as CSSProperties} aria-hidden="true">{!n && <Check size={10} strokeWidth={3.6} className="coche-saut" />}</span>
-      {n ? <span><Nombre n={n} /> {motsPreparatifs(n)}</span> : <span className="anim-fondu">Tout est prêt</span>}
-    </button>
-  )
-}
-
-/** Les trois prochains rendez-vous (quinze jours), avec les mêmes informations que le widget « Prochaines dates » (Elisa,
- *  25 déc.). Deux lignes chacun, tous pareils (Elisa, 25 déc. au soir : « réduire la hauteur du bloc Agenda ») : le nom et
- *  l'heure ; dessous, ce qu'il reste à préparer, y aller, les photos. La ligne ouvre la fiche. */
-function VueAgenda({ prochains, maintenant, changements, autres, onChangement, onEvenement, onPreparatifs, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; /** ceux qui ne tiennent pas sur la carte (« + 2 autres à venir ») */ autres: string; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onPreparatifs: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
-  const { state } = useHome()
-  const synchro = useSynchro()
-  const prep = progressionParEvenement(state.items)
-  // un rendez-vous qui vient d'arriver (ajouté ici, ou par un proche) s'illumine ; trop loin pour être sur la carte, la
-  // carte dit sa date un instant : on sait qu'il est noté
-  const connus = useRef(new Set(state.events.map((e) => e.id)))
-  const [neufs, setNeufs] = useState<string[]>([])
-  useLayoutEffect(() => {
-    const n = state.events.filter((e) => !connus.current.has(e.id)).map((e) => e.id)
-    connus.current = new Set(state.events.map((e) => e.id))
-    // (beaucoup d'un coup : un agenda importé, une autre maison)
-    if (n.length && n.length <= 3) setNeufs(n)
-  }, [state.events])
-  useEffect(() => {
-    if (!neufs.length) return
-    const t = window.setTimeout(() => setNeufs([]), 4200)
-    return () => window.clearTimeout(t)
-  }, [neufs])
-  const loin = state.events.find((e) => neufs.includes(e.id) && e.created_by === state.me.id && !prochains.some((x) => x.e.id === e.id))
-  const dateLoin = loin && nextOccurrence(loin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
-  const retraits = useRetraits()
-  const hauteurs = useRef(new Map<string, number>())
-  // celui qui prend la place d'un rendez-vous supprimé ouvre la sienne en même temps que l'autre se replie
-  const unPart = prochains.some((x) => retraits.get(cleEvenement(x.e.id))?.phase === 'part')
-  // les cartes se posent une à une quand on ouvre l'agenda, et seulement là (celle qui en remplace une autre s'ouvre à sa
-  // place : décalée de 12 px, elle faussait la hauteur calculée, et la carte sautait à la fin)
-  const [pose, setPose] = useState(true)
-  useEffect(() => {
-    const t = window.setTimeout(() => setPose(false), 900)
-    return () => window.clearTimeout(t)
-  }, [])
-  const dejaLa = useRef(new Set(prochains.map((x) => x.e.id)))
-  useEffect(() => {
-    if (!unPart) dejaLa.current = new Set(prochains.map((x) => x.e.id))
-  })
-  const [relier, setRelier] = useState(false)
-  if (!prochains.length && !changements.length) {
-    // rien dans les quinze jours : le suivant, s'il y en a un, plutôt qu'un vide
-    const apres = state.events.map((e) => ({ e, at: nextOccurrence(e) })).filter((x) => x.at.getTime() > Date.now()).sort((a, b) => a.at.getTime() - b.at.getTime())[0]
-    return (
-      <>
-        <div className="flex items-center gap-3 px-1 py-1.5">
-          {loin
-            ? <span key="note" className="coche-saut grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={24} strokeWidth={3} /></span>
-            : <span key="vide" className="rdv-vide-image grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-peche-doux text-peche-fonce" aria-hidden="true"><CalendarDays size={23} strokeWidth={2.2} /></span>}
-          <span key={loin?.id ?? 'rien'} role="status" className="anim-fondu min-w-0 flex-1">
-            <span className="line-clamp-1 text-sous font-extrabold">{loin ? loin.title : 'Rien de prévu'}</span>
-            <span className="line-clamp-2 text-note leading-snug text-brume">{loin ? `Noté pour le ${dateLoin}` : apres ? `Ensuite, le ${apres.at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${apres.e.title}` : 'Une sortie, un repas ?'}</span>
-          </span>
-          <button type="button" aria-label="Ajouter un événement" onClick={() => (tap(), onAjouter())} className="rdv-bouton presse plus-tourne"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Ajouter</button>
-        </div>
-        {/* son agenda de l'iPhone n'est pas relié : c'est peut-être pour ça qu'il est vide */}
-        {agendaPossible() && !lireSync(state.family.id, state.me.id) && (
-          <button type="button" onClick={() => (tap(), setRelier(true))} aria-haspopup="dialog" className="rdv-suite presse"><CalendarSync size={16} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" /> <span className="min-w-0 flex-1">Relier l’agenda de mon iPhone</span> <ChevronRight size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /></button>
-        )}
-        {relier && <AgendaTelephoneSheet onClose={() => setRelier(false)} />}
-      </>
-    )
-  }
-  const place = (y: { e: FamEvent | null; at: Date }) => (y.e ? placeDe(y.e, y.at, maintenant) : y.at.getTime())
-  const lignes = [...prochains.map((x) => ({ ...x, c: null })), ...changements.map((c) => ({ e: null, at: c.at, c }))]
-    .map((y) => ({ ...y, passe: !!y.e && moment(y.e, y.at, maintenant) === 'passe' }))
-    .sort((a, b) => place(a) - place(b))
-  const part = (y: (typeof lignes)[number]) => !!y.e && retraits.get(cleEvenement(y.e.id))?.phase === 'part'
-  // un jour, une carte (Elisa, 25 déc. : « mettre les mêmes jours dans la même carte ») ; dans la journée, ce qui est passé en dernier
-  const jours: { cle: string; jour: Date; lignes: typeof lignes }[] = []
-  for (const y of lignes) {
-    const jour = y.e ? jourVu(y.e, y.at, maintenant) : y.at, d = jours.find((x) => joursEntre(x.jour, jour) === 0)
-    if (d) d.lignes.push(y)
-    else jours.push({ cle: isoLocal(jour), jour, lignes: [y] })
-  }
-  const enOrdre = jours.flatMap((d) => d.lignes)
-  // le prochain : le seul bouton en violet plein de la carte, le jour même
-  const tete = enOrdre.find((y) => !part(y) && !y.passe)
-  const arrive = (y: (typeof lignes)[number]) => unPart && !!y.e && !dejaLa.current.has(y.e.id)
-  const rendre = (y: (typeof lignes)[number], rang: number) => {
-    const { e, at, c } = y
-    if (c || !e) return c && (
-      <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className="rdv-ligne presse w-full text-left">
-        <Art name="maison-maison" size={40} className="shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
-          <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{c.detail.replace(/^./, (x) => x.toUpperCase())}</span>
-        </span>
-      </button>
-    )
-    const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
-    const p = prep.get(e.id)
-    const retrait = retraits.get(cleEvenement(e.id))
-    const jourJ = !y.passe && joursEntre(maintenant, at) <= 0
-    const gestes = y.passe ? [] : gestesDe(e, state.endroits), album = albumDe(e, state.folders, state.folderItems)
-    if (retrait) return (
-      <div className="rdv-retire" style={{ minHeight: hauteurs.current.get(e.id) }}>
-        <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-50"><EventIcon event={e} size={40} /></span>} className="w-full" />
-      </div>
-    )
-    // (le jour est au-dessus de sa carte : ici, juste son heure, au bout de son nom ; « Toute la journée », « 13h30 · en
-    // cours », plus longs, passent dessous)
-    const quand = heureDite(e, at, maintenant), court = quand.length <= 5
-    const auBout = [motDuRepas(e, at), court ? quand : ''].filter(Boolean).join(' · ')
-    const ou = !p && s?.precis ? s.detail : '', dessous = [court ? '' : quand, ou].filter(Boolean).join(' · ')
-    return (
-      // (retirée, elle garde sa hauteur : rien ne saute)
-      <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-rdv={e.id} data-kind={e.kind} data-passe={y.passe || undefined} className={`rdv-ligne ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
-        <button type="button" onClick={() => (tap(), onEvenement(e, at))} aria-label={`Ouvrir : ${[e.title, auBout, dessous].filter(Boolean).join(', ')}`} className="rdv-ouvre" />
-        <span data-reste="date" className={`rdv-image ${jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={40} /></span>
-        <div className="rdv-corps">
-          <p className="rdv-tete" aria-hidden="true"><span data-nom="" className="rdv-titre">{e.title}</span>{auBout && <span className="rdv-heure">{auBout}</span>}</p>
-          <div className="rdv-bas">
-            {/* (la date entière d'abord ; le lieu prend ce qui reste) */}
-            {dessous && <span className={`rdv-dessous ${ou ? '' : 'rdv-entier'}`} aria-hidden="true">{dessous}</span>}
-            {p && <ResteAPreparer nom={e.title} p={p} onClick={() => onPreparatifs(e, at)} />}
-            <ActionsEvenement gestes={gestes} album={album} plein={jourJ && y === tete} rang={rang} />
-          </div>
-        </div>
-      </div>
-    )
-  }
-  const premier = jours.findIndex((d) => !d.lignes.every(part))
-  return (
-    <>
-      <ul data-pose={pose || undefined} className="rdv-jours">
-        {jours.map((d, n) => {
-          // le dernier de sa journée s'en va : c'est toute la carte qui se replie ; sinon sa ligne seule, et la carte reste entière
-          const finie = d.lignes.every(part), neuve = d.lignes.every(arrive)
-          const [nom, date] = jourTitre(d.jour, maintenant)
-          return (
-            <li key={d.cle} className={neuve ? 'ligne-grandit' : ''}>
-              <Repli ferme={finie} depart>
-                <div className="rdv-place" style={{ '--i': n } as CSSProperties}>
-                  <div className="rdv-entete">
-                    <h3 className="rdv-jour"><b>{nom}</b> <span>{date}</span></h3>
-                    {/* une mise à jour qui dure : les cartes restent, une petite flèche tourne */}
-                    {n === premier && synchro.lente && <span role="status" className="anim-fondu flex shrink-0 text-brume"><RotateCw size={13} strokeWidth={2.6} className="synchro-tourne" aria-hidden="true" /><span className="sr-only">Mise à jour de l’agenda</span></span>}
-                    {n === premier && <button type="button" onClick={() => (tap(), onAgenda())} aria-label="Voir tout l’agenda" className="pile-lien presse">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>}
-                  </div>
-                  <div className="rdv-carte">
-                    {d.lignes.map((y, i) => (
-                      <div key={y.e?.id ?? y.c?.cle} className={!neuve && arrive(y) ? 'ligne-grandit' : ''}>
-                        <Repli retire={y.e ? cleEvenement(y.e.id) : undefined} ferme={part(y) && !finie}>
-                          <div className="rdv-evt" data-trait={d.lignes.slice(0, i).some((x) => !part(x)) || undefined}>{rendre(y, enOrdre.indexOf(y))}</div>
-                        </Repli>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </Repli>
-            </li>
-          )
-        })}
-      </ul>
-      {/* le bas de la carte, seulement quand il a quelque chose à dire */}
-      {loin ? (
-        <p role="status" className="anim-pop mt-2.5 flex w-fit max-w-full items-center gap-1 rounded-full bg-vert-doux px-2.5 py-1 text-mini font-bold text-vert-fonce"><Check size={13} strokeWidth={3} className="coche-saut shrink-0" aria-hidden="true" /> <span className="truncate">Noté pour le {dateLoin}</span></p>
-      ) : synchro.echec ? (
-        <div role="status" className="rdv-suite anim-fondu"><CloudOff size={15} strokeWidth={2.3} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 flex-1">Synchro impossible</span> <BoutonReessayer /></div>
-      ) : autres && (
-        <button key={autres} type="button" onClick={() => (tap(), onAgenda())} className="rdv-suite presse anim-fondu"><span className="min-w-0 flex-1">{autres}</span> <ChevronRight size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /></button>
-      )}
-    </>
   )
 }
 
