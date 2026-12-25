@@ -416,25 +416,38 @@ struct VueGesteVerrou: View {
     }
 }
 
-/// L'île ouverte (appui long) : ils se serrent sur le noir de l'île, et le bouton pour le rendre.
+/// L'île ouverte (appui long) : leur scène dans une fenêtre de sa couleur, comme le widget (posés sur le noir de l'île, les
+/// cheveux noirs et les pulls sombres disparaissaient), et le bouton pour le rendre.
 struct IleGeste: View {
     let g: GesteDirect
     let s: GesteDirect.ContentState
 
+    private static let haut: CGFloat = 102
+
+    /// Chaque scène à sa taille : le nuage, la pancarte et la lettre montent plus haut que deux personnages enlacés.
+    private static func place(_ k: String) -> (e: CGFloat, bas: CGFloat) {
+        switch k {
+        case "calin", "bisou": return (0.9, haut)
+        case "coeur": return (0.82, haut)
+        case "mot": return (0.9, haut + 9)
+        default: return (0.79, haut)
+        }
+    }
+
     var body: some View {
         let a = g.attention(s)
-        let deux = a.k == "calin" || a.k == "bisou"
-        HStack(alignment: .bottom, spacing: 0) {
-            SceneGeste(s: a, cx: 84, bas: deux || a.k == "coeur" ? 104 : 98, e: deux ? 0.96 : 0.82, battement: a.etape == .rendu ? 1 : 0, sombre: true)
-                .frame(width: 172, height: 104)
+        let p = Self.place(a.k)
+        HStack(spacing: 12) {
+            SceneGeste(s: a, cx: 78, bas: p.bas, e: p.e, battement: a.etape == .rendu ? 1 : 0)
+                .frame(width: 156, height: Self.haut)
+                .background(Geste.teinte(a.k).fond)
+                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
             VStack(alignment: .leading, spacing: 0) {
-                TitreDirect(a: a, ile: true)
+                TitreDirect(a: a, ile: true).padding(.top, 5)
                 Spacer(minLength: 0)
                 BoutonsDirect(g: g, s: s, ile: true)
             }
-            .padding(.bottom, 15)
-            .padding(.trailing, 6)
-            .frame(height: 104)
+            .frame(height: Self.haut)
         }
     }
 }
@@ -459,7 +472,6 @@ struct GesteEnDirect: Widget {
             } minimal: {
                 Art("geste-\(c.state.rendu ?? c.state.k)").frame(width: 22, height: 22)
             }
-            .contentMargins([.bottom, .leading], 0, for: .expanded)
             .keylineTint(Geste.teinte(c.state.k).bas)
             .widgetURL(Partage.lien("recus"))
         }

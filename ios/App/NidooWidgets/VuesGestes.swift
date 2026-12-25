@@ -52,8 +52,6 @@ struct SceneGeste: View {
     /// le geste vient de partir : ils se serrent, les cœurs montent (0 à 5)
     var battement = 0
     var lignes = 3
-    /// sur le noir de l'île dynamique : ni grand cœur, ni rayons derrière eux
-    var sombre = false
 
     private var fete: Bool { s.etape != .recu }
     private var serre: Bool { battement % 2 == 1 }
@@ -121,11 +119,9 @@ struct SceneGeste: View {
     private var duo: some View {
         let l = 152 * e, h = l * 660 / 940
         return ZStack {
-            if !sombre {
-                Art("picto-coeur").frame(width: 164 * e, height: 164 * e).opacity(0.42)
-                    .scaleEffect(serre ? 1.06 : 1)
-                    .position(x: cx, y: bas - h * 0.56)
-            }
+            Art("picto-coeur").frame(width: 164 * e, height: 164 * e).opacity(0.42)
+                .scaleEffect(serre ? 1.06 : 1)
+                .position(x: cx, y: bas - h * 0.56)
             if let image {
                 image.resizable().couleurs().frame(width: l, height: h)
                     .scaleEffect(x: serre ? 0.965 : 1, y: serre ? 1.03 : 1, anchor: .bottom)
@@ -219,9 +215,7 @@ struct SceneGeste: View {
 
     private var pancarte: some View {
         ZStack {
-            if !sombre {
-                Rayons().fill(Color.white.opacity(0.36)).frame(width: 460 * e, height: 460 * e).position(x: cx, y: bas - 58 * e)
-            }
+            Rayons().fill(Color.white.opacity(0.36)).frame(width: 460 * e, height: 460 * e).position(x: cx, y: bas - 58 * e)
             tient(104, haut: 52, tete: 0.72, angle: -2, papier: Color(hex: 0xFFFDF6), ombre: Color(hex: 0x8A4F00, opacite: 0.28)) {
                 Text(verbatim: allez)
                     .font(.custom("Noteworthy-Bold", fixedSize: 21 * e))

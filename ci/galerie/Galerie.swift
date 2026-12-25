@@ -392,8 +392,9 @@ struct Planche: View {
 
     private func ileOuverte<C: View>(@ViewBuilder _ contenu: () -> C) -> some View {
         contenu()
-            .padding(.trailing, 14)
-            .frame(width: 372, height: 160, alignment: .bottom)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 13)
+            .frame(width: 372, height: 152, alignment: .bottom)
             .background(Color.black)
             .clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
     }
@@ -727,6 +728,13 @@ struct Planche: View {
             ilot { TeteDirect(m: EnDirect.membre("exemple:ex-2", "Mamie"), taille: 25, bord: Geste.teinte("calin").bas, epais: 1.8) } droite: { Art("geste-calin").frame(width: 25, height: 25) }
             ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "calin")) }
             ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "bisou", rendu: "bisou")) }
+        case 72:
+            // les autres gestes, dans l'île ouverte
+            ileOuverte { IleGeste(g: enDirect("ex-3", "Papa"), s: .init(k: "coeur")) }
+            ileOuverte { IleGeste(g: enDirect("ex-5", "Tom"), s: .init(k: "courage")) }
+            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "Tu as oublié ton écharpe, ma chérie. Je te la garde au chaud !")) }
+            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "mot", mot: "Bisous !")) }
+            ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "bisou", rate: true)) }
         case 50:
             // Câlins et bisous, en petit et en moyen (25 déc.)
             HStack(spacing: 24) {
