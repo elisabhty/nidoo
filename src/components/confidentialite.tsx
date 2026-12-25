@@ -13,7 +13,7 @@ export function ConfidentialiteSheet({ onClose }: { onClose: () => void }) {
     { icone: <MapPin size={18} strokeWidth={2.4} />, teinte: 'bg-vert-doux text-vert-fonce', titre: 'Personne ne te suit', detail: 'Nidoo ne montre à personne où tu es. Ta position se lit seulement quand tu la demandes : dans « Urgences », ou pour enregistrer un lieu.' },
     { icone: <HeartPulse size={18} strokeWidth={2.4} />, teinte: 'bg-[#FDE8E8] text-[#C9252C]', titre: 'Contacts d’urgence', detail: 'Ils restent sur ce téléphone.' },
     { icone: <House size={18} strokeWidth={2.4} />, teinte: 'bg-teinte-doux text-teinte-fonce', titre: 'Nos lieux', detail: state.endroitsPartages ? 'Maison, École… : toute la famille les voit et peut les modifier.' : 'Maison, École… : pour l’instant, ils restent sur ce téléphone.' },
-    { icone: <CalendarHeart size={18} strokeWidth={2.4} />, teinte: 'bg-peche-doux text-peche-fonce', titre: 'Un planning de garde', detail: 'Privé par défaut. Tu choisis de le montrer à ta maison.' },
+    { icone: <CalendarHeart size={18} strokeWidth={2.4} />, teinte: 'bg-peche-doux text-peche-fonce', titre: 'Un planning de garde', detail: 'Privé par défaut. Tu choisis de le montrer à ta maison. Nidoo garde 5 ans le contenu de chaque historique téléchargé, pour qu’on puisse le vérifier, même si vos comptes sont supprimés.' },
   ]
   return (
     <Sheet title="Confidentialité" onClose={onClose}>
