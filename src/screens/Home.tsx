@@ -280,7 +280,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   useDemandePhoto((d) => {
     lieux.closeAll()
     setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id }
-      : d.k === 'envoyer' ? { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true }
+      : d.k === 'envoyer' ? (d.pour === 'tous' && others.length ? { k: 'dessin', tous: true, photo: true } : { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true })
       : { k: 'dessins', start: state.drawings.find((x) => x.id === d.id) })
   })
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))

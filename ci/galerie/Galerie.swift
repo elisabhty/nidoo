@@ -973,25 +973,25 @@ struct Planche: View {
         // ───── Tous les états de « Photos et dessins » (Elisa, 26 déc. : « me montrer tous les états du widget ») ─────
         case 92:
             Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemLarge) }
-            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: true), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("defi"), f: .systemLarge) }
         case 93:
-            Cadre(f: .systemLarge) { VuePhoto(e: releve("Ce que tu vois en levant les yeux, là, maintenant"), f: .systemLarge) }
-            Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", clin: true, releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", clin: true, photo("exemple-1", aimee: true)), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("tous", photo("exemple-1", aimee: true)), f: .systemLarge) }
         case 94:
-            Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
-            Cadre(f: .systemLarge) { VuePhoto(e: avec("mamie", releve("Ton petit-déjeuner du jour", gens: 2)), f: .systemLarge) }
-        case 95:
             Cadre(f: .systemLarge) { VuePhoto(e: releve("Ton petit-déjeuner du jour", gens: 1), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("tous", releve("Ce que tu vois en levant les yeux, là, maintenant", gens: 2)), f: .systemLarge) }
+        case 95:
             Cadre(f: .systemLarge) { VuePhoto(e: avec("tonton", aCinq), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: toutSeul(true), f: .systemLarge) }
         case 96:
             Cadre(f: .systemLarge) { VuePhoto(e: recue("On arrive dans dix minutes, mets la table !"), f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-4", aimee: true), f: .systemLarge) }
         case 97:
             Cadre(f: .systemLarge) { VuePhoto(e: sansPhoto, f: .systemLarge) }
-            Cadre(f: .systemLarge) { VuePhoto(e: toutSeul(false), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: { var x = sansPhoto; x.etat?.defi_fait = true; return x }(), f: .systemLarge) }
         case 98:
-            Cadre(f: .systemLarge) { VuePhoto(e: toutSeul(true), f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: coeurRate, f: .systemLarge) }
+            reduit(329, 345) { VuePhoto(e: avec("lea", { var x = aCinq; x.etat?.defi_fait = false; x.local.photo = Local.Choix(id: "defi", le: x.date.timeIntervalSince1970); return x }()), f: .systemLarge) }
         case 99:
             Cadre(f: .systemLarge) { VuePhoto(e: pasBranche, f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: Entree(date: Date(), etat: nil), f: .systemLarge) }
@@ -1023,7 +1023,7 @@ struct Planche: View {
             }
         case 90:
             // choisir avec qui partager : le clin d'œil, puis Mochi rouvre l'œil
-            Cadre(f: .systemLarge) { VuePhoto(e: avec("papa", clin: true, releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: avec("tous", clin: true, releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: avec("mamie", releve("Ton goûter du jour, avant de le manger", gens: 2)), f: .systemLarge) }
         case 91:
             reduit(329, 345) { VuePhoto(e: aCinq, f: .systemLarge) }

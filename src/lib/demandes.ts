@@ -281,7 +281,7 @@ export function useDemandePhoto(f: (d: DemandePhoto) => void) {
   }, [])
 }
 
-/** « defi », « photo », « photo/<proche> », « attentions/<dessin> » : ce que le widget demande à la Maison. */
+/** « defi », « photo », « photo/<proche> », « photo/tous » (toute la maison), « attentions/<dessin> » : ce que le widget demande à la Maison. */
 export function photoDuChemin(chemin: string): DemandePhoto | null {
   const [quoi, id] = chemin.split('/')
   if (quoi === 'defi') return { k: 'defi' }

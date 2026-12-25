@@ -15,6 +15,9 @@ test('ce que le widget ouvre : le défi, l’appareil photo pour quelqu’un, la
   assert.deepEqual(photoDuChemin('defi'), { k: 'defi' })
   assert.deepEqual(photoDuChemin('photo'), { k: 'envoyer', pour: null })
   assert.deepEqual(photoDuChemin('photo/mamie'), { k: 'envoyer', pour: 'mamie' })
+  // « Tous », dans le grand widget : la feuille s'ouvre pour toute la maison
+  assert.deepEqual(photoDuChemin('photo/tous'), { k: 'envoyer', pour: 'tous' })
+  assert.match(readFileSync('src/screens/Home.tsx', 'utf8'), /d\.pour === 'tous' && others\.length \? \{ k: 'dessin', tous: true, photo: true \}/)
   assert.deepEqual(photoDuChemin('attentions/d1'), { k: 'voir', id: 'd1' })
   for (const c of ['attentions', 'maison', 'agenda/1', '']) assert.equal(photoDuChemin(c), null)
   assert.equal(publicationDuChemin('fil/p1'), 'p1')
