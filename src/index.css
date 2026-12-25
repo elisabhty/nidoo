@@ -1635,10 +1635,10 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 [data-pose] .rdv-place { animation: rdvPose 0.5s var(--ease-ressort) calc(var(--i, 0) * 70ms) backwards; }
 @keyframes rdvPose { from { opacity: 0; transform: translateY(12px); } }
 /* le jour, en avant, au-dessus de sa carte (Elisa, 25 déc. : « mettre en avant les demain, lundi, etc. ») */
-.rdv-jour { display: flex; align-items: baseline; gap: 6px; padding: 2px 6px 6px; font-size: var(--t-note); font-weight: 600; line-height: 1.25; letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
-.rdv-jour > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rdv-jour { --h: 21px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 6px; height: var(--h); margin: 2px 6px 6px; overflow: hidden; font-size: var(--t-note); font-weight: 600; line-height: var(--h); letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
+/* (écran étroit : « 2 événements » passe à la ligne, donc hors du titre, plutôt que de couper la date) */
+html.grand-texte .rdv-jour { --h: 24px; }
 html.grand-texte .rdv-jour b { font-size: 18.5px; }
-@media (max-width: 359px) { html.grand-texte .rdv-jour > span:nth-of-type(1):not(:last-child) { visibility: hidden; } }
 .rdv-jour b { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #5a35bd; }
 /* (celui qui s'en va s'efface dans la carte, qui reste blanche et entière) */
 .rdv-carte { border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.2), 0 6px 13px -8px rgba(82, 54, 170, 0.4); }
@@ -1657,35 +1657,6 @@ html.grand-texte .rdv-titre { font-size: 18px; }
 .rdv-flotte { animation: rdvFlotte 3.6s ease-in-out 0.9s infinite; }
 @keyframes rdvFlotte { 50% { transform: translateY(-3px) rotate(-2deg); } }
 
-/* la bulle du temps qui reste (components/bulleTemps.tsx) : le rond de verre des widgets */
-.bulle-temps {
-  --cote: calc(var(--b) * var(--k, 1)); --vif: rgba(124, 92, 232, 0.82); --chiffre: #3a2a70; --mot: #625e70; --retard: calc(var(--i, 0) * 80ms + 80ms);
-  position: relative; display: grid; flex: none; place-items: center; width: var(--cote); height: var(--cote); border-radius: 50%;
-  background: radial-gradient(62% 40% at 50% 14%, #fff, rgba(255, 255, 255, 0) 100%), linear-gradient(155deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.36) 55%, rgba(206, 190, 255, 0.5));
-  box-shadow: 0 5px 10px -4px rgba(70, 48, 150, 0.38), inset 0 2px 3px #fff, inset 0 -4px 7px rgba(112, 82, 222, 0.2);
-  animation: bullePose 0.55s var(--ease-rebond) var(--retard) backwards;
-}
-html.grand-texte .bulle-temps { --k: 1.12; }
-.bulle-anneau { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.bulle-anneau circle { fill: none; stroke-width: 4.2; stroke-linecap: round; stroke: var(--vif); }
-.bulle-anneau .bulle-piste { opacity: 0.13; }
-.bulle-trait { stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--part) * 100); transition: stroke-dashoffset 0.8s var(--ease-ressort); animation: bulleTrait 1s var(--ease-ressort) calc(var(--retard) + 160ms) backwards; }
-.bulle-mots { display: flex; flex-direction: column; align-items: center; line-height: 1; white-space: nowrap; }
-.bulle-mots b { display: block; font-weight: 800; letter-spacing: -0.03em; color: var(--chiffre); }
-.bulle-mots small { font-size: calc(var(--cote) * 0.19); font-weight: 700; letter-spacing: -0.01em; color: var(--mot); }
-.bulle-mots b + small { margin-top: 1px; }
-.bulle-chiffre { animation: bulleChiffre 0.5s var(--ease-rebond) calc(var(--retard) + 120ms) backwards; }
-/* un reflet passe sur le verre, une fois */
-.bulle-temps::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.95) 50%, transparent 60%) no-repeat 0 0 / 300% 100%; animation: bulleReflet 0.9s ease-in-out calc(var(--retard) + 560ms) backwards; }
-.bulle-temps[data-etat='presse']::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--vif); border-radius: 50%; pointer-events: none; opacity: 0; animation: bulleOnde 2.4s ease-out 1.2s infinite; }
-.bulle-temps[data-etat='retard'] { --vif: #f0795f; --chiffre: #b8402a; --mot: #8d4a3c; }
-.bulle-temps[data-etat='fini'] { --vif: #8f88a3; color: var(--vif); }
-@keyframes bullePose { from { opacity: 0; transform: scale(0.55); } }
-@keyframes bulleTrait { from { stroke-dashoffset: 100; } }
-@keyframes bulleChiffre { from { opacity: 0; transform: translateY(-55%); } }
-@keyframes bulleReflet { from { background-position: 100% 0; } }
-@keyframes bulleOnde { 0% { opacity: 0.5; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.32); } }
-
 /* rejoindre, y aller, voir l'album (components/gestesEvenement.tsx) */
 .geste-pilule, .geste-rond { --creux: #fff; position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 99px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.2), 0 4px 10px -8px rgba(96, 66, 180, 0.4); color: var(--color-teinte-fonce); font-weight: 700; }
 .geste-pilule { gap: 7px; min-height: 40px; padding: 0 15px; font-size: 14.5px; }
@@ -1697,9 +1668,6 @@ html.grand-texte .bulle-temps { --k: 1.12; }
 /* le doigt a de la marge, sans prendre le bouton d'à côté */
 .geste-pilule::before { content: ''; position: absolute; inset: -4px 0; }
 .geste-rond::before { content: ''; position: absolute; inset: -7px -4px; }
-/* c'est maintenant : l'icône fait un petit signe */
-.geste-pilule[data-presse] > svg { animation: gesteAppel 3.2s ease-in-out 1.6s infinite; }
-@keyframes gesteAppel { 0%, 70%, 100% { transform: none; } 77% { transform: scale(1.22) rotate(-8deg); } 84% { transform: scale(1.12) rotate(7deg); } 91% { transform: scale(1.04) rotate(-3deg); } }
 /* les photos de l'album : deux tirages, qui s'ouvrent en éventail */
 .eventail { position: relative; display: block; flex: none; width: 34px; height: 28px; }
 .eventail img { position: absolute; left: 6px; top: 2px; width: 22px; height: 25px; border: 2px solid #fff; border-radius: 5px; background: #fff; object-fit: cover; box-shadow: 0 1px 4px rgba(43, 30, 70, 0.28); transform: translateX(5px) rotate(9deg); animation: eventail 0.6s var(--ease-rebond) calc(var(--i, 0) * 80ms + 420ms) backwards; }
@@ -1713,10 +1681,9 @@ html.grand-texte .bulle-temps { --k: 1.12; }
 .geste-photos .eventail img { left: 5px; top: 2px; width: 24px; height: 28px; }
 @keyframes eventail { from { opacity: 0; transform: none; } }
 /* petit écran : les mots d'abord */
-@media (max-width: 359px) { .rdv-grand .rdv-image, .geste-seul:not(:last-child) { display: none; } }
+@media (max-width: 359px) { .geste-seul:not(:last-child) { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  [data-pose] .rdv-place, .rdv-flotte, .bulle-temps, .bulle-temps::after, .bulle-temps[data-etat='presse']::before, .bulle-trait, .bulle-chiffre, .geste-pilule[data-presse] > svg, .eventail img { animation: none; }
-  .bulle-trait { transition: none; }
+  [data-pose] .rdv-place, .rdv-flotte, .eventail img { animation: none; }
 }
 /* les photos du jour, dans la carte du défi (Elisa, 25 déc.) : des tirages à bord blanc, comme sur le widget. Celui qu'on
    regarde est droit et devant, ses voisins un peu penchés et plus petits. La photo garde sa forme (`--forme`). */

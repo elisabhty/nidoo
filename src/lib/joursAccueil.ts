@@ -1,0 +1,69 @@
+// Les jours de l'accueil (Elisa, 25 déc.) : « aujourd'hui », « demain », « dans 3 jours », dit une seule fois, au-dessus de la
+// carte du jour. Pas d'heures ni de minutes qui défilent, pas de rond : « ça fait stresser ». L'heure du rendez-vous reste
+// écrite, en petit.
+import { joursEnPlus, timeLabel } from './util'
+import type { FamEvent } from './types'
+
+const HEURE = 3600_000, JOUR = 24 * HEURE
+const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+/** jours de calendrier entre deux moments (un changement d'heure ne compte pas) */
+export const joursEntre = (de: Date, a: Date) => Math.round((minuit(a).getTime() - minuit(de).getTime()) / JOUR)
+
+type Rdv = Pick<FamEvent, 'all_day' | 'starts_at' | 'ends_on'>
+const surPlusieursJours = (e: Rdv) => joursEnPlus({ yearly: false, ...e }) > 0
+
+/** Combien de temps après son heure un rendez-vous compte encore (comme le widget) : on ne connaît pas sa fin. */
+export const DUREE = 3 * HEURE
+
+/** Où en est un rendez-vous : à venir, en cours, ou passé (il a une heure, et elle est loin). */
+export function moment(e: Rdv, at: Date, now: Date): 'avenir' | 'encours' | 'passe' {
+  if (e.all_day || surPlusieursJours(e)) return joursEntre(now, at) > 0 ? 'avenir' : 'encours'
+  const d = now.getTime() - at.getTime()
+  return d < 0 ? 'avenir' : d <= DUREE ? 'encours' : 'passe'
+}
+
+/** Sa place sur l'accueil : ce qui a une heure aujourd'hui, puis ce qui dure toute la journée (l'anniversaire du jour ne cache pas
+ *  le judo dans 25 min), puis les jours suivants ; ce qui est passé, en dernier. */
+export function placeDe(e: Rdv, at: Date, now: Date): number {
+  const m = moment(e, at, now)
+  if (m === 'passe') return at.getTime() + 1e14
+  if (m === 'encours' && (e.all_day || surPlusieursJours(e))) return minuit(now).getTime() + JOUR - 1
+  return at.getTime()
+}
+
+/** Le jour où on le vit : un séjour commencé avant-hier, c'est aujourd'hui. */
+export const jourVu = (e: Rdv, at: Date, now: Date) => (moment(e, at, now) === 'encours' ? now : at)
+
+/** « aujourd'hui », « demain », « mercredi », « le 7 janv. » */
+function jourDit(d: Date, now: Date) {
+  const n = joursEntre(now, d)
+  return n <= 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n < 7 ? d.toLocaleDateString('fr-FR', { weekday: 'long' }) : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
+}
+/** « Aujourd'hui », « Demain », « Dans 3 jours » */
+export function dansJours(d: Date, now: Date): string {
+  const n = joursEntre(now, d)
+  return n <= 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours`
+}
+/** Le jour au-dessus de sa carte : [« Demain », « samedi 26 déc. »], [« Dans 3 jours », « lundi 28 déc. »]. */
+export const jourTitre = (d: Date, now: Date): [string, string] => [dansJours(d, now), d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })]
+
+/** Quand, dans sa journée : « 15h00 », « 13h30 · en cours », « Toute la journée », « Jusqu'au sam. 2 janv. » pour un séjour. */
+export function heureDite(e: Rdv, at: Date, now: Date): string {
+  const m = moment(e, at, now)
+  if (surPlusieursJours(e)) {
+    const fin = `usqu’au ${new Date(at.getFullYear(), at.getMonth(), at.getDate() + joursEnPlus({ yearly: false, ...e })).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}`
+    return e.all_day || m === 'encours' ? `J${fin}` : `${timeLabel(at)} · j${fin}`
+  }
+  return e.all_day ? 'Toute la journée' : `${timeLabel(at)}${m === 'encours' ? ' · en cours' : m === 'passe' ? ' · passé' : ''}`
+}
+
+/** Ce que l'accueil ne montre pas : « + 2 autres à venir ». S'il en reste le jour de la dernière carte, il le dit (« + 2 autres,
+ *  dont 1 aujourd'hui ») : le quatrième rendez-vous de la journée ne passe pas pour un rendez-vous lointain. */
+export function autresDits(vus: { jour: Date; passe: boolean }[], caches: { jour: Date; passe: boolean }[], now: Date): string {
+  const t = caches.length
+  if (!t) return ''
+  const debut = `+ ${t} ${t > 1 ? 'autres' : 'autre'}`, dernier = vus.filter((x) => !x.passe).pop()
+  const meme = dernier ? caches.filter((x) => !x.passe && joursEntre(dernier.jour, x.jour) === 0).length : 0
+  if (meme) return meme === t ? `${debut} ${jourDit(dernier!.jour, now)}` : `${debut}, dont\u00a0${meme}\u00a0${jourDit(dernier!.jour, now)}`
+  return caches.some((x) => x.passe) ? debut : `${debut} à venir`
+}

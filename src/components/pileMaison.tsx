@@ -23,8 +23,8 @@ import { SigneTache } from './choixQui'
 import { BoutonAnnuler, LigneRetiree, Repli } from './gestes'
 import { useChangements, type Changement } from '../lib/useDeux'
 import { jourDe as isoLocal, quand as quandJour } from '../lib/garde'
-import { autresDits, compteEvenement, compteTache, heureDite, jourTitre, jourVu, joursEntre, moment, placeDe } from '../lib/compteARebours'
-import { BulleTemps, useMaintenant } from './bulleTemps'
+import { autresDits, dansJours, heureDite, jourTitre, jourVu, joursEntre, moment, placeDe } from '../lib/joursAccueil'
+import { useMaintenant } from '../lib/maintenant'
 import { BoutonsEvenement, RondsEvenement, albumDe, gestesDe } from './gestesEvenement'
 import { EventIcon } from './sheets'
 import { Art, Avatar, Nombre } from './ui'
@@ -231,7 +231,9 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
       <ul className="-mt-[5px]">
         {lignes.map(({ t, fait }, rang) => {
           const gens = assignes(t).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
-          const pour = t.echeance ? echeanceDite(t.echeance) : null
+          // (« Dans 3 jours », comme l'agenda ; au-delà de deux semaines, juste la date)
+          const pour = t.echeance ? echeanceDite(t.echeance, maintenant) : null, jour = t.echeance ? jourEcheance(t.echeance) : null
+          const avant = jour ? joursEntre(maintenant, jour) : 0, quand = jour && avant > 1 && avant < 15 ? `${dansJours(jour, maintenant)} · ${jour.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}` : pour?.texte
           return (
             <li key={t.id} data-glisse={t.id} className={`pile-tache ${rang ? 'pile-tache-trait' : ''} ${reagit?.id === t.id && reagit.quoi === 'rate' ? 'secoue' : ''}`}>
               <div className="pile-tache-ligne">
@@ -241,10 +243,8 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
                 <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left">
                   <span className="min-w-0 flex-1">
                     <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume' : ''}`}><span className={`trait-barre ${fait ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
-                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'echeance-presse' : 'text-brume'}`} data-retard={pour.retard}>{pour.texte}</span>}
+                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'echeance-presse' : 'text-brume'}`} data-retard={pour.retard}>{quand}</span>}
                   </span>
-                  {/* le temps qui reste, dans la même bulle que les rendez-vous (Elisa, 25 déc.) */}
-                  {t.echeance && !fait && <BulleTemps c={compteTache(jourEcheance(t.echeance), maintenant)} taille={44} rang={rang} />}
                   {/* la maison (toute la maison), les têtes, le cadenas d'une tâche privée : comme dans Organiser (Elisa, 20 déc.) */}
                   {!fait && <SigneTache pour={gens} voient={quiVoitTache(t, members)} acces={accesDe(t)} taille={26} />}
                 </button>
@@ -263,7 +263,7 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
 }
 
 /** Le premier rendez-vous s'en va : le suivant devient le grand. Sa carte s'ouvre au rythme de celle qui part (.depart-doux),
- *  sa bulle grandit avec, son image et ses boutons arrivent à la fin. Avant, elle prenait 75 px en une image. */
+ *  son image grandit avec, ses boutons arrivent à la fin. Avant, elle prenait 75 px en une image. */
 function useGrandit(liste: RefObject<HTMLUListElement>) {
   const avant = useRef<{ grand: string | null; h: Map<string, number> } | null>(null)
   useLayoutEffect(() => {
@@ -279,10 +279,9 @@ function useGrandit(liste: RefObject<HTMLUListElement>) {
     carte.dataset.grandit = String(h1 - h0)
     carte.style.overflow = 'clip'
     const chemin: KeyframeAnimationOptions = { duration: 440, delay: 100, easing: 'cubic-bezier(0.45, 0, 0.1, 1)', fill: 'backwards' }
-    carte.querySelector('.bulle-temps')?.animate([{ scale: 0.79, transformOrigin: '0 50%' }, { scale: 1, transformOrigin: '0 50%' }], chemin)
-    // (son image et ses boutons, qu'elle n'avait pas en petit)
+    carte.querySelector('.rdv-image')?.animate([{ scale: 0.81, transformOrigin: '0 50%' }, { scale: 1, transformOrigin: '0 50%' }], chemin)
+    // (ses boutons, qu'elle n'avait pas en petit)
     const tard: KeyframeAnimationOptions = { duration: 260, delay: 300, easing: 'ease-out', fill: 'backwards' }
-    carte.querySelector('.rdv-image')?.animate([{ opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1 }], tard)
     ;[...carte.children].slice(1).forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], tard))
     const x = carte.animate([{ height: `${h0}px` }, { height: `${h1}px` }], chemin)
     const fin = () => { delete carte.dataset.grandit; carte.style.overflow = '' }
@@ -292,7 +291,7 @@ function useGrandit(liste: RefObject<HTMLUListElement>) {
 }
 
 /** Les trois prochains rendez-vous (quinze jours), avec les mêmes informations que le widget « Prochaines dates » (Elisa,
- *  25 déc.) : le temps qui reste dans sa bulle, la visio, l'itinéraire et l'album d'un toucher ; la ligne ouvre la fiche. */
+ *  25 déc.) : son image, son heure, la visio, l'itinéraire et l'album d'un toucher ; la ligne ouvre la fiche. */
 function VueAgenda({ prochains, maintenant, changements, caches, autres, onChangement, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; maintenant: Date; changements: Changement[]; /** le jour de ceux qui ne tiennent pas sur la carte */ caches: { jour: Date }[]; /** ceux qui ne tiennent pas sur la carte (« + 2 autres à venir ») */ autres: string; onChangement: (enfant: string) => void; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
   const { state } = useHome()
   const prep = progressionParEvenement(state.items)
@@ -315,7 +314,7 @@ function VueAgenda({ prochains, maintenant, changements, caches, autres, onChang
   const dateLoin = loin && nextOccurrence(loin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   const retraits = useRetraits()
   const hauteurs = useRef(new Map<string, number>())
-  const bulles = useRef(new Map<string, number>())
+  const images = useRef(new Map<string, number>())
   // celui qui prend la place d'un rendez-vous supprimé ouvre la sienne en même temps que l'autre se replie
   const unPart = prochains.some((x) => retraits.get(cleEvenement(x.e.id))?.phase === 'part')
   const liste = useRef<HTMLUListElement>(null)
@@ -367,43 +366,41 @@ function VueAgenda({ prochains, maintenant, changements, caches, autres, onChang
     const { e, at, c } = y
     if (c || !e) return c && (
       <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className="rdv-ligne presse w-full text-left">
-        <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
+        <Art name="maison-maison" size={42} className="shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
           <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{c.detail.replace(/^./, (x) => x.toUpperCase())}</span>
         </span>
-        <Art name="maison-maison" size={34} className="shrink-0" />
       </button>
     )
     const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
     const p = prep.get(e.id)
     const retrait = retraits.get(cleEvenement(e.id))
     const grand = e.id === enGrand
-    const compte = compteEvenement(e, at, maintenant)
     const jourJ = !y.passe && joursEntre(maintenant, at) <= 0
     const gestes = gestesDe(e, state.endroits), album = albumDe(e, state.folders, state.folderItems)
     const plus = p ? textePreparatifs(p) : s?.precis ? s.detail : ''
-    // (le jour est au-dessus de sa carte : ici, son heure)
+    // (le jour est au-dessus de sa carte : ici, juste son heure, en petit)
     const quand = heureDite(e, at, maintenant)
     if (retrait) return (
-      <div className="rdv-retire" data-grand={bulles.current.get(e.id) === 58 || undefined} style={{ minHeight: hauteurs.current.get(e.id) }}>
-        <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={bulles.current.get(e.id) ?? 46} rang={rang} /></span>} className="w-full" />
+      <div className="rdv-retire" data-grand={images.current.get(e.id) === 52 || undefined} style={{ minHeight: hauteurs.current.get(e.id) }}>
+        <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-50"><EventIcon event={e} size={images.current.get(e.id) ?? 42} /></span>} className="w-full" />
       </div>
     )
     return (
-      // (retirée, elle garde sa hauteur et la taille de sa bulle : rien ne saute)
-      <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight), bulles.current.set(e.id, grand ? 58 : 46) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+      // (retirée, elle garde sa hauteur et la taille de son image : rien ne saute)
+      <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight), images.current.set(e.id, grand ? 52 : 42) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
         <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
-          {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
-          <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
+          {/* son image à gauche, ce qu'on peut faire à droite ; plus de rond avec le temps qui reste (Elisa, 25 déc. : « pas de
+              deuxième rond en bas », « les heures et tout, c'est stressant ») */}
+          <span data-reste="date" className={`rdv-image shrink-0 ${jourJ ? 'rdv-flotte' : ''} ${y.passe ? 'opacity-50' : ''}`} aria-hidden="true"><EventIcon event={e} size={grand ? 52 : 42} /></span>
           <span className="min-w-0 flex-1">
             <span data-nom="" className={`line-clamp-2 font-extrabold leading-snug ${grand ? 'rdv-titre' : 'text-sous'}`}>{e.title}</span>
-            <span className="mt-0.5 block text-note font-semibold leading-snug text-encre/70">{quand}</span>
-            {plus && (grand || p) && <span className={`block truncate text-note leading-snug ${grand ? 'text-encre/65' : 'text-brume'}`}>{plus}</span>}
+            <span className="mt-0.5 block text-note leading-snug text-brume">{quand}</span>
+            {plus && (grand || p) && <span className={`block truncate text-note leading-snug text-brume`}>{plus}</span>}
           </span>
-          {grand && <span className={`rdv-image shrink-0 ${jourJ ? 'rdv-flotte' : ''}`} aria-hidden="true"><EventIcon event={e} size={52} /></span>}
         </button>
-        {grand ? <BoutonsEvenement gestes={gestes} album={album} jourJ={jourJ} presse={compte.etat === 'presse'} /> : <RondsEvenement gestes={y.passe ? [] : gestes} album={album} jourJ={jourJ} rang={rang} />}
+        {grand ? <BoutonsEvenement gestes={gestes} album={album} jourJ={jourJ} /> : <RondsEvenement gestes={y.passe ? [] : gestes} album={album} jourJ={jourJ} rang={rang} />}
       </div>
     )
   }

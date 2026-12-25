@@ -56,13 +56,13 @@ const dire = (a: AlbumLie) => `Voir l’album ${a.nom}${a.n ? `, ${a.n} photo${a
 const voir = (a: AlbumLie) => { tap(); demanderAlbum(a.id) }
 
 /** Sous le prochain rendez-vous : ses boutons, écrits. */
-export function BoutonsEvenement({ gestes, album, jourJ, presse }: { gestes: Geste[]; album: AlbumLie | null; /** c'est aujourd'hui, et ce n'est pas passé */ jourJ: boolean; /** dans moins d'une heure, ou en cours */ presse: boolean }) {
+export function BoutonsEvenement({ gestes, album, jourJ }: { gestes: Geste[]; album: AlbumLie | null; /** c'est aujourd'hui, et ce n'est pas passé */ jourJ: boolean }) {
   if (!gestes.length && !album) return null
   const [premier, ...autres] = gestes
   return (
     <div className="flex items-center gap-2 px-3 pb-3">
       {premier && (
-        <button type="button" onClick={() => (tap(), premier.agir())} aria-label={premier.dit} data-presse={(jourJ && presse) || undefined} className={`geste-pilule presse min-w-0 flex-1 ${jourJ ? 'geste-plein' : ''}`}>
+        <button type="button" onClick={() => (tap(), premier.agir())} aria-label={premier.dit} className={`geste-pilule presse min-w-0 flex-1 ${jourJ ? 'geste-plein' : ''}`}>
           {premier.icone(17)} <span className="truncate">{jourJ ? premier.jourJ : premier.mot}</span>
         </button>
       )}
