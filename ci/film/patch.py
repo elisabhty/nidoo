@@ -47,9 +47,9 @@ a='if m.a.hasPrefix("exemple:") { return Image(String(m.a.dropFirst(8))) }'; ass
 s=s.replace(a,'if m.a.hasPrefix("exemple:"), let u = UIImage(named: String(m.a.dropFirst(8))), let d = u.pngData(), let v = UIImage(data: d) { return Image(uiImage: v) }'); open(p,'w').write(s)
 p=S+'/Photos.swift'; s=open(p).read()
 i=s.index('    static func pour(_ etat: Etat?'); j=s.index('    /// Les fichiers qui manquent',i)
-s=s[:i]+'''    static func pour(_ etat: Etat?, rang: Int, grand: Bool) async -> [String: UIImage] {
+s=s[:i]+'''    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, grand: Bool) async -> [String: UIImage] {
         var images: [String: UIImage] = [:]
-        for p in Pile.photos(etat ?? .exemple).prefix(3) {
+        for p in Pile.photos(etat ?? .exemple).prefix(5) {
             if let u = UIImage(named: "photo-" + p.id), let d = u.jpegData(compressionQuality: 0.84) { images[p.id] = reduire(d, 780) }
         }
         return images
@@ -59,6 +59,6 @@ s=s[:i]+'''    static func pour(_ etat: Etat?, rang: Int, grand: Bool) async -> 
 open(p,'w').write(s)
 # le défi est relevé (on choisit avec qui partager), et la première photo n'a pas encore son cœur
 p=S+'/Donnees.swift'; s=open(p).read()
-for a,b in (('            defi_fait: false,','            defi_fait: true,'),('l: "Notre fou rire", aime: true)','l: "Notre fou rire", aime: false)')):
+for a,b in (('l: "Notre fou rire", aime: true)','l: "Notre fou rire", aime: false)')):
     assert s.count(a)==1; s=s.replace(a,b)
 open(p,'w').write(s)
