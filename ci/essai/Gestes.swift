@@ -14,11 +14,12 @@ final class Gestes: XCTestCase {
             }
         }
     }
+    var attendreAppli = 20.0
     func dire(_ phrases: [String]) {
         let app = XCUIApplication(); app.launch(); attendre(8)
         for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(2) } }
         attendre(6); photo("00-appli")
-        XCUIDevice.shared.press(.home); attendre(20)
+        XCUIDevice.shared.press(.home); attendre(attendreAppli)
         for (i, p) in phrases.enumerated() {
             note("DIT \(i + 1) : \(p)")
             XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
@@ -26,7 +27,8 @@ final class Gestes: XCTestCase {
             XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
         }
     }
-    func testA() { dire(["Quelle heure est-il", "Est-ce que tu peux noter dans ma liste de courses Niloo un avocat", "Ajoute une mangue dans Niloo", "Est-ce que tu peux noter dans ma liste de courses Niloo un avocat"]) }
-    func testB() { dire(["Quelle heure est-il", "Ajoute une mangue dans Nidoo", "Ajoute une mangue dans ma liste de courses Nidoo", "Est-ce que tu peux noter dans ma liste de courses Nidoo un avocat"]) }
-    func testC() { dire(["Quelle heure est-il", "Ajoute un avocat à ma liste de courses dans Nidoo", "Courses Niloo", "Ajoute du papier cadeau dans ma liste de courses Nidoo"]) }
+    // iOS range les phrases à variable après coup : on lui laisse cinq minutes
+    func testD() { attendreAppli = 300; dire(["Quelle heure est-il", "Ajoute une mangue dans Nidoo", "Ajoute un avocat dans Niloo", "Note dans Nidoo"]) }
+    func testE() { attendreAppli = 60; dire(["Quelle heure est-il", "Ajoute un avocat à ma liste de courses dans Niloo", "Est-ce que tu peux ajouter un avocat à ma liste de courses dans Nidoo", "Est-ce que tu peux noter un avocat dans ma liste de courses dans Nidoo"]) }
+    func testF() { attendreAppli = 60; dire(["Quelle heure est-il", "Ajoute un avocat à ma liste de courses avec Nidoo", "Ajoute un avocat à ma liste de courses sur Nidoo", "Ajoute un avocat à ma liste Nidoo"]) }
 }
