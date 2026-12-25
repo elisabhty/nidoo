@@ -120,18 +120,24 @@ struct VueDates: View {
         }
     }
 
-    /// Le compte à rebours : un grand chiffre, ou « Auj. » le jour même.
-    private func compte(_ d: Etat.Jour, taille: CGFloat) -> some View {
+    /// Le compte à rebours, dans un rond de verre à part du reste (Elisa, 25 déc. : « comme un rond, glace, pour bien le faire
+    /// démarquer ») : un grand chiffre, ou « auj. » le jour même.
+    private func compte(_ d: Etat.Jour, rond cote: CGFloat) -> some View {
         let n = jours(d)
-        return VStack(alignment: .trailing, spacing: -3) {
+        // (trois chiffres : un peu plus petits, ils restent loin du bord)
+        let taille = cote * (n > 99 ? 0.36 : n == 0 ? 0.33 : 0.46)
+        return VStack(spacing: n == 0 ? -1 : -cote * 0.055) {
             if n == 0 {
-                Text("C’est").font(rond(10.5, .semibold)).foregroundStyle(Theme.brume)
-                Text("auj.").font(rond(taille * 0.72)).foregroundStyle(Theme.violetFonce)
+                Text("C’est").font(rond(cote * 0.18, .semibold)).foregroundStyle(Theme.brume)
+                Text("auj.").font(rond(taille, .heavy)).foregroundStyle(Theme.violetFonce)
             } else {
-                Text("\(n)").font(rond(taille)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText())
-                Text(n == 1 ? "jour" : "jours").font(rond(10.5, .semibold)).foregroundStyle(Theme.brume)
+                Text("\(n)").font(rond(taille, .heavy)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText())
+                Text(n == 1 ? "jour" : "jours").font(rond(cote * 0.18, .bold)).foregroundStyle(Theme.brume)
             }
         }
+        .lineLimit(1)
+        .frame(width: cote, height: cote)
+        .verre()
     }
 
     /// `lien` : le bouton est un lien à lui (le moyen) ; dans le petit, c'est tout le widget qui le fait.
@@ -140,9 +146,9 @@ struct VueDates: View {
         return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .top) {
                 // l'illustration remplit ce qui restait vide au milieu (25 déc.)
-                Art(Mots.art(date: d.k)).frame(width: g == nil ? 66 : 44, height: g == nil ? 66 : 44, alignment: .topLeading)
+                Art(Mots.art(date: d.k)).frame(width: g == nil ? 64 : 44, height: g == nil ? 64 : 44, alignment: .topLeading)
                 Spacer(minLength: 0)
-                compte(d, taille: g == nil ? 34 : 30)
+                compte(d, rond: g == nil ? 56 : 46)
             }
             Spacer(minLength: 0)
             Text(d.t).font(rond(d.t.count > 26 ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 2 : 1).minimumScaleFactor(0.8)

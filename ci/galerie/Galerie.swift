@@ -246,6 +246,15 @@ struct Planche: View {
     }
 
     /// À 9 h : un rendez-vous d'hier encore dans l'état gardé (il ne doit plus compter), la piscine aujourd'hui.
+    /// Une seule grande date, dans `n` jours (puis celles de l'exemple).
+    private func dans(_ n: Int, _ titre: String, _ genre: String) -> Entree {
+        var x = Entree.exemple()
+        let j = jourDe(x.date, n)
+        let suite = (x.etat?.dates ?? []).filter { $0.j > j }
+        x.etat?.dates = [Etat.Jour(id: "seule", t: titre, k: genre, s: nil, j: j, f: j, h: nil, l: nil, an: genre == "anniversaire")] + suite
+        return x
+    }
+
     private var datesPassees: Entree {
         var x = vers(9)
         let hier = jourDe(x.date, -1), auj = jourDe(x.date, 0)
@@ -645,6 +654,18 @@ struct Planche: View {
         case 68:
             Cadre(f: .systemLarge) { VueSondage(e: sansVote, f: .systemLarge) }
             Cadre(f: .systemLarge) { VueSondage(e: e, f: .systemLarge) }
+        case 73:
+            // Prochaines dates : le compte dans son rond de verre (demain, deux et trois chiffres, le jour même, sur ses fonds)
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDates(e: dans(1, "Dentiste de Tom", "rdv"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: dans(28, "Vacances à la mer", "vacances"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDates(e: dans(142, "Anniversaire de Mamie Joséphine", "anniversaire"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: dans(0, "Repas chez Mamie", "repas"), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueDates(e: dans(142, "Mariage de Léa et Tom", "evenement"), f: .systemMedium) }
+            VueDates(e: dans(5, "Anniversaire de Léa", "anniversaire"), f: .systemMedium).frame(width: 292, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         case 69:
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueDates(e: e, f: .systemSmall) }

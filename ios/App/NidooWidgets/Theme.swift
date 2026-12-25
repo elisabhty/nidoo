@@ -194,6 +194,45 @@ struct Socle<S: Shape>: ViewModifier {
     }
 }
 
+/// Un rond de verre : clair et un peu transparent, un reflet en haut, un bord qui prend la lumière, une ombre légère. (Un
+/// widget ne peut pas flouter ce qu'il y a derrière lui : le verre est dessiné.)
+struct RondDeVerre: ViewModifier {
+    @Environment(\.widgetRenderingMode) private var rendu
+
+    func body(content: Content) -> some View {
+        content.background {
+            if rendu == .accented {
+                Circle().fill(Color.white.opacity(0.16)).overlay(Circle().strokeBorder(Color.white.opacity(0.4), lineWidth: 1))
+            } else {
+                let ombre = Color(hex: 0x4A3A78, opacite: 1)
+                ZStack {
+                    // l'ombre, autour seulement : sous un verre transparent, elle le ternirait
+                    Circle().fill(.black).shadow(color: ombre.opacity(0.3), radius: 5, y: 3)
+                        .overlay(Circle().fill(.black).blendMode(.destinationOut))
+                        .compositingGroup()
+                    // le verre : la couleur du widget passe au travers ; la lumière entre par le haut, s'assombrit à peine en bas
+                    Circle().fill(
+                        LinearGradient(colors: [.white.opacity(0.66), .white.opacity(0.24)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            .shadow(.inner(color: .white.opacity(0.9), radius: 4, y: 3))
+                            .shadow(.inner(color: ombre.opacity(0.2), radius: 5, y: -3))
+                    )
+                    // le reflet
+                    GeometryReader { g in
+                        Ellipse().fill(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
+                            .frame(width: g.size.width * 0.66, height: g.size.height * 0.34)
+                            .position(x: g.size.width / 2, y: g.size.height * 0.22)
+                    }
+                    Circle().strokeBorder(LinearGradient(colors: [.white, Color(hex: 0xA892E0, opacite: 0.4), .white], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    func verre() -> some View { modifier(RondDeVerre()) }
+}
+
 extension Image {
     /// Sur un écran d'accueil teinté (iOS 18), l'illustration garde ses couleurs.
     @ViewBuilder
