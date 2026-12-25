@@ -2644,6 +2644,15 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .presse.btn-fondu.nuit-tuile, .presse.btn-fondu.nuit-cote { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease, background-color 0.5s ease, box-shadow 0.3s ease; }
 .nuit-tuile[data-fait='true'], .nuit-cote[data-fait='true'] { transition-duration: 0.26s, 0.18s, 0.12s, 0.3s; }
 
+/* les sons doux : trois petites barres qui respirent tant que ça joue */
+.nuit-ondes { display: inline-flex; align-items: center; gap: 3px; height: 16px; color: #F5C26B; }
+.nuit-ondes i { width: 3px; height: 100%; border-radius: 3px; background: currentColor; transform: scaleY(0.3); }
+.nuit-ondes[data-on='true'] i { animation: nuitOnde 1.9s ease-in-out infinite alternate; }
+.nuit-ondes[data-on='true'] i:nth-child(2) { animation-duration: 1.5s; animation-delay: -0.7s; }
+.nuit-ondes[data-on='true'] i:nth-child(3) { animation-duration: 2.3s; animation-delay: -1.3s; }
+@keyframes nuitOnde { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
+.nuit-ligne:has(> .presse:active) { background: rgba(255, 255, 255, 0.11); }
+
 /* la nuit en frise : la garde de chacun (ambre pour moi, lavande pour l'autre), la relève, et maintenant */
 .nuit-frise { position: relative; display: flex; gap: 3px; height: 44px; }
 .nuit-part { display: flex; flex-basis: 0; align-items: center; gap: 7px; min-width: 0; padding: 0 10px 0 8px; overflow: hidden; transition: flex-grow 0.55s cubic-bezier(0.3, 1.2, 0.5, 1); }
@@ -2669,6 +2678,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @media (prefers-reduced-motion: reduce) {
   .ios-sheet.feuille-sombre::before { animation: none; opacity: 0.8; }
   .nuit-part, .nuit-passe, .nuit-maintenant { transition: none; }
+  .nuit-ondes[data-on='true'] i { animation: none; transform: scaleY(0.7); }
   .nuit-arrive { animation: nuitArrive 2s ease-out; }
   .nuit-part-retire { transform: none; }
 }

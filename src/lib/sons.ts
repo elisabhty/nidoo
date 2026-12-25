@@ -24,8 +24,12 @@ function fermerAudio() {
 
 // L'éditeur et son lecteur partagent la réservation. Un toucher hors du diaporama
 // ne doit pas rouvrir l'audio si aucun son n'est demandé.
+const avantDiaporama = new Set<() => void>()
+/** Prévenu quand le diaporama prend le son (les sons doux de la nuit s'arrêtent : src/lib/sonsNuit.ts). */
+export const quandDiaporama = (f: () => void) => void avantDiaporama.add(f)
 export function reserverAudioDiaporama() {
   lecteurs++
+  avantDiaporama.forEach((f) => f())
   fermerAudio()
   return () => { lecteurs-- }
 }

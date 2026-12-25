@@ -57,6 +57,15 @@ export type Pont = {
   /** Le cerveau de Siri du moment (`code`), gardé s'il marche ; rend celui qu'il a. */
   siriCerveau(o: { empreinte: string; code?: string }): Promise<{ empreinte: string }>
   siriFait(o: { ids: string[] }): Promise<void>
+  /** Les sons doux des nuits du bébé (src/lib/sonsNuit.ts) : joués par l'iPhone lui-même, ils continuent écran verrouillé.
+   *  `jouer` reçoit le fichier (`donnees`, en base64), la partie qui boucle (`debut`, `duree`), et dans combien de
+   *  `secondes` il s'éteint, avec un `fondu` de fin. Rend toujours ce qui joue (`id` vide : rien). */
+  sonNuit(o:
+    | { action: 'jouer'; id: string; titre: string; donnees: string; debut: number; duree: number; secondes: number; fondu: number }
+    | { action: 'minuterie'; secondes: number }
+    | { action: 'pause' | 'reprendre' | 'arreter' | 'etat' }): Promise<{ id: string; pause: boolean; reste: number }>
+  /** Le son a changé sans l'appli : écran verrouillé, appel, écouteurs retirés, fin de la minuterie. */
+  addListener(nom: 'sonNuit', f: (e: { id: string; pause: boolean; reste: number }) => void): Promise<PluginListenerHandle>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }
 
