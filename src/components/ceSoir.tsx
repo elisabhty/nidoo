@@ -62,11 +62,11 @@ function BandeJours({ semaines, menus, jour, aujourdHui, recu, enVol, onJour }: 
             return (
               <button key={j} type="button" role="tab" data-jour-menu={j} aria-selected={choisi} onClick={() => onJour(j)}
                 aria-label={`${JOURS[i]} ${dateDe(j).getDate()}${j === aujourdHui ? ', aujourd’hui' : ''}, ${etat === 'vide' ? 'rien de prévu' : etat === 'fait' ? 'cuisiné' : 'repas prévu'}`}
-                className={`presse relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[16px] transition-[background-color,color,box-shadow] duration-200 ${choisi ? 'bg-teinte text-white' : 'text-encre'} ${passe && !choisi ? 'opacity-55' : ''}`}>
+                className={`presse relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[16px] transition-[background-color,color,box-shadow] duration-200 ${choisi ? 'jour-opaline text-[#5a35bd]' : 'text-encre'} ${passe && !choisi ? 'opacity-55' : ''}`}>
                 <span className={`text-[11.5px] font-semibold leading-none ${choisi ? '' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
-                {recu?.jour === j && <span key={`halo-${recu.n}`} aria-hidden="true" className={`jour-recoit absolute inset-0 rounded-[16px] ${choisi ? 'text-white' : 'text-teinte'}`} />}
+                {recu?.jour === j && <span key={`halo-${recu.n}`} aria-hidden="true" className={`jour-recoit absolute inset-0 rounded-[16px] text-teinte`} />}
                 <span key={recu?.jour === j ? `chiffre-${recu.n}` : choisi ? 'on' : 'off'} className={`${choisi || recu?.jour === j ? 'jour-saute ' : ''}font-rond text-[16px] font-bold leading-none tabular-nums ${!choisi && j === aujourdHui ? 'text-teinte-fonce' : ''}`}>{dateDe(j).getDate()}</span>
-                <span key={etat} aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${etat === 'vide' ? `shadow-[inset_0_0_0_1.5px_currentColor] ${choisi ? 'opacity-60' : 'opacity-25'}` : `anim-pop ${choisi ? 'bg-white' : etat === 'fait' ? 'bg-vert' : 'bg-teinte'}`}`} />
+                <span key={etat} aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${etat === 'vide' ? `shadow-[inset_0_0_0_1.5px_currentColor] ${choisi ? 'opacity-60' : 'opacity-25'}` : `anim-pop ${etat === 'fait' ? 'bg-vert' : 'bg-teinte'}`}`} />
               </button>
             )
           })}

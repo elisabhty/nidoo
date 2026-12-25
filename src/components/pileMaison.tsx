@@ -107,7 +107,7 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
     setOnglet(k)
   }
   return (
-    <section aria-label="En ce moment">
+    <section aria-label="En ce moment" className="pile-du-moment">
       <div ref={barre} role="tablist" aria-label="En ce moment" className="pile-onglets relative isolate grid grid-cols-3 rounded-full p-1">
         <span aria-hidden="true" className="absolute bottom-1 left-1 top-1 pile-curseur -z-10 rounded-full transition-transform duration-300 motion-reduce:transition-none" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${i * 100}%)`, transitionTimingFunction: 'var(--ressort)' }} />
         {onglets.map((o, j) => (
@@ -121,10 +121,10 @@ export function PileMaison({ go, prochains, onEvenement, onChangement, onAjouter
               barre.current?.querySelector<HTMLElement>(`#pile-${s.k}`)?.focus()
             }}
             aria-label={o.n ? `${o.nom}, ${o.n}` : o.nom}
-            className={`pile-onglet flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 font-bold transition-colors duration-200 ${o.k === onglet ? 'text-white' : 'text-brume'}`}>
+            className={`pile-onglet flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 font-bold transition-colors duration-200 ${o.k === onglet ? 'text-[#5a35bd]' : 'text-brume'}`}>
             <span key={o.k === onglet ? 'on' : 'off'} aria-hidden="true" className={`pile-icone shrink-0 ${o.k === onglet ? 'icone-saute' : ''}`}>{o.icone}</span>
             <span className="truncate">{o.nom}</span>
-            {!!o.n && <span aria-hidden="true" className={`grid h-[19px] min-w-[19px] shrink-0 place-items-center rounded-full px-1 text-[11.5px] font-extrabold tabular-nums ${o.k === onglet ? 'bg-white/25' : 'bg-neutre'}`}><Nombre n={o.n} /></span>}
+            {!!o.n && <span aria-hidden="true" className={`grid h-[19px] min-w-[19px] shrink-0 place-items-center rounded-full px-1 text-[11.5px] font-extrabold tabular-nums ${o.k === onglet ? 'bg-white' : 'bg-[#f1eef9]'}`}><Nombre n={o.n} /></span>}
           </button>
         ))}
       </div>
@@ -345,12 +345,13 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
   const enGrand = tete?.e && !tete.passe ? tete.e.id : null
   return (
     <>
-      <ul ref={liste} className="-mb-2">
+      <ul ref={liste} className="-mb-[3px]">
         {lignes.map((y, rang) => {
           const { e, at, c } = y
           if (c || !e) return c && (
-            <li key={c.cle} className="pb-2">
-              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className={"rdv-ligne presse w-full text-left"}>
+            <li key={c.cle}>
+              <div className="rdv-place">
+              <button type="button" onClick={() => (tap(), onChangement(c.enfant))} className="rdv-ligne presse w-full text-left">
                 <BulleTemps c={compteEvenement({ all_day: false, starts_at: at.toISOString() }, at, maintenant)} rang={rang} />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sous font-extrabold leading-snug">{c.titre}</span>
@@ -358,6 +359,7 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
                 </span>
                 <Art name="maison-maison" size={34} className="shrink-0" />
               </button>
+              </div>
             </li>
           )
           const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
@@ -374,14 +376,14 @@ function VueAgenda({ prochains, maintenant, changements, onChangement, onEveneme
           return (
             <li key={e.id} className={unPart && !dejaLa.current.has(e.id) ? 'ligne-grandit' : ''}>
               <Repli retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part'}>
-              <div className="pb-2">
+              <div className="rdv-place">
               {retrait ? (
-                <div className="rdv-retire" style={{ minHeight: hauteurs.current.get(e.id) }}>
+                <div className="rdv-retire" data-grand={bulles.current.get(e.id) === 58 || undefined} style={{ minHeight: hauteurs.current.get(e.id) }}>
                   <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-60"><BulleTemps c={compte} taille={bulles.current.get(e.id) ?? 46} rang={rang} /></span>} className="w-full" />
                 </div>
               ) : (
               // (retirée, elle garde sa hauteur et la taille de sa bulle : rien ne saute)
-              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight), bulles.current.set(e.id, grand ? 58 : 46) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'glace rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+              <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight), bulles.current.set(e.id, grand ? 58 : 46) }} data-rdv={e.id} data-kind={e.kind} className={`${grand ? 'rdv-grand' : 'rdv-ligne'} ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
                 <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex min-w-0 flex-1 items-center text-left ${grand ? 'w-full gap-2.5 p-3' : 'gap-2.5'}`}>
                   {/* le temps à gauche, ce qu'on peut faire à droite (Elisa, 25 déc. : « 1 jour » à côté de « 1 photo », « on confond ») */}
                   <span data-reste="date" className="shrink-0"><BulleTemps c={compte} taille={grand ? 58 : 46} rang={rang} /></span>
