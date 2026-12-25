@@ -2,7 +2,7 @@
 // constats : on ne voyait pas qui était concerné, les boutons prenaient le dessus la veille alors qu'ils servent le jour même,
 // et les cadres s'emboîtaient. Une seule carte, comme Tâches et Menu ; une journée ouverte ; à droite, les têtes ; en violet,
 // seulement ce qui se touche.
-import { CalendarDays, CalendarSync, Check, ChevronDown, ChevronRight, CloudOff, Plus, RotateCw } from 'lucide-react'
+import { CalendarDays, CalendarSync, Check, ChevronDown, ChevronRight, CloudOff, House, Lock, Plus, RotateCw } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { accesAgenda } from '../lib/accesAgenda'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
@@ -81,19 +81,26 @@ function ResteAPreparer({ nom, p, onClick }: { nom: string; p: { faites: number;
   )
 }
 
-/** À qui est cette date : ses têtes, la maison quand c'est pour tout le monde, le cadenas quand moi seul la vois ; comme au bout
- *  d'une tâche, juste à côté. */
+/** À qui est cette date : ses têtes, la maison quand c'est pour tout le monde, le cadenas quand moi seul la vois. La maison et le
+ *  cadenas sont nus et gris : dans un disque lilas, on les prenait pour des boutons (l'expert UX, 25 déc.). */
 function Qui({ e, taille }: { e: FamEvent; taille: number }) {
   const { state } = useHome()
-  const membre = (id: string) => state.members.find((m) => m.id === id)
   const acces = accesAgenda(e, state.me.id)
-  const tetes = (l: string[] | undefined) => (l ?? []).map(membre).filter((m): m is Member => !!m)
-  const pour = tetes(e.members)
-  // (l'anniversaire de quelqu'un : sa tête, sans la petite maison)
-  return <SigneTache pour={pour} voient={tetes([state.me.id, ...acces.visible_par])} acces={e.kind === 'anniversaire' && pour.length ? 'selection' : acces.visibilite} taille={taille} />
+  const tetes = (l: string[] | undefined) => (l ?? []).map((id) => state.members.find((m) => m.id === id)).filter((m): m is Member => !!m)
+  const pour = tetes(e.members), signe = Math.round(taille * 0.62)
+  if (!pour.length && acces.visibilite !== 'selection') return (
+    <span className="rdv-signe" role="img" aria-label={acces.visibilite === 'prive' ? 'Moi uniquement' : 'Toute la maison'}>{acces.visibilite === 'prive' ? <Lock size={signe - 1} strokeWidth={2.3} aria-hidden="true" /> : <House size={signe} strokeWidth={2.2} aria-hidden="true" />}</span>
+  )
+  // (ses têtes suffisent : pas de petite maison dans leur coin, comme dans Organiser)
+  return <SigneTache pour={pour} voient={tetes([state.me.id, ...acces.visible_par])} acces={acces.visibilite === 'prive' ? 'prive' : 'selection'} taille={taille} />
 }
 
-const deuxLignes = (l: Ligne) => l.e?.title ?? l.c?.titre ?? ''
+const jourCourt = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+const nomDe = (l: Ligne) => l.e?.title ?? l.c?.titre ?? ''
+
+/** Quand son bouton passe en violet plein : le moment d'y aller, ou de rejoindre. Avant, il est là, en clair (l'expert UX : « un
+ *  parent pressé se connectera trop tôt »). */
+const AVANT_DE_PARTIR = 2 * 3600_000, AVANT_DE_REJOINDRE = 15 * 60_000
 
 export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangement, onEvenement, onPreparatifs, onAjouter, onAgenda }: {
   jours: JourneeAgenda[]; ouvert: JourneeAgenda | undefined; /** la maison n'a pas encore été relue */ attend: 'lit' | 'rate' | null; maintenant: Date
@@ -158,7 +165,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
           {ajouter}
         </div>
         {note}
-        {apres && <JourReplie jour={apres.at} lignes={[apres.e]} titre={apres.e.title} maintenant={maintenant} onClick={() => onEvenement(apres.e, apres.at)} seul />}
+        {apres && <JourReplie jour={apres.at} lignes={[apres.e]} titre={apres.e.title} heure="" maintenant={maintenant} onClick={() => onEvenement(apres.e, apres.at)} seul />}
         {/* son agenda de l'iPhone n'est pas relié : c'est peut-être pour ça qu'il est vide */}
         {agendaPossible() && !lireSync(state.family.id, state.me.id) && (
           <button type="button" onClick={() => (tap(), setRelier(true))} aria-haspopup="dialog" className="rdv-suite presse"><CalendarSync size={16} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" /> <span className="min-w-0 flex-1">Relier l’agenda de mon iPhone</span> <ChevronRight size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /></button>
@@ -191,12 +198,13 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
     const p = prep.get(e.id)
     const agir = y === tete ? gestesDe(e, state.endroits).slice(0, 1) : []
+    const cestLeMoment = e.all_day || at.getTime() - maintenant.getTime() <= (agir[0]?.cle === 'visio' ? AVANT_DE_REJOINDRE : AVANT_DE_PARTIR)
     // les photos, quand il y en a à revoir : pendant, et après
     const album = !y.passe && moment(e, at, maintenant) !== 'encours' ? null : albumDe(e, state.folders, state.folderItems)
     // l'heure, toujours en premier ; puis une seule chose : le repas, ou le lieu (les têtes sont au bout : « Avec Léa » se
     // dirait deux fois)
-    // (« en cours », « passé » : l'image et la couleur le montrent déjà ; VoiceOver le dit)
-    const dit = heureDite(e, at, maintenant), quand = dit.replace(/ · (en cours|passé)$/, ''), repas = motDuRepas(e, at)
+    // (commencé : c'est ce qu'il faut savoir, plus que son heure ; passé : le gris le montre, VoiceOver le dit)
+    const dit = heureDite(e, at, maintenant), enCours = / · en cours$/.test(dit), quand = enCours ? 'En cours' : dit.replace(/ · passé$/, ''), repas = motDuRepas(e, at)
     const ou = !p && !repas && e.lieu && s?.precis ? s.detail : ''
     return (
       // (retirée, elle garde sa hauteur : rien ne saute)
@@ -206,12 +214,14 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
         <div className="rdv-corps">
           <span data-nom="" className="rdv-titre" aria-hidden="true">{e.title}</span>
           <div className="rdv-bas">
-            <span className="rdv-quand" aria-hidden="true">{[quand, repas].filter(Boolean).join(' · ')}</span>
+            <span className="rdv-quand" data-encours={enCours || undefined} aria-hidden="true">{[quand, repas].filter(Boolean).join(' · ')}</span>
             {ou && <span className="rdv-ou" aria-hidden="true">{ou}</span>}
             {p && <ResteAPreparer nom={e.title} p={p} onClick={() => onPreparatifs(e, at)} />}
           </div>
         </div>
-        <span className="rdv-bout" data-agir={agir.length > 0 || undefined}><Qui e={e} taille={28} /><ActionsEvenement gestes={agir} album={album} plein rang={rang} /></span>
+        <span className="rdv-bout" data-agir={agir.length > 0 || undefined}><Qui e={e} taille={28} /><ActionsEvenement gestes={agir} album={album} plein={cestLeMoment} rang={rang} /></span>
+        {/* la ligne s'ouvre : elle le dit */}
+        <ChevronRight size={15} strokeWidth={2.4} className="rdv-fleche" aria-hidden="true" />
       </div>
     )
   }
@@ -226,7 +236,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
             <Repli key={d.cle} ferme={finie} depart className="rdv-journee">
               {la ? (
                 <section aria-label={`${nom} ${date}`} data-journee="ouverte">
-                  <div className="rdv-entete"><h3 className="rdv-jour"><b>{nom}</b> <span>{date}</span></h3>{(d === ouvert || (finie && !ouvert)) && voirTout}</div>
+                  <div className="rdv-entete"><h3 className="rdv-jour"><b>{nom}</b> <span className="rdv-longue">{date}</span><span className="rdv-courte" aria-hidden="true">{jourCourt(d.jour)}</span></h3>{(d === ouvert || (finie && !ouvert)) && voirTout}</div>
                   {d.lignes.map((y, i) => (vues.has(y) || y.part) && (
                     <Repli key={y.e?.id ?? y.c?.cle} retire={y.e ? cleEvenement(y.e.id) : undefined} ferme={y.part && !finie}>
                       <div className="rdv-evt" data-trait={d.lignes.slice(0, i).some((x) => !x.part) || undefined}>{rendre(y, i)}</div>
@@ -235,7 +245,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
                   {reste > 0 && <button type="button" onClick={() => (tap(), onAgenda())} className="rdv-suite presse"><span className="min-w-0 flex-1">+ {reste} autre{reste > 1 ? 's' : ''} {nom.toLowerCase()}</span> <ChevronRight size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /></button>}
                 </section>
               ) : (
-                <JourReplie jour={d.jour} lignes={gardees.map((y) => y.e)} titre={gardees.map(deuxLignes).join(', ')} maintenant={maintenant} onClick={() => onJour(d.cle)} />
+                <JourReplie jour={d.jour} lignes={gardees.map((y) => y.e)} titre={nomDe(gardees[0])} heure={gardees[0].e ? heureDite(gardees[0].e, gardees[0].at, maintenant) : ''} maintenant={maintenant} onClick={() => onJour(d.cle)} />
               )}
             </Repli>
           )
@@ -246,18 +256,20 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
   )
 }
 
-/** Une journée qui attend son tour : son image, son jour, son nom ; un toucher l'ouvre à la place de l'autre. */
-function JourReplie({ jour, lignes, titre, maintenant, onClick, seul = false }: { jour: Date; lignes: (FamEvent | null)[]; titre: string; maintenant: Date; onClick: () => void; /** elle ouvre la fiche, pas la journée */ seul?: boolean }) {
-  const [nom, date] = jourTitre(jour, maintenant), un = lignes.length === 1 ? lignes[0] : null, loin = joursEntre(maintenant, jour) > 14
+/** Une journée qui attend son tour : son image, son jour et son heure, son nom ; un toucher l'ouvre à la place de l'autre. */
+function JourReplie({ jour, lignes, titre, heure, maintenant, onClick, seul = false }: { jour: Date; lignes: (FamEvent | null)[]; /** le premier de la journée */ titre: string; /** la sienne ; à plusieurs, « dès 10h00 » */ heure: string; maintenant: Date; onClick: () => void; /** elle ouvre la fiche, pas la journée */ seul?: boolean }) {
+  const [nom, longue] = jourTitre(jour, maintenant), date = jourCourt(jour)
+  const un = lignes.length === 1 ? lignes[0] : null, loin = joursEntre(maintenant, jour) > 14, autres = lignes.length - 1, plus = autres > 0 ? `+ ${autres} autre${autres > 1 ? 's' : ''}` : ''
+  const quand = heure && heure.length <= 5 ? `${autres > 0 ? 'dès ' : ''}${heure}` : ''
   return (
-    <button type="button" onClick={() => (seul ? tap() : select(), onClick())} aria-expanded={seul ? undefined : false} aria-label={`${loin ? '' : `${nom}, `}${date} : ${titre}${seul ? '' : '. Ouvrir cette journée'}`} className="rdv-replie presse">
+    <button type="button" onClick={() => (seul ? tap() : select(), onClick())} aria-expanded={seul ? undefined : false} aria-label={`${[loin ? '' : nom, longue, quand || heure].filter(Boolean).join(', ')} : ${[titre, plus].filter(Boolean).join(' ')}${seul ? '' : '. Ouvrir cette journée'}`} className="rdv-replie presse">
       <span className="rdv-petites" aria-hidden="true">{lignes.slice(0, 2).map((e, k) => <span key={e?.id ?? k}>{e ? <EventIcon event={e} size={28} /> : <Art name="maison-maison" size={28} />}</span>)}</span>
       <span className="min-w-0 flex-1" aria-hidden="true">
-        <span className="block truncate text-mini font-semibold text-brume">{loin ? date.replace(/^./, (x) => x.toUpperCase()) : <><b className="font-bold text-encre/80">{nom}</b> · {date}</>}</span>
-        <span className="block truncate text-[15px] font-bold leading-snug tracking-[-0.01em]">{titre}</span>
+        <span className="rdv-replie-quand">{loin ? longue.replace(/^./, (x) => x.toUpperCase()) : <><b>{nom}{quand && `, ${quand}`}</b> · <span className="whitespace-nowrap">{date}</span></>}</span>
+        <span className="rdv-replie-nom"><span>{titre}</span>{plus && <i>{plus}</i>}</span>
       </span>
       {un && <span aria-hidden="true"><Qui e={un} taille={24} /></span>}
-      {seul ? <ChevronRight size={16} strokeWidth={2.5} className="shrink-0 text-brume" aria-hidden="true" /> : <ChevronDown size={16} strokeWidth={2.5} className="shrink-0 text-brume" aria-hidden="true" />}
+      {seul ? <ChevronRight size={15} strokeWidth={2.4} className="rdv-fleche" aria-hidden="true" /> : <ChevronDown size={16} strokeWidth={2.4} className="rdv-fleche" aria-hidden="true" />}
     </button>
   )
 }
