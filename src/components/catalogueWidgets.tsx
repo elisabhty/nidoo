@@ -5,11 +5,15 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CATALOGUE, NOM_PLACE, placesDe, taillesTexte, widgetsDe, type Place, type WidgetNidoo } from '../lib/catalogueWidgets'
 import { demoDuWidget } from '../lib/demos'
 import { select, tap } from '../lib/haptic'
+import { NATIF_IOS, pontSait } from '../lib/pont'
 import { useHome } from '../lib/store'
 import { ApercuVerrouille } from './apercusWidgets'
 import { Demo } from './demo'
 import { PoserUnWidget } from './monPersonnage'
 import { Art, Btn, Nombre, Sheet } from './ui'
+
+/** Une appli installée avant « Câlins et bisous » reçoit cette page à distance, pas encore le widget : elle ne le propose pas. */
+const posable = (w: WidgetNidoo) => w.kind !== 'NidooGestes' || !NATIF_IOS || pontSait('gestesRendus')
 
 /** La taille la plus parlante, montrée d'abord. */
 const DABORD = (w: WidgetNidoo): Place => (w.tailles.includes('moyen') ? 'moyen' : w.tailles[0] ?? 'verrouille')
@@ -54,7 +58,7 @@ export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
   const [choisi, setChoisi] = useState<WidgetNidoo | null>(null)
   const [place, setPlace] = useState<Place>('moyen')
   const [comment, setComment] = useState(false)
-  const liste = widgetsDe(filtre)
+  const liste = widgetsDe(filtre).filter(posable)
   // la fiche s'ouvre à la taille qu'on cherchait, sinon à la plus parlante
   // chaque étape commence en haut ; en revenant à la liste, on retrouve la ligne qu'on avait touchée
   const corps = useRef<HTMLDivElement>(null), ligne = useRef(0)
@@ -109,4 +113,4 @@ export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
   )
 }
 
-export const NOMBRE_WIDGETS = CATALOGUE.length
+export const NOMBRE_WIDGETS = CATALOGUE.filter(posable).length
