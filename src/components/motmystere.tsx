@@ -267,14 +267,14 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       compact
       trailing={<CompteurEtoiles />}
-    >
-      {regles && <ReglesDuMot seul={seul} onClose={fermerRegles} />}
-      {/* tant qu'on joue, ce qu'on fait là (un toucher : les règles) ; la grille finie, quand vient le prochain mot */}
-      {fini ? <ProchainMot onArrive={reload} /> : (
-        <button type="button" onClick={() => (tap(), setRegles(true))} aria-label="Comment on joue" className="presse cible relative mx-auto block shrink-0 text-balance px-4 pt-1 text-center text-note text-brume">
+      // tant qu'on joue, ce qu'on fait là (un toucher : les règles) ; la grille finie, quand vient le prochain mot
+      tete={fini ? <ProchainMot onArrive={reload} /> : (
+        <button type="button" onClick={() => (tap(), setRegles(true))} aria-label="Comment on joue" className="presse cible relative mx-auto block text-balance px-4 pt-3 text-center text-note text-[#4d475f] [@media(max-height:739px)]:pt-1.5">
           {seul ? 'Chaque jour, un nouveau mot à deviner' : 'Un mot par jour, à trouver ensemble'}{'\u00A0'}!{'\u00A0'}<HelpCircle size={15} strokeWidth={2.5} className="inline-block align-[-2.5px] text-teinte-fonce" aria-hidden="true" />
         </button>
       )}
+    >
+      {regles && <ReglesDuMot seul={seul} onClose={fermerRegles} />}
       <EquipeDuMot joueurs={joueurs} auteurs={auteurs.slice(0, ligne)} fini={fini} trouveur={fini ? trouveur?.id : undefined} tour={tourVu} />
       {/* la grille : autant de place au-dessus qu'au-dessous, et la légende au milieu de celle du dessous (Elisa, 23 déc.) */}
       <div ref={zone} className="flex flex-1 flex-col items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART + LEGENDE_MIN }}>
@@ -502,7 +502,7 @@ function ProchainMot({ onArrive }: { onArrive: () => unknown }) {
     return () => window.clearInterval(t)
   }, [])
   return (
-    <p className="anim-fondu flex shrink-0 items-center justify-center gap-1.5 px-5 pt-1 text-note text-brume">
+    <p className="anim-fondu flex shrink-0 items-center justify-center gap-1.5 px-5 pt-3 text-note text-[#4d475f] [@media(max-height:739px)]:pt-1.5">
       <Clock size={14} strokeWidth={2.4} aria-hidden="true" /> Rendez-vous {texteAvantMot(ms)} pour un nouveau mot
     </p>
   )

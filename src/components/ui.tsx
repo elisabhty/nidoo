@@ -318,7 +318,7 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
  *  sans scroller »). */
 /** immersif : le contenu commence tout en haut, sous l'heure (la scène du compagnon, maquette d'Elisa, 15 déc.) ; la barre
  *  flotte dessus, et revient avec le titre une fois la scène passée. */
-export function Page({ title, back = 'Retour', onClose, trailing, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** dans le bandeau, sous le titre */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
+export function Page({ title, back = 'Retour', onClose, trailing, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const [bouge, setBouge] = useState(false)
   // le haut reste lavande quand on descend, et sur une page sans grand titre : pas de blanc qui arrive d'un coup
@@ -423,7 +423,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
       <div
         // (Safari : la bande de l'heure reprend la couleur de la barre une fois la scène passée, voir bandeDuHaut.ts)
         data-bande={soleil ? soleil[0] : ciel ? CIEL : immersif && scrolled ? '#F8F7FC' : undefined}
-        className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${(ciel ? bouge || compact : scrolled) ? `ios-toolbar-active ${ciel ? 'ciel-barre' : ''}` : 'border-b border-transparent'}`}
+        className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${(ciel ? bouge || (compact && !tete) : scrolled) ? `ios-toolbar-active ${ciel ? 'ciel-barre' : ''}` : 'border-b border-transparent'}`}
         style={{ paddingTop: 'var(--sat)' }}
       >
         <div className="relative flex h-[52px] items-center justify-between pl-1.5 pr-4">
@@ -453,6 +453,9 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
             {tete}
           </header>
         )}
+        {/* une page compacte qui commence par une phrase : un seul bandeau, de l'heure jusque sous la première carte
+            (Elisa, 25 déc. : « en haut on a deux barres ») */}
+        {compact && ciel && tete && <header className="ciel shrink-0" data-pose>{tete}</header>}
         {children}
       </div>
     </div>

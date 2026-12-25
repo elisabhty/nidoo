@@ -14,8 +14,12 @@ import { accompagnerDepli, montrerDans, Sheet } from './ui'
 import './biscuits.css'
 
 const ENTIER = './art/jeu-biscuit.webp'
-const FENDU = './art/jeu-biscuit-fendu.webp'
 const OUVERT = './art/jeu-biscuit-ouvert.webp'
+// en grand, l'ombre est dans l'image (scripts/biscuits_ombre.py)
+const GRAND = './art/jeu-biscuit-ombre.webp'
+const FENDU = './art/jeu-biscuit-fendu-ombre.webp'
+const GAUCHE = './art/jeu-biscuit-gauche-ombre.webp'
+const DROITE = './art/jeu-biscuit-droite-ombre.webp'
 const CHANGEMENT = 'nidoo-biscuit'
 const ANGLES = [-8, 4, -15, 13, -5, 9]
 const CONSIGNES = ['Trois petits coups pour l’ouvrir', 'Il se fissure… encore !', 'Dernier coup, vas-y !', 'Il s’ouvre…']
@@ -258,6 +262,8 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
   const ouvert = billetIndex != null
 
   useEffect(() => () => minuteurs.current.forEach(t => window.clearTimeout(t)), [])
+  // décompressées pendant qu'on choisit : le biscuit est là dès la première image de la scène
+  useEffect(() => { for (const src of [GRAND, FENDU, GAUCHE, DROITE]) { const i = new Image(); i.src = src; void i.decode?.().catch(() => undefined) } }, [])
   useEffect(() => {
     if (choix === null) return
     zone.current?.closest('.nidoo-sheet-scroll')?.scrollTo(0, 0)
@@ -317,8 +323,6 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
             </div>
           </div>
           <p className="biscuit-puce"><Clock size={15} aria-hidden />Un biscuit par jour</p>
-          {/* les deux autres images du biscuit, prêtes avant le premier coup */}
-          <span className="hidden" aria-hidden><img src={FENDU} alt="" /><img src={OUVERT} alt="" /></span>
         </div>
       </div>
     )
@@ -344,8 +348,8 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
           <span className="biscuit-halo" aria-hidden />
           <span className="biscuit-entier" aria-hidden>
             <span className="biscuit-secousse" key={etape}>
-              <img src={ENTIER} alt="" />
-              <img src={FENDU} alt="" className="biscuit-fendu" />
+              <img src={GRAND} alt="" decoding="sync" />
+              <img src={FENDU} alt="" decoding="sync" className="biscuit-fendu" />
               {etape === 1 && (
                 <svg className="absolute inset-0 h-full w-full" viewBox="0 0 586 419" preserveAspectRatio="xMidYMid meet" aria-hidden>
                   <path className="biscuit-fissure" d="M295 40l12 36-14 22 28 24-10 30 28 18-12 34 20 36" fill="none" stroke="#833308" strokeWidth="6" strokeLinejoin="round" />
@@ -357,8 +361,8 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
           <span className="biscuit-moities" aria-hidden>
             {/* le petit papier, entre les deux moitiés (maquette d'Elisa, 18 déc.) */}
             <span className="biscuit-papier" />
-            <img src={OUVERT} alt="" />
-            <img src={OUVERT} alt="" />
+            <img src={GAUCHE} alt="" decoding="sync" />
+            <img src={DROITE} alt="" decoding="sync" />
           </span>
           {ouvert && <span className="biscuit-scintille" aria-hidden><i>✦</i><i>✦</i><b /><b /><b /><b /></span>}
           {ouvert && anime && <Etincelles />}

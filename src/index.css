@@ -2502,7 +2502,8 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   content: ''; position: absolute; z-index: -1; inset: -64px var(--cote) -38px; border-radius: 0 0 32px 32px;
   background: linear-gradient(rgba(243,238,253,0), #f3eefd 60px);
 }
-.ios-toolbar-active.ciel-barre { background: linear-gradient(#e9e0fb, rgba(240,234,253,.95)); border-bottom-color: rgba(104,64,204,.1); }
+/* (la lavande est unie jusque sous l'heure, comme la zone de l'heure : partie d'en haut, la barre faisait une deuxième teinte) */
+.ios-toolbar-active.ciel-barre { background: linear-gradient(#e9e0fb var(--sat), rgba(240,234,253,.95)); border-bottom-color: rgba(104,64,204,.1); }
 .ciel-phrase { padding: 0 20px; font-size: var(--t-appel); line-height: var(--l-appel); color: #4d475f; }
 .titre-page { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.2px; }
 html.grand-texte .titre-page { font-size: 34px; line-height: 40px; }
