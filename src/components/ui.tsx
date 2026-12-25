@@ -437,7 +437,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
             <ChevronLeft size={22} strokeWidth={jeu ? 3 : 2.6} className="-mr-0.5" aria-hidden="true" /> {back}
           </button>
           {pastille && <h1 aria-hidden={scrolled || undefined} className={`verre absolute left-1/2 max-w-[46%] max-[359px]:hidden -translate-x-1/2 truncate rounded-full px-3.5 py-1.5 font-rond text-corps font-bold transition-opacity duration-200 ${scrolled ? 'opacity-0' : ''}`}>{title}</h1>}
-          <p className={`${soleil && trailing ? 'page-jeu-titre min-w-0 flex-1 px-1.5' : soleil ? 'absolute inset-x-[100px]' : compact && !jeu ? 'absolute inset-x-[88px]' : 'absolute inset-x-28 max-[359px]:inset-x-[90px]'} truncate text-center ${soleil ? `jeu-titre font-rond font-extrabold ${trailing ? 'text-[16px]' : 'text-[18px]'}` : jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold max-[359px]:text-[14px]'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
+          <p className={`${soleil && trailing ? 'page-jeu-titre min-w-0 flex-1 px-1.5' : soleil ? 'absolute inset-x-[100px]' : compact && !jeu ? 'absolute inset-x-[88px]' : 'barre-titre absolute inset-x-28 max-[359px]:inset-x-[90px]'} truncate text-center ${soleil ? `jeu-titre font-rond font-extrabold ${trailing ? 'text-[16px]' : 'text-[18px]'}` : jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold max-[359px]:text-[14px]'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
           <div className="relative z-10 flex items-center gap-2">{trailing}</div>
         </div>
       </div>

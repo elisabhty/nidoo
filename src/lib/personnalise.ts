@@ -55,17 +55,17 @@ export const persoImg = (p: Perso) => `./art/persos/${p.id}.webp`
 // (23 déc. 2026, Elisa : « je veux garder le rose, mais une couleur qui fait bien, et pareil pour les autres ») : des tons de
 // vrais cheveux, avec une ombre plus profonde et des reflets plus doux
 export const CHEVEUX: Teinte[] = [
-  { label: 'Noirs', lab: [13, 2, 3], ombre: [5, 1, 1], reflet: [31, 3, 5] },
-  { label: 'Bruns', lab: [24, 9, 13], ombre: [11, 6, 8], reflet: [43, 13, 22] },
-  { label: 'Châtains', lab: [40, 14, 25], ombre: [21, 12, 17], reflet: [61, 16, 34] },
-  { label: 'Blonds', lab: [68, 9, 36], ombre: [43, 16, 34], reflet: [87, 3, 32] },
+  { label: 'Noir', lab: [13, 2, 3], ombre: [5, 1, 1], reflet: [31, 3, 5] },
+  { label: 'Brun foncé', lab: [24, 9, 13], ombre: [11, 6, 8], reflet: [43, 13, 22] },
+  { label: 'Châtain', lab: [40, 14, 25], ombre: [21, 12, 17], reflet: [61, 16, 34] },
+  { label: 'Blond doré', lab: [68, 9, 36], ombre: [43, 16, 34], reflet: [87, 3, 32] },
   { label: 'Blond clair', lab: [80, 3, 25], ombre: [56, 9, 28], reflet: [94, 0, 17] },
   { label: 'Roux', lab: [52, 30, 42], ombre: [30, 29, 32], reflet: [73, 23, 48] },
   { label: 'Gris', lab: [62, 0, 3], ombre: [36, 1, 2], reflet: [84, 0, 3] },
-  { label: 'Blancs', lab: [86, 0, 5], ombre: [63, 1, 5], reflet: [97, 0, 3] },
-  { label: 'Roses', lab: [69, 31, 5], ombre: [42, 35, 8], reflet: [89, 15, 6], racine: 0.55, vive: true },
-  { label: 'Bleus', lab: [45, -4, -28], ombre: [23, 0, -22], reflet: [68, -8, -23], racine: 0.5, vive: true },
-  { label: 'Violets', lab: [46, 24, -26], ombre: [24, 22, -22], reflet: [68, 20, -21], racine: 0.5, vive: true },
+  { label: 'Blanc', lab: [86, 0, 5], ombre: [63, 1, 5], reflet: [97, 0, 3] },
+  { label: 'Rose', lab: [69, 31, 5], ombre: [42, 35, 8], reflet: [89, 15, 6], racine: 0.55, vive: true },
+  { label: 'Bleu', lab: [45, -4, -28], ombre: [23, 0, -22], reflet: [68, -8, -23], racine: 0.5, vive: true },
+  { label: 'Violet', lab: [46, 24, -26], ombre: [24, 22, -22], reflet: [68, 20, -21], racine: 0.5, vive: true },
 ]
 export const VOILES: Teinte[] = [
   { label: 'Rose', lab: [72, 17, 13] },
@@ -82,10 +82,10 @@ export const VOILES: Teinte[] = [
 export const YEUX: Teinte[] = [
   { label: 'Marron', lab: [26, 13, 22] },
   { label: 'Noisette', lab: [38, 11, 32] },
-  { label: 'Verts', lab: [40, -24, 20] },
-  { label: 'Bleus', lab: [42, -2, -34] },
+  { label: 'Vert', lab: [40, -24, 20] },
+  { label: 'Bleu', lab: [42, -2, -34] },
   { label: 'Gris', lab: [48, -2, -7] },
-  { label: 'Noirs', lab: [8, 2, 2] },
+  { label: 'Noir', lab: [8, 2, 2] },
 ]
 export const MONTURES: { label: string; hex: string }[] = [
   { label: 'Noire', hex: '#2B2540' },

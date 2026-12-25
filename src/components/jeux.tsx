@@ -17,9 +17,10 @@ import { aMoi, PANDA, PARTIES, partieVisible, type PartieKind } from '../lib/par
 import { MotCarte, MotPage } from './motmystere'
 import { NewPartie, PartieView, statutPartie } from './parties'
 import { ago, errorText } from '../lib/util'
-import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
-import { Rangee } from './rangee'
+import { Avatar, Btn, confirmer, Confettis, Page, Segments, Sheet } from './ui'
 import { RegleDuJeu } from './regleDuJeu'
+import { AvecQui } from './avecQui'
+import { boutonJeu, ligneDuPlateau } from '../lib/tourDeJeu'
 import { CompteurEtoiles } from './stars'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
@@ -87,15 +88,30 @@ const convient = (k: string, c: Combien) => {
   if (c === 'deux') return j.min <= 2 && (j.max ?? 99) >= 2
   return (j.max ?? 99) >= 3
 }
-// les rubriques de la page : par façon de jouer
-const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
-  // Chifoumi, « Qui de nous ? », « Qui l'a écrit ? » et « Deux vérités, un mensonge » sont retirés (Elisa, 21 déc.)
-  // seul, c'est le compagnon de la famille qui joue avec toi (son prénom s'écrit à l'affichage)
-  { titre: 'Seul ou à deux', aide: 'Seul, {compagnon} joue avec toi.', jeux: ['tour', 'porte', 'puissance4', 'morpion', 'bataille'] },
-  { titre: 'À deux', aide: 'Joue en direct avec un proche.', jeux: ['dessin', 'moitie'] },
-  // la rubrique « En famille » n'a plus de jeu (le téléphone dessiné est retiré) et disparaît (Elisa, 19 déc.)
-  { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: jeuxDirect.map((j) => j.id) },
-]
+// Les rubriques de la page : avec qui on joue (audit du 25 déc. : « Seul ou à deux » et « À deux » se ressemblaient trop).
+// Filtrée « À 2 », la page n'a qu'une rubrique, avec tous les jeux qui se jouent à deux ; « Solo », ceux du compagnon,
+// puis ceux qu'on essaie seul.
+// Chifoumi, « Qui de nous ? », « Qui l'a écrit ? » et « Deux vérités, un mensonge » sont retirés (Elisa, 21 déc.)
+const AVEC_LUI = ['tour', 'porte', 'puissance4', 'morpion', 'bataille']
+const DEUX = ['dessin', 'moitie']
+const SOIREE = jeuxDirect.map((j) => j.id)
+export type Rubrique = { titre: string; aide: string; jeux: string[] }
+export function rubriques(combien: Combien, compagnon: string): Rubrique[] {
+  const porte = compagnon === 'Mochi' ? '' : ' À On porte !, c’est Mochi qui porte avec toi.'
+  const tout: Rubrique[] = combien === 'deux'
+    ? [{ titre: 'À deux', aide: 'Invite un proche : chacun joue sur son téléphone.', jeux: [...AVEC_LUI, ...DEUX, ...SOIREE] }]
+    : combien === 'solo'
+      ? [
+          { titre: `Avec ${compagnon}`, aide: `${compagnon} joue avec toi, sur ce téléphone.${porte}`, jeux: AVEC_LUI },
+          { titre: 'À essayer seul', aide: 'Réponds pour toi, en attendant d’y jouer en famille.', jeux: SOIREE },
+        ]
+      : [
+          { titre: `Avec ${compagnon} ou un proche`, aide: `Pas besoin d’attendre quelqu’un : ${compagnon} joue avec toi.${porte}`, jeux: AVEC_LUI },
+          { titre: 'Avec un proche', aide: 'Il faut être deux, chacun sur son téléphone.', jeux: DEUX },
+          { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: SOIREE },
+        ]
+  return tout.map((r) => ({ ...r, jeux: r.jeux.filter((k) => convient(k, combien)) })).filter((r) => r.jeux.length)
+}
 type FiltreParties = 'jouer' | 'attente' | 'terminees'
 const FILTRES_PARTIES: { id: FiltreParties; label: string; vide: string }[] = [
   { id: 'jouer', label: 'À toi', vide: 'Tu as joué tous tes tours pour le moment.' },
@@ -336,13 +352,12 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             <div className="jeux-combien mx-4 mt-3">
               <Segments passage value={combien} onChange={(c) => { select(); setCombien(c) }} options={COMBIEN.map((c) => ({ key: c.key, label: c.label }))} />
             </div>
-            {RUBRIQUES.map((r) => {
-              const jeux = r.jeux.filter((k) => convient(k, combien))
-              if (!jeux.length) return null
+            {rubriques(combien, compagnonJeu().nom).map((r) => {
+              const jeux = r.jeux
               return (
                 <div key={r.titre} className="mt-5">
                   <h3 className="mx-5 font-rond text-titre3 text-encre">{r.titre}</h3>
-                  <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide.replace('{compagnon}', compagnonJeu().nom)}{r.jeux.includes('porte') && compagnonJeu().nom !== 'Mochi' ? ' À On porte !, c’est Mochi qui porte avec toi.' : ''}</p>
+                  <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide}</p>
                   <div className="jeux-grille mx-4">
                     {jeux.map((k) => {
                       if (k === 'porte') return <PorteTuile key={k} joueurs={JOUEURS.porte} onOpen={() => setPorte(true)} />
@@ -409,7 +424,8 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
   // le compagnon de la famille joue aussi (Elisa, 21 déc.) ; seul dans la maison, il est choisi d'office
   const avecCompagnon = !!onCompagnon
   const nomCompagnon = compagnonJeu().nom
-  const [who, setWho] = useState<string | null>(against ?? (players.length === 1 ? players[0].id : avecCompagnon && !players.length ? PANDA : null))
+  // toujours quelqu'un de choisi : le bouton du bas est une action (« Jouer avec Moka », « Inviter Papa »), jamais une consigne
+  const [who, setWho] = useState<string | null>(against ?? (avecCompagnon ? PANDA : players[0]?.id ?? null))
   const [busy, setBusy] = useState(false)
   const start = async () => {
     if (!who || busy) return
@@ -436,47 +452,13 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
       onClose={onClose}
       footer={
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : !who ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : `Jouer avec ${who === PANDA ? nomCompagnon : players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
+          {busy ? 'Un instant…' : boutonJeu(who ? [who] : [], (id) => (id === PANDA ? nomCompagnon : nameOf(members, id, me.id)))}
         </Btn>
       }
     >
       <RegleDuJeu jeu={kind} />
-      <p className="text-center font-rond text-corps font-extrabold">Avec qui ?</p>
       {players.length || avecCompagnon ? (
-        <Rangee ecart={16} choisi={who ?? undefined} className="rangee-persos -mx-5 mt-1.5 px-5">
-          {avecCompagnon && (
-            // le compagnon de la famille, avec sa tête : toujours là pour jouer, même seul
-            <button
-              onClick={() => {
-                select()
-                setWho(PANDA)
-              }}
-              aria-pressed={who === PANDA}
-              className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1"
-            >
-              <span className="rond-perso">
-                <TeteCompagnon taille={58} />
-              </span>
-              <span className={`prenom-2 text-sous ${who === PANDA ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
-            </button>
-          )}
-          {players.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => {
-                select()
-                setWho(m.id)
-              }}
-              aria-pressed={who === m.id}
-              className={`choix-perso presse flex ${placePrenom(m.display_name, 'w-[70px]', 'w-max min-w-[70px] max-w-[100px]')} shrink-0 flex-col items-center gap-1`}
-            >
-              <span className="rond-perso">
-                <Avatar m={m} size={58} />
-              </span>
-              <span className={`prenom-2 text-sous ${who === m.id ? 'font-semibold text-teinte-fonce' : ''}`}>{m.display_name}</span>
-            </button>
-          ))}
-        </Rangee>
+        <AvecQui choisi={who} onChoix={setWho} compagnon={avecCompagnon} proches={players} />
       ) : (
         <p className="mt-3 text-center text-note text-brume">Invite d’abord un proche dans la maison (Famille › Inviter) : il faut l’appli sur son téléphone pour jouer.</p>
       )}
@@ -487,24 +469,30 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
 
 // ───────── Une partie ─────────
 
-const CONSIGNE_DUEL: Record<GameKind, string> = {
-  puissance4: 'Glisse le doigt sur une colonne, lâche pour déposer ton jeton.',
-  morpion: 'Choisis une case pour poser ton symbole.',
-}
-/** La ligne au-dessus du plateau : la même hauteur à chaque tour (vide quand la partie est finie). */
+/** La ligne au-dessus du plateau : le dernier coup, ou comment jouer avant le premier (lib/tourDeJeu.ts). La même hauteur à
+ *  chaque tour (vide quand la partie est finie). VoiceOver l'entend avec le bandeau, une seule fois. */
 export function ConsigneDuel({ texte }: { texte: string }) {
   return (
-    <p className="fin-range mb-3 flex h-10 items-center justify-center text-center text-note leading-snug text-brume" aria-live="polite">
+    <p className="fin-range mb-3 flex h-11 items-center justify-center text-center text-sous leading-snug text-brume">
       <span key={texte} className="consigne-duel line-clamp-2">{texte}</span>
     </p>
   )
 }
-export { CONSIGNE_DUEL }
+/** Le signe de chaque camp, dans sa couleur : un cœur, une étoile. Le même au morpion, sur les jetons du Puissance 4 et sous
+ *  les prénoms : on ne se repère jamais à la couleur seule. */
+export function SigneCamp({ cote, taille = 12 }: { cote: 1 | 2; taille?: number }) {
+  return cote === 1
+    ? <Heart size={taille} fill={P1} color="#E8695A" strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
+    : <Star size={taille} fill={P2} color="#D99400" strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
+}
+export const nomDuCamp = (cote: 1 | 2) => (cote === 1 ? 'Cœurs' : 'Étoiles')
 
 export const JEUX_CSS = `
 @keyframes p4tombe { from { transform: translateY(var(--de)); } 70% { transform: translateY(4%); } to { transform: translateY(0); } }
 @keyframes jeupop { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.12); } to { transform: scale(1); opacity: 1; } }
 @keyframes jeugagne { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12) rotate(-4deg); } }
+/* le dernier jeton posé : un anneau blanc, le temps de le retrouver */
+.p4-dernier { outline: 2.5px solid #fff; outline-offset: -1px; }
 @keyframes jeubrille { 0%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(255,255,255,0); } 50% { box-shadow: 0 0 0 3px #fff, 0 0 14px 6px rgba(255,255,255,0.9); } }
 `
 
@@ -514,14 +502,14 @@ function finDeDuel(g: Game, me: string, members: Member[], gain: number | null):
   const [a, b] = joue ? [me, g.p1 === me ? g.p2 : g.p1] : [g.p1, g.p2]
   const nomB = nameOf(members, b, me)
   const nomA = joue ? 'Toi' : nameOf(members, a, me)
-  const regle = g.kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'
+  const regle = g.kind === 'puissance4' ? 'Quatre jetons' : 'Trois symboles'
   // les étoiles sont pour la maison : le gagnant, le perdant et celui qui regarde lisent le même nombre
   const etoiles = gain || undefined
   if (g.state.abandon) {
     const parti = g.winner === a ? nomB : joue ? 'Tu' : nomA
     return { issue: 'arret', titre: parti === 'Tu' ? 'Partie arrêtée' : `${parti} a arrêté la partie`, texte: parti === 'Tu' ? 'Tu as arrêté la partie avant la fin.' : g.winner === a && joue ? 'La victoire te revient.' : 'La partie s’est arrêtée avant la fin.' }
   }
-  if (!g.winner) return { issue: 'egal', titre: 'Égalité !', texte: g.kind === 'puissance4' ? 'La grille est pleine, sans quatre pions alignés.' : 'Toutes les cases sont prises, sans alignement.' }
+  if (!g.winner) return { issue: 'egal', titre: 'Égalité !', texte: g.kind === 'puissance4' ? 'La grille est pleine, sans quatre jetons alignés.' : 'Toutes les cases sont prises, sans alignement.' }
   if (!joue) {
     const nomG = g.winner === a ? nomA : nomB
     return { issue: 'gagne', titre: `${nomG} a gagné !`, texte: `${regle} alignés en premier.`, etoiles }
@@ -606,6 +594,8 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   // la partie finie, les pastilles comptent les victoires du jour entre nous (« Victoire » et « Tu as gagné ! » répétaient
   // la carte du bas)
   const score = victoiresDuJour(state.games.map((x) => ({ ...x, joueurs: [x.p1, x.p2] })), { ...g, joueurs: [g.p1, g.p2] })
+  const avant = g.turn === g.p1 ? g.p2 : g.p1
+  const ligne = g.status !== 'en_cours' ? '' : ligneDuPlateau(g.kind, { dernier: (g.state as GridState).last, aMoi: myTurn, joue: playing, nomTour: nameOf(members, g.turn, me.id), nomAvant: nameOf(members, avant, me.id) })
   const chip = (m: Member | undefined, side: 1 | 2) => {
     const turn = g.status === 'en_cours' && g.turn === m?.id
     const fini = g.status === 'fini'
@@ -618,8 +608,9 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sous font-semibold">{m ? (m.id === me.id ? 'Toi' : m.display_name) : 'Un proche'}</span>
           <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-mini text-brume">
-            {g.kind === 'morpion' ? (side === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color(side) }} />}
-            {absent ? 'Pas encore là' : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? `Score : ${score[m?.id ?? ''] ?? 0}` : 'Attend'}
+            <SigneCamp cote={side} />
+            {/* à qui le tour : la pastille s'allume et le bandeau le dit, on ne le répète pas ici */}
+            {absent ? 'Pas en ligne' : fini ? `Score : ${score[m?.id ?? ''] ?? 0}` : nomDuCamp(side)}
           </span>
         </span>
         {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800] max-[350px]:hidden" fill="#FFD766" aria-hidden="true" />}
@@ -641,14 +632,11 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       ) : null}</>}>
       <style>{JEUX_CSS}</style>
       <GamePresentation kind={g.kind}>
-        <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} extra={playing && !(g.status === 'fini' && carte) ? <ReactionsJeu session={g.id} /> : undefined} />
+        <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} detail={ligne} active={myTurn} finished={g.status === 'fini'} extra={playing && !(g.status === 'fini' && carte) ? <ReactionsJeu session={g.id} /> : undefined} />
         <div className="game-players">
           {chip(p1, 1)}
           {chip(p2, 2)}
         </div>
-        <LigneSous>
-          {g.status === 'en_cours' && playing && !myTurn ? (autreLa ? `${nomAutre} réfléchit…` : `${nomAutre} jouera dès son arrivée.`) : ''}
-        </LigneSous>
         {g.status === 'fini' && g.winner === me.id && !(g.state as GridState).abandon && !finiAuDebut.current && <Confettis />}
 
         <div className="game-table relative">
@@ -664,7 +652,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           )}
           {/* toujours là, sur deux lignes au plus : le plateau ne monte plus et ne descend plus d'un tour à l'autre
               (Elisa, 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre ») */}
-          <ConsigneDuel texte={g.status !== 'en_cours' ? '' : myTurn ? CONSIGNE_DUEL[g.kind] : playing ? `Au tour ${elideDe(nomAutre)}…` : `Au tour ${elideDe(nameOf(members, g.turn, me.id))}…`} />
+          <ConsigneDuel texte={ligne} />
           {g.kind === 'puissance4' && <Puissance4 st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(c) => void move(c)} />}
           {g.kind === 'morpion' && <Morpion st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} />}
         </div>
@@ -677,6 +665,11 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     </Page>
   )
 }
+
+/** Le signe gravé dans un jeton : un cœur ou une étoile, dans un ton foncé de sa couleur. */
+const SigneJeton = ({ cote }: { cote: 1 | 2 }) => cote === 1
+  ? <Heart className="h-[52%] w-[52%]" fill="#9C2B1E" color="#9C2B1E" strokeWidth={1} aria-hidden="true" />
+  : <Star className="h-[58%] w-[58%]" fill="#A86400" color="#A86400" strokeWidth={1} aria-hidden="true" />
 
 export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; canPlay: boolean; onPlay: (col: number) => void }) {
   // le doigt glisse sur le plateau : le jeton suit au-dessus de la colonne (un petit toc à chaque colonne), et tombe
@@ -700,7 +693,7 @@ export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side:
       <div className="fin-range mb-1.5 grid h-9 px-2.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }} aria-hidden="true">
         {Array.from({ length: COLS }, (_, c) => (
           <span key={c} className="flex items-center justify-center">
-            {canPlay && vise === c && <span className="p4-tenu block h-7 w-7 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #fff9 0, transparent 38%), ${color(side)}` }} />}
+            {canPlay && vise === c && <span className="p4-tenu grid h-7 w-7 place-items-center rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #fff9 0, transparent 38%), ${color(side)}` }}><SigneJeton cote={side} /></span>}
           </span>
         ))}
       </div>
@@ -726,7 +719,12 @@ export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side:
                   boxShadow: i === cible ? `inset 0 0 0 2.5px ${color(side)}` : 'inset 0 3px 6px rgba(0,0,0,0.25)',
                   transition: 'background 0.12s ease',
                 }
-            return <span key={i} className="block aspect-square rounded-full" style={style} />
+            // le dernier jeton posé garde un anneau blanc ; chaque camp a son signe (pas seulement sa couleur)
+            return (
+              <span key={i} className={`grid aspect-square place-items-center rounded-full ${last && !st.line ? 'p4-dernier' : ''}`} style={style}>
+                {v ? <SigneJeton cote={v as 1 | 2} /> : null}
+              </span>
+            )
           })}
         </div>
         <div

@@ -529,7 +529,7 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
       )}
 
       {sheet === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
-      {sheet === 'catalogue' && <CatalogueWidgets onDraw={() => setDessin({ to: null })} onOpen={(d) => setDessins(d)} onClose={() => setSheet(null)} />}
+      {sheet === 'catalogue' && <CatalogueWidgets onClose={() => setSheet(null)} />}
       {decor && <DecorPage onClose={() => setDecor(false)} />}
       {lieux.node}
       {sheet === 'contacts' && <ContactsUrgenceSheet onChange={setNbContacts} onClose={() => setSheet(null)} />}
@@ -936,15 +936,17 @@ function ConfortRows() {
       <Row
         icon={<Saute n={sautGrand}><ALargeSmall size={18} strokeWidth={2.4} /></Saute>}
         tint="#5AA3E0"
-        label="Texte agrandi"
-        hint={simple ? 'Déjà compris dans le mode simplifié' : 'Plus facile à lire'}
-        value={<Switch on={grand || simple} disabled={simple} label="Texte agrandi" onChange={(v) => (sauterGrand(), reglerGrandTexte(v))} />}
+        // le mode simplifié écrit déjà en gros : plus d'interrupteur bloqué, on dit « inclus », et ce qui revient en sortant
+        // (le choix d'avant est gardé : lib/confort.ts)
+        label={simple ? 'Texte agrandi inclus' : 'Texte agrandi'}
+        hint={simple ? `En quittant ce mode, le texte ${grand ? 'reste agrandi' : 'reprend sa taille'}` : 'Plus facile à lire'}
+        value={simple ? <Check size={20} strokeWidth={2.8} className="anim-pop text-teinte" aria-hidden="true" /> : <Switch on={grand} label="Texte agrandi" onChange={(v) => (sauterGrand(), reglerGrandTexte(v))} />}
       />
       <Row
         icon={<Saute n={sautSimple}><Glasses size={18} strokeWidth={2.4} /></Saute>}
         tint="#34A37A"
         label="Mode simplifié"
-        hint="Une interface plus accessible"
+        hint={simple ? 'L’essentiel, en grand' : 'L’essentiel, en grand, sur l’accueil'}
         value={<Switch on={simple} label="Mode simplifié" onChange={(v) => (sauterSimple(), reglerModeSimple(v))} />}
       />
     </>

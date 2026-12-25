@@ -36,8 +36,12 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
 
 export const NOM_TAILLE: Record<Taille, string> = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' }
 
-/** Les widgets d'une taille (« tous » : tous). */
-export const widgetsDe = (filtre: Taille | 'tous') => (filtre === 'tous' ? CATALOGUE : CATALOGUE.filter((w) => w.tailles.includes(filtre)))
+/** Où un widget se pose : une taille de l'écran d'accueil, ou l'écran verrouillé. */
+export type Place = Taille | 'verrouille'
+export const NOM_PLACE: Record<Place, string> = { ...NOM_TAILLE, verrouille: 'Écran verrouillé' }
+export const placesDe = (w: WidgetNidoo): Place[] => [...w.tailles, ...(w.verrouille ? ['verrouille' as const] : [])]
+/** Les widgets d'une taille, ou de l'écran verrouillé (« tous » : tous). */
+export const widgetsDe = (filtre: Place | 'tous') => (filtre === 'tous' ? CATALOGUE : CATALOGUE.filter((w) => placesDe(w).includes(filtre)))
 
 /** « Petit · Moyen · Grand », et l'écran verrouillé s'il y va aussi. */
 export const taillesTexte = (w: WidgetNidoo) => [...w.tailles.map((t) => NOM_TAILLE[t]), ...(w.verrouille ? ['Écran verrouillé'] : [])].join(' · ')

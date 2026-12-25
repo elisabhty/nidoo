@@ -85,11 +85,13 @@ export function GamePresentation({ kind, children }: { kind: string; children: R
   return <div className="game-room" data-kind={kind} style={{ '--game-accent': accent, '--game-tint': fond, '--s0': s0, '--s1': s1, '--s2': s2 } as CSSProperties}>{children}</div>
 }
 
-export function GameStatus({ art, status, active, finished, extra }: { art: string; status: string; active: boolean; finished: boolean; extra?: ReactNode }) {
+/** Le bandeau d'une partie : à qui le tour, dit une seule fois (les pastilles des joueurs disent autre chose). VoiceOver
+ *  l'annonce à chaque changement, avec `detail` (le dernier coup) dans la même phrase. */
+export function GameStatus({ art, status, detail, active, finished, extra }: { art: string; status: string; detail?: string; active: boolean; finished: boolean; extra?: ReactNode }) {
   return (
     <div className="game-status" data-active={active} data-finished={finished}>
       <div className="game-status-art"><img src={`./art/${art}.webp`} alt="" /></div>
-      <p role="status" className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{status}</p>
+      <p role="status" className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{status}{detail && <span className="sr-only">. {detail}</span>}</p>
       {extra}
     </div>
   )

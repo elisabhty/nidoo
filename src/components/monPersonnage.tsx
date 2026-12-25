@@ -62,14 +62,27 @@ export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onS
 export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void; accueil?: boolean }) {
   return (
     <Sheet title={accueil ? 'Ajouter un widget' : 'Widgets'} onClose={onClose}>
-      {!accueil && <p className="text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher…</p>}
+      <PoserUnWidget accueil={accueil} />
+    </Sheet>
+  )
+}
+/** Les étapes, avec le nom du widget choisi quand on vient de sa fiche. */
+export function PoserUnWidget({ accueil = false, nom, taille, verrouille = false }: { accueil?: boolean; nom?: string; taille?: string; /** on regardait celui de l'écran verrouillé : ses étapes à lui */ verrouille?: boolean }) {
+  return (
+    <>
+      {!accueil && !nom && <p className="text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher…</p>}
       <ol className="mt-4 space-y-2.5">
-        {[
+        {(verrouille ? [
+          'Reste appuyé sur ton écran verrouillé.',
+          'Touche « Personnaliser », puis « Écran verrouillé ».',
+          'Touche la zone sous l’heure, puis cherche Nidoo.',
+          `Choisis « ${nom} », puis touche « OK ».`,
+        ] : [
           'Reste appuyé sur un coin vide de ton écran d’accueil.',
           'Touche « Modifier », puis « Ajouter un widget ».',
-          accueil ? 'Cherche Nidoo et choisis ton widget, par exemple « Notre photo » ou « Sondage ».' : 'Cherche Nidoo, choisis un widget et sa taille.',
+          accueil ? 'Cherche Nidoo et choisis ton widget, par exemple « Notre photo » ou « Sondage ».' : nom ? `Cherche Nidoo, puis « ${nom} »${taille ? `, taille ${taille.toLowerCase()}` : ''}.` : 'Cherche Nidoo, choisis un widget et sa taille.',
           accueil ? 'Choisis sa taille, puis touche « Ajouter le widget ».' : 'Pour changer de proche ou de liste : reste appuyé sur le widget, puis « Modifier le widget ».',
-        ].map((t, i) => (
+        ]).map((t, i) => (
           <li key={i} className="flex items-start gap-3 rounded-groupe bg-carte p-3 shadow-carte">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte text-[13px] font-bold text-white!">{i + 1}</span>
             <span className="text-left text-corps">{t}</span>
@@ -77,8 +90,8 @@ export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void
         ))}
       </ol>
       <p className="mt-4 text-center text-note text-brume">
-        {accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi.' : 'Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute Nidoo sous l’heure.'}
+        {verrouille ? 'Ton iPhone te demande peut-être ton code avant de personnaliser.' : accueil ? 'Ajoute chaque widget séparément. Pour les photos, active « Sur les widgets » avant l’envoi.' : 'Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute Nidoo sous l’heure.'}
       </p>
-    </Sheet>
+    </>
   )
 }

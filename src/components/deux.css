@@ -29,6 +29,9 @@
 button.dm-j:active b { transform:scale(.9) }
 .dm-j[data-eteint] { opacity:.42 }
 .dm-j[data-demande] b { width:36px; height:36px; background:#fff3db; color:#5b4210; box-shadow:0 0 0 2.5px #e2a93b }
+/* les vacances finissent sans changement de maison : un trait sous le jour, pas un rond (le rond, c'est un relais) */
+.dm-j[data-reprise]::after { content:''; position:absolute; bottom:4px; left:50%; width:18px; height:3.5px; margin-left:-9px; border-radius:3px; background:#e2a93b; box-shadow:0 0 0 1.5px #fff }
+.dm-legende i.dm-reprise { width:18px; height:4px; border-radius:3px; background:#e2a93b }
 .dm-j[data-vu] b { background:#fff; box-shadow:0 0 0 3px #33254f }
 .dm-detail { min-height:62px; margin-top:12px; border-radius:18px; background:#f6f3fb; padding:10px 14px; font-size:15px; line-height:1.36; color:var(--color-encre); transition:background-color .22s ease } .dm-detail b { display:block; font-size:15.5px } .dm-detail[data-vide] { display:grid; place-items:center; min-height:0; background:none; padding:2px 8px; font-size:14px; color:var(--color-brume) }
 .dm-legende { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:14px; font-size:14.5px; font-weight:700 }

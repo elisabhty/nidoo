@@ -14,7 +14,7 @@ import type { Member } from '../lib/types'
 import { Avatar, Page, choisir } from './ui'
 import { usePrevenir } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
-import { JEUX_FAMILLE, JouerDilemme, JouerProbable, VerdictDilemme, VerdictProbable, bulleFamille, texteQuestionFamille } from './jeuxDirectFamille'
+import { JEUX_FAMILLE, JouerDilemme, JouerProbable, SeuleReponse, VerdictDilemme, VerdictProbable, Voix, bulleFamille, texteQuestionFamille } from './jeuxDirectFamille'
 import {
   JouerConnait, ValiderConnait, VerdictConnait, bulleDeux,
 } from './jeuxDirectDeux'
@@ -29,7 +29,7 @@ import { ToutesLesTetes } from './rangee'
 // pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec le Panda à la place de la mascotte.
 
 export const jeuxDirect = [
-  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui de nous… ?', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
+  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui de nous… ?', hint: 'Votez pour l’un de vous.', art: 'stickers/panda-rire', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
   { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
   { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui parmi vous l’a déjà fait ? C’est le moment de passer aux aveux ! 👀' },
   { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
@@ -138,8 +138,24 @@ function Salon({ jeu }: { jeu: Def }) {
   const noterToucher = (e: { target: EventTarget }) => { dernierToucher.current = (e.target as HTMLElement).closest('button') }
   // une réponse écrite, validée avec la touche « OK » du clavier : c'est son bouton d'envoi qui s'allume
   const noterEnvoi = (e: { target: EventTarget }) => { dernierToucher.current = (e.target as HTMLElement).querySelector('button[type="submit"]') }
-  const repondre = (v: ReponseDirect) => {
+  // En solo, « Qui de nous… ? » et « Donne les rôles » n'avaient que soi à choisir : on choisit dans toute la famille. La base
+  // n'accepte que ceux qui jouent : mon choix reste sur ce téléphone (personne d'autre ne le verrait), elle reçoit le mien.
+  const [essai, setEssai] = useState<{ manche: string; v: ReponseDirect } | null>(null)
+  const repondre = (choix: ReponseDirect) => {
     if (enEnvoi.current) return
+    let v = choix
+    const salon = ref.current
+    if (salon && (jeu.id === 'probable' || jeu.id === 'roles')) {
+      const ids = (Array.isArray(choix) ? choix : [choix]) as string[]
+      if (salon.joueurs.length < 2) {
+        setEssai({ manche: `${salon.id}:${salon.manche}`, v: choix })
+        v = Array.isArray(choix) ? ids.map(() => moi.id) : moi.id
+      } else if (ids.some((x) => !salon.joueurs.includes(x))) {
+        // quelqu'un vient d'arriver : on ne vote plus que pour ceux qui jouent
+        setErreur('Quelqu’un vient d’arriver : choisis parmi ceux qui jouent.')
+        return
+      }
+    }
     enEnvoi.current = true
     success()
     // le clavier se range : on voit son choix s'allumer, puis la suite
@@ -275,6 +291,10 @@ function Salon({ jeu }: { jeu: Def }) {
     return () => window.clearTimeout(t)
   }, [decompte])
   const suspense = decompte > 0 && phase === 'revele'
+  // une seule réponse (en solo, ou les autres sont partis) : le nom de celui qui l'a donnée ; on ne parle pas de la famille
+  const verdict = s && s.reponses && essai && essai.manche === `${s.id}:${s.manche}` && seul ? { ...s, reponses: { [moi.id]: essai.v } } : s
+  const candidats = seul ? [moi.id, ...state.members.filter((m) => m.id !== moi.id).map((m) => m.id)] : joueurs
+  const uneReponse = jeu.id !== 'connait' && s?.reponses && Object.keys(s.reponses).length === 1 ? Object.keys(s.reponses)[0] : null
   const zone = useRef<HTMLDivElement>(null)
   const hauteur = useRef(0)
   // La mascotte, aux réglages : aussi grande que la place le permet (72 px au plus), pour que tout tienne sur l'écran
@@ -376,7 +396,7 @@ function Salon({ jeu }: { jeu: Def }) {
       : 'Cette manche se joue à deux. Invite un proche !'
   }
   else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Invite tes proches à jouer !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
-  else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête ${elideDe(nomDe(gens.get(vedette ?? ''), moi.id))} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
+  else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête ${elideDe(nomDe(gens.get(vedette ?? ''), moi.id))} et réponds comme elle ou lui !` : consigneDe(jeu.id, seul)
   else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Un instant…'
   else if (s && phase === 'attente') bulle = attendus.length > 3 ? `On attend ${listeNoms(attendus)}… Envoie-leur une réaction !` : `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
@@ -466,7 +486,7 @@ function Salon({ jeu }: { jeu: Def }) {
         <div className={`relative mt-3 flex w-full flex-col pt-3 ${phase === 'reglages' || phase === 'charge' ? '' : nombreux ? 'grow' : 'max-h-[720px] min-h-fit grow'}`}>
           {phase !== 'reglages' && phase !== 'charge' && (
             <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
-              {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? (seul && jeu.id === 'grave' ? '🌡️ Ta note' : RUBAN_VERDICT[jeu.id]) : phase === 'vote' ? RUBAN_VOTE[jeu.id] : RUBAN[jeu.id]}
+              {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? (uneReponse === moi.id ? RUBAN_SEUL[jeu.id] : uneReponse ? '☝️ Une seule réponse' : RUBAN_VERDICT[jeu.id]) : phase === 'vote' ? RUBAN_VOTE[jeu.id] : RUBAN[jeu.id]}
             </span>
           )}
           {/* pendant la connexion aussi : la même carte, boutons en attente (une erreur s'affiche dans la salle) */}
@@ -590,11 +610,11 @@ function Salon({ jeu }: { jeu: Def }) {
                 <div key={`jeu-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col justify-end">
                   {jeu.id === 'avoues' && <JouerAvoues c={s.contenu} repondre={repondre} />}
                   {jeu.id === 'grave' && <JouerGrave c={s.contenu} repondre={repondre} />}
-                  {jeu.id === 'roles' && (nombreux
-                    ? <JouerRolesNombreux c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />
-                    : <JouerRoles c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />)}
+                  {jeu.id === 'roles' && (candidats.length >= NOMBREUX
+                    ? <JouerRolesNombreux c={s.contenu} joueurs={candidats} gens={gens} moi={moi.id} repondre={repondre} />
+                    : <JouerRoles c={s.contenu} joueurs={candidats} gens={gens} moi={moi.id} repondre={repondre} />)}
                   {jeu.id === 'connait' && <JouerConnait c={s.contenu} gens={gens} moi={moi.id} repondre={repondre} />}
-                  {jeu.id === 'probable' && <JouerProbable c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
+                  {jeu.id === 'probable' && <JouerProbable c={s.contenu} joueurs={candidats} gens={gens} moi={moi.id} repondre={repondre} />}
                   {jeu.id === 'dilemme' && <JouerDilemme c={s.contenu} repondre={repondre} />}
                 </div>
               ) : vue === 'vote' ? (
@@ -617,7 +637,7 @@ function Salon({ jeu }: { jeu: Def }) {
                 // de la partie : qui a répondu, qui réfléchit encore (21 déc.)
                 <div key={`attente-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col items-center justify-center text-center">
                   <h3 className="font-rond text-titre3 font-extrabold text-[#111]">{etape === 2 ? 'Ton choix est envoyé !' : 'Ta réponse est envoyée !'}</h3>
-                  {!seul && etape !== 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{s.ont_repondu.filter((j) => joueurs.includes(j)).length} / {joueurs.length} ont répondu</p>}
+                  {!seul && etape !== 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{((n) => `${n} réponse${n > 1 ? 's' : ''} sur ${joueurs.length}`)(s.ont_repondu.filter((j) => joueurs.includes(j)).length)}</p>}
                   {!seul && etape === 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">La vedette a choisi : le verdict arrive…</p>}
                   {!seul && (
                     <ToutesLesTetes n={joueurs.length} large={66} className="mt-4 w-full gap-y-3">
@@ -635,9 +655,9 @@ function Salon({ jeu }: { jeu: Def }) {
                 <div key={`verdict-${s.manche}`} className="soiree-zone soiree-revele flex grow flex-col justify-end">
                   {jeu.id === 'avoues' && <VerdictAvoues s={s} moi={moi.id} gens={gens} />}
                   {jeu.id === 'grave' && <VerdictGrave s={s} moi={moi.id} gens={gens} />}
-                  {jeu.id === 'roles' && <VerdictRoles s={s} moi={moi.id} gens={gens} />}
+                  {jeu.id === 'roles' && <VerdictRoles s={verdict!} moi={moi.id} gens={gens} />}
                   {jeu.id === 'connait' && <VerdictConnait s={s} moi={moi.id} gens={gens} />}
-                  {jeu.id === 'probable' && <VerdictProbable s={s} moi={moi.id} gens={gens} />}
+                  {jeu.id === 'probable' && <VerdictProbable s={verdict!} moi={moi.id} gens={gens} />}
                   {jeu.id === 'dilemme' && <VerdictDilemme s={s} moi={moi.id} gens={gens} />}
                   {/* la suite, au dos de la carte : la place sous la carte ne change pas, rien ne saute */}
                   <div className="mt-auto pt-3">
@@ -673,20 +693,26 @@ function Salon({ jeu }: { jeu: Def }) {
   )
 }
 
-const RUBAN: Record<JeuDirect, string> = { avoues: '🫣 Avoue en secret', classe: '', roles: '👑 Attribue en secret', grave: '🌡️ Note de 0 à 10', ecrit: '✍️ Réponds en secret', verites: '🤥 Écris en secret', connait: '⭐ Réponds en secret', probable: '🫵 Vote en secret', trio: '💖 Garde · 🔁 Échange · 🚫 Zappe', dilemme: '🤔 Choisis en secret' }
+const RUBAN: Record<JeuDirect, string> = { avoues: '🫣 Avoue… ou pas', classe: '', roles: '👑 À qui les rôles ?', grave: '🌡️ Note de 0 à 10', ecrit: '', verites: '', connait: '⭐ Ta réponse', probable: '🫵 Ton vote', trio: '💖 Garde · 🔁 Échange · 🚫 Zappe', dilemme: '🤔 Choisis' }
 const RUBAN_VOTE: Record<JeuDirect, string> = { avoues: '', classe: '', roles: '', grave: '', ecrit: '🕵️ Qui a écrit quoi ?', verites: '🤥 Démasque les mensonges', connait: '👆 La vedette valide', probable: '', trio: '', dilemme: '' }
 const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la famille', classe: '🏆 Le classement de la famille', roles: '👑 Verdict en direct', grave: '🌡️ Moyenne de la famille', ecrit: '✍️ Les auteurs démasqués', verites: '🤥 Les mensonges révélés', connait: '⭐ Verdict complicité', probable: '🫵 Le verdict de la famille', trio: '💖 Les choix de la famille', dilemme: '🤔 La famille a choisi' }
 const SUIVANT: Record<JeuDirect, string> = { avoues: 'Question suivante', classe: 'Manche suivante', roles: 'Scénario suivant', grave: 'Situation suivante', ecrit: 'Question suivante', verites: 'Manche suivante', connait: 'Question suivante', probable: 'Question suivante', trio: 'Trio suivant', dilemme: 'Dilemme suivant' }
+/** Seul à avoir répondu : c'est sa réponse, pas celle de « la famille » (audit du 25 déc.). */
+const RUBAN_SEUL: Record<JeuDirect, string> = { avoues: '🫣 Ta réponse', classe: '', roles: '👑 Tes rôles', grave: '🌡️ Ta note', ecrit: '', verites: '', connait: '⭐ Verdict complicité', probable: '🫵 Ton vote', trio: '', dilemme: '🤔 Ton choix' }
 // (les jeux retirés n'ont plus de consigne)
-const CONSIGNE: Record<Exclude<JeuDirect, 'classe' | 'trio'>, string> = {
-  avoues: 'Sois honnête ! «\u00A0J’avoue\u00A0» ou «\u00A0Jamais\u00A0» : personne ne voit ta réponse avant la fin.',
-  roles: 'Choisis une personne pour chacun des 3 rôles, puis envoie ton vote.',
-  grave: 'Glisse le curseur ou touche un chiffre de 0 à 10, puis envoie ta note !',
-  ecrit: 'Écris une réponse courte (40 caractères max) : les autres devront deviner que c’est toi !',
-  verites: 'Écris 2 vérités et 1 mensonge sur toi. Elles seront mélangées avant le vote.',
-  connait: 'C’est toi la vedette ! Écris ta vraie réponse pendant que la famille essaie de deviner.',
-  probable: 'Touche la personne qui correspond le mieux : personne ne voit ton vote avant la fin.',
-  dilemme: 'Un seul choix possible ! Personne ne voit le tien avant la fin.',
+// Avant de répondre, on dit ce qui se dévoilera (audit du 25 déc.) : le mot « secret » laissait croire que rien ne se
+// saurait, alors que les têtes s'affichent à la fin. Donne les rôles, lui, ne montre que les totaux.
+const CONSIGNE: Record<Exclude<JeuDirect, 'classe' | 'trio' | 'ecrit' | 'verites'>, { faire: string; ensuite: string }> = {
+  avoues: { faire: 'Sois honnête !', ensuite: 'Une fois tout le monde prêt, on découvre qui avoue.' },
+  roles: { faire: 'Choisis une personne pour chaque rôle.', ensuite: 'À la fin, seuls les totaux s’affichent : personne ne sait qui a voté quoi.' },
+  grave: { faire: 'Glisse le curseur ou touche un chiffre.', ensuite: 'À la fin, on découvre la note de chacun.' },
+  connait: { faire: 'C’est toi la vedette ! Écris ta vraie réponse.', ensuite: 'La famille essaie de la deviner, puis tu dis qui a juste.' },
+  probable: { faire: 'Touche la personne qui correspond le mieux.', ensuite: 'À la fin, on découvre qui a voté pour qui.' },
+  dilemme: { faire: 'Un seul choix possible !', ensuite: 'À la fin, on découvre le choix de chacun.' },
+}
+const consigneDe = (jeu: JeuDirect, seul: boolean) => {
+  const c = CONSIGNE[jeu as keyof typeof CONSIGNE]
+  return !c ? '' : seul ? c.faire : `${c.faire} ${c.ensuite}`
 }
 
 /** La question de la manche, en haut de la carte, du début à la fin de la manche : le même texte et la même place ;
@@ -858,6 +884,7 @@ function VerdictAvoues({ s, moi, gens }: PropsVerdict) {
   const oui = r.filter(([, v]) => v === true).map(([k]) => k)
   const non = r.filter(([, v]) => v === false).map(([k]) => k)
   if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a répondu à celle-là.</p>
+  if (r.length === 1) return <SeuleReponse qui={r[0][0]} moi={moi} gens={gens} emoji={oui.length ? '🫣' : '😇'} fond={oui.length ? '#FB7185' : '#34D399'} texte={oui.length ? 'J’avoue' : 'Jamais'} />
   const pcts = pourcentages([oui.length, non.length])
   const lignes = [
     { label: 'Avouent', emoji: '🫣', fond: '#FB7185', ids: oui, moiIci: s.reponses?.[moi] === true },
@@ -874,9 +901,9 @@ function VerdictAvoues({ s, moi, gens }: PropsVerdict) {
               <span className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true">{l.emoji}</span>
                 <span className="font-rond text-sous font-extrabold uppercase text-[#111]">{l.label}</span>
-                {l.moiIci && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
+                {l.moiIci && <span className="soiree-sticker shrink-0 max-[359px]:sr-only whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
               </span>
-              <span className="font-rond text-[26px] font-extrabold leading-none text-[#111]">{pct}%</span>
+              <Voix n={l.ids.length} sur={r.length} />
             </span>
             {l.ids.length > 0 && <span className={`relative mt-1.5 flex items-center gap-x-2 gap-y-1 text-[11.5px] font-bold leading-snug text-[#111] ${l.ids.length > 4 ? 'flex-wrap' : ''}`}><Visages ids={l.ids} gens={gens} max={12} /><span className="min-w-0">{l.ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span></span>}
           </div>
@@ -963,7 +990,7 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
             {max > 0 && (
               <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
                 <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><span className={elus.length > 1 ? 'max-[360px]:hidden' : ''}><Visages ids={elus} gens={gens} max={4} /></span><span className={`min-w-0 font-rond font-extrabold leading-tight text-[#111] [text-wrap:balance] ${elus.length > 1 ? 'text-note' : 'text-sous max-[360px]:text-note'}`}>{enPhrase(elus.map((e) => nomDe(gens.get(e), moi)))}</span></span>
-                <span className="shrink-0 rounded-full bg-[#111] px-2 py-0.5 text-[10.5px] font-extrabold text-[#FDE047]">{max} / {r.length} voix</span>
+                {r.length > 1 && <span className="shrink-0 rounded-full bg-[#111] px-2 py-0.5 text-[10.5px] font-extrabold text-[#FDE047]">{max} voix sur {r.length}</span>}
               </div>
             )}
             {/* les autres personnes choisies, sur une ligne (le détail « par … » prenait trop de place : la carte
@@ -984,17 +1011,18 @@ function verdictBulle(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Map<str
   const r = entrees(s)
   if (r.length === 0) return 'Personne n’a répondu à celle-là. On passe à la suivante ?'
   // en mode essai : on invite depuis la partie (« + Inviter la famille », en haut), ils reçoivent une notification
-  if (r.length === 1) return 'En solo : invite la famille (en haut) pour découvrir leurs réponses !'
+  if (r.length === 1) return r[0][0] === moi ? 'En solo : invite la famille (en haut) pour comparer vos réponses !' : `Seule réponse : celle ${elideDe(nomDe(gens.get(r[0][0]), moi))}.`
   if (JEUX_FAMILLE.includes(jeu)) return bulleFamille(jeu, s, moi, gens)
   if (jeu === 'avoues') {
     const oui = r.filter(([, v]) => v === true).length
     const pct = Math.round((oui / r.length) * 100)
+    const autres = oui - (s.reponses?.[moi] === true ? 1 : 0)
     const mien = s.reponses?.[moi]
     if (oui * 2 === r.length) return 'Égalité parfaite : la moitié avoue, l’autre jamais ! On en débat ?'
-    if (mien === true && pct >= 70) return `${pct} % de la famille avoue aussi : tu es loin d’être seul !`
-    if (mien === true && pct < 50) return `Seulement ${pct} % osent l’avouer… merci pour ta franchise !`
-    if (mien === false && pct >= 70) return `Sérieux ? ${pct} % de la famille l’a déjà fait et toi jamais ? Soit tu es un ange, soit tu bluffes !`
-    return `${pct} % de la famille avoue. Qui l’aurait cru ?`
+    if (mien === true && pct >= 70) return `${autres} sur ${r.length - 1} avoue${autres > 1 ? 'nt' : ''} aussi : tu es loin d’être seul !`
+    if (mien === true && pct < 50) return `Seulement ${oui} sur ${r.length} ose${oui > 1 ? 'nt' : ''} l’avouer… merci pour ta franchise !`
+    if (mien === false && pct >= 70) return `Sérieux ? ${oui} sur ${r.length} l’${oui > 1 ? 'ont' : 'a'} déjà fait et toi jamais ? Soit tu es un ange, soit tu bluffes !`
+    return `${oui} sur ${r.length} avoue${oui > 1 ? 'nt' : ''}. Qui l’aurait cru ?`
   }
   if (jeu === 'grave') {
     const notes = r.map(([, v]) => Number(v))

@@ -1,21 +1,20 @@
 // « Mes widgets » (Elisa, 3 déc.) : plus d'aperçus en long dans l'onglet Famille ; un catalogue à part, filtré par
 // taille. Un widget touché : son aperçu (la vraie maison, la vraie liste, quand on sait la dessiner ici), ses tailles,
 // et « Comment l'ajouter ».
-import { ChevronRight, Lock } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { CATALOGUE, NOM_TAILLE, taillesTexte, widgetsDe, type Taille, type WidgetNidoo } from '../lib/catalogueWidgets'
+import { Check, ChevronRight, Lock } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { CATALOGUE, NOM_PLACE, placesDe, taillesTexte, widgetsDe, type Place, type Taille, type WidgetNidoo } from '../lib/catalogueWidgets'
 import { dateDe, recetteDe, useMenus } from '../lib/menus'
-import { tap } from '../lib/haptic'
+import { select, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { tachesAFaire } from '../lib/tachesRepetees'
-import type { Drawing } from '../lib/types'
 import { dayLabel, isToday, timeLabel } from '../lib/util'
 import { upcoming } from '../screens/Home'
 import { ApercuCompagnon, ApercuFamille, ApercuHumeur, ApercuPhoto, ApercuSondage, ApercuUrgences, ApercuVerrouille } from './apercusWidgets'
 import House from './House'
-import { WidgetsSheet } from './monPersonnage'
+import { PoserUnWidget } from './monPersonnage'
 import { EventIcon } from './sheets'
-import { Art, Btn, Nombre, Segments, Sheet } from './ui'
+import { Art, Btn, Nombre, Sheet } from './ui'
 
 const N = '\u00A0'
 
@@ -28,8 +27,12 @@ function Cadre({ taille, children }: { taille: Taille; children: ReactNode }) {
   )
 }
 
+/** La taille que l'appli sait dessiner avec la vraie maison ; les autres montrent le widget pris sur un iPhone, avec une
+ *  famille d'exemple (ci/galerie). */
+const EN_VRAI: Record<string, Taille> = { NidooMaison: 'moyen', NidooFamille: 'moyen', NidooPhoto: 'petit', NidooHumeur: 'moyen', NidooUrgences: 'moyen', NidooSondage: 'moyen', NidooCompagnon: 'petit', NidooRepas: 'moyen', NidooDates: 'petit', NidooAFaire: 'moyen' }
+
 /** L'aperçu d'un widget : dessiné ici quand on sait le faire, sinon sa grande image. */
-function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onOpen: (d: Drawing) => void }) {
+function Apercu({ w }: { w: WidgetNidoo }) {
   const { state } = useHome()
   const { family, members, me } = state
   const people = members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.display_name, me: m.id === me.id }))
@@ -141,34 +144,33 @@ function ApercuRepas() {
   )
 }
 
-/** Un widget : l'aperçu, ce qu'il fait, ses tailles, et comment l'ajouter. */
-function WidgetSheet({ w, onDraw, onOpen, onClose }: { w: WidgetNidoo; onDraw: () => void; onOpen: (d: Drawing) => void; onClose: () => void }) {
-  const [comment, setComment] = useState(false)
+/** Le choix d'une taille, ou d'un filtre : pâle et cerné quand il est pris, avec une coche (pas seulement une couleur). */
+function Pastille({ pris, onClick, children }: { pris: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <Sheet title={w.nom} onClose={onClose}>
-      <Apercu w={w} onDraw={onDraw} onOpen={onOpen} />
-      {/* aussi sur l'écran verrouillé : à quoi il y ressemble, en blanc sur le fond d'écran */}
-      {w.verrouille && w.tailles.length > 0 && (
-        <>
-          <h3 className="mb-2 mt-5 px-1 text-sous font-semibold text-brume">Sur l’écran verrouillé</h3>
-          <ApercuVerrouille kind={w.kind} />
-        </>
-      )}
-      <p className="mt-4 px-1 text-corps text-encre">{w.long}</p>
-      <h3 className="mb-2 mt-5 px-1 text-sous font-semibold text-brume">Tailles disponibles</h3>
-      <div className="flex flex-wrap gap-1.5 px-1">
-        {w.tailles.map((t) => (
-          <span key={t} className="rounded-full bg-carte px-3 py-1.5 text-sous font-semibold text-encre shadow-carte">{NOM_TAILLE[t]}</span>
-        ))}
-        {w.verrouille && (
-          <span className="flex items-center gap-1 rounded-full bg-carte px-3 py-1.5 text-sous font-semibold text-encre shadow-carte">
-            <Lock size={13} strokeWidth={2.6} aria-hidden="true" /> Écran verrouillé
-          </span>
+    <button type="button" aria-pressed={pris} onClick={() => (select(), onClick())}
+      className={`presse flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold transition-[background-color,box-shadow] duration-200 ${pris ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.8px_#b7a0ee]' : 'bg-carte text-encre shadow-carte'}`}>
+      {pris && <Check size={14} strokeWidth={3.2} className="-ml-0.5 shrink-0" aria-hidden="true" />}{children}
+    </button>
+  )
+}
+
+/** La fiche d'un widget : l'aperçu à la taille choisie, et ce qu'il fait. */
+function Fiche({ w, place, setPlace }: { w: WidgetNidoo; place: Place; setPlace: (p: Place) => void }) {
+  const vrai = place === EN_VRAI[w.kind]
+  return (
+    <>
+      <div key={place} className="anim-fondu" role="img" aria-label={`${w.nom}, ${NOM_PLACE[place].toLowerCase()}`}>
+        {place === 'verrouille' ? <ApercuVerrouille kind={w.kind} /> : vrai ? <Apercu w={w} /> : (
+          // (sur un petit iPhone, il rapetisse en entier : jamais rogné)
+          <img src={`./art/widgets/${w.kind}-${place}.webp`} alt="" draggable={false} className={`mx-auto block rounded-[26px] shadow-carte ${place === 'petit' ? 'w-[158px]' : 'w-full max-w-[338px]'}`} style={{ aspectRatio: place === 'petit' ? '1' : place === 'moyen' ? '364 / 170' : '364 / 382' }} />
         )}
+        <p className="mt-2 h-5 text-center text-note text-brume">{place === 'verrouille' || vrai ? '' : 'Avec une famille d’exemple'}</p>
       </div>
-      <Btn className="mt-6" onClick={() => setComment(true)}>Comment l’ajouter</Btn>
-      {comment && <WidgetsSheet onClose={() => setComment(false)} />}
-    </Sheet>
+      <div className="mt-2 flex flex-wrap justify-center gap-2" role="group" aria-label="Taille">
+        {placesDe(w).map((p) => <Pastille key={p} pris={place === p} onClick={() => setPlace(p)}>{p === 'verrouille' && <Lock size={13} strokeWidth={2.6} aria-hidden="true" />}{NOM_PLACE[p]}</Pastille>)}
+      </div>
+      <p className="mt-5 px-1 text-corps text-encre">{w.long}</p>
+    </>
   )
 }
 
@@ -178,27 +180,43 @@ function ArtWidget({ w, size }: { w: { kind: string; art: string }; size: number
   return <Art name={w.kind === 'NidooCompagnon' && state.pet ? `pet-${state.pet.species}` : w.art} size={size} />
 }
 
-/** Le catalogue : les widgets de NIDOO, filtrés par taille. */
-export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => void; onOpen: (d: Drawing) => void; onClose: () => void }) {
-  const [filtre, setFiltre] = useState<Taille | 'tous'>('tous')
+/** Le catalogue : les widgets de NIDOO, filtrés par taille. Une seule fenêtre (audit du 25 déc.) : la liste, la fiche, puis
+ *  comment l'ajouter ; la flèche revient d'un pas, la croix ferme tout. Avant, trois feuilles s'empilaient, avec trois croix. */
+export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
+  const [filtre, setFiltre] = useState<Place | 'tous'>('tous')
   const [choisi, setChoisi] = useState<WidgetNidoo | null>(null)
+  const [place, setPlace] = useState<Place>('moyen')
   const [comment, setComment] = useState(false)
   const liste = widgetsDe(filtre)
+  // la fiche s'ouvre à la taille qu'on cherchait, sinon à celle qu'on sait montrer avec sa vraie famille
+  // chaque étape commence en haut ; en revenant à la liste, on retrouve la ligne qu'on avait touchée
+  const corps = useRef<HTMLDivElement>(null), ligne = useRef(0)
+  const boite = () => corps.current?.closest<HTMLElement>('.nidoo-sheet-scroll')
+  useLayoutEffect(() => { const b = boite(); if (b) b.scrollTop = choisi || comment ? 0 : ligne.current }, [choisi, comment])
+  const ouvrir = (w: WidgetNidoo) => { tap(); ligne.current = boite()?.scrollTop ?? 0; setPlace(filtre !== 'tous' ? filtre : EN_VRAI[w.kind] ?? w.tailles[0]); setChoisi(w) }
+  const titre = comment ? 'Comment l’ajouter' : choisi ? choisi.nom : 'Mes widgets'
   return (
-    <Sheet title="Mes widgets" onClose={onClose} tall>
+    <Sheet title={titre} onClose={onClose} tall retour={comment ? () => setComment(false) : choisi ? () => setChoisi(null) : undefined}
+      footer={comment ? <Btn onClick={onClose}>Compris</Btn> : choisi ? <Btn onClick={() => (tap(), setComment(true))}>Comment l’ajouter</Btn> : undefined}>
+      <div ref={corps}>
+      {comment ? <div key="comment" className="anim-fondu"><PoserUnWidget verrouille={!!choisi && place === 'verrouille'} nom={choisi?.nom} taille={choisi && place !== 'verrouille' ? NOM_PLACE[place] : undefined} /></div>
+      : choisi ? <div key={choisi.kind} className="anim-fondu">
+        <Fiche w={choisi} place={place} setPlace={setPlace} />
+        <button type="button" onClick={() => (tap(), setChoisi(null))} className="presse mx-auto mt-4 flex min-h-11 items-center px-3 text-sous font-semibold text-teinte-fonce">Retour aux widgets</button>
+      </div> : <div key="liste" className="anim-fondu">
       <p className="px-1 text-sous text-brume">Ta famille, directement sur ton écran d’accueil.</p>
-      <div className="mt-3">
-        <Segments passage value={filtre} onChange={(f) => setFiltre(f)} options={[{ key: 'tous', label: 'Tous' }, { key: 'petit', label: 'Petit' }, { key: 'moyen', label: 'Moyen' }, { key: 'grand', label: 'Grand' }]} />
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrer les widgets">
+        {(['tous', 'petit', 'moyen', 'grand', 'verrouille'] as const).map((f) => <Pastille key={f} pris={filtre === f} onClick={() => setFiltre(f)}>{f === 'verrouille' && <Lock size={13} strokeWidth={2.6} aria-hidden="true" />}{f === 'tous' ? 'Tous' : NOM_PLACE[f]}</Pastille>)}
       </div>
       {/* un autre filtre : les lignes arrivent l'une après l'autre (la relecture du 6 déc.) ; le nombre se compte */}
-      <p className="mt-2.5 px-1 text-note text-brume" aria-live="polite"><Nombre n={liste.length} /> widget{liste.length > 1 ? 's' : ''}{filtre === 'tous' ? '' : filtre === 'petit' ? ' en petit format' : filtre === 'moyen' ? ' en format moyen' : ' en grand format'}</p>
+      <p className="mt-2.5 px-1 text-note text-brume" aria-live="polite"><Nombre n={liste.length} /> widget{liste.length > 1 ? 's' : ''}{filtre === 'tous' ? '' : filtre === 'petit' ? ' en petit format' : filtre === 'moyen' ? ' en format moyen' : filtre === 'grand' ? ' en grand format' : ' pour l’écran verrouillé'}</p>
       <div key={filtre} className="cascade groupe mt-1.5 shadow-carte" role="list" aria-label={`${liste.length} widgets`}>
         {liste.map((w, i) => (
           <button
             key={w.kind}
             type="button"
             role="listitem"
-            onClick={() => (tap(), setChoisi(w))}
+            onClick={() => ouvrir(w)}
             className="presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left"
           >
             <span className="vignette grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[#F4F1FA]" aria-hidden="true">
@@ -218,8 +236,8 @@ export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => vo
       <button type="button" onClick={() => (tap(), setComment(true))} className="presse mx-auto mt-3 flex min-h-11 items-center gap-0.5 px-3 text-sous font-semibold text-teinte-fonce">
         Comment ajouter un widget <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
       </button>
-      {choisi && <WidgetSheet w={choisi} onDraw={onDraw} onOpen={onOpen} onClose={() => setChoisi(null)} />}
-      {comment && <WidgetsSheet onClose={() => setComment(false)} />}
+      </div>}
+      </div>
     </Sheet>
   )
 }

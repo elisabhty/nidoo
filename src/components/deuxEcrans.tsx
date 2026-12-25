@@ -3,11 +3,11 @@
 import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, MoveRight, Send, Square, Undo2 } from 'lucide-react'
-import { appliquerPhrase, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitDemandable, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
+import { appliquerPhrase, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitDemandable, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
 import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
 import { useDictee } from '../lib/dictee'
-import { colle, congeDe, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
+import { colle, congeDe, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
 import { Motif, MotifDit } from './deuxDocument'
@@ -71,8 +71,24 @@ export function dire(x: Deux, m: Date, eux: Deux['fiche'][] = [x.fiche]): { titr
 }
 export const direMoment = (s: string) => { const d = new Date(s), j = new Date(), meme = d.toDateString() === j.toDateString(); return `${meme ? 'Aujourd’hui' : new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(d).replace(/^./, (c) => c.toUpperCase())}, ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}` }
 
-/** « Chez toi du 5 au 13 février (8 nuits), puis chez Papa jusqu'au 21 (8 nuits). » */
-const direMoities = (r: Pick<Regard, 'x'>, m: NonNullable<ReturnType<typeof moities>>) => `${r.x.fiche.prenom} passera les ${m.nuits[0]} premières nuits ${chez(r, m.premiere)}, puis les ${m.nuits[1]} suivantes ${chez(r, autreCote(m.premiere))}. Le rythme habituel reprendra le ${direDate(m.reprise)}.`
+/** Pendant qu'on choisit le rythme : « Noé passera les 8 premières nuits chez toi, puis les 8 suivantes chez Papa. » */
+const direMoities = (r: Pick<Regard, 'x'>, m: NonNullable<ReturnType<typeof moities>>) => `${r.x.fiche.prenom} passera les ${m.nuits[0]} premières nuits ${chez(r, m.premiere)}, puis les ${m.nuits[1]} suivantes ${chez(r, autreCote(m.premiere))}. Le planning habituel reprendra le ${direDate(m.reprise)}.`
+/** Les vacances partagées : un bloc par maison. D'abord les dates (la réponse qu'on cherche), puis le compte des nuits, puis le
+ *  relais qui finit le séjour. Le même texte pour les deux parents, vu de chacun. */
+function Vacances({ r, g, v }: { r: Pick<Regard, 'x'> & Regard; g: Garde; v: Deux['vacances'][number] }) {
+  const l = sejoursDesVacances(g, v)
+  if (!l.length) return null
+  return (
+    <section aria-label={v.nom} className="mt-3 rounded-[18px] bg-[#fff3db] px-3.5 pb-3.5 pt-3 text-[14.5px] leading-snug text-[#5b4210]">
+      <p className="flex items-center gap-2.5 text-[15.5px] font-bold"><Img n="picto-vacances" size={30} className="flex-none" />{v.nom}</p>
+      {l.map((s) => { const t = direSejour(s, g, vu(r), r.x.fiche); return (
+        <div key={s.du} className="mt-3 flex items-start gap-3 rounded-[15px] bg-white/75 px-3 py-2.5">
+          <Img n={maison(r, s.c)} size={34} className="mt-0.5 flex-none" />
+          <p className="min-w-0 flex-1"><b className="block text-[15px]">{t.titre}</b><span className="mt-0.5 block">{t.nuits}</span>{t.fin && <span className="mt-0.5 block font-semibold">{t.fin}</span>}</p>
+        </div>) })}
+    </section>
+  )
+}
 
 // ───── Le mois ─────
 export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legende = true, sansConges, className = '' }: { /** les nuits d'une demande qui attend, entourées sur le calendrier */ demande?: Echange; /** l'encadré des vacances est de trop ici */ sansConges?: boolean; r: Regard; g: Garde; marques?: Record<string, Marque>; onJour?: (j: string) => void; peut?: (j: string) => boolean; depart?: string; legende?: boolean; className?: string }) {
@@ -105,7 +121,7 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
           const droite: CSSProperties = { left: '51%', right: col === 6 ? 2 : -.5, borderLeftWidth: 1.3, borderRightWidth: bout(col === 6), borderRadius: `${R}px ${bord(col === 6)}px ${bord(col === 6)}px ${R}px` }
           const tout: CSSProperties = { left: col === 0 ? 2 : -.5, right: col === 6 ? 2 : -.5, borderLeftWidth: bout(col === 0), borderRightWidth: bout(col === 6), borderRadius: `${bord(col === 0)}px ${bord(col === 6)}px ${bord(col === 6)}px ${bord(col === 0)}px` }
           const fond = <>{change ? <><i data-c={ici(r, hier)} style={gauche} /><i data-c={ici(r, soir)} style={droite} /></> : <i data-c={ici(r, soir)} style={tout} />}<b>{i + 1}</b></>
-          const attrs = { 'data-passe': j < r.auj || undefined, 'data-auj': j === r.auj || undefined, 'data-passage': (change && !m) || undefined, 'data-veut': m === 'veut' || undefined, 'data-rend': m === 'rend' || undefined, 'data-neuf': m === 'neuf' ? ici(r, soir) : undefined, 'data-vu': (!onJour && vuJour === j) || undefined, 'data-demande': voulues.some((n) => n.j === j) || undefined }
+          const attrs = { 'data-passe': j < r.auj || undefined, 'data-auj': j === r.auj || undefined, 'data-passage': (change && !m) || undefined, 'data-veut': m === 'veut' || undefined, 'data-rend': m === 'rend' || undefined, 'data-neuf': m === 'neuf' ? ici(r, soir) : undefined, 'data-vu': (!onJour && vuJour === j) || undefined, 'data-demande': voulues.some((n) => n.j === j) || undefined, 'data-reprise': (!onJour && repriseSansRelais(g, j)) || undefined }
           const cj = direCeJour(g, j, vu(r), r.x.fiche), dit = `${cj.quand}. ${cj.quoi}${voulues.some((n) => n.j === j) ? ' Une demande attend pour cette nuit.' : ''}`
           if (!onJour) return <button key={j} type="button" className="dm-j" {...attrs} aria-pressed={vuJour === j} aria-label={dit} onClick={() => (select(), setVuJour(vuJour === j ? null : j))}>{fond}</button>
           const ok = !peut || peut(j)
@@ -113,8 +129,8 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
         })}
       </div>
       {!onJour && <p className="dm-detail" data-vide={!vuJour || undefined} style={jourVu ? { background: `var(--${ici(r, nuit(g, vuJour!))}-doux)` } : undefined}>{jourVu ? <><b>{jourVu.quand}</b>{jourVu.quoi}{vouluVu && <span className="mt-1 block font-semibold">Demande en attente : {r.x.fiche.prenom} dormirait {chez(r, vouluVu.c)} ce soir-là.</span>}</> : 'Sélectionne une date pour consulter le détail de la journée.'}</p>}
-      {legende && <div className="dm-legende"><span><i data-c="ici" />Chez toi</span><span><i data-c="la" />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Jour de relais</span>{voulues.length > 0 && <span><i style={{ background: '#fff3db', boxShadow: '0 0 0 2px #e2a93b' }} />Demande en attente</span>}</div>}
-      {conges && moitie && !sansConges && <p className="mt-3 flex items-center gap-3 rounded-[18px] bg-[#fff3db] px-3.5 py-2.5 text-[14.5px] leading-snug text-[#5b4210]"><Img n="picto-vacances" size={34} className="flex-none" /><span><b className="block text-[15.5px]">{conges.nom}</b>{direMoities(r, moitie)}</span></p>}
+      {legende && <div className="dm-legende"><span><i data-c="ici" />Chez toi</span><span><i data-c="la" />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Jour de relais</span>{!onJour && jours.some(({ j }) => repriseSansRelais(g, j)) && <span><i className="dm-reprise" />Retour au planning habituel</span>}{voulues.length > 0 && <span><i style={{ background: '#fff3db', boxShadow: '0 0 0 2px #e2a93b' }} />Demande en attente</span>}</div>}
+      {conges && moitie && !sansConges && <Vacances r={r} g={g} v={conges} />}
     </Carte>
   )
 }
@@ -146,7 +162,7 @@ const direEffet = (r: Pick<Regard, 'x'>, e: Echange, eux: Deux['fiche'][]) => {
   const [un, deux] = nuitsDe(e)
   return `${dort} ${chez(r, un.c)} le ${direDate(un.j)} et ${chez(r, deux.c)} le ${jourCourt(deux.j, un.j)}.`
 }
-export function Echanger({ r, g, vert, onFini }: { r: Regard; g: Garde; vert?: boolean; onFini: (e: Echange) => void }) {
+export function Echanger({ r, g, vert, onPlanning, onFini }: { r: Regard; g: Garde; vert?: boolean; /** pas une nuit : le rythme, l'heure ou le lieu du relais */ onPlanning?: () => void; onFini: (e: Echange) => void }) {
   const p = r.x.fiche.prenom, c = r.x.cote, a = r.x.autre
   const [prend, setPrend] = useState<string | null>(null)
   const [rend, setRend] = useState<string | null>(null)
@@ -186,6 +202,9 @@ export function Echanger({ r, g, vert, onFini }: { r: Regard; g: Garde; vert?: b
       </div>
       <AvantApres r={r} e={e} />
       <Bilan e={e} t={t} />
+      {/* avant d'envoyer : le jour, l'heure et l'endroit de chaque relais (audit du 25 déc.) ; l'autre lira les mêmes lignes */}
+      <h3 className="mx-6 mt-5 text-[16px] font-bold">Les relais de cette demande</h3>
+      <Carte className="mt-2 px-4 pb-1">{ceQuiBouge(g, e).map((b, i) => <Bouge key={i} r={r} g={g} b={b} />)}</Carte>
       <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Pour qui fais-tu cette demande ?" />
       {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta demande" />}
       <div className="mx-4 mt-5 flex flex-col gap-2">
@@ -203,7 +222,14 @@ export function Echanger({ r, g, vert, onFini }: { r: Regard; g: Garde; vert?: b
     <div className="pb-4">
       {sienne && <div ref={haut} />}
       {sienne && <div className="mx-4 mb-4 rounded-[20px] bg-[#fff3db] px-4 py-3 text-[15px] leading-snug text-[#5b4210]"><b className="block text-[15.5px]">La proposition de {a}</b><Nuits r={r} e={sienne} className="block" /></div>}
-      <div ref={sienne ? undefined : haut} className="ciel-suite px-5 pb-3.5">
+      {/* d'abord, quel changement : une nuit, ou le planning lui-même */}
+      {!sienne && onPlanning && (
+        <div ref={haut} className="ciel-suite px-4 pb-5">
+          <p className="mb-2.5 px-1 text-[16px] font-bold">Que souhaites-tu changer&nbsp;?</p>
+          <Choix vert={vert} label="Que souhaites-tu changer ?" v="nuit" options={[{ k: 'nuit', t: 'Une nuit' }, { k: 'planning', t: 'Le planning, l’heure ou le lieu' }]} onChange={(k) => k === 'planning' && onPlanning()} />
+        </div>
+      )}
+      <div ref={sienne || onPlanning ? undefined : haut} className="ciel-suite px-5 pb-3.5">
         <h2 className="font-rond text-[23px] font-extrabold leading-tight">{sienne ? <>Quelle autre date te conviendrait&nbsp;?</> : <>Quelle nuit {colle('souhaites-tu')} demander&nbsp;?</>}</h2>
         <p className="mt-2 text-[16px] leading-snug text-brume">{sienne ? `Sélectionne une nuit en ${donne === !!r.invite ? 'vert' : 'violet'} dans le calendrier. ${p} passerait cette nuit ${donne ? `chez ${a}` : 'chez toi'} à la place du ${direDate(sienne.rend ?? sienne.prend)}.` : `Touche une nuit prévue chez ${a} : ${p} la passerait chez toi.`}</p>
       </div>

@@ -4,7 +4,7 @@
 // modifier. Jamais « échange », « contre », « en retour » : ce sont des enfants, pas des transactions (Elisa, 24 déc. au soir).
 import { lookOf } from './look'
 import { persoOf } from './persos'
-import { autreCote, direDate, direHeure, direJour, direPassages, direRythme, ecart, jourDuPassage, jourSemaine, nuit, passages, plus, soirEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Passage, type Rythme } from './garde'
+import { autreCote, direDate, direHeure, direJour, direPassages, direRythme, ecart, jourDuPassage, jourSemaine, nuit, passages, plus, repriseSansRelais, soirEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Passage, type Rythme, type Sejour } from './garde'
 
 type Fiche = { prenom: string; avatar: string }
 /** « il », « elle », d'après son personnage ; null pour un bébé : on répète alors son prénom. */
@@ -81,9 +81,26 @@ const chezLui = (nom: string) => (/^(papa|papounet|p[eè]re|papi|tonton)/i.test(
 /** Ce qui se passe un jour donné : le changement s'il y en a un, et où il dort. */
 export function direCeJour(g: Garde, j: string, v: Vu, f: Fiche): { quand: string; quoi: string } {
   const p = passages(g, j, j)[0], soir = nuit(g, j), chez = soir === v.moi ? 'chez toi' : `chez ${v.autre}`, J = direJour(j).replace(/^./, (x) => x.toUpperCase())
-  if (!p) return { quand: J, quoi: `${f.prenom} dort ${chez}.` }
+  // les vacances finissent, mais il ne change pas de maison : on dit les deux
+  if (!p) return { quand: J, quoi: repriseSansRelais(g, j) ? `Le planning habituel reprend. ${f.prenom} reste ${chez}.` : `${f.prenom} dort ${chez}.` }
   const l = direLieu(g.rythme, p.lieu, v), ou = l && l !== chez ? ` ${l}` : ''
   return { quand: `${J} à ${lie(direHeure(p.heure))}`, quoi: p.vers === v.moi ? `${f.prenom} te rejoint${ou || ' chez toi'} et dort chez toi ce soir-là.` : `${f.prenom} rejoint ${v.autre}${ou} et dort ${chezLui(v.autre)} ce soir-là.` }
+}
+
+const entre = (du: string, au: string) => (du.slice(5, 7) === au.slice(5, 7) ? `du ${direDate(du).replace(/ .*/, '')} au ${direDate(au)}` : `du ${direDate(du)} au ${direDate(au)}`)
+const nuitees = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`
+/** Un séjour des vacances, en trois temps : de quand à quand, comment les nuits se comptent, et le relais qui le finit. */
+export function direSejour(s: Sejour, g: Garde, v: Vu, f: Fiche): { titre: string; nuits: string; fin: string } {
+  const la = s.c === v.moi ? 'chez toi' : `chez ${v.autre}`, reste = s.change ? 'autres' : null
+  const hab = (n: number) => (reste ? `${n} ${n > 1 ? 'autres nuits' : 'autre nuit'}` : `${nuitees(n)} au planning habituel`)
+  const vac = `${nuitees(s.vacances)} de vacances`
+  const nuits = s.avant && s.apres ? `${hab(s.avant)}, ${vac}, puis ${hab(s.apres)}.`
+    : s.apres ? `Ses ${vac} sont suivies de ${hab(s.apres)}.`
+      : s.avant ? `Ses ${vac} suivent ${hab(s.avant)}.` : `${vac}.`
+  const quand = s.relais ? `le ${direJour(s.relais.jour).replace(/ [^ ]+$/, '')} à ${lie(direHeure(s.relais.heure))}` : ''
+  const l = s.relais ? direLieu(g.rythme, s.relais.lieu, v) : ''
+  const fin = !s.relais ? '' : s.relais.vers === v.moi ? `Retour ${quand}${l && l !== 'chez toi' ? `, ${l}` : ''}.` : `${f.prenom} rejoint ${v.autre} ${quand}${l && l !== `chez ${v.autre}` ? `, ${l}` : ''}.`
+  return { titre: `${f.prenom} reste ${la} ${entre(s.du, s.au)}.`, nuits, fin }
 }
 
 // ───── Deux propositions, l'une à côté de l'autre ─────

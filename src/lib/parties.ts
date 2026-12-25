@@ -65,7 +65,7 @@ export type Secret = {
 
 export const PARTIES: Record<PartieKind, { name: string; hint: string; art: string; min: number; max: number }> = {
   bataille: { name: 'Bataille navale', hint: 'Couler la flotte', art: 'jeu-bataille', min: 2, max: 2 },
-  dessin: { name: 'Dessine et devine', hint: 'Chacun son tour', art: 'jeu-dessin', min: 2, max: 2 },
+  dessin: { name: 'Dessine et devine', hint: 'Fais deviner ton dessin', art: 'jeu-dessin', min: 2, max: 2 },
   quidenous: { name: 'Qui de nous ?', hint: 'Votez en secret', art: 'jeu-quidenous', min: 2, max: 8 },
   annee: { name: 'Devine l’année', hint: 'Dater une photo', art: 'jeu-annee', min: 2, max: 8 },
   telephone: { name: 'Téléphone', hint: 'Phrase, dessin…', art: 'jeu-telephone', min: 3, max: 8 },

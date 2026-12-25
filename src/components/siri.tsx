@@ -1,6 +1,6 @@
 // « Dis Siri, ajoute une mangue dans NIDOO » (Elisa, 23 déc.) : ce qu'on peut dire, montré en vrai (la phrase se dit, l'article
 // se pose dans la liste), l'autorisation d'Apple, et la phrase la plus courte. Ouvert depuis Réglages et depuis Courses.
-import { Check, ChevronDown, Mic, X } from 'lucide-react'
+import { ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont, pontSait } from '../lib/pont'
@@ -53,16 +53,16 @@ type Exemple = { cle: string; titre: string; art: string; dit: string; siri?: st
  *  ajouté par Siri »). Les mêmes phrases que dans l'iPhone (ios/App/App/SiriRaccourcis.swift). `proche` : quelqu'un qui a
  *  l'appli, pour le câlin. */
 const exemples = (proche: string | null): Exemple[] => [
-  { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue dans Nidoo', ligne: { nom: 'Mangue', detail: 'Dans les courses', article: true } },
+  { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue dans Nidoo', ligne: { nom: 'Mangue', detail: 'Liste de courses', article: true } },
   // (« ajoute un rendez-vous… » peut ouvrir le Calendrier d'Apple : « note dans Nidoo » marche à chaque fois)
-  { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Coiffeur samedi à 10 heures', ligne: { nom: 'Coiffeur', detail: 'Samedi à 10 h' } },
-  { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'ajoute une tâche dans Nidoo', siri: 'Qu’est-ce qu’il y a à faire ?', suite: 'Sortir les poubelles demain', ligne: { nom: 'Sortir les poubelles', detail: 'Demain' } },
-  { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un cadeau dans Nidoo', siri: 'Qu’est-ce qui te ferait plaisir ?', suite: 'Un casque', ligne: { nom: 'Casque', detail: 'Dans ta wishlist' } },
-  { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute un resto dans Nidoo', siri: 'Quel resto, ou quelle sortie ?', suite: 'Chez Marcel à Lyon', ligne: { nom: 'Chez Marcel', detail: 'Resto à tester · Lyon' } },
-  { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute un repas dans Nidoo', siri: 'Quel plat, et pour quand ?', suite: 'Des lasagnes samedi soir', ligne: { nom: 'Lasagnes bolognaise', detail: 'Samedi soir' } },
-  { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'écris à ma famille dans Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre un peu plus tard', ligne: { nom: 'Je rentre un peu plus tard', detail: 'Dans le fil' } },
-  ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Envoyé' } }] : []),
-  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Dans les courses', art: 'picto-courses' } },
+  { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Coiffeur samedi à 10 heures', ligne: { nom: 'Coiffeur', detail: 'Agenda · samedi à 10 h' } },
+  { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'ajoute une tâche dans Nidoo', siri: 'Qu’est-ce qu’il y a à faire ?', suite: 'Sortir les poubelles demain', ligne: { nom: 'Sortir les poubelles', detail: 'À faire · demain' } },
+  { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un cadeau dans Nidoo', siri: 'Qu’est-ce qui te ferait plaisir ?', suite: 'Un casque', ligne: { nom: 'Casque', detail: 'Ta wishlist' } },
+  { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute un resto dans Nidoo', siri: 'Quel resto, ou quelle sortie ?', suite: 'Chez Marcel à Lyon', ligne: { nom: 'Chez Marcel', detail: 'Tes restos · Lyon' } },
+  { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute un repas dans Nidoo', siri: 'Quel plat, et pour quand ?', suite: 'Des lasagnes samedi soir', ligne: { nom: 'Lasagnes bolognaise', detail: 'Repas · samedi soir' } },
+  { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'écris à ma famille dans Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre un peu plus tard', ligne: { nom: 'Je rentre un peu plus tard', detail: 'Fil de la famille' } },
+  ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Ses attentions' } }] : []),
+  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Liste de courses', art: 'picto-courses' } },
 ]
 const PAR_MOT = 130
 
@@ -111,7 +111,8 @@ function Scene({ e, onFini, main }: { e: Exemple; onFini: () => void; /** choisi
             <span className="block text-corps font-semibold leading-tight text-encre">{e.ligne.nom}</span>
             <span className="mt-0.5 block text-note text-brume">{e.ligne.detail}</span>
           </span>
-          <span className="siri-coche grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#2F9E62] text-white" style={{ animationDelay: `${finTout + 640}ms` }} aria-hidden="true"><Check size={14} strokeWidth={3.4} /></span>
+          {/* un exemple, pas un ajout : la coche verte attend une vraie confirmation (audit du 25 déc.) */}
+          <span className="shrink-0 rounded-full bg-remplissage px-2.5 py-1 text-[12px] font-bold text-brume">Exemple</span>
         </div>
       </div>
     </>
@@ -164,7 +165,8 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet title="Dis Siri" onClose={onClose} footer={etat === 'demander' ? <Btn disabled={attend} onClick={() => void autoriser()}>Autoriser Siri</Btn> : <Btn onClick={onClose}>{etat === 'oui' ? 'C’est prêt' : 'Compris'}</Btn>}>
-      <p className="text-sous text-brume">Touche une image pour voir quoi dire. S’il y a deux phrases, attends que Siri réponde entre les deux.</p>
+      <h3 className="font-rond text-titre3">Exemples à dire à Siri</h3>
+      <p className="mt-1 text-sous text-brume">Touche une image pour voir quoi dire. S’il y a deux phrases, attends que Siri réponde entre les deux.</p>
       <div ref={scene} className="mt-4 flex min-h-[256px] scroll-mt-3 flex-col rounded-[24px] bg-teinte-doux p-4" role="img" aria-label={`Exemple : « Dis Siri, ${EXEMPLES[n].dit} »`}>
         <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} main={!seul} />
       </div>

@@ -1,4 +1,6 @@
 import { RegleDuJeu } from './regleDuJeu'
+import { AvecQui } from './avecQui'
+import { bandeauBataille, bandeauDessin, bandeauMoitie, boutonJeu } from '../lib/tourDeJeu'
 import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ReactionsJeu } from './reactionsJeu'
@@ -104,7 +106,8 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
   // le compagnon de la famille joue aussi : à la tour, et à la bataille navale (Elisa, 21 déc.)
   const avecCompagnon = tour || (kind === 'bataille' && !!onCompagnon)
   const nomCompagnon = compagnonJeu().nom
-  const [groupe, setGroupe] = useState<string[]>(avec ?? (avecCompagnon && !proches.length ? [PANDA] : seul && proches.length === 1 ? [proches[0].id] : !seul ? [...(tour ? [PANDA] : []), ...proches.slice(0, meta.max - (tour ? 2 : 1)).map((m) => m.id)] : []))
+  // toujours quelqu'un de choisi : le bouton du bas est une action, jamais une consigne (audit du 25 déc.)
+  const [groupe, setGroupe] = useState<string[]>(avec ?? (avecCompagnon ? [PANDA] : seul && proches.length ? [proches[0].id] : !seul ? [...(tour ? [PANDA] : []), ...proches.slice(0, meta.max - (tour ? 2 : 1)).map((m) => m.id)] : []))
   const [theme, setTheme] = useState(THEMES_QDN[0])
   const couple = kind === 'quidenous' && theme.cle === 'couple'
   const [partenaire, setPartenaire] = useState<string | undefined>(proches.length === 1 ? proches[0].id : undefined)
@@ -181,7 +184,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : kind === 'bataille' ? 'Lancer la partie 🚢' : tour ? 'Lancer la partie' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (avecCompagnon ? `Choisis ${nomCompagnon} ou un proche` : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : seul ? boutonJeu(who, (id) => nom(members, id, me.id)) : manque > 0 ? `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}` : annee && !picks.length ? 'Choisis une photo' : 'Lancer la partie'}
         </Btn>
         )
       }
@@ -192,23 +195,11 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
         </p>
       )}
       <RegleDuJeu jeu={kind} />
-      <p className="text-center font-rond text-corps font-extrabold">{couple ? 'Avec qui veux-tu jouer ?' : kind === 'bataille' || tour ? 'Qui veux-tu affronter ?' : seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
-      {proches.length || avecCompagnon ? (
+      {!seul && <p className="text-center font-rond text-corps font-extrabold">{couple ? 'Avec qui veux-tu jouer ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>}
+      {seul && (proches.length || avecCompagnon) ? (
+        <AvecQui choisi={who[0] ?? null} onChoix={(id) => setGroupe([id])} compagnon={avecCompagnon} proches={proches} />
+      ) : proches.length ? (
         <Rangee ecart={16} choisi={who.join()} className="rangee-persos -mx-5 mt-1.5 px-5">
-          {avecCompagnon && (
-            // le compagnon de la famille, avec sa tête : toujours là pour jouer, même seul
-            <button onClick={() => toggleWho(PANDA)} aria-pressed={who.includes(PANDA)} className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1">
-              <span className="rond-perso">
-                <TeteCompagnon taille={58} />
-                {who.includes(PANDA) && (
-                  <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-teinte text-white ring-2 ring-white">
-                    <Check size={12} strokeWidth={3.2} />
-                  </span>
-                )}
-              </span>
-              <span className={`prenom-2 text-sous ${who.includes(PANDA) ? 'font-semibold text-teinte-fonce' : ''}`}>{nomCompagnon}</span>
-            </button>
-          )}
           {proches.map((m) => {
             const on = who.includes(m.id)
             return (
@@ -473,6 +464,51 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     const t = window.setTimeout(() => setCarte(true), p.kind === 'moitie' ? 2600 : 1200)
     return () => window.clearTimeout(t)
   }, [p.status, carte, p.kind])
+  // le bandeau : ce que je peux faire maintenant, dit une seule fois. Les pastilles disent le reste (la flotte, qui dessine,
+  // où en sont les moitiés), jamais à qui est le tour.
+  const [reunies, setReunies] = useState(false)
+  const lautre = nom(members, p.players.find((x) => x !== me.id), me.id)
+  const bandeau = () => {
+    if (!enCours || !playing && p.kind !== 'dessin' && p.kind !== 'moitie') return statutPartie(p, members, me.id)
+    if (p.kind === 'bataille') {
+      const b = p.state as BatailleState
+      if (b.phase === 'tirs') return bandeauBataille(p.turn === me.id, lautre)
+      return b.pret[p.players.indexOf(me.id)] ? `${lautre} place ses bateaux` : 'Place tes bateaux'
+    }
+    if (p.kind === 'dessin') {
+      const e = p.state as DessinState
+      const d = p.players[e.i % 2]
+      return bandeauDessin({ phase: e.phase, moiDessine: d === me.id, ouvert: Array.isArray(e.dessin) && e.dessin.length > 0, joue: playing, dessinateur: nom(members, d, me.id), devineur: nom(members, p.players[(e.i + 1) % 2], me.id) })
+    }
+    if (p.kind === 'moitie') {
+      const e = p.state as MoitieState
+      const moi = p.players.indexOf(me.id)
+      return bandeauMoitie({ reunies, joue: playing, aDessiner: playing && e.faits[moi] < e.sujets.length, autre: lautre })
+    }
+    return statutPartie(p, members, me.id)
+  }
+  // dans Dessine et devine, les deux peuvent agir en même temps : celui qui dessine, et celui qui devine dès le premier trait
+  const actif = (x: string) => {
+    if (!enCours) return false
+    if (p.kind === 'dessin') {
+      const e = p.state as DessinState
+      return e.phase === 'devine' ? p.turn === x : p.players[e.i % 2] === x || (Array.isArray(e.dessin) && e.dessin.length > 0)
+    }
+    return att.includes(x)
+  }
+  const role = (x: string): string => {
+    const i = p.players.indexOf(x)
+    if (p.kind === 'bataille') {
+      const b = p.state as BatailleState
+      return b.phase === 'tirs' ? aFlot((i === 0 ? b.s1 : b.s2).length) : b.pret[i] ? 'Prêt' : x === me.id ? '4 bateaux à flot' : 'Place ses bateaux'
+    }
+    if (p.kind === 'dessin') return p.players[(p.state as DessinState).i % 2] === x ? 'Dessine' : 'Devine'
+    if (p.kind === 'moitie') {
+      const e = p.state as MoitieState
+      return `${e.faits[i]} moitié${e.faits[i] > 1 ? 's' : ''} sur ${e.sujets.length}`
+    }
+    return x === me.id ? (att.includes(x) ? 'À toi' : 'A joué') : att.includes(x) ? 'Réfléchit…' : 'A joué'
+  }
   const arreter = async () => {
     tap()
     const sansGagnant = p.kind === 'dessin' || p.kind === 'moitie'
@@ -491,11 +527,11 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" aria-label={deux ? 'Abandonner la partie' : 'Sortir de la partie'} className="jeu-barre-bouton w-10 justify-center" onClick={() => void arreter()}>{deux ? <Flag size={18} strokeWidth={2.6} /> : <LogOut size={18} strokeWidth={2.6} />}</button> : null}</>}>
       <style>{PARTIES_CSS}</style>
       <GamePresentation kind={p.kind}>
-        <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 && !(p.status === 'fini' && carte) ? <ReactionsJeu session={p.id} /> : undefined} />
+        <GameStatus art={PARTIES[p.kind].art} status={bandeau()} active={p.kind === 'dessin' ? playing && actif(me.id) : reunies || aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 && !(p.status === 'fini' && carte) ? <ReactionsJeu session={p.id} /> : undefined} />
         <div className="game-players game-players-family">
           {p.players.map((x) => {
             const m = members.find((y) => y.id === x)
-            const doit = p.status === 'en_cours' && att.includes(x)
+            const doit = actif(x)
             const fini = p.status === 'fini'
             const abandon = !!(p.state as { abandon?: boolean }).abandon
             const gagne = fini && !abandon && (p.kind === 'tour' ? (p.state as TourState).perdant !== x : p.winner === x)
@@ -505,9 +541,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             const mots = p.kind === 'dessin' ? (p.state as DessinState).rondes.filter((r) => r.trouve && r.par !== x).length : 0
             const ligne = fini
               ? aDeux ? (p.kind === 'dessin' && mots ? `${mots} mot${mots > 1 ? 's' : ''} trouvé${mots > 1 ? 's' : ''}` : abandon ? 'Partie arrêtée' : 'Bien joué') : `Score : ${score[x] ?? 0}`
-              : x === me.id
-                ? doit ? 'À toi' : 'A joué'
-                : enSalle && !la ? 'Pas encore là' : doit ? (p.kind === 'moitie' ? 'Dessine…' : 'Réfléchit…') : 'A joué'
+              // un dessin recollé est à l'écran : on ne dit pas que l'autre n'est pas là, vos deux moitiés viennent de se réunir
+              : enSalle && !la && x !== me.id && !reunies ? 'Pas en ligne' : role(x)
             return (
               <div key={x} className="game-player" data-active={doit} data-fini={fini} data-winner={gagne} data-la={enSalle ? la : undefined}>
                 <span className="salle-avatar game-player-avatar">
@@ -522,9 +557,9 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
                 </span>
                 {gagne && p.kind !== 'tour' && <Crown size={16} className="shrink-0 text-[#D99A16] max-[350px]:hidden" fill="currentColor" aria-hidden />}
                 {/* pas encore là : on le relance d'un toucher, dans sa pastille (rien ne bouge au-dessus du plateau) */}
-                {enSalle && !la && x !== me.id ? (
+                {enSalle && !la && x !== me.id && !reunies ? (
                   <RelancerJoueur partie={p.id} nom={PARTIES[p.kind].name} id={x} />
-                ) : enCours && !doit && (
+                ) : enCours && !doit && (p.kind === 'quidenous' || p.kind === 'annee' || p.kind === 'telephone') && (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teinte text-white" aria-label="a joué">
                     <Check size={12} strokeWidth={3.2} />
                   </span>
@@ -550,7 +585,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           {p.kind === 'annee' && <DevineAnnee p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
           {p.kind === 'telephone' && <Telephone p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
           {p.kind === 'tour' && <TourJeu p={p} me={me.id} members={members} busy={busy} act={act} />}
-          {p.kind === 'moitie' && <Moitie p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
+          {p.kind === 'moitie' && <Moitie p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} surReunies={setReunies} />}
         </div>
 
         {p.status === 'fini' && carte && (
@@ -567,16 +602,19 @@ export const PARTIES_CSS = `
 @keyframes plouf { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); } }
 `
 
-type Props = { p: Partie; sec: Secret; me: string; busy: boolean; act: (a: Record<string, unknown>) => Promise<Record<string, unknown> | null>; members?: Member[]; dire?: (t: string) => void; /** ce qui vient d'arriver (« Touché ! »), dit à sa place dans le jeu */ annonce?: string | null }
+type Props = { p: Partie; sec: Secret; me: string; busy: boolean; act: (a: Record<string, unknown>) => Promise<Record<string, unknown> | null>; members?: Member[]; dire?: (t: string) => void; /** ce qui vient d'arriver (« Touché ! »), dit à sa place dans le jeu */ annonce?: string | null; /** Moitié-moitié : un dessin recollé est à l'écran */ surReunies?: (v: boolean) => void }
 
 // ───────── Bataille navale ─────────
 
-function Plateau({ tirs, flotte, coules, dernier, onTir, titre, petit }: { tirs: number[]; flotte?: number[][]; coules: number[][]; dernier?: number | null; onTir?: (c: number) => void; titre: string; petit?: boolean }) {
+/** Sous un prénom : ce qu'il reste de sa flotte. */
+export const aFlot = (coules: number) => (coules >= 4 ? 'Flotte coulée' : `${4 - coules} bateau${coules < 3 ? 'x' : ''} à flot`)
+
+function Plateau({ tirs, flotte, coules, dernier, onTir, titre, sansTitre, petit }: { tirs: number[]; flotte?: number[][]; coules: number[][]; dernier?: number | null; onTir?: (c: number) => void; titre: string; /** l'onglet au-dessus la nomme déjà */ sansTitre?: boolean; petit?: boolean }) {
   const bateau = new Set((flotte ?? []).flat())
   const coule = new Set(coules.flat())
   return (
     <div>
-      <p className="plateau-titre mb-1.5 text-center text-note font-semibold uppercase tracking-[0.04em] text-brume">{titre}</p>
+      <p className={sansTitre ? 'sr-only' : "plateau-titre mb-1.5 text-center text-note font-semibold uppercase tracking-[0.04em] text-brume"}>{titre}</p>
       <div className={`mx-auto grid gap-[3px] rounded-[18px] p-2 ${petit ? 'max-w-[230px]' : 'bataille-plateau max-w-[360px]'}`} style={{ gridTemplateColumns: `repeat(${BN}, 1fr)`, background: 'linear-gradient(160deg, #8EC9F2, #5B9FE0)', boxShadow: '0 8px 20px rgba(40,100,180,0.25)' }}>
         {tirs.map((v, i) => {
           const b = bateau.has(i)
@@ -654,8 +692,6 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
     }
   }
   const monTour = p.status === 'en_cours' && p.turn === me && !busy
-  const coulesChezLui = (other === 1 ? s.s1 : s.s2).length
-  const coulesChezMoi = (side === 1 ? s.s1 : s.s2).length
   // une grille à la fois (tout tient dans l'écran, 12 déc.) : la sienne quand je tire, la mienne pendant qu'il vise ;
   // un toucher sur l'onglet montre l'autre. Les deux grilles sont côte à côte et glissent l'une vers l'autre (Elisa,
   // 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre ») : on voit qu'on passe chez l'autre, au lieu
@@ -667,8 +703,8 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
       <div role="tablist" aria-label="Quelle grille" className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-1.5">
         {(['lui', 'moi'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={vue === k} onClick={() => (select(), setVoir(k))}
-            className={`presse min-h-10 rounded-full px-2 text-note font-bold ${vue === k ? 'bataille-onglet-on' : 'bataille-onglet'}`}>
-            {k === 'lui' ? `Sa flotte · ${coulesChezLui}/4` : `Ta flotte · ${coulesChezMoi}/4`}
+            className={`presse min-h-11 truncate rounded-full px-3 text-note font-bold max-[359px]:px-1 max-[359px]:text-mini ${vue === k ? 'bataille-onglet-on' : 'bataille-onglet'}`}>
+            {k === 'lui' ? `Flotte ${elideDe(nomLui)}` : 'Ta flotte'}
           </button>
         ))}
       </div>
@@ -678,16 +714,16 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
         {annonce ? (
           <span key={annonce} className="anim-pop rounded-full bg-teinte px-3.5 py-0.5 font-semibold text-white">{annonce}</span>
         ) : (
-          <>{p.status === 'en_cours' && monTour && vue === 'lui' ? 'Touche une case pour tirer · ' : ''}● dans l’eau · ✕ touché</>
+          <>{p.status === 'en_cours' && monTour && vue === 'lui' ? <span className="max-[359px]:hidden">Touche une case pour tirer ·&nbsp;</span> : null}● dans l’eau · ✕ touché</>
         )}
       </p>
       <div className="-mx-1 overflow-hidden px-1 pb-2">
         <div className="bataille-piste flex w-[200%]" style={{ transform: vue === 'lui' ? 'none' : 'translateX(-50%)' }}>
           <div className="w-1/2 shrink-0 pr-1" aria-hidden={vue !== 'lui'}>
-            <Plateau titre={`Les bateaux ${elideDe(nomLui)}`} tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour && vue === 'lui' ? (c) => void tir(c) : undefined} />
+            <Plateau titre={`Les bateaux ${elideDe(nomLui)}`} sansTitre tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour && vue === 'lui' ? (c) => void tir(c) : undefined} />
           </div>
           <div className="w-1/2 shrink-0 pl-1" aria-hidden={vue !== 'moi'}>
-            <Plateau titre="Tes bateaux" tirs={sesTirs} flotte={sec.flotte} coules={side === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === other ? s.dernier.c : null} />
+            <Plateau titre="Tes bateaux" sansTitre tirs={sesTirs} flotte={sec.flotte} coules={side === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === other ? s.dernier.c : null} />
           </div>
         </div>
       </div>
@@ -1122,13 +1158,12 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
                 <span className="h-2 w-2 animate-pulse rounded-full bg-[#E5484D]" aria-hidden="true" /> En direct
               </span>
             </div>
-            <p className="mt-2 text-center text-note text-brume">{playing ? `${nom(members, dessinateur, me)} dessine… propose dès que tu as une idée` : `${nom(members, dessinateur, me)} dessine… ${nom(members, p.players[(s.i + 1) % 2], me)} propose ses idées.`}</p>
             {barres}
             {playing && formulaire}
             <p className="mt-1.5 text-center text-note text-brume">{3 - s.essais.length} essai{3 - s.essais.length > 1 ? 's' : ''} pour trouver</p>
           </div>
         ) : (
-          <p className="py-8 text-center text-sous text-brume">{nom(members, dessinateur, me)} dessine…{playing ? ' Tu pourras proposer dès son premier trait.' : ''}</p>
+          <p className="py-8 text-center text-sous text-brume">{playing ? 'Tu pourras répondre dès le premier trait.' : 'La feuille est encore blanche.'}</p>
         ))}
       {p.status === 'en_cours' && s.phase === 'devine' && (
         <div>
@@ -1158,7 +1193,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
                 </div>
               </div>
               <p className="mt-2 text-center text-note text-brume">
-                {nom(members, p.turn, me)} cherche ton dessin · {3 - s.essais.length} essai{3 - s.essais.length > 1 ? 's' : ''} restant{3 - s.essais.length > 1 ? 's' : ''}
+                {3 - s.essais.length} essai{3 - s.essais.length > 1 ? 's' : ''} restant{3 - s.essais.length > 1 ? 's' : ''}
               </p>
             </div>
           )}
@@ -1395,7 +1430,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
 // (24 déc.) Le dessin recollé apparaît à la place de la feuille, pas plus bas dans la page où personne ne le voyait ; on
 // passe au suivant quand on a bien ri.
 
-function Moitie({ p, sec, me, members = [], act, dire }: Props) {
+function Moitie({ p, sec, me, members = [], act, dire, surReunies }: Props) {
   const s = p.state as MoitieState
   const side = p.players.indexOf(me)
   const autre = nom(members, p.players.find((x) => x !== me), me)
@@ -1466,6 +1501,7 @@ function Moitie({ p, sec, me, members = [], act, dire }: Props) {
   const [recolle, setRecolle] = useState<number | null>(null)
   // celui qu'on regarde, à la place de la feuille (jamais pendant qu'on dessine : il attend alors dans la liste)
   const [montre, setMontre] = useState<number | null>(null)
+  useEffect(() => surReunies?.(montre !== null), [montre, surReunies])
   const depuis = useRef(0)
   useEffect(() => {
     if (s.reveles.length <= vus.current) return

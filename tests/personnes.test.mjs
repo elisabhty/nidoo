@@ -91,5 +91,5 @@ test('les rangées de personnes passent toutes par la même rangée', () => {
 test('à dix joueurs, une carte de jeu n’est plus coupée sous la bulle', () => {
   const s = readFileSync(new URL('../src/components/jeuxDirect.tsx', import.meta.url), 'utf8')
   assert.match(s, /nombreux \? 'grow' : 'max-h-\[720px\] min-h-fit grow'/)
-  assert.match(s, /nombreux\s*\? <JouerRolesNombreux/)
+  assert.match(s, /candidats\.length >= NOMBREUX\s*\? <JouerRolesNombreux/)
 })

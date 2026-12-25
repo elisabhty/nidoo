@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Palette, ZoomIn, ZoomOut } from 'lucide-react'
+import { Check, ChevronRight, Palette, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { COLOR_KEYS, COLORS, HOUSES, shopItem } from '../lib/data'
@@ -16,7 +16,7 @@ import type { HouseType } from '../lib/types'
 import { Character } from './Character'
 import { DepuisPhoto } from './ressemblance'
 import House from './House'
-import { Btn, Segments, Sheet, ChampRequis, CHAMP_REQUIS, montrerDans } from './ui'
+import { Avatar, Btn, Segments, Sheet, ChampRequis, CHAMP_REQUIS, montrerDans } from './ui'
 
 /** L'état du personnage en cours de choix, partagé entre l'aperçu et les options (écran et fenêtre). */
 function usePerso(avatar: string, setAvatar: (v: string) => void) {
@@ -126,7 +126,7 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
 /** Un réglage au curseur (1 à 9, milieu à 5), avec des mots plutôt que des chiffres. Sans `noms` (la silhouette),
  *  aucun mot : on voit le personnage changer, on ne range personne dans une case (Elisa, 26 novembre : « Équilibrée »
  *  laissait entendre que les autres silhouettes ne le sont pas). */
-function Curseur({ label, gauche, droite, valeur, noms, onChange }: { label: string; gauche: string; droite: string; valeur: number; noms?: string[]; onChange: (v: number) => void }) {
+function Curseur({ label, gauche, droite, valeur, noms, onChange, onToucher }: { label: string; gauche: string; droite: string; valeur: number; noms?: string[]; onChange: (v: number) => void; /** le doigt se pose dessus, avant même de le bouger */ onToucher?: () => void }) {
   const id = useId()
   return (
     <div>
@@ -142,6 +142,8 @@ function Curseur({ label, gauche, droite, valeur, noms, onChange }: { label: str
         step={1}
         value={valeur}
         aria-valuetext={noms ? noms[valeur - 1] : `${valeur} sur 9`}
+        onPointerDown={onToucher}
+        onFocus={onToucher}
         onChange={(e) => onChange(Number(e.target.value))}
         className="curseur w-full"
         style={{ ['--plein' as string]: `${((valeur - 1) / 8) * 100}%` }}
@@ -153,6 +155,14 @@ function Curseur({ label, gauche, droite, valeur, noms, onChange }: { label: str
     </div>
   )
 }
+
+/** Une couleur claire ? (la coche posée dessus est alors foncée) */
+const clair = (hex: string) => {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex) ?? null
+  const n = m ? m.slice(1).map((x) => parseInt(x, 16)) : (hex.match(/\d+(\.\d+)?/g) ?? ['255', '255', '255']).slice(0, 3).map(Number)
+  return n[0] * 0.299 + n[1] * 0.587 + n[2] * 0.114 > 150
+}
+const nomTeinte = (labels: string[], valeur: number) => (valeur ? labels[valeur - 1] : 'D’origine')
 
 /** Tout ce qu'on peut choisir : la figurine (par catégorie et couleur de peau), sa taille, les détails, le fond. */
 function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, autre = false }: { ed: Perso_; color: string; setColor: (v: string) => void; owned?: string[]; pres?: Presentation; enfant?: boolean; autre?: boolean }) {
@@ -203,6 +213,11 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
   const titre = (t: string) => <p className="entete mt-5 px-1!">{t}</p>
   const accs = ACCESSORIES.map((a, i) => ({ a, i })).filter(({ a, i }) => i && owned.includes(`mode:${a}`))
   const anneau = (on: boolean) => (on ? '0 0 0 2.5px #FFFFFF, 0 0 0 4.5px #7A5AE0' : 'inset 0 0 0 1px rgba(29,26,43,0.12)')
+  /** Le titre d'un nuancier, avec le nom de ce qui est choisi (« Brun foncé ») : deux bruns se ressemblent, leur nom non. */
+  const teinte = (t: string, nom: string, className = 'mb-2') => (
+    <p className={`${className} flex items-baseline justify-between gap-3 text-note font-semibold text-brume`}>{t}<span className="text-sous text-teinte-fonce" aria-live="polite">{nom}</span></p>
+  )
+  const coche = (hex: string) => <Check size={17} strokeWidth={3.6} className="anim-pop" style={{ color: clair(hex) ? '#2B2540' : '#FFFFFF' }} aria-hidden="true" />
   /** Des pastilles de couleur ; la première (0) garde la couleur d'origine de la figurine. */
   const nuancier = (labels: string[], hexes: string[], value: number, onPick: (i: number) => void, origin?: string, originLabel?: string) => (
     <div className="flex flex-wrap gap-2.5">
@@ -213,12 +228,12 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
           aria-label={originLabel}
           className={`presse flex h-11 items-center gap-1.5 rounded-full pl-1 pr-3 text-note font-semibold ${couleurPuce(value === 0)}`}
         >
-          <span className="h-7 w-7 rounded-full" style={{ background: origin ?? 'transparent', boxShadow: 'inset 0 0 0 1px rgba(29,26,43,0.12)' }} />
+          <span className="grid h-7 w-7 place-items-center rounded-full" style={{ background: origin ?? 'transparent', boxShadow: 'inset 0 0 0 1px rgba(29,26,43,0.12)' }}>{value === 0 && coche(origin ?? '#FFFFFF')}</span>
           {originLabel}
         </button>
       )}
       {hexes.map((hex, i) => (
-        <button key={labels[i]} onClick={() => onPick(i + 1)} aria-pressed={value === i + 1} aria-label={labels[i]} title={labels[i]} className="presse flex h-11 w-11 items-center justify-center rounded-full"><span className="h-8 w-8 rounded-full" style={{ background: hex, boxShadow: anneau(value === i + 1) }} /></button>
+        <button key={labels[i]} onClick={() => onPick(i + 1)} aria-pressed={value === i + 1} aria-label={labels[i]} title={labels[i]} className="presse flex h-11 w-11 items-center justify-center rounded-full"><span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: hex, boxShadow: anneau(value === i + 1) }}>{value === i + 1 && coche(hex)}</span></button>
       ))}
     </div>
   )
@@ -255,7 +270,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
       {!enfant && <DepuisPhoto autre={autre} avatar={encodeLook(look)} choisir={(a) => { ed.set(lookOf(a)); ed.setZoom(false) }} />}
       <Segments passage value={group} onChange={(g) => ed.setGroup(g)} options={groupes} />
 
-      <p className="mb-2 mt-4 px-1 text-sous font-semibold">Teint</p>
+      <p className="mb-2 mt-4 flex items-baseline justify-between gap-3 px-1 text-sous font-semibold">Teint<span className="text-teinte-fonce" aria-live="polite">{((s) => (s ? `${nomPeau(s.lab[0])}${s.t === 0 ? ' · d’origine' : ''}` : ''))(peaux.find((x) => x.t === peau))}</span></p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Couleur de peau">
         {peaux.map(skin => {
           const on = peau === skin.t
@@ -263,8 +278,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
             <button key={skin.t} type="button" onClick={() => chooseSkin(skin.t)} aria-pressed={on}
               aria-label={`${nomPeau(skin.lab[0])}${skin.t === 0 ? ' · teint d’origine' : ''}`}
               className={`presse relative flex h-11 w-11 items-center justify-center rounded-full ${pres ? 'choix-pop' : ''}`}>
-              <span className="block h-8 w-8 rounded-full" style={{ background: labHex(skin.lab), boxShadow: anneau(on) }} />
-              {pres && on && <span className="anim-pop pointer-events-none absolute bottom-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-teinte text-white ring-1 ring-white" aria-hidden="true"><Check size={10} strokeWidth={3} /></span>}
+              <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: labHex(skin.lab), boxShadow: anneau(on) }}>{on && coche(labHex(skin.lab))}</span>
             </button>
           )
         })}
@@ -307,7 +321,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
 
       </>}
       {section === 'details' && <>
-      <div className="grid grid-cols-4 gap-1" role="tablist" aria-label="Détails du visage">
+      <div className="details-onglets grid grid-cols-4 gap-1" role="tablist" aria-label="Détails du visage">
         {(
           [
             ['cheveux', mine.c === 'voile' ? 'Voile' : 'Cheveux'],
@@ -321,7 +335,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
             role="tab"
             aria-selected={tab === k}
             onClick={() => (select(), setTab(k), ed.setZoom(true))}
-            className={`presse min-h-11 rounded-full px-1 text-note font-semibold transition-colors ${tab === k ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}
+            className={`presse min-h-11 rounded-full px-1 text-note font-semibold transition-colors ${tab === k ? couleurPuce(true) : 'bg-carte text-encre'}`}
           >
             {label}
           </button>
@@ -331,7 +345,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
         {tab === 'cheveux' &&
           (vis?.ha ? (
             <>
-              <p className="mb-2 text-note font-semibold text-brume">{mine.c === 'voile' ? 'Couleur du voile' : 'Couleur des cheveux'}</p>
+              {teinte(mine.c === 'voile' ? 'Couleur du voile' : 'Couleur des cheveux', nomTeinte((mine.c === 'voile' ? VOILES : CHEVEUX).map((t) => t.label), look.x ?? 0))}
               {mine.c === 'voile'
                 ? nuancier(VOILES.map((t) => t.label), VOILES.map((t) => labHex(t.lab)), look.x ?? 0, (i) => tune({ x: i }), labHex(vis.ha), 'D’origine')
                 : nuancier(CHEVEUX.map((t) => t.label), CHEVEUX.map((t) => labHex(t.lab)), look.x ?? 0, (i) => tune({ x: i }), labHex(vis.ha), 'D’origine')}
@@ -341,7 +355,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
           ))}
         {tab === 'visage' && (
           <>
-            <p className="mb-2 text-note font-semibold text-brume">Couleur des yeux</p>
+            {teinte('Couleur des yeux', nomTeinte(YEUX.map((t) => t.label), look.y ?? 0))}
             {nuancier(YEUX.map((t) => t.label), YEUX.map((t) => labHex(t.lab)), look.y ?? 0, (i) => tune({ y: i }), '#2B2224', 'D’origine')}
             {vis?.bouche ? (
               <>
@@ -382,7 +396,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
                 </div>
                 {(look.j ?? 0) > 0 && (
                   <>
-                    <p className="mb-2 mt-4 text-note font-semibold text-brume">Monture</p>
+                    {teinte('Monture', MONTURES[look.w ?? 0]?.label ?? '', 'mb-2 mt-4')}
                     {nuancier(MONTURES.map((m) => m.label), MONTURES.map((m) => m.hex), (look.w ?? 0) + 1, (i) => tune({ w: Math.max(0, i - 1) }))}
                   </>
                 )}
@@ -407,6 +421,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
           droite="Plus grande"
           valeur={look.G || 5}
           noms={['Toute petite', 'Petite', 'Plutôt petite', 'Un peu petite', 'Moyenne', 'Un peu grande', 'Plutôt grande', 'Grande', 'Très grande']}
+          onToucher={() => ed.setZoom(false)}
           onChange={(v) => ed.corps({ G: v === 5 ? 0 : v })}
         />
         <Curseur
@@ -414,6 +429,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
           gauche="Plus fine"
           droite="Plus ronde"
           valeur={look.L || 5}
+          onToucher={() => ed.setZoom(false)}
           onChange={(v) => ed.corps({ L: v === 5 ? 0 : v })}
         />
       </div>
@@ -442,7 +458,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
 
       </>}
       {section === 'fond' && <>
-      <p className="mb-4 text-sous text-brume">Choisis la couleur derrière ton personnage.</p>
+      <p className="mb-4 flex items-baseline justify-between gap-3 text-sous text-brume">Choisis la couleur derrière ton personnage.<span className="shrink-0 font-semibold text-teinte-fonce first-letter:uppercase" aria-live="polite">{NOMS_FONDS[color] ?? color}</span></p>
       <div className="flex flex-wrap gap-2.5 px-1">
         {COLOR_KEYS.map((k) => (
           <button
@@ -454,7 +470,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
             aria-pressed={color === k}
             aria-label={`Fond ${NOMS_FONDS[k] ?? k}`}
             className="presse flex h-11 w-11 items-center justify-center rounded-full"
-          ><span className="h-8 w-8 rounded-full" style={{ background: `linear-gradient(160deg, ${COLORS[k].bg}, ${COLORS[k].ring})`, boxShadow: color === k ? `0 0 0 2.5px #FFFFFF, 0 0 0 4.5px ${COLORS[k].ring}` : undefined }} /></button>
+          ><span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: `linear-gradient(160deg, ${COLORS[k].bg}, ${COLORS[k].ring})`, boxShadow: color === k ? `0 0 0 2.5px #FFFFFF, 0 0 0 4.5px ${COLORS[k].ring}` : undefined }}>{color === k && coche('#FFFFFF')}</span></button>
         ))}
       </div>
       </>}
@@ -492,6 +508,9 @@ const NOMS_FONDS: Record<string, string> = { peche: 'pêche', lavande: 'lavande'
 export function ProfilePicker({ name, setName, avatar, setAvatar, color, setColor, placeholder = 'Ton prénom ou ton surnom', owned = [], enfant = false }: ProfileProps & { enfant?: boolean }) {
   const ed = usePerso(avatar, setAvatar)
   const nameId = useId()
+  // celui d'avant reste sous les yeux dès qu'on change quelque chose : un toucher le remet (audit du 25 déc.)
+  const [avant] = useState(() => ({ avatar, color }))
+  const change = !!avant.avatar && (encodeLook(lookOf(avatar)) !== encodeLook(lookOf(avant.avatar)) || color !== avant.color)
   return (
     <>
       <div className="sticky top-0 z-10 -mx-5 mb-4 flex items-center gap-3 haut-de-feuille border-b border-trait px-5 pb-4">
@@ -501,6 +520,15 @@ export function ProfilePicker({ name, setName, avatar, setAvatar, color, setColo
           <ChampRequis id={nameId} compact etoile label={enfant || placeholder.startsWith('Son') ? 'Prénom' : 'Ton prénom ou surnom'}>
             <input id={nameId} required autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={!enfant && placeholder.startsWith('Son') ? 'Ex. : Papi Jo' : exemplePrenom(placeholder)} maxLength={24} value={name} onChange={e => setName(e.target.value)} />
           </ChampRequis>
+          {/* la place est toujours là : le champ ne bouge pas quand il apparaît */}
+          <div className="mt-2 h-[52px]">
+            {change && (
+              <button type="button" onClick={() => { select(); setAvatar(avant.avatar); setColor(avant.color); ed.setZoom(false) }} className="presse anim-fondu flex h-[52px] max-w-full items-center gap-2 rounded-full bg-carte py-1 pl-1 pr-3.5 text-left shadow-carte" aria-label="Reprendre le personnage d’avant">
+                <Avatar m={{ avatar: avant.avatar, color: avant.color, user_id: null, id: 'avant' }} size={44} />
+                <span className="min-w-0"><span className="block text-mini text-brume">Avant</span><span className="flex items-center gap-1 text-note font-bold text-teinte-fonce"><Undo2 size={13} strokeWidth={2.8} aria-hidden="true" />Reprendre</span></span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
       <div>

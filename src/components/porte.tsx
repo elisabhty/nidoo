@@ -5,22 +5,22 @@
 // Le moteur est dans src/lib/porte.ts ; ici, l'écran, les commandes et les nouvelles entre les deux téléphones.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { placePrenom } from '../lib/elision'
-import { ArrowRight, Lightbulb, Lock, Pointer, RotateCcw, Smartphone, Star, Timer, Trophy, UsersRound, X } from 'lucide-react'
+import { ArrowRight, Check, Hand, Lightbulb, Lock, OctagonAlert, Pointer, RotateCcw, Smartphone, Star, Timer, TriangleAlert, Trophy, UsersRound, X } from 'lucide-react'
 import { CORPS } from '../lib/corps'
-import { success, tap, warn } from '../lib/haptic'
+import { select, success, tap, warn } from '../lib/haptic'
 import { lookOf, type Look } from '../lib/look'
 import { MAINS } from '../lib/mains'
 import { persoOf } from '../lib/persos'
 import {
-  animalLa, E_MAX, E_OK, ecart, enSecondes, etoileSuivante, etoiles, LONG, motsDeFin, NIVEAUX, nouveauRobot, nouvellePartie, pas, robot, Seance, sol,
-  type Etape, type Niveau, type Partie, type Robot, type Suite, type Zone,
+  allureDe, animalLa, consigneMarche, E_MAX, E_OK, ecart, enSecondes, etoileSuivante, etoiles, LONG, motsDeFin, NIVEAUX, nouveauRobot, nouvellePartie, pas, robot, Seance, sol,
+  type Allure, type Commande, type Etape, type Niveau, type Partie, type Robot, type Suite, type Zone,
 } from '../lib/porte'
 import { jouer, precharger, type Son } from '../lib/sons'
 import { EN_LIGNE, useHome } from '../lib/store'
 import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
-import { Avatar, Btn, Confettis, Page } from './ui'
+import { Avatar, Btn, Confettis, Page, Segments } from './ui'
 import { Rangee } from './rangee'
 import { CompteurEtoiles } from './stars'
 
@@ -55,6 +55,22 @@ function noterRecord(membre: string, i: number, e: number, t: number) {
   if (mieux(neuf, r[i])) r[i] = neuf
   ecrireRecords(membre, r)
   return r
+}
+/** Garder le doigt posé, ou un toucher pour partir et un autre pour s'arrêter : le choix reste sur ce téléphone. */
+const CLE_COMMANDE = 'nidoo.porte.commande'
+function lireCommande(): Commande {
+  try {
+    return localStorage.getItem(CLE_COMMANDE) === 'toucher' ? 'toucher' : 'maintenir'
+  } catch {
+    return 'maintenir'
+  }
+}
+function garderCommande(c: Commande) {
+  try {
+    localStorage.setItem(CLE_COMMANDE, c)
+  } catch {
+    /* tant pis : le choix vaut pour cette fois */
+  }
 }
 /** Le meilleur des deux, niveau par niveau. */
 function fusion(x: Records, y: Records): Records {
@@ -94,8 +110,12 @@ const STYLE = `
 .porte-animal[data-etat="non"] { opacity: 0; transform: translateY(14px) scale(.6); }
 .porte-animal[data-etat="vient"] { opacity: .6; transform: translateY(5px) scale(.85); }
 .porte-animal[data-etat="la"] { opacity: 1; transform: none; }
+.porte-signe > svg { display: none; }
+.porte-signe[data-etat="bien"] > .bien, .porte-signe[data-etat="attention"] > .attention, .porte-signe[data-etat="danger"] > .danger { display: block; }
+.porte-consigne { transition: background-color .2s ease, color .2s ease; }
 .porte-alerte { transition: opacity .2s ease, transform .2s ease; }
 .porte-alerte[data-on="0"] { opacity: 0; transform: translateY(6px) scale(.8); }
+.porte-touche:active { opacity: 1; }
 .porte-touche { transition: transform .08s ease, filter .08s ease; -webkit-tap-highlight-color: transparent; touch-action: none; }
 .porte-touche[data-appui="1"] { transform: translateY(3px) scale(.985); filter: brightness(.93); }
 @keyframes porte-saut { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-16px) } }
@@ -220,6 +240,10 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   // ───── l'état du jeu, hors de React (60 images par seconde) ─────
   const g = useRef<Partie>(nouvellePartie())
   const appui = useRef({ a: false, b: false })
+  const [commande] = useState(lireCommande)
+  /** où en est chacun par rapport à l'autre : la consigne au-dessus de son bouton en vient */
+  const allures = useRef<{ a: Allure; b: Allure }>({ a: 'va', b: 'va' })
+  const [allure, setAllure] = useState(allures.current)
   const rb = useRef<Robot>(nouveauRobot())
   /** chacun sur son téléphone : ce qu'on reçoit, ce qu'on envoie (src/lib/porte.ts) */
   const seance = useRef<Seance | null>(null)
@@ -250,6 +274,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   const planche = useRef<HTMLDivElement>(null)
   const objet = useRef<HTMLImageElement>(null)
   const jauge = useRef<HTMLDivElement>(null)
+  const etatJauge = useRef<HTMLSpanElement>(null)
   const repere = useRef<HTMLDivElement>(null)
   const chrono = useRef<HTMLSpanElement>(null)
   const bulleA = useRef<HTMLDivElement>(null)
@@ -279,6 +304,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     g.current = seance.current ? seance.current.g : nouvellePartie()
     rb.current = nouveauRobot()
     appui.current = { a: false, b: false }
+    setEnfonce({ a: false, b: false })
+    allures.current = { a: 'va', b: 'va' }
+    setAllure(allures.current)
     marche.current = { a: 0, b: 0 }
     vus.current = {}
     setBilan(null)
@@ -454,6 +482,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         const w = Math.min(1, p.w)
         jauge.current.style.transform = `scaleX(${w.toFixed(3)})`
         jauge.current.style.background = w < 0.4 ? '#3CB179' : w < 0.7 ? '#F5A524' : '#E5484D'
+        // la couleur ne suffit pas : un signe la suit (coche, triangle, panneau)
+        const etat = w < 0.4 ? 'bien' : w < 0.7 ? 'attention' : 'danger'
+        if (etatJauge.current && etatJauge.current.dataset.etat !== etat) etatJauge.current.dataset.etat = etat
       }
       if (repere.current) repere.current.style.left = `${(Math.max(0, Math.min(1, p.a.x / nv.long)) * 100).toFixed(2)}%`
       if (chrono.current) {
@@ -466,6 +497,13 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         if (el && el.dataset.on !== (on ? '1' : '0')) el.dataset.on = on ? '1' : '0'
       }
       const joue = ph.current === 'jeu'
+      if (joue) {
+        const x = { a: allureDe(p, 'a', allures.current.a), b: allureDe(p, 'b', allures.current.b) }
+        if (x.a !== allures.current.a || x.b !== allures.current.b) {
+          allures.current = x
+          setAllure(x)
+        }
+      }
       dit(bulleB.current, joue && e > E_OK)
       dit(bulleA.current, joue && e < -E_OK)
       dit(reve.current, joue && mode.k === 'panda' && p.t < rb.current.distrait)
@@ -524,40 +562,59 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     return () => {
       window.removeEventListener('keydown', bas)
       window.removeEventListener('keyup', haut)
-      window.removeEventListener('blur-sm', lache)
+      window.removeEventListener('blur', lache)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode.k, monCote])
 
-  const touche = (c: 'a' | 'b', qui: Member | null, teinte: [string, string], seul: boolean) => (
-    <button
-      type="button"
-      data-appui={enfonce[c] ? '1' : '0'}
-      aria-label={`${qui ? qui.display_name : 'Avancer'} : appuyer pour avancer, lâcher pour s’arrêter`}
-      aria-pressed={enfonce[c]}
-      onPointerDown={(e) => {
-        e.preventDefault()
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId)
-        } catch {
-          /* pas grave */
-        }
-        presser(c, true)
-      }}
-      onPointerUp={() => presser(c, false)}
-      onPointerCancel={() => presser(c, false)}
-      onLostPointerCapture={() => presser(c, false)}
-      onContextMenu={(e) => e.preventDefault()}
-      className="porte-touche flex h-[104px] min-w-0 flex-1 select-none items-center justify-center gap-3 rounded-[30px] px-4 text-left shadow-[0_10px_24px_-10px_rgba(29,26,43,0.45)]"
-      style={{ background: `linear-gradient(160deg, ${teinte[0]}, ${teinte[1]})`, WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } as CSSProperties}
-    >
-      {qui && <Avatar m={qui} size={seul ? 56 : 48} ring />}
-      <span className="min-w-0">
-        <span className="block truncate font-rond text-titre3 text-white drop-shadow-xs">{seul ? 'Appuie pour avancer' : (qui?.display_name ?? 'Avancer')}</span>
-        <span className="block text-legende font-semibold text-white/85">{seul ? 'Lâche pour t’arrêter' : c === 'a' ? 'porte derrière' : 'porte devant'}</span>
-      </span>
-    </button>
-  )
+  const touche = (c: 'a' | 'b', qui: Member | null, teinte: [string, string], seul: boolean) => {
+    // à deux sur ce téléphone, chacun n'a que la moitié de la largeur : « l'autre » se passe de prénom
+    const attendu = !seul ? '' : c === 'a' ? (droite?.display_name ?? MOCHI) : (gauche?.display_name ?? '')
+    const consigne = consigneMarche(allure[c], enfonce[c], commande, attendu)
+    const arret = allure[c] === 'vite' || allure[c] === 'bloque'
+    return (
+      <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+        {/* quoi faire du doigt, maintenant (audit du 25 déc.) ; les bulles drôles restent près des personnages. Toujours la
+            même hauteur : le bouton ne bouge pas sous le pouce */}
+        <div className="grid h-11 w-full place-items-center">
+          <p role="status" className={`porte-consigne flex max-w-full items-center gap-1.5 rounded-full px-3.5 py-1.5 text-center font-semibold leading-tight shadow-carte ${seul ? 'text-sous' : 'text-note'} ${arret ? 'bg-[#FFF0DB] text-[#7A3E00]' : 'bg-white text-encre'}`}>
+            {arret ? <Hand size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> : <Pointer size={16} strokeWidth={2.5} className="shrink-0 text-teinte" aria-hidden="true" />}
+            <span className="line-clamp-2">{consigne}</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          data-appui={enfonce[c] ? '1' : '0'}
+          aria-label={commande === 'maintenir' ? `${qui && !seul ? `${qui.display_name}, avancer` : 'Avancer'} : garder le doigt posé` : enfonce[c] ? 'S’arrêter' : 'Avancer'}
+          aria-pressed={enfonce[c]}
+          // VoiceOver et les commutateurs ne savent pas garder le doigt posé : leur toucher fait partir, puis arrête
+          onClick={(e) => { if (e.detail === 0) presser(c, !appui.current[c]) }}
+          onPointerDown={(e) => {
+            e.preventDefault()
+            if (commande === 'toucher') return presser(c, !appui.current[c])
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId)
+            } catch {
+              /* pas grave */
+            }
+            presser(c, true)
+          }}
+          onPointerUp={() => commande === 'maintenir' && presser(c, false)}
+          onPointerCancel={() => commande === 'maintenir' && presser(c, false)}
+          onLostPointerCapture={() => commande === 'maintenir' && presser(c, false)}
+          onContextMenu={(e) => e.preventDefault()}
+          className="porte-touche flex h-[96px] w-full min-w-0 select-none items-center justify-center gap-3 rounded-[30px] px-4 text-left shadow-[0_10px_24px_-10px_rgba(29,26,43,0.45)]"
+          style={{ background: `linear-gradient(160deg, ${teinte[0]}, ${teinte[1]})`, WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } as CSSProperties}
+        >
+          {qui && <span className={`shrink-0 ${seul ? '' : 'max-[359px]:hidden'}`}><Avatar m={qui} size={seul ? 56 : 48} ring /></span>}
+          <span className="min-w-0">
+            <span className="block truncate font-rond text-titre3 text-white drop-shadow-xs">{!seul && qui ? qui.display_name : enfonce[c] ? 'Tu avances' : 'Avancer'}</span>
+            <span className="block text-legende font-semibold text-white">{seul ? (c === 'a' ? 'Tu portes derrière' : 'Tu portes devant') : c === 'a' ? 'Derrière' : 'Devant'}</span>
+          </span>
+        </button>
+      </div>
+    )
+  }
 
   const nomAutre = autre?.display_name ?? MOCHI
   const suivant = idx + 1 < NIVEAUX.length ? idx + 1 : null
@@ -586,6 +643,11 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/70 shadow-[inset_0_0_0_0.5px_rgba(29,26,43,0.08)]" role="meter" aria-label="Équilibre perdu">
             <div ref={jauge} className="h-full w-full origin-left rounded-full" style={{ transform: 'scaleX(0)', background: '#3CB179' }} />
           </div>
+          <span ref={etatJauge} data-etat="bien" className="porte-signe grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/85" aria-hidden="true">
+            <Check size={15} strokeWidth={3} className="bien text-[#1E7F50]" />
+            <TriangleAlert size={15} strokeWidth={2.6} className="attention text-[#9A5B00]" />
+            <OctagonAlert size={16} strokeWidth={2.6} className="danger text-[#C2262B]" />
+          </span>
         </div>
         <div className="relative mt-3 h-6">
           <div className="absolute inset-x-3 top-[11px] h-[3px] rounded-full bg-white/80" />
@@ -689,7 +751,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
       {phase === 'parti' && (
         <div data-sortie="carte" className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-xs">
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
-            <p className="font-rond text-titre2">{nomAutre} est parti</p>
+            <p className="font-rond text-titre2">{nomAutre} n’est plus là</p>
             <p className="mt-1 text-sous text-brume">La planche est trop lourde pour une seule personne. On réessaie plus tard ?</p>
             <Btn className="mt-5" onClick={onClose}>Fermer</Btn>
           </div>
@@ -826,6 +888,9 @@ export function PortePage({ onClose }: { onClose: () => void }) {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const proche = autres.find((m) => m.id === avec) ?? null
+  const [commande, setCommande] = useState(lireCommande)
+  // le niveau proposé par le bouton : le premier pas encore réussi, sinon le dernier
+  const proposition = Math.max(0, NIVEAUX.findIndex((_, i) => !records[i]) === -1 ? NIVEAUX.length - 1 : NIVEAUX.findIndex((_, i) => !records[i]))
 
   const jouerNiveau = async (i: number) => {
     if (occupe) return
@@ -873,12 +938,12 @@ export function PortePage({ onClose }: { onClose: () => void }) {
           </div>
           <p className="mt-3 flex items-start gap-2.5 rounded-[16px] bg-white/75 px-3 py-2.5 text-note leading-snug">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teinte text-white"><Pointer size={15} strokeWidth={2.4} aria-hidden="true" /></span>
-            <span><b>Maintiens ton doigt sur l’écran pour avancer et relâche pour t’arrêter.</b> Attention, si l’un de vous avance trop vite, tout risque de tomber !</span>
+            <span><b>{commande === 'maintenir' ? 'Maintiens ton doigt sur le bouton pour avancer et relâche pour t’arrêter.' : 'Touche le bouton pour avancer, touche encore pour t’arrêter.'}</b> Attention, si l’un de vous avance trop vite, tout risque de tomber !</span>
           </p>
         </div>
 
-        <p className="entete mt-6">Avec qui veux-tu jouer ?</p>
-        <p className="mx-5 -mt-1 mb-2.5 text-note text-brume">Fais équipe avec qui tu veux ou relève le défi avec Mochi ! À vous de trouver le bon rythme pour avancer ensemble.</p>
+        <p className="mt-6 text-center font-rond text-titre3">Avec qui ?</p>
+        <p className="mx-6 mb-2.5 mt-1 text-center text-note text-brume">Fais équipe avec qui tu veux ou relève le défi avec Mochi ! À vous de trouver le bon rythme pour avancer ensemble.</p>
         {/* la rangée défile d'un bord à l'autre, avec sa marge dedans : le contour violet du choix n'est plus coupé à
             gauche (Elisa, 21 déc. : « soucis de contour ») */}
         <Rangee ecart={4} choisi={proche ? proche.id : 'panda'} className="-my-1 px-4 py-2">
@@ -904,7 +969,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
                 }}
                 className={`presse groupe flex items-center gap-2.5 px-3 py-3 text-left shadow-carte ${ou === k ? 'ring-2 ring-teinte' : ''}`}
               >
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${ou === k ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}><Icone size={18} strokeWidth={2.3} /></span>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full max-[359px]:hidden ${ou === k ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}><Icone size={18} strokeWidth={2.3} /></span>
                 <span className="min-w-0">
                   <span className="block text-sous font-semibold leading-tight">{titre}</span>
                   <span className="mt-0.5 block text-mini leading-tight text-brume">{sous}</span>
@@ -921,6 +986,17 @@ export function PortePage({ onClose }: { onClose: () => void }) {
           </p>
         )}
         {erreur && <p role="alert" className="mx-5 mt-2 text-note font-semibold text-[#C2362F]">{erreur}</p>}
+
+        <div className="mx-4 mt-4">
+          <Btn disabled={occupe} onClick={() => void jouerNiveau(proposition)}>{occupe ? 'Un instant…' : proche && ou === 'direct' ? `Inviter ${proche.display_name}` : `Jouer avec ${proche ? proche.display_name : MOCHI}`}</Btn>
+          <p className="mt-2 text-center text-note text-brume">Niveau {proposition + 1} · {NIVEAUX[proposition].nom}</p>
+        </div>
+
+        <p className="entete mt-6">Ta façon d’avancer</p>
+        <div className="mx-4">
+          <Segments value={commande} onChange={(c) => { select(); setCommande(c); garderCommande(c) }} options={[{ key: 'maintenir', label: 'Garder appuyé' }, { key: 'toucher', label: 'Toucher' }]} />
+          <p className="mt-2 px-1 text-note text-brume">{commande === 'maintenir' ? 'Garde le doigt posé pour marcher, lève-le pour t’arrêter.' : 'Un toucher pour partir, un autre pour s’arrêter : pas besoin de garder le doigt posé.'}</p>
+        </div>
 
         <p className="entete mt-6">Choisis ton niveau</p>
         <p className="mx-5 -mt-1 mb-2.5 text-note text-brume">Chaque nouvelle étoile décrochée s’ajoute à la cagnotte de ta maison. ⭐</p>

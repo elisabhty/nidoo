@@ -3,7 +3,7 @@
 // course, un rendez-vous, un cadeau (« pareil pour le reste de l'application »). On en
 // touche une : la phrase à dire s'écrit mot à mot (chaque mot se sent dans la main et allume les fenêtres), puis la chose
 // tombe dans la maison, par la porte. Sans rien toucher, la première part toute seule : on a compris sans lire.
-import { Check } from 'lucide-react'
+import { ArrowRight, Check, House } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { IconeArticle } from '../components/iconeArticle'
 import { choc, fete, select, tap } from '../lib/haptic'
@@ -11,11 +11,11 @@ import { jouer, note } from '../lib/sons'
 
 type Point = { x: number; y: number }
 const CHOSES = [
-  { nom: 'Mangue', art: null, dit: 'Dis Siri, ajoute|*une *mangue dans Nidoo' },
+  { nom: 'Mangue', art: null, ou: 'Liste de courses', dit: 'Dis Siri, ajoute|*une *mangue dans Nidoo' },
   // en deux temps : c'est la phrase qui marche à chaque fois (Elisa, 23 déc. : « ajoute un rendez-vous… » peut partir dans le
   // Calendrier d'Apple)
-  { nom: 'Rendez-vous', art: 'picto-rdv', dit: 'Dis Siri, note dans Nidoo|… *dentiste *demain *à *14\u00a0h' },
-  { nom: 'Cadeau', art: 'picto-cadeau', dit: 'Dis Siri, ajoute|*un *cadeau dans Nidoo' },
+  { nom: 'Rendez-vous', art: 'picto-rdv', ou: 'Agenda', dit: 'Dis Siri, note dans Nidoo|… *dentiste *demain *à *14\u00a0h' },
+  { nom: 'Cadeau', art: 'picto-cadeau', ou: 'Ta wishlist', dit: 'Dis Siri, ajoute|*un *cadeau dans Nidoo' },
 ] as const
 /** L'image de ce qui flotte : l'icône d'un article, ou un pictogramme de l'appli. */
 const Image = ({ nom, art, taille }: { nom: string; art: string | null; taille: number }) =>
@@ -140,17 +140,21 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
 
   return (
     <div className="es">
+      {/* des exemples, pas de vrais ajouts (audit du 25 déc.) : on le dit, et la coche verte attend une vraie confirmation */}
+      <p className="es-titre">Exemples à dire à Siri</p>
       <Phrase dit={CHOSES[n].dit} mot={mot} />
       <div className="es-choses" role="group" aria-label="Ce qu’on peut demander">
         {CHOSES.map((c, i) => (
           <button key={c.nom} type="button" className="es-chose" data-haptique="non" data-dite={(i === n && mot > 2) || undefined} data-vole={vole === i || undefined} data-dedans={(dedans.includes(i) && vole !== i) || undefined}
-            aria-label={`« ${c.dit.replace(/\*/g, '').replace('|', ' ')} »${dedans.includes(i) ? ', ajouté à la liste' : ''}`}
+            aria-label={`« ${c.dit.replace(/\*/g, '').replace('|', ' ')} »${` : ${c.ou}`}`}
             onClick={() => { seul.current = false; if (vole === i) return; tap(); void dire(i) }}>
             <span ref={(e) => { choses.current[i] = e }} className="es-tombe"><span><Image nom={c.nom} art={c.art} taille={46} /></span></span>
-            <i aria-hidden="true"><Check /></i>
+            <i aria-hidden="true"><House /></i>
           </button>
         ))}
       </div>
+      {/* où ça arrive, dans Nidoo : la place est toujours là, rien ne bouge quand le nom s'affiche */}
+      <p className="es-ou" data-la={(dedans.includes(n) && vole !== n) || undefined} aria-hidden="true"><ArrowRight size={16} strokeWidth={2.8} />{CHOSES[n].ou}</p>
     </div>
   )
 }

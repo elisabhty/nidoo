@@ -12,7 +12,7 @@ export const COLS = 7
 export const ROWS = 6
 
 export const GAMES: Record<GameKind, { name: string; hint: string; art: string }> = {
-  puissance4: { name: 'Puissance 4', hint: 'Aligner 4 pions', art: 'jeu-puissance4' },
+  puissance4: { name: 'Puissance 4', hint: 'Aligner 4 jetons', art: 'jeu-puissance4' },
   morpion: { name: 'Morpion', hint: 'Aligner 3 signes', art: 'jeu-morpion' },
 }
 

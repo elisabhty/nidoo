@@ -77,6 +77,9 @@
 
 /* ——— « Elle t'entend de loin » (EveilSiri.tsx) : la phrase à dire, trois choses qui flottent, et la chute dans la maison ——— */
 .es { flex:none; position:relative; display:flex; flex-direction:column; align-items:center; margin-top:16px }
+.es-titre { margin:0 0 7px; font-size:14px; font-weight:700; line-height:1.2; color:#d9cdfb }
+.es-ou { display:flex; align-items:center; gap:5px; margin:10px 0 0; height:20px; font-size:15px; font-weight:700; line-height:20px; color:#ffdf9e; text-shadow:0 1px 9px #170a45,0 0 3px #170a45; opacity:0; transform:translateX(-6px) }
+.es-ou[data-la] { opacity:1; transform:none; transition:opacity .25s ease,transform .4s cubic-bezier(.2,1.3,.4,1) }
 .es-phrase { margin:0; max-width:15em; font-family:var(--font-rond); font-size:clamp(21px,6.1vw,27px); font-weight:600; line-height:1.18; letter-spacing:-.01em; color:#fff; text-wrap:balance; text-shadow:0 0 22px #ffc56a80,0 2px 12px #12083e }
 .es-phrase b { display:block; font-weight:inherit; white-space:nowrap }
 .es-phrase span { display:inline-block; white-space:pre; opacity:0; transform:translateY(10px) scale(.94); transition:opacity .16s ease,transform .16s ease }
@@ -86,11 +89,11 @@
 .es-chose { position:relative; display:grid; place-items:center; width:74px; height:74px; border-radius:50%; background:#ffffff17; box-shadow:inset 0 0 0 1.5px #ffffff38; transition:background .4s ease,box-shadow .4s ease,transform .22s cubic-bezier(.32,.72,0,1) }
 .es-chose:active { transform:scale(.92) }
 .es-chose[data-dite] { background:#ffd98b33; box-shadow:inset 0 0 0 2px #ffdf9ecc,0 0 30px 2px #ffbf5e66 }
-.es-chose[data-dedans] { background:#aef5cf21; box-shadow:inset 0 0 0 2px #aef5cfa6 }
+.es-chose[data-dedans] { background:#ffffff26; box-shadow:inset 0 0 0 2px #ffffff8c }
 .es-chose[data-vole] { z-index:3; background:#ffffff0d }
 .es-tombe, .es-tombe > span { display:block; will-change:transform }
 .es-tombe img { filter:drop-shadow(0 6px 8px #0d063680) }
-.es-chose > i { position:absolute; right:-3px; bottom:-1px; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:#2f9e62; color:#fff; box-shadow:0 0 0 3px #3a2390; opacity:0; transform:scale(.3); transition:opacity .15s ease,transform .2s ease }
+.es-chose > i { position:absolute; right:-3px; bottom:-1px; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:#fff; color:#6b47c9; box-shadow:0 0 0 3px #3a2390; opacity:0; transform:scale(.3); transition:opacity .15s ease,transform .2s ease }
 .es-chose > i svg { width:14px; height:14px; stroke-width:3.6 }
 .es-chose[data-dedans] > i { opacity:1; transform:none; transition:opacity .2s .1s ease,transform .5s .1s cubic-bezier(.3,1.7,.5,1) }
 .es-essai { font-size:clamp(26px,7.8vw,34px) }

@@ -1,4 +1,4 @@
-import { Crown, Heart, Star } from 'lucide-react'
+import { Crown } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { compagnonJeu } from '../lib/compagnonJeu'
@@ -9,11 +9,12 @@ import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Partie } from '../lib/types'
 import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
-import { CONSIGNE_DUEL, ConsigneDuel, JEUX_CSS, Morpion, Puissance4 } from './jeux'
-import { Bataille, PARTIES_CSS } from './parties'
+import { ConsigneDuel, JEUX_CSS, Morpion, nomDuCamp, Puissance4, SigneCamp } from './jeux'
+import { aFlot, Bataille, PARTIES_CSS } from './parties'
 import { TeteCompagnon } from './teteCompagnon'
 import { CarteFin } from './carteFin'
-import { Avatar, Confettis, LigneSous, Page } from './ui'
+import { bandeauBataille, ligneDuPlateau } from '../lib/tourDeJeu'
+import { Avatar, Confettis, Page } from './ui'
 
 // Jouer seul contre le compagnon de la famille (Elisa, 21 déc. : « Puissance 4, morpion, bataille navale peuvent se
 // jouer avec Mochi également, et c'est pas Mochi mais l'animal de compagnie choisi, avec sa tête »). La partie se joue
@@ -27,7 +28,7 @@ const P2 = '#FFC93C'
 const REFLEXION = [650, 1150] as const
 const attente = () => REFLEXION[0] + Math.random() * (REFLEXION[1] - REFLEXION[0])
 
-function Joueur({ moi, cote, actif, fini, gagne, ligne, symbole }: { moi: boolean; cote: 1 | 2; actif: boolean; fini: boolean; gagne: boolean; ligne: string; symbole?: 'morpion' | 'pion' }) {
+function Joueur({ moi, cote, actif, fini, gagne, ligne, signe }: { moi: boolean; cote: 1 | 2; actif: boolean; fini: boolean; gagne: boolean; ligne: string; signe?: boolean }) {
   const { state } = useHome()
   const c = compagnonJeu()
   return (
@@ -36,7 +37,7 @@ function Joueur({ moi, cote, actif, fini, gagne, ligne, symbole }: { moi: boolea
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sous font-semibold">{moi ? 'Toi' : c.nom}</span>
         <span className="flex items-center gap-1 text-mini text-brume">
-          {symbole === 'morpion' ? (cote === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : symbole === 'pion' ? <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: cote === 1 ? P1 : P2 }} /> : null}
+          {signe && <SigneCamp cote={cote} />}
           {ligne}
         </span>
       </span>
@@ -55,7 +56,6 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
   const c = compagnonJeu()
   // à chaque revanche, celui qui commence change (on commence la première)
   const [manche, setManche] = useState(0)
-  const premier: Side = manche % 2 === 0 ? 1 : 2
   const [st, setSt] = useState<GridState>(() => newState(kind) as GridState)
   const [trait, setTrait] = useState<Side>(1)
   const [fin, setFin] = useState<Side | 0 | null>(null)
@@ -110,24 +110,23 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
     setTrait(n % 2 === 0 ? 1 : 2)
   }
   const statut = fin === null ? (aMoi ? 'À toi de jouer' : `${c.nom} réfléchit…`) : fin === 1 ? 'Tu as gagné !' : fin === 2 ? `${c.nom} a gagné !` : 'Égalité !'
-  const ligne = (cote: Side) => (fin !== null ? `Score : ${victoires[cote - 1]}` : trait === cote ? (cote === 1 ? 'À toi de jouer' : 'Réfléchit…') : 'Attend')
+  // sous les prénoms : le signe de chacun, et le score dès qu'il y a eu une revanche (le tour se lit dans le bandeau)
+  const ligne = (cote: Side) => (fin !== null || victoires[0] + victoires[1] > 0 ? `Score : ${victoires[cote - 1]}` : nomDuCamp(cote))
+  const coupDAvant = !enCours ? '' : ligneDuPlateau(kind, { dernier: st.last, aMoi, joue: true, nomTour: c.nom, nomAvant: c.nom })
 
   return (
     <Page title={GAMES[kind].name} back="Jeux" onClose={onClose} compact jeu soleil={soleilDe(kind)}>
       <style>{JEUX_CSS}</style>
       <GamePresentation kind={kind}>
-        <GameStatus art={GAMES[kind].art} status={statut} active={aMoi} finished={fin !== null} />
+        <GameStatus art={GAMES[kind].art} status={statut} detail={coupDAvant} active={aMoi} finished={fin !== null} />
         <div className="game-players">
-          <Joueur moi cote={1} actif={enCours && trait === 1} fini={fin !== null} gagne={fin === 1} ligne={ligne(1)} symbole={kind === 'morpion' ? 'morpion' : 'pion'} />
-          <Joueur moi={false} cote={2} actif={enCours && trait === 2} fini={fin !== null} gagne={fin === 2} ligne={ligne(2)} symbole={kind === 'morpion' ? 'morpion' : 'pion'} />
+          <Joueur moi cote={1} actif={enCours && trait === 1} fini={fin !== null} gagne={fin === 1} ligne={ligne(1)} signe />
+          <Joueur moi={false} cote={2} actif={enCours && trait === 2} fini={fin !== null} gagne={fin === 2} ligne={ligne(2)} signe />
         </div>
-        <LigneSous>
-          {fin !== null ? '' : victoires[0] + victoires[1] > 0 ? `Toi ${victoires[0]} · ${c.nom} ${victoires[1]}` : premier === 1 ? `Tu commences. ${c.nom} joue juste après toi.` : `${c.nom} commence cette fois.`}
-        </LigneSous>
         {fin === 1 && <Confettis />}
         <div className="game-table relative">
           {/* la même place à chaque tour : le plateau ne bouge plus quand le compagnon joue */}
-          <ConsigneDuel texte={!enCours ? '' : aMoi ? CONSIGNE_DUEL[kind] : `${c.nom} réfléchit…`} />
+          <ConsigneDuel texte={coupDAvant} />
           {kind === 'puissance4' && <Puissance4 st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
           {kind === 'morpion' && <Morpion st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
         </div>
@@ -135,7 +134,7 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
           <CarteFin
             issue={fin === 1 ? 'gagne' : fin === 2 ? 'perdu' : 'egal'}
             titre={fin === 1 ? 'Bravo, gagné !' : fin === 2 ? `${c.nom} a gagné !` : 'Égalité !'}
-            texte={fin === 1 ? `${kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'} alignés.` : fin === 2 ? `${kind === 'puissance4' ? 'Quatre pions' : 'Trois symboles'} alignés. Bien joué quand même !` : kind === 'puissance4' ? 'La grille est pleine, sans quatre pions alignés.' : 'Toutes les cases sont prises, sans alignement.'}
+            texte={fin === 1 ? `${kind === 'puissance4' ? 'Quatre jetons' : 'Trois symboles'} alignés.` : fin === 2 ? `${kind === 'puissance4' ? 'Quatre jetons' : 'Trois symboles'} alignés. Bien joué quand même !` : kind === 'puissance4' ? 'La grille est pleine, sans quatre jetons alignés.' : 'Toutes les cases sont prises, sans alignement.'}
             note={fin === 1 ? NOTE_COMPAGNON : undefined}
             revanche={{ label: 'Revanche', onClick: revanche }}
           />
@@ -265,7 +264,7 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
     setGagnant(null)
     setOccupe(false)
   }
-  const statut = s.phase === 'placement' ? 'Place tes bateaux' : !enCours ? (gagnant === me.id ? 'Tu as gagné !' : `${c.nom} a gagné !`) : trait === me.id ? 'À toi de tirer' : `${c.nom} vise ta flotte…`
+  const statut = s.phase === 'placement' ? 'Place tes bateaux' : !enCours ? (gagnant === me.id ? 'Tu as gagné !' : `${c.nom} a gagné !`) : bandeauBataille(trait === me.id, c.nom)
   const fini = !enCours
   return (
     <Page title={PARTIES.bataille.name} back="Jeux" onClose={onClose} compact jeu soleil={soleilDe('bataille')}>
@@ -273,8 +272,8 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
       <GamePresentation kind="bataille">
         <GameStatus art={PARTIES.bataille.art} status={statut} active={enCours && (s.phase === 'placement' || trait === me.id)} finished={fini} />
         <div className="game-players">
-          <Joueur moi cote={1} actif={enCours && s.phase === 'tirs' && trait === me.id} fini={fini} gagne={gagnant === me.id} ligne={fini ? `Score : ${victoires[0]}` : s.phase === 'placement' ? 'Place ses bateaux' : trait === me.id ? 'À toi de tirer' : 'Attend'} />
-          <Joueur moi={false} cote={2} actif={enCours && s.phase === 'tirs' && trait === PANDA} fini={fini} gagne={gagnant === PANDA} ligne={fini ? `Score : ${victoires[1]}` : s.phase === 'placement' ? 'Prêt' : trait === PANDA ? 'Vise…' : 'Attend'} />
+          <Joueur moi cote={1} actif={enCours && s.phase === 'tirs' && trait === me.id} fini={fini} gagne={gagnant === me.id} ligne={fini ? `Score : ${victoires[0]}` : aFlot(s.s1.length)} />
+          <Joueur moi={false} cote={2} actif={enCours && s.phase === 'tirs' && trait === PANDA} fini={fini} gagne={gagnant === PANDA} ligne={fini ? `Score : ${victoires[1]}` : s.phase === 'placement' ? 'Prêt' : aFlot(s.s2.length)} />
         </div>
         {gagnant === me.id && <Confettis />}
         <div className="game-table">

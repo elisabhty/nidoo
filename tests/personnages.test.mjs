@@ -171,7 +171,7 @@ test('chaque couleur de cheveux a une ombre plus sombre et un reflet plus clair 
   assert.equal(CHEVEUX.length, 11)
   for (const c of CHEVEUX) assert.ok(c.ombre[0] < c.lab[0] - 6 && c.reflet[0] > c.lab[0] + 6, c.label)
   // le rose reste rose : plus chaud que le violet, jamais gris
-  const rose = CHEVEUX.find((c) => c.label === 'Roses')
+  const rose = CHEVEUX.find((c) => c.label === 'Rose')
   assert.ok(rose.lab[1] > 24 && rose.ombre[1] > 24 && rose.lab[2] > 0)
 })
 

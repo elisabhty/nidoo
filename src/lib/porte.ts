@@ -241,6 +241,35 @@ export function pasPorteur(n: Niveau, p: Porteur, appui: boolean, t: number, dt:
 /** L'écart entre les deux porteurs, par rapport à la planche : plus de zéro, celui de devant s'éloigne. */
 export const ecart = (g: Partie) => g.b.x - g.a.x - LONG
 
+/** Comment on fait avancer son porteur : garder le doigt posé, ou un toucher pour partir et un autre pour s'arrêter (sans
+ *  appui long : audit du 25 déc.). */
+export type Commande = 'maintenir' | 'toucher'
+/** va : on est ensemble ; vite : je suis trop loin devant ; retard : l'autre m'attend ; bloque : un animal est assis là. */
+export type Allure = 'va' | 'vite' | 'retard' | 'bloque'
+/** Où j'en suis par rapport à l'autre. Une fois sorti de l'équilibre, il faut revenir à la moitié de l'écart permis : la
+ *  consigne ne clignote pas quand on est juste à la limite. */
+export function allureDe(g: Partie, cote: 'a' | 'b', avant: Allure): Allure {
+  if (g[cote].bloque) return 'bloque'
+  const avance = cote === 'a' ? -ecart(g) : ecart(g)
+  const seuil = (x: Allure) => (avant === x ? E_OK / 2 : E_OK)
+  return avance > seuil('vite') ? 'vite' : -avance > seuil('retard') ? 'retard' : 'va'
+}
+/** La consigne juste au-dessus du bouton : quoi faire du doigt, maintenant. */
+export function consigneMarche(allure: Allure, appui: boolean, commande: Commande, autre: string): string {
+  const tenir = commande === 'maintenir'
+  // (sans prénom : les deux boutons côte à côte, sur un seul téléphone ; la place est comptée, un mot suffit)
+  if (!autre) {
+    if (allure === 'bloque') return 'Attends…'
+    if (allure === 'vite') return !appui ? 'Attends…' : tenir ? 'Relâche' : 'Arrête-toi'
+    if (allure === 'retard') return appui ? 'Continue' : 'Rattrape'
+    return tenir ? 'Maintiens' : appui ? 'Continue' : 'Avance'
+  }
+  if (allure === 'bloque') return 'Attends que le chemin se libère'
+  if (allure === 'vite') return appui ? `${tenir ? 'Relâche' : 'Touche'} pour attendre ${autre}` : `Attends ${autre}…`
+  if (allure === 'retard') return appui ? `Continue, rattrape ${autre}` : `${tenir ? 'Maintiens' : 'Touche'} pour rattraper ${autre}`
+  return tenir ? 'Maintiens pour avancer' : appui ? 'Touche pour t’arrêter' : 'Touche pour avancer'
+}
+
 /** L'objet réagit : il tangue quand les porteurs ne sont plus ensemble, se calme quand ils le sont.
  *  `marge` : un peu de tolérance en plus quand on joue chacun sur son téléphone (les nouvelles de l'autre ont du retard). */
 export function pasObjet(n: Niveau, g: Partie, secousse: number, dt: number, marge = 0) {

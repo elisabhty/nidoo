@@ -141,6 +141,30 @@ export function passages(g: Garde, du: string, au: string): Passage[] {
   }
   return res
 }
+/** Un séjour des vacances partagées, d'un relais à l'autre : la moitié des vacances, et les nuits du rythme habituel qui la
+ *  touchent dans la même maison (Elisa, audit du 25 déc. : 13 nuits au total, dont 8 de vacances : le parent ne doit pas avoir
+ *  à refaire le calcul). `au` : le jour où il change de maison ; `change` : une date modifiée tombe dans le séjour. */
+export type Sejour = { c: Cote; du: string; au: string; avant: number; vacances: number; apres: number; change: boolean; relais: Passage | null }
+export function sejoursDesVacances(g: Garde, v: Vacance): Sejour[] {
+  const m = moities(g, v)
+  if (!m) return []
+  return [{ c: m.premiere, du: m.du, n: m.nuits[0] }, { c: autreCote(m.premiere), du: m.milieu, n: m.nuits[1] }].flatMap(({ c, du, n }) => {
+    const nuits = Array.from({ length: n }, (_, i) => plus(du, i))
+    // une date modifiée coupe la moitié en deux : on ne raconte plus un seul séjour, le calendrier le montre
+    if (nuits.some((j) => nuit(g, j) !== c)) return []
+    let avant = 0, apres = 0
+    while (avant < 60 && nuit(g, plus(du, -avant - 1)) === c) avant++
+    while (apres < 60 && nuit(g, plus(du, n + apres)) === c) apres++
+    const de = plus(du, -avant), au = plus(du, n + apres)
+    const change = g.echanges.some((e) => [e.prend, e.rend].some((j) => !!j && j >= de && j < au))
+    return [{ c, du: de, au, avant, vacances: n, apres, change, relais: passages(g, au, au)[0] ?? null }]
+  })
+}
+/** Le jour où le rythme habituel reprend sans changement de maison : rien ne bouge, mais ce n'est plus les vacances. */
+export function repriseSansRelais(g: Garde, j: string): boolean {
+  if (g.rythme.vacances !== 'moitie' || nuit(g, plus(j, -1)) !== nuit(g, j)) return false
+  return g.vacances.some((v) => moities(g, v)?.reprise === j)
+}
 /** Où il en est, à cet instant : là où il est, le prochain passage, et le nombre de dodos d'ici là. */
 export function ouEnEst(g: Garde, maintenant: Date): { ici: Cote; ceSoir: Cote; prochain: Passage | null; dodos: number } {
   // à 2 h du matin, c'est encore la nuit d'hier

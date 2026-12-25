@@ -1904,15 +1904,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* l'aperçu de la carte (la dernière dessinée), le temps que la vraie se charge (Elisa, 1er déc.) */
 /* l'image de la dernière carte (première ouverture) ; un autre nom que l'aperçu d'un lieu (.carte-apercu), qui sinon
    passait en absolu par-dessus le formulaire du lieu (Elisa, 2 déc. : « soucis formatage ») */
-/* « Où sont mes proches ? » (Elisa, 2 déc.) : l'étiquette d'un repère apparaît en douceur quand elle retrouve sa place
-   (les têtes se réunissent et se séparent selon le zoom : src/lib/dispositionCarte.ts) */
-@keyframes etiquetteRepere { from { opacity: 0; } to { opacity: 1; } }
-.etiquette-repere { animation: etiquetteRepere 0.22s ease-out both; }
-/* un repère qui arrive (une tête qui se détache d'un groupe, deux têtes qui se réunissent) : il sort du sol, depuis sa
-   pointe ; pas d'image d'arrivée « to » : il rejoint sa propre taille (un peu plus grand s'il est choisi) */
-@keyframes repereEntre { from { transform: scale(0.78); } }
-.repere-entre { animation: repereEntre 0.24s cubic-bezier(0.3, 1.35, 0.5, 1) backwards; }
-@media (prefers-reduced-motion: reduce) { .etiquette-repere, .repere-entre { animation: none; } }
 .carte-instantane { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity 0.35s ease; }
 
 /* Sauvegarder une recette (Elisa, 2 déc.) : le marque-page tombe en rebondissant et se remplit de haut en bas, un halo
@@ -2300,14 +2291,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* La Carte, « Nouveau lieu » et « Urgences », sans bannière (la relecture du 6 déc.) */
 /* la carte vide, plus basse, reprend sa taille en glissant quand quelqu'un y apparaît */
 .carte-place { transition: height 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
-/* on cherche la position : l'épingle sautille, la cible bat */
-@keyframes epingleCherche { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } 60% { transform: translateY(-4px); } }
-.epingle-cherche { animation: epingleCherche 0.9s ease-in-out infinite; }
+/* on cherche la position : la cible bat */
 @keyframes cibleCherche { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: 0.6; } }
 .cible-cherche { animation: cibleCherche 1.1s ease-in-out infinite; }
-/* le partage vient de commencer : un halo vert part de son icône, deux fois */
-@keyframes partageHalo { 0% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.45); } 100% { box-shadow: 0 0 0 14px rgba(52, 199, 89, 0); } }
-.partage-halo { animation: partageHalo 1.1s ease-out 0.25s 2 backwards; }
 /* un lieu sans nom : sa pastille respire doucement */
 @keyframes pastilleAttend { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 .pastille-attend { animation: pastilleAttend 2.8s ease-in-out infinite; }
@@ -2402,7 +2388,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .appui-grossit:active, .modele[data-pris='true'] .modele-image, .fleche-retour:active svg, .vignette-choix:active .vignette-image, .vignette-choix[aria-pressed='true'] .vignette-image, .presse.touche-mot:active { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .icone-saute, .cascade > *, .dessin-arrive, .epingle-cherche, .cible-cherche, .partage-halo, .pastille-attend { animation: none; }
+  .icone-saute, .cascade > *, .dessin-arrive, .cible-cherche, .pastille-attend { animation: none; }
   .carte-place, .zone-curseur { transition: none; }
   .fil-geste:active > :first-child, .fil-micro:active svg, .fil-outil:active svg, .ajout-plus:active svg, .ligne-glisse:active .fleche, .ligne-glisse:active .vignette, .ligne-glisse:active .appel-icone, .urgences-bouton:active svg { transform: none; }
 }
@@ -2743,37 +2729,6 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-lien i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #FFB27A, #FF7AA2); transition: width 0.55s cubic-bezier(0.34, 1.3, 0.64, 1); }
 @media (prefers-reduced-motion: reduce) {
   .ob-salon-piece, .ob-salon-balle, .ob-salon-compagnon > span, .ob-salon-bulle, .ob-salon-gamelle-pleine { animation: none; } .ob-salon-miam { animation: none; } .ob-lien i { transition: none; }
-}
-
-/* nos envies sur la carte (Elisa, 9 déc.) : une épingle blanche avec le picto du resto ou de la sortie (la carte
-   place l'épingle avec son propre transform : la goutte tournée est à l'intérieur) */
-.repere-envie {
-  display: block;
-  width: 44px;
-  height: 48px;
-  padding: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  z-index: 2;
-}
-.repere-envie > span {
-  display: flex;
-  width: 38px;
-  height: 38px;
-  margin: 1px auto 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px 999px 999px 4px;
-  transform: rotate(-45deg);
-  background: #fff;
-  box-shadow: 0 4px 12px -2px rgba(29, 26, 43, 0.28), 0 0 0 2px rgba(112, 80, 213, 0.9);
-}
-.repere-envie img {
-  width: 26px;
-  height: 26px;
-  transform: rotate(45deg);
-  pointer-events: none;
 }
 
 /* Les jeux de soirée (Elisa, 9 déc. : la maquette « Party Games Trio ») : le style bande dessinée, gros traits noirs
@@ -3405,3 +3360,8 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 .mot-legende[data-signe="1"]::after { bottom:2.5px; width:3.5px; height:3.5px }
 .touche-mot[data-signe="2"]::after { bottom:7px; width:14px }
 .touche-mot[data-signe="1"]::after { bottom:6px }
+/* petit iPhone et grand texte : le titre de la barre passait sous « Retour » (« ouer ensemble ») */
+@media (max-width: 359px) { html.grand-texte .barre-titre { left: 114px; right: 104px; }
+  /* « Personnag / e », « Cheveu / x » : les onglets se coupaient au milieu du mot */
+  html.grand-texte .ios-segments button { font-size: 13px; padding-inline: 2px; }
+  html.grand-texte .details-onglets { grid-template-columns: 1fr 1fr; } }
