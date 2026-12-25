@@ -293,7 +293,11 @@ function Salon({ jeu }: { jeu: Def }) {
   const suspense = decompte > 0 && phase === 'revele'
   // une seule réponse (en solo, ou les autres sont partis) : le nom de celui qui l'a donnée ; on ne parle pas de la famille
   const verdict = s && s.reponses && essai && essai.manche === `${s.id}:${s.manche}` && seul ? { ...s, reponses: { [moi.id]: essai.v } } : s
-  const candidats = seul ? [moi.id, ...state.members.filter((m) => m.id !== moi.id).map((m) => m.id)] : joueurs
+  // en solo, on nomme quelqu'un de la maison : ceux qui ont Nidoo sur leur téléphone, comme dans tous les jeux (Elisa,
+  // 25 déc.) ; si je suis seul à l'avoir, tout le monde, sinon il n'y aurait personne à choisir
+  const autres = state.members.filter((m) => m.id !== moi.id)
+  const equipes = autres.filter((m) => m.user_id)
+  const candidats = seul ? [moi.id, ...(equipes.length ? equipes : autres).map((m) => m.id)] : joueurs
   const uneReponse = jeu.id !== 'connait' && s?.reponses && Object.keys(s.reponses).length === 1 ? Object.keys(s.reponses)[0] : null
   const zone = useRef<HTMLDivElement>(null)
   const hauteur = useRef(0)
