@@ -10,6 +10,10 @@ import { demoAgir, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, d
 import { etatNuit, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
+import type { FicheHabitudes } from './habitudes'
+import { noter } from './journalPartage'
+import type { PartageDemo } from './partages'
+import { ficheVisible, peutGererAllergies, peutReglerAllergies, SAISIE_VIDE, type FicheAllergies } from './allergies'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { BROSSAGE_RECOMPENSE, SPECIES } from './data'
 import { folderAsset } from './folderMedia'
@@ -31,7 +35,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -41,6 +45,11 @@ type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: Envie
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
+/** (démo) la base tire les vrais elle-même */
+function aleaPartage() {
+  const o = crypto.getRandomValues(new Uint8Array(32))
+  return { jeton: [...o].map((b) => b.toString(16).padStart(2, '0')).join(''), code: String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0') }
+}
 /** Dessiner à deux en démo : la séance et le proche invité. */
 const seances = new Map<string, string>()
 /** les séances qui sont un jeu en direct (pas un dessin) */
@@ -1526,6 +1535,94 @@ export function createLocalBackend(): Backend {
     },
     ecouterCuisine() {
       return () => undefined
+    },
+    // Les allergies de chacun : sur l'appareil, avec les mêmes droits que la base.
+    async allergies(fid) {
+      const f = fam(fid)
+      const moi = myId(f)
+      return (f.allergies ?? []).flatMap((x) => {
+        const m = f.members.find((y) => y.id === x.membre)
+        if (!m) return []
+        return [ficheVisible(x, moi) ? { ...x, nom: m.display_name } : { ...x, ...SAISIE_VIDE, nom: m.display_name, masquee: true }]
+      })
+    },
+    async garderAllergies(membre, s) {
+      const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === membre))
+      const m = f?.members.find((x) => x.id === membre)
+      const moi = f?.members.find((x) => x.id === myId(f))
+      if (!f || !m || !moi || !peutGererAllergies(m, moi)) throw new Error('Non autorisé')
+      const avant = f.allergies?.find((x) => x.membre === membre) ?? null
+      if (avant && !ficheVisible(avant, moi.id)) throw new Error('ALLERGIES_PRIVEES')
+      const regle = peutReglerAllergies(avant, moi.id)
+      f.allergies = [...(f.allergies ?? []).filter((x) => x.membre !== membre), { ...s, liste: s.statut === 'liste' ? s.liste : [], consigne: s.consigne.trim(), prevenir: s.prevenir.filter((c) => !('m' in c) || (c.m !== membre && f.members.some((y) => y.id === c.m && y.user_id))).slice(0, 6), acces: regle ? s.acces : avant!.acces, membre, nom: m.display_name, par: regle ? moi.id : avant!.par, maj_le: new Date().toISOString() }]
+      save()
+    },
+    async effacerAllergies(membre) {
+      const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === membre))
+      const m = f?.members.find((x) => x.id === membre)
+      const moi = f?.members.find((x) => x.id === myId(f))
+      const avant = f?.allergies?.find((x) => x.membre === membre)
+      if (!f || !m || !moi || !peutGererAllergies(m, moi) || (avant && !ficheVisible(avant, moi.id))) throw new Error('Non autorisé')
+      f.allergies = (f.allergies ?? []).filter((x) => x.membre !== membre)
+      // les accès donnés à cette fiche s'arrêtent ; celui qui montrait aussi ses habitudes n'a plus qu'elles
+      f.partages = (f.partages ?? []).filter((p) => p.membre !== membre || p.quoi.includes('habitudes')).map((p) => (p.membre === membre ? { ...p, quoi: ['habitudes' as const], contacts: [] } : p))
+      save()
+    },
+    async habitudes(fid) {
+      const f = fam(fid), moi = f.members.find((m) => m.id === myId(f))!
+      return (f.habitudes ?? []).flatMap((x) => {
+        const m = f.members.find((y) => y.id === x.membre)
+        return !m ? [] : ficheVisible(x, moi.id) ? [{ ...x }] : peutGererAllergies(m, moi) ? [{ ...x, liste: [], acces: { visibilite: 'prive' as const, visible_par: [] }, masquee: true }] : []
+      })
+    },
+    async garderHabitudes(membre, liste, acces) {
+      const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === membre))
+      const m = f?.members.find((x) => x.id === membre)
+      const moi = f?.members.find((x) => x.id === myId(f))
+      if (!f || !m || !moi || !peutGererAllergies(m, moi)) throw new Error('Non autorisé')
+      const avant = f.habitudes?.find((x) => x.membre === membre) ?? null
+      if (avant && !ficheVisible(avant, moi.id)) throw new Error('HABITUDES_PRIVEES')
+      const regle = peutReglerAllergies(avant, moi.id)
+      f.habitudes = [...(f.habitudes ?? []).filter((x) => x.membre !== membre), ...(liste.length ? [{ membre, liste, par: regle ? moi.id : avant!.par, acces: regle ? acces : avant!.acces, maj_le: new Date().toISOString() }] : [])]
+      if (!liste.length) f.partages = (f.partages ?? []).filter((p) => p.membre !== membre || p.contacts.length > 0 || p.quoi.some((k) => k !== 'habitudes'))
+      save()
+    },
+    // La fiche confiée à quelqu'un : partage.html la relit sur cet appareil (lib/partages.ts)
+    async partages(fid) {
+      return (fam(fid).partages ?? []).filter((p) => Date.parse(p.fin) > Date.now() - 30 * 864e5).map(({ jeton: _, code: __, appareil: ___, journal: ____, ...p }) => p)
+    },
+    async partagerFiche(id, membre, s) {
+      const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === membre))
+      const fiche = f?.allergies?.find((x) => x.membre === membre)
+      if (!f || (!fiche && (s.contacts.length > 0 || s.quoi.some((k) => k !== 'habitudes'))) || (!fiche && !f.habitudes?.some((x) => x.membre === membre))) throw new Error('FICHE_VIDE')
+      const { nouveau, ...x } = s
+      const avant = f.partages?.find((p) => p.id === id)
+      const neuf = !avant || nouveau ? aleaPartage() : null
+      // un nouveau code : le lien déjà envoyé ne change pas
+      const cles = neuf && avant && nouveau === 'code' ? { code: neuf.code } : neuf
+      const p: PartageDemo = { ...(avant ?? { id: uid(), membre, par: myId(f), cree: new Date().toISOString(), ouvert_le: null, vu_le: null, bloque: false, annonce: false, signale: null, signale_le: null, essais: 0, appareil: null, jeton: '', code: '' }), ...x, ...(cles ? { ...cles, essais: 0, bloque: false, appareil: null, annonce: false, ouvert_le: null, vu_le: null } : {}) }
+      f.partages = [...(f.partages ?? []).filter((y) => y.id !== p.id), noter(avant ?? null, p)]
+      save()
+      return { id: p.id, ...(cles ?? {}) }
+    },
+    async retirerPartage(id) {
+      for (const f of Object.values(db.families)) f.partages = (f.partages ?? []).filter((p) => p.id !== id)
+      save()
+    },
+    async suspendrePartage(id, oui) {
+      for (const f of Object.values(db.families)) f.partages = (f.partages ?? []).map((p) => (p.id === id ? noter(p, { ...p, pause: oui }) : p))
+      save()
+    },
+    async historiquePartage(id) {
+      return [...(Object.values(db.families).flatMap((f) => f.partages ?? []).find((p) => p.id === id)?.journal ?? [])].reverse()
+    },
+    async partagesVus(membre, correction) {
+      for (const f of Object.values(db.families)) for (const p of f.partages ?? []) {
+        if (p.membre !== membre) continue
+        if (!correction) p.annonce = false
+        else if (p.id === correction) (p.signale = null, p.signale_le = null)
+      }
+      save()
     },
     // Les menus de la semaine : sur l'appareil.
     async menus(fid, du, au) {

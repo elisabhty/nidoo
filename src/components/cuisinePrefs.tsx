@@ -2,14 +2,17 @@
 // avance, de grandes réponses à cocher, un seul bouton en bas dont le texte suit la réponse (« Aucune allergie » tant
 // que rien n'est coché, « Continuer » ensuite). Pour qui on cuisine, les régimes, les allergies, les aliments à éviter,
 // les appareils, le style (dont le batch cooking). Les réponses sont partagées avec la famille (lib/cuisine.ts).
-import { Baby, Blend, Carrot, Check, ChevronLeft, CookingPot, Fish, Flame, Ham, MilkOff, Minus, PiggyBank, Plus, Salad, Scale, Search, Smile, Sprout, Users, WheatOff, Wind, X, Zap } from 'lucide-react'
+import { Baby, Blend, Carrot, Check, ChevronDown, ChevronLeft, CookingPot, Fish, Flame, Ham, MilkOff, Minus, PiggyBank, Plus, Salad, Scale, Search, Smile, Sprout, Users, WheatOff, Wind, X, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { animationsCalmes } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { cle } from '../lib/courses'
-import { ALLERGENES, APPAREILS, estLibre, EVITER, labelEviter, libre, REGIMES_MAISON, type Appareil, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { ALLERGENES, APPAREILS, estLibre, EVITER, labelEviter, libre, nomAllergie, REGIMES_MAISON, useCuisine, type Appareil, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { LES_RECETTES } from '../lib/recettes'
 import type { Regime } from '../lib/regimes'
+import { useHome } from '../lib/store'
+import { AllergiesParPersonne } from './allergies'
+import { Repli } from './gestes'
 import { Btn, Etage } from './ui'
 
 const ICONE_REGIME: Partial<Record<Regime, ReactNode>> = {
@@ -134,10 +137,31 @@ export type EtapeCuisine = (typeof ETAPES)[number]
 type Etape = EtapeCuisine
 const ONGLETS: Record<Etape, string> = { qui: 'Pour qui', regimes: 'Régimes', allergies: 'Allergies', eviter: 'À éviter', appareils: 'Cuisine', style: 'Style' }
 
+/** Les allergies, dans les préférences de la maison (Elisa, 25 déc. : « c'est à mettre dans les préférences de la maison ») :
+ *  qui a quoi, depuis la fiche de chacun ; dessous, repliées, celles qu'on note pour tous sans dire qui. */
+function EtapeAllergies({ p, setP }: { p: PrefsCuisine; setP: (f: (x: PrefsCuisine) => PrefsCuisine) => void }) {
+  const [ouvert, setOuvert] = useState(p.allergies.length > 0)
+  const suite = useRef<HTMLDivElement>(null)
+  return (
+    <>
+      <AllergiesParPersonne />
+      <button type="button" aria-expanded={ouvert} onClick={() => { select(); setOuvert((v) => !v); if (!ouvert) window.setTimeout(() => suite.current?.scrollIntoView({ behavior: animationsCalmes() ? 'auto' : 'smooth', block: 'start' }), 360) }}
+        className="presse mt-5 flex min-h-12 w-full items-center gap-2 px-1 text-left">
+        <span className="min-w-0 flex-1"><span className="block text-sous font-bold">Pour toute la maison</span><span className="block text-note text-brume">{p.allergies.length ? p.allergies.map(nomAllergie).join(', ') : 'Écarter un aliment sans dire pour qui'}</span></span>
+        <ChevronDown size={20} strokeWidth={2.5} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <Repli ferme={!ouvert}><div ref={suite} className="scroll-mt-3 pt-2"><ReponsesCuisine etape="allergies" p={p} setP={setP} /></div></Repli>
+    </>
+  )
+}
+
 /** `etape` : on vient changer une réponse (depuis un filtre de « Ma semaine ») : la question s'ouvre directement, les
  *  autres sont à un toucher (les onglets du haut) et le bouton enregistre. Sans `etape` : le parcours, une question
  *  après l'autre. */
 export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose, onFini }: { depart: PrefsCuisine; premiere: boolean; etape?: EtapeCuisine; onClose: () => void; onFini: (p: PrefsCuisine) => void }) {
+  const { state, api } = useHome()
+  const { fiches } = useCuisine(api, state.family.id)
+  const notees = fiches.filter((f) => !f.masquee && f.statut === 'liste').length
   const edition = !!etapeDepart
   const [p, setP] = useState<PrefsCuisine>(depart)
   const [i, setI] = useState(etapeDepart ? ETAPES.indexOf(etapeDepart) : 0)
@@ -171,7 +195,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
   const QUESTIONS: Record<Etape, { titre: string; sous: string; bouton: string }> = {
     qui: { titre: 'Pour qui cuisines-tu ?', sous: 'Les portions et les courses s’adaptent, et les plats aussi quand il y a des enfants.', bouton: 'Continuer' },
     regimes: { titre: 'Des régimes particuliers ?', sous: 'Nidoo ne proposera que des plats qui conviennent.', bouton: p.regimes.length ? 'Continuer' : 'Aucun régime' },
-    allergies: { titre: 'Des allergies ?', sous: 'On les écarte complètement. Vérifie toujours les étiquettes : les marques varient.', bouton: p.allergies.length ? 'Continuer' : 'Aucune allergie' },
+    allergies: { titre: 'Des allergies ?', sous: 'Nidoo écarte les plats qui en contiennent. Vérifie toujours les étiquettes : les marques varient.', bouton: p.allergies.length + fiches.length ? 'Continuer' : 'Passer' },
     eviter: { titre: 'Des aliments à éviter ?', sous: 'Ce que vous n’aimez pas ou ne mangez pas. Plusieurs choix possibles.', bouton: p.eviter.length ? 'Continuer' : 'On mange de tout' },
     appareils: { titre: 'Qu’as-tu dans ta cuisine ?', sous: 'Tout est coché : décoche ce que tu n’as pas.', bouton: 'Continuer' },
     style: { titre: 'Vos repas, plutôt…', sous: 'Plusieurs choix possibles.', bouton: premiere ? 'Composer ma semaine' : 'Enregistrer' },
@@ -185,7 +209,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
 
   // ce qui est choisi dans chaque onglet : les régimes, les allergies, les aliments écartés, les appareils qu'on n'a pas,
   // les styles (et le batch) ; « Pour qui » n'a pas de compteur
-  const compte: Record<Etape, number> = { qui: 0, regimes: p.regimes.length, allergies: p.allergies.length, eviter: p.eviter.length, appareils: 3 - Math.min(3, p.appareils.length), style: p.styles.length + (p.batch ? 1 : 0) }
+  const compte: Record<Etape, number> = { qui: 0, regimes: p.regimes.length, allergies: p.allergies.length + notees, eviter: p.eviter.length, appareils: 3 - Math.min(3, p.appareils.length), style: p.styles.length + (p.batch ? 1 : 0) }
   return (
     <div data-sortie="fondu" role="dialog" aria-modal="true" aria-label="Les préférences cuisine de la maison" className="anim-fondu absolute inset-0 z-[70] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
       <div className="flex shrink-0 items-center gap-3.5 px-5 pb-1 pt-3">
@@ -239,7 +263,8 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
             </div>
           )}
 
-          {(etape === 'regimes' || etape === 'allergies' || etape === 'eviter') && <div className="mt-6"><ReponsesCuisine etape={etape} p={p} setP={setP} /></div>}
+          {etape === 'allergies' && <div className="mt-6"><EtapeAllergies p={p} setP={setP} /></div>}
+          {(etape === 'regimes' || etape === 'eviter') && <div className="mt-6"><ReponsesCuisine etape={etape} p={p} setP={setP} /></div>}
 
           {etape === 'appareils' && (
             <div className="mt-6 space-y-2.5" role="group" aria-label="Appareils">

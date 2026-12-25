@@ -23,7 +23,8 @@ import {
 } from '../lib/menus'
 import { Btn, choisir, focusSansDefiler, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
-import { agesDe, ALLERGENES, APPAREILS, avertissement, conflitsDe, labelEviter, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { agesDe, APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { avecPersonnes, sansPersonnes } from '../lib/allergies'
 import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
 import { DeplacerSheet, PlatSouleve, useGlisser } from './deplacerRepas'
 import { BoutonAnnuler } from './gestes'
@@ -392,7 +393,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       ? prefs.regimes.map((r) => ({ k: `r-${r}`, label: REGIMES_MAISON.find((x) => x.key === r)?.label ?? r, go: () => setQuestions('regimes') }))
       : [{ k: 'regimes', label: 'Régime, grossesse', vide: true, icone: plus, go: () => setQuestions('regimes') }]),
     prefs.allergies.length
-      ? { k: 'allergies', label: 'Allergies', sans: prefs.allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()), alerte: true, icone: <TriangleAlert size={14} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />, go: () => setQuestions('allergies') }
+      ? { k: 'allergies', label: 'Allergies', sans: prefs.allergies.map((a) => nomAllergie(a).toLowerCase()), alerte: true, icone: <TriangleAlert size={14} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />, go: () => setQuestions('allergies') }
       : { k: 'allergies', label: 'Allergies', vide: true, icone: plus, go: () => setQuestions('allergies') },
     prefs.eviter.length
       ? { k: 'eviter', label: 'Aliments à éviter', sans: prefs.eviter.map((k) => labelEviter(k).toLowerCase()), go: () => setQuestions('eviter') }
@@ -550,12 +551,13 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           <ul className="mt-2.5 space-y-2">
             {aRemplacer.map((l) => {
               const r = recetteDe(l[0])!
-              const contient = conflitsDe(r, prefs).allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()).join(', ')
+              const c = conflitsDe(r, prefs)
+              const contient = direAllergies(c.allergies, c.qui)
               return (
                 <li key={l[0].id} className="flex items-center gap-2.5 rounded-[16px] bg-carte py-2 pl-3 pr-2">
                   <span className="min-w-0 flex-1">
                     <span className="block text-note font-bold leading-snug">{r.nom}</span>
-                    <span className="block text-mini font-semibold leading-snug text-[#C0392B]">{contient.charAt(0).toUpperCase() + contient.slice(1)}</span>
+                    <span className="block text-mini font-semibold leading-snug text-[#C0392B]">{contient}</span>
                     <span className="block text-mini leading-snug text-brume">{l.map((m) => jourEnClair(m.jour)).join(', ').replace(/^./, (c) => c.toUpperCase())}</span>
                   </span>
                   <button type="button" onClick={() => choisirALaPlace(l, true)} aria-label={`Remplacer ${r.nom} : choisir une recette`} className="presse cible flex min-h-9 shrink-0 items-center rounded-full bg-teinte px-3.5 text-note font-bold text-white">Remplacer</button>
@@ -896,7 +898,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       {feuille === 'composer' && surEcran(<ComposerSheet prefs={prefs} creneaux={creneaux} onClose={() => setFeuille(null)} onComposer={composerSemaine} onPreferences={() => (setFeuille(null), setQuestions('qui'))} />)}
       {questions && surEcran(
         <QuestionsCuisine key={questions}
-          depart={prefs.fait ? prefs : { ...prefs, adultes: Math.max(1, convives.filter((c) => c.age <= 1).length), enfants: convives.filter((c) => c.age === 2).length, petits: convives.filter((c) => c.age >= 3).length }}
+          depart={prefs.fait ? sansPersonnes(prefs) : { ...sansPersonnes(prefs), adultes: Math.max(1, convives.filter((c) => c.age <= 1).length), enfants: convives.filter((c) => c.age === 2).length, petits: convives.filter((c) => c.age >= 3).length }}
           etape={questions === 'parcours' ? undefined : questions}
           premiere={questions === 'parcours' && !menus.length} onClose={() => setQuestions(null)}
           onFini={(p) => {
@@ -904,7 +906,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
             void cuisine.garder(p).catch(() => undefined)
             setQuestions(null)
             // la première fois, les réponses composent tout de suite la semaine
-            if (premiere) composerSemaine(p.styles, creneaux, p.batch, p)
+            if (premiere) composerSemaine(p.styles, creneaux, p.batch, avecPersonnes(p, cuisine.fiches))
           }} />,
       )}
       {feuille === 'repas' && surEcran(<CreneauxSheet creneaux={creneaux} onClose={() => setFeuille(null)} onChanger={(c) => (setCreneaux(c), garderCreneaux(fid, c))} />)}

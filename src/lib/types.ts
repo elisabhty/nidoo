@@ -7,6 +7,10 @@ import type { ActionDeux, ApercuDeux, Deux, CopieDeux, Historique, Piece } from 
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
+import type { FicheAllergies, SaisieAllergies } from './allergies'
+import type { FicheHabitudes, Habitude } from './habitudes'
+import type { LigneJournal } from './journalPartage'
+import type { ClesPartage, Partage, SaisiePartage } from './partages'
 import type { DocumentALire, EvenementLu, LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { Age, Barbe, Cheveux, Coiffure, Genre, Longueur, Texture } from './presentation'
@@ -585,6 +589,25 @@ export interface Backend {
   cuisine(familyId: string): Promise<PrefsCuisine | null>
   garderCuisine(familyId: string, prefs: PrefsCuisine): Promise<void>
   ecouterCuisine(familyId: string, cb: () => void): () => void
+  /** Les allergies de chacun ; celles qu'on n'a pas partagées avec moi arrivent `masquee`, sans rien d'autre. */
+  allergies(familyId: string): Promise<FicheAllergies[]>
+  garderAllergies(memberId: string, s: SaisieAllergies): Promise<void>
+  /** Effacer pour de bon les informations de santé de quelqu'un. */
+  effacerAllergies(memberId: string): Promise<void>
+  /** Les petites habitudes de chacun, celles qu'on me montre. Vide : on n'en garde rien. */
+  habitudes(familyId: string): Promise<FicheHabitudes[]>
+  garderHabitudes(memberId: string, liste: Habitude[], acces: Acces): Promise<void>
+  /** Les fiches confiées à quelqu'un qui n'est pas sur Nidoo : celles que je peux gérer, en cours ou finies depuis moins de 30 jours. */
+  partages(familyId: string): Promise<Partage[]>
+  /** `id` : on modifie un accès. Le lien et le code ne sont donnés qu'une fois, à la création ou avec `nouveau`. */
+  partagerFiche(id: string | null, memberId: string, s: SaisiePartage): Promise<ClesPartage>
+  retirerPartage(id: string): Promise<void>
+  /** Suspendre l'accès, ou le rétablir : le lien, le code et le téléphone restent les mêmes. */
+  suspendrePartage(id: string, oui: boolean): Promise<void>
+  /** Ouvertures, visites et changements, le plus récent d'abord. */
+  historiquePartage(id: string): Promise<LigneJournal[]>
+  /** « Papa a ouvert la fiche » est lu ; avec `correction` : ce signalement est noté. */
+  partagesVus(memberId: string, correction?: string): Promise<void>
   /** Les menus de la semaine (Elisa, 14 déc.) : les plats posés du jour `du` au jour `au` (AAAA-MM-JJ, compris). */
   menus(familyId: string, du: string, au: string): Promise<Menu[]>
   /** Poser des plats (leurs identifiants sont donnés par l'appli : ils s'affichent avant la réponse du serveur). */

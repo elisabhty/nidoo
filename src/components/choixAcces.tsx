@@ -17,7 +17,7 @@ const OPTIONS: { k: AccesTache; label: string; Icone: typeof Lock }[] = [
   { k: 'selection', label: 'Certaines personnes', Icone: Users },
 ]
 
-export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, surFond = false, disabled = false, album = false, evenement = false, onPointerDown }: {
+export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, surFond = false, disabled = false, album = false, evenement = false, allergies = false, onPointerDown }: {
   acces: Acces
   onChange: (a: Acces) => void
   members: Member[]
@@ -30,6 +30,8 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   /** pour un album (« qui le voit ») ; sinon une tâche */
   album?: boolean
   evenement?: boolean
+  /** pour les allergies de quelqu'un (« qui les voit ») */
+  allergies?: boolean
   disabled?: boolean
   onPointerDown?: (e: PointerEvent) => void
 }) {
@@ -58,7 +60,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   return (
     <>
       {/* les trois choix en entier, à la ligne s'il le faut : « Certaines personnes » était coupé au bord (Elisa, 14 déc.) */}
-      <div role="radiogroup" aria-label={evenement ? 'Qui peut voir cet événement' : album ? 'Qui peut voir cet album' : 'Qui peut voir cette tâche'} className={`flex flex-wrap gap-1.5 ${bord}`}>
+      <div role="radiogroup" aria-label={allergies ? 'Qui peut voir ces informations' : evenement ? 'Qui peut voir cet événement' : album ? 'Qui peut voir cet album' : 'Qui peut voir cette tâche'} className={`flex flex-wrap gap-1.5 ${bord}`}>
         {OPTIONS.map(({ k, label, Icone }) => (
           <button
             key={k}
@@ -90,7 +92,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
         )
       )}
       {acces.visibilite === 'selection' && proches.length > 0 && !acces.visible_par.some((id) => proches.some((m) => m.id === id)) && (
-        <p className="mt-1 px-1 text-note text-brume">{evenement ? 'Choisis les personnes qui pourront voir cet événement. Sans sélection, il reste privé.' : album ? 'Choisis les personnes qui pourront voir cet album. Sans sélection, il reste privé.' : 'Choisis les personnes qui pourront aussi voir cette tâche.'}</p>
+        <p className="mt-1 px-1 text-note text-brume">{allergies ? 'Choisis les personnes qui pourront les voir. Sans sélection, elles restent privées.' : evenement ? 'Choisis les personnes qui pourront voir cet événement. Sans sélection, il reste privé.' : album ? 'Choisis les personnes qui pourront voir cet album. Sans sélection, il reste privé.' : 'Choisis les personnes qui pourront aussi voir cette tâche.'}</p>
       )}
       {aussi.length > 0 && (
         <p className="mt-1 wrap-anywhere px-1 text-note text-brume">

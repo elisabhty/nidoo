@@ -5,10 +5,10 @@ import { Echeance, echeanceDite, jourEcheance } from '../components/choixEcheanc
 import { BarreLien, EvenementDepuisLienSheet } from '../components/lienAgenda'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
-import { useCuisine, vaALaMaison } from '../lib/cuisine'
+import { allergieArticle, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
+import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { partagerFichier } from '../lib/pdfPartage'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
@@ -1797,6 +1797,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               <span className="min-w-0 flex-1">
                 {/* (un long mot se coupe avec un tiret, à la française, plutôt que de passer sous la tête d'à côté) */}
                 <span className="block text-corps hyphens-auto"><span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
+                {/* un article qui contient l'allergie de quelqu'un : on le dit, avec son prénom (Elisa, 25 déc.) */}
+                {!tache && !barres.includes(i.id) && allergieArticle(art.nom, cuisine.prefs) && <span className="mt-0.5 flex items-start gap-1 text-note font-bold leading-snug text-[#B03A2E]"><TriangleAlert size={13} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" />{allergieArticle(art.nom, cuisine.prefs)}</span>}
                 {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
               </span>
               {who && <Avatar m={who} size={28} />}
@@ -2592,7 +2594,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                                 <span className="block h-8 w-8 shrink-0 rounded-full border-[1.5px] border-[rgba(60,56,82,0.38)]" />
                               )}
                               <IconeArticle nom={art.nom} taille={36} className="-my-1 shrink-0" />
-                              <span className="min-w-0 flex-1 text-[19px] font-semibold leading-tight"><span className={coche ? 'barre-lente' : ''}>{art.nom}</span></span>
+                              <span className="min-w-0 flex-1 text-[19px] font-semibold leading-tight"><span className={coche ? 'barre-lente' : ''}>{art.nom}</span>{!coche && allergieArticle(art.nom, cuisine.prefs) && <span className="mt-0.5 flex items-start gap-1 text-note font-bold leading-snug text-[#B03A2E]"><TriangleAlert size={13} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" />{allergieArticle(art.nom, cuisine.prefs)}</span>}</span>
                               {art.qte && <span className="shrink-0 rounded-full bg-neutre px-3 py-1 text-sous font-extrabold text-encre">{qteLisible(art.qte)}</span>}
                             </button>
                           </Ligne>

@@ -85,6 +85,8 @@ const SANS_EFFET_WEB = [
   // les phrases que Siri connaît d'avance (les méthodes du plugin, elles, comptent toujours : NidooPlugin.swift)
   'ios/App/App/SiriRaccourcis.swift',
   'ios/App/App/fr.lproj/AppIntentVocabulary.plist',
+  // ce que l'appli déclare à Apple sur les données (App Store) : lu par Apple, jamais par la page (25 déc.)
+  'ios/App/App/PrivacyInfo.xcprivacy',
 ].map((c) => `':(exclude)${c}'`).join(' ')
 // Un ajout natif dont l'appli web se passe (17 déc. : la lecture des calendriers, cachée tant que l'appli installée ne la
 // connaît pas) ne doit pas priver les iPhone de la version : son commit est noté dans natifFacultatif (maj/regles.json).
