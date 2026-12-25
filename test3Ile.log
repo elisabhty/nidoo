@@ -1,0 +1,220 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Essais/Essais/test3Ile"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-25 10:19:10.764335+0000 Essais-Runner[9833:36606] [Default] Running tests...
+objc[9833]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10b178310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a90c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 10:19:17.883.
+Test Suite 'Essais.xctest' started at 2026-12-25 10:19:17.883.
+Test Suite 'Essais' started at 2026-12-25 10:19:17.884.
+Test Case '-[Essais.Essais test3Ile]' started.
+    t =     0.00s Start Test at 2026-12-25 10:19:17.885
+    t =     0.20s Set Up
+    t =     0.20s Open com.getupworkspace.nidoo.essai
+    t =     0.21s     Launch com.getupworkspace.nidoo.essai
+    t =     0.21s         Terminate com.getupworkspace.nidoo.essai:8528
+2026-12-25 10:19:20.765 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 10:19:20.765 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     8.39s         Setting up automation session
+    t =    10.28s         Wait for com.getupworkspace.nidoo.essai to idle
+    t =    15.37s Pressing Home button
+NOTE 1798194006.05 photo 01-chauffe
+
+    t =    48.19s Press Application 'com.apple.springboard'[0.50, 0.03] for 1.4 seconds
+    t =    48.19s     Wait for com.apple.springboard to idle
+    t =    48.51s     Find the Application 'com.apple.springboard'
+    t =    48.76s     Check for interrupting elements affecting " " Application
+    t =    48.86s     Synthesize event
+    t =    48.86s         Find the Application 'com.apple.springboard'
+    t =    48.92s         Find the Application 'com.apple.springboard'
+    t =    48.98s         Find the Application 'com.apple.springboard'
+    t =    50.67s     Wait for com.apple.springboard to idle
+NOTE 1798194011.90 photo 02-ile-coeur-ouverte
+
+    t =    54.02s Pressing Home button
+    t =    58.36s Open com.getupworkspace.nidoo.essai
+    t =    58.37s     Launch com.getupworkspace.nidoo.essai
+    t =    58.37s         Terminate com.getupworkspace.nidoo.essai:10083
+2026-12-25 10:20:17.280 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 10:20:17.280 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    68.60s         Setting up automation session
+    t =    71.91s         Wait for com.getupworkspace.nidoo.essai to idle
+NOTE 1798194041.01 FILM ile-calin 48
+
+    t =    83.13s Pressing Home button
+NOTE 1798194046.97 photo 03-ile-calin-reduite
+
+    t =    89.09s Press Application 'com.apple.springboard'[0.50, 0.03] for 1.4 seconds
+    t =    89.09s     Wait for com.apple.springboard to idle
+    t =    89.16s     Find the Application 'com.apple.springboard'
+    t =    89.95s     Check for interrupting elements affecting " " Application
+    t =    90.03s     Synthesize event
+    t =    90.03s         Find the Application 'com.apple.springboard'
+    t =    90.11s         Find the Application 'com.apple.springboard'
+    t =    90.17s         Find the Application 'com.apple.springboard'
+    t =    92.06s     Wait for com.apple.springboard to idle
+    t =    95.11s Requesting snapshot of accessibility hierarchy for app with pid 4275
+    t =   104.88s Requesting snapshot of accessibility hierarchy for app with pid 4275
+NOTE 1798194062.91 photo 04-ile-calin-ouverte
+
+    t =   105.03s Checking existence of `Button (First Match)`
+    t =   105.23s Checking existence of `StaticText (First Match)`
+    t =   105.41s Checking existence of `Other (First Match)`
+    t =   105.67s Checking existence of `Button (First Match)`
+    t =   105.80s Find the Button (First Match)
+    t =   105.95s Find the "Rendre le câlin" Button
+    t =   106.13s Find the "Rendre le câlin" Button
+NOTE 1798194064.15 touche rendre dans l'île (200.0, 116.66666412353516, 123.0, 36.0) 9 « Rendre le câlin »
+
+    t =   106.27s Find the "Rendre le câlin" Button
+    t =   106.43s Tap "Rendre le câlin" Button
+    t =   106.43s     Wait for com.apple.springboard to idle
+    t =   106.43s     Find the "Rendre le câlin" Button
+    t =   106.55s     Check for interrupting elements affecting "Rendre le câlin" Button
+    t =   106.63s     Synthesize event
+    t =   107.34s     Wait for com.apple.springboard to idle
+NOTE 1798194066.36 photo 05-ile-calin-rendue-1
+
+NOTE 1798194067.33 photo 06-ile-calin-rendue-2
+
+NOTE 1798194068.47 photo 07-ile-calin-rendue-3
+
+NOTE 1798194069.45 photo 08-ile-calin-rendue-4
+
+NOTE 1798194070.43 photo 09-ile-calin-rendue-5
+
+NOTE 1798194071.40 photo 10-ile-calin-rendue-6
+
+NOTE 1798194072.53 photo 11-ile-calin-rendue-7
+
+NOTE 1798194073.56 photo 12-ile-calin-rendue-8
+
+NOTE 1798194074.68 photo 13-ile-calin-rendue-9
+
+NOTE 1798194075.80 photo 14-ile-calin-rendue-10
+
+NOTE 1798194076.89 photo 15-ile-calin-rendue-11
+
+NOTE 1798194078.01 photo 16-ile-calin-rendue-12
+
+NOTE 1798194079.36 photo 17-ile-calin-rendue-13
+
+NOTE 1798194080.72 photo 18-ile-calin-rendue-14
+
+NOTE 1798194082.32 photo 19-ile-calin-rendue-15
+
+NOTE 1798194083.55 photo 20-ile-calin-rendue-16
+
+    t =   132.20s Pressing Home button
+    t =   136.29s Open com.getupworkspace.nidoo.essai
+    t =   136.29s     Launch com.getupworkspace.nidoo.essai
+    t =   136.29s         Terminate com.getupworkspace.nidoo.essai:12351
+2026-12-25 10:21:39.257 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 10:21:39.258 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   143.24s         Setting up automation session
+    t =   145.39s         Wait for com.getupworkspace.nidoo.essai to idle
+NOTE 1798194114.04 FILM ile-bisou 48
+
+    t =   156.16s Pressing Home button
+NOTE 1798194119.94 photo 21-ile-bisou-reduite
+
+    t =   162.06s Press Application 'com.apple.springboard'[0.50, 0.03] for 1.4 seconds
+    t =   162.06s     Wait for com.apple.springboard to idle
+    t =   162.07s     Find the Application 'com.apple.springboard'
+    t =   162.19s     Check for interrupting elements affecting " " Application
+    t =   162.32s     Synthesize event
+    t =   162.33s         Find the Application 'com.apple.springboard'
+    t =   162.46s         Find the Application 'com.apple.springboard'
+    t =   162.54s         Find the Application 'com.apple.springboard'
+    t =   164.23s     Wait for com.apple.springboard to idle
+NOTE 1798194125.40 photo 22-ile-bisou-ouverte
+
+    t =   167.52s Checking existence of `Button (First Match)`
+    t =   167.70s Checking existence of `StaticText (First Match)`
+    t =   167.84s Checking existence of `Other (First Match)`
+    t =   168.07s Checking existence of `Button (First Match)`
+    t =   168.21s Find the Button (First Match)
+    t =   168.37s Find the "Rendre le bisou" Button
+    t =   168.50s Find the "Rendre le bisou" Button
+NOTE 1798194126.63 touche rendre dans l'île (200.0, 116.66666412353516, 123.0, 36.0) 9 « Rendre le bisou »
+
+    t =   168.75s Find the "Rendre le bisou" Button
+    t =   168.92s Tap "Rendre le bisou" Button
+    t =   168.92s     Wait for com.apple.springboard to idle
+    t =   168.93s     Find the "Rendre le bisou" Button
+    t =   169.07s     Check for interrupting elements affecting "Rendre le bisou" Button
+    t =   169.15s     Synthesize event
+    t =   169.52s     Wait for com.apple.springboard to idle
+NOTE 1798194127.94 photo 23-ile-bisou-rendue-1
+
+NOTE 1798194128.97 photo 24-ile-bisou-rendue-2
+
+NOTE 1798194129.92 photo 25-ile-bisou-rendue-3
+
+NOTE 1798194130.86 photo 26-ile-bisou-rendue-4
+
+NOTE 1798194131.83 photo 27-ile-bisou-rendue-5
+
+NOTE 1798194132.84 photo 28-ile-bisou-rendue-6
+
+NOTE 1798194133.82 photo 29-ile-bisou-rendue-7
+
+NOTE 1798194134.79 photo 30-ile-bisou-rendue-8
+
+NOTE 1798194135.73 photo 31-ile-bisou-rendue-9
+
+NOTE 1798194136.69 photo 32-ile-bisou-rendue-10
+
+NOTE 1798194137.70 photo 33-ile-bisou-rendue-11
+
+NOTE 1798194139.21 photo 34-ile-bisou-rendue-12
+
+NOTE 1798194140.32 photo 35-ile-bisou-rendue-13
+
+NOTE 1798194141.45 photo 36-ile-bisou-rendue-14
+
+NOTE 1798194142.52 photo 37-ile-bisou-rendue-15
+
+NOTE 1798194143.36 photo 38-ile-bisou-rendue-16
+
+    t =   192.00s Pressing Home button
+    t =   196.22s Open com.getupworkspace.nidoo.essai
+    t =   196.22s     Launch com.getupworkspace.nidoo.essai
+    t =   196.22s         Terminate com.getupworkspace.nidoo.essai:14340
+2026-12-25 10:22:36.989 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 10:22:36.989 xcodebuild[8767:33573] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   200.82s         Setting up automation session
+    t =   202.79s         Wait for com.getupworkspace.nidoo.essai to idle
+    t =   212.43s Pressing Home button
+    t =   217.51s Press Application 'com.apple.springboard'[0.50, 0.03] for 1.4 seconds
+    t =   217.51s     Wait for com.apple.springboard to idle
+    t =   217.52s     Find the Application 'com.apple.springboard'
+    t =   217.60s     Check for interrupting elements affecting " " Application
+    t =   217.71s     Synthesize event
+    t =   217.72s         Find the Application 'com.apple.springboard'
+    t =   217.77s         Find the Application 'com.apple.springboard'
+    t =   217.84s         Find the Application 'com.apple.springboard'
+    t =   219.57s     Wait for com.apple.springboard to idle
+NOTE 1798194180.91 photo 39-ile-mot-ouverte
+
+    t =   223.03s Tear Down
+Test Case '-[Essais.Essais test3Ile]' passed (224.066 seconds).
+Test Suite 'Essais' passed at 2026-12-25 10:23:01.952.
+	 Executed 1 test, with 0 failures (0 unexpected) in 224.066 (224.069) seconds
+Test Suite 'Essais.xctest' passed at 2026-12-25 10:23:01.953.
+	 Executed 1 test, with 0 failures (0 unexpected) in 224.066 (224.070) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 10:23:01.954.
+	 Executed 1 test, with 0 failures (0 unexpected) in 224.066 (224.071) seconds
+2026-12-25 10:23:03.830 xcodebuild[8767:33573] [MT] IDETestOperationsObserverDebug: 252.974 elapsed -- Testing started completed.
+2026-12-25 10:23:03.830 xcodebuild[8767:33573] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 10:23:03.830 xcodebuild[8767:33573] [MT] IDETestOperationsObserverDebug: 252.974 sec, +252.974 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Essai-2026.12.25_10-18-45-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

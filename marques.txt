@@ -1,0 +1,43 @@
+1798194006.05 photo 01-chauffe
+1798194011.90 photo 02-ile-coeur-ouverte
+1798194041.01 FILM ile-calin 48
+1798194046.97 photo 03-ile-calin-reduite
+1798194062.91 photo 04-ile-calin-ouverte
+1798194064.15 touche rendre dans l'île (200.0, 116.66666412353516, 123.0, 36.0) 9 « Rendre le câlin »
+1798194066.36 photo 05-ile-calin-rendue-1
+1798194067.33 photo 06-ile-calin-rendue-2
+1798194068.47 photo 07-ile-calin-rendue-3
+1798194069.45 photo 08-ile-calin-rendue-4
+1798194070.43 photo 09-ile-calin-rendue-5
+1798194071.40 photo 10-ile-calin-rendue-6
+1798194072.53 photo 11-ile-calin-rendue-7
+1798194073.56 photo 12-ile-calin-rendue-8
+1798194074.68 photo 13-ile-calin-rendue-9
+1798194075.80 photo 14-ile-calin-rendue-10
+1798194076.89 photo 15-ile-calin-rendue-11
+1798194078.01 photo 16-ile-calin-rendue-12
+1798194079.36 photo 17-ile-calin-rendue-13
+1798194080.72 photo 18-ile-calin-rendue-14
+1798194082.32 photo 19-ile-calin-rendue-15
+1798194083.55 photo 20-ile-calin-rendue-16
+1798194114.04 FILM ile-bisou 48
+1798194119.94 photo 21-ile-bisou-reduite
+1798194125.40 photo 22-ile-bisou-ouverte
+1798194126.63 touche rendre dans l'île (200.0, 116.66666412353516, 123.0, 36.0) 9 « Rendre le bisou »
+1798194127.94 photo 23-ile-bisou-rendue-1
+1798194128.97 photo 24-ile-bisou-rendue-2
+1798194129.92 photo 25-ile-bisou-rendue-3
+1798194130.86 photo 26-ile-bisou-rendue-4
+1798194131.83 photo 27-ile-bisou-rendue-5
+1798194132.84 photo 28-ile-bisou-rendue-6
+1798194133.82 photo 29-ile-bisou-rendue-7
+1798194134.79 photo 30-ile-bisou-rendue-8
+1798194135.73 photo 31-ile-bisou-rendue-9
+1798194136.69 photo 32-ile-bisou-rendue-10
+1798194137.70 photo 33-ile-bisou-rendue-11
+1798194139.21 photo 34-ile-bisou-rendue-12
+1798194140.32 photo 35-ile-bisou-rendue-13
+1798194141.45 photo 36-ile-bisou-rendue-14
+1798194142.52 photo 37-ile-bisou-rendue-15
+1798194143.36 photo 38-ile-bisou-rendue-16
+1798194180.91 photo 39-ile-mot-ouverte

@@ -1,0 +1,2 @@
+1798194088.903666 widget_agir {'p_args': {'a': 'mamie', 'k': 'calin'}, 'p_action': 'attention'}
+1798194144.262322 widget_agir {'p_args': {'k': 'bisou', 'a': 'mamie'}, 'p_action': 'attention'}
