@@ -21,7 +21,7 @@ PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 
 # le widget : ses images (page, rang), et le doigt (de 0 à 1) sur chacune
 FILMS = {
     'NidooMaison-moyen': [((60, 0), (.735, .74)), ((60, 1), None)], 'NidooMaison-petit': [((60, 2), (.33, .84)), ((60, 3), None)],
-    'NidooFamille-moyen': [((61, 0), (.314, .47)), ((61, 1), None)], 'NidooFamille-grand': [((62, 0), (.1, .635)), ((62, 1), None)],
+    'NidooFamille-moyen': [((61, 0), (.314, .47)), ((61, 1), None)], 'NidooFamille-grand': [((62, 0), (.1, .43)), ((62, 1), None)],
     'NidooCompagnon-petit': [((61, 2), (.5, .75)), ((61, 3), None)], 'NidooCompagnon-moyen': [((65, 2), (.676, .81)), ((65, 3), None)],
     'NidooGestes-moyen': [((70, 0), (.78, .57)), ((70, 1), None)], 'NidooGestes-petit': [((70, 2), (.5, .83)), ((70, 3), None)],
     'NidooPhoto-petit': [((64, 0), (.84, .16)), ((64, 1), (.85, .84)), ((70, 4), None)], 'NidooPhoto-grand': [((63, 0), (.5, .33)), ((63, 1), (.76, .61)), ((71, 0), None)],
