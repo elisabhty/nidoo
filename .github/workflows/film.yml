@@ -37,18 +37,15 @@ jobs:
           cd ci/film; mkdir -p ~/film
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app" || true
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
-          for t in ${TESTS:-testAccueil testVerrou}; do
-            xcrun simctl io "$UDID" recordVideo --codec h264 --force ~/film/$t.mov & R=$!
-            sleep 2; date +%s.%N > ~/film/$t.debut.txt
+          for t in ${TESTS:-testAccueil testVerrou testAgenda testRaccourci}; do
             xcodebuild test-without-building -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/$t 2>&1 | tee ~/film/$t.log | grep -E "NOTE|error|failed|passed" || true
-            kill -INT $R; wait $R || true
           done
           ls -la ~/film
       - name: Déposer
         if: always()
         run: |
           mkdir -p ~/film && cd ~/film
-          cp "$RUNNER_TEMP/film.log" . || true
+          cp "$RUNNER_TEMP/film.log" . || true; mkdir -p ~/lourd; mv ./*.mov ~/lourd/ 2>/dev/null || true
           for f in *.log; do tail -c 200000 "$f" > "x$f" && mv "x$f" "$f"; done
           git init -q -b tmp-film; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git commit -q -m "Film ($GITHUB_SHA)"
