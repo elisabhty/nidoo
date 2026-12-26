@@ -1,0 +1,607 @@
+.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3d620; orientation: landscapeRight (3); sequenceNumber: 66; duration: 0.300000; direction: clockwise>.
+2026-12-26 16:35:06.224 Df callservicesd[6659:13973] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3d620; orientation: landscapeRight (3); sequenceNumber: 66; duration: 0.300000; direction: clockwise>
+2026-12-26 16:35:07.182 Df callservicesd[6659:14884] [com.apple.calls.callservicesd:Default] Proximity detection should be disabled; isInterfaceOrientationPortrait: 0, isProximitySensorCovered: 0
+2026-12-26 16:35:21.263 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Ll Lr ) -> ( Pu )
+2026-12-26 16:35:21.311 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500041>
+2026-12-26 16:35:21.470 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:35:21.501 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:35:21.510 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:35:21.511 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:35:21.511 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:35:21.515 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 1;
+}
+2026-12-26 16:35:21.524 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0c300> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202ac60; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-65; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x106525b80; background: NO; interfaceOrientation: UIInterfaceOrientationPortrait> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cc320; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:35:21.606 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:35:21.715 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:35:21.887 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: portrait (1)
+2026-12-26 16:35:21.905 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205880; type: MainTransition; transitionID: AE9508EB-2ACD-4484-9BDC-69C7368D445C; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:21.912 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205880; type: MainTransition; transitionID: AE9508EB-2ACD-4484-9BDC-69C7368D445C; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:21.983 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:35:22.038 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from landscapeRight (3) to portrait (1)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:35:22.052 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Using key window scene
+2026-12-26 16:35:22.069 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:portrait (1)
+2026-12-26 16:35:22.086 Df backboardd[6564:14891] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 1} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:35:22.090 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] Updating external display interface orientation from landscapeRight to portrait
+2026-12-26 16:35:22.093 Df backboardd[6564:14891] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 1} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:35:22.104 Df backboardd[6564:14a09] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:1
+2026-12-26 16:35:22.236 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Front most app's orientation is significant.
+2026-12-26 16:35:22.274 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from landscapeRight (3) to portrait (1) with duration 0.3
+2026-12-26 16:35:22.274 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (portrait (1)) change to registered clients with sequence #: 67.
+2026-12-26 16:35:22.289 Df callservicesd[6659:14884] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3c420; orientation: portrait (1); sequenceNumber: 67; duration: 0.300000; direction: counter-clockwise>.
+2026-12-26 16:35:22.337 Df callservicesd[6659:13973] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3c420; orientation: portrait (1); sequenceNumber: 67; duration: 0.300000; direction: counter-clockwise>
+2026-12-26 16:35:23.407 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206bb80; type: MainTransition; transitionID: AE9508EB-2ACD-4484-9BDC-69C7368D445C; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:23.503 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:35:23.505 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(portrait (1)) matches current orientation
+2026-12-26 16:35:31.120 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Pu ) -> ( Ll Lr )
+2026-12-26 16:35:31.183 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500042>
+2026-12-26 16:35:31.416 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:35:31.489 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:35:31.496 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:35:31.498 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:35:31.499 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:35:31.505 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: landscapeRight (3), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 3;
+}
+2026-12-26 16:35:31.519 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0cd80> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202bac0; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-66; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x1179be940; background: NO; interfaceOrientation: UIInterfaceOrientationLandscapeRight> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221ce210; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:35:31.580 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:35:31.845 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[3] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:35:32.047 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: landscapeRight (3)
+2026-12-26 16:35:32.061 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206bb80; type: MainTransition; transitionID: 6AE3A82B-92F1-471E-9C24-772A2D56011A; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:32.068 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206bb80; type: MainTransition; transitionID: 6AE3A82B-92F1-471E-9C24-772A2D56011A; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:32.169 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:35:32.223 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Using key window scene
+2026-12-26 16:35:32.243 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from portrait (1) to landscapeRight (3)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:35:32.295 Df backboardd[6564:14c16] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:landscapeLeft (3)
+2026-12-26 16:35:32.302 Df backboardd[6564:14a09] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 4} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:35:32.311 Df backboardd[6564:14c16] [com.apple.BackBoard:Display] Updating external display interface orientation from portrait to landscapeRight
+2026-12-26 16:35:32.316 Df backboardd[6564:14a09] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 4} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:35:32.327 Df backboardd[6564:14c16] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:3
+2026-12-26 16:35:32.792 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Front most app's orientation is significant.
+2026-12-26 16:35:33.149 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from portrait (1) to landscapeRight (3) with duration 0.3
+2026-12-26 16:35:33.149 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (landscapeRight (3)) change to registered clients with sequence #: 68.
+2026-12-26 16:35:33.189 Df callservicesd[6659:137b9] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3ff30; orientation: landscapeRight (3); sequenceNumber: 68; duration: 0.300000; direction: clockwise>.
+2026-12-26 16:35:33.208 Df callservicesd[6659:137b9] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3ff30; orientation: landscapeRight (3); sequenceNumber: 68; duration: 0.300000; direction: clockwise>
+2026-12-26 16:35:33.253 Df callservicesd[6659:14884] [com.apple.calls.callservicesd:Default] Proximity detection should be disabled; isInterfaceOrientationPortrait: 0, isProximitySensorCovered: 0
+2026-12-26 16:35:33.836 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dad6c0; type: MainTransition; transitionID: 6AE3A82B-92F1-471E-9C24-772A2D56011A; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:33.948 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:35:33.948 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(landscapeRight (3)) matches current orientation
+2026-12-26 16:35:54.374 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Ll Lr ) -> ( Pu )
+2026-12-26 16:35:54.403 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500043>
+2026-12-26 16:35:54.456 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:35:54.469 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:35:54.472 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:35:54.473 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:35:54.473 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:35:54.476 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 1;
+}
+2026-12-26 16:35:54.482 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0c300> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202bac0; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-67; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x1156cd540; background: NO; interfaceOrientation: UIInterfaceOrientationPortrait> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cf9d0; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:35:54.521 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:35:54.610 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:35:54.683 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: portrait (1)
+2026-12-26 16:35:54.689 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d204380; type: MainTransition; transitionID: F71A0EB7-7FE8-4F9D-9269-9739E44EB3A4; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:54.691 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d204380; type: MainTransition; transitionID: F71A0EB7-7FE8-4F9D-9269-9739E44EB3A4; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:35:54.743 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:35:54.761 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from landscapeRight (3) to portrait (1)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:35:54.764 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Using key window scene
+2026-12-26 16:35:54.776 Df backboardd[6564:14f70] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:portrait (1)
+2026-12-26 16:35:54.792 Df backboardd[6564:14a09] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 1} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:35:54.796 Df backboardd[6564:14a09] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 1} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:35:54.801 Df backboardd[6564:1487d] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:1
+2026-12-26 16:35:54.801 Df backboardd[6564:14f70] [com.apple.BackBoard:Display] Updating external display interface orientation from landscapeRight to portrait
+2026-12-26 16:35:54.854 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Front most app's orientation is significant.
+2026-12-26 16:35:54.888 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from landscapeRight (3) to portrait (1) with duration 0.3
+2026-12-26 16:35:54.888 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (portrait (1)) change to registered clients with sequence #: 69.
+2026-12-26 16:35:55.068 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:35:55.070 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(portrait (1)) matches current orientation
+2026-12-26 16:35:54.968 Df callservicesd[6659:14070] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3e6a0; orientation: portrait (1); sequenceNumber: 69; duration: 0.300000; direction: counter-clockwise>.
+2026-12-26 16:35:55.004 Df callservicesd[6659:14070] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3e6a0; orientation: portrait (1); sequenceNumber: 69; duration: 0.300000; direction: counter-clockwise>
+2026-12-26 16:35:55.470 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dae4c0; type: MainTransition; transitionID: F71A0EB7-7FE8-4F9D-9269-9739E44EB3A4; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:02.882 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Pu ) -> ( Ll Lr )
+2026-12-26 16:36:02.885 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500044>
+2026-12-26 16:36:02.892 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:36:02.894 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:36:02.894 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:36:02.895 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:36:02.896 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:36:02.896 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: landscapeRight (3), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 3;
+}
+2026-12-26 16:36:02.896 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0e400> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202bb60; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-68; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x106525400; background: NO; interfaceOrientation: UIInterfaceOrientationLandscapeRight> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221ce030; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:36:02.901 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:36:02.908 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[3] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:36:02.930 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dad340; type: MainTransition; transitionID: 7D367618-E7F5-4D18-A424-C5441B72337E; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:02.934 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dad340; type: MainTransition; transitionID: 7D367618-E7F5-4D18-A424-C5441B72337E; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:02.957 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:36:02.965 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: landscapeRight (3)
+2026-12-26 16:36:02.967 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from portrait (1) to landscapeRight (3)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:36:02.975 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:landscapeLeft (3)
+2026-12-26 16:36:02.975 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] Updating external display interface orientation from portrait to landscapeRight
+2026-12-26 16:36:02.976 Df backboardd[6564:14a09] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 4} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:36:02.976 Df backboardd[6564:14a09] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 4} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:36:02.995 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Front most app's orientation is significant.
+2026-12-26 16:36:02.997 Df backboardd[6564:14f72] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:3
+2026-12-26 16:36:02.980 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Using key window scene
+2026-12-26 16:36:03.036 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from portrait (1) to landscapeRight (3) with duration 0.3
+2026-12-26 16:36:03.036 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (landscapeRight (3)) change to registered clients with sequence #: 70.
+2026-12-26 16:36:03.096 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:36:03.097 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(landscapeRight (3)) matches current orientation
+2026-12-26 16:36:03.037 Df callservicesd[6659:137b9] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3c5a0; orientation: landscapeRight (3); sequenceNumber: 70; duration: 0.300000; direction: clockwise>.
+2026-12-26 16:36:03.037 Df callservicesd[6659:137b9] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3c5a0; orientation: landscapeRight (3); sequenceNumber: 70; duration: 0.300000; direction: clockwise>
+2026-12-26 16:36:03.108 Df callservicesd[6659:137b9] [com.apple.calls.callservicesd:Default] Proximity detection should be disabled; isInterfaceOrientationPortrait: 0, isProximitySensorCovered: 0
+2026-12-26 16:36:03.368 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206b800; type: MainTransition; transitionID: 7D367618-E7F5-4D18-A424-C5441B72337E; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:18.934 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Ll Lr ) -> ( Pu )
+2026-12-26 16:36:18.939 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500045>
+2026-12-26 16:36:18.947 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:36:18.948 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:36:18.948 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:36:18.950 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:36:18.950 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:36:18.950 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 1;
+}
+2026-12-26 16:36:18.950 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0c300> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x117982260; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-69; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x117fe6580; background: NO; interfaceOrientation: UIInterfaceOrientationPortrait> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cd540; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:36:18.953 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:36:18.955 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:36:18.966 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: portrait (1)
+2026-12-26 16:36:18.971 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d204380; type: MainTransition; transitionID: 11BD768D-902B-42D7-8585-D9387A8F4EA0; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:18.972 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d204380; type: MainTransition; transitionID: 11BD768D-902B-42D7-8585-D9387A8F4EA0; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:18.990 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:36:18.988 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Using key window scene
+2026-12-26 16:36:19.002 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from landscapeRight (3) to portrait (1)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:36:19.005 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:portrait (1)
+2026-12-26 16:36:19.005 Df backboardd[6564:14a09] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 1} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:36:19.006 Df backboardd[6564:14a09] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 1} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:36:19.007 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] Updating external display interface orientation from landscapeRight to portrait
+2026-12-26 16:36:19.016 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Front most app's orientation is significant.
+2026-12-26 16:36:19.034 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from landscapeRight (3) to portrait (1) with duration 0.3
+2026-12-26 16:36:19.034 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (portrait (1)) change to registered clients with sequence #: 71.
+2026-12-26 16:36:19.054 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:36:19.054 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(portrait (1)) matches current orientation
+2026-12-26 16:36:19.018 Df backboardd[6564:1487d] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:1
+2026-12-26 16:36:19.034 Df callservicesd[6659:14884] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3d650; orientation: portrait (1); sequenceNumber: 71; duration: 0.300000; direction: counter-clockwise>.
+2026-12-26 16:36:19.034 Df callservicesd[6659:14884] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3d650; orientation: portrait (1); sequenceNumber: 71; duration: 0.300000; direction: counter-clockwise>
+2026-12-26 16:36:19.365 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206bb80; type: MainTransition; transitionID: 11BD768D-902B-42D7-8585-D9387A8F4EA0; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:27.992 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Pu ) -> ( Ll Lr )
+2026-12-26 16:36:27.994 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500046>
+2026-12-26 16:36:28.002 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:36:28.003 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:36:28.004 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:36:28.004 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:36:28.004 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:36:28.004 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: landscapeRight (3), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 3;
+}
+2026-12-26 16:36:28.005 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0e400> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202bb60; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-70; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x119e2f200; background: NO; interfaceOrientation: UIInterfaceOrientationLandscapeRight> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cc410; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:36:28.011 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:36:28.023 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[3] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:36:28.053 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206bb80; type: MainTransition; transitionID: E9A07FF4-C7C3-4D51-B27D-79E4ACA8968B; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:28.057 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206bb80; type: MainTransition; transitionID: E9A07FF4-C7C3-4D51-B27D-79E4ACA8968B; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:28.047 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: landscapeRight (3)
+2026-12-26 16:36:28.073 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Using key window scene
+2026-12-26 16:36:28.077 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:36:28.085 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from portrait (1) to landscapeRight (3)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:36:28.088 Df backboardd[6564:14f70] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:landscapeLeft (3)
+2026-12-26 16:36:28.088 Df backboardd[6564:14f72] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 4} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:36:28.089 Df backboardd[6564:14f72] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 4} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:36:28.091 Df backboardd[6564:14f70] [com.apple.BackBoard:Display] Updating external display interface orientation from portrait to landscapeRight
+2026-12-26 16:36:28.101 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Front most app's orientation is significant.
+2026-12-26 16:36:28.111 Df backboardd[6564:14f70] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:3
+2026-12-26 16:36:28.151 Df callservicesd[6659:14884] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3d620; orientation: landscapeRight (3); sequenceNumber: 72; duration: 0.300000; direction: clockwise>.
+2026-12-26 16:36:28.152 Df callservicesd[6659:14884] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3d620; orientation: landscapeRight (3); sequenceNumber: 72; duration: 0.300000; direction: clockwise>
+2026-12-26 16:36:28.148 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from portrait (1) to landscapeRight (3) with duration 0.3
+2026-12-26 16:36:28.149 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (landscapeRight (3)) change to registered clients with sequence #: 72.
+2026-12-26 16:36:28.165 Df callservicesd[6659:137b9] [com.apple.calls.callservicesd:Default] Proximity detection should be disabled; isInterfaceOrientationPortrait: 0, isProximitySensorCovered: 0
+2026-12-26 16:36:28.191 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:36:28.191 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(landscapeRight (3)) matches current orientation
+2026-12-26 16:36:28.504 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119daf100; type: MainTransition; transitionID: E9A07FF4-C7C3-4D51-B27D-79E4ACA8968B; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:44.039 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Ll Lr ) -> ( Pu )
+2026-12-26 16:36:44.044 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:36:44.040 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500047>
+2026-12-26 16:36:44.046 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:36:44.047 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:36:44.048 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:36:44.048 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:36:44.048 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 1;
+}
+2026-12-26 16:36:44.049 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0e700> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202a800; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-71; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x1179bc8c0; background: NO; interfaceOrientation: UIInterfaceOrientationPortrait> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cc6e0; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:36:44.060 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:36:44.065 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:36:44.079 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: portrait (1)
+2026-12-26 16:36:44.086 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205c00; type: MainTransition; transitionID: FDC5EF2D-1836-4B7B-BA4E-C6B6F62D8273; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:44.087 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205c00; type: MainTransition; transitionID: FDC5EF2D-1836-4B7B-BA4E-C6B6F62D8273; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:44.098 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Using key window scene
+2026-12-26 16:36:44.111 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:36:44.120 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from landscapeRight (3) to portrait (1)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:36:44.124 Df backboardd[6564:14f70] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:portrait (1)
+2026-12-26 16:36:44.124 Df backboardd[6564:14f70] [com.apple.BackBoard:Display] Updating external display interface orientation from landscapeRight to portrait
+2026-12-26 16:36:44.124 Df backboardd[6564:1487d] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 1} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:36:44.125 Df backboardd[6564:1487d] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 1} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:36:44.133 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Front most app's orientation is significant.
+2026-12-26 16:36:44.151 Df backboardd[6564:1487d] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:1
+2026-12-26 16:36:44.161 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from landscapeRight (3) to portrait (1) with duration 0.3
+2026-12-26 16:36:44.162 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (portrait (1)) change to registered clients with sequence #: 73.
+2026-12-26 16:36:44.164 Df callservicesd[6659:14884] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3e010; orientation: portrait (1); sequenceNumber: 73; duration: 0.300000; direction: counter-clockwise>.
+2026-12-26 16:36:44.165 Df callservicesd[6659:14884] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3e010; orientation: portrait (1); sequenceNumber: 73; duration: 0.300000; direction: counter-clockwise>
+2026-12-26 16:36:44.187 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:36:44.187 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(portrait (1)) matches current orientation
+2026-12-26 16:36:44.498 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dad6c0; type: MainTransition; transitionID: FDC5EF2D-1836-4B7B-BA4E-C6B6F62D8273; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:52.748 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Pu ) -> ( Ll Lr )
+2026-12-26 16:36:52.750 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500048>
+2026-12-26 16:36:52.769 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:36:52.772 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:36:52.772 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:36:52.773 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:36:52.773 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:36:52.773 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: landscapeRight (3), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 3;
+}
+2026-12-26 16:36:52.774 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0e700> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202b020; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-72; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x117fe6080; background: NO; interfaceOrientation: UIInterfaceOrientationLandscapeRight> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cd680; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:36:52.777 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:36:52.788 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[3] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:36:52.805 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dad340; type: MainTransition; transitionID: 78576B1F-79A7-4CA2-986A-BF10D199A477; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:52.801 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: landscapeRight (3)
+2026-12-26 16:36:52.808 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dad340; type: MainTransition; transitionID: 78576B1F-79A7-4CA2-986A-BF10D199A477; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:36:52.824 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Using key window scene
+2026-12-26 16:36:52.841 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:36:52.852 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from portrait (1) to landscapeRight (3)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:36:52.856 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:landscapeLeft (3)
+2026-12-26 16:36:52.856 Df backboardd[6564:14a09] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 4} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:36:52.856 Df backboardd[6564:14a09] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 4} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:36:52.857 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] Updating external display interface orientation from portrait to landscapeRight
+2026-12-26 16:36:52.873 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Front most app's orientation is significant.
+2026-12-26 16:36:52.922 Df callservicesd[6659:13973] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3c420; orientation: landscapeRight (3); sequenceNumber: 74; duration: 0.300000; direction: clockwise>.
+2026-12-26 16:36:52.922 Df callservicesd[6659:13973] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3c420; orientation: landscapeRight (3); sequenceNumber: 74; duration: 0.300000; direction: clockwise>
+2026-12-26 16:36:52.921 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from portrait (1) to landscapeRight (3) with duration 0.3
+2026-12-26 16:36:52.921 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (landscapeRight (3)) change to registered clients with sequence #: 74.
+2026-12-26 16:36:52.894 Df backboardd[6564:14f72] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:3
+2026-12-26 16:36:52.961 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:36:52.961 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(landscapeRight (3)) matches current orientation
+2026-12-26 16:36:52.949 Df callservicesd[6659:14884] [com.apple.calls.callservicesd:Default] Proximity detection should be disabled; isInterfaceOrientationPortrait: 0, isProximitySensorCovered: 0
+2026-12-26 16:36:53.257 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206b800; type: MainTransition; transitionID: 78576B1F-79A7-4CA2-986A-BF10D199A477; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:08.780 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Ll Lr ) -> ( Pu )
+2026-12-26 16:37:08.785 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x40500049>
+2026-12-26 16:37:08.802 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:37:08.804 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:37:08.804 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:37:08.805 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:37:08.806 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:37:08.806 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 1;
+}
+2026-12-26 16:37:08.807 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0e280> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202b840; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-73; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x104cbf980; background: NO; interfaceOrientation: UIInterfaceOrientationPortrait> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221ce8a0; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:37:08.817 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:37:08.824 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:37:08.847 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d207b80; type: MainTransition; transitionID: 6E8C19EF-300B-47EB-A131-0AF970876FF5; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:08.843 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: portrait (1)
+2026-12-26 16:37:08.849 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d207b80; type: MainTransition; transitionID: 6E8C19EF-300B-47EB-A131-0AF970876FF5; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:08.878 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:37:08.856 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Using key window scene
+2026-12-26 16:37:08.888 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from landscapeRight (3) to portrait (1)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:37:08.891 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:portrait (1)
+2026-12-26 16:37:08.891 Df backboardd[6564:14f71] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 1} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:37:08.892 Df backboardd[6564:14f71] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 1} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:37:08.893 Df backboardd[6564:1487d] [com.apple.BackBoard:Display] Updating external display interface orientation from landscapeRight to portrait
+2026-12-26 16:37:08.904 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Front most app's orientation is significant.
+2026-12-26 16:37:08.944 Df callservicesd[6659:15dbe] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3ff30; orientation: portrait (1); sequenceNumber: 75; duration: 0.300000; direction: counter-clockwise>.
+2026-12-26 16:37:08.946 Df callservicesd[6659:15dbe] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3ff30; orientation: portrait (1); sequenceNumber: 75; duration: 0.300000; direction: counter-clockwise>
+2026-12-26 16:37:08.933 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from landscapeRight (3) to portrait (1) with duration 0.3
+2026-12-26 16:37:08.933 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (portrait (1)) change to registered clients with sequence #: 75.
+2026-12-26 16:37:08.912 Df backboardd[6564:14f71] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:1
+2026-12-26 16:37:08.984 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:37:08.984 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(portrait (1)) matches current orientation
+2026-12-26 16:37:09.284 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206b9c0; type: MainTransition; transitionID: 6E8C19EF-300B-47EB-A131-0AF970876FF5; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:17.841 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Pu ) -> ( Ll Lr )
+2026-12-26 16:37:17.857 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:37:17.859 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:37:17.860 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:37:17.861 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:37:17.861 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:37:17.861 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: landscapeRight (3), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 3;
+}
+2026-12-26 16:37:17.862 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0e280> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x117982c60; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-74; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x1179bfac0; background: NO; interfaceOrientation: UIInterfaceOrientationLandscapeRight> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221ce2b0; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:37:17.853 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x4050004a>
+2026-12-26 16:37:17.866 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:37:17.871 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[3] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:37:17.886 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: landscapeRight (3)
+2026-12-26 16:37:17.895 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Using key window scene
+2026-12-26 16:37:17.895 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206b9c0; type: MainTransition; transitionID: 74FE018B-FC91-404D-B474-8B44641173AC; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:17.896 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206b9c0; type: MainTransition; transitionID: 74FE018B-FC91-404D-B474-8B44641173AC; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:17.914 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:37:17.918 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from portrait (1) to landscapeRight (3)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:37:17.927 Df backboardd[6564:14f72] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:landscapeLeft (3)
+2026-12-26 16:37:17.927 Df backboardd[6564:1487d] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 4} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:37:17.928 Df backboardd[6564:1487d] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 4} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:37:17.931 Df backboardd[6564:14f72] [com.apple.BackBoard:Display] Updating external display interface orientation from portrait to landscapeRight
+2026-12-26 16:37:17.940 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Front most app's orientation is significant.
+2026-12-26 16:37:17.952 Df backboardd[6564:14f72] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:3
+2026-12-26 16:37:17.981 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from portrait (1) to landscapeRight (3) with duration 0.3
+2026-12-26 16:37:17.981 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (landscapeRight (3)) change to registered clients with sequence #: 76.
+2026-12-26 16:37:18.025 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:37:18.025 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(landscapeRight (3)) matches current orientation
+2026-12-26 16:37:17.993 Df callservicesd[6659:1603e] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3c5a0; orientation: landscapeRight (3); sequenceNumber: 76; duration: 0.300000; direction: clockwise>.
+2026-12-26 16:37:18.000 Df callservicesd[6659:1603e] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3c5a0; orientation: landscapeRight (3); sequenceNumber: 76; duration: 0.300000; direction: clockwise>
+2026-12-26 16:37:18.043 Df callservicesd[6659:15dbe] [com.apple.calls.callservicesd:Default] Proximity detection should be disabled; isInterfaceOrientationPortrait: 0, isProximitySensorCovered: 0
+2026-12-26 16:37:18.323 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dae300; type: MainTransition; transitionID: 74FE018B-FC91-404D-B474-8B44641173AC; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:33.886 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Ll Lr ) -> ( Pu )
+2026-12-26 16:37:33.895 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:37:33.896 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:37:33.899 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x4050004b>
+2026-12-26 16:37:33.897 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:37:33.898 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:37:33.898 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:37:33.899 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 1;
+}
+2026-12-26 16:37:33.900 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0c900> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202b520; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-75; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x119e2f5c0; background: NO; interfaceOrientation: UIInterfaceOrientationPortrait> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221ceb70; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:37:33.904 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:37:33.912 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:37:33.936 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: portrait (1)
+2026-12-26 16:37:33.938 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205500; type: MainTransition; transitionID: E3EBC0CD-95E5-4311-A1C9-7065DF9363B7; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:33.940 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205500; type: MainTransition; transitionID: E3EBC0CD-95E5-4311-A1C9-7065DF9363B7; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:33.951 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Using key window scene
+2026-12-26 16:37:33.958 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:37:33.972 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from landscapeRight (3) to portrait (1)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:37:33.977 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:portrait (1)
+2026-12-26 16:37:33.977 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] Updating external display interface orientation from landscapeRight to portrait
+2026-12-26 16:37:33.979 Df backboardd[6564:14a09] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 1} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:37:33.982 Df backboardd[6564:14a09] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 1} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:37:33.993 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Front most app's orientation is significant.
+2026-12-26 16:37:34.031 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from landscapeRight (3) to portrait (1) with duration 0.3
+2026-12-26 16:37:34.032 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (portrait (1)) change to registered clients with sequence #: 77.
+2026-12-26 16:37:34.053 Df callservicesd[6659:1603e] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3e6a0; orientation: portrait (1); sequenceNumber: 77; duration: 0.300000; direction: counter-clockwise>.
+2026-12-26 16:37:34.055 Df callservicesd[6659:1603e] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3e6a0; orientation: portrait (1); sequenceNumber: 77; duration: 0.300000; direction: counter-clockwise>
+2026-12-26 16:37:34.011 Df backboardd[6564:14a09] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:1
+2026-12-26 16:37:34.082 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:37:34.082 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(portrait (1)) matches current orientation
+2026-12-26 16:37:34.387 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dae140; type: MainTransition; transitionID: E3EBC0CD-95E5-4311-A1C9-7065DF9363B7; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:42.480 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Pu ) -> ( Ll Lr )
+2026-12-26 16:37:42.482 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x4050004c>
+2026-12-26 16:37:42.490 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:37:42.492 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:37:42.492 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:37:42.493 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:37:42.493 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:37:42.494 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: landscapeRight (3), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 3;
+}
+2026-12-26 16:37:42.499 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0e280> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x117983d40; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-76; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x117d94280; background: NO; interfaceOrientation: UIInterfaceOrientationLandscapeRight> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cc5f0; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:37:42.505 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:37:42.519 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[3] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:37:42.538 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dae840; type: MainTransition; transitionID: CA567DC4-ABA3-4156-A51E-DFBD77FD8B52; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:42.542 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x119dae840; type: MainTransition; transitionID: CA567DC4-ABA3-4156-A51E-DFBD77FD8B52; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:42.535 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: landscapeRight (3)
+2026-12-26 16:37:42.577 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:37:42.576 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Using key window scene
+2026-12-26 16:37:42.594 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from portrait (1) to landscapeRight (3)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:37:42.601 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:landscapeLeft (3)
+2026-12-26 16:37:42.605 Df backboardd[6564:163d6] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 4} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:37:42.607 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] Updating external display interface orientation from portrait to landscapeRight
+2026-12-26 16:37:42.610 Df backboardd[6564:163d6] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 4} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:37:42.627 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationPortrait now:UIInterfaceOrientationLandscapeRight reason:Front most app's orientation is significant.
+2026-12-26 16:37:42.659 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from portrait (1) to landscapeRight (3) with duration 0.3
+2026-12-26 16:37:42.659 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (landscapeRight (3)) change to registered clients with sequence #: 78.
+2026-12-26 16:37:42.664 Df backboardd[6564:163d6] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:3
+2026-12-26 16:37:42.688 Df callservicesd[6659:1603e] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3e010; orientation: landscapeRight (3); sequenceNumber: 78; duration: 0.300000; direction: clockwise>.
+2026-12-26 16:37:42.688 Df callservicesd[6659:1603e] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3e010; orientation: landscapeRight (3); sequenceNumber: 78; duration: 0.300000; direction: clockwise>
+2026-12-26 16:37:42.693 Df callservicesd[6659:137b9] [com.apple.calls.callservicesd:Default] Proximity detection should be disabled; isInterfaceOrientationPortrait: 0, isProximitySensorCovered: 0
+2026-12-26 16:37:42.715 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: landscapeRight (3)
+2026-12-26 16:37:42.715 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(landscapeRight (3)) matches current orientation
+2026-12-26 16:37:43.016 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206b800; type: MainTransition; transitionID: CA567DC4-ABA3-4156-A51E-DFBD77FD8B52; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:58.551 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene updated orientation preferences: ( Ll Lr ) -> ( Pu )
+2026-12-26 16:37:58.560 Df App[16464:c742] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.getupworkspace.nidoo-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x4050004d>
+2026-12-26 16:37:58.579 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] Enqueued event SBSwitcherControllerEventLabelSwitcherParticipantUpdate.
+2026-12-26 16:37:58.582 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] transition source: Rotation
+2026-12-26 16:37:58.582 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] switcherPolicy[Follow Primary Element primaryOverlaysPolicy[Device Orientation]
+2026-12-26 16:37:58.584 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Common] [SwitcherOrientation] _updateParticipantsAndPoliciesWithSwitcherPolicy:[Follow Primary Element] nonPrimaryOverlayPolicy:[Device Orientation]
+2026-12-26 16:37:58.584 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] animation duration set to 0.30
+2026-12-26 16:37:58.585 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.getupworkspace.nidoo-default" = 1;
+}
+2026-12-26 16:37:58.585 Df SpringBoard[6543:5967] [com.apple.SpringBoard:Transaction] Running <SBRotateScenesWorkspaceTransaction: 0x117f0d980> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x12202aee0; eventLabel: SBSwitcherControllerEventLabelSwitcherParticipantUpdate-77; display: Main; source: Rotation> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x106524dc0; background: NO; interfaceOrientation: UIInterfaceOrientationPortrait> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x1221cdea0; ID: sceneID:com.getupworkspace.nidoo-default; layoutRole: primary>;
+    };
+}
+2026-12-26 16:37:58.590 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Deactivating wallpaper orientation source ActiveOrientation
+2026-12-26 16:37:58.599 Df SpringBoard[6543:5967] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.getupworkspace.nidoo-default]
+2026-12-26 16:37:58.616 Df App[16464:c742] [com.apple.UIKit:Orientation] <UIWindowScene: 0x1067b0200> (CE747277-679F-4224-AF06-83422F9C8CC2) Scene will change interface orientation: portrait (1)
+2026-12-26 16:37:58.624 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205500; type: MainTransition; transitionID: 0F77F8F8-60B0-4253-A4E5-1A6281B11322; phase: Prepare; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:58.625 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11d205500; type: MainTransition; transitionID: 0F77F8F8-60B0-4253-A4E5-1A6281B11322; phase: Animate; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
+2026-12-26 16:37:58.648 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:37:58.656 Df SpringBoard[6543:5967] [com.apple.BackBoard:OrientationGlobal] Active interface orientation changing from landscapeRight (3) to portrait (1)  (message: 'SBTraitArbiterPipelineManager').
+2026-12-26 16:37:58.654 Df App[16464:c742] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Using key window scene
+2026-12-26 16:37:58.662 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] UpdateMirroredDisplayOrientationWithInterfaceOrientation:portrait (1)
+2026-12-26 16:37:58.662 Df backboardd[6564:1650d] [com.apple.BackBoard:TouchEvents] sending:{GraphicsOrientation: 1} to:<BKIOHIDService: 0x1055ff500; serviceStatus: matched; IOHIDService: IOHIDService name: id:0xacefade00000002 primaryUsagePage:0xd primaryUsage:0x4 transport: locationID:(null) reportInterval:0 batchInterval:1 events:0 mask:0x0 sensorcontrols:7; senderID: 0xACEFADE00000002; displayUUID: 0x0; eventSource: builtin; primaryUsagePage: 0xD; primaryUsage: 0x4; authenticated: YES; builtIn: YES>
+2026-12-26 16:37:58.663 Df backboardd[6564:1650d] [com.apple.BackBoard:HID] setPersistentProperties(BKDigitizerPersistentServiceProperties): {GraphicsOrientation: 1} forServicesMatching:(primaryPage: 0xD; display: builtin)
+2026-12-26 16:37:58.665 Df backboardd[6564:14a09] [com.apple.BackBoard:Display] Updating external display interface orientation from landscapeRight to portrait
+2026-12-26 16:37:58.686 Df SpringBoard[6543:5967] [com.apple.UIKit:KeyboardSceneDelegate] [Interface Orientation] was:UIInterfaceOrientationLandscapeRight now:UIInterfaceOrientationPortrait reason:Front most app's orientation is significant.
+2026-12-26 16:37:58.706 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Received active interface orientation did change from landscapeRight (3) to portrait (1) with duration 0.3
+2026-12-26 16:37:58.706 Df SpringBoard[6543:5967] [com.apple.FrontBoard:InterfaceOrientationObserver] Broadcasting active interface orientation (portrait (1)) change to registered clients with sequence #: 79.
+2026-12-26 16:37:58.731 Df callservicesd[6659:13973] [com.apple.FrontBoard:InterfaceOrientationObserver] <0x107d4dd70> Received orientation update: <FBSOrientationUpdate: 0x107d3c420; orientation: portrait (1); sequenceNumber: 79; duration: 0.300000; direction: counter-clockwise>.
+2026-12-26 16:37:58.731 Df callservicesd[6659:13973] [com.apple.calls.callservicesd:Default] <FBSOrientationUpdate: 0x107d3c420; orientation: portrait (1); sequenceNumber: 79; duration: 0.300000; direction: counter-clockwise>
+2026-12-26 16:37:58.690 Df backboardd[6564:1650d] [com.apple.BackBoard:Backlight] Set BrightnessSystem property:CBUIOrientation to:1
+2026-12-26 16:37:58.751 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] System Aperture Orientation settings did change to: portrait (1)
+2026-12-26 16:37:58.751 Df SpringBoard[6543:5967] [com.apple.SpringBoard:SystemApertureOrientation] Not applying orientation update to SBSystemApertureViewController because new orientation:(portrait (1)) matches current orientation
+2026-12-26 16:37:59.065 Df SpringBoard[6543:5967] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x12206b9c0; type: MainTransition; transitionID: 0F77F8F8-60B0-4253-A4E5-1A6281B11322; phase: Complete; animated: YES; fromOrientation: UIInterfaceOrientationLandscapeRight; toOrientation: UIInterfaceOrientationPortrait; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; isRotationTransition: YES; previousDesktopItems: {(
+)}>
