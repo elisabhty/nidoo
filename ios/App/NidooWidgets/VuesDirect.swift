@@ -91,7 +91,8 @@ enum Rdv {
 
     private static func fichier(_ p: String?) -> (texte: String, icone: String, chemin: String) {
         switch p ?? "billet" {
-        case "image": return ("Image", "photo.fill", "billet")
+        // (le trombone : l'icône d'une photo faisait penser à l'album ; Elisa, 26 déc.)
+        case "image": return ("Image", "paperclip", "billet")
         case "pdf": return ("PDF", "doc.text.fill", "billet")
         case "fichier": return ("Fichier", "paperclip", "billet")
         case "fichiers": return ("Fichiers", "paperclip", "billet")

@@ -10,7 +10,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { allergieArticle, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ImageIcon, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
+import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { partagerFichier } from '../lib/pdfPartage'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
@@ -2993,7 +2993,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                           const fete = e.kind === 'anniversaire' ? state.members.find((m) => anniversaireDe(m, [e])) : undefined
                           const cadeaux = !!fete && dans >= 0 && dans <= 60
                           const pieces = billetsMaison?.get(e.id)
-                          const IconePiece = pieces?.format === 'image' ? ImageIcon : pieces?.format === 'pdf' ? FileText : Paperclip
+                          // (une image jointe : le trombone, pas une photo, qu'on prenait pour l'album ; Elisa, 26 déc.)
+                          const IconePiece = pieces?.format === 'pdf' ? FileText : Paperclip
                           // la wishlist à ouvrir d'ici : celle de l'anniversaire, celle de Noël, ou celles faites pour cet événement
                           const wishlists = !familial(e) ? [] : cadeaux ? [{ membre: fete!.id, occasion: 'anniversaire' }]
                             : dans >= 0 && dans <= 60 && estNoel(e) ? [{ membre: state.me.id, occasion: 'noel' }]
