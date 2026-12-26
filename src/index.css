@@ -1224,6 +1224,9 @@ html.grand-texte .jour-duo { grid-template-columns: 1fr; }
 .game-room .fin-place button.ios-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
 .game-room .fin-place .text-teinte-fonce { color: #55505f; }
 /* l'ardoise : sur un écran haut, les douze couleurs se voient d'un coup, sur deux rangées */
+.ardoise-trait { will-change: transform; }
+/* le même bord que la feuille, transparent : le trait ne se décale pas quand on lâche le doigt */
+.game-room .game-table .ardoise-trait { border: 2px solid transparent; }
 .game-room .ardoise-epaisseurs button[aria-pressed='true'] { border: 2px solid #111; background: #fde047; box-shadow: none; }
 @media (min-height: 760px) {
   .game-room .ardoise-outils:not([data-moitie]) { margin-top: 14px; flex-direction: column; gap: 8px; align-items: stretch; }
@@ -3260,6 +3263,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .volet { display: flow-root; }
 .volet-cache { position: absolute; left: 0; width: 100%; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .volet-cache * { animation-play-state: paused !important; }
+/* Sous une page ouverte en plein écran (figerDessous, ui.tsx) : tout s'arrête, on ne le voit pas */
+[data-fige] :is(*, *::before, *::after) { animation-play-state: paused !important; }
 /* (seulement ce qui se voit : une longue liste n'est pas redessinée en entier pour s'effacer) */
 .volet-part { position: absolute; inset: 0 0 auto; z-index: 1; height: var(--ecran, 100%); overflow: hidden; background: var(--color-fond); pointer-events: none; will-change: opacity; }
 

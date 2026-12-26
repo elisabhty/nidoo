@@ -274,6 +274,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   const elA = useRef<HTMLDivElement>(null)
   const elB = useRef<HTMLDivElement>(null)
   const planche = useRef<HTMLDivElement>(null)
+  const teinteP = useRef(0)
   const objet = useRef<HTMLImageElement>(null)
   const jauge = useRef<HTMLDivElement>(null)
   const etatJauge = useRef<HTMLSpanElement>(null)
@@ -455,10 +456,15 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
       const long = Math.hypot(x2 - x1, y2 - y1)
       const angle = Math.atan2(y2 - y1, x2 - x1)
       if (planche.current) {
-        planche.current.style.width = `${long.toFixed(1)}px`
+        // la largeur et la teinte ne changent que d'un cran à la fois : les réécrire à chaque image faisait tout recalculer
+        const large = `${Math.round(long)}px`
+        if (planche.current.style.width !== large) planche.current.style.width = large
         planche.current.style.transform = `translate3d(${x1.toFixed(2)}px,${(-y1 + 5).toFixed(2)}px,0) rotate(${(-angle).toFixed(4)}rad)`
-        const tension = Math.min(1, Math.max(0, (Math.abs(ecart(p)) - E_OK) / (E_MAX - E_OK)))
-        planche.current.style.filter = tension > 0 ? `saturate(${1 + tension}) hue-rotate(${(-22 * tension).toFixed(0)}deg)` : ''
+        const tension = Math.round(Math.min(1, Math.max(0, (Math.abs(ecart(p)) - E_OK) / (E_MAX - E_OK))) * 8) / 8
+        if (teinteP.current !== tension) {
+          teinteP.current = tension
+          planche.current.style.filter = tension > 0 ? `saturate(${1 + tension}) hue-rotate(${(-22 * tension).toFixed(0)}deg)` : ''
+        }
       }
       // l'objet : il glisse vers celui qui traîne, et tangue quand l'équilibre se perd
       if (objet.current) {
@@ -483,12 +489,15 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
       if (jauge.current) {
         const w = Math.min(1, p.w)
         jauge.current.style.transform = `scaleX(${w.toFixed(3)})`
-        jauge.current.style.background = w < 0.4 ? '#3CB179' : w < 0.7 ? '#F5A524' : '#E5484D'
         // la couleur ne suffit pas : un signe la suit (coche, triangle, panneau)
         const etat = w < 0.4 ? 'bien' : w < 0.7 ? 'attention' : 'danger'
+        if (jauge.current.dataset.etat !== etat) {
+          jauge.current.dataset.etat = etat
+          jauge.current.style.background = w < 0.4 ? '#3CB179' : w < 0.7 ? '#F5A524' : '#E5484D'
+        }
         if (etatJauge.current && etatJauge.current.dataset.etat !== etat) etatJauge.current.dataset.etat = etat
       }
-      if (repere.current) repere.current.style.left = `${(Math.max(0, Math.min(1, p.a.x / nv.long)) * 100).toFixed(2)}%`
+      if (repere.current) repere.current.style.transform = `translate3d(${(Math.max(0, Math.min(1, p.a.x / nv.long)) * 100).toFixed(2)}%,0,0)`
       if (chrono.current) {
         const txt = fmt(p.t)
         if (chrono.current.textContent !== txt) chrono.current.textContent = txt
@@ -655,8 +664,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           <div className="absolute inset-x-3 top-[11px] h-[3px] rounded-full bg-white/80" />
           <img src="./art/maison-maison.webp" alt="" className="absolute -right-0.5 -top-1 h-7 w-7 object-contain" />
           <div className="absolute inset-x-3 top-0 h-6">
-            <div ref={repere} className="absolute top-0 -ml-3 h-6 w-6" style={{ left: '0%' }}>
-              <img src={`./art/${n.objet}.webp`} alt="" className="h-6 w-6 object-contain drop-shadow-sm" />
+            {/* aussi large que le chemin : glisser de 40 %, c'est 40 % du chemin, sans rien remettre en page */}
+            <div ref={repere} className="absolute inset-x-0 top-0 h-6 will-change-transform">
+              <img src={`./art/${n.objet}.webp`} alt="" className="-ml-3 h-6 w-6 object-contain drop-shadow-sm" />
             </div>
           </div>
         </div>

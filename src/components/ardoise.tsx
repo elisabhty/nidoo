@@ -1,5 +1,5 @@
 import { Eraser, Undo2 } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { memo, useEffect, useId, useRef, useState } from 'react'
 import { select, tap } from '../lib/haptic'
 import { ENCRES, FEUILLE_H, FEUILLE_W, MILIEU, type Dessin, type Trait } from '../lib/parties'
 
@@ -44,11 +44,19 @@ function Motifs({ id }: { id: string }) {
     </defs>
   )
 }
+/** Un dessin a-t-il besoin des motifs ? Sans paillettes ni arc-en-ciel, ils ne sont pas là : leur scintillement faisait
+ *  redessiner la feuille à chaque image, même vide. */
+const speciale = (c: number) => ENCRES[c] === 'paillettes' || ENCRES[c] === 'arcenciel'
+const aDesMotifs = (...ds: (Dessin | null | undefined)[]) => ds.some((d) => d?.some((t) => speciale(t.c)))
 /** La couleur d'un trait (un motif pour les paillettes et l'arc-en-ciel). */
 const encreDe = (c: number, id: string) => {
   const e = ENCRES[c] ?? ENCRES[0]
   return e === 'paillettes' || e === 'arcenciel' ? `url(#${id}-${e})` : e
 }
+/** Un trait posé ne change plus : il n'est pas recalculé quand on en dessine un autre (un dessin chargé ralentissait). */
+const TraitVue = memo(function TraitVue({ t, id }: { t: Trait; id: string }) {
+  return <polyline points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
+})
 /** L'échantillon d'une couleur, sur un bouton (CSS). */
 const echantillon = (e: string) =>
   e === 'paillettes'
@@ -62,10 +70,8 @@ export function DessinVue({ d, className = '', fond = '#FFFDF8' }: { d: Dessin |
   const id = useId().replace(/:/g, '')
   return (
     <svg viewBox={`0 0 ${FEUILLE_W} ${FEUILLE_H}`} className={`block w-full rounded-[18px] ${className}`} style={{ background: fond, aspectRatio: `${FEUILLE_W} / ${FEUILLE_H}` }} role="img" aria-label="Un dessin">
-      <Motifs id={id} />
-      {(d ?? []).map((t, i) => (
-        <polyline key={i} points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
-      ))}
+      {aDesMotifs(d) && <Motifs id={id} />}
+      {(d ?? []).map((t, i) => <TraitVue key={i} t={t} id={id} />)}
     </svg>
   )
 }
@@ -92,10 +98,10 @@ function Cache({ id, x, w }: { id: string; x: number; w: number }) {
  *  moitiés glissent l'une vers l'autre, à la révélation. */
 export function MoitiesVue({ g, d, entree = false, className = '' }: { g: Dessin | null; d: Dessin | null; entree?: boolean; className?: string }) {
   const id = useId().replace(/:/g, '')
-  const trait = (t: Trait, i: number) => <polyline key={i} points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
+  const trait = (t: Trait, i: number) => <TraitVue key={i} t={t} id={id} />
   return (
     <svg viewBox={`0 0 ${FEUILLE_W} ${FEUILLE_H}`} className={`block w-full rounded-[18px] ${className}`} style={{ background: '#FFFDF8', aspectRatio: `${FEUILLE_W} / ${FEUILLE_H}` }} role="img" aria-label={g && d ? 'Le dessin recollé' : 'Une moitié de dessin, l’autre est cachée'}>
-      <Motifs id={id} />
+      {aDesMotifs(g, d) && <Motifs id={id} />}
       <clipPath id={`${id}-g`}><rect x={0} y={0} width={MILIEU} height={FEUILLE_H} /></clipPath>
       <clipPath id={`${id}-d`}><rect x={MILIEU} y={0} width={MILIEU} height={FEUILLE_H} /></clipPath>
       {g ? <g clipPath={`url(#${id}-g)`}><g className={entree ? 'moitie-entre-g' : undefined}>{g.map(trait)}</g></g> : <Cache id={`${id}c`} x={0} w={MILIEU} />}
@@ -143,6 +149,8 @@ export function Ardoise({ value, onChange, moitie, bloque = false, onPremierTrai
     const t: Trait = { c: encre, w: EPAISSEURS[ep], p: point(e) }
     curRef.current = t
     setCur(t)
+    // les paillettes déjà posées s'arrêtent de scintiller le temps du trait : le doigt passe d'abord
+    svg.current?.pauseAnimations?.()
   }
   const move = (e: React.PointerEvent) => {
     const t = curRef.current
@@ -158,6 +166,7 @@ export function Ardoise({ value, onChange, moitie, bloque = false, onPremierTrai
     const t = curRef.current
     curRef.current = null
     setCur(null)
+    svg.current?.unpauseAnimations?.()
     if (t) onChange([...value, t])
   }
 
@@ -177,10 +186,12 @@ export function Ardoise({ value, onChange, moitie, bloque = false, onPremierTrai
           role="img"
           aria-label="L’ardoise : dessine avec le doigt"
         >
-          <Motifs id={id} />
-          {[...value, ...(cur ? [cur] : [])].map((t, i) => (
-            <polyline key={i} points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
-          ))}
+          {(speciale(encre) || aDesMotifs(value)) && <Motifs id={id} />}
+          {value.map((t, i) => <TraitVue key={i} t={t} id={id} />)}
+        </svg>
+        {/* le trait en cours, sur sa propre feuille transparente : tout le dessin n'est pas repeint à chaque mouvement du doigt */}
+        <svg viewBox={`${vx} 0 ${vw} ${FEUILLE_H}`} className="ardoise-trait pointer-events-none absolute inset-0 h-full w-full rounded-groupe" aria-hidden="true">
+          {cur && <TraitVue t={cur} id={id} />}
           {moitie === 0 && <Cache id={id} x={MILIEU} w={BANDE} />}
           {moitie === 1 && <Cache id={id} x={MILIEU - BANDE} w={BANDE} />}
         </svg>

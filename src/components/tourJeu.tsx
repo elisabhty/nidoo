@@ -16,6 +16,9 @@ type Props = { p: Partie; me: string; members?: Member[]; busy: boolean; act: (a
 
 const RAYON_MAX = Math.max(...FORMES.flatMap((f) => f.pts.map(([x, y]) => Math.hypot(x, y))))
 const PAS_ANGLE = Math.PI / 4
+/** Jusqu'où la vue s'élargit pour suivre une pièce : un peu plus que le bord, et le bas du socle. */
+const LARGEUR_VUE = BORD + RAYON_MAX + 30
+const BAS_VUE = LIGNE_CHUTE + RAYON_MAX
 const nomDe = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? compagnonJeu().nom : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
 /** « de Mamie », « de toi », « de Biscuit » (le compagnon de la famille) */
 const deQui = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? elideDe(compagnonJeu().nom) : id === me ? 'de toi' : elideDe(nomDe(members, id, me)))
@@ -71,6 +74,84 @@ function dessinerPiece(ctx: CanvasRenderingContext2D, t: Trace, s: number, ox: n
   ctx.restore()
 }
 
+/** Une feuille de dessin hors de l'écran, à la taille voulue (vidée). */
+function feuilleDe(c: HTMLCanvasElement | null, l: number, h: number): HTMLCanvasElement {
+  const f = c ?? document.createElement('canvas')
+  if (f.width !== l || f.height !== h) {
+    f.width = l
+    f.height = h
+  } else f.getContext('2d')?.clearRect(0, 0, l, h)
+  return f
+}
+
+/** Le ciel, deux nuages et deux collines : la tour n'est pas posée dans le vide. */
+function dessinerCiel(ctx: CanvasRenderingContext2D, largeur: number, hauteur: number) {
+  const ciel = ctx.createLinearGradient(0, 0, 0, hauteur)
+  ciel.addColorStop(0, '#EAE3FF')
+  ciel.addColorStop(1, '#FFF4EA')
+  ctx.fillStyle = ciel
+  ctx.fillRect(0, 0, largeur, hauteur)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)'
+  for (const [nx, ny, r] of [[0.2, 0.3, 15], [0.8, 0.19, 19]] as const) {
+    ctx.beginPath()
+    for (const [dx, dy, k] of [[-1.25, 0.25, 0.75], [0, 0, 1.1], [1.25, 0.3, 0.8]] as const) {
+      ctx.moveTo(largeur * nx + dx * r + r * k, hauteur * ny + dy * r)
+      ctx.arc(largeur * nx + dx * r, hauteur * ny + dy * r, r * k, 0, Math.PI * 2)
+    }
+    ctx.fill()
+  }
+  for (const [couleur, h, sens] of [['#DDF0D3', 46, 1], ['#C6E5B8', 27, -1]] as const) {
+    ctx.fillStyle = couleur
+    ctx.beginPath()
+    ctx.moveTo(0, hauteur)
+    ctx.lineTo(0, hauteur - h * (sens > 0 ? 0.55 : 1))
+    ctx.quadraticCurveTo(largeur * 0.5, hauteur - h * 1.5, largeur, hauteur - h * (sens > 0 ? 1 : 0.5))
+    ctx.lineTo(largeur, hauteur)
+    ctx.closePath()
+    ctx.fill()
+  }
+}
+
+/** Les repères de hauteur, tous les 100, et le socle sur son pied. */
+function dessinerSocle(ctx: CanvasRenderingContext2D, largeur: number, hauteur: number, s: number, ox: number, oy: number) {
+  ctx.save()
+  ctx.strokeStyle = 'rgba(112, 80, 213, 0.13)'
+  ctx.fillStyle = 'rgba(102, 70, 204, 0.45)'
+  ctx.font = `700 ${11}px Nunito, system-ui, sans-serif`
+  ctx.setLineDash([4, 6])
+  ctx.textAlign = 'right'
+  for (let h = 100; h < 6000; h += 100) {
+    const y = oy - h * s
+    if (y < -10 || y > hauteur) continue
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.lineTo(largeur, y)
+    ctx.stroke()
+    ctx.fillText(`${h / 10} cm`, largeur - 8, y - 4)
+  }
+  ctx.restore()
+  const sl = SOCLE.largeur * s
+  const se = SOCLE.epaisseur * s
+  ctx.save()
+  ctx.fillStyle = '#B98C63'
+  ctx.fillRect(ox - sl * 0.18, oy + se - 2, sl * 0.36, hauteur)
+  ctx.shadowColor = 'rgba(60, 40, 120, 0.25)'
+  ctx.shadowBlur = 8
+  ctx.shadowOffsetY = 3
+  ctx.fillStyle = '#D9AE82'
+  ctx.beginPath()
+  ctx.roundRect(ox - sl / 2, oy, sl, se, 9 * s)
+  ctx.fill()
+  ctx.shadowColor = 'transparent'
+  ctx.setLineDash([4 * s, 3.5 * s])
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'
+  ctx.lineWidth = 1.4 * s
+  ctx.beginPath()
+  ctx.roundRect(ox - sl / 2 + 5 * s, oy + 5 * s, sl - 10 * s, se - 10 * s, 6 * s)
+  ctx.stroke()
+  ctx.restore()
+}
+
 export function TourJeu({ p, me, members = [], busy, act }: Props) {
   const s0 = p.state as TourState
   const pieces = useMemo(() => s0.pieces ?? [], [s0.pieces])
@@ -82,6 +163,10 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
   const echelle = useRef(1)
   const cadrage = useRef<{ s: number; oy: number; t: number } | null>(null)
   const horloge = useRef({ t: 0, reste: 0 })
+  // ce qui ne bouge pas (le ciel ; le socle et les pièces posées) est dessiné une fois, à part : à chaque image, on ne
+  // redessine que la pièce qu'on tient ou celles qui tombent (Elisa, 26 déc. : « et la fluidité des jeux ? »)
+  const ciel = useRef<{ c: HTMLCanvasElement; cle: string } | null>(null)
+  const fixe = useRef<{ c: HTMLCanvasElement; cle: string } | null>(null)
   const sommet = useMemo(() => new Monde(pieces).sommet(), [pieces])
   const depart = hauteurDeDepart(sommet)
   const [x, setX] = useState(0)
@@ -96,6 +181,14 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
   const pourPanda = useRef(false)
   const tourPanda = p.status === 'en_cours' && p.turn === PANDA && p.players.includes(me)
   const chute = useRef<number | null>(null)
+
+  // en partant, l'iPhone récupère tout de suite la mémoire de ces deux feuilles
+  useEffect(() => () => {
+    for (const f of [ciel, fixe]) {
+      if (f.current) f.current.c.width = f.current.c.height = 0
+      f.current = null
+    }
+  }, [])
 
   // la largeur réelle de l'écran
   useEffect(() => {
@@ -160,16 +253,18 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           if (t === 1) brillante = i
         } else arrivee.current = null
       }
-      return { k: q.k, pts: contour(piece) }
+      return { k: q.k, pts: contour(piece), dort: ar?.i !== i }
     })
     let demiLargeur = BORD + RAYON_MAX
     let haut = depart - RAYON_MAX
     let bas = SOCLE.epaisseur + 12
     for (const trace of traces) {
       for (const pt of trace.pts) {
-        demiLargeur = Math.max(demiLargeur, Math.abs(pt.x))
+        // une pièce qui tombe à côté sort par le bas : la vue ne recule plus jusqu'à elle (la tour finissait minuscule,
+        // en haut d'un poteau)
+        demiLargeur = Math.max(demiLargeur, Math.min(Math.abs(pt.x), LARGEUR_VUE))
         haut = Math.min(haut, pt.y)
-        bas = Math.max(bas, pt.y)
+        bas = Math.max(bas, Math.min(pt.y, BAS_VUE))
       }
     }
     const cible = Math.min((largeur - 20) / (2 * demiLargeur), (hauteur - 24) / (bas - haut))
@@ -184,74 +279,39 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
     echelle.current = s
     const ox = largeur / 2
 
-    // le ciel
-    const ciel = ctx.createLinearGradient(0, 0, 0, hauteur)
-    ciel.addColorStop(0, '#EAE3FF')
-    ciel.addColorStop(1, '#FFF4EA')
-    ctx.fillStyle = ciel
-    ctx.fillRect(0, 0, largeur, hauteur)
-    // deux nuages et une colline : la tour n'est plus posée dans le vide
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)'
-    for (const [nx, ny, r] of [[0.2, 0.3, 15], [0.8, 0.19, 19]] as const) {
-      ctx.beginPath()
-      for (const [dx, dy, k] of [[-1.25, 0.25, 0.75], [0, 0, 1.1], [1.25, 0.3, 0.8]] as const) {
-        ctx.moveTo(largeur * nx + dx * r + r * k, hauteur * ny + dy * r)
-        ctx.arc(largeur * nx + dx * r, hauteur * ny + dy * r, r * k, 0, Math.PI * 2)
+    // le ciel, une fois pour toutes
+    const cleCiel = `${c.width}:${c.height}:${dpr}`
+    if (ciel.current?.cle !== cleCiel) {
+      const f = feuilleDe(ciel.current?.c ?? null, c.width, c.height)
+      const x2 = f.getContext('2d')
+      if (!x2) return false
+      x2.setTransform(dpr, 0, 0, dpr, 0, 0)
+      dessinerCiel(x2, largeur, hauteur)
+      ciel.current = { c: f, cle: cleCiel }
+    }
+    const calque = (f: HTMLCanvasElement) => ctx.drawImage(f, 0, 0, largeur, hauteur)
+    calque(ciel.current.c)
+    // le socle et les pièces qui dorment : redessinés seulement si l'une d'elles se réveille, ou pendant que la vue s'ajuste
+    if (s !== cible || oy !== origine) {
+      dessinerSocle(ctx, largeur, hauteur, s, ox, oy)
+      for (const t of traces) if (t.dort) dessinerPiece(ctx, t, s, ox, oy)
+      if (fixe.current) fixe.current.cle = ''
+    } else {
+      const cleFixe = `${cleCiel}:${s}:${oy}:${traces.map((t, i) => (t.dort ? `${i},${t.k},${t.pts[0].x.toFixed(2)},${t.pts[0].y.toFixed(2)}` : '')).join(';')}`
+      if (fixe.current?.cle !== cleFixe) {
+        const f = feuilleDe(fixe.current?.c ?? null, c.width, c.height)
+        const x2 = f.getContext('2d')
+        if (!x2) return false
+        x2.setTransform(dpr, 0, 0, dpr, 0, 0)
+        dessinerSocle(x2, largeur, hauteur, s, ox, oy)
+        for (const t of traces) if (t.dort) dessinerPiece(x2, t, s, ox, oy)
+        fixe.current = { c: f, cle: cleFixe }
       }
-      ctx.fill()
+      calque(fixe.current.c)
     }
-    for (const [couleur, h, sens] of [['#DDF0D3', 46, 1], ['#C6E5B8', 27, -1]] as const) {
-      ctx.fillStyle = couleur
-      ctx.beginPath()
-      ctx.moveTo(0, hauteur)
-      ctx.lineTo(0, hauteur - h * (sens > 0 ? 0.55 : 1))
-      ctx.quadraticCurveTo(largeur * 0.5, hauteur - h * 1.5, largeur, hauteur - h * (sens > 0 ? 1 : 0.5))
-      ctx.lineTo(largeur, hauteur)
-      ctx.closePath()
-      ctx.fill()
-    }
-    // des repères de hauteur, tous les 100
-    ctx.save()
-    ctx.strokeStyle = 'rgba(112, 80, 213, 0.13)'
-    ctx.fillStyle = 'rgba(102, 70, 204, 0.45)'
-    ctx.font = `700 ${11}px Nunito, system-ui, sans-serif`
-    ctx.setLineDash([4, 6])
-    ctx.textAlign = 'right'
-    for (let h = 100; h < 6000; h += 100) {
-      const y = oy - h * s
-      if (y < -10 || y > hauteur) continue
-      ctx.beginPath()
-      ctx.moveTo(0, y)
-      ctx.lineTo(largeur, y)
-      ctx.stroke()
-      ctx.fillText(`${h / 10} cm`, largeur - 8, y - 4)
-    }
-    ctx.restore()
 
-    // le socle, sur son pied
-    const sl = SOCLE.largeur * s
-    const se = SOCLE.epaisseur * s
-    ctx.save()
-    ctx.fillStyle = '#B98C63'
-    ctx.fillRect(ox - sl * 0.18, oy + se - 2, sl * 0.36, hauteur)
-    ctx.shadowColor = 'rgba(60, 40, 120, 0.25)'
-    ctx.shadowBlur = 8
-    ctx.shadowOffsetY = 3
-    ctx.fillStyle = '#D9AE82'
-    ctx.beginPath()
-    ctx.roundRect(ox - sl / 2, oy, sl, se, 9 * s)
-    ctx.fill()
-    ctx.shadowColor = 'transparent'
-    ctx.setLineDash([4 * s, 3.5 * s])
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'
-    ctx.lineWidth = 1.4 * s
-    ctx.beginPath()
-    ctx.roundRect(ox - sl / 2 + 5 * s, oy + 5 * s, sl - 10 * s, se - 10 * s, 6 * s)
-    ctx.stroke()
-    ctx.restore()
-
-    // les pièces
-    traces.forEach((trace, i) => dessinerPiece(ctx, trace, s, ox, oy, { lueur: i === brillante }))
+    // les pièces qui bougent
+    traces.forEach((trace, i) => { if (!trace.dort) dessinerPiece(ctx, trace, s, ox, oy, { lueur: i === brillante }) })
 
     // la pièce à lâcher, et son fil d'aplomb
     if (aMoi && phase === 'vise') {
@@ -290,7 +350,11 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           setTombe(true)
           jouer('jouet', 0.6)
         }
-        const fini = chute.current !== null ? m.temps - chute.current > 1.4 : m.calme()
+        // la tour est tombée : on attend que les pièces en l'air soient sorties par le bas et que le reste se pose, sans
+        // dépasser quelques secondes (elles restaient figées en plein vol)
+        const depuis = chute.current === null ? 0 : m.temps - chute.current
+        const enLAir = m.corps.some((q) => q.y > LIGNE_CHUTE && q.y < BAS_VUE + RAYON_MAX)
+        const fini = chute.current !== null ? depuis > 4.5 || (depuis > 1.4 && !enLAir && m.calme()) : m.calme()
         if (fini || m.temps > 14) {
           enChute.current = false
           setPhase('envoi')

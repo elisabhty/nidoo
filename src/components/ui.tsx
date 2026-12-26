@@ -278,6 +278,26 @@ function verrouillerDerriere(dialogue: HTMLElement) {
   }
 }
 
+/** Sous une page qui couvre tout l'écran, les animations se mettent en pause : la neige, les lucioles et la famille de la
+ *  maison continuaient de bouger derrière un jeu, invisibles, et l'iPhone les recalculait à chaque image (Elisa, 26 déc. :
+ *  « et la fluidité des jeux ? »). Un attribut, pas une classe : React réécrit les classes. Plusieurs pages se superposent. */
+const figes = new WeakMap<Element, number>()
+function figerDessous(page: HTMLElement) {
+  const dessous: Element[] = []
+  for (let el = page.previousElementSibling; el; el = el.previousElementSibling) dessous.push(el)
+  for (const el of dessous) {
+    figes.set(el, (figes.get(el) ?? 0) + 1)
+    el.setAttribute('data-fige', '')
+  }
+  return () => {
+    for (const el of dessous) {
+      const n = (figes.get(el) ?? 1) - 1
+      if (n > 0) figes.set(el, n)
+      else { figes.delete(el); el.removeAttribute('data-fige') }
+    }
+  }
+}
+
 /** Rendre le focus à ce qui l'avait avant une fenêtre, sauf si une autre vient de le prendre : « Renommer », choisi
  *  dans un menu, ouvre sa feuille et pose le curseur dans son champ ; le menu qui se refermait juste après le lui
  *  reprenait (Elisa, 19 déc. : le curseur). */
@@ -368,6 +388,11 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
   const [pose, setPose] = useState(false)
   const bord = useRef<{ x: number; t: number; id: number; bouge: boolean } | null>(null)
   const passe = useRef(false)
+  // la page est arrivée et couvre tout : ce qui est dessous s'arrête ; il repart dès que le doigt la tire ou qu'elle s'en va
+  const couvre = pose && dx === 0
+  useLayoutEffect(() => {
+    if (couvre && page.current) return figerDessous(page.current)
+  }, [couvre])
   const seuil = () => (page.current?.clientWidth ?? 390) * 0.34
   const lacher = () => {
     bord.current = null
