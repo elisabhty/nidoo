@@ -59,6 +59,6 @@ s=s[:i]+'''    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, gra
 open(p,'w').write(s)
 # le défi est relevé (on choisit avec qui partager), et la première photo n'a pas encore son cœur
 p=S+'/Donnees.swift'; s=open(p).read()
-for a,b in (('l: "Notre fou rire", aime: true)','l: "Notre fou rire", aime: false)')):
+for a,b in (('l: "Notre fou rire", aime: true)','l: "Notre fou rire", aime: false)'),):
     assert s.count(a)==1; s=s.replace(a,b)
 open(p,'w').write(s)
