@@ -10,8 +10,9 @@ import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, 
 import { Copies, Document, sourceDe } from '../components/deuxDocument'
 import { AideDeux } from '../components/deuxAide'
 import { Histoire } from '../components/deuxHistoire'
-import { BoutonGarder, IconeReconnaitre, MochiCle, Porte, Retrouver, SouciGarder, direGarder, useGarder, type Garder } from '../components/garderAcces'
+import { active, BoutonGarder, Coche, IconeReconnaitre, MochiCle, Porte, Retrouver, SouciGarder, direGarder, useGarder, type Garder } from '../components/garderAcces'
 import { appareilDit, moyenDeReconnaitre } from '../lib/accesGarde'
+import { BandeauAppli } from '../components/bandeauAppli'
 import { Pret } from '../components/pret'
 import { codeAcces } from '../lib/codeAcces'
 import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type CopieDeux, type Deux, type Piece, type VuePage } from '../lib/deuxMaisons'
@@ -34,7 +35,7 @@ const ouvrir = (url: string) => { if (url.startsWith('http')) window.open(url, '
 const IPHONE = /iPhone|iPod/.test(navigator.userAgent)
 
 function Cadre({ children, logo = true }: { children: ReactNode; logo?: boolean }) {
-  return <div className="pe pe-ciel deux" data-invite="">{logo && <img className="pe-logo" src="./enfant-logo.svg" alt="Nidoo" />}{children}</div>
+  return <div className="pe deux" data-invite="">{logo && <img className="pe-logo" src="./enfant-logo.svg" alt="Nidoo" />}{children}</div>
 }
 const Message = ({ titre, children, bas }: { titre: string; children: ReactNode; bas?: ReactNode }) => <Cadre><main className="pe-centre"><Img n="autre-maison" size={128} /><h1>{titre}</h1><p>{children}</p>{bas && <div className="pe-bas">{bas}</div>}</main></Cadre>
 
@@ -131,9 +132,9 @@ function Lien({ jeton }: { jeton: string }) {
 function PageGarder({ g }: { g: Garder }) {
   return (
     <Cadre>
-      <Porte image={<MochiCle n="mochi-assis" />} titre="Rouvre cette page sans code" texte={<>Active {moyenDeReconnaitre()}, et ton {appareilDit()} te reconnaîtra, même dans plusieurs mois.</>}>
+      <Porte image={<MochiCle n="mochi-assis" />} titre="Rouvre cette page sans code" part={g.etat === 'part'} texte={active(g) ? <span key="oui" className="anim-entre block">Cette page s’ouvrira sans code, même dans plusieurs mois.</span> : <>Active {moyenDeReconnaitre()}, et ton {appareilDit()} te reconnaîtra, même dans plusieurs mois.</>}>
         <div><BoutonGarder g={g} /><SouciGarder g={g} /></div>
-        <div className={`flex flex-col gap-1 transition-opacity duration-200 ${g.etat === 'fait' ? 'pointer-events-none opacity-0' : ''}`}><Bouton genre="texte" onClick={g.tard}>Plus tard</Bouton><p className="pe-note">Ton {appareilDit()} te proposera d’enregistrer une clé : accepte, il la garde avec tes mots de passe.</p></div>
+        <div className={`flex flex-col gap-1 transition-opacity duration-200 ${active(g) ? 'pointer-events-none opacity-0' : ''}`}><Bouton genre="texte" onClick={g.tard}>Plus tard</Bouton><p className="pe-note">Ton {appareilDit()} te proposera d’enregistrer une clé : accepte, il la garde avec tes mots de passe.</p></div>
       </Porte>
     </Cadre>
   )
@@ -205,7 +206,7 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               {!!copies?.length && <Entree vert icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setVue('copies')} />}
-              {garder.aFaire && <Entree vert icone={<IconeReconnaitre size={19} />} titre={garder.etat === 'fait' ? 'C’est activé' : `Activer ${moyenDeReconnaitre()}`} dit={direGarder(garder, 'Pour rouvrir cette page sans code')} onClick={() => void garder.garder()} />}
+              {garder.aFaire && <Entree vert icone={active(garder) ? <Coche taille={19} /> : <IconeReconnaitre size={19} />} titre={active(garder) ? 'C’est activé' : `Activer ${moyenDeReconnaitre()}`} dit={direGarder(garder, 'Pour rouvrir cette page sans code')} onClick={() => void garder.garder()} />}
               <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('aide')} />
             </Carte>
             {g && <section className="pe-maison"><div><Img n="autre-maison" size={118} /><span className="-ml-4"><Tete m={x.fiche} size={52} ring /></span></div><h2>Une maison Nidoo pour {nomsDe(enfants.map((e) => e.fiche))} chez toi</h2><p>Tes photos, tes repas, vos jeux en famille. Cette maison reste privée, {a} n’y a pas accès.</p><button type="button" className="presse" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>{IPHONE ? 'Ouvrir dans l’application Nidoo' : 'Créer ma maison Nidoo'}</button>{IPHONE && <a href={`./index.html#enfant=${jeton}`}>Je n’ai pas encore l’application</a>}</section>}
@@ -239,4 +240,4 @@ function Panneau({ titre, plein, onClose, children }: { titre: string; plein?: b
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={boite} tabIndex={-1} className="pe-panneau" role="dialog" aria-modal="true" aria-label={titre}><div className="pe-barre"><button type="button" onClick={onClose} className="presse" aria-label="Retour"><ChevronLeft size={24} strokeWidth={2.4} /></button><h1>{titre}</h1></div><div className={plein ? 'pe-plein' : 'pe-dedans'}>{children}</div></div>
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><Pret ensuite={['./art/accueil/mochi-assis.webp']}><Page /></Pret></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Pret ensuite={['./art/accueil/mochi-assis.webp']}><BandeauAppli /><Page /></Pret></StrictMode>)

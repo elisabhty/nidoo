@@ -1,6 +1,6 @@
 // « Activer Face ID » : les deux pages sans appli ne redemandent plus de code (lib/accesGarde.ts). Le bouton dit lui-même que
 // c'est fait : pas de bandeau en plus.
-import { Check, Fingerprint, LoaderCircle, ScanFace } from 'lucide-react'
+import { Fingerprint, LoaderCircle, ScanFace } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { accesGarde, appareilDit, garderAcces, gardePossible, moyenDeReconnaitre, navigateurOublie, plusTard, remisAPlusTard, retrouverAcces, type SorteAcces } from '../lib/accesGarde'
 import { centrerMochi } from '../lib/mochiAxe'
@@ -10,7 +10,7 @@ export type Garder = {
   /** ce téléphone finit par oublier, et on n'a pas dit « plus tard » : on le propose tout de suite */ enGrand: boolean
   /** ce téléphone sait reconnaître la personne (null : quelques millisecondes avant de le savoir) */ possible: boolean | null
   /** il faudra peut-être le proposer : ne pas montrer la page pour l'enlever aussitôt */ cherche: boolean
-  etat: 'repos' | 'attend' | 'fait' | 'annule' | 'souci'
+  etat: 'repos' | 'attend' | 'fait' | /** c'est vu : la place se referme doucement */ 'part' | 'annule' | 'souci'
   garder: () => Promise<void>; tard: () => void
   /** l'accès vient d'être retrouvé : il était donc bien gardé */ retrouve: () => void
 }
@@ -33,26 +33,31 @@ export function useGarder(sorte: SorteAcces, cle: () => string, nom: string): Ga
       const r = await garderAcces(sorte, cle(), nom)
       if (r !== 'garde') return setEtat(r)
       setEtat('fait')
-      // la coche se voit, puis la page reprend sa place
-      window.setTimeout(() => setGarde(true), 1100)
+      // la coche se trace, on lit, puis la place se referme (Elisa, 26 déc. : « trop brutal »)
+      window.setTimeout(() => setEtat('part'), 2300)
+      window.setTimeout(() => setGarde(true), 2300 + 520)
     },
   }
 }
+/** C'est fait, que ce soit encore affiché ou en train de se replier. */
+export const active = (g: Garder) => g.etat === 'fait' || g.etat === 'part'
+/** La coche se trace, comme dans l'appli. */
+export const Coche = ({ taille = 24 }: { taille?: number }) => <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 12.8 9.6 18 19.5 7" pathLength="1" className="coche-tracee" style={{ animationDelay: '.14s' }} /></svg>
 export const IconeReconnaitre = ({ size = 20 }: { size?: number }) => (/^Face.ID$/.test(moyenDeReconnaitre()) ? <ScanFace size={size} strokeWidth={2.2} /> : <Fingerprint size={size} strokeWidth={2.2} />)
 export const BoutonGarder = ({ g, className = '' }: { g: Garder; className?: string }) => (
-  <button type="button" disabled={g.etat === 'attend' || g.etat === 'fait'} aria-busy={g.etat === 'attend' || undefined} onClick={() => void g.garder()}
-    className={`presse flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-[17.5px] font-bold leading-tight transition-[background-color,color] duration-300 ${g.etat === 'fait' ? 'bg-vert-doux text-vert-fonce' : 'ios-primary text-white'} ${className}`}>
-    {g.etat === 'attend' ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : g.etat === 'fait' ? <span role="status" className="anim-pop flex items-center gap-2"><Check size={20} strokeWidth={3} />C’est activé</span> : <><IconeReconnaitre />Activer {moyenDeReconnaitre()}</>}
+  <button type="button" disabled={active(g) || g.etat === 'attend'} aria-busy={g.etat === 'attend' || undefined} onClick={() => void g.garder()}
+    className={`presse flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-[17.5px] font-bold leading-tight transition-[background-color,color] duration-300 ${active(g) ? 'bg-vert-doux text-vert-fonce' : 'ios-primary text-white'} ${className}`}>
+    {g.etat === 'attend' ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : active(g) ? <span role="status" className="anim-entre flex items-center gap-2"><Coche taille={21} />C’est activé</span> : <><IconeReconnaitre />Activer {moyenDeReconnaitre()}</>}
   </button>
 )
 /** Sur une ligne, sans rien déplacer. */
 export const direGarder = (g: Garder, repos: string) => (g.etat === 'annule' ? 'Pas encore activé. Touche pour réessayer.' : g.etat === 'souci' ? `Ton ${appareilDit()} n’y arrive pas.` : repos)
 export const SouciGarder = ({ g }: { g: Garder }) => (g.etat === 'annule' || g.etat === 'souci' ? <p role="status" className="mt-2 text-center text-[15px] font-semibold leading-snug text-[#7a4b00]">{g.etat === 'annule' ? 'Ce n’est pas encore activé. Tu peux réessayer.' : `Ton ${appareilDit()} n’y arrive pas. Tu pourras toujours demander un nouveau code.`}</p> : null)
 /** Un écran, une question : Mochi et le titre au milieu, les gestes en bas, sous le pouce. Le même pour les deux pages. */
-export const Porte = ({ image, titre, ouvert, texte, children }: { image: ReactNode; titre: string; /** c'est ouvert : les boutons s'effacent */ ouvert?: boolean; texte: ReactNode; children: ReactNode }) => (
-  <main className="pe-porte">
-    <div className="pe-scene"><div className="pe-heros">{image}</div><div role={ouvert ? 'status' : undefined}><h1>{titre}</h1><p className={`transition-opacity duration-200 ${ouvert ? 'opacity-0' : ''}`}>{texte}</p></div></div>
-    <div className={`pe-gestes transition-opacity duration-200 ${ouvert ? 'pointer-events-none opacity-0' : ''}`}>{children}</div>
+export const Porte = ({ image, titre, part, texte, children }: { image: ReactNode; titre: string; /** elle laisse la place à la suite */ part?: boolean; texte: ReactNode; children: ReactNode }) => (
+  <main className="pe-porte" data-part={part || undefined}>
+    <div className="pe-scene"><div className="pe-heros">{image}</div><div><h1>{titre}</h1><p>{texte}</p></div></div>
+    <div className="pe-gestes">{children}</div>
   </main>
 )
 /** Mochi, à la taille de l'écran. */

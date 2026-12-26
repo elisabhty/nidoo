@@ -1,31 +1,47 @@
 /* La page de l'autre parent : une page web ordinaire (elle défile, elle se zoome), avec le même bandeau lavande que l'appli et
    que « Vérifier un document » (Elisa, 25 déc.) ; le vert de sa maison reste dans les contours. */
-html.pe-page, html.pe-page body { overflow:visible; height:auto; background:#faf8fe }
+/* tout en haut, derrière l'heure et la batterie, l'iPhone reprend la couleur de la page : la lavande du ciel, pas une barre blanche
+   (Elisa, 26 déc.) ; le reste est peint par #root */
+html.pe-page, html.pe-page body { overflow:visible; height:auto; background:#e9e0fb }
 html.pe-page { overflow-x:clip }
-html.pe-page #root { position:static; overflow:visible; height:auto }
+html.pe-page #root { position:static; overflow:visible; height:auto; min-height:100vh; min-height:100lvh; background:linear-gradient(#e9e0fb, #f3eefd 200px, #faf8fe 380px) }
 html.pe-page.pe-fixe body { overflow:hidden }
 .pe { position:relative; max-width:560px; min-height:100dvh; margin:0 auto; padding:calc(env(safe-area-inset-top, 0px) + 18px) 0 calc(env(safe-area-inset-bottom, 0px) + 28px); color:var(--color-encre); isolation:isolate; word-spacing:.05em }
 .pe h1, .pe h2 { font-variant-ligatures:no-common-ligatures }
 .pe-logo { display:block; height:26px; width:auto; margin:0 auto 14px }
-.pe-centre { display:flex; flex-direction:column; align-items:center; padding:9dvh 24px 0; text-align:center }
+.pe-centre { display:flex; flex-direction:column; align-items:center; padding:9dvh 20px 0; text-align:center }
 .pe-centre h1, .pe-arrivee h1 { margin-top:20px; font:800 27px/1.16 var(--font-rond); letter-spacing:-.4px; text-wrap:balance }
-.pe-centre p, .pe-arrivee > p { max-width:320px; margin:11px auto 0; font-size:17px; line-height:1.42; color:var(--color-brume); text-wrap:pretty }
+.pe-centre p, .pe-arrivee > p { max-width:356px; margin:11px auto 0; font-size:17px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
 .pe-bas { width:100%; max-width:400px; margin:28px auto 0; display:flex; flex-direction:column; gap:10px }
-.pe-bas .pe-note { max-width:320px; margin:4px auto 0; font-size:15px; line-height:1.4; color:var(--color-brume); text-align:center } .pe-bas .pe-alerte { margin:0 auto; font-size:15px; font-weight:600; color:#b3261e }
+.pe-bas .pe-note { max-width:356px; margin:4px auto 0; font-size:min(14.5px, 3.75vw); line-height:1.4; color:var(--color-brume); text-align:center } .pe-bas .pe-alerte { margin:0 auto; font-size:15px; font-weight:600; color:#b3261e }
 /* le premier écran se prépare caché, puis se montre fini (src/components/pret.tsx) */
 .pe-pret { position:relative } .pe-pret:not([data-pret]) > div:first-child { visibility:hidden; height:100dvh; overflow:hidden } .pe-pret > .pe-patiente { position:absolute; inset:0 0 auto }
 /* un écran, une question (« C'est bien toi ? ») : Mochi et le titre au milieu, les gestes en bas, sous le pouce */
-.pe-ciel { background:radial-gradient(130% 340px at 50% 0, #e6dcfb, rgba(243,238,253,.7) 62%, transparent) }
-.pe-porte { display:flex; flex-direction:column; min-height:calc(100dvh - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:0 24px; text-align:center }
+.pe-porte { display:flex; flex-direction:column; min-height:calc(100dvh - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:0 20px; text-align:center; transition:opacity .32s ease }
+html[data-bandeau] .pe-porte { min-height:calc(100dvh - 111px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) }
+.pe-porte[data-part] { opacity:0 }
 .pe-scene { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 26px }
+.pe-scene:last-child { padding-bottom:0 }
 .pe-scene h1 { margin-top:24px; font:800 31px/1.12 var(--font-rond); letter-spacing:-.5px; text-wrap:balance }
-.pe-scene p { max-width:330px; margin:12px auto 0; font-size:17.5px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
+.pe-scene p { max-width:356px; margin:12px auto 0; font-size:17px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
+/* « C'est ouvert ! » (src/partage/ouverture.tsx) */
+.pe-ouverture p { opacity:0; transform:translateY(6px); transition:opacity .4s ease, transform .4s ease } .pe-ouverture p[data-lu] { opacity:1; transform:none }
+/* « Activer Face ID » : une fois vu, la place se referme */
+.pe-replie { display:grid; grid-template-rows:1fr; transition:grid-template-rows .5s cubic-bezier(.32,.72,.18,1), opacity .3s ease, margin .5s cubic-bezier(.32,.72,.18,1) } .pe-replie > div { min-height:0; overflow:hidden; border-radius:24px }
+.pe-replie[data-part] { grid-template-rows:0fr; margin-top:-18px; opacity:0 }
+/* Nidoo, en haut des liens (src/components/bandeauAppli.tsx) */
+.pe-bandeau { position:relative; z-index:2; display:grid; grid-template-rows:1fr; box-shadow:inset 0 -1px 0 rgba(104,64,204,.13); transition:grid-template-rows .36s cubic-bezier(.32,.72,.18,1), opacity .24s ease } .pe-bandeau[data-part] { grid-template-rows:0fr; opacity:0 }
+.pe-bandeau > div { display:flex; align-items:center; gap:11px; min-height:0; max-width:560px; width:100%; margin:0 auto; overflow:hidden; padding:calc(env(safe-area-inset-top, 0px) + 9px) 14px 9px 2px }
+.pe-bandeau button { display:grid; flex:none; place-items:center; width:40px; height:46px; margin-right:-6px; color:var(--color-brume) } .pe-bandeau img { flex:none; width:44px; height:44px; border-radius:10.5px; box-shadow:0 0 0 .5px rgba(60,40,120,.16) }
+.pe-bandeau p { flex:1; min-width:0; font-size:14px; line-height:1.3; color:#5b5670 } .pe-bandeau b { display:block; font-size:16px; font-weight:700; color:var(--color-encre) }
+.pe-bandeau a { display:grid; flex:none; place-items:center; min-height:44px; border-radius:99px; background:#fff; padding:0 19px; font-size:15.5px; font-weight:700; color:#6840cc; box-shadow:0 0 0 1px rgba(150,122,235,.24) }
+html[data-bandeau] .pe-logo, html[data-bandeau] .ve-logo { display:none } html[data-bandeau] .ve-tete h1 { margin-top:4px } html[data-bandeau] .pe { padding-top:18px }
 /* une lueur derrière lui, et son ombre au sol */
 .pe-heros { position:relative; display:grid; place-items:center; isolation:isolate }
 .pe-heros::before { content:""; position:absolute; z-index:-1; inset:-16% -24%; border-radius:50%; background:radial-gradient(closest-side, #fff 20%, rgba(255,255,255,.55) 55%, transparent) }
 .pe-heros::after { content:""; position:absolute; z-index:-1; left:11%; right:11%; bottom:-7px; height:18px; border-radius:50%; background:radial-gradient(closest-side, rgba(74,48,150,.34), transparent) }
 .pe-gestes { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin:0 auto }
-.pe-gestes .pe-note { max-width:330px; margin:2px auto 0; font-size:15px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
+.pe-gestes .pe-note { max-width:356px; margin:2px auto 0; font-size:min(14.5px, 3.75vw); line-height:1.42; color:var(--color-brume); text-wrap:balance }
 @media (min-width:600px) and (min-height:860px) { .pe-porte { min-height:720px } }
 .pe-arrivee { padding:0 20px; text-align:center }
 .pe-paysage { overflow:hidden; border-radius:28px } .pe-jour .pe-paysage { margin:0 16px }
@@ -53,10 +69,17 @@ html.pe-page.pe-fixe body { overflow:hidden }
   .pe-panneau { animation:pe-entre .32s var(--ease-ressort) both } .pe-dit { animation:pe-dit .4s var(--ease-rebond) both }
   .pe-charge i { animation:pe-point 1.15s ease-in-out infinite } .pe-charge i:nth-child(2) { animation-delay:.17s } .pe-charge i:nth-child(3) { animation-delay:.34s }
   .pe-pret[data-pret="entre"] main { animation:pe-montre .24s ease-out both }
+  .pe-monte { animation:pe-monte .5s cubic-bezier(.32,.72,.18,1) both } .pe-ouverture h1 { animation:pe-monte .42s .14s ease-out both }
+  .case-verte { animation:case-verte .34s calc(var(--i) * 34ms) ease-out both }
+  .pe-onde::after { content:""; position:absolute; inset:0; border-radius:15px; animation:pe-onde .9s .1s ease-out both }
   .pe-attend { animation:pe-flotte 2.6s ease-in-out infinite }
 }
+@keyframes pe-monte { from { opacity:0; transform:translateY(16px) } }
+@keyframes case-verte { 45% { transform:translateY(-5px) } }
+@keyframes pe-onde { from { box-shadow:0 0 0 0 rgba(47,125,87,.45) } to { box-shadow:0 0 0 13px rgba(47,125,87,0) } }
 @keyframes pe-montre { from { opacity:0 } }
 @keyframes pe-entre { from { transform:translateX(100%) } }
 @keyframes pe-dit { from { opacity:0; transform:translate(-50%, 24px) } }
 @keyframes pe-point { 0%,55%,100% { opacity:.25; transform:none } 28% { opacity:1; transform:translateY(-5px) } }
 @keyframes pe-flotte { 50% { transform:translateY(-6px) } }
+@media (prefers-reduced-motion:reduce) { .pe-porte, .pe-replie, .pe-bandeau, .pe-ouverture p { transition:none } .pe-onde::after { content:none } }

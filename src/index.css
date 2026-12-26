@@ -3646,9 +3646,6 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 /* le code de la fiche partagée : un léger frisson (Elisa, 25 déc. : « les cases tremblent légèrement ») */
 .tremble { animation: tremble 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 @keyframes tremble { 15%, 85% { transform: translateX(-1px); } 30%, 70% { transform: translateX(2.5px); } 45% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
-/* le code accepté : son écran s'efface au-dessus de la fiche, déjà affichée */
-.code-efface { position: absolute; z-index: 5; inset: 0 0 auto; min-height: calc(100dvh - 58px); background: linear-gradient(#ebe3fc, #f5f1fe 210px, #faf8fe 340px); pointer-events: none; animation: codeEfface 0.24s ease-out both; }
-@keyframes codeEfface { to { opacity: 0; } }
 /* la ligne qui vient de changer, un instant en lumière */
 .ligne-neuve { position: relative; isolation: isolate; }
 .ligne-neuve::before { content: ''; position: absolute; z-index: -1; inset: 1px -9px; border-radius: 13px; background: rgba(150, 122, 235, 0.2); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.3); animation: ligneNeuve 4.2s ease both; pointer-events: none; }

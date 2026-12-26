@@ -36,7 +36,7 @@ export function Pret({ ensuite = [], children }: { /** les images des écrans d'
   return (
     <div className="pe-pret" data-pret={pret ? (entre ? 'entre' : 'la') : undefined}>
       <div ref={boite}>{children}</div>
-      {!pret && <div className="pe pe-ciel pe-patiente"><img className="pe-logo" src="./enfant-logo.svg" alt="Nidoo" /><div className="pe-charge" role="status" aria-label="La page s’ouvre"><i /><i /><i /></div></div>}
+      {!pret && <div className="pe-patiente"><div className="pe-charge" role="status" aria-label="La page s’ouvre"><i /><i /><i /></div></div>}
     </div>
   )
 }

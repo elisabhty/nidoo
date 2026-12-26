@@ -1,0 +1,4 @@
+{
+  "_lisezmoi": "Le numéro de Nidoo sur l'App Store (App Store Connect › Informations sur l'app › Identifiant Apple, des chiffres). Vide tant que l'appli n'y est pas : les pages des liens montrent alors le bandeau de Nidoo (src/components/bandeauAppli.tsx). Une fois rempli, l'iPhone montre lui-même le bandeau d'Apple, comme sur requeteapp.com, et le nôtre s'efface.",
+  "id": ""
+}

@@ -1,6 +1,5 @@
 /* Vérifier un document : les couleurs du document lui-même (lavande et violet), pour qu'on le reconnaisse. */
-html.pe-page.ve-page, html.pe-page.ve-page body { background:#faf8fe }
-.pe.ve { max-width:none; padding-top:0; background:#faf8fe; word-spacing:.05em }
+.pe.ve { max-width:none; padding-top:0 !important; word-spacing:.05em }
 .ve h1, .ve h2, .ve h3 { font-variant-ligatures:no-common-ligatures } .ve h2 { letter-spacing:0 }
 .ve :focus-visible { outline-color:#5634c2 }
 .ve-dans { max-width:560px; margin-inline:auto }

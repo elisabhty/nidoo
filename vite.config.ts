@@ -20,6 +20,7 @@ const VERSION = chiffres(secondes ? new Date(secondes * 1000) : new Date())
 // Ce que Siri lit pour comprendre (scripts/siri_cerveau.mjs) : publié avec la page, l'appli le donne à l'iPhone quand il change.
 const cerveau = readFileSync(new URL('./ios/App/Partage/cerveau.js', import.meta.url), 'utf8')
 const CERVEAU = createHash('sha256').update(cerveau).digest('hex').slice(0, 12)
+const APP_STORE = (JSON.parse(readFileSync(new URL('./src/lib/appStore.json', import.meta.url), 'utf8')) as { id: string }).id
 const COMMIT = git('rev-parse --short HEAD') || 'local'
 
 // base relative : marche sur GitHub Pages (/nidoo/) comme dans Capacitor
@@ -30,6 +31,8 @@ export default defineConfig({
     // la ponctuation française ne passe jamais seule à la ligne (src/lib/typo/insecable.ts)
     react({ jsxImportSource: '/src/lib/typo' }),
     tailwindcss(),
+    // le bandeau d'Apple en haut des liens, dès que l'appli est sur l'App Store (src/components/bandeauAppli.tsx)
+    { name: 'nidoo-app-store', transformIndexHtml: () => (APP_STORE ? [{ tag: 'meta', attrs: { name: 'apple-itunes-app', content: `app-id=${APP_STORE}` }, injectTo: 'head' as const }] : []) },
     {
       name: 'nidoo-version',
       generateBundle() {

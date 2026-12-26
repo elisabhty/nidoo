@@ -36,11 +36,12 @@ export function FicheLecture({ l, apercu = false, neuves, invite, signaler }: { 
   const complet = l.allergies?.statut === 'liste' || l.allergies?.statut === 'aucune'
   const ligne = (id: string) => ({ 'data-ligne': id }), lumiere = (id: string) => (neuves?.includes(id) ? ' ligne-neuve' : '')
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-[18px]" style={{ containerType: 'inline-size' }}>
       {/* le personnage en petit, à côté : l'important remonte (Elisa, 25 déc.) */}
-      <header className="flex items-center gap-4 px-2 pt-1">
-        <Tete m={l.enfant} size={66} ring />
-        <div className="min-w-0"><h1 className="font-rond text-[31px] font-extrabold leading-[1.05] tracking-[-0.015em] wrap-anywhere">{l.enfant.prenom}</h1><p className="mt-1 text-[16px] leading-snug text-brume" style={{ textWrap: 'balance' }}>{complet ? 'Tout ce qu’il faut savoir' : 'L’essentiel'} pour prendre soin {p === 'il' ? 'de lui' : p === 'elle' ? 'd’elle' : elideDe(l.enfant.prenom)}.</p></div>
+      <header className="px-2 pt-1">
+        <div className="flex items-center gap-3.5"><Tete m={l.enfant} size={56} ring /><h1 className="min-w-0 font-rond text-[32px] font-extrabold leading-[1.05] tracking-[-0.015em] wrap-anywhere">{l.enfant.prenom}</h1></div>
+        {/* sur une ligne (Elisa, 26 déc.), sauf si le prénom ne tient pas */}
+        <p className="mt-3 text-[clamp(13.5px,calc((100cqw-16px)/22.3),16.5px)] leading-snug text-brume">{complet ? 'Tout ce qu’il faut savoir' : 'L’essentiel'} pour prendre soin {p === 'il' ? 'de lui' : p === 'elle' ? 'd’elle' : elideDe(l.enfant.prenom)}.</p>
       </header>
 
       {l.allergies ? (
@@ -88,7 +89,7 @@ export function FicheLecture({ l, apercu = false, neuves, invite, signaler }: { 
       {invite}
       <footer className="mt-1 px-2 text-brume">
         <p className="mb-2 text-[15.5px] font-bold leading-snug">{l.de ? `Fiche partagée par ${l.de}` : 'À propos de cette fiche'}</p>
-        <ul className="flex flex-col gap-1.5 text-[15px] leading-snug">
+        <ul className="flex flex-col gap-1.5 text-[clamp(14px,calc((100cqw-42px)/22.6),15px)] leading-snug">
           <Info icone={CalendarDays}>Accessible {jusqua(l.fin)}.</Info>
           <Info icone={RefreshCw}>Mise à jour {direMaj(l.maj_le)}.</Info>
           <Info icone={Eye}>{l.de || 'La personne qui te l’a confiée'} peut voir quand tu consultes cette fiche.</Info>

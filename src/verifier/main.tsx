@@ -9,7 +9,9 @@ import { ArrowLeftRight, CalendarDays, Check, CheckCheck, CircleX, Clock, CloudO
 import '../index.css'
 import '../enfant/enfant.css'
 import './verifier.css'
+import { BandeauAppli } from '../components/bandeauAppli'
 import { Bouton, Carte, Titre3 } from '../components/deuxBase'
+import { Pret } from '../components/pret'
 import { verifierDocument, type Piece } from '../lib/deuxMaisons'
 import { STATUTS, TEINTES, verre } from '../lib/deuxTeintes'
 import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, referenceValable, type Dossier, type Ligne, type Noms } from '../lib/deuxTrace'
@@ -131,7 +133,7 @@ function Page() {
   return (
     <div className="pe ve deux">
       <header className="ve-tete"><div className="ve-dans">
-        <img src="./enfant-logo.svg" alt="Nidoo" />
+        <img className="ve-logo" src="./enfant-logo.svg" alt="Nidoo" />
         <h1>Vérifier un document</h1>
         <p>{oui ? 'Comparez le document reçu avec ce que Nidoo a enregistré.' : 'Grâce à sa référence, vérifiez qu’un historique de planning de garde vient bien de Nidoo.'}</p>
       </div></header>
@@ -177,4 +179,4 @@ function Page() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><Page /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Pret><BandeauAppli /><Page /></Pret></StrictMode>)
