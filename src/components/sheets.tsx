@@ -4,7 +4,7 @@ import { elideDe } from '../lib/elision'
 import { Loader2, Lock, AlignLeft, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
 import { creneauxDuJour, vacancesDu } from '../lib/cours'
-import { useCours, vacancesPour } from './cours'
+import { maisonLoin, useCours, vacancesPour } from './cours'
 import { ChoixAcces } from './choixAcces'
 import { accesAgenda, accesCreation, familial, libelleAcces } from '../lib/accesAgenda'
 import { conflitsAgenda } from '../lib/conflitsAgenda'
@@ -28,7 +28,8 @@ import { lienDuLieu, lireNotes } from '../lib/liensNotes'
 import { iconeLien, libelleLien, TexteNotes, versLien } from './notesEvenement'
 import { useLienTaches } from '../lib/lienTaches'
 import { uneParSerie } from '../lib/tachesRepetees'
-import { aLaMaison, instantA, villeDe, vuDe } from '../lib/fuseau'
+import { aussiMaison, decalage, instantA, lireA, villeDe, vuDe } from '../lib/fuseau'
+import { fuseauDici } from '../lib/nuits'
 import { quandCourt } from '../lib/quandEvenement'
 import { useAilleurs } from './fuseau'
 import { ChampsLieu } from './champLieu'
@@ -1125,7 +1126,22 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [prep, setPrep] = useState<string[]>(prep0)
   // ce qui s'écrit encore dans la liste au moment d'enregistrer : gardé aussi
   const prepEnAttente = useRef('')
-  const first = base ? new Date(base.starts_at) : (day ?? new Date(Date.now() + 86400000))
+  // ───── en voyage : l'heure d'ici, ou celle de la maison (Elisa, 26 déc.) ─────
+  // « Dentiste le 5 janvier à 10 h », noté depuis Bangkok, c'était 4 h du matin au retour : on choisit de quelle heure on parle,
+  // et l'autre se lit dessous. Un événement déjà noté s'ouvre à l'heure où il a été dit (celle de la maison, le plus souvent).
+  const loin = useAilleurs()
+  const dejaNote0 = event ?? (modele && state.events.some((x) => x.id === modele.id) ? modele : undefined)
+  const [heureDou, setHeureDou] = useState<'ici' | 'maison'>(() => {
+    if (!loin || !dejaNote0) return 'ici'
+    const quand = new Date(dejaNote0.starts_at)
+    return dejaNote0.fuseau && decalage(dejaNote0.fuseau, quand) === decalage(loin.ici, quand) ? 'ici' : 'maison'
+  })
+  const douTouche = useRef(false)
+  // les chiffres viennent de l'événement, on n'y a pas touché : changer d'endroit les traduit (17h30 à Bangkok devient 11h30 à
+  // Paris), sans déplacer le rendez-vous. Ceux qu'on vient de dire restent : c'est l'endroit qui change.
+  const chiffresDits = useRef(!dejaNote0)
+  const first0 = base ? new Date(base.starts_at) : (day ?? new Date(Date.now() + 86400000))
+  const first = loin && dejaNote0 && !dejaNote0.all_day && heureDou === 'maison' && !chiffresDits.current ? lireA(first0, loin.maison) : first0
   const pad = (n: number) => String(n).padStart(2, '0')
   const [date, setDate] = useState(aVerifier?.sansDate ? '' : `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
   // « Toute la journée » se voit (avant, une case d'heure vide ne disait rien) ; un rendez-vous a une heure
@@ -1372,17 +1388,22 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   }
   const choisirHeure = (h: string) => {
     heureTouchee.current = true
+    chiffresDits.current = true
     select()
     setTime(h)
   }
 
-  // ───── en voyage : l'heure d'ici, ou celle de la maison (Elisa, 26 déc.) ─────
-  // « Dentiste le 5 janvier à 10 h », noté depuis Bangkok, c'était 4 h du matin au retour : on choisit de quelle heure on parle,
-  // et l'autre se lit dessous. Les chiffres ne bougent pas, seulement l'endroit.
-  const loin = useAilleurs()
-  const [heureDou, setHeureDou] = useState<'ici' | 'maison'>('ici')
-  const douTouche = useRef(false)
   const instant = (h: string, dou = heureDou) => (loin && dou === 'maison' ? instantA(date, h, loin.maison) : new Date(`${date}T${h}`))
+  const choisirDou = (dou: 'ici' | 'maison') => {
+    if (!loin || dou === heureDou) return
+    if (!chiffresDits.current && time && date) {
+      const la = lireA(instant(time), dou === 'maison' ? loin.maison : loin.ici)
+      setDate(`${la.getFullYear()}-${pad(la.getMonth() + 1)}-${pad(la.getDate())}`)
+      setTime(`${pad(la.getHours())}:${pad(la.getMinutes())}`)
+    }
+    douTouche.current = true
+    setHeureDou(dou)
+  }
 
   const { donnees, vacances, erreur: erreurHoraires } = useCours(true)
   const avecHeure = !birthday && !journee && !!time && !!date
@@ -1399,7 +1420,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     const concernes = state.members.filter(m => !participants.length || participants.includes(m.id))
     return conflitsAgenda({ debut, participants, kind, id: event?.id, repete: rep }, state.events, state.members, state.me.id,
       jour => !donnees ? [] : concernes.flatMap(m => vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour)),
-      loin ? aLaMaison : undefined)
+      maisonLoin())
   }
   const conflit = useMemo(() => conflitPour(heureDou), [avecHeure, time, date, participants, kind, event?.id, rep, state.events, state.members, state.me.id, donnees, vacances, heureDou, loin]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1428,7 +1449,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     // en voyage, un rendez-vous dans plus de trois jours est peut-être pour le retour : on demande, une fois, de quelle heure on
     // parle ; celui de ce soir au restaurant est à l'heure d'ici
     let dou = heureDou
-    if (loin && avecHeure && !event && !douTouche.current && instant(time, 'ici').getTime() - Date.now() > 3 * 86400000) {
+    if (loin && avecHeure && !dejaNote0 && !douTouche.current && instant(time, 'ici').getTime() - Date.now() > 3 * 86400000) {
       const i = await choisir({
         title: `${heure(time)}, à l’heure de quel endroit ?`,
         message: 'Il est dans plus de trois jours : c’est peut‑être pour ton retour.',
@@ -1461,8 +1482,11 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     const starts = allDay ? new Date(`${date}T09:00`) : instant(time, dou)
     if (Number.isNaN(starts.getTime())) return
     const ends_on = !birthday && allDay && fin > date ? fin : null
+    // d'où vient cette heure : ceux qui sont ailleurs la liront à côté de la leur. On corrige seulement le titre d'un événement
+    // noté là-bas : il garde son endroit.
+    const fuseau = allDay ? null : dejaNote0?.fuseau && !douTouche.current ? dejaNote0.fuseau : loin && dou === 'maison' ? loin.maison : fuseauDici()
     const r: Repete | null = birthday ? 'annee' : rep
-    const champs = { sticker, title: event ? title.trim() : nomFini(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: participants, ...(!event ? acces : {}) }
+    const champs = { sticker, title: event ? title.trim() : nomFini(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, fuseau, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: participants, ...(!event ? acces : {}) }
     setBusy(true)
     let nouveau: string | void = undefined
     const ok = await run(
@@ -1801,7 +1825,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                 </div>
                 {loin && !birthday && time && date && (
                   <div className="pt-2.5" role="group" aria-label="À l’heure de quel endroit ?">
-                    <Segments value={heureDou} onChange={(v) => { douTouche.current = true; setHeureDou(v) }} options={[{ key: 'ici', label: `Heure ${elideDe(villeDe(loin.ici))}` }, { key: 'maison', label: `Heure ${elideDe(villeDe(loin.maison))}` }]} />
+                    <Segments value={heureDou} onChange={choisirDou} options={[{ key: 'ici', label: `Heure ${elideDe(villeDe(loin.ici))}` }, { key: 'maison', label: `Heure ${elideDe(villeDe(loin.maison))}` }]} />
                     <p key={heureDou} className="anim-entre mt-1.5 px-0.5 text-note text-brume" role="status">Soit {vuDe(instant(time), heureDou === 'ici' ? loin.maison : loin.ici, new Date(`${date}T${time}`))}.</p>
                   </div>
                 )}
@@ -1825,7 +1849,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           <Etage ouvert={!!dejaNote}>{dejaNote && (
             <p key={dejaNote.id} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5 text-note text-encre">
               <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" aria-hidden="true" />
-              <span className="min-w-0 wrap-anywhere"><span className="block font-bold">Déjà dans l’agenda ce jour-là</span>{dejaNote.title}{!dejaNote.all_day && ` · ${timeLabel(new Date(dejaNote.starts_at))}`}</span>
+              <span className="min-w-0 wrap-anywhere"><span className="block font-bold">Déjà dans l’agenda ce jour-là</span>{dejaNote.title}{!dejaNote.all_day && ` · ${timeLabel(new Date(dejaNote.starts_at))}${aussiMaison(new Date(dejaNote.starts_at), dejaNote.fuseau)}`}</span>
             </p>
           )}</Etage>
           <Etage ouvert={!!(conflit && !(conflitPareil && dejaNote))}>{conflit && !(conflitPareil && dejaNote) && (
@@ -2066,7 +2090,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const d0 = new Date()
   d0.setHours(0, 0, 0, 0)
   // la date en court (Elisa, 3 déc. : « Du 31 déc. 2026 au 22 janv. 2027 ») ; un seul jour garde son nom
-  const quand = quandCourt(at, fin, { plusieurs: joursEnPlus(ev) > 0, journee: ev.all_day, long: true })
+  const quand = quandCourt(at, fin, { plusieurs: joursEnPlus(ev) > 0, journee: ev.all_day, long: true, fuseau: ev.fuseau })
   const diff = joursAvantDate(at, d0)
   const birthday = ev.kind === 'anniversaire'
   const soon = diff < 0 ? fin < d0 ? 'Passé' : 'En ce moment' : birthday ? libelleCompteAReboursAnniversaire(at, d0) : diff === 0 ? 'Aujourd’hui' : diff === 1 ? 'Demain' : diff <= 60 ? `Dans ${diff} jours` : null

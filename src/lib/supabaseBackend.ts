@@ -21,7 +21,7 @@ import type { ClesPartage, Partage } from './partages'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
-import type { Changement, ReglageNuits, Reveil } from './nuits'
+import { fuseauDici, type Changement, type ReglageNuits, type Reveil } from './nuits'
 import type { ApercuDeux, Deux, CopieDeux, Historique, Piece } from './deuxMaisons'
 import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
@@ -112,6 +112,8 @@ const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST20
 const fonctionAbsente = (e: { code?: string; message: string }) => /PGRST202|42883/.test(e.code ?? '') || /could not find the function/i.test(e.message)
 /** La base garde la trace des gardes de nuit, et ne les montre qu'aux deux parents (null : on ne sait pas encore). */
 let nuitsEnTrace: boolean | null = null
+/** La base ne garde pas encore le fuseau d'un événement (20261226200000_evenement_fuseau.sql) : il s'enregistre sans. */
+let sansFuseau = false
 /** La base ne garde pas encore l'image d'une attention pour les widgets (20261225050000_widgets_photos_gestes.sql) : vu quand
  *  (0 : elle la garde). */
 let sansVignette = 0
@@ -1662,9 +1664,16 @@ export function createSupabaseBackend(): Backend {
       traits.delete(id)
     },
 
-    async addEvent(fid, memberId, e) {
-      const ligne = { family_id: fid, created_by: memberId, ...e }
+    async addEvent(fid, memberId, { fuseau: dit, ...e }) {
+      // (Siri, un import, une sortie de la wishlist : l'heure est celle de ce téléphone)
+      const fuseau = e.all_day ? null : dit ?? fuseauDici()
+      const ligne = { family_id: fid, created_by: memberId, ...e, ...(fuseau && !sansFuseau ? { fuseau } : {}) }
       let r = await sb.from('events').insert(ligne).select('id').single()
+      if (r.error && ligne.fuseau && colonneAbsente(r.error)) {
+        sansFuseau = true
+        delete ligne.fuseau
+        r = await sb.from('events').insert(ligne).select('id').single()
+      }
       // une base qui n'a pas encore les catégories (repas, sortie, vacances, autre, école) : rangé en « événement »
       if (refusCategorie(r.error)) r = await sb.from('events').insert({ ...ligne, kind: ancienGenre(ligne.kind) }).select('id').single()
       check(r)
@@ -1726,10 +1735,15 @@ export function createSupabaseBackend(): Backend {
             ...(patch.lieu !== undefined ? { lieu: patch.lieu?.trim().slice(0, 200) || null } : {}),
             ...(patch.visio !== undefined ? { visio: patch.visio?.trim().slice(0, 500) || null } : {}),
             ...(patch.members ? { members: patch.members } : {}),
+            ...(patch.fuseau !== undefined && !sansFuseau ? { fuseau: patch.fuseau } : {}),
           })
           .eq('id', id)
           .select('id')
       let r = await envoyer(patch)
+      if (r.error && patch.fuseau !== undefined && !sansFuseau && colonneAbsente(r.error)) {
+        sansFuseau = true
+        r = await envoyer(patch)
+      }
       if (refusCategorie(r.error) && patch.kind) r = await envoyer({ ...patch, kind: ancienGenre(patch.kind) })
       // personne n'a été changé : on n'en a pas le droit (seul l'auteur, ou la personne dont c'est l'anniversaire)
       if (!r.error && !(r.data ?? []).length) throw new Error('AUTEUR_SEUL')

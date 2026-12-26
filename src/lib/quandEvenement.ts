@@ -9,7 +9,7 @@ const jourMois = (d: Date, mois: boolean, annee: boolean, long = false) => `${d.
 // « 15h00 », ou en long « 15 h 00 », espaces insécables (la fiche d'un événement, Elisa, 21 déc.)
 const heure = (d: Date, long = false) => `${d.getHours()}${long ? '\u00a0h\u00a0' : 'h'}${String(d.getMinutes()).padStart(2, '0')}`
 
-export function quandCourt(debut: Date, fin: Date, opts: { plusieurs: boolean; journee: boolean; maintenant?: Date; /** « Samedi 26 décembre à 15 h 00 » */ long?: boolean }): string {
+export function quandCourt(debut: Date, fin: Date, opts: { plusieurs: boolean; journee: boolean; maintenant?: Date; /** où il a été noté */ fuseau?: string | null; /** « Samedi 26 décembre à 15 h 00 » */ long?: boolean }): string {
   const long = !!opts.long
   const cetteAnnee = (opts.maintenant ?? new Date()).getFullYear()
   if (opts.plusieurs) {
@@ -21,5 +21,5 @@ export function quandCourt(debut: Date, fin: Date, opts: { plusieurs: boolean; j
   }
   const jour = debut.toLocaleDateString('fr-FR', { weekday: 'long' })
   const texte = `${jour.charAt(0).toUpperCase()}${jour.slice(1)} ${jourMois(debut, true, debut.getFullYear() !== cetteAnnee, long)}`
-  return opts.journee ? texte : `${texte} à ${heure(debut, long)}${aussiMaison(debut)}`
+  return opts.journee ? texte : `${texte} à ${heure(debut, long)}${aussiMaison(debut, opts.fuseau)}`
 }

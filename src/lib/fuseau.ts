@@ -3,7 +3,7 @@
 // l'écrit à l'heure de là où il est. Ce qui manquait : savoir qu'on est ailleurs, lire l'heure de la maison à côté, et noter
 // une heure de la maison depuis l'autre bout du monde. Tout se passe sur ce téléphone, rien ne change dans la base.
 import ZONES from './fuseaux.json'
-import { aLHeureDe, fuseauDici } from './nuits'
+import { fuseauDici } from './nuits'
 
 const CLE_MAISON = 'nidoo.fuseau.maison'
 const CLE_VU = 'nidoo.fuseau.vu'
@@ -27,15 +27,28 @@ function ecrire(cle: string, v: string | null) {
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>()
+const morceaux = (zone: string, d: Date) => {
+  let f = formats.get(zone)
+  if (!f) formats.set(zone, (f = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })))
+  return Object.fromEntries(f.formatToParts(d).map((x) => [x.type, Number(x.value)]))
+}
 /** Le décalage d'un fuseau avec l'heure universelle à un instant, en minutes (Paris l'hiver : 60). Inconnu : null. */
 export function decalage(zone: string, d: Date): number | null {
   try {
-    let f = formats.get(zone)
-    if (!f) formats.set(zone, (f = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })))
-    const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, Number(x.value)]))
+    const p = morceaux(zone, d)
     return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(d.getTime() / 60000) * 60000) / 60000)
   } catch {
     return null
+  }
+}
+/** Un instant, écrit avec le jour et l'heure qu'il est dans un fuseau (inconnu : ceux d'ici). */
+export function lireA(d: Date, zone: string | null | undefined): Date {
+  if (!zone || Number.isNaN(d.getTime())) return d
+  try {
+    const p = morceaux(zone, d)
+    return new Date(p.year, p.month - 1, p.day, p.hour, p.minute)
+  } catch {
+    return d
   }
 }
 
@@ -112,19 +125,38 @@ export function instantA(jour: string, heure: string, zone: string): Date {
   return new Date(naif - (decalage(zone, new Date(un)) ?? 0) * 60000)
 }
 
+const deux = (n: number) => String(n).padStart(2, '0')
+/** Le retour de lireA : ce jour et cette heure-là, dans ce fuseau. */
+export const ecrireA = (d: Date, zone: string) => instantA(`${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`, `${deux(d.getHours())}:${deux(d.getMinutes())}`, zone)
+
 const hm = (d: Date) => `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
 const jourDe = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
 /** L'instant, écrit à l'heure de la maison quand on est ailleurs ; sinon tel quel. */
-export const aLaMaison = (d: Date, loin = ailleurs()) => (loin ? aLHeureDe(d, loin.maison) : d)
+export const aLaMaison = (d: Date, loin = ailleurs()) => (loin ? lireA(d, loin.maison) : d)
 /** « 14h00 à Paris », « 19h00 la veille à Paris » : la même heure, vue de l'autre endroit. */
 export function vuDe(d: Date, zone: string, lu = d): string {
-  const la = aLHeureDe(d, zone), ecart = Math.round((jourDe(la) - jourDe(lu)) / 86400000)
+  const la = lireA(d, zone), ecart = Math.round((jourDe(la) - jourDe(lu)) / 86400000)
   return `${hm(la)}${ecart < 0 ? ' la veille' : ecart > 0 ? ' le lendemain' : ''} ${aVille(zone)}`
 }
-/** À la suite d'une heure, en voyage : « (14h00 à Paris) ». À la maison, ou à la même heure qu'elle ce jour-là : rien. */
-export function aussiMaison(d: Date, loin = ailleurs()): string {
-  if (!loin || decalage(loin.ici, d) === decalage(loin.maison, d)) return ''
-  return ` (${vuDe(d, loin.maison)})`.replace(/ (?=[^(])/g, '\u00a0')
+/** À la suite d'une heure, la même vue d'ailleurs : « (14h00 à Paris) ». D'ailleurs, c'est la maison quand on en est loin, et là
+ *  où l'événement a été noté (`de`) : la famille restée à Paris lit « 14h00 (20h00 à Bangkok) » (Elisa, 26 déc. : « est-ce que les
+ *  personnes voient à quelle heure aussi l'événement ? »). À la même heure qu'ici ce jour-là : rien. */
+export function aussiMaison(d: Date, de?: string | null, loin = ailleurs(), ici = fuseauDici()): string {
+  if (!ici || Number.isNaN(d.getTime())) return ''
+  const vus = new Set([decalage(ici, d)]), dits: string[] = []
+  for (const zone of [loin?.maison, de]) {
+    const n = zone ? decalage(zone, d) : null
+    if (n === null || vus.has(n)) continue
+    vus.add(n)
+    dits.push(vuDe(d, zone!))
+  }
+  return dits.length ? ` (${dits.join(', ')})`.replace(/ (?=[^(])/g, '\u00a0').replace(/,\u00a0/g, ', ') : ''
+}
+/** L'horloge d'un événement qui revient : celle de là où il a été noté, sinon celle de la maison. Le judo de 14 h à Paris reste à
+ *  14 h à Paris toute l'année ; à Bangkok, où l'heure ne change pas au printemps, il passe de 20 h à 19 h. null : l'heure d'ici. */
+export function horlogeDe(de?: string | null, loin = ailleurs(), ici = fuseauDici()): string | null {
+  const zone = de && decalage(de, new Date()) !== null ? de : loin?.maison
+  return zone && zone !== ici ? zone : null
 }
 
 /** Le vrai jour d'une journée entière (Elisa, 26 déc. : un anniversaire noté à Paris le 27 se lisait le 26 à Tahiti). Elle est

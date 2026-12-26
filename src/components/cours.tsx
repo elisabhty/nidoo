@@ -18,7 +18,8 @@
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { elideDe, placePrenom } from '../lib/elision'
-import { ailleurs, aLaMaison } from '../lib/fuseau'
+import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
+import { useAilleurs } from './fuseau'
 import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { Rangee } from './rangee'
@@ -169,6 +170,10 @@ export function useCours(lectureSeule = false) {
 
 const cleHoraires = (fid: string) => `nidoo.agenda.horaires.${fid}`
 export type HoraireAgenda = { m: Member; c: Creneau }
+/** L'heure qu'il est à l'école : celle de la maison, même vue de l'autre bout du monde (Elisa, 26 déc.). */
+const alEcole = () => aLaMaison(new Date())
+/** En voyage, pour comparer un rendez-vous à un emploi du temps (lib/conflitsAgenda.ts). */
+export const maisonLoin = () => { const loin = ailleurs(); return loin ? { lire: (d: Date) => aLaMaison(d, loin), ou: aVille(loin.maison) } : undefined }
 
 /** Les emplois du temps qu'on a choisi de voir dans l'agenda (Elisa, 19 déc. : éteint au départ ; une maman regarde si
  *  elle est libre avant de prendre rendez-vous chez le dentiste pour son fils). Le choix reste sur ce téléphone. Un cours
@@ -260,13 +265,15 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
  *  discret qu'un rendez-vous. Le toucher ouvre son emploi du temps. */
 export function LigneHoraire({ h, moi, onVoir, className = '' }: { h: HoraireAgenda; moi: string; onVoir?: () => void; className?: string }) {
   const qui = h.m.id === moi ? 'Moi' : h.m.display_name
+  // en voyage : ces heures-là sont celles de la maison
+  const loin = useAilleurs(), ou = loin ? ` ${aVille(loin.maison)}` : ''
   return (
     <button type="button" onClick={() => (tap(), onVoir?.())} className={`presse-ligne presse-gauche flex min-h-[52px] w-full items-center gap-2.5 py-2 pr-2 text-left ${className}`}
-      aria-label={`${h.c.titre}, ${qui === 'Moi' ? 'mon emploi du temps' : `emploi du temps ${elideDe(qui)}`}, de ${heureDite(h.c.debut)} à ${heureDite(h.c.fin)}`}>
+      aria-label={`${h.c.titre}, ${qui === 'Moi' ? 'mon emploi du temps' : `emploi du temps ${elideDe(qui)}`}, de ${heureDite(h.c.debut)} à ${heureDite(h.c.fin)}${ou}`}>
       <span className="shrink-0 opacity-90"><Avatar m={h.m} size={30} /></span>
       <span className="min-w-0 flex-1">
         <span className="block wrap-break-word text-sous text-encre/85">{h.c.titre}</span>
-        <span className="block text-note text-brume">{heureDite(h.c.debut)} – {heureDite(h.c.fin)} · {qui}</span>
+        <span className="block text-note text-brume">{heureDite(h.c.debut)} – {heureDite(h.c.fin)}{ou} · {qui}</span>
       </span>
     </button>
   )
@@ -320,7 +327,7 @@ const nomJour = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long' })
 /** « lundi 4 janvier » (pour « Seulement le lundi 4 janvier »). */
 const jourEnToutes = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const quandJour = (d: Date) => {
-  const auj = new Date()
+  const auj = alEcole()
   if (isoJour(d) === isoJour(auj)) return 'Aujourd’hui'
   if (isoJour(d) === isoJour(plusJours(auj, 1))) return 'Demain'
   const t = nomJour(d)
@@ -337,7 +344,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
   const { estPret, cocher } = usePrets(donnees, setDonnees)
   const [ouvert, setOuvert] = useState<string | null>(null)
   if (!donnees) return null
-  const maintenant = new Date()
+  const maintenant = alEcole()
   const cartes = elevesDe(state.members, state.me)
     .filter((m) => aDesCours(donnees, m.id))
     .map((m) => ({ m, j: prochainJourDecole(donnees, m.id, maintenant, vacancesPour(m, vacances)) }))
@@ -497,9 +504,9 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     return () => onRaccourci?.(false)
   }, [raccourci, onRaccourci])
   const [vue, setVue] = useState<'jour' | 'semaine'>('jour')
-  const [semaine, setSemaine] = useState(() => lundi(new Date()))
+  const [semaine, setSemaine] = useState(() => lundi(alEcole()))
   const [jour, setJour] = useState(() => {
-    const d = new Date()
+    const d = alEcole()
     return Math.min(Math.max(1, ((d.getDay() + 6) % 7) + 1), 5)
   })
   const [fiche, setFiche] = useState<{ c: Creneau; date: Date } | null>(null)
@@ -510,9 +517,9 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const [sens, setSens] = useState<'g' | 'd' | null>(null)
   const geste = useRef<{ x: number; y: number } | null>(null)
   // « En ce moment » suit l'heure
-  const [maintenant, setMaintenant] = useState(() => new Date())
+  const [maintenant, setMaintenant] = useState(alEcole)
   useEffect(() => {
-    const t = window.setInterval(() => setMaintenant(new Date()), 30000)
+    const t = window.setInterval(() => setMaintenant(alEcole()), 30000)
     return () => window.clearInterval(t)
   }, [])
 
@@ -521,10 +528,10 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   useEffect(() => {
     if (!donnees || !enfant || !premierAffichage.current) return
     premierAffichage.current = false
-    const j = prochainJourDecole(donnees, enfant.id, new Date(), vacances)
-    if (j && lundi(j.jour).getTime() === lundi(new Date()).getTime()) setJour(((j.jour.getDay() + 6) % 7) + 1)
-    else if (new Date().getDay() === 0 || new Date().getDay() === 6) {
-      setSemaine(plusJours(lundi(new Date()), 7))
+    const j = prochainJourDecole(donnees, enfant.id, alEcole(), vacances)
+    if (j && lundi(j.jour).getTime() === lundi(alEcole()).getTime()) setJour(((j.jour.getDay() + 6) % 7) + 1)
+    else if (alEcole().getDay() === 0 || alEcole().getDay() === 6) {
+      setSemaine(plusJours(lundi(alEcole()), 7))
       setJour(1)
     }
   }, [donnees, enfant, vacances])
@@ -1390,7 +1397,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
 
 async function verifierHoraires(state: ReturnType<typeof useHome>['state'], membre: Member, nouveaux: CoursNouveau[], donnees: DonneesCours, ignorer: string[], date?: Date, remplacer = false) {
   const vacances = donnees.zone && estEnfant(membre) ? await vacancesDeLaZone(donnees.zone) : []
-  const conflit = conflitsHoraires({ membre, moi: state.me.id, nouveaux, donnees, events: state.events, vacances, ignorer, date, ...(ailleurs() ? { aLaMaison } : {}) })
+  const conflit = conflitsHoraires({ membre, moi: state.me.id, nouveaux, donnees, events: state.events, vacances, ignorer, date, maison: maisonLoin() })
   const retrait = remplacer && ignorer.length > 0
   if (!conflit && !retrait) return true
   const info = retrait ? (ignorer.length === 1 ? 'Un créneau existant sera remplacé.' : `${ignorer.length} créneaux existants seront remplacés.`) : ''

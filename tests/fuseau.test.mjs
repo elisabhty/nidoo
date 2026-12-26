@@ -92,7 +92,52 @@ test('l’école est à l’heure de la maison : 10 h à Bangkok ne tombe pas su
   const membres = [{ id: 'lea', display_name: 'Léa' }], debut = new Date(2027, 0, 5, 10)
   const d = { debut, participants: ['lea'], kind: 'rdv', repete: null }
   assert.ok(conflitsAgenda(d, [], membres, 'moi', () => cours))
-  assert.equal(conflitsAgenda(d, [], membres, 'moi', () => cours, (x) => new Date(x.getTime() - 6 * 3600000)), null)
+  assert.equal(conflitsAgenda(d, [], membres, 'moi', () => cours, { lire: (x) => new Date(x.getTime() - 6 * 3600000), ou: 'à Paris' }), null)
   // et l'inverse : 16 h là-bas, c'est 10 h en classe
-  assert.ok(conflitsAgenda({ ...d, debut: new Date(2027, 0, 5, 16) }, [], membres, 'moi', () => cours, (x) => new Date(x.getTime() - 6 * 3600000)))
+  const c = conflitsAgenda({ ...d, debut: new Date(2027, 0, 5, 16) }, [], membres, 'moi', () => cours, { lire: (x) => new Date(x.getTime() - 6 * 3600000), ou: 'à Paris' })
+  assert.deepEqual(c.details, ['9h – 11h à Paris · Français'])
+})
+
+// « Quand on ajoute un événement, que nous on est à Bangkok, est-ce que les personnes à Paris voient à quelle heure aussi ? »
+const loinDe = (tz, maison, code) => depuis(tz, `globalThis.localStorage = { getItem: (k) => (k === 'nidoo.fuseau.maison' ? '${maison}' : null), setItem() {}, removeItem() {} }\nconst U = await loadTs('src/lib/util.ts')\n${code}`)
+test('chacun lit son heure, et celle de là où l’événement a été noté', () => {
+  const lu = (tz, maison, de, iso = '2026-12-28T13:00:00Z') => loinDe(tz, maison, `const d = new Date('${iso}')\nconsole.log(JSON.stringify((U.timeLabel(d) + F.aussiMaison(d, ${JSON.stringify(de)})).replace(/\\u00a0/g, ' ')))`)
+  // le restaurant noté à Bangkok
+  assert.equal(lu('Asia/Bangkok', 'Europe/Paris', 'Asia/Bangkok'), '20h00 (14h00 à Paris)')
+  assert.equal(lu('Europe/Paris', 'Europe/Paris', 'Asia/Bangkok'), '14h00 (20h00 à Bangkok)')
+  assert.equal(lu('America/Martinique', 'America/Martinique', 'Asia/Bangkok'), '9h00 (20h00 à Bangkok)')
+  // le dentiste noté à Paris
+  assert.equal(lu('Europe/Paris', 'Europe/Paris', 'Europe/Paris'), '14h00')
+  assert.equal(lu('Asia/Bangkok', 'Europe/Paris', 'Europe/Paris'), '20h00 (14h00 à Paris)')
+  // trois endroits ; deux qui ont la même heure n'en font qu'un ; un fuseau inconnu ne se dit pas
+  assert.equal(lu('Asia/Bangkok', 'Europe/Paris', 'Asia/Tokyo'), '20h00 (14h00 à Paris, 22h00 à Tokyo)')
+  assert.equal(lu('Asia/Bangkok', 'Europe/Paris', 'Europe/Madrid'), '20h00 (14h00 à Paris)')
+  assert.equal(lu('Europe/Paris', 'Europe/Paris', 'Nulle/Part'), '14h00')
+})
+
+test('ce qui revient garde son heure là où il a été noté, été comme hiver', () => {
+  const judo = { starts_at: '2026-12-30T13:00:00.000Z', yearly: false, weekly: true, repete: 'semaine', all_day: false }
+  const fois = (tz, maison, e, jour) => loinDe(tz, maison, `const [a, m, j] = [${jour}]; const d = U.occursOn(${JSON.stringify(e)}, new Date(a, m - 1, j, 12)); console.log(JSON.stringify(d ? [d.toISOString(), U.timeLabel(d) + F.aussiMaison(d, ${JSON.stringify(e.fuseau ?? null)}).replace(/\\u00a0/g, ' ')] : null))`)
+  // le judo de 14 h à Paris, un mercredi d'avril (heure d'été) : le même instant sur les deux téléphones
+  assert.deepEqual(fois('Europe/Paris', 'Europe/Paris', judo, '2027, 4, 14'), ['2027-04-14T12:00:00.000Z', '14h00'])
+  assert.deepEqual(fois('Asia/Bangkok', 'Europe/Paris', judo, '2027, 4, 14'), ['2027-04-14T12:00:00.000Z', '19h00 (14h00 à Paris)'])
+  // le yoga de 8 h à Bangkok, vu de Paris
+  const yoga = { ...judo, starts_at: '2026-12-31T01:00:00.000Z', fuseau: 'Asia/Bangkok' }
+  assert.deepEqual(fois('Europe/Paris', 'Europe/Paris', yoga, '2027, 4, 15'), ['2027-04-15T01:00:00.000Z', '3h00 (8h00 à Bangkok)'])
+  assert.deepEqual(fois('Asia/Bangkok', 'Europe/Paris', yoga, '2027, 4, 15'), ['2027-04-15T01:00:00.000Z', '8h00 (3h00 à Paris)'])
+  // une soirée à Paris tombe le lendemain à Bangkok : le jeudi, pas le mercredi
+  const diner = { ...judo, starts_at: '2026-12-30T19:30:00.000Z' }
+  assert.equal(fois('Asia/Bangkok', 'Europe/Paris', diner, '2027, 1, 6'), null)
+  assert.deepEqual(fois('Asia/Bangkok', 'Europe/Paris', diner, '2027, 1, 7'), ['2027-01-06T19:30:00.000Z', '2h30 (20h30 la veille à Paris)'])
+  // chaque jour, toutes les deux semaines, chaque mois, chaque année : une fois au bon jour, jamais deux
+  for (const repete of ['jour', '2semaines', 'mois', 'annee']) {
+    const vus = (tz) => loinDe(tz, 'Europe/Paris', `const e = ${JSON.stringify({ ...diner, weekly: false, repete })}; const l = []; for (let k = 0; k < 400; k++) { const d = U.occursOn(e, new Date(2026, 11, 28 + k, 12)); if (d) l.push(d.toISOString()) } console.log(JSON.stringify(l))`)
+    const paris = vus('Europe/Paris'), bangkok = vus('Asia/Bangkok'), montreal = vus('America/Montreal')
+    assert.ok(paris.length > 0)
+    for (const l of [bangkok, montreal]) {
+      assert.equal(new Set(l).size, l.length, repete)
+      assert.deepEqual(l.filter((x) => paris.includes(x)).length >= paris.length - 1, true, repete)
+      assert.ok(l.every((x) => paris.includes(x) || x > paris.at(-1) || x < paris[0]), `${repete} : ${l.filter((x) => !paris.includes(x)).slice(0, 3)}`)
+    }
+  }
 })

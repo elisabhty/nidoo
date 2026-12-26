@@ -1,8 +1,7 @@
 // « Tu sembles ne plus être sur le même fuseau horaire » (Elisa, 26 déc.) : à l'ouverture de Nidoo loin de la maison, les deux
 // heures côte à côte, et une seule question : en voyage, ou on habite ici maintenant ? Une fois par endroit. Les règles : lib/fuseau.ts.
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ailleurs, aVille, dejaDit, direVu, etatFuseau, EVT_FUSEAU, maisonIci, oublierVu, retenirMaison, type Ailleurs } from '../lib/fuseau'
-import { aLHeureDe } from '../lib/nuits'
+import { ailleurs, aVille, dejaDit, direVu, etatFuseau, EVT_FUSEAU, lireA, maisonIci, oublierVu, retenirMaison, type Ailleurs } from '../lib/fuseau'
 import type { FamilyState } from '../lib/types'
 import { timeLabel } from '../lib/util'
 import { Btn, Sheet } from './ui'
@@ -25,7 +24,7 @@ export function useAilleurs(): Ailleurs | null {
 const occupe = () => !!document.activeElement?.matches('input, textarea, [contenteditable="true"]') || Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')).some((d) => d.getClientRects().length > 0)
 
 function Horloge({ zone, ou, image, maintenant }: { zone: string; ou: string; image: string; maintenant: Date }) {
-  const la = aLHeureDe(maintenant, zone)
+  const la = lireA(maintenant, zone)
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center rounded-groupe bg-carte px-2 pb-4 pt-3 text-center shadow-carte">
       <img src={image} alt="" className="h-[54px] w-[54px] object-contain" />

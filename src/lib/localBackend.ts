@@ -8,7 +8,7 @@ import { isoDe } from './moisGrille'
 import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { demoAgir, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
-import { etatNuit, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
+import { etatNuit, fuseauDici, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import type { FicheHabitudes } from './habitudes'
@@ -2237,7 +2237,7 @@ export function createLocalBackend(): Backend {
       const id = uid()
       if (memberId !== myId(f)) throw new Error('AUTEUR_SEUL')
       const a = rangerAcces(f, accesCreation({ visibilite: e.visibilite ?? 'famille', visible_par: e.visible_par ?? [] }, memberId), memberId)
-      f.events.push({ ...e, id, family_id: fid, created_by: memberId, ...a, members: f.members.filter((m) => e.members?.includes(m.id)).map((m) => m.id) })
+      f.events.push({ ...e, fuseau: e.all_day ? null : e.fuseau ?? fuseauDici(), id, family_id: fid, created_by: memberId, ...a, members: f.members.filter((m) => e.members?.includes(m.id)).map((m) => m.id) })
       save()
       return id
     },

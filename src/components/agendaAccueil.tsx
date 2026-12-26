@@ -198,7 +198,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     const dit = heureDite(e, at, maintenant), enCours = / · en cours$/.test(dit), quand = enCours ? 'En cours' : dit.replace(/ · passé$/, ''), repas = motDuRepas(e, at)
     // (une réunion en visio le dit, quelle que soit l'appli, comme son bouton ; l'adresse, s'il y en a une, est dans la fiche)
     // (en voyage, l'heure de la maison prend sa place : le lieu est dans la fiche, et sur le bouton)
-    const ou = p || repas || (!e.all_day && aussiMaison(at)) ? '' : visioMontree(e) ? 'En visio' : e.lieu && s?.precis ? s.detail : ''
+    const ou = p || repas || (!e.all_day && aussiMaison(at, e.fuseau)) ? '' : visioMontree(e) ? 'En visio' : e.lieu && s?.precis ? s.detail : ''
     return (
       // (retirée, elle garde sa hauteur : rien ne saute)
       <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-rdv={e.id} data-kind={e.kind} data-passe={y.passe || undefined} className={`rdv-ligne ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>

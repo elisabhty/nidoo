@@ -295,6 +295,9 @@ export type FamEvent = {
   /** Le rythme, s'il revient (Elisa, 21 novembre : « Répéter » avec plusieurs fréquences). weekly et yearly restent
    *  remplis pour « semaine » et « annee » (les anciennes versions de l'appli les lisent). */
   repete?: Repete | null
+  /** Le fuseau de l'heure qu'on a dite en le notant (« Asia/Bangkok ») : ceux qui sont ailleurs la lisent à côté de la leur, et
+   *  un événement qui revient garde cette heure-là toute l'année. Absent : noté avant le 26 déc. 2026, ou une journée entière. */
+  fuseau?: string | null
 }
 export type Repete = 'jour' | 'semaine' | '2semaines' | 'mois' | 'annee'
 /** Un billet gardé avec un événement (photo, capture ou PDF), à montrer à l'entrée le jour J. */
@@ -469,7 +472,7 @@ export type AdventDoor = { year: number; day: number; opened_by: string | null; 
 
 export type Circle = { family: Family; me: Member }
 
-export type NewEvent = Partial<Acces> & { sticker?: string | null; title: string; kind: EventKind; starts_at: string; all_day: boolean; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; lieu?: string | null; visio?: string | null; description?: string | null; members?: string[] }
+export type NewEvent = Partial<Acces> & { sticker?: string | null; title: string; kind: EventKind; starts_at: string; all_day: boolean; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; lieu?: string | null; visio?: string | null; description?: string | null; members?: string[]; fuseau?: string | null }
 
 /** Les notifications des proches, sur l'iPhone : quand on me confie une tâche, quand on me répond. */
 /** gestes : un câlin, un bisou, une photo envoyée (absent : la base ne les connaît pas encore) */

@@ -1,4 +1,4 @@
-import { aussiMaison } from './fuseau'
+import { aussiMaison, ecrireA, horlogeDe, lireA } from './fuseau'
 import { cielDe, lieuDuCiel, type Ciel } from './soleil'
 import type { Repete } from './types'
 
@@ -27,7 +27,7 @@ export const Ago = (iso: string): string => {
 }
 
 /** Ce qu'il faut savoir d'un événement pour placer ses dates. */
-type Quand = { starts_at: string; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null }
+type Quand = { starts_at: string; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; all_day?: boolean; fuseau?: string | null }
 
 /** Le rythme d'un événement qui revient (null s'il n'a lieu qu'une fois). Les anciens événements n'ont que weekly / yearly. */
 export const repeteDe = (q: Quand): Repete | null => q.repete ?? (q.yearly ? 'annee' : q.weekly ? 'semaine' : null)
@@ -58,6 +58,21 @@ export function joursEnPlus(e: Quand): number {
  */
 export function nextOccurrence(e: Quand | string, yearly = false, from = new Date()): Date {
   const q: Quand = typeof e === 'string' ? { starts_at: e, yearly } : e
+  // il revient à l'heure de là où il a été noté (ou de la maison, vu de loin) : ses dates se comptent sur cette horloge-là, puis
+  // se lisent ici. Le plus souvent c'est la même, et rien de tout ça ne sert.
+  const zone = q.all_day || !repeteDe(q) || typeof e === 'string' ? null : horlogeDe(q.fuseau)
+  if (!zone) return prochaineFois(q, from)
+  const la: Quand = { ...q, starts_at: lireA(new Date(q.starts_at), zone).toISOString() }
+  const jour = minuit(from), duree = joursEnPlus(la)
+  let n = prochaineFois(la, plusJours(lireA(jour, zone), -1))
+  for (let i = 0; i < 4; i++) {
+    const ici = ecrireA(n, zone)
+    if (plusJours(minuit(ici), duree) >= jour) return ici
+    n = prochaineFois(la, plusJours(minuit(n), duree + 1))
+  }
+  return ecrireA(n, zone)
+}
+function prochaineFois(q: Quand, from: Date): Date {
   const d = new Date(q.starts_at)
   const duree = joursEnPlus(q)
   const jour = minuit(from)
@@ -169,7 +184,7 @@ export function quandListe(e: Quand & { kind: string; all_day: boolean }, at: Da
   const loin = o.premier && dans >= 7 && dans <= 60 ? `Dans ${dans} jours` : null
   const enCours = at < o.auj ? 'En ce moment' : null
   // (en voyage, l'heure de la maison à côté : « 20h00 (14h00 à Paris) »)
-  const heure = e.all_day ? '' : timeLabel(at) + aussiMaison(at)
+  const heure = e.all_day ? '' : timeLabel(at) + aussiMaison(at, e.fuseau)
   const r = rythme(e, at)
   const rep = repeteDe(e)
   // plusieurs jours : les deux dates restent, la seconde n'est écrite nulle part ailleurs
