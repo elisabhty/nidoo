@@ -157,3 +157,55 @@ test('le budget vivant : à l’écran tout de suite, comme avant si le réseau 
   assert.equal(b.lire().etat.depenses.length, 3, 'ce qu’un proche ajoute arrive')
   stop()
 })
+
+const dep = (ou, total, jour, poste, o = {}) => ({ id: ou + jour, ou, total, jour, poste, articles: [], prive: false, mensuel: false, par: 'e', le: `${jour}T10:00:00Z`, ...o })
+test('un ticket réparti : les couches comptent dans Enfants, la somme fait toujours le total', () => {
+  const t = dep('Le Grand Panier', 8420, '2026-12-20', 'courses', { articles: [{ n: 'COUCHES T5', p: 1890, k: 'enfants' }, { n: 'LAIT', p: 654 }] })
+  assert.deepEqual(B.parts(t), [{ k: 'courses', total: 6530 }, { k: 'enfants', total: 1890 }])
+  assert.deepEqual(B.parPoste([t, dep('Judo', 3000, '2026-12-01', 'enfants')], '2026-12').map((p) => [p.k, p.total]), [['courses', 6530], ['enfants', 4890]])
+  assert.equal(B.totalDuMois([t], '2026-12'), 8420)
+  // une grosse remise : jamais plus que ce qu'on a payé
+  assert.deepEqual(B.parts({ ...t, total: 1500 }), [{ k: 'enfants', total: 1500 }])
+  assert.deepEqual(B.parts({ ...t, poste: 'enfants' }), [{ k: 'enfants', total: 8420 }])
+})
+test('les articles se rangent seuls, et comme la dernière fois', () => {
+  const lus = [{ n: 'COUCHES T5 X44', p: 1890 }, { n: 'LAIT 1/2 ECR 6X1L', p: 654 }, { n: 'LAIT 2E AGE', p: 1450 }, { n: 'LESSIVE', p: 1679 }, { n: 'REMISE COUCHES', p: -200 }]
+  const k = (l) => l.map((a) => a.k ?? null)
+  assert.deepEqual(k(B.rangerArticles(lus, 'courses', [])), ['enfants', null, 'enfants', null, null])
+  assert.deepEqual(k(B.rangerArticles(lus, 'cadeaux', [])), [null, null, null, null, null])
+  const avant = [dep('A', 100, '2026-11-01', 'courses', { articles: [{ n: 'Lessive', p: 1, k: 'logement' }, { n: 'couches t5 x44', p: 1, k: 'enfants' }] }), dep('A', 100, '2026-12-01', 'courses', { articles: [{ n: 'couches t5 x44', p: 1 }] })]
+  assert.deepEqual(k(B.rangerArticles(lus, 'courses', avant)), [null, null, 'enfants', 'logement', null], 'le dernier choix l’emporte')
+})
+test('un remboursement se retire du total et de sa catégorie', () => {
+  const l = [dep('Dentiste', 6000, '2026-12-02', 'sante'), dep('Mutuelle', -4500, '2026-12-10', 'sante'), dep('Retour', -2000, '2026-12-11', 'cadeaux')]
+  assert.equal(B.totalDuMois(l, '2026-12'), -500)
+  assert.deepEqual(B.parPoste(l, '2026-12').map((p) => [p.k, p.total]), [['sante', 1500], ['cadeaux', -2000]])
+  assert.equal(net(B.euroSigne(-2500)), '+25,00 €')
+})
+test('chercher : un magasin, un article et son prix, un montant, un prénom, un mois', () => {
+  const l = [
+    dep('Le Grand Panier', 8420, '2026-12-20', 'courses', { articles: [{ n: 'COUCHES T5 X44', p: 1890, k: 'enfants' }, { n: 'TOM GRAPPE', p: 298 }] }),
+    dep('Électricité', 6200, '2026-11-05', 'logement', { mensuel: true }), dep('Patinoire', 3200, '2026-12-19', 'sorties', { par: 't' }), dep('Mutuelle', -2500, '2026-10-02', 'sante'),
+  ]
+  const q = (t) => B.chercher(t, l, (id) => ({ e: 'Elisa', t: 'Thomas' })[id]).map((x) => (x.article ? `${x.d.ou} > ${x.article.n} ${x.article.p}` : x.d.ou))
+  assert.deepEqual(q('electricite'), ['Électricité'])
+  assert.deepEqual(q('grand pan'), ['Le Grand Panier'])
+  assert.deepEqual(q('couches'), ['Le Grand Panier > COUCHES T5 X44 1890'])
+  assert.deepEqual(q('tomates'), ['Le Grand Panier > TOM GRAPPE 298'])
+  assert.deepEqual(q('panier couche'), ['Le Grand Panier > COUCHES T5 X44 1890'])
+  assert.deepEqual([q('84,20'), q('84.2'), q('84 €'), q('8')], [['Le Grand Panier'], ['Le Grand Panier'], ['Le Grand Panier'], []])
+  assert.deepEqual([q('thomas'), q('novembre'), q('enfants'), q('remboursement'), q('sorties decembre')], [['Patinoire'], ['Électricité'], ['Le Grand Panier'], ['Mutuelle'], ['Patinoire']])
+  assert.deepEqual([q(''), q('  '), q('xyz')], [[], [], []])
+})
+test('exporter : une ligne par catégorie, les totaux justes, rien de privé', async () => {
+  const E = await loadTs('src/lib/budgetExport.ts')
+  const l = [dep('Panier', 8420, '2026-12-20', 'courses', { articles: [{ n: 'COUCHES', p: 1890, k: 'enfants' }] }), dep('Mutuelle', -2500, '2026-12-10', 'sante'), dep('Bague', 9900, '2026-12-11', 'cadeaux', { prive: true }), dep('Loyer', 78000, '2026-11-05', 'logement', { mensuel: true }), dep('Vieux', 100, '2025-12-05', 'autres')]
+  const [d, m, a] = E.pagesDuBudget(l, { cle: '2026', nom: '2026' }, () => 'Elisa')
+  assert.ok(!JSON.stringify([d, m, a]).includes('Bague'))
+  assert.deepEqual(d.lignes.slice(1).map((x) => [x[1], x[2], x[3]?.euros]), [['Loyer', 'Logement', 78000], ['Mutuelle', 'Santé', -2500], ['Panier', 'Courses', 6530], ['Panier', 'Enfants', 1890], [null, null, 83920]])
+  assert.deepEqual(m.lignes.map((x) => x.at(-1).euros ?? x.at(-1)), ['Total', 78000, 5920, 83920])
+  assert.equal(a.lignes.length, 2)
+  const f = E.excelDuBudget(l, { cle: '2026-12', nom: 'Décembre 2026' }, () => 'Elisa')
+  assert.equal(f.name, 'Budget Décembre 2026.xlsx')
+  assert.equal(Buffer.from(await f.arrayBuffer()).subarray(0, 2).toString(), 'PK')
+})

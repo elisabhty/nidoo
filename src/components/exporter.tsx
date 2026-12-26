@@ -1,9 +1,9 @@
 // « Exporter » (Elisa, 26 déc. : « on peut pas exporter les agendas… export ICS, liste recette, impression de l'agenda ») : l'agenda
 // d'un coup dans le calendrier de l'iPhone, dans un fichier pour Google ou Outlook, ou un mois à imprimer ; et, dans les réglages, les
-// courses et les choses à faire en PDF. (Pas de livre des recettes : « ça sert à rien », Elisa, 26 déc.) Tout se prépare sur le téléphone.
+// courses, les choses à faire et le budget. (Pas de livre des recettes : « ça sert à rien », Elisa, 26 déc.) Tout se prépare sur le téléphone.
 //
 // Une feuille imprimée, toute la maison la voit : ce qui est privé n'y est pas (et on le dit).
-import { CalendarPlus, FileDown, ListChecks, Printer, ShoppingCart } from 'lucide-react'
+import { CalendarPlus, FileDown, ListChecks, Printer, ReceiptText, ShoppingCart } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { familial } from '../lib/accesAgenda'
@@ -15,12 +15,14 @@ import { prechargerPdf } from '../lib/pdfBase'
 import { partagerFichier } from '../lib/pdfPartage'
 import { useHome } from '../lib/store'
 import { dort } from '../lib/tachesRepetees'
+import { useBudget } from '../lib/useBudget'
+import { ExporterBudget } from './exporterBudget'
 import { choisir, nuance, Sheet } from './ui'
 
 const s = (n: number) => (n > 1 ? 's' : '')
 const moisDit = (d: Date) => { const t = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1) }
 
-function Choix({ icone, teinte, nom, dit, occupe, onClick, dernier }: { icone: ReactNode; teinte: string; nom: string; dit: string; occupe?: string | false; onClick: () => void; dernier?: boolean }) {
+export function Choix({ icone, teinte, nom, dit, occupe, onClick, dernier }: { icone: ReactNode; teinte: string; nom: string; dit: string; occupe?: string | false; onClick: () => void; dernier?: boolean }) {
   return (
     <button type="button" disabled={!!occupe} aria-busy={!!occupe} onClick={onClick} className="presse-ligne flex w-full items-center gap-3.5 pl-4 text-left">
       <span className="vignette flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]" style={{ background: nuance(teinte, 0.84), color: nuance(teinte, -0.24) }}>{icone}</span>
@@ -34,8 +36,9 @@ function Choix({ icone, teinte, nom, dit, occupe, onClick, dernier }: { icone: R
 
 /** « agenda » : ouverte depuis l'agenda, seulement lui. Sinon tout ce qu'on peut emporter. */
 export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: () => void }) {
-  const { state, toast } = useHome()
+  const { state, api, toast } = useHome()
   const { family, me, members, events } = state
+  const budget = useBudget(api, family.id, me.id), [budgetOuvert, setBudgetOuvert] = useState(false)
   const [occupe, setOccupe] = useState<{ quoi: string; dit: string } | null>(null)
   // ce qui vient déjà du calendrier de cet iPhone n'y repart pas
   const sauf = useMemo(() => new Set(Object.values(lireSync(family.id, me.id)?.suivis ?? {}).flatMap((x) => x.id ?? [])), [family.id, me.id])
@@ -90,6 +93,7 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
   const autres = [
     courses.length > 0 && { cle: 'courses', nom: 'Les courses', dit: `${courses.length} article${s(courses.length)}, en PDF`, icone: <ShoppingCart size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#4F9A73', f: () => faire('courses', 'Un instant…', async () => (await import('../lib/coursesPdf')).pdfCourses(courses.map((i) => i.title), { famille: family.name })) },
     affichables.length > 0 && { cle: 'taches', nom: 'Les choses à faire', dit: `${affichables.length} tâche${s(affichables.length)} à cocher, en PDF`, icone: <ListChecks size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#7A5AE0', f: () => faire('taches', 'Un instant…', async () => (await import('../lib/tachesPdf')).pdfTaches(affichables, { membres: members, famille: family.name })) },
+    !!budget.etat?.depenses.length && { cle: 'budget', nom: 'Le budget', dit: 'Un mois ou une année, en PDF ou pour Excel', icone: <ReceiptText size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#F0764A', f: () => (tap(), setBudgetOuvert(true)) },
   ].filter((x): x is Exclude<typeof x, false> => !!x)
 
   return (
@@ -116,6 +120,7 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
           </div>
         </>
       )}
+      {budgetOuvert && <ExporterBudget b={budget} onClose={() => setBudgetOuvert(false)} />}
     </Sheet>
   )
 }

@@ -24,7 +24,8 @@ create table public.depenses_mensuelles (
   id uuid primary key default gen_random_uuid(),
   family_id uuid not null references public.families(id) on delete cascade,
   ou text not null default '' check (char_length(ou) <= 60),
-  total integer not null check (total between 1 and 100000000),
+  -- (négatif : un remboursement)
+  total integer not null check (total <> 0 and abs(total) <= 100000000),
   jour integer not null check (jour between 1 and 31),
   poste text not null,
   prive boolean not null default false,
@@ -38,10 +39,11 @@ create table public.depenses (
   id uuid primary key,
   family_id uuid not null references public.families(id) on delete cascade,
   ou text not null default '' check (char_length(ou) <= 60),
-  total integer not null check (total between 1 and 100000000),
+  -- (négatif : un remboursement)
+  total integer not null check (total <> 0 and abs(total) <= 100000000),
   jour date not null,
   poste text not null check (poste in ('courses', 'logement', 'enfants', 'transports', 'sante', 'sorties', 'cadeaux', 'autres')),
-  -- ce qui était écrit sur le ticket : [{"n": "LAIT 1/2 ECREME", "p": 654}]
+  -- ce qui était écrit sur le ticket : [{"n": "LAIT 1/2 ECREME", "p": 654}] ; "k" : il compte dans une autre catégorie que le ticket
   articles jsonb not null default '[]'::jsonb check (jsonb_typeof(articles) = 'array' and pg_column_size(articles) < 24000),
   prive boolean not null default false,
   created_by uuid references public.members(id) on delete set null,
@@ -131,10 +133,11 @@ language plpgsql security definer set search_path = '' as $$
 declare moi uuid := private.my_member(p_family); b public.budgets; avant public.depenses; propre jsonb; nom text := left(btrim(coalesce(p_ou, '')), 60); serie uuid; mois date := date_trunc('month', p_jour)::date;
 begin
   if moi is null then raise exception 'PAS_MEMBRE'; end if;
-  if p_total is null or p_total not between 1 and 100000000 then raise exception 'TOTAL_INVALIDE'; end if;
+  if p_total is null or p_total = 0 or abs(p_total) > 100000000 then raise exception 'TOTAL_INVALIDE'; end if;
   if p_jour is null or p_jour not between current_date - 800 and current_date + 40 then raise exception 'JOUR_INVALIDE'; end if;
   if jsonb_typeof(coalesce(p_articles, '[]'::jsonb)) is distinct from 'array' or jsonb_array_length(coalesce(p_articles, '[]'::jsonb)) > 200 then raise exception 'ARTICLES_INVALIDES'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('n', left(btrim(x->>'n'), 60), 'p', (x->>'p')::integer)), '[]'::jsonb) into propre
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', left(btrim(x->>'n'), 60), 'p', (x->>'p')::integer,
+      'k', case when x->>'k' in ('courses', 'logement', 'enfants', 'transports', 'sante', 'sorties', 'cadeaux', 'autres') and x->>'k' <> p_poste then x->>'k' end))), '[]'::jsonb) into propre
     from jsonb_array_elements(coalesce(p_articles, '[]'::jsonb)) x
     where jsonb_typeof(x) = 'object' and btrim(coalesce(x->>'n', '')) <> '' and coalesce(x->>'p', '') ~ '^-?[0-9]{1,8}$';
   select * into b from public.budgets x where x.family_id = p_family;

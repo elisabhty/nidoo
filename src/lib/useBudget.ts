@@ -21,6 +21,6 @@ export function useBudget(api: Backend, fid: string, moi: string) {
   }, [api, fid, moi])
   const vue = useSyncExternalStore(v.ecouter, v.lire)
   useEffect(() => void v.relire(), [v])
-  return { ...vue, noter: v.noter, retirer: v.retirer, reglerRepere: v.reglerRepere, reglerAcces: v.reglerAcces, voirMois: v.voirMois, relire: v.relire }
+  return { ...vue, noter: v.noter, retirer: v.retirer, reglerRepere: v.reglerRepere, reglerAcces: v.reglerAcces, voirMois: v.voirMois, jusqua: v.jusqua, relire: v.relire }
 }
 export type BudgetVivant = ReturnType<typeof useBudget>

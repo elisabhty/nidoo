@@ -82,6 +82,13 @@ export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'reti
       }
     },
     relire,
+    /** Tout, depuis ce mois-là (chercher, exporter une année) : attend que ce soit lu. Faux si le réseau manque. */
+    async jusqua(mois: string): Promise<EtatBudget | null> {
+      if (mois < vue.depuis) mettre({ depuis: mois })
+      else if (vue.etat && !vue.erreur) return vue.etat
+      await relire()
+      return vue.erreur ? null : vue.etat
+    },
     /** Regarder ce mois-là : on lit plus loin si besoin. */
     voirMois(mois: string) {
       if (mois >= vue.depuis) return

@@ -17,9 +17,12 @@ export const POSTES: { k: Poste; nom: string; art: string }[] = [
 ]
 export const posteDe = (k: Poste) => POSTES.find((p) => p.k === k) ?? POSTES[7]
 
-/** Une ligne du ticket : ce qui est écrit, et son prix en centimes. */
-export type ArticleTicket = { n: string; p: number }
-export type SaisieDepense = { id: string; ou: string; /** en centimes */ total: number; jour: string; poste: Poste; articles: ArticleTicket[]; prive: boolean; /** elle se remet toute seule au début du mois */ mensuel: boolean }
+/** Une ligne du ticket : ce qui est écrit, et son prix en centimes ; `k` : elle compte dans une autre catégorie que le ticket. */
+export type ArticleTicket = { n: string; p: number; k?: Poste }
+/** Une partie du montant mise ailleurs, sans article lu (« 20 € d'Enfants »). */
+export const PART = 'Une partie'
+export const lusSurLeTicket = (l: readonly ArticleTicket[]) => l.filter((a) => a.n !== PART)
+export type SaisieDepense = { id: string; ou: string; /** en centimes ; négatif : un remboursement */ total: number; jour: string; poste: Poste; articles: ArticleTicket[]; prive: boolean; /** elle se remet toute seule au début du mois */ mensuel: boolean }
 export type Depense = SaisieDepense & { par: string | null; /** quelqu'un d'autre l'a corrigée */ modif?: string | null; le: string }
 export type ReglageBudget = { /** le montant qu'on se donne pour le mois, en centimes */ repere: number | null; par: string | null; /** je choisis qui le voit */ regle: boolean; acces: Acces }
 /** `budget` : null si je ne le vois pas (`ouvert`), ou si personne ne l'a encore ouvert. `depenses` : seulement ce que je peux voir. */
@@ -40,6 +43,24 @@ export function lireMontant(t: string): number | null {
 /** Dans le champ : « 84,20 », « 12 ». */
 export const ecrireMontant = (c: number) => (c % 100 ? `${Math.trunc(c / 100)},${String(c % 100).padStart(2, '0')}` : String(c / 100))
 
+/** « +25,00 € » : ce qui revient. */
+export const euroSigne = (c: number, rond = false) => (c < 0 ? `+${euro(-c, rond)}` : euro(c, rond))
+
+/** Le ticket réparti : ce qui va dans chaque catégorie, celle du ticket d'abord. La somme fait toujours le total. */
+export function parts(d: Pick<SaisieDepense, 'total' | 'poste' | 'articles'>): { k: Poste; total: number }[] {
+  const ailleurs = new Map<Poste, number>()
+  for (const a of d.articles) if (a.k && a.k !== d.poste && a.p > 0) ailleurs.set(a.k, (ailleurs.get(a.k) ?? 0) + a.p)
+  let reste = d.total
+  const l: { k: Poste; total: number }[] = []
+  // (une remise sur le ticket : les articles peuvent faire plus que ce qu'on a payé)
+  for (const [k, t] of ailleurs) {
+    const x = Math.min(t, Math.max(0, reste))
+    if (x > 0) (l.push({ k, total: x }), (reste -= x))
+  }
+  return reste || !l.length ? [{ k: d.poste, total: reste }, ...l] : l
+}
+export const partDe = (d: Pick<SaisieDepense, 'total' | 'poste' | 'articles'>, k: Poste) => parts(d).find((p) => p.k === k)?.total ?? 0
+
 export const duMois = (l: readonly Depense[], mois: string) => l.filter((d) => d.jour.startsWith(mois))
 const somme = (l: readonly Depense[]) => l.reduce((s, d) => s + (d.prive ? 0 : d.total), 0)
 /** Les quatre tuiles : au-delà, « Autres » rassemble le reste. */
@@ -53,8 +74,8 @@ export const totalDuMois = (l: readonly Depense[], mois: string) => somme(duMois
 /** Du plus gros au plus petit ; « Autres » toujours à la fin. */
 export function parPoste(l: readonly Depense[], mois: string) {
   const vus = duMois(l, mois)
-  return POSTES.map((p) => ({ ...p, total: somme(vus.filter((d) => d.poste === p.k)) }))
-    .filter((p) => p.total > 0).sort((a, b) => Number(a.k === 'autres') - Number(b.k === 'autres') || b.total - a.total)
+  return POSTES.map((p) => ({ ...p, total: vus.reduce((s, d) => s + (d.prive ? 0 : partDe(d, p.k)), 0) }))
+    .filter((p) => p.total !== 0).sort((a, b) => Number(a.k === 'autres') - Number(b.k === 'autres') || b.total - a.total)
 }
 
 const jours = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00Z`) - Date.parse(`${b}T12:00Z`)) / 864e5
@@ -66,6 +87,36 @@ export const dejaNote = (d: Pick<SaisieDepense, 'id' | 'total' | 'jour'>, l: rea
 export function posteHabituel(ou: string, l: readonly Depense[]): Poste | null {
   const c = plat(ou).trim()
   return c ? l.find((d) => plat(d.ou).trim() === c)?.poste ?? null : null
+}
+
+/** Ce qu'on achète pour un enfant, reconnu sur un ticket de courses. */
+const ENFANT = /COUCHE|PAMPERS|LINGETTES? (?:BB|BEBE)|LAIT (?:[123](?:ER|E|EME)? AGE|CROISS|INFANT|SUITE)|PETITS? POTS?\b|BLEDI|\bBEBE\b|\bBB\b|BIBERON|TETINE|JOUET|CAHIER|CARTABLE|CLASSEUR/
+/** Les articles rangés tout seuls : comme la dernière fois ; sinon, sur un ticket de courses, ce qui est pour un enfant va dans « Enfants ». */
+export function rangerArticles(articles: readonly ArticleTicket[], poste: Poste, l: readonly Depense[]): ArticleTicket[] {
+  const connus = new Map<string, Poste>()
+  for (const d of [...l].sort((a, b) => a.jour.localeCompare(b.jour))) if (d.poste === poste) for (const a of lusSurLeTicket(d.articles)) connus.set(plat(a.n), a.k ?? d.poste)
+  return articles.map(({ n, p }) => {
+    const k = connus.get(plat(n)) ?? (poste === 'courses' && ENFANT.test(plat(n).toUpperCase()) ? 'enfants' : poste)
+    return k === poste || p <= 0 ? { n, p } : { n, p, k }
+  })
+}
+
+// ───── Chercher ─────
+export type Trouvee = { d: Depense; /** ce qui a répondu, quand ce n'est pas le nom : l'article et son prix */ article?: ArticleTicket }
+/** Un magasin, un article, un montant, une catégorie, un prénom, un mois : tous les mots doivent y être. */
+export function chercher(q: string, l: readonly Depense[], prenom: (id: string) => string | undefined): Trouvee[] {
+  const voulus = plat(q).replace(/[€"«»]/g, ' ').split(/\s+/).filter(Boolean).map((m) => m.replace(/^(\d+)[.,](\d{1,2})$/, '$1,$2'))
+  if (!voulus.length) return []
+  return [...l].sort((a, b) => b.jour.localeCompare(a.jour)).flatMap((d) => {
+    const mois = new Date(`${d.jour}T12:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), abs = Math.abs(d.total)
+    const nom = plat(d.ou), dits = [nom, ...parts(d).map((p) => plat(posteDe(p.k).nom)), plat(mois), d.par ? plat(prenom(d.par) ?? '') : '', d.total < 0 ? 'remboursement' : '', d.mensuel ? 'chaque mois' : ''].join(' ')
+    const montant = `${Math.trunc(abs / 100)},${String(abs % 100).padStart(2, '0')}`
+    const colle = (m: string) => dits.split(/[^a-z0-9]+/).some((x) => x.startsWith(m)) || (m.length > 3 && dits.includes(m)) || (/^\d+(,\d*)?$/.test(m) && montant.startsWith(m) && (m.includes(',') || montant.split(',')[0] === m))
+    const reste = voulus.filter((m) => !colle(m))
+    if (!reste.length) return [{ d }]
+    const article = lusSurLeTicket(d.articles).find((a) => reste.every((m) => plat(a.n).split(/[^a-z0-9]+/).some((x) => x.length > 1 && (x.startsWith(m) || (x.length > 2 && un(m).startsWith(x))))))
+    return article ? [{ d, article }] : []
+  })
 }
 
 // ───── Les droits, comme dans la base ─────

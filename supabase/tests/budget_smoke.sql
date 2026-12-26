@@ -2,7 +2,7 @@
 begin;
 do $$
 declare fa uuid := gen_random_uuid(); fb uuid := gen_random_uuid(); e uuid := gen_random_uuid(); t uuid := gen_random_uuid(); l uuid := gen_random_uuid(); x uuid := gen_random_uuid();
-  me uuid := gen_random_uuid(); mt uuid := gen_random_uuid(); ml uuid := gen_random_uuid(); mx uuid := gen_random_uuid(); d1 uuid := gen_random_uuid(); d2 uuid := gen_random_uuid(); d3 uuid := gen_random_uuid(); d4 uuid := gen_random_uuid(); d5 uuid := gen_random_uuid(); d6 uuid; d7 uuid; m0 date; j date; r jsonb; n int; av timestamptz;
+  me uuid := gen_random_uuid(); mt uuid := gen_random_uuid(); ml uuid := gen_random_uuid(); mx uuid := gen_random_uuid(); d1 uuid := gen_random_uuid(); d2 uuid := gen_random_uuid(); d3 uuid := gen_random_uuid(); d4 uuid := gen_random_uuid(); d5 uuid := gen_random_uuid(); d6 uuid; d7 uuid; d8 uuid := gen_random_uuid(); m0 date; j date; r jsonb; n int; av timestamptz;
 begin
   insert into auth.users(id) values (e), (t), (l), (x);
   insert into public.families(id, name, created_by) values (fa, 'A', e), (fb, 'B', x);
@@ -16,10 +16,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', e)::text, true); perform set_config('request.jwt.claim.sub', e::text, true);
   perform public.noter_depense(fa, d3, 'Jouets', 3490, current_date, 'cadeaux', null, true, false);
   assert (public.lire_budget(fa, current_date - 60)->>'ouvert')::boolean = false, 'un cadeau n''ouvre pas le budget';
-  perform public.noter_depense(fa, d2, 'Le Grand Panier', 8420, current_date, 'courses', '[{"n":"Lait","p":654,"carte":"4417"},{"n":"","p":3},{"n":"Pain","p":"abc"}]', false, false);
+  perform public.noter_depense(fa, d2, 'Le Grand Panier', 8420, current_date, 'courses', '[{"n":"Lait","p":654,"carte":"4417","k":"courses"},{"n":"Couches","p":1890,"k":"enfants"},{"n":"Pile","p":200,"k":"inconnu"},{"n":"","p":3},{"n":"Pain","p":"abc"}]', false, false);
   r := public.lire_budget(fa, current_date - 60);
   assert r->'budget'->'acces'->>'visibilite' = 'prive' and (r->'budget'->>'regle')::boolean and jsonb_array_length(r->'depenses') = 3, 'Elisa voit tout, seule';
-  assert (select z->'articles' from jsonb_array_elements(r->'depenses') z where z->>'id' = d2::text) = '[{"n":"Lait","p":654}]'::jsonb, 'rien d''autre que le nom et le prix';
+  assert (select z->'articles' from jsonb_array_elements(r->'depenses') z where z->>'id' = d2::text) = '[{"n":"Lait","p":654},{"n":"Couches","p":1890,"k":"enfants"},{"n":"Pile","p":200}]'::jsonb, 'le nom, le prix, et la catégorie quand ce n''est pas celle du ticket';
   -- Thomas n'est pas choisi
   perform set_config('request.jwt.claims', json_build_object('sub', t)::text, true); perform set_config('request.jwt.claim.sub', t::text, true);
   r := public.lire_budget(fa, current_date - 60);
@@ -40,6 +40,10 @@ begin
   assert (select created_by from public.depenses where id = d1) = ml, 'corrigée, mais toujours à Léa';
   begin perform public.noter_depense(fa, d1, 'x', 1, current_date, 'courses', null, true, false); raise exception 'raté'; exception when others then assert sqlerrm = 'Non autorisé', sqlerrm; end;
   begin perform public.retirer_depense(d3, false); raise exception 'raté'; exception when others then assert sqlerrm = 'Non autorisé', sqlerrm; end;
+  -- un remboursement est négatif ; zéro n'est rien
+  perform public.noter_depense(fa, d8, 'Mutuelle', -2500, current_date, 'sante', null, false, false); assert (select total from public.depenses where id = d8) = -2500, 'remboursement';
+  begin perform public.noter_depense(fa, gen_random_uuid(), 'x', 0, current_date, 'sante', null, false, false); raise exception 'raté'; exception when others then assert sqlerrm = 'TOTAL_INVALIDE', sqlerrm; end;
+  perform public.retirer_depense(d8, false);
   -- une dépense privée ne prévient personne
   av := (select updated_at from public.budgets where family_id = fa);
   perform public.noter_depense(fa, d4, 'Surprise', 500, current_date, 'cadeaux', null, true, false); assert (select updated_at from public.budgets where family_id = fa) = av, 'le cadeau de Thomas ne se signale pas';
