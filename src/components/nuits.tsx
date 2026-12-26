@@ -3,7 +3,7 @@
 // Une feuille de nuit, tamisée (rien de blanc qui éblouisse à 3 h) : qui est de garde, noter un réveil d'un toucher,
 // et ce que celui qui prend le relais doit savoir, sans réveiller l'autre. Zéro bandeau ; la nuit, rien ne sonne chez
 // celui qui dort (les notifications des nuits viennent de la base : qui veille ce soir, un tour ou une heure qui change).
-import { ArrowLeftRight, Check, ChevronRight, Droplet, Heart, History, Milk, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronRight, createLucideIcon, Droplet, Heart, History, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { lookOf } from '../lib/look'
@@ -214,7 +214,14 @@ export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: 
 // ───── La feuille ─────
 
 const NOMS: Record<GenreReveil, string> = { tetee: 'Tétée', biberon: 'Biberon', couche: 'Couche', calin: 'Câlin' }
-const ICONES: Record<GenreReveil, typeof Droplet> = { tetee: Droplet, biberon: Milk, couche: Sparkles, calin: Heart }
+/** Un vrai biberon, penché (celui de lucide est une bouteille de lait) : le même, plein, sur le widget (VuesNuits.swift). */
+const Biberon = createLucideIcon('Biberon', [
+  ['path', { key: 'tetine', transform: 'rotate(28 12 12)', d: 'M8 7.6c0-1.9 2.6-1.8 2.6-3.6v-.6a1.4 1.4 0 0 1 2.8 0V4c0 1.8 2.6 1.7 2.6 3.6' }],
+  ['path', { key: 'bague', transform: 'rotate(28 12 12)', d: 'M5.8 7.8h12.4' }],
+  ['path', { key: 'corps', transform: 'rotate(28 12 12)', d: 'M7 7.8v11.4A2.8 2.8 0 0 0 9.8 22h4.4a2.8 2.8 0 0 0 2.8-2.8V7.8' }],
+  ['path', { key: 'traits', transform: 'rotate(28 12 12)', d: 'M13.6 12.2H17M13.6 16.2H17' }],
+])
+const ICONES: Record<GenreReveil, typeof Droplet> = { tetee: Droplet, biberon: Biberon, couche: Sparkles, calin: Heart }
 
 export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onClose: () => void; onInviter: () => void }) {
   const { state, run } = useHome()
@@ -648,7 +655,7 @@ function Releve({ r, seul, premier = false, now, reveils }: { r: ReglageNuits; /
       <ul className="mt-2.5 space-y-3">
         {rel.repas && (
           <li className="flex items-start gap-3">
-            <span className="nuit-pastille mt-0.5" aria-hidden="true">{rel.repas.kind === 'tetee' ? <Droplet size={17} /> : <Milk size={17} />}</span>
+            <span className="nuit-pastille mt-0.5" aria-hidden="true">{rel.repas.kind === 'tetee' ? <Droplet size={17} /> : <Biberon size={17} />}</span>
             <span className="min-w-0 flex-1">
               <span className="block text-sous font-bold">{rel.repas.kind === 'tetee' ? 'Dernière tétée' : 'Dernier biberon'} à {heureDe(new Date(rel.repas.at))}</span>
               <span className="block text-note nuit-doux">

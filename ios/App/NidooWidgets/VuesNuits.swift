@@ -202,6 +202,31 @@ extension NuitsEtat.Bebe {
     }
 }
 
+/// Un biberon : la tétine, la bague, le corps et ses deux graduations, dans un carré de 24 (le même, au trait, dans nuits.tsx).
+struct Biberon: Shape {
+    func path(in r: CGRect) -> Path {
+        let e = min(r.width, r.height) / 24
+        var t = Path()
+        t.move(to: CGPoint(x: 10.3, y: 3.3))
+        t.addLine(to: CGPoint(x: 10.3, y: 2.4))
+        t.addArc(center: CGPoint(x: 12, y: 2.4), radius: 1.7, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+        t.addLine(to: CGPoint(x: 13.7, y: 3.3))
+        t.addCurve(to: CGPoint(x: 15.2, y: 5.1), control1: CGPoint(x: 13.7, y: 4.2), control2: CGPoint(x: 14.3, y: 4.5))
+        t.addCurve(to: CGPoint(x: 17.2, y: 7.8), control1: CGPoint(x: 16.4, y: 5.9), control2: CGPoint(x: 17.1, y: 6.7))
+        t.addLine(to: CGPoint(x: 6.8, y: 7.8))
+        t.addCurve(to: CGPoint(x: 8.8, y: 5.1), control1: CGPoint(x: 6.9, y: 6.7), control2: CGPoint(x: 7.6, y: 5.9))
+        t.addCurve(to: CGPoint(x: 10.3, y: 3.3), control1: CGPoint(x: 9.7, y: 4.5), control2: CGPoint(x: 10.3, y: 4.2))
+        t.closeSubpath()
+        t.addRoundedRect(in: CGRect(x: 5, y: 8.8, width: 14, height: 2.8), cornerSize: CGSize(width: 1.3, height: 1.3))
+        t.move(to: CGPoint(x: 6.4, y: 12.7))
+        for (x, y) in [(17.6, 12.7), (17.6, 14.6), (13, 14.6), (13, 16), (17.6, 16), (17.6, 17.7), (13, 17.7), (13, 19.1), (17.6, 19.1)] { t.addLine(to: CGPoint(x: x, y: y)) }
+        t.addArc(tangent1End: CGPoint(x: 17.6, y: 23.2), tangent2End: CGPoint(x: 12, y: 23.2), radius: 3.8)
+        t.addArc(tangent1End: CGPoint(x: 6.4, y: 23.2), tangent2End: CGPoint(x: 6.4, y: 12.7), radius: 3.8)
+        t.closeSubpath()
+        return t.applying(CGAffineTransform(a: e, b: 0, c: 0, d: e, tx: r.midX - 12 * e, ty: r.midY - 12 * e))
+    }
+}
+
 /// Une flèche à la main qui part du mot et retombe sur le bouton.
 struct FlecheNuit: Shape {
     func path(in r: CGRect) -> Path {
@@ -247,10 +272,11 @@ struct GenreNuit: Hashable {
     /// Entre les deux : « À droite », « Biberon ».
     var court: String { k == "tetee" && cote != nil ? "À \(mot.lowercased())" : mot }
 
-    var icone: String {
+    /// (iOS n'a pas de biberon, seulement une gourde : voir Biberon)
+    var icone: String? {
         switch k {
         case "tetee": return "drop.fill"
-        case "biberon": return "waterbottle.fill"
+        case "biberon": return nil
         case "couche": return "sparkles"
         default: return "heart.fill"
         }
@@ -326,7 +352,14 @@ struct BoutonNuit: View {
     }
 
     private var icone: some View {
-        Image(systemName: g.icone).font(.system(size: taille * (texte == nil ? 1.2 : 1.15), weight: .bold)).frame(height: taille * 1.3)
+        Group {
+            if let nom = g.icone {
+                Image(systemName: nom).font(.system(size: taille * (texte == nil ? 1.2 : 1.15), weight: .bold))
+            } else {
+                Biberon().frame(width: taille * 1.45, height: taille * 1.45).rotationEffect(.degrees(28))
+            }
+        }
+        .frame(height: taille * 1.3)
     }
 
     @ViewBuilder private var mot: some View {
