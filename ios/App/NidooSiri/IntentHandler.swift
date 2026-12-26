@@ -15,9 +15,9 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         let dit = { (mots: [String]) in mots.contains { nom.contains($0) } }
         if dit(["course"]) { return "course" }
         if dit(["wish", "cadeau", "noel", "envie", "anniversaire"]) { return "envie" }
-        if dit(["agenda", "calendrier", "rendez", "evenement"]) { return "evenement" }
-        if dit(["menu", "repas"]) { return "repas" }
-        if dit(["resto", "sortie", "adresse"]) { return "lieu" }
+        if dit(["agenda", "calendrier", "rendez", "evenement", "planning"]) && !nom.contains("repas") { return "evenement" }
+        if dit(["menu", "repas", "diner", "dejeuner"]) { return "repas" }
+        if dit(["resto", "restaurant", "sortie", "adresse"]) { return "lieu" }
         if dit(["tache", "faire", "todo"]) { return "tache" }
         if dit(["famille"]) || nom == "fil" { return "mot" }
         // une autre liste, ou aucune : c'est la chose elle-même qui dit où elle va
@@ -65,7 +65,13 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
 
     /// Les lignes à écrire. Un rendez-vous sans jour devient une chose à faire : ici, on ne peut pas redemander.
     private func lignes(_ g: String, _ dits: [String], _ quand: String?) -> [[String: Any]] {
-        if g == "course" { return dits.flatMap(Dit.articles).map { ["genre": "course", "titre": $0] } }
+        if g == "course" {
+            // le cerveau d'abord (« et aussi trois avocats », « il n'y a plus de lait ») ; sans lui, la lecture simple
+            return dits.flatMap { dit -> [String] in
+                let l = Cerveau.lire("course", dit)?.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String } ?? []
+                return l.isEmpty ? Dit.articles(dit) : l
+            }.map { ["genre": "course", "titre": $0] }
+        }
         return dits.map(Dit.demande).flatMap { dit -> [[String: Any]] in
             // un plat sans jour : ici on ne peut pas redemander, c'est pour ce soir (et jamais une chose à faire)
             if g == "repas", let c = Cerveau.lire(g, dit, quand: quand), c.manque == "quand", let s = Cerveau.lire(g, dit, quand: "ce soir"), s.manque == nil { return s.lignes }

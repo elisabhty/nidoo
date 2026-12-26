@@ -46,6 +46,8 @@ struct Essais {
             let lu = Dit.articles(dit)
             if lu != attendu { rates += 1; print("::error::« \(dit) » → \(lu), attendu \(attendu)") }
         }
+        for x in ["non", "Non merci", "c’est tout", "non c'est bon merci", "rien d'autre", "Ça ira", "ok merci", "euh non", "stop", " "] where !Dit.fini(x) { rates += 1; print("::error::« \(x) » devrait arrêter") }
+        for x in ["du lait", "non du pain", "merci d'ajouter du beurre", "des noix", "rien que du sel", "okra", "un stop-goutte"] where Dit.fini(x) { rates += 1; print("::error::« \(x) » ne devrait pas arrêter") }
         print("\(cas.count - rates) phrases sur \(cas.count)")
 
         Cerveau.fichier = URL(fileURLWithPath: CommandLine.arguments[1])

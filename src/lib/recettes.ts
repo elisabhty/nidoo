@@ -429,6 +429,8 @@ function memeMots(k: string): Recette | null {
 export function recetteDe(saisie: string): Recette | null {
   const dit = sansArticle(sansArticle(cle(saisie)))
   const exacteDe = (k: string) => LES_RECETTES.find((r) => cle(r.nom) === k || r.mots.some((m) => cle(m) === k))
+  const tel = exacteDe(cle(saisie))
+  if (tel) return tel
   const k = exacteDe(dit) ? dit : sansArticle(dit.replace(CONTENANT, ''))
   if (k.length < 3) return null
   const exacte = exacteDe(k) ?? memeMots(k)

@@ -10,7 +10,7 @@
 import { suggererCategorie, categorieDe } from './categories'
 import { devinerCategorie } from './categoriesTaches'
 import { comprendre, decouperListe, ecrireArticle, emojiDe, lireArticle, rayonDe } from './courses'
-import { sansDemande, sansPolitesse } from './demande'
+import { JOUR_DIT, NOM_ENTENDU, sansDemande, sansPolitesse } from './demande'
 import { elideDe } from './elision'
 import { formaterPrixEnvie, occasionDuMoment } from './envies'
 import { plat } from './orthographe'
@@ -112,45 +112,78 @@ const ACHETER = /^(?:r?achete[rz]?|r?ach[èe]te|prendre|reprendre|prends)\s+/i
 const estCourse = (t: string) => {
   const l = decouperListe(t)
   // « un cadeau pour Mamie » n'est pas du papier cadeau
-  return l.length > 0 && !/^(?:une? |des |les? )?cadeaux?(?: |$)/i.test(t) && l.every((x) => { const n = comprendre(enleve(x, ARTICLE)).nom; return n.split(' ').length <= 5 && rayonDe(n).key !== 'autres' })
+  return l.length > 0 && !/^(?:une? |des |les? )?cadeaux?(?: |$)/i.test(t) && !/(?:^|\s)(?:rendez-vous|rdv)(?=\s|$)/i.test(t) && l.every((x) => { const n = comprendre(enleve(x, ARTICLE)).nom; return n.split(' ').length <= 5 && rayonDe(n).key !== 'autres' })
 }
-const TACHE = /^(?:il (?:faut|faudra(?:it)?)(?: qu[e’]\s?(?:je\s|on\s)?)?|(?:n’)?oublie pas d[e’]|(?:pense[rz]?|penser) [àa]|(?:me |m’)?rappell?e[rsz]?(?:[- ]moi)? (?:d[e’]|qu[e’])(?:\s?(?:je|on) (?:dois|doit))?|(?:un |le )?rappel(?: ?:| pour| d[e’])|je dois|on doit|faut|une? (?:nouvelle )?t[âa]che(?: ?:| pour| d[e’])?)\s*/i
+const TACHE = /^(?:il (?:faut|faudra(?:it)?)(?: qu[e’]\s?(?:je\s|on\s)?)?|(?:n’)?oublie[sz]? pas (?:de(?=\s)|d’)|(?:pense[rz]?|penser) [àa]|(?:me |m’)?rappell?e[rsz]?(?:[- ]moi)? (?:de(?=\s)|d’|qu[e’])(?:\s?(?:je|on) (?:dois|doit))?|(?:un |le )?rappel(?: ?:| pour| de(?=\s)| d’)|je dois|on doit|faut|une? (?:nouvelle )?t[âa]che(?: ?:| pour| de(?=\s)| d’)?|(?:tu )?(?:me )?fai[st](?:[- ]moi|[- ]nous)? penser [àa]|(?:on|je) (?:va|vais) devoir)\s*/i
+/** « Il faut », « n'oublie pas » : ce qui suit dit si c'est une course ou une tâche. */
+const FAUT = /^(?:il (?:faut|faudra|faudrait)|faut|faudrait|(?:n’)?oublie[sz]? pas|pense[rz]? [àa]|rappell?e[sz]?[- ]moi|je veux|je voudrais)\s+/i
+const METIER_SEUL = /^(?:une? |le |la |l )?(?:rendez vous|rdv|dentiste|medecin|docteur|coiffeur)/
 /** « On n'a plus de lait », « il manque du pain » : à racheter. */
 const MANQUE = /^(?:(?:on |j’|je |nous )?(?:n’|ne )?(?:ai|a|avons) (?:presque )?plus d[e’u]|il (?:n’)?y a (?:presque )?plus d[e’u]|y a (?:presque )?plus d[e’u]|il (?:ne )?reste (?:presque )?plus d[e’u]|il (?:nous |me )?manque(?:rait)?|manque|(?:j’ai|on a|nous avons) besoin d[e’u]|il (?:nous |me )faut)\s*/i
 /** « J'ai dentiste demain », « on a une réunion jeudi » : le nom suffit. */
 const AVOIR = /^(?:j’ai|on a|nous avons|j’aurai|on aura|nous aurons|il y a|il y aura|y a|je vais avoir|on va avoir)\s+/i
-const ENVIE = /^(?:j’ai (?:tr[èe]s )?envie d[e’]|je (?:voudrais|veux|r[êe]ve d[e’])(?: bien)?|j’aimerais(?: bien)?(?: avoir)?|j’adorerais(?: avoir)?|(?:une )?id[ée]e (?:de )?cadeau(?: ?:)?|un cadeau(?: ?:)?|avoir(?= une? | des )|une envie(?: ?:| d[e’])?)\s*/i
+const ENVIE = /^(?:j’ai (?:tr[èe]s )?envie d[e’]|je (?:voudrais|veux|r[êe]ve d[e’])(?: bien)?|j’aimerais(?: bien)?(?: avoir)?|j’adorerais(?: avoir)?|(?:une )?id[ée]e (?:de )?cadeau(?: ?:)?|un cadeau(?: ?:)?|avoir(?= une? | des )|une envie(?: ?:| de(?=\s)| d’)?)\s*/i
 const RESTO = /(?:^|\s)(?:resto|restau|restaurant|pizz[ée]ria|brasserie|bistrot?|cr[êe]perie|trattoria|bar [àa] |salon de th[ée]|coffee shop)(?=\s|$)/i
 /** « Prendre rendez-vous chez le dentiste » : à faire ; avec une heure, c'est qu'on l'a. */
 const PRENDRE = /^(?:prendre|prends|fixer|fixe)(?:[- ]moi)?\s+(?=(?:un |le |mon )?(?:rendez-vous|rdv)(?:\s|$))/i
-const MOT = /^(?:dis|dire|[ée]cri(?:s|re)|annonce[rz]?|pr[ée]ven(?:ir|ez)|pr[ée]viens|envoie|envoyer|publie[rz]?)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|[àa] tous|aux autres)\s*(?:qu[e’]\s?|:\s*)?|^(?:(?:leur|nous) (?:dire|[ée]crire|annoncer)|(?:dis|[ée]cris|annonce)[- ]leur)\s+(?:qu[e’]\s?|:\s*)?|^(?:pour )?(?:toute )?(?:la |ma |notre )?famille\s*(?:[:,]\s*|que\s+|qu’)?(?=(?:je|j’|on|nous|il|elle|ils|elles|c’est|ce|ça|n’oubliez|n’oublie|pensez|bon|bonne|bonjour|bonsoir|merci|qui|est-ce|venez|à table|joyeux|joyeuse)(?![a-zà-ÿ]))/i
+const MOT = /^(?:(?:note|ajoute|mets|publie|poste) )?(?:dis|dire|[ée]cri(?:s|re)|annonce[rz]?|pr[ée]ven(?:ir|ez)|pr[ée]viens|envoie|envoyer|publie[rz]?)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|[àa] tous|aux autres)\s*(?:qu[e’]\s?|:\s*)?|^(?:(?:leur|nous) (?:dire|[ée]crire|annoncer)|(?:dis|[ée]cris|annonce)[- ]leur)\s+(?:qu[e’]\s?|:\s*)?|^(?:(?:note|ajoute|mets)(?:[- ]moi)?\s+)?(?:pour )?(?:toute )?(?:la |ma |notre )?famille\s*(?:[:,]\s*|que\s+|qu’)?(?=(?:je|j’|on|nous|il|elle|ils|elles|c’est|ce|ça|n’oubliez|n’oublie|pensez|bon|bonne|bonjour|bonsoir|merci|qui|est-ce|venez|à table|joyeux|joyeuse)(?![a-zà-ÿ]))/i
 const REPAS = /(?:^|\s)(?:on mange|on d[îi]ne|manger|au menu|un (?:repas|plat)|pour (?:le |ce |demain )?(?:d[îi]ner|d[ée]jeuner|soir|midi)|[àa] manger)(?=\s|$)/i
 /** « Un plat de pâtes » : des pâtes. (« Plat de résistance » garde son nom.) */
 const PLAT_DE = /^(?:une? |le |la |mon |notre )?(?:bon(?:ne)? |petite? |grande? |gros(?:se)? )?(?:plat|assiette) d(?:e (?:la |l’)?|’)(?!r[ée]sistance)/i
 /** Un moment dit sans le jour : c'est aujourd'hui (« au dîner », « ce soir »). */
 const MOMENT = /\b(?:soir|soiree|midi|diner|dejeuner|aujourd hui|tout a l heure|maintenant)\b/
+/** « À mon menu de demain soir », « comme repas », « pour le dîner » : où et quand, jamais le nom du plat. (« Pour le repas de
+ *  Noël » garde Noël.) */
+const OU_REPAS = new RegExp(`(?:^|\\s)(?:[àa]|aux?|dans|sur|pour|en|comme)\\s+(?:(?:ma|mes|mon|la|le|les|ce|notre|nos|une?)\\s+)?(?:liste\\s+d(?:e|es)\\s+)?(?:repas|menus?|plannings?(?:\\s+des\\s+repas)?|d[îi]ner|d[ée]jeuner|plat)(?:\\s+(?:de la semaine|du jour))?(?:\\s+(?:de|du)(?=\\s+(?:${JOUR_DIT})))?(?=\\s+(?!d[eu]\\s|d’)|$)`, 'gi')
+const LE_SOIR = new RegExp(`(?:^|\\s)(?:au|le|en|dans la|pour la|en fin de)\\s+(?:soir(?:[ée]e)?|midi)(?:\\s+de(?=\\s+(?:${JOUR_DIT})))?(?=\\s|$)`, 'gi')
+const POUR_COMBIEN = /\s*(?:pour|à)\s+(?:\d{1,2}|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze)(?!\s*(?:h|heures?|jours?|repas|soirs?|midis?)(?:\s|$))(?:\s+(?:personnes?|pers|convives?|adultes?))?(?=\s|$)/gi
+/** « On va manger », « demain soir ce sera », « je fais » : ce qui annonce le plat. */
+const ANNONCE = /^(?:c’est|ce sera|[çc]a sera|il y a(?:ura)?|y a(?:ura)?|(?:on |je |j’|nous )?(?:(?:va|vais|veux|voudrais|aimerais|allons|peut|pourrait|a envie de|ai envie de|ai pr[ée]vu(?: de)?|a pr[ée]vu(?: de)?)\s+)?(?:bien\s+)?(?:se\s+)?(?:mang(?:e|er|era|erait|erai)|d[îi]ne(?:r|ra)?|d[ée]jeune(?:r|ra)?|fais|fait|faire|fera|ferai|cuisine(?:r|ra|rai)?|pr[ée]pare(?:r|ra|rai)?|pr[ée]voi[st]|pr[ée]voir))(?:\s+(?:un|le) (?:repas|plat)(?!\s+d[e’]))?\s*:?\s+/i
+/** « On mange chez Mamie dimanche » : une sortie, pas un plat. */
+const DEHORS = /(?:^|\s)(?:mang\S*|d[îi]n\S*|d[ée]jeun\S*)\s+(?:chez|avec|dehors|au rest\S*|[àa] l’ext[ée]rieur)(?=\s|$)/i
+/** « Au réveillon », « pour Noël » : un repas a son jour. */
+const FETE = /(?:^|\s)(?:[àa]|au|pour|pour le|pour la|[àa] la|le soir du)\s+((?:r[ée]veillon|veille)(?: de no[ëe]l| du (?:nouvel an|jour de l’an)| de la saint[- ]sylvestre)?|saint[- ]sylvestre|no[ëe]l|nouvel an|jour de l’an)(?=\s|$)/gi
+/** Le plat, sans rien de ce qui l'entoure, et le jour. */
+function platDit(tout: string, ctx: ContexteSiri, now: Date) {
+  const net = ` ${tout} `.replace(new RegExp(`(?:^|\\s)(?:dans|sur|avec)\\s+(?:${NOM_ENTENDU})(?=\\s|$)`, 'gi'), ' ').replace(OU_REPAS, ' ').replace(OU_REPAS, ' ').replace(POUR_COMBIEN, ' ').replace(LE_SOIR, ' ')
+    .replace(FETE, (_, x: string) => ` le ${/no[ëe]l$/i.test(x) ? (/r[ée]veillon|veille/i.test(x) ? '24 décembre' : '25 décembre') : /r[ée]veillon|sylvestre/i.test(x) ? '31 décembre' : '1er janvier'} `).replace(/\s+/g, ' ').trim()
+  const p = phraseDe(net, ctx, now)
+  let nom = p.titre
+  for (let i = 0; i < 3; i++) nom = enleve(nom.replace(LE_SOIR, ' ').replace(/\s+/g, ' ').trim(), ANNONCE, /^(?:un (?:repas|plat)(?! d[e’])|au menu|[àa] manger|repas(?!\s+d[eu]\s))\s*:?\s*/i, PLAT_DE,
+    /\s*(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?: de (?:demain|ce soir|ce midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i, /\s+(?:au menu|[àa] manger|euh+|heu+)$/i,
+    /^(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?=[\s:]|$)\s*:?\s*/i, /^(?:pour|euh+|heu+)\s+/i, /\s+(?:pour|de|du|s’il te pla[iî]t|stp)$/i, ARTICLE)
+  return { p, nom, r: nom ? recetteDe(nom) : null }
+}
 /** Un verbe d'abord (« appeler le plombier ») : c'est à faire. */
 const INFINITIF = /^(?:se |s’|re)?[a-zà-ÿœ-]{2,}(?:er|ir|dre|tre|oir|ire|cre|vre|ure)$/i
-const PAS_VERBES = new Set(['beurre', 'sucre', 'poivre', 'concombre', 'gingembre', 'confiture', 'diner', 'gouter', 'dejeuner', 'petit-dejeuner', 'poire', 'livre', 'theatre', 'soir', 'miroir', 'couverture', 'lettre', 'biere', 'yaourtiere', 'hiver', 'cuir', 'plaisir', 'voiture', 'chaussure', 'peinture', 'cancer', 'laser', 'poker', 'papier', 'panier', 'cahier', 'collier', 'premier', 'atelier', 'quartier', 'hier', 'fer', 'mer', 'ver', 'levure', 'friture', 'epicer', 'elixir', 'cidre', 'coudre', 'octobre', 'novembre', 'decembre', 'septembre', 'chambre', 'montre', 'ventre', 'centre', 'bain', 'dessert', 'histoire', 'memoire', 'baignoire', 'rasoir', 'arrosoir', 'mouchoir', 'tiroir', 'bouilloire'])
+const PAS_VERBES = new Set(['beurre', 'sucre', 'poivre', 'concombre', 'gingembre', 'confiture', 'diner', 'gouter', 'dejeuner', 'petit-dejeuner', 'poire', 'livre', 'theatre', 'soir', 'miroir', 'couverture', 'lettre', 'biere', 'yaourtiere', 'hiver', 'cuir', 'plaisir', 'voiture', 'chaussure', 'peinture', 'cancer', 'laser', 'poker', 'papier', 'panier', 'cahier', 'collier', 'premier', 'atelier', 'quartier', 'hier', 'fer', 'mer', 'ver', 'levure', 'friture', 'epicer', 'elixir', 'cidre', 'coudre', 'octobre', 'novembre', 'decembre', 'septembre', 'chambre', 'montre', 'ventre', 'centre', 'bain', 'dessert', 'histoire', 'memoire', 'baignoire', 'rasoir', 'arrosoir', 'mouchoir', 'tiroir', 'bouilloire', 'laboratoire', 'psychiatre', 'maitre', 'foire', 'seminaire', 'conservatoire', 'affaire', 'notaire', 'anniversaire', 'theatre', 'dermatologiste', 'kermesse', 'cimetiere', 'frontiere'])
 
 /** « Note dans Nidoo : … » : où va cette phrase ? null : on demande. */
 export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date()): Genre | null {
-  if (MOT.test(sansPolitesse(propre(texte)))) return 'mot'
+  const poli = sansPolitesse(propre(texte))
+  if (MOT.test(poli) || AU_FIL.test(poli)) return 'mot'
   const d = sansDemande(propre(texte))
+  // un plat de l'appli et son moment : au menu, même « dans le planning » (« faire des crêpes samedi » reste à faire)
+  const x = platDit(d.texte, ctx, now), dit = MOMENT.test(plat(d.texte)), dehors = DEHORS.test(d.texte)
+  if (x.r && !dehors && (!d.ou || d.ou === 'evenement') && (dit || (x.p.jour && !/^(?:faire|pr[ée]parer|cuisiner)\s/i.test(d.texte)))) return 'repas'
   if (d.ou) return d.ou
   const t = d.texte
   if (!t) return null
-  if (PRENDRE.test(t)) return phraseDe(t, ctx, now).heure ? 'evenement' : 'tache'
+  if (dehors && (x.p.jour || x.p.heure || dit)) return 'evenement'
+  if (PRENDRE.test(t)) return phraseDe(t, ctx, now).heure && /\d|heure|\bmidi\b/i.test(t) ? 'evenement' : 'tache'
   if (MANQUE.test(t) && estCourse(enleve(t, MANQUE))) return 'course'
   if (ENVIE.test(t)) return RESTO.test(t) ? 'lieu' : 'envie'
   if (ACHETER.test(enleve(t, TACHE)) && estCourse(enleve(t, TACHE, ACHETER))) return 'course'
+  // « il faut un avocat », « n'oublie pas du beurre » : un article derrière, pas une chose à faire
+  const apres = enleve(t, FAUT)
+  if (apres !== t && ARTICLE.test(apres) && !METIER_SEUL.test(plat(apres)) && estCourse(apres)) return 'course'
   if (TACHE.test(t)) return 'tache'
   if (/(?:^|\s)(?:rendez-vous|rdv|anniversaire|r[ée]union|[ée]v[ée]nement)(?=\s|$)/i.test(t)) return 'evenement'
   const p = phraseDe(enleve(t, AVOIR), ctx, now)
   if (REPAS.test(t) || PLAT_DE.test(t) || (p.jour && recetteDe(enleve(p.titre, ARTICLE)))) return 'repas'
   if (RESTO.test(t) && !p.jour && !p.heure) return 'lieu'
   const premier = plat(t.split(' ')[0])
-  if (INFINITIF.test(premier) && !PAS_VERBES.has(premier)) return 'tache'
+  if (INFINITIF.test(premier) && !PAS_VERBES.has(premier) && !METIER.test(premier)) return 'tache'
   if (/\s(?:doit|doivent|devra)\s/i.test(t)) return 'tache'
   if (p.heure || p.fin || (p.jour && (suggererCategorie(p.titre) || p.titre))) return 'evenement'
   // (« dentiste » ressemble à du dentifrice : un métier, un soin, c'est un rendez-vous)
@@ -160,13 +193,25 @@ export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date())
   return null
 }
 
+const CHIFFRES: Record<string, number> = { une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, 'dix-sept': 17, 'dix-huit': 18, 'dix-neuf': 19, vingt: 20, 'vingt et une': 21, 'vingt-deux': 22, 'vingt-trois': 23, 'vingt-cinq': 25, trente: 30, 'trente-cinq': 35, quarante: 40, 'quarante-cinq': 45, cinquante: 50, 'cinquante-cinq': 55 }
+const EN_LETTRES = Object.keys(CHIFFRES).sort((a, b) => b.length - a.length).map((x) => x.replace(/[ -]/g, '[ -]')).join('|')
+const chiffre = (x: string) => CHIFFRES[x.toLowerCase().replace(/^vingt[ -]et[ -]une$/, 'vingt et une').replace(/^(dix|vingt|trente|quarante|cinquante) (?!et)/, '$1-')] ?? Number(x)
+const HEURE_DITE = new RegExp(`(^|[\\s’])(${EN_LETTRES}|\\d{1,2})\\s*heures?(?:\\s+(${EN_LETTRES})(?=\\s|$)(?!\\s+(?:minutes?\\s+)?(?:personnes|jours)))?(?=\\s|$)`, 'gi')
+/** « Midi et demi », « dix-sept heures trente » : l'iPhone l'écrit parfois en lettres. */
+const enChiffres = (t: string) => t
+  .replace(/(^|\s)(midi|minuit)\s+(et demie?|et quart|moins le quart|trente|quinze)(?=\s|$)/gi, (_, a: string, m: string, q: string) => {
+    const h = /midi/i.test(m) ? 12 : 0
+    return `${a}${/moins/i.test(q) ? `${(h + 23) % 24}h45` : `${h}h${/quart|quinze/i.test(q) ? 15 : 30}`}`
+  })
+  .replace(HEURE_DITE, (tout, a: string, h: string, mn?: string) => (chiffre(h) > 24 || (mn && !(chiffre(mn) >= 5 && chiffre(mn) < 60)) ? tout : /^\d+$/.test(h) && !mn ? tout : chiffre(h) < 13 && !mn ? tout : `${a}${chiffre(h)}h${mn ? String(chiffre(mn)).padStart(2, '0') : ''}`))
 const phraseDe = (t: string, ctx: ContexteSiri, now: Date, genre: 'evenement' | 'tache' = 'evenement'): Phrase =>
-  lirePhrase(t, { maintenant: now, membres: ctx.membres.map((m) => ({ id: m.id, display_name: m.nom })), moi: ctx.moi, endroits: ctx.endroits, repete: true }, genre)
+  lirePhrase(enChiffres(t), { maintenant: now, membres: ctx.membres.map((m) => ({ id: m.id, display_name: m.nom })), moi: ctx.moi, endroits: ctx.endroits, repete: true }, genre)
 
 /** « midi », « 15 h », « à trois heures et demie » → HH:MM ; « je ne sais pas », « toute la journée » → pas d'heure. */
-function lireHeure(t: string, ctx: ContexteSiri, now: Date): string | 'journee' | null {
+function lireHeure(dite: string, ctx: ContexteSiri, now: Date): string | 'journee' | null {
+  const t = enChiffres(sansDemande(dite, true).texte || dite)
   const p = plat(t)
-  if (/\bjournee\b|\bsais pas\b|\baucune\b|^non\b|pas d heure|peu importe|n importe/.test(p)) return 'journee'
+  if (/\bjournee\b|\bsais pas\b|\bsais plus\b|\baucune\b|^non\b|pas d heure|pas encore|peu importe|n importe|on verra/.test(p)) return 'journee'
   const h = phraseDe(t, ctx, now).heure ?? phraseDe(`à ${t}`, ctx, now).heure
   if (h) return h
   if (/\bmidi\b/.test(p)) return '12:00'
@@ -195,9 +240,9 @@ function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date):
     titre = enleve(titre, /^anniversaire\s*(?:de\s+la\s+|de\s+l’|de\s+|du\s+|d’|pour\s+|[àa]\s+)?/i)
     if (!titre) return vide('quoi', 'L’anniversaire de qui ?', '🎂')
   } else titre = enleve(titre, /^(?:rendez-vous|rdv)\s+(?!(?:chez|avec|au|aux|[àa]|pour|de|du|d’)(?:\s|$))/i, /^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i, /^[ée]v[ée]nement\s*(?::|pour\s|appel[ée]\s|nomm[ée]\s|intitul[ée]\s|qui s’appelle\s)?\s*(?!d[eu]\s|d’)(?=\S)/i)
-  titre = couper(majuscule(titre), 60)
+  titre = couper(majuscule(fete ? titre : enleve(titre, ARTICLE)), 60)
   if (!titre) return vide('quoi', 'Quel rendez-vous ?', '🗓️')
-  const kind: EventKind = fete ? 'anniversaire' : suggererCategorie(texte) ?? (p.heure || q?.heure || /rendez-vous|rdv/i.test(texte) ? 'rdv' : 'autre')
+  const kind: EventKind = fete ? 'anniversaire' : /(?:^|\s)(?:r[ée]union|entretien|visio|consultation)(?=\s|$)/i.test(texte) && ['autre', undefined, null].includes(suggererCategorie(texte) as string | null | undefined) ? 'rdv' : suggererCategorie(texte) ?? (p.heure || q?.heure || /rendez-vous|rdv/i.test(texte) ? 'rdv' : 'autre')
   const emoji = (kind === 'rdv' || kind === 'autre' ? emojiRdv(titre) : null) ?? EMOJIS[kind] ?? '🗓️'
   if (!jour) return { ...vide('quand', d.quand ? 'Je n’ai pas compris le jour. C’est quand ?' : fete ? 'C’est quel jour ?' : 'C’est quand ?', emoji), titre }
 
@@ -290,44 +335,89 @@ function lieu(texte: string): ComprisSiri {
 }
 
 function repas(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date): ComprisSiri {
-  const tout = [texte, propre(d.quand ?? '')].filter(Boolean).join(' ')
-  const p = phraseDe(tout, ctx, now)
+  const tout = [texte, sansPolitesse(propre(d.quand ?? '')).replace(/\s+s’il te pla[iî]t$/i, '')].filter(Boolean).join(' ')
+  const { p, nom, r } = platDit(tout, ctx, now)
   const midi = /\bmidi\b|\bdejeuner\b/.test(plat(tout)) || (!!p.heure && p.heure >= '10:00' && p.heure < '16:00')
-  const nom = enleve(p.titre, /^(?:on mange|on d[îi]ne|manger|au menu|[àa] manger|un (?:repas|plat)(?! d[e’]))\s*:?\s*/i, PLAT_DE, /\s*(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?: de (?:demain|ce soir|ce midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i, /\s+(?:au menu|[àa] manger)$/i, /^(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)\s*:?\s*/i, ARTICLE)
   if (!nom) return vide('quoi', 'Quel plat ?', '🍲')
-  const r = recetteDe(nom)
-  const titre = couper(r?.nom ?? majuscule(nom), 80)
+  // « carbonara et tiramisu » : deux recettes, deux plats du même repas
+  const plusieurs = r ? [] : nom.split(/\s*(?:,|\s+et\s+|\s+avec\s+)\s*/i).map((x) => recetteDe(enleve(x, PLAT_DE, ARTICLE)))
+  const tous = r ? [r] : plusieurs.length > 1 && plusieurs.length < 5 && plusieurs.every(Boolean) ? (plusieurs as NonNullable<typeof r>[]) : []
+  const titre = tous.length > 1 ? majuscule(liste(tous.map((x) => minuscule(x.nom)))) : couper(r?.nom ?? majuscule(nom), 80)
   // ni jour ni moment : on demande (Elisa, 26 déc. : « demain soir » s'était perdu en route, et le plat était allé à ce soir)
-  if (!p.jour && !MOMENT.test(plat(tout))) return { ...vide('quand', d.quand ? 'Je n’ai pas compris le jour. C’est pour quand ?' : 'C’est pour quand ?', r?.emoji ?? '🍲'), titre }
+  if (!p.jour && !MOMENT.test(plat(tout))) return { ...vide('quand', d.quand ? 'Je n’ai pas compris le jour. C’est pour quand ?' : 'C’est pour quand ?', tous[0]?.emoji ?? '🍲'), titre }
   // un moment sans jour : aujourd'hui, ou demain midi si le midi est passé
   const jour = p.jour ?? jourISO(midi && now.getHours() >= 15 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now)
   const j = jourDit(jour, now)
   const quand = j === 'aujourd’hui' ? (midi ? 'ce midi' : 'ce soir') : j === 'demain' ? `demain ${midi ? 'midi' : 'soir'}` : `${j}${midi ? ' à midi' : ' au soir'}`
-  return rendre([{ genre: 'repas', titre, jour, repas: midi ? 'midi' : 'soir', recette: r?.id ?? null }], r?.emoji ?? '🍲', titre, majuscule(quand), `C’est au menu : ${minuscule(titre)}, ${quand}.`, 'C’est au menu.')
+  return rendre((tous.length ? tous : [null]).map((x) => ({ genre: 'repas' as const, titre: x?.nom ?? titre, jour, repas: midi ? 'midi' as const : 'soir' as const, recette: x?.id ?? null })), tous[0]?.emoji ?? '🍲', titre, majuscule(quand), `C’est au menu : ${minuscule(titre)}, ${quand}.`, 'C’est au menu.')
 }
 
-function mot(texte: string): ComprisSiri {
+/** « Publie je rentre tard dans le fil », « écris dans le fil : bonne nuit ». */
+const AU_FIL = /^(?:publie[rz]?|poste[rz]?|[ée]cri(?:s|re)|partage[rz]?|note|ajoute|mets)\s+(?:(?:dans|sur) (?:le|notre) fil(?: de la famille)?\s*:?\s*(.+)|(.+?)\s+(?:dans|sur) (?:le|notre) fil(?: de la famille)?)$/i
+function mot(brut: string): ComprisSiri {
+  const m = AU_FIL.exec(brut), texte = m ? m[1] ?? m[2] : brut
   const t = majuscule(enleve(texte, MOT))
   return t ? rendre([{ genre: 'mot', titre: couper(t, 1000) }], '💬', 'Dans le fil de la famille', t, `C’est envoyé à la famille : « ${t} »`, 'C’est envoyé à la famille.') : vide('quoi', 'Qu’est-ce que tu veux leur dire ?', '💬')
+}
+
+/** « Rappelle-moi que j'ai dentiste », « n'oublie pas la réunion » : ce qui suit dit ce que c'est. */
+const RAPPEL = /^(?:(?:tu )?(?:me |nous |m’)rappell?e[rsz]?|rappell?e[rsz]?[- ](?:moi|nous)|(?:n’)?oublie[sz]?(?:[- ]moi)? pas|(?:un |le )?rappel(?:\s*:|\s+pour)?)\s+(?:que\s+|qu’)?/i
+/** « Demain il faut sortir les poubelles », « rappelle-moi lundi de payer la cantine », « à 14 h j'ai dentiste » : le moment
+ *  dit d'abord passe derrière, et la phrase se lit comme les autres. */
+function remettre(t0: string, ctx: ContexteSiri, now: Date): string {
+  const m0 = RAPPEL.exec(t0)
+  const t = m0 ? t0.slice(m0[0].length) : t0
+  const suite = /\s(?=(?:de |d’)[a-zà-ÿœ-]+(?:er|ir|re)(?:\s|$)|(?:il (?:faut|faudra|faudrait)|on doit|je dois|faut|pense[rz]? à|n’oublie pas|j’ai|on a|nous avons|j’aurai|on aura|il y a(?:ura)?|y a)\s)/gi
+  for (let m = suite.exec(t); m; m = suite.exec(t)) {
+    const moment = t.slice(0, m.index).replace(/[\s,]+$/, ''), reste = t.slice(m.index + 1)
+    const p = phraseDe(moment, ctx, now)
+    if ((p.jour || p.heure) && !p.titre) return `${/^(?:de |d’)/i.test(reste) ? 'il faut ' + reste.replace(/^(?:de |d’)/i, '') : reste} ${moment}`
+    if (p.titre) break
+  }
+  // un rappel de faire quelque chose reste une chose à faire ; sinon, c'est la chose elle-même (« dentiste demain à 14 h »)
+  return m0 && !/^(?:de |d’)/i.test(t) ? t : t0
+}
+const LIEU_DE: Record<NonNullable<ReturnType<typeof sansDemande>['ou']>, string> = { course: 'dans la liste de courses', tache: 'dans mes tâches', evenement: 'dans l’agenda', envie: 'dans ma wishlist', lieu: 'dans mes restos', repas: 'dans le menu' }
+/** « Casque à ma wishlist », « dentiste à mon calendrier lundi » : Siri a gardé l'endroit et mangé le verbe. On le lui rend, sinon
+ *  « à ma wishlist » resterait dans le nom. (« Aller aux courses » reste une chose à faire.) */
+const ENDROIT = /\s(?:[àa]\s+(?:la|ma|mon|mes|notre|nos|l’)\s*|aux?\s+)(?:listes?\s+d(?:e\s|es\s|’)|courses|achats|wish ?list|envies|cadeaux|agenda|calendrier|menus?|repas(?=\s|$)|t[âa]ches|restos?|restaurants|sorties|planning)/i
+const A_FAIRE = /^(?:aller|passer|partir|retourner|emmener|amener|accompagner|penser|faire|sortir|aider|pr[ée]parer|on\s|je\s|j’)/i
+const verbeRendu = (t: string) => {
+  const m = ENDROIT.exec(t)
+  if (!m || V_DEMANDE.test(sansPolitesse(t))) return t
+  return A_FAIRE.test(t) && !/listes?\s|t[âa]ches|agenda|calendrier/i.test(m[0]) ? t : `ajoute ${t}`
+}
+const V_DEMANDE = /^(?:r?ajout|mets|met|note|cr[ée]e|enregistre|programme|planifie|pr[ée]vo|inscri|[ée]cri|dis|envoie|publie)/i
+/** « Demande à Léa de ranger sa chambre », « pour Léa ranger la chambre » : à faire, pour Léa. */
+function pourQui(t: string, ctx: ContexteSiri): string {
+  const m = /^(?:(?:demande[rz]?|dis|dire|rappelle|rappeler) [àa] (.+?) (?:de |d’)|pour (.+?) )([a-zà-ÿœ’-]+(?:er|ir|re)(?:\s.*)?)$/i.exec(t)
+  const nom = m && ctx.membres.find((x) => plat(x.nom) === plat(m[1] ?? m[2]))?.nom
+  return nom ? `${nom} doit ${m![3]}` : t
 }
 
 /** Lire ce qui a été dit. Ce qui manque se demande : Siri pose `question`, et on relit avec la réponse. */
 export function lireSiri(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
   const now = d.le ? new Date(d.le) : new Date()
-  const brut = propre(d.texte)
-  if (!brut) return vide('quoi', 'Je t’écoute.')
+  const entendu = verbeRendu(propre(d.texte))
+  if (!entendu) return vide('quoi', 'Je t’écoute.')
+  const seul = sansDemande(entendu).texte
+  const range = pourQui(remettre(seul || entendu, ctx, now), ctx)
+  // (seulement si l'ordre a changé : le reste se lit tel quel)
+  const brut = d.genre === 'mot' || range === (seul || entendu) || MOT.test(sansPolitesse(entendu)) || AU_FIL.test(sansPolitesse(entendu)) ? entendu : range + (sansDemande(entendu).ou ? ` ${LIEU_DE[sansDemande(entendu).ou!]}` : '')
+  // « pâtes carbonara demain soir » à la question des courses : c'est un repas
+  const auMenu = (t: string) => { const x = platDit(t, ctx, now); return !!x.r && !!x.p.jour }
   // ce qu'on dit l'emporte : « … dans l'agenda », ou un rendez-vous dit à la question des courses
   const dite = sansDemande(brut, d.genre !== 'auto' && d.genre !== 'tache')
   // (avec le jour que Siri a déjà compris : « dentiste » demain à 14 h est un rendez-vous, « lasagnes » samedi soir un repas)
-  const genre = d.genre === 'auto' ? devinerGenre(d.quand ? `${brut} ${propre(d.quand)}` : brut, ctx, now) : d.genre === 'mot' ? 'mot' : dite.ou ?? (/^(?:une? |mon |le )?(?:rendez-vous|rdv)(?=\s|$)/i.test(dite.texte) ? 'evenement' : d.genre)
+  const genre = d.genre === 'auto' ? devinerGenre(d.quand ? `${brut} ${propre(d.quand)}` : brut, ctx, now) : d.genre === 'mot' ? 'mot' : d.genre === 'repas' && dite.ou === 'evenement' && /planning/i.test(brut) ? 'repas' : dite.ou ?? (d.genre === 'course' && auMenu(dite.texte) ? 'repas' : /^(?:une? |mon |le )?(?:rendez-vous|rdv)(?=\s|$)/i.test(dite.texte) ? 'evenement' : d.genre)
   if (!genre && !dite.texte) return vide('quoi', 'Je t’écoute.')
   if (!genre) return { ...vide('genre', 'C’est pour les courses, l’agenda, les tâches ou la wishlist ?'), titre: majuscule(brut) }
   // un mot à la famille garde ses mots ; le reste perd la demande (« est-ce que tu peux m'ajouter… »)
   const poli = sansPolitesse(brut)
-  const t = genre === 'mot' ? (MOT.test(poli) ? poli : brut) : d.genre === 'auto' && genre !== 'tache' ? sansDemande(brut, true).texte : dite.texte
+  const t = genre === 'mot' ? (MOT.test(poli) || AU_FIL.test(poli) ? poli : brut) : d.genre === 'auto' && genre !== 'tache' ? sansDemande(brut, true).texte : dite.texte
   if (!t) return genre === 'evenement' ? vide('quoi', 'Quel rendez-vous ?', '🗓️') : genre === 'mot' ? mot('') : vide('quoi', { course: 'Qu’est-ce qu’il faut acheter ?', tache: 'Qu’est-ce qu’il y a à faire ?', envie: 'Qu’est-ce qui te ferait plaisir ?', lieu: 'Quel resto, ou quelle sortie ?', repas: 'Quel plat ?' }[genre], EMOJI_GENRE[genre])
   switch (genre) {
-    case 'course': return courses((MANQUE.test(t) ? enleve(t, MANQUE).replace(/\s+ni\s+(?:de?\s+|d’)?/gi, ' et ') : enleve(t, TACHE, ACHETER)) || t)
+    case 'course': return courses((MANQUE.test(t) ? enleve(t, MANQUE).replace(/\s+ni\s+(?:de?\s+|d’)?/gi, ' et ') : enleve(t, TACHE, FAUT, ACHETER)) || t)
     case 'tache': return tache(t, d, ctx, now)
     case 'evenement': return evenement(t, d, ctx, now)
     case 'envie': return envie(t, ctx, now)

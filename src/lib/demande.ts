@@ -7,11 +7,13 @@
 export type Rangement = 'course' | 'tache' | 'evenement' | 'envie' | 'lieu' | 'repas'
 export type Demande = { /** la chose, sans la demande */ texte: string; ou: Rangement | null }
 
+/** « Nidoo », comme l'iPhone l'entend (« Niloo », « Nidou », « Nido »…). */
+export const NOM_ENTENDU = 'n[iy]dd?(?:oo?s?|ou[xtsp]?|ôt?)|nil(?:oo|oux?)|need(?:oo?|ô)|ni doux?'
 const FIN = '(?=$|[\\s,.;:!?])'
 const PLAIT = 's’il (?:te|vous) pla[iî]t|stp|svp|please'
 /** Ce qu'on dit avant de demander. (« Bon d'achat » est un cadeau, « Ben » un prénom.) */
-const AVANT = new RegExp(`^(?:(?:(?:dis|ok|okay|hey|h[ée]|eh|salut|bonjour|bonsoir|coucou)[\\s,]+)?(?:siri|nidoo|panda)${FIN}|(?:${PLAIT}|alors|euh+|heu+|hum+|bah|donc|du coup|en fait|ah|oui|voil[àa]|ok|okay|d’accord|bonjour|bonsoir|salut|coucou)${FIN}|bon(?=,)|que(?=\\s)|qu’)[\\s,:!.]*`, 'i')
-const APRES = new RegExp(`[\\s,]+(?:${PLAIT}|merci(?: beaucoup| bien| d’avance)?|siri|panda|d’accord|ok|okay|hein|voil[àa]|quoi|si (?:c’est possible|tu peux|tu veux bien|possible))$`, 'i')
+const AVANT = new RegExp(`^(?:(?:(?:dis|ok|okay|hey|h[ée]|eh|salut|bonjour|bonsoir|coucou)[\\s,]+)?(?:siri|${NOM_ENTENDU}|panda|mochi)${FIN}|(?:${PLAIT}|alors|euh+|heu+|hum+|bah|donc|du coup|en fait|ah|oui|voil[àa]|ok|okay|d’accord|bonjour|bonsoir|salut|coucou|et aussi|et puis|puis|ensuite|aussi)${FIN}|et(?!\\s+si\\b)(?=\\s)|bon(?=,)|non(?=[\\s,]+(?:d[eu]|des|une?)\\s)|que(?=\\s)|qu’)[\\s,:!.]*`, 'i')
+const APRES = new RegExp(`[\\s,]+(?:${PLAIT}|merci(?: beaucoup| bien| d’avance)?|siri|panda|d’accord|ok|okay|hein|voil[àa]|quoi|aussi|[ée]galement|en plus|encore|euh+|heu+|si (?:c’est possible|tu peux|tu veux bien|possible))$`, 'i')
 /** « Est-ce que tu peux », « tu pourrais », « peux-tu », « c'est possible de », « j'aimerais que tu »… */
 const PEUX = new RegExp(`^(?:est[- ]ce qu(?:e\\s+|’))?(?:(?:je|j’)\\s*(?:peux|pourrais)(?=\\s)|(?:tu|vous|on)\\s+(?:peux|pourrais|peut|pourrait|pouvez|pourriez|pourrez|pourras|sais|saurais|veux bien|voudrais bien|voudrais|accepterais de)|(?:peux|pourrais|pourras|sais|veux|voudrais)[- ]tu|(?:pouvez|pourriez|voulez)[- ]vous|(?:peut|pourrait)[- ]on|puis[- ]je|(?:c’est|c’était|ce serait|[çc]a serait|serait[- ]il|est[- ]il|il est|il serait|il te serait) possible (?:de\\s|d’|que tu\\s)|(?:j’aimerais|je voudrais|je veux|je souhaite|je souhaiterais|il faudrait|il faut|faudrait|faut|j’ai besoin|j’aurais besoin)(?: bien)? que tu\\s)\\s*(?:bien\\s+|aussi\\s+|juste\\s+|encore\\s+|(?:${PLAIT})\\s+)*`, 'i')
 /** « Je voudrais ajouter… », « il faut noter… » : l'envie, seulement devant un verbe qui range. */
@@ -35,7 +37,9 @@ const MAISON = /^(?:mettre|mets|met)\s+(?:la table|le couvert|la nappe|le lave|l
 /** Ce qu'on range : un rendez-vous, une tâche… */
 const CHOSE = /^(?:une?|le|la|les|des|mon|ma|mes|notre|nos|l’)?\s*(?:nouve(?:l|au|lle)\s+|petite?\s+)*(?:rendez-vous|rdv|[ée]v[ée]nement|[ée]v[èe]nement|anniversaire|r[ée]union|t[âa]che|course|article|envie|id[ée]e (?:de )?cadeau|resto|restaurant|sortie|repas|plat)s?(?=$|[\s,:])/i
 
-const DE_LA_MAISON = '(?:\\s+(?:de (?:la |notre )?(?:famille|maison)|familiale?|commune?|partag[ée]e?|(?:de |dans |sur )?(?:l’appli(?:cation)?\\s+)?(?:nidoo?|nidou|nido)))*'
+/** Un jour qui suit : « dans mon menu de demain soir ». */
+export const JOUR_DIT = 'ce|cette|demain|apr[èe]s-demain|aujourd’hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|la semaine prochaine|le \\d'
+const DE_LA_MAISON = '(?:\\s+(?:de (?:la |notre )?(?:famille|maison)|familiale?|commune?|partag[ée]e?|(?:de |dans |sur )?(?:l’appli(?:cation)?\\s+)?(?:' + NOM_ENTENDU + ')))*'
 const PREP = '(?:dans|sur|parmi)\\s+'
 const LE = '(?:(?:le|la|les|mon|ma|mes|notre|nos|votre|vos)\\s+|l’)'
 /** « à ma liste », « aux courses » : le même endroit, seulement quand on demande de ranger (« aller aux courses samedi »,
@@ -46,16 +50,18 @@ const LISTE_DE = '(?:listes? (?:de |des |d’)?)'
 /** « dans l'agenda », « sur notre wishlist », « au menu » : où ça va. */
 const LIEUX: [Rangement, string][] = [
   ['course', `${LISTE_DE}?(?:courses|achats)`],
-  ['envie', `wish ?lists?|${LISTE_DE}(?:cadeaux?|no[ëe]l|envies|souhaits|anniversaire)|envies de cadeaux?|cadeaux`],
+  ['envie', `wish ?lists?|${LISTE_DE}(?:cadeaux?|no[ëe]l|envies|souhaits|anniversaire)|envies(?: de cadeaux?)?|cadeaux`],
   ['tache', `${LISTE_DE}?(?:t[âa]ches|choses [àa] faire|to[- ]?do(?:[- ]?list)?|corv[ée]es)`],
-  ['evenement', 'agenda|calendrier(?! de l’avent)|planning(?! des repas)'],
-  ['repas', '(?:menus?|planning des repas|repas de la semaine)(?: de la semaine| du (?:soir|midi|jour)| de(?=\\s+(?:ce |demain|apr[èe]s|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)))?'],
+  ['evenement', `(?:agenda|calendrier(?! de l’avent)|planning(?! des repas))(?: d[eu](?=\\s+(?:${JOUR_DIT})))?`],
+  ['repas', `(?:${LISTE_DE}(?:repas|plats|menus?)|menus?|planning des repas|repas de la semaine|repas(?=\\s+(?:de |du )?(?:${JOUR_DIT}))|repas(?=$))(?: de la semaine| du (?:soir|midi|jour))?(?: d[eu](?=\\s+(?:${JOUR_DIT})))?`],
   ['lieu', `${LISTE_DE}(?:restos?|restaurants?|sorties|adresses)|(?:restos|restaurants|sorties|adresses)(?: [àa] (?:tester|essayer|faire))?`],
 ]
 const DANS = LIEUX.map(([r, m]) => [r, lieuDit(m, r === 'repas' ? `${PREP}${LE}|au\\s+` : `${PREP}${LE}`)] as const)
 const AUX = LIEUX.map(([r, m]) => [r, lieuDit(m, VERS)] as const)
 /** « dans Nidoo », « sur l'application » : partout pareil. */
-const NIDOO = new RegExp(`[\\s,]+(?:dans|sur|avec|via|de)\\s+(?:l’appli(?:cation)?(?:\\s+(?:nidoo?|nidou|nido))?|nidoo?|nidou|nido)${FIN}[\\s,:]*`, 'i')
+const NIDOO = new RegExp(`[\\s,]+(?:dans|sur|avec|via|de)\\s+(?:l’appli(?:cation)?(?:\\s+(?:${NOM_ENTENDU}))?|${NOM_ENTENDU})${FIN}[\\s,:]*`, 'i')
+/** « … le 3 janvier Nidou » : le nom seul, au bout. */
+const NOM_SEUL = /[\s,]+(?:nidoo|nidoux?|niloo)$/i
 const LISTE = new RegExp(`[\\s,]+(?:dans|sur|[àa])\\s+(?:la|ma|notre)\\s+liste$`, 'i')
 
 const net = (t: string) => t.replace(/[ʼ']/g, '’').replace(/rendez vous(?=\s|$)/gi, 'rendez-vous').replace(/\s+/g, ' ').trim().replace(/[\s.,;:!?]+$/, '').replace(/^[\s.,;:!?]+/, '')
@@ -93,7 +99,7 @@ export function sansDemande(brut: string, range = false): Demande {
   let demande = false
   for (let tour = 0; tour < 8; tour++) {
     const avant = t
-    t = net(t.replace(AVANT, '').replace(APRES, '').replace(NIDOO, ' ').replace(LISTE, ''))
+    t = net(t.replace(AVANT, '').replace(APRES, '').replace(NIDOO, ' ').replace(NOM_SEUL, '').replace(LISTE, ''))
     const p = PEUX.exec(t)
     if (p && p[0].length < t.length + 1) {
       demande = true
