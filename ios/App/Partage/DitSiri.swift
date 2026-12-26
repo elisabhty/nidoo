@@ -41,6 +41,12 @@ enum Dit {
         return "ajoute \(t)"
     }
 
+    /// « Non », « c'est tout », « rien d'autre merci » : la réponse à « Et avec ça ? » qui arrête.
+    static func fini(_ dit: String) -> Bool {
+        let t = dit.replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
+        return t.isEmpty || t.range(of: #"^(?:(?:euh|bah|ben|ah|oh|nidoo|siri|non|nan|nope|rien|plus rien|rien d'autre|rien de plus|merci|c'est (?:tout|bon|fini|parfait|ok)|(?:ça|ca) (?:ira|suffit|va|y est)|ce sera tout|terminé|fini|j'ai fini|stop|arrête|ok|okay|d'accord|parfait|voilà|super|pour l'instant|pour le moment|annule|laisse tomber|aucun|au revoir)(?:[\s,]+|$))+$"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
     /// Un seul article : la quantité passe derrière le nom, comme dans l'appli (« Pommes · 2 kg »).
     static func article(_ dit: String) -> String? {
         var t = dit.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
