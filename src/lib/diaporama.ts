@@ -3,7 +3,7 @@
 // (confettis, cœurs, étoiles, bulles, neige), et une musique Nidoo derrière. Tout se dessine ici, image par image, à
 // partir du temps : le même dessin sert à l'aperçu, à la lecture et à la vidéo qu'on envoie sur la télé, qu'on partage,
 // qu'on garde dans l'album ou qu'on publie dans le fil.
-import { rectangleCadre, type Cadre } from './cadre'
+import { CADRE_CENTRE, coupeTrop, rectangleCadre, type Cadre } from './cadre'
 
 export type Format = 'tele' | 'telephone'
 export const FORMATS: Record<Format, { w: number; h: number; nom: string }> = {
@@ -19,7 +19,8 @@ export type Musique = 'doux' | 'joyeux' | 'fete' | 'souvenirs' | 'balade'
 
 export type TexteDiapo = { t: string; style: StyleTexte; couleur: string; y: number }
 export type StickerDiapo = { cle: string; x: number; y: number; taille: number }
-export type Diapo = { id: string; url: string; cadre: Cadre; texte?: TexteDiapo | null; sticker?: StickerDiapo | null; effet?: Effet | null }
+/** `plein` : cadrée à la main, elle remplit l'image même si elle y perd beaucoup. */
+export type Diapo = { id: string; url: string; cadre: Cadre; plein?: boolean; texte?: TexteDiapo | null; sticker?: StickerDiapo | null; effet?: Effet | null }
 export type Diaporama = {
   id: string
   albumId: string
@@ -66,6 +67,12 @@ export const FIN = 0.9
 
 export function dureeTotale(d: Pick<Diaporama, 'titre' | 'diapos' | 'duree'>, duree = d.duree) {
   return (d.titre.trim() ? INTRO : 0) + d.diapos.length * duree + FIN
+}
+
+/** « 28 s », « 1 min 05 » */
+export function dureeDite(total: number) {
+  const s = Math.round(total)
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${String(s % 60).padStart(2, '0')}` : ''}`
 }
 
 /** Un diaporama tout neuf : les photos de l'album dans l'ordre où on les a prises (les plus anciennes d'abord). */
@@ -131,7 +138,10 @@ type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
 const lisse = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
 const sortie = (x: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3)
-const POLICE = '"Nunito Variable", Nunito, ui-rounded, -apple-system, system-ui, sans-serif'
+// les polices de l'appli : les textes, et le titre
+const POLICE = '"Plus Jakarta Sans Variable", -apple-system, system-ui, sans-serif'
+const POLICE_TITRE = '"Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif'
+export const POLICES_DIAPO = [`800 40px ${POLICE}`, `800 40px ${POLICE_TITRE}`]
 
 /** Dessine le diaporama à l'instant `t` (secondes) sur toute la toile. */
 export function dessiner(ctx: Ctx, d: Diaporama, t: number, r: Ressources, duree = d.duree) {
@@ -176,7 +186,44 @@ export function dessiner(ctx: Ctx, d: Diaporama, t: number, r: Ressources, duree
   ctx.restore()
 }
 
-function dessinerPhoto(ctx: Ctx, img: (CanvasImageSource & { width: number; height: number }) | undefined, cadre: Cadre, zoom: number) {
+type ImageDiapo = CanvasImageSource & { width: number; height: number }
+
+/** La photo se montre entière, sur un fond flou d'elle-même : elle y perdrait trop, et personne ne l'a cadrée à la main. */
+export const enEntier = (x: Pick<Diapo, 'cadre' | 'plein'>, nw: number, nh: number, ratio: number) =>
+  !x.plein && x.cadre.z === 1 && x.cadre.x === 0 && x.cadre.y === 0 && coupeTrop(nw, nh, ratio)
+
+/** La photo en tout petit, puis agrandie en trois fois : floue sans le filtre des toiles, que l'iPhone n'a pas partout. */
+const flous = new WeakMap<object, HTMLCanvasElement>()
+function flou(img: ImageDiapo) {
+  const deja = flous.get(img)
+  if (deja) return deja
+  let c: ImageDiapo = img
+  for (const cote of [120, 14, 44, 150]) {
+    const n = document.createElement('canvas')
+    const k = cote / Math.max(img.width, img.height)
+    n.width = Math.max(2, Math.round(img.width * k))
+    n.height = Math.max(2, Math.round(img.height * k))
+    const x = n.getContext('2d')!
+    x.imageSmoothingQuality = 'high'
+    x.drawImage(c, 0, 0, n.width, n.height)
+    c = n
+  }
+  flous.set(img, c as HTMLCanvasElement)
+  return c as HTMLCanvasElement
+}
+
+function dessinerFond(ctx: Ctx, img: ImageDiapo) {
+  const W = ctx.canvas.width
+  const H = ctx.canvas.height
+  const f = flou(img)
+  const rc = rectangleCadre(f.width, f.height, W / H, CADRE_CENTRE)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(f, rc.sx, rc.sy, rc.sw, rc.sh, 0, 0, W, H)
+  ctx.fillStyle = 'rgba(23,20,31,0.3)'
+  ctx.fillRect(0, 0, W, H)
+}
+
+function dessinerPhoto(ctx: Ctx, img: ImageDiapo | undefined, diapo: Pick<Diapo, 'cadre' | 'plein'>, zoom: number, fondSeul = false) {
   const W = ctx.canvas.width
   const H = ctx.canvas.height
   if (!img || !img.width) {
@@ -187,7 +234,15 @@ function dessinerPhoto(ctx: Ctx, img: (CanvasImageSource & { width: number; heig
     ctx.fillRect(0, 0, W, H)
     return
   }
-  const rc = rectangleCadre(img.width, img.height, W / H, cadre)
+  if (enEntier(diapo, img.width, img.height, W / H)) {
+    dessinerFond(ctx, img)
+    if (fondSeul) return
+    // le même lent mouvement, en plus petit : le haut et le bas restent dans l'image
+    const s = Math.min(W / img.width, H / img.height) * (1 + (zoom - 1) * 0.4)
+    ctx.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s)
+    return
+  }
+  const rc = rectangleCadre(img.width, img.height, W / H, diapo.cadre)
   // le lent mouvement de la photo : on se rapproche du centre du cadre
   const sw = rc.sw / zoom
   const sh = rc.sh / zoom
@@ -200,7 +255,7 @@ function dessinerDiapo(ctx: Ctx, d: Diaporama, i: number, u: number, r: Ressourc
   // une photo sur deux avance, l'autre recule : ça vit, sans donner le tournis
   const a = lisse((u + FONDU) / (duree + 2 * FONDU))
   const zoom = i % 2 === 0 ? 1 + 0.1 * a : 1.1 - 0.1 * a
-  dessinerPhoto(ctx, r.images.get(diapo.url), diapo.cadre, zoom)
+  dessinerPhoto(ctx, r.images.get(diapo.url), diapo, zoom)
   if (diapo.effet) dessinerEffet(ctx, diapo.effet, u, i)
   if (diapo.sticker) dessinerSticker(ctx, diapo.sticker, u, r)
   if (diapo.texte?.t.trim()) dessinerTexte(ctx, diapo.texte, u)
@@ -212,7 +267,7 @@ function dessinerTitre(ctx: Ctx, d: Diaporama, t: number, r: Ressources, alpha: 
   const premiere = d.diapos[0]
   ctx.save()
   ctx.globalAlpha = alpha
-  dessinerPhoto(ctx, premiere ? r.images.get(premiere.url) : undefined, premiere?.cadre ?? { z: 1, x: 0, y: 0 }, 1.12 - 0.04 * lisse(t / INTRO))
+  dessinerPhoto(ctx, premiere ? r.images.get(premiere.url) : undefined, premiere ?? { cadre: CADRE_CENTRE }, 1.12 - 0.04 * lisse(t / INTRO), true)
   // un voile lavande, comme la maison
   const g = ctx.createLinearGradient(0, 0, 0, H)
   g.addColorStop(0, 'rgba(36,16,110,0.55)')
@@ -237,7 +292,7 @@ function dessinerTitre(ctx: Ctx, d: Diaporama, t: number, r: Ressources, alpha: 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   // la taille suit la longueur du titre : il tient toujours dans le cadre (sur 3 lignes au plus)
-  const { taille, lignes } = ajuster(ctx, d.titre.trim(), W * 0.82, Math.round(m * 0.1), Math.round(m * 0.05), 3)
+  const { taille, lignes } = ajuster(ctx, d.titre.trim(), W * 0.82, Math.round(m * 0.1), Math.round(m * 0.05), 3, 800, POLICE_TITRE)
   ctx.shadowColor = 'rgba(20,10,60,0.35)'
   ctx.shadowBlur = m * 0.03
   // les lignes descendent sous le panda (centrées autour de lui, un titre de 3 lignes le recouvrait)
@@ -283,15 +338,15 @@ export function couper(ctx: Ctx, texte: string, largeur: number): string[] {
 
 /** La plus grande taille (de `max` à `min`) à laquelle le texte tient en `maxLignes` lignes sans couper de mot ;
  *  sinon la plus petite, les mots trop longs coupés. Un titre court reste grand, un long se fait plus petit. */
-export function ajuster(ctx: Ctx, texte: string, largeur: number, max: number, min: number, maxLignes: number, poids = 800) {
+export function ajuster(ctx: Ctx, texte: string, largeur: number, max: number, min: number, maxLignes: number, poids = 800, police = POLICE) {
   for (let taille = max; taille >= min; taille = Math.floor(taille * 0.92)) {
-    ctx.font = `${poids} ${taille}px ${POLICE}`
+    ctx.font = `${poids} ${taille}px ${police}`
     const mots = texte.split(/\s+/).filter(Boolean)
     if (mots.some((m) => ctx.measureText(m).width > largeur)) continue
     const lignes = couper(ctx, texte, largeur)
     if (lignes.length <= maxLignes) return { taille, lignes }
   }
-  ctx.font = `${poids} ${min}px ${POLICE}`
+  ctx.font = `${poids} ${min}px ${police}`
   return { taille: min, lignes: couper(ctx, texte, largeur).slice(0, maxLignes) }
 }
 

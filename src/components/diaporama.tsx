@@ -18,8 +18,9 @@ import { VIDEO_FIL_MAX_S } from '../lib/video'
 import {
   chargerMusique, chargerRessources, musiquesDispo, COULEURS, dessiner, DUREES, dureeTotale, EFFETS, enVideo, FIN, FORMATS, garderDiaporama, INTRO,
   formatDesPhotos, instant, lireDiaporama, MAX_PHOTOS, MUSIQUES, nouveauDiaporama, ratioDe, STICKERS_DIAPO, TRANSITIONS, volumeA,
-  type Diapo, type Diaporama, type Effet, type Musique, type Ressources, type StyleTexte, type Video,
+  type Diapo, type Diaporama, type Effet, type Musique, type Ressources, type StyleTexte, type Video, dureeDite, enEntier, POLICES_DIAPO,
 } from '../lib/diaporama'
+import { CADRE_CENTRE, coupeTrop } from '../lib/cadre'
 import { Cadrage } from './cadrage'
 import { Btn, Segments, Sheet } from './ui'
 
@@ -70,8 +71,8 @@ function useRessources(d: Diaporama | null) {
     if (!d) return
     let vivant = true
     void (async () => {
-      // la police ronde de Nidoo, avant de dessiner le moindre texte
-      await document.fonts?.load('800 40px "Nunito Variable"').catch(() => undefined)
+      // les polices de l'appli, avant de dessiner le moindre texte
+      await Promise.all(POLICES_DIAPO.map((f) => document.fonts?.load(f).catch(() => undefined)))
       await chargerRessources(d, res.current)
       if (vivant) setVersion((v) => v + 1)
     })()
@@ -80,6 +81,18 @@ function useRessources(d: Diaporama | null) {
     }
   }, [cle]) // eslint-disable-line react-hooks/exhaustive-deps
   return { res: res.current, version }
+}
+
+/** La vignette d'une photo, comme dans le diaporama : entière sur son fond flou quand elle y perdrait trop. */
+function PhotoDiapo({ x, ratio }: { x: Diapo; ratio: number }) {
+  const [t, setT] = useState<{ w: number; h: number } | null>(null)
+  const entiere = !!t && enEntier(x, t.w, t.h, ratio)
+  return (
+    <>
+      <img src={x.url} alt="" onLoad={(e) => setT({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} className={`h-full w-full object-cover ${entiere ? 'scale-125 blur-md brightness-75' : ''}`} loading="lazy" />
+      {entiere && <img src={x.url} alt="" className="absolute inset-0 h-full w-full object-contain" />}
+    </>
+  )
 }
 
 type Feuille = null | 'reglages' | 'photos'
@@ -224,7 +237,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
         </button>
         <div className="min-w-0 flex-1 text-center" aria-live="polite">
           <p className="truncate text-corps font-semibold">Diaporama</p>
-          <p className="truncate text-note text-brume">{d.diapos.length} photo{d.diapos.length > 1 ? 's' : ''} · {Math.floor(total / 60)} min {String(Math.round(total % 60)).padStart(2, '0')}</p>
+          <p className="truncate text-note text-brume">{d.diapos.length} photo{d.diapos.length > 1 ? 's' : ''} · {dureeDite(total)}</p>
         </div>
         <button onClick={() => { tap(); setLecture(true) }} className="presse flex h-11 items-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-bold text-white">
           <Play size={15} fill="currentColor" strokeWidth={0} /> Regarder
@@ -280,7 +293,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
                     className={`relative overflow-hidden rounded-[14px] bg-remplissage transition-shadow duration-200 ${k === sel ? 'ring-[3px] ring-teinte ring-offset-2 ring-offset-fond' : ''}`}
                     style={{ aspectRatio: ratio >= 1 ? '16 / 10' : '3 / 4' }}
                   >
-                    <img src={x.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <PhotoDiapo x={x} ratio={ratio} />
                     <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-2 py-px text-mini font-bold tabular-nums text-white">{k + 1}</span>
                     {(x.texte?.t || x.sticker || x.effet) && (
                       <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-teinte" aria-hidden="true">
@@ -360,9 +373,10 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
           initial={diapo.cadre}
           onClose={() => setCadrer(false)}
           onCadre={(c) => {
-            changer((v) => ({ ...v, cadre: c }))
+            changer((v) => ({ ...v, cadre: c, plein: true }))
             setCadrer(false)
           }}
+          entiere={(nw, nh) => (coupeTrop(nw, nh, ratio) ? () => { changer((v) => ({ ...v, cadre: CADRE_CENTRE, plein: false })); setCadrer(false) } : undefined)}
         />
       )}
       {lecture && <LecteurDiaporama d={d} res={res} folder={folder} onClose={() => setLecture(false)} />}

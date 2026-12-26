@@ -16,5 +16,8 @@ export function rectangleCadre(nw: number, nh: number, ratio: number, c: Cadre) 
   const y = borne(c.y * fh, (dh - fh) / 2)
   return { sx: (dw / 2 - x - fw / 2) / s, sy: (dh / 2 - y - fh / 2) / s, sw: fw / s, sh: fh / s }
 }
+/** La photo perdrait plus du tiers d'elle-même pour remplir le cadre : debout dans un diaporama couché, on ne voyait plus les
+ *  yeux (Elisa, 26 déc.). Une photo d'iPhone couchée (4/3) sur une télé (16/9) en perd un quart : elle remplit, comme avant. */
+export const coupeTrop = (nw: number, nh: number, ratio: number) => Math.min(nw / nh / ratio, ratio / (nw / nh)) < 0.66
 const borne = (v: number, m: number) => Math.max(-m, Math.min(m, v))
 

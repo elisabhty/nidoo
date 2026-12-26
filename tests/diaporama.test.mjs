@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { instant, dureeTotale, nouveauDiaporama, INTRO, FONDU, FIN, MAX_PHOTOS, formatSelon } = await loadTs('src/lib/diaporama.ts')
+const { instant, dureeTotale, nouveauDiaporama, INTRO, FONDU, FIN, MAX_PHOTOS, formatSelon, enEntier, dureeDite } = await loadTs('src/lib/diaporama.ts')
 const { rectangleCadre } = await loadTs('src/lib/cadre.ts')
 
 const photos = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, url: `u${i}` }))
@@ -55,4 +55,20 @@ test('le cadre : au centre, l’image remplit juste le cadre ; décalée ou zoom
 test('des photos surtout debout : un diaporama debout ; à égalité ou sans mesure, couché pour la télé (Elisa, 24 déc.)', () => {
   const debout = { w: 720, h: 1280 }, couche = { w: 1280, h: 720 }, carre = { w: 900, h: 900 }
   assert.equal(formatSelon([debout, debout, couche]), 'telephone'); assert.equal(formatSelon([debout, couche]), 'tele'); assert.equal(formatSelon([carre, carre, debout]), 'tele'); assert.equal(formatSelon([]), 'tele')
+})
+
+test('une photo debout dans un diaporama couché : entière, sauf cadrée à la main ; une photo d’iPhone couchée remplit (Elisa, 26 déc.)', () => {
+  const libre = { cadre: { z: 1, x: 0, y: 0 } }, tele = 16 / 9, telephone = 9 / 16
+  assert.equal(enEntier(libre, 3024, 4032, tele), true)
+  assert.equal(enEntier(libre, 1080, 1080, tele), true)
+  assert.equal(enEntier(libre, 4032, 3024, tele), false)
+  assert.equal(enEntier(libre, 3024, 4032, telephone), false)
+  assert.equal(enEntier(libre, 4032, 3024, telephone), true)
+  assert.equal(enEntier({ ...libre, plein: true }, 3024, 4032, tele), false)
+  // un diaporama gardé d'avant, où elle l'avait déjà cadrée
+  assert.equal(enEntier({ cadre: { z: 1, x: 0, y: 0.2 } }, 3024, 4032, tele), false)
+})
+
+test('la durée se dit « 28 s », puis « 1 min 05 »', () => {
+  assert.deepEqual([27.5, 59.6, 60, 65, 123.5].map(dureeDite), ['28 s', '1 min', '1 min', '1 min 05', '2 min 04'])
 })

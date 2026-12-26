@@ -50,6 +50,7 @@ export function Cadrage({
   valider = 'Valider',
   onClose,
   onCadre,
+  entiere,
 }: {
   src: Blob | string
   ratio: number
@@ -59,6 +60,8 @@ export function Cadrage({
   onClose: () => void
   /** le réglage choisi ; le parent en fait une image avec `imageCadree` (ou le garde, pour un diaporama) */
   onCadre: (c: Cadre) => void | Promise<void>
+  /** pour un diaporama : de quoi la montrer entière, quand la photo n'a pas la forme du cadre */
+  entiere?: (nw: number, nh: number) => (() => void) | undefined
 }) {
   const [url] = useState(() => (typeof src === 'string' ? src : URL.createObjectURL(src)))
   useEffect(() => () => void (typeof src !== 'string' && URL.revokeObjectURL(url)), [src, url])
@@ -200,6 +203,9 @@ export function Cadrage({
             <RotateCcw size={18} />
           </button>
         </div>
+        {taille && entiere?.(taille.nw, taille.nh) && (
+          <button onClick={() => { tap(); entiere(taille.nw, taille.nh)?.() }} className="mx-auto mt-3 flex min-h-11 items-center rounded-full bg-white/15 px-5 text-sous font-bold">Montrer la photo entière</button>
+        )}
       </div>
     </div>,
     document.body,
