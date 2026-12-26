@@ -427,7 +427,8 @@ struct Planche: View {
     /// Une seule photo, et le défi derrière.
     private var uneSeule: Entree {
         var x = photo("exemple-3")
-        x.etat?.photos = x.etat?.photos?.filter { $0.id == "exemple-3" }
+        let ps = (x.etat?.photos ?? []).filter { $0.id == "exemple-3" }
+        x.etat?.photos = ps
         return x
     }
 
