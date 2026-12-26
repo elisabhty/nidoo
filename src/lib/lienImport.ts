@@ -91,6 +91,19 @@ export function lienPartage(params: URLSearchParams): string | null {
   return null
 }
 
+/** « partage/aHR0cHM6Ly9… » : un lien partagé vers NIDOO depuis une autre appli de l'iPhone (l'extension NidooPartager,
+ *  ios/App/NidooPartager/LienPartage.swift) ; '' s'il n'est pas lisible, null si ce chemin n'est pas un partage. */
+export function partageDuChemin(chemin: string): string | null {
+  const [quoi, code] = chemin.split('/')
+  if (quoi !== 'partage') return null
+  try {
+    const octets = Uint8Array.from(atob((code ?? '').replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+    return lienPartage(new URLSearchParams({ shared_url: new TextDecoder('utf-8', { fatal: true }).decode(octets) })) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 /** Ne retire que les paramètres du partage, pas ceux de connexion ou d'invitation. */
 export function extrairePartage(adresse: URL): { url: string | null; chemin: string } | null {
   const params = adresse.searchParams

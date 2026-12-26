@@ -7,6 +7,7 @@ import { ArrowLeftRight, Check, ChevronRight, createLucideIcon, Droplet, Heart, 
 import { elideDe } from '../lib/elision'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { lookOf } from '../lib/look'
+import { estBebe } from '../lib/personnes'
 import { persoOf } from '../lib/persos'
 import {
   BLOC_CONSEILLE, DEBUTS, FINS, aLHeureDe, ajuster, blocs, cleDuJour, compterRepas, compterReveils, decaler, direChangement, duree, echanger, enSolo, etatNuit, fuseauDici, genresPour, heure, heureDe, ilYA, journalDe, journeeDe,
@@ -28,8 +29,7 @@ import { Avatar, confirmer, Sheet } from './ui'
 
 // ───── Qui est qui ─────
 
-/** Un bébé de la maison : un proche sans téléphone, avec un personnage de bébé. */
-export const estBebe = (m: Member) => m.user_id === null && !!m.avatar?.startsWith('perso:') && lookOf(m.avatar).a === 3
+export { estBebe }
 /** Un adulte avec son téléphone : il peut prendre une garde. */
 export const estAdulte = (m: Member) => m.user_id !== null && lookOf(m.avatar, m.user_id).a === 0
 /** Une grand-mère, un grand-père, d'après son personnage : on ne lui donne pas une moitié de nuit d'office. */

@@ -281,7 +281,7 @@ export const SPECIES: { key: string; name: string; prenom: string; idees: string
   { key: 'chien', name: 'Chiot', prenom: 'Biscuit', idees: ['Gaufre', 'Praline'] },
   { key: 'lapin', name: 'Lapin', prenom: 'Flocon', idees: ['Guimauve', 'Pompon'] },
   { key: 'renard', name: 'Renardeau', prenom: 'Paprika', idees: ['Cannelle', 'Roux'] },
-  { key: 'panda', name: 'Panda', prenom: 'Mochi', idees: ['Bambou', 'Domino'] },
+  { key: 'panda', name: 'Panda', prenom: 'Bambou', idees: ['Domino', 'Réglisse'] },
   { key: 'koala', name: 'Koala', prenom: 'Kiwi', idees: ['Nuage', 'Eucalyptus'] },
   { key: 'pingouin', name: 'Pingouin', prenom: 'Glaçon', idees: ['Banquise', 'Igloo'] },
   { key: 'hibou', name: 'Hibou', prenom: 'Plume', idees: ['Noisette', 'Hulotte'] },

@@ -8,7 +8,7 @@ import { select } from '../lib/haptic'
 import { basculerDans } from '../lib/ajoutTache'
 import { couleurPuce } from '../lib/puces'
 import { useHome } from '../lib/store'
-import { devant } from '../lib/personnes'
+import { devant, estBebe } from '../lib/personnes'
 import type { Member } from '../lib/types'
 
 /** Les têtes de celles à qui une tâche est confiée, l'une sur l'autre (trois au plus, sinon deux et « +n »). `faitPar` :
@@ -113,7 +113,8 @@ export function ChoixQui({ qui, onChange, members, moi, grand = false, entier = 
           ? <><UsersRound size={15} strokeWidth={2.4} aria-hidden="true" /> Personne en particulier</>
           : <><House size={15} strokeWidth={2.4} aria-hidden="true" /> Toute la maison</>}
       </button>
-      {members.map((m) => {
+      {/* pas un bébé : il ne s'en occupera pas (Elisa, 26 déc.) ; déjà choisi, il reste là pour qu'on puisse l'enlever */}
+      {members.filter((m) => !estBebe(m) || qui.includes(m.id)).map((m) => {
         const on = qui.includes(m.id)
         return (
           <button key={m.id} type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(basculerDans(qui, m.id)))} aria-pressed={on} className={`${puce(on)} pl-1 pr-3`}>

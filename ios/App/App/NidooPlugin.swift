@@ -110,6 +110,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 // une garde finie pendant que l'appli dormait : elle quitte l'écran
                 Task { await GardeEnCours.suivre(lancer: false) }
             }
+            NidooPlugin.prendrePartage()
         }
         // l'appli passe derrière : les widgets reprennent la main ; ils se redessinent seulement s'il y a du nouveau (sinon, on les
         // voyait clignoter en revenant sur l'écran d'accueil)
@@ -135,8 +136,16 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         guard url.scheme == Partage.schema, url.host == "ouvrir" else { return }
         let chemin = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard !chemin.isEmpty else { return }
+        // « Partager › NIDOO » : le lien arrive avec l'adresse, la copie du trousseau ne sert plus
+        if chemin.hasPrefix("partage/") { Coffre.ecrire("partage", nil) }
         enAttente = chemin
         actif?.notifyListeners("ouvrir", data: ["chemin": chemin])
+    }
+
+    /// Un lien partagé quand l'iPhone n'a pas laissé l'extension ouvrir l'appli (NidooPartager) : on le prend en arrivant.
+    private static func prendrePartage() {
+        guard let d = Coffre.lire("partage"), let chemin = String(data: d, encoding: .utf8), chemin.hasPrefix("partage/") else { return }
+        ouvrir(Partage.lien(chemin))
     }
 
     /// La clé widget de ce téléphone, et où joindre le serveur.
@@ -144,7 +153,9 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// (NSSpeechRecognitionUsageDescription dans Info.plist), le micro de l'appli peut donc écouter lui-même. La page
     /// regarde seulement si cette méthode existe ; elle ne fait rien d'autre que le confirmer.
     @objc func ecouteDirecte(_ call: CAPPluginCall) {
-        call.resolve(["ok": Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil])
+        // `partager` : NIDOO est dans le menu Partager de l'iPhone (l'extension NidooPartager est dans cette version)
+        let partager = Bundle.main.builtInPlugInsURL.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent("NidooPartager.appex").path) } ?? false
+        call.resolve(["ok": Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil, "partager": partager])
     }
 
     /// « Dis Siri » : l'autorisation de la phrase libre (`demander` ouvre la question d'Apple, la première fois seulement).

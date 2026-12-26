@@ -2087,7 +2087,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 categorie={categorieVoulue} devinee={categorieAjout === undefined && !!categorieLue} onCategorie={setCategorieAjout}
                 // (enlever son jour enlève son rythme : il part de là)
                 echeance={echeanceVue} onEcheance={(v) => { setCorrige((c) => ({ ...c, jour: true, ...(v ? {} : { rythme: true }) })); setEcheanceAjout(v); if (!v) (setRythmeAjout(null), setHeureAjout(null)); else if (heureLue) setHeureAjout(heureLue) }}
-                heure={heureVue} onHeure={(h) => { setCorrige((c) => ({ ...c, heure: true })); setHeureAjout(h) }}
+                heure={heureVue} onHeure={(h) => { if (!jourLu && !echeanceAjout) setEcheanceAjout(echeanceVue); setCorrige((c) => ({ ...c, heure: true })); setHeureAjout(h) }}
                 // « Jamais » après « tous les lundis » : le jour lu reste, elle ne revient pas
                 repete={rythmeVu} onRepete={(r) => { setCorrige((c) => ({ ...c, rythme: true })); setRythmeAjout(r) }}
                 evenement={evenementChoisi} onEvenement={(id) => { setCorrige((c) => ({ ...c, evt: true })); setPourEvt(id) }}

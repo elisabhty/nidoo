@@ -103,8 +103,11 @@ export type Creneau = {
   pronote: boolean
 }
 
-export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] as const
-export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'] as const
+export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const
+export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
+/** Les jours à montrer : du lundi au vendredi, jusqu'au samedi ou au dimanche seulement si quelque chose y tombe. */
+export const joursMontres = (d: DonneesCours, memberId: string): number =>
+  Math.max(5, ...d.cours.filter((c) => c.member_id === memberId).map((c) => c.jour), ...d.seances.filter((s) => s.member_id === memberId).map((s) => jourSemaine(new Date(s.debut))))
 
 const deux = (n: number) => String(n).padStart(2, '0')
 /** « 2026-12-10 », à l'heure de l'appareil. */

@@ -140,8 +140,8 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
             <ChoixEcheance grand sansDate value={echeance} heure={heure} onHeure={onHeure} disabled={disabled} onChange={(iso) => {
               onEcheance(iso)
               if (!iso) (onRepete(null), onHeure(null))
-              // (« Autre jour » : le calendrier de l'iPhone est encore ouvert, la ligne l'attend)
-              if (!iso || (echeanceDite(iso).presse || echeanceDite(iso).texte === 'Demain')) repondu()
+              // un jour choisi : la ligne reste ouverte, « Ajouter une heure » vient d'y arriver
+              if (!iso) repondu()
             }} />
             {ajout && peutRepeter && (
               <>

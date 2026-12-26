@@ -125,8 +125,9 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             let heure = g == "evenement" ? "toute la journée" : nil
             let lu = Cerveau.lire(g, dit, quand: quand, heure: heure)
             guard let c = g == "repas" && lu?.manque == "quand" ? Cerveau.lire(g, dit, quand: "ce soir") : lu, c.manque == nil, !c.titre.isEmpty else { return nil }
-            // une tâche : seulement si elle a une heure (« Sortir les poubelles, demain à 18 h »)
-            if g == "tache", !(c.lignes.first?["heure"] is String) { return c.lignes.first?["titre"] as? String }
+            // une tâche : seulement si elle a un jour (« Sortir les poubelles, demain à 18 h »). (« Demain à 7 heures » : Siri nous donne la
+            // même chose que « demain » ; sans l'heure dans sa réponse, ça s'entend.)
+            if g == "tache", !(c.lignes.first?["echeance"] is String) { return c.lignes.first?["titre"] as? String }
             return c.detail.isEmpty ? c.titre : "\(c.titre), \(c.detail.prefix(1).lowercased() + c.detail.dropFirst())".replacingOccurrences(of: " · ", with: ", ")
         }
     }
@@ -195,7 +196,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             guard let r = await SiriListe.noter(c) else {
                 return completion(INAddTasksIntentResponse(code: .failure, userActivity: nil))
             }
-            // un repas, un rendez-vous, une tâche à une heure : Siri redit aussi le jour (« Carbonara, demain soir »), pour qu'une erreur s'entende
+            // un repas, un rendez-vous, une tâche datée : Siri redit aussi le jour (« Carbonara, demain soir »), pour qu'une erreur s'entende
             let dates = self.avecLeJour(g, (intent.taskTitles ?? []).map(\.spokenPhrase), quand)
             let taches = (dates.isEmpty ? r.ajoutes + r.deja : dates).map {
                 INTask(title: INSpeakableString(spokenPhrase: $0), status: .notCompleted, taskType: .completable, spatialEventTrigger: nil,
@@ -241,7 +242,10 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         let nom = (intent.title?.spokenPhrase ?? intent.content ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
         Task {
             guard let etat = await SiriListe.etat() else { return completion(INSearchForNotebookItemsIntentResponse(code: .failure, userActivity: nil)) }
-            let lignes = { (k: String) -> [INTask] in (etat[k] as? [[String: Any]] ?? []).prefix(40).map { self.tache($0["titre"] as? String ?? "", "\(k == "courses" ? "course" : "tache")|\($0["id"] as? String ?? "")") } }
+            // « coche le lait dans ma liste de courses » : Siri n'en fait qu'une recherche ; il montre le lait, à cocher
+            let mot = intent.title == nil ? "" : (intent.content ?? "")
+            let siennes = { (l: [[String: Any]]) -> [[String: Any]] in let v = l.filter { ($0["titre"] as? String ?? "").localizedStandardContains(mot) }; return mot.isEmpty || v.isEmpty ? l : v }
+            let lignes = { (k: String) -> [INTask] in siennes(etat[k] as? [[String: Any]] ?? []).prefix(40).map { self.tache($0["titre"] as? String ?? "", "\(k == "courses" ? "course" : "tache")|\($0["id"] as? String ?? "")") } }
             let aFaire = nom.contains("tache") || nom.contains("faire"), courses = nom.contains("course") || nom.contains("achat")
             let r = INSearchForNotebookItemsIntentResponse(code: .success, userActivity: nil)
             r.taskLists = (courses || !aFaire ? [self.liste("course", lignes("courses"))] : []) + (aFaire || !courses ? [self.liste("tache", lignes("taches"))] : [])

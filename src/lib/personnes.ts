@@ -2,6 +2,11 @@
 // pareil »). Les mêmes règles partout : qui compte passe devant, les autres se regroupent, et rien n'est caché sans
 // qu'on le devine.
 
+import { lookOf } from './look'
+
+/** Un bébé de la maison : un proche sans téléphone, avec un personnage de bébé. */
+export const estBebe = (m: { user_id: string | null; avatar?: string | null }) => m.user_id === null && !!m.avatar?.startsWith('perso:') && lookOf(m.avatar).a === 3
+
 /** Ceux qui comptent d'abord (moi, l'auteur…), puis les autres, dans leur ordre. */
 export function devant<T extends { id: string }>(gens: readonly T[], ...premiers: (string | null | undefined)[]): T[] {
   const tete = premiers.flatMap((id) => gens.find((m) => m.id === id) ?? [])

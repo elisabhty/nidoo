@@ -13,7 +13,8 @@ import type { Ou } from './lib/absence'
 import { ActionSheetHost, Btn, Toasts, type Retour } from './components/ui'
 import { AppareilHote } from './components/appareil'
 import { clavierNatif, useKeyboardViewport } from './lib/useKeyboardViewport'
-import { useIncomingShare } from './lib/useIncomingShare'
+import { recevoirPartage, useIncomingShare } from './lib/useIncomingShare'
+import { partageDuChemin } from './lib/lienImport'
 import { appliPrete } from './lib/majDistance'
 import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
@@ -564,6 +565,9 @@ export default function App() {
         // un lien d'invitation a ouvert l'appli : l'accueil (ou « Une autre maison ? ») l'attend
         const invitation = invitationDuChemin(chemin)
         if (invitation) return recevoirInvitation(invitation)
+        // « Partager › NIDOO » dans une autre appli : Courses, « Un lien », la page se lit
+        const partageRecu = partageDuChemin(chemin)
+        if (partageRecu !== null) return partageRecu ? recevoirPartage(partageRecu) : undefined
         // le lien d'un enfant, reçu de son autre parent : l'accueil l'ouvre
         const enfant = enfantDuChemin(chemin)
         if (enfant) { navigate('maison'); return recevoirEnfant({ jeton: enfant }) }

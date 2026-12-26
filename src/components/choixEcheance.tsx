@@ -99,10 +99,10 @@ export function ChoixEcheance({ value, onChange, heure, onHeure, onPointerDown, 
       {value && onHeure && (
         <label className={`relative ${puce(!!heure)} ${sansDate ? 'col-span-2' : ''} ${disabled ? 'opacity-50' : ''}`}>
           <Clock size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
-          {heure ? `Me prévenir à ${heureCourte(heure)}` : 'Me prévenir à une heure'}
+          {heure ? `Rappel à ${heureCourte(heure)}` : 'Ajouter une heure'}
           <input
             type="time"
-            aria-label="Choisir l’heure"
+            aria-label="L’heure du rappel"
             disabled={disabled}
             value={heure ?? ''}
             onChange={(e) => (select(), onHeure(/^\d{2}:\d{2}$/.test(e.target.value) ? e.target.value : null))}
