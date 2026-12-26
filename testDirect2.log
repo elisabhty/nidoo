@@ -1,0 +1,96 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Film.xcodeproj -scheme Film -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Gestes/Gestes/testDirect2"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-26 14:58:38.785200+0000 Gestes-Runner[19898:62766] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-26 14:58:43.850.
+Test Suite 'Gestes.xctest' started at 2026-12-26 14:58:43.852.
+Test Suite 'Gestes' started at 2026-12-26 14:58:43.853.
+Test Case '-[Gestes.Gestes testDirect2]' started.
+    t =     0.02s Start Test at 2026-12-26 14:58:43.871
+    t =     0.19s Set Up
+    t =     0.21s Open com.getupworkspace.nidoo.film
+    t =     0.21s     Launch com.getupworkspace.nidoo.film
+2026-12-26 14:59:23.892 xcodebuild[18870:60055] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:59:23.892 xcodebuild[18870:60055] [MT] IDELaunchParametersSnapshot: no debugger version
+objc[19898]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x108f90310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x109038398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =    63.03s         Setting up automation session
+    t =    63.12s         Wait for com.getupworkspace.nidoo.film to idle
+    t =    68.15s Pressing Home button
+NOTE 1798297220.0263 photo 01-0-rdv28-ile-fermee
+
+    t =    96.23s Press Application 'com.apple.springboard'[0.50, 0.04] for 1.6 seconds
+    t =    96.23s     Wait for com.apple.springboard to idle
+    t =    96.26s     Find the Application 'com.apple.springboard'
+    t =   114.10s     Check for interrupting elements affecting " " Application
+    t =   115.65s     Synthesize event
+    t =   115.65s         Find the Application 'com.apple.springboard'
+    t =   115.71s         Find the Application 'com.apple.springboard'
+    t =   115.76s         Find the Application 'com.apple.springboard'
+    t =   118.06s     Wait for com.apple.springboard to idle
+    t =   121.47s Requesting snapshot of accessibility hierarchy for app with pid 3793
+    t =   122.29s Requesting snapshot of accessibility hierarchy for app with pid 3793
+NOTE 1798297246.2868428 photo 02-0-rdv28-ile
+
+    t =   122.44s Pressing Home button
+    t =   125.12s Pressing lock button
+    t =   133.09s Pressing Home button
+    t =   142.31s Requesting snapshot of accessibility hierarchy for app with pid 3793
+    t =   143.81s Requesting snapshot of accessibility hierarchy for app with pid 3793
+NOTE 1798297267.817583 photo 03-0-rdv28-verrou
+
+    t =   143.97s Pressing Home button
+    t =   146.16s Pressing Home button
+    t =   148.16s Open com.getupworkspace.nidoo.film
+    t =   148.16s     Launch com.getupworkspace.nidoo.film
+    t =   148.16s         Terminate com.getupworkspace.nidoo.film:20340
+2026-12-26 15:01:13.133 xcodebuild[18870:60055] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 15:01:13.134 xcodebuild[18870:60055] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   150.78s         Setting up automation session
+    t =   156.00s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   164.15s Pressing Home button
+NOTE 1798297295.4526892 photo 04-1-rdv-ile-fermee
+
+    t =   171.61s Press Application 'com.apple.springboard'[0.50, 0.04] for 1.6 seconds
+    t =   171.62s     Wait for com.apple.springboard to idle
+    t =   171.65s     Find the Application 'com.apple.springboard'
+    t =   172.05s     Check for interrupting elements affecting " " Application
+    t =   172.45s     Synthesize event
+    t =   172.46s         Find the Application 'com.apple.springboard'
+    t =   172.99s         Find the Application 'com.apple.springboard'
+    t =   173.30s         Find the Application 'com.apple.springboard'
+    t =   175.42s     Wait for com.apple.springboard to idle
+    t =   178.69s Requesting snapshot of accessibility hierarchy for app with pid 3793
+    t =   187.39s Requesting snapshot of accessibility hierarchy for app with pid 3793
+NOTE 1798297311.849572 photo 05-1-rdv-ile
+
+    t =   188.02s Pressing Home button
+    t =   190.70s Pressing lock button
+    t =   194.96s Pressing Home button
+    t =   204.07s Requesting snapshot of accessibility hierarchy for app with pid 3793
+    t =   207.68s Requesting snapshot of accessibility hierarchy for app with pid 3793
+NOTE 1798297331.904814 photo 06-1-rdv-verrou
+
+    t =   208.05s Pressing Home button
+    t =   210.56s Pressing Home button
+    t =   217.61s Tear Down
+Test Case '-[Gestes.Gestes testDirect2]' passed (221.042 seconds).
+Test Suite 'Gestes' passed at 2026-12-26 15:02:24.920.
+	 Executed 1 test, with 0 failures (0 unexpected) in 221.042 (221.067) seconds
+Test Suite 'Gestes.xctest' passed at 2026-12-26 15:02:24.923.
+	 Executed 1 test, with 0 failures (0 unexpected) in 221.042 (221.070) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 15:02:24.927.
+	 Executed 1 test, with 0 failures (0 unexpected) in 221.042 (221.077) seconds
+2026-12-26 15:02:47.615 xcodebuild[18870:60055] [MT] IDETestOperationsObserverDebug: 275.755 elapsed -- Testing started completed.
+2026-12-26 15:02:47.615 xcodebuild[18870:60055] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 15:02:47.615 xcodebuild[18870:60055] [MT] IDETestOperationsObserverDebug: 275.755 sec, +275.755 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Film-2026.12.26_14-57-51-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
