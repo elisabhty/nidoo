@@ -330,7 +330,7 @@ struct BoutonNuit: View {
     }
 
     @ViewBuilder private var mot: some View {
-        if let texte, !texte.isEmpty { Text(texte).font(rond(taille)).lineLimit(1).minimumScaleFactor(0.75) }
+        if let texte { Text(texte).font(rond(taille)).lineLimit(1).minimumScaleFactor(0.75) }
     }
 }
 
@@ -340,12 +340,14 @@ struct BoutonsNuit: View {
     let repas: String
     var suivant: String?
     var haut: CGFloat = 48
+    /// les petits iPhone : le mot rétrécit avec sa tuile
+    var u: CGFloat = 1
 
     var body: some View {
         let tous = GenreNuit.tous(repas)
         HStack(spacing: tous.count > 4 ? 6 : 7) {
             ForEach(tous, id: \.self) { g in
-                BoutonNuit(bebe: bebe, g: g, texte: g.mot, cercle: Self.suggere(g, repas, suivant), debout: true, haut: haut, rayon: 15, taille: tous.count > 4 ? 11.5 : 12.5)
+                BoutonNuit(bebe: bebe, g: g, texte: g.mot, cercle: Self.suggere(g, repas, suivant), debout: true, haut: haut, rayon: 15, taille: (tous.count > 4 ? 11.5 : 12.5) * min(1, u))
             }
         }
     }
@@ -577,6 +579,8 @@ struct VueNuits: View {
             Spacer(minLength: 0)
             if let n {
                 fait(n, cal, u, c).padding(.horizontal, 4 * u)
+            } else if e.premiere, r.repas == nil {
+                premierePetit(GenreNuit.principal(b.repas, suivant: nil, dernier: nil).count, u, c)
             } else {
                 HStack(spacing: 6 * u) {
                     temps(d, u, c)
@@ -643,9 +647,26 @@ struct VueNuits: View {
         .accessibilityHidden(true)
     }
 
+    /// Rien de noté encore : « Appuie pour noter », sur toute la largeur, et une flèche vers chaque bouton.
+    private func premierePetit(_ boutons: Int, _ u: CGFloat, _ c: TeintesNuit) -> some View {
+        VStack(spacing: 4 * u) {
+            ALaMain("Appuie pour noter", largeur: 140 * u, hauteur: 24 * u, tailles: [21 * u]).foregroundStyle(c.appui).rotationEffect(.degrees(-2))
+            HStack(spacing: 0) {
+                ForEach(0..<boutons, id: \.self) { i in
+                    FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.3 * u, lineCap: .round, lineJoin: .round)).frame(width: 15 * u, height: 17 * u)
+                        .scaleEffect(x: i == 0 ? 1 : -1)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
+    }
+
     /// « Appuie pour noter », au-dessus des boutons. La première fois, à la main, avec une flèche vers celui qu'on suggère.
     @ViewBuilder
-    private func consigne(_ repas: String, _ suivant: String?, _ u: CGFloat, _ c: TeintesNuit) -> some View {
+    private func consigne(_ repas: String, _ suivant: String?, _ seul: Bool, _ u: CGFloat, _ c: TeintesNuit) -> some View {
         let tous = GenreNuit.tous(repas), vise = tous.firstIndex { BoutonsNuit.suggere($0, repas, suivant) } ?? 0
         if e.premiere {
             GeometryReader { g in
@@ -653,9 +674,10 @@ struct VueNuits: View {
                 FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.4 * u, lineCap: .round, lineJoin: .round))
                     .frame(width: 20 * u, height: 15 * u)
                     .offset(x: x - 3 * u, y: 1 * u)
-                ALaMain("Appuie pour noter", largeur: 170 * u, hauteur: 21 * u, tailles: [20 * u]).foregroundStyle(c.appui)
-                    .rotationEffect(.degrees(-2), anchor: .leading)
-                    .offset(x: x + 22 * u, y: -7 * u)
+                // (à deux, les barres de la nuit sont juste au-dessus : elle se fait plus petite)
+                ALaMain("Appuie pour noter", largeur: 170 * u, hauteur: 21 * u, tailles: [(seul ? 20 : 17) * u]).foregroundStyle(c.appui)
+                    .rotationEffect(.degrees(seul ? -2 : -1), anchor: .leading)
+                    .offset(x: x + 22 * u, y: seul ? -7 * u : 0)
             }
             .frame(height: 16 * u)
             .accessibilityElement(children: .ignore)
@@ -672,7 +694,7 @@ struct VueNuits: View {
         // (rien de noté au sein : les deux côtés, à égalité ; sein et biberon : l'autre, en petit)
         let deuxCotes = l.count > 1 && l[1].k == l[0].k
         let texte = l.count == 1 ? l[0].noter : deuxCotes ? l[0].mot : l[0].court
-        let taille: CGFloat = (deuxCotes || texte.count > 14 ? 13 : 14) * u
+        let taille: CGFloat = (deuxCotes ? 12.5 : texte.count > 14 ? 13 : 14) * u
         return HStack(spacing: 6 * u) {
             BoutonNuit(bebe: b.id, g: l[0], texte: texte, allume: !deuxCotes, haut: 38 * u, rayon: 19 * u, taille: taille)
             if l.count > 1 {
@@ -718,8 +740,8 @@ struct VueNuits: View {
             if let n, n.refus != true {
                 NoteNuit(n: n, heure: Nuits.heure(Date(timeIntervalSince1970: n.at), Nuits.calendrier(b)), haut: (seul ? 66 : 46) * u)
             } else {
-                consigne(b.repas, r.coteSuivant, u, c).padding(.bottom, (seul ? 6 : 4) * u)
-                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: (seul ? 66 : 46) * u)
+                consigne(b.repas, r.coteSuivant, seul, u, c).padding(.bottom, (seul ? 6 : 4) * u)
+                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: (seul ? 66 : 46) * u, u: u)
             }
         }
         .padding(.horizontal, 15 * u)
@@ -759,7 +781,7 @@ struct VueNuits: View {
         let r = Nuits.derniers(b, e.date), d = dernier(b, long: false), n = note(b)
         let l = GenreNuit.principal(b.repas, suivant: r.coteSuivant, dernier: r.repas?.k)
         let quoi = r.repas == nil ? "rien de noté" : Nuits.nomRepas(r.repas?.k ?? "")
-        let lettre = l[0].k == "tetee" ? (l[0].cote == "g" ? "G" : "D") : ""
+        let lettre: String? = l[0].k == "tetee" ? (l[0].cote == "g" ? "G" : "D") : nil
         return HStack(spacing: (petit ? 7 : 10) * u) {
             TeteNuit(m: b.membre, taille: haut * (petit ? 0.78 : 0.92))
             VStack(alignment: .leading, spacing: 0) {
@@ -780,7 +802,7 @@ struct VueNuits: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Noté. Annuler")
             } else if petit {
-                BoutonNuit(bebe: b.id, g: l[0], texte: lettre, allume: true, debout: true, haut: haut * 0.9, rayon: 15 * u, taille: 12.5 * u).frame(width: 46 * u)
+                BoutonNuit(bebe: b.id, g: l[0], texte: lettre, allume: true, debout: lettre != nil, haut: haut * 0.9, rayon: 15 * u, taille: 12.5 * u).frame(width: 46 * u)
             } else {
                 BoutonNuit(bebe: b.id, g: l[0], texte: l[0].court, allume: true, haut: haut * 0.92, rayon: 15 * u, taille: 13.5 * u).frame(width: 104 * u)
                 BoutonNuit(bebe: b.id, g: GenreNuit(k: "couche"), haut: haut * 0.92, rayon: 15 * u, taille: 14 * u).frame(width: 46 * u)

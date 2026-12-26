@@ -946,7 +946,7 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueNuits(e: nuits(14, note: ("tetee", "d"), seul: true), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueNuits(e: nuits(9, notes: [(90, "tetee", "g"), (300, "tetee", "d"), (420, "couche", nil)], seul: true), f: .systemMedium) }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueNuits(e: nuits(17, notes: [], seul: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, jumeaux: true), f: .systemSmall) }
                 reduit(141, 141) { VueNuits(e: nuits(14, notes: [(95, "tetee", "g")], seul: true), f: .systemSmall) }
             }
             HStack(spacing: 24) {
@@ -961,7 +961,7 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueNuits(e: nuits(3, notes: [], seul: true, premiere: true), f: .systemSmall) }
             }
             HStack(spacing: 24) {
-                Cadre(f: .systemSmall) { VueNuits(e: nuits(14, repas: "biberon", notes: [(95, "biberon", nil)], seul: true, premiere: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(14, repas: "biberon", notes: [], seul: true, premiere: true), f: .systemSmall) }
                 reduit(141, 141) { VueNuits(e: nuits(14, notes: [(95, "tetee", "g")], seul: true, premiere: true), f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueNuits(e: nuits(3, seul: true, premiere: true), f: .systemMedium) }
@@ -973,7 +973,7 @@ struct Planche: View {
             reduit(296, 141) { VueNuits(e: nuits(3), f: .systemMedium) }
             HStack(spacing: 24) {
                 reduit(141, 141) { VueNuits(e: nuits(3, note: ("tetee", "d")), f: .systemSmall) }
-                reduit(141, 141) { VueNuits(e: nuits(3, repas: "biberon", notes: [(65, "biberon", nil)]), f: .systemSmall) }
+                reduit(141, 141) { VueNuits(e: nuits(3, notes: [], seul: true, premiere: true), f: .systemSmall) }
             }
         case 78:
             // l'écran verrouillé : ma garde, noté, des jumeaux, la garde finie
