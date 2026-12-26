@@ -287,8 +287,6 @@ export function rosir(f: Figurine, force: number) {
 
 // ───────── les bras ─────────
 
-type Bras = { t: HTMLCanvasElement; epaule: Point; poignet: Point; main: number }
-
 /** Son poignet et la largeur de sa main, sur sa photo (`h` : un haut de la boutique a remplacé ses manches). */
 export function poignetDe(f: Figurine, cote: 1 | -1) {
   const [lx, ly, rx, ry, w0] = MAINS[f.p.id]
@@ -296,48 +294,6 @@ export function poignetDe(f: Figurine, cote: 1 | -1) {
   const q = h ? poseDe(f.p) : null
   const [x, y] = f.en(h && q ? (cote < 0 ? h[0] : 2 * q.cx - h[0]) : cote < 0 ? lx : rx, h ? h[1] : cote < 0 ? ly : ry)
   return { x, y, w: (h ? h[2] : w0) * L, h: !!h }
-}
-
-/** Un bras (cote -1 : à gauche de l'image), découpé de l'épaule à la main. Le côté coupé s'assombrit : il garde le relief
- *  d'un petit boudin de feutrine. */
-function brasDe(f: Figurine, cote: 1 | -1): Bras {
-  const { x, y, w, h } = poignetDe(f, cote)
-  const ch = f.en(0, menton(f.p))[1]
-  const epaule: Point = [x - cote * 0.62 * w, ch + 0.2 * (y - ch) + 6]
-  const [ex, ey] = epaule
-  const ext = cote < 0 ? 0 : f.t.width
-  const t = toile(f.t.width, f.t.height)
-  const c = crayon(t)
-  c.beginPath()
-  c.moveTo(ex + cote * 0.25 * w, ey - 0.85 * w)
-  c.quadraticCurveTo(ex - cote * 0.8 * w, ey - 0.8 * w, ex - cote * 0.68 * w, ey + 0.35 * w)
-  for (const [a, b] of [[x - cote * 0.68 * w, y - 0.75 * w], [x - cote * 0.6 * w, y - 0.12 * w], [x - cote * 0.52 * w, y + 0.08 * w], [x - cote * 0.54 * w, y + 0.55 * w], [x - cote * 0.36 * w, y + 1.25 * w], [ext, y + 1.4 * w], [ext, ey - 0.85 * w]]) c.lineTo(a, b)
-  c.closePath()
-  c.save()
-  c.clip()
-  c.drawImage(f.t, 0, 0)
-  c.restore()
-  // les cheveux qui tombaient sur l'épaule restent sur le corps (un peu plus large que le masque : pas de mèche oubliée)
-  c.save()
-  c.globalCompositeOperation = 'destination-out'
-  for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [4, 4], [-4, 4], [4, -4], [-4, -4]]) c.drawImage(f.tete, a, b)
-  c.restore()
-  mainSeule(f, t, x, y, w, h)
-  // le relief : une ombre le long du bord coupé, perpendiculaire au bras
-  const dx = x - ex, dy = y - ey, n = Math.hypot(dx, dy) || 1
-  const [px, py] = [(dy / n) * cote, (-dx / n) * cote]
-  const mx = (ex + x) / 2 - cote * 0.05 * w, my = (ey + y) / 2
-  const g = c.createLinearGradient(mx - px * w * 0.72, my - py * w * 0.72, mx + px * w * 0.72, my + py * w * 0.72)
-  g.addColorStop(0, 'rgba(45,16,40,0.46)')
-  g.addColorStop(0.32, 'rgba(45,16,40,0.06)')
-  g.addColorStop(0.75, 'rgba(45,16,40,0)')
-  g.addColorStop(1, 'rgba(45,16,40,0.14)')
-  c.save()
-  c.globalCompositeOperation = 'source-atop'
-  c.fillStyle = g
-  c.fillRect(0, 0, t.width, t.height)
-  c.restore()
-  return { t, epaule, poignet: [x, y], main: w }
 }
 
 /** Sous le poignet, la photo montre aussi le pantalon ou la jupe derrière la main : on ne garde que la main. Sa peau vient du
@@ -711,7 +667,7 @@ function bisou(qui: Figurine, aQui: Figurine): HTMLCanvasElement {
 /** La marque du bisou, sur la joue qu'on voit. */
 export function marquer(f: Figurine) {
   const v = VISAGES[f.p.id]
-  const [ax, ay] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3])
+  const [ax] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3])
   const e = bx - ax, w = e * 0.3
   const c = crayon(f.t)
   c.save()
@@ -762,90 +718,6 @@ function buste(f: Figurine, cote: number): HTMLCanvasElement {
   return t
 }
 
-/** Levé, on voit le dessous du bras : on le détache là où il touchait le corps. Tout du long, la couture se reconnaît à son
- *  ombre (ou au tissu d'à côté, qui n'a pas sa couleur) ; un liseré sombre du pantalon, au bord de la main, s'en va aussi. */
-function detacher(b: Bras, cote: 1 | -1, manteau: boolean) {
-  const c = crayon(b.t), [ex, ey] = b.epaule, [px, py] = b.poignet, w = b.main
-  const im = c.getImageData(0, 0, b.t.width, b.t.height), d = im.data
-  const long = Math.hypot(px - ex, py - ey) || 1
-  const u: Point = [(px - ex) / long, (py - ey) / long], v: Point = [-cote * u[1], cote * u[0]] // le long du bras ; vers le corps
-  const en = (q: number, e: number): Point => [ex + u[0] * q + v[0] * e, ey + u[1] * q + v[1] * e]
-  /** la couleur moyenne d'un bout de bras (de q-f à q+f), à l'écart e */
-  const teinte = (q: number, e: number, f: number) => {
-    let r = 0, g = 0, l = 0, n = 0
-    for (let i = -f; i <= f; i += 2) {
-      const [x, y] = en(q + i, e), k = (Math.round(y) * b.t.width + Math.round(x)) * 4
-      if (!(d[k + 3] > 200)) continue
-      r += d[k]; g += d[k + 1]; l += d[k + 2]; n++
-    }
-    return n ? rgb2lab(r / n, g / n, l / n) : null
-  }
-  const PAS = 16, f = Math.round(long / PAS)
-  const coutures: number[] = []
-  for (let i = 0; i <= PAS; i++) {
-    const q = (long * i) / PAS
-    const la = teinte(q, 0, f)
-    let bord = 0.6 * w, sombre = Infinity
-    for (let e = 0.3 * w; e <= 0.72 * w; e += 1) {
-      const t = teinte(q, e, f)
-      if (!t || (la && Math.hypot(t[1] - la[1], t[2] - la[2]) > 13)) { bord = Math.min(bord, e - 2); break }
-      if (t[0] < sombre) { sombre = t[0]; if (!la || t[0] < la[0] - 4) bord = e }
-    }
-    coutures.push(bord)
-  }
-  // une ligne douce : ni accroc, ni marche
-  const milieu = coutures.map((_, i) => coutures.slice(Math.max(0, i - 2), i + 3).sort((x, y) => x - y)).map((l) => l[l.length >> 1])
-  const lisse = milieu.map((_, i) => { const l = milieu.slice(Math.max(0, i - 2), i + 3); return l.reduce((x, y) => x + y, 0) / l.length })
-  // le bord de la main : on pèle ce qui est bien plus sombre qu'elle
-  const deLaMain = teinte(long + 0.45 * w, 0, Math.round(0.2 * w))
-  const seuil = deLaMain ? deLaMain[0] * 0.72 : 0
-  const x0 = Math.max(1, Math.round(px - w)), x1 = Math.min(b.t.width - 1, Math.round(px + w)), y0 = Math.round(py), y1 = Math.min(b.t.height - 1, Math.round(py + 1.6 * w))
-  for (let tour = 0; tour < 7; tour++) {
-    const partent: number[] = []
-    for (let y = y0; y < y1; y++)
-      for (let x = x0; x < x1; x++) {
-        const k = (y * b.t.width + x) * 4
-        if (!d[k + 3]) continue
-        if ([k - 4, k + 4, k - b.t.width * 4, k + b.t.width * 4].every((o) => d[o + 3] > 60)) continue
-        if (rgb2lab(d[k], d[k + 1], d[k + 2])[0] < seuil) partent.push(k)
-      }
-    for (const k of partent) d[k + 3] = 0
-  }
-  // … et le contour redevient rond
-  const F = Math.max(3, Math.round(0.11 * w)), doux: [number, number][] = []
-  for (let y = y0 + F; y < Math.min(y1, b.t.height - F); y++)
-    for (let x = Math.max(x0, F); x < Math.min(x1, b.t.width - F); x++) {
-      const k = (y * b.t.width + x) * 4
-      if (!d[k + 3]) continue
-      let q = 0, n = 0
-      for (let j = -F; j <= F; j += 1)
-        for (let i = -F; i <= F; i += 1) if (i * i + j * j <= F * F) { q += d[k + (j * b.t.width + i) * 4 + 3]; n++ }
-      doux.push([k + 3, Math.min(d[k + 3], Math.max(0, Math.min(1, (q / n / 255 - 0.42) / 0.16)) * 255)])
-    }
-  for (const [k, v] of doux) d[k] = v
-  c.putImageData(im, 0, 0)
-  // ce qu'on garde : le bras jusqu'à sa couture, puis la main, et rien du manteau qui pend derrière
-  const garde = toile(b.t.width, b.t.height), g = crayon(garde)
-  g.beginPath()
-  const contour: Point[] = [[-2 * w, -3 * w], [-2 * w, lisse[0]], ...lisse.map((e, i): Point => [(long * i) / PAS, e]), [long + 0.12 * w, Math.min(lisse[PAS], 0.56 * w)], [long + 0.12 * w, -3 * w]]
-  for (const [q, e] of contour) g.lineTo(...en(q, e))
-  g.fill()
-  // (un manteau long descend plus bas que la main, d'un beige qui peut être celui de sa peau : on s'arrête aux doigts)
-  const [mx, my] = en(long + (manteau ? 0.2 : 0.46) * w, 0)
-  g.beginPath()
-  g.ellipse(mx, my, 0.62 * w, (manteau ? 0.46 : 0.72) * w, Math.atan2(u[1], u[0]) - Math.PI / 2, 0, Math.PI * 2)
-  g.fill()
-  c.save()
-  c.globalCompositeOperation = 'destination-in'
-  c.drawImage(garde, 0, 0)
-  c.restore()
-}
-
-const copieDe = (t: HTMLCanvasElement) => {
-  const o = toile(t.width, t.height)
-  crayon(o).drawImage(t, 0, 0)
-  return o
-}
 /** Les miettes (un bout de robe, un pan de manteau pris avec la main) s'en vont : ne reste que le plus grand morceau, et ce
  *  qui n'y tient que par un fil de moins de deux fois `fil` pixels part aussi. */
 function unSeulMorceau(t: HTMLCanvasElement, fil: number) {
@@ -884,22 +756,6 @@ function unSeulMorceau(t: HTMLCanvasElement, fil: number) {
   const pres = loin((n) => vu[n] === grand)
   for (let n = 0; n < pres.length; n++) if (pres[n] < 0) d[n * 4 + 3] = 0
   c.putImageData(im, 0, 0)
-}
-/** Combien de pixels sont pleins. */
-const surface = (t: HTMLCanvasElement) => {
-  const d = crayon(t).getImageData(0, 0, t.width, t.height).data
-  let n = 0
-  for (let k = 3; k < d.length; k += 4) if (d[k] > 128) n++
-  return n
-}
-/** Le même bras, de l'autre côté de l'axe `x`. */
-function enMiroir(b: Bras, x: number): Bras {
-  const t = toile(b.t.width, b.t.height), c = crayon(t)
-  c.translate(2 * x, 0)
-  c.scale(-1, 1)
-  c.drawImage(b.t, 0, 0)
-  const m = ([a, y]: Point): Point => [2 * x - a, y]
-  return { t, epaule: m(b.epaule), poignet: m(b.poignet), main: b.main }
 }
 
 /** L'image « tient » : sa largeur et sa hauteur (en largeurs de buste), et la ligne où passe le haut de la pancarte. */
