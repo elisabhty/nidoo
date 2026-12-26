@@ -43,8 +43,8 @@ type Bras = {
   ombre: Morceau
   creux: Morceau
   montre: { im: CanvasImageSource; x: number; y: number; w: number; h: number }[]
-  /** levé, ses cheveux le cacheraient : il passe devant eux */
-  cache?: boolean
+  /** levé (tendu, puis coude plié), ses cheveux le cacheraient : il passe devant eux */
+  cache?: [boolean, boolean]
 }
 export type Acteur = {
   f: Figurine
@@ -270,14 +270,18 @@ async function creer(qui: Qui): Promise<Acteur | null> {
   for (const n of ['g', 'd'] as const) {
     const b = acteur[n], q = tete('joie')
     if (!b) continue
-    const d = crayon(q.im).getImageData(0, 0, q.im.width, q.im.height).data, r = rad(n === 'g' ? 105 : -105)
-    let vus = 0
-    for (let i = 4; i < 10; i++) {
-      const u = (i / 10) * b.main[0], v = (i / 10) * b.main[1]
-      const x = Math.round(b.epaule[0] + u * Math.cos(r) - v * Math.sin(r) - q.x), y = Math.round(b.epaule[1] + u * Math.sin(r) + v * Math.cos(r) - 13 - q.y)
-      if (x < 0 || y < 0 || x >= q.im.width || y >= q.im.height || d[(y * q.im.width + x) * 4 + 3] < 120) vus++
+    const d = crayon(q.im).getImageData(0, 0, q.im.width, q.im.height).data, u: Point = [b.coude[0] - b.epaule[0], b.coude[1] - b.epaule[1]], w: Point = [b.main[0] - u[0], b.main[1] - u[1]]
+    const tourne = ([x, y]: Point, a: number): Point => { const r = rad(n === 'g' ? a : -a); return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)] }
+    const cache = (haut: number, bas: number) => {
+      const c = tourne(u, haut), m = tourne(w, bas)
+      let vus = 0
+      for (const k of [0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2]) {
+        const x = Math.round(b.epaule[0] + c[0] * Math.min(1, k) + m[0] * Math.max(0, k - 1) - q.x), y = Math.round(b.epaule[1] + c[1] * Math.min(1, k) + m[1] * Math.max(0, k - 1) - 10 - q.y)
+        if (x < 0 || y < 0 || x >= q.im.width || y >= q.im.height || d[(y * q.im.width + x) * 4 + 3] < 120) vus++
+      }
+      return vus < 7
     }
-    b.cache = vus < 4
+    b.cache = [cache(105, 105), cache(60, 132)]
   }
   for (const q of [tete('joie'), ...(pieces.fond ? [pieces.fond] : [])]) {
     const y0 = Math.max(0, Math.round(ay - e * 0.9 - q.y)), h = Math.min(q.im.height, Math.round(ay + e * 0.8 - q.y)) - y0
@@ -344,6 +348,17 @@ function dansSonCorps(c: C, q: Acteur, p: Pose, faire: () => void) {
 function ou(q: Acteur, p: Pose, [x, y]: Point): Point {
   const a = place(q, p), r = rad(a.angle), dx = (x - a.pivot[0]) * a.echelle, dy = (y - a.pivot[1]) * a.echelle
   return [a.vers[0] + dx * Math.cos(r) - dy * Math.sin(r), a.vers[1] + dx * Math.sin(r) + dy * Math.cos(r)]
+}
+/** Tout entier dans l'image : ses cheveux ne touchent ni le haut, ni le bord (un afro, des couettes, un grand chignon). */
+function cadrer(q: Acteur, p: Pose, gauche = true, droite = true): Pose {
+  const droit = { ...p, penche: 0, tete: 0 }, haut = Math.min(q.tete('joie').y, q.fond?.y ?? Infinity)
+  const [x0, y0] = ou(q, droit, [q.cou[0] - q.cheveux[0], haut]), [x1] = ou(q, droit, [q.cou[0] + q.cheveux[1], haut])
+  return { ...p, y: p.y + Math.max(0, 14 - y0), x: p.x + (gauche ? Math.max(0, 10 - x0) : 0) - (droite ? Math.max(0, x1 - LARGE + 10) : 0) }
+}
+/** Deux personnages enlacés, décalés ensemble pour tenir dans l'image : de combien, à droite et vers le bas. */
+function cadrerADeux(g: Acteur, xg: number, d: Acteur, xd: number, y: number): Point {
+  const a = cadrer(g, { x: xg, y }, true, false), b = cadrer(d, { x: xd, y }, false, true)
+  return [a.x - xg + b.x - xd, Math.max(a.y, b.y) - y]
 }
 /** Un point de son visage (en écarts entre ses yeux, depuis leur milieu), une fois la tête penchée. */
 function visageEn(q: Acteur, p: Pose, u: number, v: number): Point {
@@ -484,9 +499,10 @@ function bras(c: C, q: Acteur, n: Cote, [a, e, pli = 0, f = e]: Angle, quoi: 'to
 
 const leve = (a?: Angle) => !!a && (Math.abs(a[0]) > 14 || Math.abs(a[2] ?? 0) > 2)
 /** Tout le personnage. */
-function perso(c: C, q: Acteur, p: Pose) {
+function perso(c: C, q: Acteur, p: Pose, bas = 0) {
+  if (bas) p = { ...p, y: p.y + bas }
   const ici = (['g', 'd'] as const).filter((n) => !p.sans?.includes(n))
-  const devant = (n: Cote) => p.devant?.includes(n) || ((p[n]?.[0] ?? 0) > 50 && !!q[n]?.cache)
+  const devant = (n: Cote) => p.devant?.includes(n) || ((p[n]?.[0] ?? 0) > 50 && !!q[n]?.cache?.[p[n]?.[2] ? 1 : 0])
   dansSonCorps(c, q, p, () => {
     const [x, y] = q.cou
     const aLaTete = (im: Morceau) => {
@@ -740,8 +756,9 @@ const battement = (t: number, n: number) => 1 + 0.08 * Math.max(0, onde(t, n))
 function enlaces(c: C, j: Jeu, devant: 'gauche' | 'droite', serre: number, balance: number, main?: number) {
   const { D, F, s, dedansD, dedansF, dehorsD } = duo(j, devant)
   const ecart = cote(D, F, s) - 14 * serre, m = 470 + balance * 6
-  const pD: Pose = { x: m - (s * ecart) / 2, y: 382, penche: s * (3.5 + 1.5 * serre) + balance, tete: s * (1 + 2 * serre), v: 'joie', sans: [dedansD] }
-  const pF: Pose = { x: m + (s * ecart) / 2, y: 382, penche: -s * (3.5 + 1.5 * serre) + balance, tete: -s * (1 + 2 * serre), v: 'joie', sans: [dedansF] }
+  const [dx, dy] = cadrerADeux(j.de, 470 - ecart / 2, j.a, 470 + ecart / 2, 382)
+  const pD: Pose = { x: m + dx - (s * ecart) / 2, y: 382 + dy, penche: s * (3.5 + 1.5 * serre) + balance, tete: s * (1 + 2 * serre), v: 'joie', sans: [dedansD] }
+  const pF: Pose = { x: m + dx + (s * ecart) / 2, y: 382 + dy, penche: -s * (3.5 + 1.5 * serre) + balance, tete: -s * (1 + 2 * serre), v: 'joie', sans: [dedansF] }
   dansSonCorps(c, D, pD, () => bras(c, D, dedansD, [80, 1]))
   // sa main, sur le ventre de l'autre ; le haut de la manche se perd dans son épaule
   const a = viser(F, pF, dedansF, busteEn(D, pD, s * 6, 148))
@@ -813,10 +830,10 @@ const BISOUS: Scene[] = [
     dessiner(c, j, { t, fond: f }) {
       if (f) fond(c, 'bisou', t, 'coeur')
       const recu = t > 0.58 && t < 0.94
-      const b: Pose = { x: 722 + 0.45 * Math.max(0, j.a.cheveux[0] * j.a.taille - 160), y: 398, e: 0.9, penche: k(t, [0.56, 0], [0.62, 2], [0.9, 0]), tete: k(t, [0.56, -3], [0.64, 7], [0.9, 5], [0.98, -3]), v: recu ? 'joie' : 'normal' }
+      const b: Pose = cadrer(j.a, { x: 722 + 0.45 * Math.max(0, j.a.cheveux[0] * j.a.taille - 160), y: 398, e: 0.9, penche: k(t, [0.56, 0], [0.62, 2], [0.9, 0]), tete: k(t, [0.56, -3], [0.64, 7], [0.9, 5], [0.98, -3]), v: recu ? 'joie' : 'normal' })
       b.g = vers(plier(j.a, b, 'g', busteEn(j.a, b, 22, 108)), k(t, [0.6, 0], [0.72, 1], [0.88, 1], [0.97, 0]))
       perso(c, j.a, b)
-      const a: Pose = { x: 236, y: 376, e: 0.96, penche: k(t, [0.16, -2], [0.4, 5], [0.7, 0]), tete: k(t, [0.1, 0], [0.2, -4], [0.4, 7], [0.7, 0]), v: t > 0.12 && t < 0.5 ? 'bisou' : 'joie' }
+      const a: Pose = cadrer(j.de, { x: 236, y: 376, e: 0.96, penche: k(t, [0.16, -2], [0.4, 5], [0.7, 0]), tete: k(t, [0.1, 0], [0.2, -4], [0.4, 7], [0.7, 0]), v: t > 0.12 && t < 0.5 ? 'bisou' : 'joie' })
       // la main à la bouche, puis tendue vers l'autre
       const bouchee = porter(j.de, a, 'd', visageEn(j.de, a, 0.26, 1.12)), tendue: Angle = [94, 1]
       const [u, w] = [k(t, [0.04, 0], [0.16, 1], [0.28, 1], [0.42, 0]), k(t, [0.28, 0], [0.42, 1], [0.62, 1], [0.8, 0])]
@@ -840,8 +857,9 @@ const BISOUS: Scene[] = [
       const places = j.a.joues, coups = places.map((_, i) => 0.12 + (0.5 * i) / Math.max(1, places.length - 1) * (places.length > 1 ? 0.9 : 0))
       const n = Math.max(0, ...coups.map((x) => 1 - Math.abs(t - x) / 0.07)), fin = k(t, [0.9, 1], [0.97, 0])
       const ecart = cote(j.de, j.a, 1)
-      const a: Pose = { x: 470 - ecart / 2 - 4 + 22 * n, y: 390, penche: 3 + 5 * n, tete: 2 + 8 * n, v: t < 0.7 && n > 0.25 ? 'bisou' : 'joie', sans: ['d'] }
-      const b: Pose = { x: 470 + ecart / 2 - 4 + 5 * n, y: 394, penche: -3 + 4 * n, tete: -4 + 8 * n, v: 'joie' }
+      const [dx, dy] = cadrerADeux(j.de, 470 - ecart / 2, j.a, 470 + ecart / 2, 390)
+      const a: Pose = { x: 470 + dx - ecart / 2 - 4 + 22 * n, y: 390 + dy, penche: 3 + 5 * n, tete: 2 + 8 * n, v: t < 0.7 && n > 0.25 ? 'bisou' : 'joie', sans: ['d'] }
+      const b: Pose = { x: 470 + dx + ecart / 2 - 4 + 5 * n, y: 394 + dy, penche: -3 + 4 * n, tete: -4 + 8 * n, v: 'joie' }
       dansSonCorps(c, j.de, a, () => bras(c, j.de, 'd', [78, 1]))
       perso(c, j.de, a)
       ombreSur(c, j.a, b, -8)
@@ -859,7 +877,7 @@ const COEURS: Scene[] = [
     duree: 6000, fixe: 0.55,
     dessiner(c, j, { t, fond: f }) {
       if (f) fond(c, 'coeur', t)
-      const a: Pose = { x: 254 - 0.5 * Math.max(0, j.de.cheveux[1] * j.de.taille - 175), y: 392, e: 1.02, penche: 2, tete: 6 + 2 * onde(t, 1), v: 'doux' }
+      const a: Pose = cadrer(j.de, { x: 254 - 0.5 * Math.max(0, j.de.cheveux[1] * j.de.taille - 175), y: 392, e: 1.02, penche: 2, tete: 6 + 2 * onde(t, 1), v: 'doux' })
       a.d = plier(j.de, a, 'd', busteEn(j.de, a, -14, 112))
       perso(c, j.de, a)
       const y = 34 + 9 * onde(t, 1, 0.2), va = k(t, [0.93, 1], [0.99, 0])
@@ -904,7 +922,7 @@ const COEURS: Scene[] = [
         const u = (t + i / 9) % 1, a = ((i * 0.618) % 1) - 0.5
         coeur(c, 470 + a * 860 + onde(u, 1, a) * 14, 440 - u * 420, 52 * (0.7 + 0.5 * ((i * 0.377) % 1)), a * 40, Math.min(1, u * 6, (1 - u) * 3))
       }
-      const a: Pose = { x: 470, y: 350 + 4 * v, e: 0.96 / q.taille ** 0.5, tete: 5 * onde(t, 1), v: v > 0.4 ? 'joie' : 'doux', sans: ['g', 'd'] }
+      const a: Pose = cadrer(q, { x: 470, y: 350 + 4 * v, e: 0.96 / q.taille ** 0.5, tete: 5 * onde(t, 1), v: v > 0.4 ? 'joie' : 'doux', sans: ['g', 'd'] })
       const [x, y] = busteEn(q, a, 0, 122), taille = (212 + 18 * v) * (1 + 0.04 * Math.max(0, onde(t, 4))) * q.taille ** 0.5
       const g = plier(q, a, 'g', [x + 12, y + taille * (0.22 - 0.03 * v)]), d = plier(q, a, 'd', [x - 12, y + taille * (0.1 - 0.03 * v)])
       perso(c, q, { ...a, sans: undefined, g, d })
@@ -922,7 +940,7 @@ const COEURS: Scene[] = [
     dessiner(c, j, { t, fond: f }) {
       if (f) fond(c, 'coeur', t, 'violet')
       const recu = k(t, [0.62, 0], [0.72, 1], [0.9, 1], [1, 0]), parti = k(t, [0.02, 0], [0.14, 1], [0.6, 1], [0.8, 0])
-      const a: Pose = { x: 226, y: 410, e: 0.92, penche: 2 * parti, tete: 6 * parti, v: 'doux' }, b: Pose = { x: 716, y: 410, e: 0.92, penche: -2 * recu, tete: -6 * recu, v: recu > 0.5 ? 'joie' : 'normal' }
+      const a: Pose = cadrer(j.de, { x: 226, y: 410, e: 0.92, penche: 2 * parti, tete: 6 * parti, v: 'doux' }), b: Pose = cadrer(j.a, { x: 716, y: 410, e: 0.92, penche: -2 * recu, tete: -6 * recu, v: recu > 0.5 ? 'joie' : 'normal' })
       a.d = vers(plier(j.de, a, 'd', busteEn(j.de, a, -16, 112)), parti)
       b.g = vers(plier(j.a, b, 'g', busteEn(j.a, b, 16, 112)), recu)
       perso(c, j.de, a)
@@ -960,7 +978,7 @@ const COURAGES: Scene[] = [
     dessiner(c, j, { t, fond: f }) {
       if (f) fond(c, 'courage', t, 'rayons')
       const v = k(t, [0.1, 0], [0.22, -0.16], [0.36, 1], [0.62, 1], [0.84, 0]), u = Math.max(0, v), saut = -14 * k(t, [0.26, 0], [0.36, 1], [0.5, 0])
-      const a: Pose = { x: 214, y: 404 + saut, e: 0.92, penche: 4 * v, tete: 4 * v, v: 'rire' }, b: Pose = { x: 726, y: 404 + saut, e: 0.92, penche: -4 * v, tete: -4 * v, v: 'joie' }
+      const a: Pose = cadrer(j.de, { x: 214, y: 404 + saut, e: 0.92, penche: 4 * v, tete: 4 * v, v: 'rire' }), b: Pose = cadrer(j.a, { x: 726, y: 404 + saut, e: 0.92, penche: -4 * v, tete: -4 * v, v: 'joie' })
       // leurs mains se rejoignent au milieu : un enfant s'avance, l'adulte se baisse un peu
       const but: Point = [470, Math.max(visageEn(j.de, a, 0, 0.7)[1], visageEn(j.a, b, 0, 0.7)[1]) - 30]
       const portee = (q: Acteur, p: Pose, n: Cote) => {
@@ -997,7 +1015,7 @@ const COURAGES: Scene[] = [
       if (f) fond(c, 'courage', t, 'rayons')
       confettis(c, t)
       const u = Math.abs(onde(t, 2)), a: Angle = [92 + 24 * u, 1]
-      perso(c, j.de, { x: 470, y: 392 - 36 * u, e: 0.86 / j.de.taille ** 0.6, tete: 4 * onde(t, 2), v: 'rire', g: a, d: a })
+      perso(c, j.de, { ...cadrer(j.de, { x: 470, y: 356, e: 0.86 / j.de.taille ** 0.6 }), tete: 4 * onde(t, 2), v: 'rire', g: a, d: a }, 36 - 36 * u)
       const y = 506 + 5 * onde(t, 2)
       c.save()
       c.translate(470, y)
@@ -1040,7 +1058,7 @@ const MOTS: Scene[] = [
     dessiner(c, j, { t, fond: f, texte }) {
       if (f) fond(c, 'mot', t)
       const w = k(t, [0.02, 0], [0.12, 1], [0.82, 1], [0.96, 0])
-      perso(c, j.de, { x: 238, y: 398, e: 0.92 / j.de.taille ** 0.5, penche: 2 * w, tete: 5 * w + 2 * onde(t, 3) * w, v: t < 0.5 ? 'rire' : 'joie', g: [60 * w, 1, w * (72 + 17 * onde(t, 4))], d: [6 * w, 1] })
+      perso(c, j.de, { ...cadrer(j.de, { x: 250, y: 398, e: 0.92 / j.de.taille ** 0.5 }), penche: 2 * w, tete: 5 * w + 2 * onde(t, 3) * w, v: t < 0.5 ? 'rire' : 'joie', g: [60 * w, 1, w * (72 + 17 * onde(t, 4))], d: [6 * w, 1] })
       const s = pop(t, 0.14, 0.12) * k(t, [0.9, 1], [0.97, 0])
       if (s <= 0) return
       c.save()

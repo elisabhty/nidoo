@@ -113,6 +113,9 @@ struct SceneGeste: View {
         // (« je pense à toi » : le nuage prend le haut à droite)
         let places: [(CGFloat, CGFloat, CGFloat, Double)] = s.k == "coeur"
             ? [(-70, -46, 13, -20), (-66, -84, 18, 12), (-44, -110, 12, -8), (30, -34, 13, 14), (54, -20, 18, -12), (68, -46, 12, 18)]
+            : large > 0 && s.vue != nil
+            // (ceux de la scène sont déjà sur les bords)
+            ? [(-60, -54, 11, -20), (-48, -92, 14, 12), (-22, -116, 10, -8), (24, -114, 12, 10), (48, -94, 14, -12), (59, -56, 11, 18)]
             : [(-70, -46, 13, -20), (-58, -84, 18, 12), (-40, -106, 12, -8), (44, -108, 15, 10), (60, -82, 20, -12), (69, -44, 13, 18)]
         return ForEach(0..<places.count, id: \.self) { i in
             let p = places[i]
@@ -134,9 +137,9 @@ struct SceneGeste: View {
             case "calin", "bisou":
                 Art("picto-coeur").frame(width: 860 * p, height: 860 * p).opacity(0.38).scaleEffect(serre ? 1.05 : 1).position(x: cx, y: y0 + 300 * p)
             case "courage":
-                Rayons().fill(Color.white.opacity(0.36)).frame(width: 2200 * p, height: 2200 * p).position(x: cx, y: y0 + 350 * p)
+                Rayons().fill(Color.white.opacity(0.36)).frame(width: 3200 * p, height: 3200 * p).position(x: cx, y: y0 + 350 * p)
             case "coeur" where n == 1:
-                Rayons().fill(Color.white.opacity(0.36)).frame(width: 2200 * p, height: 2200 * p).position(x: cx, y: y0 + 350 * p)
+                Rayons().fill(Color.white.opacity(0.36)).frame(width: 3200 * p, height: 3200 * p).position(x: cx, y: y0 + 350 * p)
             case "coeur" where n == 2:
                 Art("geste-coeur").frame(width: 640 * p, height: 640 * p).opacity(0.2).position(x: cx, y: y0 + 330 * p)
             default: EmptyView()
@@ -146,7 +149,7 @@ struct SceneGeste: View {
                 .position(x: cx, y: bas - haut / 2)
             if let e = Self.ecrit(s.k, n) {
                 let r = CGRect(x: x0 + e.place.minX * p, y: y0 + e.place.minY * p, width: e.place.width * p, height: e.place.height * p)
-                let texte = s.k == "courage" ? allez.replacingOccurrences(of: "\n", with: " ") : (s.mot ?? "Un petit mot pour toi")
+                let texte = Self.insecable(s.k == "courage" ? allez.replacingOccurrences(of: "\n", with: " ") : (s.mot ?? "Un petit mot pour toi"))
                 Text(verbatim: texte)
                     .font(rond(Self.taille(texte, r.size, e.max * p, e.lignes), s.k == "courage" ? .heavy : .bold))
                     .foregroundStyle(s.k == "courage" ? Color.white : Color(hex: 0x3B3350))
@@ -168,6 +171,14 @@ struct SceneGeste: View {
         case ("mot", 2): return (CGRect(x: 172, y: 280, width: 596, height: 160), 66, 3)
         default: return nil
         }
+    }
+
+    /// Ni « ! » seul en début de ligne, ni « à » seul au bout.
+    private static func insecable(_ t: String) -> String {
+        var s = t
+        for p in ["!", "?", ":", ";", "»"] { s = s.replacingOccurrences(of: " " + p, with: "\u{00A0}" + p) }
+        for m in ["à", "À", "y", "a"] { s = s.replacingOccurrences(of: " " + m + " ", with: " " + m + "\u{00A0}") }
+        return s.hasPrefix("À ") ? "À\u{00A0}" + s.dropFirst(2) : s
     }
 
     /// Les plus grandes lettres qui tiennent, sans couper un mot en deux (une lettre fait à peu près 0,56 fois sa taille).
@@ -374,7 +385,7 @@ struct Feuille {
             taille = 13; haut = 47
         } else {
             large = 164; court = false; lignes = 4
-            if signee { taille = 13; haut = 88; perso = 60; self.signee = true } else { taille = 11.8; haut = 62; perso = 62 }
+            if signee { taille = 13; haut = 88; perso = 60; self.signee = true } else { taille = 11.8; haut = 62; perso = 59 }
         }
     }
 }
@@ -415,7 +426,11 @@ struct VueGestes: View {
         }
     }
 
-    private func bas(_ s: Attention) -> CGFloat { s.vue != nil || deux(s.k) ? 144 : s.k == "coeur" ? 142 : 126 }
+    private func bas(_ s: Attention) -> CGFloat {
+        // (une scène monte un peu : leurs mains, le ruban et la lettre se voient au-dessus du bouton)
+        if s.vue != nil { return s.k == "courage" ? 131 : s.k == "coeur" || s.k == "mot" ? 134 : 138 }
+        return deux(s.k) ? 144 : s.k == "coeur" ? 142 : 126
+    }
     private func deux(_ k: String) -> Bool { k == "calin" || k == "bisou" }
 
     // ───────── Le petit ─────────
@@ -463,7 +478,7 @@ struct VueGestes: View {
         let u = t.height / 170
         let x = t.width - 156 * u
         return ZStack(alignment: .topLeading) {
-            SceneGeste(s: s, cx: x * 0.49, bas: 170 * u, e: (deux(s.k) ? 1.32 : 1.24) * u, battement: e.battement, lignes: 3, large: (deux(s.k) ? 236 : 212) * u)
+            SceneGeste(s: s, cx: x * 0.49, bas: 170 * u, e: (deux(s.k) ? 1.32 : 1.24) * u, battement: e.battement, lignes: 3, large: (deux(s.k) ? 218 : 212) * u)
             colonne(s, tout, u)
                 .frame(width: 142 * u, height: 139 * u, alignment: .topLeading)
                 .padding(.leading, x - 1)
