@@ -49,7 +49,10 @@ struct TeteDirect: View {
 // ───────── Le prochain rendez-vous ─────────
 
 enum Rdv {
-    static let nuit = Color(hex: 0x241B4D)
+    /// Ce qu'iOS montre derrière la carte de l'écran verrouillé : dans ses deux coins du bas, qu'il arrondit, et sous « Voulez-vous
+    /// toujours autoriser les activités en direct ? ». Un violet de la carte, un ton plus bas : l'arrondi reste, sans trancher
+    /// (Elisa, 26 déc. : « arrondi mais intégré à la couleur » ; c'était un bleu nuit, 0x241B4D).
+    static let dessous = Color(hex: 0x382B78)
     static let lilas = Color(hex: 0xCFC1FF)
     static let peche = Color(hex: 0xFF9A6B)
 
@@ -290,7 +293,7 @@ struct RendezVousDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RendezVous.self) { c in
             VueRdvVerrou(id: c.attributes.id, genre: c.attributes.genre, s: c.state, passe: c.isStale)
-                .activityBackgroundTint(Rdv.nuit)
+                .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
         } dynamicIsland: { c in
@@ -456,8 +459,8 @@ struct GesteEnDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GesteDirect.self) { c in
             VueGesteVerrou(g: c.attributes, s: c.state)
-                .activityBackgroundTint(Geste.teinte(c.state.rendu ?? c.state.k).haut)
-                .activitySystemActionForegroundColor(Geste.teinte(c.state.k).encre)
+                .activityBackgroundTint(Geste.teinte(c.state.rendu ?? c.state.k).dessous)
+                .activitySystemActionForegroundColor(Theme.encre)
                 .widgetURL(Partage.lien("recus"))
         } dynamicIsland: { c in
             DynamicIsland {
