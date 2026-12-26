@@ -37,10 +37,5 @@ export function planifierRappelsMaisons(maison: string, liste: readonly Deux[]):
   return enCours
 }
 
-/** Je me déconnecte : le planning d'un enfant ne sonne pas sur un iPhone qui n'est plus le mien. */
-export async function oublierRappelsMaisons() {
-  if (!Capacitor.isNativePlatform()) return
-  vus.clear()
-  const l = await poses(DEBUT, DEBUT + MAISONS * 100).catch(() => [])
-  if (l.length) await LocalNotifications.cancel({ notifications: l }).catch(() => undefined)
-}
+/** Des notifications viennent d'être retirées, ou l'iPhone les autorise de nouveau : la prochaine lecture du planning les repose. */
+export const reposerRappelsMaisons = () => vus.clear()

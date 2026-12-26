@@ -77,6 +77,12 @@ export function arreter(cle: string) {
   oublier(cle)
 }
 
+/** Plus de maison sur ce téléphone : aucun minuteur ne sonne pour une recette qu'on ne voit plus. */
+export function arreterTous() {
+  Object.keys(etat).forEach(oublier)
+  if (Object.keys(etat).length) changer({})
+}
+
 const abonner = (f: () => void) => (abonnes.add(f), () => void abonnes.delete(f))
 /** tous les minuteurs (pour les pastilles « en cours ») */
 export const useMinuteurs = () => useSyncExternalStore(abonner, () => etat)

@@ -2,10 +2,10 @@
 // se pose dans la liste), l'autorisation d'Apple, et la phrase la plus courte. Ouvert depuis Réglages et depuis Courses.
 import { ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { agendaPossible, lireSync } from '../lib/agendaTelephone'
+import { agendaPossible, useEtatAgenda } from '../lib/agendaTelephone'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont, pontSait } from '../lib/pont'
-import { activerRappels, noterRappels, ramasserRappels, rappelsActifs, rappelsPossibles } from '../lib/rappels'
+import { activerRappels, noterRappels, ramasserRappels, rappelsActifs, rappelsCoupes, rappelsPossibles } from '../lib/rappels'
 import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
 import { Demo } from './demo'
@@ -157,6 +157,13 @@ function RappelsCourses() {
   const [actif, setActif] = useState(() => rappelsActifs(fid, moi))
   const [attend, setAttend] = useState(false)
   const [souci, setSouci] = useState<'refuse' | 'liste' | null>(null)
+  // activé ici, mais l'accès retiré depuis dans les Réglages de l'iPhone : l'interrupteur restait allumé, et rien n'arrivait
+  useEffect(() => {
+    if (!rappelsActifs(fid, moi)) return
+    let la = true
+    void rappelsCoupes().then((x) => { if (la && x) (setActif(false), setSouci('refuse')) })
+    return () => void (la = false)
+  }, [fid, moi])
   const changer = async (oui: boolean) => {
     setSouci(null)
     if (!oui) return (noterRappels(fid, moi, false), setActif(false))
@@ -192,6 +199,7 @@ function RappelsCourses() {
 
 export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvrir « Synchroniser mon agenda » */ onAgenda?: () => void }) {
   const { state } = useHome()
+  const etatAgenda = useEtatAgenda(state.family.id, state.me.id)
   const EXEMPLES = useMemo(() => exemples(state.members.find((m) => m.user_id && m.id !== state.me.id)?.display_name.split(' ')[0] ?? null), [state.members, state.me.id])
   const [n, setN] = useState(0)
   const [tour, setTour] = useState(0)
@@ -262,7 +270,7 @@ export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvr
                 <span className="block text-sous font-semibold leading-snug text-encre">« Dis Siri, ajoute dentiste demain à 14 h »</span>
                 <span className="mt-0.5 block text-note leading-snug text-brume">Siri le met dans Calendrier, Nidoo le reprend.</span>
               </span>
-              <span className="shrink-0 text-sous font-semibold text-teinte-fonce">{lireSync(state.family.id, state.me.id) ? 'Activé' : 'Activer'}</span>
+              <span className="shrink-0 text-sous font-semibold text-teinte-fonce">{etatAgenda ?? 'Activer'}</span>
             </button>
           )}
         </Repli>

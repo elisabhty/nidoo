@@ -11,7 +11,7 @@ import { animationsCalmes } from '../lib/fete'
 import type { NomGeste } from '../lib/gestesPersos'
 import { success, tap } from '../lib/haptic'
 import { maDemande, useInvitationRecue } from '../lib/invitationRecue'
-import { autorisationNotifications, demanderNotifications } from '../lib/notifications'
+import { autorisationNotifications, demanderNotifications, useNotifications } from '../lib/notifications'
 import { inscrirePush } from '../lib/push'
 import { partagerTexte } from '../lib/share'
 import { jouer, sonBiscuit } from '../lib/sons'
@@ -145,7 +145,9 @@ export default function Waiting({ id, retour }: { id?: string; retour?: () => vo
     if (droit === 'a-demander') return setAvis('a-demander')
     setAvis(droit === 'oui' && (await inscrit(4)) ? 'oui' : 'non')
   }
-  useEffect(() => { if (r && !refused) void regarder() }, [r?.id, refused]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (relu aussi quand l'autorisation change dans les Réglages de l'iPhone)
+  const notifs = useNotifications()
+  useEffect(() => { if (r && !refused && avis !== 'en-cours') void regarder() }, [r?.id, refused, notifs]) // eslint-disable-line react-hooks/exhaustive-deps
   const mePrevenir = async () => {
     tap()
     setAvis('en-cours')

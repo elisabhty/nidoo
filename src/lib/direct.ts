@@ -49,7 +49,7 @@ let instant = VIDE
 const ecoutes = new Set<() => void>()
 function poser(ids: string[], relu = false) {
   const memes = ids.length === suivis.length && ids.every((x) => suivis.includes(x))
-  if (memes && (!relu || instant.possible === permis)) return
+  if (memes && (!relu || (instant.possible === permis && instant !== VIDE))) return
   if (!memes) suivis = ids.length ? [...ids] : AUCUN
   instant = { possible: permis, ids: suivis }
   ecoutes.forEach((f) => f())
@@ -68,6 +68,11 @@ export const useEtatDirect = () => useSyncExternalStore(ecouter, () => instant, 
 /** Le dernier état lu : la fiche d'un événement s'ouvre avec (sans attendre l'iPhone, son interrupteur est déjà là). */
 let dernierEtat: EtatDirect | null = null
 export const etatDirectConnu = () => dernierEtat
+/** Cet iPhone sait les montrer (iOS 16.2) : pas permises, c'est donc qu'elles sont coupées dans ses Réglages. */
+export const connaitLeDirect = (ua = navigator.userAgent) => {
+  const m = / OS (\d+)_(\d+)/.exec(ua)
+  return !!m && (Number(m[1]) > 16 || (Number(m[1]) === 16 && Number(m[2]) >= 2))
+}
 
 const lire = (cle: string) => {
   try {

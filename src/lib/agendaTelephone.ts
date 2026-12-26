@@ -5,6 +5,7 @@
 // qui a été apporté reste sur ce téléphone (rien à ajouter dans la base).
 //
 // Ce qu'on a supprimé ou changé dans Nidoo reste comme on l'a laissé, tant que l'original ne bouge pas.
+import { useEffect, useState } from 'react'
 import { pont, pontSait } from './pont'
 import type { Acces } from './accesTaches'
 import { accesCreation } from './accesAgenda'
@@ -46,6 +47,30 @@ export async function mesCalendriers(): Promise<{ refuse: boolean; liste: Calend
   if (!pont) return { refuse: false, liste: [] }
   const r = await pont.agendas()
   return { refuse: r.etat === 'refuse', liste: r.liste ?? [] }
+}
+
+/** L'accès au calendrier a été retiré dans les Réglages de l'iPhone. Ne demande rien : la question d'Apple ne s'ouvre pas. */
+export async function agendaCoupe(): Promise<boolean> {
+  if (!pont) return false
+  try {
+    await pont.agendaEvenements({ ids: [], jours: 1 })
+    return false
+  } catch (e) {
+    return /AGENDA_REFUSE/.test(String((e as Error)?.message ?? e))
+  }
+}
+
+/** « Activé », « Coupé » (l'accès retiré depuis), ou rien : mon agenda n'est pas synchronisé. */
+export function useEtatAgenda(fid: string, moi: string): 'Activé' | 'Coupé' | undefined {
+  const suivi = !!lireSync(fid, moi)
+  const [coupe, setCoupe] = useState(false)
+  useEffect(() => {
+    if (!suivi) return
+    let la = true
+    void agendaCoupe().then((x) => la && setCoupe(x))
+    return () => void (la = false)
+  }, [suivi])
+  return suivi ? (coupe ? 'Coupé' : 'Activé') : undefined
 }
 
 /** Ne plus suivre : ce qui est déjà dans l'agenda de la famille y reste. */

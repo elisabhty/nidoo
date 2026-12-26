@@ -12,7 +12,7 @@ const hache = (cle: string) => {
 /** Les tâches à rappeler : celles qui me reviennent (confiées à moi, ou écrites par moi et confiées à personne), pas
  *  encore faites, avec un jour limite à venir. Le matin du jour, à 9 h ; celles du même jour en une seule notification
  *  (cinq tâches le lundi : un rappel, pas cinq). iOS garde 64 notifications au plus : les 20 prochains jours suffisent. */
-export function tachesARappeler(items: readonly ListItem[], moi: string, maintenant = new Date()) {
+export function tachesARappeler(items: readonly ListItem[], moi: string, maintenant = new Date(), maison = '') {
   const parJour = new Map<string, ListItem[]>()
   for (const t of items) {
     if (t.kind !== 'tache' || t.done || !t.echeance) continue
@@ -26,7 +26,8 @@ export function tachesARappeler(items: readonly ListItem[], moi: string, mainten
       const [a, m, j] = jour.split('-').map(Number)
       const noms = l.map((t) => t.title)
       return {
-        id: 9_000_000 + (hache(jour) % 900_000),
+        // (un numéro par jour et par maison : celles de deux maisons ne se remplacent pas)
+        id: 9_000_000 + (hache(maison + jour) % 900_000),
         at: new Date(a, m - 1, j, 9, 0, 0),
         titre: l.length === 1 ? 'À faire aujourd’hui' : `${l.length} tâches à faire aujourd’hui`,
         texte: l.length === 1 ? noms[0] : `${noms.slice(0, 3).join(', ')}${noms.length > 3 ? '…' : ''}`,
@@ -36,3 +37,11 @@ export function tachesARappeler(items: readonly ListItem[], moi: string, mainten
     .sort((x, y) => x.at.getTime() - y.at.getTime())
     .slice(0, 20)
 }
+
+type Posee = { id: number; extra?: { maison?: unknown } | null }
+/** Les notifications à retirer : celles d'une maison où je n'habite plus ; sans maison du tout, toutes. */
+export const aRetirer = (posees: readonly Posee[], maisons: readonly string[]) =>
+  posees.filter((n) => !maisons.length || (typeof n.extra?.maison === 'string' && !maisons.includes(n.extra.maison))).map((n) => ({ id: n.id }))
+/** Les rappels de tâches déjà posés pour cette maison (ou par une version d'avant, qui ne disait pas laquelle). */
+export const tachesPosees = (posees: readonly Posee[], maison: string) =>
+  posees.filter((n) => n.id >= 9_000_000 && n.id < 9_900_000 && (n.extra?.maison ?? maison) === maison).map((n) => ({ id: n.id }))

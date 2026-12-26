@@ -3,7 +3,7 @@
 // chaque changement de la liste : une tâche cochée, confiée à quelqu'un d'autre ou décalée ne sonne plus.
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { tachesARappeler } from './rappelsRegles'
+import { tachesARappeler, tachesPosees } from './rappelsRegles'
 import type { ListItem } from './types'
 
 const CLE = 'nidoo.rappels.taches'
@@ -25,16 +25,15 @@ export function reglerRappelsTaches(oui: boolean) {
   }
 }
 
-const estLeMien = (id: number) => id >= 9_000_000 && id < 9_900_000
-
 let enCours: Promise<void> = Promise.resolve()
 export function planifierRappelsTaches(maison: string, items: readonly ListItem[], moi: string): Promise<void> {
   if (!Capacitor.isNativePlatform()) return Promise.resolve()
   enCours = enCours.then(async () => {
-    // ceux déjà posés, quels qu'ils soient : la tâche a pu être cochée ou supprimée depuis un autre téléphone
-    const poses = (await LocalNotifications.getPending()).notifications.filter((n) => estLeMien(n.id)).map((n) => ({ id: n.id }))
+    // ceux déjà posés pour cette maison, quels qu'ils soient : la tâche a pu être cochée ou supprimée depuis un autre téléphone. Ceux
+    // de mes autres maisons restent : les ouvrir tour à tour les effaçait (26 déc.)
+    const poses = tachesPosees((await LocalNotifications.getPending()).notifications, maison)
     if (poses.length) await LocalNotifications.cancel({ notifications: poses })
-    const aPoser = rappelsTachesActifs() ? tachesARappeler(items, moi) : []
+    const aPoser = rappelsTachesActifs() ? tachesARappeler(items, moi, new Date(), maison) : []
     if (!aPoser.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return
     await LocalNotifications.schedule({
       notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'afaire', maison } })),

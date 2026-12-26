@@ -33,6 +33,9 @@ export async function activerRappels(fid: string, moi: string): Promise<{ etat: 
   return r
 }
 
+/** L'accès aux Rappels a été retiré dans les Réglages de l'iPhone (sans rien demander). */
+export const rappelsCoupes = async () => rappelsPossibles() && (await pont!.rappels({ demander: false }).catch(() => null))?.etat === 'refuse'
+
 let enCours: Promise<string[]> | null = null
 /** Ce qui attend dans les Rappels → la liste de la famille ; rend les noms arrivés. Coché là-bas seulement une fois écrit ici. */
 export function ramasserRappels(api: Backend, state: Pick<FamilyState, 'family' | 'me' | 'items' | 'events'>): Promise<string[]> {

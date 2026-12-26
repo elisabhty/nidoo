@@ -24,6 +24,9 @@ import { useDemandesDeux } from './lib/useDeux'
 import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { relireNotifications, useNotifications } from './lib/notifications'
+import { rangerRappels } from './lib/rangerRappels'
+import { reposerRappelsMaisons } from './lib/rappelsMaisons'
+import { todayKey } from './lib/util'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
 import { retirerRappelsEvenements } from './lib/rappelsEvenements'
@@ -149,6 +152,9 @@ export default function App() {
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
   const { status, error, state, retry, requests, api, reload, circles, open } = useStore()
+  // une maison quittée, un compte supprimé : ses rappels déjà posés sur cet iPhone ne sonnent plus
+  const mesMaisons = circles.map((c) => c.family.id).sort().join()
+  useEffect(() => { if (status === 'ready') void rangerRappels(mesMaisons ? mesMaisons.split(',') : []) }, [status, mesMaisons])
   // les étoiles et les cœurs gagnés s'envolent jusqu'à leur compteur (src/lib/envol.ts)
   useEnvols(state?.family.id, state?.family.stars, state?.pet?.species, state?.pet?.love)
   // les adresses qu'on tape se cherchent d'abord près de chez nous (Elisa, 17 déc. : « il retrouve pas les adresses »)
@@ -424,10 +430,17 @@ export default function App() {
     }
   }, [api, state?.family.id, state?.family.invite_code, state?.family.invite_expires_at, state?.me.role]) // eslint-disable-line react-hooks/exhaustive-deps
   // les rituels (la question du soir, la semaine du dimanche) : reposés à chaque ouverture, et quand on a répondu
-  // (coupées puis rallumées dans les Réglages de l'iPhone : les rappels se reposent au retour, sans attendre la prochaine ouverture)
+  // (coupées puis rallumées dans les Réglages de l'iPhone : les rappels se reposent au retour, sans attendre la prochaine ouverture ;
+  // et chaque nouveau jour : ils ne sont posés que pour une à trois semaines, et l'iPhone peut garder Nidoo ouvert plus longtemps)
   const notifs = useNotifications()
+  const [jourVu, setJourVu] = useState(todayKey)
+  useEffect(() => { if (notifs === 'oui') reposerRappelsMaisons() }, [notifs])
   useEffect(() => {
-    const voir = () => { if (document.visibilityState === 'visible') void relireNotifications() }
+    const voir = () => {
+      if (document.visibilityState !== 'visible') return
+      setJourVu(todayKey())
+      void relireNotifications()
+    }
     voir()
     document.addEventListener('visibilitychange', voir)
     return () => document.removeEventListener('visibilitychange', voir)
@@ -435,7 +448,7 @@ export default function App() {
   const repondu = !!state?.answers.some((a) => a.member_id === state.me.id)
   useEffect(() => {
     if (state) void planifierRituels(repondu)
-  }, [state?.family.id, repondu, notifs]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state?.family.id, repondu, notifs, jourVu]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => ecouterRituels(() => (autreChose.current(), navigate('maison'))), []) // eslint-disable-line react-hooks/exhaustive-deps
   // les notifications des proches (une tâche confiée, une réponse) : cet iPhone s'inscrit une fois connecté, et un
   // toucher ouvre « À faire », ou la publication commentée (lib/push.ts)
@@ -519,7 +532,7 @@ export default function App() {
   const tachesSignature = state ? state.items.filter((t) => t.kind === 'tache' && t.echeance && !t.done).map((t) => `${t.id}:${t.echeance}:${t.title}:${t.assigned_to ?? ''}:${t.aussi_a?.join(',') ?? ''}`).join('|') : ''
   useEffect(() => {
     if (state) void planifierRappelsTaches(state.family.id, state.items, state.me.id)
-  }, [tachesSignature, state?.me.id, notifs]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tachesSignature, state?.me.id, notifs, jourVu]) // eslint-disable-line react-hooks/exhaustive-deps
   // le minuteur d'une recette a sonné, on touche la notification : la recette s'ouvre, sur sa préparation
   useEffect(() => {
     const ouvrir = (recette: string) => {

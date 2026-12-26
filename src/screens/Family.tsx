@@ -52,17 +52,20 @@ import { useDeux } from '../lib/useDeux'
 import { useNuits } from '../components/nuits'
 import { demanderUrgences, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
-import { autoActif, etatDirect, prevoirRendezVous, reglerAuto, retirerRendezVous } from '../lib/direct'
+import { autoActif, connaitLeDirect, etatDirectConnu, prevoirRendezVous, reglerAuto, retirerRendezVous, useEtatDirect } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { AgendaTelephoneSheet } from '../components/agendaTelephone'
-import { agendaPossible, lireSync } from '../lib/agendaTelephone'
+import { agendaPossible, useEtatAgenda } from '../lib/agendaTelephone'
 import { SiriSheet } from '../components/siri'
 import { siriPossible } from '../lib/siri'
 import { lireInstallation } from '../lib/installation'
 import { planifierRappelsMaisons, rappelsMaisonsActifs, reglerRappelsMaisons } from '../lib/rappelsMaisons'
 import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from '../lib/rappelsTaches'
 import { demanderNotifications, premiereNotification, useNotifications } from '../lib/notifications'
+import { oublierPerso } from '../lib/perso'
+import { rangerRappels } from '../lib/rangerRappels'
+import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { Capacitor } from '@capacitor/core'
 
 type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
@@ -438,7 +441,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         <GroupeReglages titre="Notifications et rappels">
           <NotificationsRow onClick={() => setSheet('notifications')} />
           <RappelRow />
-          {agendaPossible() && <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" value={lireSync(state.family.id, state.me.id) ? 'Activé' : undefined} onClick={() => setSheet('agenda')} />}
+          {agendaPossible() && <AgendaRow onClick={() => setSheet('agenda')} />}
           <DirectRow />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets" hint="Ta famille sur l’écran d’accueil" onClick={() => setSheet('widgets')} />}
           {siriPossible() && <Row icon={<Mic size={17} strokeWidth={2.4} />} tint="#C2569B" label="Dis Siri" hint="Ajouter en parlant, sans ouvrir Nidoo" onClick={() => setSheet('siri')} />}
@@ -636,6 +639,10 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
                   try {
                     await api.deleteAccount()
                     oublierDernier()
+                    // rien de moi ne reste sur ce téléphone : ni rappels, ni anniversaire, ni contacts d'urgence
+                    await rangerRappels([])
+                    oublierPerso()
+                    partagerAuWidgetUrgences()
                     success()
                     setCompteSupprime(true)
                     window.setTimeout(() => window.location.reload(), 1400) // on repart sur l'écran d'accueil
@@ -1067,22 +1074,26 @@ function SonsRow() {
   )
 }
 
+/** « Activé » tant que l'iPhone laisse lire le calendrier : l'accès retiré dans ses Réglages, plus rien n'arrive, et la ligne le dit
+ *  (en la touchant, la feuille explique comment le redonner). */
+function AgendaRow({ onClick }: { onClick: () => void }) {
+  const { state } = useHome()
+  const etat = useEtatAgenda(state.family.id, state.me.id)
+  return <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" hint={etat === 'Coupé' ? 'À autoriser dans les Réglages de l’iPhone' : undefined} value={etat} onClick={onClick} />
+}
+
 /** L'activité en direct (appli iPhone, si iOS le permet) : le prochain rendez-vous s'affiche tout seul sur l'écran
  *  verrouillé et dans l'île dynamique, deux heures avant. On peut le couper ; depuis la fiche d'un événement,
  *  on peut toujours l'afficher à la main. */
 function DirectRow() {
   const { state } = useHome()
-  const [possible, setPossible] = useState(false)
+  // (coupées dans les Réglages de l'iPhone, la ligne disparaissait : plus rien ne prévenait d'un événement, et rien ne le disait)
+  const { possible } = useEtatDirect()
+  const lu = etatDirectConnu()
   const [on, setOn] = useState(autoActif)
   const [saut, sauter] = useSaut()
-  useEffect(() => {
-    let fini = false
-    void etatDirect().then((d) => !fini && setPossible(d.possible))
-    return () => {
-      fini = true
-    }
-  }, [])
-  if (!possible) return null
+  if (!lu || (!possible && !connaitLeDirect())) return null
+  if (!possible) return <Row icon={<Smartphone size={17} strokeWidth={2.4} />} tint="#5AA3E0" label="Écran verrouillé" hint="À autoriser dans les Réglages de l’iPhone" value="Coupé" onClick={() => { tap(); window.location.href = 'app-settings:' }} />
   return (
     <Row
       icon={<Saute n={saut}><Smartphone size={17} strokeWidth={2.4} /></Saute>}
@@ -1128,6 +1139,8 @@ function NotificationsRow({ onClick }: { onClick: () => void }) {
 
 function NotificationsSheet({ onClose }: { onClose: () => void }) {
   const { state, api } = useHome()
+  const { possible: compteAuto } = useEtatDirect()
+  const compteCoupe = Capacitor.isNativePlatform() && !!etatDirectConnu() && connaitLeDirect() && (!compteAuto || !autoActif())
   const e = useEtatNotifications()
   // les notifications des proches (Elisa, 4 déc.) : ce que je veux recevoir ; null tant que la base ne les connaît pas
   const [proches, setProches] = useState<ReglagesNotifications | null>(null)
@@ -1278,7 +1291,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
           </div>
         </>
       )}
-      <p className="mt-2 px-1 text-note text-brume">Un événement n’envoie pas de notification : son compte à rebours s’affiche sur l’écran verrouillé, 2 h avant. {proches ? `Le reste des nouvelles (${proches.gestes === undefined ? 'câlins, humeurs, photos' : 'humeurs, publications du fil'}) se découvre en ouvrant l’appli.` : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
+      <p className="mt-2 px-1 text-note text-brume">{compteCoupe ? 'Un événement n’envoie pas de notification, et son compte à rebours est coupé\u00a0: rien ne te préviendra. Rallume «\u00a0Écran verrouillé\u00a0» dans tes réglages. ' : 'Un événement n’envoie pas de notification : son compte à rebours s’affiche sur l’écran verrouillé, 2\u00a0h avant. '}{proches ? `Le reste des nouvelles (${proches.gestes === undefined ? 'câlins, humeurs, photos' : 'humeurs, publications du fil'}) se découvre en ouvrant l’appli.` : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
     </Sheet>
   )
 }

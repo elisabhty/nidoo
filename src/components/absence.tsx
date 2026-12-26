@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { duNouveau, marquesDe, recus, type Marques, type Ou, type Recu } from '../lib/absence'
 import { select, tap } from '../lib/haptic'
-import { autorisationNotifications, demanderNotifications, reponseNotifications } from '../lib/notifications'
+import { autorisationNotifications, demanderNotifications, useNotifications } from '../lib/notifications'
 import type { FamilyState } from '../lib/types'
 import { Ago } from '../lib/util'
 import { DrawingCanvas, useUnseenDrawings } from './drawing'
@@ -134,16 +134,18 @@ export function useAbsence(state: FamilyState | null, { pret, libre, filVu }: { 
 
 /** Être prévenu la prochaine fois : seulement si l'iPhone ne le fait pas encore. */
 function Prevenir() {
+  // (relu au retour des Réglages de l'iPhone : rallumées là-bas, la ligne s'en va)
+  const notifs = useNotifications()
   const [etat, setEtat] = useState<'a-demander' | 'non' | null>(null)
   useEffect(() => {
     let la = true
     if (!Capacitor.isNativePlatform()) {
-      if (typeof Notification !== 'undefined' && reponseNotifications() !== 'oui' && Notification.permission === 'default') setEtat('a-demander')
+      if (typeof Notification !== 'undefined' && notifs !== 'oui' && Notification.permission === 'default') setEtat('a-demander')
       return
     }
-    void autorisationNotifications().then((r) => { if (la && (r === 'a-demander' || r === 'non')) setEtat(r) })
+    void autorisationNotifications().then((r) => { if (la) setEtat(r === 'a-demander' || r === 'non' ? r : null) })
     return () => void (la = false)
-  }, [])
+  }, [notifs])
   if (!etat) return null
   const bouton = 'presse -my-1 flex min-h-11 shrink-0 items-center px-1 text-sous font-bold text-teinte-fonce'
   return (

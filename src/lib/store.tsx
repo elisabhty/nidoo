@@ -9,7 +9,9 @@ import { rangerNuits } from './copieNuits'
 import { rangerDeux } from './deuxCopie'
 import type { Backend, Circle, FamilyState, MyRequest } from './types'
 import { errorText } from './util'
+import { persoDe } from './perso'
 import { suivreSynchro } from './synchro'
+import { partagerAuWidgetUrgences } from './urgencesWidget'
 
 /** Faux en démo : pas de serveur, les proches sont fictifs. */
 export const EN_LIGNE = !!(SUPABASE_URL && SUPABASE_KEY)
@@ -24,6 +26,8 @@ const LIENS_MS = 20 * 3600000
 const pareil = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 // Une seule connexion à la fois, même si l'effet de démarrage est relancé.
 let boot: Promise<string> | null = null
+/** Mon anniversaire et mes contacts d'urgence sont à mon compte, pas au téléphone (lib/perso.ts). */
+const aCeCompte = (compte: string) => { if (persoDe(compte)) partagerAuWidgetUrgences() }
 
 /** Un bandeau ; `action` : un bouton dedans (« Annuler »), qui le ferme une fois touché. */
 export type ActionToast = { label: string; run: () => void }
@@ -118,6 +122,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!uid.current) {
       boot = null
       uid.current = await (boot = backend.start())
+      aCeCompte(uid.current)
     }
     const [cs, rq] = await Promise.all([backend.circles(), backend.myRequests()])
     // Une demande qui disparaît alors que la famille est là : on vient d'être accepté, on y entre.
@@ -190,6 +195,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!(await backend.connecter(f, relier))) return false
     boot = null
     uid.current = await (boot = backend.start())
+    aCeCompte(uid.current)
     return true
   }, [])
 
@@ -268,6 +274,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (connu) copie = await montrer(connu)
         }
         uid.current = await (boot ??= backend.start())
+        aCeCompte(uid.current)
         if (copie && connu !== uid.current) {
           // ce n'était pas le bon compte : on retire ce qu'on montrait
           copie = false

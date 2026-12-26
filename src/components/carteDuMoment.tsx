@@ -201,7 +201,8 @@ export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { 
         plusTard: () => ranger('installer', todayKey()),
       })
     const natif = Capacitor.isNativePlatform() || import.meta.env.MODE === 'demo'
-    if (natif && (notifs === null || (notifs === 'plus-tard' && vu('notifs-plus-tard') !== todayKey())))
+    // (« Plus tard » : trois jours, comme les deux d'avant ; elle revenait chaque matin)
+    if (natif && (notifs === null || (notifs === 'plus-tard' && passes(vu('notifs-plus-tard')) >= 3)))
       cartes.push({
         k: 'notifs',
         titre: 'Ne rate aucun bisou',
