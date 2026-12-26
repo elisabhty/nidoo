@@ -121,3 +121,14 @@ test('annuler le choix puis rouvrir le diaporama ne redemande aucune télé', ()
   assert.deepEqual(apres.traces, [])
   apres.detacher()
 })
+
+test('la télé, écran recopié : la coque sait se coucher, l’appli ne le demande qu’à celles qui savent (Elisa, 26 déc.)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+  assert.ok(lire('ios/App/App/NidooPlugin.swift').includes('CAPPluginMethod(name: "ecran"'))
+  assert.match(lire('ios/App/App/NidooTele.swift'), /@objc func ecran\(/)
+  // l'appli reste debout partout ailleurs : c'est AppDelegate qui le dit, pas Info.plist
+  assert.match(lire('ios/App/App/AppDelegate.swift'), /EcranCouche\.oui \? \.landscape : \.portrait/)
+  assert.equal(lire('ios/App/App/Info.plist').split('<key>UISupportedInterfaceOrientations</key>')[1].split('</array>')[0].match(/Landscape/), null)
+  assert.ok(lire('src/components/diaporama.tsx').includes("pontSait('ecran')"))
+})
