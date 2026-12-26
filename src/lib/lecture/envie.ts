@@ -34,8 +34,9 @@ export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
   // sur Instagram, le nom est celui du compte : « holybelly.paris »
   // (« Le Jardin d'Acclimatation est en mode Noël » : dans la légende d'une photo, un lieu dit mieux son nom que le compte)
   const lieu = genre === 'lieu' && Math.max(...l.map((x) => x.h)) < 1.3 ? t.match(/(?:^|[\s•])((?:(?:Le|La|Les|Au|Aux)\s|L['’])?(?:Parc|Jardins?|Mus[ée]e|Zoo|Aquarium|Ch[âa]teau|Ferme|Cit[ée]|Domaine|Th[ée][âa]tre|[ÎI]le|Plage|For[êe]t|Espace|Palais|Fondation|Grotte|Halle|Maison|Bo[iî]s|Mar[ch]h[ée])\s[^.,!\n:;()]{3,44}?)(?=\s(?:est|a|vous|t['’]|propose|ouvre|pour|avec|en|jusqu|dès|et|ce)\s|[.,!\n:;()]|$)/u)?.[1] : undefined
-  const compte = genre !== 'cadeau' && !lieu && t.match(/^@?([a-z0-9][a-z0-9._]{2,28})\b(?=[^\n]*(?:[Ss]uivre|·|•)|\s*$)/m)?.[1]
-  const titre = lieu ? net(lieu).replace(/^(?:Au|Aux)\s/, '') : compte ? majuscule(compte.replace(/[._](?:paris|france|official|officiel|fr|resto|restaurant)\b/gi, '').replace(/[._]+/g, ' ').trim()) : titreDe(l, genre === 'cadeau' && prix && prix.i > 0 ? prix.i : l.length)
+  const table = genre === 'resto' && Math.max(...l.map((x) => x.h)) < 1.3 ? t.match(/(?:^|[^\p{L}])((?:Chez|Le|La|Les|Au|Aux)\s\p{Lu}[\p{L}'’ -]{2,34}?|L['’]\p{Lu}[\p{L}'’ -]{2,34}?)\s?(?::|!|,|\sest\s|\sc['’]est)/u)?.[1] : undefined
+  const compte = genre !== 'cadeau' && !lieu && !table && t.match(/^@?([a-z0-9][a-z0-9._]{2,28})\b(?=[^\n]*(?:[Ss]uivre|·|•)|\s*$)/m)?.[1]
+  const titre = table ? net(table) : lieu ? net(lieu).replace(/^(?:Au|Aux)\s/, '') : compte ? majuscule(compte.replace(/[._](?:paris|france|official|officiel|fr|resto|restaurant)\b/gi, '').replace(/[._]+/g, ' ').trim()) : titreDe(l, genre === 'cadeau' && prix && prix.i > 0 ? prix.i : l.length)
   if (!titre) return vide
   return { ...vide, genre, titre: titre.slice(0, 60).replace(/\s+\S*$/, (x) => (titre.length > 60 ? '' : x)), adresse: genre === 'cadeau' ? '' : adresse.slice(0, 160), prix: genre === 'cadeau' && prix ? `${prix.v.replace('.', ',')} €` : '' }
 }

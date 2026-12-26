@@ -28,7 +28,7 @@ export function ingredientDe(ligne: string): IngredientEcrit {
   if (qty && poids && /^(?:bo[îi]tes?|bocal|sachets?|briques?|paquets?|barquettes?|conserves?)\b/i.test(t)) return { nom: majuscule(sansArticle(t.replace(/^\S+\s+/, '').replace(poids[0], '')).slice(0, 60)), qty: Math.round(qty * Number(poids[1].replace(',', '.')) * 100) / 100, unit: poids[2].toLowerCase(), placard: false }
   if (qty) for (const [r, u] of UNITE) if (r.test(t)) { unit = u; t = t.replace(r, ''); break }
   // une pincée, un filet, un sachet de levure : on en a, sans compter
-  const peu = /^(?:pinc[ée]es?|filets?|noix|noisettes?|sachets?|brins?|branches?|feuilles?|bo[îi]tes?|briques?|paquets?|zestes?|morceaux?)\s+(?:de |d['’])/i
+  const peu = /^(?:pinc[ée]es?|filets?(?=\s+d['’]huile|\s+de (?:citron|vinaigre|sauce|miel))|noix|noisettes?|sachets?|brins?|branches?|feuilles?|bo[îi]tes?|briques?|paquets?|zestes?|morceaux?)\s+(?:de |d['’])/i
   if (qty && !unit && peu.test(t)) { if (/^(?:pinc|filet|noi|zeste)/i.test(t)) qty = 0; t = t.replace(peu, '') }
   if (qty && !unit) unit = 'pce'
   // (« Œuts », mal lu : le catalogue des courses connaît le bon mot)
@@ -68,7 +68,7 @@ export function auTutoiement(brute: string): string {
 }
 
 const ING = /^(?:les )?ingr[ée]dients?\b|^il (?:vous |te )?faut\b|^liste des ingr/i
-const PREP = /^(?:la )?(?:pr[ée]paration|recette|[ée]tapes?|r[ée]alisation|instructions?|m[ée]thode|progression|d[ée]roul[ée])\b(?!\s*:?\s*\d+\s*(?:min|h))/i
+const PREP = /^(?:la )?(?:c['’]est parti|on y va|[àa] (?:toi|vous) de jouer|en cuisine|pr[ée]paration|recette|[ée]tapes?|r[ée]alisation|instructions?|m[ée]thode|progression|d[ée]roul[ée])\b(?!\s*:?\s*\d+\s*(?:min|h))/i
 const FIN = /^(?:conseils?|astuces?|le conseil|bon app[ée]tit|note[sz]?\b|le petit plus|variantes?|valeurs? nutri|imprimer|partager|commentaires?|vous aimerez)/i
 const INFOS = /\b(?:pour \d+|\d+\s*pers|personnes?|parts?\b|pr[ée]paration\s*:|cuisson\s*:|repos\s*:|temps|difficult|facile|moyen|co[ûu]t)\b/i
 const compte = (t: string) => { const m = PUCE.exec(t); const x = m ? t.slice(m[0].length) : t; return /^(?:\d|[½¼¾⅓⅔]|une? )/i.test(x) && x.length < 70 && !/^\d+\s*[.)]\s/.test(x) && !/^\d+\s*(?:min|h\b|pers)/i.test(x) && !/[.!]$/.test(x) && !debutEtape(x) }
