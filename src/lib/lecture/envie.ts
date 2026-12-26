@@ -1,0 +1,38 @@
+// Une capture d'écran, une affiche, une fiche produit → une envie : un resto, une sortie, ou un cadeau avec son prix.
+import type { EnvieLue } from '../envies'
+import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, type Ligne, type Morceau } from './texte'
+
+const PRIX = /(?:€|eur\s)\s?(\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?)|(\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?)\s?(?:€|eur\b|euros?\b)/gi
+const BOUTIQUE = /(ajouter au panier|panier|en stock|livraison|livre (?:demain|gratuit)|acheter|reference|\bref\b|avis client|\(\d[\d ]* avis|garantie|taille|coloris|quantite|expedi)/
+const RESTO = /(restaurant|brunch|cafe\b|coffee|bistrot?|brasserie|pizzeria|creperie|trattoria|boulangerie|patisserie|bar a |rooftop|menu|carte des|pancakes?|burger|sushi|ramen|tapas|cuisine|chef\b|reservation)/
+const LIEU = /(musee|parc|jardin|zoo|aquarium|exposition|expo\b|theatre|spectacle|chateau|plage|randonnee|balade|visite|ferme|accrobranche|piscine|patinoire|bowling|escape|festival|marche de noel|cinema|entree gratuite|horaires d'ouverture|minigolf|activite)/
+const RUE = /\b(rue|avenue|av\.|boulevard|bd|place|quai|route|chemin|impasse|all[ée]e|cours|esplanade|square|passage|faubourg)\b/i
+const CP = /\b\d{5}\s+\p{Lu}/u
+const net = (t: string) => t.replace(/^[\s•·*\-–—:,📍©®>]+|[\s,;:.\-–—]+$/gu, '').replace(/\s+/g, ' ').trim()
+const BRUIT = /^(accueil|menu|rechercher|connexion|mon compte|suivre|abonn|j['’]aime|nouveau|promo|vendu par|marque\b|[★*☆ ]+)|>|\bj['’]aime\b|\bavis\)|^#|^www|^http|^\d[\d\s:.,%€-]*$|suivre$|€/i
+
+/** Le titre : le plus gros texte, avec sa suite sur les lignes d'après quand elles ont la même taille. */
+function titreDe(l: readonly Ligne[], jusqua = l.length): string {
+  const c = l.slice(0, jusqua).map((x, i) => ({ x, i })).filter(({ x }) => !BRUIT.test(x.t) && /\p{L}{2}/u.test(x.t) && !RUE.test(x.t) && x.t.length < 90)
+  if (!c.length) return ''
+  const h = Math.max(...c.map(({ x }) => x.h)), i = c.find(({ x }) => x.h > h * 0.86)!.i, t = [l[i].t]
+  for (let k = i + 1; k < jusqua && k < i + 3 && Math.abs(l[k].h / l[i].h - 1) < 0.26 && !BRUIT.test(l[k].t) && h > 1.05; k++) t.push(l[k].t)
+  return net(sansCrier(t.join(' ')))
+}
+
+export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
+  const l = typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source), t = l.map((x) => x.t).join('\n'), p = plat(t)
+  const vide: EnvieLue = { genre: 'rien', titre: '', adresse: '', prix: '', image: null, lien: '', site: '' }
+  // le prix : le plus gros à l'écran (l'ancien, barré, est plus petit)
+  const prix = l.flatMap((x, i) => [...x.t.matchAll(PRIX)].map((m, n) => ({ v: (m[1] ?? m[2]).replace(/ /g, ''), h: x.h - n * 0.05, i }))).sort((a, b) => b.h - a.h || a.i - b.i)[0]
+  const i = l.findIndex((x) => CP.test(x.t) || (RUE.test(x.t) && /\d/.test(x.t))), adr = i < 0 ? '' : net(l[i].t)
+  const adresse = adr && !CP.test(adr) && l[i + 1] && CP.test(l[i + 1].t) ? `${adr}, ${net(l[i + 1].t)}` : adr
+  const n = { cadeau: (prix ? 2 : 0) + (BOUTIQUE.test(p) ? 3 : 0) - (adresse ? 2 : 0), resto: (p.match(new RegExp(RESTO.source, 'g'))?.length ?? 0) * 1.2 + (adresse ? 1 : 0), lieu: (p.match(new RegExp(LIEU.source, 'g'))?.length ?? 0) * 1.2 + (adresse ? 1 : 0) }
+  const genre = (['cadeau', 'resto', 'lieu'] as const).reduce((a, b) => (n[b] > n[a] ? b : a))
+  if (n[genre] < 1.5) return vide
+  // sur Instagram, le nom est celui du compte : « holybelly.paris »
+  const compte = genre !== 'cadeau' && t.match(/^@?([a-z0-9][a-z0-9._]{2,28})\b(?=.*(?:suivre|·|•)|\s*$)/im)?.[1]
+  const titre = compte ? majuscule(compte.replace(/[._](?:paris|france|official|officiel|fr|resto|restaurant)\b/gi, '').replace(/[._]+/g, ' ').trim()) : titreDe(l, genre === 'cadeau' && prix && prix.i > 0 ? prix.i : l.length)
+  if (!titre) return vide
+  return { ...vide, genre, titre: titre.slice(0, 60).replace(/\s+\S*$/, (x) => (titre.length > 60 ? '' : x)), adresse: genre === 'cadeau' ? '' : adresse.slice(0, 160), prix: genre === 'cadeau' && prix ? `${prix.v.replace('.', ',')} €` : '' }
+}
