@@ -359,7 +359,7 @@ struct IleRdvBas: View {
             VStack(spacing: 7) {
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(s.titre).font(rond(16.5, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(s.titre).font(rond(16.5, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
                         RdvDetails(s: s, encre: 0.78, serre: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
