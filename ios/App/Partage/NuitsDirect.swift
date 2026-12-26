@@ -40,7 +40,7 @@ enum NuitsMemoire {
     }
 
     static let genre = "NidooNuits"
-    private static let cles = ["nuits", "nuits_le", "nuits_attente", "nuits_note", "nuits_garde", "nuits_touchers"]
+    private static let cles = ["nuits", "nuits_le", "nuits_attente", "nuits_note", "nuits_garde", "nuits_touchers", "nuits_fleche_le"]
     private static var d: UserDefaults { Partage.reglages }
 
     static func oublier() { for k in cles { d.removeObject(forKey: k) } }
@@ -69,6 +69,14 @@ enum NuitsMemoire {
     }
 
     static var touchers: Int { d.integer(forKey: "nuits_touchers") }
+
+    /// La flèche à la main : jusqu'au premier appui, trois jours au plus (comme sur les photos : PhotosVues.fleche).
+    static func premiere(_ date: Date) -> Bool {
+        guard touchers == 0 else { return false }
+        let le = d.double(forKey: "nuits_fleche_le")
+        if le == 0 { d.set(date.timeIntervalSince1970, forKey: "nuits_fleche_le") }
+        return le == 0 || date.timeIntervalSince1970 - le < 3 * 24 * 3600
+    }
 
     static var note: Note? {
         get { lire("nuits_note") }
@@ -187,7 +195,7 @@ actor NuitsEnvoi {
 
 // ───────── Les boutons ─────────
 
-/// « Gauche », « Droit », « Biberon », « Couche », « Câlin ». Un bouton d'activité en direct tourne dans l'appli, qu'iOS
+/// « Gauche », « Droite », « Biberon », « Couche », « Câlin ». Un bouton d'activité en direct tourne dans l'appli, qu'iOS
 /// réveille sans l'ouvrir ; celui du widget aussi, exprès : le premier réveil noté allume l'île dynamique.
 @available(iOS 17.0, *)
 struct NoterNuit: LiveActivityIntent {

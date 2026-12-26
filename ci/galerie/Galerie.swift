@@ -496,7 +496,7 @@ struct Planche: View {
     }
 
     /// « Nos nuits » : à telle heure, avec ce qu'on vient de noter.
-    private func nuits(_ h: Int, _ m: Int = 10, repas: String = "sein", jumeaux: Bool = false, moiDabord: Bool = false, note: (k: String, c: String?)? = nil, notes: [(min: Double, k: String, c: String?)] = [(170, "tetee", "g"), (165, "couche", nil)], seul: Bool = false) -> EntreeNuits {
+    private func nuits(_ h: Int, _ m: Int = 10, repas: String = "sein", jumeaux: Bool = false, moiDabord: Bool = false, note: (k: String, c: String?)? = nil, notes: [(min: Double, k: String, c: String?)] = [(170, "tetee", "g"), (165, "couche", nil)], seul: Bool = false, premiere: Bool = false) -> EntreeNuits {
         let d = EntreeNuits.a(h, m)
         var x = EntreeNuits(date: d, etat: .exemple(d, repas: repas, jumeaux: jumeaux, moiDabord: moiDabord, notes: notes))
         if let note {
@@ -505,6 +505,7 @@ struct Planche: View {
             x.etat?.bebes[0].reveils.insert(.init(id: "n", k: note.k, c: note.c, at: Nuits.iso(Date(timeIntervalSince1970: at)), de: "exemple:ex-1"), at: 0)
         }
         if seul { x.etat?.bebes[0].parents[1].la = false }
+        x.premiere = premiere
         return x
     }
 
@@ -953,6 +954,27 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueNuits(e: nuits(14, note: ("biberon", nil), seul: true), f: .systemSmall) }
             }
             Cadre(f: .systemMedium) { VueNuits(e: jumeauxSeul, f: .systemMedium) }
+        case 106:
+            // la première fois : la flèche à la main, jusqu'au premier appui
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, seul: true, premiere: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(3, notes: [], seul: true, premiere: true), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(14, repas: "biberon", notes: [(95, "biberon", nil)], seul: true, premiere: true), f: .systemSmall) }
+                reduit(141, 141) { VueNuits(e: nuits(14, notes: [(95, "tetee", "g")], seul: true, premiere: true), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, seul: true, premiere: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(14, notes: [], seul: true, premiere: true), f: .systemMedium) }
+        case 107:
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, premiere: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, repas: "mixte", premiere: true), f: .systemMedium) }
+            reduit(296, 141) { VueNuits(e: nuits(3, seul: true, premiere: true), f: .systemMedium) }
+            reduit(296, 141) { VueNuits(e: nuits(3), f: .systemMedium) }
+            HStack(spacing: 24) {
+                reduit(141, 141) { VueNuits(e: nuits(3, note: ("tetee", "d")), f: .systemSmall) }
+                reduit(141, 141) { VueNuits(e: nuits(3, repas: "biberon", notes: [(65, "biberon", nil)]), f: .systemSmall) }
+            }
         case 78:
             // l'écran verrouillé : ma garde, noté, des jumeaux, la garde finie
             VueGardeVerrou(s: garde()).modifier(Bandeau())
