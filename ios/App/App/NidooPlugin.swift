@@ -82,6 +82,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "siriContexte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriCerveau", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriAttente", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "siriRepond", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "rappels", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "rappelsLire", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "rappelsPris", returnType: CAPPluginReturnPromise),
@@ -162,12 +163,18 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func siriContexte(_ call: CAPPluginCall) {
         let json = call.getString("json") ?? ""
         if !json.isEmpty, json != Partage.reglages.string(forKey: "siri_contexte") {
+            // (les prénoms ne changent presque jamais ; une tâche cochée n'a rien à apprendre à Siri)
+            let avant = Proche.tous(Cerveau.contexte)
             Partage.reglages.set(json, forKey: "siri_contexte")
             Coffre.deposer()
-            Siri.presenter()
+            if avant != Proche.tous(json) { Siri.presenter() }
         }
         call.resolve()
     }
+
+    /// Cette version sait répondre, cocher, déplacer, supprimer et faire sonner une tâche (26 déc.) : la page regarde seulement si la
+    /// méthode existe.
+    @objc func siriRepond(_ call: CAPPluginCall) { call.resolve(["ok": true]) }
 
     /// Le cerveau de Siri, en plus récent (src/lib/siri.ts) : sans `code`, dit seulement lequel il a.
     @objc func siriCerveau(_ call: CAPPluginCall) {

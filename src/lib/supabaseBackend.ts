@@ -114,6 +114,8 @@ const fonctionAbsente = (e: { code?: string; message: string }) => /PGRST202|428
 let nuitsEnTrace: boolean | null = null
 /** La base ne garde pas encore le fuseau d'un événement (20261226200000_evenement_fuseau.sql) : il s'enregistre sans. */
 let sansFuseau = false
+// une base sans l'heure des tâches (20261226230000_siri_repond_et_change.sql) : la tâche s'écrit sans elle
+let sansHeure = false
 /** La base ne garde pas encore l'image d'une attention pour les widgets (20261225050000_widgets_photos_gestes.sql) : vu quand
  *  (0 : elle la garde). */
 let sansVignette = 0
@@ -1755,15 +1757,27 @@ export function createSupabaseBackend(): Backend {
       check(r)
     },
 
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie, repete) {
-      check(await sb.from('list_items').insert({
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie, repete, heure, id) {
+      const ligne = {
+        ...(id ? { id } : {}),
+        ...(heure && echeance && kind === 'tache' && !sansHeure ? { heure } : {}),
         ...(echeance ? { echeance } : {}),
         ...(categorie && kind === 'tache' ? { categorie } : {}),
         ...(repete && kind === 'tache' ? { repete } : {}),
         family_id: fid, created_by: memberId, kind, title: title.trim(), ...versAssignesBase(assignedTo), ...(eventId ? { event_id: eventId } : {}),
         // une tâche de toute la maison s'écrit comme avant (la base sans la migration 20261211130000 l'accepte)
         ...(acces && acces.visibilite !== 'famille' ? { visibilite: acces.visibilite, visible_par: acces.visible_par } : {}),
-      }))
+      }
+      const r = await sb.from('list_items').insert(ligne)
+      if (r.error && ligne.heure && colonneAbsente(r.error)) {
+        sansHeure = true
+        const { heure: _, ...sans } = ligne
+        check(await sb.from('list_items').insert(sans))
+        return
+      }
+      // (dite à Siri sans réseau, et finalement déjà partie : une seule fois)
+      if (id && r.error?.code === '23505') return
+      check(r)
     },
     async categoriesTaches(fid) {
       const { data, error } = await sb.from('categories_taches').select('id, family_id, nom, emoji, created_by, created_at').eq('family_id', fid).order('created_at')
@@ -1786,7 +1800,9 @@ export function createSupabaseBackend(): Backend {
       check(await sb.from('categories_taches').delete().eq('family_id', fid).eq('id', id))
     },
     async updateTask(id, patch) {
-      const r = await sb.from('list_items').update({ ...patch, title: patch.title.trim().slice(0, 80) }).eq('id', id).eq('kind', 'tache').select('id')
+      const { heure, ...reste } = patch, ecrire = (h: boolean) => sb.from('list_items').update({ ...reste, ...(h && heure !== undefined ? { heure } : {}), title: patch.title.trim().slice(0, 80) }).eq('id', id).eq('kind', 'tache').select('id')
+      let r = await ecrire(!sansHeure)
+      if (r.error && heure !== undefined && !sansHeure && colonneAbsente(r.error)) (sansHeure = true, r = await ecrire(false))
       check(r)
       if (!r.data?.length) throw new Error('Cette tâche n’est plus disponible.')
     },

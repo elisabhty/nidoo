@@ -531,7 +531,7 @@ export default function App() {
   // un événement ne sonne plus : les notifications posées par une version d'avant s'en vont (lib/rappelsEvenements.ts)
   useEffect(() => void retirerRappelsEvenements(), [])
   // les rappels de mes tâches, le matin de leur jour limite (lib/rappelsTaches.ts)
-  const tachesSignature = state ? state.items.filter((t) => t.kind === 'tache' && t.echeance && !t.done).map((t) => `${t.id}:${t.echeance}:${t.title}:${t.assigned_to ?? ''}:${t.aussi_a?.join(',') ?? ''}`).join('|') : ''
+  const tachesSignature = state ? state.items.filter((t) => t.kind === 'tache' && t.echeance && !t.done).map((t) => `${t.id}:${t.echeance}:${t.heure ?? ''}:${t.title}:${t.assigned_to ?? ''}:${t.aussi_a?.join(',') ?? ''}`).join('|') : ''
   useEffect(() => {
     if (state) void planifierRappelsTaches(state.family.id, state.items, state.me.id)
   }, [tachesSignature, state?.me.id, notifs, jourVu]) // eslint-disable-line react-hooks/exhaustive-deps

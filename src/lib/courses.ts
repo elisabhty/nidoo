@@ -641,6 +641,35 @@ export function decouperListe(texte: string): string[] {
     .filter((x) => x.length > 1)
 }
 
+/** Un article du catalogue, exactement (« pain », « crème fraîche ») : pas une ressemblance. */
+const auCatalogue = (nom: string) => connuTelQuel(cle(nom))
+const DEVANT = /^(?:de la|de l’|du|des|une?|le|la|les|l’|deux|trois|quatre|cinq|six|sept|huit|dix|douze|\d+)\s*/i
+/** À voix haute, on ne dit pas les virgules (Elisa, 26 déc.) : « du pain de l'huile d'olive du lait », « pain beurre confiture ».
+ *  Coupé seulement si chaque morceau est un article connu : « confiture de fraises des bois » reste entière. */
+export function decouperParle(texte: string): string[] {
+  return decouperListe(texte.replace(/[ʼ']/g, '’')).flatMap((x) => {
+    if (auCatalogue(x.replace(DEVANT, ''))) return [x]
+    if (DEVANT.test(x)) {
+      const l = x.split(/\s+(?!(?:des (?:bois|champs|îles|iles|alpes)|du (?:jardin|pays|jour|terroir|marché)|de la (?:mer|ferme|maison)|de l’océan)(?=\s|$))(?=(?:de la|du|des|une?|deux|trois|quatre|cinq|six|\d+)\s|de l’)/i).filter(Boolean)
+      if (l.length > 1 && l.every((y) => { const n = comprendre(y.replace(/^(?:de la|de l’|du|des|une?)\s*/i, '')).nom; return n.split(' ').length <= 4 && (auCatalogue(n) || auCatalogue(n.replace(/s$/, ''))) })) return l
+      return [x]
+    }
+    const m = x.split(/\s+/)
+    if (m.length < 3 || m.length > 9) return [x]
+    // le moins de morceaux possible, tous connus : « crème fraîche lait œufs » en fait trois
+    const mieux: (string[] | null)[] = [[]]
+    for (let i = 1; i <= m.length; i++) {
+      mieux[i] = null
+      for (let n = Math.min(3, i); n > 0; n--) {
+        const avant = mieux[i - n], nom = m.slice(i - n, i).join(' ')
+        if (avant && auCatalogue(nom) && (!mieux[i] || avant.length + 1 < mieux[i]!.length)) mieux[i] = [...avant, nom]
+      }
+    }
+    const l = mieux[m.length]
+    return l && l.length > 2 ? l : [x]
+  })
+}
+
 /** Les idées du moment : d'abord ce qu'on ajoute souvent (et ce qui vient d'être acheté), puis les classiques. */
 export function souvent(famille: string, dansLaListe: string[], achetes: string[], max = 10): string[] {
   const presents = new Set(dansLaListe.flatMap((n) => [cle(n), cle(fiche(n)?.nom ?? n)]))

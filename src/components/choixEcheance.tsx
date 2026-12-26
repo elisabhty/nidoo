@@ -2,7 +2,7 @@
 // « Ajouter une tâche » et « Modifier la tâche » : aujourd'hui, demain, ou un autre jour (le calendrier de
 // l'iPhone). Sur la ligne : « Aujourd'hui », « Demain », « Ven. 18 déc. », « En retard · lun. 7 déc. ».
 import type { PointerEvent, ReactNode } from 'react'
-import { CalendarDays, Repeat } from 'lucide-react'
+import { CalendarDays, Clock, Repeat } from 'lucide-react'
 import { select } from '../lib/haptic'
 import { isoDe } from '../lib/moisGrille'
 import { couleurPuce } from '../lib/puces'
@@ -29,22 +29,28 @@ export function echeanceDite(iso: string, ref = new Date()): { texte: string; pr
   return { texte: court, presse: false }
 }
 
+/** « 18h00 » : l'heure d'une tâche, comme partout dans l'appli. */
+export const heureCourte = (h: string) => `${Number(h.slice(0, 2))}h${h.slice(3)}`
+
 /** Le signe d'une échéance sur une ligne de tâche. `rythme` : elle revient (« Tous les lundis »), deux flèches à la place
  *  du calendrier. */
-export function Echeance({ iso, rythme, className = '' }: { iso: string; rythme?: string | null; className?: string }) {
+export function Echeance({ iso, heure, rythme, className = '' }: { iso: string; heure?: string | null; rythme?: string | null; className?: string }) {
   const d = echeanceDite(iso)
   const Signe = rythme ? Repeat : CalendarDays
   return (
     <span className={`flex w-fit items-center gap-1 text-note font-semibold ${d.presse ? 'echeance-presse' : 'text-brume'} ${className}`} data-retard={d.retard}>
-      <Signe size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {d.texte}
+      <Signe size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {d.texte}{heure && ` · ${heureCourte(heure)}`}
       {rythme && <span className="sr-only">, {rythme.toLowerCase()}</span>}
     </span>
   )
 }
 
-export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false, sansDate = false, suite }: {
+export function ChoixEcheance({ value, onChange, heure, onHeure, onPointerDown, disabled = false, grand = false, sansDate = false, suite }: {
   value: string | null
   onChange: (iso: string | null) => void
+  /** son heure (Elisa, 26 déc.), une fois le jour choisi : le téléphone sonne à ce moment-là */
+  heure?: string | null
+  onHeure?: (h: string | null) => void
   onPointerDown?: (e: PointerEvent) => void
   disabled?: boolean
   grand?: boolean
@@ -89,6 +95,21 @@ export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
       </label>
+      {/* son heure, seulement quand elle a un jour ; elle s'efface dans l'horloge de l'iPhone */}
+      {value && onHeure && (
+        <label className={`relative ${puce(!!heure)} ${sansDate ? 'col-span-2' : ''} ${disabled ? 'opacity-50' : ''}`}>
+          <Clock size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+          {heure ? `Me prévenir à ${heureCourte(heure)}` : 'Me prévenir à une heure'}
+          <input
+            type="time"
+            aria-label="Choisir l’heure"
+            disabled={disabled}
+            value={heure ?? ''}
+            onChange={(e) => (select(), onHeure(/^\d{2}:\d{2}$/.test(e.target.value) ? e.target.value : null))}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </label>
+      )}
       {suite}
     </div>
   )

@@ -36,7 +36,7 @@ jobs:
       - run: npx vite build
       - run: npx cap sync ios
       - name: Ce que Siri entend devient de vraies lignes
-        run: swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ci/siri/essais.swift -parse-as-library -o "$RUNNER_TEMP/dit" && TZ=Europe/Paris "$RUNNER_TEMP/dit" ios/App/Partage/cerveau.js
+        run: swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ios/App/Partage/RappelTache.swift ci/siri/essais.swift -parse-as-library -o "$RUNNER_TEMP/dit" && TZ=Europe/Paris "$RUNNER_TEMP/dit" ios/App/Partage/cerveau.js
       - name: Les widgets et l'appli disent la même chose des nuits
         run: swiftc ios/App/Partage/NuitsRegles.swift ci/nuits/essais.swift -parse-as-library -o "$RUNNER_TEMP/nuits" && TZ=Europe/Paris "$RUNNER_TEMP/nuits" ci/nuits/cas.json
       - name: Le widget et l'appli disent la même chose des deux maisons
