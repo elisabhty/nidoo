@@ -6,9 +6,10 @@
 // n'a plus de notification (Elisa, 26 déc.).
 // Sur le web et en démo, rien de tout ceci n'existe : les boutons ne s'affichent pas.
 import { titreCalendrier } from './calendrier'
-import { annonceDuCompte, aPrevoir, avecQui, cleFois, HEURES_MAX, prochainASuivre, suivable } from './directRegles'
+import { annonceDuCompte, aPrevoir, avecQui, cleFois, HEURES_MAX, prochainASuivre, proposer, suivable, type Propose } from './directRegles'
 import { endroitNomme, nomDuLieu } from './endroits'
 import { lieuCourt } from './lieuEvenement'
+import type { PieceCarte } from './piecesAgenda'
 import { pont, pontSait } from './pont'
 import { routeEvenement } from './allerEvenement'
 import { visioDe } from './visio'
@@ -102,22 +103,18 @@ const vus = (): string[] => {
 }
 const noterVu = (cle: string) => ecrire(CLE_VUS, JSON.stringify([...vus().filter((x) => x !== cle), cle].slice(-30)))
 
-/** L'heure venue, ce que l'île propose d'un toucher à la place de « C'est l'heure » (Elisa, 19 déc.) : le billet s'il y
- *  en a un (pour l'entrée), sinon la visio à rejoindre, sinon l'itinéraire. Rien de tout ça : « C'est l'heure ». */
-export type Apres = 'billet' | 'visio' | 'route'
-let lireBillets: ((eventId: string) => Promise<boolean>) | null = null
-/** L'appli dit comment savoir si un événement a un billet (la liste de la maison, lue au besoin). */
-export const brancherBillets = (f: ((eventId: string) => Promise<boolean>) | null) => void (lireBillets = f)
-async function apresDe(e: FamEvent, endroits: readonly Endroit[]): Promise<Apres | undefined> {
-  if (lireBillets && (await lireBillets(e.id).catch(() => false))) return 'billet'
-  if (visioDe(e)) return 'visio'
-  if (routeEvenement(e, endroits)) return 'route'
-  return undefined
+/** Ce que l'île propose d'un toucher (Elisa, 19 déc.) : les règles sont dans directRegles.ts (proposer). */
+let lireBillets: ((eventId: string) => Promise<PieceCarte | null>) | null = null
+/** L'appli dit comment savoir si un événement a une pièce jointe, et laquelle (la liste de la maison, lue au besoin). */
+export const brancherBillets = (f: ((eventId: string) => Promise<PieceCarte | null>) | null) => void (lireBillets = f)
+async function proposeDe(e: FamEvent, endroits: readonly Endroit[]): Promise<Propose> {
+  const piece = lireBillets ? await lireBillets(e.id).catch(() => null) : null
+  return proposer(piece, !!visioDe(e), !!routeEvenement(e, endroits))
 }
 
 /** Ce que montre le compte à rebours d'un rendez-vous : son nom, son lieu, qui vient, et ce qu'un toucher propose. */
 async function donnees(e: FamEvent, at: Date, members: Member[], moi: string, endroits: readonly Endroit[]) {
-  const apres = await apresDe(e, endroits)
+  const propose = await proposeDe(e, endroits)
   return {
     id: e.id,
     genre: e.kind,
@@ -128,7 +125,7 @@ async function donnees(e: FamEvent, at: Date, members: Member[], moi: string, en
     ...(avecQui(e, members, moi) ? { avec: avecQui(e, members, moi)! } : {}),
     // leurs têtes, au bout du chemin (Elisa, 25 déc.) : les proches choisis ; toute la maison : pas de têtes à choisir
     ...((e.members ?? []).length ? { gens: e.members!.filter((id) => members.some((m) => m.id === id)).slice(0, 3) } : {}),
-    ...(apres ? { apres } : {}),
+    ...propose,
   }
 }
 
@@ -140,7 +137,7 @@ export async function suivreRendezVous(e: FamEvent, members: Member[], moi: stri
     const x = await donnees(e, at, members, moi, endroits)
     const r = await pont.activite(x)
     if (r.etat === 'lancee') {
-      envoyes.set(e.id, signature(e, at, x.apres))
+      envoyes.set(e.id, signature(e, at, x))
       noterVu(cleFois(e.id, at))
       poser([...suivis.filter((x) => x !== e.id), e.id])
     }
@@ -170,7 +167,7 @@ export async function retirerRendezVous(e?: FamEvent) {
 // renvoie à l'iPhone ce que montre le compte à rebours : l'heure, le nom, le lieu, avec qui. Un rendez-vous supprimé,
 // passé « toute la journée » ou repoussé à plus de 8 heures, lui, quitte l'écran.
 const envoyes = new Map<string, string>()
-const signature = (e: FamEvent, at: Date, apres?: Apres) => [at.getTime(), titreCalendrier(e), e.lieu ?? '', e.visio ?? '', (e.members ?? []).join(','), apres ?? ''].join('|')
+const signature = (e: FamEvent, at: Date, { apres, piece }: Propose) => [at.getTime(), titreCalendrier(e), e.lieu ?? '', e.visio ?? '', (e.members ?? []).join(','), apres ?? '', piece ?? ''].join('|')
 
 async function retirerParId(id: string) {
   poser(suivis.filter((x) => x !== id))
@@ -200,7 +197,7 @@ export async function suivreLesChangements(events: FamEvent[], members: Member[]
     const at = suivable(e)
     // l'heure est là (ou dans moins d'une minute) : on laisse « C'est l'heure » faire
     if (!at) continue
-    const sig = signature(e, at, await apresDe(e, endroits))
+    const sig = signature(e, at, await proposeDe(e, endroits))
     if (envoyes.get(id) === sig) continue
     envoyes.set(id, sig)
     await suivreRendezVous(e, members, moi, endroits)

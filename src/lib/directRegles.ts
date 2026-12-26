@@ -2,6 +2,7 @@
 // les règles, sans rien de natif (testées à part). Le reste : src/lib/direct.ts et ios/App/App/NidooPlugin.swift.
 import type { FamEvent, Member } from './types'
 import { familial } from './accesAgenda'
+import type { PieceCarte } from './piecesAgenda'
 import { minuit, nextOccurrence, plusJours, repeteDe } from './util'
 
 /** iOS garde une activité en direct 8 heures au plus : on ne la propose que pour un rendez-vous dans la journée. */
@@ -29,6 +30,15 @@ export function avecQui(e: Pick<FamEvent, 'members'>, members: Pick<Member, 'id'
 
 /** Me concerne-t-il ? Toute la famille, ou je suis parmi les proches choisis. */
 export const meConcerne = (e: Pick<FamEvent, 'members'>, moi: string) => !(e.members ?? []).length || e.members!.includes(moi)
+
+/** Le bouton de la carte. Un vrai billet passe devant tout. Un autre fichier (une ordonnance, une photo) laisse la place à la visio ou à
+ *  l'itinéraire ; l'heure venue, on est arrivé : l'iPhone montre le fichier à la place de « Y aller » (Rdv.geste, VuesDirect.swift).
+ *  Sans visio ni adresse, le fichier tout de suite. `apres` reste « billet » pour tout fichier : les iPhone d'avant ne connaissent que lui. */
+export type Propose = { apres?: 'billet' | 'visio' | 'route'; piece?: PieceCarte }
+export function proposer(piece: PieceCarte | null, visio: boolean, route: boolean): Propose {
+  const apres = piece === 'billet' ? 'billet' : visio ? 'visio' : route ? 'route' : piece ? 'billet' : undefined
+  return { ...(apres ? { apres } : {}), ...(piece ? { piece } : {}) }
+}
 
 /** Le prochain rendez-vous à lancer tout seul : il me concerne, il commence dans moins de deux heures,
  *  et on ne l'a pas déjà lancé (ou retiré) pour cette fois-là. */

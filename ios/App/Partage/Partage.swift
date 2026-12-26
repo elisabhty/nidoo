@@ -56,8 +56,10 @@ struct RendezVous: ActivityAttributes {
         var lieu: String?
         var avec: String?
         /// L'heure venue, ce que l'île propose d'un toucher à la place de « C'est l'heure » (Elisa, 19 déc.) :
-        /// "billet" (le billet en grand), "visio" (rejoindre), "route" (l'itinéraire) ; nil : « C'est l'heure ».
+        /// "billet" (la pièce jointe), "visio" (rejoindre), "route" (l'itinéraire) ; nil : « C'est l'heure ».
         var apres: String? = nil
+        /// Sa pièce jointe : "billet", "image", "pdf", "fichier" ou "fichiers" (Elisa, 26 déc. : tout s'appelait « Billet »).
+        var piece: String? = nil
         /// Ceux qui viennent (leurs identifiants, trois au plus : on voit leurs têtes), et depuis quand on compte : la
         /// barre qui avance de la maison au rendez-vous (Elisa, 25 déc. : « améliore le design de l'île dynamique »).
         var gens: [String]? = nil

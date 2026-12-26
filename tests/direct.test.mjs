@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { suivable, avecQui, meConcerne, prochainASuivre, cleFois, aPrevoir, annonceDuCompte } = await loadTs('src/lib/directRegles.ts')
+const { suivable, avecQui, meConcerne, prochainASuivre, cleFois, aPrevoir, annonceDuCompte, proposer } = await loadTs('src/lib/directRegles.ts')
 
 const maintenant = new Date(2026, 10, 27, 12, 0)
 const dans = (min) => new Date(maintenant.getTime() + min * 60000).toISOString()
@@ -67,4 +67,13 @@ test('ce que lit la montre quand il apparaît', () => {
   assert.equal(net(annonceDuCompte(H(28, 14), H(28, 12), 'Cabinet')), 'Dans 2 h, à 14 h · Cabinet')
   assert.equal(net(annonceDuCompte(H(28, 14, 30), H(28, 13))), 'Dans 1 h 30, à 14 h 30')
   assert.equal(net(annonceDuCompte(H(28, 14, 5), H(28, 13, 30))), 'Dans 35 min, à 14 h 05')
+})
+
+test('le bouton de la carte : le billet devant tout, un autre fichier après la visio et l’itinéraire', () => {
+  assert.deepEqual(proposer('billet', true, true), { apres: 'billet', piece: 'billet' })
+  assert.deepEqual(proposer('pdf', false, true), { apres: 'route', piece: 'pdf' }) // « Y aller », puis « PDF » une fois arrivé
+  assert.deepEqual(proposer('image', true, true), { apres: 'visio', piece: 'image' })
+  assert.deepEqual(proposer('fichiers', false, false), { apres: 'billet', piece: 'fichiers' }) // (les iPhone d'avant ne connaissent que « billet »)
+  assert.deepEqual(proposer(null, false, true), { apres: 'route' })
+  assert.deepEqual(proposer(null, false, false), {})
 })
