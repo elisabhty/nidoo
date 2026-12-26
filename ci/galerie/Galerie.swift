@@ -508,6 +508,13 @@ struct Planche: View {
         return x
     }
 
+    /// Des jumeaux, chez un parent seul, en journée.
+    private var jumeauxSeul: EntreeNuits {
+        var x = nuits(14, repas: "biberon", jumeaux: true, notes: [(130, "biberon", nil)], seul: true)
+        if (x.etat?.bebes.count ?? 0) > 1 { x.etat?.bebes[1].parents[1].la = false }
+        return x
+    }
+
     /// « Ses deux maisons » : un mardi soir, sauf si on dit un autre moment ; il change de maison dans `dans` jours.
     private func deux(_ dans: Int = 3, chezMoi: Bool = true, h: Int = 18, fratrie: Bool = false, cycle: String? = nil, demandes: [DeuxEtat.Demande] = [], maison: String = "maison", sans: Bool = false, _ autrement: (inout DeuxEtat) -> Void = { _ in }) -> EntreeDeux {
         let d = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 12, hour: h)) ?? Date()
@@ -935,14 +942,17 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueNuits(e: nuits(3, seul: true), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueNuits(e: nuits(14, notes: [(95, "tetee", "g")], seul: true), f: .systemMedium) }
         case 105:
-            Cadre(f: .systemMedium) { VueNuits(e: nuits(3, note: ("tetee", "d"), seul: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: nuits(14, note: ("tetee", "d"), seul: true), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueNuits(e: nuits(9, notes: [(90, "tetee", "g"), (300, "tetee", "d"), (420, "couche", nil)], seul: true), f: .systemMedium) }
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueNuits(e: nuits(17, notes: [], seul: true), f: .systemSmall) }
                 reduit(141, 141) { VueNuits(e: nuits(14, notes: [(95, "tetee", "g")], seul: true), f: .systemSmall) }
             }
-            VueGardeVerrou(s: garde()).modifier(Bandeau())
-            ileGarde(garde())
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(9, notes: [(90, "tetee", "g"), (300, "tetee", "d")], seul: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: nuits(14, note: ("biberon", nil), seul: true), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueNuits(e: jumeauxSeul, f: .systemMedium) }
         case 78:
             // l'écran verrouillé : ma garde, noté, des jumeaux, la garde finie
             VueGardeVerrou(s: garde()).modifier(Bandeau())
