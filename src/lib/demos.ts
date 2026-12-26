@@ -119,7 +119,7 @@ const ETAPES = {
   ],
   'NidooHumeur-petit': [{ dit: 'Touche ton humeur. Les flèches montrent les autres.', plans: ['1', '2', '3'] }],
   'NidooHumeur-moyen': [{ dit: 'Touche ton humeur : ta famille la voit.', plans: ['1', '2'] }],
-  'NidooNuits-petit': [{ dit: 'Touche « Côté droit » : c’est noté, avec l’heure.', plans: ['1', '2'] }],
+  'NidooNuits-petit': [{ dit: 'Touche « Noter à droite » : c’est noté, avec l’heure.', plans: ['1', '2'] }],
   'NidooNuits-moyen': [{ dit: 'Touche ce que tu viens de faire : c’est noté, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooDeux-petit': [{ dit: 'Où il dort ce soir. Le jour du relais, l’heure et l’endroit.', plans: ['1', '2', '3'] }],
   'NidooDeux-moyen': [{ dit: 'En violet, ses nuits chez toi. En vert, celles chez l’autre parent.', plans: ['1', '2', '3'] }],

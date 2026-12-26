@@ -3,7 +3,7 @@
 // Une feuille de nuit, tamisée (rien de blanc qui éblouisse à 3 h) : qui est de garde, noter un réveil d'un toucher,
 // et ce que celui qui prend le relais doit savoir, sans réveiller l'autre. Zéro bandeau ; la nuit, rien ne sonne chez
 // celui qui dort (les notifications des nuits viennent de la base : qui veille ce soir, un tour ou une heure qui change).
-import { ArrowLeftRight, Check, ChevronRight, Droplet, Heart, History, Milk, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronRight, createLucideIcon, Droplet, Heart, History, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { lookOf } from '../lib/look'
@@ -214,7 +214,15 @@ export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: 
 // ───── La feuille ─────
 
 const NOMS: Record<GenreReveil, string> = { tetee: 'Tétée', biberon: 'Biberon', couche: 'Couche', calin: 'Câlin' }
-const ICONES: Record<GenreReveil, typeof Droplet> = { tetee: Droplet, biberon: Milk, couche: Sparkles, calin: Heart }
+/** Un vrai biberon, penché (celui de lucide est une bouteille de lait) : le même, plein, sur le widget (VuesNuits.swift). */
+const PENCHE = 'rotate(28 12 12)'
+const Biberon = createLucideIcon('Biberon', [
+  ['path', { key: 'tetine', transform: PENCHE, fill: 'currentColor', stroke: 'none', d: 'M10.3 3.3v-.9a1.7 1.7 0 0 1 3.4 0v.9c0 .9.6 1.2 1.5 1.8 1.2.8 1.9 1.6 2 2.7H6.8c.1-1.1.8-1.9 2-2.7.9-.6 1.5-.9 1.5-1.8z' }],
+  ['path', { key: 'bague', transform: PENCHE, d: 'M6 9.6h12' }],
+  ['path', { key: 'corps', transform: PENCHE, d: 'M7.2 9.6v9.6a3 3 0 0 0 3 3h3.6a3 3 0 0 0 3-3V9.6' }],
+  ['path', { key: 'traits', transform: PENCHE, d: 'M13.4 13.6h3.2M13.4 17.4h3.2' }],
+])
+const ICONES: Record<GenreReveil, typeof Droplet> = { tetee: Droplet, biberon: Biberon, couche: Sparkles, calin: Heart }
 
 export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onClose: () => void; onInviter: () => void }) {
   const { state, run } = useHome()
@@ -628,7 +636,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
               <Icone fait={fait === k}>
                 {(() => {
                   const I = ICONES[k]
-                  return <I size={22} strokeWidth={2.2} />
+                  return <I size={k === 'biberon' ? 27 : 22} strokeWidth={k === 'biberon' ? 1.9 : 2.2} />
                 })()}
               </Icone>
               <span className="text-sous font-extrabold">{NOMS[k]}</span>
@@ -762,7 +770,7 @@ function Journal({ r, base, changements, now, reveils, bruts, ecrire }: { r: Reg
                       <span className="nuit-heure whitespace-nowrap">{heureDe(vu)}</span>
                     </button>
                   ) : <span className="w-[64px] shrink-0 whitespace-nowrap text-sous font-bold tabular-nums">{heureDe(vu)}</span>}
-                  <I size={17} className="nuit-ambre shrink-0" aria-hidden="true" />
+                  <I size={x.kind === 'biberon' ? 20 : 17} className="nuit-ambre shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 text-sous leading-tight">
                     {NOMS[x.kind]}
                     {x.cote ? ` · ${nomCote(x.cote)}` : ''}

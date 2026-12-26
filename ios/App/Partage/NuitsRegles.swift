@@ -295,4 +295,17 @@ enum Nuits {
         default: return "Câlin"
         }
     }
+
+    /// Ce qui vient d'être noté : « Tétée notée », « Biberon noté »
+    static func fait(_ k: String) -> String {
+        switch k {
+        case "tetee": return "Tétée notée"
+        case "biberon": return "Biberon noté"
+        case "couche": return "Couche notée"
+        default: return "Câlin noté"
+        }
+    }
+
+    /// « côté droit » ; rien pour un biberon
+    static func cote(_ c: String?) -> String? { c.map { "côté \($0 == "g" ? "gauche" : "droit")" } }
 }
