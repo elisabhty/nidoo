@@ -77,8 +77,19 @@ final class Gestes: XCTestCase {
         }
     }
     // 26 déc. : l'iPhone est à l'heure de Bangkok, la maison à Paris
-    func testF1() { sur(["Rappelle-moi le dentiste le 5 janvier à 10 heures heure de Paris dans Nidoo", "Rappelle-moi le coiffeur le 5 janvier à 10 heures à l’heure de Paris dans Nidoo", "Rappelle-moi le pédiatre le 5 janvier à 10 heures heure de la maison dans Nidoo", "Rappelle-moi le restaurant demain à 20 heures dans Nidoo"]) }
-    func testF2() { sur(["Rappelle-moi le dentiste le 5 janvier à 10 heures, heure de Paris, dans Nidoo", "Rappelle-moi le kiné le 5 janvier à 10 heures heure française dans Nidoo", "Rappelle-moi le dentiste à Paris le 5 janvier à 10 heures dans Nidoo", "Ajoute dentiste le 5 janvier à 10 heures heure de Paris à mon agenda dans Nidoo"]) }
+    func testF1() { sur(["Rappelle-moi le dentiste heure de Paris le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi le coiffeur à l’heure de Paris le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi le 5 janvier à 10 heures le pédiatre heure de Paris dans Nidoo", "Rappelle-moi le kiné heure de la maison le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi l’orthodontiste en France le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi que j’ai dentiste heure de Paris le 5 janvier à 10 heures dans Nidoo"]) }
+    func testF2() {
+        pretPourDeBon(60)
+        suite("a1", ["Rappelle-moi le dentiste le 5 janvier à 10 heures heure de Paris dans Nidoo", "Dentiste"])
+        suite("a2", ["Rappelle-moi le coiffeur le 6 janvier à 11 heures heure de la maison dans Nidoo", "Coiffeur"])
+        suite("a3", ["Rappelle-moi que j’ai pédiatre le 7 janvier à 9 heures heure de Paris dans Nidoo", "Le pédiatre"])
+    }
+    func testF3() {
+        pretPourDeBon(240); activer2()
+        suite("n1", ["Note dans Nidoo", "Dentiste le 5 janvier à 10 heures heure de Paris"])
+        suite("n2", ["Ajoute un rendez-vous dans Nidoo", "Coiffeur le 6 janvier à 11 heures heure de Paris"])
+        suite("n3", ["Note dans Nidoo", "Restaurant demain à 20 heures"])
+    }
     func testV() { sur(["Envoie un câlin à Papa dans Nidoo", "Envoie un câlin à Léa dans Nidoo", "Envoie un câlin à toute la famille dans Nidoo", "Ajoute un bisou à Léa dans Nidoo", "Ajoute un câlin à toute la famille dans Nidoo", "Ajoute un cœur pour Papa et Léa dans Nidoo", "Dis à Léa que je rentre tard dans Nidoo", "Dis à Papa que je rentre tard dans Nidoo"]) }
     func testW() { sur(["Rappelle-moi le dentiste demain à 14 heures dans Nidoo", "Rappelle-moi que j’ai dentiste demain à 14 heures dans Nidoo", "Rappelle-moi de sortir les poubelles demain dans Nidoo", "Rappelle-moi lasagnes samedi soir dans Nidoo", "Note pour la famille je rentre tard dans Nidoo", "Ajoute je rentre tard à la liste famille dans Nidoo", "Dis à ma famille que je rentre tard dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard"]) }
     func testX() { sur(["Ajoute un avocat à ma liste de courses dans Niloo", "Ajoute un avocat à ma liste de courses dans Nilou", "Ajoute un avocat à ma liste de courses dans Nidoux", "Nidoo ajoute un avocat à ma liste de courses", "Dans Nidoo envoie un câlin à Papa", "Ajoute lasagnes dans Nidoo", "Achète du lait dans Nidoo", "Ajoute un resto Chez Marcel dans Nidoo"]) }
