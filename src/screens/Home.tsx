@@ -21,7 +21,8 @@ import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet, Thoug
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
-import { CarteDuMoment, SemaineSheet, type ActionMoment } from '../components/carteDuMoment'
+import { CarteDuMoment, type ActionMoment } from '../components/carteDuMoment'
+import { BilanSemaine, useArriveeDuDimanche, useBilan } from '../components/bilanSemaine'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { useConfort, reglerModeSimple } from '../lib/confort'
 import { surRituel } from '../lib/rituels'
@@ -314,6 +315,9 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={68} />, etat: family.stars ? `${family.stars} ★ à dépenser` : 'Faire un tour', court: 'Visiter', attend: false },
   ]
   const gone = useGone()
+  // le dimanche soir, en arrivant : la petite carte de la semaine (Elisa, 26 déc.)
+  const bilan = useBilan()
+  useArriveeDuDimanche({ pret: bilan.pages.length > 0, libre: active && jourRegle && !scene, occupe: !!sheet || !!moment || !!gone || lieux.isOpen, ouvrir: () => setSheet({ k: 'semaine' }) })
   // Un câlin envoyé ou reçu se joue dans le jardin : l'un va voir l'autre et le fait vraiment.
   useEffect(() => {
     if (!active || scene || sheet) return
@@ -469,7 +473,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           )}
 
           <section className={`maison-pour-toi mx-4 mt-3.5 min-w-0 ${cascade(3).className}`} style={cascade(3).style} aria-label="Pour toi">
-            <CarteDuMoment place="bas" onAction={surMoment} />
+            <CarteDuMoment place="bas" onAction={surMoment} bilan={bilan.pages.length > 0} />
             {!simple && bebes.length > 0 && <LignesNuits bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
             {/* l'humeur : la maison la montre déjà (la mienne, ou « Comment vas-tu ? ») et la touche ouvre la même feuille
                 (Elisa, 12 déc. : « fusionne les redondances ») ; la ligne ne reste qu'en mode simple, plus facile à toucher */}
@@ -598,7 +602,18 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
       {sheet?.k === 'biscuit' && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setSheet(null)} />}
       {sheet?.k === 'petit' && <PetitSheet depart={sheet.p} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'semaine' && <SemaineSheet onClose={() => setSheet(null)} onFil={() => (setSheet(null), go('fil'))} />}
+      {sheet?.k === 'semaine' && (
+        <BilanSemaine
+          {...bilan}
+          onClose={() => setSheet(null)}
+          onFil={() => (setSheet(null), go('fil'))}
+          onTaches={(tache) => (setSheet(null), organiser('tache', tache))}
+          onAgenda={() => (setSheet(null), organiser('agenda'))}
+          onDeux={(enfant) => setSheet({ k: 'deux', enfant })}
+          onNuits={(bebe) => setSheet({ k: 'nuits', bebe })}
+          onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })}
+        />
+      )}
       {/* mon anniversaire : une seule fois, dans mon profil, avec mon accord pour l'agenda (Elisa, 29 nov.) */}
       {sheet?.k === 'naissance' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}

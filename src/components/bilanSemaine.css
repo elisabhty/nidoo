@@ -1,0 +1,96 @@
+/* « La semaine de la famille » : une petite carte à pages, au milieu de l'écran (bilanSemaine.tsx). */
+.bilan { position: fixed; inset: 0; z-index: 85; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: calc(var(--sat, 0px) + 12px) 22px calc(var(--sab, 0px) + 26px); }
+.bilan-voile { position: absolute; inset: 0; background: rgba(38, 24, 78, 0.46); }
+.bilan-pile { position: relative; width: 100%; max-width: 352px; padding-top: 92px; animation: bilan-pose 0.52s var(--ressort) both; }
+@keyframes bilan-pose { from { opacity: 0; transform: translateY(46px) scale(0.94); } to { opacity: 1; transform: none; } }
+
+/* Mochi, posé sur le bord de la carte */
+.bilan-mochi { position: absolute; top: 0; left: 50%; z-index: 2; width: auto; height: 104px; margin-left: -62px; object-fit: contain; object-position: 50% 100%; width: 124px; pointer-events: none; user-select: none; transform-origin: 50% 100%; animation: bilan-mochi 0.46s cubic-bezier(0.3, 1.5, 0.5, 1) both; filter: drop-shadow(0 5px 5px rgba(60, 32, 110, 0.2)); }
+.bilan-pile > .bilan-mochi { animation-delay: 0.04s; }
+@keyframes bilan-mochi { from { opacity: 0; transform: translateY(20px) scale(0.86, 0.72); } 55% { opacity: 1; transform: translateY(-5px) scale(0.98, 1.04); } to { opacity: 1; transform: none; } }
+
+.bilan-carte { position: relative; z-index: 1; overflow: hidden; border-radius: 32px; background: #fff; box-shadow: 0 24px 50px -18px rgba(38, 18, 92, 0.5); }
+/* les pages qui attendent : des cartes dépassent dessous, une de moins à chaque fois */
+.bilan-dos { position: absolute; bottom: 0; height: 60px; border-radius: 0 0 30px 30px; transition: transform 0.42s var(--ressort), opacity 0.3s ease; }
+.bilan-dos-1 { left: 15px; right: 15px; background: #e9e0fb; transform: translateY(calc(min(var(--reste), 1) * 10px)); opacity: min(var(--reste), 1); }
+.bilan-dos-2 { left: 32px; right: 32px; background: #cdbdf1; transform: translateY(calc(max(var(--reste) - 1, 0) * 19px)); opacity: max(var(--reste) - 1, 0); }
+.bilan-croix { position: absolute; top: 9px; right: 9px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-brume); }
+.bilan-croix::before { content: ''; position: absolute; inset: 6px; z-index: -1; border-radius: 50%; background: var(--color-doux); }
+
+.bilan-rail { display: flex; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.bilan-page { display: flex; flex: 0 0 100%; flex-direction: column; width: 100%; min-width: 0; max-height: calc(100dvh - var(--sat, 0px) - var(--sab, 0px) - 130px); padding: 27px 22px 86px; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-align: center; scroll-snap-stop: always; }
+.bilan-tete { display: block; align-self: flex-start; max-width: 100%; text-align: left; }
+.bilan-titre { display: block; padding-right: 34px; font: 800 var(--t-titre2) / 1.15 var(--font-rond); color: var(--color-encre); }
+.bilan-fleche { display: inline-block; margin-left: 2px; vertical-align: -3px; color: #a79bc4; }
+.bilan-sous { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: var(--t-sous); line-height: 1.3; color: var(--color-brume); }
+.bilan-mot { font-size: var(--t-note); font-weight: 600; line-height: 1.3; color: var(--color-brume); }
+
+/* en bas : où l'on en est, et la suite (posé sur les pages : on glisse aussi en partant de là) */
+.bilan-bas { position: absolute; inset: auto 0 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 8px 16px 16px 24px; background: linear-gradient(rgba(255, 255, 255, 0), #fff 20%); pointer-events: none; }
+.bilan-bas > button { pointer-events: auto; }
+.bilan-points { display: flex; gap: 6px; }
+.bilan-points i { width: 8px; height: 8px; border-radius: 4px; background: #d8cdef; transition: width 0.34s var(--ressort), background-color 0.2s; }
+.bilan-points i[data-ici] { width: 24px; background: var(--color-teinte); }
+.bilan-suite { display: grid; place-items: center; width: 56px; height: 56px; margin-left: auto; border-radius: 50%; color: #fff; background: linear-gradient(160deg, #8a63e6, var(--color-teinte)); box-shadow: 0 8px 18px -6px rgba(104, 64, 204, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+
+/* nos souvenirs */
+.bilan-photos { display: flex; justify-content: center; width: 100%; margin: auto; padding-block: 18px 8px; }
+.bilan-photos img { width: min(119px, calc((100% + 44px) / 3)); aspect-ratio: 119 / 150; border: 5px solid #fff; border-radius: 16px; object-fit: cover; box-shadow: 0 8px 18px -7px rgba(49, 32, 83, 0.45), 0 0 0 1px rgba(49, 32, 83, 0.05); transform: rotate(-6deg); }
+.bilan-photos img + img { margin-left: -26px; transform: rotate(2deg) translateY(-5px); }
+.bilan-photos img + img + img { transform: rotate(7deg) translateY(3px); }
+.bilan-photos[data-n='1'] img { width: 204px; aspect-ratio: 204 / 160; transform: rotate(-2deg); }
+.bilan-photos[data-n='2'] img { width: min(142px, 55%); aspect-ratio: 142 / 160; }
+.bilan-chiffres { display: flex; justify-content: space-evenly; gap: 4px; padding-top: 8px; }
+.bilan-chiffres span { display: grid; flex: 1; min-width: 0; justify-items: center; text-align: center; }
+.bilan-chiffres b { margin-top: 4px; font: 800 var(--t-titre3) / 1.1 var(--font-rond); }
+.bilan-chiffres small { font-size: var(--t-note); line-height: 1.25; color: var(--color-brume); }
+.bilan-chiffres[data-grand] { margin-block: auto; }
+.bilan-tetes { display: flex; justify-content: center; padding-top: 12px; }
+.bilan-tetes > * + * { margin-left: -7px; }
+
+/* les tâches, les rendez-vous */
+.bilan-liste { margin-top: 12px; }
+.bilan-liste[data-peu] { margin-block: auto; }
+.bilan-liste li { display: flex; align-items: center; gap: 4px; min-width: 0; padding-block: 3px; }
+.bilan-liste li + li { border-top: 1px solid #efeaf7; }
+.bilan-liste button[role='checkbox'] { margin-left: -7px; }
+.bilan-autres { align-self: flex-start; min-height: 44px; font-size: var(--t-note); font-weight: 700; color: var(--color-teinte-fonce); }
+.bilan-date { flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
+
+/* où dort l'enfant */
+.bilan-semaines { display: grid; gap: 14px; margin-top: 14px; }
+.bilan-sept { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.bilan-jours { margin: 5px 0 4px; font: 700 13px/1 var(--font-rond); color: var(--color-brume); text-align: center; }
+.bilan-jours span { display: grid; place-items: center; width: 21px; height: 21px; justify-self: center; border-radius: 50%; }
+.bilan-jours span[data-auj] { background: var(--color-teinte); color: #fff; }
+.bilan-sejour { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 38px; margin-inline: 1.5px; padding-inline: 3px; border-radius: 13px; font-size: 14px; white-space: nowrap; }
+.bilan-sejour b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.bilan-sejour[data-c='ici'] { background: var(--ici); color: var(--ici-encre); box-shadow: inset 0 0 0 1.3px var(--ici-trait); }
+.bilan-sejour[data-c='la'] { background: var(--la); color: var(--la-encre); box-shadow: inset 0 0 0 1.3px var(--la-trait); }
+.bilan-relais { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; font-size: var(--t-sous); line-height: 1.3; }
+.bilan-relais b { display: block; font-weight: 700; }
+.bilan-relais small { display: block; font-size: var(--t-note); color: var(--color-brume); }
+
+/* les nuits du bébé : un point par réveil */
+.bilan-nuit { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 116px; margin-top: 14px; padding: 10px 6px 9px; border-radius: 20px; background: radial-gradient(circle at 84% 12%, rgba(245, 194, 107, 0.2), transparent 34%), linear-gradient(165deg, #343a6e, #1e2041); }
+.bilan-nuit[data-seul] { height: 172px; margin-block: auto; }
+.bilan-nuit[data-seul] i { width: 13px; height: 13px; }
+.bilan-nuit span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3.5px; padding-top: 4px; border-radius: 13px; }
+.bilan-nuit i { width: 9px; height: 9px; border-radius: 50%; background: #f5c26b; }
+.bilan-nuit em { font: 700 12.5px/1 var(--font-rond); color: rgba(255, 255, 255, 0.66); }
+.bilan-nuit b { margin-top: 5px; padding-bottom: 5px; font: 700 13px/1 var(--font-rond); color: rgba(255, 255, 255, 0.85); }
+.bilan-nuit [data-calme] { background: rgba(255, 255, 255, 0.13); }
+.bilan-veille { margin-top: 7px; }
+.bilan-veille span { display: grid; justify-items: center; align-content: end; gap: 4px; }
+.bilan-veille b { font: 700 13px/1 var(--font-rond); color: var(--color-brume); }
+.bilan-veille [data-soir] b { color: var(--color-teinte-fonce); }
+.bilan-phrase { margin-top: auto; padding-top: 12px; font-size: var(--t-sous); font-weight: 600; line-height: 1.35; }
+
+@media (max-width: 350px) { .bilan-sejour { gap: 2px; padding-inline: 1px; font-size: 12.5px; } .bilan-veille span > :first-child { scale: 0.88; } }
+/* petit iPhone : Mochi un peu moins grand, la carte garde sa place */
+@media (max-height: 700px) {
+  .bilan-pile { padding-top: 70px; }
+  .bilan-mochi { height: 81px; }
+  .bilan-page { max-height: calc(100dvh - var(--sat, 0px) - var(--sab, 0px) - 108px); padding-top: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .bilan-pile, .bilan-mochi { animation: none; } }

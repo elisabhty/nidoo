@@ -1,5 +1,5 @@
-// « La semaine de la famille » (réunion UX du 29 novembre) : le dimanche, ce que la maison a vécu en 7 jours —
-// les photos, les petits mots, les câlins, qui a donné des nouvelles — et ce qui arrive la semaine d'après.
+// « La semaine de la famille » (réunion UX du 29 novembre) : le dimanche, ce que la maison a vécu en 7 jours — les photos,
+// les petits mots, les câlins, qui a donné des nouvelles. (Les autres pages de la carte : bilanSemaine.ts.)
 // Rien d'inventé : seulement ce qui est vraiment arrivé (ce module reste sans dépendance, pour ses tests).
 
 type M = { hors_fil?: boolean | null; challenge?: string | null; id: string; member_id: string; created_at: string; image_path?: string | null; image_url?: string | null; photos?: string[] | null; photo_urls?: (string | null)[]; video_path?: string | null; body?: string | null; reply_to?: string | null; audio_path?: string | null; poll_options?: string[] | null }

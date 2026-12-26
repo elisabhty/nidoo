@@ -10,15 +10,14 @@ import { success, tap } from '../lib/haptic'
 import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
 import { demanderNotifications, noterNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { planifierRituels, HEURE_QUESTION } from '../lib/rituels'
-import { cleSemaine, laSemaine, momentDeLaSemaine, resumeSemaine, type Semaine } from '../lib/semaine'
+import { cleSemaine, laSemaine, momentDeLaSemaine, resumeSemaine } from '../lib/semaine'
 import { reglerModeSimple, useConfort } from '../lib/confort'
 import { useHome } from '../lib/store'
 import type { FamEvent, Member } from '../lib/types'
-import { dayLabel, nextOccurrence, todayKey } from '../lib/util'
+import { nextOccurrence, todayKey } from '../lib/util'
 import { WIDGETS } from '../lib/widgets'
 import { useUnseenDrawings } from './drawing'
-import { Art, Avatar, Btn, Sheet, Volet } from './ui'
-import { ToutesLesTetes } from './rangee'
+import { Art, Avatar, Volet } from './ui'
 
 // La carte du moment (réunion UX du 29 novembre) : en haut de l'accueil, une seule chose à faire, choisie selon
 // le moment — un proche pense à toi, un anniversaire aujourd'hui ou demain, la semaine de la famille le dimanche,
@@ -37,13 +36,14 @@ export type ActionMoment =
   | { k: 'installer' }
 
 const VU = 'nidoo.moment.'
-const vu = (k: string) => {
+export const momentVu = (k: string) => {
   try {
     return localStorage.getItem(VU + k)
   } catch {
     return '1'
   }
 }
+const vu = momentVu
 export const marquerMoment = (k: string, v = '1') => {
   try {
     localStorage.setItem(VU + k, v)
@@ -104,7 +104,7 @@ type Carte = {
  *  place (Elisa, 2 déc. : « l'accueil, plus pratique ») : « haut », sous la maison, seulement ce qui ne peut pas
  *  attendre (un proche pense à toi, un anniversaire aujourd'hui) ; « bas », dans « Pour toi », le reste. Toujours
  *  une seule carte à la fois, à l'une ou l'autre place. */
-export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void; place?: 'haut' | 'bas' }) {
+export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void; place?: 'haut' | 'bas'; /** la semaine de la famille a quelque chose à raconter */ bilan?: boolean }) {
   const { state } = useHome()
   const { me, members, events } = state
   const confort = useConfort()
@@ -168,12 +168,13 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
       cta: { label: 'Préparer une carte', go: () => onAction({ k: 'carte', to: annivDemain.m?.id ?? null }) },
       plusTard: () => ranger(`anniv-${annivDemain.e.id}`, todayKey()),
     })
-  const semaine: Semaine | null = momentDeLaSemaine() && vu('semaine') !== cleSemaine() ? laSemaine(state) : null
-  if (semaine && semaine.total > 0)
+  // (le dimanche soir, elle s'ouvre toute seule en arrivant : components/bilanSemaine.tsx ; ici, le dimanche avant 18 h et le
+  // lundi matin)
+  if (bilan && momentDeLaSemaine() && vu('semaine') !== cleSemaine())
     cartes.push({
       k: 'semaine',
       titre: 'La semaine de la famille',
-      texte: resumeSemaine(semaine),
+      texte: resumeSemaine(laSemaine(state)) || 'Ce qu’il reste à faire, et la semaine qui vient',
       visuel: <Art name="picto-fete" size={40} />,
       go: () => onAction({ k: 'semaine' }),
     })
@@ -296,82 +297,5 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
         </div>
       )}
     </Volet>
-  )
-}
-
-/** « La semaine de la famille » : ce que la maison a vécu ces 7 jours, et ce qui arrive. */
-export function SemaineSheet({ onClose, onFil }: { onClose: () => void; onFil: () => void }) {
-  const { state } = useHome()
-  const s = laSemaine(state)
-  useEffect(() => marquerMoment('semaine', cleSemaine()), [])
-  const fin = new Date()
-  const debut = new Date(fin.getTime() - 6 * 86400000)
-  const periode = `Du ${debut.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })} au ${fin.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`
-  const qui = s.actifs.map((id) => state.members.find((m) => m.id === id)).filter((m): m is Member => !!m)
-  const bientot = state.events
-    .map((e) => ({ e, at: nextOccurrence(e) }))
-    .filter((x) => {
-      const j = (x.at.getTime() - Date.now()) / 86400000
-      return j > -0.5 && j < 7
-    })
-    .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, 4)
-  const chiffres = [
-    { n: s.photos, un: 'photo', des: 'photos', art: 'picto-photo' },
-    { n: s.calins, un: 'câlin', des: 'câlins', art: 'geste-calin' },
-    { n: s.nouvelles, un: 'nouvelle', des: 'nouvelles', art: 'picto-bulle' },
-    { n: s.dessins, un: 'dessin', des: 'dessins', art: 'geste-mot' },
-  ].filter((c) => c.n > 0)
-  return (
-    <Sheet title="La semaine de la famille" onClose={onClose} footer={<Btn onClick={onFil}>Voir le fil</Btn>}>
-      <p className="text-center text-sous text-brume first-letter:uppercase">{periode}</p>
-      {chiffres.length > 0 ? (
-        <div className="mt-4 flex gap-2">
-          {chiffres.map((c) => (
-            <div key={c.art} className="flex min-w-0 flex-1 flex-col items-center rounded-[18px] bg-carte px-1 pb-2.5 pt-3 text-center shadow-carte">
-              <Art name={c.art} size={36} />
-              <span className="mt-1.5 font-rond text-titre2">{c.n}</span>
-              <span className="w-full truncate text-note text-brume">{c.n > 1 ? c.des : c.un}</span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-4 rounded-[18px] bg-carte p-4 text-center text-sous text-brume shadow-carte">Une semaine calme. Et si tu donnais des nouvelles ?</p>
-      )}
-      {s.images.length > 0 && (
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
-          {s.images.map((u) => (
-            <img key={u} src={u} alt="" className="aspect-square w-full rounded-[12px] object-cover" />
-          ))}
-        </div>
-      )}
-      {qui.length > 0 && (
-        <>
-          <p className="mb-2 mt-5 px-1 text-sous font-semibold">Ils ont donné des nouvelles</p>
-          <ToutesLesTetes n={qui.length} large={64} className="gap-y-2.5 pb-1">
-            {qui.map((m) => (
-              <span key={m.id} className="flex max-w-[78px] flex-col items-center gap-1">
-                <Avatar m={m} size={50} />
-                <span className="w-full truncate px-0.5 text-center text-note font-semibold">{m.id === state.me.id ? 'Toi' : m.display_name}</span>
-              </span>
-            ))}
-          </ToutesLesTetes>
-        </>
-      )}
-      {bientot.length > 0 && (
-        <>
-          <p className="mb-2 mt-5 px-1 text-sous font-semibold">Cette semaine qui vient</p>
-          <div className="groupe shadow-carte">
-            {bientot.map(({ e, at }, i) => (
-              <div key={e.id} className={`flex items-center gap-3 px-3.5 py-2.5 ${i ? 'border-t border-trait' : ''}`}>
-                <Art name={e.kind === 'anniversaire' ? 'picto-gateau' : 'picto-agenda'} size={30} />
-                <span className="min-w-0 flex-1 truncate text-sous font-semibold">{e.kind === 'anniversaire' ? `Anniversaire de ${e.title.replace(/^anniversaire\s+(de\s+|d['’])?/i, '')}` : e.title}</span>
-                <span className="shrink-0 text-note text-brume">{dayLabel(at)}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </Sheet>
   )
 }

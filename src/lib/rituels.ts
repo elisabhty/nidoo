@@ -70,7 +70,7 @@ async function poser(reponduAujourdhui: boolean) {
   notifications.push({
     id: ID_SEMAINE,
     title: 'La semaine de la famille 🏡',
-    body: 'Photos, câlins, nouvelles : ce que vous avez vécu ensemble cette semaine.',
+    body: 'Vos 7 derniers jours en un coup d’œil, et ce qui vous attend.',
     schedule: { at: dimanche, allowWhileIdle: true },
     extra: { ouvrir: 'semaine' as Rituel },
   })
