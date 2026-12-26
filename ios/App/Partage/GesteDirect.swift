@@ -17,6 +17,9 @@ struct GesteDirect: ActivityAttributes {
         var rendu: String? = nil
         /// le renvoi n'est pas parti (pas de réseau) : le bouton propose de réessayer
         var rate: Bool? = nil
+        /// la scène de ce geste, et celle de ce que je lui renvoie (Scenes)
+        var s: Int? = nil
+        var rs: Int? = nil
     }
 
     /// le geste, celui qui l'a envoyé (son identifiant, son prénom), et moi (« Allez Elisa ! »)
@@ -25,6 +28,34 @@ struct GesteDirect: ActivityAttributes {
     var nom: String
     var moi: String
     var monNom: String
+}
+
+/// Chaque geste a plusieurs scènes, qui passent chacune à leur tour (Elisa, 26 déc. : « toutes, pour changer, que les mêmes ne
+/// reviennent pas à chaque fois ») : le numéro part avec l'attention, et l'appli, le widget et l'île montrent la même. Les mêmes
+/// règles : src/lib/scenesRegles.ts, et private.choisir_scene dans la base.
+enum Scenes {
+    /// Un petit mot plus long ne se lirait pas dans la bulle ni dans l'enveloppe : il reste sur la lettre.
+    static let motCourt = 30
+
+    static func nombre(_ k: String, _ mot: String? = nil) -> Int {
+        switch k {
+        case "bisou": return 2
+        case "mot": return (mot ?? "").unicodeScalars.count > motCourt ? 1 : 3
+        default: return 3
+        }
+    }
+
+    /// La dernière que je lui ai envoyée, d'après le dernier état de la maison (« tour » : à qui → geste → scène).
+    static func derniere(a: String, k: String) -> Int? {
+        guard let data = Partage.reglages.data(forKey: "etat"),
+              let etat = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tour = etat["tour"] as? [String: [String: Int]]
+        else { return nil }
+        return tour[a]?[k]
+    }
+
+    /// Celle qui partira si je lui envoie ce geste maintenant.
+    static func prochaine(a: String, k: String) -> Int { derniere(a: a, k: k).map { ($0 + 1) % nombre(k) } ?? 0 }
 }
 
 /// « Rendre le câlin », depuis l'île dynamique ou l'écran verrouillé. Le bouton d'une activité en direct tourne dans
@@ -50,11 +81,11 @@ struct RendreDirect: LiveActivityIntent {
         guard EnRoute.commencer(id) else { return .result() }
         defer { EnRoute.finir(id) }
         // tout de suite, sans attendre le réseau : ils se serrent, les cœurs s'envolent
-        let debut = Date()
-        await Self.montrer(id, rendu: k)
+        let debut = Date(), scene = Scenes.prochaine(a: a, k: k)
+        await Self.montrer(id, rendu: k, scene)
         let parti = await Attentions.envoyer(a: a, k: k, pour: id)
         // (une seconde fois : au réveil de l'appli, iOS ne connaît pas toujours l'activité du premier coup)
-        await Self.montrer(id, rendu: parti ? k : nil)
+        await Self.montrer(id, rendu: parti ? k : nil, scene)
         guard parti else { return .result() }
         // le temps de voir le câlin rendu
         let reste = 4 - Date().timeIntervalSince(debut)
@@ -64,10 +95,11 @@ struct RendreDirect: LiveActivityIntent {
     }
 
     /// Rendu, ou pas parti : le bouton propose de réessayer.
-    private static func montrer(_ id: String, rendu: String?) async {
+    private static func montrer(_ id: String, rendu: String?, _ scene: Int) async {
         for x in Activity<GesteDirect>.activities where x.attributes.id == id {
             var etat = x.content.state
             etat.rendu = rendu
+            etat.rs = rendu == nil ? nil : scene
             etat.rate = rendu == nil ? true : nil
             if etat != x.content.state { await x.update(ActivityContent(state: etat, staleDate: nil)) }
         }
@@ -130,7 +162,9 @@ enum Attentions {
         var local: [String: Any] = [:]
         if let data = d.data(forKey: "local"), let lu = try? JSONSerialization.jsonObject(with: data) as? [String: Any] { local = lu }
         let le = Date().timeIntervalSince1970
-        local["envoi"] = ["a": a, "k": k, "le": le] as [String: Any]
+        var envoi: [String: Any] = ["a": a, "k": k, "le": le]
+        if let scene = Scenes.derniere(a: a, k: k) { envoi["s"] = scene }
+        local["envoi"] = envoi
         var rendus = local["rendus"] as? [String: Double] ?? [:]
         rendus[id] = le
         local["rendus"] = rendus

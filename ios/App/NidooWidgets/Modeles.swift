@@ -147,6 +147,9 @@ struct Etat: Codable {
     var membres: [Membre]
     var recues: [Recue]
     var envoyees: [Envoyee]
+    /// la scène de chaque attention reçue, et la dernière que j'ai envoyée à chacun, geste par geste (Scenes, GesteDirect.swift)
+    var scenes: [String: Int]? = nil
+    var tour: [String: [String: Int]]? = nil
     var recues_jour: Int
     var dates: [Jour]
     var liste: [Chose]
@@ -211,6 +214,8 @@ struct Local: Codable {
         var a: String
         var k: String
         var le: Double
+        /// sa scène (Scenes, GesteDirect.swift)
+        var s: Int? = nil
     }
 
     var envoi: Envoi?

@@ -60,6 +60,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "geste", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "gesteFin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "gestesRendus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "scenes", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "jetonDirect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
@@ -758,14 +759,14 @@ enum Direct {
 extension NidooPlugin {
     /// Un geste reçu qui attend sa réponse, dans l'île dynamique et sur l'écran verrouillé (Elisa, 25 déc.) : Mamie te fait un
     /// câlin, et le bouton pour le lui rendre. Lancé appli ouverte ; iOS ne le montre qu'une fois l'appli quittée.
-    /// { id, k, de, nom, moi, monNom, mot? } → { etat: lancee | refusee | indisponible }
+    /// { id, k, de, nom, moi, monNom, mot?, s? } → { etat: lancee | refusee | indisponible }
     @objc func geste(_ call: CAPPluginCall) {
         guard #available(iOS 17.0, *) else { return call.resolve(["etat": "indisponible"]) }
         guard let id = call.getString("id"), let k = call.getString("k"), let de = call.getString("de"), let moi = call.getString("moi") else {
             return call.reject("GESTE_INCOMPLET")
         }
         let g = GesteDirect(id: id, de: de, nom: String((call.getString("nom") ?? "").prefix(40)), moi: moi, monNom: String((call.getString("monNom") ?? "").prefix(40)))
-        let etat = GesteDirect.ContentState(k: k, mot: call.getString("mot").map { String($0.prefix(140)) })
+        let etat = GesteDirect.ContentState(k: k, mot: call.getString("mot").map { String($0.prefix(140)) }, s: call.getInt("s"))
         DispatchQueue.main.async { call.resolve(["etat": GesteEnCours.lancer(g, etat)]) }
     }
 
@@ -794,6 +795,15 @@ extension NidooPlugin {
             let avant = DeuxMemoire.etat
             if await DeuxMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: DeuxMemoire.genre) }
             call.resolve()
+        }
+    }
+
+    /// Les images déjà là (bustes, scènes des attentions) : l'appli ne redessine que celles qui manquent. Une coque qui sait
+    /// répondre montre les scènes, chacune à son tour. → { noms }
+    @objc func scenes(_ call: CAPPluginCall) {
+        DispatchQueue.global(qos: .utility).async {
+            let fichiers = (try? FileManager.default.contentsOfDirectory(atPath: Partage.dossierPersos.path)) ?? []
+            call.resolve(["noms": fichiers.filter { $0.hasSuffix(".png") }.map { String($0.dropLast(4)) }])
         }
     }
 

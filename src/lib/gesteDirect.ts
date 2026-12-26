@@ -4,6 +4,7 @@
 // (La règle est dans gesteDirectRegles.ts ; le dessin, dans ios/App/NidooWidgets/VuesDirect.swift.)
 import { gesteEnAttente } from './gesteDirectRegles'
 import { pont, pontSait } from './pont'
+import { sceneDe } from './scenesRegles'
 import type { Member, Thought } from './types'
 
 const CLE = 'nidoo.geste.direct'
@@ -29,7 +30,7 @@ export function suivreGestes(gestes: readonly Thought[], membres: readonly Membe
     /* tant pis : il pourra revenir */
   }
   void pont
-    .geste({ id: t.id, k: t.kind, de: de.id, nom: de.display_name, moi: moi.id, monNom: moi.display_name, ...(t.message ? { mot: t.message.slice(0, 140) } : {}) })
+    .geste({ id: t.id, k: t.kind, de: de.id, nom: de.display_name, moi: moi.id, monNom: moi.display_name, s: sceneDe(t), ...(t.message ? { mot: t.message.slice(0, 140) } : {}) })
     .catch(() => undefined)
 }
 

@@ -11,8 +11,9 @@ import { createRoot } from 'react-dom/client'
 import { Character } from '../components/Character'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { photographier } from './bustes'
-import { cleDePose, imagesDesAutres, posesAFaire, posesVoulues, type PoseVoulue } from './posesVoulues'
+import { cleDePose, imagesDesAutres, posesAFaire, posesVoulues, scenesPressees, scenesVoulues, type PoseVoulue } from './posesVoulues'
 import { AGE_SCALE, echelleTaille, lookOf } from './look'
+import type { PoseGeste } from './posesGestes'
 import type { Backend, FamilyState, Member } from './types'
 
 /** Vrai dans l'appli iPhone (le pont existe) ; sur le web et en démo, rien de tout ceci ne tourne. */
@@ -25,9 +26,12 @@ const PREFIXE = 'nidoo.widgets.'
 const VERSION_BUSTE = 'b4'
 const COTE = 240
 /** Pareil pour les poses du widget « Câlins et bisous » (lib/posesGestes.tsx). */
-const VERSION_POSE = 'p1'
+// p2 : le sourire net, et de vrais bras autour de la pancarte (Elisa, 26 déc.)
+const VERSION_POSE = 'p2'
 /** Le câlin redessiné (deux bras chacun, Elisa, 26 déc.) : lui seul est refait sur les téléphones qui l'avaient déjà. */
 const VERSION_CALIN = 'c2'
+/** Les scènes qui passent chacune à leur tour (lib/scenesVivantes.ts). */
+const VERSION_SCENE = 's1'
 
 const lire = (cle: string) => {
   try {
@@ -204,8 +208,17 @@ function aGarder(famille: string, membres: Member[], moi: string): string[] {
   } catch {
     /* sans elles : celles de cette maison */
   }
-  return [...membres.flatMap((m) => [m.id, `pied-${m.id}`]), ...posesVoulues(membres, moi).map(cleDePose), ...imagesDesAutres(listes, famille)]
+  let gestes = posesVoulues(membres, moi)
+  if (coqueAScenes()) {
+    const scenes = scenesVoulues(membres, moi), faites = listes[`poses.${famille}`] ?? '{}'
+    // (les poses d'avant restent le temps que toutes les scènes soient là : le widget n'est jamais sans personne)
+    gestes = scenes.every((p) => faites.includes(`"${cleDePose(p)}"`)) ? scenes : [...scenes, ...gestes]
+  }
+  return [...membres.flatMap((m) => [m.id, `pied-${m.id}`]), ...gestes.map(cleDePose), ...imagesDesAutres(listes, famille)]
 }
+
+/** L'appli installée montre les scènes, chacune à son tour ; sinon, une pose par geste (une coque d'avant). */
+const coqueAScenes = () => pontSait('scenes')
 
 /**
  * Les gestes, joués par la famille, pour « Câlins et bisous » et l'île dynamique (Elisa, 25 déc.) : Mamie et moi dans les
@@ -221,13 +234,17 @@ async function dessinerGestes(s: FamilyState): Promise<void> {
   } catch {
     /* on les refera toutes */
   }
-  const signature = (p: PoseVoulue) => [p.pose === 'calin' ? VERSION_CALIN : VERSION_POSE, p.de.avatar, p.de.user_id ?? p.de.id, p.a?.avatar ?? '', p.a ? p.a.user_id ?? p.a.id : ''].join('|')
+  const scenes = coqueAScenes()
+  // ce que l'iPhone a vraiment : une image perdue (réinstallation, place libérée) se redessine
+  const la = scenes ? await pont.scenes().then((r) => new Set(r.noms), () => null) : null
+  if (la) faits = Object.fromEntries(Object.entries(faits).filter(([cle]) => la.has(cle)))
+  const signature = (p: PoseVoulue) => [p.pose === 'scene' ? VERSION_SCENE : p.pose === 'calin' ? VERSION_CALIN : VERSION_POSE, p.de.avatar, p.de.user_id ?? p.de.id, p.a?.avatar ?? '', p.a ? p.a.user_id ?? p.a.id : ''].join('|')
   const recents = s.thoughts.filter((t) => t.to_member === s.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((t) => t.from_member)
-  const voulues = posesVoulues(s.members, s.me.id)
+  const voulues = scenes ? scenesVoulues(s.members, s.me.id) : posesVoulues(s.members, s.me.id)
   // un proche parti : ses poses sont effacées avec son buste, on les refera s'il revient
   const noms = new Set(voulues.map(cleDePose))
   faits = Object.fromEntries(Object.entries(faits).filter(([cle]) => noms.has(cle)))
-  const aFaire = posesAFaire(voulues, faits, signature, recents)
+  const aFaire = posesAFaire(voulues, faits, signature, recents, scenes ? scenesPressees(s.thoughts, s.members, s.me.id) : [])
   if (!aFaire.length) return
   const { imageGeste } = await import('./posesGestes')
   const garder = aGarder(famille, s.members, s.me.id)
@@ -237,7 +254,7 @@ async function dessinerGestes(s: FamilyState): Promise<void> {
     if (dernier !== s) return
     // l'appli reste fluide : une image à la fois, et seulement quand on la regarde
     while (document.hidden) await attendre(1500)
-    const png = await imageGeste(p.pose, qui(p.de), p.a && qui(p.a)).catch(() => null)
+    const png = await (p.pose === 'scene' && p.scene ? (await import('./scenesVivantes')).imageScene(p.scene.k, p.scene.n, qui(p.de), qui(p.a ?? p.de)) : imageGeste(p.pose as PoseGeste, qui(p.de), p.a && qui(p.a))).catch(() => null)
     if (png) await pont.personnages({ images: { [cleDePose(p)]: png }, garder })
     // une figurine qui n'a pas de pose (un personnage d'avant) : le widget montre leurs deux têtes, on ne réessaie pas
     faits[cleDePose(p)] = signature(p)

@@ -74,7 +74,7 @@ struct EnvoyerAttention: AppIntent {
     func perform() async throws -> some IntentResult {
         let a = self.a, k = self.k
         await Action.faire("attention", ["a": a, "k": k]) { local in
-            local.envoi = Local.Envoi(a: a, k: k, le: Date().timeIntervalSince1970)
+            local.envoi = Local.Envoi(a: a, k: k, le: Date().timeIntervalSince1970, s: Scenes.derniere(a: a, k: k))
         }
         return .result()
     }
@@ -88,7 +88,7 @@ struct BisouAuProche: AppIntent {
     func perform() async throws -> some IntentResult {
         guard let etat = await Source.etat(), let proche = etat.proche(nil, avecTelephone: true) else { return .result() }
         await Action.faire("attention", ["a": proche.id, "k": "bisou"]) { local in
-            local.envoi = Local.Envoi(a: proche.id, k: "bisou", le: Date().timeIntervalSince1970)
+            local.envoi = Local.Envoi(a: proche.id, k: "bisou", le: Date().timeIntervalSince1970, s: Scenes.derniere(a: proche.id, k: "bisou"))
         }
         return .result()
     }

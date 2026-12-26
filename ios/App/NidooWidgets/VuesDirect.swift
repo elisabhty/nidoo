@@ -336,8 +336,8 @@ extension GesteDirect {
     /// Le geste tel que le widget « Câlins et bisous » le dessine ; rendu : le mien, vers lui.
     func attention(_ s: ContentState) -> Attention {
         let lui = EnDirect.membre(de, nom), je = EnDirect.membre(moi, monNom)
-        if let k = s.rendu { return Attention(id: id, k: k, de: je, a: lui, etape: .rendu) }
-        return Attention(id: id, k: s.k, de: lui, a: je, mot: s.mot)
+        if let k = s.rendu { return Attention(id: id, k: k, de: je, a: lui, etape: .rendu, n: s.rs ?? 0) }
+        return Attention(id: id, k: s.k, de: lui, a: je, mot: s.mot, n: s.s ?? 0)
     }
 }
 
@@ -409,7 +409,7 @@ struct VueGesteVerrou: View {
             let u = c.size.height / 170
             let x = c.size.width - 188 * u
             ZStack(alignment: .topLeading) {
-                SceneGeste(s: a, cx: x * 0.49, bas: 170 * u, e: (deux ? 1.3 : 1.22) * u, battement: a.etape == .rendu ? 1 : 0)
+                SceneGeste(s: a, cx: x * 0.49, bas: 170 * u, e: (deux ? 1.3 : 1.22) * u, battement: a.etape == .rendu ? 1 : 0, large: (deux ? 236 : 212) * u)
                 // le nom et son bouton ensemble, au milieu
                 VStack(alignment: .leading, spacing: 14 * u) {
                     TitreDirect(a: a)
@@ -447,7 +447,7 @@ struct IleGeste: View {
         let a = g.attention(s)
         let p = Self.place(a.k)
         HStack(spacing: 12) {
-            SceneGeste(s: a, cx: 78, bas: p.bas, e: p.e, battement: a.etape == .rendu ? 1 : 0, lignes: 2, sceau: false)
+            SceneGeste(s: a, cx: 78, bas: p.bas, e: p.e, battement: a.etape == .rendu ? 1 : 0, lignes: 2, sceau: false, large: 156)
                 .frame(width: 156, height: Self.haut)
                 .background(Geste.teinte(a.k).fond)
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))

@@ -69,9 +69,11 @@ import { autorisationNotifications, demanderNotifications } from '../lib/notific
 import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { longueurDuMot, MOT_MAX, motPropre } from '../lib/petitMot'
+import { prochaineScene, sceneDe } from '../lib/scenesRegles'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
-import { GESTE_DIT, Personnages, TEINTE_GESTE } from './scenesGestes'
+import { GESTE_DIT, TEINTE_GESTE } from './scenesGestes'
+import { CadreScene, prechaufferScene, SceneVivante } from './sceneVivante'
 import { ArriveeDouce, Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet, Etage } from './ui'
 import { Rangee, ToutesLesTetes } from './rangee'
 import { MemberStack } from './folder'
@@ -766,7 +768,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
   const [kind, setKind] = useState<ThoughtKind>(draft?.kind ?? 'coeur')
   const [message, setMessage] = useState(draft?.message ?? '')
   const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState(false)
+  const [sent, setSent] = useState<{ k: ThoughtKind; n: number } | null>(null)
   const art = message.trim() ? 'geste-mot' : `geste-${kind}`
 
   useEffect(() => {if(!sent) thoughtDrafts.set(draftKey,{target:target?.id,kind,message})}, [draftKey,target?.id,kind,message,sent])
@@ -774,14 +776,17 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
     if (!target || busy) return
     setBusy(true)
     const k: ThoughtKind = message.trim() ? 'mot' : kind
-    const ok = await run((api) => api.sendThought(state.family.id, state.me.id, target.id, k, message))
+    const n = prochaineScene(state.thoughts, state.me.id, target.id, k, message.trim())
+    const ok = await run((api) => api.sendThought(state.family.id, state.me.id, target.id, k, message, n))
     setBusy(false)
     if (ok) {
       success()
       thoughtDrafts.delete(draftKey)
-      setSent(true)
+      setSent({ k, n })
     }
   }
+  // ils sont prêts quand on touche « Envoyer »
+  useEffect(() => { if (target) prechaufferScene(state.me, target) }, [target?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (sent && target) {
     return (
@@ -789,11 +794,10 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
         <Envol art={art} />
         <Sheet title="Envoyé" onClose={onClose}>
           <div className="flex flex-col items-center pb-6 pt-3 text-center">
-            <span className="anim-bat">
-              <Avatar m={target} size={92} />
-            </span>
+            {/* ce qu'il verra */}
+            <CadreScene teinte={TEINTE_GESTE[sent.k]} className="rounded-feuille">{(large) => <SceneVivante large={large} s={{ ...sent, de: state.me, a: target, mot: message.trim() }} />}</CadreScene>
             <p className="mt-4 font-rond text-titre2">{target.display_name} va le recevoir</p>
-            <p className="mt-1 text-sous text-brume">Sans un mot de plus, juste une présence.</p>
+            <p className="mt-1 text-sous text-brume">{sent.k === 'mot' ? 'Ton petit mot s’affiche aussi dans son widget.' : 'Sans un mot de plus, juste une présence.'}</p>
           </div>
           <Btn onClick={onClose}>C’est fait</Btn>
         </Sheet>
@@ -868,6 +872,9 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
 
 // ───────── Attentions reçues ─────────
 
+/** Le temps de voir ce qu'on vient de rendre : le bisou s'envole et arrive, le cœur passe de l'un à l'autre. */
+const RENDU_MS = 4200
+
 export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: string; onClose?: () => void }) {
   const { state, run } = useHome()
   const [reply, setReply] = useState<string | null | undefined>(undefined)
@@ -875,6 +882,7 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
   // le geste qu'on vient de rendre reste un instant : on se voit s'enlacer, les cœurs s'envolent, puis le suivant
   const [rendu, setRendu] = useState<Thought | null>(null)
   const verrou = useRef(false)
+  const retourScene = useRef<{ id: string; n: number } | null>(null)
   const drawings = useUnseenDrawings(state)
   const file = attentionsEnAttente(state.thoughts, drawings, state.me.id, dessinPrioritaire)
   const premiere = file[0]
@@ -885,6 +893,14 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
   useEffect(() => {
     if (id && kind) feel(kind)
   }, [id, kind])
+  // le geste suivant est déjà prêt quand on y arrive
+  const apres = file.find((x) => x.kind === 'geste' && x.item.id !== id)
+  const deApres = apres?.kind === 'geste' ? state.members.find((m) => m.id === apres.item.from_member) : undefined
+  useEffect(() => {
+    if (!deApres) return
+    const x = window.setTimeout(() => prechaufferScene(deApres, state.me), 1500)
+    return () => window.clearTimeout(x)
+  }, [deApres?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const sheet = reply !== undefined && <DrawSheet to={reply} onClose={() => {setReply(undefined); onClose?.()}} />
   if (!t) {
     const d = premiere?.kind === 'dessin' ? premiere.item : undefined
@@ -910,8 +926,11 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
   const nom = from?.display_name ?? 'Un proche'
   const art = `geste-${t.kind}`
   const dit = GESTE_DIT[t.kind], teinte = TEINTE_GESTE[rendu ? dit.retour : t.kind]
-  // ce qu'on lui rend : le même câlin ; pour le reste, c'est moi qui l'embrasse, moi qui pense à lui
-  const retour = from && (dit.retour === 'calin' ? { k: dit.retour, de: from, a: state.me } : { k: dit.retour, de: state.me, a: from })
+  // la scène suivante de ce que je lui envoie : la même s'ouvrira chez lui
+  const suivante = retourScene.current?.id === t.id ? retourScene.current.n : from ? prochaineScene(state.thoughts, state.me.id, from.id, dit.retour) : 0
+  retourScene.current = { id: t.id, n: suivante }
+  // ce que je lui rends : c'est moi qui l'embrasse, moi qui pense à lui ; pour un câlin, chacun reste à sa place
+  const retour = from && { k: dit.retour, n: suivante, ...(dit.retour === 'calin' ? { de: from, a: state.me } : { de: state.me, a: from }) }
   // rendre le geste (le même que le widget : un câlin pour un câlin, un bisou pour un bisou…), ou juste le regarder
   const avancer = async (rendre = false) => {
     if (verrou.current) return
@@ -921,10 +940,10 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
     if (rendre) (setRendu(t), success())
     try {
       const ok = await run(async (api) => {
-        if (rendre && from) await api.sendThought(state.family.id, state.me.id, from.id, dit.retour)
+        if (rendre && from) await api.sendThought(state.family.id, state.me.id, from.id, dit.retour, undefined, suivante)
         await api.markSeen([t.id])
       })
-      if (ok && rendre) await new Promise((r) => setTimeout(r, Math.max(0, 1900 - (Date.now() - debut))))
+      if (ok && rendre) await new Promise((r) => setTimeout(r, Math.max(0, RENDU_MS - (Date.now() - debut))))
       if (ok && !restant) onClose?.()
     } finally {
       setRendu(null)
@@ -941,16 +960,17 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
       <div className="anim-fondu absolute inset-0 bg-black/35 backdrop-blur-md" />
       <Envol key={t.id} art={art} />
       <div className="anim-pop relative z-60 max-h-full w-full max-w-[330px] overflow-y-auto rounded-feuille bg-fond text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
-        {/* la même scène que le widget « Câlins et bisous » (scenesGestes.tsx) */}
-        <div className="relative h-[214px] overflow-hidden" style={{ background: `linear-gradient(180deg, ${teinte.haut}, ${teinte.bas})` }}>
-          {from && retour ? (
-            <div key={t.id} className="absolute left-1/2 top-0 h-[214px] w-[330px] -translate-x-1/2">
-              <div className={rendu ? 'invisible' : ''}><Personnages s={{ k: t.kind, de: from, a: state.me, mot: t.message }} cx={165} bas={214} e={1.48} /></div>
-              {/* déjà dessinée derrière : elle arrive sans attendre */}
-              <div className={rendu ? 'anim-fondu' : 'invisible'}><Personnages s={retour} cx={165} bas={214} e={1.48} fete /></div>
+        {/* la même scène que dans le widget « Câlins et bisous » et l'île dynamique, mais elle bouge (sceneVivante.tsx) */}
+        <CadreScene teinte={teinte}>
+          {(large) => from && retour ? (
+            <div key={t.id}>
+              <div className={`transition-opacity duration-500 ${rendu ? 'opacity-0' : ''}`}><SceneVivante large={large} s={{ k: t.kind, de: from, a: state.me, mot: t.message, n: sceneDe(t) }} /></div>
+              {/* déjà prête derrière : elle commence quand on touche « Rendre » */}
+              <div className={`absolute inset-0 transition-opacity duration-500 ${rendu ? '' : 'opacity-0'}`}><SceneVivante large={large} s={retour} joue={!!rendu} /></div>
             </div>
-          ) : <span className="grid h-full place-items-center"><Art name={art} size={110} /></span>}
-        </div>
+          ) : <span className="absolute inset-0 grid place-items-center"><Art name={art} size={110} /></span>}
+        </CadreScene>
+        {t.kind === 'mot' && !!t.message && !dessous && <p className="sr-only">« {t.message} »</p>}
         <div className="px-5 pb-4 pt-4">
           <p className="font-rond text-titre2">{rendu ? `Toi et ${nom}` : <>{nom} <span style={{ color: teinte.encre }}>{dit.fait}</span></>}</p>
           {dessous && !rendu && <p className="mt-3 max-h-40 overflow-y-auto rounded-[18px] bg-carte px-4 py-3 text-corps">« {dessous} »</p>}

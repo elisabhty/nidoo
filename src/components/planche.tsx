@@ -15,9 +15,12 @@ import { POUR_TOUS } from '../lib/defisFil'
 import { useHome } from '../lib/store'
 import type { DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
 import { moodOf, THOUGHTS } from '../lib/data'
+import { prochaineScene } from '../lib/scenesRegles'
 import { compressImage, errorText, isToday, uid } from '../lib/util'
 import { DrawingCanvas, usePhoto } from './drawing'
 import { PetitMot } from './petitMot'
+import { TEINTE_GESTE } from './scenesGestes'
+import { CadreScene, prechaufferScene, SceneVivante, type SceneJouee } from './sceneVivante'
 import { JeuxPage } from './jeux'
 import { PorteJeu } from './porte'
 import { FilterRow, nouveauSticker, StickerStage, StickerTray } from './stickers'
@@ -51,28 +54,38 @@ export type Live = { session: string; partner: string; hote: boolean }
 type Phase = 'destinataire' | 'format' | 'mot' | 'cartes' | 'coloriages' | 'edition'
 
 /** « Envoyé à Mamie Jo » : sa tête, le geste, une coche. La carte s'en va toute seule ; un toucher la ferme tout de suite. */
-const RESTE_MS = 2000
-function AttentionPartie({ art, pour, dit, onFini }: { art: string | null; pour: Member[]; dit: string; onFini: () => void }) {
+const RESTE_MS = 2000, SCENE_MS = 4400
+function AttentionPartie({ art, pour, dit, scene, onFini }: { art: string | null; pour: Member[]; dit: string; /** ce qu'il verra */ scene?: SceneJouee | null; onFini: () => void }) {
   // VoiceOver l'entend une fois : la zone est déjà là quand les mots y arrivent
   const [annonce, setAnnonce] = useState('')
   const fini = useRef(onFini)
   fini.current = onFini
+  // la scène commence : la carte reste le temps de la voir (sans elle, deux secondes)
+  const [joue, setJoue] = useState(false)
   useEffect(() => {
-    const t1 = window.setTimeout(() => setAnnonce(dit), 80)
-    const t2 = window.setTimeout(() => fini.current(), RESTE_MS)
-    return () => (window.clearTimeout(t1), window.clearTimeout(t2))
+    const t = window.setTimeout(() => setAnnonce(dit), 80)
+    return () => window.clearTimeout(t)
   }, [dit])
+  useEffect(() => {
+    const t = window.setTimeout(() => fini.current(), scene ? SCENE_MS : RESTE_MS)
+    return () => window.clearTimeout(t)
+  }, [joue, !!scene]) // eslint-disable-line react-hooks/exhaustive-deps
   return createPortal(
     <div data-sortie="carte" className="partie" onClick={onFini}>
       <Envol art={art ?? 'geste-coeur'} count={8} />
-      <div className="partie-carte anim-pop" aria-hidden="true">
+      {scene ? (
+        <div className="partie-carte partie-scene anim-pop" aria-hidden="true">
+          <CadreScene teinte={TEINTE_GESTE[scene.k]}>{(large) => <SceneVivante large={large} s={scene} onPret={() => setJoue(true)} />}</CadreScene>
+          <p><i className="partie-coche"><Check size={15} strokeWidth={3.4} /></i>{dit}</p>
+        </div>
+      ) : <div className="partie-carte anim-pop" aria-hidden="true">
         <span className="partie-tetes">
           {pour.slice(0, 3).map((m, k) => <span key={m.id} style={{ marginLeft: k ? -26 : 0, zIndex: 3 - k }}><Avatar m={m} size={pour.length > 1 ? 72 : 92} /></span>)}
           <img src={`./art/${art ?? 'geste-coeur'}.webp`} alt="" className="partie-geste" />
           <i className="partie-coche"><Check size={17} strokeWidth={3.4} /></i>
         </span>
         <p>{dit}</p>
-      </div>
+      </div>}
       <p role="status" className="sr-only">{annonce}</p>
     </div>,
     document.querySelector('.app-frame') ?? document.body,
@@ -98,6 +111,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const [sent, setSent] = useState<false | 'moi' | 'partenaire'>(false)
   // un signe d'un toucher (un câlin, des bisous…) ou un petit mot, envoyés tout de suite : l'image qui s'envole
   const [geste, setGeste] = useState<string | null>(null)
+  const [sceneEnvoyee, setSceneEnvoyee] = useState<SceneJouee | null>(null)
   const [rate, setRate] = useState(false)
   /** le doigt trace : l'aide s'efface dès qu'il touche la feuille, sans attendre qu'il se lève */
   const [trace, setTrace] = useState(false)
@@ -471,6 +485,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }, [draftKey, strokes, stickers, pic, bg, py, to, sent, fr, col, live, H])
 
   const recipient = to ? members.find((m) => m.id === to) : null
+  // un signe part d'un toucher : leur scène est déjà prête
+  useEffect(() => { if (recipient) prechaufferScene(me, recipient) }, [recipient?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const empty = !strokes.length && !stickers.length && !pic
   // à toute la famille : une seule question avant de partir, la garder dans le fil ou non ; à une seule personne, aucune, ça
   // reste entre vous (Elisa, 25 déc. : « il faut un toggle, est-ce que tu veux publier ça dans le fil ? […] si c'est que à
@@ -510,7 +526,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   // parti : une seule confirmation, et on revient d'où l'on vient tout seul (l'audit du 25 déc. : plus de fenêtre à fermer)
   if (sent)
-    return <AttentionPartie art={geste} pour={recipient ? [recipient] : others} onFini={onClose}
+    return <AttentionPartie art={geste} scene={sceneEnvoyee} pour={recipient ? [recipient] : others} onFini={onClose}
       dit={sent === 'partenaire' ? `${partner?.display_name ?? 'Ton proche'} a envoyé votre dessin` : live ? `Votre dessin est envoyé à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyé à ${recipient.display_name}` : 'Envoyé à toute la famille'} />
 
   if (phase === 'destinataire')
@@ -583,11 +599,14 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     if (envoiGeste) return
     setEnvoiGeste(true)
     const ids = to ? [to] : others.map((m) => m.id)
-    const ok = await run((api) => api.sendThoughts(family.id, me.id, ids, k, message))
+    // celle qu'on lui montre, là et dans son widget : la suivante, à tour de rôle
+    const scenes = Object.fromEntries(ids.map((id) => [id, prochaineScene(state.thoughts, me.id, id, k, message)]))
+    const ok = await run((api) => api.sendThoughts(family.id, me.id, ids, k, message, scenes))
     setEnvoiGeste(false)
     if (!ok) return
     success()
     setGeste(message ? 'geste-mot' : `geste-${k}`)
+    if (recipient) setSceneEnvoyee({ k, de: me, a: recipient, mot: message, n: scenes[recipient.id] })
     setSent('moi')
   }
 
@@ -674,7 +693,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         aCote={recipient ? changer : undefined}
         footer={<Btn onClick={envoyerLeMot} disabled={envoiGeste} manque={petitMot.trim() ? null : 'ton petit mot'}>{envoiGeste ? 'Envoi…' : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}</Btn>}
       >
-        <PetitMot de={me} a={recipient ?? others[0] ?? me} valeur={petitMot} onChange={setPetitMot} onEnvoyer={envoyerLeMot} />
+        <PetitMot de={me} a={recipient ?? others[0] ?? me} gestes={state.thoughts} valeur={petitMot} onChange={setPetitMot} onEnvoyer={envoyerLeMot} />
       </Sheet>
     )
   }

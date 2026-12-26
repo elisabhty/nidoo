@@ -27,6 +27,7 @@ import { DEUX_TEMPS, ecritAuHasard, reponseAuHasard, type ContenuDirect, type Re
 import type { AnneeState } from './parties'
 import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
+import { prochaineScene } from './scenesRegles'
 import { numeroPropre } from './telephone'
 import type { AdventDoor, AppFlag, Backend, Billet, DemandePassee, PersonneBloquee, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Repete, Member, Moment, MyRequest, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
@@ -774,9 +775,9 @@ export function createLocalBackend(): Backend {
     if (f.thoughts.some((t) => t.from_member === to.id && Date.now() - new Date(t.created_at).getTime() < 600000)) return
     window.setTimeout(() => {
       const kinds: ThoughtKind[] = THOUGHTS.map((t) => t.key)
+      const kind = kinds[Math.floor(Math.random() * kinds.length)]
       f.thoughts.unshift({
-        id: uid(), family_id: f.family.id, from_member: to.id, to_member: from.id,
-        kind: kinds[Math.floor(Math.random() * kinds.length)], message: null,
+        id: uid(), family_id: f.family.id, from_member: to.id, to_member: from.id, kind, message: null, scene: prochaineScene(f.thoughts, to.id, from.id, kind),
         created_at: new Date().toISOString(), seen_at: null,
       })
       save()
@@ -2181,24 +2182,24 @@ export function createLocalBackend(): Backend {
       if (emoji) f.reactions.push({ moment_id: moment.id, member_id: memberId, emoji })
       save()
     },
-    async sendThought(fid, from, to, kind, message) {
+    async sendThought(fid, from, to, kind, message, scene) {
       const f = fam(fid)
       f.thoughts.unshift({
         id: uid(), family_id: fid, from_member: from, to_member: to, kind, message: message?.trim() || null,
-        created_at: new Date().toISOString(), seen_at: null,
+        scene: scene ?? prochaineScene(f.thoughts, from, to, kind, message), created_at: new Date().toISOString(), seen_at: null,
       })
       award(f, from, 'attention', 1, 5)
       echo(f, f.members.find((m) => m.id === from)!, f.members.find((m) => m.id === to)!)
       save()
     },
-    async sendThoughts(fid, from, to, kind, message) {
+    async sendThoughts(fid, from, to, kind, message, scenes) {
       const f = fam(fid)
       const de = f.members.find((m) => m.id === from)!
       const ids: string[] = []
       for (const t of to) {
         const id = uid()
         ids.push(id)
-        f.thoughts.unshift({ id, family_id: fid, from_member: from, to_member: t, kind, message: message?.trim() || null, created_at: new Date().toISOString(), seen_at: null })
+        f.thoughts.unshift({ id, family_id: fid, from_member: from, to_member: t, kind, message: message?.trim() || null, scene: scenes?.[t] ?? prochaineScene(f.thoughts, from, t, kind, message), created_at: new Date().toISOString(), seen_at: null })
         award(f, from, 'attention', 1, 5)
         const pour = f.members.find((m) => m.id === t)
         if (pour) echo(f, de, pour)

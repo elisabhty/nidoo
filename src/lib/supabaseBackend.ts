@@ -1614,13 +1614,13 @@ export function createSupabaseBackend(): Backend {
       }
     },
 
-    async sendThought(fid, from, to, kind, message) {
-      check(await sb.from('thoughts').insert({ family_id: fid, from_member: from, to_member: to, kind, message: message?.trim() || null }))
+    async sendThought(fid, from, to, kind, message, scene) {
+      check(await sb.from('thoughts').insert({ family_id: fid, from_member: from, to_member: to, kind, message: message?.trim() || null, ...(scene === undefined ? {} : { scene }) }))
     },
-    async sendThoughts(fid, from, to, kind, message) {
+    async sendThoughts(fid, from, to, kind, message, scenes) {
       if (!to.length) return []
       const texte = message?.trim() || null
-      const r = check(await sb.from('thoughts').insert(to.map((t) => ({ family_id: fid, from_member: from, to_member: t, kind, message: texte }))).select('id'))
+      const r = check(await sb.from('thoughts').insert(to.map((t) => ({ family_id: fid, from_member: from, to_member: t, kind, message: texte, scene: scenes?.[t] ?? null }))).select('id'))
       return ((r ?? []) as { id: string }[]).map((x) => x.id)
     },
     async markSeen(ids) {

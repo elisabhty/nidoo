@@ -24,8 +24,11 @@ export type Pont = {
   activites(): Promise<{ possible: boolean; ids: string[] }>
   /** Un geste reçu qui attend sa réponse (Elisa, 25 déc.) : dans l'île dynamique et sur l'écran verrouillé, avec le bouton
    *  pour le rendre ; puis le retirer (`sauf` : celui-là reste). Une coque d'avant ne les connaît pas (pontSait). */
-  geste(o: { id: string; k: string; de: string; nom: string; moi: string; monNom: string; mot?: string }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
+  geste(o: { id: string; k: string; de: string; nom: string; moi: string; monNom: string; mot?: string; /** la scène */ s?: number }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
   gesteFin(o: { sauf?: string }): Promise<void>
+  /** Les images des personnages déjà dans l'iPhone ; une coque qui sait répondre montre les scènes des attentions, chacune à
+   *  son tour (lib/posesVoulues.ts). */
+  scenes(): Promise<{ noms: string[] }>
   /** Les gestes déjà rendus depuis le widget ou l'île dynamique. */
   gestesRendus(): Promise<{ ids: string[] }>
   /** Les nuits du bébé ont été lues, ou changées : l'iPhone les relit avec sa clé pour le widget « Les nuits », et si c'est ma

@@ -699,9 +699,10 @@ export interface Backend {
   updateFolderItem(id: string, patch: { title: string | null; body: string | null }): Promise<void>
   deleteFolderItem(item: FolderItem): Promise<void>
   react(moment: Moment, memberId: string, emoji: string | null): Promise<void>
-  sendThought(familyId: string, from: string, to: string, kind: ThoughtKind, message?: string): Promise<void>
+  /** `scene` : celle qu'on vient de lui montrer ; sans elle, la suivante (lib/scenesRegles.ts, thoughts_scene) */
+  sendThought(familyId: string, from: string, to: string, kind: ThoughtKind, message?: string, scene?: number): Promise<void>
   /** Le même petit mot à plusieurs proches d'un coup (« Je suis en route ») : leurs identifiants. */
-  sendThoughts(familyId: string, from: string, to: readonly string[], kind: ThoughtKind, message?: string): Promise<string[]>
+  sendThoughts(familyId: string, from: string, to: readonly string[], kind: ThoughtKind, message?: string, scenes?: Readonly<Record<string, number>>): Promise<string[]>
   markSeen(ids: string[]): Promise<void>
   /** to = null : pour toute la famille */
   sendDrawing(familyId: string, from: string, to: string | null, data: DrawingData, photo?: Blob | null): Promise<void>

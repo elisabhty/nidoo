@@ -3604,6 +3604,10 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 .partie { position:absolute; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:0 28px; background:rgba(41,27,72,.3); animation:partie-fond .22s ease-out both }
 .partie-carte { position:relative; z-index:51 /* les cœurs passent derrière : les mots restent lisibles */; display:flex; flex-direction:column; align-items:center; width:100%; max-width:310px; padding:30px 22px 26px; border-radius:32px; background:linear-gradient(180deg,#efe8fd 0,#fff 62%); text-align:center; box-shadow:0 30px 80px -24px rgba(41,27,72,.55) }
 .partie-carte > p { margin-top:20px; font-family:var(--font-rond); font-size:24px; font-weight:800; line-height:1.18; text-wrap:balance; overflow-wrap:anywhere }
+/* la scène qu'il verra, en haut de la carte ; dessous, « Envoyé à Mamie » */
+.partie-scene { max-width:330px; padding:0; overflow:hidden; background:#fff }
+.partie-scene > p { display:flex; align-items:center; justify-content:center; gap:10px; margin:0; padding:17px 18px 19px; font-size:21px }
+.partie-scene .partie-coche { position:static; flex:none; width:29px; height:29px }
 .partie-tetes { position:relative; display:flex; align-items:center }
 .partie-tetes > span { display:flex; border-radius:50%; box-shadow:0 0 0 4px #fff,0 12px 26px -12px rgba(41,27,72,.5) }
 .partie-geste { position:absolute; left:-30px; bottom:-10px; width:52px; height:52px; object-fit:contain; z-index:4; animation:partie-geste .5s .16s var(--ressort) both }
