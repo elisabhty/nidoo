@@ -1156,7 +1156,11 @@ struct Planche: View {
             VueRdvVerrou(id: "e1", genre: "rdv", s: rdv).modifier(Bandeau())
             VueRdvVerrou(id: "e2", genre: "repas", s: diner).modifier(Bandeau())
             VueRdvVerrou(id: "e3", genre: "anniversaire", s: anniv, passe: true).modifier(Bandeau())
-            ilot { RdvAnneau(genre: "rdv", s: rdv) } droite: { RdvCompte(debut: rdv.debut, taille: 14).foregroundStyle(Rdv.lilas) }
+            // le cercle : deux heures, une heure vingt, une demi-heure (toujours sur deux heures, quel que soit le moment où il est apparu)
+            ForEach([118.0, 80, 30], id: \.self) { min in
+                let s = RendezVous.ContentState(titre: "Fête foraine", debut: Date().addingTimeInterval(min * 60 + 30), depuis: Date())
+                ilot { RdvAnneau(genre: "sortie", s: s) } droite: { RdvCompte(debut: s.debut, taille: 14).foregroundStyle(Rdv.lilas) }
+            }
             VStack(spacing: 4) {
                 HStack {
                     RdvTuile(genre: "rdv", taille: 44)
