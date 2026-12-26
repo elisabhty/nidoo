@@ -264,6 +264,8 @@ export type Thought = {
   to_member: string
   kind: ThoughtKind
   message: string | null
+  /** laquelle de ses scènes : elles passent chacune à leur tour (lib/scenesRegles.ts) */
+  scene?: number | null
   created_at: string
   seen_at: string | null
 }
