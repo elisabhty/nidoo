@@ -11,7 +11,7 @@ import { AuDessus } from './ui'
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
-export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChoisir, onClose }: {
+export function ChoixDate({ titre, value, min, max, debut, sansAnnee = false, onChoisir, onClose }: {
   titre: string
   /** Une date de fin (« Jusqu'au ») : le début de l'événement, rappelé en haut et marqué d'un point dans la grille. */
   debut?: string
@@ -19,6 +19,8 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
   value: string
   /** Pas avant cette date (une fin ne précède pas le début). */
   min?: string
+  /** Pas après (une dépense ne se note pas des mois d'avance). */
+  max?: string
   /** Un anniversaire : le jour et le mois seulement, on tourne dans la même année. */
   sansAnnee?: boolean
   onChoisir: (iso: string) => void
@@ -122,7 +124,7 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
               if (!iso) return <span key={i} className="h-11" />
               const on = iso === choisi
               const jour = iso === aujourdhui
-              const interdit = !!min && iso < min
+              const interdit = (!!min && iso < min) || (!!max && iso > max)
               const fe = ferieDe(iso)
               const depart = !!debut && iso === debut
               return (

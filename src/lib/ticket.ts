@@ -13,6 +13,7 @@ const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length
 /** Les morceaux remis en lignes, de haut en bas et de gauche à droite. */
 export function enLignes(morceaux: readonly Morceau[]): string[] {
   const lignes: string[] = []
+  let debutPage = 0
   for (const page of [...new Set(morceaux.map((m) => m.page ?? 0))].sort((a, b) => a - b)) {
     const l = morceaux.filter((m) => (m.page ?? 0) === page && m.t.trim())
     const pente = milieu(l.filter((m) => m.w > m.h * 3).map((m) => m.a ?? 0)), haut = milieu(l.map((m) => m.h)) || 1
@@ -27,6 +28,13 @@ export function enLignes(morceaux: readonly Morceau[]): string[] {
       rang.push(m)
     }
     finir()
+    // un long ticket en deux photos : ce que la deuxième reprend de la première ne compte pas deux fois
+    if (debutPage) {
+      const net = (x: string) => plat(x).replace(/[^A-Z0-9]/g, '')
+      const avant = lignes.slice(0, debutPage).map(net), apres = lignes.slice(debutPage).map(net)
+      for (let k = Math.min(14, avant.length, apres.length); k > 1; k--) if (avant.slice(-k).every((x, i) => x === apres[i])) { lignes.splice(debutPage, k); break }
+    }
+    debutPage = lignes.length
   }
   return lignes
 }
@@ -46,7 +54,7 @@ const PAS_TOTAL = /S[O0]US.?T[O0]TA|T[O0]TA[L1I]\s*(?:TVA|H\.?T\b|T\.V\.A|REMISE
 const PAYE = /\bC\.?B\.?\b|CARTE (?:BANC|BLEUE|EMV)|VISA|MASTERCARD|ESPECES?|CHEQUE|PAIEMENT|REGLEMENT|SANS CONTACT|TITRE.?RESTO|TICKET.?RESTAU/
 const PAS_ARTICLE = /T[O0]TA|TVA|T\.V\.A|\bCB\b|CARTE|VISA|MASTERCARD|ESPECE|RENDU|MONNAIE|PAYER|MONTANT|SIRET|SIREN|\bTEL\b|CLIENT|FIDEL|CAISS|TICKET|TRANSACTION|AUTORIS|NOMBRE|ARTICLES?\s*:|MERCI|BIENVENUE|DUPLICATA|DEBIT|\bEUR\/KG|€\/KG|\bTAUX\b|POINTS?\b|CAGNOT|AVANTAGE/
 const REMISE = /REMISE|REDUC|PROMO|\bBON\b|OFFERT|IMMEDIATE/
-const PAS_NOM = /\b\d{5}\b|\bRUE\b|AVENUE|\bAV\b|BOULEVARD|\bBD\b|\bPLACE\b|ROUTE|CHEMIN|\bZAC?\b|CENTRE COM|C\.?CIAL|TEL|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|\.FR\b|\.COM\b|BIENVENU|MERCI|BONJOUR|TICKET|FACTURE|DUPLICATA|CAISS|HORAIRE|OUVERT|LUNDI|\bDU \d|CLIENT|VENDEUR|TABLE|COUVERT|CAPITAL|\bRCS\b|\bSAS\b|\bSARL\b|DATE|HEURE|SERVI/
+const PAS_NOM = /CARTE BANC|CARTE BLEUE|SANS CONTACT|\bEMV\b|COMMERCANT|\b\d{5}\b|\bRUE\b|AVENUE|\bAV\b|BOULEVARD|\bBD\b|\bPLACE\b|ROUTE|CHEMIN|\bZAC?\b|CENTRE COM|C\.?CIAL|TEL|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|\.FR\b|\.COM\b|BIENVENU|MERCI|BONJOUR|TICKET|FACTURE|DUPLICATA|CAISS|HORAIRE|OUVERT|LUNDI|\bDU \d|CLIENT|VENDEUR|TABLE|COUVERT|CAPITAL|\bRCS\b|\bSAS\b|\bSARL\b|DATE|HEURE|SERVI/
 
 const MOIS = ['JAN', 'FEV', 'MAR', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOU', 'SEP', 'OCT', 'NOV', 'DEC']
 /** Le jour écrit sur le ticket : pas dans l'avenir, ni il y a plus d'un an. */
@@ -92,6 +100,21 @@ function magasin(lignes: readonly string[]): { ou: string; poste: Poste | null }
   const genre = GENRES.find(([r]) => haut.some((l) => r.test(l)))?.[1] ?? GENRES.slice(0, 3).find(([r]) => r.test(tout))?.[1] ?? null
   const i = haut.findIndex((l) => (l.match(/[A-Z]/g) ?? []).length >= 3 && !PAS_NOM.test(l) && !montants(l).length && !/\d{3}/.test(l) && (l.match(/[A-Z ]/g) ?? []).length >= l.length * 0.7)
   return { ou: i < 0 ? '' : enNom(lignes[i].replace(/[*_=#|~<>]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60), poste: genre }
+}
+
+/** Ce qu'on écrit à la main : « Loyer », « Cantine de Tom », « Essence ». */
+const DITS: [RegExp, Poste][] = [
+  [/LOYER|\bEDF\b|ENGIE|ELECTRICITE|\bGAZ\b|\bEAU\b|INTERNET|\bBOX\b|HABITATION|CHARGES|CREDIT IMMO|TAXE FONCIERE|MENAGE/, 'logement'],
+  [/CANTINE|CRECHE|NOUNOU|BABY.?SIT|PERISCO|ECOLE|COLLEGE|LYCEE|JUDO|DANSE|\bFOOT|SCOLAIRE|COUCHES/, 'enfants'],
+  [/CADEAU|ANNIVERSAIRE|\bNOEL\b/, 'cadeaux'],
+  [/ESSENCE|\bPLEIN\b|\bTRAIN\b|NAVIGO|METRO|\bBUS\b|VOITURE|PNEU|VIDANGE/, 'transports'],
+  [/VACANCES|HOTEL|SPECTACLE|CONCERT|WEEK.?END|CINE\b/, 'sorties'],
+  [/DENTISTE|DOCTEUR|KINE|ORTHO|LUNETTES|MUTUELLE/, 'sante'],
+  [/\bCOURSES\b|\bDRIVE\b/, 'courses'],
+]
+export function posteDit(ou: string): Poste | null {
+  const l = plat(ou)
+  return ENSEIGNES.find(([r]) => r.test(l))?.[2] ?? DITS.find(([r]) => r.test(l))?.[1] ?? GENRES.find(([r]) => r.test(l))?.[1] ?? null
 }
 
 export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string): TicketLu {

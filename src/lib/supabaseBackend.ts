@@ -13,6 +13,7 @@ import { compteGarde, garderCompte, oublierCompte } from './trousseau'
 import { gestesRendus, suivreJetonDirect } from './gesteDirect'
 import type { AdventDoor, AppFlag, Answer, Apercu, Backend, Billet, DemandePassee, PersonneBloquee, Game, Partie, HouseCare, Pet, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
+import type { EtatBudget } from './budget'
 import type { PrefsCuisine } from './cuisine'
 import type { FicheAllergies } from './allergies'
 import type { FicheHabitudes } from './habitudes'
@@ -792,6 +793,28 @@ export function createSupabaseBackend(): Backend {
       // deux écoutes du même canal font planter la seconde (« cannot add callbacks after subscribe() »)
       const ch = sb.channel(`menus:${fid}:${uid()}`)
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `family_id=eq.${fid}` }, () => cb())
+      ch.subscribe()
+      return () => void sb.removeChannel(ch)
+    },
+    // ───── Le budget (supabase/migrations/20261226203000_budget.sql) ─────
+    async budget(fid, depuis) {
+      return check(await sb.rpc('lire_budget', { p_family: fid, p_depuis: depuis })) as EtatBudget
+    },
+    async noterDepense(fid, d) {
+      check(await sb.rpc('noter_depense', { p_family: fid, p_id: d.id, p_ou: d.ou, p_total: d.total, p_jour: d.jour, p_poste: d.poste, p_articles: d.articles, p_prive: d.prive }))
+    },
+    async retirerDepense(_fid, id) {
+      check(await sb.rpc('retirer_depense', { p_id: id }))
+    },
+    async reglerRepere(fid, repere) {
+      check(await sb.rpc('regler_repere', { p_family: fid, p_repere: repere }))
+    },
+    async reglerAccesBudget(fid, a) {
+      check(await sb.rpc('regler_acces_budget', { p_family: fid, p_visibilite: a.visibilite, p_visible_par: a.visible_par }))
+    },
+    ecouterBudget(fid, cb) {
+      const ch = sb.channel(`budget:${fid}:${uid()}`)
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'budgets', filter: `family_id=eq.${fid}` }, () => cb())
       ch.subscribe()
       return () => void sb.removeChannel(ch)
     },

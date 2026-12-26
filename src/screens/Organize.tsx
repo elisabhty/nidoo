@@ -40,6 +40,7 @@ import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
 import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
+import { Budget, EstimeListe, TicketDesCourses } from '../components/budget'
 import { dicteNette } from '../lib/demande'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -76,7 +77,8 @@ import { aussiMaison } from '../lib/fuseau'
 import { dayLabel, errorText, finDe, joursAvantDate, libelleCompteAReboursAnniversaire, nextOccurrence, occursOn, quandListe, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
 // « Repas » (Elisa, 14 déc. : « on n'a pas l'onglet à côté de Courses ») : les repas de la semaine, un jour à la fois
-type Seg = 'agenda' | 'course' | 'tache' | 'repas'
+// « Budget » (Elisa, 26 déc. : « déjà où la mettre ») : à côté des Courses et des Repas, là où l'argent de la maison part
+type Seg = 'agenda' | 'course' | 'tache' | 'repas' | 'budget'
 type Vue = 'liste' | 'calendrier' | 'cours'
 type Ouvert = { e: FamEvent; at: Date }
 
@@ -94,11 +96,11 @@ const ordreAgenda = (a: Ouvert, b: Ouvert) =>
 function OngletCompte({ nom, n, dit }: { nom: string; n: number; dit: string }) {
   return (
     // le nom en entier, toujours : la pastille reprend la marge de l'onglet, s'allège sur un petit iPhone (le nombre
-    // seul) et s'efface en dessous de 350 px, plutôt que de couper « Courses »
-    <span className="-mx-1.5 inline-flex items-center justify-center gap-1 whitespace-nowrap max-[380px]:gap-[3px]">
+    // seul) et s'efface en dessous de 350 px, plutôt que de couper « Courses » (à cinq onglets : le nombre seul sur tous les iPhone)
+    <span className="-mx-1.5 inline-flex items-center justify-center gap-1 whitespace-nowrap max-[440px]:gap-[3px]">
       {nom}
       {n > 0 && (
-        <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-encre/8 px-1 text-[11px] font-bold tabular-nums leading-none text-brume max-[380px]:min-w-0 max-[380px]:bg-transparent max-[380px]:px-0 max-[350px]:hidden" aria-label={`${n} ${dit}`}>
+        <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-encre/8 px-1 text-[11px] font-bold tabular-nums leading-none text-brume max-[440px]:min-w-0 max-[440px]:bg-transparent max-[440px]:px-0 max-[350px]:hidden" aria-label={`${n} ${dit}`}>
           {n > 99 ? '99+' : n}
         </span>
       )}
@@ -2195,7 +2197,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         return (
           <div className="mx-4 mt-3 rounded-groupe bg-carte px-3.5 pb-1.5 pt-3 shadow-carte">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 className="font-rond text-titre3">Liste de courses</h2>
+              <div className="min-w-0"><h2 className="font-rond text-titre3">Liste de courses</h2><EstimeListe titres={todo.filter((i) => !ranges.includes(i.id)).map((i) => i.title)} /></div>
               {/* (tout est pris : le bouton s'efface à sa place, la carte ne change pas de hauteur) */}
               <button onClick={() => (tap(), setEnMagasin(true))} disabled={tout} aria-hidden={tout || undefined} className="presse cible bouton-efface flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
                 <ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses
@@ -2537,7 +2539,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           const encore = total - pris
           const pct = total ? Math.round((pris / total) * 100) : 0
           return (
-            <div data-sortie="bas" className="anim-plein absolute inset-0 z-45 flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
+            // (z-39 : au-dessus de la barre des onglets, sous les feuilles : « Ajouter le ticket » s'ouvre par-dessus)
+            <div data-sortie="bas" className="anim-plein absolute inset-0 z-39 flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
               <div className="px-5 pb-3" style={{ paddingTop: 'calc(var(--sat) + 14px)' }}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -2612,6 +2615,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               </div>
               {!todo.length && done.length > 0 && (
                 <div className="px-4 pt-2" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
+                  <TicketDesCourses />
                   <Btn onClick={() => { retirerAnime(done.map((d) => d.id)); setEnMagasin(false) }}>
                     <Check size={18} strokeWidth={3} /> Terminer les courses
                   </Btn>
@@ -2871,7 +2875,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           qu'on gagne en cochant une tâche volent jusqu'à elles (src/lib/envol.ts) */}
       <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[150px] max-[359px]:hidden' : 'left-5 right-[140px] text-left!'} trailing={<>
         {/* dans un rond blanc, comme sur les autres écrans (Elisa, 21 déc.) */}
-        <CompteurEtoiles />
+        {/* (pas à côté d'euros : on croirait un solde) */}
+        {seg !== 'budget' && <CompteurEtoiles />}
         {raccourciAjout &&
         <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter à l’emploi du temps' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
@@ -2892,7 +2897,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           {seg === 'agenda' && lienEcole && !lienEcole.ok && <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />}
           <span className="min-w-0 truncate">
             {/* le mot de l'onglet qu'on regarde (21 déc. : « 4 événements à venir » restait affiché sur les courses) */}
-            {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de toute la maison' : vue === 'cours' ? 'Les horaires de chacun'
+            {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de toute la maison' : seg === 'budget' ? 'Les dépenses de la maison' : vue === 'cours' ? 'Les horaires de chacun'
               : nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : changementsAVenir.length ? `${changementsAVenir[0].titre.replace(/ chez .*/, '')} ${quandChange(changementsAVenir[0].jour, todayKey())}` : 'Rien de prévu pour l’instant'}
             {seg === 'agenda' && lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
           </span>
@@ -2903,6 +2908,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             { key: 'tache', label: <OngletCompte nom="À faire" n={resteAFaire} dit="à faire" /> },
             { key: 'course', label: <OngletCompte nom="Courses" n={resteCourses} dit="à acheter" /> },
             { key: 'repas', label: 'Repas' },
+            { key: 'budget', label: 'Budget' },
           ]} />
         </div>
         </>}>
@@ -3140,6 +3146,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           )}
           </>
         ) : null}
+        {seg === 'budget' && <Budget />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={!(seg === kind || (kind === 'course' && seg === 'repas')) || undefined}>
             <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />

@@ -1080,12 +1080,14 @@ extension NidooPlugin: VNDocumentCameraViewControllerDelegate {
     }
 
     private static func lu(_ images: [UIImage]) -> [String: Any] {
-        var mots: [[String: Any]] = []
+        var mots: [[String: Any]] = [], vue: String?
         for (n, image) in images.prefix(8).enumerated() {
             guard let cg = image.cgImage else { continue }
-            mots += LireTicket.mots(cg, sens: CGImagePropertyOrientation(image.imageOrientation), page: n)
+            let lue = LireTicket.lire(cg, sens: CGImagePropertyOrientation(image.imageOrientation), page: n)
+            mots += lue.mots
+            if n == 0 { vue = petite(UIImage(cgImage: lue.image)) }
         }
-        return ["mots": mots, "vue": images.first.flatMap(petite) ?? NSNull()]
+        return ["mots": mots, "vue": vue ?? NSNull()]
     }
 
     private static func petite(_ image: UIImage) -> String? {
@@ -1106,6 +1108,8 @@ extension NidooPlugin: VNDocumentCameraViewControllerDelegate {
 
     public func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
         let images = (0..<min(8, scan.pageCount)).map { scan.imageOfPage(at: $0) }
+        // (la page dit « Mochi lit ton ticket » pendant que le scanner se referme)
+        notifyListeners("ticketPris", data: [:])
         finirTicket(controller) { appel in
             DispatchQueue.global(qos: .userInitiated).async { appel.resolve(NidooPlugin.lu(images)) }
         }

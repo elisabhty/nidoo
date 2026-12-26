@@ -42,6 +42,13 @@ export const ecrireMontant = (c: number) => (c % 100 ? `${Math.trunc(c / 100)},$
 
 export const duMois = (l: readonly Depense[], mois: string) => l.filter((d) => d.jour.startsWith(mois))
 const somme = (l: readonly Depense[]) => l.reduce((s, d) => s + (d.prive ? 0 : d.total), 0)
+/** Les quatre tuiles : au-delà, « Autres » rassemble le reste. */
+export function tuiles(l: readonly Depense[], mois: string) {
+  const p = parPoste(l, mois)
+  if (p.length <= 4) return { devant: p, reste: null }
+  const reste = p.slice(3)
+  return { devant: p.slice(0, 3), reste: { postes: reste, total: reste.reduce((s, x) => s + x.total, 0) } }
+}
 export const totalDuMois = (l: readonly Depense[], mois: string) => somme(duMois(l, mois))
 /** Du plus gros au plus petit ; « Autres » toujours à la fin. */
 export function parPoste(l: readonly Depense[], mois: string) {
@@ -54,6 +61,12 @@ const jours = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00Z`) - Dat
 /** Le même ticket, déjà là : le même total, à un jour près (la date d'un ticket se lit parfois mal). */
 export const dejaNote = (d: Pick<SaisieDepense, 'id' | 'total' | 'jour'>, l: readonly Depense[]) =>
   l.find((x) => x.id !== d.id && x.total === d.total && jours(x.jour, d.jour) <= 1)
+
+/** Rangé la dernière fois : le même endroit va au même poste. */
+export function posteHabituel(ou: string, l: readonly Depense[]): Poste | null {
+  const c = plat(ou).trim()
+  return c ? l.find((d) => plat(d.ou).trim() === c)?.poste ?? null : null
+}
 
 // ───── Les droits, comme dans la base ─────
 type Reglage = Pick<ReglageBudget, 'par' | 'acces'>

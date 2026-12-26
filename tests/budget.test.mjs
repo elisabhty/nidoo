@@ -90,3 +90,61 @@ test('une photo de travers : les prix restent en face de leur article', () => {
   assert.deepEqual(enLignes(m), ['LAIT  6,54', 'OEUFS  3,89', 'TOTAL  10,43', 'CB  10,43'])
   assert.equal(lireTicket(m, JOUR).total, 1043)
 })
+
+// Ce que le lecteur d'Apple a vraiment rendu (Mac de GitHub, 26 déc.) pour ces mêmes tickets « photographiés » : pâles, de travers, gondolés.
+const lus = JSON.parse(readFileSync(new URL('./tickets/lus-par-apple.json', import.meta.url), 'utf8'))
+test('les tickets lus par l’iPhone : le bon total, ou « Vérifie le total »', () => {
+  let bons = 0
+  const rates = []
+  for (const [nom, mots] of Object.entries(lus)) {
+    const t = tickets[Number(nom.slice(0, 2))], r = lireTicket(mots.map(([t, x, y, w, h, a]) => ({ t, x, y, w, h, a })), JOUR)
+    if (r.total === t.total) bons++
+    else { rates.push(nom); assert.equal(r.sur, false, `${nom} : un mauvais total ne se dit jamais sûr`) }
+    if (t.ou !== null) assert.equal(r.ou, t.ou, nom)
+  }
+  assert.deepEqual(rates, ['09-dur', '12-dur'], `${bons} bons`)
+})
+test('un long ticket en deux photos : ce qui se répète ne compte qu’une fois', () => {
+  const page = (l, n) => l.map((t, i) => ({ t, x: 20, y: 40 + i * 30, w: 300, h: 22, a: 0, page: n }))
+  assert.deepEqual(enLignes([...page(['PRIMEUR', 'A 1,00', 'B 2,00', 'C 3,00'], 0), ...page(['B  2,00', 'C 3,00', 'D 4,00', 'TOTAL 10,00'], 1)]), ['PRIMEUR', 'A 1,00', 'B 2,00', 'C 3,00', 'D 4,00', 'TOTAL 10,00'])
+})
+
+test('à la main : le poste se devine, et se retient', async () => {
+  const { posteDit } = await loadTs('src/lib/ticket.ts')
+  assert.deepEqual(['Loyer', 'Cantine de Tom', 'Essence', 'Cadeau de Léa', 'Dentiste', 'Cinéma', 'Boulangerie', 'Truc'].map(posteDit), ['logement', 'enfants', 'transports', 'cadeaux', 'sante', 'sorties', 'courses', null])
+  assert.equal(B.posteHabituel('le café du coin', [{ ou: 'Le Café du Coin', poste: 'sorties' }]), 'sorties')
+  assert.equal(B.posteHabituel('', [{ ou: '', poste: 'sorties' }]), null)
+})
+
+test('le budget vivant : à l’écran tout de suite, comme avant si le réseau manque, relu quand il s’ouvre', async () => {
+  globalThis.document ??= { addEventListener() {}, removeEventListener() {}, visibilityState: 'visible' }
+  globalThis.window ??= globalThis
+  const { creerBudget } = await loadTs('src/lib/budgetVivant.ts')
+  const vide = () => ({ ouvert: false, budget: null, depenses: [] })
+  let base = vide(), reseau = true, signal = () => {}
+  const api = {
+    budget: async () => { if (!reseau) throw Error('réseau'); return structuredClone(base) },
+    noterDepense: async (_f, d) => { if (!reseau) throw Error('réseau'); if (!d.prive) base = { ...base, ouvert: true, budget: base.budget ?? { repere: null, par: 'moi', regle: true, acces: { visibilite: 'prive', visible_par: [] } } }; base.depenses = [{ ...d, par: 'moi', le: '2026-12-26T10:00:00Z' }, ...base.depenses.filter((x) => x.id !== d.id)] },
+    retirerDepense: async (_f, id) => { if (!reseau) throw Error('réseau'); base.depenses = base.depenses.filter((x) => x.id !== id) },
+    reglerRepere: async (_f, repere) => { if (!reseau) throw Error('réseau'); base.budget = { ...base.budget, repere } }, reglerAccesBudget: async () => {}, ecouterBudget: (_f, cb) => ((signal = cb), () => {}),
+  }
+  const b = creerBudget(api, 'f', 'moi'), stop = b.ecouter(() => {})
+  await b.relire()
+  const d = (id, total, x = {}) => ({ id, ou: 'A', total, jour: '2026-12-26', poste: 'courses', articles: [], prive: false, ...x })
+  assert.equal(await b.noter(d('1', 500)), true)
+  assert.equal(b.lire().etat.budget.regle, true, 'la première dépense a ouvert le budget, et on le sait tout de suite')
+  const p = b.noter(d('2', 700))
+  assert.equal(b.lire().etat.depenses.length, 2, 'à l’écran avant la réponse')
+  assert.equal(await p, true)
+  reseau = false
+  assert.equal(await b.noter(d('3', 900)), false)
+  assert.equal(await b.retirer('1'), false)
+  assert.equal(await b.reglerRepere(60000), false)
+  assert.deepEqual([b.lire().etat.depenses.map((x) => x.id), b.lire().etat.budget.repere], [['2', '1'], null], 'refusé : rien ne reste, rien ne manque')
+  reseau = true
+  base.depenses = [{ ...d('4', 100), par: 'papa', le: '2026-12-26T11:00:00Z' }, ...base.depenses]
+  signal()
+  await new Promise((ok) => setTimeout(ok, 5))
+  assert.equal(b.lire().etat.depenses.length, 3, 'ce qu’un proche ajoute arrive')
+  stop()
+})

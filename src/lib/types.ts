@@ -6,6 +6,7 @@ import type { CategoriePerso } from './categoriesTaches'
 import type { ActionDeux, ApercuDeux, Deux, CopieDeux, Historique, Piece } from './deuxMaisons'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
+import type { EtatBudget, SaisieDepense } from './budget'
 import type { PrefsCuisine } from './cuisine'
 import type { FicheAllergies, SaisieAllergies } from './allergies'
 import type { FicheHabitudes, Habitude } from './habitudes'
@@ -622,6 +623,16 @@ export interface Backend {
   retirerMenus(familyId: string, ids: string[]): Promise<void>
   /** Appelé quand un proche change la semaine. */
   ecouterMenus(familyId: string, cb: () => void): () => void
+  /** Le budget de la maison (Elisa, 26 déc.) : ce que je peux en voir, depuis ce jour (AAAA-MM-JJ). */
+  budget(familyId: string, depuis: string): Promise<EtatBudget>
+  /** Une dépense nouvelle, ou corrigée (son identifiant est donné par l'appli). La première dépense commune d'un responsable ouvre le budget. */
+  noterDepense(familyId: string, d: SaisieDepense): Promise<void>
+  retirerDepense(familyId: string, id: string): Promise<void>
+  /** Le montant qu'on se donne pour le mois, en centimes ; null : on n'en veut plus. */
+  reglerRepere(familyId: string, repere: number | null): Promise<void>
+  reglerAccesBudget(familyId: string, a: Acces): Promise<void>
+  /** Appelé quand une dépense commune, le repère ou les personnes changent (pour ceux qui voient le budget). */
+  ecouterBudget(familyId: string, cb: () => void): () => void
   start(): Promise<string>
   circles(): Promise<Circle[]>
   createFamily(i: { name: string; houseType: HouseType; displayName: string; avatar: string; color: string; compagnon?: { species: string; name: string } }): Promise<string>

@@ -6,7 +6,7 @@ import type { DocumentALire } from './lienImport'
 
 export type DocumentPrepare = { doc: DocumentALire; qr: string | null; apercu: string | null; pdf: boolean; nom: string }
 
-const enBase64 = (b: Blob) =>
+export const enBase64 = (b: Blob) =>
   new Promise<string>((ok, ko) => {
     const r = new FileReader()
     r.onload = () => ok(String(r.result).replace(/^data:[^,]*,/, ''))
@@ -14,7 +14,7 @@ const enBase64 = (b: Blob) =>
     r.readAsDataURL(b)
   })
 
-function reduire(image: ImageBitmap, cote: number, qualite: number): string {
+export function reduire(image: ImageBitmap, cote: number, qualite: number): string {
   const e = Math.min(1, cote / Math.max(image.width, image.height))
   const c = document.createElement('canvas')
   c.width = Math.round(image.width * e)

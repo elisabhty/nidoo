@@ -10,6 +10,7 @@ import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJ
 import { demoAgir, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
 import { etatNuit, fuseauDici, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
+import { depenseVisible, peutCorriger, peutRetirer, regleBudget, voitBudget, type Depense, type Poste } from './budget'
 import type { PrefsCuisine } from './cuisine'
 import type { FicheHabitudes } from './habitudes'
 import { noter } from './journalPartage'
@@ -37,7 +38,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; depenses?: Depense[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -569,6 +570,30 @@ export function createLocalBackend(): Backend {
   const fam = (id: string) => {
     const f = db.families[id]
     if (!f) throw new Error('PAS_MEMBRE')
+    return f
+  }
+  /** Le budget de la démo, préparé à la première visite : la maison d'exemple seulement. */
+  const budgetDemo = (fid: string) => {
+    const f = fam(fid)
+    if (f.budget !== undefined) return f
+    f.budget = null
+    const autre = f.members.find((m) => m.display_name === 'Papa' && m.user_id && m.user_id !== db.userId), moi = myId(f)
+    if (autre && f.members.some((m) => m.display_name === 'Noé')) {
+      const debut = `${todayKey().slice(0, 7)}-01`
+      const d = (n: number, ou: string, total: number, poste: Poste, par: string, articles: [string, number][] = [], prive = false): Depense => ({ id: uid(), ou, total, jour: daysAgoKey(n) < debut && n < 12 ? debut : daysAgoKey(n), poste, articles: articles.map(([a, p]) => ({ n: a, p })), prive, par, le: new Date(Date.now() - n * 86400000).toISOString() })
+      f.budget = { repere: 60000, par: moi, acces: { visibilite: 'selection', visible_par: [autre.id] } }
+      f.depenses = [
+        d(0, 'Boulangerie des Lilas', 1240, 'courses', moi),
+        d(2, 'Jouets et Merveilles', 3490, 'cadeaux', moi, [], true),
+        d(3, 'Le Grand Panier', 7265, 'courses', autre.id, [['LAIT 1/2 ECR 6X1L', 654], ['OEUFS PLEIN AIR X12', 389], ['PATES PENNE 500G', 175], ['TOM GRAPPE', 298], ['YAOURT NATURE X12', 320], ['POULET FERMIER', 940], ['PAIN DE MIE', 189], ['BEURRE DOUX', 265], ['BANANES', 212], ['COUCHES T5', 1899], ['FROMAGE RAPE', 245], ['LESSIVE LIQUIDE', 1679]]),
+        d(7, 'Patinoire', 3200, 'sorties', moi),
+        d(10, 'Le Grand Panier', 9410, 'courses', moi, [['LAIT 1/2 ECR 6X1L', 654], ['RIZ BASMATI', 315], ['SAUMON', 1299], ['POMMES GALA', 289]]),
+        d(9, 'Chaussures de Noé', 3900, 'enfants', autre.id),
+        d(11, 'Électricité', 6200, 'logement', moi),
+        d(34, 'Le Grand Panier', 11830, 'courses', autre.id), d(38, 'Électricité', 6200, 'logement', moi), d(41, 'Pharmacie du Marché', 1865, 'sante', moi), d(44, 'Anniversaire de Léa', 7450, 'cadeaux', autre.id),
+      ]
+    }
+    save()
     return f
   }
   /** Les plannings de la démo, préparés à la première visite. */
@@ -1647,6 +1672,44 @@ export function createLocalBackend(): Backend {
       save()
     },
     ecouterMenus() {
+      return () => undefined
+    },
+    // Le budget, sur l'appareil : les mêmes droits que la base (20261226203000_budget.sql).
+    async budget(fid, depuis) {
+      const f = budgetDemo(fid), moi = myId(f), b = f.budget ?? null, voit = voitBudget(b, moi)
+      return {
+        ouvert: !!b, budget: voit && b ? { ...b, acces: { ...b.acces }, regle: regleBudget(b, moi) } : null,
+        depenses: (f.depenses ?? []).filter((d) => d.jour >= depuis && depenseVisible(d, voit, moi)).map((d) => ({ ...d })).sort((a, z) => z.jour.localeCompare(a.jour) || z.le.localeCompare(a.le)),
+      }
+    },
+    async noterDepense(fid, d) {
+      const f = budgetDemo(fid), moi = myId(f), avant = f.depenses?.find((x) => x.id === d.id), voit = voitBudget(f.budget, moi)
+      if (avant && (!peutCorriger(avant, voit, moi) || (d.prive && avant.par !== moi))) throw new Error('Non autorisé')
+      if (!avant && !f.budget && !d.prive && f.members.find((m) => m.id === moi)?.role === 'responsable') f.budget = { repere: null, par: moi, acces: { visibilite: 'prive', visible_par: [] } }
+      f.depenses = [...(f.depenses ?? []).filter((x) => x.id !== d.id), { ...d, par: avant ? avant.par : moi, le: avant?.le ?? new Date().toISOString() }]
+      save()
+    },
+    async retirerDepense(fid, id) {
+      const f = budgetDemo(fid), moi = myId(f), d = f.depenses?.find((x) => x.id === id)
+      if (!d) return
+      if (!peutRetirer(d, regleBudget(f.budget, moi), moi)) throw new Error('Non autorisé')
+      f.depenses = f.depenses!.filter((x) => x.id !== id)
+      save()
+    },
+    async reglerRepere(fid, repere) {
+      const f = budgetDemo(fid)
+      if (!f.budget || !voitBudget(f.budget, myId(f))) throw new Error('Non autorisé')
+      f.budget = { ...f.budget, repere }
+      save()
+    },
+    async reglerAccesBudget(fid, a) {
+      const f = budgetDemo(fid), moi = myId(f)
+      if (!f.budget || !regleBudget(f.budget, moi)) throw new Error('Non autorisé')
+      const avec = a.visibilite === 'selection' ? f.members.filter((m) => m.user_id && m.id !== moi && a.visible_par.includes(m.id)).map((m) => m.id) : []
+      f.budget = { ...f.budget, par: f.budget.par ?? moi, acces: a.visibilite === 'selection' && !avec.length ? { visibilite: 'prive', visible_par: [] } : { visibilite: a.visibilite, visible_par: avec } }
+      save()
+    },
+    ecouterBudget() {
       return () => undefined
     },
 

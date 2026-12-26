@@ -100,6 +100,8 @@ export type Pont = {
     | { action: 'pause' | 'reprendre' | 'arreter' | 'etat' }): Promise<{ id: string; pause: boolean; reste: number }>
   /** Le son a changé sans l'appli : écran verrouillé, appel, écouteurs retirés, fin de la minuterie. */
   addListener(nom: 'sonNuit', f: (e: { id: string; pause: boolean; reste: number }) => void): Promise<PluginListenerHandle>
+  /** Le ticket est photographié : l'iPhone le lit (une à deux secondes). */
+  addListener(nom: 'ticketPris', f: () => void): Promise<PluginListenerHandle>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
   /** Apple a changé le jeton de l'île dynamique. */
   addListener(nom: 'jetonDirect', f: (e: { jeton: string }) => void): Promise<PluginListenerHandle>

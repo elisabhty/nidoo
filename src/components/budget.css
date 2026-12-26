@@ -3,12 +3,24 @@
 .budget-ligne + .budget-ligne, .budget-ligne ~ .budget-ligne { box-shadow: inset 0 1px 0 rgba(150, 122, 235, 0.14); }
 .budget-poste, .budget-choix { background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.12); }
 .budget-poste-on, .budget-choix-on { background: #f3edff; box-shadow: inset 0 0 0 1.5px #b7a0ee; }
-.budget-papier { position: relative; display: flex; width: 118px; flex: none; flex-direction: column; gap: 3px; padding: 12px 10px 14px; rotate: -3deg; background: #fffefb; font: 600 7.5px/1.35 ui-monospace, Menlo, monospace; color: #55506a; filter: drop-shadow(0 6px 10px rgba(60, 40, 110, 0.18)); clip-path: polygon(0 0, 100% 0, 100% 97%, 92% 100%, 84% 97%, 76% 100%, 68% 97%, 60% 100%, 52% 97%, 44% 100%, 36% 97%, 28% 100%, 20% 97%, 12% 100%, 4% 97%, 0 100%); }
-.budget-papier b { font-size: 9px; text-align: center; color: #2b2540; }
-.budget-papier i { margin-bottom: 4px; font-style: normal; text-align: center; opacity: 0.75; }
-.budget-papier span, .budget-papier strong { display: flex; justify-content: space-between; }
-.budget-papier em { font-style: normal; }
-.budget-papier strong { margin: 4px -4px 0; padding: 3px 4px; border-radius: 4px; background: #ede6ff; font-size: 10px; color: #4a2db0; }
+.budget-papier { position: relative; display: block; width: 108px; height: 146px; flex: none; overflow: hidden; rotate: -3deg; border-radius: 8px; background: #fffefb; box-shadow: 0 0 0 1px rgba(60, 40, 110, 0.08), 0 8px 14px -8px rgba(60, 40, 110, 0.32); }
+.budget-papier img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .budget-doute { background: #fff8f2; box-shadow: inset 0 0 0 1.5px #f0b594; }
-.budget-curseur { border-left: 2.5px solid var(--color-teinte); padding-left: 4px; }
-.budget-papier-flou > * { filter: blur(1.6px); opacity: 0.55; }
+/* le champ prend exactement la place de ce qui est écrit : une copie invisible lui donne sa largeur */
+.budget-montant { position: relative; display: inline-block; }
+.budget-montant::after { content: attr(data-v); visibility: hidden; white-space: pre; padding-right: 2px; }
+.budget-montant input { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; outline: none; caret-color: var(--color-teinte); }
+.budget-montant input::placeholder { color: #c4bdd3; }
+/* le ticket qui se lit : un trait de lumière qui descend sur les lignes */
+.budget-lecture { position: relative; display: flex; width: 118px; height: 150px; flex: none; flex-direction: column; gap: 11px; overflow: hidden; padding: 20px 16px; rotate: -3deg; border-radius: 8px; background: #fffefb; box-shadow: 0 0 0 1px rgba(60, 40, 110, 0.08), 0 8px 14px -8px rgba(60, 40, 110, 0.32); }
+.budget-lecture i { height: 6px; border-radius: 3px; background: #ddd5ee; }
+.budget-lecture i:nth-child(1) { align-self: center; width: 62%; }
+.budget-lecture i:nth-child(3) { width: 78%; }
+.budget-lecture i:nth-child(4) { width: 90%; }
+.budget-lecture i:nth-child(5) { margin-top: auto; height: 11px; background: #cdbcf2; }
+.budget-lecture b { position: absolute; inset: 0 0 auto; height: 42px; background: linear-gradient(180deg, transparent, rgba(169, 139, 232, 0.42)); border-bottom: 2px solid #a98be8; animation: budget-lecture 1.5s ease-in-out infinite alternate; }
+.budget-lecture-fin { width: 108px; height: 146px; opacity: 0.7; }
+.budget-attente { width: 118px; height: 30px; border-radius: 15px; background: #ece5fa; animation: budget-attente 1.1s ease-in-out 0.25s infinite alternate both; }
+@keyframes budget-lecture { from { transform: translateY(-42px); } to { transform: translateY(150px); } }
+@keyframes budget-attente { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .budget-lecture b, .budget-attente { animation: none; } }
