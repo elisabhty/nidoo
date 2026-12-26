@@ -25,7 +25,7 @@ enum Fraicheur {
         if e != d.string(forKey: "etat_dessine") { d.removeObject(forKey: "etat_dessine") }
     }
 
-    static func oublier() { for k in ["etat_lu", "etat_dessine"] { d.removeObject(forKey: k) } }
+    static func oublier() { for k in ["etat_lu", "etat_dessine", "photos_vues"] { d.removeObject(forKey: k) } }
 
     /// Tous les widgets, avec le dernier état lu.
     static func redessiner() {

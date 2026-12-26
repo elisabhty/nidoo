@@ -416,6 +416,21 @@ struct Planche: View {
         return x
     }
 
+    /// La miniature du petit : `neuve`, une photo pas encore regardée ; `fleche`, les premières fois.
+    private func coin(_ e: Entree, neuve: String? = nil, fleche: Bool = false) -> Entree {
+        var x = e
+        x.nouvelles = neuve.map { [$0] } ?? []
+        x.fleche = fleche
+        return x
+    }
+
+    /// Une seule photo, et le défi derrière.
+    private var uneSeule: Entree {
+        var x = photo("exemple-3")
+        x.etat?.photos = x.etat?.photos?.filter { $0.id == "exemple-3" }
+        return x
+    }
+
     /// Cinq proches.
     private var aCinq: Entree {
         var x = releve("Ta grimace la plus ridicule", gens: 4)
@@ -1020,6 +1035,29 @@ struct Planche: View {
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VuePhoto(e: pasBranche, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: Entree(date: Date(), etat: nil), f: .systemSmall) }
+            }
+        case 102:
+            // la miniature du petit (Elisa, 26 déc. : « donner envie de la toucher »)
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: coin(photo("exemple-3", aimee: false), neuve: "exemple-2"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: coin(photo("exemple-3", aimee: false), fleche: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: coin(recue("On arrive !"), neuve: "exemple-1", fleche: true), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: uneSeule, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: coin(photo("defi"), neuve: "exemple-4"), f: .systemSmall) }
+            }
+        case 103:
+            HStack(spacing: 24) {
+                VuePhoto(e: coin(photo("exemple-1"), fleche: true), f: .systemSmall).frame(width: 141, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                VuePhoto(e: coin(photo("defi"), neuve: "exemple-4"), f: .systemSmall).frame(width: 141, height: 141).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: auBout, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: coin(photo("exemple-1", aimee: true), fleche: true), f: .systemSmall) }
             }
         case 90:
             // choisir avec qui partager : le clin d'œil, puis Mochi rouvre l'œil
