@@ -81,6 +81,8 @@ const SANS_EFFET_WEB = [
   'ios/App/NidooWidgets',
   // Siri : une extension à part, et ce qu'il lit pour comprendre, que la page donne elle-même à l'iPhone (src/lib/siri.ts)
   'ios/App/NidooSiri',
+  // « Partager › NIDOO » : une extension à part elle aussi, qui ouvre l'appli par un lien nidoo:// (26 déc.)
+  'ios/App/NidooPartager',
   'ios/App/Partage/cerveau.js',
   // les phrases que Siri connaît d'avance (les méthodes du plugin, elles, comptent toujours : NidooPlugin.swift)
   'ios/App/App/SiriRaccourcis.swift',

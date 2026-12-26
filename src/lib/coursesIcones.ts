@@ -331,9 +331,21 @@ legumes-surgeles: légumes surgelés, poêlée de légumes, mélange de légumes
 poisson-pane: poisson pané, bâtonnets de poisson, fish sticks, croquettes de poisson, fish and chips
 pizza: pizza, pâte à pizza
 couches: couche, langes, tapis éducateur, couches culottes
-biberon: biberon, lait infantile, lait 1er âge, lait 2e âge, lait 3e âge, lait de croissance, tire-lait, chauffe-biberon, goupillon, eau bébé, eau minérale bébé, lait bébé
-petit-pot: petit pot, petits pots, purée bébé, pots bébé, compote bébé, compotes bébé, gourdes bébé, bouillie bébé, céréales bébé, céréales infantiles, soupe bébé, desserts bébé, biscuits bébé, assiette bébé, bébé
+biberon: biberon, tire-lait, chauffe-biberon, goupillon, eau bébé, eau minérale bébé
+petit-pot: petit pot, petits pots, purée bébé, pots bébé, soupe bébé, desserts bébé, biscuits bébé, bébé
 lingettes: lingette
+lait-poudre: lait infantile, lait 1er âge, lait 2e âge, lait 3e âge, lait de croissance, lait bébé
+cereales-bebe: céréales bébé, céréales infantiles, bouillie bébé
+gourde-bebe: gourdes bébé, compote bébé, compotes bébé
+assiette-bebe: assiette bébé
+mouche-bebe: mouche-bébé
+serum-dosettes: sérum physiologique, sérum phy, dosettes de sérum
+body-bebe: body bébé
+gigoteuse: gigoteuse
+bavoir: bavoirs
+veilleuse: veilleuse
+hochet: hochet
+doudou: doudou
 tetine: tétine, sucette bébé
 creme-soin: crème change, crème pour le change, crème bébé, liniment, crème hydratante, crème visage, crème mains, crème pour les mains, crème de jour, crème de nuit, crème corps, crème anti-rides, crème pieds, crème pour les pieds, crème cicatrisante, crème chauffante, crème hydratante corps, pommade, vaseline, baume du tigre, baume, contour des yeux, masque visage, masque cheveux, gommage, beurre de karité, arnica, crème pour cuir, cirage, soin cheveux, crème dépilatoire, crème anti-moustiques, talc
 creme-solaire: crème solaire, lait solaire, spray solaire, après-soleil, autobronzant
@@ -357,7 +369,7 @@ dentifrice: dentifrice, brosse à dents, recharges brosse à dents, brossettes, 
 fil-dentaire: fil dentaire
 bain-bouche: bain de bouche
 pansements: pansement, sparadrap, bandes, patchs
-medicaments: médicament, paracétamol, doliprane, ibuprofène, aspirine, pilule, homéopathie, préservatifs, antigel médical, charbon actif, sérum physiologique, sérum phy, dosettes de sérum, sirop pour la toux, vermifuge, pipette anti-puces, gouttes anti-puces, anti-puces, pastilles pour la gorge
+medicaments: médicament, paracétamol, doliprane, ibuprofène, aspirine, pilule, homéopathie, préservatifs, antigel médical, charbon actif, sirop pour la toux, vermifuge, pipette anti-puces, gouttes anti-puces, anti-puces, pastilles pour la gorge
 vitamines: vitamine, compléments alimentaires, magnésium, probiotiques, mélatonine, spiruline
 thermometre: thermomètre, test de grossesse, test d’ovulation, autotest, tensiomètre
 mouchoirs: mouchoir, masques, masques chirurgicaux
@@ -378,12 +390,12 @@ filtres-cafe: filtres à café, filtres à thé, filtre à eau, cartouches filtr
 boite-conservation: boîtes de conservation, boîtes hermétiques, tupperware, bocaux, boîte à goûter, lunch box, bac à glaçons, glacière, sac isotherme, aquarium
 gobelets: gobelet, assiettes, assiettes en carton, assiettes jetables, verres, verres jetables, tasses, pailles, thermos, gourde, vase, saladier
 serviettes-papier: serviettes en papier, serviettes de table
-torchon: torchon, chiffon, microfibres, essuie-mains, serviettes de bain, serviettes de toilette, gants de toilette, nappe, draps, housse de couette, serpillière, tapis, oreiller, parapluie, bavoirs, bouillotte
+torchon: torchon, chiffon, microfibres, essuie-mains, serviettes de bain, serviettes de toilette, gants de toilette, nappe, draps, housse de couette, serpillière, tapis, oreiller, parapluie, bouillotte
 gants-menage: gants de ménage, gants, gants jetables, gants de jardin
 balai: balai, pelle, pelle et balayette, brosse WC, raclette vitre, raclette sol, brosse à vaisselle, brosse à récurer, recharge balai
 seau: seau, bassine, arrosoir, piscine
 piles: pile
-ampoule: ampoule, lampe, lampe de poche, veilleuse, guirlande lumineuse
+ampoule: ampoule, lampe, lampe de poche, guirlande lumineuse
 allumettes: allumette, allume-feu, allume-gaz, briquet, cure-dents, piques en bois, piques apéritif, cure-pipes, cigarettes, bouteille de gaz
 charbon: charbon, bois de chauffage, granulés de bois, barbecue jetable
 bougie: bougie, encens, bougies chauffe-plat
@@ -392,8 +404,8 @@ enveloppe: enveloppe, timbre, carte d’anniversaire, cartes de vœux, étiquett
 scotch: scotch, ruban adhésif, colle, colle forte, bâton de colle
 cahier: cahier, agenda, gomme, règle, compas, taille-crayon, trombones, agrafes, agrafeuse, punaises, classeur, pochettes plastiques, peinture, calendrier, ramette de papier, papier imprimante, papier A4, cartouches d’encre, kit créatif, pâte à modeler
 journal: journal, magazine
-jouet: jouet, doudou, hochet, peluche, puzzle, jeu
-chaussettes: chaussette, collants, semelles, body bébé, gigoteuse, bonnet de douche
+jouet: jouet, peluche, puzzle, jeu
+chaussettes: chaussette, collants, semelles, bonnet de douche
 ballons: ballons, cotillons, décorations d’anniversaire
 sapin: sapin de Noël, boules de Noël, guirlande, décorations de Noël
 poele: poêle, casserole, couvercle, moules à muffins, moule à gâteau, planche à découper, ouvre-boîte, tire-bouchon
@@ -487,6 +499,12 @@ export const COINS: Record<string, [string, string][]> = {
   boissons: [
     ['Sans alcool', 'eau eau-gazeuse jus-orange jus-pomme smoothie limonade soda the-glace sirop sirop-erable lait-vegetal'],
     ['Avec alcool', 'vin vin-blanc rose champagne biere cidre cocktail *'],
+  ],
+  bebe: [
+    ['Le change', 'couches lingettes coton creme-soin'],
+    ['Les repas', 'lait-poudre biberon petit-pot cereales-bebe gourde-bebe bavoir assiette-bebe'],
+    ['Le bain et les soins', 'gel-douche shampoing savon huile-essentielle serum-dosettes mouche-bebe thermometre dentifrice'],
+    ['Dodo, habits et jeux', 'tetine doudou veilleuse gigoteuse body-bebe hochet *'],
   ],
   hygiene: [
     ['Toilette', 'papier-toilette mouchoirs savon savon-liquide gel-douche shampoing dentifrice bain-bouche fil-dentaire deodorant coton coton-tiges rasoir mousse-raser serviettes-hygieniques tampons lingettes eponge torchon'],

@@ -39,7 +39,7 @@ import { apresFeuille, enGlissant, passerContenu } from '../lib/mouvement'
 import { photoEnJpeg } from '../lib/photoPersonnage'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import {
-  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, listeDeNoms, lundi, plusJours,
+  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, joursMontres, journeeType, listeDeNoms, lundi, plusJours,
   lienDuQr, partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, vacancesDu,
   type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type ExceptionCours, type ModePartage, type PartageCours, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
@@ -50,9 +50,9 @@ const EVT = 'nidoo-cours'
 /** Un cours ajouté, changé ou retiré ici : la journée relue glisse en douceur (une carte qui grandit d'une rangée « à
  *  glisser dans le sac » pousse les suivantes sans les faire sauter, Elisa, 19 déc.). */
 let glisserProchaine = false
-export const signalerCours = (glisser?: unknown) => {
+export const signalerCours = (glisser?: unknown, pose?: { membre: string; jour: number }) => {
   if (glisser === true) glisserProchaine = true
-  window.dispatchEvent(new Event(EVT))
+  window.dispatchEvent(new CustomEvent(EVT, { detail: pose }))
 }
 
 /** Les enfants de la maison (les figurines « fille » et « garçon »), dans l'ordre de la famille. */
@@ -523,6 +523,18 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     return () => window.clearInterval(t)
   }, [])
 
+  // un créneau ajouté, ou passé à un autre jour : on se retrouve sur son jour (26 déc. : ajouté le dimanche, on restait
+  // devant un lundi vide)
+  const idAffiche = enfant?.id
+  useEffect(() => {
+    const venir = (ev: Event) => {
+      const pose = (ev as CustomEvent<{ membre: string; jour: number } | undefined>).detail
+      if (pose && pose.membre === idAffiche) setJour(pose.jour)
+    }
+    window.addEventListener(EVT, venir)
+    return () => window.removeEventListener(EVT, venir)
+  }, [idAffiche])
+
   // le premier jour qui a cours, si aujourd'hui n'en a pas (le week-end : lundi)
   const premierAffichage = useRef(true)
   useEffect(() => {
@@ -567,7 +579,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const etat = donnees.enfants.find((x) => x.member_id === e.id)
   const lettre = semaineDe(semaine, etat?.semaine_a)
   const alterne = donnees.cours.some((c) => c.member_id === e.id && c.semaine !== 'toutes')
-  const jours = donnees.cours.some((c) => c.member_id === e.id && c.jour === 6) || donnees.seances.some((s) => s.member_id === e.id && new Date(s.debut).getDay() === 6) ? 6 : 5
+  const jours = joursMontres(donnees, e.id)
   const dates = Array.from({ length: jours }, (_, i) => plusJours(semaine, i))
   const date = dates[Math.min(jour, jours) - 1]
   const vac = vacancesDu(date, vacances) ?? vacancesDu(plusJours(semaine, 2), vacances)
@@ -1851,7 +1863,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
         <input enterKeyHint="done" className="champ mt-1" value={titre} maxLength={60} placeholder="Ex. Travail, Cours, Formation" onChange={(e) => setTitre(e.target.value)} />
       </label>
       <p className="mb-1.5 text-sous font-semibold">Quels jours ?</p>
-      <div className="mb-3.5 grid grid-cols-6 gap-1.5" role="group" aria-label="Quels jours">
+      <div className="mb-3.5 grid grid-cols-7 gap-1" role="group" aria-label="Quels jours">
         {JOURS_COURTS.map((j, i) => {
           const on = jours.includes(i + 1)
           return (
@@ -1943,7 +1955,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
         if (ceJour?.creneau.exception) await api.retablirCoursCeJour(state.family.id, depart.id, isoJour(ceJour.date))
       } else await api.ajouterCours(state.family.id, [{ ...c, member_id: enfant.id }])
       success()
-      signalerCours(true)
+      signalerCours(true, depart && (seulementCeJour || depart.jour === c.jour) ? undefined : { membre: enfant.id, jour: c.jour })
       toast(depart ? (seulementCeJour && ceJour ? `Changé pour le ${jourEnToutes(ceJour.date)}` : ecole ? 'Cours modifié' : 'Créneau modifié') : `${c.titre} ajouté pour ${enfant.id === state.me.id ? 'toi' : enfant.display_name}`)
       onClose()
     } catch {
@@ -1960,7 +1972,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
         </label>
         <div>
           <p className="mb-1.5 text-sous font-semibold">Le jour</p>
-          <div className="grid grid-cols-6 gap-1.5">
+          <div className="grid grid-cols-7 gap-1">
             {JOURS_COURTS.map((j, i) => (
               <button key={j} type="button" aria-pressed={jour === i + 1} aria-label={JOURS[i]} onClick={() => (select(), setJour(i + 1))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${couleurPuce(jour === i + 1, true)}`}>{j}</button>
             ))}
