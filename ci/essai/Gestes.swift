@@ -85,18 +85,40 @@ final class Gestes: XCTestCase {
         sur(["Montre ma liste de courses dans Nidoo", "Supprime le lait de ma liste de courses dans Nidoo", "Coche le lait dans ma liste de courses dans Nidoo", "Marque le lait comme terminé dans Nidoo", "Qu’est-ce qu’il y a sur ma liste de courses dans Nidoo", "Qu’est-ce que j’ai à faire dans Nidoo", "Lis ma liste de tâches dans Nidoo"])
         suite("sup", ["Supprime le lait de ma liste de courses dans Nidoo", "Oui"])
     }
+    /// Une conversation : la réponse vient vite, comme quand on parle.
+    func parle(_ nom: String, _ phrases: [String], _ pause: Double = 4) {
+        for (i, p) in phrases.enumerated() {
+            ecrire("DIT \(nom)-\(i + 1) : \(p)"); note("DIT \(nom)-\(i + 1) : \(p)")
+            XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
+            attendre(pause); photo("\(nom)-\(i + 1)-0")
+            if i == phrases.count - 1 { attendre(4); photo("\(nom)-\(i + 1)-1"); attendre(4); photo("\(nom)-\(i + 1)-2") }
+        }
+        fermer()
+    }
     func testG3() {
         pretSansTemoin(); activer3()
-        suite("q1", ["Qu’est-ce qu’on a demain dans Nidoo"])
-        suite("q2", ["Demande à Nidoo", "C’est quand le dentiste"])
-        suite("q3", ["Qu’est-ce qu’on mange ce soir dans Nidoo"])
-        suite("q4", ["Qu’est-ce qu’il reste à acheter dans Nidoo"])
-        suite("q5", ["Demande à Nidoo", "Supprime le dentiste", "Oui"])
-        suite("q6", ["Demande à Nidoo", "J’ai acheté le lait"])
-        suite("q7", ["Demande à Nidoo", "Supprime le dentiste", "Non"])
-        suite("q8", ["Note dans Nidoo", "Rappelle-moi demain à 18 heures de sortir les poubelles"])
-        suite("q9", ["Supprime un rendez-vous dans Nidoo", "Le dentiste", "Oui"])
+        parle("q2", ["Demande à Nidoo", "C’est quand le dentiste"])
+        parle("q5", ["Demande à Nidoo", "Supprime le dentiste", "Oui"])
+        parle("q6", ["Demande à Nidoo", "J’ai acheté le lait"], 6)
+        parle("q7", ["Demande à Nidoo", "Supprime le dentiste", "Non"], 6)
+        parle("q8", ["Note dans Nidoo", "Rappelle-moi demain à 18 heures de sortir les poubelles"], 6)
+        parle("q9", ["Supprime un rendez-vous dans Nidoo", "Le dentiste", "Oui"], 5)
+        parle("q10", ["On mange quoi ce soir dans Nidoo"])
+        parle("q11", ["Demande à Nidoo", "Déplace le dentiste à jeudi"], 5)
         XCUIApplication().activate(); attendre(6)
+    }
+    func testG4() {
+        pretSansTemoin(); activer3()
+        parle("r1", ["On mange quoi ce soir dans Nidoo"])
+        parle("r2", ["Qu’est-ce qu’on a demain dans Niloo"])
+        parle("r3", ["Qu’est-ce qu’on a ce week-end dans Nidoo"])
+        parle("r4", ["Qu’est-ce que je dois faire aujourd’hui dans Nidoo"])
+        parle("r5", ["C’est quoi le programme de demain dans Nidoo"])
+        parle("r6", ["Ajoute une mangue dans Nidoo", "Du fromage râpé", "Non merci"])
+        parle("r7", ["Ajoute un rendez-vous chez le dentiste dans Nidoo", "Mardi", "Quinze heures"])
+        parle("r8", ["Ajoute un resto dans Nidoo", "Chez Marcel"])
+        parle("r9", ["C’est quand le dentiste dans Nidoo"])
+        parle("r10", ["Demande à Nidoo quand est le dentiste"])
     }
     // 26 déc. : l'iPhone est à l'heure de Bangkok, la maison à Paris
     func testF1() { sur(["Rappelle-moi le dentiste heure de Paris le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi le coiffeur à l’heure de Paris le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi le 5 janvier à 10 heures le pédiatre heure de Paris dans Nidoo", "Rappelle-moi le kiné heure de la maison le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi l’orthodontiste en France le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi que j’ai dentiste heure de Paris le 5 janvier à 10 heures dans Nidoo"]) }
