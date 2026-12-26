@@ -42,7 +42,6 @@
 /* le slogan, plus long, tient sur deux lignes à toutes les largeurs (Elisa, 14 déc.) */
 .cinema h1 { font-size:clamp(26px,9.2cqw,40px) }
 .cinema-sous-titre { position:relative; white-space:nowrap }
-.cinema-promesse { display:block; opacity:0 } .cinema-promesse[data-dit] { opacity:1 }
 .cinema-gabarit { position:absolute; visibility:hidden; pointer-events:none; white-space:pre }
 /* la fin d'une ligne du slogan pas encore écrite : elle garde sa place, sans se voir (ni son ombre) */
 .cinema-a-venir { visibility:hidden }
@@ -85,7 +84,6 @@
   .cinema-verbe > span { animation:cinema-verbe .26s .1s ease-out backwards }
   .cinema-verbe > b { animation:cinema-part .17s ease-out }
   .cinema-verbe i { transition:opacity .2s ease-out }
-  .cinema-promesse { transform:translateY(.4em); transition:opacity .5s .45s ease-out, transform .5s .45s cubic-bezier(.2,.8,.2,1) } .cinema-promesse[data-dit] { transform:none }
   .cinema[data-phase=fin] .cinema-signature { transition-delay:.4s }
   .cinema:not([data-phase=fin]) .cinema-slogan { transition-delay:.4s }
   .cinema-logo { transition:opacity .36s, width .6s cubic-bezier(.2,.8,.2,1), top .6s cubic-bezier(.2,.8,.2,1) }

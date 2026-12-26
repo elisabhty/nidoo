@@ -25,9 +25,6 @@ const DEBUT_CALIN = 11.68
 const SLOGAN = 'Ceux qui comptent,\ntoujours près de vous.'
 const VERBES = ['Organisez', 'Partagez', 'Profitez']
 const SOUS_TITRE = 'Organisez, partagez, profitez ensemble.'
-// Elisa, 26 déc. : « rajoute enlever toute charge mentale ». Dessous, quand le dernier verbe est écrit ; sa place est gardée dès le
-// début, rien ne bouge.
-const PROMESSE = 'Et enlevez toute charge mentale.'
 
 function Slogan({ fixe }: { fixe: boolean }) {
   const [tape, ecrire] = useState(fixe ? SLOGAN.length : 0)
@@ -50,8 +47,6 @@ function Slogan({ fixe }: { fixe: boolean }) {
     const t = window.setTimeout(() => avancer(ecrit ? { mot: verbe.mot + 1, n: 0 } : { ...verbe, n: verbe.n + 1 }), ecrit ? 1050 : verbe.n ? 62 : verbe.mot ? 320 : 520)
     return () => window.clearTimeout(t)
   }, [fixe, titreFini, verbe])
-
-  const dit = fixe || (verbe.mot === VERBES.length - 1 && verbe.n === VERBES[verbe.mot].length)
 
   // la place du verbe prend la largeur du mot à venir, en glissant : « ensemble. » reste immobile pendant qu'il s'allume
   const gabarit = useRef<HTMLSpanElement>(null)
@@ -86,7 +81,6 @@ function Slogan({ fixe }: { fixe: boolean }) {
           {'\u00a0'}ensemble.
         </span>
       </>}
-      <span className="cinema-promesse" data-dit={dit || undefined}>{PROMESSE}</span>
     </p>
   </>
 }
