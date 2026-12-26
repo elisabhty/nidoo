@@ -50,10 +50,11 @@ struct TeteDirect: View {
 
 enum Rdv {
     /// Ce qu'iOS montre derrière nos cartes de l'écran verrouillé : dans les deux coins du bas, qu'il arrondit, et sous « Voulez-vous
-    /// toujours autoriser les activités en direct ? ». Il assombrit cette question d'environ 25 par couleur : seule une teinte
-    /// presque noire donne la même couleur aux coins et à la question, et un arrondi net (Elisa, 26 déc., son choix sur trois
-    /// dessins ; avec un bleu nuit ou un violet, les coins faisaient deux petits triangles).
-    static let dessous = Color(hex: 0x04020C)
+    /// toujours autoriser les activités en direct ? ». Elisa, 26 déc. : un arrondi net (avec un bleu nuit ou un violet plus clair, les
+    /// coins faisaient deux petits triangles) et des pastilles aux boutons d'iOS (sur du noir, elles disparaissaient).
+    /// iOS retire environ 25 à chaque couleur sous la question, et teinte ses boutons d'après ce qu'il reste : presque pas de rouge
+    /// ni de vert, pour que les coins ne s'éclaircissent pas, et juste assez de bleu pour voir les pastilles.
+    static let dessous = Color(hex: 0x080044)
     static let lilas = Color(hex: 0xCFC1FF)
     static let peche = Color(hex: 0xFF9A6B)
 
