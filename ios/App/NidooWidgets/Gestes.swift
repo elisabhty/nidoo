@@ -30,19 +30,16 @@ enum Geste {
         let bas: Color
         let encre: Color
         let bouton: Color
-        /// Derrière la carte de l'écran verrouillé (voir Rdv.dessous). Le verre d'iOS éclaircit beaucoup les teintes claires : elle
-        /// est donnée plus soutenue que `bas`.
-        let dessous: Color
         var fond: LinearGradient { LinearGradient(colors: [haut, bas], startPoint: .top, endPoint: .bottom) }
     }
 
     static func teinte(_ k: String) -> Teinte {
         switch k {
-        case "bisou": return Teinte(haut: Color(hex: 0xFFEDEA), bas: Color(hex: 0xF9B7BC), encre: Color(hex: 0xB02C48), bouton: Color(hex: 0xC9354F), dessous: Color(hex: 0xF69FA4))
-        case "coeur": return Teinte(haut: Color(hex: 0xF6F1FF), bas: Color(hex: 0xD2C0FB), encre: Color(hex: 0x5E3FC4), bouton: Color(hex: 0x6D4AD6), dessous: Color(hex: 0xB7A7F6))
-        case "courage": return Teinte(haut: Color(hex: 0xFFF7DF), bas: Color(hex: 0xFFD484), encre: Color(hex: 0x8A4F00), bouton: Color(hex: 0xB75208), dessous: Color(hex: 0xFFB870))
-        case "mot": return Teinte(haut: Color(hex: 0xEEF8FF), bas: Color(hex: 0xBDDFF8), encre: Color(hex: 0x1B659C), bouton: Color(hex: 0x2573AE), dessous: Color(hex: 0xA4C4F0))
-        default: return Teinte(haut: Color(hex: 0xFFF0F4), bas: Color(hex: 0xFBC6D7), encre: Color(hex: 0xB4365F), bouton: Color(hex: 0xCB3D70), dessous: Color(hex: 0xF9ACC3))
+        case "bisou": return Teinte(haut: Color(hex: 0xFFEDEA), bas: Color(hex: 0xF9B7BC), encre: Color(hex: 0xB02C48), bouton: Color(hex: 0xC9354F))
+        case "coeur": return Teinte(haut: Color(hex: 0xF6F1FF), bas: Color(hex: 0xD2C0FB), encre: Color(hex: 0x5E3FC4), bouton: Color(hex: 0x6D4AD6))
+        case "courage": return Teinte(haut: Color(hex: 0xFFF7DF), bas: Color(hex: 0xFFD484), encre: Color(hex: 0x8A4F00), bouton: Color(hex: 0xB75208))
+        case "mot": return Teinte(haut: Color(hex: 0xEEF8FF), bas: Color(hex: 0xBDDFF8), encre: Color(hex: 0x1B659C), bouton: Color(hex: 0x2573AE))
+        default: return Teinte(haut: Color(hex: 0xFFF0F4), bas: Color(hex: 0xFBC6D7), encre: Color(hex: 0xB4365F), bouton: Color(hex: 0xCB3D70))
         }
     }
 

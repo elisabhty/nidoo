@@ -1088,7 +1088,7 @@ struct GardeEnDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GardeNuit.self) { c in
             VueGardeVerrou(s: c.state, fini: c.isStale)
-                .activityBackgroundTint(Color(hex: 0x382B70)) // (un violet de la carte : voir Rdv.dessous)
+                .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(Partage.lien(Self.lien(c.state)))
         } dynamicIsland: { c in
