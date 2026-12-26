@@ -7,11 +7,12 @@
 // ferme ; les cheveux repassent devant le bras. L'appli range ces images à côté des bustes (lib/widgets.tsx) : le widget
 // et l'île dynamique n'ont plus qu'à les montrer.
 import { createRoot } from 'react-dom/client'
-import { Character } from '../components/Character'
+import { Character, parDessus } from '../components/Character'
 import { toileDe } from './bustes'
 import { charger, poignetHabille, poseDe } from './habille'
 import { echelleCarrure, lookOf, porteA, type Look } from './look'
 import { MAINS } from './mains'
+import { marionnetteDe, type Marionnette } from './marionnettes'
 import { skinLab } from './personnalise'
 import { accPlace, accTop, CH, CW, menton, persoOf, type Perso } from './persos'
 import { lab2rgb, rgb2lab } from './teinture'
@@ -270,14 +271,19 @@ function rosir(f: Figurine, force: number) {
 
 type Bras = { t: HTMLCanvasElement; epaule: Point; poignet: Point; main: number }
 
-/** Un bras (cote -1 : à gauche de l'image), découpé de l'épaule à la main. Le côté coupé s'assombrit : il garde le relief
- *  d'un petit boudin de feutrine. */
-function brasDe(f: Figurine, cote: 1 | -1): Bras {
+/** Son poignet et la largeur de sa main, sur sa photo (`h` : un haut de la boutique a remplacé ses manches). */
+function poignetDe(f: Figurine, cote: 1 | -1) {
   const [lx, ly, rx, ry, w0] = MAINS[f.p.id]
   const h = poignetHabille(f.p, f.look)
   const q = h ? poseDe(f.p) : null
-  const w = (h ? h[2] : w0) * L
   const [x, y] = f.en(h && q ? (cote < 0 ? h[0] : 2 * q.cx - h[0]) : cote < 0 ? lx : rx, h ? h[1] : cote < 0 ? ly : ry)
+  return { x, y, w: (h ? h[2] : w0) * L, h: !!h }
+}
+
+/** Un bras (cote -1 : à gauche de l'image), découpé de l'épaule à la main. Le côté coupé s'assombrit : il garde le relief
+ *  d'un petit boudin de feutrine. */
+function brasDe(f: Figurine, cote: 1 | -1): Bras {
+  const { x, y, w, h } = poignetDe(f, cote)
   const ch = f.en(0, menton(f.p))[1]
   const epaule: Point = [x - cote * 0.62 * w, ch + 0.2 * (y - ch) + 6]
   const [ex, ey] = epaule
@@ -298,7 +304,7 @@ function brasDe(f: Figurine, cote: 1 | -1): Bras {
   c.globalCompositeOperation = 'destination-out'
   for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [4, 4], [-4, 4], [4, -4], [-4, -4]]) c.drawImage(f.tete, a, b)
   c.restore()
-  mainSeule(f, t, x, y, w, !!h)
+  mainSeule(f, t, x, y, w, h)
   // le relief : une ombre le long du bord coupé, perpendiculaire au bras
   const dx = x - ex, dy = y - ey, n = Math.hypot(dx, dy) || 1
   const [px, py] = [(dy / n) * cote, (-dx / n) * cote]
@@ -383,7 +389,8 @@ const pose = (a: Place, [x, y]: Point): Point => {
   const c = Math.cos(rad(a.angle)) * a.echelle, s = Math.sin(rad(a.angle)) * a.echelle
   return [a.vers[0] + (x - a.pivot[0]) * c - (y - a.pivot[1]) * s, a.vers[1] + (x - a.pivot[0]) * s + (y - a.pivot[1]) * c]
 }
-function poser(c: CanvasRenderingContext2D, im: HTMLCanvasElement, a: Place, ombre?: { x?: number; y: number; flou: number; force: number }) {
+type Ombre = { x?: number; y: number; flou: number; force: number }
+function poser(c: CanvasRenderingContext2D, im: HTMLCanvasElement, a: Place, ombre?: Ombre) {
   const dessiner = () => {
     c.translate(a.vers[0], a.vers[1])
     c.rotate(rad(a.angle))
@@ -423,31 +430,123 @@ const reduire = (t: HTMLCanvasElement, l: number) => {
   return o
 }
 
-/** Le câlin : `a` et `b` joue contre joue, un bras chacun autour de l'autre. */
-function calin(qui: Figurine, avec: Figurine): HTMLCanvasElement {
+type NomBras = 'brasG' | 'brasD'
+/** L'ordre de ses morceaux, de l'arrière vers l'avant (comme PersoVivant). */
+const MORCEAUX = ['fond', 'jambeG', 'jambeD', 'bassin', 'buste', 'brasG', 'brasD', 'echarpe', 'tete'] as const
+type Morceau = (typeof MORCEAUX)[number] | 'echarpeDevant'
+
+/** Ses morceaux (lib/marionnettes.ts : le corps se referme derrière un bras qui s'en va), à la même place que sur sa photo. */
+function morceaux(f: Figurine, m: Marionnette, noms: readonly Morceau[]): HTMLCanvasElement {
+  const t = toile(f.t.width, f.t.height), c = crayon(t)
+  const large = echelleCarrure(f.look), xc = f.p.m[2] * L
+  c.translate(xc * (1 - large), f.haut)
+  c.scale(large, 1)
+  for (const n of noms) {
+    const q = m.pieces[n]
+    if (q) c.drawImage(m.planche, q.sx, q.sy, q.sw, q.sh, q.l * L, q.t * H, q.w * L, q.h * H)
+  }
+  return t
+}
+
+/** Un de ses bras, seul : la manche, la main (sans le bord de robe ou de pantalon pris derrière elle) et sa montre. */
+async function unBras(f: Figurine, m: Marionnette, nom: NomBras): Promise<HTMLCanvasElement> {
+  const t = morceaux(f, m, [nom])
+  const { x, y, w, h } = poignetDe(f, nom === 'brasG' ? -1 : 1)
+  mainSeule(f, t, x, y, w, h)
+  unSeulMorceau(t, Math.max(2, Math.round(w * 0.06)))
+  if (nom === 'brasG') {
+    const c = crayon(t)
+    for (const q of parDessus(f.p, f.look).pPoignet) {
+      const [x0, y0] = f.en(q.l, q.t), [x1, y1] = f.en(q.l + q.w, q.t + q.h)
+      c.drawImage(await charger(`./art/persos/${q.art}.webp`), x0, y0, x1 - x0, y1 - y0)
+    }
+  }
+  return t
+}
+
+/** Son corps sans ce bras-là, sur la photo : le bras s'efface, et ce qu'il cachait revient derrière. */
+function sansBras(f: Figurine, m: Marionnette, parti: NomBras): HTMLCanvasElement {
+  const t = toile(f.t.width, f.t.height), c = crayon(t)
+  c.drawImage(f.t, 0, 0)
+  c.globalCompositeOperation = 'destination-out'
+  const b = morceaux(f, m, [parti])
+  for (const [x, y] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]]) c.drawImage(b, x, y)
+  c.globalCompositeOperation = 'destination-over'
+  c.drawImage(morceaux(f, m, MORCEAUX.filter((n) => n !== parti)), 0, 0)
+  hancheRonde(f, t, parti === 'brasG' ? -1 : 1)
+  return t
+}
+
+/** Sa main cachait le coin du pantalon, plus large que le bas du pull : à découvert, il faisait une marche. On l'arrondit. */
+function hancheRonde(f: Figurine, t: HTMLCanvasElement, cote: 1 | -1) {
+  const { y, w } = poignetDe(f, cote)
+  const c = crayon(t), l = t.width, y0 = Math.round(y - w * 1.2), h = Math.min(t.height - y0, Math.round(w * 3.4))
+  if (h < 12) return
+  const im = c.getImageData(0, y0, l, h), d = im.data
+  /** jusqu'où va le corps sur cette ligne, en partant du bord de l'image */
+  const bord = (j: number) => {
+    for (let i = 0; i < l; i++) if (d[(j * l + (cote < 0 ? i : l - 1 - i)) * 4 + 3] > 128) return i
+    return -1
+  }
+  const bords = Array.from({ length: h }, (_, j) => bord(j))
+  for (let j = 4; j < h; j++) {
+    const saut = bords[j - 4] - bords[j]
+    if (bords[j] < 0 || bords[j - 4] < 0 || saut < 3 || saut > w * 0.6) continue
+    const r = Math.min(h - j, Math.round(saut * 2.6))
+    for (let k = -3; k < r; k++) {
+      const u = Math.max(0, k) / r, bout = bords[j] + saut * (1 - Math.sqrt(1 - (1 - u) ** 2))
+      for (let i = 0; i < bout + 1 && i < l; i++) d[((j + k) * l + (cote < 0 ? i : l - 1 - i)) * 4 + 3] *= Math.min(1, Math.max(0, i - bout + 1))
+    }
+    break
+  }
+  c.putImageData(im, 0, y0)
+}
+
+/** Le câlin : `qui` et `avec` joue contre joue. Celui de devant passe un bras devant l'autre ; celui de derrière, un bras dans
+ *  son dos. L'autre bras de chacun reste le long de lui : deux bras chacun, pas un de plus (Elisa, 26 déc.). */
+async function calin(qui: Figurine, avec: Figurine): Promise<HTMLCanvasElement> {
   const S = toile(940, 660), c = crayon(S)
   const a = copie(qui), b = copie(avec)
   for (const f of [a, b]) {
     fermerLesYeux(f, 'joie')
     rosir(f, 0.5)
   }
-  const ecart = (294 * (tailleDe(a) + tailleDe(b))) / 2
-  const pa = installer(a, 470 - ecart / 2, 402, 4), pb = installer(b, 470 + ecart / 2, 402, -4)
-  const ba = brasDe(a, 1), bb = brasDe(b, -1)
+  const ecart = (280 * (tailleDe(a) + tailleDe(b))) / 2
+  // (le bras vers l'autre : à droite de l'image pour celui de gauche)
+  const gauche = { f: a, p: installer(a, 470 - ecart / 2, 402, 4), m: await marionnetteDe(a.look, 1), bras: 'brasD' as NomBras, s: 1 }
+  const droite = { f: b, p: installer(b, 470 + ecart / 2, 402, -4), m: await marionnetteDe(b.look, 1), bras: 'brasG' as NomBras, s: -1 }
   // le plus petit devant ; à taille égale, celui de droite
-  const bDevant = pb.echelle <= pa.echelle
-  const [fd, pd, fv, pv] = bDevant ? [a, pa, b, pb] : [b, pb, a, pa]
-  poser(c, fd.t, pd)
-  poser(c, fv.t, pv, { x: bDevant ? -8 : 8, y: 8, flou: 30, force: 0.5 })
-  const brasA: Place = { pivot: ba.epaule, vers: pose(pa, ba.epaule), angle: -61, echelle: pa.echelle * 1.08 }
-  const brasB: Place = { pivot: bb.epaule, vers: pose(pb, bb.epaule), angle: 61, echelle: pb.echelle * 1.08 }
-  const o = { y: 10, flou: 20, force: 0.55 }
-  // le bras de celui de derrière passe sous l'autre bras ; les cheveux de chacun retombent dessus
-  poser(c, (bDevant ? ba : bb).t, bDevant ? brasA : brasB, o)
-  poser(c, (bDevant ? bb : ba).t, bDevant ? brasB : brasA, o)
-  // (celle de derrière, non : ses cheveux passeraient devant l'autre)
-  fv.tete = reprendreTete(fv)
-  poser(c, fv.tete, pv)
+  const [derriere, devant] = droite.p.echelle <= gauche.p.echelle ? [gauche, droite] : [droite, gauche]
+  const corps = (q: typeof gauche, ombre?: Ombre) => poser(c, q.m.pieces[q.bras] ? sansBras(q.f, q.m, q.bras) : q.f.t, q.p, ombre)
+  const tendre = async (q: typeof gauche, angle: number) => {
+    const z = q.m.pieces[q.bras]
+    if (!z) return () => undefined
+    const epaule = q.f.en(z.px, z.py), im = await unBras(q.f, q.m, q.bras)
+    const a: Place = { pivot: epaule, vers: pose(q.p, epaule), angle: q.p.angle - q.s * angle, echelle: q.p.echelle * 1.06 }
+    // `fondu` : le haut de la manche se perd dans l'épaule, au lieu de se poser sur son gilet ou sa bretelle
+    return (ombre?: Ombre, fondu = false) => {
+      if (fondu) {
+        const g = crayon(im), r = poignetDe(q.f, q.s < 0 ? -1 : 1).w * 0.62
+        const d = g.createLinearGradient(0, epaule[1] - r, 0, epaule[1] + r * 0.2)
+        d.addColorStop(0, 'rgba(0,0,0,1)')
+        d.addColorStop(1, 'rgba(0,0,0,0)')
+        g.globalCompositeOperation = 'destination-out'
+        g.fillStyle = d
+        g.fillRect(0, 0, im.width, epaule[1] + r * 0.2)
+      }
+      poser(c, im, a, ombre)
+    }
+  }
+  ;(await tendre(derriere, 72))()
+  corps(derriere, { y: 6, flou: 14, force: 0.4 })
+  // le bras de devant part de derrière son vêtement, puis repasse par-dessus l'épaule
+  const bras = await tendre(devant, 64)
+  bras({ y: 10, flou: 20, force: 0.5 })
+  corps(devant, { x: 8 * devant.s, y: 8, flou: 30, force: 0.5 })
+  bras(undefined, true)
+  // son écharpe et ses cheveux retombent sur son bras (ceux de l'autre, non : ils passeraient devant lui)
+  if (devant.m.pieces.echarpeDevant) poser(c, morceaux(devant.f, devant.m, ['echarpeDevant']), devant.p)
+  poser(c, reprendreTete(devant.f), devant.p)
   return S
 }
 
@@ -728,7 +827,7 @@ export async function toileGeste(geste: PoseGeste, de: Qui, a?: Qui): Promise<HT
     return buste(f, 480)
   }
   const y = a ? await figurine(a) : null
-  return y ? (geste === 'calin' ? calin(x, y) : bisou(x, y)) : null
+  return y ? (geste === 'calin' ? await calin(x, y) : bisou(x, y)) : null
 }
 
 /** La même, en PNG (data URL). */
