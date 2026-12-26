@@ -29,13 +29,15 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         return l?["genre"] as? String ?? "tache"
     }
 
-    private func liste(_ g: String, _ taches: [INTask] = []) -> INTaskList {
+    /// (`jour` : dit avec le nom de la liste, « mes repas de dimanche soir ». Siri ne nous rend ensuite que la liste choisie, « Menu » :
+    /// le jour voyage dans son identifiant. Essayé le 26 déc. : sans ça, le plat allait à ce soir.)
+    private func liste(_ g: String, _ taches: [INTask] = [], jour: String? = nil) -> INTaskList {
         let noms = ["course": "Courses", "envie": "Wishlist", "evenement": "Agenda", "repas": "Menu", "lieu": "Restos et sorties", "tache": "À faire", "mot": "Fil de la famille", "geste": "Attentions"]
-        return INTaskList(title: INSpeakableString(spokenPhrase: noms[g] ?? "Courses"), tasks: taches, groupName: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: g)
+        return INTaskList(title: INSpeakableString(spokenPhrase: noms[g] ?? "Courses"), tasks: taches, groupName: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: jour.map { "\(g)|\($0)" } ?? g)
     }
 
     func resolveTargetTaskList(for intent: INAddTasksIntent, with completion: @escaping (INAddTasksTargetTaskListResolutionResult) -> Void) {
-        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles, moment(intent) ?? jourDeListe(intent.targetTaskList))))))
+        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles, moment(intent) ?? jourDeListe(intent.targetTaskList)), jour: jourDeListe(intent.targetTaskList)))))
     }
 
     func resolveTaskTitles(for intent: INAddTasksIntent, with completion: @escaping ([INSpeakableStringResolutionResult]) -> Void) {
@@ -58,6 +60,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
 
     /// « … à mon menu de demain soir dans Nidoo » : Siri laisse le jour dans le nom de la liste.
     private func jourDeListe(_ liste: INTaskList?) -> String? {
+        if let id = liste?.identifier, let i = id.firstIndex(of: "|") { return String(id[id.index(after: i)...]) }
         guard let nom = liste?.title.spokenPhrase,
               let r = nom.range(of: #"\b(?:ce soir|ce midi|aujourd|demain|après-demain|apres-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d)"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
         return String(nom[r.lowerBound...])
@@ -78,6 +81,16 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             if let c = Cerveau.lire(g, dit, quand: quand, heure: g == "evenement" ? "toute la journée" : nil), c.manque == nil { return c.lignes }
             if let c = Cerveau.lire("tache", dit, quand: quand), c.manque == nil { return c.lignes }
             return []
+        }
+    }
+
+    private func avecLeJour(_ g: String, _ dits: [String], _ quand: String?) -> [String] {
+        guard g == "repas" || g == "evenement" else { return [] }
+        return dits.map(Dit.demande).compactMap { dit in
+            let heure = g == "evenement" ? "toute la journée" : nil
+            let lu = Cerveau.lire(g, dit, quand: quand, heure: heure)
+            guard let c = g == "repas" && lu?.manque == "quand" ? Cerveau.lire(g, dit, quand: "ce soir") : lu, c.manque == nil, !c.titre.isEmpty else { return nil }
+            return c.detail.isEmpty ? c.titre : "\(c.titre), \(c.detail.prefix(1).lowercased() + c.detail.dropFirst())"
         }
     }
 
@@ -147,7 +160,9 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             guard let r = await SiriListe.noter(aEcrire) else {
                 return completion(INAddTasksIntentResponse(code: .failure, userActivity: nil))
             }
-            let taches = (r.ajoutes + r.deja).map {
+            // un repas, un rendez-vous : Siri redit aussi le jour (« Carbonara, demain soir »), pour qu'une erreur s'entende
+            let dates = self.avecLeJour(g, (intent.taskTitles ?? []).map(\.spokenPhrase), quand)
+            let taches = (dates.isEmpty ? r.ajoutes + r.deja : dates).map {
                 INTask(title: INSpeakableString(spokenPhrase: $0), status: .notCompleted, taskType: .completable, spatialEventTrigger: nil,
                        temporalEventTrigger: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: nil)
             }
