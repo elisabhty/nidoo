@@ -63,7 +63,7 @@ test('le widget et l’appli disent la même chose de chaque geste, et rendent l
 })
 
 test('l’île s’ouvre à distance : le serveur envoie exactement ce que Swift attend', () => {
-  const sql = lire('supabase/migrations/20261225050000_widgets_photos_gestes.sql'), swift = lire('ios/App/Partage/GesteDirect.swift')
+  const sql = lire('supabase/migrations/20261226160000_scenes_attentions.sql'), swift = lire('ios/App/Partage/GesteDirect.swift')
   const attributs = swift.slice(swift.indexOf('/// le geste, celui qui'), swift.indexOf('/// « Rendre le câlin »'))
   const champs = [...attributs.matchAll(/^ {4}var (\w+): String$/gm)].map((m) => m[1]).sort()
   const envoyes = [...sql.match(/'attributs', jsonb_build_object\(([^\n]+)\),/)[1].matchAll(/'(\w+)',/g)].map((m) => m[1]).sort()

@@ -729,6 +729,8 @@ export type Scene = {
   duree: number
   /** l'instant de l'image du widget et de l'île */
   fixe: number
+  /** un mot à lire : une fois arrivé, il reste là, et seul ce passage se rejoue */
+  boucle?: [number, number]
   /** où s'écrit le mot (les mêmes nombres : Scenes.swift) */
   texte?: Rect
   /** la même, dans les deux sens (un câlin) ; ou celui qui l'envoie y est seul */
@@ -1039,7 +1041,7 @@ const COURAGES: Scene[] = [
 
 const MOTS: Scene[] = [
   {
-    duree: 6000, fixe: 0.3, seul: true, texte: { x: 130, y: 366, l: 680, h: 236 },
+    duree: 6000, fixe: 0.3, seul: true, texte: { x: 142, y: 366, l: 648, h: 236 },
     dessiner(c, j, { t, fond: f, texte }) {
       if (f) fond(c, 'mot', t)
       c.save()
@@ -1054,17 +1056,17 @@ const MOTS: Scene[] = [
     },
   },
   {
-    duree: 6000, fixe: 0.55, seul: true, texte: { x: 450, y: 110, l: 412, h: 296 },
+    duree: 6000, fixe: 0.55, boucle: [0.3, 0.8], seul: true, texte: { x: 450, y: 110, l: 412, h: 296 },
     dessiner(c, j, { t, fond: f, texte }) {
       if (f) fond(c, 'mot', t)
       const w = k(t, [0.02, 0], [0.12, 1], [0.82, 1], [0.96, 0])
-      perso(c, j.de, { ...cadrer(j.de, { x: 250, y: 398, e: 0.92 / j.de.taille ** 0.5 }), penche: 2 * w, tete: 5 * w + 2 * onde(t, 3) * w, v: t < 0.5 ? 'rire' : 'joie', g: [60 * w, 1, w * (72 + 17 * onde(t, 4))], d: [6 * w, 1] })
+      perso(c, j.de, { ...cadrer(j.de, { x: 250, y: 398, e: 0.92 / j.de.taille ** 0.5 }), penche: 2 * w, tete: 5 * w + 2 * onde(t, 2) * w, v: 'rire', g: [60 * w, 1, w * (72 + 17 * onde(t, 4))], d: [6 * w, 1] })
       const s = pop(t, 0.14, 0.12) * k(t, [0.9, 1], [0.97, 0])
       if (s <= 0) return
       c.save()
       c.translate(400, 330)
       c.scale(s, s)
-      c.rotate(rad(0.8 * onde(t, 1)))
+      c.rotate(rad(0.8 * onde(t, 2)))
       c.translate(-400, -330)
       cuit(c, 'bulle', 424, 84, 464, 350, (c) => ombre(c, 'rgba(27,101,156,0.26)', 26, 10, () => {
         c.fillStyle = '#fff'
@@ -1080,12 +1082,12 @@ const MOTS: Scene[] = [
       c.lineTo(480, 250)
       c.fill()
       if (texte) ecrire(c, j.mot, this.texte!, 66, '#3B3350')
-      coeur(c, 858, 418, 88 * battement(t, 3), 10)
+      coeur(c, 858, 418, 88 * battement(t, 4), 10)
       c.restore()
     },
   },
   {
-    duree: 6400, fixe: 0.6, seul: true, texte: { x: 172, y: 276, l: 596, h: 164 },
+    duree: 6400, fixe: 0.6, boucle: [0.5, 0.75], seul: true, texte: { x: 172, y: 276, l: 596, h: 164 },
     dessiner(c, j, { t, fond: f, texte }) {
       if (f) fond(c, 'mot', t)
       const o = k(t, [0.06, 0], [0.2, 1], [0.9, 1], [1, 0]), v = k(t, [0.18, 0], [0.42, 1], [0.86, 1], [0.95, 0]), y = 408, l = 860, x0 = 40
@@ -1110,7 +1112,7 @@ const MOTS: Scene[] = [
       c.beginPath()
       c.rect(0, -200, LARGE, y + 390)
       c.clip()
-      c.translate(0, 420 * (1 - v) + 4 * onde(t, 2) * v)
+      c.translate(0, 420 * (1 - v) + 3 * onde(t, 4) * v)
       feuille(c, 470, 258, 660, 420)
       if (texte) ecrire(c, j.mot, this.texte!, 66, '#3B3350')
       porteur(c, j.de, 262, 272)
@@ -1125,7 +1127,7 @@ const MOTS: Scene[] = [
         c.fill()
       }))
       if (o <= 0.5) rabat(170 * (1 - o * 2), '#BFE0F7')
-      coeur(c, 470, y + 140, 100 * battement(t, 3))
+      coeur(c, 470, y + 140, 100 * battement(t, 4))
     },
   },
 ]
@@ -1146,6 +1148,12 @@ export async function preparer(geste: ThoughtKind, n: number, de: Qui, a: Qui): 
   c.scale(0.1, 0.1)
   for (let i = 0; i < 12; i++) s.dessiner(c, { de: x, a: y, mot: '', prenom: '' }, { t: i / 12, fond: false, texte: false })
   return { de: x, a: y }
+}
+
+/** L'instant de la scène, `ms` millisecondes après son début. */
+export function instant({ duree, boucle }: Pick<Scene, 'duree' | 'boucle'>, ms: number): number {
+  const t = ms / duree
+  return !boucle ? t % 1 : t < boucle[1] ? t : boucle[0] + ((t - boucle[0]) % (boucle[1] - boucle[0]))
 }
 
 /** Dessiner la scène à l'instant t (0 à 1) dans une toile de `LARGE` × `HAUT` points de dessin. */

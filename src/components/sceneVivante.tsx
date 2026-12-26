@@ -27,7 +27,7 @@ export function SceneVivante({ s, large, fixe = false, joue = true, fond = true,
   const [etat, setEtat] = useState<'prepare' | 'pret' | 'sans'>('prepare')
   const n = s.n % nombreDeScenes(s.k, s.mot)
   const haut = large * HAUT_SCENE
-  const [duree, setDuree] = useState({ duree: 5000, fixe: 0 })
+  const [scene, setScene] = useState<{ fixe: number; instant: (ms: number) => number }>({ fixe: 0, instant: () => 0 })
 
   useEffect(() => {
     let la = true
@@ -50,7 +50,7 @@ export function SceneVivante({ s, large, fixe = false, joue = true, fond = true,
         c.clearRect(0, 0, m.LARGE, m.HAUT + 2)
         m.jouer(c, s.k, n, { ...j, ...mots.current }, x, { fond })
       }
-      setDuree(m.SCENES[s.k][n])
+      setScene({ fixe: m.SCENES[s.k][n].fixe, instant: (ms) => m.instant(m.SCENES[s.k][n], ms) })
       setEtat('pret')
     })().catch(() => la && setEtat('sans'))
     return () => void (la = false)
@@ -63,8 +63,8 @@ export function SceneVivante({ s, large, fixe = false, joue = true, fond = true,
   const immobile = fixe || animationsCalmes()
   // une image fixe : redessinée quand le mot change
   useEffect(() => {
-    if (etat === 'pret' && (immobile || !joue)) dessiner.current?.(immobile ? duree.fixe : 0)
-  }, [etat, immobile, joue, duree, s.mot, s.a.display_name])
+    if (etat === 'pret' && (immobile || !joue)) dessiner.current?.(immobile ? scene.fixe : 0)
+  }, [etat, immobile, joue, scene, s.mot, s.a.display_name])
   useEffect(() => {
     if (etat !== 'pret' || immobile || !joue) return
     let image = 0, avant = 0, debut = 0
@@ -74,11 +74,11 @@ export function SceneVivante({ s, large, fixe = false, joue = true, fond = true,
       // trente images par seconde suffisent, et le téléphone reste frais
       if (t - avant < 31) return
       avant = t
-      dessiner.current?.(((t - debut) / duree.duree) % 1)
+      dessiner.current?.(scene.instant(t - debut))
     }
     image = requestAnimationFrame(suite)
     return () => cancelAnimationFrame(image)
-  }, [etat, immobile, joue, duree])
+  }, [etat, immobile, joue, scene])
 
   if (etat === 'sans') {
     // un personnage d'avant, sans poses : leurs deux têtes
