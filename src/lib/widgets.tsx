@@ -26,6 +26,8 @@ const VERSION_BUSTE = 'b4'
 const COTE = 240
 /** Pareil pour les poses du widget « Câlins et bisous » (lib/posesGestes.tsx). */
 const VERSION_POSE = 'p1'
+/** Le câlin redessiné (deux bras chacun, Elisa, 26 déc.) : lui seul est refait sur les téléphones qui l'avaient déjà. */
+const VERSION_CALIN = 'c2'
 
 const lire = (cle: string) => {
   try {
@@ -219,7 +221,7 @@ async function dessinerGestes(s: FamilyState): Promise<void> {
   } catch {
     /* on les refera toutes */
   }
-  const signature = (p: PoseVoulue) => [VERSION_POSE, p.de.avatar, p.de.user_id ?? p.de.id, p.a?.avatar ?? '', p.a ? p.a.user_id ?? p.a.id : ''].join('|')
+  const signature = (p: PoseVoulue) => [p.pose === 'calin' ? VERSION_CALIN : VERSION_POSE, p.de.avatar, p.de.user_id ?? p.de.id, p.a?.avatar ?? '', p.a ? p.a.user_id ?? p.a.id : ''].join('|')
   const recents = s.thoughts.filter((t) => t.to_member === s.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((t) => t.from_member)
   const voulues = posesVoulues(s.members, s.me.id)
   // un proche parti : ses poses sont effacées avec son buste, on les refera s'il revient
