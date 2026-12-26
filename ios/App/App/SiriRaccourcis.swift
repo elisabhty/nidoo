@@ -31,12 +31,33 @@ struct CarteSiri: View {
 
 @available(iOS 16.0, *)
 enum SiriReponse {
-    /// Ajoute des courses, prévient les widgets, et dit ce qui s'est passé.
-    static func ajouter(_ titres: [String]) async -> IntentDialog {
-        guard !titres.isEmpty else { return "Je n’ai pas compris quoi ajouter." }
-        guard let r = await SiriListe.courses(titres) else { return sansMaison }
+    /// Des courses, puis « Et avec ça ? » jusqu'à « non » ou au silence. (Elisa, 26 déc. : « du fromage râpé », dit juste après
+    /// l'avocat, était parti sur Google. Tant que la question est posée, la réponse vient à Nidoo.) Chaque article est écrit tout
+    /// de suite : s'arrêter en route ne perd rien.
+    static func panier(_ premiers: [String], demander: (IntentDialog) async throws -> String) async -> IntentDialog {
+        guard !premiers.isEmpty else { return "Je n’ai pas compris quoi ajouter." }
+        guard let r = await SiriListe.courses(premiers) else { return sansMaison }
         rafraichir()
-        return IntentDialog(stringLiteral: SiriListe.phrase(r))
+        var fait = SiriListe.phrase(r)
+        for _ in 0 ..< 15 {
+            guard let dit = try? await demander(IntentDialog(stringLiteral: "\(fait) Et avec ça ?")), !Dit.fini(dit) else { return "C’est tout bon." }
+            // autre chose que des courses (« dentiste demain à 14 h ») va à sa place ; ce qui manque d'une information ne s'écrit pas
+            if let c = Cerveau.lire("course", dit), c.manque == nil, c.lignes.contains(where: { $0["genre"] as? String != "course" }) {
+                fait = await SiriListe.noter(c.lignes) == nil ? "Je n’ai pas réussi." : c.dit
+            } else {
+                let l = articles(dit)
+                guard !l.isEmpty, let s = await SiriListe.courses(l) else { fait = "Je n’ai pas compris."; continue }
+                fait = SiriListe.phrase(s)
+            }
+            rafraichir()
+        }
+        return IntentDialog(stringLiteral: fait)
+    }
+
+    /// Les articles dits, lus par le cerveau de l'appli ; sans lui, la lecture simple.
+    static func articles(_ dit: String) -> [String] {
+        let l = Cerveau.lire("course", dit)?.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String } ?? []
+        return l.isEmpty ? Dit.articles(dit) : l
     }
 
     static let sansMaison: IntentDialog = "Ouvre d’abord Nidoo une fois, et entre dans ta maison."
@@ -88,6 +109,8 @@ struct AjouterAuxCourses: AppIntent {
 
     @Parameter(title: "Articles", description: "Un ou plusieurs articles : « une mangue et du lait »", requestValueDialog: "Qu’est-ce qu’il faut acheter ?")
     var articles: String
+    @Parameter(title: "Et avec ça")
+    var suite: String?
 
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$articles) aux courses") }
 
@@ -95,12 +118,12 @@ struct AjouterAuxCourses: AppIntent {
         // sans le cerveau, la lecture simple des courses suffit
         guard let c = Cerveau.lire("course", articles) else {
             let l = Dit.articles(articles)
-            return .result(dialog: await SiriReponse.ajouter(l), view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
+            return .result(dialog: await SiriReponse.panier(l) { try await $suite.requestValue($0) }, view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
         }
         if c.manque != nil { throw $articles.needsValueError(SiriReponse.encore(c)) }
         let courses = c.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String }
         // des courses : Siri dit lesquelles y étaient déjà ; autre chose (« un rendez-vous… ») va à sa place
-        let dialogue = courses.isEmpty ? await SiriReponse.noter(c) : await SiriReponse.ajouter(courses)
+        let dialogue = courses.isEmpty ? await SiriReponse.noter(c) : await SiriReponse.panier(courses) { try await $suite.requestValue($0) }
         return .result(dialog: dialogue, view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
 }
@@ -114,11 +137,13 @@ struct AjouterUnArticle: AppIntent {
 
     @Parameter(title: "Article", requestValueDialog: "Quel article ?")
     var article: ArticleCourant
+    @Parameter(title: "Et avec ça")
+    var suite: String?
 
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$article) aux courses") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: await SiriReponse.ajouter(Dit.articles(article.id)))
+        .result(dialog: await SiriReponse.panier(Dit.articles(article.id)) { try await $suite.requestValue($0) })
     }
 }
 

@@ -137,4 +137,49 @@ final class Gestes: XCTestCase {
         pretPourDeBon(240)
         for (i, p) in ["Ajoute un plat de pâtes carbonara demain soir à ma liste de repas dans Nidoo", "Ajoute des pâtes carbonara à mon menu de demain soir dans Nidoo", "Ajoute un plat de pâtes carbonara dans mes repas de demain soir dans Nidoo", "Ajoute des pâtes carbonara à ma liste de repas dans Nidoo", "Ajoute un plat de pâtes carbonara demain soir dans mes repas Nidoo"].enumerated() { suite("c\(i + 1)", [p]) }
     }
+    // 26 déc., la suite : les raccourcis une fois activés, et de vraies conversations (questions, réponses, « Et avec ça ? »).
+    func activer() {
+        for i in 0..<6 {
+            ecrire("ACTIVE \(i)")
+            XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Courses Nidoo")
+            attendre(6); photo("active\(i)-a")
+            sb.coordinate(withNormalizedOffset: CGVector(dx: 0.735, dy: 0.283)).tap(); attendre(5); photo("active\(i)-b")
+            let avant = lignes
+            XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Du sel")
+            for _ in 0..<4 { attendre(3); if lignes > avant { break } }
+            photo("active\(i)-c")
+            let ok = lignes > avant
+            XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4)
+            if ok { ecrire("ACTIF"); return }
+            attendre(30)
+        }
+        ecrire("PAS ACTIF")
+    }
+    func testS1() {
+        pretPourDeBon(120); activer()
+        suite("s1", ["Courses Nidoo", "Un avocat", "Et du fromage râpé", "Trois mangues et du lait", "Non c’est tout"])
+        suite("s2", ["Ajoute un avocat dans Nidoo", "Du fromage râpé", "Non merci"])
+        suite("s3", ["Ajoute du fromage râpé dans Nidoo", "Rien"])
+        suite("s4", ["Mes courses dans Nidoo", "Du beurre", "Dentiste demain à 14 heures", "Non"])
+    }
+    func testS2() {
+        pretPourDeBon(120); activer()
+        suite("t1", ["Ajoute un plat dans Nidoo", "Plat de pâtes carbonara", "Demain soir"])
+        suite("t2", ["Ajoute un plat dans Nidoo", "Un plat de pâtes carbonara demain soir"])
+        suite("t3", ["Ajoute un plat de pâtes carbonara demain soir dans Nidoo", "Pâtes carbonara demain soir"])
+        suite("t4", ["Ajoute un repas dans Nidoo", "Lasagnes", "Samedi soir"])
+        suite("t5", ["Ajoute au menu dans Nidoo", "Tartiflette", "Euh je sais pas", "Dimanche"])
+    }
+    func testS3() {
+        pretPourDeBon(120); activer()
+        suite("u1", ["Ajoute un rendez-vous dans Nidoo", "Dentiste de Léa", "Mardi", "Quinze heures"])
+        suite("u2", ["Note dans Nidoo", "Rappelle-moi que j’ai coiffeur demain à dix-sept heures trente"])
+        suite("u3", ["Note dans Nidoo", "Un casque", "La wishlist"])
+        suite("u4", ["Ajoute une tâche dans Nidoo", "Demain il faut sortir les poubelles"])
+        suite("u5", ["Écris à ma famille dans Nidoo", "Je rentre tard"])
+    }
+    func testS4() {
+        pretPourDeBon(60)
+        for (i, p) in ["Ajoute des pâtes carbonara demain soir à ma liste de repas dans Nidoo", "Ajoute un plat de pâtes carbonara dimanche midi à ma liste de repas dans Nidoo", "Ajoute de la tartiflette samedi soir à ma liste de repas dans Niloo", "Ajoute trois avocats à ma liste de courses dans Nidoo", "Ajoute du lait et des œufs à ma liste de courses dans Nidoo", "Rappelle-moi le dentiste demain à 14 heures 30 dans Nidoo", "Rappelle-moi de sortir les poubelles lundi dans Nidoo", "Ajoute un casque à ma wishlist dans Nidoo", "Ajoute Chez Marcel à ma liste de restos dans Nidoo", "Ajoute lasagnes à mon planning de dimanche soir dans Nidoo", "Ajoute lasagnes à ma liste de repas de dimanche soir dans Nidoo"].enumerated() { dire1(String(format: "v%02d", i + 1), p) }
+    }
 }
