@@ -3,6 +3,7 @@
 import { ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { agendaPossible, useEtatAgenda } from '../lib/agendaTelephone'
+import { personnesDe, useCuisine } from '../lib/cuisine'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont, pontSait } from '../lib/pont'
 import { activerRappels, noterRappels, ramasserRappels, rappelsActifs, rappelsCoupes, rappelsPossibles } from '../lib/rappels'
@@ -41,11 +42,14 @@ export function SuiviSiri() {
     const t = window.setTimeout(() => void apprendreSiri().catch(() => undefined), 4000)
     return () => window.clearTimeout(t)
   }, [])
+  // pour combien on cuisine : « Pour combien de personnes ? D'habitude, c'est 2. »
+  const cuisine = useCuisine(api, fid)
+  const personnes = cuisine.prefs.fait ? personnesDe(cuisine.prefs) : Math.max(1, state.members.length)
   // les prénoms, les lieux, l'agenda : Siri les apprend au calme, une fois la maison affichée
   useEffect(() => {
-    const t = window.setTimeout(() => instruireSiri(state), 1500)
+    const t = window.setTimeout(() => instruireSiri(state, personnes), 1500)
     return () => window.clearTimeout(t)
-  }, [state])
+  }, [state, personnes])
   return null
 }
 

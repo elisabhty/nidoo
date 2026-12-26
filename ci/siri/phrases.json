@@ -1,68 +1,86 @@
 {
  "le": "2026-12-26T14:37:00Z",
- "maison": "{\"moi\":\"e\",\"membres\":[{\"id\":\"e\",\"nom\":\"Elisa\",\"compte\":true},{\"id\":\"l\",\"nom\":\"Léa\",\"compte\":true}]}",
+ "maison": "{\"moi\":\"e\",\"membres\":[{\"id\":\"e\",\"nom\":\"Elisa\",\"compte\":true},{\"id\":\"l\",\"nom\":\"Léa\",\"compte\":true}],\"personnes\":2}",
  "phrases": [
   {
    "genre": "repas",
    "texte": "plat de pâtes carbonara demain soir",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : carbonara, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "demain soir c’est carbonara",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : carbonara, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "des tagliatelles à la carbonara dimanche midi",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : carbonara, demain midi."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara, demain midi, pour 2."
   },
   {
    "genre": "repas",
    "texte": "une assiette de lasagnes samedi soir",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : lasagnes bolognaise, samedi 2 janvier au soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : lasagnes bolognaise, samedi 2 janvier au soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "un plat de saumon demain",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : saumon, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : saumon, demain soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "carbonara et tiramisu demain soir",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : carbonara et tiramisu, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara et tiramisu, demain soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "tartiflette pour quatre personnes lundi",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : tartiflette, après-demain au soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : tartiflette, après-demain au soir, pour 4."
   },
   {
    "genre": "repas",
    "texte": "des huîtres au réveillon",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : huîtres, jeudi 31 décembre au soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : huîtres, jeudi 31 décembre au soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "plat de pâtes carbonara",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "?C’est pour quand ?"
   },
   {
@@ -70,20 +88,26 @@
    "texte": "ajoute une raclette à mon menu de samedi soir",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : raclette, samedi 2 janvier au soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : raclette, samedi 2 janvier au soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "soirée crêpes mercredi",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : crêpes, mercredi 30 décembre au soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : crêpes, mercredi 30 décembre au soir, pour 2."
   },
   {
    "genre": "course",
    "texte": "du fromage râpé",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : fromage râpé."
   },
   {
@@ -91,6 +115,8 @@
    "texte": "et aussi du fromage râpé",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : fromage râpé."
   },
   {
@@ -98,6 +124,8 @@
    "texte": "trois avocats et du lait",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : 3 avocats et lait."
   },
   {
@@ -105,6 +133,8 @@
    "texte": "n’oublie pas des œufs",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : œufs."
   },
   {
@@ -112,6 +142,8 @@
    "texte": "une douzaine d’œufs",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : 12 œufs."
   },
   {
@@ -119,6 +151,8 @@
    "texte": "2 kg de pommes",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : 2 kg de pommes."
   },
   {
@@ -126,6 +160,8 @@
    "texte": "ajoute une mangue dans ma liste de courses Nidou",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : mangue."
   },
   {
@@ -133,6 +169,8 @@
    "texte": "il n’y a plus de beurre",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : beurre."
   },
   {
@@ -140,13 +178,17 @@
    "texte": "pâtes carbonara demain soir",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : carbonara, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 2."
   },
   {
    "genre": "auto",
    "texte": "rappelle-moi que j’ai dentiste demain à 14 heures 30",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : dentiste, demain à 14 h 30."
   },
   {
@@ -154,6 +196,8 @@
    "texte": "dentiste demain à midi et demi",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : dentiste, demain à 12 h 30."
   },
   {
@@ -161,6 +205,8 @@
    "texte": "réunion demain à dix-sept heures trente",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : réunion, demain à 17 h 30."
   },
   {
@@ -168,6 +214,8 @@
    "texte": "à 15 heures mercredi j’ai coiffeur",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : coiffeur, mercredi 30 décembre à 15 h."
   },
   {
@@ -175,6 +223,8 @@
    "texte": "un rappel dentiste demain à 9h",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : dentiste, demain à 9 h."
   },
   {
@@ -182,6 +232,8 @@
    "texte": "demain il faut sortir les poubelles",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : sortir les poubelles, demain."
   },
   {
@@ -189,6 +241,8 @@
    "texte": "rappelle-moi lundi de payer la cantine",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : payer la cantine, après-demain."
   },
   {
@@ -196,6 +250,8 @@
    "texte": "demande à Léa de ranger sa chambre",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : ranger sa chambre, pour Léa."
   },
   {
@@ -203,6 +259,8 @@
    "texte": "il faut un avocat",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : avocat."
   },
   {
@@ -210,6 +268,8 @@
    "texte": "casque à ma wishlist",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté dans ta liste d’anniversaire : casque."
   },
   {
@@ -217,6 +277,8 @@
    "texte": "Chez Marcel à mes restos dans Niloo",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté dans vos envies : Chez Marcel."
   },
   {
@@ -224,13 +286,17 @@
    "texte": "pâtes carbonara demain soir",
    "quand": null,
    "heure": null,
-   "attendu": "C’est au menu : carbonara, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 2."
   },
   {
    "genre": "auto",
    "texte": "on mange chez Mamie dimanche à 12h",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : on mange chez Mamie, demain à 12 h."
   },
   {
@@ -238,6 +304,8 @@
    "texte": "publie je rentre tard dans le fil",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est envoyé à la famille : « Je rentre tard »"
   },
   {
@@ -245,6 +313,8 @@
    "texte": "judo de Tom",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "?C’est quand ?"
   },
   {
@@ -252,6 +322,8 @@
    "texte": "un casque",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "?C’est pour les courses, l’agenda, les tâches ou la wishlist ?"
   },
   {
@@ -259,6 +331,8 @@
    "texte": "dentiste à mon calendrier le 3 janvier à 11h dans Niloo",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : dentiste, dimanche 3 janvier à 11 h."
   },
   {
@@ -266,6 +340,8 @@
    "texte": "s’il te plaît ajoute du pain merci",
    "quand": null,
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : pain."
   },
   {
@@ -273,20 +349,26 @@
    "texte": "Pâtes carbonara",
    "quand": "demain soir",
    "heure": null,
-   "attendu": "C’est au menu : carbonara, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "Plat de pâtes carbonara",
    "quand": "le 27 décembre 2026",
    "heure": null,
-   "attendu": "C’est au menu : carbonara, demain soir."
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 2."
   },
   {
    "genre": "repas",
    "texte": "Lasagnes",
    "quand": "euh je sais pas",
    "heure": null,
+   "combien": null,
+   "demander": false,
    "attendu": "?Je n’ai pas compris le jour. C’est pour quand ?"
   },
   {
@@ -294,6 +376,8 @@
    "texte": "dentiste",
    "quand": "demain",
    "heure": "14 heures 30",
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : dentiste, demain à 14 h 30."
   },
   {
@@ -301,6 +385,8 @@
    "texte": "dentiste",
    "quand": "demain",
    "heure": "je sais pas",
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : dentiste, demain."
   },
   {
@@ -308,7 +394,54 @@
    "texte": "dentiste",
    "quand": "lundi",
    "heure": "quatorze heures",
+   "combien": null,
+   "demander": false,
    "attendu": "C’est noté : dentiste, après-demain à 14 h."
+  },
+  {
+   "genre": "repas",
+   "texte": "carbonara demain soir",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": true,
+   "attendu": "?Pour combien de personnes ? D’habitude, c’est 2."
+  },
+  {
+   "genre": "repas",
+   "texte": "carbonara demain soir",
+   "quand": null,
+   "heure": null,
+   "combien": "on sera six",
+   "demander": true,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 6."
+  },
+  {
+   "genre": "repas",
+   "texte": "carbonara demain soir",
+   "quand": null,
+   "heure": null,
+   "combien": "comme d’habitude",
+   "demander": true,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 2."
+  },
+  {
+   "genre": "repas",
+   "texte": "carbonara demain soir pour 2 adultes et un enfant",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": true,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 3."
+  },
+  {
+   "genre": "repas",
+   "texte": "plat de pâtes carbonara",
+   "quand": "demain soir",
+   "heure": null,
+   "combien": "quatre",
+   "demander": true,
+   "attendu": "C’est au menu : carbonara, demain soir, pour 4."
   }
  ]
 }

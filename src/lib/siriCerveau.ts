@@ -23,7 +23,8 @@ export type Genre = 'course' | 'tache' | 'evenement' | 'envie' | 'lieu' | 'repas
 export type DemandeSiri = {
   /** « auto » : « note dans Nidoo », la phrase dit elle-même où elle va */ genre: Genre | 'auto'
   texte: string
-  /** les réponses aux questions déjà posées */ quand?: string | null; heure?: string | null
+  /** les réponses aux questions déjà posées */ quand?: string | null; heure?: string | null; combien?: string | null
+  /** l'appli installée sait demander « Pour combien de personnes ? » */ demander?: boolean
   /** le moment où c'est dit (« demain » se compte de là) */ le?: string
 }
 export type ContexteSiri = {
@@ -31,6 +32,7 @@ export type ContexteSiri = {
   membres: readonly { id: string; nom: string; /** a son téléphone, donc sa propre wishlist */ compte?: boolean }[]
   endroits?: readonly Endroit[]
   evenements?: readonly Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'all_day' | 'lieu' | 'members' | 'repete'>[]
+  /** pour combien on cuisine d'habitude */ personnes?: number
   perso?: readonly CategoriePerso[]
   enfants?: readonly string[]
 }
@@ -41,13 +43,13 @@ export type LigneSiri =
   | { genre: 'evenement'; titre: string; kind: EventKind; starts_at: string; all_day: boolean; ends_on: string | null; repete: Repete | null; lieu: string | null; description: string | null; members: string[] }
   | { genre: 'envie'; titre: string; occasion: string; prix: string; pour: string }
   | { genre: 'lieu'; titre: string; sorte: 'resto' | 'lieu'; adresse: string }
-  | { genre: 'repas'; titre: string; jour: string; repas: 'midi' | 'soir'; recette: string | null }
+  | { genre: 'repas'; titre: string; jour: string; repas: 'midi' | 'soir'; recette: string | null; /** seulement si ce n'est pas comme d'habitude */ portions?: number }
   | { genre: 'mot'; titre: string }
   /** un petit mot à une seule personne (« Dis à Papa que… dans Nidoo ») : l'appli l'envoie en s'ouvrant, jamais dans le fil */
   | { genre: 'petitmot'; titre: string; pour: string }
 export type ComprisSiri = {
   lignes: LigneSiri[]
-  manque: 'quoi' | 'genre' | 'quand' | 'heure' | null
+  manque: 'quoi' | 'genre' | 'quand' | 'heure' | 'combien' | null
   question: string
   emoji: string
   /** « Dentiste de Léa » */ titre: string
@@ -136,7 +138,27 @@ const MOMENT = /\b(?:soir|soiree|midi|diner|dejeuner|aujourd hui|tout a l heure|
  *  Noël » garde Noël.) */
 const OU_REPAS = new RegExp(`(?:^|\\s)(?:[àa]|aux?|dans|sur|pour|en|comme)\\s+(?:(?:ma|mes|mon|la|le|les|ce|notre|nos|une?)\\s+)?(?:liste\\s+d(?:e|es)\\s+)?(?:repas|menus?|plannings?(?:\\s+des\\s+repas)?|d[îi]ner|d[ée]jeuner|plat)(?:\\s+(?:de la semaine|du jour))?(?:\\s+(?:de|du)(?=\\s+(?:${JOUR_DIT})))?(?=\\s+(?!d[eu]\\s|d’)|$)`, 'gi')
 const LE_SOIR = new RegExp(`(?:^|\\s)(?:au|le|en|dans la|pour la|en fin de)\\s+(?:soir(?:[ée]e)?|midi)(?:\\s+de(?=\\s+(?:${JOUR_DIT})))?(?=\\s|$)`, 'gi')
-const POUR_COMBIEN = /\s*(?:pour|à)\s+(?:\d{1,2}|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze)(?!\s*(?:h|heures?|jours?|repas|soirs?|midis?)(?:\s|$))(?:\s+(?:personnes?|pers|convives?|adultes?))?(?=\s|$)/gi
+const N = '(?:\\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|cent)'
+const GENS = '(?:personnes?|pers|convives?|adultes?|enfants?|ados?|invit[ée]s?|b[ée]b[ée]s?)'
+/** « Pour quatre personnes », « pour 2 adultes et un enfant », « on sera six » : jamais le nom du plat. */
+const POUR_COMBIEN = new RegExp(`\\s*(?:(?:pour|[àa])\\s+(?:nous\\s+)?(?:${N}(?:\\s+${GENS})(?:\\s*(?:,|et|plus)\\s*${N}\\s+${GENS})*|(?!une?\\s)${N}(?!\\s*(?:h|heures?|jours?|repas|soirs?|midis?)(?:\\s|$)))|(?:on|nous)\\s+(?:est|sera|serons|sommes)\\s+${N}(?:\\s+(?:${GENS}|[àa] table))?)(?=\\s|$)`, 'gi')
+const nombreDit = (x: string) => (/^une?$/i.test(x) ? 1 : /^cent$/i.test(x) ? 100 : chiffre(x))
+/** Combien de personnes, dans la phrase ou en réponse à « Pour combien de personnes ? » ; 'habitude' : comme la maison ; null : pas dit. */
+function combienDit(texte: string, reponse: string | null, maison: number | undefined): number | 'habitude' | null {
+  const compter = (t: string) => [...t.matchAll(new RegExp(`(?:^|[\\s,’])(${N})(?=[\\s,]|$)`, 'gi'))].reduce((s, m) => s + nombreDit(m[1]), 0)
+  if (reponse) {
+    const t = propre(sansPolitesse(propre(reponse)))
+    const plus = new RegExp(`(${N})\\s+(?:${GENS}\\s+)?(?:de|en)\\s+plus`, 'i').exec(t)
+    if (plus) return (maison ?? 0) + nombreDit(plus[1])
+    if (/dizaine/i.test(t)) return 10
+    if (/douzaine/i.test(t)) return 12
+    if (/^(?:(?:juste|que|seulement|pour)\s+)*(?:moi|moi (?:toute? )?seule?|toute? seule?)$/i.test(t)) return 1
+    // une réponse qu'on ne comprend pas : comme d'habitude, et Siri dit le nombre
+    return compter(t) || 'habitude'
+  }
+  const dits = ` ${texte} `.match(POUR_COMBIEN)
+  return dits ? compter(dits.join(' ')) || null : null
+}
 /** « On va manger », « demain soir ce sera », « je fais » : ce qui annonce le plat. */
 const ANNONCE = /^(?:c’est|ce sera|[çc]a sera|il y a(?:ura)?|y a(?:ura)?|(?:on |je |j’|nous )?(?:(?:va|vais|veux|voudrais|aimerais|allons|peut|pourrait|a envie de|ai envie de|ai pr[ée]vu(?: de)?|a pr[ée]vu(?: de)?)\s+)?(?:bien\s+)?(?:se\s+)?(?:mang(?:e|er|era|erait|erai)|d[îi]ne(?:r|ra)?|d[ée]jeune(?:r|ra)?|fais|fait|faire|fera|ferai|cuisine(?:r|ra|rai)?|pr[ée]pare(?:r|ra|rai)?|pr[ée]voi[st]|pr[ée]voir))(?:\s+(?:un|le) (?:repas|plat)(?!\s+d[e’]))?\s*:?\s+/i
 /** « On mange chez Mamie dimanche » : une sortie, pas un plat. */
@@ -351,7 +373,14 @@ function repas(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date): Com
   const jour = p.jour ?? jourISO(midi && now.getHours() >= 15 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now)
   const j = jourDit(jour, now)
   const quand = j === 'aujourd’hui' ? (midi ? 'ce midi' : 'ce soir') : j === 'demain' ? `demain ${midi ? 'midi' : 'soir'}` : `${j}${midi ? ' à midi' : ' au soir'}`
-  return rendre((tous.length ? tous : [null]).map((x) => ({ genre: 'repas' as const, titre: x?.nom ?? titre, jour, repas: midi ? 'midi' as const : 'soir' as const, recette: x?.id ?? null })), tous[0]?.emoji ?? '🍲', titre, majuscule(quand), `C’est au menu : ${minuscule(titre)}, ${quand}.`, 'C’est au menu.')
+  // pour combien (Elisa, 26 déc. : « pourquoi tu poses pas pour combien de personnes ? ») : dit, demandé, sinon comme d'habitude
+  const dit = combienDit(tout, d.combien ? propre(d.combien) : null, ctx.personnes)
+  if (typeof dit === 'number' && dit > 30) { if (d.demander) return { ...vide('combien', 'Je vais jusqu’à 30 personnes. C’est pour combien ?', '🍽️'), titre } }
+  else if (dit === null && d.demander) return { ...vide('combien', ctx.personnes ? `Pour combien de personnes ? D’habitude, c’est ${ctx.personnes}.` : 'Pour combien de personnes ?', tous[0]?.emoji ?? '🍲'), titre }
+  const portions = typeof dit === 'number' && dit <= 30 ? dit : null, combien = portions ?? ctx.personnes
+  const suite = portions && portions !== ctx.personnes ? { portions } : {}
+  return rendre((tous.length ? tous : [null]).map((x) => ({ genre: 'repas' as const, titre: x?.nom ?? titre, jour, repas: midi ? 'midi' as const : 'soir' as const, recette: x?.id ?? null, ...suite })), tous[0]?.emoji ?? '🍲', titre,
+    majuscule(quand) + (combien ? ` · ${combien} personne${combien > 1 ? 's' : ''}` : ''), `C’est au menu : ${minuscule(titre)}, ${quand}${combien ? `, pour ${combien}` : ''}.`, 'C’est au menu.')
 }
 
 /** « Publie je rentre tard dans le fil », « écris dans le fil : bonne nuit ». */

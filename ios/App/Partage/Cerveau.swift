@@ -7,7 +7,7 @@ import JavaScriptCore
 struct Compris {
     /// les lignes à écrire, telles que le serveur les attend (public.widget_noter)
     var lignes: [[String: Any]] = []
-    /// ce qu'il faut encore demander : "quoi", "genre", "quand", "heure" ; nil : tout y est
+    /// ce qu'il faut encore demander : "quoi", "genre", "quand", "heure", "combien" ; nil : tout y est
     var manque: String?
     var question = ""
     var emoji = "✨"
@@ -70,10 +70,13 @@ enum Cerveau {
     static var contexte: String { Partage.texte("siri_contexte") ?? #"{"moi":"","membres":[]}"# }
 
     /// `genre` : "auto", "course", "tache", "evenement", "envie", "lieu", "repas", "mot". nil : le cerveau n'a pas pu démarrer.
-    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, contexte: String? = nil, le: Date = Date()) -> Compris? {
+    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false, contexte: String? = nil, le: Date = Date()) -> Compris? {
         var d: [String: Any] = ["genre": genre, "texte": texte, "le": ISO8601DateFormatter().string(from: le)]
         if let quand { d["quand"] = quand }
         if let heure { d["heure"] = heure }
+        if let combien { d["combien"] = combien }
+        // (« Pour combien de personnes ? » : seulement là où Siri peut poser la question)
+        if demander { d["demander"] = true }
         guard let demande = try? JSONSerialization.data(withJSONObject: d), let f = moteur?.objectForKeyedSubscript("lire"),
               let rendu = f.call(withArguments: [String(decoding: demande, as: UTF8.self), contexte ?? self.contexte]), rendu.isString,
               let o = try? JSONSerialization.jsonObject(with: Data(rendu.toString().utf8)) as? [String: Any] else { return nil }

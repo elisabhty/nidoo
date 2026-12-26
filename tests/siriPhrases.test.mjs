@@ -63,6 +63,32 @@ test('un repas : le plat seul dans le titre, où que soient le jour et l’endro
   s.fini(400)
 })
 
+// Elisa, 26 déc. : « Pourquoi tu poses pas pour combien de personnes ? »
+test('pour combien de personnes : dit, demandé, ou comme d’habitude', () => {
+  const chez = { ...ctx, personnes: 2 }, dire = (texte, o = {}) => lireSiri({ genre: 'repas', texte, le, demander: true, ...o }, chez)
+  const q = dire('carbonara demain soir')
+  assert.deepEqual([q.manque, q.question, q.lignes.length], ['combien', 'Pour combien de personnes ? D’habitude, c’est 2.', 0])
+  // déjà dit : on ne redemande pas, et le nombre ne reste pas dans le titre
+  for (const [x, n] of [['carbonara demain soir pour quatre personnes', 4], ['carbonara pour 4 demain soir', 4], ['des lasagnes demain soir pour 2 adultes et un enfant', 3], ['pour 6 une raclette demain soir', 6], ['demain soir on sera huit une raclette', 8], ['carbonara demain soir pour une personne', 1], ['ajoute une tartiflette pour douze personnes à mon menu de demain soir', 12]]) {
+    const r = dire(x)
+    assert.deepEqual([r.manque, r.lignes[0]?.portions, !!r.lignes[0]?.recette], [null, n, true], x)
+    assert.ok(r.dit.endsWith(`pour ${n}.`), r.dit)
+  }
+  for (const [combien, n] of [['quatre', 4], ['4', 4], ['quatre personnes', 4], ['on sera six', 6], ['pour cinq s’il te plaît', 5], ['euh trois', 3], ['deux adultes et deux enfants', 4], ['juste moi', 1], ['une dizaine', 10], ['deux de plus', 4], ['dans Nidoo quatre', 4]]) assert.equal(dire('carbonara demain soir', { combien }).lignes[0]?.portions, n, combien)
+  // comme d'habitude, ou une réponse incomprise : le nombre de la maison, et Siri le dit
+  for (const combien of ['comme d’habitude', 'nous', 'toute la famille', 'je sais pas', 'oui', 'deux']) {
+    const r = dire('carbonara demain soir', { combien })
+    assert.deepEqual([r.manque, r.lignes[0].portions, r.dit], [null, undefined, 'C’est au menu : carbonara, demain soir, pour 2.'], combien)
+  }
+  assert.equal(dire('carbonara demain soir', { combien: 'quarante' }).manque, 'combien')
+  // le jour d'abord, puis le nombre ; une appli d'avant, qui ne sait pas poser la question, n'est pas bloquée
+  assert.equal(dire('carbonara').manque, 'quand')
+  assert.equal(dire('carbonara', { quand: 'demain soir pour 5' }).lignes[0].portions, 5)
+  assert.equal(lireSiri({ genre: 'repas', texte: 'carbonara demain soir', le }, chez).manque, null)
+  // « pour deux jours », « à 20 heures » ne sont pas des gens
+  for (const x of ['carbonara demain à 20 heures', 'carbonara demain soir à 8 h']) assert.equal(dire(x).manque, 'combien', x)
+})
+
 test('une course : l’article seul, sans le verbe, l’endroit ni « Nidoo »', () => {
   const s = serie()
   const tours = `%;ajoute %;rajoute %;ajoute-moi %;mets-moi %;note %;ajoute % dans ma liste de courses;ajoute % à la liste;ajoute % aux courses;ajoute % dans mes courses Nidoo;ajoute % dans ma liste de courses Nidou;ajoute % à ma liste de courses dans Niloo;% à ma liste de courses;est-ce que tu peux rajouter % dans ma liste de courses s’il te plaît;il faut acheter %;il faut %;il manque %;il nous faut %;acheter %;pense à acheter %;n’oublie pas d’acheter %;n’oublie pas %;rappelle-moi de prendre %;je dois acheter %;et %;et aussi %;aussi %;% aussi;% s’il te plaît;euh %;ajoute aussi % à ma liste de courses;non %;% dans Nidoo`.split(';')

@@ -89,8 +89,8 @@ enum SiriReponse {
         IntentDialog(stringLiteral: c.manque == "quand" || c.manque == "heure" ? "Redis-le en entier, avec le jour et l’heure." : c.question)
     }
 
-    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil) throws -> Compris {
-        guard let c = Cerveau.lire(genre, texte, quand: quand, heure: heure) else { throw Panne.cerveau }
+    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false) throws -> Compris {
+        guard let c = Cerveau.lire(genre, texte, quand: quand, heure: heure, combien: combien, demander: demander) else { throw Panne.cerveau }
         return c
     }
 
@@ -177,15 +177,18 @@ struct NoterDansNidoo: AppIntent {
     var quand: String?
     @Parameter(title: "Heure")
     var heure: String?
+    @Parameter(title: "Pour combien de personnes")
+    var combien: String?
 
     static var parameterSummary: some ParameterSummary { Summary("Noter \(\.$quoi) dans Nidoo") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire(ou?.rawValue ?? "auto", quoi, quand: quand, heure: heure)
+        let c = try SiriReponse.lire(ou?.rawValue ?? "auto", quoi, quand: quand, heure: heure, combien: combien, demander: true)
         let question = IntentDialog(stringLiteral: c.question)
         switch c.manque {
         case "genre": throw $ou.needsValueError(question)
         case "quand": throw $quand.needsValueError(question)
+        case "combien": throw $combien.needsValueError(question)
         case "heure": throw $heure.needsValueError(question)
         case .some: throw $quoi.needsValueError(question)
         case nil: return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
@@ -293,12 +296,16 @@ struct AjouterUnRepas: AppIntent {
     /// (Elisa, 26 déc. : « demain soir » s'était perdu, et le plat était allé à ce soir.) Sans jour, on le demande.
     @Parameter(title: "Quand")
     var quand: String?
+    /// (« Pourquoi tu poses pas pour combien de personnes ? », Elisa, 26 déc.) Sauf si c'est déjà dit.
+    @Parameter(title: "Pour combien de personnes")
+    var combien: String?
 
     static var parameterSummary: some ParameterSummary { Summary("Mettre \(\.$quoi) au menu") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("repas", quoi, quand: quand)
+        let c = try SiriReponse.lire("repas", quoi, quand: quand, combien: combien, demander: true)
         if c.manque == "quand" { throw $quand.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        if c.manque == "combien" { throw $combien.needsValueError(IntentDialog(stringLiteral: c.question)) }
         if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
         return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }

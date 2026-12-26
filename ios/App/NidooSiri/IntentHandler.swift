@@ -90,7 +90,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             let heure = g == "evenement" ? "toute la journée" : nil
             let lu = Cerveau.lire(g, dit, quand: quand, heure: heure)
             guard let c = g == "repas" && lu?.manque == "quand" ? Cerveau.lire(g, dit, quand: "ce soir") : lu, c.manque == nil, !c.titre.isEmpty else { return nil }
-            return c.detail.isEmpty ? c.titre : "\(c.titre), \(c.detail.prefix(1).lowercased() + c.detail.dropFirst())"
+            return c.detail.isEmpty ? c.titre : "\(c.titre), \(c.detail.prefix(1).lowercased() + c.detail.dropFirst())".replacingOccurrences(of: " · ", with: ", ")
         }
     }
 

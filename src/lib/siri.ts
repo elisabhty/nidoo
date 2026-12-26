@@ -27,7 +27,7 @@ async function ecrire(api: Backend, fid: string, moi: string, l: LigneSiri): Pro
     case 'repas': {
       const deja = (await api.menus(fid, l.jour, l.jour)).filter((m) => m.repas === l.repas)
       if (deja.some((m) => (l.recette ? m.recette === l.recette : m.titre?.toLowerCase() === l.titre.toLowerCase()))) return
-      return api.poserMenus(fid, [{ id: crypto.randomUUID(), family_id: fid, jour: l.jour, repas: l.repas, recette: l.recette, titre: l.recette ? null : l.titre, ordre: Math.max(-1, ...deja.map((m) => m.ordre)) + 1, portions: null, batch: false, added_by: moi, created_at: new Date().toISOString() }])
+      return api.poserMenus(fid, [{ id: crypto.randomUUID(), family_id: fid, jour: l.jour, repas: l.repas, recette: l.recette, titre: l.recette ? null : l.titre, ordre: Math.max(-1, ...deja.map((m) => m.ordre)) + 1, portions: l.portions ?? null, batch: false, added_by: moi, created_at: new Date().toISOString() }])
     }
     case 'mot': return void (await api.postMoment(fid, moi, { body: l.titre }))
     case 'petitmot': return api.sendThought(fid, moi, l.pour, 'mot', l.titre)
@@ -56,9 +56,9 @@ export function ramasserSiri(api: Backend, state: Pick<FamilyState, 'family' | '
 
 let donne = ''
 /** Siri apprend les prénoms, les lieux et l'agenda de la maison : à chaque changement, et seulement s'il y en a un. */
-export function instruireSiri(state: FamilyState) {
+export function instruireSiri(state: FamilyState, personnes?: number) {
   if (!pontSait('siriContexte')) return
-  const json = JSON.stringify(contexteSiri(state))
+  const json = JSON.stringify({ ...contexteSiri(state), personnes })
   if (json === donne) return
   donne = json
   void pont!.siriContexte({ json }).catch(() => { donne = '' })
