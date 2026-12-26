@@ -40,17 +40,24 @@ export function useGarder(sorte: SorteAcces, cle: () => string, nom: string): Ga
 export const IconeReconnaitre = ({ size = 20 }: { size?: number }) => (/^Face.ID$/.test(moyenDeReconnaitre()) ? <ScanFace size={size} strokeWidth={2.2} /> : <Fingerprint size={size} strokeWidth={2.2} />)
 export const BoutonGarder = ({ g, className = '' }: { g: Garder; className?: string }) => (
   <button type="button" disabled={g.etat === 'attend' || g.etat === 'fait'} aria-busy={g.etat === 'attend' || undefined} onClick={() => void g.garder()}
-    className={`presse flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-[17px] font-bold leading-tight transition-[background-color,color] duration-300 ${g.etat === 'fait' ? 'bg-vert-doux text-vert-fonce' : 'ios-primary text-white'} ${className}`}>
+    className={`presse flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-[17.5px] font-bold leading-tight transition-[background-color,color] duration-300 ${g.etat === 'fait' ? 'bg-vert-doux text-vert-fonce' : 'ios-primary text-white'} ${className}`}>
     {g.etat === 'attend' ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : g.etat === 'fait' ? <span role="status" className="anim-pop flex items-center gap-2"><Check size={20} strokeWidth={3} />C’est activé</span> : <><IconeReconnaitre />Activer {moyenDeReconnaitre()}</>}
   </button>
 )
 /** Sur une ligne, sans rien déplacer. */
 export const direGarder = (g: Garder, repos: string) => (g.etat === 'annule' ? 'Pas encore activé. Touche pour réessayer.' : g.etat === 'souci' ? `Ton ${appareilDit()} n’y arrive pas.` : repos)
 export const SouciGarder = ({ g }: { g: Garder }) => (g.etat === 'annule' || g.etat === 'souci' ? <p role="status" className="mt-2 text-center text-[15px] font-semibold leading-snug text-[#7a4b00]">{g.etat === 'annule' ? 'Ce n’est pas encore activé. Tu peux réessayer.' : `Ton ${appareilDit()} n’y arrive pas. Tu pourras toujours demander un nouveau code.`}</p> : null)
-/** Le petit rond posé sur l'image : on comprend avant de lire. */
-export const Pastille = ({ children }: { children: ReactNode }) => (
-  <span className="relative">{children}<i className="absolute -bottom-1 -right-3 grid h-[58px] w-[58px] place-items-center rounded-full bg-white text-teinte shadow-[0_0_0_1px_rgba(150,122,235,0.2),0_10px_20px_-10px_rgba(96,66,180,0.55)]" aria-hidden="true"><IconeReconnaitre size={33} /></i></span>
+/** Un écran, une question : Mochi et le titre au milieu, les gestes en bas, sous le pouce. Le même pour les deux pages. */
+export const Porte = ({ image, titre, ouvert, texte, children }: { image: ReactNode; titre: string; /** c'est ouvert : les boutons s'effacent */ ouvert?: boolean; texte: ReactNode; children: ReactNode }) => (
+  <main className="pe-porte">
+    <div className="pe-scene"><div className="pe-heros">{image}</div><div role={ouvert ? 'status' : undefined}><h1>{titre}</h1><p className={`transition-opacity duration-200 ${ouvert ? 'opacity-0' : ''}`}>{texte}</p></div></div>
+    <div className={`pe-gestes transition-opacity duration-200 ${ouvert ? 'pointer-events-none opacity-0' : ''}`}>{children}</div>
+  </main>
 )
+/** Mochi, à la taille de l'écran. */
+export const hautMochi = () => Math.round(Math.min(236, Math.max(124, window.innerHeight * 0.4 - 88)))
+/** Mochi et la clé (public/art/accueil) : c'est elle qui ouvre la maison. */
+export const MochiCle = ({ n }: { n: 'panda-cle' | 'mochi-assis' }) => <img src={`./art/accueil/${n}.webp`} alt="" style={{ height: hautMochi(), width: 'auto' }} className="anim-pop" draggable={false} />
 
 /** « Ouvrir avec Face ID » : le téléphone a oublié la page, mais pas la personne. */
 export function Retrouver({ sorte, texte = `Ouvrir avec ${moyenDeReconnaitre()}`, discret, onCle }: { sorte: SorteAcces; texte?: string; /** ce n'est pas la première chose à faire ici */ discret?: boolean; /** false : cet accès n'ouvre pas cette page */ onCle: (cle: string) => Promise<boolean> }) {
@@ -59,7 +66,7 @@ export function Retrouver({ sorte, texte = `Ouvrir avec ${moyenDeReconnaitre()}`
   return (
     <div>
       <button type="button" disabled={etat === 'attend'} onClick={async () => { setEtat('attend'); const c = await retrouverAcces(sorte); if (!c || !(await onCle(c).catch(() => false))) setEtat('non') }}
-        className={`presse flex w-full items-center justify-center gap-2 text-center leading-tight ${discret ? 'min-h-11 text-[16px] font-semibold text-teinte-fonce' : 'ios-primary min-h-[52px] rounded-full px-5 text-[17px] font-bold text-white'}`}>
+        className={`presse flex w-full items-center justify-center gap-2 text-center leading-tight ${discret ? 'min-h-11 text-[16px] font-semibold text-teinte-fonce' : 'ios-primary min-h-[56px] rounded-full px-5 text-[17.5px] font-bold text-white'}`}>
         {etat === 'attend' ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : <><IconeReconnaitre size={discret ? 18 : 20} />{texte}</>}
       </button>
       {etat === 'non' && <p role="status" className="mt-2 text-center text-[15px] font-medium leading-snug text-brume">Ça n’a pas marché. Tu peux réessayer.</p>}

@@ -182,7 +182,7 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
 /** La fiche, exactement comme la lit la personne à qui on l'a confiée. */
 const ApercuSheet = ({ titre, l, onClose }: { titre: string; l: Lecture; onClose: () => void }) => (
   <Sheet title={titre} onClose={onClose} tall>
-    <div className="rounded-[28px] bg-[linear-gradient(#e9e0fb,#f6f2fe_220px,#faf8fe)] px-3.5 pb-6 pt-6 shadow-[inset_0_0_0_1px_rgba(150,122,235,0.18)]"><FicheLecture l={l} apercu signaler={<p className="mt-1.5 font-semibold text-teinte-fonce">Suggérer une correction</p>} /></div>
+    <div className="rounded-[28px] bg-[linear-gradient(#e9e0fb,#f6f2fe_220px,#faf8fe)] px-3.5 pb-6 pt-6 shadow-[inset_0_0_0_1px_rgba(150,122,235,0.18)]"><FicheLecture l={l} apercu signaler={<p className="mt-3 text-[15.5px] font-semibold text-teinte-fonce">Suggérer une correction</p>} /></div>
   </Sheet>
 )
 

@@ -12,6 +12,19 @@ html.pe-page.pe-fixe body { overflow:hidden }
 .pe-centre p, .pe-arrivee > p { max-width:320px; margin:11px auto 0; font-size:17px; line-height:1.42; color:var(--color-brume); text-wrap:pretty }
 .pe-bas { width:100%; max-width:400px; margin:28px auto 0; display:flex; flex-direction:column; gap:10px }
 .pe-bas .pe-note { max-width:320px; margin:4px auto 0; font-size:15px; line-height:1.4; color:var(--color-brume); text-align:center } .pe-bas .pe-alerte { margin:0 auto; font-size:15px; font-weight:600; color:#b3261e }
+/* un écran, une question (« C'est bien toi ? ») : Mochi et le titre au milieu, les gestes en bas, sous le pouce */
+.pe-ciel { background:radial-gradient(130% 340px at 50% 0, #e6dcfb, rgba(243,238,253,.7) 62%, transparent) }
+.pe-porte { display:flex; flex-direction:column; min-height:calc(100dvh - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:0 24px; text-align:center }
+.pe-scene { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 26px }
+.pe-scene h1 { margin-top:24px; font:800 31px/1.12 var(--font-rond); letter-spacing:-.5px; text-wrap:balance }
+.pe-scene p { max-width:330px; margin:12px auto 0; font-size:17.5px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
+/* une lueur derrière lui, et son ombre au sol */
+.pe-heros { position:relative; display:grid; place-items:center; isolation:isolate }
+.pe-heros::before { content:""; position:absolute; z-index:-1; inset:-16% -24%; border-radius:50%; background:radial-gradient(closest-side, #fff 20%, rgba(255,255,255,.55) 55%, transparent) }
+.pe-heros::after { content:""; position:absolute; z-index:-1; left:14%; right:8%; bottom:-7px; height:18px; border-radius:50%; background:radial-gradient(closest-side, rgba(74,48,150,.34), transparent) }
+.pe-gestes { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin:0 auto }
+.pe-gestes .pe-note { max-width:330px; margin:2px auto 0; font-size:15px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
+@media (min-width:600px) and (min-height:860px) { .pe-porte { min-height:720px } }
 .pe-arrivee { padding:0 20px; text-align:center }
 .pe-paysage { overflow:hidden; border-radius:28px } .pe-jour .pe-paysage { margin:0 16px }
 .pe-histoire { display:flex; flex-direction:column; min-height:calc(100dvh - 90px); padding:0 16px } .pe-histoire > .dh { flex:1; height:auto }

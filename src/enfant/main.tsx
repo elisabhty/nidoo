@@ -10,7 +10,7 @@ import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, 
 import { Copies, Document, sourceDe } from '../components/deuxDocument'
 import { AideDeux } from '../components/deuxAide'
 import { Histoire } from '../components/deuxHistoire'
-import { BoutonGarder, IconeReconnaitre, Pastille, Retrouver, SouciGarder, direGarder, useGarder, type Garder } from '../components/garderAcces'
+import { BoutonGarder, IconeReconnaitre, MochiCle, Porte, Retrouver, SouciGarder, direGarder, useGarder, type Garder } from '../components/garderAcces'
 import { appareilDit, moyenDeReconnaitre } from '../lib/accesGarde'
 import { codeAcces } from '../lib/codeAcces'
 import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type CopieDeux, type Deux, type Piece, type VuePage } from '../lib/deuxMaisons'
@@ -33,7 +33,7 @@ const ouvrir = (url: string) => { if (url.startsWith('http')) window.open(url, '
 const IPHONE = /iPhone|iPod/.test(navigator.userAgent)
 
 function Cadre({ children, logo = true }: { children: ReactNode; logo?: boolean }) {
-  return <div className="pe deux" data-invite="">{logo && <img className="pe-logo" src="./enfant-logo.svg" alt="Nidoo" />}{children}</div>
+  return <div className="pe pe-ciel deux" data-invite="">{logo && <img className="pe-logo" src="./enfant-logo.svg" alt="Nidoo" />}{children}</div>
 }
 const Message = ({ titre, children, bas }: { titre: string; children: ReactNode; bas?: ReactNode }) => <Cadre><main className="pe-centre"><Img n="autre-maison" size={128} /><h1>{titre}</h1><p>{children}</p>{bas && <div className="pe-bas">{bas}</div>}</main></Cadre>
 
@@ -86,12 +86,10 @@ function Lien({ jeton }: { jeton: string }) {
   // l'accès a déjà été validé : c'est sans doute la même personne, dont l'iPhone a oublié la page
   if (vue.etat === 'nouveau' && vue.deja && !invite && garder.possible !== false) return (
     <Cadre>
-      <main className="pe-centre">
-        <Pastille><Img n="autre-maison" size={128} /></Pastille>
-        <h1>C’est bien toi ?</h1>
-        <p>Pour protéger les informations {elideDe(p)}, confirme ton identité avec {moyenDeReconnaitre()}.</p>
-        <div className="pe-bas"><Retrouver sorte="planning" onCle={retrouve} />{garder.possible && <Bouton genre="texte" onClick={() => setInvite(true)}>Je n’ai pas activé {moyenDeReconnaitre()}</Bouton>}</div>
-      </main>
+      <Porte image={<MochiCle n="panda-cle" />} titre="C’est bien toi ?" texte={<>Pour protéger les informations {elideDe(p)}, confirme ton identité avec {moyenDeReconnaitre()}.</>}>
+        <Retrouver sorte="planning" onCle={retrouve} />
+        {garder.possible && <Bouton genre="texte" onClick={() => setInvite(true)}>Je n’ai pas activé {moyenDeReconnaitre()}</Bouton>}
+      </Porte>
     </Cadre>
   )
   if (vue.etat === 'nouveau') return (
@@ -132,12 +130,10 @@ function Lien({ jeton }: { jeton: string }) {
 function PageGarder({ g }: { g: Garder }) {
   return (
     <Cadre>
-      <main className="pe-centre">
-        <Pastille><Img n="autre-maison" size={128} /></Pastille>
-        <h1>Rouvre cette page sans code</h1>
-        <p>Active {moyenDeReconnaitre()}, et ton {appareilDit()} te reconnaîtra, même dans plusieurs mois.</p>
-        <div className="pe-bas"><div><BoutonGarder g={g} /><SouciGarder g={g} /></div>{g.etat !== 'fait' && <><Bouton genre="texte" onClick={g.tard}>Plus tard</Bouton><p className="pe-note">Ton {appareilDit()} te proposera d’enregistrer une clé. Accepte : il la garde avec tes mots de passe.</p></>}</div>
-      </main>
+      <Porte image={<MochiCle n="mochi-assis" />} titre="Rouvre cette page sans code" texte={<>Active {moyenDeReconnaitre()}, et ton {appareilDit()} te reconnaîtra, même dans plusieurs mois.</>}>
+        <div><BoutonGarder g={g} /><SouciGarder g={g} /></div>
+        <div className={`flex flex-col gap-1 transition-opacity duration-200 ${g.etat === 'fait' ? 'pointer-events-none opacity-0' : ''}`}><Bouton genre="texte" onClick={g.tard}>Plus tard</Bouton><p className="pe-note">Ton {appareilDit()} te proposera d’enregistrer une clé : accepte, il la garde avec tes mots de passe.</p></div>
+      </Porte>
     </Cadre>
   )
 }
