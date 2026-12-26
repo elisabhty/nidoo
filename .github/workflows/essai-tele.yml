@@ -1,0 +1,52 @@
+name: Essai de la rotation
+on: { push: { branches: ['essai-tele'] } }
+jobs:
+  essai:
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: L'appli, avec la maison d'essai
+        run: |
+          python3 - <<'P'
+          import re
+          p='src/lib/majDistance.ts'; t=open(p).read(); t2=re.sub(r"const BRANCHEE = .*", "const BRANCHEE = false as boolean", t); assert t!=t2; open(p,'w').write(t2)
+          P
+          VITE_SUPABASE_URL= VITE_SUPABASE_KEY= npx vite build --mode demo
+          cp ci/tele/essai.js dist/essai.js
+          python3 - <<'P'
+          t=open('dist/index.html').read(); assert '<head>' in t; open('dist/index.html','w').write(t.replace('<head>','<head><script src="./essai.js"></script>',1))
+          P
+          npx cap sync ios
+      - name: Construire
+        run: |
+          cd ios/App && set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build 2>&1 | tee "$RUNNER_TEMP/appli.log" | grep -E "error|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appli.log"
+      - name: Regarder
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          t = [x for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          c = [x for x in t if x['name'].endswith(' Pro')] or t
+          print(c[0]['udid'])")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          A=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | grep -v -i test | head -1); echo "$A"
+          ID=$(plutil -extract CFBundleIdentifier raw "$A/Info.plist"); echo "$ID"
+          xcrun simctl install "$UDID" "$A"
+          mkdir -p ~/vues; (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'eventMessage CONTAINS[c] "tourn" OR eventMessage CONTAINS[c] "orientation"' > ~/vues/journal.txt 2>&1 &)
+          xcrun simctl launch "$UDID" "$ID"; D=$(date +%s)
+          for i in $(seq 1 34); do xcrun simctl io "$UDID" screenshot ~/vues/$(printf %02d $i)-$(( $(date +%s) - D ))s.png >/dev/null 2>&1; sleep 1.6; done
+          ls ~/vues
+      - name: Déposer
+        if: always()
+        run: |
+          mkdir -p ~/vues && cd ~/vues; for f in *.png; do [ -f "$f" ] && sips -Z 700 "$f" >/dev/null; done; grep -E "error:" "$RUNNER_TEMP/appli.log" | head -40 > erreurs.txt || true; tail -c 100000 journal.txt > j2.txt 2>/dev/null; mv j2.txt journal.txt 2>/dev/null || true
+          git init -q -b tmp-essai-tele; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -q -m "Essai ($GITHUB_SHA)"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tmp-essai-tele
