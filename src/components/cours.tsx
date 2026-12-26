@@ -17,6 +17,7 @@
 // téléphone garde le même emploi du temps, rien n'est ressaisi. Dans l'agenda, « Afficher les emplois du temps » glisse
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
 import { useAilleurs } from './fuseau'
@@ -1444,6 +1445,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
   const { state, api, toast } = useHome()
   const champ = useRef<HTMLInputElement>(null)
   const [lit, setLit] = useState(false)
+  useLecteurPret('mots')
   const [erreur, setErreur] = useState<string | null>(null)
   const [lus, setLus] = useState<(CoursLu & { garde: boolean })[] | null>(null)
   const [remplacer, setRemplacer] = useState(true)

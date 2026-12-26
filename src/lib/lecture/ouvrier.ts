@@ -2,21 +2,20 @@
 import * as ort from 'onnxruntime-web/wasm'
 import { gunzipSync } from 'fflate'
 import { lireMots, type Lettres, type Reseau } from './lettres'
+import { moteurDici } from './outils'
 import type { Vue } from './pixels'
 import { lireVisage, type Tetes, type Visage } from './visage'
 
-export type Demande = { n: number; vue: Vue } & ({ quoi: 'mots'; page: number } | { quoi: 'visage' })
+export type Demande = { n: number; vue: Vue } & ({ quoi: 'mots'; page: number } | { quoi: 'visage' } | { quoi: 'chauffe'; pour: 'mots' | 'visage' })
 
 // ───── Les outils : l'écran les cherche (outils.ts), et les donne quand on les demande ─────
 const voulus = new Map<string, { ok: (b: Uint8Array) => void; ko: (e: Error) => void }>()
 const outil = (nom: string) => new Promise<Uint8Array>((ok, ko) => { voulus.set(nom, { ok, ko }); (self as unknown as Worker).postMessage({ outil: nom }) })
 
 // ───── Le moteur ─────
-/** Un tout petit programme qui ne passe que là où le processeur sait compter par quatre (iOS 16.4 et plus). */
-const PAR_QUATRE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 30, 1, 28, 0, 65, 0, 253, 15, 253, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 253, 186, 1, 26, 11])
 let moteur: Promise<void> | undefined
 const pret = () => (moteur ??= (async () => {
-  const nom = WebAssembly.validate(PAR_QUATRE) ? 'ort-wasm-simd.wasm' : 'ort-wasm.wasm', b = await outil(nom)
+  const nom = moteurDici(), b = await outil(nom)
   ort.env.wasm.numThreads = 1
   ort.env.wasm.simd = nom === 'ort-wasm-simd.wasm'
   // le moteur veut une adresse : on lui en donne une, et on lui répond nous-mêmes avec le fichier déjà là
@@ -50,7 +49,13 @@ self.onmessage = async (e: MessageEvent<Demande | { outil: string; donnees: Arra
   }
   const m = e.data, rendre = (r: unknown, t: Transferable[] = []) => (self as unknown as Worker).postMessage({ n: m.n, ...(r as object) }, t)
   try {
-    if (m.quoi === 'mots') {
+    if (m.quoi === 'chauffe') {
+      // un moteur neuf est lent les premières fois : il s'échauffe à vide, avant qu'on lui donne une vraie image
+      const vide = (...f: number[]) => new Float32Array(f.reduce((a, b) => a * b, 1))
+      if (m.pour === 'visage') { await reseau('visages.onnx')(vide(1, 3, 640, 640), [1, 3, 640, 640]); for (let i = 0; i < 3; i++) await reseau('regard.onnx')(vide(1, 3, 224, 224), [1, 3, 224, 224]) }
+      else { await reseau('lignes.onnx')(vide(1, 3, 640, 480), [1, 3, 640, 480]); for (let i = 0; i < 4; i++) await reseau('lettres.onnx')(vide(1, 3, 48, 320), [1, 3, 48, 320]) }
+      rendre({})
+    } else if (m.quoi === 'mots') {
       const o = await (lettres ??= texte('lettres.json').then((a) => ({ alphabet: JSON.parse(a) as string, lignes: un('lignes.onnx'), lettres: un('lettres.onnx') })).catch((x) => { lettres = undefined; throw x }))
       const r = await lireMots(o, m.vue, m.page)
       rendre({ mots: r.mots, vue: r.vue }, [r.vue.d.buffer as ArrayBuffer])

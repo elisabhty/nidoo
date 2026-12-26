@@ -9,16 +9,26 @@ import { lireEnvie } from './envie'
 import { lireEvenement } from './evenement'
 import type { Demande } from './ouvrier'
 import type { Vue } from './pixels'
-import { outil } from './outils'
+import { gardes, moteurDici, outil } from './outils'
 import { photoDansPage } from './plat'
 import { lireRecette } from './recette'
 import type { Morceau } from './texte'
 import type { Visage } from './visage'
 
 type Rendu = { n: number; mots?: Morceau[]; vue?: Vue; visage?: Visage | null; erreur?: string }
-let ouvrier: Worker | undefined, tour = 0
+let ouvrier: Worker | undefined, tour = 0, repos = 0
+/** Les réseaux prennent de la mémoire : une minute et demie sans rien à lire, et le travailleur s'en va. */
+function seReposer() {
+  window.clearTimeout(repos)
+  repos = window.setTimeout(() => {
+    if (attentes.size) return seReposer()
+    ouvrier?.terminate()
+    ouvrier = undefined
+    chauds = ''
+  }, 90_000)
+}
 const attentes = new Map<number, { ok: (r: Rendu) => void; ko: (e: Error) => void }>()
-function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' }, vue: Vue): Promise<Rendu> {
+function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' } | { quoi: 'chauffe'; pour: 'mots' | 'visage' }, vue: Vue): Promise<Rendu> {
   if (!ouvrier) {
     ouvrier = new Worker(new URL('./ouvrier.ts', import.meta.url), { type: 'module' })
     const lui = ouvrier
@@ -30,6 +40,7 @@ function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' }, vue: V
       }
       const a = attentes.get(e.data.n)
       attentes.delete(e.data.n)
+      seReposer()
       if (e.data.erreur !== undefined) a?.ko(new Error(e.data.erreur))
       else a?.ok(e.data)
     }
@@ -37,6 +48,7 @@ function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' }, vue: V
     ouvrier.onerror = () => {
       ouvrier?.terminate()
       ouvrier = undefined
+      chauds = ''
       for (const a of attentes.values()) a.ko(new Error('indisponible'))
       attentes.clear()
     }
@@ -46,6 +58,16 @@ function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' }, vue: V
     attentes.set(n, { ok, ko })
     ouvrier!.postMessage(m, [vue.d.buffer as ArrayBuffer])
   })
+}
+
+const OUTILS = { mots: ['lignes.onnx', 'lettres.onnx', 'lettres.json'], visage: ['visages.onnx', 'regard.onnx', 'tetes.json'] }
+let chauds = ''
+/** Se préparer pendant qu'on choisit sa photo : la lecture est alors presque immédiate. `aussiPrendre` : aller chercher les outils s'ils ne
+ *  sont pas encore dans le téléphone (10 Mo, une seule fois) ; sinon, on ne fait rien de plus que s'échauffer. */
+export async function sePreparer(pour: 'mots' | 'visage', aussiPrendre = false): Promise<void> {
+  if (chauds.includes(pour) || (!aussiPrendre && !(await gardes([moteurDici(), ...OUTILS[pour]])))) return
+  chauds += pour
+  await demander({ quoi: 'chauffe', pour }, { w: 0, h: 0, d: new Uint8ClampedArray(0) }).catch(() => { chauds = chauds.replace(pour, '') })
 }
 
 function enPoints(source: CanvasImageSource, w: number, h: number): Vue {
@@ -121,14 +143,20 @@ async function motsDe(fichiers: readonly Fichier[]): Promise<{ mots: Morceau[]; 
   return { mots, vues }
 }
 
+/** Une lecture finie en un clin d'œil laisse quand même à Mochi le temps de regarder : l'écran ne clignote pas. */
+async function pose<T>(ms: number, p: Promise<T>): Promise<T> {
+  const [r] = await Promise.all([p, new Promise((ok) => setTimeout(ok, ms))])
+  return r
+}
+
 export async function lireEvenementIci(doc: DocumentALire): Promise<EvenementLu> {
-  return lireEvenement(doc.fichier ? (await motsDe([doc.fichier])).mots : doc.texte ?? '')
+  return lireEvenement(doc.fichier ? (await pose(1100, motsDe([doc.fichier]))).mots : doc.texte ?? '')
 }
 export async function lireEnvieIci(doc: DocumentALire): Promise<EnvieLue> {
-  return lireEnvie(doc.fichier ? (await motsDe([doc.fichier])).mots : doc.texte ?? '')
+  return lireEnvie(doc.fichier ? (await pose(1100, motsDe([doc.fichier]))).mots : doc.texte ?? '')
 }
 export async function lireRecetteIci(fichiers: readonly Fichier[]): Promise<RecetteDocumentLue> {
-  const { mots, vues } = await motsDe(fichiers), recette = lireRecette(mots)
+  const { mots, vues } = await pose(1100, motsDe(fichiers)), recette = lireRecette(mots)
   if (!recette) throw new Error('pas-assez')
   return { recette, plat: photoDansPage(vues, mots) }
 }
@@ -138,12 +166,12 @@ export function lireRecetteTexte(texte: string): RecetteEcrite {
   return r
 }
 export async function lireEmploiIci(image: string): Promise<CoursLu[]> {
-  const r = await demander({ quoi: 'mots', page: 0 }, await vueDe(image, 'image/jpeg', 1800)), l = lireEmploi(r.mots ?? [], r.vue)
+  const r = await pose(1100, demander({ quoi: 'mots', page: 0 }, await vueDe(image, 'image/jpeg', 1800))), l = lireEmploi(r.mots ?? [], r.vue)
   if (l.length < 2) throw new Error('pas-emploi')
   return l
 }
 export async function lirePhotoIci(image: string): Promise<PhotoLue> {
-  const { visage } = await demander({ quoi: 'visage' }, await vueDe(image, 'image/jpeg', 1024))
+  const { visage } = await pose(2200, demander({ quoi: 'visage' }, await vueDe(image, 'image/jpeg', 1024)))
   if (!visage) throw new Error('visage')
   const { sur: _, ...r } = visage
   return r

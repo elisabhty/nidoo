@@ -4,6 +4,7 @@
 // caméra s'approche du visage pendant qu'on règle un détail.
 import { Camera, Check, ChevronRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useLecteurPret } from '../lib/lecture/preparer'
 import { habiller } from '../lib/habille'
 import { select, success, tap, warn } from '../lib/haptic'
 import { COULEURS_MONTURE, FORMES_LUNETTES } from '../lib/lunettes'
@@ -120,6 +121,7 @@ export function Ressemblance({ avatar, propositions, photo, depuis, onglet, ouvr
 export function DepuisPhoto({ avatar, choisir, autre = false }: { avatar: string; choisir: (avatar: string) => void; autre?: boolean }) {
   const { api } = useStore()
   const champ = useRef<HTMLInputElement>(null)
+  useLecteurPret('visage')
   const [photo, setPhoto] = useState('')
   const [etat, setEtat] = useState<'repos' | 'lit' | 'ok'>('repos')
   const [msg, setMsg] = useState('')

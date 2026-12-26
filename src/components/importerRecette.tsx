@@ -2,6 +2,7 @@
 // le lien, on donne une photo ou un PDF (15 déc. : la page d'un livre, la fiche de Mamie), ou le texte ; on relit ce qui a été compris (le nom, pour combien, les ingrédients, les
 // étapes), on corrige d'un toucher, et elle rejoint « Ajoutées par nous », pour toute la famille.
 import { ArrowDown, ArrowUp, Camera, ClipboardPaste, ExternalLink, FileText, Images, Link2, Minus, Plus, QrCode, Sparkles, Trash2, X } from 'lucide-react'
+import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
 import { preparerDocument } from '../lib/documentALire'
@@ -108,6 +109,7 @@ function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () 
 export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGardee }: { depart?: RecetteAjoutee; /** un lien déjà collé ailleurs (le champ de recherche des recettes) : on le lit tout de suite */ lien?: string; onClose: () => void; onGardee: (r: Recette) => void }) {
   const { api, state } = useHome()
   const ajoutees = useRecettesAjoutees(api, state.family.id)
+  useLecteurPret('mots')
   const [texte, setTexte] = useState(lienDepart ?? '')
   const [colle, setColle] = useState('')
   const [avecTexte, setAvecTexte] = useState(false)

@@ -9,6 +9,7 @@ import { surEcran } from './surEcran'
 import { billetDuFichier } from './billets'
 import { ScanQr } from './scanQr'
 import { Sheet } from './ui'
+import { useLecteurPret } from '../lib/lecture/preparer'
 import { useHome } from '../lib/store'
 import { animationsCalmes } from '../lib/fete'
 import { lienEnvie } from '../lib/envies'
@@ -119,6 +120,7 @@ export function ImporterEvenementSheet({ onClose, onLu }: { onClose: () => void;
   const ouvrir = useRef(onLu)
   ouvrir.current = onLu
   useEffect(() => () => { tour.current = -1 }, [])
+  useLecteurPret('mots')
   useEffect(() => {
     if (!rien) return
     const t = window.setTimeout(() => setRien(false), 2600)

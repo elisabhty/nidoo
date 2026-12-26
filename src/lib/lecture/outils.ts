@@ -48,3 +48,11 @@ export async function outil(nom: string): Promise<ArrayBuffer> {
   }
   throw new Error('reseau')
 }
+
+/** Un tout petit programme qui ne passe que là où le processeur sait compter par quatre (iOS 16.4 et plus). */
+const PAR_QUATRE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 30, 1, 28, 0, 65, 0, 253, 15, 253, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 253, 186, 1, 26, 11])
+/** Le moteur qui va avec ce téléphone. */
+export const moteurDici = () => (WebAssembly.validate(PAR_QUATRE) ? 'ort-wasm-simd.wasm' : 'ort-wasm.wasm')
+
+/** Les outils sont-ils déjà dans le téléphone ? */
+export const gardes = async (noms: string[]) => { const l: IDBValidKey[] = await base('readonly', (s) => s.getAllKeys()).catch(() => []); return noms.every((n) => l.includes(`${VERSION}/${n}`)) }

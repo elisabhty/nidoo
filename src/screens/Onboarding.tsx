@@ -440,6 +440,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // personnage apparaisse avant, alors qu'il ne ressemble pas du tout »)
   const [persoPret, setPersoPret] = useState(!!repris?.persoPret)
   const champPhoto = useRef<HTMLInputElement>(null)
+  // de quoi regarder la photo (10 Mo, une seule fois) arrive pendant qu'on dit son prénom et sa date de naissance
+  const photoBientot = step === 'prenom' || step === 'anniv' || step === 'figurine'
+  useEffect(() => { if (photoBientot) void import('../lib/lecture/lecteur').then((l) => l.sePreparer('visage', true)) }, [photoBientot])
   const lirePhoto = async (f: File | undefined) => {
     if (!f || lecture?.etat === 'lit') return
     let photo = ''

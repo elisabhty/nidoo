@@ -1,3 +1,4 @@
+import { useLecteurPret } from '../lib/lecture/preparer'
 import { garderEnviesLieux, enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { surEcran } from './surEcran'
@@ -930,6 +931,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const vivant = useRef(true)
   const tour = useRef(0)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
+  useLecteurPret('mots')
 
   const cherche = (t: string, a: string, g: GenreLieu) => `${g}|${t.trim()}|${a.trim()}`
   const situer = async (t: string, a: string, g: GenreLieu, n: number) => {

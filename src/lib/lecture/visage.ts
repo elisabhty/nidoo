@@ -1,7 +1,7 @@
 // À quoi ressemble la personne d'une photo, pour choisir sa figurine (Elisa, 26 déc. : « Photos et documents, ok », sans Google et « sans le
 // faire à la main ») : la coupe, la couleur des cheveux, les lunettes, la barbe, le teint… Tout se calcule dans le téléphone, la photo ne va
 // nulle part et rien n'est gardé. Un petit réseau libre trouve le visage (YuNet, MIT), un autre le regarde (TinyCLIP, MIT), et de simples
-// règles apprises (scripts/visage) disent ce qu'il a vu. Il ne sait pas qui c'est, et ne le cherche pas.
+// règles apprises (scripts/lecteur) disent ce qu'il a vu. Il ne sait pas qui c'est, et ne le cherche pas.
 import type { PhotoLue } from '../types'
 import { decoupe, plans, reduire, type Vue } from './pixels'
 import type { Reseau } from './lettres'
