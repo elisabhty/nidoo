@@ -39,16 +39,19 @@ private struct CoeurQuiBat: ToggleStyle {
     }
 }
 
-/// Une flèche courbée, tracée d'un geste.
+/// Une flèche courbée, tracée d'un geste : elle part sous les mots et finit contre les photos du coin.
 private struct FlecheMain: Shape {
     func path(in r: CGRect) -> Path {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
+        let bout = p(1, 0.12), avant = p(0.64, 1.12)
         var t = Path()
-        t.move(to: p(0, 0.96))
-        t.addCurve(to: p(0.9, 0.06), control1: p(0.42, 1.08), control2: p(0.86, 0.72))
-        t.move(to: p(0.6, 0.34))
-        t.addQuadCurve(to: p(0.9, 0.06), control: p(0.78, 0.24))
-        t.addQuadCurve(to: p(1.12, 0.38), control: p(0.98, 0.24))
+        t.move(to: p(0, 0))
+        t.addCurve(to: bout, control1: p(0.14, 1.02), control2: avant)
+        let sens = atan2(bout.y - avant.y, bout.x - avant.x), bras = r.width * 0.19
+        for (k, a) in [CGFloat(0.62), -0.52].enumerated() {
+            let q = CGPoint(x: bout.x - cos(sens + a) * bras, y: bout.y - sin(sens + a) * bras)
+            if k == 0 { t.move(to: q); t.addLine(to: bout) } else { t.addLine(to: q) }
+        }
         return t
     }
 }
@@ -234,18 +237,24 @@ struct VuePhoto: View {
         .socle(RoundedRectangle(cornerRadius: c * 0.13, style: .continuous), Color(hex: 0xFFFEFB), ombre: .black.opacity(0.3), flou: c * 0.1, y: c * 0.06)
     }
 
-    /// Les premières fois : une flèche à la main vers les photos du coin, et « Touche ici ». Dès le premier toucher, elle s'en va.
-    private func fleche(_ u: CGFloat) -> some View {
+    /// Les premières fois : « Touche ici » et une flèche à la main vers les photos du coin. En haut, au-dessus des visages (à la
+    /// place de « Défi du jour »). Dès le premier toucher, elle s'en va.
+    private func fleche(_ u: CGFloat, _ bord: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            FlecheMain().stroke(.white, style: StrokeStyle(lineWidth: 2.7 * u, lineCap: .round, lineJoin: .round))
-                .frame(width: 32 * u, height: 25 * u)
-                .offset(x: 93 * u, y: 62 * u)
-            ALaMain("Touche ici", largeur: 90 * u, hauteur: 20 * u, tailles: [18.5 * u]).foregroundStyle(.white)
-                .rotationEffect(.degrees(-5))
-                .offset(x: 26 * u, y: 79 * u)
+            LinearGradient(colors: [Color(hex: 0x180C28, opacite: 0.42), .clear], startPoint: .top, endPoint: .bottom).frame(height: 66 * u)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 2 * bord, topTrailingRadius: 2 * bord, style: .continuous))
+                .padding([.top, .horizontal], bord)
+            Group {
+                ALaMain("Touche ici", largeur: 90 * u, hauteur: 24 * u, tailles: [21 * u]).foregroundStyle(.white)
+                    .rotationEffect(.degrees(-4))
+                    .offset(x: 15 * u, y: 12 * u)
+                FlecheMain().stroke(.white, style: StrokeStyle(lineWidth: 2.6 * u, lineCap: .round, lineJoin: .round))
+                    .frame(width: 50 * u, height: 15 * u)
+                    .offset(x: 58 * u, y: 38 * u)
+            }
+            .compositingGroup()
+            .shadow(color: Color(hex: 0x180C28, opacite: 0.55), radius: 2 * u, y: 1 * u)
         }
-        .compositingGroup()
-        .shadow(color: Color(hex: 0x180C28, opacite: 0.6), radius: 2.5 * u, y: 1 * u)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -277,10 +286,12 @@ struct VuePhoto: View {
         return ZStack(alignment: .bottom) {
             image(p.id, t.width, t.height).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
             LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: Color(hex: 0x180C28, opacite: 0.76), location: 1)], startPoint: .top, endPoint: .bottom)
-            passer(etat, 9 * u, t, u).frame(maxHeight: .infinity, alignment: .top)
-            etiquette(p, u)
-                .padding(9 * u)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            ZStack(alignment: .top) { passer(etat, 9 * u, t, u) }.frame(maxHeight: .infinity, alignment: .top)
+            if !(e.fleche && dessus(etat).suivante != nil) {
+                etiquette(p, u)
+                    .padding(9 * u)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
                 mots(p, etat, sinon: Temps.ilYA(p.q, maintenant: e.date), .white, .white.opacity(0.95), t.width - 92 * u, u)
@@ -296,9 +307,10 @@ struct VuePhoto: View {
 
     /// Toucher la photo : la suivante, qui attend dans le coin, passe devant (toucher la légende l'ouvre dans l'appli).
     @ViewBuilder
-    private func passer(_ etat: Etat, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat) -> some View {
+    private func passer(_ etat: Etat, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat, bord: CGFloat = 0) -> some View {
         let d = dessus(etat)
         if let suivante = d.suivante {
+            if e.fleche { fleche(u, bord) }
             Button(intent: FeuilleterPhotos(id: suivante.id)) {
                 coin(suivante, d.apres, neuve: d.neuve, 38 * u, u)
                     .padding(.top, marge)
@@ -309,7 +321,6 @@ struct VuePhoto: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(d.neuve ? "Voir la nouvelle photo" : "Voir la photo suivante")
-            .overlay { if e.fleche { fleche(u) } }
         }
     }
 
@@ -325,7 +336,7 @@ struct VuePhoto: View {
             image(p.id, l, h).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
                 .clipShape(RoundedRectangle(cornerRadius: 16 * u, style: .continuous))
                 .padding(.top, bord)
-            passer(etat, 9 * u, t, u)
+            passer(etat, 9 * u, t, u, bord: bord)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
                 // (« Dessin pour nous » ne tient pas à côté du cœur)
