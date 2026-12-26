@@ -7,7 +7,7 @@ import type { ListItem, Member } from './types'
 
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', PECHE = '#B4501F', TRAIT = '#E4DDF4', CASE = '#A996DC', PT = 0.3528
 const M = 15, L = 210 - 2 * M, ENTRE = 6, COL = (L - ENTRE) / 2, HAUT = 53, BAS = 284
-type Tache = Pick<ListItem, 'id' | 'title' | 'echeance' | 'assigned_to' | 'aussi_a'>
+type Tache = Pick<ListItem, 'id' | 'title' | 'echeance' | 'heure' | 'assigned_to' | 'aussi_a'>
 export type Groupe = { nom: string; taches: { titre: string; quand: string; presse: boolean }[] }
 
 const isoDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -17,7 +17,7 @@ export function groupesTaches(taches: readonly Tache[], membres: readonly Pick<M
   const lire = (l: readonly Tache[]) => [...l].sort((a, b) => (a.echeance ?? '9').localeCompare(b.echeance ?? '9')).map((t) => {
     const j = t.echeance?.slice(0, 10)
     const quand = !j ? '' : j === auj ? 'Aujourd’hui' : new Date(`${j}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-    return { titre: t.title, quand: quand && `${quand[0].toUpperCase()}${quand.slice(1)}`, presse: !!j && j <= auj }
+    return { titre: t.title, quand: quand && `${quand[0].toUpperCase()}${quand.slice(1)}${t.heure ? ` · ${Number(t.heure.slice(0, 2))}h${t.heure.slice(3)}` : ''}`, presse: !!j && j <= auj }
   })
   const connus = new Set(membres.map((m) => m.id))
   return [

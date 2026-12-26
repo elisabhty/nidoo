@@ -80,6 +80,8 @@ export type Pont = {
   /** Le cerveau de Siri du moment (`code`), gardé s'il marche ; rend celui qu'il a. */
   siriCerveau(o: { empreinte: string; code?: string }): Promise<{ empreinte: string }>
   siriFait(o: { ids: string[] }): Promise<void>
+  /** (depuis le 26 déc.) cette appli sait répondre, cocher, déplacer, supprimer, et faire sonner une tâche */
+  siriRepond(): Promise<{ ok: boolean }>
   /** La liste « Courses » des Rappels d'Apple (src/lib/rappels.ts) : l'accès, ce qui y attend, et ce que la famille a déjà. */
   rappels(o: { demander: boolean }): Promise<{ etat: 'oui' | 'refuse' | 'demander'; nom?: string }>
   rappelsLire(): Promise<{ liste: { id: string; titre: string }[] }>

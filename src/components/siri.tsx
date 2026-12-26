@@ -63,18 +63,27 @@ type Exemple = { cle: string; titre: string; art: string; dit: string; siri?: st
  *  ajouté par Siri »). Les mêmes phrases que dans l'iPhone (ios/App/App/SiriRaccourcis.swift). `proche` : quelqu'un qui a
  *  l'appli, pour le câlin. */
 const exemples = (proche: string | null): Exemple[] => (pontSait('rappels') || import.meta.env.MODE === 'demo' ? NEUFS(proche) : AVANT)
+/** Cette appli sait-elle répondre, déplacer, et faire sonner une tâche ? (à partir du 26 déc. au soir) */
+const saitRepondre = () => pontSait('siriRepond') || import.meta.env.MODE === 'demo'
 const NEUFS = (proche: string | null): Exemple[] => [
   // Une seule phrase chaque fois, essayées avec Siri sur iOS 26.2 les 25 et 26 déc. « Ajoute dentiste demain… » et « … au menu »
   // partent dans le Calendrier d'Apple ; « rappelle-moi… » et « à ma liste de… » arrivent dans Nidoo, même s'il entend « Niloo ».
   { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue à ma liste de courses dans Nidoo', ligne: { nom: 'Mangue', detail: 'Liste de courses', article: true } },
   { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'rappelle-moi le dentiste demain à 14 heures dans Nidoo', ligne: { nom: 'Dentiste', detail: 'Agenda · demain à 14 h' } },
-  { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'rappelle-moi de sortir les poubelles demain dans Nidoo', ligne: { nom: 'Sortir les poubelles', detail: 'À faire · demain' } },
+  { cle: 'tache', titre: 'Tâche', art: 'picto-missions', ...(saitRepondre() ? { dit: 'rappelle-moi demain à 18 heures de sortir les poubelles dans Nidoo', ligne: { nom: 'Sortir les poubelles', detail: 'Ton iPhone sonne demain à 18 h' } } : { dit: 'rappelle-moi de sortir les poubelles demain dans Nidoo', ligne: { nom: 'Sortir les poubelles', detail: 'À faire · demain' } }) },
   { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un casque à ma wishlist dans Nidoo', ligne: { nom: 'Casque', detail: 'Ta wishlist' } },
   { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute Chez Marcel à ma liste de restos dans Nidoo', ligne: { nom: 'Chez Marcel', detail: 'Tes restos' } },
   { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo', ligne: { nom: 'Lasagnes bolognaise', detail: 'Repas · samedi soir' } },
   { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'note pour la famille je rentre tard dans Nidoo', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
   ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Ses attentions' } }] : []),
   { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Liste de courses', art: 'picto-courses' } },
+]
+/** Ce que Siri sait répondre et changer (Elisa, 26 déc. : « prends en compte et améliore notre système ») : seulement dans une appli
+ *  qui le sait. */
+const DEMANDES: Exemple[] = [
+  { cle: 'agenda', titre: 'Agenda', art: 'picto-agenda', dit: 'qu’est-ce qu’on a demain dans Nidoo', ligne: { nom: 'Dentiste à 14 h', detail: 'Siri te répond' } },
+  { cle: 'menu', titre: 'Menu', art: 'picto-repas', dit: 'on mange quoi ce soir dans Nidoo', ligne: { nom: 'Lasagnes', detail: 'Siri te répond' } },
+  { cle: 'changer', titre: 'Changer', art: 'picto-rdv', dit: 'demande à Nidoo', siri: 'Je t’écoute.', suite: 'Déplace le dentiste à jeudi', ligne: { nom: 'Dentiste', detail: 'Agenda · jeudi à 14 h' } },
 ]
 /** Une appli installée avant le 26 déc. ne comprend pas encore ces rendez-vous, ces repas et ces câlins en une phrase. */
 const AVANT: Exemple[] = [
@@ -207,8 +216,11 @@ function RappelsCourses() {
 export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvrir « Synchroniser mon agenda » */ onAgenda?: () => void }) {
   const { state } = useHome()
   const etatAgenda = useEtatAgenda(state.family.id, state.me.id)
-  const EXEMPLES = useMemo(() => exemples(state.members.find((m) => m.user_id && m.id !== state.me.id)?.display_name.split(' ')[0] ?? null), [state.members, state.me.id])
-  const [n, setN] = useState(0)
+  const AJOUTS = useMemo(() => exemples(state.members.find((m) => m.user_id && m.id !== state.me.id)?.display_name.split(' ')[0] ?? null), [state.members, state.me.id])
+  const EXEMPLES = useMemo(() => (saitRepondre() ? [...DEMANDES, ...AJOUTS] : AJOUTS), [AJOUTS])
+  // (la démonstration commence par une course, le plus courant)
+  const debut = EXEMPLES.length - AJOUTS.length
+  const [n, setN] = useState(debut)
   const [tour, setTour] = useState(0)
   const [seul, setSeul] = useState(true)
   const [etat, setEtat] = useState<'oui' | 'non' | 'demander' | null>(null)
@@ -255,15 +267,20 @@ export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvr
       <div ref={scene} className="mt-4 flex min-h-[256px] scroll-mt-3 flex-col rounded-[24px] bg-teinte-doux p-4" role="img" aria-label={`Exemple : « Dis Siri, ${EXEMPLES[n].dit} »`}>
         <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} main={!seul} />
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Ce que Siri sait ajouter">
-        {EXEMPLES.map((e, i) => (
-          <button key={e.cle} type="button" aria-pressed={i === n} aria-label={`${e.titre} : « Dis Siri, ${e.dit} »`} onClick={() => montrer(i)}
-            className={`presse flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 pb-2 pt-2.5 text-center text-[13px] font-semibold leading-tight transition-[background-color,box-shadow] duration-200 ${i === n ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte text-encre shadow-carte'}`}>
-            <img src={`./art/${e.art}.webp`} alt="" draggable={false} className={`h-10 w-10 object-contain ${i === n ? 'siri-hop' : ''}`} />
-            {e.titre}
-          </button>
-        ))}
-      </div>
+      {([['Demander', EXEMPLES.slice(0, debut), 0], ['Ajouter', AJOUTS, debut]] as const).filter(([, l]) => l.length).map(([nom, l, d]) => (
+        <div key={nom} className="mt-4" role="group" aria-label={nom === 'Ajouter' ? 'Ce que Siri sait ajouter' : 'Ce que Siri sait répondre et changer'}>
+          {debut > 0 && <h4 className="mb-2 px-1 text-sous font-bold text-encre">{nom}</h4>}
+          <div className="grid grid-cols-3 gap-2">
+            {l.map((e, i) => (
+              <button key={e.cle} type="button" aria-pressed={d + i === n} aria-label={`${e.titre} : « Dis Siri, ${e.dit} »`} onClick={() => montrer(d + i)}
+                className={`presse flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 pb-2 pt-2.5 text-center text-[13px] font-semibold leading-tight transition-[background-color,box-shadow] duration-200 ${d + i === n ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte text-encre shadow-carte'}`}>
+                <img src={`./art/${e.art}.webp`} alt="" draggable={false} className={`h-10 w-10 object-contain ${d + i === n ? 'siri-hop' : ''}`} />
+                {e.titre}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       <p className="mt-4 text-note leading-snug text-brume">Finis bien par « dans Nidoo », sinon l’iPhone ouvre Plans, ses Rappels ou son Calendrier. La première fois, touche « Activer ».</p>
       {etat === 'non' && (
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les réglages</a></p>

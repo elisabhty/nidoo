@@ -2,7 +2,7 @@ import Foundation
 
 // Ce que Siri peut entendre → ce qui doit s'écrire. Les courses (DitSiri.swift), et le reste par le cerveau de l'appli lu comme
 // sur l'iPhone (Cerveau.swift, JavaScriptCore) :
-//     swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ci/siri/essais.swift && ./essais ios/App/Partage/cerveau.js
+//     swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ios/App/Partage/RappelTache.swift ci/siri/essais.swift && ./essais ios/App/Partage/cerveau.js
 
 /// Le vrai (Partage.swift) parle à l'iPhone ; ici, juste de quoi compiler.
 enum Partage { static func texte(_ k: String) -> String? { nil } }
@@ -99,6 +99,18 @@ struct Essais {
             if dit != p.attendu { rates += 1; print("::error::« \(p.texte) » → \(dit), attendu \(p.attendu)") }
         }
         print("comme nos tests : \(dites.phrases.count) phrases essayées")
+
+        // une question, une correction, une heure (26 déc.) : relire la maison, puis répondre ou changer
+        let chez = #"{"moi":"e","membres":[{"id":"e","nom":"Elisa","compte":true}],"evenements":[{"id":"1","title":"Dentiste","kind":"rdv","starts_at":"2026-12-29T13:00:00.000Z","all_day":false,"lieu":null,"members":[],"repete":null,"modifiable":true}],"taches":[],"courses":[{"id":"c1","titre":"Lait"}],"menus":[]}"#
+        if Cerveau.lire("auto", "C’est quand le dentiste ?", contexte: chez, le: le, peut: true)?.besoin != true { rates += 1; print("::error::une question doit d'abord relire la maison") }
+        if Cerveau.lire("auto", "C’est quand le dentiste ?", contexte: chez, le: le)?.manque != "quoi" { rates += 1; print("::error::sans la nouvelle appli, rien ne doit se noter") }
+        let q = Cerveau.lire("auto", "C’est quand le dentiste ?", contexte: chez, le: le, peut: true, frais: "oui")
+        if q?.reponse != true || q?.dit != "Dentiste, c’est mardi 29 décembre à 14\u{a0}h." { rates += 1; print("::error::la réponse : \(q?.dit ?? "rien")") }
+        let s = Cerveau.lire("auto", "Supprime le dentiste", contexte: chez, le: le, peut: true, frais: "oui")
+        if s?.confirmer == nil || s?.changements.first?["id"] as? String != "1" || s?.changements.first?["action"] as? String != "supprimer" { rates += 1; print("::error::supprimer : \(String(describing: s))") }
+        let r18 = Cerveau.lire("auto", "Rappelle-moi demain à 18 h de sortir les poubelles", contexte: chez, le: le, peut: true, sonne: true)
+        if r18?.rappels.first?.le != ISO8601DateFormatter().date(from: "2026-12-24T17:00:00Z") || r18?.lignes.first?["heure"] as? String != "18:00" { rates += 1; print("::error::le rappel de 18 h : \(String(describing: r18))") }
+        if RappelTache.numero("11111111-1111-1111-1111-111111111111", "AAAAAAAA-aaaa-4aaa-8aaa-aaaaaaaaaaaa") != 9_401_184 { rates += 1; print("::error::le numéro du rappel n'est pas celui de l'appli") }
 
         // les gestes et les personnes : ce que Siri donne pour « envoie plein de bisous à ma maman dans Nidoo »
         let proches = [Proche(id: "p", nom: "Papa"), Proche(id: "m", nom: "Maman"), Proche(id: "l", nom: "Léa Martin")]

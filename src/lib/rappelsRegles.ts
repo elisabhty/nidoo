@@ -9,19 +9,30 @@ const hache = (cle: string) => {
   return h
 }
 
+/** Le numéro du rappel d'une tâche qui a son heure. Le même dans l'iPhone (ios/App/Partage/RappelTache.swift) : Siri pose ce rappel
+ *  sans ouvrir l'appli, et l'appli le repose ou le retire. */
+export const numeroRappel = (maison: string, tache: string) => 9_000_000 + (hache(`${maison}|${tache.toLowerCase()}`) % 900_000)
+
 /** Les tâches à rappeler : celles qui me reviennent (confiées à moi, ou écrites par moi et confiées à personne), pas
  *  encore faites, avec un jour limite à venir. Le matin du jour, à 9 h ; celles du même jour en une seule notification
- *  (cinq tâches le lundi : un rappel, pas cinq). iOS garde 64 notifications au plus : les 20 prochains jours suffisent. */
+ *  (cinq tâches le lundi : un rappel, pas cinq). Celle qui a son heure sonne à cette heure-là, toute seule (Elisa, 26 déc. : « rappelle-moi
+ *  à 18 h »). iOS garde 64 notifications au plus : les 20 prochaines suffisent. */
 export function tachesARappeler(items: readonly ListItem[], moi: string, maintenant = new Date(), maison = '') {
   const parJour = new Map<string, ListItem[]>()
+  const aLHeure: ListItem[] = []
   for (const t of items) {
     if (t.kind !== 'tache' || t.done || !t.echeance) continue
     const pourMoi = t.assigned_to ? t.assigned_to === moi || !!t.aussi_a?.includes(moi) : t.created_by === moi
     if (!pourMoi) continue
+    if (t.heure) { aLHeure.push(t); continue }
     const jour = t.echeance.slice(0, 10)
     parJour.set(jour, [...(parJour.get(jour) ?? []), t])
   }
-  return [...parJour]
+  const seules = aLHeure.map((t) => {
+    const [a, m, j] = t.echeance!.slice(0, 10).split('-').map(Number), [h, mn] = t.heure!.split(':').map(Number)
+    return { id: numeroRappel(maison, t.id), at: new Date(a, m - 1, j, h, mn, 0), titre: t.title, texte: `C’est l’heure : ${h}h${String(mn).padStart(2, '0')}` }
+  })
+  return [...seules, ...[...parJour]
     .map(([jour, l]) => {
       const [a, m, j] = jour.split('-').map(Number)
       const noms = l.map((t) => t.title)
@@ -32,7 +43,7 @@ export function tachesARappeler(items: readonly ListItem[], moi: string, mainten
         titre: l.length === 1 ? 'À faire aujourd’hui' : `${l.length} tâches à faire aujourd’hui`,
         texte: l.length === 1 ? noms[0] : `${noms.slice(0, 3).join(', ')}${noms.length > 3 ? '…' : ''}`,
       }
-    })
+    })]
     .filter((x) => x.at > maintenant)
     .sort((x, y) => x.at.getTime() - y.at.getTime())
     .slice(0, 20)

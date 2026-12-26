@@ -9,18 +9,22 @@
 // La règle : ce qui manque se demande (« C'est quand ? »), et rien ne s'invente.
 import { suggererCategorie, categorieDe } from './categories'
 import { devinerCategorie } from './categoriesTaches'
-import { comprendre, decouperListe, ecrireArticle, emojiDe, lireArticle, rayonDe } from './courses'
+import { comprendre, decouperParle, ecrireArticle, emojiDe, lireArticle, rayonDe } from './courses'
 import { JOUR_DIT, NOM_ENTENDU, sansDemande, sansPolitesse } from './demande'
 import { elideDe } from './elision'
 import { formaterPrixEnvie, occasionDuMoment } from './envies'
-import { ailleurs, aVille, decalage, instantA, lireA, vraiJour } from './fuseau'
+import { ailleurs, decalage, instantA, lireA, vraiJour } from './fuseau'
 import { chezNousDit, fuseauDit } from './fuseauDit'
 import { fuseauDici } from './nuits'
 import { plat } from './orthographe'
 import { dernierPareil, lirePhrase, memeEvenement, type Phrase } from './phrase'
 import { recetteDe } from './recettes'
+import { changerCe, intentionDe, repondre, secret, type Changement, type Intention } from './siriDemande'
+import { aHeure, deISO, heureDite, heureISO, jourDit, jourISO, liste, majuscule, minuscule, MOIS, NB } from './siriDire'
 import type { CategoriePerso } from './categoriesTaches'
 import type { Endroit, EventKind, FamEvent, Repete } from './types'
+
+export { jourDit }
 
 export type Genre = 'course' | 'tache' | 'evenement' | 'envie' | 'lieu' | 'repas' | 'mot'
 export type DemandeSiri = {
@@ -29,13 +33,24 @@ export type DemandeSiri = {
   /** les réponses aux questions déjà posées */ quand?: string | null; heure?: string | null; combien?: string | null
   /** l'appli installée sait demander « Pour combien de personnes ? » */ demander?: boolean
   /** le moment où c'est dit (« demain » se compte de là) */ le?: string
+  /** l'appli installée sait répondre, cocher, déplacer et supprimer (26 déc.) */ peut?: boolean
+  /** l'appli installée fait sonner une tâche à son heure ; false : les notifications de Nidoo sont coupées sur cet iPhone */ sonne?: boolean
+  /** la maison vient d'être relue sur le serveur ; « non » : pas de réseau, ce que l'iPhone savait déjà */ frais?: 'oui' | 'non'
 }
+export type EvtSiri = Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'all_day' | 'lieu' | 'members' | 'repete' | 'fuseau' | 'ends_on'> & { par?: string | null; modifiable?: boolean }
+export type TacheSiri = { id: string; titre: string; echeance: string | null; heure?: string | null; repete?: Repete | null; qui?: string[]; par?: string | null; modifiable?: boolean }
 export type ContexteSiri = {
   moi: string
   membres: readonly { id: string; nom: string; /** a son téléphone, donc sa propre wishlist */ compte?: boolean }[]
   endroits?: readonly Endroit[]
-  evenements?: readonly Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'all_day' | 'lieu' | 'members' | 'repete' | 'fuseau'>[]
+  evenements?: readonly (Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'all_day' | 'lieu' | 'members' | 'repete'> & Partial<EvtSiri>)[]
   /** le fuseau de la maison (« Europe/Paris ») : en voyage, ce n'est pas celui du téléphone */ maison?: string | null
+  /** ce qui reste à faire, à acheter, au menu, et ce que je viens d'ajouter (public.widget_siri_etat) */
+  taches?: readonly TacheSiri[]
+  courses?: readonly { id: string; titre: string }[]
+  menus?: readonly { id: string; jour: string; repas: 'midi' | 'soir'; nom: string | null; bebe?: boolean }[]
+  derniers?: readonly { sorte: 'tache' | 'course' | 'evenement' | 'repas'; id: string; titre: string; le: string }[]
+  /** les rappels de tâches sont coupés dans les réglages : rien ne sonne */ rappels?: boolean
   /** pour combien on cuisine d'habitude */ personnes?: number
   perso?: readonly CategoriePerso[]
   enfants?: readonly string[]
@@ -43,7 +58,8 @@ export type ContexteSiri = {
 /** Une ligne à écrire, telle que la base la garde (public.widget_noter, et lib/siri.ts à l'ouverture de l'appli). */
 export type LigneSiri =
   | { genre: 'course'; titre: string }
-  | { genre: 'tache'; titre: string; echeance: string | null; repete: Repete | null; categorie: string | null; qui: string[] }
+  | { genre: 'tache'; titre: string; echeance: string | null; repete: Repete | null; categorie: string | null; qui: string[]
+      /** « 18:00 », le jour de l'échéance */ heure: string | null }
   | { genre: 'evenement'; titre: string; kind: EventKind; starts_at: string; all_day: boolean; ends_on: string | null; repete: Repete | null; lieu: string | null; description: string | null; members: string[]
       /** le fuseau de l'heure dite ; null : toute la journée */ fuseau: string | null }
   | { genre: 'envie'; titre: string; occasion: string; prix: string; pour: string }
@@ -61,39 +77,25 @@ export type ComprisSiri = {
   /** « Mardi 29 décembre à 15 h » */ detail: string
   /** ce que Siri dit une fois que c'est fait */ dit: string
   /** la même chose sous la carte, qui montre déjà quoi et quand : « C'est noté dans l'agenda. » */ court: string
+  /** une question, une correction : l'iPhone relit d'abord la maison, puis redemande avec `frais` */ besoin?: boolean
+  /** pas sur un téléphone verrouillé (l'agenda, supprimer…) */ prive?: boolean
+  /** la réponse est dans `dit` : rien à écrire */ reponse?: boolean
+  /** ce que Siri change (public.widget_changer) ; `confirmer` : seulement après un oui */ changements?: Changement[]
+  confirmer?: string
+  /** ce qui sonne sur ce téléphone, une fois écrit : la ligne, et le moment */ rappels?: { ligne: number; a: string; titre: string }[]
 }
 
-const NB = '\u00a0'
-const majuscule = (t: string) => (t ? t[0].toLocaleUpperCase('fr-FR') + t.slice(1) : t)
-const minuscule = (t: string) => (/^[A-ZÀ-Ý][a-zà-ÿ'’]/.test(t) || /^[ÀÂÉÈÊÎÔŒ][a-zà-ÿ]/.test(t) ? t[0].toLocaleLowerCase('fr-FR') + t.slice(1) : t)
 const propre = (t: string) => t.replace(/[ʼ']/g, '’').replace(/\s+/g, ' ').trim().replace(/[\s.,;:!]+$/, '')
 const couper = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n + 1).replace(/\s+\S*$/, '').slice(0, n))
 const enleve = (t: string, ...motifs: RegExp[]) => motifs.reduce((x, m) => x.replace(m, ''), t).trim()
-const liste = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`)
 
 const ARTICLE = /^(?:(?:une?|le|la|les|des|du|de la|mon|ma|mes|notre|nos)\s+|l’|de l’)/i
 
-const jourISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const deISO = (v: string) => { const [a, m, j] = v.split('-').map(Number); return new Date(a, m - 1, j) }
-const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
-const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
-/** « demain », « samedi », « mardi 12 janvier », « le 3 mars 2028 » : comme on le dit. (Écrit à la main : l'iPhone lit ceci
- *  sans page, on ne compte pas sur ses réglages de langue.) */
-export function jourDit(v: string, now: Date): string {
-  const d = deISO(v)
-  const ecart = Math.round((d.getTime() - deISO(jourISO(now)).getTime()) / 864e5)
-  if (ecart === 0) return 'aujourd’hui'
-  if (ecart === 1) return 'demain'
-  if (ecart === 2) return 'après-demain'
-  const date = `${JOURS[d.getDay()]} ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]}`
-  return ecart > 330 || ecart < 0 ? `${date} ${d.getFullYear()}` : date
-}
 /** « du 12 au 19 juillet », « du 28 décembre au 3 janvier » */
 const periode = (a: string, b: string) => {
   const x = deISO(a), y = deISO(b), n = (d: Date) => (d.getDate() === 1 ? '1er' : String(d.getDate()))
   return `du ${n(x)}${x.getMonth() === y.getMonth() ? '' : ` ${MOIS[x.getMonth()]}`} au ${n(y)} ${MOIS[y.getMonth()]}`
 }
-const heureDite = (h: string) => `${Number(h.slice(0, 2))}${NB}h${h.slice(3) === '00' ? '' : `${NB}${h.slice(3)}`}`
 const RYTHMES: Record<Repete, string> = { jour: 'chaque jour', semaine: 'chaque semaine', '2semaines': 'toutes les deux semaines', mois: 'chaque mois', annee: 'chaque année' }
 
 const EMOJIS: Record<EventKind, string> = { anniversaire: '🎂', rdv: '📌', activite: '⚽️', repas: '🍽️', sortie: '🎡', vacances: '🏖️', evenement: '🎉', ecole: '🎒', autre: '🗓️' } as Record<EventKind, string>
@@ -117,7 +119,7 @@ const rendre = (lignes: LigneSiri[], emoji: string, titre: string, detail: strin
 const ACHETER = /^(?:r?achete[rz]?|r?ach[èe]te|prendre|reprendre|prends)\s+/i
 /** « Est-ce une course ? » : chaque morceau est un aliment (ou un produit) connu. */
 const estCourse = (t: string) => {
-  const l = decouperListe(t)
+  const l = decouperParle(t)
   // « un cadeau pour Mamie » n'est pas du papier cadeau
   return l.length > 0 && !/^(?:une? |des |les? )?cadeaux?(?: |$)/i.test(t) && !/(?:^|\s)(?:rendez-vous|rdv)(?=\s|$)/i.test(t) && l.every((x) => { const n = comprendre(enleve(x, ARTICLE)).nom; return n.split(' ').length <= 5 && rayonDe(n).key !== 'autres' })
 }
@@ -185,6 +187,10 @@ function platDit(tout: string, ctx: ContexteSiri, now: Date) {
 const INFINITIF = /^(?:se |s’|re)?[a-zà-ÿœ-]{2,}(?:er|ir|dre|tre|oir|ire|cre|vre|ure)$/i
 const PAS_VERBES = new Set(['beurre', 'sucre', 'poivre', 'concombre', 'gingembre', 'confiture', 'diner', 'gouter', 'dejeuner', 'petit-dejeuner', 'poire', 'livre', 'theatre', 'soir', 'miroir', 'couverture', 'lettre', 'biere', 'yaourtiere', 'hiver', 'cuir', 'plaisir', 'voiture', 'chaussure', 'peinture', 'cancer', 'laser', 'poker', 'papier', 'panier', 'cahier', 'collier', 'premier', 'atelier', 'quartier', 'hier', 'fer', 'mer', 'ver', 'levure', 'friture', 'epicer', 'elixir', 'cidre', 'coudre', 'octobre', 'novembre', 'decembre', 'septembre', 'chambre', 'montre', 'ventre', 'centre', 'bain', 'dessert', 'histoire', 'memoire', 'baignoire', 'rasoir', 'arrosoir', 'mouchoir', 'tiroir', 'bouilloire', 'laboratoire', 'psychiatre', 'maitre', 'foire', 'seminaire', 'conservatoire', 'affaire', 'notaire', 'anniversaire', 'theatre', 'dermatologiste', 'kermesse', 'cimetiere', 'frontiere'])
 
+const EN_ROUTE = /\s(?:en (?:rentrant|passant|revenant|sortant|partant|y allant)|au retour|sur le (?:chemin|retour)|avant de rentrer)(?=\s|$)/i
+/** « Quand j'arrive à la maison », « la prochaine fois que je passe au magasin » : un endroit, pas un moment. */
+const QUAND_LA = /(?:^|\s)(?:(?:quand|lorsque|lorsqu’|d[èe]s que|d[èe]s qu’)\s*(?:j’|je |on )(?:arrive|rentre|serai?|suis|passe|pars|sors|quitte|reviens|revient)|la prochaine fois (?:que|qu’)|en arrivant (?:[àa]|au|chez))/i
+
 /** « Note dans Nidoo : … » : où va cette phrase ? null : on demande. */
 export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date()): Genre | null {
   const poli = sansPolitesse(propre(texte))
@@ -200,6 +206,8 @@ export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date())
   if (PRENDRE.test(t)) return phraseDe(t, ctx, now).heure && /\d|heure|\bmidi\b/i.test(t) ? 'evenement' : 'tache'
   if (MANQUE.test(t) && estCourse(enleve(t, MANQUE))) return 'course'
   if (ENVIE.test(t)) return RESTO.test(t) ? 'lieu' : 'envie'
+  // « prendre le pain en rentrant » : une chose à faire, pas l'article « pain en rentrant »
+  if (ACHETER.test(enleve(t, TACHE)) && (EN_ROUTE.test(t) || QUAND_LA.test(t))) return 'tache'
   if (ACHETER.test(enleve(t, TACHE)) && estCourse(enleve(t, TACHE, ACHETER))) return 'course'
   // « il faut un avocat », « n'oublie pas du beurre » : un article derrière, pas une chose à faire
   const apres = enleve(t, FAUT)
@@ -233,8 +241,8 @@ const enChiffres = (t: string) => t
     return `${a}${/moins/i.test(q) ? `${(h + 23) % 24}h45` : `${h}h${/quart|quinze/i.test(q) ? 15 : 30}`}`
   })
   .replace(HEURE_DITE, (tout, a: string, h: string, mn?: string) => (chiffre(h) > 24 || (mn && !(chiffre(mn) >= 5 && chiffre(mn) < 60)) ? tout : /^\d+$/.test(h) && !mn ? tout : chiffre(h) < 13 && !mn ? tout : `${a}${chiffre(h)}h${mn ? String(chiffre(mn)).padStart(2, '0') : ''}`))
-const phraseDe = (t: string, ctx: ContexteSiri, now: Date, genre: 'evenement' | 'tache' = 'evenement'): Phrase =>
-  lirePhrase(enChiffres(t), { maintenant: now, membres: ctx.membres.map((m) => ({ id: m.id, display_name: m.nom })), moi: ctx.moi, endroits: ctx.endroits, repete: true }, genre)
+const phraseDe = (t: string, ctx: ContexteSiri, now: Date, genre: 'evenement' | 'tache' = 'evenement', heures: 'dites' | 'moments' = 'dites'): Phrase =>
+  lirePhrase(enChiffres(t), { maintenant: now, membres: ctx.membres.map((m) => ({ id: m.id, display_name: m.nom })), moi: ctx.moi, endroits: ctx.endroits, repete: true, heures }, genre)
 
 /** « midi », « 15 h », « à trois heures et demie » → HH:MM ; « je ne sais pas », « toute la journée » → pas d'heure. */
 function lireHeure(dite: string, ctx: ContexteSiri, now: Date): string | 'journee' | null {
@@ -249,23 +257,11 @@ function lireHeure(dite: string, ctx: ContexteSiri, now: Date): string | 'journe
   return n && Number(n[1]) < 24 ? `${n[1].padStart(2, '0')}:${n[2] ?? '00'}` : null
 }
 
-/** « mardi 5 janvier à 10 h » ; l'heure d'un autre endroit, ou en voyage : les deux, « à 10 h à Paris, 16 h ici » (Elisa, 26 déc.).
- *  `zone` : le fuseau de l'heure dite. */
-function aHeure(heure: string, le: Date, zone: string | null, ici: string | null, maison: string | null): string {
-  const dite = `à ${heureDite(heure)}`
-  if (!ici) return dite
-  const autre = zone && decalage(zone, le) !== decalage(ici, le) ? ici : maison && decalage(maison, le) !== decalage(ici, le) ? maison : null
-  if (!autre) return dite
-  const la = lireA(le, autre), jourLa = Date.UTC(la.getFullYear(), la.getMonth(), la.getDate()), dit = lireA(le, zone ?? ici)
-  const ecart = jourLa - Date.UTC(dit.getFullYear(), dit.getMonth(), dit.getDate())
-  return `${dite} ${autre === ici ? aVille(zone!) : 'ici'}, ${heureDite(`${String(la.getHours()).padStart(2, '0')}:${String(la.getMinutes()).padStart(2, '0')}`)}${ecart < 0 ? ' la veille' : ecart > 0 ? ' le lendemain' : ''} ${autre === ici ? 'ici' : aVille(autre)}`
-}
-
 /** `dit` : le fuseau de l'heure, quand on l'a dit (« heure de Paris ») ; sinon c'est l'heure d'ici, comme partout dans l'iPhone. */
 function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date, dit: string | null): ComprisSiri {
   // « Léa a dentiste mardi » : Dentiste de Léa
   const elle = ctx.membres.find((m) => plat(texte).startsWith(`${plat(m.nom)} a `) || plat(texte).startsWith(`${plat(m.nom)} aura `))
-  const dite = elle ? texte.replace(/^.*?\s(?:a|aura)\s+/i, '') : enleve(texte, PRENDRE, AVOIR)
+  const dite = elle ? texte.replace(/^.*?\s(?:a|aura)\s+/i, '') : enleve(texte, PRENDRE, AVOIR, /^pris\s+(?=(?:un\s+)?(?:rendez-vous|rdv))/i)
   const p = phraseDe(dite, ctx, now)
   // la réponse à « C'est quand ? » : elle peut donner le jour, l'heure, le rythme
   const q = d.quand ? phraseDe(propre(d.quand), ctx, now) : null
@@ -341,20 +337,40 @@ function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date, 
   return rendre([ligne], emoji, fete ? `Anniversaire de ${titre}` : titre, detail, `C’est noté : ${nom}, ${quand}${repete && !annuel ? `, ${RYTHMES[repete]}` : ''}.${attention}`, `C’est noté dans l’agenda.${attention}`)
 }
 
-function tache(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date): ComprisSiri {
+/** « Rappelle-moi à 18 h » sonne à 18 h (Elisa, 26 déc.). `rappel` : on demande un rappel, « ce soir » est alors une heure aussi (19 h).
+ *  `zone` : « heure de Paris », dit de Bangkok. */
+function tache(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date, rappel = false, zone: string | null = null): ComprisSiri {
   const t = majuscule(enleve(texte, TACHE))
   if (!t) return vide('quoi', 'Qu’est-ce qu’il y a à faire ?', '✅')
-  const p = phraseDe(d.quand ? `${t} ${propre(d.quand)}` : t, ctx, now, 'tache')
+  const p = phraseDe(d.quand ? `${t} ${propre(d.quand)}` : t, ctx, now, 'tache', rappel || d.quand ? 'moments' : 'dites')
+  if (p.heure) {
+    // sans jour : aujourd'hui, ou demain si c'est passé
+    const a = (v: string) => (zone ? instantA(v, p.heure!, zone) : new Date(deISO(v).getFullYear(), deISO(v).getMonth(), deISO(v).getDate(), Number(p.heure!.slice(0, 2)), Number(p.heure!.slice(3))))
+    let at = a(p.jour ?? jourISO(now))
+    if (!p.jour && at.getTime() <= now.getTime()) at = a(jourISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)))
+    if (!Number.isNaN(at.getTime())) (p.jour = jourISO(at), p.heure = heureISO(at))
+  }
   const titre = couper(majuscule(p.titre), 80)
   if (!titre) return vide('quoi', 'Qu’est-ce qu’il y a à faire ?', '✅')
   const noms = p.qui.filter((id) => id !== ctx.moi).map((id) => ctx.membres.find((m) => m.id === id)?.nom ?? '').filter(Boolean)
-  const suite = [p.jour ? jourDit(p.jour, now) : '', p.repete ? RYTHMES[p.repete] : '', noms.length ? `pour ${liste(noms)}` : ''].filter(Boolean)
-  return rendre([{ genre: 'tache', titre, echeance: p.jour, repete: p.repete, categorie: devinerCategorie(titre, ctx.perso ?? [], ctx.enfants ?? []), qui: p.qui }], '✅', titre, majuscule(suite.join(' · ')) || 'Dans les tâches de la maison',
-    `C’est noté : ${[minuscule(titre), ...suite].join(', ')}.`, 'C’est noté dans les tâches.')
+  // (« sortir les poubelles ce soir » le dit déjà : pas « ce soir, aujourd'hui »)
+  const jour = p.jour && !(!p.heure && jourDit(p.jour, now) === 'aujourd’hui' && /\bce (?:soir|midi|matin)|\bcet apr/i.test(titre)) ? jourDit(p.jour, now) : ''
+  const suite = [[jour, p.heure ? `à ${heureDite(p.heure)}` : ''].filter(Boolean).join(' '), p.repete ? RYTHMES[p.repete] : '', noms.length ? `pour ${liste(noms)}` : ''].filter(Boolean)
+  const pourMoi = !p.qui.length || p.qui.includes(ctx.moi)
+  const sonne = d.sonne && p.jour && p.heure && pourMoi && ctx.rappels !== false ? new Date(deISO(p.jour).getFullYear(), deISO(p.jour).getMonth(), deISO(p.jour).getDate(), Number(p.heure.slice(0, 2)), Number(p.heure.slice(3))) : null
+  const bientot = sonne && sonne.getTime() > now.getTime() ? sonne : null
+  const fin = QUAND_LA.test(titre) ? ' Je ne sais pas encore te le rappeler selon l’endroit.' : bientot ? ' Je te préviens à ce moment-là.'
+    : p.jour && p.heure && pourMoi && d.sonne === false ? ' Par contre, les notifications de Nidoo sont coupées : ton iPhone ne sonnera pas.'
+      : p.jour && p.heure && pourMoi && d.sonne && ctx.rappels === false ? ' Par contre, les rappels de tâches sont coupés dans Nidoo : ton iPhone ne sonnera pas.' : ''
+  return {
+    ...rendre([{ genre: 'tache', titre, echeance: p.jour, repete: p.repete, categorie: devinerCategorie(titre, ctx.perso ?? [], ctx.enfants ?? []), qui: p.qui, heure: p.heure }], '✅', titre, majuscule(suite.join(' · ')) || 'Dans les tâches de la maison',
+      `C’est noté : ${[minuscule(titre), ...suite].join(', ')}.${fin}`, `C’est noté dans les tâches.${fin}`),
+    ...(bientot ? { rappels: [{ ligne: 0, a: bientot.toISOString(), titre }] } : {}),
+  }
 }
 
 function courses(texte: string): ComprisSiri {
-  const l = [...new Set(decouperListe(texte).map((x) => ecrireArticle(comprendre(x))).filter(Boolean))].slice(0, 20)
+  const l = [...new Set(decouperParle(texte).map((x) => ecrireArticle(comprendre(x))).filter(Boolean))].slice(0, 20)
   if (!l.length) return vide('quoi', 'Qu’est-ce qu’il faut acheter ?', '🛒')
   // « 6 œufs », « 2 kg de pommes » : comme on le dit
   const noms = l.map((x) => { const a = lireArticle(x), n = minuscule(a.nom); return !a.qte ? n : /^\d+$/.test(a.qte) ? `${a.qte} ${n}` : `${a.qte} ${elideDe(n)}` })
@@ -437,6 +453,7 @@ function remettre(t0: string, ctx: ContexteSiri, now: Date): string {
   for (let m = suite.exec(t); m; m = suite.exec(t)) {
     const moment = t.slice(0, m.index).replace(/[\s,]+$/, ''), reste = t.slice(m.index + 1)
     const p = phraseDe(moment, ctx, now)
+    if (QUAND_LA.test(moment) && /^(?:de |d’)/i.test(reste)) return `il faut ${reste.replace(/^(?:de |d’)/i, '')} ${moment}`
     if ((p.jour || p.heure) && !p.titre) return `${/^(?:de |d’)/i.test(reste) ? 'il faut ' + reste.replace(/^(?:de |d’)/i, '') : reste} ${moment}`
     if (p.titre) break
   }
@@ -458,13 +475,62 @@ const V_DEMANDE = /^(?:r?ajout|mets|met|note|cr[ée]e|enregistre|programme|plani
 function pourQui(t: string, ctx: ContexteSiri): string {
   const m = /^(?:(?:demande[rz]?|dis|dire|rappelle|rappeler) [àa] (.+?) (?:de |d’)|pour (.+?) )([a-zà-ÿœ’-]+(?:er|ir|re)(?:\s.*)?)$/i.exec(t)
   const nom = m && ctx.membres.find((x) => plat(x.nom) === plat(m[1] ?? m[2]))?.nom
-  return nom ? `${nom} doit ${m![3]}` : t
+  if (nom) return `${nom} doit ${m![3]}`
+  // « rappelle-nous à Papa et moi de nourrir le chat », « rappelle à Papa et Léa de… »
+  const n = /^(?:(?:rappelle|rappeler|demande[rz]?|dis|dire)(?:[- ]nous)? )?(?:[àa] )(.+?) et (?:[àa] )?(.+?) (?:de |d’)([a-zà-ÿœ’-]+(?:er|ir|re)(?:\s.*)?)$/i.exec(t)
+  const deux = n && [n[1], n[2]].map((x) => (/^moi$/i.test(x) ? 'moi' : ctx.membres.find((y) => plat(y.nom) === plat(x))?.nom ?? null))
+  return deux && deux.every(Boolean) ? `${deux[0] === 'moi' ? `${deux[1]} et moi` : `${deux[0]} et ${deux[1]}`} doivent ${n![3]}` : t
 }
 
 /** Lire ce qui a été dit. Ce qui manque se demande : Siri pose `question`, et on relit avec la réponse. « Heure de Paris » s'en va
  *  de la phrase d'un rendez-vous ; ailleurs (« mettre la montre à l'heure de Paris »), chaque mot reste. */
 export function lireSiri(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
   if (d.genre === 'mot') return lire(d, ctx, null)
+  const i = ['auto', 'course', 'tache', 'evenement', 'repas'].includes(d.genre) && !estUnMot(d.texte) ? intentionDe(propre(d.texte)) : null
+  return (i && parler(i, d, ctx)) ?? (d.genre === 'auto' || d.genre === 'course' ? deuxChoses(d, ctx) : null) ?? noter(d, ctx)
+}
+const estUnMot = (t: string) => { const p = sansPolitesse(propre(t)); return MOT.test(p) || AU_FIL.test(p) }
+
+/** Une question, une correction. null : tout compte fait, une chose à noter (« j'ai pris rendez-vous mardi »). */
+function parler(i: Intention, d: DemandeSiri, ctx: ContexteSiri): ComprisSiri | null {
+  const now = d.le ? new Date(d.le) : new Date(), t = propre(d.texte)
+  const p = phraseDe(t, ctx, now)
+  const peutEtre = i.sorte === 'plutot' || ('siTrouve' in i && !!i.siTrouve && !!(p.jour || p.heure))
+  if (peutEtre && /(?:^|\s)(?:rendez-vous|rdv)(?=\s|$)/i.test(t)) return null
+  // une appli d'avant ne sait qu'ajouter : elle le dit, et ne note plus la question dans les courses
+  if (!d.peut) return peutEtre ? null : vide('quoi', 'Pour ça, il me faut la dernière version de Nidoo. Qu’est-ce que je note ?')
+  if (!d.frais) return { ...vide(null, ''), besoin: true, prive: secret(i, t) }
+  const o = { ctx, now, lire: (x: string) => phraseDe(x, ctx, now), quand: d.quand ?? null, dite: t }
+  if (i.sorte === 'question') {
+    const r = repondre(t, o)
+    return d.frais === 'non' && !/sans réseau/.test(r.dit) ? { ...r, dit: `${r.dit} Je n’ai pas de réseau : c’est ce que je savais à ta dernière visite.` } : r
+  }
+  if (d.frais === 'non') return peutEtre ? null : { ...vide(null, ''), reponse: true, titre: 'Pas de réseau', dit: 'Je n’ai pas de réseau, rien n’a changé. Réessaie dans un instant.' }
+  return changerCe(i, o)
+}
+
+/** Ce qui ne peut pas être un article : un rappel, un verbe, un métier, une activité. */
+const autreChose = (t: string) => RAPPEL.test(t) || TACHE.test(t) || METIER.test(plat(t.split(' ')[0])) || /^(?:un |le |mon )?(?:rendez-vous|rdv|r[ée]union)(?=\s|$)/i.test(t)
+  || (INFINITIF.test(plat(t.split(' ')[0])) && !PAS_VERBES.has(plat(t.split(' ')[0])) && !ACHETER.test(t)) || suggererCategorie(enleve(t, ARTICLE).split(' ')[0]) === 'activite'
+/** « Du lait et dentiste mardi à 15 h » (Elisa, 26 déc.) : deux choses qui vont à deux endroits. null : une seule. */
+function deuxChoses(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri | null {
+  if (d.quand || d.heure) return null
+  const t = propre(d.texte)
+  for (const m of t.matchAll(/\s*(?:,\s*(?:et\s+|puis\s+)?|\s(?:et|puis)(?:\s(?:aussi|puis))?\s)\s*/gi)) {
+    const a = t.slice(0, m.index), b = t.slice(m.index! + m[0].length), A = sansDemande(a).texte, B = sansDemande(b).texte
+    if (!A || !B || autreChose(A) === autreChose(B)) continue
+    const [x, y] = [a, b].map((z) => noter({ ...d, genre: 'auto', texte: z }, ctx))
+    // (déjà dans l'agenda : rien à écrire, Siri le dit)
+    if (x.manque || y.manque || x.reponse || y.reponse || !(x.lignes.length || y.lignes.length)) continue
+    const genres = [x, y].map((z) => z.lignes[0]?.genre ?? 'evenement')
+    if (genres.filter((g) => g === 'course').length !== 1 || !genres.some((g) => g === 'tache' || g === 'evenement')) continue
+    return { ...rendre([...x.lignes, ...y.lignes], '✨', liste([x.titre, minuscule(y.titre)]), liste([x.detail, y.detail].filter(Boolean)), `${x.dit} ${y.dit.replace(/^C’est noté : /, 'Et aussi : ')}`, 'Les deux sont notés.'),
+      ...(y.rappels || x.rappels ? { rappels: [...(x.rappels ?? []), ...(y.rappels ?? []).map((r) => ({ ...r, ligne: r.ligne + x.lignes.length }))] } : {}) }
+  }
+  return null
+}
+
+function noter(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
   const lieux = { ici: fuseauDici(), maison: ctx.maison, prenoms: ctx.membres.map((m) => m.nom) }
   const [texte, quand, heure] = [d.texte, d.quand, d.heure].map((t) => (t ? fuseauDit(t, lieux) : null))
   const dit = heure ?? texte ?? quand
@@ -472,7 +538,8 @@ export function lireSiri(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
   // (« Etc/GMT-1 », venu de l'iPhone : c'est l'heure de la maison)
   const zone = ctx.maison && dit.zone.startsWith('Etc/') && decalage(dit.zone, new Date()) === decalage(ctx.maison, new Date()) ? ctx.maison : dit.zone
   const r = lire({ ...d, texte: texte?.texte ?? d.texte, quand: quand?.texte ?? d.quand, heure: heure?.texte ?? d.heure }, ctx, zone)
-  return r.lignes.length && r.lignes[0].genre !== 'evenement' ? lire(d, ctx, null) : r
+  const l = r.lignes[0]
+  return l && l.genre !== 'evenement' && !(l.genre === 'tache' && l.heure) ? lire(d, ctx, null) : r
 }
 
 function lire(d: DemandeSiri, ctx: ContexteSiri, zone: string | null): ComprisSiri {
@@ -497,7 +564,7 @@ function lire(d: DemandeSiri, ctx: ContexteSiri, zone: string | null): ComprisSi
   if (!t) return genre === 'evenement' ? vide('quoi', 'Quel rendez-vous ?', '🗓️') : genre === 'mot' ? mot('') : vide('quoi', { course: 'Qu’est-ce qu’il faut acheter ?', tache: 'Qu’est-ce qu’il y a à faire ?', envie: 'Qu’est-ce qui te ferait plaisir ?', lieu: 'Quel resto, ou quelle sortie ?', repas: 'Quel plat ?' }[genre], EMOJI_GENRE[genre])
   switch (genre) {
     case 'course': return courses((MANQUE.test(t) ? enleve(t, MANQUE).replace(/\s+ni\s+(?:de?\s+|d’)?/gi, ' et ') : enleve(t, TACHE, FAUT, ACHETER)) || t)
-    case 'tache': return tache(t, d, ctx, now)
+    case 'tache': return tache(t, d, ctx, now, /rappel/i.test(d.texte), zone)
     case 'evenement': return evenement(t, d, ctx, now, zone)
     case 'envie': return envie(t, ctx, now)
     case 'lieu': return lieu(t)

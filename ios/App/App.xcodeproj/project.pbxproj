@@ -32,6 +32,9 @@
 		B2E1D9E6A7182930415B6C7D /* NidooTele.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E1C8D5F6A71829304B5C6D /* NidooTele.swift */; };
 		B2E1D9E6A7182930415B6C8E /* NidooNuit.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E1C8D5F6A71829304B5C7E /* NidooNuit.swift */; };
 		A1D06FDE67DEF3161A37EC74 /* NidooViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0F9469105D442FF5638E5 /* NidooViewController.swift */; };
+		A1D0E1B14C7D42F6A3905D12 /* RappelTache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */; };
+		A1D0E1B24C7D42F6A3905D13 /* RappelTache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */; };
+		A1D0E1B34C7D42F6A3905D14 /* RappelTache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */; };
 		A1D071564B0E84EB5C545655 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
 		A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
 		A1D0202838289660956C26ED /* Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0299355CD9E4327738429 /* Actions.swift */; };
@@ -156,6 +159,7 @@
 		B2E1C8D5F6A71829304B5C6D /* NidooTele.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooTele.swift; sourceTree = "<group>"; };
 		B2E1C8D5F6A71829304B5C7E /* NidooNuit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooNuit.swift; sourceTree = "<group>"; };
 		A1D0F9469105D442FF5638E5 /* NidooViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooViewController.swift; sourceTree = "<group>"; };
+		A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RappelTache.swift; sourceTree = "<group>"; };
 		A1D0651E5753A09CCA810AD8 /* Partage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Partage.swift; sourceTree = "<group>"; };
 		A1D0299355CD9E4327738429 /* Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Actions.swift; sourceTree = "<group>"; };
 		A1D0E84873BE85B6BDE6B80E /* Donnees.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Donnees.swift; sourceTree = "<group>"; };
@@ -328,6 +332,7 @@
 				A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */,
 				A1D033AD3D908853C3205287 /* NuitsRegles.swift */,
 				A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */,
+				A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */,
 				A1D09A6879C255F3EC4766AC /* DitSiri.swift */,
 				A1D0209D5173F3E74168C9B2 /* Coffre.swift */,
 				A1D0D601B3C9BCC2784C055B /* Cerveau.swift */,
@@ -569,6 +574,7 @@
 				B2E1D9E6A7182930415B6C8E /* NidooNuit.swift in Sources */,
 				A1D06FDE67DEF3161A37EC74 /* NidooViewController.swift in Sources */,
 				A1D071564B0E84EB5C545655 /* Partage.swift in Sources */,
+				A1D0E1B14C7D42F6A3905D12 /* RappelTache.swift in Sources */,
 				A1D06C371FAB949C420DFDCA /* GesteDirect.swift in Sources */,
 				A1D087838C07C1F656E8B48C /* Fraicheur.swift in Sources */,
 				A1D05012B3CFFB65123A147C /* DeuxDirect.swift in Sources */,
@@ -588,6 +594,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */,
+				A1D0E1B24C7D42F6A3905D13 /* RappelTache.swift in Sources */,
 				A1D022E5F572951C5FD89141 /* GesteDirect.swift in Sources */,
 				A1D0F3689B227D73BAE030AB /* Fraicheur.swift in Sources */,
 				A1D048CCCB849674296B7070 /* DeuxDirect.swift in Sources */,
@@ -620,6 +627,7 @@
 			files = (
 				A1D08745DA8706DFB10AFC2C /* IntentHandler.swift in Sources */,
 				A1D05275579242A4536C973A /* Partage.swift in Sources */,
+				A1D0E1B34C7D42F6A3905D14 /* RappelTache.swift in Sources */,
 				A1D091C2429A4C6A0D87EAEE /* SiriListe.swift in Sources */,
 				A1D0F38823F12F642AF9BE7D /* DitSiri.swift in Sources */,
 				A1D04D7FF3F47BBF913C6258 /* Coffre.swift in Sources */,
