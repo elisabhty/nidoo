@@ -70,13 +70,13 @@ function Affaires({ bed, gold, nuit }: { bed: string | null; gold: boolean; nuit
     <>
       {bed && (
         <span key={bed} className="scene-lit anim-pop absolute block" style={ombre}>
-          <span aria-hidden className="absolute inset-x-[6%] bottom-[1%] block h-[9%] rounded-[50%] bg-[#35612B]/30 blur-[5px]" />
+          <span aria-hidden className="absolute inset-x-[6%] bottom-[1%] block h-[9%] ombre-sol" data-sol="herbe" />
           <img src={`./art/${bed.replace(':', '-')}.webp`} alt="" draggable={false} className="relative block w-full" />
         </span>
       )}
       {gold && (
         <span className="scene-gamelle anim-pop absolute block" style={ombre}>
-          <span aria-hidden className="absolute inset-x-[4%] bottom-[1%] block h-[10%] rounded-[50%] bg-[#35612B]/30 blur-xs" />
+          <span aria-hidden className="absolute inset-x-[4%] bottom-[1%] block h-[10%] ombre-sol" data-sol="herbe" />
           <img src="./art/shop-gamelle.webp" alt="" draggable={false} className="relative block w-full" />
         </span>
       )}
@@ -129,7 +129,7 @@ export function SceneCompagnon({ pet, gold, nuit, dort, mot, fx, onFini, onCares
           <button data-calme type="button" onClick={onCaresse} className="relative block w-full" aria-label={dort ? `Faire un câlin à ${pet.name}, qui dort` : `Caresser ${pet.name}`}>
             <span aria-hidden className="absolute inset-x-[12%] bottom-[0.5%] block h-[8%]">
               <span ref={jeu.ombre} className="block h-full w-full">
-                <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#1C3A18]/35 blur-[6px]" />
+                <span ref={gestes.ombre} className="ombre-sol block h-full w-full" data-sol="herbe" />
               </span>
             </span>
             <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
@@ -217,7 +217,7 @@ export function ApercuCompagnon({ pet, outfit, bed, gold, jouet = null, gamelle 
       {jouet && <span key={jouet} className="scene-jouet anim-pop absolute block"><Art name={shopItem(jouet)?.art ?? 'jeu-balle'} size={52} /></span>}
       {gamelle && !jouet && <span className="scene-jouet anim-pop absolute block"><CareIcon k="compagnon" size={54} /></span>}
       <span className="scene-apercu-lui absolute z-10 block -translate-x-1/2">
-        <span aria-hidden className="absolute inset-x-[12%] bottom-[0.5%] block h-[8%] rounded-[50%] bg-[#1C3A18]/30 blur-[4px]" />
+        <span aria-hidden className="absolute inset-x-[12%] bottom-[0.5%] block h-[8%] ombre-sol" data-sol="herbe" />
         <span key={outfit ?? 'sans'} className="anim-essai block"><PetFigure pet={{ species: pet.species, outfit }} yeux="cligne" className="w-full" /></span>
       </span>
     </div>

@@ -110,7 +110,7 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
         aria-label={`${zoom ? 'Voir le personnage en entier' : 'Zoomer sur le personnage'} : ${mine.label}`}
         aria-pressed={zoom}
       >
-        <span className="absolute h-[5%] w-[34%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/15 blur-[3px] transition-opacity duration-300" style={{ left: '50%', top: D * 0.92 - D * 0.03, opacity: zoom ? 0 : 1 }} />
+        <span className="absolute h-[5%] w-[34%] -translate-x-1/2 ombre-sol transition-opacity duration-300" style={{ left: '50%', top: D * 0.92 - D * 0.03, opacity: zoom ? 0 : 1 }} />
         <span
           className="absolute block"
           style={{ ...cadre, transition: `left 0.42s ${doux}, top 0.42s ${doux}, width 0.42s ${doux}` }}

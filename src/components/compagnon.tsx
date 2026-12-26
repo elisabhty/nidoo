@@ -354,7 +354,7 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
       <span className="absolute right-[10%] top-[24%] h-[32px] w-[80px] rounded-full bg-white/60 blur-[7px]" />
       <div className="relative flex flex-1 flex-col items-center justify-end pb-[6%]">
         <span className="absolute bottom-[calc(6%-6px)] left-1/2 h-[18px] w-[150px] -translate-x-1/2" style={{ animation: 'arriveOmbre 1.3s ease-out both' }}>
-          <span ref={ombre} className="block h-full w-full rounded-[50%] bg-[#1d1a2b]/15 blur-[5px]" />
+          <span ref={ombre} className="ombre-sol block h-full w-full" data-sol="herbe" />
         </span>
         <button type="button" data-calme onClick={toucher} aria-label={`Caresser ${name}`} className="relative block w-[46%] max-w-[210px]" style={{ animation: 'arriveCompagnon 1.3s cubic-bezier(0.3, 0.6, 0.4, 1) both', transformOrigin: '50% 100%' }}>
           <span ref={corps} className="block" style={{ transformOrigin: '50% 100%' }}>

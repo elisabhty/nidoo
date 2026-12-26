@@ -239,7 +239,7 @@ export function useJeu(species: string, outfit: string | null, jeu: { id: number
     jouet: id ? (
       <span aria-hidden className="pointer-events-none absolute inset-0 z-0 block">
         {/* il passe derrière lui, jamais devant son visage */}
-        <span ref={terre} className="absolute bottom-[-1%] left-1/2 block h-[5%] rounded-[50%] bg-[#1C3A18]/35 blur-[4px]" style={{ width: `${Math.max(0.24, j.rayon * 2) * 100}%`, marginLeft: `${-Math.max(0.24, j.rayon * 2) * 50}%` }} />
+        <span ref={terre} className="absolute bottom-[-1%] left-1/2 block h-[5%] ombre-sol" data-sol="herbe" style={{ width: `${Math.max(0.24, j.rayon * 2) * 100}%`, marginLeft: `${-Math.max(0.24, j.rayon * 2) * 50}%` }} />
         {jeu?.toy === 'jeu:pelote' && (
           <span ref={fil} className="absolute left-1/2 block h-[20%] w-[30%]" style={{ bottom: '-0.5%', transformOrigin: '0% 60%' }}>
             <svg viewBox="0 0 60 40" className="absolute inset-0 block h-full w-full overflow-visible">
@@ -301,7 +301,7 @@ function HabitPose({ species, outfit, vol, cote }: { species: string; outfit: st
   const boite = (b: Boite): CSSProperties => ({ left: `${b.l * 100}%`, top: `${b.t * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` })
   return (
     <span aria-hidden className={`pointer-events-none absolute inset-0 block ${vol === 'sol' ? 'z-0' : 'z-[2]'}`}>
-      <span ref={sol} className="absolute block h-[5%] w-[34%] rounded-[50%] bg-[#1C3A18]/30 opacity-0 blur-[4px]" style={{ left: `${33 + cote * 84}%`, top: '87.5%' }} />
+      <span ref={sol} className="absolute block h-[5%] w-[34%] ombre-sol opacity-0" data-sol="herbe" style={{ left: `${33 + cote * 84}%`, top: '87.5%' }} />
       <span ref={el} className="absolute block" style={{ ...boite(h.b), transformOrigin: `${((h.o.l + h.o.w / 2 - h.b.l) / h.b.w) * 100}% ${((h.o.t + h.o.h / 2 - h.b.t) / h.b.h) * 100}%` }}>
         <img src={`./art/${h.src}.webp`} alt="" draggable={false} className="block h-full w-full max-w-none" />
       </span>

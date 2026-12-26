@@ -129,6 +129,19 @@
 
 /* l'approche de la police ronde : dans « components », pour qu'un tracking-… écrit sur l'élément garde le dessus */
 @layer components {
+  /* L'ombre au sol d'un personnage, de l'animal, de la maison (Elisa, 26 déc. 2026 : « elle devient noire et après moins noire,
+     comme des flashs »). Elle était un ovale sous un filtre `blur()` : l'iPhone ne le dessine pas pareil quand l'élément bouge et
+     quand il ne bouge pas (mesuré sur ses captures : la même ombre, trois à quatre fois plus foncée). Ici, un dégradé déjà
+     doux, sans filtre : la même ombre tout le temps. Ne pas remettre de `blur-[…]` sous ce qui s'anime. */
+  .ombre-sol { position: relative; --sol: 29 26 43; --sol-force: 0.11; --sol-flou: 2px; }
+  .ombre-sol[data-sol='maison'] { --sol-force: 0.17; --sol-flou: 6px; }
+  .ombre-sol[data-sol='herbe'] { --sol: 28 58 24; --sol-force: 0.24; --sol-flou: 5px; }
+  .ombre-sol::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--sol-flou) * -1.7) calc(var(--sol-flou) * -2);
+    background: radial-gradient(closest-side, rgb(var(--sol) / var(--sol-force)), rgb(var(--sol) / calc(var(--sol-force) * 0.93)) 28%, rgb(var(--sol) / calc(var(--sol-force) * 0.72)) 50%, rgb(var(--sol) / calc(var(--sol-force) * 0.4)) 69%, rgb(var(--sol) / calc(var(--sol-force) * 0.14)) 85%, rgb(var(--sol) / 0));
+  }
   .font-rond {
     letter-spacing: -0.03em;
   }

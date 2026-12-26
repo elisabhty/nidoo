@@ -327,7 +327,7 @@ export default function House({
               // il cligne des yeux, et dort la nuit (Elisa, 3 déc.), aux mêmes heures que sur sa page ; nourri, il mange ;
               // caressé, il ferme les yeux et roule la tête (25 déc.)
               <span ref={luiAnimal} className="relative block" style={{ transformOrigin: '50% 100%' }}>
-                <span aria-hidden className="absolute inset-x-[14%] bottom-[0.5%] block h-[7%]"><span ref={ombreAnimal} className="block h-full w-full rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" /></span>
+                <span aria-hidden className="absolute inset-x-[14%] bottom-[0.5%] block h-[7%]"><span ref={ombreAnimal} className="ombre-sol block h-full w-full" /></span>
                 <span ref={figureAnimal} className="block" style={{ transformOrigin: '50% 100%' }}>
                   <span className="relative block" style={{ transform: vieAnimal.sens < 0 ? 'scaleX(-1)' : undefined, transition: vieAnimal.immobile ? undefined : 'transform 0.16s ease' }}>
                     <PetFigure pet={pet} yeux={ilDort() ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" filter={look} immobile={enPause || vieAnimal.immobile}
@@ -614,7 +614,7 @@ export default function House({
         ))}
 
       {/* ombre de contact, halo des fenêtres la nuit, puis la maison */}
-      {!bare && <span className="absolute left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[6px]" style={{ width: `${h.w * 0.92}%`, bottom: `${h.bottom - 2.5}%`, zIndex: 4 }} />}
+      {!bare && <span className="absolute left-1/2 h-[7%] -translate-x-1/2 ombre-sol" data-sol="maison" style={{ width: `${h.w * 0.92}%`, bottom: `${h.bottom - 2.5}%`, zIndex: 4 }} />}
       {night && !bare && <span className="absolute left-1/2 aspect-square -translate-x-1/2 rounded-full" style={{ width: `${h.w * 1.5}%`, bottom: `${h.bottom - 6}%`, zIndex: 3, background: 'radial-gradient(circle, rgba(255,206,120,0.42) 0%, rgba(255,206,120,0) 62%)', WebkitMaskImage: HALO, maskImage: HALO, animation: 'scintille 4.5s ease-in-out infinite' }} />}
       {!bare && <div
         onClick={() => {
@@ -1144,10 +1144,10 @@ function Jardin({
               ordre={ordre}
               marche={walking || (bouge && m!.etape !== 'la')}
               promenade={at.where === 'jardin'}
-              ombre={<span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" />}
+              ombre={<span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 ombre-sol" />}
               repli={
                 <span className="relative block w-full" style={{ animation: away || isTo || at.where === 'porte' ? undefined : `marche ${8 + i * 1.7}s ease-in-out ${-i * 2}s infinite`, ['--mx' as string]: `${i % 2 ? -7 : 7}px` }}>
-                  <span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" />
+                  <span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 ombre-sol" />
                   <span key={hop || (isTo && thrown && doing) ? `${poke?.n ?? 0}${doing ?? ''}` : 0} className="block" style={{ animation: hop || (isTo && thrown && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
                     <span
                       className="block transition-transform duration-500"
