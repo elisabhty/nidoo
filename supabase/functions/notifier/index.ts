@@ -7,7 +7,8 @@
 // et le geste s'ouvre dans l'île dynamique de l'iPhone qui sait le faire ; et « ta demande est acceptée », à celui qui
 // attendait devant la porte (20261225205000_demande_acceptee.sql, sorte « acceptee ») ; une fiche confiée à quelqu'un sans
 // Nidoo, qui vient d'être ouverte, ou une modification proposée (20261225193000_partages_fiche.sql, sortes « fiche » et
-// « correction ») ; et le petit rappel de celui qui attend, à ceux qui peuvent lui ouvrir (…_rappel_demande.sql, sorte « rappel »).
+// « correction ») ; et le petit rappel de celui qui attend, à ceux qui peuvent lui ouvrir (…_rappel_demande.sql, sorte « rappel ») ;
+// et les nuits d'un bébé, à ses deux parents (…_notifications_maisons_nuits.sql, sorte « nuits »).
 // Elle ne décide de rien : la base dit quoi envoyer et à quels iPhone (notification_a_envoyer), une seule fois, et
 // seulement pour une écriture de moins de 10 minutes ; l'appeler à la main ne renvoie donc rien.
 //
@@ -25,6 +26,10 @@ type Message = {
   titre: string; corps: string; fil: string; ouvrir: Record<string, string>; appareils: Appareil[]
   /** réveiller l'appli un instant, sans l'ouvrir : elle remet les widgets à jour */
   rafraichir?: boolean
+  /** la nuit, sans un bruit : elle attend sur l'écran, sans réveiller */
+  silencieux?: boolean
+  /** la même place que la précédente du même nom : « a retiré sa demande » remplace la demande */
+  remplace?: string | null
   /** l'activité en direct à ouvrir : son type Swift, ce qui ne change pas, ce qui change */
   direct?: { type: string; attributs: Record<string, unknown>; etat: Record<string, unknown> }
 }
@@ -54,12 +59,12 @@ async function jetonApple(): Promise<string | null> {
   return signe.valeur
 }
 
-async function envoyer(jeton: string, bac: boolean, charge: unknown, auth: string, sorte: 'alert' | 'liveactivity' | 'background' = 'alert'): Promise<'ok' | 'mort' | 'mauvais' | 'erreur'> {
+async function envoyer(jeton: string, bac: boolean, charge: unknown, auth: string, sorte: 'alert' | 'liveactivity' | 'background' = 'alert', remplace?: string | null): Promise<'ok' | 'mort' | 'mauvais' | 'erreur'> {
   const hote = bac ? 'api.sandbox.push.apple.com' : 'api.push.apple.com'
   try {
     const r = await fetch(`https://${hote}/3/device/${jeton}`, {
       method: 'POST',
-      headers: { authorization: `bearer ${auth}`, 'apns-topic': sorte === 'liveactivity' ? `${SUJET}.push-type.liveactivity` : SUJET, 'apns-push-type': sorte, 'apns-priority': sorte === 'background' ? '5' : '10', 'content-type': 'application/json' },
+      headers: { authorization: `bearer ${auth}`, 'apns-topic': sorte === 'liveactivity' ? `${SUJET}.push-type.liveactivity` : SUJET, 'apns-push-type': sorte, 'apns-priority': sorte === 'background' ? '5' : '10', 'content-type': 'application/json', ...(remplace ? { 'apns-collapse-id': remplace.slice(0, 64) } : {}) },
       body: JSON.stringify(charge),
     })
     if (r.ok) return 'ok'
@@ -86,7 +91,7 @@ Deno.serve(async (req) => {
     const pret = !!(await jetonApple().catch(() => null))
     return new Response(JSON.stringify({ pret }), { headers: { ...APPLI, 'content-type': 'application/json' } })
   }
-  if (!['tache', 'commentaire', 'jeu', 'demande', 'rappel', 'acceptee', 'maisons', 'geste', 'photo', 'fiche', 'correction'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
+  if (!['tache', 'commentaire', 'jeu', 'demande', 'rappel', 'acceptee', 'maisons', 'geste', 'photo', 'fiche', 'correction', 'nuits'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
     return new Response(JSON.stringify({ envoye: 0 }), { status: 400 })
   }
   // sans la clé d'Apple, on ne touche à rien : la notification pourra partir au prochain appel
@@ -104,6 +109,8 @@ Deno.serve(async (req) => {
       ? await sb.rpc('notification_acceptee_a_envoyer', { p_id: id })
       : sorte === 'maisons'
       ? await sb.rpc('notification_maisons_a_envoyer', { p_id: id })
+      : sorte === 'nuits'
+      ? await sb.rpc('notification_nuits_a_envoyer', { p_id: id })
       : sorte === 'fiche' || sorte === 'correction'
       ? await sb.rpc('notification_fiche_a_envoyer', { p_sorte: sorte, p_id: id })
       : sorte === 'geste' || sorte === 'photo'
@@ -115,7 +122,7 @@ Deno.serve(async (req) => {
   }
   let envoye = 0
   for (const n of (data ?? []) as Message[]) {
-    const charge = { aps: { alert: { title: n.titre, body: n.corps }, sound: 'default', 'thread-id': n.fil, ...(n.rafraichir ? { 'content-available': 1 } : {}) }, nidoo: n.ouvrir }
+    const charge = { aps: { alert: { title: n.titre, body: n.corps }, ...(n.silencieux ? { 'interruption-level': 'passive' } : { sound: 'default' }), 'thread-id': n.fil, ...(n.rafraichir ? { 'content-available': 1 } : {}) }, nidoo: n.ouvrir }
     for (const a of n.appareils) {
       // l'île dynamique s'ouvre toute seule sur le geste ; si elle ne peut pas (refusée, jeton changé), la notification
       if (n.direct && a.direct) {
@@ -134,10 +141,10 @@ Deno.serve(async (req) => {
         }
         if (r === 'mort' || r === 'mauvais') await sb.from('appareils').update({ direct: null }).eq('jeton', a.jeton)
       }
-      let r = await envoyer(a.jeton, a.bac_a_sable, charge, auth)
+      let r = await envoyer(a.jeton, a.bac_a_sable, charge, auth, 'alert', n.remplace)
       // un iPhone de test (Xcode) : son jeton ne vaut que pour le serveur « bac à sable »
       if (r === 'mauvais' && !a.bac_a_sable) {
-        r = await envoyer(a.jeton, true, charge, auth)
+        r = await envoyer(a.jeton, true, charge, auth, 'alert', n.remplace)
         if (r === 'ok') await sb.from('appareils').update({ bac_a_sable: true }).eq('jeton', a.jeton)
       }
       if (r === 'ok') envoye++
