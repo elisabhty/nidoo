@@ -78,8 +78,7 @@ struct SceneGeste: View {
                 default: lettre
                 }
             }
-            // (une scène a déjà ses cœurs : ceux-ci ne passent qu'au moment où le geste part)
-            if fete && (vue == nil || battement % 5 != 0) { envol }
+            if fete && vue == nil { envol }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.spring(duration: 0.7, bounce: 0.45), value: battement)
@@ -144,6 +143,8 @@ struct SceneGeste: View {
                 Art("geste-coeur").frame(width: 640 * p, height: 640 * p).opacity(0.2).position(x: cx, y: y0 + 330 * p)
             default: EmptyView()
             }
+            // (une scène a déjà ses cœurs : ceux-ci ne passent qu'au moment où le geste part, et derrière eux : jamais sur un visage)
+            if fete && battement % 5 != 0 { envol }
             image.resizable().couleurs().frame(width: large, height: haut)
                 .scaleEffect(serre ? 1.035 : 1, anchor: .bottom)
                 .position(x: cx, y: bas - haut / 2)
