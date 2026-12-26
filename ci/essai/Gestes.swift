@@ -76,6 +76,28 @@ final class Gestes: XCTestCase {
             ecrire(dire1(nom + "b", p) ? "OK A LA DEUXIEME" : "VRAIMENT RIEN : \(p)")
         }
     }
+    // 26 déc. au soir : un rappel à une heure sonne ; Siri lit, coche, supprime, répond
+    func testG1() {
+        sur(["Rappelle-moi demain à 18 heures de sortir les poubelles dans Nidoo", "Rappelle-moi dans 20 minutes d’éteindre le four dans Nidoo", "Rappelle-moi demain soir d’appeler Mamie dans Nidoo", "Rappelle-moi demain à 7 heures de sortir le linge dans Nidoo", "Rappelle-moi demain de payer la cantine dans Nidoo", "Rappelle-moi de prendre le pain à 19 heures 30 dans Nidoo"])
+        XCUIApplication().activate(); attendre(6)
+    }
+    func testG2() {
+        sur(["Montre ma liste de courses dans Nidoo", "Supprime le lait de ma liste de courses dans Nidoo", "Coche le lait dans ma liste de courses dans Nidoo", "Marque le lait comme terminé dans Nidoo", "Qu’est-ce qu’il y a sur ma liste de courses dans Nidoo", "Qu’est-ce que j’ai à faire dans Nidoo", "Lis ma liste de tâches dans Nidoo"])
+        suite("sup", ["Supprime le lait de ma liste de courses dans Nidoo", "Oui"])
+    }
+    func testG3() {
+        pretSansTemoin(); activer3()
+        suite("q1", ["Qu’est-ce qu’on a demain dans Nidoo"])
+        suite("q2", ["Demande à Nidoo", "C’est quand le dentiste"])
+        suite("q3", ["Qu’est-ce qu’on mange ce soir dans Nidoo"])
+        suite("q4", ["Qu’est-ce qu’il reste à acheter dans Nidoo"])
+        suite("q5", ["Demande à Nidoo", "Supprime le dentiste", "Oui"])
+        suite("q6", ["Demande à Nidoo", "J’ai acheté le lait"])
+        suite("q7", ["Demande à Nidoo", "Supprime le dentiste", "Non"])
+        suite("q8", ["Note dans Nidoo", "Rappelle-moi demain à 18 heures de sortir les poubelles"])
+        suite("q9", ["Supprime un rendez-vous dans Nidoo", "Le dentiste", "Oui"])
+        XCUIApplication().activate(); attendre(6)
+    }
     // 26 déc. : l'iPhone est à l'heure de Bangkok, la maison à Paris
     func testF1() { sur(["Rappelle-moi le dentiste heure de Paris le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi le coiffeur à l’heure de Paris le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi le 5 janvier à 10 heures le pédiatre heure de Paris dans Nidoo", "Rappelle-moi le kiné heure de la maison le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi l’orthodontiste en France le 5 janvier à 10 heures dans Nidoo", "Rappelle-moi que j’ai dentiste heure de Paris le 5 janvier à 10 heures dans Nidoo"]) }
     func testF2() {
