@@ -80,8 +80,12 @@ enum Rdv {
         }
     }
 
-    /// Depuis quand la barre avance : le moment où l'activité est apparue (à défaut, deux heures avant).
-    static func depuis(_ s: RendezVous.ContentState) -> Date { min(s.depuis ?? s.debut.addingTimeInterval(-7200), s.debut.addingTimeInterval(-60)) }
+    /// Le cercle entier : deux heures avant, toujours (Elisa, 26 déc. : « je pense pas que les calculs sont bons pour le cercle »).
+    /// Il partait du moment où l'on avait ouvert l'appli : plein à 1 h 50 comme à 20 minutes, la même part ne voulait jamais dire
+    /// la même chose. Maintenant la moitié, c'est une heure ; le quart, une demi-heure. Affiché plus tôt à la main : il reste plein,
+    /// et la barre attend à la maison, jusqu'aux deux heures.
+    static let entier: TimeInterval = 7200
+    static func depuis(_ s: RendezVous.ContentState) -> Date { s.debut.addingTimeInterval(-entier) }
 
     static func venue(_ s: RendezVous.ContentState, _ passe: Bool) -> Bool { passe || s.debut <= Date() }
 
