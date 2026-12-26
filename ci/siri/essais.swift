@@ -82,6 +82,20 @@ struct Essais {
         }
         print("cerveau : \(lus.count) phrases essayées")
 
+        // les mêmes phrases que nos tests (scripts/siri_phrases.mjs), lues par le vrai moteur de l'iPhone
+        struct Dite: Decodable { var genre: String; var texte: String; var quand: String?; var heure: String?; var attendu: String }
+        struct Dites: Decodable { var le: String; var maison: String; var phrases: [Dite] }
+        guard let d = FileManager.default.contents(atPath: "ci/siri/phrases.json"), let dites = try? JSONDecoder().decode(Dites.self, from: d), let quandDit = ISO8601DateFormatter().date(from: dites.le) else {
+            print("::error::ci/siri/phrases.json ne se lit pas")
+            exit(1)
+        }
+        for p in dites.phrases {
+            let c = Cerveau.lire(p.genre, p.texte, quand: p.quand, heure: p.heure, contexte: dites.maison, le: quandDit)
+            let dit = c.map { $0.manque == nil ? $0.dit : "?" + $0.question } ?? "le cerveau n'a pas démarré"
+            if dit != p.attendu { rates += 1; print("::error::« \(p.texte) » → \(dit), attendu \(p.attendu)") }
+        }
+        print("comme nos tests : \(dites.phrases.count) phrases essayées")
+
         // les gestes et les personnes : ce que Siri donne pour « envoie plein de bisous à ma maman dans Nidoo »
         let proches = [Proche(id: "p", nom: "Papa"), Proche(id: "m", nom: "Maman"), Proche(id: "l", nom: "Léa Martin")]
         let gestes: [(String, String?, String?)] = [
