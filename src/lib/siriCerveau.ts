@@ -188,6 +188,8 @@ export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date())
   if (p.heure || p.fin || (p.jour && (suggererCategorie(p.titre) || p.titre))) return 'evenement'
   // (« dentiste » ressemble à du dentifrice : un métier, un soin, c'est un rendez-vous)
   if (METIER.test(plat(t))) return 'evenement'
+  // (« judo de Tom » ressemble à du jus de tomate)
+  if (suggererCategorie(enleve(t, ARTICLE).split(' ')[0]) === 'activite') return 'evenement'
   if (estCourse(t)) return 'course'
   if (suggererCategorie(t)) return 'evenement'
   return null
