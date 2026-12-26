@@ -1,5 +1,5 @@
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, House, Info, Search, Trash2, X } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { cadreHorsDefilement } from '../lib/cadreFeuille'
 import { COLORS } from '../lib/data'
@@ -564,7 +564,7 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, aCote, hors, onglet }: {
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, aCote, lieu, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
@@ -584,7 +584,9 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   /** Une feuille de nuit, sombre et tamisée (« Les nuits de Lou » : rien qui éblouisse à 3 h du matin). */
   sombre?: boolean
   /** En petit, juste à côté du titre (« Pour Lou · Changer ») */
-  aCote?: ReactNode }) {
+  aCote?: ReactNode
+  /** Où on en était dans la feuille : quand elle revient (on a fermé « Modifier »), on la retrouve au même endroit. */
+  lieu?: MutableRefObject<number> }) {
   const nuit = useContext(DansLeParcours)
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
@@ -667,17 +669,46 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
     suivi.current = ro
     return () => { ro.disconnect(); suivi.current = null; animHauteur.current?.cancel() }
   }, [])
-  // le relais : la feuille d'avant s'efface sans redescendre ; celle-ci, déjà là, glisse seulement de sa hauteur à la sienne
+  // le relais : la feuille d'avant s'efface sans redescendre ; celle-ci, déjà là, glisse seulement de sa hauteur à la sienne.
+  // Un vrai fondu entre les deux (Elisa, 26 déc. : « quand on clique sur modifier et sur la croix, ça saute ») : l'image de
+  // l'ancienne est posée sur la nouvelle, et s'efface ; avant, tout disparaissait d'un coup puis revenait bloc par bloc.
   useLayoutEffect(() => {
     if (!relais) return
-    relais.copie?.remove()
     const p = panel.current
+    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const h = p?.getBoundingClientRect().height ?? 0
+    const ancienne = relais.copie?.children[1] as HTMLElement | undefined
+    if (p && ancienne && !reduit) {
+      const y = ancienne.querySelector('.nidoo-sheet-scroll')?.scrollTop ?? 0
+      ancienne.getAnimations?.().forEach((a) => a.cancel())
+      ancienne.setAttribute('inert', '')
+      ancienne.className = `${ancienne.className.replace(/\b(relative|anim-monte|feuille-relais|feuille-recule)\b/g, '')} feuille-ancienne`
+      ancienne.style.cssText += `;height:${relais.hauteur}px;transform:none;transition:none`
+      p.appendChild(ancienne)
+      const z = ancienne.querySelector('.nidoo-sheet-scroll')
+      if (z && y) z.scrollTop = y
+      const a = ancienne.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in-out', fill: 'forwards' })
+      a.onfinish = a.oncancel = () => ancienne.remove()
+    }
+    relais.copie?.remove()
     if (!p) return
-    const h = p.getBoundingClientRect().height
     hauteurVue.current = h
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || Math.abs(h - relais.hauteur) < 2) return
+    if (reduit || Math.abs(h - relais.hauteur) < 2) return
     animHauteur.current = p.animate([{ height: `${relais.hauteur}px` }, { height: `${h}px` }], { duration: 280, easing: SORTIE, fill: 'backwards' })
   }, [relais])
+  // on revient où on en était (pendant le glissé d'une hauteur à l'autre, la place change : on y reste)
+  useLayoutEffect(() => {
+    const b = defile.current
+    const y = lieu?.current ?? 0
+    if (!b || !y) return
+    let f = 0
+    const fin = performance.now() + (relais ? 320 : 0)
+    const va = () => { b.scrollTop = y; if (performance.now() < fin) f = requestAnimationFrame(va) }
+    const stop = () => cancelAnimationFrame(f)
+    va()
+    b.addEventListener('touchstart', stop, { once: true, passive: true })
+    return () => { stop(); b.removeEventListener('touchstart', stop) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const close = useRef(onClose)
   close.current = onClose
   const cachee = useOngletParti(onglet)
@@ -756,7 +787,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       <div
         ref={panel}
         tabIndex={-1}
-        className={`ios-sheet ${relais ? '' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
+        className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
         style={{ paddingBottom: 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
@@ -802,7 +833,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
           </div>
         </div>
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}
-        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
+        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
         {footer && <div ref={basSuivi} className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>

@@ -2002,13 +2002,16 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const ev = state.events.find((x) => x.id === event.id) ?? event // la version à jour, après une modification
   const [modif, setModif] = useState(false)
   const [copie, setCopie] = useState(false)
+  // « Modifier » refermé, la fiche revient où on l'avait laissée
+  const lieu = useRef(0)
   const [toutLire, setToutLire] = useState(false)
   const [tousLesGens, setTousLesGens] = useState(false)
   // les choses à faire pour cet événement (Elisa, 21 novembre) : tout le monde peut en ajouter et en cocher
   const peutLier = useLienTaches(api, state.items)
   // ce qui n'était pas encore lu à l'ouverture se déplie, au lieu de pousser la fiche d'un coup
   const apresCoup = useRef(false)
-  useEffect(() => { apresCoup.current = true }, [])
+  // (« Modifier » refermé : la fiche revient entière, sans redéplier ses préparatifs ; Elisa, 26 déc. : « ça saute »)
+  useEffect(() => { apresCoup.current = !modif && !copie }, [modif, copie])
   const taches = uneParSerie(state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id))
   // ajouter une adresse sans passer par « Modifier » (Elisa, 21 novembre : « de ici pouvoir mettre une adresse »)
   const [ajoutLieu, setAjoutLieu] = useState(false)
@@ -2150,7 +2153,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   }
 
   return (
-    <Sheet title={categorieDe(ev.kind).label} onClose={onClose}>
+    <Sheet title={categorieDe(ev.kind).label} onClose={onClose} lieu={lieu}>
       {/* l'événement d'abord, et rien d'autre dans sa carte (Elisa, 3 déc. : « l'événement doit rester l'information
           principale ») ; ses options dans « ··· », en haut à droite */}
       <div className="fiche-rendez-vous">
