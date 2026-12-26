@@ -223,4 +223,63 @@ final class Gestes: XCTestCase {
         suite("u5", ["Écris à ma famille dans Nidoo", "Je rentre tard"])
     }
     func testT4() { sur(["Ajoute lasagnes à ma liste de repas de dimanche soir dans Nidoo", "Ajoute un plat de pâtes carbonara dimanche midi à ma liste de repas dans Nidoo", "Ajoute une tartiflette samedi soir à ma liste de repas dans Niloo", "Ajoute trois avocats à ma liste de courses dans Nidoo", "Ajoute du lait et des œufs à ma liste de courses dans Nidoo", "Ajoute des pâtes carbonara demain soir dans mes repas dans Nidoo"]) }
+    /// Le bouton bleu « Activer », cherché sur l'image (interroger l'écran de Siri bloque l'essai) ; nil : pas de feuille.
+    func boutonBleu() -> CGFloat? {
+        guard let c = XCUIScreen.main.screenshot().image.cgImage, let d = c.dataProvider?.data, let p = CFDataGetBytePtr(d) else { return nil }
+        let x = Int(Double(c.width) * 0.62), bpp = c.bitsPerPixel / 8, large = c.bitsPerComponent > 8
+        guard !large else { return nil }
+        for pc in stride(from: 22, to: 46, by: 1) {
+            let o = Int(Double(c.height) * Double(pc) / 100) * c.bytesPerRow + x * bpp
+            let v = [Int(p[o]), Int(p[o + 1]), Int(p[o + 2])]
+            // bleu iOS (0, 136, 255), dans un ordre ou dans l'autre
+            if v[1] > 100, v[1] < 165, (v[0] < 40 && v[2] > 225) || (v[2] < 40 && v[0] > 225) { return CGFloat(pc + 1) / 100 }
+        }
+        return nil
+    }
+    func activer3() {
+        for i in 0..<12 {
+            ecrire("ACTIVE \(i)")
+            XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Note dans Nidoo")
+            var y: CGFloat?
+            for _ in 0..<5 { attendre(2); y = boutonBleu(); if y != nil { break } }
+            photo("active\(i)-a")
+            if let y {
+                ecrire("FEUILLE \(y)")
+                sb.coordinate(withNormalizedOffset: CGVector(dx: 0.735, dy: y)).tap(); attendre(6); photo("active\(i)-b")
+                let avant = lignes
+                XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Du sel et du poivre")
+                for _ in 0..<5 { attendre(3); if lignes > avant { break } }
+                photo("active\(i)-c")
+                if lignes > avant { ecrire("ACTIF"); fermer(); return }
+            }
+            fermer(); attendre(35)
+        }
+        ecrire("PAS ACTIF")
+    }
+    func fermer() { XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(4) }
+    func pretSansTemoin() {
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(2) } }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(200)
+    }
+    func testU1() {
+        pretSansTemoin(); activer3()
+        suite("s1", ["Courses Nidoo", "Un avocat", "Et du fromage râpé", "Trois mangues et du lait", "Non c’est tout"])
+        suite("s4", ["Mes courses dans Nidoo", "Du beurre", "Dentiste demain à 14 heures", "Non"])
+        suite("s2", ["Ajoute un avocat dans Nidoo", "Du fromage râpé", "Non merci"])
+    }
+    func testU2() {
+        pretSansTemoin(); activer3()
+        suite("t1", ["Ajoute un plat dans Nidoo", "Plat de pâtes carbonara", "Demain soir"])
+        suite("t2", ["Ajoute un repas dans Nidoo", "Un plat de pâtes carbonara demain soir"])
+        suite("t5", ["Ajoute au menu dans Nidoo", "Tartiflette", "Euh je sais pas", "Dimanche"])
+        suite("t3", ["Ajoute un plat de pâtes carbonara demain soir dans Nidoo", "Pâtes carbonara demain soir"])
+    }
+    func testU3() {
+        pretSansTemoin(); activer3()
+        suite("u2", ["Note dans Nidoo", "Rappelle-moi que j’ai coiffeur demain à dix-sept heures trente"])
+        suite("u3", ["Note dans Nidoo", "Un casque", "La wishlist"])
+        suite("u1", ["Ajoute un rendez-vous dans Nidoo", "Dentiste de Léa", "Mardi", "Quinze heures"])
+        suite("u4", ["Ajoute une tâche dans Nidoo", "Demain il faut sortir les poubelles"])
+    }
 }
