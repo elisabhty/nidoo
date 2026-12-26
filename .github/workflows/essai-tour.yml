@@ -1,0 +1,78 @@
+name: Tour de l'appli (iPhone simulé)
+on:
+  push:
+    branches: [essai-tour]
+permissions:
+  contents: read
+concurrency:
+  group: essai-tour
+  cancel-in-progress: true
+jobs:
+  tour:
+    runs-on: macos-26
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        quoi: [pro, petit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: L'appli web, avec la famille d'essai
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          python3 - <<'P'
+          import re
+          f='src/lib/majDistance.ts'; s=open(f).read()
+          s=s.replace("const BRANCHEE = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('CapacitorUpdater')","const BRANCHEE = false as boolean"); assert 'false as boolean' in s; open(f,'w').write(s)
+          P
+          VITE_SUPABASE_URL= VITE_SUPABASE_KEY= npx vite build --mode demo
+          cat ci/tour/pilote.js ci/tour/essai.js > dist/essai.js
+          python3 - <<'P'
+          f='dist/index.html'; s=open(f).read(); i=s.index('<script'); s=s[:i]+'<script src="./essai.js"></script>\n    '+s[i:]; open(f,'w').write(s)
+          P
+          npx cap sync ios
+          PB=/usr/libexec/PlistBuddy; P=ios/App/App/Info.plist
+          $PB -c "Add :NSAppTransportSecurity dict" $P || true
+          $PB -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" $P || true
+      - name: Compiler
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > "$RUNNER_TEMP/appli.log" 2>&1 || true
+          grep -E "error:|\*\* BUILD" "$RUNNER_TEMP/appli.log" | tail -20
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appli.log"
+      - name: La visite
+        env:
+          SIMCTL_CHILD_TZ: Europe/Paris
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl list devicetypes | grep iPhone | tail -20; xcrun simctl list runtimes
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; l=[r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS' in r['identifier']]; print(l[-1]['identifier'])")
+          visite() { # nom type scènes durée taille
+            local U; U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x['udid'] for k in sorted(d) for x in d[k] if k=='$RT' and x['name']=='$2']; print(l[0] if l else '')")
+            [ -n "$U" ] || U=$(xcrun simctl create "$2" "$2" "$RT") || { echo "pas de $2"; return 0; }
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+            xcrun simctl ui "$U" appearance light || true
+            [ -z "$5" ] || xcrun simctl ui "$U" content_size "$5" || true
+            xcrun simctl status_bar "$U" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+            xcrun simctl spawn "$U" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
+            xcrun simctl install "$U" "$APP"
+            python3 -u ci/tour/serveur.py "$U" "captures/$1" "ci/tour/$3" ci/tour/graine.json "$4" || true
+            xcrun simctl shutdown "$U" || true
+          }
+          if [ "${{ matrix.quoi }}" = pro ]; then
+            visite pro "iPhone 17 Pro" pro.json 1800 ""
+          else
+            visite se "iPhone SE (3rd generation)" se.json 1500 ""
+          fi
+          for f in captures/*/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 75 "$f" --out "${f%.png}.jpg" > /dev/null && mv "$f" "$RUNNER_TEMP/"; done
+          ls captures/* | wc -l
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tour-${{ matrix.quoi }}
+          path: captures
+          retention-days: 7

@@ -1,0 +1,1 @@
+[{"id": "num9", "pas": [["Compte", 0], ["Réglages", 0], ["Mon numéro Ajouter", 0]], "champ": "[role=dialog] input"}, {"id": "maison", "pas": [], "attente": 2500}, {"id": "a00b06", "pas": [["Maison", 0], ["Mamie Jo pense à toi. Découvrir son attention", 0]], "attente": 2500}, {"id": "a00b04", "pas": [["Maison", 0], ["Moi : Au top. Changer mon humeur", 0]], "attente": 2000}]
