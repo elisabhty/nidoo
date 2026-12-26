@@ -40,7 +40,7 @@ enum NuitsMemoire {
     }
 
     static let genre = "NidooNuits"
-    private static let cles = ["nuits", "nuits_le", "nuits_attente", "nuits_note", "nuits_garde", "nuits_touchers"]
+    private static let cles = ["nuits", "nuits_le", "nuits_attente", "nuits_note", "nuits_garde", "nuits_touchers", "nuits_fleche_le"]
     private static var d: UserDefaults { Partage.reglages }
 
     static func oublier() { for k in cles { d.removeObject(forKey: k) } }
@@ -69,6 +69,14 @@ enum NuitsMemoire {
     }
 
     static var touchers: Int { d.integer(forKey: "nuits_touchers") }
+
+    /// La flèche à la main : jusqu'au premier appui, trois jours au plus (comme sur les photos : PhotosVues.fleche).
+    static func premiere(_ date: Date) -> Bool {
+        guard touchers == 0 else { return false }
+        let le = d.double(forKey: "nuits_fleche_le")
+        if le == 0 { d.set(date.timeIntervalSince1970, forKey: "nuits_fleche_le") }
+        return le == 0 || date.timeIntervalSince1970 - le < 3 * 24 * 3600
+    }
 
     static var note: Note? {
         get { lire("nuits_note") }
@@ -187,7 +195,7 @@ actor NuitsEnvoi {
 
 // ───────── Les boutons ─────────
 
-/// « Gauche », « Droit », « Biberon », « Couche », « Câlin ». Un bouton d'activité en direct tourne dans l'appli, qu'iOS
+/// « Gauche », « Droite », « Biberon », « Couche », « Câlin ». Un bouton d'activité en direct tourne dans l'appli, qu'iOS
 /// réveille sans l'ouvrir ; celui du widget aussi, exprès : le premier réveil noté allume l'île dynamique.
 @available(iOS 17.0, *)
 struct NoterNuit: LiveActivityIntent {
@@ -278,11 +286,13 @@ struct GardeNuit: ActivityAttributes {
 enum GardeEnCours {
     /// Ma garde en ce moment, s'il y en a une : la nuit et la moitié, et ce que l'activité montre.
     static func maintenant(_ e: NuitsEtat, _ date: Date = Date()) -> (cle: String, etat: GardeNuit.ContentState)? {
-        let miens = e.bebes.filter { !Nuits.seul($0) && Nuits.garde($0, date).qui == e.moi }
+        // un parent seul veille toute la nuit (Elisa, 26 déc.)
+        let miens = e.bebes.filter { let g = Nuits.garde($0, date); return Nuits.seul($0) ? g.enCours : g.qui == e.moi }
         guard let b = miens.first else { return nil }
-        let g = Nuits.garde(b, date)
+        let g = Nuits.garde(b, date), seul = Nuits.seul(b)
+        let depuis = seul ? g.debut : g.depuis, jusqua = seul ? g.fin : g.jusqua
         var relais: String?
-        if g.avantReleve, let p = b.parents.first(where: { $0.id == g.second }) { relais = Nuits.prenom(p.n) }
+        if !seul, g.avantReleve, let p = b.parents.first(where: { $0.id == g.second }) { relais = Nuits.prenom(p.n) }
         var bebes: [GardeNuit.Bebe] = []
         for x in miens.prefix(2) {
             let r = Nuits.derniers(x, date)
@@ -292,8 +302,8 @@ enum GardeEnCours {
         }
         var note = NuitsMemoire.note
         if let n = note, !n.visible(date) || n.refus == true { note = nil }
-        let etat = GardeNuit.ContentState(bebes: bebes, depuis: g.depuis, jusqua: g.jusqua, fin: Nuits.heure(g.jusqua, Nuits.calendrier(b)), releve: relais, note: note)
-        return (cle: "\(g.cle)-\(g.avantReleve ? 1 : 2)", etat: etat)
+        let etat = GardeNuit.ContentState(bebes: bebes, depuis: depuis, jusqua: jusqua, fin: Nuits.heure(jusqua, Nuits.calendrier(b)), releve: relais, note: note)
+        return (cle: "\(g.cle)-\(seul ? 0 : g.avantReleve ? 1 : 2)", etat: etat)
     }
 
     /// Met l'activité à jour. `lancer` : elle peut s'allumer (une fois par garde ; balayée, elle ne revient pas).

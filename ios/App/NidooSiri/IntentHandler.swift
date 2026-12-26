@@ -35,7 +35,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     }
 
     func resolveTargetTaskList(for intent: INAddTasksIntent, with completion: @escaping (INAddTasksTargetTaskListResolutionResult) -> Void) {
-        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles, moment(intent))))))
+        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles, moment(intent) ?? jourDeListe(intent.targetTaskList))))))
     }
 
     func resolveTaskTitles(for intent: INAddTasksIntent, with completion: @escaping ([INSpeakableStringResolutionResult]) -> Void) {
@@ -56,10 +56,19 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         return f.string(from: d)
     }
 
+    /// « … à mon menu de demain soir dans Nidoo » : Siri laisse le jour dans le nom de la liste.
+    private func jourDeListe(_ liste: INTaskList?) -> String? {
+        guard let nom = liste?.title.spokenPhrase,
+              let r = nom.range(of: #"\b(?:ce soir|ce midi|aujourd|demain|après-demain|apres-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d)"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        return String(nom[r.lowerBound...])
+    }
+
     /// Les lignes à écrire. Un rendez-vous sans jour devient une chose à faire : ici, on ne peut pas redemander.
     private func lignes(_ g: String, _ dits: [String], _ quand: String?) -> [[String: Any]] {
         if g == "course" { return dits.flatMap(Dit.articles).map { ["genre": "course", "titre": $0] } }
         return dits.map(Dit.demande).flatMap { dit -> [[String: Any]] in
+            // un plat sans jour : ici on ne peut pas redemander, c'est pour ce soir (et jamais une chose à faire)
+            if g == "repas", let c = Cerveau.lire(g, dit, quand: quand), c.manque == "quand", let s = Cerveau.lire(g, dit, quand: "ce soir"), s.manque == nil { return s.lignes }
             if let c = Cerveau.lire(g, dit, quand: quand, heure: g == "evenement" ? "toute la journée" : nil), c.manque == nil { return c.lignes }
             if let c = Cerveau.lire("tache", dit, quand: quand), c.manque == nil { return c.lignes }
             return []
@@ -125,8 +134,9 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             }
             return
         }
-        let g = genre(intent.targetTaskList, intent.taskTitles, moment(intent))
-        let aEcrire = lignes(g, (intent.taskTitles ?? []).map(\.spokenPhrase), moment(intent))
+        let quand = moment(intent) ?? jourDeListe(intent.targetTaskList)
+        let g = genre(intent.targetTaskList, intent.taskTitles, quand)
+        let aEcrire = lignes(g, (intent.taskTitles ?? []).map(\.spokenPhrase), quand)
         Task {
             guard let r = await SiriListe.noter(aEcrire) else {
                 return completion(INAddTasksIntentResponse(code: .failure, userActivity: nil))

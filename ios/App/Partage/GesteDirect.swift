@@ -117,8 +117,9 @@ enum Attentions {
         let d = Partage.reglages
         d.set(r.0, forKey: "etat")
         d.set(Date().timeIntervalSince1970, forKey: "etat_le")
+        Fraicheur.lu(r.0)
         noter(id: id, a: a, k: k)
-        WidgetCenter.shared.reloadAllTimelines()
+        Fraicheur.redessiner()
         return true
     }
 

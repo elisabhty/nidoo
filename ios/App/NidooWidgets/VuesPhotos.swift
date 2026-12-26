@@ -16,6 +16,46 @@ private struct BordNet: ViewModifier {
     }
 }
 
+/// Le cœur, qui se remplit d'un petit bond dès qu'on le touche, sans attendre le réseau (Elisa, 25 déc. : « animer légèrement
+/// le cœur lorsqu'on appuie dessus »). `deja` : un cœur envoyé à un proche ne se reprend pas, il reste plein.
+private struct CoeurQuiBat: ToggleStyle {
+    let taille: CGFloat
+    var deja = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let plein = configuration.isOn || deja
+        ZStack {
+            Circle().fill(.clear).socle(Circle(), plein ? Color(hex: 0xD73565) : .white, ombre: .black.opacity(0.24), flou: 4, y: 2)
+            if plein {
+                Image(systemName: "heart.fill").foregroundStyle(.white).transition(.scale(scale: 0.2))
+            } else {
+                Image(systemName: "heart").foregroundStyle(Color(hex: 0xB52656)).transition(.opacity)
+            }
+        }
+        .font(.system(size: taille * 0.47, weight: .bold))
+        .frame(width: taille, height: taille)
+        .contentShape(Circle())
+        .animation(.spring(duration: 0.55, bounce: 0.62), value: plein)
+    }
+}
+
+/// Une flèche courbée, tracée d'un geste : elle part sous les mots et finit contre les photos du coin.
+private struct FlecheMain: Shape {
+    func path(in r: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
+        let bout = p(1, 0.12), avant = p(0.64, 1.12)
+        var t = Path()
+        t.move(to: p(0, 0))
+        t.addCurve(to: bout, control1: p(0.14, 1.02), control2: avant)
+        let sens = atan2(bout.y - avant.y, bout.x - avant.x), bras = r.width * 0.19
+        for (k, a) in [CGFloat(0.62), -0.52].enumerated() {
+            let q = CGPoint(x: bout.x - cos(sens + a) * bras, y: bout.y - sin(sens + a) * bras)
+            if k == 0 { t.move(to: q); t.addLine(to: bout) } else { t.addLine(to: q) }
+        }
+        return t
+    }
+}
+
 struct VuePhoto: View {
     let e: Entree
     let f: WidgetFamily
@@ -26,23 +66,38 @@ struct VuePhoto: View {
     var body: some View {
         if let etat = e.etat {
             GeometryReader { g in
-                if petit { carte(etat, g.size) } else { grand(etat, g.size) }
+                if petit {
+                    ZStack { glisse(carte(etat, g.size), dessus(etat).page.id, g.size.width) }
+                } else {
+                    grand(etat, g.size)
+                }
             }
-            .bandeau(e)
             .fondPlein(f) { fond(etat) }
             .widgetURL(Partage.lien(chemin(etat)))
+        } else if !petit {
+            GeometryReader { g in vide(g.size) }
+                .fondPlein(f) { LinearGradient(colors: [Color(hex: 0xF6F1FF), Color(hex: 0xD8C9FB)], startPoint: .top, endPoint: .bottom) }
+                .widgetURL(Partage.lien("maison"))
         } else {
             VueVide(e: e, f: f, titre: "Photos et dessins")
         }
     }
 
+    /// Tourner la page, comme avec de vrais tirages (Elisa, 25 déc. : « des widgets qui clignotent ») : celle du dessus glisse
+    /// hors du widget, pleine et opaque, et la suivante est déjà en place dessous. Avant, les deux se fondaient l'une dans
+    /// l'autre, et toute la pile blanchissait un instant. (`zIndex` : la page d'après est toujours sous celle qui s'en va.)
+    private func glisse<V: View>(_ vue: V, _ id: String, _ largeur: CGFloat) -> some View {
+        vue
+            .frame(width: largeur)
+            .transition(.asymmetric(insertion: .identity, removal: .move(edge: .trailing)))
+            .zIndex(-e.date.timeIntervalSinceReferenceDate)
+            .id(id)
+    }
+
     // ───────── Quelle page, où elle mène ─────────
 
-    private func dessus(_ etat: Etat) -> (page: Pile.Page, suivante: Pile.Page?) {
-        let pages: [Pile.Page] = petit ? Pile.pages(etat, e.date) : Pile.photos(etat).map { Pile.Page.photo($0.id) }
-        guard !pages.isEmpty else { return (.defi, nil) }
-        let i = min(Pile.rang(etat, e.local, e.date, cartes: petit), pages.count - 1)
-        return (pages[i], pages.count > 1 ? pages[(i + 1) % pages.count] : nil)
+    private func dessus(_ etat: Etat) -> (page: Pile.Page, suivante: Pile.Page?, apres: Pile.Page?, neuve: Bool) {
+        Pile.tete(etat, e.local, e.date, grand: !petit, nouvelles: e.nouvelles) ?? (.defi, nil, nil, false)
     }
 
     /// Une photo : la publication, dans le fil (celle qu'un proche m'a envoyée : les attentions reçues) ; le défi, ou à qui
@@ -52,7 +107,7 @@ struct VuePhoto: View {
         switch dessus(etat).page {
         case .photo(let id): return cheminDe(Pile.photos(etat).first { $0.id == id })
         case .defi: return "defi"
-        case .envoyer: return "photo"
+        case .envoyer: return etat.autres.isEmpty ? "inviter" : "photo"
         }
     }
 
@@ -86,10 +141,10 @@ struct VuePhoto: View {
         }
     }
 
-    /// « Défi photo » : d'où vient cette photo. Rien sur celle qu'on m'envoie : elle cacherait ses stickers, c'est écrit dessous.
+    /// « Défi du jour » (Elisa, 26 déc. : « au lieu de défi photo ») : d'où vient cette photo. Rien sur celle qu'on m'envoie : elle cacherait ses stickers, c'est écrit dessous.
     @ViewBuilder
     private func etiquette(_ p: Etat.Photo, _ u: CGFloat) -> some View {
-        if !p.recue, let d = p.defi, !d.isEmpty { badge("Défi photo", "picto-photo", Theme.violetFonce, u) }
+        if !p.recue, let d = p.defi, !d.isEmpty { badge("Défi du jour", "picto-photo", Theme.violetFonce, u) }
     }
 
     /// « pour toi », « pour nous » : à qui un proche l'a envoyée.
@@ -128,40 +183,85 @@ struct VuePhoto: View {
             let envoye = e.local.vientDEnvoyer(a: p.de, k: "coeur", date: e.date) || etat.envoyees.contains { x in
                 x.a == p.de && (Temps.date(x.q) ?? .distantPast) > (Temps.date(p.q) ?? .distantFuture)
             }
-            Button(intent: EnvoyerAttention(a: p.de, k: "coeur")) { dessinCoeur(envoye, taille) }
-                .buttonStyle(.plain)
+            Toggle(isOn: envoye, intent: EnvoyerAttention(a: p.de, k: "coeur")) { EmptyView() }
+                .toggleStyle(CoeurQuiBat(taille: taille, deja: envoye))
                 .accessibilityLabel("Lui envoyer un cœur")
         } else if let aime = p.aime {
-            Button(intent: CoeurPhoto(photo: p.id, aimer: !aime)) { dessinCoeur(aime, taille) }
-                .buttonStyle(.plain)
+            Toggle(isOn: aime, intent: CoeurPhoto(photo: p.id, aimer: !aime)) { EmptyView() }
+                .toggleStyle(CoeurQuiBat(taille: taille))
                 .accessibilityLabel(aime ? "Retirer mon cœur" : "Envoyer un cœur")
         }
     }
 
-    private func dessinCoeur(_ plein: Bool, _ taille: CGFloat) -> some View {
-        Image(systemName: plein ? "heart.fill" : "heart")
-            .font(.system(size: taille * 0.47, weight: .bold))
-            .foregroundStyle(plein ? Color.white : Color(hex: 0xB52656))
-            .contentTransition(.symbolEffect(.replace))
-            .frame(width: taille, height: taille)
-            .socle(Circle(), plein ? Color(hex: 0xD73565) : .white, ombre: .black.opacity(0.24), flou: 4, y: 2)
-            .contentShape(Circle())
-    }
-
-    /// Un petit tirage de travers : la page d'après, qui attend dans le coin.
-    private func coin(_ page: Pile.Page, _ taille: CGFloat) -> some View {
-        Group {
-            switch page {
-            case .photo(let id): image(id, taille - 5, taille - 5)
-            case .defi: ZStack { Color(hex: 0xFFE4CF); Art("picto-photo").padding(taille * 0.1) }
-            case .envoyer: ZStack { Color(hex: 0xEDE4FF); Art("geste-mot").padding(taille * 0.1) }
+    /// Les photos qui attendent, dans le coin : deux petits tirages l'un sur l'autre, épais, avec leur ombre, et une flèche. On
+    /// voit qu'il y en a d'autres, et que ça se touche (Elisa, 26 déc. : « ça ressemble à un élément décoratif »). La pastille
+    /// rose : il y en a une que je n'ai pas encore regardée.
+    private func coin(_ page: Pile.Page, _ apres: Pile.Page?, neuve: Bool, _ c: CGFloat, _ u: CGFloat) -> some View {
+        ZStack {
+            mini(apres, c * 0.95).rotationEffect(.degrees(-10)).offset(x: -5.5 * u, y: 1.5 * u)
+            mini(page, c).rotationEffect(.degrees(7))
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Image(systemName: "chevron.right").font(.system(size: 7.5 * u, weight: .heavy)).foregroundStyle(.white).offset(x: 0.4 * u)
+                .frame(width: 16.5 * u, height: 16.5 * u)
+                .socle(Circle(), Color(hex: 0x6D4AD6), ombre: .black.opacity(0.25), flou: 2 * u, y: 1 * u)
+                .overlay(Circle().strokeBorder(.white, lineWidth: 1.7 * u))
+                .offset(x: 4 * u, y: 3 * u)
+        }
+        .overlay(alignment: .topTrailing) {
+            if neuve {
+                Circle().fill(Color(hex: 0xF2568C)).frame(width: 11.5 * u, height: 11.5 * u)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.7 * u))
+                    .offset(x: 2 * u, y: -2.5 * u)
+                    .transition(.scale(scale: 0.1))
             }
         }
-        .frame(width: taille - 5, height: taille - 5)
-        .clipShape(RoundedRectangle(cornerRadius: taille * 0.16, style: .continuous))
-        .padding(2.5)
-        .socle(RoundedRectangle(cornerRadius: taille * 0.22, style: .continuous), .white, ombre: .black.opacity(0.32), flou: 4, y: 2)
-        .rotationEffect(.degrees(8))
+    }
+
+    /// Un tout petit tirage : le bord blanc épais, plus large en bas.
+    private func mini(_ page: Pile.Page?, _ c: CGFloat) -> some View {
+        let bord = c * 0.09
+        let l = c - 2 * bord
+        return Group {
+            switch page {
+            case .photo(let id): image(id, l, l)
+            case .defi: ZStack { Color(hex: 0xFFE4CF); Art("picto-photo").padding(c * 0.08) }
+            case .envoyer: ZStack { Color(hex: 0xEDE4FF); Art("geste-mot").padding(c * 0.08) }
+            case .none: Color(hex: 0xE6DBFF)
+            }
+        }
+        .frame(width: l, height: l)
+        .clipShape(RoundedRectangle(cornerRadius: c * 0.07, style: .continuous))
+        .padding([.top, .horizontal], bord)
+        .padding(.bottom, bord * 2)
+        .socle(RoundedRectangle(cornerRadius: c * 0.13, style: .continuous), Color(hex: 0xFFFEFB), ombre: .black.opacity(0.3), flou: c * 0.1, y: c * 0.06)
+    }
+
+    /// Pas sur une photo qu'on m'envoie : elle cacherait ses stickers.
+    private func flechee(_ etat: Etat) -> Bool {
+        guard e.fleche, case .photo(let id) = dessus(etat).page, dessus(etat).suivante != nil else { return false }
+        return Pile.photos(etat).first { $0.id == id }?.tirage != true
+    }
+
+    /// Les premières fois : « Touche ici » et une flèche à la main vers les photos du coin. En haut, au-dessus des visages (à la
+    /// place de « Défi du jour »). Dès le premier toucher, elle s'en va.
+    private func fleche(_ u: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color(hex: 0x180C28, opacite: 0.42), .clear], startPoint: .top, endPoint: .bottom).frame(height: 66 * u)
+            Group {
+                ALaMain("Touche ici", largeur: 90 * u, hauteur: 24 * u, tailles: [21 * u]).foregroundStyle(.white)
+                    .rotationEffect(.degrees(-4))
+                    .offset(x: 15 * u, y: 9 * u)
+                FlecheMain().stroke(.white, style: StrokeStyle(lineWidth: 2.6 * u, lineCap: .round, lineJoin: .round))
+                    .frame(width: 50 * u, height: 12 * u)
+                    .offset(x: 58 * u, y: 34 * u)
+            }
+            .compositingGroup()
+            .shadow(color: Color(hex: 0x180C28, opacite: 0.55), radius: 2 * u, y: 1 * u)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     // ───────── Le petit ─────────
@@ -172,33 +272,34 @@ struct VuePhoto: View {
         switch d.page {
         case .photo(let id):
             if let p = Pile.photos(etat).first(where: { $0.id == id }) {
-                if p.tirage { recue(p, d.suivante, etat, t) } else { plein(p, d.suivante, etat, t) }
+                if p.tirage { recue(p, etat, t) } else { plein(p, etat, t) }
             }
         case .defi:
-            invitation("Défi photo du jour", Defis.duJour(e.date), "Je relève", Color(hex: 0xB75208), d.suivante, t)
+            invitation("Défi du jour", Defis.duJour(e.date), "Je relève", Color(hex: 0xB75208), etat, t)
         case .envoyer:
-            invitation("Défi relevé, bravo\u{00A0}!", "Une photo pour qui\u{00A0}?", "Envoyer", Theme.violetFonce, d.suivante, t)
+            if etat.autres.isEmpty {
+                invitation("Envoyer une photo", "Invite un proche pour partager", "Inviter", Theme.violetFonce, etat, t)
+            } else {
+                invitation("Envoyer une photo", "Avec qui partager ton instant\u{00A0}?", "Choisir", Theme.violetFonce, etat, t)
+            }
         }
     }
 
-    private func plein(_ p: Etat.Photo, _ suivante: Pile.Page?, _ etat: Etat, _ t: CGSize) -> some View {
+    private func plein(_ p: Etat.Photo, _ etat: Etat, _ t: CGSize) -> some View {
         let u = t.height / 170
         return ZStack(alignment: .bottom) {
             image(p.id, t.width, t.height).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
             LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: Color(hex: 0x180C28, opacite: 0.76), location: 1)], startPoint: .top, endPoint: .bottom)
-            passer(suivante, 8 * u, t, u).frame(maxHeight: .infinity, alignment: .top)
-            etiquette(p, u)
-                .padding(9 * u)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            ZStack(alignment: .top) { passer(etat, 9 * u, t, u) }.frame(maxHeight: .infinity, alignment: .top)
+            if !flechee(etat) {
+                etiquette(p, u)
+                    .padding(9 * u)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
-                VStack(alignment: .leading, spacing: 1 * u) {
-                    Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
-                    Text(legende(p) ?? Temps.ilYA(p.q, maintenant: e.date))
-                        .font(rond(11.5 * u, .semibold)).foregroundStyle(.white.opacity(0.95)).lineLimit(1).minimumScaleFactor(0.75)
-                }
-                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                Spacer(minLength: 0)
+                mots(p, etat, sinon: Temps.ilYA(p.q, maintenant: e.date), .white, .white.opacity(0.95), t.width - 92 * u, u)
+                    .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 coeur(p, etat, 35 * u)
             }
             .padding(.leading, 9 * u)
@@ -210,24 +311,26 @@ struct VuePhoto: View {
 
     /// Toucher la photo : la suivante, qui attend dans le coin, passe devant (toucher la légende l'ouvre dans l'appli).
     @ViewBuilder
-    private func passer(_ suivante: Pile.Page?, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat) -> some View {
-        if let suivante {
+    private func passer(_ etat: Etat, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat) -> some View {
+        let d = dessus(etat)
+        if let suivante = d.suivante {
+            if flechee(etat) { fleche(u) }
             Button(intent: FeuilleterPhotos(id: suivante.id)) {
-                coin(suivante, 38 * u)
+                coin(suivante, d.apres, neuve: d.neuve, 38 * u, u)
                     .padding(.top, marge)
-                    .padding(.trailing, marge + u)
+                    .padding(.trailing, marge + 2 * u)
                     .frame(width: t.width, height: t.height * 0.66, alignment: .topTrailing)
                     .background(Color.white.opacity(0.001))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Voir la photo suivante")
+            .accessibilityLabel(d.neuve ? "Voir la nouvelle photo" : "Voir la photo suivante")
         }
     }
 
     /// Une photo qu'un proche m'a envoyée : le widget devient son tirage. On la voit entière, avec ses stickers, telle qu'elle
     /// est partie.
-    private func recue(_ p: Etat.Photo, _ suivante: Pile.Page?, _ etat: Etat, _ t: CGSize) -> some View {
+    private func recue(_ p: Etat.Photo, _ etat: Etat, _ t: CGSize) -> some View {
         let u = t.height / 170
         let bord = 8 * u
         let l = t.width - 2 * bord
@@ -237,16 +340,11 @@ struct VuePhoto: View {
             image(p.id, l, h).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
                 .clipShape(RoundedRectangle(cornerRadius: 16 * u, style: .continuous))
                 .padding(.top, bord)
-            passer(suivante, 8 * u, t, u)
+            passer(etat, 9 * u, t, u)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
-                VStack(alignment: .leading, spacing: 1 * u) {
-                    Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.75)
-                    // (« Dessin pour nous » ne tient pas à côté du cœur)
-                    Text(legende(p) ?? (p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous"))
-                        .font(rond(11.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.75)
-                }
-                Spacer(minLength: 0)
+                // (« Dessin pour nous » ne tient pas à côté du cœur)
+                mots(p, etat, sinon: p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous", Theme.encre, Color(hex: 0x705D70), t.width - 92 * u, u)
                 coeur(p, etat, 33 * u)
             }
             .padding(.horizontal, 10 * u)
@@ -257,10 +355,11 @@ struct VuePhoto: View {
     }
 
     /// Le bout de la pile : le défi du jour, ou (une fois relevé) une photo à envoyer. Tout le widget est un seul bouton.
-    private func invitation(_ titre: String, _ texte: String, _ bouton: String, _ couleur: Color, _ suivante: Pile.Page?, _ t: CGSize) -> some View {
+    private func invitation(_ titre: String, _ texte: String, _ bouton: String, _ couleur: Color, _ etat: Etat, _ t: CGSize) -> some View {
         let u = t.height / 170
+        let d = dessus(etat)
         return ZStack(alignment: .topLeading) {
-            Art("panda-photo").frame(height: 112 * u)
+            Art("panda-photo").frame(height: 106 * u)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .offset(x: 13 * u, y: 8 * u)
             VStack(alignment: .leading, spacing: 3 * u) {
@@ -272,11 +371,11 @@ struct VuePhoto: View {
                     .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.35), flou: 4 * u, y: 2 * u)
             }
             .padding(.leading, 13 * u)
-            .padding(.trailing, (suivante == nil ? 12 : 49) * u)
+            .padding(.trailing, (d.suivante == nil ? 12 : 53) * u)
             .padding(.vertical, 12 * u)
-            if let suivante {
+            if let suivante = d.suivante {
                 Button(intent: FeuilleterPhotos(id: suivante.id)) {
-                    coin(suivante, 34 * u).padding(8 * u).contentShape(Rectangle())
+                    coin(suivante, d.apres, neuve: d.neuve, 34 * u, u).padding(9 * u).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Revoir les photos")
@@ -288,18 +387,51 @@ struct VuePhoto: View {
 
     // ───────── Le grand ─────────
 
+    /// La hauteur du bas du grand widget : la question, les têtes et leur cercle (il ne touche pas le texte), les prénoms.
+    private static let barre: CGFloat = 113
+
+    /// Pas de réseau, ou un widget pas encore branché : la même allure que d'habitude, plutôt qu'un grand vide.
+    private func vide(_ t: CGSize) -> some View {
+        let u = t.width / 364
+        return ZStack(alignment: .bottom) {
+            attente(u, e.branche ? "Tes photos arrivent" : "Vos photos, ici")
+                .frame(width: t.width, height: t.height - (Self.barre + 13) * u)
+                .frame(maxHeight: .infinity, alignment: .top)
+            HStack(alignment: .bottom, spacing: 7 * u) {
+                Art("panda-photo").frame(width: 80 * u, height: 98 * u, alignment: .bottom).offset(y: 2 * u)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Photos et dessins").font(rond(11 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
+                    Text(e.rebrancher ? "Ouvre Nidoo pour rebrancher ce widget" : e.branche ? "Pas de réseau pour l’instant" : "Ouvre Nidoo pour brancher ce widget")
+                        .font(rond(14.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 1 * u)
+                    Spacer(minLength: 3 * u)
+                    Text("Ouvrir Nidoo").font(rond(12.5 * u)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 34 * u)
+                        .socle(Capsule(), Color(hex: 0x6D4AD6))
+                }
+                .padding(.vertical, 12 * u)
+            }
+            .padding(.leading, 5 * u)
+            .padding(.trailing, 11 * u)
+            .frame(maxWidth: .infinity).frame(height: Self.barre * u)
+            .socle(RoundedRectangle(cornerRadius: 20 * u, style: .continuous), .white.opacity(0.88))
+            .padding(.horizontal, 13 * u)
+            .padding(.bottom, 13 * u)
+        }
+    }
+
     private func grand(_ etat: Etat, _ t: CGSize) -> some View {
         let u = t.width / 364
-        let ps = Pile.photos(etat)
-        let i = min(Pile.rang(etat, e.local, e.date, cartes: false), max(0, ps.count - 1))
-        let barre: CGFloat = 94 * u
+        let pages = Pile.pages(etat, e.date, grand: true)
+        let i = min(Pile.rang(etat, e.local, e.date, grand: true), max(0, pages.count - 1))
+        let barre = Self.barre * u
         return ZStack(alignment: .bottom) {
             Group {
-                if ps.isEmpty { attente(u) } else { pile(ps, i, etat, u) }
+                // (un rien plus petite qu'avant : la place des prénoms, dessous)
+                if pages.isEmpty { attente(u, "Votre première photo") } else { pile(pages, i, etat, 0.957 * u, t.width) }
             }
             .frame(width: t.width, height: t.height - barre - 13 * u)
             .frame(maxHeight: .infinity, alignment: .top)
-            defiEtEnvoi(etat, u)
+            envoi(etat, u)
                 .frame(height: barre)
                 .padding(.horizontal, 13 * u)
                 .padding(.bottom, 13 * u)
@@ -315,56 +447,167 @@ struct VuePhoto: View {
             .rotationEffect(.degrees(angle))
     }
 
-    private func pile(_ ps: [Etat.Photo], _ i: Int, _ etat: Etat, _ u: CGFloat) -> some View {
-        let p = ps[i]
-        let dessous = (1..<3).compactMap { ps.count > $0 ? ps[(i + $0) % ps.count] : nil }
+    private func pile(_ pages: [Pile.Page], _ i: Int, _ etat: Etat, _ u: CGFloat, _ largeur: CGFloat) -> some View {
+        let dessous = (1..<3).compactMap { pages.count > $0 ? pages[(i + $0) % pages.count] : nil }
+        let suivante = pages.count > 1 ? pages[(i + 1) % pages.count] : nil
         return ZStack {
-            ForEach(Array(dessous.enumerated().reversed()), id: \.element.id) { j, q in
-                tirage(222, 234, u, angle: j == 0 ? 8 : -9) { image(q.id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u)) }
+            // (deux places fixes : quand la page tourne, leur bord blanc ne bouge pas, seule l'image change ; pas assez de
+            // photos : des tirages vides, qui attendent les prochaines)
+            ForEach([1, 0], id: \.self) { j in
+                tirage(222, 234, u, angle: j == 0 ? 8 : -9) { fondDe(j < dessous.count ? dessous[j] : nil, u) }
                     .offset(x: (j == 0 ? 42 : -42) * u, y: 7 * u)
+                    .zIndex(-1e12)
             }
-            tirage(252, 246, u, angle: -1.5) {
-                VStack(spacing: 0) {
-                    devant(p, ps.count > 1 ? ps[(i + 1) % ps.count] : nil, etat, u)
-                    Link(destination: Partage.lien(cheminDe(p))) { signature(p, etat, u) }
-                }
-            }
-            .overlay(alignment: .bottomTrailing) { coeur(p, etat, 44 * u).padding(.trailing, 8 * u).padding(.bottom, 7 * u) }
-            .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
-            .transition(.asymmetric(insertion: .scale(scale: 0.92).combined(with: .opacity), removal: .move(edge: .trailing).combined(with: .opacity)))
-            .id(p.id)
+            glisse(devant(pages[i], suivante, etat, u), pages[i].id, largeur)
+            points(pages.count, i, u).offset(y: 56 * u).zIndex(1e12)
         }
         .padding(.top, 7 * u)
     }
 
-    /// La photo du dessus : la toucher la glisse sous la pile.
+    /// Un tirage de dessous : la photo d'après, le défi du jour, ou rien encore.
     @ViewBuilder
-    private func devant(_ p: Etat.Photo, _ suivante: Etat.Photo?, _ etat: Etat, _ u: CGFloat) -> some View {
-        let vue = image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u))
-        if let suivante {
-            Button(intent: FeuilleterPhotos(id: suivante.id)) { vue.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat)). Voir la suivante")
+    private func fondDe(_ page: Pile.Page?, _ u: CGFloat) -> some View {
+        switch page {
+        case .photo(let id): image(id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u))
+        case .none: Color(hex: 0xEDE4FF).frame(width: 204 * u, height: 178 * u)
+        default: Self.peche.frame(width: 204 * u, height: 178 * u)
+        }
+    }
+    private static let peche = LinearGradient(colors: [Color(hex: 0xFFF3E4), Color(hex: 0xFFDCC6)], startPoint: .top, endPoint: .bottom)
+
+    @ViewBuilder
+    private func devant(_ page: Pile.Page, _ suivante: Pile.Page?, _ etat: Etat, _ u: CGFloat) -> some View {
+        if case .photo(let id) = page, let p = Pile.photos(etat).first(where: { $0.id == id }) {
+            tirage(252, 248, u, angle: -1.5) {
+                VStack(spacing: 0) {
+                    feuilleter(suivante, "\(quoi(p).seul) de \(nom(p, etat))") { image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u)) }
+                    Link(destination: Partage.lien(cheminDe(p))) { signature(p, etat, u) }
+                }
+            }
+            .overlay(alignment: .bottomTrailing) { coeur(p, etat, 40 * u).padding(.trailing, 8 * u).padding(.bottom, 8 * u) }
+            .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
         } else {
-            vue.accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
+            defi(suivante, u)
         }
     }
 
-    private func signature(_ p: Etat.Photo, _ etat: Etat, _ u: CGFloat) -> some View {
-        HStack(spacing: 8 * u) {
-            Pastille(m: etat.membre(p.de), taille: 30 * u, humeur: false)
-            VStack(alignment: .leading, spacing: 1.5 * u) {
-                Text(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille")).font(rond(15 * u, .heavy)).foregroundStyle(ecriture).lineLimit(1).minimumScaleFactor(0.7)
-                Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+    /// Le défi du jour, tant qu'il n'est pas relevé : un tirage vide qui attend ta photo, le défi déjà écrit dessous.
+    private func defi(_ suivante: Pile.Page?, _ u: CGFloat) -> some View {
+        tirage(252, 248, u, angle: -1.5) {
+            VStack(spacing: 0) {
+                ZStack {
+                    feuilleter(suivante, "Défi du jour") {
+                        ZStack {
+                            Self.peche
+                            Art("picto-photo").frame(width: 80 * u, height: 80 * u).offset(y: -20 * u)
+                        }
+                        .frame(width: 234 * u, height: 184 * u)
+                        .modifier(BordNet(rayon: 3 * u))
+                    }
+                    Link(destination: Partage.lien("defi")) {
+                        Text("Je relève").font(rond(13 * u)).foregroundStyle(.white).lineLimit(1)
+                            .padding(.horizontal, 16 * u).frame(height: 34 * u)
+                            .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.35), flou: 4 * u, y: 2 * u)
+                    }
+                    .offset(y: 44 * u)
+                }
+                Link(destination: Partage.lien("defi")) {
+                    ALaMain(Defis.duJour(e.date), largeur: 226 * u, hauteur: 46 * u, tailles: [26, 24, 22.5, 21, 19.5].map { $0 * u })
+                        .foregroundStyle(ecriture)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 13 * u)
+                        .frame(width: 252 * u, height: 55 * u)
+                }
             }
-            Spacer(minLength: 52 * u)
         }
-        .padding(.leading, 10 * u)
-        .frame(width: 252 * u, height: 51 * u)
+        .overlay(alignment: .topLeading) { badge("Défi du jour", "picto-photo", Theme.violetFonce, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
+    }
+
+    /// Toucher la photo du dessus la glisse sous la pile.
+    @ViewBuilder
+    private func feuilleter<V: View>(_ suivante: Pile.Page?, _ quoi: String, @ViewBuilder _ vue: () -> V) -> some View {
+        if let suivante {
+            Button(intent: FeuilleterPhotos(id: suivante.id)) { vue().contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(quoi). Voir la suivante")
+        } else {
+            vue().accessibilityLabel(quoi)
+        }
+    }
+
+    /// Combien de photos, et laquelle : on comprend qu'il y en a d'autres (Elisa, 25 déc.). Ils restent en place quand la photo
+    /// glisse ; le point allongé avance d'un cran.
+    @ViewBuilder
+    private func points(_ n: Int, _ i: Int, _ u: CGFloat) -> some View {
+        if n > 1 {
+            HStack(spacing: 4 * u) {
+                ForEach(0..<n, id: \.self) { k in
+                    Capsule().fill(.white.opacity(k == i ? 1 : 0.6)).frame(width: (k == i ? 14 : 5) * u, height: 5 * u)
+                }
+            }
+            .padding(.horizontal, 7 * u)
+            .padding(.vertical, 5 * u)
+            .background(Color(hex: 0x1E1430, opacite: 0.42), in: Capsule())
+            .animation(.spring(duration: 0.45, bounce: 0.3), value: i)
+            .allowsHitTesting(false)
+            .accessibilityLabel("\(i + 1) sur \(n)")
+        }
+    }
+
+    /// Sous la photo, comme au dos d'un tirage : la légende écrite à la main, et qui, quand.
+    private func signature(_ p: Etat.Photo, _ etat: Etat, _ u: CGFloat) -> some View {
+        let coeurLa = p.recue || p.aime != nil
+        return VStack(alignment: .leading, spacing: 0) {
+            // le défi en entier (Elisa, 25 déc. : « on voit pas tout le texte ») : en grand s'il est court, sinon sur deux lignes
+            ALaMain(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille"), largeur: (252 - 13 - (coeurLa ? 53 : 13)) * u, hauteur: 35.5 * u, tailles: [23, 21, 19.5, 18, 17, 16.25, 15.5, 14.75].map { $0 * u })
+                .foregroundStyle(ecriture)
+            HStack(spacing: 4.5 * u) {
+                Pastille(m: etat.membre(p.de), taille: 16 * u, humeur: false)
+                if let rate = e.local.erreurVisible(e.date) {
+                    Text(rate).font(rond(10.5 * u, .bold)).foregroundStyle(Color(hex: 0xC02F4E)).lineLimit(1).minimumScaleFactor(0.8)
+                } else {
+                    Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .layoutPriority(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 13 * u)
+        .padding(.trailing, (coeurLa ? 53 : 13) * u)
+        .padding(.bottom, 3 * u)
+        .frame(width: 252 * u, height: 55 * u)
+    }
+
+    /// À côté du visage, en petit : le prénom, et la légende entière dessous si elle tient. Un défi trop long pour la place ne se
+    /// coupe pas : l'heure à sa place (« Défi du jour » est déjà sur l'image). Un mot écrit par un proche passe sur deux lignes,
+    /// et s'il en faut trois, il prend la place du prénom (son visage dit déjà qui l'envoie). `largeur` : la place, à côté du cœur.
+    @ViewBuilder
+    private func mots(_ p: Etat.Photo, _ etat: Etat, sinon: String, _ fort: Color, _ doux: Color, _ largeur: CGFloat, _ u: CGFloat) -> some View {
+        let prenom = Text(nom(p, etat)).font(rond(12.5 * u, .heavy)).foregroundStyle(fort).lineLimit(1).minimumScaleFactor(0.75)
+        let l = legende(p) ?? ""
+        let une = !l.isEmpty && ALaMain.tient(l, largeur: largeur, hauteur: 14 * u, taille: 14 * u)
+        VStack(alignment: .leading, spacing: 0) {
+            if let rate = e.local.erreurVisible(e.date) {
+                prenom
+                Text(rate).font(rond(11.5 * u, .bold)).foregroundStyle(doux).lineLimit(2).minimumScaleFactor(0.75)
+            } else if une {
+                prenom
+                ALaMain(l, largeur: largeur, hauteur: 17 * u, tailles: [17, 16, 15, 14].map { $0 * u }).foregroundStyle(doux)
+            } else if l.isEmpty || l == p.defi {
+                prenom
+                Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
+            } else if ALaMain.tient(l, largeur: largeur, hauteur: 26 * u, taille: 13.25 * u) {
+                prenom
+                ALaMain(l, largeur: largeur, hauteur: 26 * u, tailles: [13.25 * u]).foregroundStyle(doux)
+            } else {
+                ALaMain(l, largeur: largeur, hauteur: 38 * u, tailles: [16, 14.5, 13.5, 12.75].map { $0 * u }).foregroundStyle(fort)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: 41 * u, alignment: .leading)
     }
 
     /// Pas encore de photo : deux tirages vides attendent les vôtres.
-    private func attente(_ u: CGFloat) -> some View {
+    private func attente(_ u: CGFloat, _ mots: String) -> some View {
         ZStack {
             tirage(188, 200, u, angle: 9) { Color(hex: 0xEDE4FF).frame(width: 170 * u, height: 146 * u) }.offset(x: 46 * u, y: 6 * u)
             tirage(200, 212, u, angle: -5) {
@@ -374,66 +617,156 @@ struct VuePhoto: View {
                         Art("picto-photo").frame(width: 92 * u, height: 92 * u)
                     }
                     .frame(width: 182 * u, height: 148 * u)
-                    Text("Votre première photo").font(rond(14 * u, .heavy)).foregroundStyle(ecriture)
+                    ALaMain(mots, largeur: 182 * u, hauteur: 24 * u, tailles: [22 * u, 20 * u]).foregroundStyle(ecriture)
                 }
             }
             .offset(x: -26 * u)
         }
     }
 
-    /// Dessous : le défi du jour et une photo à envoyer ; le défi relevé, à qui envoyer une photo.
-    private func defiEtEnvoi(_ etat: Etat, _ u: CGFloat) -> some View {
-        let fait = Pile.defiFait(etat, e.date)
-        return HStack(alignment: .bottom, spacing: 6 * u) {
-            Art("panda-photo").frame(width: 78 * u, height: 98 * u, alignment: .bottom).offset(y: 3 * u)
+    /// Le bas du grand widget : envoyer une photo, à quelqu'un ou à toute la maison. Rien d'autre (Elisa, 26 déc. : « pas parler
+    /// des défis pour la partie du bas »).
+    private func envoi(_ etat: Etat, _ u: CGFloat) -> some View {
+        let clin = e.battement == 1
+        return HStack(alignment: .bottom, spacing: 7 * u) {
+            // Mochi : un clin d'œil et un petit bond quand on choisit quelqu'un
+            Art(clin ? "panda-photo-clin" : "panda-photo").frame(width: 80 * u, height: 98 * u, alignment: .bottom)
+                .scaleEffect(clin ? 1.07 : 1, anchor: .bottom)
+                .rotationEffect(.degrees(clin ? 4 : 0), anchor: .bottom)
+                .animation(.spring(duration: 0.6, bounce: 0.55), value: clin)
+                .offset(y: 2 * u)
             VStack(alignment: .leading, spacing: 0) {
-                Text(fait ? "Défi photo relevé, bravo\u{00A0}!" : "Défi photo du jour").font(rond(10.5 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
-                Text(fait ? "Une photo pour qui\u{00A0}?" : Defis.duJour(e.date)).font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.8)
-                Spacer(minLength: 2)
-                if fait { destinataires(etat, u) } else { deuxBoutons(etat, u) }
+                question(etat, u)
+                Spacer(minLength: 5 * u)
+                if etat.autres.isEmpty { inviter(u) } else { destinataires(etat, u) }
             }
-            .padding(.top, 9 * u)
-            .padding(.bottom, 9 * u)
+            .padding(.top, 8 * u)
+            .padding(.bottom, 6 * u)
         }
         .padding(.leading, 5 * u)
-        .padding(.trailing, 10 * u)
+        .padding(.trailing, 11 * u)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .socle(RoundedRectangle(cornerRadius: 20 * u, style: .continuous), .white.opacity(0.88))
     }
 
-    private func deuxBoutons(_ etat: Etat, _ u: CGFloat) -> some View {
-        HStack(spacing: 7 * u) {
-            Link(destination: Partage.lien("defi")) {
-                Text("J’y vais").font(rond(12.5 * u)).foregroundStyle(.white).lineLimit(1)
-                    .padding(.horizontal, 14 * u).frame(height: 31 * u)
-                    .socle(Capsule(), Color(hex: 0x6D4AD6))
+    /// Ceux à qui l'on peut envoyer : toute la maison d'abord (dès qu'ils sont deux), puis chacun.
+    private struct Cible: Identifiable {
+        let id: String
+        let nom: String
+        var membre: Etat.Membre?
+    }
+    private func cibles(_ etat: Etat) -> [Cible] {
+        let gens = (etat.autresAvecTelephone + etat.autres.filter { !$0.tel }).prefix(5).map { Cible(id: $0.id, nom: $0.n, membre: $0) }
+        return gens.count > 1 ? [Cible(id: "tous", nom: "Tous")] + gens : gens
+    }
+
+    /// « Avec qui veux-tu partager ton instant ? » (les mots d'Elisa, 25 déc.). Quelqu'un est choisi : la question reste (26 déc. :
+    /// « ne pas changer le titre quand on choisit »), et « Capturer » prend la place de l'enveloppe ; il ouvre l'appli, prête à
+    /// prendre la photo pour lui.
+    private func question(_ etat: Etat, _ u: CGFloat) -> some View {
+        let choisi = e.local.partageAvec(e.date).flatMap { id in cibles(etat).first { $0.id == id } }
+        return HStack(alignment: .center, spacing: 6 * u) {
+            VStack(alignment: .leading, spacing: 1 * u) {
+                Text("Envoyer une photo").font(rond(10.5 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
+                Text(etat.autres.isEmpty ? "Invite un proche pour\npartager tes instants" : "Avec qui veux-tu\npartager ton instant\u{00A0}?")
+                    .font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
             }
-            if !etat.autres.isEmpty {
-                Link(destination: Partage.lien("photo")) {
-                    HStack(spacing: 5 * u) {
-                        Image(systemName: "paperplane.fill").font(.system(size: 11 * u, weight: .bold))
-                        Text("Envoyer une photo").font(rond(12.5 * u)).lineLimit(1).minimumScaleFactor(0.75)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let choisi {
+                Link(destination: Partage.lien("photo/\(choisi.id)")) {
+                    HStack(spacing: 4.5 * u) {
+                        Image(systemName: "camera.fill").font(.system(size: 10.5 * u, weight: .bold))
+                        Text("Capturer").font(rond(12 * u)).lineLimit(1).fixedSize()
                     }
-                    .foregroundStyle(Theme.violetFonce)
-                    .padding(.horizontal, 10 * u)
-                    .frame(maxWidth: .infinity).frame(height: 31 * u)
-                    .socle(Capsule(), Color(hex: 0xE9E0FF))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 9.5 * u).frame(height: 33 * u)
+                    .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.3), flou: 3 * u, y: 1.5 * u)
                 }
+                .accessibilityLabel(choisi.membre == nil ? "Capturer un instant pour toute la maison" : "Capturer un instant pour \(choisi.nom)")
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            } else {
+                Art("geste-mot").frame(width: 44 * u, height: 38 * u).padding(.trailing, 5 * u).transition(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
     }
 
-    /// Les têtes de ceux à qui envoyer une photo : on en touche une, l'appli s'ouvre prête à la prendre.
-    private func destinataires(_ etat: Etat, _ u: CGFloat) -> some View {
-        let gens = Array((etat.autresAvecTelephone + etat.autres.filter { !$0.tel }).prefix(5))
-        return HStack(spacing: 7 * u) {
-            ForEach(gens) { m in
-                Link(destination: Partage.lien("photo/\(m.id)")) {
-                    Pastille(m: m, taille: 36 * u, humeur: false).shadow(color: Theme.violetFonce.opacity(0.22), radius: 2.5 * u, y: 1.5 * u)
-                }
-                .accessibilityLabel("Envoyer une photo à \(m.n)")
+    /// Seul dans la maison : personne à choisir, on invite.
+    private func inviter(_ u: CGFloat) -> some View {
+        Link(destination: Partage.lien("inviter")) {
+            HStack(spacing: 5 * u) {
+                Image(systemName: "person.badge.plus").font(.system(size: 12 * u, weight: .bold))
+                Text("Inviter un proche").font(rond(12.5 * u)).lineLimit(1)
             }
-            Spacer(minLength: 0)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity).frame(height: 36 * u)
+            .socle(Capsule(), Color(hex: 0x6D4AD6))
         }
+        .padding(.bottom, 5 * u)
+    }
+
+    /// On en touche un : il bondit, un cercle violet l'entoure et une coche le choisit (Elisa, 25 déc.). « Tous » : toute la
+    /// maison (26 déc. : « on peut envoyer ça à tout le monde »). Un seul proche : son prénom à côté, sur toute la largeur.
+    private func destinataires(_ etat: Etat, _ u: CGFloat) -> some View {
+        let l = cibles(etat)
+        let choisi = e.local.partageAvec(e.date)
+        let serre = l.count > 5
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(l.enumerated()), id: \.element.id) { i, c in
+                let lui = c.id == choisi
+                if i > 0 { Spacer(minLength: 0) }
+                Button(intent: ChoisirAvecQui(id: c.id)) {
+                    if l.count == 1 {
+                        HStack(spacing: 8 * u) {
+                            tete(c, etat, 33 * u, lui, u)
+                            Text(c.nom).font(rond(13 * u)).foregroundStyle(Theme.violetFonce).lineLimit(1).minimumScaleFactor(0.75)
+                        }
+                        .padding(.horizontal, 11 * u)
+                        .frame(maxWidth: .infinity).frame(height: 43 * u)
+                        .socle(Capsule(), Color(hex: 0xE9E0FF))
+                    } else {
+                        VStack(spacing: 4.5 * u) {
+                            tete(c, etat, (serre ? 30.5 : 32) * u, lui, u)
+                            // (« Tonton Karim » ne tient pas sous une tête : « Tonton K. »)
+                            ViewThatFits(in: .horizontal) {
+                                ForEach([10, 9.25], id: \.self) { (n: CGFloat) in Text(c.nom).font(rond(n * u, lui ? .heavy : .semibold)).lineLimit(1).fixedSize() }
+                                Text(Mots.prenomCourt(c.nom)).font(rond(10 * u, lui ? .heavy : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                            }
+                            .foregroundStyle(lui ? Theme.violetFonce : Color(hex: 0x5B4E6E))
+                        }
+                        .frame(width: (serre ? 38.5 : 45) * u)
+                        .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(lui ? "\(c.nom), choisi" : c.membre == nil ? "Partager avec toute la maison" : "Partager avec \(c.nom)")
+            }
+        }
+    }
+
+    private func tete(_ c: Cible, _ etat: Etat, _ taille: CGFloat, _ choisi: Bool, _ u: CGFloat) -> some View {
+        Group {
+            if let m = c.membre {
+                Pastille(m: m, taille: taille, humeur: false)
+            } else {
+                // toute la maison : la nôtre
+                Art("maison-\(etat.famille.m)").padding(taille * 0.15).frame(width: taille, height: taille)
+                    .socle(Circle(), Color(hex: 0xE6DBFF))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.95), lineWidth: 1.2))
+            }
+        }
+        .overlay { Circle().strokeBorder(Theme.violet, lineWidth: 2.4 * u).padding(-2.6 * u).opacity(choisi ? 1 : 0) }
+        .overlay(alignment: .bottomTrailing) {
+            if choisi {
+                Image(systemName: "checkmark").font(.system(size: 7.5 * u, weight: .heavy)).foregroundStyle(.white)
+                    .frame(width: 15 * u, height: 15 * u)
+                    .socle(Circle(), Theme.violet)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5 * u))
+                    .offset(x: 5 * u, y: 3 * u)
+                    .transition(.scale(scale: 0.1))
+            }
+        }
+        .shadow(color: Theme.violetFonce.opacity(0.2), radius: 2.5 * u, y: 1.5 * u)
+        .scaleEffect(choisi ? 1.07 : 1, anchor: .bottom)
+        .animation(.spring(duration: 0.55, bounce: 0.6), value: choisi)
     }
 }

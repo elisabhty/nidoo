@@ -142,7 +142,7 @@ struct PhotoWidgetFamille: Widget {
             Selon { f in VuePhoto(e: e, f: f) }
         }
         .configurationDisplayName("Photos et dessins")
-        .description("Le défi photo, les photos de la famille, et les dessins qu’on t’envoie, à feuilleter.")
+        .description("Le défi du jour, les photos de la famille, et les dessins qu’on t’envoie, à feuilleter.")
         .supportedFamilies([.systemSmall, .systemLarge])
         .contentMarginsDisabled()
     }

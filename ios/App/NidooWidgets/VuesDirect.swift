@@ -49,7 +49,12 @@ struct TeteDirect: View {
 // ───────── Le prochain rendez-vous ─────────
 
 enum Rdv {
-    static let nuit = Color(hex: 0x241B4D)
+    /// Ce qu'iOS montre derrière nos cartes de l'écran verrouillé : dans les deux coins du bas, qu'il arrondit, et sous « Voulez-vous
+    /// toujours autoriser les activités en direct ? ». Elisa, 26 déc. : un arrondi net (avec un bleu nuit ou un violet plus clair, les
+    /// coins faisaient deux petits triangles) et des pastilles aux boutons d'iOS (sur du noir, elles disparaissaient).
+    /// iOS retire environ 25 à chaque couleur sous la question, et teinte ses boutons d'après ce qu'il reste : presque pas de rouge
+    /// ni de vert, pour que les coins ne s'éclaircissent pas, et juste assez de bleu pour voir les pastilles.
+    static let dessous = Color(hex: 0x080044)
     static let lilas = Color(hex: 0xCFC1FF)
     static let peche = Color(hex: 0xFF9A6B)
 
@@ -76,8 +81,12 @@ enum Rdv {
         }
     }
 
-    /// Depuis quand la barre avance : le moment où l'activité est apparue (à défaut, deux heures avant).
-    static func depuis(_ s: RendezVous.ContentState) -> Date { min(s.depuis ?? s.debut.addingTimeInterval(-7200), s.debut.addingTimeInterval(-60)) }
+    /// Le cercle entier : deux heures avant, toujours (Elisa, 26 déc. : « je pense pas que les calculs sont bons pour le cercle »).
+    /// Il partait du moment où l'on avait ouvert l'appli : plein à 1 h 50 comme à 20 minutes, la même part ne voulait jamais dire
+    /// la même chose. Maintenant la moitié, c'est une heure ; le quart, une demi-heure. Affiché plus tôt à la main : il reste plein,
+    /// et la barre attend à la maison, jusqu'aux deux heures.
+    static let entier: TimeInterval = 7200
+    static func depuis(_ s: RendezVous.ContentState) -> Date { s.debut.addingTimeInterval(-entier) }
 
     static func venue(_ s: RendezVous.ContentState, _ passe: Bool) -> Bool { passe || s.debut <= Date() }
 
@@ -290,7 +299,7 @@ struct RendezVousDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RendezVous.self) { c in
             VueRdvVerrou(id: c.attributes.id, genre: c.attributes.genre, s: c.state, passe: c.isStale)
-                .activityBackgroundTint(Rdv.nuit)
+                .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
         } dynamicIsland: { c in
@@ -456,8 +465,8 @@ struct GesteEnDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GesteDirect.self) { c in
             VueGesteVerrou(g: c.attributes, s: c.state)
-                .activityBackgroundTint(Geste.teinte(c.state.rendu ?? c.state.k).haut)
-                .activitySystemActionForegroundColor(Geste.teinte(c.state.k).encre)
+                .activityBackgroundTint(Rdv.dessous)
+                .activitySystemActionForegroundColor(.white)
                 .widgetURL(Partage.lien("recus"))
         } dynamicIsland: { c in
             DynamicIsland {

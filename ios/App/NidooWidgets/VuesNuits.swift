@@ -17,6 +17,8 @@ struct EntreeNuits: TimelineEntry {
     var note: NuitsMemoire.Note? = nil
     /// un toucher attend le réseau depuis un moment
     var attente = false
+    /// personne n'a encore rien noté d'ici : une flèche à la main montre où appuyer
+    var premiere = false
     var branche = true
     var rebrancher = false
 }
@@ -43,10 +45,13 @@ struct FournisseurNuits: TimelineProvider {
         let enRoute = Date().timeIntervalSince1970 - plusVieux < 20 && plusVieux < .infinity
         if !enRoute, NuitsMemoire.age > 15 { await NuitsEnvoi.commun.actualiser() }
         let reste = NuitsMemoire.attente.map(\.at).min() ?? .infinity
-        return EntreeNuits(date: Date(), etat: NuitsMemoire.etat, note: NuitsMemoire.note, attente: Date().timeIntervalSince1970 - reste > 15)
+        let etat = NuitsMemoire.etat, ici = Date()
+        var entree = EntreeNuits(date: ici, etat: etat, note: NuitsMemoire.note, attente: ici.timeIntervalSince1970 - reste > 15)
+        if let etat, MomentNuit.de(etat, ici).seNote { entree.premiere = NuitsMemoire.premiere(ici) }
+        return entree
     }
 
-    /// Le widget change tout seul : à chaque relève, et toutes les 5 minutes pendant ma garde (« 2 h 50 »).
+    /// Le widget change tout seul : à chaque relève, et toutes les 5 minutes pendant que je veille (« 2 h 50 ») ; chez un parent seul, le jour aussi.
     static func suite(_ base: EntreeNuits) -> Timeline<EntreeNuits> {
         let ici = base.date
         guard let etat = base.etat, !etat.bebes.isEmpty else {
@@ -61,15 +66,16 @@ struct FournisseurNuits: TimelineProvider {
         }
         let borne = bornes.min() ?? ici.addingTimeInterval(6 * 3600)
         for b in bornes where b < ici.addingTimeInterval(14 * 3600) { instants.insert(b.addingTimeInterval(1)) }
-        var veille = false
+        var veille = false, jourSeul = false
         switch MomentNuit.de(etat, ici) {
         case .jeVeille: veille = true
+        case .journee(let b, _) where Nuits.seul(b): jourSeul = true
         case .ilVeille(_, let g) where g.avantReleve:
             // « Tu prends le relais dans 15 min », puis 10, puis 5
             for m in [15.0, 10, 5] { instants.insert(g.releve.addingTimeInterval(-m * 60)) }
         default: break
         }
-        if veille {
+        if veille || jourSeul {
             var d = ici.addingTimeInterval(300)
             while d < min(borne, ici.addingTimeInterval(3 * 3600)) {
                 instants.insert(d)
@@ -85,19 +91,28 @@ struct FournisseurNuits: TimelineProvider {
         // deux minutes avant la relève, on relit : celui qui se lève voit ce que l'autre a noté
         let relire = borne.addingTimeInterval(-120)
         let suite = relire > ici.addingTimeInterval(60) ? relire : borne.addingTimeInterval(5)
-        return Timeline(entries: entrees, policy: .after(min(suite, ici.addingTimeInterval(veille ? 40 * 60 : 4 * 3600))))
+        return Timeline(entries: entrees, policy: .after(min(suite, ici.addingTimeInterval(veille ? 40 * 60 : jourSeul ? 3 * 3600 : 4 * 3600))))
     }
 }
 
 /// À qui c'est le tour, vu de moi.
 enum MomentNuit {
-    /// c'est ma garde : les bébés que je peux noter (`seul` : l'autre parent a quitté la maison, on note sans parler de garde)
+    /// c'est ma garde : les bébés que je peux noter (`seul` : pas d'autre parent, on note sans parler de relais)
     case jeVeille([NuitsEtat.Bebe], seul: Bool)
     /// l'autre veille : je dors
     case ilVeille([NuitsEtat.Bebe], Nuits.Garde)
     /// le jour : ce soir
     case journee(NuitsEtat.Bebe, Nuits.Garde)
     case rien
+
+    /// Des boutons s'affichent : je veille, ou je suis seul avec lui, en journée aussi.
+    var seNote: Bool {
+        switch self {
+        case .jeVeille: return true
+        case .journee(let b, _): return Nuits.seul(b)
+        default: return false
+        }
+    }
 
     static func de(_ e: NuitsEtat, _ date: Date) -> MomentNuit {
         let nuit = e.bebes.filter { Nuits.garde($0, date).enCours }
@@ -122,6 +137,22 @@ enum CouleurNuit {
     static let sien = Color(hex: 0xB6ACF2)
     static let sienEncre = Color(hex: 0x221A4C)
     static let anneau = Color(hex: 0x40337A)
+}
+
+/// Les couleurs de ce qui se touche et se lit : l'ambre la nuit ; en journée, chez un parent seul, le violet de Nidoo sur fond clair.
+struct TeintesNuit {
+    var encre: Color, brume: Color, bouton: Color, appui: Color, appuiEncre: Color, coche: Color, note: Color
+
+    static let nuit = TeintesNuit(encre: .white, brume: CouleurNuit.doux, bouton: Color.white.opacity(0.13), appui: CouleurNuit.bouton, appuiEncre: CouleurNuit.encre, coche: CouleurNuit.ambre, note: CouleurNuit.bouton.opacity(0.16))
+    static let jour = TeintesNuit(encre: Theme.encre, brume: Theme.brume, bouton: Color.white.opacity(0.85), appui: Color(hex: 0x6D4AD6), appuiEncre: .white, coche: Color(hex: 0x6D4AD6), note: Color(hex: 0x8E6FF0, opacite: 0.16))
+}
+
+private struct CleTeintes: EnvironmentKey { static let defaultValue = TeintesNuit.nuit }
+extension EnvironmentValues {
+    var teintesNuit: TeintesNuit {
+        get { self[CleTeintes.self] }
+        set { self[CleTeintes.self] = newValue }
+    }
 }
 
 /// Le ciel de la nuit, tamisé, et quelques étoiles, sur les bords seulement : sous un texte, elles passaient pour des points.
@@ -171,6 +202,48 @@ extension NuitsEtat.Bebe {
     }
 }
 
+/// Un biberon : la tétine, la bague, le corps et ses deux graduations, dans un carré de 24 (le même, au trait, dans nuits.tsx).
+struct Biberon: Shape {
+    func path(in r: CGRect) -> Path {
+        let e = min(r.width, r.height) / 24
+        var t = Path()
+        t.move(to: CGPoint(x: 10.3, y: 3.3))
+        t.addLine(to: CGPoint(x: 10.3, y: 2.4))
+        t.addArc(center: CGPoint(x: 12, y: 2.4), radius: 1.7, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+        t.addLine(to: CGPoint(x: 13.7, y: 3.3))
+        t.addCurve(to: CGPoint(x: 15.2, y: 5.1), control1: CGPoint(x: 13.7, y: 4.2), control2: CGPoint(x: 14.3, y: 4.5))
+        t.addCurve(to: CGPoint(x: 17.2, y: 7.8), control1: CGPoint(x: 16.4, y: 5.9), control2: CGPoint(x: 17.1, y: 6.7))
+        t.addLine(to: CGPoint(x: 6.8, y: 7.8))
+        t.addCurve(to: CGPoint(x: 8.8, y: 5.1), control1: CGPoint(x: 6.9, y: 6.7), control2: CGPoint(x: 7.6, y: 5.9))
+        t.addCurve(to: CGPoint(x: 10.3, y: 3.3), control1: CGPoint(x: 9.7, y: 4.5), control2: CGPoint(x: 10.3, y: 4.2))
+        t.closeSubpath()
+        t.addRoundedRect(in: CGRect(x: 5, y: 8.8, width: 14, height: 2.8), cornerSize: CGSize(width: 1.3, height: 1.3))
+        t.move(to: CGPoint(x: 6.4, y: 12.7))
+        for (x, y) in [(17.6, 12.7), (17.6, 14.6), (13, 14.6), (13, 16), (17.6, 16), (17.6, 17.7), (13, 17.7), (13, 19.1), (17.6, 19.1)] { t.addLine(to: CGPoint(x: x, y: y)) }
+        t.addArc(tangent1End: CGPoint(x: 17.6, y: 23.2), tangent2End: CGPoint(x: 12, y: 23.2), radius: 3.8)
+        t.addArc(tangent1End: CGPoint(x: 6.4, y: 23.2), tangent2End: CGPoint(x: 6.4, y: 12.7), radius: 3.8)
+        t.closeSubpath()
+        return t.applying(CGAffineTransform(a: e, b: 0, c: 0, d: e, tx: r.midX - 12 * e, ty: r.midY - 12 * e))
+    }
+}
+
+/// Une flèche à la main qui part du mot et retombe sur le bouton.
+struct FlecheNuit: Shape {
+    func path(in r: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
+        let bout = p(0.16, 1), avant = p(0.06, 0.34)
+        var t = Path()
+        t.move(to: p(1, 0.06))
+        t.addCurve(to: bout, control1: p(0.6, -0.06), control2: avant)
+        let sens = atan2(bout.y - avant.y, bout.x - avant.x), bras = max(r.width, r.height) * 0.34
+        for (k, a) in [CGFloat(0.6), -0.62].enumerated() {
+            let q = CGPoint(x: bout.x - cos(sens + a) * bras, y: bout.y - sin(sens + a) * bras)
+            if k == 0 { t.move(to: q); t.addLine(to: bout) } else { t.addLine(to: q) }
+        }
+        return t
+    }
+}
+
 /// Ce qu'un bouton note, son mot et son icône (les mêmes que dans l'appli : une goutte, un biberon, des étincelles, un cœur).
 struct GenreNuit: Hashable {
     var k: String
@@ -178,17 +251,32 @@ struct GenreNuit: Hashable {
 
     var mot: String {
         switch k {
-        case "tetee": return cote == nil ? "Tétée" : cote == "g" ? "Gauche" : "Droit"
+        case "tetee": return cote == nil ? "Tétée" : cote == "g" ? "Gauche" : "Droite"
         case "biberon": return "Biberon"
         case "couche": return "Couche"
         default: return "Câlin"
         }
     }
 
-    var icone: String {
+    /// Un verbe, quand il y a la place : « Côté droit » se lisait comme la dernière tétée, alors que c'est la prochaine (Elisa,
+    /// 26 déc. : « que le parent comprenne immédiatement qu'il peut enregistrer une action, même à 3 h du matin »).
+    var noter: String {
+        switch k {
+        case "tetee": return cote == nil ? "Noter une tétée" : cote == "g" ? "Noter à gauche" : "Noter à droite"
+        case "biberon": return "Noter un biberon"
+        case "couche": return "Noter un change"
+        default: return "Noter un câlin"
+        }
+    }
+
+    /// Entre les deux : « À droite », « Biberon ».
+    var court: String { k == "tetee" && cote != nil ? "À \(mot.lowercased())" : mot }
+
+    /// (iOS n'a pas de biberon, seulement une gourde : voir Biberon)
+    var icone: String? {
         switch k {
         case "tetee": return "drop.fill"
-        case "biberon": return "waterbottle.fill"
+        case "biberon": return nil
         case "couche": return "sparkles"
         default: return "heart.fill"
         }
@@ -218,35 +306,60 @@ struct BoutonNuit: View {
     let bebe: String
     let g: GenreNuit
     var texte: String?
+    /// le bouton principal, plein
     var allume = false
-    /// l'icône au-dessus du mot, ou à côté
+    /// celui qu'on suggère parmi plusieurs : cerclé, pas rempli (rempli, il avait l'air déjà choisi)
+    var cercle = false
+    /// l'icône au-dessus du mot
     var debout = false
     var haut: CGFloat = 38
     var rayon: CGFloat = 19
     var taille: CGFloat = 14
+    @Environment(\.teintesNuit) private var c
 
     var body: some View {
         Button(intent: NoterNuit(bebe: bebe, k: g.k, cote: g.cote)) {
             Group {
+                // le « + » : ça s'ajoute, d'un appui
                 if debout {
-                    VStack(spacing: 3) { icone; mot }
+                    VStack(spacing: taille * 0.2) {
+                        icone
+                        HStack(spacing: taille * 0.2) { plus; mot }
+                    }
+                } else if texte == nil {
+                    HStack(spacing: taille * 0.12) { plus; icone }
                 } else {
-                    HStack(spacing: 6) { icone; mot }
+                    HStack(spacing: taille * 0.36) { plus; mot }
                 }
             }
             .padding(.horizontal, 3)
-            .foregroundStyle(allume ? CouleurNuit.encre : Color.white)
+            .foregroundStyle(allume ? c.appuiEncre : c.encre)
             .frame(maxWidth: .infinity)
             .frame(height: haut)
             .contentShape(Rectangle())
-            .socle(RoundedRectangle(cornerRadius: rayon, style: .continuous), allume ? CouleurNuit.bouton : Color.white.opacity(0.13))
+            .socle(RoundedRectangle(cornerRadius: rayon, style: .continuous), allume ? c.appui : c.bouton)
+            .overlay {
+                if cercle { RoundedRectangle(cornerRadius: rayon, style: .continuous).strokeBorder(c.appui, lineWidth: 2) }
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Noter : \(Nuits.nom(g.k, g.cote))")
+        .accessibilityLabel("\(g.noter)\(cercle ? ", suggéré" : "")")
+        .accessibilityInputLabels([Text(g.mot), Text(g.noter)])
+    }
+
+    private var plus: some View {
+        Image(systemName: "plus").font(.system(size: taille * (texte == nil ? 0.66 : 0.8), weight: .black))
     }
 
     private var icone: some View {
-        Image(systemName: g.icone).font(.system(size: texte == nil ? taille * 1.25 : taille * 1.02, weight: .bold)).frame(height: taille * 1.2)
+        Group {
+            if let nom = g.icone {
+                Image(systemName: nom).font(.system(size: taille * (texte == nil ? 1.2 : 1.15), weight: .bold))
+            } else {
+                Biberon().frame(width: taille * 1.45, height: taille * 1.45).rotationEffect(.degrees(28))
+            }
+        }
+        .frame(height: taille * 1.3)
     }
 
     @ViewBuilder private var mot: some View {
@@ -254,49 +367,56 @@ struct BoutonNuit: View {
     }
 }
 
-/// Les boutons d'un bébé, en ligne : celui qui vient est allumé.
+/// Les boutons d'un bébé, en ligne : celui qui vient est cerclé.
 struct BoutonsNuit: View {
     let bebe: String
     let repas: String
     var suivant: String?
     var haut: CGFloat = 48
+    /// les petits iPhone : le mot rétrécit avec sa tuile
+    var u: CGFloat = 1
 
     var body: some View {
         let tous = GenreNuit.tous(repas)
         HStack(spacing: tous.count > 4 ? 6 : 7) {
             ForEach(tous, id: \.self) { g in
-                BoutonNuit(bebe: bebe, g: g, texte: g.mot, allume: allume(g), debout: true, haut: haut, rayon: 15, taille: tous.count > 4 ? 11.5 : 12.5)
+                BoutonNuit(bebe: bebe, g: g, texte: g.mot, cercle: Self.suggere(g, repas, suivant), debout: true, haut: haut, rayon: 15, taille: (tous.count > 4 ? 11.5 : 12.5) * min(1, u))
             }
         }
     }
 
-    private func allume(_ g: GenreNuit) -> Bool {
+    static func suggere(_ g: GenreNuit, _ repas: String, _ suivant: String?) -> Bool {
         repas == "biberon" ? g.k == "biberon" : g.k == "tetee" && g.cote == suivant
     }
 }
 
-/// « Noté à 3 h 12 », et « Annuler ».
+/// « Tétée notée à 3 h 12 », « Côté droit », et « Annuler ».
 struct NoteNuit: View {
     let n: NuitsMemoire.Note
     let heure: String
     var haut: CGFloat = 48
+    @Environment(\.teintesNuit) private var c
 
     var body: some View {
         HStack(spacing: 7) {
             HStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(CouleurNuit.ambre)
-                Text("\(Nuits.nom(n.k, n.c)), à \(heure)").font(rond(13.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(c.coche)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(Nuits.fait(n.k)) à \(heure)").font(rond(14)).foregroundStyle(c.encre)
+                    if let cote = Nuits.cote(n.c) { Text("C\(cote.dropFirst())").font(rond(11.5, .semibold)).foregroundStyle(c.brume) }
+                }
+                .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
             }
             .padding(.leading, 14).padding(.trailing, 6)
             .frame(height: haut)
-            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(CouleurNuit.bouton.opacity(0.16)))
+            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(c.note))
             Button(intent: AnnulerNuit(id: n.id)) {
-                Text("Annuler").font(rond(13.5)).foregroundStyle(.white)
+                Text("Annuler").font(rond(13.5)).foregroundStyle(c.encre)
                     .padding(.horizontal, 17)
                     .frame(height: haut)
                     .contentShape(Rectangle())
-                    .socle(RoundedRectangle(cornerRadius: 15, style: .continuous), Color.white.opacity(0.13))
+                    .socle(RoundedRectangle(cornerRadius: 15, style: .continuous), c.bouton)
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -410,17 +530,12 @@ struct VueNuits: View {
         if let etat = e.etat, e.branche {
             switch MomentNuit.de(etat, e.date) {
             case .jeVeille(let bebes, seul: let seul):
-                cadre(nuit: true, "nuits/\(bebes[0].id)") { u in
-                    if bebes.count > 1 {
-                        plusieurs(bebes, u)
-                    } else if petit {
-                        gardePetit(bebes[0], seul, u)
-                    } else {
-                        gardeMoyen(bebes[0], etat.moi, seul, u)
-                    }
-                }
+                cadre(nuit: true, "nuits/\(bebes[0].id)") { u in jeVeille(bebes, etat.moi, seul, u, .nuit) }
             case .ilVeille(let bebes, let g):
                 cadre(nuit: true, "nuits/\(bebes[0].id)") { u in dodo(bebes, g, etat.moi, u) }
+            case .journee(let b, _) where Nuits.seul(b):
+                // un parent seul note le jour comme la nuit (Elisa, 26 déc.) : les mêmes boutons, en clair
+                cadre(nuit: !fondVisible, "nuits/\(b.id)") { u in jeVeille(etat.bebes.filter { Nuits.seul($0) }, etat.moi, true, u, fondVisible ? .jour : .nuit, jour: true) }
             case .journee(let b, let g):
                 cadre(nuit: !fondVisible, "nuits/\(b.id)") { u in jour(b, g, etat.moi, u) }
             case .rien:
@@ -460,30 +575,60 @@ struct VueNuits: View {
         return (Nuits.duree(min), r.k == "biberon" ? "depuis le biberon" : "depuis la tétée\(cote)")
     }
 
-    private func gardePetit(_ b: NuitsEtat.Bebe, _ seul: Bool, _ u: CGFloat) -> some View {
+    @ViewBuilder
+    private func jeVeille(_ bebes: [NuitsEtat.Bebe], _ moi: String, _ seul: Bool, _ u: CGFloat, _ c: TeintesNuit, jour: Bool = false) -> some View {
+        Group {
+            if bebes.count > 1 {
+                plusieurs(bebes, u, c, jour)
+            } else if petit {
+                gardePetit(bebes[0], seul, u, c, jour)
+            } else {
+                gardeMoyen(bebes[0], moi, seul, u, c, jour)
+            }
+        }
+        .environment(\.teintesNuit, c)
+    }
+
+    /// Le matin : « 3 réveils », la nuit qu'on vient de passer (l'après-midi, ce n'est plus la question).
+    private func reveils(_ b: NuitsEtat.Bebe) -> String? {
+        let n = Nuits.reveilsHier(b, e.date)
+        return Nuits.minutes(e.date, Nuits.calendrier(b)) < 12 * 60 && n > 0 ? "\(n) réveil\(n > 1 ? "s" : "")" : nil
+    }
+
+    private func gardePetit(_ b: NuitsEtat.Bebe, _ seul: Bool, _ u: CGFloat, _ c: TeintesNuit, _ jour: Bool) -> some View {
         let g = Nuits.garde(b, e.date), cal = Nuits.calendrier(b)
         let n = note(b), d = dernier(b, long: false), r = Nuits.derniers(b, e.date)
         return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Tu veilles sur \(b.prenom)").font(rond(14.5 * u, .heavy)).foregroundStyle(.white)
-                Text("jusqu’à \(Nuits.heure(seul ? g.fin : g.jusqua, cal))").font(rond(12 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                Text(jour ? "Les nuits \(Nuits.de(b.prenom))" : "Tu veilles sur \(b.prenom)").font(rond(14.5 * u, .heavy)).foregroundStyle(c.encre)
+                if !jour {
+                    Text("jusqu’à \(Nuits.heure(seul ? g.fin : g.jusqua, cal))").font(rond(12 * u, .semibold)).foregroundStyle(c.brume)
+                } else if let n = reveils(b) {
+                    Text("\(n) cette nuit").font(rond(12 * u, .semibold)).foregroundStyle(c.brume)
+                }
             }
             .lineLimit(1).minimumScaleFactor(0.75)
             .padding(.horizontal, 4 * u)
             Spacer(minLength: 0)
-            HStack(spacing: 6 * u) {
-                temps(n, d, cal, u)
-                TeteNuit(m: b.membre, taille: 40 * u)
+            if let n {
+                fait(n, cal, u, c).padding(.horizontal, 4 * u)
+            } else if e.premiere, r.repas == nil {
+                premierePetit(GenreNuit.principal(b.repas, suivant: nil, dernier: nil).count, u, c)
+            } else {
+                HStack(spacing: 6 * u) {
+                    temps(d, u, c)
+                    if e.premiere { iciPetit(u, c) } else { TeteNuit(m: b.membre, taille: 40 * u) }
+                }
+                .padding(.leading, 4 * u)
+                .padding(.trailing, 2 * u)
             }
-            .padding(.leading, 4 * u)
-            .padding(.trailing, 2 * u)
             Spacer(minLength: 0)
             if let n, n.refus != true {
                 Button(intent: AnnulerNuit(id: n.id)) {
-                    Text("Annuler").font(rond(14 * u)).foregroundStyle(.white)
+                    Text("Annuler").font(rond(14 * u)).foregroundStyle(c.encre)
                         .frame(maxWidth: .infinity).frame(height: 38 * u)
                         .contentShape(Rectangle())
-                        .socle(Capsule(), Color.white.opacity(0.13))
+                        .socle(Capsule(), c.bouton)
                 }
                 .buttonStyle(.plain)
             } else {
@@ -495,33 +640,92 @@ struct VueNuits: View {
         .padding(.bottom, 12 * u)
     }
 
-    /// Depuis combien de temps il a mangé ; ou ce qu'on vient de noter.
-    private func temps(_ n: NuitsMemoire.Note?, _ d: (gros: String, petit: String), _ cal: Calendar, _ u: CGFloat) -> some View {
-            VStack(alignment: .leading, spacing: 0) {
-                if let n {
-                    HStack(spacing: 6 * u) {
-                        Image(systemName: n.refus == true ? "exclamationmark" : "checkmark").font(.system(size: 16 * u, weight: .black))
-                        Text(n.refus == true ? "Pas noté" : Nuits.heure(Date(timeIntervalSince1970: n.at), cal)).font(rond(22 * u, .heavy))
-                    }
-                    .foregroundStyle(CouleurNuit.ambre)
-                    Text(n.refus == true ? "Ouvre NIDOO pour voir" : e.attente ? "Gardé, en attendant le réseau" : Nuits.nom(n.k, n.c))
-                        .font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
-                } else {
-                    Text(d.gros).font(rond(29 * u, .heavy)).foregroundStyle(.white).minimumScaleFactor(0.5)
-                    Text(d.petit).font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+    /// Depuis combien de temps il a mangé.
+    private func temps(_ d: (gros: String, petit: String), _ u: CGFloat, _ c: TeintesNuit) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(d.gros).font(rond(29 * u, .heavy)).foregroundStyle(c.encre).minimumScaleFactor(0.5)
+            Text(d.petit).font(rond(11.5 * u, .semibold)).foregroundStyle(c.brume)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Ce qu'on vient de noter, comme une phrase, sur toute la largeur : « Tétée notée », « à 3 h 09, côté droit ».
+    private func fait(_ n: NuitsMemoire.Note, _ cal: Calendar, _ u: CGFloat, _ c: TeintesNuit) -> some View {
+        let refus = n.refus == true, heure = "à \(Nuits.heure(Date(timeIntervalSince1970: n.at), cal))"
+        return VStack(alignment: .leading, spacing: 1 * u) {
+            HStack(spacing: 6 * u) {
+                Image(systemName: refus ? "exclamationmark" : "checkmark").font(.system(size: 15.5 * u, weight: .black))
+                Text(refus ? "Pas noté" : Nuits.fait(n.k)).font(rond(19 * u, .heavy))
+            }
+            .foregroundStyle(c.coche)
+            Text(refus ? "Ouvre Nidoo pour voir" : e.attente ? "Gardé, en attendant le réseau" : [heure, Nuits.cote(n.c)].compactMap { $0 }.joined(separator: ", "))
+                .font(rond(12.5 * u, .semibold)).foregroundStyle(c.brume)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // ── La première fois ──
+
+    /// « Appuie ici », et une flèche à la main vers le bouton, à la place du visage ; dès le premier appui, il revient.
+    private func iciPetit(_ u: CGFloat, _ c: TeintesNuit) -> some View {
+        VStack(spacing: 1 * u) {
+            Text("Appuie ici").font(rond(12 * u)).multilineTextAlignment(.center).lineLimit(2)
+            FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.3 * u, lineCap: .round, lineJoin: .round)).frame(width: 15 * u, height: 17 * u)
+        }
+        .foregroundStyle(c.appui)
+        .frame(width: 50 * u, height: 48 * u)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Rien de noté encore : « Appuie pour noter », sur toute la largeur, et une flèche vers chaque bouton.
+    private func premierePetit(_ boutons: Int, _ u: CGFloat, _ c: TeintesNuit) -> some View {
+        VStack(spacing: 4 * u) {
+            Text("Appuie pour noter").font(rond(15 * u)).foregroundStyle(c.appui).lineLimit(1).minimumScaleFactor(0.8)
+            HStack(spacing: 0) {
+                ForEach(0..<boutons, id: \.self) { i in
+                    FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.3 * u, lineCap: .round, lineJoin: .round)).frame(width: 15 * u, height: 17 * u)
+                        .scaleEffect(x: i == 0 ? 1 : -1)
+                        .frame(maxWidth: .infinity)
                 }
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
+    }
+
+    /// « Appuie pour noter », au-dessus des boutons. La première fois, avec une flèche à la main vers celui qu'on suggère.
+    @ViewBuilder
+    private func consigne(_ repas: String, _ suivant: String?, _ seul: Bool, _ u: CGFloat, _ c: TeintesNuit) -> some View {
+        let tous = GenreNuit.tous(repas), vise = tous.firstIndex { BoutonsNuit.suggere($0, repas, suivant) } ?? 0
+        if e.premiere {
+            GeometryReader { g in
+                let x = (g.size.width + 7) / CGFloat(tous.count) * (CGFloat(vise) + 0.5) - 3.5
+                FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.4 * u, lineCap: .round, lineJoin: .round))
+                    .frame(width: 20 * u, height: 15 * u)
+                    .offset(x: x - 3 * u, y: 1 * u)
+                Text("Appuie pour noter").font(rond(13 * u)).foregroundStyle(c.appui).lineLimit(1).fixedSize()
+                    .offset(x: x + 21 * u, y: (seul ? -4 : -2) * u)
+            }
+            .frame(height: 16 * u)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Appuie pour noter")
+        } else {
+            Text("Appuie pour noter").font(rond(12 * u, .semibold)).foregroundStyle(c.brume).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: 16 * u)
+        }
     }
 
     private func boutonsPetit(_ b: NuitsEtat.Bebe, _ r: Nuits.Derniers, _ u: CGFloat) -> some View {
         let l = GenreNuit.principal(b.repas, suivant: r.coteSuivant, dernier: r.repas?.k)
         // (rien de noté au sein : les deux côtés, à égalité ; sein et biberon : l'autre, en petit)
         let deuxCotes = l.count > 1 && l[1].k == l[0].k
-        let cote = l[0].cote == "g" ? "Côté gauche" : "Côté droit"
-        let texte = l.count == 1 && l[0].k == "tetee" ? cote : l[0].mot
-        let taille: CGFloat = deuxCotes ? 13 * u : 14 * u
+        let texte = l.count == 1 ? l[0].noter : deuxCotes ? l[0].mot : l[0].court
+        let taille: CGFloat = (deuxCotes ? 12.5 : texte.count > 14 ? 13 : 14) * u
         return HStack(spacing: 6 * u) {
             BoutonNuit(bebe: b.id, g: l[0], texte: texte, allume: !deuxCotes, haut: 38 * u, rayon: 19 * u, taille: taille)
             if l.count > 1 {
@@ -534,21 +738,27 @@ struct VueNuits: View {
         }
     }
 
-    private func gardeMoyen(_ b: NuitsEtat.Bebe, _ moi: String, _ seul: Bool, _ u: CGFloat) -> some View {
+    private func gardeMoyen(_ b: NuitsEtat.Bebe, _ moi: String, _ seul: Bool, _ u: CGFloat, _ c: TeintesNuit, _ jour: Bool) -> some View {
         let g = Nuits.garde(b, e.date), r = Nuits.derniers(b, e.date), d = dernier(b, long: true), n = note(b)
         return VStack(spacing: 0) {
             HStack(spacing: 10 * u) {
-                TeteNuit(m: b.membre, taille: (seul ? 54 : 42) * u)
+                TeteNuit(m: b.membre, taille: (seul ? 50 : 40) * u)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(d.gros).font(rond((seul ? 28 : 23) * u, .heavy)).foregroundStyle(.white)
-                    Text(d.petit).font(rond(12 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                    Text(d.gros).font(rond((seul ? 27 : 22) * u, .heavy)).foregroundStyle(c.encre)
+                    Text(d.petit).font(rond(12 * u, .semibold)).foregroundStyle(c.brume)
                 }
                 .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
-                if let c = r.couche, let le = Nuits.date(c.at) {
+                if jour, let n = reveils(b) {
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(Nuits.duree(Nuits.depuis(le, e.date))).font(rond(13.5 * u)).foregroundStyle(.white)
-                        Text("la couche").font(rond(11 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                        Text(n).font(rond(13.5 * u)).foregroundStyle(c.encre)
+                        Text("cette nuit").font(rond(11 * u, .semibold)).foregroundStyle(c.brume)
+                    }
+                    .fixedSize()
+                } else if let couche = r.couche, let le = Nuits.date(couche.at) {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(Nuits.duree(Nuits.depuis(le, e.date))).font(rond(13.5 * u)).foregroundStyle(c.encre)
+                        Text("la couche").font(rond(11 * u, .semibold)).foregroundStyle(c.brume)
                     }
                     .fixedSize()
                 }
@@ -559,9 +769,10 @@ struct VueNuits: View {
                 Spacer(minLength: 0)
             }
             if let n, n.refus != true {
-                NoteNuit(n: n, heure: Nuits.heure(Date(timeIntervalSince1970: n.at), Nuits.calendrier(b)), haut: 46 * u)
+                NoteNuit(n: n, heure: Nuits.heure(Date(timeIntervalSince1970: n.at), Nuits.calendrier(b)), haut: (seul ? 66 : 46) * u)
             } else {
-                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: (seul ? 74 : 46) * u)
+                consigne(b.repas, r.coteSuivant, seul, u, c).padding(.bottom, (seul ? 6 : 4) * u)
+                BoutonsNuit(bebe: b.id, repas: b.repas, suivant: r.coteSuivant, haut: (seul ? 66 : 46) * u, u: u)
             }
         }
         .padding(.horizontal, 15 * u)
@@ -570,7 +781,7 @@ struct VueNuits: View {
     }
 
     /// Des jumeaux : chacun sa ligne, un toucher chacun.
-    private func plusieurs(_ bebes: [NuitsEtat.Bebe], _ u: CGFloat) -> some View {
+    private func plusieurs(_ bebes: [NuitsEtat.Bebe], _ u: CGFloat, _ c: TeintesNuit, _ jour: Bool) -> some View {
         let l = Array(bebes.prefix(petit ? 2 : 3))
         let titre = l.count < 3
         let g = Nuits.garde(l[0], e.date)
@@ -578,15 +789,17 @@ struct VueNuits: View {
             if titre {
                 let mise = petit ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 5 * u))
                 mise {
-                    Text("Tu veilles sur \(Nuits.ensemble(l.map(\.prenom)))").font(rond(13.5 * u, .heavy)).foregroundStyle(.white)
-                    Text("jusqu’à \(Nuits.heure(g.jusqua, Nuits.calendrier(l[0])))").font(rond((petit ? 11.5 : 12) * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                    Text(jour ? "Les nuits \(Nuits.de(Nuits.ensemble(l.map(\.prenom))))" : "Tu veilles sur \(Nuits.ensemble(l.map(\.prenom)))").font(rond(13.5 * u, .heavy)).foregroundStyle(c.encre)
+                    if !jour {
+                        Text("jusqu’à \(Nuits.heure(Nuits.seul(l[0]) ? g.fin : g.jusqua, Nuits.calendrier(l[0])))").font(rond((petit ? 11.5 : 12) * u, .semibold)).foregroundStyle(c.brume)
+                    }
                 }
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal, petit ? 3 * u : 0)
                 Spacer(minLength: 0)
             }
             ForEach(Array(l.enumerated()), id: \.offset) { i, b in
-                rang(b, u, (!titre ? 42 : petit ? 46 : 51) * u)
+                rang(b, u, (!titre ? 42 : petit ? 46 : 51) * u, c)
                 if i < l.count - 1 { Spacer(minLength: 0) }
             }
         }
@@ -595,7 +808,7 @@ struct VueNuits: View {
         .padding(.bottom, 13 * u)
     }
 
-    private func rang(_ b: NuitsEtat.Bebe, _ u: CGFloat, _ haut: CGFloat) -> some View {
+    private func rang(_ b: NuitsEtat.Bebe, _ u: CGFloat, _ haut: CGFloat, _ c: TeintesNuit) -> some View {
         let r = Nuits.derniers(b, e.date), d = dernier(b, long: false), n = note(b)
         let l = GenreNuit.principal(b.repas, suivant: r.coteSuivant, dernier: r.repas?.k)
         let quoi = r.repas == nil ? "rien de noté" : Nuits.nomRepas(r.repas?.k ?? "")
@@ -603,26 +816,26 @@ struct VueNuits: View {
         return HStack(spacing: (petit ? 7 : 10) * u) {
             TeteNuit(m: b.membre, taille: haut * (petit ? 0.78 : 0.92))
             VStack(alignment: .leading, spacing: 0) {
-                Text(r.repas == nil ? "–" : d.gros).font(rond((petit ? 14.5 : 17) * u, .heavy)).foregroundStyle(.white)
-                Text(petit ? b.prenom : "\(b.prenom), \(quoi)").font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurNuit.doux)
+                Text(r.repas == nil ? "–" : d.gros).font(rond((petit ? 14.5 : 17) * u, .heavy)).foregroundStyle(c.encre)
+                Text(petit ? b.prenom : "\(b.prenom), \(quoi)").font(rond(11.5 * u, .semibold)).foregroundStyle(c.brume)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let n, n.refus != true {
                 Button(intent: AnnulerNuit(id: n.id)) {
                     HStack(spacing: 5) {
-                        Image(systemName: "checkmark").font(.system(size: 13 * u, weight: .black)).foregroundStyle(CouleurNuit.ambre)
-                        if !petit { Text("Annuler").font(rond(13.5 * u)).foregroundStyle(.white) }
+                        Image(systemName: "checkmark").font(.system(size: 13 * u, weight: .black)).foregroundStyle(c.coche)
+                        if !petit { Text("Annuler").font(rond(13.5 * u)).foregroundStyle(c.encre) }
                     }
                     .frame(width: (petit ? 44 : 104) * u, height: haut * 0.92)
-                    .socle(RoundedRectangle(cornerRadius: 15 * u, style: .continuous), Color.white.opacity(0.13))
+                    .socle(RoundedRectangle(cornerRadius: 15 * u, style: .continuous), c.bouton)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Noté. Annuler")
             } else if petit {
-                BoutonNuit(bebe: b.id, g: l[0], texte: lettre, allume: true, haut: haut * 0.9, rayon: 15 * u, taille: 13 * u).frame(width: 46 * u)
+                BoutonNuit(bebe: b.id, g: l[0], texte: lettre, allume: true, debout: lettre != nil, haut: haut * 0.9, rayon: 15 * u, taille: 12.5 * u).frame(width: 46 * u)
             } else {
-                BoutonNuit(bebe: b.id, g: l[0], texte: l[0].mot, allume: true, haut: haut * 0.92, rayon: 15 * u, taille: 13.5 * u).frame(width: 104 * u)
+                BoutonNuit(bebe: b.id, g: l[0], texte: l[0].court, allume: true, haut: haut * 0.92, rayon: 15 * u, taille: 13.5 * u).frame(width: 104 * u)
                 BoutonNuit(bebe: b.id, g: GenreNuit(k: "couche"), haut: haut * 0.92, rayon: 15 * u, taille: 14 * u).frame(width: 46 * u)
             }
         }
@@ -678,22 +891,15 @@ struct VueNuits: View {
         let hier = Nuits.reveilsHier(b, e.date)
         // (le matin, on dit la nuit qu'on vient de passer ; l'après-midi, ce n'est plus la question)
         let nuit = Nuits.minutes(e.date, cal) < 12 * 60 && hier > 0 ? "Cette nuit : \(hier) réveil\(hier > 1 ? "s" : "")" : nil
-        let seul = Nuits.seul(b)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6 * u) {
                 Image(systemName: "moon.fill").font(.system(size: 14 * u, weight: .bold)).foregroundStyle(fondVisible ? Theme.violet : CouleurNuit.ambre)
-                Text(petit && !seul ? "Ce soir" : "Nos nuits").font(rond(15 * u)).foregroundStyle(encre).lineLimit(1).minimumScaleFactor(0.75)
+                Text(petit ? "Ce soir" : "Nos nuits").font(rond(15 * u)).foregroundStyle(encre).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
                 if !petit, let nuit { Text(nuit).font(rond(12 * u, .semibold)).foregroundStyle(brume).lineLimit(1) }
             }
             Spacer(minLength: 0)
-            if seul {
-                HStack(spacing: 10 * u) {
-                    TeteNuit(m: b.membre, taille: 48 * u)
-                    Text(nuit ?? "Tu peux noter ses réveils dès \(Nuits.heure(g.debut, cal))").font(rond(13 * u, .semibold)).foregroundStyle(brume).lineLimit(3).minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 0)
-            } else if petit {
+            if petit {
                 ligne(b, g.premier, moi, "\(Nuits.heure(g.debut, cal)) – \(Nuits.heure(g.releve, cal))", encre, brume, u)
                 Spacer(minLength: 0)
                 ligne(b, g.second, moi, "\(Nuits.heure(g.releve, cal)) – \(Nuits.heure(g.fin, cal))", encre, brume, u)
@@ -803,7 +1009,7 @@ struct RangGarde: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                BoutonNuit(bebe: b.id, g: l[0], texte: l[0].mot, allume: true, haut: 42, rayon: 14, taille: 13).frame(width: 96)
+                BoutonNuit(bebe: b.id, g: l[0], texte: l[0].court, allume: true, haut: 42, rayon: 14, taille: 13).frame(width: 96)
                 BoutonNuit(bebe: b.id, g: GenreNuit(k: "couche"), haut: 42, rayon: 14, taille: 13).frame(width: 42)
             }
         }
@@ -882,7 +1088,7 @@ struct GardeEnDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GardeNuit.self) { c in
             VueGardeVerrou(s: c.state, fini: c.isStale)
-                .activityBackgroundTint(Color(hex: 0x2A2154))
+                .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(Partage.lien(Self.lien(c.state)))
         } dynamicIsland: { c in

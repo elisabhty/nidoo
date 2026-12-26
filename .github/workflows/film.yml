@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 70
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-26-2'], test: [testB1, testB2] }
+      matrix: { ios: ['iOS-26-2'], test: [testR1, testR2, testR3] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen

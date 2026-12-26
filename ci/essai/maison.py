@@ -34,3 +34,9 @@ for a, t in (("    func resolveRecipients(for intent: INSendMessageIntent, with 
     assert s.count(a) == 1
     s = s.replace(a, a + '        Journal.dit("' + t + ' a=\\(' + qui + ') groupe=\\(intent.speakableGroupName?.spokenPhrase ?? "-") dit=\\(intent.content ?? "-")")\n')
 open(f, 'w').write(s)
+f = P + 'Cerveau.swift'
+s = open(f).read()
+a = "        var d: [String: Any] = [\"genre\": genre, \"texte\": texte, "
+assert s.count(a) == 1
+s = s.replace(a, '        Journal.dit("ESSAI-LU genre=\\(genre) texte=\\(texte) quand=\\(quand ?? "-") heure=\\(heure ?? "-")")\n' + a)
+open(f, 'w').write(s)

@@ -52,9 +52,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // l'ouvrir, et les widgets se remettent à jour (« Câlins et bisous », « Notre photo »).
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         guard Partage.branche else { return completionHandler(.noData) }
-        Partage.reglages.removeObject(forKey: "etat_le")
-        WidgetCenter.shared.reloadAllTimelines()
-        completionHandler(.newData)
+        Task { @MainActor in completionHandler(await Fraicheur.actualiser() ? .newData : .noData) }
     }
 
     func application(_ application: UIApplication,

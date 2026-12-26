@@ -59,6 +59,8 @@ struct Essais {
             ("evenement", "l’anniversaire de Mamie le 3 mars", nil, nil, "C’est noté : l’anniversaire de Mamie, mercredi 3 mars."),
             ("envie", "un casque pour Noël", nil, nil, "C’est noté dans ta liste de Noël : casque."),
             ("repas", "des lasagnes demain soir", nil, nil, "C’est au menu : lasagnes bolognaise, demain soir."),
+            ("repas", "plat de pâtes carbonara", nil, nil, "?C’est pour quand ?"),
+            ("repas", "plat de pâtes carbonara", "demain soir", nil, "C’est au menu : carbonara, demain soir."),
             ("lieu", "Chez Marcel à Lyon", nil, nil, "C’est noté dans vos envies : Chez Marcel, à Lyon."),
             ("auto", "Léa doit vider le lave-vaisselle", nil, nil, "C’est noté : vider le lave-vaisselle, pour Léa."),
             // ce que donne « ajoute un casque à mes courses dans Nidoo » : le verbe en moins

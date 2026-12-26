@@ -102,4 +102,39 @@ final class Gestes: XCTestCase {
         }
     }
     func testB2() { sur(["Envoie un câlin à toute la famille dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard", "Envoie un câlin à Papa dans Nidoo", "Ajoute un câlin à ma famille dans Nidoo", "Ajoute un câlin à toute la famille dans Nidoo", "Écris à ma famille dans Nidoo"]) }
+    // 26 déc. : « Ajoute un plat de pâtes carbonara demain soir dans Nidoo » était allé à ce soir ; et des pages Google entre deux demandes.
+    /// Plusieurs phrases sans refermer Siri : une question de Siri, ou une suite dite tout de suite après.
+    func suite(_ nom: String, _ phrases: [String]) {
+        for (i, p) in phrases.enumerated() {
+            ecrire("DIT \(nom)-\(i + 1) : \(p)"); note("DIT \(nom)-\(i + 1) : \(p)")
+            XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
+            for k in 0..<4 { attendre(3); photo("\(nom)-\(i + 1)-\(k)") }
+        }
+        XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(3)
+    }
+    /// Siri connaît Nidoo, et il a eu le temps d'apprendre les phrases de l'appli.
+    func pretPourDeBon(_ s: Double) {
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(2) } }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(s)
+        var pret = false
+        for i in 0..<10 where !pret { pret = dire1("temoin\(i)", "Ajoute une mangue à ma liste de courses dans Nidoo"); if !pret { attendre(25) } }
+        ecrire(pret ? "PRET" : "JAMAIS PRET")
+    }
+    func testR1() {
+        pretPourDeBon(240)
+        for (i, p) in ["Ajoute un plat de pâtes carbonara demain soir dans Nidoo", "Ajoute des pâtes carbonara demain soir dans Nidoo", "Ajoute un plat de pâtes carbonara pour demain soir dans Nidoo", "Ajoute pour demain soir un plat de pâtes carbonara dans Nidoo", "Ajoute un plat de pâtes carbonara dans Nidoo demain soir"].enumerated() { suite("a\(i + 1)", [p]) }
+    }
+    func testR2() {
+        pretPourDeBon(240)
+        suite("b1", ["Ajoute un plat dans Nidoo", "Plat de pâtes carbonara", "Demain soir"])
+        suite("b2", ["Ajoute un plat dans Nidoo", "Un plat de pâtes carbonara demain soir"])
+        suite("b3", ["Ajoute un avocat dans Nidoo", "Du fromage râpé"])
+        suite("b4", ["Ajoute un avocat dans Nidoo", "Ajoute du fromage râpé"])
+        suite("b5", ["Ajoute du fromage râpé dans ma liste de courses Nidou", "Pâtes carbonara"])
+    }
+    func testR3() {
+        pretPourDeBon(240)
+        for (i, p) in ["Ajoute un plat de pâtes carbonara demain soir à ma liste de repas dans Nidoo", "Ajoute des pâtes carbonara à mon menu de demain soir dans Nidoo", "Ajoute un plat de pâtes carbonara dans mes repas de demain soir dans Nidoo", "Ajoute des pâtes carbonara à ma liste de repas dans Nidoo", "Ajoute un plat de pâtes carbonara demain soir dans mes repas Nidoo"].enumerated() { suite("c\(i + 1)", [p]) }
+    }
 }

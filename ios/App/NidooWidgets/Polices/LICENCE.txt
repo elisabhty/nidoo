@@ -1,5 +1,7 @@
 Plus Jakarta Sans, adaptée pour les widgets de NIDOO (scripts/widgets_polices.py).
 Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+Et NidooMain : Caveat, resserrée pour les légendes des photos (même script).
+Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
