@@ -140,16 +140,16 @@ final class Gestes: XCTestCase {
         r.launch(); attendre(8); arbre("rac0")
         for _ in 0..<3 { if touche(["Continuer", "Continue", "Plus tard", "OK"]) { attendre(3) } }
         arbre("rac1")
-        for (k, texte, oui) in [("a", "Supprime le dentiste", false), ("b", "Supprime le dentiste", true), ("c", "Déplace le dentiste à jeudi", true)] {
+        for (k, texte, oui) in [("a", "Supprime le dentiste", false), ("b", "Supprime le dentiste", true), ("c", "Enlève les œufs des courses", true)] {
             r.activate(); attendre(2)
             var t = r.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Demander à N")).firstMatch
             for _ in 0..<5 where !t.exists || !t.isHittable { r.swipeUp(); attendre(1); t = r.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Demander à N")).firstMatch }
             guard t.exists else { ecrire("PAS DE TUILE"); arbre("rac-\(k)-rien"); return }
             ecrire("LANCE \(texte) [\(oui ? "oui" : "non")]"); t.tap(); attendre(5); arbre("rac-\(k)-1")
             _ = ecritDedans(texte); arbre("rac-\(k)-2")
-            _ = touche(["Terminé", "OK", "Continuer", "Valider", "Envoyer", "Done"]); attendre(6); arbre("rac-\(k)-3")
-            _ = touche(oui ? ["Confirmer", "Continuer", "Supprimer", "OK", "Oui", "Terminé"] : ["Annuler", "Non", "Cancel"]); attendre(6); arbre("rac-\(k)-4")
-            _ = touche(["Terminé", "OK"]); attendre(3)
+            _ = touche(["Done", "Terminé", "Valider", "Envoyer"]); attendre(6); arbre("rac-\(k)-3")
+            _ = touche(oui ? ["Continue", "Confirmer", "Continuer", "Supprimer", "OK", "Oui", "Terminé"] : ["Annuler", "Non", "Cancel"]); attendre(6); arbre("rac-\(k)-4")
+            _ = touche(["Done", "Terminé", "OK"]); attendre(3)
         }
     }
     func testG4() {
