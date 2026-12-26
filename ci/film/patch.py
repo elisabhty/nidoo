@@ -33,3 +33,8 @@ s=s[:i]+'''    static func envoyer(_ fonction: String, _ corps: [String: Any], r
 
 '''+s[j:]
 open(p,'w').write(s)
+
+p=S+'/VuesDirect.swift'; s=open(p).read()
+a='s.debut.addingTimeInterval(-entier) }'; assert s.count(a)==1
+s=s.replace(a,'s.depuis ?? s.debut.addingTimeInterval(-entier) }')   # (pour rejouer aussi l'ancienne règle)
+open(p,'w').write(s)

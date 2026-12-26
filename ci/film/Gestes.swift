@@ -101,6 +101,32 @@ final class Gestes: XCTestCase {
     }
     func arbre(_ a: XCUIApplication, _ nom: String) { try? a.debugDescription.write(to: Self.dossier.appendingPathComponent(nom + ".txt"), atomically: true, encoding: .utf8) }
 
+    /// Les activités en direct sur l'écran verrouillé, avec la question d'iOS dessous, puis sans elle.
+    func testDirect() {
+        for (i, k) in ["rdv", "calin", "garde", "t-241B4D", "t-3C2E80", "t-4F3D9C", "t-4F3E84", "t-403270", "t-FBC6D7", "t-F7A9C3", "t-F28BAE", "t-D2C0FB", "t-B79CF8", "t-FFD484", "t-FFBE4A", "t-BDDFF8", "t-94CBF3", "t-F9B7BC", "t-F6959D"].enumerated() {
+            let a = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo.film")
+            a.launchArguments = ["direct:" + k]; a.launch(); attendre(4)
+            XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); attendre(2.5)
+            XCUIDevice.shared.press(.home); attendre(4)
+            photo("direct-\(i)-\(k)", arbre: false)
+            XCUIDevice.shared.press(.home); attendre(1.5); XCUIDevice.shared.press(.home); attendre(1.5)
+        }
+    }
+
+    /// Le cercle du rendez-vous dans la vraie île : à deux heures, à une heure vingt, à une heure, à une demi-heure ; puis minute par minute.
+    func testCercle() {
+        let a = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo.film")
+        for k in ["c-119", "c-80", "c-60", "c-30", "c-10"] {
+            a.launchArguments = ["direct:" + k]; a.launch(); attendre(3)
+            XCUIDevice.shared.press(.home); attendre(5)
+            photo("ile-\(k)", arbre: false)
+            if k == "c-80" { point(0.5, 0.032).press(forDuration: 1.4); attendre(2); photo("ouverte-\(k)", arbre: false); XCUIDevice.shared.press(.home); attendre(2) }
+        }
+        a.launchArguments = ["direct:m-6"]; a.launch(); attendre(2)
+        XCUIDevice.shared.press(.home); attendre(3)
+        for i in 0..<11 { photo("suite-\(i)", arbre: false); attendre(20) }
+    }
+
     func testVerrou() {
         XCUIDevice.shared.press(.home); attendre(1)
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); attendre(2)
