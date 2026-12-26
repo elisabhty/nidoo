@@ -16,8 +16,18 @@ export function rectangleCadre(nw: number, nh: number, ratio: number, c: Cadre) 
   const y = borne(c.y * fh, (dh - fh) / 2)
   return { sx: (dw / 2 - x - fw / 2) / s, sy: (dh / 2 - y - fh / 2) / s, sw: fw / s, sh: fh / s }
 }
-/** La photo perdrait plus du tiers d'elle-même pour remplir le cadre : debout dans un diaporama couché, on ne voyait plus les
- *  yeux (Elisa, 26 déc.). Une photo d'iPhone couchée (4/3) sur une télé (16/9) en perd un quart : elle remplit, comme avant. */
-export const coupeTrop = (nw: number, nh: number, ratio: number) => Math.min(nw / nh / ratio, ratio / (nw / nh)) < 0.66
+/** Ce qu'une photo garde d'elle-même en remplissant le cadre (1 : tout). C'est aussi le zoom où elle se voit entière. */
+export const partVisible = (nw: number, nh: number, ratio: number) => Math.min(nw / nh / ratio, ratio / (nw / nh))
+/** Elle y perdrait plus d'un cinquième : on la montre entière (Elisa, 26 déc., puis l'expert design : « visages coupés »).
+ *  Une photo d'iPhone (4/3) en perd un quart sur une télé comme sur un téléphone, et c'était souvent un front ou un œil. */
+export const coupeTrop = (nw: number, nh: number, ratio: number) => partVisible(nw, nh, ratio) < 0.8
+
+/** Où se pose une image dans un cadre de `W` sur `H` ; sous le zoom 1, elle n'en remplit plus tout. */
+export function placeCadre(nw: number, nh: number, W: number, H: number, c: Cadre) {
+  const s = Math.max(W / nw, H / nh) * c.z
+  const w = nw * s
+  const h = nh * s
+  return { x: (W - w) / 2 + borne(c.x * W, Math.max(0, (w - W) / 2)), y: (H - h) / 2 + borne(c.y * H, Math.max(0, (h - H) / 2)), w, h }
+}
 const borne = (v: number, m: number) => Math.max(-m, Math.min(m, v))
 

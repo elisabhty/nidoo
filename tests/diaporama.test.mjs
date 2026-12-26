@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { instant, dureeTotale, nouveauDiaporama, INTRO, FONDU, FIN, MAX_PHOTOS, formatSelon, enEntier, dureeDite } = await loadTs('src/lib/diaporama.ts')
-const { rectangleCadre } = await loadTs('src/lib/cadre.ts')
+const { instant, dureeTotale, nouveauDiaporama, INTRO, FONDU, FIN, MAX_PHOTOS, formatSelon, cadreReel, tirages, dureeDite } = await loadTs('src/lib/diaporama.ts')
+const { rectangleCadre, placeCadre, partVisible } = await loadTs('src/lib/cadre.ts')
 
 const photos = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, url: `u${i}` }))
 
@@ -57,16 +57,32 @@ test('des photos surtout debout : un diaporama debout ; à égalité ou sans mes
   assert.equal(formatSelon([debout, debout, couche]), 'telephone'); assert.equal(formatSelon([debout, couche]), 'tele'); assert.equal(formatSelon([carre, carre, debout]), 'tele'); assert.equal(formatSelon([]), 'tele')
 })
 
-test('une photo debout dans un diaporama couché : entière, sauf cadrée à la main ; une photo d’iPhone couchée remplit (Elisa, 26 déc.)', () => {
+test('une photo qui perdrait plus d’un cinquième se montre entière, sauf cadrée à la main (Elisa, 26 déc.)', () => {
   const libre = { cadre: { z: 1, x: 0, y: 0 } }, tele = 16 / 9, telephone = 9 / 16
-  assert.equal(enEntier(libre, 3024, 4032, tele), true)
-  assert.equal(enEntier(libre, 1080, 1080, tele), true)
-  assert.equal(enEntier(libre, 4032, 3024, tele), false)
-  assert.equal(enEntier(libre, 3024, 4032, telephone), false)
-  assert.equal(enEntier(libre, 4032, 3024, telephone), true)
-  assert.equal(enEntier({ ...libre, plein: true }, 3024, 4032, tele), false)
-  // un diaporama gardé d'avant, où elle l'avait déjà cadrée
-  assert.equal(enEntier({ cadre: { z: 1, x: 0, y: 0.2 } }, 3024, 4032, tele), false)
+  const entiere = (x, w, h, r) => { const p = placeCadre(w, h, 1600, 1600 / r, cadreReel(x, w, h, r)); return p.w <= 1600.01 && p.h <= 1600.01 / r }
+  // debout, carrée, ou d'iPhone couchée sur une télé : rien n'est coupé
+  for (const [w, h] of [[3024, 4032], [1080, 1080], [4032, 3024]]) assert.ok(entiere(libre, w, h, tele), `${w}×${h}`)
+  // d'iPhone debout sur un téléphone : un œil passait hors du cadre (l'expert design)
+  assert.ok(entiere(libre, 3024, 4032, telephone))
+  // une photo d'appareil (3/2) n'en perd que 16 % : elle remplit
+  assert.deepEqual(cadreReel(libre, 6000, 4000, tele), libre.cadre)
+  // cadrée à la main : on n'y touche pas
+  assert.deepEqual(cadreReel({ ...libre, plein: true }, 3024, 4032, tele), libre.cadre)
+  assert.deepEqual(cadreReel({ cadre: { z: 1, x: 0, y: 0.2 } }, 3024, 4032, tele), { z: 1, x: 0, y: 0.2 })
+  // reculée pour la télé, puis le film passe debout : jamais plus petite qu'entière
+  const z = partVisible(3024, 4032, tele)
+  assert.equal(cadreReel({ cadre: { z, x: 0, y: 0 }, plein: true }, 3024, 4032, telephone).z, partVisible(3024, 4032, telephone))
+})
+
+test('le pêle-mêle de la fin : huit photos au plus, réparties, toutes posées avant la fin', () => {
+  const d = (n, format = 'tele') => ({ format, diapos: photos(n).map((p) => ({ ...p, cadre: { z: 1, x: 0, y: 0 } })) })
+  assert.deepEqual(tirages(d(3)).map((x) => x.diapo.id), ['p0', 'p1', 'p2'])
+  const l = tirages(d(30, 'telephone'))
+  assert.equal(l.length, 8)
+  assert.deepEqual([l[0].diapo.id, l[7].diapo.id], ['p0', 'p29'])
+  assert.equal(new Set(l.map((x) => x.diapo.id)).size, 8)
+  assert.ok(l.at(-1).a + 1.5 < FIN)
+  assert.equal(tirages(d(1)).length, 1)
 })
 
 test('la durée se dit « 28 s », puis « 1 min 05 »', () => {

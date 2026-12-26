@@ -3443,6 +3443,10 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes question-retour { from { opacity: 0; transform: translateX(-22px); } }
 
 /* la musique qu'on écoute dans le sélecteur du diaporama : trois petites barres qui dansent */
+/* « Touche pour revenir », le temps de le lire (le diaporama en plein écran) */
+.diapo-revenir { animation: diapoRevenir 2.8s ease both; }
+.diapo-apres { animation-delay: 2.6s; }
+@keyframes diapoRevenir { 0% { opacity: 0; } 12%, 78% { opacity: 1; } 100% { opacity: 0; } }
 .musique-barres { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
 .musique-barres > span { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: bottom; animation: musiqueBarre 0.9s ease-in-out infinite; }
 .musique-barres > span:nth-child(2) { animation-delay: -0.3s; }

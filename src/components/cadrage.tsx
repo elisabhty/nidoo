@@ -50,7 +50,7 @@ export function Cadrage({
   valider = 'Valider',
   onClose,
   onCadre,
-  entiere,
+  mini = 1,
 }: {
   src: Blob | string
   ratio: number
@@ -60,8 +60,9 @@ export function Cadrage({
   onClose: () => void
   /** le réglage choisi ; le parent en fait une image avec `imageCadree` (ou le garde, pour un diaporama) */
   onCadre: (c: Cadre) => void | Promise<void>
-  /** pour un diaporama : de quoi la montrer entière, quand la photo n'a pas la forme du cadre */
-  entiere?: (nw: number, nh: number) => (() => void) | undefined
+  /** jusqu'où on peut reculer : 1, elle remplit toujours le cadre ; moins (le diaporama), on peut la voir entière, sur son
+   *  fond flou */
+  mini?: number
 }) {
   const [url] = useState(() => (typeof src === 'string' ? src : URL.createObjectURL(src)))
   useEffect(() => () => void (typeof src !== 'string' && URL.revokeObjectURL(url)), [src, url])
@@ -97,10 +98,11 @@ export function Cadrage({
   }
   const borner = (n: Cadre): Cadre => {
     if (!taille) return n
-    const z = Math.max(1, Math.min(ZOOM_MAX, n.z))
+    const z = Math.max(mini, Math.min(ZOOM_MAX, n.z))
     const s = Math.max(fw / taille.nw, fh / taille.nh) * z
-    const mx = (taille.nw * s - fw) / 2 / fw
-    const my = (taille.nh * s - fh) / 2 / fh
+    // (plus petite que le cadre dans un sens : elle y reste au milieu)
+    const mx = Math.max(0, (taille.nw * s - fw) / 2 / fw)
+    const my = Math.max(0, (taille.nh * s - fh) / 2 / fh)
     return { z, x: borne(n.x, mx), y: borne(n.y, my) }
   }
   const poser = (e: PE<HTMLDivElement>) => {
@@ -163,6 +165,7 @@ export function Cadrage({
         onWheel={(e) => zoomer(c.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))}
       >
         <div className="relative" style={{ width: fw, height: fh }}>
+          {mini < 1 && <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[16px]" aria-hidden="true"><img src={url} alt="" className="h-full w-full scale-125 object-cover blur-xl brightness-75" /></span>}
           <img
             src={url}
             alt=""
@@ -186,26 +189,23 @@ export function Cadrage({
           </button>
           <input
             type="range"
-            min={1}
+            min={mini}
             max={ZOOM_MAX}
             step={0.01}
             value={c.z}
             onChange={(e) => zoomer(Number(e.target.value))}
             className="video-trait h-11 flex-1"
-            style={{ ['--fini' as string]: `${((c.z - 1) / (ZOOM_MAX - 1)) * 100}%` }}
+            style={{ ['--fini' as string]: `${((c.z - mini) / (ZOOM_MAX - mini)) * 100}%` }}
             aria-label="Zoom"
             aria-valuetext={`${Math.round(c.z * 100)} %`}
           />
           <button onClick={() => { select(); zoomer(c.z * 1.25) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15" aria-label="Zoomer">
             <Plus size={19} />
           </button>
-          <button onClick={() => { tap(); setC(CADRE_CENTRE) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15" aria-label="Recentrer">
+          <button onClick={() => { tap(); setC({ ...CADRE_CENTRE, z: mini }) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15" aria-label="Recentrer">
             <RotateCcw size={18} />
           </button>
         </div>
-        {taille && entiere?.(taille.nw, taille.nh) && (
-          <button onClick={() => { tap(); entiere(taille.nw, taille.nh)?.() }} className="mx-auto mt-3 flex min-h-11 items-center rounded-full bg-white/15 px-5 text-sous font-bold">Montrer la photo entière</button>
-        )}
       </div>
     </div>,
     document.body,

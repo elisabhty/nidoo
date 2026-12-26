@@ -3,7 +3,7 @@
 // (confettis, cœurs, étoiles, bulles, neige), et une musique Nidoo derrière. Tout se dessine ici, image par image, à
 // partir du temps : le même dessin sert à l'aperçu, à la lecture et à la vidéo qu'on envoie sur la télé, qu'on partage,
 // qu'on garde dans l'album ou qu'on publie dans le fil.
-import { CADRE_CENTRE, coupeTrop, rectangleCadre, type Cadre } from './cadre'
+import { CADRE_CENTRE, coupeTrop, partVisible, placeCadre, rectangleCadre, type Cadre } from './cadre'
 
 export type Format = 'tele' | 'telephone'
 export const FORMATS: Record<Format, { w: number; h: number; nom: string }> = {
@@ -19,12 +19,14 @@ export type Musique = 'doux' | 'joyeux' | 'fete' | 'souvenirs' | 'balade'
 
 export type TexteDiapo = { t: string; style: StyleTexte; couleur: string; y: number }
 export type StickerDiapo = { cle: string; x: number; y: number; taille: number }
-/** `plein` : cadrée à la main, elle remplit l'image même si elle y perd beaucoup. */
+/** `plein` : cadrée à la main, on ne touche plus à son cadre. */
 export type Diapo = { id: string; url: string; cadre: Cadre; plein?: boolean; texte?: TexteDiapo | null; sticker?: StickerDiapo | null; effet?: Effet | null }
 export type Diaporama = {
   id: string
   albumId: string
   titre: string
+  /** « Les Blanchart » : sous le titre, au début et à la fin */
+  famille?: string
   diapos: Diapo[]
   musique: Musique | null
   /** secondes par photo */
@@ -60,10 +62,10 @@ export const COULEURS = ['#FFFFFF', '#7A5AF8', '#E8508A', '#F5B63B', '#2FB57C', 
 export const STICKERS_DIAPO = ['emo-amoureux', 'emo-mdr', 'emo-fete', 'emo-bravo', 'emo-bisou', 'emo-calin', 'emo-cool', 'emo-surpris', 'emo-ange', 'emo-coucou', 'panda-heureux', 'panda-amour', 'panda-fete', 'panda-bravo', 'panda-rire', 'panda-nostalgique', 'coeur', 'coeurs', 'ballons', 'arcenciel', 'soleil', 'etoile']
 export const MAX_PHOTOS = 30
 
-/** Le titre qui ouvre le diaporama, la transition d'une photo à l'autre, le fondu de la fin (secondes). */
+/** Le titre qui ouvre le diaporama, la transition d'une photo à l'autre, le pêle-mêle de la fin (secondes). */
 export const INTRO = 2.6
 export const FONDU = 0.9
-export const FIN = 0.9
+export const FIN = 4.6
 
 export function dureeTotale(d: Pick<Diaporama, 'titre' | 'diapos' | 'duree'>, duree = d.duree) {
   return (d.titre.trim() ? INTRO : 0) + d.diapos.length * duree + FIN
@@ -111,7 +113,7 @@ export type Instant = {
   p: number
   /** le titre seul (avant la première photo) */
   titre: boolean
-  /** le fondu final, 0 à 1 */
+  /** le pêle-mêle de la fin, 0 à 1 */
   fin: number
 }
 
@@ -178,19 +180,19 @@ export function dessiner(ctx: Ctx, d: Diaporama, t: number, r: Ressources, duree
     dessinerDiapo(ctx, d, k.i, k.u, r, duree)
     ctx.restore()
   }
-  if (k.fin > 0) {
-    ctx.globalAlpha = lisse(k.fin)
-    ctx.fillStyle = '#0B0A10'
-    ctx.fillRect(0, 0, W, H)
-  }
+  if (k.fin > 0) dessinerFin(ctx, d, k.fin * FIN, r)
   ctx.restore()
 }
 
 type ImageDiapo = CanvasImageSource & { width: number; height: number }
 
-/** La photo se montre entière, sur un fond flou d'elle-même : elle y perdrait trop, et personne ne l'a cadrée à la main. */
-export const enEntier = (x: Pick<Diapo, 'cadre' | 'plein'>, nw: number, nh: number, ratio: number) =>
-  !x.plein && x.cadre.z === 1 && x.cadre.x === 0 && x.cadre.y === 0 && coupeTrop(nw, nh, ratio)
+/** Le cadre d'une photo dans un film de rapport `ratio` : celui qu'on a réglé ; sinon la photo entière, quand elle y
+ *  perdrait trop. Jamais plus petite qu'entière (un film passé de couché à debout). */
+export function cadreReel(x: Pick<Diapo, 'cadre' | 'plein'>, nw: number, nh: number, ratio: number): Cadre {
+  const entiere = Math.min(1, partVisible(nw, nh, ratio))
+  if (!x.plein && x.cadre.z === 1 && x.cadre.x === 0 && x.cadre.y === 0) return coupeTrop(nw, nh, ratio) ? { z: entiere, x: 0, y: 0 } : CADRE_CENTRE
+  return x.cadre.z < entiere ? { ...x.cadre, z: entiere } : x.cadre
+}
 
 /** La photo en tout petit, puis agrandie en trois fois : floue sans le filtre des toiles, que l'iPhone n'a pas partout. */
 const flous = new WeakMap<object, HTMLCanvasElement>()
@@ -234,19 +236,15 @@ function dessinerPhoto(ctx: Ctx, img: ImageDiapo | undefined, diapo: Pick<Diapo,
     ctx.fillRect(0, 0, W, H)
     return
   }
-  if (enEntier(diapo, img.width, img.height, W / H)) {
-    dessinerFond(ctx, img)
-    if (fondSeul) return
-    // le même lent mouvement, en plus petit : le haut et le bas restent dans l'image
-    const s = Math.min(W / img.width, H / img.height) * (1 + (zoom - 1) * 0.4)
-    ctx.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s)
-    return
-  }
-  const rc = rectangleCadre(img.width, img.height, W / H, diapo.cadre)
-  // le lent mouvement de la photo : on se rapproche du centre du cadre
-  const sw = rc.sw / zoom
-  const sh = rc.sh / zoom
-  ctx.drawImage(img, rc.sx + (rc.sw - sw) / 2, rc.sy + (rc.sh - sh) / 2, sw, sh, 0, 0, W, H)
+  const c = cadreReel(diapo, img.width, img.height, W / H)
+  const p = placeCadre(img.width, img.height, W, H, c)
+  // entière, ou presque : elle ne remplit pas l'image, on la pose sur son fond flou
+  const fond = p.w < W - 1 || p.h < H - 1
+  if (fond) dessinerFond(ctx, img)
+  if (fond && fondSeul) return
+  // le lent mouvement de la photo, vers le centre ; plus petit quand elle est entière : rien ne sort de l'image
+  const z = fond ? 1 + (zoom - 1) * 0.4 : zoom
+  ctx.drawImage(img, W / 2 + (p.x - W / 2) * z, H / 2 + (p.y - H / 2) * z, p.w * z, p.h * z)
 }
 
 function dessinerDiapo(ctx: Ctx, d: Diaporama, i: number, u: number, r: Ressources, duree: number) {
@@ -299,9 +297,118 @@ function dessinerTitre(ctx: Ctx, d: Diaporama, t: number, r: Ressources, alpha: 
   const y1 = Math.max(H / 2 + m * 0.06 - ((lignes.length - 1) / 2) * taille * 1.12, H / 2 - m * 0.04 + taille * 0.6) + (1 - tp) * m * 0.03
   const y0 = y1 + ((lignes.length - 1) / 2) * taille * 1.12
   lignes.forEach((l, n) => ctx.fillText(l, W / 2, y1 + n * taille * 1.12))
-  ctx.font = `700 ${Math.round(m * 0.038)}px ${POLICE}`
-  ctx.globalAlpha = alpha * sortie((t - 0.9) / 0.6) * 0.9
-  ctx.fillText('Nidoo · un diaporama de la famille', W / 2, y0 + (lignes.length / 2) * taille * 1.12 + m * 0.06)
+  ctx.font = `700 ${Math.round(m * 0.05)}px ${POLICE}`
+  ctx.globalAlpha = alpha * sortie((t - 0.9) / 0.6) * 0.92
+  ctx.fillText(d.famille || 'Nidoo', W / 2, y0 + (lignes.length / 2) * taille * 1.12 + m * 0.055)
+  ctx.restore()
+}
+
+// ── le pêle-mêle de la fin ──
+// Après la dernière photo, elles reviennent toutes en petits tirages, posés un par un comme sur une table, autour du titre
+// (l'idée de l'expert design, 26 déc. : avant, le film finissait dans le noir). Dessiné ici, il est donc aussi dans la
+// vidéo, sur la télé et dans le fil.
+
+/** Où se pose chaque tirage (centre, en part de l'image), de combien il penche, et sa taille. D'abord les quatre coins, en
+ *  grand ; puis le haut et le bas, plus petits : aucun ne sort de l'image ni ne touche le titre. */
+type Pose = [x: number, y: number, penche: number, taille: number]
+const POSES: Record<Format, Pose[]> = {
+  tele: [[0.147, 0.27, -6, 290], [0.853, 0.73, 6, 290], [0.853, 0.26, 5, 290], [0.147, 0.74, -4, 290], [0.35, 0.175, 4, 200], [0.65, 0.825, -5, 200], [0.65, 0.175, -4, 200], [0.35, 0.825, 5, 200]],
+  telephone: [[0.27, 0.13, -6, 275], [0.73, 0.875, 6, 275], [0.735, 0.135, 5, 275], [0.265, 0.87, -5, 275], [0.2, 0.33, 4, 190], [0.8, 0.684, -4, 176], [0.8, 0.335, -5, 190], [0.2, 0.682, 6, 176]],
+}
+/** Une, deux ou trois photos : plus grandes, et rien ne manque dans un coin. */
+const PEU: Record<Format, Pose[][]> = {
+  tele: [[[0.15, 0.5, -5, 300]], [[0.15, 0.5, -5, 300], [0.85, 0.5, 5, 300]], [[0.15, 0.42, -5, 300], [0.85, 0.42, 5, 300], [0.5, 0.84, -3, 190]]],
+  telephone: [[[0.5, 0.19, -4, 400]], [[0.5, 0.19, -4, 400], [0.5, 0.82, 4, 400]], [[0.27, 0.16, -6, 320], [0.735, 0.17, 5, 320], [0.5, 0.82, -3, 400]]],
+}
+const POSE = 0.2
+/** Les photos du pêle-mêle (huit au plus, réparties dans le film) et le moment où chacune se pose, depuis le début de la fin. */
+export function tirages(d: Pick<Diaporama, 'diapos' | 'format'>) {
+  const n = Math.min(d.diapos.length, POSES[d.format].length)
+  const poses = PEU[d.format][n - 1] ?? POSES[d.format]
+  return Array.from({ length: n }, (_, k) => ({ diapo: d.diapos[Math.round((k * (d.diapos.length - 1)) / Math.max(1, n - 1))], pose: poses[k], a: 0.45 + k * POSE }))
+}
+
+/** Une photo tirée sur papier : bord blanc et ombre douce, dessinée une fois pour toutes (une ombre à chaque image coûte cher). */
+const TIRAGE = 380
+const papiers = new WeakMap<object, HTMLCanvasElement>()
+function papier(img: ImageDiapo, cote: number) {
+  const deja = papiers.get(img)
+  if (deja) return deja
+  const k = cote / Math.max(img.width, img.height)
+  const w = img.width * k
+  const h = img.height * k
+  const bord = cote * 0.045
+  const air = cote * 0.16
+  const c = document.createElement('canvas')
+  c.width = Math.round(w + 2 * (bord + air))
+  c.height = Math.round(h + 2 * (bord + air))
+  const x = c.getContext('2d')!
+  x.imageSmoothingQuality = 'high'
+  x.shadowColor = 'rgba(46,26,100,0.34)'
+  x.shadowBlur = cote * 0.1
+  x.shadowOffsetY = cote * 0.03
+  x.fillStyle = '#FFFFFF'
+  arrondi(x, air, air, w + 2 * bord, h + 2 * bord, cote * 0.02)
+  x.fill()
+  x.shadowColor = 'transparent'
+  x.drawImage(img, air + bord, air + bord, w, h)
+  papiers.set(img, c)
+  return c
+}
+
+function dessinerFin(ctx: Ctx, d: Diaporama, u: number, r: Ressources) {
+  const W = ctx.canvas.width
+  const H = ctx.canvas.height
+  const m = Math.min(W, H)
+  ctx.save()
+  // la table : une lumière claire, lavande sur les bords
+  ctx.globalAlpha = lisse(u / 0.55)
+  const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2)
+  g.addColorStop(0, '#FFFFFF')
+  g.addColorStop(0.45, '#F6F1FF')
+  g.addColorStop(1, '#DCCFF8')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, W, H)
+  for (const { diapo, pose, a } of tirages(d)) {
+    const img = r.images.get(diapo.url)
+    const p = (u - a) / 0.42
+    if (!img || p <= 0) continue
+    const q = sortie(p)
+    // toujours tiré à la même taille : le papier est le même dans l'aperçu et dans la vidéo
+    const c = papier(img, TIRAGE)
+    const s = (m / 720) * (pose[3] / TIRAGE) * (1.45 - 0.45 * q)
+    ctx.save()
+    ctx.globalAlpha = Math.min(1, p * 2.2)
+    ctx.translate(W * pose[0], H * pose[1])
+    ctx.rotate(((pose[2] + 7 * (1 - q)) * Math.PI) / 180)
+    ctx.drawImage(c, (-c.width / 2) * s, (-c.height / 2) * s, c.width * s, c.height * s)
+    ctx.restore()
+  }
+  // au milieu : Mochi, le titre, la famille
+  const e = sortie((u - 0.5) / 0.6)
+  if (e > 0) {
+    const titre = d.titre.trim() || d.famille || ''
+    ctx.globalAlpha = e
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#2A2154'
+    const { taille, lignes } = ajuster(ctx, titre, W * (d.format === 'tele' ? 0.42 : 0.82), Math.round(m * 0.1), Math.round(m * 0.055), 2, 800, POLICE_TITRE)
+    const signe = d.famille && d.famille !== titre ? d.famille : ''
+    const y0 = H / 2 + m * (signe ? 0.045 : 0.07) + (1 - e) * m * 0.03
+    lignes.forEach((l, n) => ctx.fillText(l, W / 2, y0 + (n - (lignes.length - 1) / 2) * taille * 1.08))
+    if (signe) {
+      ctx.fillStyle = '#6B579F'
+      ctx.font = `700 ${Math.round(m * 0.05)}px ${POLICE}`
+      ctx.fillText(signe, W / 2, y0 + ((lignes.length - 1) / 2) * taille * 1.08 + taille * 0.5 + m * 0.05)
+    }
+    const panda = r.stickers.get('panda-heureux')
+    const pp = sortie((u - 0.75) / 0.5)
+    if (panda && pp > 0) {
+      const s = m * 0.16 * (0.6 + 0.4 * pp + 0.12 * Math.sin(pp * Math.PI))
+      ctx.globalAlpha = Math.min(1, pp * 1.6)
+      ctx.drawImage(panda, W / 2 - s / 2, y0 - ((lignes.length - 1) / 2) * taille * 1.08 - taille * 0.5 - m * 0.092 + Math.sin(u * 3) * m * 0.006 - s / 2, s, s)
+    }
+  }
   ctx.restore()
 }
 
