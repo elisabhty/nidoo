@@ -80,7 +80,7 @@
         <svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4" /><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M12 13v6M9 16h6" /></svg>
         <span id="ajouter-txt">Ajouter à mon calendrier</span>
       </button>
-      <p class="aide" id="aide">Puis touche « Autoriser » et « Tout ajouter ».</p>
+      <p class="aide" id="aide">Puis touche « Tout ajouter ». Si Safari demande, touche d’abord « Autoriser ».</p>
       <div id="liste"></div>
     </main>
     <script>
@@ -140,7 +140,7 @@
           $('sous').textContent = n > 1 ? n + ' événements à venir, prêts pour ton calendrier.' : 'Un événement à venir, prêt pour ton calendrier.'
           // seul Safari sait ouvrir l'écran « Tout ajouter »
           if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(navigator.userAgent)) $('aide').textContent = 'Rien ne s’ouvre ? Copie l’adresse de cette page dans Safari.'
-          else if (n < 2) $('aide').textContent = 'Puis touche « Autoriser » et « Ajouter ».'
+          else if (n < 2) $('aide').textContent = 'Puis touche « Ajouter ». Si Safari demande, touche d’abord « Autoriser ».'
           var mois = '', ul = null, el = function (nom, classe, texte) { var x = document.createElement(nom); if (classe) x.className = classe; if (texte) x.textContent = texte; return x }
           evts.forEach(function (e) {
             var d = e.debut.d, m = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
