@@ -413,12 +413,15 @@ type Morceau = (typeof MORCEAUX)[number] | 'echarpeDevant'
 export function morceaux(f: Figurine, m: Marionnette, noms: readonly Morceau[]): HTMLCanvasElement {
   const t = toile(f.t.width, f.t.height), c = crayon(t)
   const large = echelleCarrure(f.look), xc = f.p.m[2] * L
+  c.save()
   c.translate(xc * (1 - large), f.haut)
   c.scale(large, 1)
   for (const n of noms) {
     const q = m.pieces[n]
     if (q) c.drawImage(m.planche, q.sx, q.sy, q.sw, q.sh, q.l * L, q.t * H, q.w * L, q.h * H)
   }
+  // (rendue à plat : ce qu'on y pose ensuite est déjà à sa place, même sous un chapeau)
+  c.restore()
   return t
 }
 
@@ -457,10 +460,18 @@ function sansBout(t: HTMLCanvasElement, x: number, y: number, w: number, des = 0
   c.putImageData(im, x0, y0)
 }
 
-/** Sa manche et sa main, chacune de son côté du poignet ; `axe` : la direction de son bras. */
-export function partiesDuBras(f: Figurine, m: Marionnette, nom: NomBras, t: HTMLCanvasElement) {
-  const { x, y, w, h } = poignetDe(f, nom === 'brasG' ? -1 : 1), z = m.pieces[nom]!, [ex, ey] = f.en(z.px, z.py)
-  const axe = Math.atan2(y - ey, x - ex) - Math.PI / 2
+/** Sa manche et sa main, chacune de son côté du poignet ; `axe` : la direction de son bras. `auBord` : coupées juste au bord de la
+ *  manche, s'il est un peu plus haut (sans quoi un peu de main reste avec elle, et se retourne avec elle). */
+export function partiesDuBras(f: Figurine, m: Marionnette, nom: NomBras, t: HTMLCanvasElement, auBord = false) {
+  const { x: xp, y: yp, w, h } = poignetDe(f, nom === 'brasG' ? -1 : 1), z = m.pieces[nom]!, [ex, ey] = f.en(z.px, z.py)
+  const axe = Math.atan2(yp - ey, xp - ex) - Math.PI / 2
+  let haut = 0, nu = false
+  if (auBord && !h) {
+    nu = true
+    const peau = (q: number) => f.peau[Math.round(yp - Math.cos(axe) * q) * f.t.width + Math.round(xp + Math.sin(axe) * q)] ?? 0
+    for (let q = -w * 0.1; q < w * 0.7; q++) if (peau(q) < 110) { haut = Math.max(0, q); nu = false; break }
+  }
+  const x = xp + Math.sin(axe) * haut, y = yp - Math.cos(axe) * haut
   /** ce qui est d'un côté du poignet, avec un bord doux (`sous` : la main, un peu plus haut pour passer sous la manche) */
   const part = (sous: boolean) => {
     const o = toile(t.width, t.height), c = crayon(o)
@@ -484,7 +495,8 @@ export function partiesDuBras(f: Figurine, m: Marionnette, nom: NomBras, t: HTML
     for (let k = 0; k < t.width * n; k++) if (d[k * 4 + 3]) d[k * 4 + 3] *= Math.min(1, Math.max(0, (f.peau[y0 * t.width + k] - 90) / 110))
     c.putImageData(im, 0, y0)
   }
-  return { manche: part(false), main, axe, x, y }
+  // (`nu` : un bras nu, sans bord de manche)
+  return { manche: part(false), main, axe, x, y, nu }
 }
 
 /** Une image dans un miroir le long de son bras. */
@@ -758,6 +770,13 @@ function unSeulMorceau(t: HTMLCanvasElement, fil: number) {
   c.putImageData(im, 0, 0)
 }
 
+/** La première ligne où il y a quelque chose. */
+function sommet(t: HTMLCanvasElement): number {
+  const d = crayon(t).getImageData(0, 0, t.width, t.height).data
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 40) return Math.floor(i / 4 / t.width)
+  return 0
+}
+
 /** L'image « tient » : sa largeur et sa hauteur (en largeurs de buste), et la ligne où passe le haut de la pancarte. */
 export const TIENT = { large: 1.6, haut: 1.05, ligne: 0.95 }
 /** Il tient devant lui une pancarte, ou une lettre : les yeux rieurs, les bras ouverts posés dessus. Rien ne descend sous la
@@ -768,7 +787,7 @@ export async function tient(f: Figurine, cote: number): Promise<HTMLCanvasElemen
   rosir(f, 0.42)
   bouche(f, 'rire')
   const { x, n } = cadreDuBuste(f)
-  const k = L / CW, r = cote / (n * k)
+  const k = L / CW
   const deux = (['brasG', 'brasD'] as const).filter((b) => m.pieces[b])
   const bras = await Promise.all(deux.map(async (nom) => {
     const z = m.pieces[nom]!, s = nom === 'brasG' ? 1 : -1, epaule = f.en(z.px, z.py), p = poignetDe(f, nom === 'brasG' ? -1 : 1)
@@ -777,16 +796,18 @@ export async function tient(f: Figurine, cote: number): Promise<HTMLCanvasElemen
     return { im: await unBras(f, m, nom), a, main: pose(a, [p.x, p.y + p.w * 0.22]) }
   }))
   const bord = bras.length ? bras.reduce((t, b) => t + b.main[1], 0) / bras.length : f.en(0, menton(f.p))[1] + 150
-  const corps = sansBras(f, m, deux)
+  const corps = sansBras(f, m, deux), tete = teteNette(f, m)
+  // un bonnet à pompon, un grand chapeau : un peu plus petit, pour tenir tout entier
+  const r = Math.min(cote / (n * k), (cote * 0.93) / (bord - sommet(tete)))
   const t = toile(cote * TIENT.large, cote * TIENT.haut), c = crayon(t)
-  c.translate((cote * (TIENT.large - 1)) / 2 - x * k * r, cote * TIENT.ligne - bord * r)
+  c.translate((cote * TIENT.large) / 2 - (x + n / 2) * k * r, cote * TIENT.ligne - bord * r)
   c.scale(r, r)
   const jusquALaLigne = (im: HTMLCanvasElement) => c.drawImage(im, 0, 0, im.width, bord + 1.5, 0, 0, im.width, bord + 1.5)
   for (const b of bras) poser(c, b.im, b.a)
   jusquALaLigne(corps)
   for (const b of bras) poser(c, fonduALEpaule(b.im, b.a.pivot[1], f), b.a)
   if (m.pieces.echarpeDevant) jusquALaLigne(morceaux(f, m, ['echarpeDevant']))
-  jusquALaLigne(teteNette(f, m)) // ses cheveux tombent devant ses épaules
+  jusquALaLigne(tete) // ses cheveux tombent devant ses épaules
   return t
 }
 

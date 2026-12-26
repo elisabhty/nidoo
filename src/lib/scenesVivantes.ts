@@ -6,12 +6,15 @@
 // la main : il vise (la joue, le cœur, la main de l'autre), et trouve son angle tout seul, quels que soient sa taille, sa carrure
 // ou son manteau (Elisa, 26 déc. : « vérifie les défauts physiques »).
 import { charger } from './habille'
+import { porteA } from './look'
 import { marionnetteDe, type Marionnette } from './marionnettes'
 import {
   bouche, copie, crayon, enMiroirDuBras, fermerLesYeux, figurine, fonduALEpaule, hancheRonde, installer, menage, morceaux, partiesDuBras, poignetDe, rosir, saMontre, tailleDe,
   teteNette, tient, TIENT, toile, unBras, type Figurine, type Qui,
 } from './posesGestes'
+import { skinLab } from './personnalise'
 import { menton } from './persos'
+import { rgb2lab } from './teinture'
 import type { ThoughtKind } from './types'
 import { VISAGES } from './visages'
 
@@ -31,8 +34,9 @@ type Bras = {
   main: Point
   axe: number
   poignet: Point
+  /** au repos : tel que sur sa photo, sans couture */
+  entier: Morceau
   manche: Morceau
-  miroir: Morceau
   fondue: Morceau
   /** plié : jusqu'au coude (et la même, fondue à l'épaule), puis l'avant-bras */
   haut: Morceau
@@ -40,6 +44,11 @@ type Bras = {
   avant: Morceau
   avantMiroir: Morceau
   ombreAvant: Morceau
+  /** un bras nu : l'avant-bras et sa main d'un seul tenant, et les mêmes retournés (sinon l'ombre changeait de côté au poignet) */
+  avantNu: Morceau | null
+  avantNuMiroir: Morceau | null
+  /** retournée, la main reste au milieu de sa manche */
+  glisse: number
   ombre: Morceau
   creux: Morceau
   montre: { im: CanvasImageSource; x: number; y: number; w: number; h: number }[]
@@ -147,6 +156,7 @@ function bordDoux(q: Morceau, rentre = 0, pointes = 0): Morceau {
 /** Une moitié de manche, arrondie au coude : les deux moitiés s'y rejoignent sans marche, quel que soit le pli. */
 function moitie(t: HTMLCanvasElement, [x, y]: Point, axe: number, r: number, bas: boolean): HTMLCanvasElement {
   const o = toile(t.width, t.height), c = crayon(o)
+  c.save()
   c.drawImage(t, 0, 0)
   c.globalCompositeOperation = 'destination-in'
   c.translate(x, y)
@@ -155,6 +165,7 @@ function moitie(t: HTMLCanvasElement, [x, y]: Point, axe: number, r: number, bas
   c.arc(0, 0, r, 0, 7)
   c.rect(-3000, bas ? 0 : -3000, 6000, 3000)
   c.fill()
+  c.restore()
   return o
 }
 /** La largeur de la manche au coude, de chaque côté de son axe. */
@@ -194,26 +205,61 @@ function gardes<T extends object>(garder: (t: HTMLCanvasElement) => HTMLCanvasEl
 }
 /** Un bras, découpé au coude et au poignet. */
 function moitiesDuBras(f: Figurine, m: Marionnette, nom: 'brasG' | 'brasD', entier: HTMLCanvasElement, epaule: Point): Omit<Bras, 'montre'> {
-  const p = partiesDuBras(f, m, nom, entier), w = poignetDe(f, nom === 'brasG' ? -1 : 1).w
+  sansFente(entier, 9)
+  const p = partiesDuBras(f, m, nom, entier, true), w = poignetDe(f, nom === 'brasG' ? -1 : 1).w
   const long: Point = [-Math.sin(p.axe), Math.cos(p.axe)], demi = Math.hypot(p.x - epaule[0], p.y - epaule[1]) * 0.5
   const milieu: Point = [p.x - long[0] * demi, p.y - long[1] * demi], miroir = enMiroirDuBras(p.manche, p.axe, p.x, p.y), fondue = fonduALEpaule(p.manche, epaule[1], f)
   // le coude est au milieu de la manche : ses deux moitiés y tournent sans faire de coin
   const [gauche, droite] = epaisseur(p.manche, milieu, p.axe), r = (gauche + droite) / 2, ecart = (droite - gauche) / 2
   const coude: Point = [milieu[0] + ecart * Math.cos(p.axe), milieu[1] + ecart * Math.sin(p.axe)], avant = moitie(entier, coude, p.axe, r, true)
-  // (dans le miroir, il était de l'autre côté : l'avant-bras y revient, sans quitter la main)
-  const revenu = toile(miroir.width, miroir.height), cr = crayon(revenu)
-  cr.translate(p.x, p.y)
-  cr.rotate(p.axe)
-  cr.transform(1, 0, (-2 * ecart) / demi, 1, 0, 0)
-  cr.rotate(-p.axe)
-  cr.translate(-p.x, -p.y)
-  cr.drawImage(miroir, 0, 0)
+  // (dans le miroir, tout était de l'autre côté : l'avant-bras revient à sa place, au coude comme au poignet)
+  const [pg, pd] = epaisseur(p.manche, [p.x - long[0] * w * 0.14, p.y - long[1] * w * 0.14], p.axe), auPoignet = pd - pg
+  const revenir = (t: HTMLCanvasElement) => {
+    const o = toile(t.width, t.height), c = crayon(o)
+    c.translate(p.x, p.y)
+    c.rotate(p.axe)
+    c.transform(1, 0, (auPoignet - 2 * ecart) / demi, 1, auPoignet, 0)
+    c.rotate(-p.axe)
+    c.translate(-p.x, -p.y)
+    c.drawImage(t, 0, 0)
+    return o
+  }
+  const revenu = revenir(miroir)
+  // un bras nu retourné : son ombre passe doucement d'un côté à l'autre, sans trait au coude
+  const retourne = p.nu ? moitie(revenir(enMiroirDuBras(entier, p.axe, p.x, p.y)), coude, p.axe, r, true) : null
+  if (retourne) {
+    const haut = toile(avant.width, avant.height), ch = crayon(haut), g = ch.createLinearGradient(coude[0], coude[1], coude[0] + long[0] * demi * 0.75, coude[1] + long[1] * demi * 0.75)
+    g.addColorStop(0.1, '#000')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ch.drawImage(avant, 0, 0)
+    ch.globalCompositeOperation = 'destination-in'
+    ch.fillStyle = g
+    ch.fillRect(0, 0, haut.width, haut.height)
+    crayon(retourne).drawImage(haut, 0, 0)
+  }
+  const [hg, hd] = epaisseur(p.main, [p.x + long[0] * w * 0.12, p.y + long[1] * w * 0.12], p.axe)
+  const main = toile(p.main.width, p.main.height), cm = crayon(main)
+  for (const q of [7, 3.5, 0]) cm.drawImage(p.main, -long[0] * q, -long[1] * q)
+  // … et n'en sort pas plus large qu'elle : elle s'arrondit à partir du poignet
+  cm.globalCompositeOperation = 'destination-in'
+  cm.translate(p.x, p.y)
+  cm.rotate(p.axe)
+  cm.beginPath()
+  cm.moveTo(-pg + 2, -w)
+  cm.lineTo(-pg + 2, -w * 0.02)
+  cm.quadraticCurveTo(-pg - w * 0.3, w * 0.2, -w * 2, w)
+  cm.lineTo(-w * 2, w * 4)
+  cm.lineTo(w * 2, w * 4)
+  cm.lineTo(w * 2, w)
+  cm.quadraticCurveTo(pd + w * 0.3, w * 0.2, pd - 2, -w * 0.02)
+  cm.lineTo(pd - 2, -w)
+  cm.fill()
   return {
     epaule, coude, axe: p.axe, poignet: [p.x, p.y], main: [p.x + long[0] * w * 0.55 - epaule[0], p.y + long[1] * w * 0.55 - epaule[1]],
-    manche: bordDoux(rogner(p.manche)), miroir: bordDoux(rogner(miroir)), fondue: bordDoux(rogner(fondue)),
+    entier: bordDoux(rogner(entier)), manche: bordDoux(rogner(p.manche)), fondue: bordDoux(rogner(fondue)),
     haut: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, false))), hautFondu: bordDoux(rogner(moitie(fondue, coude, p.axe, r, false))),
-    avant: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, true))), avantMiroir: bordDoux(rogner(moitie(revenu, coude, p.axe, r, true))), ombreAvant: ombreDe(rogner(avant), 12, 0.32),
-    ombre: ombreDe(rogner(entier), 14, 0.3), creux: bordDoux(rogner(p.main), 1),
+    avant: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, true))), avantMiroir: bordDoux(rogner(moitie(revenu, coude, p.axe, r, true))), ombreAvant: ombreDe(rogner(avant), 12, 0.32), avantNu: p.nu ? bordDoux(rogner(avant)) : null, avantNuMiroir: retourne && bordDoux(rogner(retourne)), glisse: auPoignet / 2 + (hd - hg) / 2,
+    ombre: ombreDe(rogner(entier), 14, 0.3), creux: bordDoux(rogner(main), 1),
   }
 }
 
@@ -249,16 +295,19 @@ async function creer(qui: Qui): Promise<Acteur | null> {
     const corps = bordDoux(rogner(tout, bas), 0, 6), seule = (n: 'fond' | 'echarpeDevant') => (m.pieces[n] ? rogner(morceaux(f, m, [n]), bas) : null)
     return gardes(garder, { corps, ombre: ombreDe(corps, 26, 0.34), fond: seule('fond'), echarpe: seule('echarpeDevant') })
   })
-  // les marques se posent sur la peau : ni frange, ni voile, ni barbe
-  const v = VISAGES[f.p.id], [ax, ay] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3]), e = bx - ax
-  const surLaPeau = ([u, w]: [number, number, number]) => [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.1], [0, -0.1]].every(([i, j]) => {
+  // les marques se posent sur la peau : ni frange, ni voile, ni barbe, ni bord de chapeau
+  const v = VISAGES[f.p.id], [ax, ay] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3]), e = bx - ax, coiffe = !!porteA(f.look, 'T'), teint = skinLab(f.p, f.look)
+  const surLaPeau = ([u, w]: [number, number, number]) => !(coiffe && w < 0) && [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.1], [0, -0.1]].every(([i, j]) => {
     const x = Math.round((ax + bx) / 2 + (u + i) * e), y = Math.round((ay + by) / 2 + (w + j) * e)
-    return f.peau[y * f.t.width + x] > 120
+    if (!(f.peau[y * f.t.width + x] > 120)) return false
+    // (au front, une mèche peut passer devant : la couleur de la photo le dit)
+    const [L, A, B] = rgb2lab(...(crayon(f.t).getImageData(x, y, 1, 1).data.slice(0, 3) as unknown as [number, number, number]))
+    return w >= 0 || Math.hypot((L - teint[0]) * 0.8, A - teint[1], B - teint[2]) < 24
   })
   const joues: [number, number, number][] = []
   for (const choix of [
     [[-0.64, 0.46, 0.25], [-0.5, 0.62, 0.25], [-0.7, 0.24, 0.25]], [[0.66, 0.42, -0.35], [0.5, 0.62, -0.3], [0.72, 0.24, -0.35]],
-    [[0.1, -0.74, 0.1], [0.02, -0.5, 0.12], [0.3, -0.6, 0.12]], [[0.36, 0.78, -0.15], [-0.36, 0.78, 0.2]],
+    [[0.34, -0.7, 0.2], [-0.34, -0.7, -0.2], [0.26, -0.56, 0.16], [0.1, -0.74, 0.1], [0.02, -0.5, 0.12]], [[0.36, 0.78, -0.15], [-0.36, 0.78, 0.2]],
   ] as [number, number, number][][]) {
     const q = choix.find((o) => surLaPeau(o) && joues.every((x) => Math.hypot(o[0] - x[0], o[1] - x[1]) > 0.42))
     if (q) joues.push(q)
@@ -349,16 +398,25 @@ function ou(q: Acteur, p: Pose, [x, y]: Point): Point {
   const a = place(q, p), r = rad(a.angle), dx = (x - a.pivot[0]) * a.echelle, dy = (y - a.pivot[1]) * a.echelle
   return [a.vers[0] + dx * Math.cos(r) - dy * Math.sin(r), a.vers[1] + dx * Math.sin(r) + dy * Math.cos(r)]
 }
-/** Tout entier dans l'image : ses cheveux ne touchent ni le haut, ni le bord (un afro, des couettes, un grand chignon). */
+/** Tout entier dans l'image : ses cheveux ne touchent ni le haut, ni le bord (un afro, des couettes, un grand chignon). Il
+ *  descend un peu ; sous un bonnet à pompon ou un grand chapeau, il est un peu plus petit, sinon on ne verrait plus ses bras. */
 function cadrer(q: Acteur, p: Pose, gauche = true, droite = true): Pose {
-  const droit = { ...p, penche: 0, tete: 0 }, haut = Math.min(q.tete('joie').y, q.fond?.y ?? Infinity)
-  const [x0, y0] = ou(q, droit, [q.cou[0] - q.cheveux[0], haut]), [x1] = ou(q, droit, [q.cou[0] + q.cheveux[1], haut])
-  return { ...p, y: p.y + Math.max(0, 14 - y0), x: p.x + (gauche ? Math.max(0, 10 - x0) : 0) - (droite ? Math.max(0, x1 - LARGE + 10) : 0) }
+  const haut = Math.min(q.tete('joie').y, q.fond?.y ?? Infinity)
+  const bords = (p: Pose) => {
+    const droit = { ...p, penche: 0, tete: 0 }
+    return [...ou(q, droit, [q.cou[0] - q.cheveux[0], haut]), ou(q, droit, [q.cou[0] + q.cheveux[1], haut])[0]]
+  }
+  const trop = 14 - bords(p)[1], y = p.y + Math.min(DESCEND, Math.max(0, trop))
+  const n: Pose = { ...p, y, e: (p.e ?? 1) * (trop > DESCEND ? (y - 14) / (p.y + trop - 14) : 1) }, [x0, , x1] = bords(n)
+  return { ...n, x: n.x + (gauche ? Math.max(0, 10 - x0) : 0) - (droite ? Math.max(0, x1 - LARGE + 10) : 0) }
 }
-/** Deux personnages enlacés, décalés ensemble pour tenir dans l'image : de combien, à droite et vers le bas. */
-function cadrerADeux(g: Acteur, xg: number, d: Acteur, xd: number, y: number): Point {
-  const a = cadrer(g, { x: xg, y }, true, false), b = cadrer(d, { x: xd, y }, false, true)
-  return [a.x - xg + b.x - xd, Math.max(a.y, b.y) - y]
+const DESCEND = 36
+/** Deux personnages enlacés, décalés (et rapetissés) ensemble pour tenir dans l'image : de combien, à droite et vers le bas,
+ *  et leur échelle. */
+function cadrerADeux(g: Acteur, d: Acteur, ecart: number, y: number): [number, number, number] {
+  const e = Math.min(cadrer(g, { x: 470, y }).e!, cadrer(d, { x: 470, y }).e!), xg = 470 - (ecart * e) / 2, xd = 470 + (ecart * e) / 2
+  const a = cadrer(g, { x: xg, y, e }, true, false), b = cadrer(d, { x: xd, y, e }, false, true)
+  return [a.x - xg + b.x - xd, Math.max(a.y, b.y) - y, e]
 }
 /** Un point de son visage (en écarts entre ses yeux, depuis leur milieu), une fois la tête penchée. */
 function visageEn(q: Acteur, p: Pose, u: number, v: number): Point {
@@ -441,13 +499,21 @@ const vers = ([a, e, c = 0, f = e]: Angle, u: number, [x, y, z = 0, w = y]: Angl
 function bras(c: C, q: Acteur, n: Cote, [a, e, pli = 0, f = e]: Angle, quoi: 'tout' | 'fondu' | 'avant' = 'tout', ombre = a < 0) {
   const b = q[n]
   if (!b) return
-  const s = n === 'g' ? 1 : -1, [x, y] = b.epaule, h = HAUSSE(a), plie = Math.abs(pli) > 2
+  const s = n === 'g' ? 1 : -1, [x, y] = b.epaule, h = HAUSSE(a), plie = Math.abs(pli) > 2 || a + pli < -10 || (!!b.avantNu && a > 10)
   c.save()
   c.translate(x + s * 7 * h, y - 13 * h)
   c.rotate(rad(s * a))
   // (il se raccourcit dans sa longueur, pas de travers)
   c.rotate(b.axe)
   const allonge = (l: number) => (c.scale(1.04, 1.04 * l), c.rotate(-b.axe))
+  if (!plie && Math.abs(a) <= 10 && e === 1) {
+    allonge(e)
+    c.translate(-x, -y)
+    poser(c, b.entier)
+    for (const o of b.montre) c.drawImage(o.im, o.x, o.y, o.w, o.h)
+    c.restore()
+    return
+  }
   if (plie) {
     // le coude, dans le sens du bras ; l'avant-bras y tourne sans être raccourci avec lui
     const dx = b.coude[0] - x, dy = b.coude[1] - y, X = dx * Math.cos(b.axe) + dy * Math.sin(b.axe), Y = dy * Math.cos(b.axe) - dx * Math.sin(b.axe)
@@ -476,21 +542,32 @@ function bras(c: C, q: Acteur, n: Cote, [a, e, pli = 0, f = e]: Angle, quoi: 'to
   }
   // la main tourne comme un poignet : de profil un instant, puis de l'autre côté
   const u = Math.min(1, Math.max(0, (tour - 22) / 40)), l = u < 0.5 ? 1 - 1.2 * u : -(0.4 + 1.2 * (u - 0.5))
+  const dUnTenant = plie && !!b.avantNu
+  if (b.avantNu && dUnTenant) {
+    if (u < 1) poser(c, b.avantNu)
+    if (u && b.avantNuMiroir) {
+      c.save()
+      c.globalAlpha *= u
+      poser(c, b.avantNuMiroir)
+      c.restore()
+    }
+  }
   c.save()
   c.translate(b.poignet[0], b.poignet[1])
   c.rotate(b.axe)
+  c.translate(b.glisse * u, 0)
   // (elle garde sa taille quand le bras vient vers nous)
   c.scale(l, Math.min(1.5, 1 / Math.max(0.5, plie ? f : e)) ** 0.8)
   c.rotate(-b.axe)
   c.translate(-b.poignet[0], -b.poignet[1])
-  poser(c, b.creux)
+  if (!dUnTenant) poser(c, b.creux)
   c.restore()
-  const w = Math.min(1, Math.max(0, (-tour - 10) / 16))
-  if (w < 1) poser(c, plie ? b.avant : quoi === 'fondu' && a > 0 ? b.fondue : b.manche)
-  if (w) {
+  const w = dUnTenant ? -1 : Math.min(1, Math.max(0, (-tour - 10) / 16))
+  if (w >= 0 && w < 1) poser(c, plie ? b.avant : quoi === 'fondu' && a > 0 ? b.fondue : b.manche)
+  if (w > 0) {
     c.save()
     c.globalAlpha = w
-    poser(c, plie ? b.avantMiroir : b.miroir)
+    poser(c, b.avantMiroir)
     c.restore()
   }
   for (const o of b.montre) c.drawImage(o.im, o.x, o.y, o.w, o.h)
@@ -731,7 +808,7 @@ export type Scene = {
   fixe: number
   /** un mot à lire : une fois arrivé, il reste là, et seul ce passage se rejoue */
   boucle?: [number, number]
-  /** où s'écrit le mot (les mêmes nombres : Scenes.swift) */
+  /** où s'écrit le mot (les mêmes nombres : VuesGestes.swift) */
   texte?: Rect
   /** la même, dans les deux sens (un câlin) ; ou celui qui l'envoie y est seul */
   pareil?: boolean
@@ -757,10 +834,10 @@ const battement = (t: number, n: number) => 1 + 0.08 * Math.max(0, onde(t, n))
  *  l'autre. */
 function enlaces(c: C, j: Jeu, devant: 'gauche' | 'droite', serre: number, balance: number, main?: number) {
   const { D, F, s, dedansD, dedansF, dehorsD } = duo(j, devant)
-  const ecart = cote(D, F, s) - 14 * serre, m = 470 + balance * 6
-  const [dx, dy] = cadrerADeux(j.de, 470 - ecart / 2, j.a, 470 + ecart / 2, 382)
-  const pD: Pose = { x: m + dx - (s * ecart) / 2, y: 382 + dy, penche: s * (3.5 + 1.5 * serre) + balance, tete: s * (1 + 2 * serre), v: 'joie', sans: [dedansD] }
-  const pF: Pose = { x: m + dx + (s * ecart) / 2, y: 382 + dy, penche: -s * (3.5 + 1.5 * serre) + balance, tete: -s * (1 + 2 * serre), v: 'joie', sans: [dedansF] }
+  const large = cote(D, F, s) - 14 * serre, m = 470 + balance * 6
+  const [dx, dy, e] = cadrerADeux(j.de, j.a, large, 382), ecart = large * e
+  const pD: Pose = { e, x: m + dx - (s * ecart) / 2, y: 382 + dy, penche: s * (3.5 + 1.5 * serre) + balance, tete: s * (1 + 2 * serre), v: 'joie', sans: [dedansD] }
+  const pF: Pose = { e, x: m + dx + (s * ecart) / 2, y: 382 + dy, penche: -s * (3.5 + 1.5 * serre) + balance, tete: -s * (1 + 2 * serre), v: 'joie', sans: [dedansF] }
   dansSonCorps(c, D, pD, () => bras(c, D, dedansD, [80, 1]))
   // sa main, sur le ventre de l'autre ; le haut de la manche se perd dans son épaule
   const a = viser(F, pF, dedansF, busteEn(D, pD, s * 6, 148))
@@ -858,10 +935,9 @@ const BISOUS: Scene[] = [
       if (f) fond(c, 'bisou', t, 'coeur')
       const places = j.a.joues, coups = places.map((_, i) => 0.12 + (0.5 * i) / Math.max(1, places.length - 1) * (places.length > 1 ? 0.9 : 0))
       const n = Math.max(0, ...coups.map((x) => 1 - Math.abs(t - x) / 0.07)), fin = k(t, [0.9, 1], [0.97, 0])
-      const ecart = cote(j.de, j.a, 1)
-      const [dx, dy] = cadrerADeux(j.de, 470 - ecart / 2, j.a, 470 + ecart / 2, 390)
-      const a: Pose = { x: 470 + dx - ecart / 2 - 4 + 22 * n, y: 390 + dy, penche: 3 + 5 * n, tete: 2 + 8 * n, v: t < 0.7 && n > 0.25 ? 'bisou' : 'joie', sans: ['d'] }
-      const b: Pose = { x: 470 + dx + ecart / 2 - 4 + 5 * n, y: 394 + dy, penche: -3 + 4 * n, tete: -4 + 8 * n, v: 'joie' }
+      const large = cote(j.de, j.a, 1), [dx, dy, e] = cadrerADeux(j.de, j.a, large, 390), ecart = large * e
+      const a: Pose = { e, x: 470 + dx - ecart / 2 - 4 + 22 * n, y: 390 + dy, penche: 3 + 5 * n, tete: 2 + 8 * n, v: t < 0.7 && n > 0.25 ? 'bisou' : 'joie', sans: ['d'] }
+      const b: Pose = { e, x: 470 + dx + ecart / 2 - 4 + 5 * n, y: 394 + dy, penche: -3 + 4 * n, tete: -4 + 8 * n, v: 'joie' }
       dansSonCorps(c, j.de, a, () => bras(c, j.de, 'd', [78, 1]))
       perso(c, j.de, a)
       ombreSur(c, j.a, b, -8)

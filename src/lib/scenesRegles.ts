@@ -1,7 +1,7 @@
 // Chaque attention a plusieurs scènes, qui passent chacune à leur tour (Elisa, 26 déc. : « toutes, pour changer, que les mêmes
 // ne reviennent pas à chaque fois »). La règle seule, sans rien dessiner (tests/scenesAttentions.test.mjs) : la base numérote la
 // scène quand l'attention part (thoughts.scene, supabase/migrations/20261226160000_scenes_attentions.sql), et l'appli, le widget
-// et l'île dynamique montrent celle-là. Les mêmes nombres : private.scene_suivante (SQL) et Scenes (ios/App/Partage/Scenes.swift).
+// et l'île dynamique montrent celle-là. Les mêmes nombres : private.scenes_du_geste (SQL) et Scenes (ios/App/Partage/GesteDirect.swift).
 import { longueurDuMot } from './petitMot'
 import type { Thought, ThoughtKind } from './types'
 
