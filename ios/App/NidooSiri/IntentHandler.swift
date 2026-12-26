@@ -47,15 +47,22 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
 
     /// Le moment que Siri a compris lui-même (« … demain à 15 h ») : redit au cerveau, en français. « Samedi soir » est une
     /// plage pour lui (de 19 h à minuit), et « demain » tout court devient demain à 7 h pile : seul le jour compte alors, sinon la
-    /// tâche s'appelait « Sortir les poubelles à 7h00 » (essayé sur iOS 26.2 le 26 déc.).
+    /// tâche s'appelait « Sortir les poubelles à 7h00 » (essayé sur iOS 26.2 le 26 déc.). L'heure se redit telle qu'elle a été dite :
+    /// si Siri a compris lui-même « heure de Paris », on lui laisse son fuseau, écrit à la suite (src/lib/fuseauDit.ts).
     private func moment(_ intent: INAddTasksIntent) -> String? {
         guard let plage = intent.temporalEventTrigger?.dateComponentsRange, let c = plage.startDateComponents, let d = Calendar.current.date(from: c) else { return nil }
         let fin = plage.endDateComponents.flatMap { Calendar.current.date(from: $0) }
         let f = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")
+        let zone = c.timeZone ?? .current
+        f.timeZone = zone
         let sansHeure = c.hour == nil || (c.hour == 7 && (c.minute ?? 0) == 0)
         f.dateFormat = sansHeure || fin.map { $0.timeIntervalSince(d) > 3_600 } == true ? "'le' d MMMM yyyy" : (c.minute ?? 0) == 0 ? "'le' d MMMM yyyy 'à' H' h'" : "'le' d MMMM yyyy 'à' H' h 'mm"
-        return f.string(from: d)
+        let ailleurs = !sansHeure && zone.secondsFromGMT(for: d) != TimeZone.current.secondsFromGMT(for: d)
+        // (« GMT+0100 » n'a pas de nom que le cerveau connaisse : Etc/GMT-1, le signe à l'envers, c'est la norme)
+        let heures = zone.secondsFromGMT(for: d) / 3_600
+        let nom = zone.identifier.contains("/") ? zone.identifier : heures == 0 ? "Etc/GMT" : "Etc/GMT\(heures > 0 ? "-" : "+")\(abs(heures))"
+        return f.string(from: d) + (ailleurs ? " fuseau \(nom)" : "")
     }
 
     /// « … à mon menu de demain soir dans Nidoo » : Siri laisse le jour dans le nom de la liste.

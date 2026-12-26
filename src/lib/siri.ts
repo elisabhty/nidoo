@@ -3,6 +3,7 @@
 // (pas de réseau, ou une base sans widget_noter) l'attend dans l'iPhone : l'appli l'écrit dès qu'elle s'ouvre, une seule fois.
 import { lireArticle, retenir } from './courses'
 import { aAjouter, contexteSiri, nomDeLigne } from './ditASiri'
+import { fuseauMaison } from './fuseau'
 import { pont, pontSait } from './pont'
 import type { LigneSiri } from './siriCerveau'
 import type { Backend, FamilyState } from './types'
@@ -21,7 +22,7 @@ async function ecrire(api: Backend, fid: string, moi: string, l: LigneSiri): Pro
       return retenir(fid, lireArticle(l.titre).nom)
     case 'tache': return void (await api.addItem(fid, moi, 'tache', l.titre, l.qui.length ? l.qui : null, null, undefined, l.echeance, l.categorie, l.repete))
     case 'evenement':
-      return void (await api.addEvent(fid, moi, { title: l.titre, kind: l.kind, starts_at: l.starts_at, all_day: l.all_day, ends_on: l.ends_on, repete: l.repete, weekly: l.repete === 'semaine', yearly: l.repete === 'annee', lieu: l.lieu, description: l.description, members: l.members }))
+      return void (await api.addEvent(fid, moi, { title: l.titre, kind: l.kind, starts_at: l.starts_at, all_day: l.all_day, ends_on: l.ends_on, repete: l.repete, weekly: l.repete === 'semaine', yearly: l.repete === 'annee', lieu: l.lieu, description: l.description, members: l.members, fuseau: l.fuseau }))
     case 'envie': return void (await api.ajouterEnvie(fid, { owner_id: l.pour || moi, occasion: l.occasion, title: l.titre, price: l.prix, link: '', photo: null, favorite: false }))
     case 'lieu': return void (await api.ajouterEnvieLieu(fid, { genre: l.sorte, titre: l.titre, adresse: l.adresse, note: '', lien: '', photo: null, added_by: moi, moment_id: null }))
     case 'repas': {
@@ -58,7 +59,7 @@ let donne = ''
 /** Siri apprend les prénoms, les lieux et l'agenda de la maison : à chaque changement, et seulement s'il y en a un. */
 export function instruireSiri(state: FamilyState, personnes?: number) {
   if (!pontSait('siriContexte')) return
-  const json = JSON.stringify({ ...contexteSiri(state), personnes })
+  const json = JSON.stringify({ ...contexteSiri(state), personnes, maison: fuseauMaison() })
   if (json === donne) return
   donne = json
   void pont!.siriContexte({ json }).catch(() => { donne = '' })

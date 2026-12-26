@@ -64,7 +64,7 @@ export function contexteSiri(s: Pick<FamilyState, 'me' | 'members' | 'endroits' 
       .filter((e) => Math.abs(new Date(e.starts_at).getTime() - now) < an)
       .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
       .slice(0, 250)
-      .map(({ id, title, kind, starts_at, all_day, lieu, members, repete }) => ({ id, title, kind, starts_at, all_day, lieu, members, repete })),
+      .map(({ id, title, kind, starts_at, all_day, lieu, members, repete, fuseau }) => ({ id, title, kind, starts_at, all_day, lieu, members, repete, ...(fuseau ? { fuseau } : {}) })),
     enfants: s.members.filter((m) => !m.user_id).map((m) => m.display_name),
   }
 }

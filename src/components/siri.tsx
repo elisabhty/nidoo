@@ -10,6 +10,7 @@ import { activerRappels, noterRappels, ramasserRappels, rappelsActifs, rappelsCo
 import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
 import { Demo } from './demo'
+import { useAilleurs } from './fuseau'
 import { IconeArticle } from './iconeArticle'
 import { Btn, Sheet, Switch, Volet } from './ui'
 import './siri.css'
@@ -45,11 +46,13 @@ export function SuiviSiri() {
   // pour combien on cuisine : « Pour combien de personnes ? D'habitude, c'est 2. »
   const cuisine = useCuisine(api, fid)
   const personnes = cuisine.prefs.fait ? personnesDe(cuisine.prefs) : Math.max(1, state.members.length)
-  // les prénoms, les lieux, l'agenda : Siri les apprend au calme, une fois la maison affichée
+  // les prénoms, les lieux, l'agenda, où est la maison : Siri les apprend au calme, une fois la maison affichée
+  const loin = useAilleurs()
+  const voyage = !!loin
   useEffect(() => {
     const t = window.setTimeout(() => instruireSiri(state, personnes), 1500)
     return () => window.clearTimeout(t)
-  }, [state, personnes])
+  }, [state, personnes, voyage])
   return null
 }
 

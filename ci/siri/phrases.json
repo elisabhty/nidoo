@@ -399,6 +399,60 @@
    "attendu": "C’est noté : dentiste, après-demain à 14 h."
   },
   {
+   "genre": "auto",
+   "texte": "dentiste le 5 janvier à 10 h heure de Bangkok",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est noté : dentiste, mardi 5 janvier à 10 h à Bangkok, 4 h ici."
+  },
+  {
+   "genre": "auto",
+   "texte": "dentiste le 5 janvier à 10 heures heure de Paris",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est noté : dentiste, mardi 5 janvier à 10 h."
+  },
+  {
+   "genre": "auto",
+   "texte": "visio lundi à 9 h heure de New York",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est noté : visio, après-demain à 9 h à New York, 15 h ici."
+  },
+  {
+   "genre": "auto",
+   "texte": "rappelle-moi le dentiste le 5 janvier à 10 h heure thaïlandaise",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est noté : dentiste, mardi 5 janvier à 10 h à Bangkok, 4 h ici."
+  },
+  {
+   "genre": "auto",
+   "texte": "l’heure du conte mercredi à 10 h",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est noté : heure du conte, mercredi 30 décembre à 10 h."
+  },
+  {
+   "genre": "auto",
+   "texte": "week-end à une heure de Paris samedi à 10 h",
+   "quand": null,
+   "heure": null,
+   "combien": null,
+   "demander": false,
+   "attendu": "C’est noté : week-end à une heure de Paris, samedi 2 janvier à 10 h."
+  },
+  {
    "genre": "repas",
    "texte": "carbonara demain soir",
    "quand": null,

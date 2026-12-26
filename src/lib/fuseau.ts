@@ -77,9 +77,10 @@ export function retenirMaison(endroits: readonly { nom: string; lat: number; lon
 }
 
 export type Ailleurs = { ici: string; maison: string }
+/** Où est la maison, d'après ce téléphone (Siri l'apprend : src/lib/siri.ts). */
+export const fuseauMaison = () => lire(CLE_MAISON)
 /** Loin de la maison, à une autre heure qu'elle (Madrid est à l'heure de Paris : rien à dire) ; null : à la maison. */
-export function ailleurs(now = new Date(), ici = fuseauDici()): Ailleurs | null {
-  const maison = lire(CLE_MAISON)
+export function ailleurs(now = new Date(), ici = fuseauDici(), maison = fuseauMaison()): Ailleurs | null {
   if (!maison || !ici || maison === ici) return null
   const a = decalage(ici, now), b = decalage(maison, now)
   return a === null || b === null || a === b ? null : { ici, maison }
@@ -110,6 +111,7 @@ const VILLES: Record<string, string> = {
 const LIEUX: Record<string, [string, string]> = {
   Martinique: ['Martinique', 'en Martinique'], Guadeloupe: ['Guadeloupe', 'en Guadeloupe'], Reunion: ['La Réunion', 'à La Réunion'], Mauritius: ['Maurice', 'à Maurice'], Tahiti: ['Tahiti', 'à Tahiti'],
   Maldives: ['Maldives', 'aux Maldives'], Cairo: ['Le Caire', 'au Caire'], Havana: ['La Havane', 'à La Havane'], Canary: ['Canaries', 'aux Canaries'], Azores: ['Açores', 'aux Açores'], Madeira: ['Madère', 'à Madère'], Mayotte: ['Mayotte', 'à Mayotte'],
+  Makassar: ['Bali', 'à Bali'],
 }
 const cleVille = (zone: string) => zone.split('/').pop() ?? zone
 /** « Bangkok », « Montréal », « New York » */

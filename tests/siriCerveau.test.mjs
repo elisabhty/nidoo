@@ -19,7 +19,7 @@ const sans = (t) => t.replaceAll('\u00a0', ' ')
 test('un rendez-vous dit d’une traite', () => {
   const r = lire('evenement', 'Dentiste de Léa mardi à 16 heures')
   assert.equal(r.manque, null)
-  assert.deepEqual(r.lignes, [{ genre: 'evenement', titre: 'Dentiste de Léa', kind: 'rdv', starts_at: local('2026-12-29T16:00:00'), all_day: false, ends_on: null, repete: null, lieu: null, description: null, members: ['l'] }])
+  assert.deepEqual(r.lignes, [{ genre: 'evenement', titre: 'Dentiste de Léa', kind: 'rdv', starts_at: local('2026-12-29T16:00:00'), all_day: false, ends_on: null, repete: null, lieu: null, description: null, members: ['l'], fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone }])
   assert.equal(sans(r.dit), 'C’est noté : dentiste de Léa, mardi 29 décembre à 16 h.')
 })
 

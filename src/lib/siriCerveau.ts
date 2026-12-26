@@ -13,6 +13,9 @@ import { comprendre, decouperListe, ecrireArticle, emojiDe, lireArticle, rayonDe
 import { JOUR_DIT, NOM_ENTENDU, sansDemande, sansPolitesse } from './demande'
 import { elideDe } from './elision'
 import { formaterPrixEnvie, occasionDuMoment } from './envies'
+import { ailleurs, aVille, decalage, instantA, lireA, vraiJour } from './fuseau'
+import { chezNousDit, fuseauDit } from './fuseauDit'
+import { fuseauDici } from './nuits'
 import { plat } from './orthographe'
 import { dernierPareil, lirePhrase, memeEvenement, type Phrase } from './phrase'
 import { recetteDe } from './recettes'
@@ -31,7 +34,8 @@ export type ContexteSiri = {
   moi: string
   membres: readonly { id: string; nom: string; /** a son téléphone, donc sa propre wishlist */ compte?: boolean }[]
   endroits?: readonly Endroit[]
-  evenements?: readonly Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'all_day' | 'lieu' | 'members' | 'repete'>[]
+  evenements?: readonly Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'all_day' | 'lieu' | 'members' | 'repete' | 'fuseau'>[]
+  /** le fuseau de la maison (« Europe/Paris ») : en voyage, ce n'est pas celui du téléphone */ maison?: string | null
   /** pour combien on cuisine d'habitude */ personnes?: number
   perso?: readonly CategoriePerso[]
   enfants?: readonly string[]
@@ -40,7 +44,8 @@ export type ContexteSiri = {
 export type LigneSiri =
   | { genre: 'course'; titre: string }
   | { genre: 'tache'; titre: string; echeance: string | null; repete: Repete | null; categorie: string | null; qui: string[] }
-  | { genre: 'evenement'; titre: string; kind: EventKind; starts_at: string; all_day: boolean; ends_on: string | null; repete: Repete | null; lieu: string | null; description: string | null; members: string[] }
+  | { genre: 'evenement'; titre: string; kind: EventKind; starts_at: string; all_day: boolean; ends_on: string | null; repete: Repete | null; lieu: string | null; description: string | null; members: string[]
+      /** le fuseau de l'heure dite ; null : toute la journée */ fuseau: string | null }
   | { genre: 'envie'; titre: string; occasion: string; prix: string; pour: string }
   | { genre: 'lieu'; titre: string; sorte: 'resto' | 'lieu'; adresse: string }
   | { genre: 'repas'; titre: string; jour: string; repas: 'midi' | 'soir'; recette: string | null; /** seulement si ce n'est pas comme d'habitude */ portions?: number }
@@ -244,7 +249,20 @@ function lireHeure(dite: string, ctx: ContexteSiri, now: Date): string | 'journe
   return n && Number(n[1]) < 24 ? `${n[1].padStart(2, '0')}:${n[2] ?? '00'}` : null
 }
 
-function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date): ComprisSiri {
+/** « mardi 5 janvier à 10 h » ; l'heure d'un autre endroit, ou en voyage : les deux, « à 10 h à Paris, 16 h ici » (Elisa, 26 déc.).
+ *  `zone` : le fuseau de l'heure dite. */
+function aHeure(heure: string, le: Date, zone: string | null, ici: string | null, maison: string | null): string {
+  const dite = `à ${heureDite(heure)}`
+  if (!ici) return dite
+  const autre = zone && decalage(zone, le) !== decalage(ici, le) ? ici : maison && decalage(maison, le) !== decalage(ici, le) ? maison : null
+  if (!autre) return dite
+  const la = lireA(le, autre), jourLa = Date.UTC(la.getFullYear(), la.getMonth(), la.getDate()), dit = lireA(le, zone ?? ici)
+  const ecart = jourLa - Date.UTC(dit.getFullYear(), dit.getMonth(), dit.getDate())
+  return `${dite} ${autre === ici ? aVille(zone!) : 'ici'}, ${heureDite(`${String(la.getHours()).padStart(2, '0')}:${String(la.getMinutes()).padStart(2, '0')}`)}${ecart < 0 ? ' la veille' : ecart > 0 ? ' le lendemain' : ''} ${autre === ici ? 'ici' : aVille(autre)}`
+}
+
+/** `dit` : le fuseau de l'heure, quand on l'a dit (« heure de Paris ») ; sinon c'est l'heure d'ici, comme partout dans l'iPhone. */
+function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date, dit: string | null): ComprisSiri {
   // « Léa a dentiste mardi » : Dentiste de Léa
   const elle = ctx.membres.find((m) => plat(texte).startsWith(`${plat(m.nom)} a `) || plat(texte).startsWith(`${plat(m.nom)} aura `))
   const dite = elle ? texte.replace(/^.*?\s(?:a|aura)\s+/i, '') : enleve(texte, PRENDRE, AVOIR)
@@ -276,8 +294,13 @@ function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date):
   const connus = new Set(ctx.membres.map((m) => m.id))
   if (!membres.length && pareil?.members?.length) membres.push(...pareil.members.filter((id) => connus.has(id)))
   let heure: string | null = p.heure ?? q?.heure ?? null
+  const ici = fuseauDici(), maison = ctx.maison ?? null
+  let zone = dit
   if (!heure && pareil && !pareil.all_day && ['activite', 'repas', 'ecole'].includes(kind)) {
-    const x = new Date(pareil.starts_at)
+    // (le judo de 14 h à Paris, redit de Bangkok : 14 h à Paris. Le restaurant de 20 h à Bangkok, redit à Paris : 20 h ici)
+    const la = pareil.fuseau && decalage(pareil.fuseau, now) !== null ? pareil.fuseau : maison
+    const x = lireA(new Date(pareil.starts_at), la)
+    if (la && maison && decalage(la, now) === decalage(maison, now)) zone ??= maison
     heure = `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`
   }
   if (!heure && !fin && !annuel && !cat.journee) {
@@ -286,19 +309,31 @@ function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date):
     if (dite !== 'journee') heure = dite
   }
   const journee = fete || !heure
-  const debut = deISO(jour)
+  let debut = deISO(jour)
   if (heure) debut.setHours(Number(heure.slice(0, 2)), Number(heure.slice(3)))
   else debut.setHours(9)
+  // « dentiste à Paris », dit de Bangkok : à l'heure de Paris
+  if (heure && !zone && maison && ailleurs(debut, ici, maison) && chezNousDit(texte, maison, debut, ctx.membres.map((m) => m.nom))) zone = maison
+  if (heure && zone && zone !== ici) {
+    const la = instantA(jour, heure, zone)
+    if (Number.isNaN(la.getTime())) zone = null
+    else debut = la
+  }
   const repete: Repete | null = annuel ? 'annee' : p.repete ?? q?.repete ?? ((p.habituel || q?.habituel) && cat.repete ? cat.repete : null)
   const jusqua = p.jusqua ?? q?.jusqua ?? null
   const lieu = p.lieu?.nom ?? pareil?.lieu ?? null
-  const ligne: LigneSiri = { genre: 'evenement', titre, kind, starts_at: debut.toISOString(), all_day: journee, ends_on: fin && fin > jour ? fin : null, repete, lieu, description: jusqua ? `Jusqu’à ${heureDite(jusqua)}` : null, members: [...new Set(membres)] }
+  const ligne: LigneSiri = { genre: 'evenement', titre, kind, starts_at: debut.toISOString(), all_day: journee, ends_on: fin && fin > jour ? fin : null, repete, lieu, description: jusqua ? `Jusqu’à ${heureDite(jusqua)}` : null, fuseau: heure ? zone ?? ici : null, members: [...new Set(membres)] }
 
-  const quand = fin && fin > jour ? periode(jour, fin) : `${jourDit(jour, now)}${heure ? ` à ${heureDite(heure)}` : ''}`
+  const quand = fin && fin > jour ? periode(jour, fin) : `${jourDit(jour, now)}${heure ? ` ${aHeure(heure, debut, zone, ici, maison)}` : ''}`
   const detail = majuscule([quand, repete && !annuel ? RYTHMES[repete] : '', lieu ?? ''].filter(Boolean).join(' · '))
   const nom = fete ? `l’anniversaire de ${titre}` : minuscule(titre)
   // déjà noté ce jour-là, ou quelque chose au même moment : Siri le dit
-  const leJour = (ctx.evenements ?? []).filter((e) => jourISO(new Date(e.starts_at)) === jour)
+  const jourDe = (e: { starts_at: string; all_day: boolean }) => {
+    if (!e.all_day) return jourISO(lireA(new Date(e.starts_at), zone))
+    const { a, m, j } = vraiJour(e.starts_at)
+    return jourISO(new Date(a, m, j))
+  }
+  const leJour = (ctx.evenements ?? []).filter((e) => jourDe(e) === jour)
   if (leJour.some((e) => (e.kind === 'anniversaire') === fete && memeEvenement(e.title, titre)))
     return rendre([], emoji, fete ? `Anniversaire de ${titre}` : titre, detail, `${majuscule(nom)}, ${quand} : c’est déjà dans l’agenda.`, 'C’est déjà dans l’agenda.')
   const enMemeTemps = heure ? leJour.find((e) => !e.all_day && Math.abs(new Date(e.starts_at).getTime() - debut.getTime()) < 45 * 6e4) : null
@@ -426,8 +461,21 @@ function pourQui(t: string, ctx: ContexteSiri): string {
   return nom ? `${nom} doit ${m![3]}` : t
 }
 
-/** Lire ce qui a été dit. Ce qui manque se demande : Siri pose `question`, et on relit avec la réponse. */
+/** Lire ce qui a été dit. Ce qui manque se demande : Siri pose `question`, et on relit avec la réponse. « Heure de Paris » s'en va
+ *  de la phrase d'un rendez-vous ; ailleurs (« mettre la montre à l'heure de Paris »), chaque mot reste. */
 export function lireSiri(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
+  if (d.genre === 'mot') return lire(d, ctx, null)
+  const lieux = { ici: fuseauDici(), maison: ctx.maison, prenoms: ctx.membres.map((m) => m.nom) }
+  const [texte, quand, heure] = [d.texte, d.quand, d.heure].map((t) => (t ? fuseauDit(t, lieux) : null))
+  const dit = heure ?? texte ?? quand
+  if (!dit) return lire(d, ctx, null)
+  // (« Etc/GMT-1 », venu de l'iPhone : c'est l'heure de la maison)
+  const zone = ctx.maison && dit.zone.startsWith('Etc/') && decalage(dit.zone, new Date()) === decalage(ctx.maison, new Date()) ? ctx.maison : dit.zone
+  const r = lire({ ...d, texte: texte?.texte ?? d.texte, quand: quand?.texte ?? d.quand, heure: heure?.texte ?? d.heure }, ctx, zone)
+  return r.lignes.length && r.lignes[0].genre !== 'evenement' ? lire(d, ctx, null) : r
+}
+
+function lire(d: DemandeSiri, ctx: ContexteSiri, zone: string | null): ComprisSiri {
   const now = d.le ? new Date(d.le) : new Date()
   const entendu = verbeRendu(propre(d.texte))
   if (!entendu) return vide('quoi', 'Je t’écoute.')
@@ -450,7 +498,7 @@ export function lireSiri(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
   switch (genre) {
     case 'course': return courses((MANQUE.test(t) ? enleve(t, MANQUE).replace(/\s+ni\s+(?:de?\s+|d’)?/gi, ' et ') : enleve(t, TACHE, FAUT, ACHETER)) || t)
     case 'tache': return tache(t, d, ctx, now)
-    case 'evenement': return evenement(t, d, ctx, now)
+    case 'evenement': return evenement(t, d, ctx, now, zone)
     case 'envie': return envie(t, ctx, now)
     case 'lieu': return lieu(t)
     case 'repas': return repas(t, d, ctx, now)

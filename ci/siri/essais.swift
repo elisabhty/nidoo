@@ -74,6 +74,10 @@ struct Essais {
             ("auto", "Est-ce que tu peux m’ajouter un rendez-vous chez le médecin demain à 14 h", nil, nil, "C’est noté : rendez-vous chez le médecin, demain à 14\u{a0}h."),
             ("auto", "tu peux me rajouter du lait et des œufs s'il te plaît", nil, nil, "C’est noté : lait et œufs."),
             ("course", "ajoute un rendez-vous chez le médecin demain à 14 heures", nil, nil, "C’est noté : rendez-vous chez le médecin, demain à 14\u{a0}h."),
+            // l'heure d'un autre endroit : le moteur de l'iPhone connaît les fuseaux
+            ("evenement", "Dentiste le 5 janvier à 10 heures heure de Bangkok", nil, nil, "C’est noté : dentiste, mardi 5 janvier à 10\u{a0}h à Bangkok, 4\u{a0}h ici."),
+            ("evenement", "Dentiste", "le 5 janvier 2027 à 22 h fuseau America/New_York", nil, "C’est noté : dentiste, mardi 5 janvier à 22\u{a0}h à New York, 4\u{a0}h le lendemain ici."),
+            ("evenement", "Dentiste le 5 janvier à 10 heures heure française", nil, nil, "C’est noté : dentiste, mardi 5 janvier à 10\u{a0}h."),
         ]
         for (genre, texte, quand, heure, attendu) in lus {
             let c = Cerveau.lire(genre, texte, quand: quand, heure: heure, contexte: maison, le: le)
