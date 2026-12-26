@@ -45,6 +45,9 @@ export type Pont = {
    *  ou la vidéo MP4) ; son bouton AirPlay donne cette adresse à la télé, qui va la chercher elle-même. Rendu dès qu'il
    *  est ouvert. (Une première version, « lecteurTele », jouait la vidéo téléchargée : une Samsung restait à 0:00.) */
   lireSurTele(o: { url: string; titre: string }): Promise<{ etat: 'ouvert' }>
+  /** Le diaporama en plein écran : l'appli se couche (et la recopie sur la télé avec elle), puis se remet debout ; `allume` :
+   *  l'écran ne s'éteint pas tant que le film joue. */
+  ecran(o: { couche: boolean; allume: boolean }): Promise<{ couche: boolean }>
   /** La coque déclare la reconnaissance vocale : le micro de l'appli peut écouter lui-même (src/lib/dictee.ts). */
   ecouteDirecte(): Promise<{ ok: boolean }>
   /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */

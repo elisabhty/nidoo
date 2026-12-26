@@ -16,6 +16,7 @@ import type { Folder, FolderItem } from '../lib/types'
 import { errorText, familyLabel } from '../lib/util'
 import { airPlayDisponible, connecterTele, reserverTele, type VideoAirPlay } from '../lib/lectureTele'
 import { VIDEO_FIL_MAX_S } from '../lib/video'
+import { pont, pontSait } from '../lib/pont'
 import {
   chargerMusique, chargerRessources, musiquesDispo, COULEURS, dessiner, DUREES, dureeTotale, EFFETS, enVideo, FIN, FORMATS, garderDiaporama, INTRO,
   formatDesPhotos, instant, lireDiaporama, MAX_PHOTOS, MUSIQUES, nouveauDiaporama, ratioDe, STICKERS_DIAPO, TRANSITIONS, volumeA,
@@ -875,8 +876,16 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   const total = dureeTotale(d)
   const [t, setT] = useState(0)
   const [joue, setJoue] = useState(false)
-  /** « tourne » : le film couché remplit l'iPhone, qu'on tourne ; « droit » : tel quel (debout, ou recopié sur la télé) */
-  const [pleinEcran, setPleinEcran] = useState<false | 'tourne' | 'droit'>(false)
+  /** « droit » : tel quel ; « recopie » : pareil, pour la télé ; « tourne » : dessiné couché, pour les applis d'avant, qui ne
+   *  savent pas tourner l'écran (alors la télé, elle, le reçoit tel quel) */
+  const [pleinEcran, setPleinEcran] = useState<false | 'tourne' | 'droit' | 'recopie'>(false)
+  // l'iPhone se couche pour de vrai avec un film couché, et reste allumé tant qu'il joue (la télé aussi, quand on recopie)
+  const saitTourner = pontSait('ecran')
+  const seCouche = saitTourner && !!pleinEcran && d.format === 'tele'
+  useEffect(() => {
+    if (saitTourner) void pont?.ecran({ couche: seCouche, allume: joue }).catch(() => undefined)
+  }, [saitTourner, seCouche, joue])
+  useEffect(() => () => { if (pontSait('ecran')) void pont?.ecran({ couche: false, allume: false }).catch(() => undefined) }, [])
   const lueur = useRef<HTMLCanvasElement>(null)
   const horloge = useRef<{ debut: number; t0: number } | null>(null)
   const son = useRef<{ ac: AudioContext; src: AudioBufferSourceNode | null; gain: GainNode } | null>(null)
@@ -1121,7 +1130,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   }
   const recopier = () => {
     fermerTele()
-    setPleinEcran('droit')
+    setPleinEcran('recopie')
     jouer(0)
   }
   const partager = async () => {
@@ -1138,14 +1147,14 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
           <X size={21} />
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-corps font-semibold">{d.titre.trim() || 'Diaporama'}</p>
-        <button onClick={() => { tap(); setPleinEcran(d.format === 'tele' && window.innerHeight > window.innerWidth ? 'tourne' : 'droit'); if (!joue) jouer() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Plein écran">
+        <button onClick={() => { tap(); setPleinEcran(d.format === 'tele' && !saitTourner && window.innerHeight > window.innerWidth ? 'tourne' : 'droit'); if (!joue) jouer() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Plein écran">
           <Maximize2 size={19} />
         </button>
       </div>
       <div className={pleinEcran ? 'absolute inset-0 z-10 flex items-center justify-center bg-black' : 'relative flex min-h-0 flex-1 items-center justify-center px-2 py-3'}
         role="button" tabIndex={0} aria-label={pleinEcran ? 'Quitter le plein écran' : joue ? 'Suspendre le diaporama' : 'Lire le diaporama'}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || (pleinEcran && e.key === 'Escape')) { e.preventDefault(); e.currentTarget.click() } }}
-        onClick={() => { tap(); if (pleinEcran === 'droit') { pause(); setPleinEcran(false) } else if (pleinEcran) setPleinEcran(false); else if (joue) pause(); else jouer() }}>
+        onClick={() => { tap(); if (pleinEcran) { if (pleinEcran === 'recopie') pause(); setPleinEcran(false) } else if (joue) pause(); else jouer() }}>
         <canvas ref={toile} width={W} height={H} className={pleinEcran === 'tourne' ? 'absolute left-1/2 top-1/2 max-w-none object-contain' : pleinEcran ? 'h-full w-full object-contain' : 'max-h-full max-w-full rounded-[14px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]'}
           style={pleinEcran === 'tourne' ? { width: '100dvh', height: '100dvw', transform: 'translate(-50%, -50%) rotate(90deg)' } : { aspectRatio: `${W} / ${H}` }} role="img" aria-label={k.titre ? 'Le titre du diaporama' : k.fin > 0 ? 'Toutes les photos, posées comme sur une table' : `Photo ${k.i + 1}`} />
         {/* couché : on dit de tourner l'iPhone, écrit droit ; puis comment revenir, dans le sens du film. À la fin, on le redit :
