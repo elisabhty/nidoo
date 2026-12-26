@@ -132,7 +132,7 @@ struct RdvTitre: View {
     let texte: String
     var taille: CGFloat = 17
     /// combien de lettres tiennent à peu près sur une ligne, à cette taille
-    var parLigne = 18
+    var parLigne = 16
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -148,11 +148,12 @@ struct RdvTitre: View {
         return Text(texte).font(rond(t, .heavy)).lineLimit(4).minimumScaleFactor(0.8).lineSpacing(-1).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Le nombre de lignes, mot après mot.
+    /// Le nombre de lignes, mot après mot (un mot composé se coupe à son trait d'union).
     static func lignes(_ t: String, _ parLigne: Int) -> Int {
         var n = 1, l = 0
-        for m in t.split(separator: " ") {
-            if l > 0, l + 1 + m.count > parLigne { n += 1; l = m.count } else { l += (l > 0 ? 1 : 0) + m.count }
+        for m in t.replacingOccurrences(of: "-", with: "- ").split(separator: " ") {
+            if l > 0, l + m.count > parLigne { n += 1; l = 0 }
+            l += m.count + (m.hasSuffix("-") ? 0 : 1)
         }
         return n
     }
