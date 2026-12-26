@@ -68,7 +68,7 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   // le nom de l'appli mal entendu (Elisa, 25 déc.), et la phrase conseillée : celle qui marche tout de suite, partout la même
   for (const f of ['src/components/siri.tsx', 'src/screens/EveilSiri.tsx']) assert.match(readFileSync(f, 'utf8').replace(/[*|]/g, ' ').replace(/\s+/g, ' '), /ajoute une mangue à ma liste de courses dans Nidoo/, f)
   const plist = readFileSync('ios/App/App/Info.plist', 'utf8'), noms = [...plist.matchAll(/<key>INAlternativeAppName<\/key>\s*<string>(.*?)<\/string>/g)].map((x) => x[1])
-  assert.deepEqual(noms, ['Nidou', 'Nido', 'Niloo'])
+  assert.deepEqual(noms, ['Niloo', 'Nidou', 'Nido'])
   // chaque article a son rayon et son icône
   for (const t of tous) {
     const nom = t.replace(/^(?:des|du|de la|une?|de l’) ?/, '')

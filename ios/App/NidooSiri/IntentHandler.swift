@@ -166,7 +166,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         if let r = intent.recipients, !r.isEmpty {
             var l: [Proche] = []
             for p in r {
-                if p.customIdentifier == Self.famille || Proche.famille(p.displayName) { return (tous, true) }
+                if p.customIdentifier == Self.famille || Proche.famille(p.displayName) || p.relationship?.rawValue.lowercased().contains("family") == true { return (tous, true) }
                 let ids = [p.customIdentifier, p.personHandle?.value].compactMap { $0 }
                 let n = tous.filter { ids.contains($0.id) }
                 let m = !n.isEmpty ? n : !p.displayName.isEmpty ? Proche.nommes(p.displayName, tous) : p.relationship.map { Proche.parents($0.rawValue, tous) } ?? []
