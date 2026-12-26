@@ -11,6 +11,7 @@ import { hautMochi, IconeReconnaitre, Porte, Retrouver, direGarder, useGarder, t
 import { Btn } from '../components/ui'
 import { moyenDeReconnaitre } from '../lib/accesGarde'
 import { elideDe } from '../lib/elision'
+import { centrerMochi } from '../lib/mochiAxe'
 import { nouveautes, tracesDe, type Traces } from '../lib/nouveautes'
 import { jetonPartage, lireFichePartagee, signalerFiche, type Lecture, type VuePartage } from '../lib/partages'
 
@@ -32,7 +33,7 @@ const reprendre = (c: string) => { appareil = c; try { localStorage.setItem('nid
 /** Mochi change selon la situation (Elisa, 25 déc.) ; le même cadre partout, les pieds en bas : la page ne saute pas. */
 type Pose = 'enveloppe' | 'perplexe' | 'sablier' | 'referme' | 'telephones' | 'crayon'
 const OMBRE = 'drop-shadow-[0_14px_18px_rgba(96,66,180,0.22)]'
-const Mochi = ({ pose, taille = 148 }: { pose: Pose; taille?: number }) => <img key={pose} src={`./art/accueil/mochi-${pose}.webp`} alt="" style={{ height: taille, width: 'auto' }} className={`anim-pop ${OMBRE}`} draggable={false} />
+const Mochi = ({ pose, taille = 148 }: { pose: Pose; taille?: number }) => <img key={pose} src={`./art/accueil/mochi-${pose}.webp`} alt="" style={{ height: taille, width: 'auto', ...centrerMochi(`mochi-${pose}`) }} className={`anim-pop ${OMBRE}`} draggable={false} />
 /** Le bon code : le cadenas s'ouvre, l'enveloppe aussi, et la fiche en sort. Seul le milieu de l'image change ; une planche
  *  de quatorze dessins posée par-dessus, au pixel près (scripts/mochi_fiche.py). */
 const OUVRE = { x: 170, y: 150, l: 216, h: 222, n: 14, L: 458, H: 560, /** court : la fiche peut servir en urgence (Elisa, 25 déc. au soir : 500 à 800 ms en tout) */ duree: 460 }
@@ -69,7 +70,7 @@ function MochiOuvre({ taille, joue, onFini }: { taille: number; joue: boolean; o
     }, () => vivant && finir())
     return () => { vivant = false; cancelAnimationFrame(f); window.clearTimeout(secours) }
   }, [joue])
-  return <canvas ref={toile} width={OUVRE.L} height={OUVRE.H} style={{ height: taille, width: (taille * OUVRE.L) / OUVRE.H }} className={OMBRE} aria-hidden="true" />
+  return <canvas ref={toile} width={OUVRE.L} height={OUVRE.H} style={{ height: taille, width: (taille * OUVRE.L) / OUVRE.H, ...centrerMochi('mochi-enveloppe') }} className={OMBRE} aria-hidden="true" />
 }
 const Message = ({ titre, pose, children }: { titre: string; pose: Pose; children: ReactNode }) => (
   <main className="pe-centre"><Mochi pose={pose} /><h1>{titre}</h1><p>{children}</p></main>

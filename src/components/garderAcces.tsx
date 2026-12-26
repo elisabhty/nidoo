@@ -3,6 +3,7 @@
 import { Check, Fingerprint, LoaderCircle, ScanFace } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { accesGarde, appareilDit, garderAcces, gardePossible, moyenDeReconnaitre, navigateurOublie, plusTard, remisAPlusTard, retrouverAcces, type SorteAcces } from '../lib/accesGarde'
+import { centrerMochi } from '../lib/mochiAxe'
 
 export type Garder = {
   /** on peut le proposer, et ce n'est pas encore fait */ aFaire: boolean
@@ -57,7 +58,7 @@ export const Porte = ({ image, titre, ouvert, texte, children }: { image: ReactN
 /** Mochi, à la taille de l'écran. */
 export const hautMochi = () => Math.round(Math.min(236, Math.max(124, window.innerHeight * 0.4 - 88)))
 /** Mochi et la clé (public/art/accueil) : c'est elle qui ouvre la maison. */
-export const MochiCle = ({ n }: { n: 'panda-cle' | 'mochi-assis' }) => <img src={`./art/accueil/${n}.webp`} alt="" style={{ height: hautMochi(), width: 'auto' }} className="anim-pop" draggable={false} />
+export const MochiCle = ({ n }: { n: 'panda-cle' | 'mochi-assis' }) => <img src={`./art/accueil/${n}.webp`} alt="" style={{ height: hautMochi(), width: 'auto', ...centrerMochi(n) }} className="anim-pop" draggable={false} />
 
 /** « Ouvrir avec Face ID » : le téléphone a oublié la page, mais pas la personne. */
 export function Retrouver({ sorte, texte = `Ouvrir avec ${moyenDeReconnaitre()}`, discret, onCle }: { sorte: SorteAcces; texte?: string; /** ce n'est pas la première chose à faire ici */ discret?: boolean; /** false : cet accès n'ouvre pas cette page */ onCle: (cle: string) => Promise<boolean> }) {

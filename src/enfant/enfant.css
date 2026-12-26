@@ -21,7 +21,7 @@ html.pe-page.pe-fixe body { overflow:hidden }
 /* une lueur derrière lui, et son ombre au sol */
 .pe-heros { position:relative; display:grid; place-items:center; isolation:isolate }
 .pe-heros::before { content:""; position:absolute; z-index:-1; inset:-16% -24%; border-radius:50%; background:radial-gradient(closest-side, #fff 20%, rgba(255,255,255,.55) 55%, transparent) }
-.pe-heros::after { content:""; position:absolute; z-index:-1; left:14%; right:8%; bottom:-7px; height:18px; border-radius:50%; background:radial-gradient(closest-side, rgba(74,48,150,.34), transparent) }
+.pe-heros::after { content:""; position:absolute; z-index:-1; left:11%; right:11%; bottom:-7px; height:18px; border-radius:50%; background:radial-gradient(closest-side, rgba(74,48,150,.34), transparent) }
 .pe-gestes { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin:0 auto }
 .pe-gestes .pe-note { max-width:330px; margin:2px auto 0; font-size:15px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
 @media (min-width:600px) and (min-height:860px) { .pe-porte { min-height:720px } }
