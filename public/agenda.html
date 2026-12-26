@@ -138,7 +138,9 @@
           }).filter(function (e) { return e.debut }).sort(function (a, b) { return a.debut.d - b.debut.d })
           var n = evts.length
           $('sous').textContent = n > 1 ? n + ' événements à venir, prêts pour ton calendrier.' : 'Un événement à venir, prêt pour ton calendrier.'
-          if (n < 2) $('aide').textContent = 'Puis touche « Autoriser » et « Ajouter ».'
+          // seul Safari sait ouvrir l'écran « Tout ajouter »
+          if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(navigator.userAgent)) $('aide').textContent = 'Rien ne s’ouvre ? Copie l’adresse de cette page dans Safari.'
+          else if (n < 2) $('aide').textContent = 'Puis touche « Autoriser » et « Ajouter ».'
           var mois = '', ul = null, el = function (nom, classe, texte) { var x = document.createElement(nom); if (classe) x.className = classe; if (texte) x.textContent = texte; return x }
           evts.forEach(function (e) {
             var d = e.debut.d, m = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
