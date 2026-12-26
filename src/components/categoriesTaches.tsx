@@ -156,7 +156,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
             <span key={emoji} className="anim-pop grid size-11 shrink-0 place-items-center rounded-xl bg-teinte-doux text-[22px]" aria-hidden="true">{emoji}</span>
             <input ref={champ} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={24} enterKeyHint="done" disabled={occupe}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (propre && !deja) void valider(); else champ.current?.blur() } }}
-              placeholder="Nom : Jardin, Voiture, Santé…" aria-label="Nom de la nouvelle catégorie"
+              placeholder="Son nom" aria-label="Nom de la nouvelle catégorie"
               className="h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40" />
             <button type="button" onPointerDown={onPointerDown} onClick={() => void valider()} disabled={!propre || deja || occupe}
               className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3.5 text-note font-bold text-white disabled:bg-teinte/35">{occupe ? '…' : 'Créer'}</button>

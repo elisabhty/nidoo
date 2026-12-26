@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import type { Go } from '../App'
 import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
 import { isoJour, plusJours } from '../lib/cours'
-import { agesDe, avertissement, conflitsDe, useCuisine } from '../lib/cuisine'
+import { agesDe, avertissement, conflitsDe, prefsSelonFamille, useCuisine } from '../lib/cuisine'
 import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -96,8 +96,9 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const menus = useMemo(() => [...new Map([...suivante.menus, ...semaine.menus].map((m) => [m.id, m])).values()], [semaine.menus, suivante.menus])
   const cote = (jour: string) => (jour > semaine.jours[6] ? suivante : semaine)
   const { erreur } = semaine
-  const { prefs, charge: prefsLues, connue } = useCuisine(api, fid)
+  const { prefs: prefsNotees, charge: prefsLues, connue } = useCuisine(api, fid)
   const convivesMaison = useConvives()
+  const prefs = useMemo(() => prefsSelonFamille(prefsNotees, convivesMaison.map((c) => c.age)), [prefsNotees, convivesMaison])
   const ages = useMemo(() => (prefs.fait ? agesDe(prefs) : convivesMaison.map((c) => c.age)), [prefs, convivesMaison])
   // sans réponse des préférences (pas de réseau), on n'attend pas pour toujours
   const [patience, setPatience] = useState(true)

@@ -1729,7 +1729,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     return (
       <Ligne key={cleDe(i)} retire={`article:${i.id}`} entre={nouvelles.current.has(cleDe(i)) || rendues.current.has(i.id)} avec={rendues.current.has(i.id)} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id])}>
-        <div data-ligne-tache={tache ? '' : undefined} className={`trait-ligne flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? 'trait-ligne-fin' : ''}`}>
+        <div data-ligne-tache={tache ? '' : undefined} className={`trait-ligne flex items-center bg-carte has-[[data-visee]:focus]:bg-teinte-doux ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? 'trait-ligne-fin' : ''}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
           {tache ? (
             <ZonesTache
@@ -1778,7 +1778,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           )}
           {/* au bout de la tâche (Elisa, 14 déc.) : le cadenas gris d'une tâche privée, la maison, ou les têtes des personnes
               concernées ; on le touche, tout le monde est nommé, avec la date limite */}
-          {tache && !attente && (
+          {tache && !attente && !editing && (
             <button type="button" onClick={() => (tap(), setQuiConcerne(i.id))} className="presse flex min-h-11 shrink-0 items-center self-stretch pl-1 pr-3.5" aria-label={`Qui est concerné par ${i.title} : ${[pourQui.length ? `pour ${pourQui.map((m) => m.display_name).join(', ')}` : '', accesDit(i, nomDe)].filter(Boolean).join(', ')}`}>
               <SigneTache pour={pourQui} voient={voientTache(i)} acces={accesDe(i)} />
             </button>
@@ -2031,9 +2031,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   <div className="grid grid-cols-4 gap-1.5" aria-label="Suggestions à ajouter">
                     {tuiles.map((t, n) => (
                       <button key={t} type="button" onPointerDown={garderLeClavier} onClick={() => prendre(t)} aria-label={`Ajouter ${t}`}
-                        className={`presse ligne-arrive-pop relative flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] bg-doux px-1 pb-1.5 pt-1.5 text-center ${sortants.includes(t) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
+                        className={`presse ligne-arrive-pop relative flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] bg-doux px-0.5 pb-1.5 pt-1.5 text-center ${sortants.includes(t) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
                         <IconeArticle nom={t} taille={42} className="-my-0.5" />
-                        <span className="mt-1 line-clamp-2 w-full wrap-break-word text-[12px] font-semibold leading-[1.15] text-encre max-[380px]:text-[11px] max-[380px]:tracking-[-0.02em]">{t}</span>
+                        <span className={`mt-1 line-clamp-2 w-full pb-0.5 hyphens-auto wrap-break-word font-semibold leading-[1.15] text-encre max-[380px]:text-[11px] max-[380px]:tracking-[-0.02em] ${t.split(/[\s-]/).some((x) => x.length > 9) ? 'text-[11.5px] tracking-[-0.03em]' : 'text-[12px]'}`} lang="fr">{t}</span>
                         <span className="absolute right-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-carte text-teinte" aria-hidden="true"><Plus size={11} strokeWidth={3.2} /></span>
                       </button>
                     ))}
@@ -2882,7 +2882,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           {seg === 'agenda' && lienEcole && !lienEcole.ok && <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />}
           <span className="min-w-0 truncate">
             {/* le mot de l'onglet qu'on regarde (21 déc. : « 4 événements à venir » restait affiché sur les courses) */}
-            {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de la semaine, pour toute la maison' : vue === 'cours' ? 'Les horaires de chacun'
+            {seg === 'tache' ? 'Qui fait quoi dans la maison' : seg === 'course' ? 'Une seule liste pour toute la maison' : seg === 'repas' ? 'Le menu de toute la maison' : vue === 'cours' ? 'Les horaires de chacun'
               : nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : changementsAVenir.length ? `${changementsAVenir[0].titre.replace(/ chez .*/, '')} ${quandChange(changementsAVenir[0].jour, todayKey())}` : 'Rien de prévu pour l’instant'}
             {seg === 'agenda' && lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
           </span>

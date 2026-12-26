@@ -1093,7 +1093,7 @@ html.grand-texte .jour-duo { grid-template-columns: 1fr; }
 }
 .game-room[data-kind="tour"] .game-table { overflow: hidden; }
 /* ce qui est écrit à même le fond : en blanc, contouré de noir */
-.game-room > p, .game-room > p.text-brume { color: #fff; font-weight: 800; text-shadow: 0 2px 0 #111; }
+.game-room > p, .game-room > p.text-brume { color: #fff; font-weight: 800; text-shadow: 0 1px 1px rgba(17, 17, 17, 0.9), 0 0 5px rgba(17, 17, 17, 0.55); letter-spacing: 0.005em; }
 .game-room .game-actions { margin: 22px 14px 0; }
 .game-room .game-actions button {
   min-height: 52px;

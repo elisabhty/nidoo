@@ -1911,6 +1911,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
   const propositions = preparatifsSuggeres(titre).filter((p) => !preparatifs.some((x) => cleLigne(x) === cleLigne(p)))
   // un adulte : un créneau (cours, travail, activité) et ce qu'il ne faut pas oublier, plutôt que le sac
   const ecole = estEnfant(enfant)
+  const bebe = estBebe(enfant)
   const manque = !titre.trim() ? (ecole ? 'le nom du cours' : 'le nom du créneau') : fin <= debut ? 'une heure de fin après le début' : null
   const valider = async () => {
     if (manque) return
@@ -1954,8 +1955,8 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
   return (
     <Sheet title={titreFeuille} onClose={onClose} retour={onRetour} cacherBasAuClavier footer={<Btn onClick={() => void valider()} manque={manque} disabled={enCours}>{depart ? 'Enregistrer' : 'Ajouter'}</Btn>}>
       <div className="flex flex-col gap-3.5">
-        <label className="block text-sous font-semibold">{ecole ? 'Cours ou activité' : 'Cours, travail ou activité'}
-          <input enterKeyHint="done" className="champ mt-1" value={titre} maxLength={60} placeholder={ecole ? 'Ex. Piscine, Anglais, Danse' : 'Ex. Travail, Anglais, Yoga'} onChange={(e) => setTitre(e.target.value)} />
+        <label className="block text-sous font-semibold">{ecole ? 'Cours ou activité' : bebe ? 'Crèche, nounou ou activité' : 'Cours, travail ou activité'}
+          <input enterKeyHint="done" className="champ mt-1" value={titre} maxLength={60} placeholder={ecole ? 'Ex. Piscine, Anglais, Danse' : bebe ? 'Ex. Crèche, Nounou' : 'Ex. Travail, Anglais, Yoga'} onChange={(e) => setTitre(e.target.value)} />
         </label>
         <div>
           <p className="mb-1.5 text-sous font-semibold">Le jour</p>
@@ -1980,7 +1981,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
           <p className="mb-1.5 text-sous font-semibold">{ecole ? 'À glisser dans le sac' : 'À ne pas oublier'}</p>
           <div className="rounded-[18px] bg-carte px-4 py-1">
             <ListeEcrite lignes={preparatifs} onChange={setPreparatifs} idees={propositions} enAttente={prepEnAttente} max={40} maxi={6}
-              nom={ecole ? 'Flûte, cahier de chant…' : 'Badge, ordinateur…'} dit={ecole ? 'Une chose à glisser dans le sac' : 'Une chose à ne pas oublier'} />
+              nom={ecole ? 'Flûte, cahier de chant…' : bebe ? 'Doudou, couches…' : 'Badge, ordinateur…'} dit={ecole ? 'Une chose à glisser dans le sac' : 'Une chose à ne pas oublier'} />
           </div>
         </div>
       </div>

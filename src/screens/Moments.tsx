@@ -553,7 +553,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
           enterKeyHint="next"
           maxLength={200}
           rows={1}
-          placeholder={insecable('Ex. : On se retrouve où dimanche ?')}
+          placeholder={insecable('Ex. : On mange où ?')}
           className="mt-1.5 block w-full resize-none bg-transparent text-titre3 font-semibold text-encre outline-hidden placeholder:font-medium placeholder:text-brume/80"
         />
         <ApercuLienCompose lien={lien} onRetirer={() => lien && setMasque(lien.url)} />
