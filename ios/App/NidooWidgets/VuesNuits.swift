@@ -668,10 +668,10 @@ struct VueNuits: View {
 
     // ── La première fois ──
 
-    /// « Appuie ici », à la main, et sa flèche vers le bouton, à la place du visage ; dès le premier appui, il revient.
+    /// « Appuie ici », et une flèche à la main vers le bouton, à la place du visage ; dès le premier appui, il revient.
     private func iciPetit(_ u: CGFloat, _ c: TeintesNuit) -> some View {
         VStack(spacing: 1 * u) {
-            ALaMain("Appuie ici", largeur: 52 * u, hauteur: 36 * u, tailles: [18.5 * u, 17 * u]).rotationEffect(.degrees(-5))
+            Text("Appuie ici").font(rond(12 * u)).multilineTextAlignment(.center).lineLimit(2)
             FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.3 * u, lineCap: .round, lineJoin: .round)).frame(width: 15 * u, height: 17 * u)
         }
         .foregroundStyle(c.appui)
@@ -683,7 +683,7 @@ struct VueNuits: View {
     /// Rien de noté encore : « Appuie pour noter », sur toute la largeur, et une flèche vers chaque bouton.
     private func premierePetit(_ boutons: Int, _ u: CGFloat, _ c: TeintesNuit) -> some View {
         VStack(spacing: 4 * u) {
-            ALaMain("Appuie pour noter", largeur: 140 * u, hauteur: 24 * u, tailles: [21 * u]).foregroundStyle(c.appui).rotationEffect(.degrees(-2))
+            Text("Appuie pour noter").font(rond(15 * u)).foregroundStyle(c.appui).lineLimit(1).minimumScaleFactor(0.8)
             HStack(spacing: 0) {
                 ForEach(0..<boutons, id: \.self) { i in
                     FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.3 * u, lineCap: .round, lineJoin: .round)).frame(width: 15 * u, height: 17 * u)
@@ -697,7 +697,7 @@ struct VueNuits: View {
         .allowsHitTesting(false)
     }
 
-    /// « Appuie pour noter », au-dessus des boutons. La première fois, à la main, avec une flèche vers celui qu'on suggère.
+    /// « Appuie pour noter », au-dessus des boutons. La première fois, avec une flèche à la main vers celui qu'on suggère.
     @ViewBuilder
     private func consigne(_ repas: String, _ suivant: String?, _ seul: Bool, _ u: CGFloat, _ c: TeintesNuit) -> some View {
         let tous = GenreNuit.tous(repas), vise = tous.firstIndex { BoutonsNuit.suggere($0, repas, suivant) } ?? 0
@@ -707,10 +707,8 @@ struct VueNuits: View {
                 FlecheNuit().stroke(c.appui, style: StrokeStyle(lineWidth: 2.4 * u, lineCap: .round, lineJoin: .round))
                     .frame(width: 20 * u, height: 15 * u)
                     .offset(x: x - 3 * u, y: 1 * u)
-                // (à deux, les barres de la nuit sont juste au-dessus : elle se fait plus petite)
-                ALaMain("Appuie pour noter", largeur: 170 * u, hauteur: 21 * u, tailles: [(seul ? 20 : 17) * u]).foregroundStyle(c.appui)
-                    .rotationEffect(.degrees(seul ? -2 : -1), anchor: .leading)
-                    .offset(x: x + 22 * u, y: seul ? -7 * u : 0)
+                Text("Appuie pour noter").font(rond(13 * u)).foregroundStyle(c.appui).lineLimit(1).fixedSize()
+                    .offset(x: x + 21 * u, y: (seul ? -4 : -2) * u)
             }
             .frame(height: 16 * u)
             .accessibilityElement(children: .ignore)
