@@ -8,10 +8,11 @@ for (const [i, x] of l.entries()) {
   const p = await aller(u, ig ? AP : yt ? BU : NAV), o = { i, genre, u, s: p.s, fin: p.u, n: p.t.length, sous: [] }
   fs.writeFileSync(`sortie/${i}.html.gz`, gzipSync(p.t))
   try {
+    if (yt) { const v = await aller('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(u), BU); try { o.vid = JSON.parse(v.t) } catch {} }
     if (tk) {
       const b = JSON.parse(p.t.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? '{}').__DEFAULT_SCOPE__ ?? {}
       const it = Object.values(b).map((x) => x?.itemInfo?.itemStruct).find(Boolean)
-      o.cles = Object.keys(b); o.desc = it?.desc; o.contents = it?.contents; o.poi = it?.poi; o.auteur = it?.author?.nickname
+       o.desc = it?.desc; o.contents = it?.contents; o.poi = it?.poi; o.auteur = it?.author?.nickname
       const v = it?.video ?? {}
       o.infos = (v.subtitleInfos ?? v.claInfo?.captionInfos ?? []).map((s) => ({ l: s.LanguageCodeName ?? s.language, f: s.Format ?? s.captionFormat, src: s.Source ?? s.isAutoGen, u: s.Url ?? s.url }))
       for (const s of o.infos.slice(0, 3)) { const r = await aller(s.u, NAV); o.sous.push({ l: s.l, src: s.src, s: r.s, t: r.t.slice(0, 20000) }) }
@@ -19,7 +20,7 @@ for (const [i, x] of l.entries()) {
     if (yt) {
       const c = p.t.match(/"captionTracks":(\[.*?\])/)?.[1]; const t = c ? JSON.parse(c) : []
       o.infos = t.map((x) => ({ l: x.languageCode, k: x.kind })); o.desc = JSON.parse(`"${p.t.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/)?.[1] ?? ''}"`)
-      for (const x of t.slice(0, 2)) { const r = await aller(x.baseUrl + '&fmt=vtt', BU); o.sous.push({ l: x.languageCode, k: x.kind, s: r.s, t: r.t.slice(0, 20000) }) }
+      for (const x of []) { const r = await aller(x.baseUrl + '&fmt=vtt', BU); o.sous.push({ l: x.languageCode, k: x.kind, s: r.s, t: r.t.slice(0, 20000) }) }
     }
   } catch (e) { o.e = String(e) }
   tout.push(o); console.log(i, o.s, o.n, (o.desc ?? '').length, o.infos?.length ?? '', o.sous.map((s) => `${s.l}:${s.s}:${s.t.length}`).join(','), u.slice(0, 80))
