@@ -167,6 +167,7 @@ test('les mots d’une nuit, d’un lieu, d’un jour touché', async () => {
   assert.equal(net(M.direChangements(2)), '2 relais en plus'); assert.equal(net(M.direChangements(-1)), '1 relais en moins'); assert.equal(net(M.direChangements(0)), 'aucun relais en plus')
   assert.equal(M.direLieu({ ou: 'b' }, 'maison', v), 'chez Papa'); assert.equal(M.direLieu({ ou: 'b' }, 'maison', { moi: 'b', autre: 'Maman' }), 'chez toi'); assert.equal(M.direLieu({ ou: 'autre', adresse: ' devant la gare ' }, 'maison', v), 'devant la gare'); assert.equal(M.direLieu({}, 'maison', v), '')
   assert.equal(net(M.direHabitude({ ...base }, v)), 'Le vendredi à 18 h, à l’école'); assert.equal(net(M.direPlanning(base)), 'une semaine sur deux, le vendredi à 18 h')
+  assert.doesNotMatch(M.direPlanning({ ...base, heure: '16:30' }), /à 16|16 h|h 30/, 'l’heure ne se coupe pas en fin de ligne')
   for (const modele of ['semaine', 'weekend', '2255', '223', 'perso']) for (const moi of ['a', 'b']) { const t = M.expliquer({ ...base, modele, cycle: G.cycleDe(modele === 'perso' ? 'semaine' : modele) }, { moi, autre: 'Papa' }, 'Noé'); assert.match(t, /^[A-ZÀ-Ü].*\.$/, t); assert.doesNotMatch(t, /undefined|\d-\d/, t) }
 })
 test('l’historique : une autre date proposée répond à la demande ; un refus simple reste un refus', async () => {
