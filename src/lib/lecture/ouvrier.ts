@@ -18,6 +18,7 @@ let moteur: Promise<void> | undefined
 const pret = () => (moteur ??= (async () => {
   const nom = WebAssembly.validate(PAR_QUATRE) ? 'ort-wasm-simd.wasm' : 'ort-wasm.wasm', b = await outil(nom)
   ort.env.wasm.numThreads = 1
+  ort.env.wasm.simd = nom === 'ort-wasm-simd.wasm'
   // le moteur veut une adresse : on lui en donne une, et on lui répond nous-mêmes avec le fichier déjà là
   const adresse = `https://lecteur.nidoo/${nom}`, vrai = self.fetch.bind(self)
   self.fetch = (u, o) => (String(u) === adresse ? Promise.resolve(new Response(b as BodyInit, { headers: { 'content-type': 'application/wasm' } })) : vrai(u, o))

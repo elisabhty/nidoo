@@ -38,7 +38,9 @@ export async function outil(nom: string): Promise<ArrayBuffer> {
       const b = r.ok ? await r.arrayBuffer() : null
       if (!b || !bon(b)) continue
       // les anciens s'en vont, celui-ci reste (s'il n'y a plus de place, on le reprendra)
-      void base('readwrite', (s) => s.put(b.slice(0), cle)).then(() => base('readonly', (s) => s.getAllKeys())).then((k) => { for (const x of k) if (!String(x).startsWith(`${VERSION}/`)) void base('readwrite', (s) => s.delete(x)) }).catch(() => undefined)
+      // (une copie : l'original part tout de suite chez le travailleur)
+      const copie = b.slice(0)
+      void base('readwrite', (s) => s.put(copie, cle)).then(() => base('readonly', (s) => s.getAllKeys())).then((k) => { for (const x of k) if (!String(x).startsWith(`${VERSION}/`)) void base('readwrite', (s) => s.delete(x)) }).catch(() => undefined)
       return b
     } catch {
       // l'adresse suivante
