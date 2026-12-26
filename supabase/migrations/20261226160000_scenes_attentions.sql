@@ -95,8 +95,12 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 /* L'île dynamique ouverte à distance : la même qu'avant, avec la scène. */
-create or replace function public.notification_geste_a_envoyer(p_sorte text, p_id uuid) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+CREATE OR REPLACE FUNCTION public.notification_geste_a_envoyer(p_sorte text, p_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   t public.thoughts%rowtype;
   d public.drawings%rowtype;
@@ -120,27 +124,26 @@ begin
     loop
       v := v || jsonb_build_array(jsonb_build_object(
         'titre', auteur.display_name || case t.kind
-          when 'calin' then ' te fait un câlin 🤗' when 'bisou' then ' te fait un bisou 😘'
-          when 'courage' then ' croit en toi 💪' when 'coeur' then ' pense à toi 💜' else ' t’a écrit 💌' end,
+          when 'calin' then ' te fait un câlin' when 'bisou' then ' te fait un bisou'
+          when 'courage' then ' croit en toi' when 'coeur' then ' pense à toi' else ' t’a laissé un mot' end,
         'corps', case t.kind
-          when 'calin' then 'Un câlin en retour ?' when 'bisou' then 'Un bisou en retour ?'
-          when 'courage' then 'Allez ' || split_part(dest.display_name, ' ', 1) || ', tu vas y arriver !'
-          when 'coeur' then 'Et toi, tu penses à qui ?'
-          else left(coalesce(nullif(btrim(t.message), ''), 'Un petit mot t’attend'), 160) end,
+          when 'calin' then E'Un câlin en retour\u00a0?' when 'bisou' then E'Un bisou en retour\u00a0?'
+          when 'courage' then 'Tu vas y arriver, ' || split_part(btrim(dest.display_name), ' ', 1) || '.'
+          when 'coeur' then ''
+          else left(coalesce(nullif(btrim(t.message), ''), 'Un petit mot t’attend dans Nidoo.'), 160) end,
         'fil', 'gestes-' || t.family_id,
         'ouvrir', jsonb_build_object('ecran', 'recus', 'maison', t.family_id),
         'rafraichir', true,
-        -- l'île dynamique (GesteDirect, ios/App/Partage/GesteDirect.swift) : les mêmes noms, à la lettre
         'direct', jsonb_build_object(
           'type', 'GesteDirect',
           'attributs', jsonb_build_object('id', t.id, 'de', t.from_member, 'nom', auteur.display_name, 'moi', dest.id, 'monNom', dest.display_name),
+          -- (la scène : les mêmes noms que GesteDirect, ios/App/Partage/GesteDirect.swift)
           'etat', jsonb_strip_nulls(jsonb_build_object('k', t.kind, 'mot', left(t.message, 140), 's', t.scene))),
         'appareils', (select coalesce(jsonb_agg(jsonb_build_object('jeton', a.jeton, 'bac_a_sable', a.bac_a_sable, 'direct', a.direct)), '[]'::jsonb)
                       from public.appareils a where a.user_id = dest.user_id)));
     end loop;
     return v;
   end if;
-
   if p_sorte = 'photo' then
     select * into d from public.drawings where id = p_id;
     if not found or d.created_at < now() - interval '10 minutes' then return v; end if;
@@ -155,10 +158,12 @@ begin
         and not exists (select 1 from public.reglages_notifications r where r.user_id = mb.user_id and not r.gestes)
     loop
       v := v || jsonb_build_array(jsonb_build_object(
-        'titre', auteur.display_name || case when d.to_member is null
-          then case when v_photo then ' vous envoie une photo 📸' else ' vous a fait un dessin 🎨' end
-          else case when v_photo then ' t’envoie une photo 📸' else ' t’a fait un dessin 🎨' end end,
-        'corps', case when v_photo then 'Elle' else 'Il' end || ' t’attend dans Nidoo, et sur ton widget « Photos et dessins ».',
+        'titre', case when d.to_member is null
+          then case when v_photo then 'Nouvelle photo dans la maison' else 'Un dessin pour toute la maison' end
+          else auteur.display_name || case when v_photo then ' t’envoie une photo' else ' a dessiné pour toi' end end,
+        'corps', case when d.to_member is null
+          then case when v_photo then auteur.display_name || ' l’a partagée avec tout le monde.' else 'Viens voir ce que ' || auteur.display_name || ' a dessiné pour vous.' end
+          else case when v_photo then 'Ouvre Nidoo pour la voir.' else E'Viens voir le résultat\u00a0!' end end,
         'fil', 'gestes-' || d.family_id,
         'ouvrir', jsonb_build_object('ecran', 'attention', 'maison', d.family_id, 'attention', d.id),
         'rafraichir', true,
@@ -167,6 +172,6 @@ begin
     end loop;
   end if;
   return v;
-end; $$;
+end; $function$;
 revoke all on function public.notification_geste_a_envoyer(text, uuid) from public, anon, authenticated;
 grant execute on function public.notification_geste_a_envoyer(text, uuid) to service_role;
