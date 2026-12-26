@@ -35,7 +35,7 @@ export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'reti
     }
   }
   /** À l'écran d'abord ; refusé, ça revient comme avant, et on relit. */
-  const essayer = async (apres: ((e: EtatBudget) => EtatBudget) | null, faire: () => Promise<void>): Promise<boolean> => {
+  const essayer = async (apres: ((e: EtatBudget) => EtatBudget) | null, faire: () => Promise<void>, relireApres = false): Promise<boolean> => {
     const avant = vue.etat
     enVol++
     ecrits++
@@ -49,7 +49,8 @@ export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'reti
     }
     enVol--
     ecrits++
-    if (!enVol && (aRelire || !ok || !apres)) {
+    // (les personnes ont changé, une série s'arrête : d'autres dépenses en dépendent)
+    if (!enVol && (aRelire || !ok || !apres || relireApres)) {
       aRelire = false
       const lu = relire()
       if (!apres) await lu
@@ -90,12 +91,12 @@ export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'reti
     /** La première dépense commune ouvre le budget : on relit avant de répondre, la page a alors tout. */
     noter: (d: SaisieDepense) => essayer(vue.etat?.budget || d.prive || vue.etat?.ouvert
       ? (e) => {
-          const deja = e.depenses.find((x) => x.id === d.id), neuve: Depense = { ...d, par: deja ? deja.par : moi, le: deja?.le ?? new Date().toISOString() }
+          const deja = e.depenses.find((x) => x.id === d.id), neuve: Depense = { ...d, par: deja ? deja.par : moi, modif: deja && deja.par !== moi ? moi : null, le: deja?.le ?? new Date().toISOString() }
           return { ...e, depenses: [neuve, ...e.depenses.filter((x) => x.id !== d.id)].sort((a, b) => b.jour.localeCompare(a.jour) || b.le.localeCompare(a.le)) }
         }
-      : null, () => api.noterDepense(fid, d)),
-    retirer: (id: string) => essayer((e) => ({ ...e, depenses: e.depenses.filter((x) => x.id !== id) }), () => api.retirerDepense(fid, id)),
+      : null, () => api.noterDepense(fid, d), d.mensuel || !!vue.etat?.depenses.find((x) => x.id === d.id)?.mensuel),
+    retirer: (id: string, suite = false) => essayer((e) => ({ ...e, depenses: e.depenses.filter((x) => x.id !== id) }), () => api.retirerDepense(fid, id, suite), suite),
     reglerRepere: (repere: number | null) => essayer((e) => ({ ...e, budget: e.budget && { ...e.budget, repere } }), () => api.reglerRepere(fid, repere)),
-    reglerAcces: (acces: Acces) => essayer((e) => ({ ...e, budget: e.budget && { ...e.budget, acces } }), () => api.reglerAccesBudget(fid, acces)),
+    reglerAcces: (acces: Acces) => essayer((e) => ({ ...e, budget: e.budget && { ...e.budget, acces } }), () => api.reglerAccesBudget(fid, acces), true),
   }
 }

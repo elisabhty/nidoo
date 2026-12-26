@@ -102,19 +102,20 @@ function magasin(lignes: readonly string[]): { ou: string; poste: Poste | null }
   return { ou: i < 0 ? '' : enNom(lignes[i].replace(/[*_=#|~<>]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60), poste: genre }
 }
 
-/** Ce qu'on écrit à la main : « Loyer », « Cantine de Tom », « Essence ». */
+/** Ce qu'on écrit à la main : « Loyer », « Cantine de Tom », « Leclerc essence ». Rien de reconnu : null, et c'est « Autres »
+ *  (surtout pas « Courses » : son total deviendrait faux). */
 const DITS: [RegExp, Poste][] = [
+  [/ESSENCE|GASOIL|GAZOLE|DIESEL|CARBURANT|\bPLEIN\b|\bTRAIN\b|NAVIGO|METRO|\bBUS\b|VOITURE|PNEU|VIDANGE|\bUBER\b(?!.?EAT)|BLABLACAR|\bVELO\b/, 'transports'],
   [/LOYER|\bEDF\b|ENGIE|ELECTRICITE|\bGAZ\b|\bEAU\b|INTERNET|\bBOX\b|HABITATION|CHARGES|CREDIT IMMO|TAXE FONCIERE|MENAGE/, 'logement'],
-  [/CANTINE|CRECHE|NOUNOU|BABY.?SIT|PERISCO|ECOLE|COLLEGE|LYCEE|JUDO|DANSE|\bFOOT|SCOLAIRE|COUCHES/, 'enfants'],
+  [/CANTINE|CRECHE|NOUNOU|BABY.?SIT|PERISCO|ECOLE|COLLEGE|LYCEE|JUDO|DANSE|\bFOOT|SCOLAIRE|COUCHES|CENTRE AERE|COLONIE/, 'enfants'],
   [/CADEAU|ANNIVERSAIRE|\bNOEL\b/, 'cadeaux'],
-  [/ESSENCE|\bPLEIN\b|\bTRAIN\b|NAVIGO|METRO|\bBUS\b|VOITURE|PNEU|VIDANGE/, 'transports'],
-  [/VACANCES|HOTEL|SPECTACLE|CONCERT|WEEK.?END|CINE\b/, 'sorties'],
+  [/VACANCES|HOTEL|SPECTACLE|CONCERT|WEEK.?END|CINE\b|\bRESTO|MC ?DO|\bKFC\b|\bQUICK\b|KEBAB|UBER.?EAT|DELIVEROO|AIRBNB/, 'sorties'],
   [/DENTISTE|DOCTEUR|KINE|ORTHO|LUNETTES|MUTUELLE/, 'sante'],
   [/\bCOURSES\b|\bDRIVE\b/, 'courses'],
 ]
 export function posteDit(ou: string): Poste | null {
   const l = plat(ou)
-  return ENSEIGNES.find(([r]) => r.test(l))?.[2] ?? DITS.find(([r]) => r.test(l))?.[1] ?? GENRES.find(([r]) => r.test(l))?.[1] ?? null
+  return DITS.find(([r]) => r.test(l))?.[1] ?? ENSEIGNES.find(([r]) => r.test(l))?.[2] ?? GENRES.find(([r]) => r.test(l))?.[1] ?? null
 }
 
 export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string): TicketLu {

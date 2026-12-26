@@ -1,11 +1,12 @@
 // « Budget » (Elisa, 26 déc. : « mettre des tickets de caisse… que ça soit intelligent ») : le total du mois, ses postes, les
 // dernières dépenses. On ajoute un ticket en le photographiant (lu sur l'iPhone), ou on l'écrit. Qui voit quoi : lib/budget.ts.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, House, Images, Keyboard, Lock, PenLine, Plus } from 'lucide-react'
+import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, House, Images, Lock, PenLine, Plus } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
-import { dejaNote, duMois, ecrireMontant, estimerListe, euro, lireMontant, peutRetirer, posteDe, posteHabituel, POSTES, surLeTicket, totalDuMois, tuiles, voitBudget, type ArticleTicket, type Depense, type Poste } from '../lib/budget'
+import { dejaNote, duMois, ecrireMontant, estimerListe, euro, lireMontant, peutRetirer, posteDe, posteHabituel, POSTES, surLeTicket, totalDuMois, tuiles, voitBudget, type ArticleTicket, type Depense, type Poste, type SaisieDepense } from '../lib/budget'
 import { enBase64, reduire } from '../lib/documentALire'
 import { animationsCalmes } from '../lib/fete'
+import { listeDeNoms } from '../lib/cours'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont, pontSait, type TicketPhoto } from '../lib/pont'
 import { PLI_MS, useRetraits } from '../lib/repentirs'
@@ -18,7 +19,7 @@ import { useBudget, type BudgetVivant } from '../lib/useBudget'
 import { daysAgoKey, errorText, todayKey, uid } from '../lib/util'
 import { ChoixDate } from './choixDate'
 import { LigneRetiree, Repli } from './gestes'
-import { Avatar, Btn, clavierRange, confirmer, Etage, montrerDans, Sheet } from './ui'
+import { Avatar, Btn, choisir, clavierRange, Etage, montrerDans, Sheet, Switch, useFocusPose } from './ui'
 import './budget.css'
 
 export const cleDepense = (id: string) => `depense:${id}`
@@ -52,12 +53,16 @@ function Montant({ c, className = '' }: { c: number; className?: string }) {
 
 /** Ceux qui voient le budget, moi d'abord. */
 const quiVoit = (b: BudgetVivant, membres: readonly Member[], moi: string) =>
-  membres.filter((m) => m.user_id && voitBudget(b.etat?.budget, m.id)).sort((x, y) => Number(y.id === moi) - Number(x.id === moi))
+  membres.filter((m) => b.etat?.voient.includes(m.id)).sort((x, y) => Number(y.id === moi) - Number(x.id === moi))
+const nomDe = (id: string | null, membres: readonly Member[]) => membres.find((m) => m.id === id)?.display_name ?? 'quelqu’un'
+/** Quitter sans perdre ce qu'on vient d'écrire : rester est le grand bouton (Josette, 71 ans, allait toucher « Quitter »). */
+const quitterQuandMeme = async (title: string, message: string, quitter: string) =>
+  (await choisir({ title, message, actions: [{ label: 'Continuer' }, { label: quitter }], confirmation: { icone: <PenLine size={24} strokeWidth={2.3} />, second: true } })) === 1
 const autresComptes = (membres: readonly Member[], moi: string) => membres.filter((m) => m.user_id && m.id !== moi)
 const Tetes = ({ l, taille }: { l: readonly Member[]; taille: number }) => (
   <span className="flex shrink-0 items-center">
     {l.slice(0, l.length > 4 ? 3 : 4).map((m, i) => <span key={m.id} className={`rounded-full bg-carte p-[2px] ${i ? '-ml-2.5' : ''}`}><Avatar m={m} size={taille} /></span>)}
-    {l.length > 4 && <span className="-ml-2.5 grid shrink-0 place-items-center rounded-full bg-[#f3edff] text-[11px] font-bold text-teinte-fonce shadow-[0_0_0_2px_#fff]" style={{ width: taille, height: taille }}>+{l.length - 3}</span>}
+    {l.length > 4 && <span className="-ml-2.5 grid shrink-0 place-items-center rounded-full bg-[#f3edff] text-[10.5px] font-bold text-teinte-fonce shadow-[0_0_0_2px_#fff]" style={{ width: taille, height: taille }}>+{l.length - 3}</span>}
   </span>
 )
 
@@ -66,10 +71,10 @@ type Depart = { n: number; /** « lit » : l'iPhone est en train de lire */ etat
 const enTicket = (r: TicketPhoto): Omit<Depart, 'n'> => ({ etat: 'lu', lu: lireTicket(r.mots ?? [], todayKey()), vue: r.vue ?? null })
 
 /** Ajouter une dépense, de la page Budget ou de la fin des courses : le scanner de l'iPhone puis le ticket lu ; sans lui, à la main. */
-export function useAjoutDepense(b: BudgetVivant) {
+export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => void) {
   const { state, toast } = useHome()
   const [depart, setDepart] = useState<Depart | null>(null), [qui, setQui] = useState(false)
-  const n = useRef(0), occupe = useRef(false), [note, setNote] = useState<number | null>(null)
+  const n = useRef(0), occupe = useRef(false), [note, setNote] = useState<Depense | SaisieDepense | null>(null)
   const poser = (d: Omit<Depart, 'n'>) => setDepart({ ...d, n: ++n.current })
   const main = () => (tap(), poser({ etat: 'main', lu: null, vue: null }))
   const scanne = pontSait('ticketScanner')
@@ -110,7 +115,7 @@ export function useAjoutDepense(b: BudgetVivant) {
   const fermer = () => setDepart(null)
   const feuille = <>
     {depart && <DepenseSheet b={b} depart={depart} onClose={fermer} onReprendre={scanne ? () => void ticket() : undefined} onFichiers={(l) => void fichiers(l)}
-      onNote={(total, ouvre) => { fermer(); setNote(total); if (ouvre && autresComptes(state.members, state.me.id).length) window.setTimeout(() => setQui(true), 700) }} />}
+      onNote={(d, ouvre) => { fermer(); setNote(d); onNote?.(d); if (ouvre && autresComptes(state.members, state.me.id).length) window.setTimeout(() => setQui(true), 700) }} />}
     {qui && <QuiVoit b={b} onClose={() => setQui(false)} />}
   </>
   return { ticket: () => void ticket(), main, scanne, note, feuille, voirQui: () => (tap(), setQui(true)) }
@@ -120,24 +125,27 @@ export function useAjoutDepense(b: BudgetVivant) {
 export function Budget() {
   const { state, api } = useHome()
   const moi = state.me.id
-  const b = useBudget(api, state.family.id, moi), ajout = useAjoutDepense(b)
-  const retraits = useRetraits()
+  const b = useBudget(api, state.family.id, moi)
+  // notée pour un autre mois (le loyer du 5 janvier) : la page y va, sinon elle semble perdue
+  const ajout = useAjoutDepense(b, (d) => { const m = d.jour.slice(0, 7); if (budget && m !== mois) (setMois(m), b.voirMois(m)); if (filtre && filtre !== d.poste) setFiltre(null) })
+  const retraits = useRetraits(), responsable = state.me.role === 'responsable'
   const [mois, setMois] = useState(() => todayKey().slice(0, 7)), [filtre, setFiltre] = useState<Poste | null>(null)
   const [tous, setTous] = useState(false), [toutes, setToutes] = useState(false), [ouverte, setOuverte] = useState<string | null>(null), [repere, setRepere] = useState(false)
   const fiche = b.etat?.depenses.find((d) => d.id === ouverte)
-  const aller = (n: number) => { select(); const m = moisPlus(mois, n); setMois(m); setFiltre(null); setToutes(false); b.voirMois(m) }
+  const budget = b.etat?.budget ?? null
+  const aller = (n: number) => { select(); const m = moisPlus(mois, n); setMois(m); setToutes(false); b.voirMois(m) }
   if (!b.etat) return (
     <div className="budget-carte mx-4 grid min-h-[196px] place-items-center px-6 text-center">
       {b.erreur ? <div><p className="text-corps font-semibold">Le budget ne s’affiche pas</p><p className="mt-1 text-sous text-brume">Vérifie ta connexion.</p><button type="button" onClick={() => (tap(), void b.relire())} className="presse mt-2 min-h-11 px-4 text-sous font-bold text-teinte-fonce">Réessayer</button></div>
         : <span className="budget-attente" role="status" aria-label="Le budget arrive" />}
     </div>
   )
-  const { budget, depenses } = b.etat
+  const depenses = b.etat.depenses
   // ce qu'on vient de retirer ne compte déjà plus
   const comptees = depenses.filter((d) => !retraits.has(cleDepense(d.id)))
   const feuilles = <>
     {ajout.feuille}
-    {fiche && <DepenseSheet b={b} depense={fiche} onClose={() => setOuverte(null)} onNote={() => setOuverte(null)} />}
+    {fiche && <DepenseSheet b={b} depense={fiche} onClose={() => setOuverte(null)} onNote={(d) => { setOuverte(null); const m = d.jour.slice(0, 7); if (budget && m !== mois) (setMois(m), b.voirMois(m)) }} />}
     {repere && budget && <Repere b={b} mois={mois} onClose={() => setRepere(false)} />}
   </>
   const Ajouter = ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> Ajouter un ticket</> : <><PenLine size={19} strokeWidth={2.4} aria-hidden="true" /> Noter une dépense</>
@@ -145,7 +153,7 @@ export function Budget() {
     <div className="budget-carte mx-4 flex flex-col items-center px-5 pb-4 pt-4 text-center">
       <img src="./art/mochi-photo.webp" alt="" width={168} height={168} className="flotte-doux" draggable={false} />
       <h2 className="mt-2 font-rond text-titre2">{ajout.scanne ? 'Un ticket, une photo' : 'Ce que la maison dépense'}</h2>
-      <p className="mt-1.5 max-w-[30ch] text-balance text-sous text-brume">{ajout.scanne ? 'Mochi lit le magasin, la date et le total. Tu vérifies, c’est noté.' : 'Note une dépense, le total du mois se fait tout seul.'}</p>
+      <p className="mt-1.5 max-w-[30ch] text-balance text-sous text-brume">{ajout.scanne ? 'Mochi lit le magasin, la date et le total. Tu vérifies, c’est noté.' : responsable || budget ? 'Note une dépense, le total du mois se fait tout seul.' : 'Note une dépense, elle ira dans le budget de la maison.'}</p>
       <Btn className="mt-5" onClick={ajout.ticket}>{Ajouter}</Btn>
       {ajout.scanne ? <button type="button" onClick={ajout.main} className="presse mt-1 min-h-11 px-4 text-sous font-semibold text-teinte-fonce">Noter sans ticket</button> : <span className="h-2" />}
       {feuilles}
@@ -153,8 +161,8 @@ export function Budget() {
   )
   const boutons = (
     <div className="mt-3.5 flex gap-2">
-      <button type="button" onClick={ajout.ticket} className="presse flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-full bg-teinte-doux text-appel font-bold text-teinte-fonce">{Ajouter}</button>
-      {ajout.scanne && <button type="button" aria-label="Noter sans ticket" onClick={ajout.main} className="presse grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Keyboard size={21} strokeWidth={2.4} /></button>}
+      <button type="button" onClick={ajout.ticket} className="presse flex min-h-[50px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-teinte-doux px-2 text-appel font-bold text-teinte-fonce">{ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> <span className="max-[389px]:hidden">Ajouter un ticket</span><span className="hidden max-[389px]:inline">Un ticket</span></> : Ajouter}</button>
+      {ajout.scanne && <button type="button" onClick={ajout.main} className="presse flex min-h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-teinte-doux px-4 text-appel font-bold text-teinte-fonce max-[350px]:px-3">Sans ticket</button>}
     </div>
   )
   const courant = todayKey().slice(0, 7), total = totalDuMois(comptees, mois), { devant, reste } = tuiles(comptees, mois)
@@ -163,7 +171,9 @@ export function Budget() {
   // (sans le budget, on ne voit que les siennes : pas de mois ni de total, qui feraient croire à celui de la maison)
   const vues = (budget ? duMois(depenses, mois) : depenses).filter((d) => !filtre || d.poste === filtre)
   const lignes = toutes ? vues : vues.slice(0, 12)
+  const duPoste = comptees.filter((d) => d.poste === filtre), lesMiennes = duMois(comptees, courant).reduce((s, d) => s + d.total, 0)
   const voient = quiVoit(b, state.members, moi), autres = autresComptes(state.members, moi)
+  const auteurDe = (d: Depense) => (d.par && d.par !== moi ? state.members.find((m) => m.id === d.par) : undefined)
   const apres = mois < courant || depenses.some((d) => d.jour.slice(0, 7) > mois)
   return (
     <div className="flex flex-col gap-3.5 px-4 pb-6">
@@ -171,27 +181,34 @@ export function Budget() {
         <section className="budget-carte px-4 pb-4 pt-2.5">
           <div className="flex min-h-11 items-center justify-between">
             <div className="-ml-2 flex items-center">
-              <button type="button" aria-label="Le mois d’avant" disabled={mois <= moisPlus(courant, -MOIS_MAX)} onClick={() => aller(-1)} className="presse grid h-11 w-10 place-items-center text-brume disabled:opacity-30"><ChevronLeft size={19} strokeWidth={2.6} /></button>
+              <button type="button" aria-label="Le mois d’avant" disabled={mois <= moisPlus(courant, -MOIS_MAX)} onClick={() => aller(-1)} className="presse grid h-11 w-11 place-items-center text-brume disabled:opacity-30"><ChevronLeft size={19} strokeWidth={2.6} /></button>
               <span className="font-rond text-corps font-bold" aria-live="polite">{moisDit(mois)}</span>
-              <button type="button" aria-label="Le mois d’après" disabled={!apres} onClick={() => aller(1)} className="presse grid h-11 w-10 place-items-center text-brume disabled:opacity-30"><ChevronRight size={19} strokeWidth={2.6} /></button>
+              <button type="button" aria-label="Le mois d’après" disabled={!apres} onClick={() => aller(1)} className="presse grid h-11 w-11 place-items-center text-brume disabled:opacity-30"><ChevronRight size={19} strokeWidth={2.6} /></button>
             </div>
-            {budget.regle && autres.length > 0 ? (
+            {autres.length > 0 && (budget.regle || voient.length > 1) && (
               <button type="button" aria-label={`Qui voit ce budget : ${voient.map((m) => (m.id === moi ? 'toi' : m.display_name)).join(', ')}`} onClick={ajout.voirQui} className="presse flex min-h-11 items-center">
                 <Tetes l={voient} taille={30} />
-                {voient.length < 2 && <span className="-ml-2 grid h-[30px] w-[30px] place-items-center rounded-full bg-[#f3edff] text-teinte-fonce shadow-[0_0_0_2px_#fff]"><Plus size={16} strokeWidth={2.8} /></span>}
+                {budget.regle && voient.length < 2 && <span className="-ml-2 grid h-[30px] w-[30px] place-items-center rounded-full bg-[#f3edff] text-teinte-fonce shadow-[0_0_0_2px_#fff]"><Plus size={16} strokeWidth={2.8} /></span>}
               </button>
-            ) : voient.length > 1 && <Tetes l={voient} taille={30} />}
+            )}
           </div>
           <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
             <Montant key={mois} c={total} className="font-rond text-[46px] font-extrabold leading-none tracking-[-0.035em] tabular-nums" />
-            {mois === courant && <button type="button" onClick={() => (tap(), setRepere(true))} aria-label={budget.repere ? `Repère du mois : ${euro(budget.repere, true)}. Le changer` : undefined} className="presse min-h-11 text-corps font-semibold text-brume underline decoration-[#c9b8f2] decoration-dotted decoration-2 underline-offset-[5px]">{budget.repere ? `sur ${euro(budget.repere, budget.repere % 100 === 0)}` : 'Se donner un repère'}</button>}
+            {mois === courant && <button type="button" onClick={() => (tap(), setRepere(true))} aria-label={budget.repere ? `Budget du mois : ${euro(budget.repere, true)}. Le changer` : undefined} className="presse min-h-11 text-corps font-semibold text-brume underline decoration-[#c9b8f2] decoration-dotted decoration-2 underline-offset-[5px]">{budget.repere ? `sur ${euro(budget.repere, budget.repere % 100 === 0)}` : 'Fixer un budget'}</button>}
           </div>
-          {mois === courant && budget.repere && <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#e7def8]" aria-hidden="true"><span className="block h-full rounded-full bg-[#a98be8] transition-[width] duration-700" style={{ width: `${Math.min(100, (total / budget.repere) * 100)}%` }} /></div>}
+          {mois === courant && budget.repere && <>
+            <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-[#e7def8]" aria-hidden="true">
+              <span className="block h-full rounded-full bg-[#a07fe4] transition-[width] duration-700" style={{ width: `${total > budget.repere ? (budget.repere / total) * 100 : (total / budget.repere) * 100}%` }} />
+              {total > budget.repere && <span className="ml-[3px] h-full flex-1 rounded-full bg-[#eeb48f]" />}
+            </div>
+            {/* (dit tel quel, sans rouge ni alerte : au magasin, on ne fait pas la soustraction) */}
+            <p className="mt-2 text-sous text-brume">{total > budget.repere ? <><b className="font-bold text-encre">{euro(total - budget.repere, true)}</b> de plus que prévu</> : <>Il reste <b className="font-bold text-encre">{euro(budget.repere - total, true)}</b></>}</p>
+          </>}
           {boutons}
         </section>
       ) : (
         <section className="budget-carte px-4 pb-4 pt-3.5">
-          <p className="text-sous text-brume">{b.etat.ouvert ? 'Tu vois les dépenses que tu ajoutes. Elles comptent dans le budget de la maison.' : 'Tu vois les dépenses que tu ajoutes. Elles compteront dans le budget de la maison dès qu’un responsable l’ouvrira.'}</p>
+          <p className="text-sous text-brume">{b.etat.ouvert ? `Tu vois ici ce que tu ajoutes. ${voient.length ? `Le budget de la maison est suivi par ${listeDeNoms(voient.map((m) => m.display_name))}.` : ''}` : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
           {boutons}
         </section>
       )}
@@ -199,13 +216,18 @@ export function Budget() {
       {budget && montrees.length > 1 && (
         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, montrees.length + (reste && !tous ? 1 : 0))}, minmax(0, 1fr))` }}>
           {montrees.map((p) => <Tuile key={p.k} poste={p.k} nom={p.nom} total={p.total} on={filtre === p.k} onClick={() => (select(), setToutes(false), setFiltre(filtre === p.k ? null : p.k))} />)}
-          {reste && !tous && <Tuile poste="autres" nom="Autres" total={reste.total} on={dansReste} onClick={() => (select(), setTous(true))} dit={`Voir les ${reste.postes.length} autres postes`} />}
+          {reste && !tous && <Tuile poste={reste.postes[0].k} avec={reste.postes[1].k} nom="Le reste" total={reste.total} on={dansReste} onClick={() => (select(), setTous(true))} dit={`Le reste, ${euro(reste.total, true)} : ${listeDeNoms(reste.postes.map((p) => p.nom))}. Les voir`} />}
         </div>
       )}
 
       {/* une seule carte, le jour sous chaque nom : un titre par jour faisait un bloc par ticket */}
       <section>
-        <h3 className="mb-2 px-1 font-rond text-titre3">{filtre ? posteDe(filtre).nom : budget ? 'Les dernières dépenses' : 'Tes dépenses'}</h3>
+        <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+          <h3 className="min-w-0 font-rond text-titre3">{filtre ? posteDe(filtre).nom : budget ? 'Les dernières dépenses' : 'Tes dépenses'}</h3>
+          {/* un poste choisi : le mois d'avant à côté, sans avoir à le retenir ; sans le total de la maison : le sien */}
+          {filtre && budget && totalDuMois(duPoste, moisPlus(mois, -1)) ? <p className="shrink-0 text-sous text-brume">{euro(totalDuMois(duPoste, moisPlus(mois, -1)), true)} en {moisDit(moisPlus(mois, -1)).toLowerCase()}</p>
+            : !budget && lesMiennes > 0 && <p className="shrink-0 text-sous text-brume"><b className="font-bold text-encre">{euro(lesMiennes)}</b> ce mois-ci</p>}
+        </div>
         <div className="budget-carte overflow-hidden">
           {!vues.length && <p className="px-4 py-5 text-center text-sous text-brume">Rien de noté{mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</p>}
           {lignes.map((d) => {
@@ -213,8 +235,8 @@ export function Budget() {
             if (r) return <Repli key={d.id} retire={r.cle} ferme={r.phase === 'part'} className="budget-ligne"><LigneRetiree nom={d.ou || posteDe(d.poste).nom} retrait={r} className="min-h-[66px] py-2 pl-4 pr-3" /></Repli>
             return (
               <button key={d.id} type="button" data-retire={cleDepense(d.id)} onClick={() => (tap(), setOuverte(d.id))} className="budget-ligne presse-ligne flex min-h-[66px] w-full items-center gap-3 px-3.5 py-2 text-left">
-                <span className="relative shrink-0"><Image poste={d.poste} taille={40} />{d.prive && <span className="absolute -bottom-1 -right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Moi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{d.ou || posteDe(d.poste).nom}</span><span className="block text-note text-brume">{jourDit(d.jour)}</span></span>
+                <span className="relative shrink-0"><Image poste={d.poste} taille={40} />{d.prive && <span className="absolute -bottom-1 -right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Moi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}{auteurDe(d) && <span className="absolute -bottom-1 -right-1.5 rounded-full shadow-[0_0_0_2px_#fff]" role="img" aria-label={`Ajouté par ${auteurDe(d)!.display_name}`}><Avatar m={auteurDe(d)!} size={19} /></span>}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{d.ou || posteDe(d.poste).nom}</span><span className="block text-note text-brume">{jourDit(d.jour)}{d.mensuel && ' · chaque mois'}</span></span>
                 <span className={`shrink-0 text-corps font-bold tabular-nums ${d.prive ? 'text-brume' : ''}`}>{euro(d.total)}</span>
               </button>
             )
@@ -222,14 +244,15 @@ export function Budget() {
           {vues.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes(true))} className="budget-ligne presse-ligne min-h-[52px] w-full text-sous font-bold text-teinte-fonce">Tout voir · {vues.length}</button>}
         </div>
       </section>
+      <p role="status" className="sr-only">{ajout.note ? `${euro(ajout.note.total)} noté.${budget ? ` Total de ${moisDit(mois).toLowerCase()} : ${euro(total, true)}.` : ''}` : ''}</p>
       {feuilles}
     </div>
   )
 }
 
-const Tuile = ({ poste, nom, total, on, onClick, dit }: { poste: Poste; nom: string; total: number; on: boolean; onClick: () => void; dit?: string }) => (
+const Tuile = ({ poste, avec, nom, total, on, onClick, dit }: { poste: Poste; /** (« Le reste » : deux postes ensemble) */ avec?: Poste; nom: string; total: number; on: boolean; onClick: () => void; dit?: string }) => (
   <button type="button" aria-pressed={dit ? undefined : on} aria-label={dit} onClick={onClick} className={`presse budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-0.5 pb-2.5 pt-2 ${on ? 'budget-poste-on' : ''}`}>
-    <Image poste={poste} taille={44} />
+    {avec ? <span className="flex h-11 items-center"><Image poste={poste} taille={31} /><span className="-ml-2.5 mt-3"><Image poste={avec} taille={27} /></span></span> : <Image poste={poste} taille={44} />}
     <span className="mt-1 max-w-full truncate text-note font-semibold text-brume max-[350px]:text-[11.5px]">{nom}</span>
     <span className="font-rond text-corps font-bold tabular-nums">{euro(total, true)}</span>
   </button>
@@ -249,7 +272,7 @@ export function TicketDesCourses() {
   const ajout = useAjoutDepense(useBudget(api, state.family.id, state.me.id))
   return (
     <div className="pb-2">
-      {ajout.note ? <p role="status" className="anim-fondu flex min-h-[52px] items-center justify-center gap-2 text-corps font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-vert text-white"><Check size={14} strokeWidth={3.4} aria-hidden="true" /></span> {euro(ajout.note)} dans le budget</p>
+      {ajout.note ? <p role="status" className="anim-fondu flex min-h-[52px] items-center justify-center gap-2 text-corps font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-vert text-white"><Check size={14} strokeWidth={3.4} aria-hidden="true" /></span> {euro(ajout.note.total)} dans le budget</p>
         : <Btn kind="teinte" onClick={ajout.ticket}>{ajout.scanne ? <><Camera size={19} strokeWidth={2.4} aria-hidden="true" /> Ajouter le ticket</> : <><PenLine size={18} strokeWidth={2.4} aria-hidden="true" /> Noter le total</>}</Btn>}
       {ajout.feuille}
     </div>
@@ -266,14 +289,14 @@ const nomArticle = (n: string) => (n === n.toUpperCase() ? maj(n.toLowerCase()) 
 
 /** Le total en grand, tout se corrige en touchant ; « Noter 84,20 € » fait relire le montant. */
 function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFichiers }: {
-  b: BudgetVivant; depense?: Depense; depart?: Depart; onClose: () => void; /** `ouvre` : elle vient d'ouvrir le budget */ onNote: (total: number, ouvre: boolean) => void; onReprendre?: () => void; onFichiers?: (l: File[]) => void
+  b: BudgetVivant; depense?: Depense; depart?: Depart; onClose: () => void; /** `ouvre` : elle vient d'ouvrir le budget */ onNote: (d: SaisieDepense, ouvre: boolean) => void; onReprendre?: () => void; onFichiers?: (l: File[]) => void
 }) {
   const { state, run, toast } = useHome()
-  const moi = state.me.id, depenses = b.etat?.depenses ?? [], budget = b.etat?.budget ?? null
+  const moi = state.me.id, depenses = b.etat?.depenses ?? [], budget = b.etat?.budget ?? null, responsable = state.me.role === 'responsable'
   const lu = depart?.lu, lit = depart?.etat === 'lit', photo = !!depart && depart.etat !== 'main'
   const partir = () => ({
     ou: depense?.ou ?? lu?.ou ?? '', jour: depense?.jour ?? lu?.jour ?? todayKey(), texte: depense ? ecrireMontant(depense.total) : lu?.total ? ecrireMontant(lu.total) : '',
-    poste: (depense?.poste ?? (lu ? posteHabituel(lu.ou, depenses) ?? lu.poste : 'courses')) as Poste, articles: (depense?.articles ?? lu?.articles ?? []) as ArticleTicket[], prive: depense?.prive ?? false,
+    poste: (depense?.poste ?? (lu ? posteHabituel(lu.ou, depenses) ?? lu.poste : 'autres')) as Poste, articles: (depense?.articles ?? lu?.articles ?? []) as ArticleTicket[], prive: depense?.prive ?? false, mensuel: depense?.mensuel ?? false,
   })
   const [f, setF] = useState(partir)
   const [id] = useState(() => depense?.id ?? uid())
@@ -281,7 +304,8 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
   const [cocher, setCocher] = useState(true), [doublon, setDoublon] = useState<Depense | null>(null), [occupe, setOccupe] = useState(false)
   /** le poste choisi à la main n'est plus deviné ; le total retouché n'est plus à vérifier */
   const touche = useRef({ poste: !!depense, autre: false }), [corrige, setCorrige] = useState(false)
-  const champ = useRef<HTMLInputElement>(null), postes = useRef<HTMLDivElement>(null)
+  // écrite à la main : le clavier des chiffres est là dès l'ouverture
+  const champ = useFocusPose<HTMLInputElement>(depart?.etat === 'main'), postes = useRef<HTMLDivElement>(null), liste = useRef<HTMLUListElement>(null)
   const total = lireMontant(f.texte)
   // rangé en « Santé » : ce qu'on y a pris ne se garde pas (comme pour une pharmacie reconnue)
   const articles = f.poste === 'sante' ? [] : f.articles
@@ -301,41 +325,49 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
   }, [depart]) // eslint-disable-line react-hooks/exhaustive-deps
   const surListe: ListItem[] = articles.length && !depense && !f.prive ? state.items.filter((i) => i.kind === 'course' && !i.done && !i.id.startsWith('attente-') && surLeTicket(i.title, articles) >= 0) : []
   const illisible = depart?.etat === 'lu' && !total && !corrige, doute = depart?.etat === 'lu' && !!lu?.total && !lu.sur && !corrige
-  const change = !!depense && !!total && (depense.ou !== f.ou.trim() || depense.total !== total || depense.jour !== f.jour || depense.poste !== f.poste || depense.prive !== f.prive)
+  const change = !!depense && !!total && (depense.ou !== f.ou.trim() || depense.total !== total || depense.jour !== f.jour || depense.poste !== f.poste || depense.prive !== f.prive || depense.mensuel !== f.mensuel)
   const auteur = !depense || depense.par === moi
   const voient = quiVoit(b, state.members, moi)
+  // le choix n'apparaît que s'il veut dire quelque chose : seule à voir son budget, tout y est déjà « moi uniquement »
+  const choixVisible = auteur && (f.prive || (budget ? voient.length > 1 : !responsable || !!b.etat?.ouvert))
   const noter = async () => {
     if (!total || occupe) return
-    const d = { id, ou: f.ou.trim(), total, jour: f.jour, poste: f.poste, articles, prive: f.prive }
+    const d = { id, ou: f.ou.trim(), total, jour: f.jour, poste: f.poste, articles, prive: f.prive, mensuel: f.mensuel }
     const deja = depense || touche.current.autre ? null : dejaNote(d, depenses)
     if (deja) return void (await clavierRange(), setDoublon(deja))
     setOccupe(true)
     // (la feuille ne se ferme qu'une fois la dépense enregistrée : dans un magasin sans réseau, le ticket lu n'est pas perdu)
-    const ouvre = !b.etat?.ouvert && !d.prive && state.me.role === 'responsable'
+    const ouvre = !b.etat?.ouvert && !d.prive && responsable
     if (!(await b.noter(d))) return void (setOccupe(false), toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err'))
     success()
     if (cocher && surListe.length) {
       const ids = new Set(surListe.map((i) => i.id))
       void run(async (a) => { for (const i of surListe) await a.toggleItem(i, moi) }, undefined, (s) => ({ ...s, items: s.items.map((x) => (ids.has(x.id) ? { ...x, done: true, done_by: moi } : x)) }))
     }
-    onNote(total, ouvre)
+    onNote(d, ouvre)
   }
-  const retirer = () => {
+  const retirer = async () => {
     if (!depense) return
+    let suite = false
+    if (depense.mensuel) {
+      const q = await choisir({ title: 'Elle revient chaque mois', actions: [{ label: `Retirer celle de ${moisDit(depense.jour.slice(0, 7)).toLowerCase()}` }, { label: 'Retirer, et ne plus la remettre' }] })
+      if (q < 0) return
+      suite = q === 1
+    }
     choc()
     onClose()
     void retirerSurPlace({
       cle: cleDepense(depense.id), nom: depense.ou || posteDe(depense.poste).nom, feuille: true,
       faire: async () => {
         await new Promise((ok) => window.setTimeout(ok, PLI_MS))
-        if (!(await b.retirer(depense.id))) toast('Pas retiré. Vérifie ta connexion et réessaie.', 'err')
+        if (!(await b.retirer(depense.id, suite))) toast('Pas retiré. Vérifie ta connexion et réessaie.', 'err')
       },
     })
   }
   const quiter = async () => {
     // un ticket lu ou un montant écrit ne se perd pas d'un glissement
     if (depense ? !change : !total || lit) return onClose()
-    if (await confirmer({ title: depense ? 'Quitter sans enregistrer ?' : 'Quitter sans noter ?', message: depense ? 'Tes changements ne seront pas gardés.' : `${euro(total!)} ne sera pas dans le budget.`, confirm: 'Quitter', icone: <PenLine size={24} strokeWidth={2.3} /> })) onClose()
+    if (await (depense ? quitterQuandMeme('Tu n’as pas enregistré', 'Tes changements ne seront pas gardés.', 'Quitter sans enregistrer') : quitterQuandMeme('Ce n’est pas encore noté', `${euro(total!)} ne sera pas dans le budget.`, 'Quitter sans noter'))) onClose()
   }
   const titre = photo ? 'Ton ticket' : 'Une dépense'
   if (doublon) return (
@@ -356,10 +388,11 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
       </div>
     </Sheet>
   )
+  const aVerifier = illisible ? 'Mochi n’arrive pas à lire le total' : doute ? 'Difficile à lire, vérifie le total' : 'Total'
   const montant = (
     <label className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap font-rond text-[38px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums max-[350px]:text-[30px] ${illisible || doute ? 'budget-doute mt-1.5 rounded-[18px] px-3' : ''}`}>
       <span className="budget-montant" data-v={f.texte || '0,00'}><input ref={champ} value={f.texte} onChange={(e) => (setCorrige(true), changer({ texte: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) }))} onFocus={(e) => e.target.select()} onBlur={() => total && changer({ texte: ecrireMontant(total) })}
-        inputMode="decimal" enterKeyHint="done" placeholder="0,00" aria-label="Montant en euros" /></span>
+        inputMode="decimal" enterKeyHint="done" placeholder="0,00" aria-label="Montant en euros" aria-describedby={photo ? 'budget-total-dit' : undefined} /></span>
       <span aria-hidden="true">€</span>{!!f.texte && <PenLine size={17} strokeWidth={2.4} className="ml-1 shrink-0 text-teinte-fonce" aria-hidden="true" />}
     </label>
   )
@@ -367,14 +400,16 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     <Sheet title={titre} onClose={() => void quiter()} tall cacherBasAuClavier footer={
       depense ? <>
         {change && <Btn onClick={() => void noter()} disabled={occupe}>Enregistrer</Btn>}
-        {peutRetirer(depense, !!budget?.regle, moi) && <button type="button" onClick={retirer} className="presse min-h-12 w-full text-corps font-semibold text-rouge">Retirer</button>}
-      </> : <Btn onClick={() => void noter()} disabled={occupe} manque={total ? null : 'le total'} onManque={() => champ.current?.focus()}>{total ? `Noter ${euro(total)}` : 'Noter'}</Btn>
+        {peutRetirer(depense, !!budget?.regle, moi) && <button type="button" onClick={() => void retirer()} className="presse min-h-12 w-full text-corps font-semibold text-rouge">Retirer</button>}
+        {!peutRetirer(depense, !!budget?.regle, moi) && !change && <p className="py-3 text-center text-note text-brume">C’est {nomDe(depense.par, state.members)} qui peut la retirer.</p>}
+      </> : <Btn onClick={() => void noter()} disabled={occupe} manque={total ? null : 'le total'} onManque={() => champ.current?.focus()}>{total ? `Noter ${euro(total)}` : 'Noter'}{doute && <span className="sr-only">, total à vérifier</span>}</Btn>
     }>
       {photo ? (
         <div className="flex items-center gap-4">
           <button type="button" aria-label="Voir le ticket en grand" disabled={!depart?.vue} onClick={() => (tap(), setGrand(true))} className="presse shrink-0"><Papier vue={depart?.vue ?? null} /></button>
           <div className="min-w-0 flex-1">
-            <p className={`text-note font-semibold ${illisible || doute ? 'text-peche-fonce' : 'text-brume'}`}>{illisible ? 'Mochi n’arrive pas à lire le total' : doute ? 'Vérifie le total' : 'Total'}</p>
+            <p id="budget-total-dit" className={`text-balance text-note font-semibold leading-snug ${illisible || doute ? 'text-peche-fonce' : 'text-brume'}`}>{aVerifier}</p>
+            <p role="alert" className="sr-only">{lu?.total ? `Ticket lu : ${euro(lu.total)}. ${doute ? aVerifier : ''}` : aVerifier}</p>
             {montant}
             {onReprendre && <button type="button" onClick={onReprendre} className="presse mt-1 flex min-h-11 items-center gap-1.5 text-note font-semibold text-teinte-fonce"><Camera size={15} strokeWidth={2.4} aria-hidden="true" /> Reprendre</button>}
           </div>
@@ -382,7 +417,7 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
       ) : (
         <div className="flex flex-col items-center pt-1">
           {montant}
-          {depense && depense.par !== moi && <p className="mt-1 text-note text-brume">Ajouté{depense.par ? ` par ${state.members.find((m) => m.id === depense.par)?.display_name ?? 'quelqu’un'}` : ' par quelqu’un qui a quitté la maison'}</p>}
+          {depense && (depense.par !== moi || depense.modif) && <p className="mt-1 text-note text-brume">{[depense.par !== moi && `Ajouté par ${depense.par ? nomDe(depense.par, state.members) : 'quelqu’un qui a quitté la maison'}`, depense.modif && `${depense.par !== moi ? 'corrigé' : 'Corrigé'} par ${depense.modif === moi ? 'toi' : nomDe(depense.modif, state.members)}`].filter(Boolean).join(', ')}</p>}
           {onFichiers && !depense && pontSait('ticketLire') && (
             <label className="presse mt-1 flex min-h-11 cursor-pointer items-center gap-1.5 px-3 text-sous font-semibold text-teinte-fonce">
               <Images size={17} strokeWidth={2.3} aria-hidden="true" /> Lire une photo ou un PDF
@@ -393,9 +428,9 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
       )}
       <div className="budget-carte mt-4 overflow-hidden">
         <label className="budget-ligne flex min-h-[54px] w-full items-center gap-3 px-4">
-          <span className="text-corps text-brume">Où</span>
-          <input value={f.ou} maxLength={60} placeholder={photo ? 'Le magasin' : 'Ex. : cantine'} enterKeyHint="done" autoCapitalize="sentences" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            onChange={(e) => { const ou = e.target.value; changer({ ou, ...(touche.current.poste ? {} : { poste: posteHabituel(ou, depenses) ?? posteDit(ou) ?? f.poste }) }) }}
+          <span className="text-corps text-brume">{photo || depense?.articles.length ? 'Où' : 'Quoi'}</span>
+          <input value={f.ou} maxLength={60} placeholder={photo ? 'Le magasin' : 'Ex. : cantine, essence'} enterKeyHint="done" autoCapitalize="sentences" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            onChange={(e) => { const ou = e.target.value; changer({ ou, ...(touche.current.poste ? {} : { poste: posteHabituel(ou, depenses) ?? posteDit(ou) ?? (photo ? f.poste : 'autres') }) }) }}
             className="min-w-0 flex-1 bg-transparent text-right text-corps font-semibold outline-none placeholder:font-normal placeholder:text-pale" />
         </label>
         <Champ nom="Quand" onClick={async () => { tap(); await clavierRange(); setDate(true) }}>{jourDit(f.jour)}</Champ>
@@ -409,40 +444,48 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
             ))}
           </div>
         </Etage>
-        {articles.length > 0 && <Champ nom="Articles" ouvert={volet === 'articles'} onClick={() => (select(), setVolet(volet === 'articles' ? null : 'articles'))}>{articles.length}</Champ>}
+        {articles.length > 0 && <Champ nom="Articles" ouvert={volet === 'articles'} onClick={() => { select(); setVolet(volet === 'articles' ? null : 'articles'); if (volet !== 'articles') window.setTimeout(() => montrerDans(liste.current), 360) }}>{articles.length}</Champ>}
         <Etage ouvert={volet === 'articles' && articles.length > 0}>
-          <ul className="px-4 pb-3">
+          <ul ref={liste} className="px-4 pb-3">
             {articles.map((a, i) => <li key={i} className="flex justify-between gap-3 py-1 text-sous"><span className="min-w-0 truncate text-brume">{nomArticle(a.n)}</span><span className="shrink-0 tabular-nums">{euro(a.p)}</span></li>)}
           </ul>
         </Etage>
+        {/* loyer, cantine, électricité : les ressaisir chaque mois, c'est ce qui fait abandonner un budget */}
+        {!photo && !articles.length && (
+          <div className="budget-ligne">
+            <div className="flex min-h-[54px] items-center justify-between gap-3 px-4"><span className="text-corps text-brume" aria-hidden="true">Chaque mois</span><Switch on={f.mensuel} onChange={(mensuel) => (select(), changer({ mensuel }))} label="Chaque mois" /></div>
+            <Etage ouvert={f.mensuel}><p className="px-4 pb-3 text-note text-brume">Elle se remet toute seule au début du mois. Le montant se corrige quand tu veux.</p></Etage>
+          </div>
+        )}
       </div>
-      {auteur && (
+      {choixVisible && (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2 max-[350px]:grid-cols-[1fr_1.2fr]" role="radiogroup" aria-label="Qui voit cette dépense">
             {([false, true] as const).map((v) => (
               <button key={String(v)} type="button" role="radio" aria-checked={f.prive === v} onClick={() => (select(), changer({ prive: v }))} className={`presse flex min-h-[54px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-2 text-sous font-bold max-[350px]:gap-1.5 max-[350px]:text-note ${f.prive === v ? 'budget-choix-on text-teinte-fonce' : 'budget-choix text-brume'}`}>
-                {v ? <><Lock size={17} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Moi uniquement</> : <>{voient.length > 1 && <span className="flex shrink-0">{voient.slice(0, 3).map((m, i) => <span key={m.id} className={i ? '-ml-2' : ''}><Avatar m={m} size={24} /></span>)}</span>} Commun</>}
+                {v ? <><Lock size={17} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Moi uniquement</> : <>{voient.length > 0 && <Tetes l={voient.length > 3 ? voient : voient.slice(0, 3)} taille={22} />} Commun</>}
               </button>
             ))}
           </div>
-          <Etage ouvert={f.prive}><p className="px-2 pt-2 text-note text-brume">Personne d’autre ne le voit, et il ne compte pas dans le total.</p></Etage>
-          <Etage ouvert={!f.prive && !budget && state.me.role !== 'responsable'}><p className="px-2 pt-2 text-note text-brume">Ceux qui suivent le budget de la maison le verront.</p></Etage>
+          <Etage ouvert={f.prive}><p className="px-2 pt-2 text-note text-brume">Personne d’autre ne la voit, et elle ne compte pas dans le total.</p></Etage>
+          <Etage ouvert={!f.prive && !budget}><p className="px-2 pt-2 text-note text-brume">{voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'la verront' : 'la verra'}.` : 'Ceux qui suivront le budget de la maison la verront.'}</p></Etage>
+          <Etage ouvert={!f.prive && !!budget && f.poste === 'cadeaux'}><p className="px-2 pt-2 text-note text-brume">Une surprise ? « Moi uniquement » la cache à tout le monde.</p></Etage>
         </>
       )}
       {/* (privé : cocher la liste commune trahirait l'achat, donc le cadeau) */}
       <Etage ouvert={surListe.length > 0} deborde={14}>
         <button type="button" role="checkbox" aria-checked={cocher} onClick={() => (select(), setCocher(!cocher))} className="presse budget-carte mt-3 flex w-full items-center gap-3 px-3.5 py-3 text-left">
           <Image poste="courses" taille={40} />
-          <span className="min-w-0 flex-1"><span className="block text-corps font-bold">{surListe.length > 1 ? `${surListe.length} articles étaient sur ta liste` : `« ${surListe[0]?.title} » était sur ta liste`}</span><span className="block text-note text-brume">{surListe.length > 1 ? 'Les cocher en même temps' : 'Le cocher en même temps'}</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-corps font-bold">{surListe.length > 1 ? `Cocher ${surListe.length} articles de ta liste` : 'Cocher 1 article de ta liste'}</span><span className="block text-note text-brume">{surListe.slice(0, surListe.length > 5 ? 4 : 5).map((i) => i.title).join(', ')}{surListe.length > 5 && ` et ${surListe.length - 4} autres`}</span></span>
           <Rond on={cocher} />
         </button>
       </Etage>
       {date && <ChoixDate titre="Quand" value={f.jour} min={`${moisPlus(todayKey().slice(0, 7), -MOIS_MAX)}-01`} max={daysAgoKey(-31)} onChoisir={(jour) => changer({ jour })} onClose={() => setDate(false)} />}
-      {grand && depart?.vue && <Sheet title="Ton ticket" onClose={() => setGrand(false)} tall><img src={depart.vue} alt="Ton ticket" className="mx-auto w-full max-w-[460px] rounded-[14px]" /></Sheet>}
+      {grand && depart?.vue && <Sheet title="Ton ticket" onClose={() => setGrand(false)} tall><img src={depart.vue} alt="Ton ticket" className="mx-auto w-full max-w-[460px] rounded-[14px]" /><p className="pt-3 text-center text-note text-brume">Nidoo ne garde pas cette photo. Pour un échange ou une garantie, garde ton ticket.</p></Sheet>}
     </Sheet>
   )
 }
-const Rond = ({ on }: { on: boolean }) => <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${on ? 'bg-vert text-white' : 'verre-gris text-transparent'}`}><Check size={16} strokeWidth={3.2} aria-hidden="true" /></span>
+const Rond = ({ on }: { on: boolean }) => <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${on ? 'bg-vert text-white' : 'budget-rond text-transparent'}`}><Check size={16} strokeWidth={3.2} aria-hidden="true" /></span>
 
 /** Le ticket photographié, en petit. */
 const Papier = ({ vue }: { vue: string | null }) => (vue ? <span className="budget-papier"><img src={vue} alt="" draggable={false} /></span> : <span className="budget-lecture budget-lecture-fin" aria-hidden="true"><i /><i /><i /><i /><i /></span>)
@@ -450,6 +493,7 @@ const Papier = ({ vue }: { vue: string | null }) => (vue ? <span className="budg
 // ───── Le repère ─────
 function Repere({ b, mois, onClose }: { b: BudgetVivant; mois: string; onClose: () => void }) {
   const { toast } = useHome()
+  const champ = useFocusPose<HTMLInputElement>()
   const deja = b.etat?.budget?.repere ?? null, [texte, setTexte] = useState(deja ? ecrireMontant(deja) : ''), c = lireMontant(texte)
   const avant = moisPlus(mois, -1), depense = totalDuMois(b.etat?.depenses ?? [], avant)
   const regler = async (x: number | null) => {
@@ -458,13 +502,13 @@ function Repere({ b, mois, onClose }: { b: BudgetVivant; mois: string; onClose: 
     if (!(await b.reglerRepere(x))) toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err')
   }
   return (
-    <Sheet title="Ton repère du mois" onClose={onClose} footer={<>
+    <Sheet title="Le budget du mois" onClose={onClose} footer={<>
       <Btn onClick={() => c && void regler(c)} manque={c ? null : 'le montant'}>Enregistrer</Btn>
-      {deja && <button type="button" onClick={() => void regler(null)} className="presse mt-1 min-h-11 w-full text-sous font-semibold text-brume">Ne plus en avoir</button>}
+      {deja && <button type="button" onClick={() => void regler(null)} className="presse mt-1 min-h-11 w-full text-sous font-semibold text-brume">Ne plus en fixer</button>}
     </>}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
-        <label className="inline-flex items-center gap-1.5 font-rond text-[42px] font-extrabold tracking-[-0.03em] tabular-nums">
-          <span className="budget-montant" data-v={texte || '600'}><input value={texte} onChange={(e) => setTexte(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder="600" aria-label="Repère du mois en euros" /></span><span aria-hidden="true">€</span>
+        <label className="inline-flex items-center gap-1.5 font-rond text-[42px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">
+          <span className="budget-montant" data-v={texte || '600'}><input ref={champ} value={texte} onChange={(e) => setTexte(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder="600" aria-label="Budget du mois en euros" /></span><span aria-hidden="true">€</span>
         </label>
         <p className="mt-1.5 text-sous text-brume">{depense ? `En ${moisDit(avant).toLowerCase()}, la maison a dépensé ${euro(depense, true)}.` : 'Ce que la maison pense dépenser dans le mois.'}</p>
       </div>
@@ -485,8 +529,21 @@ function QuiVoit({ b, onClose }: { b: BudgetVivant; onClose: () => void }) {
     onClose()
     if (!(await b.reglerAcces(a))) toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err')
   }
+  const depart = autres.filter((m) => voitBudget(budget, m.id)).map((m) => m.id), change = avec.length !== depart.length || avec.some((x) => !depart.includes(x))
+  const fermer = async () => {
+    if (!change || (await quitterQuandMeme('Ton choix n’est pas gardé', 'Touche « C’est bon » pour le garder.', 'Quitter sans garder'))) onClose()
+  }
+  // ce n'est pas à moi de choisir : je vois au moins qui le voit
+  if (budget && !budget.regle) return (
+    <Sheet title="Qui voit ce budget ?" onClose={onClose}>
+      <div className="budget-carte overflow-hidden">
+        {quiVoit(b, state.members, state.me.id).map((m) => <div key={m.id} className="budget-ligne flex min-h-[62px] items-center gap-3 px-3.5"><Avatar m={m} size={40} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.id === state.me.id ? 'Toi' : m.display_name}</span></div>)}
+      </div>
+      <p className="mt-3 px-1 pb-2 text-note text-brume">C’est {nomDe(budget.par, state.members)} qui choisit.</p>
+    </Sheet>
+  )
   return (
-    <Sheet title="Qui voit ce budget ?" onClose={onClose} footer={<Btn onClick={() => void valider()}>{avec.length ? 'C’est bon' : 'Moi uniquement'}</Btn>}>
+    <Sheet title="Qui voit ce budget ?" onClose={() => void fermer()} footer={<Btn onClick={() => void valider()}>{avec.length ? 'C’est bon' : 'Garder pour moi'}</Btn>}>
       <div className="budget-carte overflow-hidden">
         {autres.length > 1 && (
           <button type="button" role="checkbox" aria-checked={tous} onClick={() => (select(), setAvec(tous ? [] : autres.map((m) => m.id)))} className="budget-ligne presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left">
@@ -502,7 +559,7 @@ function QuiVoit({ b, onClose }: { b: BudgetVivant; onClose: () => void }) {
           )
         })}
       </div>
-      <p className="mt-3 px-1 text-note text-brume">Les autres peuvent ajouter un ticket, sans voir le total.</p>
+      <p className="mt-3 px-1 text-note text-brume">{avec.some((x) => !depart.includes(x)) && !!b.etat?.depenses.length ? 'Ceux que tu ajoutes voient aussi les dépenses déjà notées, sauf celles pour toi uniquement.' : 'Les autres peuvent ajouter un ticket, sans voir le total.'}</p>
     </Sheet>
   )
 }

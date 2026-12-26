@@ -2613,12 +2613,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   </Pli>
                 )}
               </div>
-              {!todo.length && done.length > 0 && (
+              {/* le ticket dès qu'il y a quelque chose dans le panier : il manque souvent un article, et on passe quand même à la caisse */}
+              {done.length > 0 && (
                 <div className="px-4 pt-2" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
                   <TicketDesCourses />
-                  <Btn onClick={() => { retirerAnime(done.map((d) => d.id)); setEnMagasin(false) }}>
+                  {!todo.length && <Btn onClick={() => { retirerAnime(done.map((d) => d.id)); setEnMagasin(false) }}>
                     <Check size={18} strokeWidth={3} /> Terminer les courses
-                  </Btn>
+                  </Btn>}
                 </div>
               )}
             </div>

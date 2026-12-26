@@ -19,11 +19,11 @@ export const posteDe = (k: Poste) => POSTES.find((p) => p.k === k) ?? POSTES[7]
 
 /** Une ligne du ticket : ce qui est écrit, et son prix en centimes. */
 export type ArticleTicket = { n: string; p: number }
-export type SaisieDepense = { id: string; ou: string; /** en centimes */ total: number; jour: string; poste: Poste; articles: ArticleTicket[]; prive: boolean }
-export type Depense = SaisieDepense & { par: string | null; le: string }
+export type SaisieDepense = { id: string; ou: string; /** en centimes */ total: number; jour: string; poste: Poste; articles: ArticleTicket[]; prive: boolean; /** elle se remet toute seule au début du mois */ mensuel: boolean }
+export type Depense = SaisieDepense & { par: string | null; /** quelqu'un d'autre l'a corrigée */ modif?: string | null; le: string }
 export type ReglageBudget = { /** le montant qu'on se donne pour le mois, en centimes */ repere: number | null; par: string | null; /** je choisis qui le voit */ regle: boolean; acces: Acces }
 /** `budget` : null si je ne le vois pas (`ouvert`), ou si personne ne l'a encore ouvert. `depenses` : seulement ce que je peux voir. */
-export type EtatBudget = { ouvert: boolean; budget: ReglageBudget | null; depenses: Depense[] }
+export type EtatBudget = { ouvert: boolean; /** ceux qui voient le budget (on sait à qui on confie sa dépense, même sans voir le total) */ voient: string[]; budget: ReglageBudget | null; depenses: Depense[] }
 
 const milliers = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f')
 /** « 84,20 € » ; `rond` : « 412 € », sans les centimes. */
@@ -76,6 +76,21 @@ export const regleBudget = (b: Reglage | null | undefined, moi: string) => !!b &
 export const depenseVisible = (d: Pick<Depense, 'par' | 'prive'>, voit: boolean, moi: string) => d.par === moi || (voit && !d.prive)
 export const peutCorriger = (d: Pick<Depense, 'par' | 'prive'>, voit: boolean, moi: string) => depenseVisible(d, voit, moi)
 export const peutRetirer = (d: Pick<Depense, 'par' | 'prive'>, regle: boolean, moi: string) => d.par === moi || (regle && !d.prive)
+
+// ───── Chaque mois ─────
+/** Ce qui se remet tout seul (loyer, cantine) ; `dernier` : le dernier mois où elle a été posée. Comme dans la base, pour la démo. */
+export type Mensuelle = Pick<SaisieDepense, 'ou' | 'total' | 'poste' | 'prive'> & { id: string; jour: number; par: string | null; dernier: string }
+export function aReporter(m: Mensuelle, mois: string): string[] {
+  const jours: string[] = []
+  let [a, n] = m.dernier.split('-').map(Number)
+  while (jours.length < 24) {
+    if (++n > 12) (n = 1, a++)
+    const cle = `${a}-${String(n).padStart(2, '0')}`
+    if (cle > mois) break
+    jours.push(`${cle}-${String(Math.min(m.jour, new Date(Date.UTC(a, n, 0)).getUTCDate())).padStart(2, '0')}`)
+  }
+  return jours.slice(-12)
+}
 
 // ───── Le ticket et la liste de courses ─────
 const plat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae')

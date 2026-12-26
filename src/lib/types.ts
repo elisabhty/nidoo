@@ -627,7 +627,8 @@ export interface Backend {
   budget(familyId: string, depuis: string): Promise<EtatBudget>
   /** Une dépense nouvelle, ou corrigée (son identifiant est donné par l'appli). La première dépense commune d'un responsable ouvre le budget. */
   noterDepense(familyId: string, d: SaisieDepense): Promise<void>
-  retirerDepense(familyId: string, id: string): Promise<void>
+  /** `suite` : une dépense « chaque mois » ne revient plus non plus. */
+  retirerDepense(familyId: string, id: string, suite?: boolean): Promise<void>
   /** Le montant qu'on se donne pour le mois, en centimes ; null : on n'en veut plus. */
   reglerRepere(familyId: string, repere: number | null): Promise<void>
   reglerAccesBudget(familyId: string, a: Acces): Promise<void>

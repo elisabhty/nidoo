@@ -10,7 +10,7 @@ import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJ
 import { demoAgir, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
 import { etatNuit, fuseauDici, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
-import { depenseVisible, peutCorriger, peutRetirer, regleBudget, voitBudget, type Depense, type Poste } from './budget'
+import { aReporter, depenseVisible, peutCorriger, peutRetirer, regleBudget, voitBudget, type Depense, type Mensuelle, type Poste } from './budget'
 import type { PrefsCuisine } from './cuisine'
 import type { FicheHabitudes } from './habitudes'
 import { noter } from './journalPartage'
@@ -38,7 +38,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; depenses?: Depense[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -575,12 +575,22 @@ export function createLocalBackend(): Backend {
   /** Le budget de la démo, préparé à la première visite : la maison d'exemple seulement. */
   const budgetDemo = (fid: string) => {
     const f = fam(fid)
-    if (f.budget !== undefined) return f
+    if (f.budget !== undefined) {
+      // un nouveau mois : ce qui revient « chaque mois » se remet
+      const mois = todayKey().slice(0, 7)
+      for (const m of f.mensuelles ?? []) {
+        for (const jour of aReporter(m, mois)) f.depenses = [...(f.depenses ?? []), { id: uid(), ou: m.ou, total: m.total, jour, poste: m.poste, articles: [], prive: m.prive, mensuel: true, par: m.par, le: new Date().toISOString(), serie: m.id }]
+        if (m.dernier < mois) m.dernier = mois
+      }
+      return f
+    }
     f.budget = null
     const autre = f.members.find((m) => m.display_name === 'Papa' && m.user_id && m.user_id !== db.userId), moi = myId(f)
     if (autre && f.members.some((m) => m.display_name === 'Noé')) {
       const debut = `${todayKey().slice(0, 7)}-01`
-      const d = (n: number, ou: string, total: number, poste: Poste, par: string, articles: [string, number][] = [], prive = false): Depense => ({ id: uid(), ou, total, jour: daysAgoKey(n) < debut && n < 12 ? debut : daysAgoKey(n), poste, articles: articles.map(([a, p]) => ({ n: a, p })), prive, par, le: new Date(Date.now() - n * 86400000).toISOString() })
+      const d = (n: number, ou: string, total: number, poste: Poste, par: string, articles: [string, number][] = [], prive = false, serie?: string): Depense & { serie?: string } => ({ id: uid(), ou, total, jour: daysAgoKey(n) < debut && n < 12 ? debut : daysAgoKey(n), poste, articles: articles.map(([a, p]) => ({ n: a, p })), prive, mensuel: !!serie, serie, par, le: new Date(Date.now() - n * 86400000).toISOString() })
+      const elec = uid()
+      f.mensuelles = [{ id: elec, ou: 'Électricité', total: 6200, poste: 'logement', prive: false, jour: Number(daysAgoKey(11).slice(8)), par: moi, dernier: todayKey().slice(0, 7) }]
       f.budget = { repere: 60000, par: moi, acces: { visibilite: 'selection', visible_par: [autre.id] } }
       f.depenses = [
         d(0, 'Boulangerie des Lilas', 1240, 'courses', moi),
@@ -589,8 +599,8 @@ export function createLocalBackend(): Backend {
         d(7, 'Patinoire', 3200, 'sorties', moi),
         d(10, 'Le Grand Panier', 9410, 'courses', moi, [['LAIT 1/2 ECR 6X1L', 654], ['RIZ BASMATI', 315], ['SAUMON', 1299], ['POMMES GALA', 289]]),
         d(9, 'Chaussures de Noé', 3900, 'enfants', autre.id),
-        d(11, 'Électricité', 6200, 'logement', moi),
-        d(34, 'Le Grand Panier', 11830, 'courses', autre.id), d(38, 'Électricité', 6200, 'logement', moi), d(41, 'Pharmacie du Marché', 1865, 'sante', moi), d(44, 'Anniversaire de Léa', 7450, 'cadeaux', autre.id),
+        d(11, 'Électricité', 6200, 'logement', moi, [], false, elec),
+        d(34, 'Le Grand Panier', 11830, 'courses', autre.id), d(38, 'Électricité', 6200, 'logement', moi, [], false, elec), d(41, 'Pharmacie du Marché', 1865, 'sante', moi), d(44, 'Anniversaire de Léa', 7450, 'cadeaux', autre.id),
       ]
     }
     save()
@@ -1678,21 +1688,27 @@ export function createLocalBackend(): Backend {
     async budget(fid, depuis) {
       const f = budgetDemo(fid), moi = myId(f), b = f.budget ?? null, voit = voitBudget(b, moi)
       return {
-        ouvert: !!b, budget: voit && b ? { ...b, acces: { ...b.acces }, regle: regleBudget(b, moi) } : null,
-        depenses: (f.depenses ?? []).filter((d) => d.jour >= depuis && depenseVisible(d, voit, moi)).map((d) => ({ ...d })).sort((a, z) => z.jour.localeCompare(a.jour) || z.le.localeCompare(a.le)),
+        ouvert: !!b, voient: f.members.filter((m) => m.user_id && voitBudget(b, m.id)).map((m) => m.id), budget: voit && b ? { ...b, acces: { ...b.acces }, regle: regleBudget(b, moi) } : null,
+        depenses: (f.depenses ?? []).filter((d) => d.jour >= depuis && depenseVisible(d, voit, moi)).map(({ serie, ...d }) => ({ ...d, mensuel: !!serie && !!f.mensuelles?.some((m) => m.id === serie) })).sort((a, z) => z.jour.localeCompare(a.jour) || z.le.localeCompare(a.le)),
       }
     },
     async noterDepense(fid, d) {
       const f = budgetDemo(fid), moi = myId(f), avant = f.depenses?.find((x) => x.id === d.id), voit = voitBudget(f.budget, moi)
       if (avant && (!peutCorriger(avant, voit, moi) || (d.prive && avant.par !== moi))) throw new Error('Non autorisé')
       if (!avant && !f.budget && !d.prive && f.members.find((m) => m.id === moi)?.role === 'responsable') f.budget = { repere: null, par: moi, acces: { visibilite: 'prive', visible_par: [] } }
-      f.depenses = [...(f.depenses ?? []).filter((x) => x.id !== d.id), { ...d, par: avant ? avant.par : moi, le: avant?.le ?? new Date().toISOString() }]
+      const mois = d.jour.slice(0, 7), m = f.mensuelles?.find((x) => x.id === avant?.serie), par = avant ? avant.par : moi
+      let serie = m?.id
+      if (!d.mensuel) (f.mensuelles = f.mensuelles?.filter((x) => x !== m), serie = undefined)
+      else if (!m) f.mensuelles = [...(f.mensuelles ?? []), { id: (serie = uid()), ou: d.ou, total: d.total, poste: d.poste, prive: d.prive, jour: Number(d.jour.slice(8)), par, dernier: mois }]
+      else if (avant!.jour.slice(0, 7) >= m.dernier) Object.assign(m, { ou: d.ou, total: d.total, poste: d.poste, prive: d.prive, jour: Number(d.jour.slice(8)), dernier: mois > m.dernier ? mois : m.dernier })
+      f.depenses = [...(f.depenses ?? []).filter((x) => x.id !== d.id), { ...d, serie, par, modif: avant && par !== moi ? moi : null, le: avant?.le ?? new Date().toISOString() }]
       save()
     },
-    async retirerDepense(fid, id) {
+    async retirerDepense(fid, id, suite) {
       const f = budgetDemo(fid), moi = myId(f), d = f.depenses?.find((x) => x.id === id)
       if (!d) return
       if (!peutRetirer(d, regleBudget(f.budget, moi), moi)) throw new Error('Non autorisé')
+      if (suite) f.mensuelles = f.mensuelles?.filter((m) => m.id !== d.serie)
       f.depenses = f.depenses!.filter((x) => x.id !== id)
       save()
     },

@@ -2,7 +2,8 @@
 .budget-carte { border-radius: 24px; background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.8)); box-shadow: inset 0 0 0 1.4px #fff, 0 0 0 1px rgba(150, 122, 235, 0.12), 0 14px 26px -22px rgba(96, 66, 180, 0.32); }
 .budget-ligne + .budget-ligne, .budget-ligne ~ .budget-ligne { box-shadow: inset 0 1px 0 rgba(150, 122, 235, 0.14); }
 .budget-poste, .budget-choix { background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.12); }
-.budget-poste-on, .budget-choix-on { background: #f3edff; box-shadow: inset 0 0 0 1.5px #b7a0ee; }
+.budget-poste-on, .budget-choix-on { background: #f3edff; box-shadow: inset 0 0 0 1.8px #9a7be6; }
+.budget-rond { background: #fff; box-shadow: inset 0 0 0 1.6px #a29ab6; }
 .budget-papier { position: relative; display: block; width: 108px; height: 146px; flex: none; overflow: hidden; rotate: -3deg; border-radius: 8px; background: #fffefb; box-shadow: 0 0 0 1px rgba(60, 40, 110, 0.08), 0 8px 14px -8px rgba(60, 40, 110, 0.32); }
 .budget-papier img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .budget-doute { background: #fff8f2; box-shadow: inset 0 0 0 1.5px #f0b594; }
@@ -10,7 +11,7 @@
 .budget-montant { position: relative; display: inline-block; }
 .budget-montant::after { content: attr(data-v); visibility: hidden; white-space: pre; padding-right: 2px; }
 .budget-montant input { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; outline: none; caret-color: var(--color-teinte); }
-.budget-montant input::placeholder { color: #c4bdd3; }
+.budget-montant input::placeholder { color: #928aa8; }
 /* le ticket qui se lit : un trait de lumière qui descend sur les lignes */
 .budget-lecture { position: relative; display: flex; width: 118px; height: 150px; flex: none; flex-direction: column; gap: 11px; overflow: hidden; padding: 20px 16px; rotate: -3deg; border-radius: 8px; background: #fffefb; box-shadow: 0 0 0 1px rgba(60, 40, 110, 0.08), 0 8px 14px -8px rgba(60, 40, 110, 0.32); }
 .budget-lecture i { height: 6px; border-radius: 3px; background: #ddd5ee; }
@@ -24,3 +25,5 @@
 @keyframes budget-lecture { from { transform: translateY(-42px); } to { transform: translateY(150px); } }
 @keyframes budget-attente { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .budget-lecture b, .budget-attente { animation: none; } }
+/* un petit iPhone : le ticket se tasse, pour que « Cocher les articles de ta liste » se voie avant de noter */
+@media (max-height: 700px) { .budget-papier, .budget-lecture-fin { width: 84px; height: 108px; } }

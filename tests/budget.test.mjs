@@ -112,8 +112,17 @@ test('un long ticket en deux photos : ce qui se répète ne compte qu’une fois
 test('à la main : le poste se devine, et se retient', async () => {
   const { posteDit } = await loadTs('src/lib/ticket.ts')
   assert.deepEqual(['Loyer', 'Cantine de Tom', 'Essence', 'Cadeau de Léa', 'Dentiste', 'Cinéma', 'Boulangerie', 'Truc'].map(posteDit), ['logement', 'enfants', 'transports', 'cadeaux', 'sante', 'sorties', 'courses', null])
+  // ce que les testeurs ont écrit (26 déc.) : jamais « Courses » par défaut
+  assert.deepEqual(['Leclerc essence', 'Gasoil', 'Resto', 'McDo', 'Vinted', 'Netflix', 'Assurance', 'Coiffeur', 'Leclerc'].map(posteDit), ['transports', 'transports', 'sorties', 'sorties', null, null, null, null, 'courses'])
   assert.equal(B.posteHabituel('le café du coin', [{ ou: 'Le Café du Coin', poste: 'sorties' }]), 'sorties')
   assert.equal(B.posteHabituel('', [{ ou: '', poste: 'sorties' }]), null)
+})
+
+test('chaque mois : ce qui se remet, et à quel jour', () => {
+  const m = (jour, dernier) => ({ id: 'm', ou: 'Loyer', total: 1, poste: 'logement', prive: false, par: null, jour, dernier })
+  assert.deepEqual(B.aReporter(m(31, '2026-12'), '2027-03'), ['2027-01-31', '2027-02-28', '2027-03-31'])
+  assert.deepEqual(B.aReporter(m(5, '2026-12'), '2026-12'), [])
+  assert.equal(B.aReporter(m(5, '2025-01'), '2026-12').length, 12, 'un an de retard au plus')
 })
 
 test('le budget vivant : à l’écran tout de suite, comme avant si le réseau manque, relu quand il s’ouvre', async () => {

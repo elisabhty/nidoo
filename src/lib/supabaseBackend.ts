@@ -801,10 +801,10 @@ export function createSupabaseBackend(): Backend {
       return check(await sb.rpc('lire_budget', { p_family: fid, p_depuis: depuis })) as EtatBudget
     },
     async noterDepense(fid, d) {
-      check(await sb.rpc('noter_depense', { p_family: fid, p_id: d.id, p_ou: d.ou, p_total: d.total, p_jour: d.jour, p_poste: d.poste, p_articles: d.articles, p_prive: d.prive }))
+      check(await sb.rpc('noter_depense', { p_family: fid, p_id: d.id, p_ou: d.ou, p_total: d.total, p_jour: d.jour, p_poste: d.poste, p_articles: d.articles, p_prive: d.prive, p_mensuel: d.mensuel }))
     },
-    async retirerDepense(_fid, id) {
-      check(await sb.rpc('retirer_depense', { p_id: id }))
+    async retirerDepense(_fid, id, suite = false) {
+      check(await sb.rpc('retirer_depense', { p_id: id, p_suite: suite }))
     },
     async reglerRepere(fid, repere) {
       check(await sb.rpc('regler_repere', { p_family: fid, p_repere: repere }))
