@@ -64,3 +64,18 @@ test('la toute première : « Je te rappellerai d’appeler le dentiste demain. 
   assert.equal(dit('Appeler le dentiste', '2026-12-26'), 'Tu retrouveras « Appeler le dentiste » dans tes tâches.')
   assert.equal(dit('Sortir les poubelles', DEMAIN, true), 'Tu retrouveras « Sortir les poubelles » dans les tâches de la maison.')
 })
+
+test('coupées puis rallumées : l’iPhone a raison, et le petit mot de Mochi ne revient pas', async () => {
+  const { aRetenir } = await loadTs('src/lib/autorisation.ts')
+  assert.equal(aRetenir('oui', 'denied'), 'non')
+  assert.equal(aRetenir('non', 'granted'), 'oui')
+  assert.equal(aRetenir('plus-tard', 'granted'), 'oui')
+  // Nidoo recopié sur un nouvel iPhone, qui n'a encore rien demandé
+  assert.equal(aRetenir('oui', 'prompt'), null)
+  assert.equal(aRetenir('plus-tard', 'prompt'), 'plus-tard')
+  assert.equal(aRetenir(null, 'prompt'), null)
+  // une seule fois, et relire l'autorisation n'envoie jamais rien
+  const src = lire('src/lib/notifications.ts')
+  assert.match(src, /motDejaDit\(\)\) return\n  noterMot\(\)/)
+  assert.ok(!/schedule|premiereNotification/.test(src.slice(src.indexOf('function relireNotifications'), src.indexOf('function motDejaDit'))))
+})

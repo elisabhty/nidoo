@@ -8,7 +8,7 @@ import { attentionsEnAttente } from '../lib/attentions'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
-import { demanderNotifications, noterNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
+import { demanderNotifications, noterNotifications, premiereNotification, useNotifications } from '../lib/notifications'
 import { planifierRituels, HEURE_QUESTION } from '../lib/rituels'
 import { cleSemaine, laSemaine, momentDeLaSemaine, resumeSemaine } from '../lib/semaine'
 import { reglerModeSimple, useConfort } from '../lib/confort'
@@ -113,7 +113,7 @@ export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { 
   const attentions = attentionsEnAttente(state.thoughts, received, me.id)
   // une carte rangée ou faite : la suivante attendra la prochaine ouverture (une chose à la fois)
   const [repos, setRepos] = useState(false)
-  const [notifs, setNotifs] = useState(reponseNotifications)
+  const notifs = useNotifications()
   // à minuit, un nouveau jour : la carte de l'humeur revient même si l'appli est restée ouverte
   const [jour, setJour] = useState(todayKey)
   useEffect(() => {
@@ -211,7 +211,6 @@ export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { 
           label: 'Activer',
           go: async () => {
             const r = await demanderNotifications()
-            setNotifs(r)
             if (r === 'oui') {
               success()
               confettis()

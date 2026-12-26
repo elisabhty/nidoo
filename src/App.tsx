@@ -23,6 +23,7 @@ import { deuxDuChemin, enfantDuChemin, recevoirEnfant } from './lib/enfantRecu'
 import { useDemandesDeux } from './lib/useDeux'
 import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
+import { relireNotifications, useNotifications } from './lib/notifications'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
 import { retirerRappelsEvenements } from './lib/rappelsEvenements'
@@ -423,10 +424,18 @@ export default function App() {
     }
   }, [api, state?.family.id, state?.family.invite_code, state?.family.invite_expires_at, state?.me.role]) // eslint-disable-line react-hooks/exhaustive-deps
   // les rituels (la question du soir, la semaine du dimanche) : reposés à chaque ouverture, et quand on a répondu
+  // (coupées puis rallumées dans les Réglages de l'iPhone : les rappels se reposent au retour, sans attendre la prochaine ouverture)
+  const notifs = useNotifications()
+  useEffect(() => {
+    const voir = () => { if (document.visibilityState === 'visible') void relireNotifications() }
+    voir()
+    document.addEventListener('visibilitychange', voir)
+    return () => document.removeEventListener('visibilitychange', voir)
+  }, [])
   const repondu = !!state?.answers.some((a) => a.member_id === state.me.id)
   useEffect(() => {
     if (state) void planifierRituels(repondu)
-  }, [state?.family.id, repondu]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state?.family.id, repondu, notifs]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => ecouterRituels(() => (autreChose.current(), navigate('maison'))), []) // eslint-disable-line react-hooks/exhaustive-deps
   // les notifications des proches (une tâche confiée, une réponse) : cet iPhone s'inscrit une fois connecté, et un
   // toucher ouvre « À faire », ou la publication commentée (lib/push.ts)
@@ -510,7 +519,7 @@ export default function App() {
   const tachesSignature = state ? state.items.filter((t) => t.kind === 'tache' && t.echeance && !t.done).map((t) => `${t.id}:${t.echeance}:${t.title}:${t.assigned_to ?? ''}:${t.aussi_a?.join(',') ?? ''}`).join('|') : ''
   useEffect(() => {
     if (state) void planifierRappelsTaches(state.family.id, state.items, state.me.id)
-  }, [tachesSignature, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tachesSignature, state?.me.id, notifs]) // eslint-disable-line react-hooks/exhaustive-deps
   // le minuteur d'une recette a sonné, on touche la notification : la recette s'ouvre, sur sa préparation
   useEffect(() => {
     const ouvrir = (recette: string) => {

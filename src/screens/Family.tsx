@@ -62,7 +62,7 @@ import { siriPossible } from '../lib/siri'
 import { lireInstallation } from '../lib/installation'
 import { planifierRappelsMaisons, rappelsMaisonsActifs, reglerRappelsMaisons } from '../lib/rappelsMaisons'
 import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from '../lib/rappelsTaches'
-import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
+import { demanderNotifications, premiereNotification, useNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
 type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
@@ -1018,7 +1018,8 @@ function RappelRow() {
   const { state } = useHome()
   const [on, setOn] = useState(rituelActif)
   const [saut, sauter] = useSaut()
-  if (!Capacitor.isNativePlatform() || reponseNotifications() !== 'oui') return null
+  const notifs = useNotifications()
+  if (!Capacitor.isNativePlatform() || notifs !== 'oui') return null
   return (
     <Row
       icon={<Saute n={saut}><MessageCircle size={17} strokeWidth={2.4} /></Saute>}
@@ -1106,14 +1107,14 @@ function DirectRow() {
 }
 
 /** Les notifications : autorisées ou non, et ce que NIDOO envoie (tout part de ce téléphone). */
-function etatNotifications(): 'oui' | 'non' | 'a-demander' | 'web' {
+function useEtatNotifications(): 'oui' | 'non' | 'a-demander' | 'web' {
+  const r = useNotifications()
   if (!Capacitor.isNativePlatform()) return 'web'
-  const r = reponseNotifications()
   return r === 'oui' ? 'oui' : r === 'non' ? 'non' : 'a-demander'
 }
 
 function NotificationsRow({ onClick }: { onClick: () => void }) {
-  const e = etatNotifications()
+  const e = useEtatNotifications()
   return (
     <Row
       icon={<Bell size={17} strokeWidth={2.4} />}
@@ -1127,7 +1128,7 @@ function NotificationsRow({ onClick }: { onClick: () => void }) {
 
 function NotificationsSheet({ onClose }: { onClose: () => void }) {
   const { state, api } = useHome()
-  const [e, setE] = useState(etatNotifications)
+  const e = useEtatNotifications()
   // les notifications des proches (Elisa, 4 déc.) : ce que je veux recevoir ; null tant que la base ne les connaît pas
   const [proches, setProches] = useState<ReglagesNotifications | null>(null)
   useEffect(() => {
@@ -1190,7 +1191,6 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
                 tap()
                 const r = await demanderNotifications()
                 if (r === 'oui') (success(), void premiereNotification(prenom))
-                setE(etatNotifications())
               }}
               className="presse mt-2.5 inline-flex min-h-11 items-center rounded-full bg-teinte px-4 text-sous font-bold text-white"
             >
