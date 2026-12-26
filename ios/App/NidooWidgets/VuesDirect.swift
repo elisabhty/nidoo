@@ -62,13 +62,20 @@ enum Rdv {
     static func heure(_ d: Date) -> String {
         let f = DateFormatter()
         f.locale = Temps.fr
-        f.dateFormat = "H 'h' mm"
+        f.dateFormat = "H'\u{00A0}h\u{00A0}'mm"
         return f.string(from: d)
     }
 
-    /// « 14 h 00 · Cabinet du Dr Martin »
+    /// « 14 h 00 · Cabinet du Dr Martin ». Le lieu n'y est pas quand le titre le dit déjà (« Dîner chez Mamie », chez Mamie).
     static func details(_ s: RendezVous.ContentState) -> String {
-        [heure(s.debut), s.lieu].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        [heure(s.debut), lieu(s)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// Une longue adresse : sa rue suffit sur la carte (la ville et le code postal sont dans la fiche).
+    static func lieu(_ s: RendezVous.ContentState) -> String? {
+        guard let l = s.lieu?.trimmingCharacters(in: .whitespaces), !l.isEmpty, s.titre.range(of: l, options: [.caseInsensitive, .diacriticInsensitive]) == nil else { return nil }
+        guard l.count > 30, let rue = l.split(separator: ",").first, rue.count >= 6 else { return l }
+        return String(rue)
     }
 
     /// Ce que propose l'île (son mot et son icône) : le billet, la visio, l'itinéraire.
@@ -116,6 +123,58 @@ struct RdvCompte: View {
                 .minimumScaleFactor(0.7)
                 .frame(width: taille * (debut.timeIntervalSince(maintenant) < 3600 ? 3.0 : 4.0), alignment: .trailing)
         }
+    }
+}
+
+/// Le nom du rendez-vous, en entier (Elisa : jamais de texte coupé) : sur une ligne s'il y tient, sinon sur deux, et un très
+/// long titre (l'appli en laisse écrire 80 lettres) un peu plus petit, sur ce qu'il lui faut.
+struct RdvTitre: View {
+    let texte: String
+    var taille: CGFloat = 17
+    /// combien de lettres tiennent à peu près sur une ligne, à cette taille
+    var parLigne = 18
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(texte).font(rond(taille, .heavy)).lineLimit(1)
+            Text(texte).font(rond(taille * 0.9, .heavy)).lineLimit(1)
+            plusieurs
+        }
+        .foregroundStyle(.white)
+    }
+
+    private var plusieurs: some View {
+        let n = Self.lignes(texte, parLigne), t = n <= 2 ? taille * 0.97 : n == 3 ? taille * 0.86 : taille * 0.78
+        return Text(texte).font(rond(t, .heavy)).lineLimit(4).minimumScaleFactor(0.8).lineSpacing(-1).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Le nombre de lignes, mot après mot.
+    static func lignes(_ t: String, _ parLigne: Int) -> Int {
+        var n = 1, l = 0
+        for m in t.split(separator: " ") {
+            if l > 0, l + 1 + m.count > parLigne { n += 1; l = m.count } else { l += (l > 0 ? 1 : 0) + m.count }
+        }
+        return n
+    }
+}
+
+/// L'heure et le lieu, sous le titre : sur une ligne, sinon l'heure puis le lieu dessous (`serre` : l'île, une seule ligne).
+struct RdvDetails: View {
+    let s: RendezVous.ContentState
+    var encre: Double = 0.8
+    var serre = false
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(Rdv.details(s)).font(rond(12.5, .semibold)).lineLimit(1)
+            Text(Rdv.details(s)).font(rond(11.5, .semibold)).lineLimit(1)
+            if serre {
+                Text(Rdv.details(s)).font(rond(11.5, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            } else {
+                Text(Rdv.details(s)).font(rond(12, .semibold)).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .foregroundStyle(Color.white.opacity(encre))
     }
 }
 
@@ -227,8 +286,8 @@ struct VueRdvVerrou: View {
             HStack(spacing: 12) {
                 RdvTuile(genre: genre, taille: 50)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(s.titre).font(rond(17, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(Rdv.details(s)).font(rond(12.5, .semibold)).foregroundStyle(Color.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.85)
+                    RdvTitre(texte: s.titre)
+                    RdvDetails(s: s)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: -1) {
@@ -279,8 +338,8 @@ struct IleRdvBas: View {
         VStack(spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(s.titre).font(rond(16.5, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(Rdv.details(s)).font(rond(12.5, .semibold)).foregroundStyle(Color.white.opacity(0.78)).lineLimit(1).minimumScaleFactor(0.85)
+                    RdvTitre(texte: s.titre, taille: 16.5, parLigne: 28)
+                    RdvDetails(s: s, encre: 0.78, serre: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let gens = s.gens, !gens.isEmpty { RdvGens(gens: gens) }

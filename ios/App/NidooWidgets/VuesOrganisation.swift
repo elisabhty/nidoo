@@ -145,7 +145,9 @@ struct VueDates: View {
     /// Tout au milieu, sans trou entre l'illustration et le titre (Elisa, 25 déc.) ; `k` : la largeur qu'on a, sur 138.
     private func petit(_ d: Etat.Jour, lien: Bool, k: CGFloat = 0.9) -> some View {
         let g = geste(d)
-        let art = (g == nil ? 74 : 50) * k, rondeur = (g == nil ? 61 : 50) * k
+        // (le bouton du jour même prend la place d'une ligne : un long titre la reprend à l'illustration, il ne se coupe pas)
+        let long = d.t.count > 16
+        let art = (g == nil ? 74 : long ? 42 : 50) * k, rondeur = (g == nil ? 61 : long ? 44 : 50) * k
         return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .center, spacing: 0) {
                 Art(Mots.art(date: d.k)).frame(width: art, height: art)
@@ -153,7 +155,7 @@ struct VueDates: View {
                 compte(d, rond: rondeur)
             }
             .padding(.bottom, g == nil ? 7 : 4)
-            Text(d.t).font(rond(d.t.count > 26 ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 2 : 1).minimumScaleFactor(0.8)
+            Text(d.t).font(rond(d.t.count > 26 || (long && g != nil) ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(d.t.count > 34 && g == nil ? 3 : 2).minimumScaleFactor(0.75)
             Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
             if let g {
                 Group {
@@ -198,11 +200,19 @@ struct VueDates: View {
                             Text(Temps.mois(s.j)).font(rond(9, .semibold)).foregroundStyle(Theme.brume)
                         }
                         .frame(width: 30)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(suite.count == 1 ? 2 : 1)
-                            Text(Temps.dansTexte(max(0, Temps.dans(s.j, depuis: e.date)))).font(rond(10.5, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
+                        // (un titre qui ne tient pas sur une ligne en prend deux ; à trois dates, à la place de « dans 5 jours » :
+                        // le jour est déjà écrit à gauche)
+                        ViewThatFits(in: .horizontal) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                                dans(s)
+                            }
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(s.t).font(rond(suite.count == 3 ? 11.5 : 12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(suite.count == 1 ? 3 : 2).minimumScaleFactor(0.75)
+                                if suite.count < 3 { dans(s) }
+                            }
                         }
-                        Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         // une autre réunion, un autre rendez-vous aujourd'hui : son petit bouton rond
                         if let g = geste(s) {
                             Link(destination: Partage.lien("agenda/\(s.id)/\(g.chemin)")) {
@@ -224,6 +234,11 @@ struct VueDates: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    /// « dans 5 jours », sous le titre des dates qui suivent.
+    private func dans(_ d: Etat.Jour) -> some View {
+        Text(Temps.dansTexte(max(0, Temps.dans(d.j, depuis: e.date)))).font(rond(10.5, .medium)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
     }
 
     /// Le rond de l'écran verrouillé : de quoi il s'agit (l'icône et le nom), et quand (« Demain », « J-5 »).
