@@ -66,7 +66,7 @@ const NEUFS = (proche: string | null): Exemple[] => [
   { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute Chez Marcel à ma liste de restos dans Nidoo', ligne: { nom: 'Chez Marcel', detail: 'Tes restos' } },
   { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo', ligne: { nom: 'Lasagnes bolognaise', detail: 'Repas · samedi soir' } },
   { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'note pour la famille je rentre tard dans Nidoo', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
-  ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `ajoute un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Ses attentions' } }] : []),
+  ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Ses attentions' } }] : []),
   { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Liste de courses', art: 'picto-courses' } },
 ]
 /** Une appli installée avant le 26 déc. ne comprend pas encore ces rendez-vous, ces repas et ces câlins en une phrase. */
