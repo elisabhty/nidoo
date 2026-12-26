@@ -633,7 +633,7 @@ enum Siri {
 
     /// Le nom de nos listes, pour que Siri les reconnaisse.
     private static func vocabulaire() {
-        INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: ["Courses", "Liste de courses", "Liste des courses", "À faire", "Liste de tâches", "Agenda", "Wishlist", "Liste de cadeaux", "Menu", "Restos"]), of: .notebookItemGroupName)
+        INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: ["Courses", "Liste de courses", "Liste des courses", "À faire", "Liste de tâches", "Agenda", "Wishlist", "Liste de cadeaux", "Menu", "Repas", "Liste de repas", "Planning des repas", "Restos", "Liste de restos"]), of: .notebookItemGroupName)
         // « envoie un câlin à Léa », « … à toute la famille » : sans ça, Siri ne cherche que dans les contacts de l'iPhone
         let proches = Proche.tous(Cerveau.contexte)
         INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: proches.map(\.nom)), of: .contactName)
