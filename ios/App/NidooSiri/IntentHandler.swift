@@ -36,12 +36,29 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         return INTaskList(title: INSpeakableString(spokenPhrase: noms[g] ?? "Courses"), tasks: taches, groupName: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: jour.map { "\(g)|\($0)" } ?? g)
     }
 
+    /// « Rappelle-moi le dentiste le 5 janvier à 10 heures heure de Paris » : Siri ne garde que la fin, « Heure de Paris » (essayé sur
+    /// iOS 26.2 le 26 déc.). Ce n'est pas la chose à noter : on la redemande, et « Heure de Paris » voyage avec la liste.
+    private func endroitSeul(_ titres: [INSpeakableString]?) -> String? {
+        guard let titres, titres.count == 1, let dit = titres.first?.spokenPhrase, Self.ditHeure(dit), Cerveau.lire("evenement", dit)?.manque == "quoi" else { return nil }
+        return dit
+    }
+
+    private static func ditHeure(_ t: String) -> Bool { t.range(of: #"^(?:à\s+)?(?:l['’]\s*)?heure\s"#, options: [.regularExpression, .caseInsensitive]) != nil }
+
+    /// Le moment dit, et l'endroit dont c'est l'heure.
+    private func quand(_ intent: INAddTasksIntent) -> String? {
+        let j = jourDeListe(intent.targetTaskList)
+        guard let m = moment(intent) else { return j }
+        return j.map(Self.ditHeure) == true ? "\(m) \(j!)" : m
+    }
+
     func resolveTargetTaskList(for intent: INAddTasksIntent, with completion: @escaping (INAddTasksTargetTaskListResolutionResult) -> Void) {
-        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(genre(intent.targetTaskList, intent.taskTitles, moment(intent) ?? jourDeListe(intent.targetTaskList)), jour: jourDeListe(intent.targetTaskList)))))
+        let endroit = endroitSeul(intent.taskTitles)
+        completion(INAddTasksTargetTaskListResolutionResult(taskListResolutionResult: .success(with: liste(endroit == nil ? genre(intent.targetTaskList, intent.taskTitles, quand(intent)) : "evenement", jour: endroit ?? jourDeListe(intent.targetTaskList)))))
     }
 
     func resolveTaskTitles(for intent: INAddTasksIntent, with completion: @escaping ([INSpeakableStringResolutionResult]) -> Void) {
-        guard let titres = intent.taskTitles, !titres.isEmpty else { return completion([.needsValue()]) }
+        guard let titres = intent.taskTitles, !titres.isEmpty, endroitSeul(titres) == nil else { return completion([.needsValue()]) }
         completion(titres.map { .success(with: $0) })
     }
 
@@ -160,7 +177,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             }
             return
         }
-        let quand = moment(intent) ?? jourDeListe(intent.targetTaskList)
+        let quand = self.quand(intent)
         let g = genre(intent.targetTaskList, intent.taskTitles, quand)
         let aEcrire = lignes(g, (intent.taskTitles ?? []).map(\.spokenPhrase), quand)
         Task {
