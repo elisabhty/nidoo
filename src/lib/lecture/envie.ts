@@ -1,6 +1,6 @@
 // Une capture d'écran, une affiche, une fiche produit → une envie : un resto, une sortie, ou un cadeau avec son prix.
 import type { EnvieLue } from '../envies'
-import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, type Ligne, type Morceau } from './texte'
+import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
 
 const PRIX = /(?:€|eur\s)\s?(\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?)|(\d{1,4}\s?€\s?\d{2}\b|\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?(?=\s?(?:€|eur\b|euros?\b)))/gi
 const BOUTIQUE = /(ajouter au panier|panier|en stock|livraison|livre (?:demain|gratuit)|acheter|reference|\bref\b|avis client|\(\d[\d ]* avis|garantie|taille|coloris|quantite|expedi)/
@@ -9,7 +9,7 @@ const LIEU = /(musee|parc|jardin|zoo|aquarium|exposition|expo\b|theatre|spectacl
 const RUE = /\b(rue|avenue|av\.|boulevard|bd|place|quai|route|chemin|impasse|all[ée]e|cours|esplanade|square|passage|faubourg)\b/i
 const CP = /\b\d{5}\s+\p{Lu}/u
 const net = (t: string) => t.replace(/^[\s•·*\-–—:,📍©®>]+|[\s,;:.\-–—]+$/gu, '').replace(/\s+/g, ' ').trim()
-const BRUIT = /^(accueil|menu|rechercher|connexion|mon compte|suivre|abonn|j['’]aime|nouveau|promo|vendu par|marque\b|[★*☆ ]+)|>|\bj['’]aime\b|\bavis\)|^#|^www|^http|^\d[\d\s:.,%€-]*$|suivre$|€|^(?:ouvert|ferm[ée](?= (?:à|le|jusqu)|\s*[·•⋅]|$)|itin[ée]raire|appeler|site web|enregistrer|partager|disponible)\b/i
+const BRUIT = /^(accueil|menu|rechercher|connexion|mon compte|suivre|abonn|j['’]aime|nouveau|promo|vendu par|marque\b|[★*☆ ]+)|>|\bj['’]aime\b|★|[★*☆]{3}|\d[.,]\d\s*\(|\bavis\)|^#|^www|^http|^\d[\d\s:.,%€-]*$|suivre$|€|^(?:ouvert|ferm[ée](?= (?:à|le|jusqu)|\s*[·•⋅]|$)|itin[ée]raire|appeler|site web|enregistrer|partager|disponible)\b/i
 
 /** Le titre : le plus gros texte, avec sa suite sur les lignes d'après quand elles ont la même taille. */
 function titreDe(l: readonly Ligne[], jusqua = l.length): string {
@@ -22,7 +22,7 @@ function titreDe(l: readonly Ligne[], jusqua = l.length): string {
 }
 
 export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
-  const l = typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source), t = l.map((x) => x.t).join('\n'), p = plat(t)
+  const l = suivies(typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source)), t = l.map((x) => x.t).join('\n'), p = plat(t)
   const vide: EnvieLue = { genre: 'rien', titre: '', adresse: '', prix: '', image: null, lien: '', site: '' }
   // le prix : le plus gros à l'écran (l'ancien, barré, est plus petit)
   const prix = l.flatMap((x, i) => [...x.t.matchAll(PRIX)].map((m, n) => ({ v: (m[1] ?? m[2]).replace(/ /g, '').replace('€', ','), h: x.h - n * 0.05, i }))).sort((a, b) => b.h - a.h || a.i - b.i)[0]
@@ -32,8 +32,10 @@ export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
   const genre = (['cadeau', 'resto', 'lieu'] as const).reduce((a, b) => (n[b] > n[a] ? b : a))
   if (n[genre] < 1.5) return vide
   // sur Instagram, le nom est celui du compte : « holybelly.paris »
-  const compte = genre !== 'cadeau' && t.match(/^@?([a-z0-9][a-z0-9._]{2,28})\b(?=[^\n]*(?:[Ss]uivre|·|•)|\s*$)/m)?.[1]
-  const titre = compte ? majuscule(compte.replace(/[._](?:paris|france|official|officiel|fr|resto|restaurant)\b/gi, '').replace(/[._]+/g, ' ').trim()) : titreDe(l, genre === 'cadeau' && prix && prix.i > 0 ? prix.i : l.length)
+  // (« Le Jardin d'Acclimatation est en mode Noël » : dans la légende d'une photo, un lieu dit mieux son nom que le compte)
+  const lieu = genre === 'lieu' && Math.max(...l.map((x) => x.h)) < 1.3 ? t.match(/(?:^|[\s•])((?:(?:Le|La|Les|Au|Aux)\s|L['’])?(?:Parc|Jardins?|Mus[ée]e|Zoo|Aquarium|Ch[âa]teau|Ferme|Cit[ée]|Domaine|Th[ée][âa]tre|[ÎI]le|Plage|For[êe]t|Espace|Palais|Fondation|Grotte|Halle|Maison|Bo[iî]s|Mar[ch]h[ée])\s[^.,!\n:;()]{3,44}?)(?=\s(?:est|a|vous|t['’]|propose|ouvre|pour|avec|en|jusqu|dès|et|ce)\s|[.,!\n:;()]|$)/u)?.[1] : undefined
+  const compte = genre !== 'cadeau' && !lieu && t.match(/^@?([a-z0-9][a-z0-9._]{2,28})\b(?=[^\n]*(?:[Ss]uivre|·|•)|\s*$)/m)?.[1]
+  const titre = lieu ? net(lieu).replace(/^(?:Au|Aux)\s/, '') : compte ? majuscule(compte.replace(/[._](?:paris|france|official|officiel|fr|resto|restaurant)\b/gi, '').replace(/[._]+/g, ' ').trim()) : titreDe(l, genre === 'cadeau' && prix && prix.i > 0 ? prix.i : l.length)
   if (!titre) return vide
   return { ...vide, genre, titre: titre.slice(0, 60).replace(/\s+\S*$/, (x) => (titre.length > 60 ? '' : x)), adresse: genre === 'cadeau' ? '' : adresse.slice(0, 160), prix: genre === 'cadeau' && prix ? `${prix.v.replace('.', ',')} €` : '' }
 }

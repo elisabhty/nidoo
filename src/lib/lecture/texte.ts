@@ -4,16 +4,19 @@
 
 /** Un morceau de texte lu : `x` son bord gauche, `y` son milieu, `h` la hauteur des lettres ; `a` : sa pente. */
 export type Morceau = { t: string; x: number; y: number; w: number; h: number; a?: number; page?: number }
-export type Ligne = { t: string; x: number; y: number; w: number; /** hauteur des lettres, 1 : celle du texte courant */ h: number; page: number }
+export type Ligne = { t: string; x: number; y: number; w: number; /** hauteur des lettres, 1 : celle du texte courant */ h: number; page: number; /** la taille du texte courant, en points de l'image (0 : un texte collé) */ c: number }
 
 export const plat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’‘`´]/g, "'")
 export const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0
 export const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
+/** Les petites fautes de lecture qu'on connaît : « oœufs », « Eufs », « I'école ». */
+const propre = (t: string) => t.replace(/\s+/g, ' ').replace(/[oO]œ/g, 'œ').replace(/œe/g, 'œ').replace(/(?<!\p{L})[EŒ]uf(s?)\b/gu, 'Œuf$1').replace(/(?<!\p{L})(?:euf|[cC]euf|ceuf)(s?)(?!\p{L})/gu, 'œuf$1').replace(/\b([oO])euf(s?)\b/g, (_, o, s) => (o === 'O' ? 'Œuf' : 'œuf') + s).replace(/(?<=^|[\s'’])I(?=['’]\p{L})/gu, 'l').replace(/(\d\s?h)(\d\d:\d\d)/g, '$1 $2').trim()
+
 /** Les morceaux d'une page, redressés (une photo prise un peu de travers). */
 export function redresser(l: readonly Morceau[]): Morceau[] {
   const pente = milieu(l.filter((m) => m.w > m.h * 3).map((m) => m.a ?? 0))
-  return l.map((m) => ({ ...m, t: m.t.replace(/\s+/g, ' ').trim(), y: m.y - (m.x + m.w / 2) * pente })).filter((m) => m.t)
+  return l.map((m) => ({ ...m, t: propre(m.t), y: m.y - (m.x + m.w / 2) * pente })).filter((m) => m.t)
 }
 const pages = (l: readonly Morceau[]) => [...new Set(l.map((m) => m.page ?? 0))].sort((a, b) => a - b).map((p) => redresser(l.filter((m) => (m.page ?? 0) === p)))
 
@@ -53,16 +56,32 @@ export function lignesDe(morceaux: readonly Morceau[], colonnes = false): Ligne[
   for (const [p, l] of pages(morceaux).entries()) {
     const corps = milieu(l.map(taille)) || 1, c = colonnes ? couloir(l) : null
     const blocs = c ? [l.filter((m) => m.y <= c.haut), l.filter((m) => m.y > c.haut && m.x < c.x), l.filter((m) => m.y > c.haut && m.x >= c.x)] : [l]
-    for (const b of blocs) for (const r of rangees(b)) sortie.push({ t: r.map((m) => m.t).join('  '), x: r[0].x, y: r[0].y, w: r[r.length - 1].x + r[r.length - 1].w - r[0].x, h: Math.max(...r.map(taille)) / corps, page: p })
+    for (const b of blocs) for (const r of rangees(b)) sortie.push({ t: r.map((m) => m.t).join('  '), x: r[0].x, y: r[0].y, w: r[r.length - 1].x + r[r.length - 1].w - r[0].x, h: Math.max(...r.map(taille)) / corps, page: p, c: corps })
   }
   return sortie
 }
+/** Ce qui ne finit pas une ligne : « à », « de », « rue », une virgule. */
+const EN_SUSPENS = /(?:^|[\s'’])(?:à|a|de|du|des|d['’]|la|le|les|l['’]|au|aux|et|ou|en|sur|sous|avec|pour|par|dans|chez|un|une|votre|notre|nos|vos|ce|cette|saint|sainte|rue|avenue|boulevard|place|quai|route|chemin)$|[,&+-]$/i
+/** Les phrases coupées en bout de ligne, recollées : une ligne qui va jusqu'au bord continue sur la suivante, si l'une ou l'autre le dit. */
+export function suivies(l: readonly Ligne[]): Ligne[] {
+  const r: Ligne[] = [], bords = new Map<number, [number, number]>()
+  for (const x of l) { const b = bords.get(x.page) ?? [Infinity, -Infinity]; bords.set(x.page, [Math.min(b[0], x.x), Math.max(b[1], x.x + x.w)]) }
+  let avant: Ligne | null = null
+  for (const x of l) {
+    const d = r[r.length - 1], [g, b] = bords.get(x.page)!
+    const suite: boolean = !!avant && !!d && x.c > 0 && avant.page === x.page && (avant.x + avant.w > b - (b - g) * 0.16 || EN_SUSPENS.test(avant.t)) && x.y - avant.y < x.c * 2.6 && x.y > avant.y && Math.abs(x.h / avant.h - 1) < 0.3 && (Math.abs(x.x - avant.x) < x.c * 1.2 || avant.x < g + (b - g) * 0.16) && !/[.!?:]$/.test(avant.t) && !/ {2}/.test(x.t + avant.t) && (/^[\p{Ll}(]/u.test(x.t) || EN_SUSPENS.test(avant.t) || (avant.t.split(' ').length > 8 && !/\d{5}/.test(avant.t + x.t)))
+    if (suite) d.t += (/[-–]$/.test(d.t) && /^\p{Ll}/u.test(x.t) ? '' : ' ') + x.t
+    else r.push({ ...x })
+    avant = x
+  }
+  return r
+}
 /** Un texte collé (un e-mail, un SMS) : ses lignes, toutes de la même taille. */
-export const lignesDuTexte = (t: string): Ligne[] => t.split(/\r?\n/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).map((x, i) => ({ t: x, x: 0, y: i * 20, w: x.length * 8, h: 1, page: 0 }))
+export const lignesDuTexte = (t: string): Ligne[] => t.split(/\r?\n/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).map((x, i) => ({ t: x, x: 0, y: i * 20, w: x.length * 8, h: 1, page: 0, c: 0 }))
 
 const PETITS = /^(?:de|du|des|la|le|les|et|à|a|au|aux|en|sur|sous|lès|d|l)$/i
 /** Un nom écrit en capitales : « PARIS LA DÉFENSE ARENA » → « Paris la Défense Arena », « 99 JARDINS DE L'ARCHE » → « 99 Jardins de l'Arche ». */
-export const enNom = (t: string) => t.replace(/\p{L}+/gu, (v, i: number) => (v.length < 2 && i ? (/^[ld]$/i.test(v) && /^['’]/.test(t.slice(i + 1)) ? v.toLowerCase() : v) : v !== v.toUpperCase() ? v : i && PETITS.test(v) ? v.toLowerCase() : v.length < 2 ? v : v[0] + v.slice(1).toLowerCase()))
+export const enNom = (t: string) => t.replace(/\p{L}+/gu, (v, i: number) => (v.length < 2 && i ? (/^[ld]$/i.test(v) && /^['’]/.test(t.slice(i + 1)) ? v.toLowerCase() : v) : v !== v.toUpperCase() || /^[B-DF-HJ-NP-TV-XZ]{2,4}$|^(?:OL|OM|PSG|ASSE|UGC|CAF|CPAM)$/.test(v) ? v : i && PETITS.test(v) ? v.toLowerCase() : v.length < 2 ? v : v[0] + v.slice(1).toLowerCase()))
 
 /** « GRANDE KERMESSE » → « Grande kermesse » ; « MONET EN PLEIN AIR » → « Monet en plein air » ; ce qui a déjà des minuscules reste. */
 export function sansCrier(t: string): string {

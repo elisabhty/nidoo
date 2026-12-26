@@ -14,7 +14,7 @@ const PAUSE = /^(recreation|recre|cantine|repas|dejeuner|pause|demi-pension|dp|i
 const PROF = /^(?:M\.\s?|M\s|(?:Mme|Mlle|Mr|MM|Mmes|Prof)\.?\s?)\p{Lu}|^\p{Lu}{2,}\s\p{Lu}\.$/u
 const SALLE = /^(?:salle\s*)?(?:[A-Z]{0,3}[ -]?\d{1,4}[A-Z]?|labo.*|gymnase.*|gym\.?|cdi|amphi.*|stade.*|piscine.*|mus|t\d|perm\w*)$/i
 // « LABO 1 - Mme SOW » : la salle et le professeur sur la même ligne
-const DETAIL = /\s[-–|]\s*(?:M\.?|Mme|Mlle)\s?\p{Lu}|^(?:M\.?|Mme|Mlle)\s?\p{Lu}.*\s[-–|]\s/u
+const DETAIL = /\s?[-–|]\s*(?:M\.?|Mme|Mlle)\s?\p{Lu}|^(?:M\.?|Mme|Mlle)\s?\p{Lu}.*\s[-–|]\s/u
 const NOMS: [RegExp, string][] = [[/^(?:math|mathematique)/, 'Maths'], [/^francais|^franc\.?$/, 'Français'], [/^(?:hist|h\.?-?g)/, 'Histoire-géo'], [/^(?:ed\.? ?phys|eps|e\.p\.s|sport|education physique)/, 'EPS'], [/^(?:sc.*vie|svt|s\.v\.t)/, 'SVT'], [/^(?:physique|phys)/, 'Physique-chimie'], [/^techno/, 'Technologie'], [/^(?:arts? pla|a\.? ?plas)/, 'Arts plastiques'], [/^(?:ed.*music|musique|education music)/, 'Musique'], [/^anglais|^ang\b/, 'Anglais'], [/^espagnol|^esp\b/, 'Espagnol'], [/^allemand|^all\b/, 'Allemand'], [/^emc|^enseignement moral/, 'EMC'], [/^latin/, 'Latin'], [/^(?:vie de classe|hvc|heure de vie)/, 'Vie de classe'], [/^sciences?\b(?!.*(?:eco|numer))/, 'Sciences']]
 const SIGLES = /^(?:SES|NSI|SNT|AP|EMC|LCA|LLCE|HLP|HGGSP|HGG|DNL|EPI|AED|TPE|STMG|SI|LV[123]|DEVOIRS FAITS)$/
 const matiere = (t: string) => { const p = plat(t); return SIGLES.test(t.trim()) ? t.trim() : NOMS.find(([r]) => r.test(p))?.[1] ?? majuscule(/[a-zà-ÿ]/.test(t) ? t : t.toLowerCase()).slice(0, 60) }
@@ -25,7 +25,7 @@ function caseDe(l: readonly Morceau[]): { titre: string; salle: string; semaine:
   let salle = '', semaine: SemaineCours = 'toutes'
   const nom: string[] = []
   for (const m of l) {
-    for (const t of m.t.split(DETAIL.test(m.t) ? /\s{2,}|\s[|–-]\s*/ : /\s{2,}| \| /)) {
+    for (const t of m.t.split(DETAIL.test(m.t) ? /\s{2,}|\s?[|–-]\s*(?=(?:M\.?|Mme|Mlle)\s?\p{Lu})|\s[|–-]\s/u : /\s{2,}| \| /)) {
       const s = semaineDe(t), net = t.replace(/\(?\b(?:sem(?:aine)?\.?\s?[AB])\b\)?|\([AB]\)|^\[?[AB]\]?$/gi, '').trim()
       if (s) semaine = s
       if (!net) continue
@@ -62,7 +62,7 @@ export type Vue = { w: number; h: number; d: ArrayLike<number> }
 function bords(v: Vue, cx: number, pas: number, y0: number, y1: number, haut: number): { haut: number; bas: number } | null {
   const lire = (x: number, y: number) => { const i = (Math.round(y) * v.w + Math.round(x)) * 4; return [v.d[i], v.d[i + 1], v.d[i + 2]] }
   const hauts: number[] = [], bas: number[] = []
-  for (const f of [-0.4, -0.36, -0.32, 0.32, 0.36, 0.4]) {
+  for (const f of [-0.44, -0.42, -0.4, -0.38, -0.35, -0.32, 0.32, 0.35, 0.38, 0.4, 0.42, 0.44]) {
     const x = cx + pas * f
     if (x < 1 || x > v.w - 2) continue
     const y = Math.max(0, Math.min(v.h - 1, (y0 + y1) / 2)), fond = lire(x, y), autre = (yy: number) => { const c = lire(x, yy); return Math.abs(c[0] - fond[0]) + Math.abs(c[1] - fond[1]) + Math.abs(c[2] - fond[2]) > 30 }
@@ -72,10 +72,11 @@ function bords(v: Vue, cx: number, pas: number, y0: number, y1: number, haut: nu
     if (a > 0 && a < y0) hauts.push(a)
     if (b < v.h - 1 && b > y1) bas.push(b)
   }
-  if (hauts.length < 3 || bas.length < 3) return null
-  const h = milieu(hauts), b = milieu(bas)
-  // les bords se ressemblent d'un point à l'autre, sinon c'était une lettre, une ombre
-  return hauts.filter((x) => Math.abs(x - h) < haut * 0.4).length >= 3 && bas.filter((x) => Math.abs(x - b) < haut * 0.4).length >= 3 ? { haut: h, bas: b } : null
+  // les bords se retrouvent d'un point à l'autre ; ce qui arrête un seul point est une lettre, une ombre : on prend l'endroit
+  // où le plus de points sont d'accord (trois au moins)
+  const accord = (l: number[], loin: number) => l.map((x) => ({ x, n: l.filter((y) => Math.abs(y - x) < haut * 0.3).length })).filter((x) => x.n > 2).sort((p, q) => q.n - p.n || (q.x - p.x) * loin)[0]?.x
+  const h = accord(hauts, -1), b = accord(bas, 1)
+  return h === undefined || b === undefined ? null : { haut: h, bas: b }
 }
 
 /** [] : ce n'est pas un emploi du temps. `vue` : la même image que celle qu'on a lue, pour savoir où s'arrête chaque cours. */
@@ -117,17 +118,19 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
     const k = marge.reduce((s, m) => s + (m.y - my) * (m.h[0] - mt), 0) / marge.reduce((s, m) => s + (m.y - my) ** 2, 0), heure = (y: number) => mt + (y - my) * k
     if (!(k > 0)) return []
     const poses = colonnes.flatMap((c) => {
-      const dans = corps.filter((m) => m.x + m.w / 2 >= gauche && colonne(m) === c).sort((a, b) => a.y - b.y), blocs: Morceau[][] = []
+      const dans: (Morceau & { bas?: number })[] = corps.filter((m) => m.x + m.w / 2 >= gauche && colonne(m) === c).sort((a, b) => a.y - b.y), blocs: (typeof dans)[] = []
+      // une case étroite coupe « B2 - Mme » et « Roy » : le nom rejoint son titre
+      for (let i = 0; i < dans.length - 1; i++) if (/(?:^|[\s-])(?:M\.?|Mme|Mlle)$|[-–]$/.test(dans[i].t) && dans[i + 1].y - dans[i].y < haut * 2.2) dans.splice(i, 2, { ...dans[i], t: `${dans[i].t}${/^\p{L}+[-–]$/u.test(dans[i].t) ? '' : ' '}${dans[i + 1].t}`, bas: dans[i + 1].y }), i--
       for (const m of dans) {
         const b = blocs[blocs.length - 1], avant = b?.[b.length - 1]
         // une nouvelle case : après une salle ou un professeur, ou après un blanc
-        const fini = b && b.some((x) => PROF.test(x.t) || SALLE.test(x.t)) && !PROF.test(m.t) && !SALLE.test(m.t) && !DETAIL.test(m.t)
-        if (!b || fini || m.y - avant.y > haut * 2) blocs.push([m])
+        const fini = b && b.some((x) => PROF.test(x.t) || SALLE.test(x.t) || DETAIL.test(x.t)) && !PROF.test(m.t) && !SALLE.test(m.t) && !DETAIL.test(m.t)
+        if (!b || fini || m.y - (avant.bas ?? avant.y) > haut * 2) blocs.push([m])
         else b.push(m)
       }
       return blocs.map((b) => {
         // les bords de la case, dans l'image ; à défaut, le texte commence juste sous le bord du haut
-        const [y0, y1] = [b[0].y + (c.x - mx) * penche, b[b.length - 1].y + (c.x - mx) * penche], v = vue ? bords(vue, c.x, pas, y0, y1, haut) : null
+        const [y0, y1] = [b[0].y + (c.x - mx) * penche, (b[b.length - 1].bas ?? b[b.length - 1].y) + (c.x - mx) * penche], v = vue ? bords(vue, c.x, pas, y0, y1, haut) : null
         return { c, b, haut: heure(v ? v.haut - (c.x - mx) * penche : b[0].y - b[0].h * 0.75), bas: v ? heure(v.bas - (c.x - mx) * penche) : null }
       })
     })

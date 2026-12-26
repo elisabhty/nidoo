@@ -1,7 +1,7 @@
 // Un billet, une affiche, une convocation, un SMS → l'événement de l'agenda, déjà rempli (mêmes règles que lire-document : rien ne
 // s'invente ; une date, une heure ou un lieu qui ne sont pas écrits restent vides).
 import type { EvenementLu } from '../lienImport'
-import { enNom, lignesDe, lignesDuTexte, majuscule, plat, sansCrier, type Ligne, type Morceau } from './texte'
+import { enNom, lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const J = '(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi|dim|lun|mar|mer|jeu|ven|sam)\\.?'
@@ -60,18 +60,21 @@ const HEURES_EN_LETTRES = ['minuit', 'une', 'deux', 'trois', 'quatre', 'cinq', '
 type HeureLue = { h: string; fin: string; de: number; note: number }
 function heures(t: string): HeureLue[] {
   const l: HeureLue[] = []
-  const H = '([01]?\\d|2[0-3])\\s?(?:heures?|h|:)\\s?([0-5]\\d)?(?!\\d| ?(?:avant|apres|de (?:route|marche|trajet)))'
-  for (const m of t.matchAll(new RegExp(`(?<![\\d:/.,+-])(?:de |entre )?${H}(?:\\s?(?:a|-|–|—|et|jusqu'a)\\s?${H})?`, 'g'))) {
-    if (!/h|:|heure/.test(m[0]) || (/:/.test(m[0]) && !m[2])) continue
+  const H = '([01]?\\d|2[0-3]) ?(?:heures?|h|:) ?([0-5]\\d)?(?!\\d| ?(?:avant|apres|de (?:route|marche|trajet)))'
+  for (const m of t.matchAll(new RegExp(`(?<![\\d:/.,+-])(de |entre )?${H}(?:\\s?(a|-|–|—|et|jusqu'a)\\s?${H})?`, 'g'))) {
+    if (!/h|:|heure/.test(m[0]) || (/:/.test(m[0]) && !m[3])) continue
+    // « à 10h30 et 15h » : deux séances, pas une fin
     const avant = t.slice(Math.max(0, m.index! - 34), m.index), ligne = avant.slice(avant.lastIndexOf('\n') + 1)
     let note = 0
     // les portes, la mise en place, l'heure d'envoi, une durée, les horaires d'un musée : pas l'heure du rendez-vous
     if (/(ouverture|portes?|accueil|envoye|nocturne|jusqu'a|duree|preparation|cuisson|tombola|attendus?|installation|fermeture)[^\n]{0,26}$/.test(ligne)) note -= 4
+    // l'heure d'envoi d'un message, seule au bout de sa ligne ou sur la sienne
+    if (/^\d\d:\d\d$/.test(m[0]) && /^\s*(\n|$)/.test(t.slice(m.index! + 5)) && (/ {2}$|^$/.test(ligne) || /[h)!.]\s$/.test(ligne))) note -= 1.5
     if (/(coup d'envoi)[^\n]{0,10}$/.test(ligne)) note -= 1
     if (/(rdv|rendez-vous|a|des|debut|heure)\s*:?\s*$/.test(ligne)) note += 1
-    l.push({ h: `${deux(Number(m[1]))}:${m[2] ?? '00'}`, fin: m[3] ? `${deux(Number(m[3]))}:${m[4] ?? '00'}` : '', de: m.index!, note })
+    l.push({ h: `${deux(Number(m[2]))}:${m[3] ?? '00'}`, fin: m[5] && (m[4] !== 'et' || m[1] === 'entre ') ? `${deux(Number(m[5]))}:${m[6] ?? '00'}` : '', de: m.index!, note })
   }
-  for (const m of t.matchAll(new RegExp(`\\ba (${[...HEURES_EN_LETTRES].reverse().join('|')}) heures?(?: (trente|quinze))?`, 'g'))) l.push({ h: `${deux(HEURES_EN_LETTRES.indexOf(m[1]))}:${m[2] === 'trente' ? '30' : m[2] ? '15' : '00'}`, fin: '', de: m.index!, note: 1 })
+  for (const m of t.matchAll(new RegExp(`(?:\\ba |, |^)(${[...HEURES_EN_LETTRES].reverse().join('|')}) heures?(?: (trente|quinze))?`, 'gm'))) l.push({ h: `${deux(HEURES_EN_LETTRES.indexOf(m[1]))}:${m[2] === 'trente' ? '30' : m[2] ? '15' : '00'}`, fin: '', de: m.index!, note: 1 })
   if (/\ba midi\b/.test(t)) l.push({ h: '12:00', fin: '', de: t.search(/\ba midi\b/), note: 0 })
   return l
 }
@@ -85,21 +88,30 @@ const nomDeLieu = (t: string) => t.length > 2 && t.length < 60 && !PAS_LIEU.test
 const ENSEIGNE = /^(?:(?:petit|grand) )?(?:th[ée][âa]tre|salon|cabinet|clinique|h[ôo]pital|centre|maison de sant[ée]|mus[ée]e|gymnase|stade|piscine|mairie|[ée]glise|salle|auditorium|parc|domaine|ch[âa]teau|cin[ée]ma|m[ée]diath[èe]que|biblioth[èe]que|conservatoire|restaurant|institut|laboratoire|pharmacie|garage|z[ée]nith|op[ée]ra)\s+(?!\d)\S/i
 const sansBout = (t: string) => t.replace(/^[\s•·*\-–—:,📍]+|[\s,;:.\-–—]+$/gu, '').replace(/,?\s*france$/i, '').trim()
 
-function lieuDe(l: readonly Ligne[], titre: string): string {
+/** Dans une ligne, l'adresse et ce qui la précède : « C'est chez nous, 8 rue des Lilas à Ris-Orangis (interphone B) ». */
+const ADRESSE = /(\d{1,4}\s?(?:bis|ter|[A-C](?=[ ,]))?,?\s+(?:rue|avenue|av\.|boulevard|bd|place|quai|route|chemin|impasse|all[ée]e|cours|cour|esplanade|square|passage|faubourg|rond-point|sentier)\b.*)$/i
+/** « C'est chez nous », « Je vous confirme la visite » : une phrase, pas le nom d'un lieu. */
+const PHRASE = /\b(c['’]est|je|nous|vous|on|est|sera|rendez|visite|avec|confirme|adresse|studio \d)\b/i
+function lieuDe(brutes: readonly Ligne[], titre: string): string {
+  const l = suivies(brutes), bon = (x?: string): x is string => !!x && nomDeLieu(x) && plat(x) !== plat(titre) && !PHRASE.test(x)
+  const enseigne = l.map((x) => x.t.split('  ')[0]).find((x) => ENSEIGNE.test(x) && bon(x) && x.length < 48)
   // une adresse, et le nom juste au-dessus
-  const k = l.findIndex((x) => CP.test(x.t) || (RUE.test(x.t) && /\d/.test(x.t) && x.t.length < 80))
+  const k = l.findIndex((x) => CP.test(x.t) || ADRESSE.test(x.t))
   const i = k >= 0 ? k : l.findIndex((x) => RUE.test(x.t) && x.t.length < 70 && !/[.!?]$/.test(x.t))
   if (i >= 0) {
-    let debut = i
+    let debut = i, ici = l[i].t, avant = ''
+    const m = ici.match(ADRESSE)
+    // (la phrase s'arrête au point, à la parenthèse)
+    if (m) [avant, ici] = [sansBout(ici.slice(0, m.index).replace(/(?:^|\s)(?:au|à|a)\s*$/i, '')), m[1].replace(/\s*[(;].*$|(?<=\p{L}{3})\.\s.*$/u, '')]
     // « 8 boulevard de Bercy » puis « 75012 PARIS »
-    const morceaux = [sansBout(l[i].t)]
-    if (!CP.test(l[i].t) && l[i + 1] && CP.test(l[i + 1].t) && l[i + 1].t.length < 50) morceaux.push(sansBout(l[i + 1].t))
-    else if (CP.test(l[i].t) && !RUE.test(l[i].t) && l[i - 1] && RUE.test(l[i - 1].t)) (debut = i - 1, morceaux.unshift(sansBout(l[i - 1].t)))
+    const morceaux = [sansBout(ici)]
+    if (!CP.test(ici) && l[i + 1] && CP.test(l[i + 1].t) && l[i + 1].t.length < 50) morceaux.push(sansBout(l[i + 1].t))
+    else if (CP.test(ici) && !RUE.test(ici) && l[i - 1] && RUE.test(l[i - 1].t)) (debut = i - 1, morceaux.unshift(sansBout(l[i - 1].t)))
     const dessus = l[debut - 1] && sansBout(l[debut - 1].t.replace(/^(?:à la|à l['’]|au|à|dans la|dans le|dans l['’]|chez|lieu\s*:)\s*/i, ''))
-    const bon = (x?: string) => !!x && nomDeLieu(x) && plat(x) !== plat(titre), enseigne = l.map((x) => x.t.split('  ')[0]).find((x) => ENSEIGNE.test(x) && bon(x) && x.length < 48)
-    const nom = bon(dessus) && (ENSEIGNE.test(dessus) || !enseigne) ? majuscule(enNom(dessus)) : enseigne ? enNom(sansBout(enseigne)) : ''
+    const nom = avant ? (bon(avant) ? majuscule(enNom(avant)) : '') : bon(dessus) && (ENSEIGNE.test(dessus) || !enseigne) ? majuscule(enNom(dessus)) : enseigne ? enNom(sansBout(enseigne)) : ''
     return [nom, ...morceaux.map((x) => enNom(x.replace(/\s[-–—]\s*(?:m[ée]tro|rer|bus|tram|parking)\b.*$/i, '')))].filter(Boolean).join(', ').slice(0, 160)
   }
+  if (enseigne) return enNom(sansBout(enseigne))
   // « au stade Robin », « à la mairie de Milly-la-Forêt », « en salle polyvalente », « à l'auditorium Xenakis »
   const t = l.map((x) => x.t).join('\n')
   const m = t.match(/(?:^|[\s,])(?:à la|à l['’]\s?|en l['’]\s?|au|aux|en|dans la|dans le|chez)\s?((?:hall|stade|gymnase|mairie|[ée]glise|salle|auditorium|th[ée][âa]tre|mus[ée]e|parc|piscine|domaine|ch[âa]teau|cin[ée]ma|centre|maison|m[ée]diath[èe]que|biblioth[èe]que|conservatoire|[ée]cole|coll[èe]ge|lyc[ée]e|restaurant|royal kids|complexe|patinoire|bowling|club|foyer|h[ôo]pital|clinique|cabinet)\b[^\n.,;:!()]{0,46})/i)
@@ -108,7 +120,7 @@ function lieuDe(l: readonly Ligne[], titre: string): string {
   return v ? sansBout(v.t.replace(/^[^:]*:/, '')) : ''
 }
 
-const BRUIT = /^(e-?ticket|e-?billet|billet|ticket|ticketmaster|fnac|fnac spectacles|sncf connect|doctolib|thefork|booking\.com|airbnb|votre |merci|bonjour|madame|monsieur|cher|chère|rendez-vous confirm|r[ée]servation|confirmation|num[ée]ro|commande|r[ée]f[ée]rence|entr[ée]e|invitation|tu es invit|vous [êe]tes invit|vf\b|vo\b|vost|planity|treatwell|maiia|keldoc|qare|eventbrite|weezevent|shotgun|helloasso|billetweb|digitick|billetreduc|messages?$|rappel de)/i
+const BRUIT = /^(e-?ticket|e-?billet|billet|ticket|ticketmaster|fnac|fnac spectacles|sncf connect|doctolib|thefork|booking\.com|airbnb|votre |merci|bonjour|madame|monsieur|cher|chère|rendez-vous confirm|r[ée]servation|confirmation|num[ée]ro|commande|r[ée]f[ée]rence|entr[ée]e|invitation|tu es invit|vous [êe]tes invit|vf\b|vo\b|vost|planity|treatwell|maiia|keldoc|qare|eventbrite|weezevent|shotgun|helloasso|billetweb|digitick|billetreduc|messages?$|rappel de|sms\b|(?:cours|s[ée]ance|place|activit[ée]) r[ée]serv|c['’]est r[ée]serv|r[ée]serv[ée]e?\b)/i
 /** Le plus gros titre du document, sur ses deux ou trois lignes. */
 function grosTitre(l: readonly Ligne[], sauf: RegExp = BRUIT): string {
   const c = l.map((x, i) => ({ x, i })).filter(({ x }) => x.t.length > 2 && !sauf.test(x.t) && !/\d{1,2}\s?[h:]\s?\d\d|€|\d{5}/.test(x.t) && !new RegExp(`\\b\\d{1,2} ${M}`).test(plat(x.t)) && /\p{L}{3}/u.test(x.t))
@@ -144,6 +156,14 @@ function reconnaitre({ t, p, l, h }: Contexte): Reponse | null {
     const n = l.find((x) => /^(h[ôo]tel|camping|g[îi]te|villa|chalet|r[ée]sidence|domaine|appartement)\b/i.test(x.t))
     const ville = t.match(/\b\d{5}\s+(\p{Lu}[\p{L}'-]+(?:[ -]\p{Lu}[\p{L}'-]+)*)/u)?.[1] ?? t.match(/(?:à|a) (\p{Lu}[\p{L}'-]+)(?= est|[\s,.!])/u)?.[1]
     return { genre: 'vacances', titre: ville ? `Séjour à ${ville}` : n ? sansBout(n.t) : 'Séjour' }
+  }
+  if (/\barrivee\b/.test(p) && /\bdepart\b/.test(p) && /\b(voyageurs?|logement|nuits?|hote|reserve)\b/.test(p)) {
+    const ville = t.match(/\b\d{5}\s+(\p{Lu}[\p{L}'-]+(?:[ -]\p{Lu}[\p{L}'-]+)*)/u)?.[1]
+    return { genre: 'vacances', titre: ville ? `Séjour à ${enNom(ville)}` : 'Séjour' }
+  }
+  if (/\b(tribune|virage|ligue [12]\b|premiere ligue|top 14|pro d2|champions league|coupe de france|starligue|betclic)\b/.test(p)) {
+    const v = l.find((x) => /^\p{Lu}[^\d]{1,28}(?:\s[-–—]\s?|[-–—]\s|\svs?\.?\s)\p{Lu}[^\d]{1,28}$/u.test(x.t))
+    if (v) return { genre: 'sortie', titre: `Match ${enNom(sansBout(v.t))}` }
   }
   const mariage = /\bmariage\b/.test(p) && t.match(/(\p{Lu}[\p{L}-]+)\s*(?:&|et)\s*(\p{Lu}[\p{L}-]+)/u)
   if (mariage) return { genre: 'evenement', titre: `Mariage ${de(nomPropre(mariage[1]))} et ${nomPropre(mariage[2])}` }
@@ -192,10 +212,10 @@ function phrase(t: string): { titre: string; lieu?: string; genre?: EvenementLu[
     const ou = sansBout(v[1]), nu = ou.replace(/^(?:la |le |les |l['’])/i, '')
     return { titre: /^le /i.test(ou) ? `Visite du ${nu}` : /^les /i.test(ou) ? `Visite des ${nu}` : /^la /i.test(ou) ? `Visite de la ${nu}` : /^l['’]/i.test(ou) ? `Visite de l’${nu}` : `Sortie : ${ou}`, lieu: majuscule(nu), genre: 'sortie' }
   }
-  const n = t.match(/(?:^|[\s'’])((?:r[ée]union|f[êe]te|kermesse|spectacle|assembl[ée]e|conseil|go[ûu]ter|repas|match|cours|stage|visite|sortie|concert|entretien|atelier|ap[ée]ro|barbecue|soir[ée]e|anniversaire|d[îi]ner|d[ée]jeuner|brunch|inventaire|formation|r[ée]p[ée]tition|audition|rentr[ée]e|remise|journ[ée]e|c[ée]r[ée]monie|gala|loto|carnaval|bourse|collecte)\b[^.,;:!\n]{0,60}?)(?=\s(?:est|sont|aura|auront|se |sera|seront|qui|que|le \d|du \d|à \d|de \d|d[èe]s|ce|cette|pr[ée]vu|fix[ée]|commence|chez|(?:le |ce )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))|\s?[.,;:!\n(]|$)/iu)
+  const n = t.match(/(?:^|[\s'’])((?:r[ée]union|f[êe]te|kermesse|spectacle|assembl[ée]e|conseil|go[ûu]ter|repas|match|cours|stage|visite|sortie|concert|entretien|atelier|ap[ée]ro|barbecue|soir[ée]e|anniversaire|d[îi]ner|d[ée]jeuner|brunch|inventaire|formation|r[ée]p[ée]tition|audition|rentr[ée]e|remise|journ[ée]e|c[ée]r[ée]monie|gala|loto|carnaval|bourse|collecte|r[ée]vision|contr[ôo]le technique|livraison|intervention|[ée]tat des lieux|signature|d[ée]m[ée]nagement|ramonage|don du sang|vide-grenier|brocante)\b(?! r[ée]serv)[^.,;:!\n]{0,60}?)(?=\s(?:est|sont|aura|auront|se |sera|seront|qui|que|le \d|du \d|à \d|de \d|d[èe]s|ce|cette|pr[ée]vu|fix[ée]|commence|chez|(?:le |ce )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))|\s?[.,;:!\n(]|$)/iu)
   if (!n) return null
   const q = plat(n[1])
-  return { titre: majuscule(sansBout(n[1].replace(/^(\S+) (?:de|des) (?:notre|nos|votre|vos)\b/i, '$1'))), genre: /reunion|assemblee|entretien|conseil|formation/.test(q) ? 'rdv' : /^(gouter|repas|barbecue|diner|dejeuner|brunch|apero)/.test(q) ? 'repas' : /^(match|cours|stage|atelier|repetition)/.test(q) ? 'activite' : /^(sortie|visite|concert|spectacle)/.test(q) ? 'sortie' : 'evenement' }
+  return { titre: majuscule(sansBout(n[1].replace(/^revision/i, 'révision').replace(/^reunion/i, 'réunion').replace(/^(\S+) (?:de|des) (?:notre|nos|votre|vos)\b/i, '$1'))), genre: /reunion|assemblee|entretien|conseil|formation|revision|controle|livraison|intervention|etat des lieux|signature|ramonage/.test(q) ? 'rdv' : /^(gouter|repas|barbecue|diner|dejeuner|brunch|apero)/.test(q) ? 'repas' : /^(match|cours|stage|atelier|repetition)/.test(q) ? 'activite' : /^(sortie|visite|concert|spectacle)/.test(q) ? 'sortie' : 'evenement' }
 }
 
 function noteDe(t: string): string {
@@ -225,7 +245,7 @@ export function lireEvenement(source: readonly Morceau[] | string, maintenant = 
   let heureFin = r?.heure_fin ?? (heure && pres?.h === heure ? pres.fin : '')
   let titre = r?.titre ?? ''
   // une lettre, un message : rien n'est écrit en gros, c'est une phrase qui dit de quoi il s'agit
-  const dite = !r && Math.max(...l.map((x) => x.h)) < 1.35 ? phrase(t.replace(/([^.!?:\n])\n(?=[\p{Ll}\d])/gu, '$1 ')) : null
+  const dite = !r && Math.max(...l.map((x) => x.h)) < 1.35 ? phrase(suivies(l).map((x) => x.t).join('\n').replace(/([^.!?:\n])\n(?=[\p{Ll}\d])/gu, '$1 ')) : null
   if (dite) titre = dite.titre
   else if (!r) {
     const inv = t.match(/(?:vous invitent?|convie[nt]*|invitation)\s+(?:à|au|a)\s+(?:la |l['’]|le |une? )?([^\n.,!]{4,50})/i)?.[1]
