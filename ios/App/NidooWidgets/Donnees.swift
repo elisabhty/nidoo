@@ -70,6 +70,10 @@ struct Entree: TimelineEntry {
     var images: [String: UIImage] = [:]
     /// « Câlins et bisous » : le geste vient de partir, ils se serrent (0 à 5)
     var battement = 0
+    /// « Photos et dessins » en petit : les photos arrivées depuis peu et pas encore regardées (la pastille rose), et la flèche
+    /// à la main des premières fois
+    var nouvelles: [String] = []
+    var fleche = false
 
     /// Dans la galerie des widgets (et tant que rien n'est chargé) : une famille d'exemple.
     static func exemple(_ date: Date = Date()) -> Entree { Entree(date: date, etat: .exemple, apercu: true) }

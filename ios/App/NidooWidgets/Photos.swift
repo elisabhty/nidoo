@@ -101,6 +101,51 @@ enum Pile {
     }
 }
 
+extension Pile {
+    /// Ce qu'on montre : celle du dessus, et les deux qui attendent. Une nouvelle photo pas encore regardée passe la première : la
+    /// toucher y mène tout droit.
+    static func tete(_ etat: Etat, _ local: Local, _ date: Date, grand: Bool, nouvelles: [String] = []) -> (page: Page, suivante: Page?, apres: Page?, neuve: Bool)? {
+        let toutes = pages(etat, date, grand: grand)
+        guard !toutes.isEmpty else { return nil }
+        let i = min(rang(etat, local, date, grand: grand), toutes.count - 1)
+        var file = (1..<max(1, toutes.count)).map { toutes[(i + $0) % toutes.count] }
+        var neuve = false
+        if let n = nouvelles.first(where: { x in file.contains { $0.id == x } }), let k = file.firstIndex(where: { $0.id == n }) {
+            file.insert(file.remove(at: k), at: 0)
+            neuve = true
+        }
+        return (toutes[i], file.first, file.dropFirst().first, neuve)
+    }
+
+    /// Arrivées depuis moins d'un jour, d'un proche, et jamais passées devant.
+    static func nouvelles(_ etat: Etat, vues: [String], _ date: Date, sauf: String?) -> [String] {
+        photos(etat).filter { p in
+            p.de != etat.moi && p.id != sauf && !vues.contains(p.id) && (Temps.date(p.q).map { date.timeIntervalSince($0) < 24 * 3600 } ?? false)
+        }.map(\.id)
+    }
+}
+
+/// Ce que ce téléphone a déjà regardé, et s'il sait qu'on peut feuilleter (Elisa, 26 déc. : « donner envie de la toucher »).
+enum PhotosVues {
+    private static var d: UserDefaults { Partage.reglages }
+    static var toutes: [String] { d.stringArray(forKey: "photos_vues") ?? [] }
+
+    static func marquer(_ id: String) {
+        guard !toutes.contains(id) else { return }
+        d.set(Array((toutes + [id]).suffix(40)), forKey: "photos_vues")
+    }
+
+    static func sait() { d.set(true, forKey: "photos_feuillete") }
+
+    /// La flèche à la main : jusqu'au premier toucher, trois jours au plus (elle ne reste pas sur les photos de qui l'ignore).
+    static func fleche(_ date: Date) -> Bool {
+        guard !d.bool(forKey: "photos_feuillete") else { return false }
+        let le = d.double(forKey: "photos_fleche_le")
+        if le == 0 { d.set(date.timeIntervalSince1970, forKey: "photos_fleche_le") }
+        return le == 0 || date.timeIntervalSince1970 - le < 3 * 24 * 3600
+    }
+}
+
 /// Les images de la pile : demandées à la fonction « widget-photo » avec la clé widget (les fichiers restent privés),
 /// réduites, et gardées dans le groupe d'apps tant qu'elles sont dans la pile.
 enum PhotoWidget {
@@ -113,14 +158,13 @@ enum PhotoWidget {
     }
 
     /// Celle du dessus en grand, les deux suivantes en petit : un widget n'a que 30 Mo de mémoire.
-    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, grand: Bool) async -> [String: UIImage] {
+    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, grand: Bool, nouvelles: [String] = []) async -> [String: UIImage] {
         guard let etat, !Pile.photos(etat).isEmpty else { return [:] }
         await charger(Pile.photos(etat))
-        let pages = Pile.pages(etat, date, grand: grand)
-        let rang = Pile.rang(etat, local, date, grand: grand)
+        guard let tete = Pile.tete(etat, local, date, grand: grand, nouvelles: nouvelles) else { return [:] }
         var images: [String: UIImage] = [:]
-        for j in 0..<min(3, pages.count) {
-            guard case .photo(let id) = pages[(rang + j) % pages.count], images[id] == nil, let data = try? Data(contentsOf: fichier(id)) else { continue }
+        for (j, page) in [tete.page, tete.suivante, tete.apres].enumerated() {
+            guard case .photo(let id)? = page, images[id] == nil, let data = try? Data(contentsOf: fichier(id)) else { continue }
             images[id] = reduire(data, j == 0 ? (grand ? 780 : 680) : grand ? 400 : 150)
         }
         return images
@@ -183,8 +227,18 @@ struct FournisseurPhoto: TimelineProvider {
     private func entree(_ f: WidgetFamily) async -> Entree {
         var e = await Source.entree()
         guard let etat = e.etat else { return e }
-        e.images = await PhotoWidget.pour(etat, e.local, e.date, grand: f != .systemSmall)
+        await remplir(&e, etat, f)
         return e
+    }
+
+    /// Les images de cette heure-là, et (en petit) ce qui est nouveau.
+    private func remplir(_ e: inout Entree, _ etat: Etat, _ f: WidgetFamily) async {
+        let grand = f != .systemSmall
+        if !grand {
+            e.nouvelles = Pile.nouvelles(etat, vues: PhotosVues.toutes, e.date, sauf: Pile.tete(etat, e.local, e.date, grand: false)?.page.id)
+            e.fleche = PhotosVues.fleche(e.date)
+        }
+        e.images = await PhotoWidget.pour(etat, e.local, e.date, grand: grand, nouvelles: e.nouvelles)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
@@ -200,12 +254,14 @@ struct FournisseurPhoto: TimelineProvider {
             let base = await entree(context.family)
             let t = Source.chronologie(base)
             guard let etat = base.etat else { return completion(t) }
+            // celle qui passe devant n'est plus une nouveauté
+            defer { if case .photo(let id)? = Pile.tete(etat, base.local, base.date, grand: context.family != .systemSmall)?.page { PhotosVues.marquer(id) } }
             var entrees = t.entries
             // la pile tourne d'elle-même : la suivante, avec ses images (elles sont déjà dans le téléphone)
             if let d = Pile.prochain(etat, base.local, base.date, grand: context.family != .systemSmall) {
                 var e = base
                 e.date = d
-                e.images = await PhotoWidget.pour(etat, base.local, d, grand: context.family != .systemSmall)
+                await remplir(&e, etat, context.family)
                 entrees = entrees.filter { $0.date <= d } + [e] + entrees.filter { $0.date > d }.map { apres -> Entree in
                     var x = e
                     x.date = apres.date
@@ -268,6 +324,7 @@ struct FeuilleterPhotos: AppIntent {
         var local = Memoire.local
         local.photo = Local.Choix(id: id, le: Date().timeIntervalSince1970)
         Memoire.local = local
+        PhotosVues.sait()
         WidgetCenter.shared.reloadTimelines(ofKind: "NidooPhoto")
         return .result()
     }
