@@ -189,3 +189,34 @@ test('la démo : l’auteur change qui voit un événement ; les préparatifs su
     await rm(dossier, { recursive: true, force: true })
   }
 })
+
+test('l’heure d’une tâche : gardée avec son jour, partie avec lui, et celle qui revient la garde (Elisa, 26 déc.)', async () => {
+  const dossier = await mkdtemp(join(tmpdir(), 'nidoo-heure-'))
+  try {
+    await build({ entryPoints: ['src/lib/localBackend.ts'], outfile: join(dossier, 'b.mjs'), bundle: true, format: 'esm', platform: 'node', logLevel: 'silent' })
+    const { createLocalBackend } = await import(pathToFileURL(join(dossier, 'b.mjs')))
+    stock.clear()
+    const api = createLocalBackend()
+    const fid = await api.createFamily({ name: 'Martin', houseType: 'maison', displayName: 'Elisa', avatar: 'renarde', color: 'lavande', compagnon: null })
+    const me = (await api.load(fid)).me.id
+    const la = async (t, fait = false) => (await api.load(fid)).items.find((i) => i.title === t && i.done === fait)
+    await api.addItem(fid, me, 'tache', 'Sortir le linge', null, null, undefined, '2099-01-05', null, null, '18:00', 'choisi')
+    assert.deepEqual([(await la('Sortir le linge')).heure, (await la('Sortir le linge')).id], ['18:00', 'choisi'])
+    // dite à Siri sans jour : pas d'heure toute seule
+    await api.addItem(fid, me, 'tache', 'Sans jour', null, null, undefined, null, null, null, '18:00')
+    assert.equal((await la('Sans jour')).heure, null)
+    await api.updateTask('choisi', { title: 'Sortir le linge', assigned_to: null, heure: '07:15' })
+    assert.equal((await la('Sortir le linge')).heure, '07:15')
+    // changer autre chose n'y touche pas ; enlever le jour l'enlève
+    await api.updateTask('choisi', { title: 'Sortir le linge', assigned_to: null })
+    assert.equal((await la('Sortir le linge')).heure, '07:15')
+    await api.updateTask('choisi', { title: 'Sortir le linge', assigned_to: null, echeance: null })
+    assert.equal((await la('Sortir le linge')).heure, null)
+    // celle qui revient garde son heure
+    await api.addItem(fid, me, 'tache', 'Donner le médicament', null, null, undefined, new Date().toISOString().slice(0, 10), null, 'jour', '20:00')
+    await api.toggleItem(await la('Donner le médicament'), me)
+    assert.equal((await la('Donner le médicament')).heure, '20:00')
+  } finally {
+    await rm(dossier, { recursive: true, force: true })
+  }
+})

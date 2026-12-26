@@ -35,6 +35,9 @@ export type Contexte = {
   /** Les tâches savent revenir (Elisa, 22 déc.) : « tous les lundis » quitte leur nom et devient leur rythme. Sinon le nom
    *  le garde, et la tâche prend seulement la prochaine date. */
   repete?: boolean
+  /** Une tâche a une heure (Elisa, 26 déc. : « rappelle-moi à 18 h » doit sonner à 18 h) : elle quitte son nom. « dites » :
+   *  seulement une heure dite ; « moments » : « ce soir » en est une aussi (19 h), quand on demande un rappel. */
+  heures?: 'dites' | 'moments'
 }
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
@@ -132,8 +135,8 @@ function* lectures(motif: string, colle: string, p: string): Generator<RegExpExe
 type Piece = { de: number; a: number; /** ce qui reste à la place, dans le nom d'une tâche */ par?: string }
 
 /**
- * Lit une phrase. `genre` : un événement prend l'heure (elle quitte le nom) ; une tâche n'a qu'un jour, l'heure reste
- * dans son nom (« Appeler le médecin à 18h »).
+ * Lit une phrase. `genre` : un événement prend l'heure (elle quitte le nom) ; une tâche aussi si `ctx.heures` le dit, sinon elle
+ * reste dans son nom (« Appeler le médecin à 18h »).
  */
 export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 'tache'): Phrase {
   const brut = corrigerJours(texte.normalize('NFC').replace(/\s+/g, ' '))
@@ -143,6 +146,9 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
   const tache = genre === 'tache'
   const r: Phrase = { titre: '', jour: null, heure: null, jusqua: null, fin: null, repete: null, habituel: false, qui: [], lieu: null }
   const pieces: Piece[] = []
+  // une tâche : ses mots « ce soir », « le soir » ne partent que si elle prend une heure
+  const tacheHeure = tache && !!ctx.heures
+  let motsDuMoment: RegExpExecArray | null = null
   const prise = (de: number, a: number) => pieces.some((x) => de < x.a && a > x.de)
   /** Le premier morceau qui correspond, entier (pas au milieu d'un mot) et pas déjà lu. */
   const chercher = (motif: string): RegExpExecArray | null => {
@@ -246,6 +252,8 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
       if (!tache) moment = quand
       // une tâche n'a pas d'heure : « tous les soirs » lui laisse « le soir » ; sans les rythmes (la base ne les connaît pas
       // encore), son nom garde tout
+      if (tacheHeure && quand) moment = quand
+      if (tacheHeure && quand) motsDuMoment = m
       if (!tache || ctx.repete) lu(m, tache && quand ? LE_MOMENT[quand] : undefined)
       break
     }
@@ -268,9 +276,21 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
       pourCeJour = true
       return
     }
+    if (tacheHeure && moment) motsDuMoment = x
     // « acheter du pain ce soir » : pour aujourd'hui, une tâche garde ses mots ; « demain soir » devient « le soir »
     if (tache && moment && iso(d) === iso(auj)) return
     lu(x, tache && moment ? LE_MOMENT[moment] : undefined)
+  }
+  // « dans deux heures », « dans 20 minutes », « dans une demi-heure » : le jour et l'heure ensemble
+  if (!r.jour && (!tache || tacheHeure) && (m = chercher(`dans (?:(une demi[- ]heure)|(un quart d'heure)|(trois quarts d'heure)|(\\d{1,2}) ?h ?(\\d{2})|${N} ?(heures?|h|minutes?|min|mn)(?: et (demie?|quart))?)`))) {
+    const n = m[6] ? nombre(m[6]) : 0
+    const mn = m[1] ? 30 : m[2] ? 15 : m[3] ? 45 : m[4] ? Number(m[4]) * 60 + Number(m[5]) : (/^m/.test(m[7]) ? n : n * 60) + (m[8] ? (/^d/.test(m[8]) ? 30 : 15) : 0)
+    if (mn > 0 && mn <= 24 * 60) {
+      const d = new Date(now.getTime() + mn * 60000)
+      r.jour = iso(d)
+      r.heure = `${pad(d.getHours())}:${pad(d.getMinutes())}`
+      lu(m)
+    }
   }
   // « samedi 26 décembre 2026 », « le 26 décembre », « 1er mars »
   if (!r.jour && (m = chercher(`${AVANT}(?:le )?(?:${J} )?(?:le )?(\\d{1,2}|1er|premier) ${M}(?: (\\d{4}))?(?: (?:au )?${MOMENT})?`))) {
@@ -338,7 +358,7 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
   const H = '(\\d{1,2}) ?(?:h|heures?|:) ?(\\d{2})?'
   const DU = "(?: (?:du |de l'|l')?(matin|soir|apres[- ]midi|aprem))?"
   // un créneau : « de 14h à 16h », « 14h-16h », « entre 14h et 16h »
-  m = chercher(`(?:de |entre )?${H} ?(?:a|-|et|jusqu'a) ?${H}`)
+  m = r.heure ? null : chercher(`(?:de |entre )?${H} ?(?:a|-|et|jusqu'a) ?${H}`)
   if (m && !prise(m.index, m.index + m[0].length)) {
     const a = heures(Number(m[1]), Number(m[2] ?? 0), moment)
     const b = heures(Number(m[3]), Number(m[4] ?? 0), moment)
@@ -356,6 +376,8 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
       const avant = p.slice(0, x.index)
       const apres = p.slice(x.index + x[0].length)
       if (/(?:pendant|duree|dure|durant|dans|toutes les|en|environ|moins de|plus de)\s*$/.test(avant) || /^ (?:de|d'|par|avant|apres)(?![a-z])|^ d'/.test(apres)) continue
+      // le nom d'une tâche garde « avant 18h », « le train de 18h », « réserver une table pour 20h » : ce n'est pas l'heure de la faire
+      if (tacheHeure && (/(?:avant|jusqu'|\bde|\bdu|\ble|\bla)\s*$/.test(avant) || (/^(?:pour|a) /.test(x[1] ?? '') && RE_POUR_CE_JOUR.test(avant)))) continue
       // « une heure », « 2h » sans « à » : plutôt une durée (« vélo 2h »)
       if (!x[1] && !x[4] && (!/^\d/.test(x[2]) || (Number(x[2]) < 7 && !x[3]))) continue
       let h = /^\d/.test(x[2]) ? Number(x[2]) : NOMBRES[x[2]]
@@ -368,19 +390,27 @@ export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 't
       const lue = heures(h, mn, quand)
       if (!lue) continue
       r.heure = lue
-      if (!tache) lu(x)
+      if (!tache || tacheHeure) lu(x)
       break
     }
   }
   if (!r.heure && (m = chercher('(?:a |vers |pour )(midi|minuit)( et demie?)?'))) {
     r.heure = m[1] === 'midi' ? (m[2] ? '12:30' : '12:00') : (m[2] ? '00:30' : '00:00')
-    if (!tache) lu(m)
+    if (!tache || tacheHeure) lu(m)
   }
   // un moment sans heure (« demain soir ») : une heure ronde, que l'on change d'un toucher
-  if (!r.heure && moment && !tache) {
+  if (!r.heure && moment && (!tache || ctx.heures === 'moments')) {
     const h = { matin: 9, midi: 12, aprem: 15, soir: 19 }[moment as 'matin']
     // « ce soir », écrit à 21 h 30 : la prochaine heure ronde
     r.heure = `${pad(r.jour === iso(auj) && h <= now.getHours() ? Math.min(23, now.getHours() + 1) : h)}:00`
+  }
+
+  // une tâche qui a son heure : « ce soir » n'est plus dans son nom ; un créneau (« de 14h à 16h ») y reste, sans sonner
+  if (tacheHeure && r.jusqua) r.heure = null
+  if (tacheHeure && r.heure && motsDuMoment) {
+    const x = motsDuMoment, deja = pieces.findIndex((y) => y.de === x.index)
+    if (deja >= 0) pieces.splice(deja, 1)
+    lu(x)
   }
 
   // ───── une fête qui a sa date : « Noël chez Mamie », « Halloween » (« Marché de Noël » n'est pas le 25) ─────

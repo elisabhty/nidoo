@@ -16,6 +16,18 @@ struct Compris {
     var dit = ""
     /// la même chose sous la carte, qui montre déjà quoi et quand : « C'est noté dans l'agenda. »
     var court = ""
+    // ── une question, une correction (26 déc.) ──
+    /// il faut d'abord relire la maison (public.widget_siri_etat), puis redemander
+    var besoin = false
+    /// pas sur un téléphone verrouillé : l'agenda, déplacer, supprimer
+    var prive = false
+    /// la réponse est dans `dit` : rien à écrire
+    var reponse = false
+    /// ce qui change (public.widget_changer), et la question à poser avant (« Supprimer « Dentiste », mardi à 14 h ? »)
+    var changements: [[String: Any]] = []
+    var confirmer: String?
+    /// ce qui sonne sur ce téléphone, une fois écrit : la ligne, et le moment
+    var rappels: [(ligne: Int, le: Date, titre: String)] = []
 }
 
 enum Cerveau {
@@ -70,17 +82,43 @@ enum Cerveau {
     static var contexte: String { Partage.texte("siri_contexte") ?? #"{"moi":"","membres":[]}"# }
 
     /// `genre` : "auto", "course", "tache", "evenement", "envie", "lieu", "repas", "mot". nil : le cerveau n'a pas pu démarrer.
-    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false, contexte: String? = nil, le: Date = Date()) -> Compris? {
+    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false, contexte: String? = nil, le: Date = Date(),
+                     peut: Bool = false, sonne: Bool? = nil, frais: String? = nil) -> Compris? {
         var d: [String: Any] = ["genre": genre, "texte": texte, "le": ISO8601DateFormatter().string(from: le)]
         if let quand { d["quand"] = quand }
         if let heure { d["heure"] = heure }
         if let combien { d["combien"] = combien }
         // (« Pour combien de personnes ? » : seulement là où Siri peut poser la question)
         if demander { d["demander"] = true }
+        // cette version sait répondre et changer (`peut`), et faire sonner une tâche (`sonne` ; faux : les notifications sont coupées) ;
+        // `frais` : la maison vient d'être relue (« oui »), ou il n'y a pas de réseau (« non »)
+        if peut { d["peut"] = true }
+        if let sonne { d["sonne"] = sonne }
+        if let frais { d["frais"] = frais }
         guard let demande = try? JSONSerialization.data(withJSONObject: d), let f = moteur?.objectForKeyedSubscript("lire"),
               let rendu = f.call(withArguments: [String(decoding: demande, as: UTF8.self), contexte ?? self.contexte]), rendu.isString,
               let o = try? JSONSerialization.jsonObject(with: Data(rendu.toString().utf8)) as? [String: Any] else { return nil }
         return Compris(lignes: o["lignes"] as? [[String: Any]] ?? [], manque: o["manque"] as? String, question: o["question"] as? String ?? "",
-                       emoji: o["emoji"] as? String ?? "✨", titre: o["titre"] as? String ?? "", detail: o["detail"] as? String ?? "", dit: o["dit"] as? String ?? "", court: o["court"] as? String ?? "")
+                       emoji: o["emoji"] as? String ?? "✨", titre: o["titre"] as? String ?? "", detail: o["detail"] as? String ?? "", dit: o["dit"] as? String ?? "", court: o["court"] as? String ?? "",
+                       besoin: o["besoin"] as? Bool ?? false, prive: o["prive"] as? Bool ?? false, reponse: o["reponse"] as? Bool ?? false,
+                       changements: o["changements"] as? [[String: Any]] ?? [], confirmer: o["confirmer"] as? String,
+                       rappels: (o["rappels"] as? [[String: Any]] ?? []).compactMap { r in
+                           guard let i = r["ligne"] as? Int, let a = (r["a"] as? String).flatMap(moment) else { return nil }
+                           return (i, a, r["titre"] as? String ?? "")
+                       })
+    }
+
+    /// « 2026-12-27T17:00:00.000Z », tel que l'écrit le cerveau.
+    static func moment(_ iso: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: iso)
+    }
+
+    /// Ce que l'appli sait de la maison, avec ce que le serveur vient de dire (l'agenda, les tâches, les courses, le menu).
+    static func contexte(avec etat: [String: Any]?) -> String {
+        guard let etat, var c = (try? JSONSerialization.jsonObject(with: Data(contexte.utf8))) as? [String: Any] else { return contexte }
+        for k in ["evenements", "taches", "courses", "menus", "derniers"] { if let v = etat[k] { c[k] = v } }
+        return (try? JSONSerialization.data(withJSONObject: c)).map { String(decoding: $0, as: UTF8.self) } ?? contexte
     }
 }
