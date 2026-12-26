@@ -12,6 +12,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         Suivi.partage.arreter()
         // « Dis Siri, ajoute une mangue dans NIDOO »
         Siri.presenter()
+        #if DEBUG
+        if #available(iOS 26.0, *), let quoi = ProcessInfo.processInfo.environment["NIDOO_ESSAI"] { Task { @MainActor in await EssaiComptes.lancer(quoi) } }
+        #endif
         return true
     }
 

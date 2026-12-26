@@ -1,0 +1,64 @@
+name: Essai des comptes à rebours prévus
+on:
+  push:
+    branches: [essai-comptes]
+permissions:
+  contents: write
+concurrency:
+  group: essai-comptes
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: mkdir -p sortie && xcodebuild -version | tee sortie/xcode.txt
+      - run: npm ci --no-audit --no-fund --loglevel=error && npm run build && npx cap sync ios
+      - name: Compiler
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGN_IDENTITY=- build > "$RUNNER_TEMP/appli.log" 2>&1 || true
+          grep -E "error:|\\*\\* BUILD" "$RUNNER_TEMP/appli.log" | sort -u | head -60 | tee sortie/compilation.txt
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appli.log"
+      - name: Essayer
+        run: |
+          set -x
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          tous = [x for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          choix = [x for x in tous if x['name'].endswith(' Pro')] or tous
+          print(choix[0]['udid'])")
+          xcrun simctl list devices available | grep -E "iOS|$UDID" > sortie/iphone.txt || true
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          open -a Simulator || true
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array fr || true
+          B=com.getupworkspace.nidoo
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          cat > filmer.py <<'P'
+          import signal, subprocess, sys, time
+          u, f, d = sys.argv[1:]
+          p = subprocess.Popen(['xcrun', 'simctl', 'io', u, 'recordVideo', '--codec=h264', '--force', f], preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+          time.sleep(float(d)); p.send_signal(signal.SIGINT)
+          try: p.wait(30)
+          except subprocess.TimeoutExpired: p.kill()
+          P
+          journal() { cp "$(xcrun simctl get_app_container "$UDID" $B data)/Documents/essai.txt" sortie/journal.txt || true; cat sortie/journal.txt || true; }
+          B=com.getupworkspace.nidoo
+          photo() { for k in $(seq 1 $2); do xcrun simctl io "$UDID" screenshot "sortie/$1-$(date +%H%M%S).png" >/dev/null 2>&1; sleep 4; done; }
+          lancer() { SIMCTL_CHILD_NIDOO_ESSAI=$1 xcrun simctl launch --terminate-running-process "$UDID" $B | tee pid.txt; PID=$(awk '{print $2}' pid.txt); }
+          note() { echo "$(date +%H:%M:%S) >>> $1" | tee -a sortie/etapes.txt; }
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string fr_FR || true
+          note "A lance"; lancer p90; sleep 12; xcrun simctl launch "$UDID" com.apple.Preferences; note "A derrière"; photo A 24; journal
+          note "C tué, déjà à l écran"; kill -9 $PID || true; photo C 2; lancer voir; sleep 12; journal
+          note "D lance"; lancer p90; sleep 12; journal; xcrun simctl launch "$UDID" com.apple.Preferences; sleep 2; kill -9 $PID || true
+          perl -e 'alarm 20; exec @ARGV' osascript -e 'tell application "Simulator" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "l" using command down' || true
+          note "D verrouillé et tué"; photo D 24; lancer voir; sleep 12; journal
+          for f in sortie/*.png; do sips -Z 1400 "$f" >/dev/null; done
+      - name: Déposer
+        if: always()
+        run: |
+          cd sortie && git init -q -b tmp-essai-comptes && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Essai ($GITHUB_SHA)" && git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tmp-essai-comptes

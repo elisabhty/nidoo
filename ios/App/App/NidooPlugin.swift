@@ -276,7 +276,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         Fraicheur.oublier()
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         if #available(iOS 16.2, *) {
-            Direct.finir(nil)
+            if ProcessInfo.processInfo.environment["NIDOO_ESSAI"] == nil { Direct.finir(nil) }
             GesteEnCours.finir(sauf: nil)
             Task { await GardeEnCours.suivre(lancer: false) }
         }
@@ -1018,3 +1018,50 @@ extension NidooPlugin: CNContactPickerDelegate {
         appelContact = nil
     }
 }
+
+#if DEBUG
+/// Un essai (cette branche seulement) : ce que fait vraiment iOS des comptes à rebours prévus d'avance.
+@available(iOS 26.0, *)
+@MainActor
+enum EssaiComptes {
+    static let journal = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("essai.txt")
+    static func dire(_ t: String) {
+        let h = DateFormatter(); h.dateFormat = "HH:mm:ss"
+        let l = (try? String(contentsOf: journal, encoding: .utf8)) ?? ""
+        try? (l + h.string(from: Date()) + " " + t + "\n").write(to: journal, atomically: true, encoding: .utf8)
+    }
+    static func etats(_ quoi: String) { dire("\(quoi) : " + Activity<RendezVous>.activities.map { "\($0.attributes.id)=\($0.activityState)" }.sorted().joined(separator: ", ")) }
+    static func dodo(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+    static func prevu(_ id: String, _ dans: Double, _ titre: String) -> Direct.Prevu {
+        let m = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + dans).rounded())
+        return Direct.Prevu(id: id, genre: "rdv", etat: RendezVous.ContentState(titre: titre, debut: m.addingTimeInterval(7200), lieu: "Cabinet du Dr Martin", avec: "Avec Léa", apres: "route", gens: nil, depuis: m), montrer: m, annonce: "Dans 2 h, à 14 h · Cabinet du Dr Martin")
+    }
+    static func lancer(_ quoi: String) async {
+        await dodo(2)
+        dire("── \(quoi), possible=\(Direct.possible), son=\(Bundle.main.url(forResource: "compte-a-rebours", withExtension: "caf") != nil)")
+        switch quoi {
+        case "prevoir":
+            Direct.finir(nil); await dodo(2)
+            let a = prevu("dentiste", 50, "Dentiste de Léa"), b = prevu("judo", 900, "Judo"), c = prevu("piano", 90000, "Piano")
+            dire("prévus : \(Direct.prevoir([a, b, c]))"); await dodo(2); etats("après trois")
+            dire("les mêmes : \(Direct.prevoir([a, b, c]))"); await dodo(2); etats("toujours trois ?")
+            dire("judo change de nom : \(Direct.prevoir([a, prevu("judo", 900, "Judo de Léa"), c]))"); await dodo(2); etats("trois")
+            dire("piano supprimé : \(Direct.prevoir([a, prevu("judo", 900, "Judo de Léa")]))"); await dodo(2); etats("deux")
+        case "suite":
+            etats("au retour"); dire("à l'écran : \(Direct.enCours)")
+            dire("lancé à la main : \(Direct.lancer(id: "zoo", genre: "sortie", etat: prevu("zoo", 0, "Zoo").etat))"); await dodo(2); etats("zoo à l'écran, judo attend toujours ?")
+            Direct.finir(nil); await dodo(2); etats("tout retiré")
+            var n = 0
+            for i in 1...12 { if Direct.prevoir((1...i).map { prevu("n\($0)", Double(600 + $0 * 60), "n") }) == i { n = i } else { break }; await dodo(1) }
+            dire("iOS en accepte : \(n)"); Direct.finir(nil); await dodo(2); etats("tout retiré")
+        case "voir": etats("au retour"); dire("à l'écran : \(Direct.enCours)")
+        case "p45", "p60", "p90":
+            let d = quoi == "p45" ? 45.0 : quoi == "p60" ? 60.0 : 90.0
+            Direct.finir(nil); await dodo(1); dire("prévus : \(Direct.prevoir([prevu("dentiste", d, "Dentiste de Léa")])), à \(Date().addingTimeInterval(d))"); await dodo(1); etats("un")
+        default:
+            Direct.finir(nil); await dodo(1); dire("prévus : \(Direct.prevoir([prevu("dentiste", 40, "Dentiste de Léa")]))"); await dodo(1); etats("un")
+        }
+        dire("fini")
+    }
+}
+#endif
