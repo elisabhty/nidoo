@@ -50,7 +50,7 @@ const nombre = (x: string) => NOMBRES[x] ?? Number(x)
 const moisDe = (x: string) => MOIS_FORMES.find(([m]) => m === x)![1]
 
 /** La même phrase, sans accents ni majuscules, lettre pour lettre : une place trouvée ici est la même dans l'original. */
-const aplatir = (t: string) =>
+export const aplatir = (t: string) =>
   [...t].map((c) => {
     if (c === '’' || c === 'ʼ') return "'"
     if (/\s/.test(c)) return ' '
@@ -95,9 +95,9 @@ const PLURIELS: Record<string, string> = { sortent: 'Sortir', font: 'Faire', pre
 const PREMIERE: Record<string, string> = { sors: 'Sortir', fais: 'Faire', prends: 'Prendre', mets: 'Mettre', vais: 'Aller', remplis: 'Remplir', choisis: 'Choisir', finis: 'Finir', descends: 'Descendre', rends: 'Rendre', ecris: 'Écrire', conduis: 'Conduire', apprends: 'Apprendre', peins: 'Peindre', inscris: 'Inscrire', etends: 'Étendre' }
 const enER = (v: string) => (v.endsWith('e') && /er$/.test(aplatir(INFINITIFS[v] ?? '')) ? INFINITIFS[v] : undefined)
 const verbePluriel = (v: string) => PLURIELS[v] ?? (v.endsWith('ent') ? enER(v.slice(0, -2)) : undefined)
-const verbeJe = (v: string) => PREMIERE[v] ?? enER(v)
+export const verbeJe = (v: string) => PREMIERE[v] ?? enER(v)
 /** « Papa acheter le pain » : un infinitif de la maison, pas un nom qui finit pareil (« Noé cahier de maths »). */
-const SONT_INFINITIFS = new Set(Object.values(INFINITIFS).map((v) => aplatir(v)))
+export const SONT_INFINITIFS = new Set(Object.values(INFINITIFS).map((v) => aplatir(v)))
 /** Réserver, commander, trouver… « pour samedi » : c'est le jour de la fête, pas celui où il faut s'en occuper. */
 const RE_POUR_CE_JOUR = /(?:^|[^a-z])(?:reserver?|louer?|commander?|prevoir|organiser?|inviter?|trouver?|chercher?|prendre (?:un )?(?:rdv|rendez[- ]vous))(?![a-z])/
 
@@ -539,7 +539,7 @@ export function evenementDont<T extends { id: string; title: string; kind: strin
 
 // ───────── Ce qui se lit sous le champ ─────────
 
-const JOUR_DIT = (v: string, now: Date) => {
+export const JOUR_DIT = (v: string, now: Date) => {
   const [a, m, j] = v.split('-').map(Number)
   const d = new Date(a, m - 1, j)
   const n = Math.round((Date.UTC(a, m - 1, j) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000)

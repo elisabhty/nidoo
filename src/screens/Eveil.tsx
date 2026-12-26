@@ -25,6 +25,7 @@ import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { select, success, tap } from '../lib/haptic'
 import type { Installation } from '../lib/installation'
 import { demanderNotifications, premierSigne } from '../lib/notifications'
+import { premierMot } from '../lib/premierMot'
 import { dansLePays, paysDuTelephone } from '../lib/pays'
 import { lirePhrase, phraseComprise } from '../lib/phrase'
 import { isoDe } from '../lib/moisGrille'
@@ -393,6 +394,8 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   const quandDite = dite?.jour ? phraseComprise({ ...lirePhrase('', { membres: [], moi: '' }, 'tache'), jour: dite.jour }, () => '', 'tache') : ''
   const sonnera = !!dite?.jour && !dite.autre && new Date(`${dite.jour.slice(0, 10)}T09:00:00`) > new Date()
   const promis = sonnera ? { titre: dite!.titre, texte: `${quandDite}, à 9${NB}h` } : { titre: 'La question du jour', texte: `${new Date().getHours() < 19 ? 'Ce soir' : 'Demain'}, à 19${NB}h` }
+  // la première notification redit ce qu'on vient de lui confier, et quand elle le rappellera (lib/premierMot.ts)
+  const premiere = dite && premierMot(dite)
   const faireSigne = async () => {
     if (signe !== 'repos') return
     tap()
@@ -419,7 +422,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     if (r === 'non') return
     success()
     jouer('maison-prete', 0.7)
-    if (r === 'oui') void premierSigne(dite ? 'C’est noté' : `Bienvenue chez toi, ${prenom}`, dite ? [dite.titre, quandDite].filter(Boolean).join(' · ') : 'Tu recevras ici les nouvelles de ta maison.')
+    if (r === 'oui') void premierSigne(premiere?.titre ?? `Bienvenue chez toi, ${prenom}`, premiere?.texte ?? 'Tu recevras ici les nouvelles de ta maison.')
   }
 
   // ═════ les textes ═════
@@ -525,7 +528,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
         )}
         {scene === 'siri' && (venu ? <SiriArrive {...venu} porte={porte} onPose={poser} /> : loin === 'oui' ? <SiriEssai /> : loin !== 'non' && <SiriCiel pause={loin === 'demande'} porte={porte} onMot={() => { souffle.current = Math.min(1, souffle.current + 0.42) }} onPose={poser} />)}
         {scene === 'notifs' && (signe === 'repos' || signe === 'demande') && <Avis {...promis} quand="bientôt" fantome />}
-        {scene === 'notifs' && signe === 'web' && <Avis titre={dite ? 'C’est noté' : `Coucou ${prenom}`} texte={dite ? dite.titre : 'Bienvenue chez toi.'} quand="maintenant" />}
+        {scene === 'notifs' && signe === 'web' && <Avis titre={dite ? 'C’est noté\u00a0!' : `Coucou ${prenom}`} texte={dite ? dite.titre : 'Bienvenue chez toi.'} quand="maintenant" />}
         </div>
 
         <div className="ev-regard" {...gestes} />

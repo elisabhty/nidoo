@@ -35,3 +35,32 @@ test('un événement ne pose plus aucune notification', () => {
   assert.doesNotMatch(s, /schedule/)
   assert.match(s, /cancel/)
 })
+
+test('la toute première : « Je te rappellerai d’appeler le dentiste demain. »', async () => {
+  const { premierMot } = await loadTs('src/lib/premierMot.ts')
+  const now = new Date(2026, 11, 26, 17, 20), DEMAIN = '2026-12-27'
+  const dit = (titre, jour = DEMAIN, autre) => net(premierMot({ titre, jour, autre }, now).texte)
+  assert.equal(net(premierMot({ titre: 'Pain', jour: null }, now).titre), 'C’est noté !')
+  assert.equal(dit('Appeler le dentiste'), 'Je te rappellerai d’appeler le dentiste demain.')
+  assert.equal(dit('Racheter du lait', '2026-12-29'), 'Je te rappellerai de racheter du lait mardi 29 décembre.')
+  assert.equal(dit('Sortir les poubelles.', '2027-01-01'), 'Je te rappellerai de sortir les poubelles vendredi 1er janvier.')
+  assert.equal(dit('Appeler ma mère'), 'Je te rappellerai d’appeler ta mère demain.')
+  assert.equal(dit('Habiller Léa'), 'Je te rappellerai d’habiller Léa demain.')
+  assert.equal(dit('Écrire à mamie'), 'Je te rappellerai d’écrire à mamie demain.')
+  assert.equal(dit('S’occuper du jardin'), 'Je te rappellerai de t’occuper du jardin demain.')
+  assert.equal(dit('Laver notre voiture'), 'Je te rappellerai de laver votre voiture demain.')
+  assert.equal(dit('Me couper les cheveux'), 'Je te rappellerai de te couper les cheveux demain.')
+  assert.equal(dit('M’inscrire au judo'), 'Je te rappellerai de t’inscrire au judo demain.')
+  assert.equal(dit('Ne pas oublier mon badge'), 'Je te rappellerai de ne pas oublier ton badge demain.')
+  assert.equal(dit('Appelle le dentiste'), 'Je te rappellerai d’appeler le dentiste demain.')
+  assert.equal(dit('Fais les courses'), 'Je te rappellerai de faire les courses demain.')
+  // pas un verbe : ses mots, tels quels
+  assert.equal(dit('Commande Drive'), 'Je te rappellerai « Commande Drive » demain.')
+  assert.equal(dit('Sortir les poubelles chaque mardi', '2026-12-29'), 'Je te rappellerai « Sortir les poubelles chaque mardi » mardi 29 décembre.')
+  assert.equal(dit('Dentiste'), 'Je te rappellerai « Dentiste » demain.')
+  assert.equal(dit('Goûter de Léa'), 'Je te rappellerai « Goûter de Léa » demain.')
+  // rien à promettre : pas de jour, 9 h déjà passé, ou confiée à un proche
+  assert.equal(dit('Appeler le dentiste', null), 'Tu retrouveras « Appeler le dentiste » dans tes tâches.')
+  assert.equal(dit('Appeler le dentiste', '2026-12-26'), 'Tu retrouveras « Appeler le dentiste » dans tes tâches.')
+  assert.equal(dit('Sortir les poubelles', DEMAIN, true), 'Tu retrouveras « Sortir les poubelles » dans les tâches de la maison.')
+})
