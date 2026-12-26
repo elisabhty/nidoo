@@ -395,7 +395,7 @@ struct RendezVousDirect: Widget {
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    IleRdvBas(id: c.attributes.id, s: c.state, passe: c.isStale).padding(.horizontal, 4).padding(.top, 4)
+                    IleRdvBas(id: c.attributes.id, s: c.state, passe: c.isStale).padding(.horizontal, 4) // (collé au haut : l'arrondi de l'île rognait le coin du bouton)
                 }
             } compactLeading: {
                 RdvAnneau(genre: c.attributes.genre, s: c.state, passe: c.isStale)
