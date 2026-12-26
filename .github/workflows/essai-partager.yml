@@ -1,0 +1,58 @@
+name: Essai du partage (iPhone simulé)
+on: { push: { branches: [essai-partager] } }
+permissions: { contents: read }
+concurrency: { group: essai-partager, cancel-in-progress: true }
+jobs:
+  partager:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: swiftc ios/App/NidooPartager/LienPartage.swift ci/partager/essais.swift -parse-as-library -o "$RUNNER_TEMP/partager" && "$RUNNER_TEMP/partager"
+      - name: L'appli web, avec la famille d'essai
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          python3 - <<'P'
+          import json
+          f='src/lib/majDistance.ts'; s=open(f).read()
+          s=s.replace("const BRANCHEE = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('CapacitorUpdater')","const BRANCHEE = false as boolean"); assert 'false as boolean' in s; open(f,'w').write(s)
+          f='ios/App/NidooPartager/PartagerViewController.swift'; s=open(f).read(); a='if await ouvrir(Partage.lien(chemin)) {'; assert a in s
+          open(f,'w').write(s.replace(a,'if !u.absoluteString.contains("sans-ouvrir"), await ouvrir(Partage.lien(chemin)) {'))
+          P
+          VITE_SUPABASE_URL= VITE_SUPABASE_KEY= npx vite build --mode demo
+          python3 - <<'P'
+          import json
+          g=json.load(open('ci/essaip/graine.json'))
+          open('dist/graine.js','w').write("if(!localStorage.getItem('graine')){const g="+json.dumps(g)+";for(const k in g)localStorage.setItem(k,g[k]);localStorage.setItem('graine','1')}")
+          f='dist/index.html'; s=open(f).read(); i=s.index('<script'); open(f,'w').write(s[:i]+'<script src="./graine.js"></script>\n    '+s[i:])
+          P
+          npx cap sync ios
+      - name: Compiler
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > "$RUNNER_TEMP/appli.log" 2>&1 || true
+          grep -E "error:|\*\* BUILD|NidooPartager.*warning" "$RUNNER_TEMP/appli.log" | sort -u | tail -20
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appli.log"
+          ls "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app/PlugIns"
+      - name: L'essai
+        run: |
+          brew install xcodegen > /dev/null; (cd ci/essaip && xcodegen generate)
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; l=[r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS' in r['identifier']]; print(l[-1]['identifier'])")
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x['udid'] for x in d['$RT'] if x['name']=='iPhone 17 Pro']; print(l[0])")
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl spawn "$U" defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn "$U" defaults write -g AppleLocale fr_FR
+          xcrun simctl shutdown "$U"; xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl spawn "$U" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
+          xcrun simctl install "$U" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          mkdir -p /tmp/essaip
+          xcodebuild test -project ci/essaip/Partageur.xcodeproj -scheme Partageur -destination "platform=iOS Simulator,id=$U" -derivedDataPath "$RUNNER_TEMP/dp" -resultBundlePath "$RUNNER_TEMP/essai.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 || true
+          grep -E "^ESSAI|Test Case|error:|Restarting|\*\* TEST" "$RUNNER_TEMP/essai.log" | cut -c1-300 | tail -60
+          cp "$RUNNER_TEMP/essai.log" /tmp/essaip/; ls /tmp/essaip
+          xcrun simctl spawn "$U" log show --last 20m --predicate 'process == "NidooPartager"' --style compact 2>/dev/null | grep -iE "error|fail|BUG" | tail -20 || true
+          for f in /tmp/essaip/*.png; do [ -f "$f" ] && sips -Z 1300 -s format jpeg -s formatOptions 75 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: partager, path: /tmp/essaip, retention-days: 7 }
