@@ -30,6 +30,7 @@ async function ecrire(api: Backend, fid: string, moi: string, l: LigneSiri): Pro
       return api.poserMenus(fid, [{ id: crypto.randomUUID(), family_id: fid, jour: l.jour, repas: l.repas, recette: l.recette, titre: l.recette ? null : l.titre, ordre: Math.max(-1, ...deja.map((m) => m.ordre)) + 1, portions: null, batch: false, added_by: moi, created_at: new Date().toISOString() }])
     }
     case 'mot': return void (await api.postMoment(fid, moi, { body: l.titre }))
+    case 'petitmot': return api.sendThought(fid, moi, l.pour, 'mot', l.titre)
   }
 }
 

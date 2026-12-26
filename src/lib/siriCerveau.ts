@@ -43,6 +43,8 @@ export type LigneSiri =
   | { genre: 'lieu'; titre: string; sorte: 'resto' | 'lieu'; adresse: string }
   | { genre: 'repas'; titre: string; jour: string; repas: 'midi' | 'soir'; recette: string | null }
   | { genre: 'mot'; titre: string }
+  /** un petit mot à une seule personne (« Dis à Papa que… dans Nidoo ») : l'appli l'envoie en s'ouvrant, jamais dans le fil */
+  | { genre: 'petitmot'; titre: string; pour: string }
 export type ComprisSiri = {
   lignes: LigneSiri[]
   manque: 'quoi' | 'genre' | 'quand' | 'heure' | null
@@ -97,6 +99,8 @@ const EMOJIS_RDV: [RegExp, string][] = [
   [/medecin|docteur|pediatre|\bkine\b|osteo|gyneco|hopital|clinique|dermato|cardio|sage[ -]femme|orthophoniste|\binfirmi/, '🩺'], [/coiffeu|barbier/, '💇'],
   [/garagiste|garage|controle technique/, '🚗'], [/\bpsy(?:chologue)?\b/, '💬'], [/reunion|entretien/, '💼'], [/plombier|electricien|chauffagiste/, '🔧'],
 ]
+/** Quelqu'un qu'on va voir : « dentiste » tout court, « le coiffeur ». (« Brosse à dents » et « lunettes » s'achètent.) */
+const METIER = /^(?:le |la |l’|l |un |une |mon |ma |chez (?:le |la |l’|l )?)?(?:dentiste|orthodontiste|medecin|docteur|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue)?|opticien(?:ne)?|sage femme|sage-femme|orthophoniste|infirmiere?|veterinaire|veto|coiffeu(?:r|se)|barbier|garagiste|psy(?:chologue)?|plombier|electricien|chauffagiste|notaire|controle technique|vaccin|prise de sang)(?: de? .+| d’.+)?$/
 const emojiRdv = (titre: string) => { const p = plat(titre); return EMOJIS_RDV.find(([m]) => m.test(p))?.[1] ?? null }
 
 const vide = (manque: ComprisSiri['manque'], question: string, emoji = '✨'): ComprisSiri => ({ lignes: [], manque, question, emoji, titre: '', detail: '', dit: '', court: '' })
@@ -119,7 +123,7 @@ const ENVIE = /^(?:j’ai (?:tr[èe]s )?envie d[e’]|je (?:voudrais|veux|r[êe]
 const RESTO = /(?:^|\s)(?:resto|restau|restaurant|pizz[ée]ria|brasserie|bistrot?|cr[êe]perie|trattoria|bar [àa] |salon de th[ée]|coffee shop)(?=\s|$)/i
 /** « Prendre rendez-vous chez le dentiste » : à faire ; avec une heure, c'est qu'on l'a. */
 const PRENDRE = /^(?:prendre|prends|fixer|fixe)(?:[- ]moi)?\s+(?=(?:un |le |mon )?(?:rendez-vous|rdv)(?:\s|$))/i
-const MOT = /^(?:dis|dire|[ée]cri(?:s|re)|annonce[rz]?|pr[ée]ven(?:ir|ez)|pr[ée]viens|envoie|envoyer|publie[rz]?)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|[àa] tous|aux autres)\s*(?:qu[e’]\s?|:\s*)?|^(?:(?:leur|nous) (?:dire|[ée]crire|annoncer)|(?:dis|[ée]cris|annonce)[- ]leur)\s+(?:qu[e’]\s?|:\s*)?/i
+const MOT = /^(?:dis|dire|[ée]cri(?:s|re)|annonce[rz]?|pr[ée]ven(?:ir|ez)|pr[ée]viens|envoie|envoyer|publie[rz]?)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|[àa] tous|aux autres)\s*(?:qu[e’]\s?|:\s*)?|^(?:(?:leur|nous) (?:dire|[ée]crire|annoncer)|(?:dis|[ée]cris|annonce)[- ]leur)\s+(?:qu[e’]\s?|:\s*)?|^(?:pour )?(?:toute )?(?:la |ma |notre )?famille\s*(?:[:,]\s*|que\s+|qu’)?(?=(?:je|j’|on|nous|il|elle|ils|elles|c’est|ce|ça|n’oubliez|n’oublie|pensez|bon|bonne|bonjour|bonsoir|merci|qui|est-ce|venez|à table|joyeux|joyeuse)(?![a-zà-ÿ]))/i
 const REPAS = /(?:^|\s)(?:on mange|on d[îi]ne|manger|au menu|un (?:repas|plat)|pour (?:le |ce |demain )?(?:d[îi]ner|d[ée]jeuner|soir|midi)|[àa] manger)(?=\s|$)/i
 /** Un verbe d'abord (« appeler le plombier ») : c'est à faire. */
 const INFINITIF = /^(?:se |s’|re)?[a-zà-ÿœ-]{2,}(?:er|ir|dre|tre|oir|ire|cre|vre|ure)$/i
@@ -145,6 +149,8 @@ export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date())
   if (INFINITIF.test(premier) && !PAS_VERBES.has(premier)) return 'tache'
   if (/\s(?:doit|doivent|devra)\s/i.test(t)) return 'tache'
   if (p.heure || p.fin || (p.jour && (suggererCategorie(p.titre) || p.titre))) return 'evenement'
+  // (« dentiste » ressemble à du dentifrice : un métier, un soin, c'est un rendez-vous)
+  if (METIER.test(plat(t))) return 'evenement'
   if (estCourse(t)) return 'course'
   if (suggererCategorie(t)) return 'evenement'
   return null
@@ -306,7 +312,8 @@ export function lireSiri(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
   if (!brut) return vide('quoi', 'Je t’écoute.')
   // ce qu'on dit l'emporte : « … dans l'agenda », ou un rendez-vous dit à la question des courses
   const dite = sansDemande(brut, d.genre !== 'auto' && d.genre !== 'tache')
-  const genre = d.genre === 'auto' ? devinerGenre(brut, ctx, now) : d.genre === 'mot' ? 'mot' : dite.ou ?? (/^(?:une? |mon |le )?(?:rendez-vous|rdv)(?=\s|$)/i.test(dite.texte) ? 'evenement' : d.genre)
+  // (avec le jour que Siri a déjà compris : « dentiste » demain à 14 h est un rendez-vous, « lasagnes » samedi soir un repas)
+  const genre = d.genre === 'auto' ? devinerGenre(d.quand ? `${brut} ${propre(d.quand)}` : brut, ctx, now) : d.genre === 'mot' ? 'mot' : dite.ou ?? (/^(?:une? |mon |le )?(?:rendez-vous|rdv)(?=\s|$)/i.test(dite.texte) ? 'evenement' : d.genre)
   if (!genre && !dite.texte) return vide('quoi', 'Je t’écoute.')
   if (!genre) return { ...vide('genre', 'C’est pour les courses, l’agenda, les tâches ou la wishlist ?'), titre: majuscule(brut) }
   // un mot à la famille garde ses mots ; le reste perd la demande (« est-ce que tu peux m'ajouter… »)

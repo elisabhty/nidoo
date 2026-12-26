@@ -80,6 +80,9 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "siriContexte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriCerveau", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriAttente", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "rappels", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "rappelsLire", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "rappelsPris", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriFait", returnType: CAPPluginReturnPromise),
     ]
 
@@ -308,6 +311,82 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             while let p = dessus.presentedViewController { dessus = p }
             dessus.present(fiche, animated: true)
         }
+    }
+
+    // MARK: « Sans dire Nidoo » : la liste de courses des Rappels d'Apple (Elisa, 26 déc. : « fais en sorte qu'ils comprennent tous »)
+
+    // « Dis Siri, ajoute un avocat à ma liste de courses », ou « … ma liste de courses Nidoo » sans « dans » : Siri écrit
+    // toujours dans les Rappels d'Apple. Si la personne le veut, Nidoo y a une liste « Courses », reprend ce qui s'y trouve à
+    // chaque ouverture, et le coche là-bas. Il ne lit aucune autre liste.
+
+    /// « Courses », « Liste de courses », et celle que Siri propose de créer quand il entend mal (« Niloo »).
+    private static func deCourses(_ nom: String) -> Bool {
+        nom.trimmingCharacters(in: .whitespaces).range(of: #"^(?:(?:ma |la )?(?:liste (?:de |des )?)?courses?(?: (?:dans )?(?:nidoo|nidou|nido|niloo))?|nidoo|nidou|nido|niloo)$"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    private var rappelsPermis: Bool {
+        let e = EKEventStore.authorizationStatus(for: .reminder)
+        if #available(iOS 17.0, *) { return e == .fullAccess }
+        return e == .authorized
+    }
+
+    private var listesCourses: [EKCalendar] { magasin.calendars(for: .reminder).filter { Self.deCourses($0.title) } }
+
+    /// { demander } → { etat: oui | refuse | demander, nom } : l'accès, et la liste (créée si elle n'existe pas).
+    @objc func rappels(_ call: CAPPluginCall) {
+        let demander = call.getBool("demander") ?? false
+        let rendre: (Bool) -> Void = { [weak self] accorde in
+            DispatchQueue.main.async {
+                guard let self, accorde else { return call.resolve(["etat": "refuse"]) }
+                self.magasin.reset()
+                if let l = self.listesCourses.first { return call.resolve(["etat": "oui", "nom": l.title]) }
+                guard demander else { return call.resolve(["etat": "oui", "nom": ""]) }
+                let l = EKCalendar(for: .reminder, eventStore: self.magasin)
+                l.title = "Courses"
+                l.source = self.magasin.defaultCalendarForNewReminders()?.source ?? self.magasin.sources.first { $0.sourceType == .calDAV } ?? self.magasin.sources.first { $0.sourceType == .local }
+                do {
+                    guard l.source != nil else { throw CocoaError(.featureUnsupported) }
+                    try self.magasin.saveCalendar(l, commit: true)
+                    call.resolve(["etat": "oui", "nom": l.title])
+                } catch {
+                    // un compte qui n'accepte pas de nouvelle liste : la personne la crée elle-même dans Rappels
+                    call.resolve(["etat": "oui", "nom": ""])
+                }
+            }
+        }
+        if rappelsPermis { return rendre(true) }
+        guard demander else {
+            return call.resolve(["etat": EKEventStore.authorizationStatus(for: .reminder) == .notDetermined ? "demander" : "refuse"])
+        }
+        if #available(iOS 17.0, *) {
+            magasin.requestFullAccessToReminders { accorde, _ in rendre(accorde) }
+        } else {
+            magasin.requestAccess(to: .reminder) { accorde, _ in rendre(accorde) }
+        }
+    }
+
+    /// → { liste: [{ id, titre }] } : ce qui attend dans la liste de courses des Rappels.
+    @objc func rappelsLire(_ call: CAPPluginCall) {
+        guard rappelsPermis else { return call.reject("RAPPELS_REFUSES") }
+        let listes = listesCourses
+        guard !listes.isEmpty else { return call.resolve(["liste": [[String: Any]]()]) }
+        magasin.fetchReminders(matching: magasin.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: listes)) { l in
+            call.resolve(["liste": (l ?? []).prefix(100).map { ["id": $0.calendarItemIdentifier, "titre": $0.title ?? ""] }])
+        }
+    }
+
+    /// { ids } : ils sont dans la liste de la famille, on les coche dans Rappels (rien n'est effacé).
+    @objc func rappelsPris(_ call: CAPPluginCall) {
+        guard rappelsPermis else { return call.reject("RAPPELS_REFUSES") }
+        for id in call.getArray("ids", String.self) ?? [] {
+            guard let r = magasin.calendarItem(withIdentifier: id) as? EKReminder, let l = r.calendar, Self.deCourses(l.title) else { continue }
+            r.isCompleted = true
+            try? magasin.save(r, commit: false)
+        }
+        do {
+            try magasin.commit()
+            call.resolve()
+        } catch { call.reject("RAPPELS_ERREUR") }
     }
 
     // MARK: « Synchroniser mon agenda » (Elisa, 17 déc.)

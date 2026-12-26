@@ -41,6 +41,10 @@
 	<string>Nidoo ajoute à ton calendrier les événements de la famille que tu choisis.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Pour « Synchroniser mon agenda » : les rendez-vous des calendriers que tu choisis arrivent dans l'agenda de ta famille. Nidoo n'y change rien.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Pour « Dis Siri, ajoute du lait à ma liste de courses » : Nidoo reprend ta liste Courses des Rappels dans celle de ta famille, et coche ce qu'il a pris. Il ne regarde pas tes autres listes.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Pour « Dis Siri, ajoute du lait à ma liste de courses » : Nidoo reprend ta liste Courses des Rappels dans celle de ta famille, et coche ce qu'il a pris. Il ne regarde pas tes autres listes.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Pour « Synchroniser mon agenda » : les rendez-vous des calendriers que tu choisis arrivent dans l'agenda de ta famille. Nidoo n'y change rien.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

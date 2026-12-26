@@ -70,6 +70,10 @@ export type Pont = {
   /** Le cerveau de Siri du moment (`code`), gardé s'il marche ; rend celui qu'il a. */
   siriCerveau(o: { empreinte: string; code?: string }): Promise<{ empreinte: string }>
   siriFait(o: { ids: string[] }): Promise<void>
+  /** La liste « Courses » des Rappels d'Apple (src/lib/rappels.ts) : l'accès, ce qui y attend, et ce que la famille a déjà. */
+  rappels(o: { demander: boolean }): Promise<{ etat: 'oui' | 'refuse' | 'demander'; nom?: string }>
+  rappelsLire(): Promise<{ liste: { id: string; titre: string }[] }>
+  rappelsPris(o: { ids: string[] }): Promise<void>
   /** Les sons doux des nuits du bébé (src/lib/sonsNuit.ts) : joués par l'iPhone lui-même, ils continuent écran verrouillé.
    *  `jouer` reçoit le fichier (`donnees`, en base64), la partie qui boucle (`debut`, `duree`), et dans combien de
    *  `secondes` il s'éteint, avec un `fondu` de fin. Rend toujours ce qui joue (`id` vide : rien). */

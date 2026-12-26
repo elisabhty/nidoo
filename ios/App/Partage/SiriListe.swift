@@ -82,6 +82,22 @@ enum SiriListe {
         return Reponse(ajoutes: lignes.compactMap { $0["titre"] as? String }, attend: true)
     }
 
+    /// Un geste à un ou plusieurs proches ; faux si aucun n'est parti.
+    static func geste(_ cle: String, _ proches: [Proche]) async -> Bool {
+        var partis = 0
+        for p in proches where await appeler("widget_agir", ["p_action": "attention", "p_args": ["a": p.id, "k": cle]]) != nil { partis += 1 }
+        return partis > 0
+    }
+
+    /// Un petit mot à une seule personne : le serveur ne sait l'écrire qu'avec le compte, l'appli l'envoie dès qu'elle s'ouvre.
+    static func petitMot(_ texte: String, _ proches: [Proche]) {
+        let famille = Partage.texte("famille") ?? "", maintenant = Date().timeIntervalSince1970
+        ajouterEnAttente(proches.compactMap { p in
+            guard let d = try? JSONSerialization.data(withJSONObject: ["genre": "petitmot", "titre": texte, "pour": p.id]) else { return nil }
+            return Attente(id: UUID().uuidString, ligne: String(decoding: d, as: UTF8.self), famille: famille, le: maintenant)
+        })
+    }
+
     /// Une fonction du serveur, avec la clé widget ; nil : pas de réseau, ou le serveur a dit non.
     static func appeler(_ fonction: String, _ corps: [String: Any]) async -> [String: Any]? {
         guard let base = Partage.url, let apikey = Partage.apikey, let cle = Partage.cle, let url = URL(string: base + "/rest/v1/rpc/" + fonction) else { return nil }

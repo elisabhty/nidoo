@@ -32,6 +32,7 @@
 			<array>
 				<string>INAddTasksIntent</string>
 				<string>INCreateNoteIntent</string>
+				<string>INSendMessageIntent</string>
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>
