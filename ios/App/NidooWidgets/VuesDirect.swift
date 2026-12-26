@@ -133,6 +133,7 @@ struct RdvTitre: View {
     var taille: CGFloat = 17
     /// combien de lettres tiennent à peu près sur une ligne, à cette taille
     var parLigne = 16
+    var maxi = 4
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -145,7 +146,7 @@ struct RdvTitre: View {
 
     private var plusieurs: some View {
         let n = Self.lignes(texte, parLigne), t = n <= 2 ? taille * 0.97 : n == 3 ? taille * 0.86 : taille * 0.78
-        return Text(texte).font(rond(t, .heavy)).lineLimit(4).minimumScaleFactor(0.8).lineSpacing(-1).fixedSize(horizontal: false, vertical: true)
+        return Text(texte).font(rond(t, .heavy)).lineLimit(maxi).minimumScaleFactor(0.8).lineSpacing(-1).fixedSize(horizontal: false, vertical: true)
     }
 
     /// Le nombre de lignes, mot après mot (un mot composé se coupe à son trait d'union).
@@ -329,25 +330,45 @@ struct Colline: Shape {
     }
 }
 
-/// L'île ouverte (appui long), sous l'appareil photo : le nom, où et avec qui, et le chemin.
+/// L'île ouverte (appui long), sous l'appareil photo : le nom, où et avec qui, et le chemin. iOS n'y laisse que 73 points de
+/// haut et rogne le reste : un titre qui prend deux ou trois lignes prend la place du chemin, et le bouton passe à sa droite
+/// (vu sur l'iPhone simulé, 26 déc. : « Y aller » disparaissait).
 struct IleRdvBas: View {
     let id: String
     let s: RendezVous.ContentState
     var passe = false
 
+    private var gens: [String] { s.gens ?? [] }
+    private var long: Bool { RdvTitre.lignes(s.titre, gens.isEmpty ? 34 : 27) > 1 }
+
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .center, spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    RdvTitre(texte: s.titre, taille: 16.5, parLigne: 28)
+        if long {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    RdvTitre(texte: s.titre, taille: 16.5, parLigne: 25, maxi: 3)
                     RdvDetails(s: s, encre: 0.78, serre: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if let gens = s.gens, !gens.isEmpty { RdvGens(gens: gens) }
+                VStack(alignment: .trailing, spacing: 6) {
+                    if !gens.isEmpty { RdvGens(gens: gens) }
+                    RdvGeste(id: id, s: s)
+                }
             }
-            HStack(spacing: 10) {
-                RdvChemin(s: s, passe: passe)
-                RdvGeste(id: id, s: s)
+            .frame(height: 70)
+        } else {
+            VStack(spacing: 7) {
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(s.titre).font(rond(16.5, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                        RdvDetails(s: s, encre: 0.78, serre: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !gens.isEmpty { RdvGens(gens: gens) }
+                }
+                HStack(spacing: 10) {
+                    RdvChemin(s: s, passe: passe)
+                    RdvGeste(id: id, s: s)
+                }
             }
         }
     }

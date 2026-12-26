@@ -326,16 +326,17 @@ struct Planche: View {
     }
 
     private func ileRdv(_ genre: String, _ r: RendezVous.ContentState) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 16) {
             HStack {
                 RdvTuile(genre: genre, taille: 44)
                 Spacer()
                 RdvCompte(debut: r.debut, taille: 24).foregroundStyle(Rdv.lilas)
             }
-            IleRdvBas(id: "e1", s: r)
+            // (la vraie île rogne ce qui dépasse 73 points)
+            IleRdvBas(id: "e1", s: r).frame(height: 73, alignment: .top).clipped()
         }
-        .padding(.horizontal, 20).padding(.vertical, 10)
-        .frame(width: 370)
+        .padding(.horizontal, 21).padding(.top, 14).padding(.bottom, 13)
+        .frame(width: 374)
         .background(RoundedRectangle(cornerRadius: 42, style: .continuous).fill(Color.black))
     }
 
