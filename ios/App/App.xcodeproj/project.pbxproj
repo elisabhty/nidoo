@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1D0AA5E0000000000000002 /* PartagerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000001 /* PartagerViewController.swift */; };
+		A1D0AA5E0000000000000004 /* LienPartage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000003 /* LienPartage.swift */; };
+		A1D0AA5E0000000000000005 /* Coffre.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0209D5173F3E74168C9B2 /* Coffre.swift */; };
+		A1D0AA5E0000000000000006 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D0AA5E0000000000000008 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000007 /* PrivacyInfo.xcprivacy */; };
+		A1D0AA5E000000000000000A /* mochi.png in Resources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000009 /* mochi.png */; };
+		A1D0AA5E000000000000000C /* NidooPartager.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1D0AA5E000000000000000B /* NidooPartager.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -82,6 +89,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		A1D0AA5E000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1D0AA5E000000000000000E;
+			remoteInfo = NidooPartager;
+		};
 		A1D0431387EB7262E1CFC79B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
@@ -107,6 +121,7 @@
 			files = (
 				A1D0CBDAD97A1C19490E73F5 /* NidooWidgets.appex in Embed Foundation Extensions */,
 				A1D08F9019FE0D1271597F33 /* NidooSiri.appex in Embed Foundation Extensions */,
+				A1D0AA5E000000000000000C /* NidooPartager.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -114,6 +129,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A1D0AA5E0000000000000001 /* PartagerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartagerViewController.swift; sourceTree = "<group>"; };
+		A1D0AA5E0000000000000003 /* LienPartage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LienPartage.swift; sourceTree = "<group>"; };
+		A1D0AA5E000000000000000F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1D0AA5E0000000000000010 /* NidooPartager.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NidooPartager.entitlements; sourceTree = "<group>"; };
+		A1D0AA5E0000000000000007 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1D0AA5E0000000000000009 /* mochi.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = mochi.png; sourceTree = "<group>"; };
+		A1D0AA5E000000000000000B /* NidooPartager.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NidooPartager.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		A1D00B601B04451A9E69F285 /* compte-a-rebours.caf */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file; path = compte-a-rebours.caf; sourceTree = "<group>"; };
@@ -205,6 +227,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0AA5E0000000000000012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -217,6 +246,7 @@
 				A1D01B608A4F2BE75555BD7D /* Partage */,
 				A1D0894F82A0EB94D28D0F8C /* NidooWidgets */,
 				A1D072F2CBF09434868DAC15 /* NidooSiri */,
+				A1D0AA5E0000000000000011 /* NidooPartager */,
 			);
 			sourceTree = "<group>";
 		};
@@ -226,6 +256,7 @@
 				504EC3041FED79650016851F /* App.app */,
 				A1D0522FFF92C5389DEF873C /* NidooWidgets.appex */,
 				A1D0579B2C98DE4AC8DC61CB /* NidooSiri.appex */,
+				A1D0AA5E000000000000000B /* NidooPartager.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -316,6 +347,19 @@
 			path = NidooSiri;
 			sourceTree = "<group>";
 		};
+		A1D0AA5E0000000000000011 /* NidooPartager */ = {
+			isa = PBXGroup;
+			children = (
+				A1D0AA5E0000000000000001 /* PartagerViewController.swift */,
+				A1D0AA5E0000000000000003 /* LienPartage.swift */,
+				A1D0AA5E0000000000000009 /* mochi.png */,
+				A1D0AA5E0000000000000007 /* PrivacyInfo.xcprivacy */,
+				A1D0AA5E000000000000000F /* Info.plist */,
+				A1D0AA5E0000000000000010 /* NidooPartager.entitlements */,
+			);
+			path = NidooPartager;
+			sourceTree = "<group>";
+		};
 		A1D0BBC72FCEF3A5E82DB9F8 /* Polices */ = {
 			isa = PBXGroup;
 			children = (
@@ -345,6 +389,7 @@
 			dependencies = (
 				A1D05A5757FC04E546AC5D31 /* PBXTargetDependency */,
 				A1D0DD184F69B8BF3332ED8C /* PBXTargetDependency */,
+				A1D0AA5E0000000000000016 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -388,6 +433,23 @@
 			productReference = A1D0579B2C98DE4AC8DC61CB /* NidooSiri.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A1D0AA5E000000000000000E /* NidooPartager */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1D0AA5E0000000000000013 /* Build configuration list for PBXNativeTarget "NidooPartager" */;
+			buildPhases = (
+				A1D0AA5E0000000000000014 /* Sources */,
+				A1D0AA5E0000000000000012 /* Frameworks */,
+				A1D0AA5E0000000000000015 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NidooPartager;
+			productName = NidooPartager;
+			productReference = A1D0AA5E000000000000000B /* NidooPartager.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -407,6 +469,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					A1D093C5509B955C5B3A7321 = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
+					A1D0AA5E000000000000000E = {
 						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
@@ -432,6 +498,7 @@
 				504EC3031FED79650016851F /* App */,
 				A1D0166262BAF892DF9004CD /* NidooWidgets */,
 				A1D093C5509B955C5B3A7321 /* NidooSiri */,
+				A1D0AA5E000000000000000E /* NidooPartager */,
 			);
 		};
 /* End PBXProject section */
@@ -474,6 +541,15 @@
 			files = (
 				A1D080E8A26FCD6BED5C66E2 /* PrivacyInfo.xcprivacy in Resources */,
 				A1D00F685AE2F2927F3EED7D /* cerveau.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1D0AA5E0000000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1D0AA5E0000000000000008 /* PrivacyInfo.xcprivacy in Resources */,
+				A1D0AA5E000000000000000A /* mochi.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -551,6 +627,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0AA5E0000000000000014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1D0AA5E0000000000000002 /* PartagerViewController.swift in Sources */,
+				A1D0AA5E0000000000000004 /* LienPartage.swift in Sources */,
+				A1D0AA5E0000000000000005 /* Coffre.swift in Sources */,
+				A1D0AA5E0000000000000006 /* Partage.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -563,6 +650,11 @@
 			isa = PBXTargetDependency;
 			target = A1D093C5509B955C5B3A7321 /* NidooSiri */;
 			targetProxy = A1D0F6A5F3B8E774526BA3D9 /* PBXContainerItemProxy */;
+		};
+		A1D0AA5E0000000000000016 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1D0AA5E000000000000000E /* NidooPartager */;
+			targetProxy = A1D0AA5E000000000000000D /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -858,6 +950,58 @@
 			};
 			name = Release;
 		};
+		A1D0AA5E0000000000000017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NidooPartager/NidooPartager.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RN77C85JG4;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NidooPartager/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.getupworkspace.nidoo.partager;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG NIDOO_SIRI";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A1D0AA5E0000000000000018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NidooPartager/NidooPartager.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RN77C85JG4;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NidooPartager/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.getupworkspace.nidoo.partager;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = NIDOO_SIRI;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -893,6 +1037,15 @@
 			buildConfigurations = (
 				A1D0CC0FE62EB87E74C2D64B /* Debug */,
 				A1D0F46B0C5BDA75F3784ADD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1D0AA5E0000000000000013 /* Build configuration list for PBXNativeTarget "NidooPartager" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1D0AA5E0000000000000017 /* Debug */,
+				A1D0AA5E0000000000000018 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

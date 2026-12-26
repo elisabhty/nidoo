@@ -20,7 +20,7 @@ const CONSIGNE = `Cette image est l'emploi du temps scolaire d'un enfant (photo 
 d'un logiciel comme Pronote). Relève chaque cours de la semaine. Réponds en JSON :
 - "emploi" : true si l'image est bien un emploi du temps lisible, sinon false ;
 - "cours" : la liste des cours, chacun avec
-  - "jour" : 1 lundi, 2 mardi, 3 mercredi, 4 jeudi, 5 vendredi, 6 samedi ;
+  - "jour" : 1 lundi, 2 mardi, 3 mercredi, 4 jeudi, 5 vendredi, 6 samedi, 7 dimanche ;
   - "debut" et "fin" : l'heure au format HH:MM sur 24 heures ;
   - "titre" : la matière, en français courant, avec une majuscule au début (« Mathématiques », « Anglais », « EPS ») ;
     sans le nom du professeur ;
@@ -85,7 +85,7 @@ function nettoyer(brut: unknown[]): Creneau[] {
     const debut = heure(c.debut)
     const fin = heure(c.fin)
     const titre = String(c.titre ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
-    if (!(jour >= 1 && jour <= 6) || !debut || !fin || fin <= debut || !titre) continue
+    if (!(jour >= 1 && jour <= 7) || !debut || !fin || fin <= debut || !titre) continue
     const semaine = c.semaine === 'A' || c.semaine === 'B' ? c.semaine : 'toutes'
     const cle = `${jour}|${debut}|${semaine}|${titre.toLowerCase()}`
     if (vus.has(cle)) continue

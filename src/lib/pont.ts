@@ -55,7 +55,8 @@ export type Pont = {
    *  l'écran ne s'éteint pas tant que le film joue. */
   ecran(o: { couche: boolean; allume: boolean }): Promise<{ couche: boolean }>
   /** La coque déclare la reconnaissance vocale : le micro de l'appli peut écouter lui-même (src/lib/dictee.ts). */
-  ecouteDirecte(): Promise<{ ok: boolean }>
+  /** `partager` : NIDOO est dans le menu Partager de l'iPhone (l'extension NidooPartager, 26 déc.) ; absent : coque d'avant. */
+  ecouteDirecte(): Promise<{ ok: boolean; partager?: boolean }>
   /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */
   urgences(o: { principal: string | null }): Promise<void>
   /** « Synchroniser mon agenda » : les calendriers de l'iPhone (demande l'accès la première fois), puis les rendez-vous

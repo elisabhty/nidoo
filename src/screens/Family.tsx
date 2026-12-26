@@ -59,6 +59,7 @@ import { AgendaTelephoneSheet } from '../components/agendaTelephone'
 import { ExporterSheet } from '../components/exporter'
 import { agendaPossible, useEtatAgenda } from '../lib/agendaTelephone'
 import { SiriSheet } from '../components/siri'
+import { PartagerVersNidooSheet } from '../components/partagerVers'
 import { siriPossible } from '../lib/siri'
 import { lireInstallation } from '../lib/installation'
 import { planifierRappelsMaisons, rappelsMaisonsActifs, reglerRappelsMaisons } from '../lib/rappelsMaisons'
@@ -585,30 +586,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       {sheet === 'agenda' && <AgendaTelephoneSheet onClose={() => setSheet(null)} />}
       {sheet === 'siri' && <SiriSheet onClose={() => setSheet(null)} onAgenda={() => setSheet('agenda')} />}
       {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
-      {sheet === 'partagerLien' && (
-        <Sheet title="Partager vers Nidoo" onClose={() => setSheet(null)}>
-          <div className="space-y-4 pb-5">
-            <div className="groupe p-4">
-              <h3 className="font-bold text-encre">Sur Android</h3>
-              <p className="mt-1 text-sous text-brume">Installe Nidoo depuis un navigateur compatible (Chrome, par exemple). Dans TikTok, Instagram ou ton navigateur, touche Partager puis Nidoo.</p>
-              <p className="mt-2 text-note text-brume">Si Nidoo n’apparaît pas, vérifie que l’application web est bien installée et à jour.</p>
-            </div>
-            <div className="groupe p-4">
-              <h3 className="font-bold text-encre">Sur iPhone ou iPad</h3>
-              <p className="mt-1 text-sous text-brume">Crée un raccourci « Nidoo » dans l’app Raccourcis, et active Afficher dans la feuille de partage (URL et Texte).</p>
-              <ol className="mt-3 list-decimal space-y-2 pl-5 text-sous text-encre">
-                <li>Ajoute l’action « Encoder l’URL » avec l’entrée du raccourci.</li>
-                <li>Ajoute une action « URL » contenant cette adresse, suivie du résultat encodé :
-                  <span className="mt-1 block break-all rounded-xl bg-doux p-2 text-note select-all">https://elisabhty.github.io/nidoo/?shared_text=</span>
-                </li>
-                <li>Ajoute « Ouvrir les URL ».</li>
-              </ol>
-              <p className="mt-3 text-note text-brume">Le raccourci ouvre Nidoo dans le navigateur. Tu peux aussi copier le lien, puis toucher Organiser › Courses › Un lien › Coller.</p>
-            </div>
-            <p className="px-1 text-note text-brume">Vérifie les ingrédients ou les cadeaux proposés avant de les ajouter.</p>
-          </div>
-        </Sheet>
-      )}
+      {sheet === 'partagerLien' && <PartagerVersNidooSheet onClose={() => setSheet(null)} />}
 
       {sheet === 'gestion' && (
         <Sheet title="Gestion du compte" onClose={fermerCompte}>
