@@ -8,8 +8,10 @@ addEventListener('load',async()=>{await att(5000);
 (await quand(()=>[...document.querySelectorAll('*')].filter(x=>x.children.length==0&&x.textContent.trim()=='Ouvrir l\u2019album')[0],'album')).click();await att(2000);
 (await quand(b('Diaporama'),'diaporama')).click();await att(2500);
 (await quand(b('Regarder'),'regarder')).click();dit('A lecture');await att(7000);
+for(;;){
 (await quand(b('Sur la télé'),'tele')).click();await att(1500);(await quand(b('Lancer en plein écran'),'lancer')).click();
-for(let i=0;i<40;i++){dit('B recopie');await att(1000)}
-document.querySelector('[aria-label="Quitter le plein écran"]').click();for(let i=0;i<14;i++){dit('C revenu');await att(1000)}
-(await quand(b('Plein écran'),'plein')).click();for(let i=0;i<24;i++){dit('D plein ecran');await att(1000)}
-document.querySelector('[aria-label="Quitter le plein écran"]').click();for(let i=0;i<30;i++){dit('E fini');await att(1000)}})})()
+for(let i=0;i<16;i++){dit('B recopie');await att(1000)}
+document.querySelector('[aria-label="Quitter le plein écran"]').click();for(let i=0;i<9;i++){dit('C revenu');await att(1000)}
+(await quand(b('Plein écran'),'plein')).click();for(let i=0;i<16;i++){dit('D plein ecran');await att(1000)}
+document.querySelector('[aria-label="Quitter le plein écran"]').click();for(let i=0;i<7;i++){dit('E fini');await att(1000)}}
+})})()

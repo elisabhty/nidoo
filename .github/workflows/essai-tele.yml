@@ -40,9 +40,8 @@ jobs:
           ID=$(plutil -extract CFBundleIdentifier raw "$A/Info.plist"); echo "$ID"
           xcrun simctl install "$UDID" "$A"
           mkdir -p ~/vues; (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'eventMessage CONTAINS[c] "tourn" OR eventMessage CONTAINS[c] "orientation"' > ~/vues/journal.txt 2>&1 &)
-          for i in 1 2 3; do xcrun simctl io "$UDID" screenshot ~/chauffe.png || true; done; sleep 20
           xcrun simctl launch "$UDID" "$ID"; D=$(date +%s)
-          for i in $(seq 1 60); do xcrun simctl io "$UDID" screenshot ~/vues/$(printf %02d $i)-$(( $(date +%s) - D ))s.png >/dev/null 2>&1; sleep 1.6; done
+          for i in $(seq 1 45); do xcrun simctl io "$UDID" screenshot ~/vues/$(printf %02d $i)-$(( $(date +%s) - D ))s.png >/dev/null 2>&1; sleep 2; done
           ls ~/vues
       - name: Déposer
         if: always()
