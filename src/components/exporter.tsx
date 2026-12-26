@@ -1,9 +1,9 @@
 // « Exporter » (Elisa, 26 déc. : « on peut pas exporter les agendas… export ICS, liste recette, impression de l'agenda ») : l'agenda
 // d'un coup dans le calendrier de l'iPhone, dans un fichier pour Google ou Outlook, ou un mois à imprimer ; et, dans les réglages, les
-// courses, les choses à faire et nos recettes en PDF. Tout se prépare sur le téléphone.
+// courses et les choses à faire en PDF. (Pas de livre des recettes : « ça sert à rien », Elisa, 26 déc.) Tout se prépare sur le téléphone.
 //
 // Une feuille imprimée, toute la maison la voit : ce qui est privé n'y est pas (et on le dit).
-import { CalendarPlus, ChefHat, FileDown, ListChecks, Printer, ShoppingCart } from 'lucide-react'
+import { CalendarPlus, FileDown, ListChecks, Printer, ShoppingCart } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { familial } from '../lib/accesAgenda'
@@ -13,8 +13,6 @@ import { aExporter, fichierAgenda, pageAgenda } from '../lib/exportAgenda'
 import { tap } from '../lib/haptic'
 import { prechargerPdf } from '../lib/pdfBase'
 import { partagerFichier } from '../lib/pdfPartage'
-import { lignesDe } from '../lib/recettes'
-import { enRecette, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { useHome } from '../lib/store'
 import { dort } from '../lib/tachesRepetees'
 import { choisir, nuance, Sheet } from './ui'
@@ -36,10 +34,9 @@ function Choix({ icone, teinte, nom, dit, occupe, onClick, dernier }: { icone: R
 
 /** « agenda » : ouverte depuis l'agenda, seulement lui. Sinon tout ce qu'on peut emporter. */
 export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: () => void }) {
-  const { state, api, toast } = useHome()
+  const { state, toast } = useHome()
   const { family, me, members, events } = state
   const [occupe, setOccupe] = useState<{ quoi: string; dit: string } | null>(null)
-  const { recettes, liste: ajoutees } = useRecettesAjoutees(api, family.id)
   // ce qui vient déjà du calendrier de cet iPhone n'y repart pas
   const sauf = useMemo(() => new Set(Object.values(lireSync(family.id, me.id)?.suivis ?? {}).flatMap((x) => x.id ?? [])), [family.id, me.id])
   const aVenir = useMemo(() => aExporter(events, { aVenir: true, sauf }), [events, sauf])
@@ -89,18 +86,10 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
       return pdfAgenda(events.filter(familial), { annee: mois[i].getFullYear(), mois: mois[i].getMonth(), famille: family.name, membres: members })
     })
   }
-  const livre = () => faire('recettes', 'Je prépare les pages…', async () => {
-    const { pdfDesRecettes } = await import('../lib/recettePdf')
-    return pdfDesRecettes(ajoutees.map((a) => { const recette = enRecette(a), personnes = a.recette.parts || 4; return { recette, personnes, lignes: lignesDe(recette, personnes).lignes } }), {
-      famille: family.name, avance: (n) => setOccupe({ quoi: 'recettes', dit: `Recette ${n} sur ${ajoutees.length}…` }),
-    })
-  })
-
   const titre = (t: string) => <h3 className="mb-2 mt-5 font-rond text-titre3 first:mt-0">{t}</h3>
   const autres = [
     courses.length > 0 && { cle: 'courses', nom: 'Les courses', dit: `${courses.length} article${s(courses.length)}, en PDF`, icone: <ShoppingCart size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#4F9A73', f: () => faire('courses', 'Un instant…', async () => (await import('../lib/coursesPdf')).pdfCourses(courses.map((i) => i.title), { famille: family.name })) },
     affichables.length > 0 && { cle: 'taches', nom: 'Les choses à faire', dit: `${affichables.length} tâche${s(affichables.length)} à cocher, en PDF`, icone: <ListChecks size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#7A5AE0', f: () => faire('taches', 'Un instant…', async () => (await import('../lib/tachesPdf')).pdfTaches(affichables, { membres: members, famille: family.name })) },
-    recettes.length > 0 && { cle: 'recettes', nom: 'Nos recettes', dit: recettes.length > 1 ? `Le livre de vos ${recettes.length} recettes, en PDF` : 'La recette que vous avez ajoutée, en PDF', icone: <ChefHat size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#E0892B', f: livre },
   ].filter((x): x is Exclude<typeof x, false> => !!x)
 
   return (

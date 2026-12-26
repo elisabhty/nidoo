@@ -433,7 +433,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         <GroupeReglages titre="Urgences et données">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
           {copiesDeux.copies.length > 0 && <Row icon={<History size={17} strokeWidth={2.4} />} tint="#4F9A73" label={copiesDeux.copies.length > 1 ? 'Historiques de garde' : 'Historique de garde'} hint="D’un planning partagé supprimé" onClick={() => setHistoriques(true)} />}
-          <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#F0764A" label="Exporter mes données" hint="L’agenda, les courses, les tâches, vos recettes" onClick={() => setSheet('exporter')} />
+          <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#F0764A" label="Exporter mes données" hint="L’agenda, les courses, les tâches" onClick={() => setSheet('exporter')} />
           <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité" onClick={() => setSheet('confidentialite')} last />
         </GroupeReglages>
         <GroupeReglages titre="Apparence et accessibilité">
