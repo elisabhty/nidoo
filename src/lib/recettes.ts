@@ -402,11 +402,36 @@ export function lignesDe(r: Recette, personnes: number, ratio = 1): { lignes: Li
 
 const sansArticle = (k: string) => k.replace(/^(?:soiree|repas|diner|dejeuner|menu|recette|pack|idee|pour une|pour un|pour de|pour le|pour la|pour|des|de la|du|une|un|le|la|les)\s+/, '')
 
-/** Une recette reconnue dans ce qu'on tape : « bolognaise », « soirée raclette », « crêpes »… */
+/** « Un plat de pâtes carbonara », « une assiette de lasagnes » : ce qu'il y a dedans. */
+const CONTENANT = /^(?:(?:bon|bonne|petit|petite|grand|grande|gros|grosse) )?(?:(?:plat|assiette|casserole|cocotte|marmite|portion|part) (?:de la|de l|de|d|du) )?(?=.)/
+/** Les petits mots qui ne changent pas le plat : « pâtes à la carbonara », « pâtes carbonara ». (Pas « et » : « du riz et du
+ *  lait » n'est pas un riz au lait.) */
+const PETITS = new Set(['a', 'au', 'aux', 'd', 'de', 'du', 'l', 'la', 'le', 'en', 'facon'])
+/** Toutes les formes de pâtes se cuisinent pareil : « tagliatelles carbonara » est notre carbonara. */
+const PATES = new Set(['spaghetti', 'tagliatelle', 'penne', 'linguine', 'farfalle', 'coquillette', 'macaroni', 'fettuccine', 'rigatoni', 'fusilli', 'torsade'])
+const signature = (k: string) => [...new Set(k.split(' ').filter((m) => m && !PETITS.has(m)).map((m) => (PATES.has(m) ? 'pate' : m)))].sort().join(' ')
+let parSignature: Map<string, Recette | null> | null = null
+/** Les mêmes mots, dits autrement ; null si deux recettes se les partagent. */
+function memeMots(k: string): Recette | null {
+  if (!parSignature) {
+    parSignature = new Map()
+    for (const r of LES_RECETTES) for (const x of [r.nom, ...r.mots]) {
+      const s = signature(cle(x)), deja = parSignature.get(s)
+      parSignature.set(s, deja === undefined || deja === r ? r : null)
+    }
+  }
+  const s = signature(k)
+  return s.includes(' ') ? parSignature.get(s) ?? null : null
+}
+
+/** Une recette reconnue dans ce qu'on tape ou ce qu'on dit : « bolognaise », « soirée raclette », « crêpes », « un plat de
+ *  pâtes à la carbonara » (Elisa, 26 déc. : dit à Siri, le plat n'était pas relié à la recette)… */
 export function recetteDe(saisie: string): Recette | null {
-  const k = sansArticle(sansArticle(cle(saisie)))
+  const dit = sansArticle(sansArticle(cle(saisie)))
+  const exacteDe = (k: string) => LES_RECETTES.find((r) => cle(r.nom) === k || r.mots.some((m) => cle(m) === k))
+  const k = exacteDe(dit) ? dit : sansArticle(dit.replace(CONTENANT, ''))
   if (k.length < 3) return null
-  const exacte = LES_RECETTES.find((r) => cle(r.nom) === k || r.mots.some((m) => cle(m) === k))
+  const exacte = exacteDe(k) ?? memeMots(k)
   if (exacte) return exacte
   // une faute de frappe (« bolognese », « tartiflete ») : la recette, si une seule lui ressemble autant
   if (k.length < 5) return null

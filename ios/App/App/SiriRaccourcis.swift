@@ -263,11 +263,15 @@ struct AjouterUnRepas: AppIntent {
 
     @Parameter(title: "Quoi", requestValueDialog: "Quel plat, et pour quand ?")
     var quoi: String
+    /// (Elisa, 26 déc. : « demain soir » s'était perdu, et le plat était allé à ce soir.) Sans jour, on le demande.
+    @Parameter(title: "Quand")
+    var quand: String?
 
     static var parameterSummary: some ParameterSummary { Summary("Mettre \(\.$quoi) au menu") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("repas", quoi)
+        let c = try SiriReponse.lire("repas", quoi, quand: quand)
+        if c.manque == "quand" { throw $quand.needsValueError(IntentDialog(stringLiteral: c.question)) }
         if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
         return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
     }
