@@ -316,12 +316,13 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: « Sans dire Nidoo » : la liste de courses des Rappels d'Apple (Elisa, 26 déc. : « fais en sorte qu'ils comprennent tous »)
 
     // « Dis Siri, ajoute un avocat à ma liste de courses », ou « … ma liste de courses Nidoo » sans « dans » : Siri écrit
-    // toujours dans les Rappels d'Apple. Si la personne le veut, Nidoo y a une liste « Courses », reprend ce qui s'y trouve à
+    // toujours dans les Rappels d'Apple. Si la personne le veut, Nidoo y a une liste « Courses Nidoo », reprend ce qui s'y trouve à
     // chaque ouverture, et le coche là-bas. Il ne lit aucune autre liste.
 
-    /// « Courses », « Liste de courses », et celle que Siri propose de créer quand il entend mal (« Niloo »).
+    /// « Courses », « Liste de courses », « Courses Nidoo », et celles que Siri propose de créer quand il entend mal (« Courses
+    /// dans Niloo ») : si on dit oui, Nidoo les reprend aussi.
     private static func deCourses(_ nom: String) -> Bool {
-        nom.trimmingCharacters(in: .whitespaces).range(of: #"^(?:(?:ma |la )?(?:liste (?:de |des )?)?courses?(?: (?:dans )?(?:nidoo|nidou|nido|niloo))?|nidoo|nidou|nido|niloo)$"#, options: [.regularExpression, .caseInsensitive]) != nil
+        nom.trimmingCharacters(in: .whitespaces).range(of: #"^(?:(?:ma |la )?(?:liste (?:de |des )?)?courses?(?: (?:dans |sur |de )?ni[dl](?:oo|oux?|o))?|ni[dl](?:oo|oux?|o))$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     private var rappelsPermis: Bool {
@@ -342,7 +343,9 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let l = self.listesCourses.first { return call.resolve(["etat": "oui", "nom": l.title]) }
                 guard demander else { return call.resolve(["etat": "oui", "nom": ""]) }
                 let l = EKCalendar(for: .reminder, eventStore: self.magasin)
-                l.title = "Courses"
+                // Siri cherche une liste qui commence par ce qu'il a entendu : celle-ci répond à « ma liste de courses » comme à « ma
+                // liste de courses Nidoo ». (Une deuxième liste « Courses » le ferait hésiter : s'il y en a déjà une, on la garde.)
+                l.title = "Courses Nidoo"
                 l.source = self.magasin.defaultCalendarForNewReminders()?.source ?? self.magasin.sources.first { $0.sourceType == .calDAV } ?? self.magasin.sources.first { $0.sourceType == .local }
                 do {
                     guard l.source != nil else { throw CocoaError(.featureUnsupported) }

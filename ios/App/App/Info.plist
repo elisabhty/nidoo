@@ -18,6 +18,12 @@
 	<array>
 		<dict>
 			<key>INAlternativeAppName</key>
+			<string>Niloo</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>nidou</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
 			<string>Nidou</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
 			<string>nidou</string>
@@ -27,12 +33,6 @@
 			<string>Nido</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
 			<string>nido</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Niloo</string>
-			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>nidou</string>
 		</dict>
 	</array>
 	<key>CFBundleSpokenName</key>

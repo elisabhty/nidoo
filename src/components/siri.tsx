@@ -185,7 +185,7 @@ function RappelsCourses() {
         <Switch on={actif} disabled={attend} onChange={(v) => void changer(v)} label="Reprendre ma liste Courses des Rappels" />
       </div>
       {souci === 'refuse' && <p className="mt-2 text-note leading-snug text-brume">L’iPhone n’a pas donné l’accès aux Rappels. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>}
-      {souci === 'liste' && <p className="mt-2 text-note leading-snug text-brume">Crée une liste « Courses » dans l’app Rappels, et c’est prêt.</p>}
+      {souci === 'liste' && <p className="mt-2 text-note leading-snug text-brume">Crée une liste « Courses Nidoo » dans l’app Rappels, et c’est prêt.</p>}
     </div>
   )
 }
