@@ -967,11 +967,11 @@ const BISOUS: Scene[] = [
       a.d = [bouchee[0] * u + tendue[0] * w, 1 + (bouchee[1] - 1) * u, (bouchee[2] ?? 0) * u, 1 + ((bouchee[3] ?? 1) - 1) * u]
       if (u > 0.2) a.devant = ['d']
       perso(c, j.de, a)
-      const d: Point = [Math.max(388, visageEn(j.de, a, 1.5, 0.3)[0]), 316], fin = visageEn(j.a, b, -0.8, 0.3)
+      const d: Point = [Math.max(388, visageEn(j.de, a, 1.5, 0.3)[0]), 316], fin = visageEn(j.a, b, -0.76, 0.54)
       const v = k(t, [0.32, 0], [0.6, 1]), en = (x: number): Point => [(1 - x) ** 2 * d[0] + 2 * x * (1 - x) * ((d[0] + fin[0]) / 2) + x * x * fin[0], (1 - x) ** 2 * d[1] + 2 * x * (1 - x) * 50 + x * x * fin[1]]
       if (t > 0.32 && t < 0.62) {
         for (let i = 1; i < 6; i++) if (v - i * 0.13 > 0) coeur(c, ...en(v - i * 0.13), 52 - i * 6, i * 14, 0.9 - i * 0.13)
-        objet(c, 'geste-bisou', ...en(v), (104 + 50 * v) * pop(t, 0.32, 0.05), -12 + 20 * v)
+        objet(c, 'geste-bisou', ...en(v), (104 + 40 * v) * pop(t, 0.32, 0.05) * k(v, [0.72, 1], [1, 0.6]), -12 + 20 * v)
       }
       const s = pop(t, 0.6) * k(t, [0.84, 1], [0.94, 0])
       for (const [x, y, q] of [[560, 150, 62], [884, 170, 54], [850, 82, 40], [604, 62, 42]]) coeur(c, x, y - 26 * k(t, [0.6, 0], [0.94, 1]), q * s, x / 20 - 36)
@@ -1180,33 +1180,33 @@ const MOTS: Scene[] = [
     },
   },
   {
-    duree: 6000, fixe: 0.55, boucle: [0.3, 0.8], seul: true, texte: { x: 450, y: 110, l: 412, h: 296 },
+    duree: 6000, fixe: 0.55, boucle: [0.3, 0.8], seul: true, texte: { x: 480, y: 110, l: 396, h: 296 },
     dessiner(c, j, { t, fond: f, texte }) {
       if (f) fond(c, 'mot', t)
       const w = k(t, [0.02, 0], [0.12, 1], [0.82, 1], [0.96, 0])
-      perso(c, j.de, { ...cadrer(j.de, { x: 250, y: 398, e: 0.92 / j.de.taille ** 0.5 }), penche: 2 * w, tete: 5 * w + 2 * onde(t, 2) * w, v: 'rire', g: [60 * w, 1, w * (72 + 17 * onde(t, 4))], d: [6 * w, 1] })
+      perso(c, j.de, { ...cadrer(j.de, { x: 238, y: 398, e: 0.9 / j.de.taille ** 0.5 }), penche: 2 * w, tete: 5 * w + 2 * onde(t, 2) * w, v: 'rire', g: [60 * w, 1, w * (72 + 17 * onde(t, 4))], d: [6 * w, 1] })
       const s = pop(t, 0.14, 0.12) * k(t, [0.9, 1], [0.97, 0])
       if (s <= 0) return
       c.save()
-      c.translate(400, 330)
+      c.translate(412, 404)
       c.scale(s, s)
       c.rotate(rad(0.8 * onde(t, 2)))
-      c.translate(-400, -330)
-      cuit(c, 'bulle', 424, 84, 464, 350, (c) => ombre(c, 'rgba(27,101,156,0.26)', 26, 10, () => {
+      c.translate(-412, -404)
+      cuit(c, 'bulle', 456, 84, 444, 350, (c) => ombre(c, 'rgba(27,101,156,0.26)', 26, 10, () => {
         c.fillStyle = '#fff'
         c.beginPath()
-        c.roundRect(424, 84, 464, 350, 64)
+        c.roundRect(456, 84, 444, 350, 64)
         c.fill()
       }))
       c.fillStyle = '#fff'
       c.beginPath()
-      c.moveTo(430, 250)
-      c.quadraticCurveTo(418, 312, 372, 326)
-      c.quadraticCurveTo(432, 344, 480, 318)
-      c.lineTo(480, 250)
+      c.moveTo(458, 318)
+      c.quadraticCurveTo(452, 374, 412, 404)
+      c.quadraticCurveTo(470, 408, 506, 376)
+      c.lineTo(506, 318)
       c.fill()
       if (texte) ecrire(c, j.mot, this.texte!, 66, '#3B3350')
-      coeur(c, 858, 418, 88 * battement(t, 4), 10)
+      coeur(c, 870, 418, 88 * battement(t, 4), 10)
       c.restore()
     },
   },

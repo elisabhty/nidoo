@@ -168,7 +168,7 @@ struct SceneGeste: View {
     private static func ecrit(_ k: String, _ n: Int) -> (place: CGRect, max: CGFloat, lignes: Int)? {
         switch (k, n) {
         case ("courage", 2): return (CGRect(x: 150, y: 462, width: 640, height: 108), 74, 1)
-        case ("mot", 1): return (CGRect(x: 450, y: 110, width: 412, height: 296), 66, 4)
+        case ("mot", 1): return (CGRect(x: 480, y: 110, width: 396, height: 296), 66, 4)
         case ("mot", 2): return (CGRect(x: 172, y: 280, width: 596, height: 160), 66, 3)
         default: return nil
         }
