@@ -40,7 +40,9 @@ enum SiriReponse {
         rafraichir()
         var fait = SiriListe.phrase(r)
         for _ in 0 ..< 15 {
-            guard let dit = try? await demander(IntentDialog(stringLiteral: "\(fait) Et avec ça ?")), !Dit.fini(dit) else { return "C’est tout bon." }
+            // pas de réponse (silence, ou Siri ne peut pas demander) : la dernière chose notée, sans rien perdre
+            guard let dit = try? await demander(IntentDialog(stringLiteral: "\(fait) Et avec ça ?")) else { return IntentDialog(stringLiteral: fait) }
+            if Dit.fini(dit) { return "C’est tout bon." }
             // autre chose que des courses (« dentiste demain à 14 h ») va à sa place ; ce qui manque d'une information ne s'écrit pas
             if let c = Cerveau.lire("course", dit), c.manque == nil, c.lignes.contains(where: { $0["genre"] as? String != "course" }) {
                 fait = await SiriListe.noter(c.lignes) == nil ? "Je n’ai pas réussi." : c.dit
