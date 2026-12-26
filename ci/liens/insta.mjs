@@ -1,0 +1,5 @@
+import fs from 'node:fs'
+const BU = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+for (const [g, c] of [['rec', 'nad_recettedumonde'], ['rec', 'recetteincroyable'], ['rec', 'johannagabay'], ['env', 'leguideultime'], ['rec', 'iletaitunefoislapatisserie'], ['rec', '750grammes']]) {
+  try { const r = await fetch(`https://www.instagram.com/${c}/embed/`, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': BU, 'accept-language': 'fr-FR,fr;q=0.9' } }), h = (await r.text()).replace(/\\\//g, '/').replace(/\\"/g, '"'); const l = [...new Set([...(h.match(/"shortcode":"([\w-]{9,14})"/g) ?? []).map((x) => x.split('"')[3]), ...(h.match(/\/(?:p|reel)\/([\w-]{9,14})/g) ?? []).map((x) => x.split('/')[2])])].slice(0, 3); console.log('insta', c, r.status, h.length, l.join(',')); fs.appendFileSync('ci/liens/liens.txt', l.map((x) => `${g} https://www.instagram.com/p/${x}/\n`).join('')) } catch (e) { console.log('insta', c, String(e)) }
+}
