@@ -321,8 +321,8 @@ struct Planche: View {
     }
 
     /// Un rendez-vous au nom choisi, dans `min` minutes (jusqu'à 80 lettres, comme dans l'appli).
-    private func rdvLong(_ t: String, _ lieu: String?, min: Double = 107, apres: String? = "route", gens: [String]? = nil) -> RendezVous.ContentState {
-        RendezVous.ContentState(titre: t, debut: Date().addingTimeInterval(min * 60 + 12), lieu: lieu, avec: nil, apres: apres, gens: gens, depuis: Date().addingTimeInterval(-500))
+    private func rdvLong(_ t: String, _ lieu: String?, min: Double = 107, apres: String? = "route", piece: String? = nil, gens: [String]? = nil) -> RendezVous.ContentState {
+        RendezVous.ContentState(titre: t, debut: Date().addingTimeInterval(min * 60 + 12), lieu: lieu, avec: nil, apres: apres, piece: piece, gens: gens, depuis: Date().addingTimeInterval(-500))
     }
 
     private func ileRdv(_ genre: String, _ r: RendezVous.ContentState) -> some View {
@@ -1231,6 +1231,19 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueDates(e: datesLongues(jour: true), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueDates(e: datesLongues(jour: false, 3), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueDates(e: datesLongues(jour: false, 2), f: .systemMedium) }
+        case 111:
+            // La pièce jointe par son vrai nom (Elisa, 26 déc. : « quand c'est pas un billet, c'est un fichier ou un truc comme ça »)
+            VueRdvVerrou(id: "e1", genre: "sortie", s: rdvLong("Concert de Noël", "Salle Pleyel", apres: "billet", piece: "billet", gens: ["exemple:ex-3"])).modifier(Bandeau())
+            VueRdvVerrou(id: "e2", genre: "ecole", s: rdvLong("Sortie au musée", nil, min: 38, apres: "billet", piece: "pdf", gens: ["exemple:ex-4"])).modifier(Bandeau())
+            VueRdvVerrou(id: "e3", genre: "fete", s: rdvLong("Fête de l’école", nil, min: 74, apres: "billet", piece: "image")).modifier(Bandeau())
+            VueRdvVerrou(id: "e4", genre: "vacances", s: rdvLong("Départ en vacances", nil, min: 95, apres: "billet", piece: "fichiers", gens: ["exemple:ex-2", "exemple:ex-3", "exemple:ex-4"])).modifier(Bandeau())
+            VueRdvVerrou(id: "e5", genre: "rdv", s: rdvLong("Dentiste de Léa", "Cabinet du Dr Martin", min: 42, apres: "route", piece: "pdf", gens: ["exemple:ex-4"])).modifier(Bandeau())
+            VueRdvVerrou(id: "e6", genre: "rdv", s: rdvLong("Dentiste de Léa", "Cabinet du Dr Martin", min: -1, apres: "route", piece: "pdf", gens: ["exemple:ex-4"]), passe: true).modifier(Bandeau())
+        case 112:
+            // … et dans l'île ouverte
+            ileRdv("ecole", rdvLong("Sortie au musée", nil, min: 38, apres: "billet", piece: "pdf", gens: ["exemple:ex-4"]))
+            ileRdv("vacances", rdvLong("Départ en vacances", nil, min: 95, apres: "billet", piece: "fichiers", gens: ["exemple:ex-2", "exemple:ex-3", "exemple:ex-4"]))
+            ileRdv("ecole", rdvLong("Réunion parents-professeurs de Tom au collège", nil, min: 41, apres: "billet", piece: "image", gens: ["exemple:ex-4", "exemple:ex-3"]))
         case 11, 55:
             // L'île dynamique et l'écran verrouillé (25 déc.) : le rendez-vous et ses heures, à plat (la vraie île : ci/galerie/Ile)
             VueRdvVerrou(id: "e1", genre: "rdv", s: rdv).modifier(Bandeau())

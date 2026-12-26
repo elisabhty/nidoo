@@ -2246,7 +2246,7 @@ export function createLocalBackend(): Backend {
       return billetsDemo.filter((b) => b.event_id === eventId)
     },
     async billetsDeLaMaison(fid) {
-      return billetsDemo.filter(b => visible(fam(fid), b.event_id)).map((b) => ({ event_id: b.event_id, type: b.type }))
+      return billetsDemo.filter(b => visible(fam(fid), b.event_id)).map((b) => ({ event_id: b.event_id, type: b.type, nom: b.nom }))
     },
     async ajouterBillet(fid, memberId, eventId, f) {
       if (!visible(fam(fid), eventId) || myId(fam(fid)) !== memberId) throw new Error('AUTEUR_SEUL')

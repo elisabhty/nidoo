@@ -2,6 +2,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 
 import type { Autorisation, PositionLue } from './localisation'
+import type { PieceCarte } from './piecesAgenda'
 
 export type EvenementCalendrier = { titre: string; debut: number; fin: number; journee: boolean; lieu?: string; notes?: string; repete?: string; rappel?: boolean }
 
@@ -19,10 +20,10 @@ export type Pont = {
   positionSuivre(o: { oui: boolean }): Promise<{ etat: Autorisation }>
   /** L'activité en direct « prochain rendez-vous » (écran verrouillé, île dynamique) : la lancer ou la mettre à jour,
    *  la retirer, savoir lesquelles sont à l'écran. */
-  activite(o: { id: string; genre: string; titre: string; debut: number; lieu?: string; avec?: string; apres?: 'billet' | 'visio' | 'route'; /** ceux qui viennent : leurs têtes */ gens?: string[] }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
+  activite(o: { id: string; genre: string; titre: string; debut: number; lieu?: string; avec?: string; apres?: 'billet' | 'visio' | 'route'; piece?: PieceCarte; /** ceux qui viennent : leurs têtes */ gens?: string[] }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
   activiteFin(o: { id?: string }): Promise<void>
   /** Les prochains, que l'iPhone lancera lui-même à l'heure dite (iOS 26 ; `prevues` : combien, 0 avant iOS 26), même l'appli fermée. */
-  activitesPrevoir(o: { liste: { id: string; genre: string; titre: string; debut: number; montrer: number; annonce: string; lieu?: string; avec?: string; apres?: 'billet' | 'visio' | 'route'; gens?: string[] }[] }): Promise<{ prevues: number }>
+  activitesPrevoir(o: { liste: { id: string; genre: string; titre: string; debut: number; montrer: number; annonce: string; lieu?: string; avec?: string; apres?: 'billet' | 'visio' | 'route'; piece?: PieceCarte; gens?: string[] }[] }): Promise<{ prevues: number }>
   activites(): Promise<{ possible: boolean; ids: string[] }>
   /** Un geste reçu qui attend sa réponse (Elisa, 25 déc.) : dans l'île dynamique et sur l'écran verrouillé, avec le bouton
    *  pour le rendre ; puis le retirer (`sauf` : celui-là reste). Une coque d'avant ne les connaît pas (pontSait). */

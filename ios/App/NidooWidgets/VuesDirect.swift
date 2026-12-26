@@ -78,13 +78,24 @@ enum Rdv {
         return String(rue)
     }
 
-    /// Ce que propose l'île (son mot et son icône) : le billet, la visio, l'itinéraire.
-    static func apres(_ a: String?) -> (texte: String, icone: String, chemin: String)? {
-        switch a ?? "" {
-        case "billet": return ("Billet", "ticket.fill", "billet")
+    /// Ce que propose la carte (son mot et son icône) : la visio, l'itinéraire, ou la pièce jointe, par son vrai nom : « Billet »
+    /// seulement si c'en est un, sinon les mots de la fiche. L'heure venue, on est arrivé : le fichier prend la place de « Y aller ».
+    static func geste(_ s: RendezVous.ContentState, _ passe: Bool) -> (texte: String, icone: String, chemin: String)? {
+        switch s.apres ?? "" {
+        case "billet": return fichier(s.piece)
         case "visio": return ("Rejoindre", "video.fill", "rejoindre")
-        case "route": return ("Y aller", "location.fill", "y-aller")
+        case "route": return s.piece != nil && venue(s, passe) ? fichier(s.piece) : ("Y aller", "location.fill", "y-aller")
         default: return nil
+        }
+    }
+
+    private static func fichier(_ p: String?) -> (texte: String, icone: String, chemin: String) {
+        switch p ?? "billet" {
+        case "image": return ("Image", "photo.fill", "billet")
+        case "pdf": return ("PDF", "doc.text.fill", "billet")
+        case "fichier": return ("Fichier", "paperclip", "billet")
+        case "fichiers": return ("Fichiers", "paperclip", "billet")
+        default: return ("Billet", "ticket.fill", "billet")
         }
     }
 
@@ -99,7 +110,7 @@ enum Rdv {
 
     /// Où mène un toucher : la fiche du rendez-vous ; l'heure venue, le billet, la visio ou l'itinéraire.
     static func lien(id: String, s: RendezVous.ContentState, passe: Bool) -> URL {
-        Partage.lien(venue(s, passe) ? "agenda/\(id)\(apres(s.apres).map { "/" + $0.chemin } ?? "")" : "agenda/\(id)")
+        Partage.lien(venue(s, passe) ? "agenda/\(id)\(geste(s, passe).map { "/" + $0.chemin } ?? "")" : "agenda/\(id)")
     }
 }
 
@@ -254,13 +265,14 @@ struct RdvGens: View {
     }
 }
 
-/// « Y aller », « Rejoindre », « Billet ».
+/// « Y aller », « Rejoindre », « Billet », « PDF »…
 struct RdvGeste: View {
     let id: String
     let s: RendezVous.ContentState
+    var passe = false
 
     var body: some View {
-        if let a = Rdv.apres(s.apres) {
+        if let a = Rdv.geste(s, passe) {
             Link(destination: Partage.lien("agenda/\(id)/\(a.chemin)")) {
                 HStack(spacing: 4) {
                     Image(systemName: a.icone).font(.system(size: 10.5, weight: .bold))
@@ -302,7 +314,7 @@ struct VueRdvVerrou: View {
             HStack(spacing: 10) {
                 RdvChemin(s: s, passe: passe)
                 if let gens = s.gens, !gens.isEmpty { RdvGens(gens: gens, taille: 29, bord: Color(hex: 0x4B3799)) }
-                RdvGeste(id: id, s: s)
+                RdvGeste(id: id, s: s, passe: passe)
             }
         }
         .padding(.horizontal, 15)
@@ -351,7 +363,7 @@ struct IleRdvBas: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 6) {
                     if !gens.isEmpty { RdvGens(gens: gens) }
-                    RdvGeste(id: id, s: s)
+                    RdvGeste(id: id, s: s, passe: passe)
                 }
             }
             .frame(height: 70)
@@ -367,7 +379,7 @@ struct IleRdvBas: View {
                 }
                 HStack(spacing: 10) {
                     RdvChemin(s: s, passe: passe)
-                    RdvGeste(id: id, s: s)
+                    RdvGeste(id: id, s: s, passe: passe)
                 }
             }
         }

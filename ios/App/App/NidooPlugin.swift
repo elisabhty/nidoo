@@ -533,6 +533,7 @@ extension NidooPlugin {
             titre: String(titre.prefix(80)), debut: Date(timeIntervalSince1970: ms / 1000),
             lieu: call.getString("lieu").map { String($0.prefix(80)) }, avec: call.getString("avec").map { String($0.prefix(60)) },
             apres: call.getString("apres").flatMap { ["billet", "visio", "route"].contains($0) ? $0 : nil },
+            piece: call.getString("piece"),
             gens: call.getArray("gens", String.self).map { Array($0.prefix(3)) },
             depuis: Date()
         )
@@ -565,6 +566,7 @@ extension NidooPlugin {
                 titre: String(titre.prefix(80)), debut: Date(timeIntervalSince1970: debut / 1000),
                 lieu: (o["lieu"] as? String).map { String($0.prefix(80)) }, avec: (o["avec"] as? String).map { String($0.prefix(60)) },
                 apres: (o["apres"] as? String).flatMap { ["billet", "visio", "route"].contains($0) ? $0 : nil },
+                piece: o["piece"] as? String,
                 gens: (o["gens"] as? [JSValue])?.compactMap { $0 as? String }.prefix(3).map { $0 },
                 depuis: quand
             )

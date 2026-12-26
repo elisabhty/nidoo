@@ -42,6 +42,7 @@ import { SiriSeul } from './screens/Eveil'
 import { enfantsDe } from './components/cours'
 import { lireInstallation, preparerInstallation, reprendreInstallation, suspendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
+import { pieceDeCarte } from './lib/piecesAgenda'
 import { brancherBillets, prevoirRendezVous, suivreLesChangements, suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
@@ -371,16 +372,16 @@ export default function App() {
     if (state) synchroniserWidgets(api, state)
     else if (status === 'ready') oublierWidgets()
   }, [api, state, status])
-  // l'île, l'heure venue, propose le billet s'il y en a un : la liste des billets de la maison, lue au besoin (gardée une
-  // minute, relue dès qu'un billet est ajouté ou retiré)
+  // l'île propose la pièce jointe s'il y en a une (un billet, une image, un PDF) : la liste de la maison, lue au besoin (gardée une
+  // minute, relue dès qu'un fichier est ajouté ou retiré)
   useEffect(() => {
     const fid = state?.family.id
     if (!fid || !NATIF_IOS) return
-    let lu: { le: number; ids: Set<string> } | null = null
+    let lu: { le: number; pieces: Awaited<ReturnType<typeof api.billetsDeLaMaison>> } | null = null
     const oublier = () => void (lu = null)
     brancherBillets(async (id) => {
-      if (!lu || Date.now() - lu.le > 60_000) lu = { le: Date.now(), ids: new Set((await api.billetsDeLaMaison(fid)).map((x) => x.event_id)) }
-      return lu.ids.has(id)
+      if (!lu || Date.now() - lu.le > 60_000) lu = { le: Date.now(), pieces: await api.billetsDeLaMaison(fid) }
+      return pieceDeCarte(lu.pieces.filter((x) => x.event_id === id))
     })
     window.addEventListener('nidoo-billets', oublier)
     return () => {
