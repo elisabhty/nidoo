@@ -10,8 +10,8 @@ export const plat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u
 export const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0
 export const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Les petites fautes de lecture qu'on connaît : « oœufs », « Eufs », « I'école ». */
-const propre = (t: string) => t.replace(/\s+/g, ' ').replace(/[oO]œ/g, 'œ').replace(/œe/g, 'œ').replace(/(?<!\p{L})[EŒ]uf(s?)\b/gu, 'Œuf$1').replace(/(?<!\p{L})(?:euf|[cC]euf|ceuf)(s?)(?!\p{L})/gu, 'œuf$1').replace(/\b([oO])euf(s?)\b/g, (_, o, s) => (o === 'O' ? 'Œuf' : 'œuf') + s).replace(/(?<=^|[\s'’])I(?=['’]\p{L})/gu, 'l').replace(/(\d\s?h)(\d\d:\d\d)/g, '$1 $2').trim()
+/** Les petites fautes de lecture qu'on connaît : « oœufs », « Eufs », « I'école », « Dim.10/01 ». */
+const propre = (t: string) => t.replace(/\s+/g, ' ').replace(/[oO]œ/g, 'œ').replace(/œe/g, 'œ').replace(/(?<!\p{L})[EŒ]uf(s?)\b/gu, 'Œuf$1').replace(/(?<!\p{L})(?:euf|[cC]euf|ceuf)(s?)(?!\p{L})/gu, 'œuf$1').replace(/\b([oO])euf(s?)\b/g, (_, o, s) => (o === 'O' ? 'Œuf' : 'œuf') + s).replace(/(?<=^|[\s'’])I(?=['’]\p{L})/gu, 'l').replace(/(\d\s?h)(\d\d:\d\d)/g, '$1 $2').replace(/(?<=\p{Ll}{2}\.)(?=\d)/gu, ' ').trim()
 
 /** Les morceaux d'une page, redressés (une photo prise un peu de travers). */
 export function redresser(l: readonly Morceau[]): Morceau[] {
@@ -69,7 +69,7 @@ export function suivies(l: readonly Ligne[]): Ligne[] {
   let avant: Ligne | null = null
   for (const x of l) {
     const d = r[r.length - 1], [g, b] = bords.get(x.page)!
-    const suite: boolean = !!avant && !!d && x.c > 0 && avant.page === x.page && (avant.x + avant.w > b - (b - g) * 0.16 || EN_SUSPENS.test(avant.t)) && x.y - avant.y < x.c * 2.6 && x.y > avant.y && Math.abs(x.h / avant.h - 1) < 0.3 && (Math.abs(x.x - avant.x) < x.c * 1.2 || avant.x < g + (b - g) * 0.16) && !/[.!?:]$/.test(avant.t) && !/ {2}/.test(x.t + avant.t) && (/^[\p{Ll}(]/u.test(x.t) || EN_SUSPENS.test(avant.t) || (avant.t.split(' ').length > 8 && !/\d{5}/.test(avant.t + x.t)))
+    const suite: boolean = !!avant && !!d && x.c > 0 && avant.page === x.page && (avant.x + avant.w > b - (b - g) * 0.16 || EN_SUSPENS.test(avant.t)) && x.y - avant.y < x.c * 2.6 && x.y > avant.y && Math.abs(x.h / avant.h - 1) < 0.3 && (Math.abs(x.x - avant.x) < x.c * 1.2 || avant.x < g + (b - g) * 0.16) && !/[.!?:]$/.test(avant.t) && !/ {2}/.test(x.t + avant.t) && (/^[\p{Ll}(]/u.test(x.t) || EN_SUSPENS.test(avant.t) || (avant.t.split(' ').length > 8 && !/^\d/.test(x.t) && !/\d{5}/.test(avant.t + x.t)))
     if (suite) d.t += (/[-–]$/.test(d.t) && /^\p{Ll}/u.test(x.t) ? '' : ' ') + x.t
     else r.push({ ...x })
     avant = x

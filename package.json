@@ -29,12 +29,14 @@
     "@supabase/supabase-js": "^2.119.0",
     "@zxing/library": "^0.21.3",
     "canvas-confetti": "^1.9.4",
+    "fflate": "0.8.4",
     "jspdf": "^2.5.2",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.73.0",
     "maplibre-gl": "^6.19.0",
     "mediabunny": "^1.66.5",
     "onnxruntime-web": "1.17.3",
+    "pdfjs-dist": "3.11.174",
     "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -51,5 +53,11 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^5.4.21"
+  },
+  "overrides": {
+    "pdfjs-dist": {
+      "canvas": "npm:empty-npm-package@1.0.0",
+      "path2d-polyfill": "npm:empty-npm-package@1.0.0"
+    }
   }
 }

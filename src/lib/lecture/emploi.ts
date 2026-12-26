@@ -117,6 +117,8 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
     const n = marge.length, my = marge.reduce((s, m) => s + m.y, 0) / n, mt = marge.reduce((s, m) => s + m.h[0], 0) / n
     const k = marge.reduce((s, m) => s + (m.y - my) * (m.h[0] - mt), 0) / marge.reduce((s, m) => s + (m.y - my) ** 2, 0), heure = (y: number) => mt + (y - my) * k
     if (!(k > 0)) return []
+    // (sur une feuille photographiée de travers, les bords ne se suivent pas à la verticale : on s'en passe)
+    const droite = vue && Math.abs(penche) < 0.006 && Math.abs(milieu(morceaux.filter((m) => m.w > m.h * 3).map((m) => m.a ?? 0))) < 0.006 ? vue : undefined
     const poses = colonnes.flatMap((c) => {
       const dans: (Morceau & { bas?: number })[] = corps.filter((m) => m.x + m.w / 2 >= gauche && colonne(m) === c).sort((a, b) => a.y - b.y), blocs: (typeof dans)[] = []
       // une case étroite coupe « B2 - Mme » et « Roy » : le nom rejoint son titre
@@ -130,7 +132,7 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
       }
       return blocs.map((b) => {
         // les bords de la case, dans l'image ; à défaut, le texte commence juste sous le bord du haut
-        const [y0, y1] = [b[0].y + (c.x - mx) * penche, (b[b.length - 1].bas ?? b[b.length - 1].y) + (c.x - mx) * penche], v = vue ? bords(vue, c.x, pas, y0, y1, haut) : null
+        const [y0, y1] = [b[0].y + (c.x - mx) * penche, (b[b.length - 1].bas ?? b[b.length - 1].y) + (c.x - mx) * penche], v = droite ? bords(droite, c.x, pas, y0, y1, haut) : null
         return { c, b, haut: heure(v ? v.haut - (c.x - mx) * penche : b[0].y - b[0].h * 0.75), bas: v ? heure(v.bas - (c.x - mx) * penche) : null }
       })
     })
