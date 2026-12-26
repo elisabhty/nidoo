@@ -704,6 +704,7 @@ function confettis(c: C, t: number) {
   for (let i = 0; i < 44; i++) {
     const a = hasard(i, 12.9898), b = hasard(i, 78.233), y = ((b + t) % 1) * (HAUT + 60) - 30
     c.save()
+    c.globalAlpha *= Math.min(1, Math.max(0, (Math.min(y, HAUT - y) - 10) / 26))
     // (jamais à cheval sur le bord : dans le widget, l'image s'arrête au milieu de la carte et le coupait net)
     c.translate(30 + a * (LARGE - 60) + onde(t, 1, b) * 18, y)
     c.rotate(rad(360 * (t + a) * (i % 2 ? 1 : -1)))
