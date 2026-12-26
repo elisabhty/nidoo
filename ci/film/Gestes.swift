@@ -100,7 +100,7 @@ final class Gestes: XCTestCase {
         toucher(["OK", "Terminé", "Done"], "ok", types: [.button]); attendre(8)
         photo("pose", arbre: false)
         // et les gestes voulus restent animés : la photo glisse sous la pile, le cœur se remplit
-        for (nom, x, y) in [("tous", 0.370, 0.4666), ("lea", 0.710, 0.4666), ("personne", 0.710, 0.4666), ("coeur", 0.724, 0.3485), ("tourne", 0.5, 0.2), ("tourne2", 0.5, 0.2), ("tourne3", 0.5, 0.2), ("tourne4", 0.5, 0.2), ("tourne5", 0.5, 0.2)] {
+for (nom, x, y) in [("coin", 0.40, 0.140), ("coin2", 0.40, 0.140), ("coin3", 0.40, 0.140), ("photo4", 0.2, 0.15), ("coeur", 0.405, 0.262)] {
             note("touche \(nom)")
             point(x, y).tap(); attendre(5)
             photo(nom, arbre: false)

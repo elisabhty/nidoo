@@ -40,14 +40,14 @@ V=os.environ.get('VARIANTE','A')
 p=S+'/NidooWidgetsBundle.swift'; s=open(p).read()
 i=s.index('struct LotNidoo'); j=s.index('struct Tendresse')
 s=s[:i]+'struct LotNidoo: WidgetBundle {\n    var body: some Widget { PhotoWidgetFamille() }\n}\n\n'+s[j:]
-s=s.replace('.supportedFamilies([.systemSmall, .systemLarge])\n        .contentMarginsDisabled()','.supportedFamilies([.systemLarge])\n        .contentMarginsDisabled()')
+s=s.replace('.supportedFamilies([.systemSmall, .systemLarge])\n        .contentMarginsDisabled()','.supportedFamilies([.systemSmall])\n        .contentMarginsDisabled()')
 open(p,'w').write(s)
 p=S+'/Theme.swift'; s=open(p).read()
 a='if m.a.hasPrefix("exemple:") { return Image(String(m.a.dropFirst(8))) }'; assert a in s
 s=s.replace(a,'if m.a.hasPrefix("exemple:"), let u = UIImage(named: String(m.a.dropFirst(8))), let d = u.pngData(), let v = UIImage(data: d) { return Image(uiImage: v) }'); open(p,'w').write(s)
 p=S+'/Photos.swift'; s=open(p).read()
 i=s.index('    static func pour(_ etat: Etat?'); j=s.index('    /// Les fichiers qui manquent',i)
-s=s[:i]+'''    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, grand: Bool) async -> [String: UIImage] {
+s=s[:i]+'''    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, grand: Bool, nouvelles: [String] = []) async -> [String: UIImage] {
         var images: [String: UIImage] = [:]
         for p in Pile.photos(etat ?? .exemple).prefix(5) {
             if let u = UIImage(named: "photo-" + p.id), let d = u.jpegData(compressionQuality: 0.84) { images[p.id] = reduire(d, 780) }
