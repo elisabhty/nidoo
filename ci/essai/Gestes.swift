@@ -31,11 +31,20 @@ final class Gestes: XCTestCase {
     func ecrire(_ t: String) { if let h = FileHandle(forWritingAtPath: Self.journal) { h.seekToEndOfFile(); h.write(Data((t + "\n").utf8)); try? h.close() } }
     var lignes: Int { ((try? String(contentsOfFile: Self.journal, encoding: .utf8)) ?? "").components(separatedBy: "\n").filter { $0.hasPrefix("ESSAI-") }.count }
     /// Dit, attend que Nidoo ait reçu quelque chose (douze secondes au plus), prend des photos, ferme Siri.
-    @discardableResult func dire1(_ nom: String, _ p: String) -> Bool {
+    /// Touche « Envoyer » sur la carte d'un message (au jugé, comme « Activer ») et attend que ce soit écrit.
+    func envoyer(_ nom: String) {
+        let avant = lignes
+        ecrire("TOUCHE ENVOYER")
+        sb.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.279)).tap()
+        for _ in 0..<5 { attendre(2); if lignes > avant { break } }
+        photo("\(nom)-envoye")
+    }
+    @discardableResult func dire1(_ nom: String, _ p: String, toucher: Bool = false) -> Bool {
         let avant = lignes
         ecrire("DIT \(nom) : \(p)"); note("DIT \(nom) : \(p)")
         XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
         for k in 0..<4 { attendre(3); photo("\(nom)-\(k)"); if lignes > avant, k > 0 { attendre(1.5); photo("\(nom)-z"); break } }
+        if toucher { attendre(2); envoyer(nom) }
         XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(3)
         return lignes > avant
     }
@@ -61,7 +70,8 @@ final class Gestes: XCTestCase {
         ecrire(pret() ? "PRET" : "JAMAIS PRET")
         for (i, p) in phrases.enumerated() {
             let nom = String(format: "%02d", i + 1)
-            if dire1(nom, p) { continue }
+            let toucher = p.hasPrefix("Envoie") || p.hasPrefix("Écris")
+            if dire1(nom, p, toucher: toucher) { continue }
             guard dire1("temoin-\(nom)", temoin) || pret() else { ecrire("PERDU"); continue }
             ecrire(dire1(nom + "b", p) ? "OK A LA DEUXIEME" : "VRAIMENT RIEN : \(p)")
         }
@@ -81,7 +91,8 @@ final class Gestes: XCTestCase {
             app.activate(); attendre(4); XCUIDevice.shared.press(.home); attendre(2)
         }
     }
-    func testZ1() { rappels("Courses,Courses Nidoo") }
-    func testZ2() { rappels("Courses,Nidoo") }
-    func testZ3() { rappels("Courses Nidoo") }
+    func testA1() { sur(["Envoie un câlin à Papa dans Nidoo", "Envoie un bisou à Léa dans Nidoo", "Envoie un câlin à toute la famille dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard", "Envoie un câlin à ma famille dans Nidoo", "Ajoute un câlin à ma famille dans Nidoo", "Dis à Léa que je rentre tard dans Nidoo"]) }
+    func testA2() { sur(["Rappelle-moi le dentiste lundi à 14 heures dans Nidoo", "Rappelle-moi de sortir les poubelles lundi dans Nidoo", "Ajoute un casque à ma wishlist dans Nidoo", "Ajoute Chez Marcel à ma liste de restos dans Nidoo", "Ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo", "Note pour la famille je rentre tard dans Nidoo", "Ajoute un câlin à Papa dans Nidoo", "Rappelle-moi le dentiste demain à 14 heures dans Nidoo"]) }
+    func testA3() { sur(["Ajoute un avocat à ma liste de courses dans Niloo", "Ajoute un avocat à ma liste de courses dans Nidou", "Ajoute un avocat à ma liste de courses dans Nido", "Est-ce que tu peux noter un avocat dans ma liste de courses dans Niloo", "Dans Nidoo ajoute un avocat à ma liste de courses", "Rappelle-moi le dentiste lundi à 14 heures dans Niloo", "Note du lait dans Nidoo"]) }
+    func testA4() { rappels("Courses Nidoo") }
 }

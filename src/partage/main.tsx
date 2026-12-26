@@ -3,17 +3,19 @@
 // disparaît dès que l'accès est retiré ou fini.
 import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Heart, PencilLine, Sparkles } from 'lucide-react'
+import { Check, Heart, PencilLine, Sparkles, X } from 'lucide-react'
 import '../index.css'
 import '../enfant/enfant.css'
 import { FicheLecture } from '../components/ficheLecture'
+import { IconeReconnaitre, Pastille, Retrouver, direGarder, useGarder, type Garder } from '../components/garderAcces'
 import { Btn } from '../components/ui'
+import { moyenDeReconnaitre } from '../lib/accesGarde'
 import { elideDe } from '../lib/elision'
 import { nouveautes, tracesDe, type Traces } from '../lib/nouveautes'
 import { jetonPartage, lireFichePartagee, signalerFiche, type Lecture, type VuePartage } from '../lib/partages'
 
 /** Le secret de cet appareil : le lien et le code ne suffisent plus ailleurs, une fois la fiche ouverte ici. */
-const appareil = (() => {
+let appareil = (() => {
   const cle = 'nidoo.partage.cle'
   let c: string | null = null
   try { c = localStorage.getItem(cle) } catch { /* navigation privée */ }
@@ -23,6 +25,9 @@ const appareil = (() => {
   }
   return c
 })()
+
+/** Il revient de derrière Face ID (lib/accesGarde.ts) : l'iPhone avait oublié la page. */
+const reprendre = (c: string) => { appareil = c; try { localStorage.setItem('nidoo.partage.cle', c) } catch { /* navigation privée */ } }
 
 /** Mochi change selon la situation (Elisa, 25 déc.) ; le même cadre partout, les pieds en bas : la page ne saute pas. */
 type Pose = 'enveloppe' | 'perplexe' | 'sablier' | 'referme' | 'telephones' | 'crayon'
@@ -111,7 +116,7 @@ function EntreeCode({ faux, attend, ouvre, onOuvert, onCode }: { faux: { reste: 
   )
 }
 
-/** « Signaler une information à corriger » : discret, en bas. Une suggestion pour le parent ; la fiche, elle, ne change pas d'ici. */
+/** « Suggérer une correction » : discret, en bas. Une suggestion pour le parent ; la fiche, elle, ne change pas d'ici. */
 function Signaler({ jeton, de }: { jeton: string; de: string }) {
   const [etat, setEtat] = useState<'ferme' | 'ouvert' | 'envoi' | 'fait' | 'souci'>('ferme')
   const [t, setT] = useState('')
@@ -122,7 +127,7 @@ function Signaler({ jeton, de }: { jeton: string; de: string }) {
       <p className="min-w-0 flex-1 text-[15.5px] leading-snug"><b className="block text-[17px] font-bold text-encre">Ta suggestion a été envoyée</b>{de || 'La personne qui te l’a confiée'} la vérifiera avant de modifier la fiche.</p>
     </div>
   )
-  if (etat === 'ferme') return <button type="button" onClick={() => { setEtat('ouvert'); window.setTimeout(() => boite.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60) }} className="presse mx-auto mt-1.5 flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-semibold text-teinte-fonce"><PencilLine size={15} strokeWidth={2.3} aria-hidden="true" />Signaler une information à corriger</button>
+  if (etat === 'ferme') return <button type="button" onClick={() => { setEtat('ouvert'); window.setTimeout(() => boite.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60) }} className="presse mx-auto mt-1.5 flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-semibold text-teinte-fonce"><PencilLine size={15} strokeWidth={2.3} aria-hidden="true" />Suggérer une correction</button>
   const envoyer = async () => {
     setEtat('envoi')
     try { setEtat((await signalerFiche(jeton, appareil, t)) ? 'fait' : 'souci') } catch { setEtat('souci') }
@@ -142,6 +147,19 @@ const VUES = (j: string) => `nidoo.partage.vues.${j.slice(0, 8)}`
 const lireVues = (j: string): Traces | null => { try { return JSON.parse(localStorage.getItem(VUES(j)) ?? 'null') as Traces | null } catch { return null } }
 const garderVues = (j: string, l: Lecture | null) => { try { if (l) localStorage.setItem(VUES(j), JSON.stringify(tracesDe(l, appareil))); else localStorage.removeItem(VUES(j)) } catch { /* rien : on ne dira pas ce qui a changé */ } }
 
+/** Seulement si le partage dure plus que la mémoire de l'iPhone (sept jours sans visite) : une fiche pour ce soir n'en a pas
+ *  besoin. Sur une ligne : les allergies restent en haut de l'écran. */
+const SEMAINE = 7 * 864e5
+const LigneGarder = ({ g }: { g: Garder }) => (
+    <div className={`mb-4 flex min-h-[60px] items-center rounded-[20px] pl-3.5 pr-1 transition-colors duration-300 ${g.etat === 'fait' ? 'bg-vert-doux text-vert-fonce' : 'bg-white/90 shadow-[0_0_0_1px_rgba(150,122,235,0.17)]'}`}>
+      <button type="button" disabled={g.etat === 'attend' || g.etat === 'fait'} onClick={() => void g.garder()} className="presse flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 text-left">
+        <span className={g.etat === 'fait' ? '' : 'text-teinte-fonce'} aria-hidden="true">{g.etat === 'fait' ? <Check size={24} strokeWidth={2.8} className="anim-pop" /> : <IconeReconnaitre size={25} />}</span>
+        {g.etat === 'fait' ? <b role="status" className="text-[16.5px]">C’est activé</b> : <span className="min-w-0 flex-1 text-[14.5px] leading-snug text-brume"><b className="block text-[16.5px] leading-tight text-teinte-fonce">Activer {moyenDeReconnaitre()}</b><span role={g.etat === 'annule' || g.etat === 'souci' ? 'status' : undefined}>{direGarder(g, 'Accède à cette fiche sans avoir à saisir de code à chaque fois.')}</span></span>}
+      </button>
+      {g.enGrand && g.etat !== 'fait' && <button type="button" onClick={g.tard} aria-label="Plus tard" className="presse grid h-11 w-11 shrink-0 place-items-center text-brume"><X size={19} strokeWidth={2.4} /></button>}
+    </div>
+)
+
 function Page() {
   const [jeton, setJeton] = useState(() => jetonPartage(location.hash))
   const [vue, setVue] = useState<VuePartage | null>(null)
@@ -157,7 +175,8 @@ function Page() {
   const lire = useCallback(async (code: string | null = null) => {
     if (!jeton) return
     try {
-      const v = await lireFichePartagee(jeton, appareil, code)
+      const c = appareil, v = await lireFichePartagee(jeton, c, code)
+      if (c !== appareil) return // l'accès vient d'être retrouvé
       if (v.etat === 'faux') setFaux((x) => ({ reste: v.reste, n: (x?.n ?? 0) + 1 }))
       if (v.etat === 'oui') {
         // ce qui a changé reste annoncé tant qu'on ne l'a pas regardé
@@ -184,6 +203,17 @@ function Page() {
     return () => { document.removeEventListener('visibilitychange', f); window.removeEventListener('pageshow', f); window.clearInterval(t) }
   }, [lire])
 
+  const garder = useGarder('fiche', () => appareil, `Fiche ${elideDe(vue?.etat === 'oui' ? vue.enfant.prenom : 'mon proche')}`)
+  const retrouve = async (c: string) => {
+    if (!jeton) return false
+    const v = await lireFichePartagee(jeton, c, null)
+    if (v.etat !== 'oui' && v.etat !== 'code' && v.etat !== 'pause') return false
+    reprendre(c); garder.retrouve()
+    if (v.etat === 'oui') garderVues(jeton, v)
+    setVue(v)
+    return true
+  }
+
   const montrer = () => {
     if (!jeton || vue?.etat !== 'oui') return
     garderVues(jeton, vue)
@@ -200,10 +230,20 @@ function Page() {
   if (vue.etat === 'ferme') return <Message pose="referme" titre="Cette fiche n’est plus disponible">Si tu en as encore besoin, demande à la personne qui t’a envoyé le lien.</Message>
   // (sans réseau aussi, l'accès s'arrête à l'heure dite)
   if (vue.etat === 'fini' || (vue.etat === 'oui' && Date.parse(vue.fin) <= Date.now())) return <Message pose="sablier" titre="Le partage est terminé">La personne qui t’a envoyé le lien peut le prolonger. Garde le lien : il remarchera tel quel.</Message>
-  if (vue.etat === 'pris') return <Message pose="telephones" titre="Cette fiche est déjà ouverte ailleurs">Tu as changé de téléphone ? {DEMANDE}</Message>
+  // déjà ouverte par quelqu'un : la même personne la rouvre avec Face ID, une autre a besoin d'un code
+  if (vue.etat === 'pris' && garder.possible === null) return <div className="pe-charge" role="status" aria-label="La fiche se charge"><i /><i /><i /></div>
+  if (vue.etat === 'pris') return !garder.possible ? <Message pose="telephones" titre="Il te faut un nouveau code">Demande-le à la personne qui t’a envoyé le lien.</Message> : (
+    <main className="pe-centre">
+      <Pastille><Mochi pose="enveloppe" /></Pastille>
+      <h1>C’est bien toi ?</h1>
+      {/* (sans le prénom : le lien a pu être transféré) */}
+      <p>Pour protéger les informations de cette fiche, confirme ton identité avec {moyenDeReconnaitre()}.</p>
+      <div className="pe-bas"><Retrouver sorte="fiche" onCle={retrouve} /><p className="pe-note" style={{ marginTop: 10 }}><b className="block font-semibold text-encre">Tu n’arrives pas à accéder à la fiche ?</b>{DEMANDE}</p></div>
+    </main>
+  )
   if (vue.etat === 'bloque') return <Message pose="perplexe" titre="Accès temporairement bloqué">Il se rouvrira avec un nouveau code. Demande-le à la personne qui t’a envoyé le lien.</Message>
   if (vue.etat === 'pause') return <Message pose="referme" titre="Cette fiche n’est pas disponible pour le moment">Garde le lien et réessaie plus tard, ou demande à la personne qui te l’a envoyé.</Message>
-  const fiche = vue.etat === 'oui' ? vue : null
+  const fiche = vue.etat === 'oui' ? vue : null, long = !!fiche && Date.parse(fiche.fin) - Date.now() > SEMAINE
   return (
     <div className="relative">
       {fiche && (
@@ -216,7 +256,8 @@ function Page() {
                 <button type="button" onClick={montrer} className="presse -ml-2 flex min-h-11 items-center rounded-full px-2 text-[15.5px] font-bold text-teinte-fonce">{!neuf.lignes.length ? 'J’ai compris' : neuf.lignes.length > 1 ? 'Voir les modifications' : 'Voir la modification'}</button></div>
             </section>
           )}
-          <FicheLecture l={fiche} neuves={neuves} signaler={<><p>{fiche.de || 'La personne qui te l’a confiée'} voit quand tu la consultes.</p><Signaler jeton={jeton} de={fiche.de} /></>} />
+          {garder.enGrand && long && <LigneGarder g={garder} />}
+          <FicheLecture l={fiche} neuves={neuves} signaler={<><p className="mt-3">{fiche.de || 'La personne qui te l’a confiée'} peut voir quand tu consultes cette fiche.</p><Signaler jeton={jeton} de={fiche.de} />{garder.aFaire && !garder.enGrand && long && <div className="-mx-3 mt-3"><LigneGarder g={garder} /></div>}</>} />
         </main>
       )}
       {(!fiche || efface) && (

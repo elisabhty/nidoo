@@ -34,7 +34,7 @@ function LigneFiche({ id, icone, label, reponse, cle, vide = false, ouvert, onTo
 }) {
   return (
     <div className="border-t border-trait">
-      <button type="button" disabled={disabled} onClick={onToggle} aria-expanded={ouvert} aria-controls={id} className={`presse-ligne flex w-full items-center text-left ${serre ? 'min-h-[46px] gap-2.5 py-1.5' : 'min-h-[52px] gap-3 py-2'}`}>
+      <button type="button" disabled={disabled} onClick={onToggle} aria-expanded={ouvert} aria-controls={id} className={`presse-ligne presse-large flex w-full items-center text-left ${serre ? 'min-h-[46px] gap-2.5 py-1.5' : 'min-h-[52px] gap-3 py-2'}`}>
         <span className="shrink-0 text-brume" aria-hidden="true">{icone}</span>
         {/* une longue réponse (ou un texte agrandi) passe sous la question plutôt que d'être coupée */}
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">

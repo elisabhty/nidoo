@@ -1700,7 +1700,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           </div>
         ) : (
           <div className="border-t border-trait">
-            <button type="button" onClick={() => deplier('qui')} aria-expanded={ouvert === 'qui'} className={`${ligne} presse-ligne w-full text-left`}>
+            <button type="button" onClick={() => deplier('qui')} aria-expanded={ouvert === 'qui'} className={`${ligne} presse-ligne presse-large w-full text-left`}>
               <span className="flex items-center gap-3"><Users size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" /> Qui participe ?</span>
               <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
                 <span key={quiResume} className="anim-entre truncate">{quiResume}</span>
@@ -1721,7 +1721,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         <div className="border-t border-trait">
           {peutReglerAcces ? (
             <>
-              <button type="button" onClick={() => deplier('acces')} aria-expanded={ouvert === 'acces'} className={`${ligne} presse-ligne w-full text-left`}>
+              <button type="button" onClick={() => deplier('acces')} aria-expanded={ouvert === 'acces'} className={`${ligne} presse-ligne presse-large w-full text-left`}>
                 <span className="flex min-w-0 items-center gap-3"><IconeAcces size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" /> Qui peut voir ?</span>
                 <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
                   <span key={audience} className="anim-entre truncate">{audience}</span>
@@ -1882,7 +1882,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             // un fichier (une convocation, une invitation, un billet en PDF ou en photo) : la photothèque, l'appareil ou
             // les fichiers de l'iPhone s'ouvrent tout de suite
             <div data-remonter>
-              <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
+              <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne presse-large flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
                 <Paperclip size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
                 <span className="flex-1">Pièce jointe</span>
                 <Plus size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
@@ -1954,7 +1954,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte, valeurDessous }: { icone: typeof CalendarDays; label: string; valeur: string; valeurDessous?: boolean; ouvert: boolean; onToggle: () => void; children: React.ReactNode; alerte?: string }) {
   return (
     <div data-remonter>
-      <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
+      <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne presse-large flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
         <I size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
         <span className={valeurDessous ? 'min-w-0 flex-1 py-2' : 'flex-1'}>
           {label}
@@ -2002,13 +2002,16 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const ev = state.events.find((x) => x.id === event.id) ?? event // la version à jour, après une modification
   const [modif, setModif] = useState(false)
   const [copie, setCopie] = useState(false)
+  // « Modifier » refermé, la fiche revient où on l'avait laissée
+  const lieu = useRef(0)
   const [toutLire, setToutLire] = useState(false)
   const [tousLesGens, setTousLesGens] = useState(false)
   // les choses à faire pour cet événement (Elisa, 21 novembre) : tout le monde peut en ajouter et en cocher
   const peutLier = useLienTaches(api, state.items)
   // ce qui n'était pas encore lu à l'ouverture se déplie, au lieu de pousser la fiche d'un coup
   const apresCoup = useRef(false)
-  useEffect(() => { apresCoup.current = true }, [])
+  // (« Modifier » refermé : la fiche revient entière, sans redéplier ses préparatifs ; Elisa, 26 déc. : « ça saute »)
+  useEffect(() => { apresCoup.current = !modif && !copie }, [modif, copie])
   const taches = uneParSerie(state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id))
   // ajouter une adresse sans passer par « Modifier » (Elisa, 21 novembre : « de ici pouvoir mettre une adresse »)
   const [ajoutLieu, setAjoutLieu] = useState(false)
@@ -2150,7 +2153,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   }
 
   return (
-    <Sheet title={categorieDe(ev.kind).label} onClose={onClose}>
+    <Sheet title={categorieDe(ev.kind).label} onClose={onClose} lieu={lieu}>
       {/* l'événement d'abord, et rien d'autre dans sa carte (Elisa, 3 déc. : « l'événement doit rester l'information
           principale ») ; ses options dans « ··· », en haut à droite */}
       <div className="fiche-rendez-vous">

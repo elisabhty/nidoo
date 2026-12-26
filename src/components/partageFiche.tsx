@@ -40,7 +40,7 @@ function Information({ on, titre, dit, vide, ajouter, dernier, onClick, children
   return (
     <div className="pl-4">
       <div className={dernier ? '' : 'border-b border-trait'}>
-        <button type="button" {...(ajouter ? {} : { role: 'checkbox', 'aria-checked': on })} disabled={vide} onClick={() => (select(), onClick())} className="presse-ligne flex min-h-[58px] w-full items-center gap-3 py-2 pr-4 text-left disabled:opacity-55">
+        <button type="button" {...(ajouter ? {} : { role: 'checkbox', 'aria-checked': on })} disabled={vide} onClick={() => (select(), onClick())} className="presse-ligne presse-gauche flex min-h-[58px] w-full items-center gap-3 py-2 pr-4 text-left disabled:opacity-55">
           <span className="min-w-0 flex-1"><span className="block text-corps font-semibold leading-snug">{titre}</span><span className="block truncate text-note text-brume">{dit}</span></span>
           {ajouter ? <span className="flex shrink-0 items-center gap-1 text-note font-semibold text-teinte-fonce" aria-hidden="true"><Plus size={15} strokeWidth={2.8} />Ajouter</span> : <span className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] transition-[background-color,box-shadow] duration-200 ${on ? PUCE_CHOISIE : 'bg-carte shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.28)]'}`} aria-hidden="true">{on && <Check size={16} strokeWidth={3.2} className="anim-pop" />}</span>}
         </button>
@@ -182,7 +182,7 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
 /** La fiche, exactement comme la lit la personne à qui on l'a confiée. */
 const ApercuSheet = ({ titre, l, onClose }: { titre: string; l: Lecture; onClose: () => void }) => (
   <Sheet title={titre} onClose={onClose} tall>
-    <div className="rounded-[28px] bg-[linear-gradient(#e9e0fb,#f6f2fe_220px,#faf8fe)] px-3.5 pb-6 pt-6 shadow-[inset_0_0_0_1px_rgba(150,122,235,0.18)]"><FicheLecture l={l} apercu signaler={<p className="mt-1.5 font-semibold text-teinte-fonce">Signaler une information à corriger</p>} /></div>
+    <div className="rounded-[28px] bg-[linear-gradient(#e9e0fb,#f6f2fe_220px,#faf8fe)] px-3.5 pb-6 pt-6 shadow-[inset_0_0_0_1px_rgba(150,122,235,0.18)]"><FicheLecture l={l} apercu signaler={<p className="mt-1.5 font-semibold text-teinte-fonce">Suggérer une correction</p>} /></div>
   </Sheet>
 )
 

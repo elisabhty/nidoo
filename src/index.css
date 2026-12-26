@@ -192,7 +192,7 @@
   &::before {
     content: '';
     position: absolute;
-    inset: 3px 4px;
+    inset: var(--pl-haut, 3px) var(--pl-droite, 4px) var(--pl-haut, 3px) var(--pl-gauche, 4px);
     z-index: -1;
     border-radius: 12px;
     background-color: transparent;
@@ -203,6 +203,17 @@
     background-color: rgba(60, 56, 82, 0.04);
     transition-duration: 0s;
   }
+}
+
+/* La ligne n'a pas de marge à elle (c'est la carte autour qui en a) : le gris déborde, et entoure l'icône au lieu de la couper
+   (Elisa, 26 déc. : « mieux cadrer le gris de sélection »). `presse-large` : des deux côtés ; `presse-gauche` : à gauche. */
+@utility presse-large {
+  --pl-haut: 1px;
+  --pl-gauche: -10px;
+  --pl-droite: -10px;
+}
+@utility presse-gauche {
+  --pl-gauche: -7px;
 }
 
 /* Le titre d'une rubrique : le même partout, celui des grandes pages (plus de petites capitales grises : Elisa, 25 déc.) */
@@ -3236,6 +3247,11 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 :where(.nidoo-sheet-scroll > :nth-child(3), .nidoo-sheet-scroll > div:only-child > :nth-child(3)) { animation-delay: 100ms; }
 :where(.nidoo-sheet-scroll > :nth-child(4), .nidoo-sheet-scroll > div:only-child > :nth-child(4)) { animation-delay: 150ms; }
 :where(.nidoo-sheet-scroll > :nth-child(n+5), .nidoo-sheet-scroll > div:only-child > :nth-child(n+5)) { animation-delay: 200ms; }
+/* une feuille qui prend le relais d'une autre : ses blocs sont déjà là, sous l'image de l'ancienne qui s'efface (ui.tsx) */
+:where(.feuille-relais .nidoo-sheet-scroll > :not(div:only-child), .feuille-relais .nidoo-sheet-scroll > div:only-child > *) { animation: none; }
+.ios-sheet.feuille-ancienne { position: absolute; z-index: 5; inset: -1px -1px auto; min-height: calc(100% + 2px); max-height: none; pointer-events: none; }
+/* (une image : rien n'y rejoue son arrivée) */
+.ios-sheet.feuille-ancienne, .ios-sheet.feuille-ancienne * { animation: none !important; transition: none !important; }
 
 /* ── Micro-interactions (Elisa, 11 déc. : question du jour, défi photo, compagnon, boutiques) ── */
 

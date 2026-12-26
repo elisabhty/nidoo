@@ -10,6 +10,8 @@ import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, 
 import { Copies, Document, sourceDe } from '../components/deuxDocument'
 import { AideDeux } from '../components/deuxAide'
 import { Histoire } from '../components/deuxHistoire'
+import { BoutonGarder, IconeReconnaitre, Pastille, Retrouver, SouciGarder, direGarder, useGarder, type Garder } from '../components/garderAcces'
+import { appareilDit, moyenDeReconnaitre } from '../lib/accesGarde'
 import { codeAcces } from '../lib/codeAcces'
 import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type CopieDeux, type Deux, type Piece, type VuePage } from '../lib/deuxMaisons'
 import { messageCode, sujet, Sujet } from '../lib/deuxMots'
@@ -20,12 +22,13 @@ import { partagerTexte } from '../lib/share'
 const MAISONS: [string, string] = ['autre-maison', 'maison-maison']
 const lire = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
 const ecrire = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* navigation privée */ } }
-/** Le secret de cet appareil : sans lui, le lien seul ne montre rien. */
-const cleAppareil = (() => {
+/** Le secret de cet appareil : sans lui, le lien seul ne montre rien. (Il peut revenir de derrière Face ID : lib/accesGarde.ts) */
+let cleAppareil = (() => {
   let c = lire('nidoo.enfant.cle')
   if (!c || c.length < 40) { c = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join(''); ecrire('nidoo.enfant.cle', c) }
   return c
 })()
+const reprendreCle = (c: string) => { cleAppareil = c; ecrire('nidoo.enfant.cle', c) }
 const ouvrir = (url: string) => { if (url.startsWith('http')) window.open(url, '_blank', 'noopener'); else location.href = url }
 const IPHONE = /iPhone|iPod/.test(navigator.userAgent)
 
@@ -46,12 +49,13 @@ function Lien({ jeton }: { jeton: string }) {
   const [horsLigne, setHorsLigne] = useState(false)
   const [lu, setLu] = useState<Date | null>(null)
   const [quelquun, setQuelquun] = useState(false)
+  const [invite, setInvite] = useState(false)
   const [vuHistoire, setVuHistoire] = useState(() => !!lire(`${kVue}.vu`))
   const recevoir = useCallback((v: VuePage) => {
     setVue(v); setHorsLigne(false); setLu(new Date())
     if (v.etat === 'oui') ecrire(kVue, JSON.stringify(v)); else try { localStorage.removeItem(kVue) } catch { /* rien */ }
   }, [kVue])
-  const relire = useCallback(() => appelerPage(jeton, cleAppareil).then(recevoir, () => setHorsLigne(true)), [jeton, recevoir])
+  const relire = useCallback(() => { const c = cleAppareil; return appelerPage(jeton, c).then((v) => { if (c === cleAppareil) recevoir(v) }, () => setHorsLigne(true)) }, [jeton, recevoir])
   const etat = vue?.etat
   useEffect(() => {
     void relire()
@@ -61,16 +65,35 @@ function Lien({ jeton }: { jeton: string }) {
     const t = window.setInterval(f, etat === 'attend' ? 5000 : 40000)
     return () => { document.removeEventListener('visibilitychange', f); window.removeEventListener('online', f); window.clearInterval(t) }
   }, [relire, etat])
+  // l'iPhone a oublié la page, pas la personne : son secret revient, et la page avec
+  const retrouve = async (c: string) => {
+    const v = await appelerPage(jeton, c)
+    if (v.etat === 'ferme' || v.etat === 'nouveau') return false
+    reprendreCle(c); garder.retrouve(); finHistoire(); recevoir(v)
+    return true
+  }
+  const garder = useGarder('planning', () => cleAppareil, `Planning ${elideDe(vue?.etat === 'oui' ? nomsDe(vue.enfants.map((e) => e.fiche)) : 'mon enfant')}`)
   const finHistoire = () => { ecrire(`${kVue}.vu`, '1'); setVuHistoire(true) }
 
   if (!vue) return horsLigne ? <Message titre="Pas de connexion" bas={<Bouton vert onClick={relire}><RefreshCw size={18} strokeWidth={2.4} />Réessayer</Bouton>}>La page s’ouvrira dès que tu auras du réseau.</Message> : <Cadre logo={false}><div className="pe-charge" role="status" aria-label="La page s’ouvre"><i /><i /><i /></div></Cadre>
-  if (vue.etat === 'ferme') return <Message titre="Ce planning n’est plus accessible avec ce lien">Si besoin, demande une nouvelle invitation.</Message>
+  if (vue.etat === 'ferme') return <Message titre="Ce planning n’est plus accessible avec ce lien" bas={<Retrouver sorte="planning" discret onCle={retrouve} />}>Si besoin, demande une nouvelle invitation.</Message>
   // le planning partagé est supprimé : cet appareil garde l'historique
   if (vue.etat === 'fini') return <Cadre><main className="pe-jour"><header><h1>{vue.copies.length > 1 ? 'Ces plannings ont été supprimés' : `Le planning ${elideDe(vue.copies[0]?.prenom || 'ton enfant')} a été supprimé`}</h1></header><p className="ciel-suite mx-5 mb-5 text-[16px] leading-snug text-brume">Tu gardes ta copie de l’historique. Pour la garder longtemps, télécharge-la : elle ne s’ouvre que depuis cet appareil.</p><Copies vert copies={vue.copies} editer={documentDe(jeton)} /></main></Cadre>
   const a = vue.autre, fiches = vue.etat === 'oui' ? vue.enfants.map((e) => e.fiche) : vue.enfants, p = nomsDe(fiches), premier = fiches[0], pron = fiches.length > 1 ? Sujet(fiches).toLowerCase() : premier && sujet(premier)
   if (!premier) return <Message titre="Ce planning n’est plus accessible avec ce lien">Si besoin, demande une nouvelle invitation.</Message>
   if (vue.etat === 'non') return <Message titre="Accès non accordé">Ce lien ne permet pas de consulter le planning. Tu peux fermer cette page.</Message>
   if (quelquun && vue.etat !== 'oui') return <Message titre="Tu as reçu ce lien par erreur ?" bas={<Bouton vert genre="doux" onClick={() => setQuelquun(false)}>Revenir à l’invitation</Bouton>}>Tu peux fermer cette page. Le planning reste masqué.</Message>
+  // l'accès a déjà été validé : c'est sans doute la même personne, dont l'iPhone a oublié la page
+  if (vue.etat === 'nouveau' && vue.deja && !invite && garder.possible !== false) return (
+    <Cadre>
+      <main className="pe-centre">
+        <Pastille><Img n="autre-maison" size={128} /></Pastille>
+        <h1>C’est bien toi ?</h1>
+        <p>Pour protéger les informations {elideDe(p)}, confirme ton identité avec {moyenDeReconnaitre()}.</p>
+        <div className="pe-bas"><Retrouver sorte="planning" onCle={retrouve} />{garder.possible && <Bouton genre="texte" onClick={() => setInvite(true)}>Je n’ai pas activé {moyenDeReconnaitre()}</Bouton>}</div>
+      </main>
+    </Cadre>
+  )
   if (vue.etat === 'nouveau') return (
     <Cadre>
       <main className="pe-arrivee">
@@ -100,16 +123,31 @@ function Lien({ jeton }: { jeton: string }) {
       </main>
     </Cadre>
   )
-  return <Chaque enfants={vue.enfants} copies={vue.copies} jeton={jeton} lu={lu} horsLigne={horsLigne} recevoir={recevoir} relire={relire} />
+  // tout juste validé, sur un téléphone qui finit par oublier : on garde l'accès d'abord, une fois
+  if (garder.cherche) return <Cadre logo={false}><div className="pe-charge" role="status" aria-label="La page s’ouvre"><i /><i /><i /></div></Cadre>
+  if (garder.enGrand && !horsLigne) return <PageGarder g={garder} />
+  return <Chaque garder={garder} enfants={vue.enfants} copies={vue.copies} jeton={jeton} lu={lu} horsLigne={horsLigne} recevoir={recevoir} relire={relire} />
 }
 
+function PageGarder({ g }: { g: Garder }) {
+  return (
+    <Cadre>
+      <main className="pe-centre">
+        <Pastille><Img n="autre-maison" size={128} /></Pastille>
+        <h1>Rouvre cette page sans code</h1>
+        <p>Active {moyenDeReconnaitre()}, et ton {appareilDit()} te reconnaîtra, même dans plusieurs mois.</p>
+        <div className="pe-bas"><div><BoutonGarder g={g} /><SouciGarder g={g} /></div>{g.etat !== 'fait' && <><Bouton genre="texte" onClick={g.tard}>Plus tard</Bouton><p className="pe-note">Ton {appareilDit()} te proposera d’enregistrer une clé. Accepte : il la garde avec tes mots de passe.</p></>}</div>
+      </main>
+    </Cadre>
+  )
+}
 /** « Ce soir, Noé dort chez Maman » */
 const ceSoir = (t: string) => (t.endsWith(' ce soir') ? `Ce soir, ${t.slice(0, -8)}` : t)
 // ───── Tous les jours ─────
 type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'copies' | 'agenda' | 'histoire' | 'aide'
 /** Un document écrit par la base, pour un planning en cours ou pour ma copie d'un planning supprimé. */
 const documentDe = (jeton: string) => async (enfant: string, du: string | null, au: string | null): Promise<Piece | null> => { const v = await appelerPage(jeton, cleAppareil, 'document', { enfant, du, au }); return ((v.etat === 'oui' || v.etat === 'fini') && v.document) || null }
-function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { enfants: Deux[]; copies?: CopieDeux[]; jeton: string; lu: Date | null; horsLigne: boolean; recevoir: (v: VuePage) => void; relire: () => Promise<void> }) {
+function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { garder: Garder; enfants: Deux[]; copies?: CopieDeux[]; jeton: string; lu: Date | null; horsLigne: boolean; recevoir: (v: VuePage) => void; relire: () => Promise<void> }) {
   // tant qu'on n'a pas choisi : d'abord l'enfant pour qui une réponse est attendue
   const [qui, setQui] = useState<string | null>(null)
   const brut = enfants.find((e) => e.id === qui) ?? enfants.find(aRepondre) ?? enfants[0]
@@ -170,6 +208,7 @@ function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { e
               {x.agenda && g && <Entree vert icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               {!!copies?.length && <Entree vert icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setVue('copies')} />}
+              {garder.aFaire && <Entree vert icone={<IconeReconnaitre size={19} />} titre={garder.etat === 'fait' ? 'C’est activé' : `Activer ${moyenDeReconnaitre()}`} dit={direGarder(garder, 'Pour rouvrir cette page sans code')} onClick={() => void garder.garder()} />}
               <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('aide')} />
             </Carte>
             {g && <section className="pe-maison"><div><Img n="autre-maison" size={118} /><span className="-ml-4"><Tete m={x.fiche} size={52} ring /></span></div><h2>Une maison Nidoo pour {nomsDe(enfants.map((e) => e.fiche))} chez toi</h2><p>Tes photos, tes repas, vos jeux en famille. Cette maison reste privée, {a} n’y a pas accès.</p><button type="button" className="presse" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>{IPHONE ? 'Ouvrir dans l’application Nidoo' : 'Créer ma maison Nidoo'}</button>{IPHONE && <a href={`./index.html#enfant=${jeton}`}>Je n’ai pas encore l’application</a>}</section>}
@@ -180,7 +219,7 @@ function Chaque({ enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { e
         {vue === 'aide' && <AideDeux vert onHistoire={() => setVueBrut('histoire')} />}
         {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert onPlanning={() => setVueBrut('regler')} onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
-        {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande a déjà eu sa réponse.</p>)}
+        {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger')} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande n’attend plus de réponse.</p>)}
         {vue === 'regler' && <Regler r={r} zoneConnue={(enAttente(x, 'rythme')?.contenu.zone as 'A' | undefined) ?? null} vert onFini={() => { setVue(null); setDit(`Proposition envoyée à ${a}`) }} />}
         {vue === 'traces' && <Traces r={r} vert onDocument={() => setVueBrut('document')} />}
         {vue === 'document' && <Document s={sourceDe(r)} vert />}

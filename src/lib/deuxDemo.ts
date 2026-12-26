@@ -131,7 +131,7 @@ export async function pageDemo(j: string, cle: string, action: string, x: Record
   const court = { enfants: fiches(l), autre: l.a_nom, moi: l.b_nom }
   let a = l.appareils.find((y) => y.cle === cle)
   if (!a) {
-    if (action !== 'moi') return { etat: 'nouveau', ...court }
+    if (action !== 'moi') return { etat: 'nouveau', deja: l.appareils.some((y) => y.etat === 'oui'), ...court }
     a = { id: id(), cle, etat: 'attend', cree: dit(), vu: dit(), nidoo: false }
     l.appareils.push(a)
   }

@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 const { lireSiri } = await loadTs('src/lib/siriCerveau.ts')
-const { aAjouter, contexteSiri } = await loadTs('src/lib/ditASiri.ts')
+const { aAjouter, contexteSiri, deRappel } = await loadTs('src/lib/ditASiri.ts')
 const { rayonDe, iconeDe } = await loadTs('src/lib/courses.ts')
 const dit = (id, ligne, famille = 'f') => ({ id, ligne: typeof ligne === 'string' ? ligne : JSON.stringify(ligne), famille })
 const course = (titre) => ({ genre: 'course', titre })
@@ -27,6 +27,15 @@ test('déjà noté : réglé, rien à écrire ; déjà acheté : on le remet', (
     ecrire: [{ ids: ['2'], ligne: course('Lait') }, { ids: ['5'], ligne: evt('Dentiste', '2027-01-29T14:00:00.000Z') }],
     regles: ['1', '3', '4'],
   })
+})
+
+test('la liste « Courses » des Rappels d’Apple : ses articles, sans ce qui est déjà noté', () => {
+  const prendre = (titre, vu = rien) => aAjouter(deRappel({ id: 'r', titre }, 'f'), 'f', vu).ecrire.map((e) => e.ligne.titre)
+  assert.deepEqual(prendre('avocat'), ['Avocat'])
+  assert.deepEqual(prendre('Lait et œufs'), ['Lait', 'Œufs'])
+  assert.deepEqual(prendre('2 kg de pommes'), ['Pommes · 2 kg'])
+  assert.deepEqual(prendre('avocats', { items: [ligne('Avocat')], events: [] }), [])
+  assert.deepEqual(prendre('  '), [])
 })
 
 test('une autre maison attend la sienne ; une ligne illisible s’oublie', () => {
@@ -59,7 +68,7 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   // le nom de l'appli mal entendu (Elisa, 25 déc.), et la phrase conseillée : celle qui marche tout de suite, partout la même
   for (const f of ['src/components/siri.tsx', 'src/screens/EveilSiri.tsx']) assert.match(readFileSync(f, 'utf8').replace(/[*|]/g, ' ').replace(/\s+/g, ' '), /ajoute une mangue à ma liste de courses dans Nidoo/, f)
   const plist = readFileSync('ios/App/App/Info.plist', 'utf8'), noms = [...plist.matchAll(/<key>INAlternativeAppName<\/key>\s*<string>(.*?)<\/string>/g)].map((x) => x[1])
-  assert.deepEqual(noms, ['Nidou', 'Nido', 'Niloo'])
+  assert.deepEqual(noms, ['Niloo', 'Nidou', 'Nido'])
   // chaque article a son rayon et son icône
   for (const t of tous) {
     const nom = t.replace(/^(?:des|du|de la|une?|de l’) ?/, '')

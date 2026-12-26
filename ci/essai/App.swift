@@ -16,7 +16,7 @@ import EventKit
         magasin.requestFullAccessToReminders { ok, _ in
             guard ok else { return Journal.dit("ESSAI-RAPPELS refuses") }
             magasin.reset()
-            for nom in ((try? String(contentsOfFile: "/tmp/essai-listes.txt", encoding: .utf8)) ?? "Courses").components(separatedBy: ",") where !magasin.calendars(for: .reminder).contains(where: { $0.title == nom }) {
+            for nom in ((try? String(contentsOfFile: "/tmp/essai-listes.txt", encoding: .utf8)) ?? "").components(separatedBy: ",") where !nom.isEmpty && !magasin.calendars(for: .reminder).contains(where: { $0.title == nom }) {
                 let l = EKCalendar(for: .reminder, eventStore: magasin)
                 l.title = nom
                 l.source = magasin.defaultCalendarForNewReminders()?.source ?? magasin.sources.first { $0.sourceType == .local }

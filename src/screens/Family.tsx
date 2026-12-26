@@ -558,7 +558,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
       {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
       {sheet === 'agenda' && <AgendaTelephoneSheet onClose={() => setSheet(null)} />}
-      {sheet === 'siri' && <SiriSheet onClose={() => setSheet(null)} />}
+      {sheet === 'siri' && <SiriSheet onClose={() => setSheet(null)} onAgenda={() => setSheet('agenda')} />}
       {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
       {sheet === 'partagerLien' && (
         <Sheet title="Partager vers Nidoo" onClose={() => setSheet(null)}>

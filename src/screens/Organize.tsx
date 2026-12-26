@@ -1,4 +1,4 @@
-import { accesAgenda, familial } from '../lib/accesAgenda'
+import { familial } from '../lib/accesAgenda'
 import { elideDe } from '../lib/elision'
 import { SigneTache } from '../components/choixQui'
 import { Echeance, echeanceDite, jourEcheance } from '../components/choixEcheance'
@@ -18,14 +18,13 @@ import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, ty
 import { FicheTache, QuestionsTache } from '../components/ficheTache'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MenusSemaine } from '../components/menus'
-import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
 import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
-import { LieuEvt, LieuSobre } from '../components/iconeEndroit'
+import { LieuSobre } from '../components/iconeEndroit'
 import { PuceLien, TexteNotes } from '../components/notesEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
 import { ouvrirAdresse, suivreRoute } from '../lib/plans'
@@ -103,39 +102,13 @@ function OngletCompte({ nom, n, dit }: { nom: string; n: number; dit: string }) 
   )
 }
 
-/** Une couleur de catégorie éclaircie ou foncée (le bloc de la date d'une carte de l'agenda) : `part` de la couleur,
- *  le reste de `vers`. En clair plutôt qu'en color-mix : les iPhone plus anciens ne le connaissent pas. */
-function melange(couleur: string, vers: string, part: number) {
-  const rvb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
-  const [a, b] = [rvb(couleur), rvb(vers)]
-  return `rgb(${a.map((x, i) => Math.round(x * part + b[i] * (1 - part))).join(' ')})`
-}
-const ENCRE = '#201b2e'
-
-/** Le cadenas d'un événement privé (moi seul le vois), devant son titre ; partagé avec certaines personnes : rien
- *  (Elisa, 20 déc. : « toujours le cadenas quand il n'y a que moi qui peut voir, sinon rien »). */
-function AccesDate({ e }: { e: FamEvent }) {
-  const { state } = useHome()
-  if (familial(e) || accesAgenda(e, state.me.id).visibilite !== 'prive') return null
-  return <span className="mr-1 inline-flex align-middle text-teinte-fonce" role="img" aria-label="Moi uniquement"><Lock size={14} strokeWidth={2.4} aria-hidden="true" /></span>
-}
-
-/** Sous l'image d'un événement de toute la maison : la maison, comme pour les tâches (Elisa, 20 déc.). */
-function SigneMaison({ taille = 20 }: { taille?: number }) {
-  return (
-    <span className="grid shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" style={{ width: taille, height: taille }} role="img" aria-label="Toute la maison">
-      <House size={taille * 0.6} strokeWidth={2.4} aria-hidden="true" />
-    </span>
-  )
-}
-
 /** Une ligne de l'agenda : la toucher ouvre la fiche, mais le lieu et les liens dedans se touchent aussi (Elisa, 17 déc.).
  *  Un bouton n'en contient pas un autre : celui de la ligne est posé dessous, et le contenu laisse passer le doigt sauf
  *  là où il y a un bouton ou un lien (.ligne-evt). `id` : le titre est `id`-t et la date `id`-q, lus par VoiceOver. */
-function LigneEvt({ id, onOpen, className, children }: { id: string; onOpen: () => void; className: string; children: ReactNode }) {
+function LigneEvt({ id, onOpen, className, children, nue = false }: { id: string; onOpen: () => void; className: string; children: ReactNode; /** sans marge à gauche : le gris déborde de ce côté */ nue?: boolean }) {
   return (
     <div className="relative">
-      <button type="button" onClick={() => (tap(), onOpen())} aria-labelledby={`${id}-t ${id}-q`} className="presse-ligne absolute inset-0 w-full" />
+      <button type="button" onClick={() => (tap(), onOpen())} aria-labelledby={`${id}-t ${id}-q`} className={`presse-ligne absolute inset-0 w-full ${nue ? 'presse-gauche' : ''}`} />
       <div className={`ligne-evt relative ${className}`}>{children}</div>
     </div>
   )
@@ -221,7 +194,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   const dessus = !!fe || rangees.slice(0, i).some((y) => y.t === 'c' || y.t === 'h' || retraits.get(cleEvenement(y.x.e.id))?.phase !== 'part')
                   const trait = `trait-dessus ${dessus ? '' : 'trait-dessus-fin'}`
                   if (r.t === 'c') return (
-                    <button key={r.c.cle} type="button" onClick={() => (tap(), onChangement?.(r.c.enfant))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${trait}`}>
+                    <button key={r.c.cle} type="button" onClick={() => (tap(), onChangement?.(r.c.enfant))} className={`presse-ligne presse-gauche flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${trait}`}>
                       <span className="flex shrink-0">{r.c.fiches.slice(0, 3).map((f, n) => <span key={f.prenom} className={n ? '-ml-3 rounded-full shadow-[0_0_0_2px_#fff]' : ''}><Tete m={f} size={30} /></span>)}</span>
                       <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-semibold">{r.c.titre}</span><span className="block text-note text-brume">{r.c.detail}</span></span>
                     </button>
@@ -238,7 +211,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   {retrait ? (
                     <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={34} /></span>} className={`min-h-[60px] gap-3 py-2 pr-2 ${trait}`} />
                   ) : (
-                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-start gap-3 py-2.5 pr-2 ${trait} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
+                  <LigneEvt nue id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-start gap-3 py-2.5 pr-2 ${trait} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
                     <span data-reste="image" className="mt-[3px] shrink-0" aria-hidden="true"><ImageSignee e={e} taille={34} /></span>
                     <span className="min-w-0 flex-1">
                       <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold">{titreCalendrier(e)}{signe && <span className="sr-only">, {DIT[signe]}</span>}</span>
@@ -2320,7 +2293,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   <Pli key={`evt:${e.id}`} entre={nouveauBloc(`evt:${e.id}`)} avec={p.taches.every((t) => rendues.current.has(t.id))} className={n ? 'mt-3' : 'mt-2.5'} ferme={p.taches.every(t => quitte(t.id))}>
                   <div className="groupe mx-4 overflow-hidden shadow-carte">
                     <div className={`flex min-h-[52px] items-center gap-1 bg-teinte-doux/40 pr-2 ${replie ? '' : 'border-b border-trait'}`}>
-                      <button type="button" onClick={() => (tap(), onEvenement(e))} aria-label={`Ouvrir ${titreCalendrier(e)}`} className="presse-ligne flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-4 pr-1 text-left">
+                      <button type="button" onClick={() => (tap(), onEvenement(e))} aria-label={`Ouvrir ${titreCalendrier(e)}`} className="presse-ligne [--pl-droite:-3px] flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-4 pr-1 text-left">
                         <EventIcon event={e} size={22} />
                         <span className="min-w-0 flex-1">
                           <span className="block wrap-break-word text-sous font-bold leading-snug text-encre">{titreCalendrier(e)}</span>
@@ -3013,7 +2986,6 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                           const retrait = retraits.get(cleEvenement(e.id))
                           const today = dayLabel(at) === 'Aujourd’hui'
                           const prep = preparations.get(e.id)
-                          const cat = categorieDe(e.kind)
                           const dans = joursAvantDate(at, start)
                           // l'anniversaire d'un proche de la maison : sa tête, et ses idées cadeaux quand il approche
                           const fete = e.kind === 'anniversaire' ? state.members.find((m) => anniversaireDe(m, [e])) : undefined
@@ -3026,19 +2998,18 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                             : listesLiees.filter((l) => l.event_id === e.id && state.members.some((m) => m.id === l.owner_id)).map((l) => ({ membre: l.owner_id, occasion: l.cle }))
                           const album = state.folders.find((f) => f.event_id === e.id)
                           const notes = lireNotes(e.description)
-                          const route = routeEvenement(e, state.endroits)
-                          // le lien Google Maps est déjà derrière le lieu : pas de pastille en plus
-                          const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !route).slice(0, 2)
+                          const route = routeEvenement(e, state.endroits), visio = visioMontree(e), signe = fete ? null : signeDe(e, state.me.id)
+                          // le lien Google Maps est déjà derrière le lieu, celui de la visio derrière « En visio » : pas deux fois
+                          const liens = notes.seuls.filter((l) => l.url !== visio && (l !== notes.carte || !e.lieu || !route)).slice(0, 2)
                           const puces = wishlists.length > 0 || !!pieces || !!album || liens.length > 0
                           // le jour une seule fois : les suivants du même jour se rangent dessous
                           const date = k > 0 ? (
                             <span className="w-[44px] shrink-0" aria-hidden="true" />
                           ) : (
-                            // la date sur un fond à la couleur de la catégorie (maquette d'Elisa, 14 déc.) ; aujourd'hui, en violet plein
+                            // la date sur une lavande très pâle, la même pour tous (Elisa, 25 déc. : trop de couleurs) ; aujourd'hui, en violet plein
                             <span
                               data-reste="date"
-                              className={`flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${i ? 'anim-fondu' : ''} ${today ? 'bg-teinte text-white' : ''}`}
-                              style={today ? undefined : { background: melange(cat.couleur, '#ffffff', 0.14), color: melange(cat.couleur, ENCRE, 0.5) }}
+                              className={`flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${i ? 'anim-fondu' : ''} ${today ? 'bg-teinte text-white' : 'bg-teinte-doux/60 text-encre'}`}
                             >
                               <span className="text-[11px] font-bold uppercase tracking-[0.03em]">{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
                               <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
@@ -3053,7 +3024,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                               <span className={`flex w-[44px] shrink-0 ${k > 0 ? '' : 'mt-3'}`}>{date}</span>
                               <span className={`flex min-w-0 flex-1 items-start gap-2.5 pr-3.5 pt-3 ${puces ? 'pb-2' : 'pb-3'} ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
-                                  <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold leading-snug text-pretty"><AccesDate e={e} />{titreCalendrier(e)}</span>
+                                  <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold leading-snug text-pretty">{titreCalendrier(e)}{signe && <span className="sr-only">, {DIT[signe]}</span>}</span>
                                   {/* (avec l'île : à l'étroit, elle passe seule à la ligne, l'heure reste entière) */}
                                   <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 text-note ${enDirect.includes(e.id) ? 'flex flex-wrap items-center gap-x-1.5' : 'block'} ${today ? 'font-semibold text-encre' : 'text-brume'}`}>
                                     {/* la date entière, pour VoiceOver : la ligne dit « Dans 25 jours » */}
@@ -3061,16 +3032,16 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     {enDirect.includes(e.id) ? <><span>{quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}</span><IleDirect /></> : quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}
                                   </span>
                                   {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
-                                  {(e.lieu || e.visio || prep) && (
-                                    <span className="flex flex-wrap items-start gap-x-3">
-                                      <LieuEvt ev={e} endroits={state.endroits} />
+                                  {(e.lieu || visio || prep) && (
+                                    <span className="mt-1.5 flex flex-wrap items-start gap-x-4 gap-y-2.5">
+                                      <LieuSobre ev={e} endroits={state.endroits} />
                                       {prep && (
                                         // « 2 préparatifs restants » (Elisa, 25 déc.) : en gris, et plus appuyé quand ça presse et qu'il en reste.
                                         // Plus de pêche ni de vert (Elisa, 19 déc. : « trop de couleur au niveau de l'événement »)
-                                        <span className={`mt-0.5 flex items-center gap-1 whitespace-nowrap text-note text-brume ${prep.faites < prep.total && at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold' : ''}`}>
-                                          <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+                                        <span data-lu="" className={`agir-sobre whitespace-nowrap ${prep.faites < prep.total && at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold' : ''}`}>
+                                          <ListChecks strokeWidth={2.2} aria-hidden="true" />
                                           {/* le nombre saute quand un proche coche un préparatif (pas de notification) */}
-                                          {prep.faites >= prep.total ? textePreparatifs(prep) : <span><Nombre n={resteAPreparer(prep)} /> {motsPreparatifs(resteAPreparer(prep))}</span>}
+                                          {prep.faites >= prep.total ? <span>{textePreparatifs(prep)}</span> : <span><Nombre n={resteAPreparer(prep)} /> {motsPreparatifs(resteAPreparer(prep))}</span>}
                                         </span>
                                       )}
                                     </span>
@@ -3078,50 +3049,38 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                   {/* la note, en entier quand elle est courte ; plus longue, elle reste dans la fiche */}
                                   {notes.texte && notes.texte.length <= 140 && <span className="mt-0.5 block wrap-break-word text-note text-brume text-pretty"><TexteNotes morceaux={notes.morceaux} /></span>}
                                 </span>
-                                {/* les têtes, et l'image de la catégorie en petit dans leur coin (plus côte à côte : la place va au
-                                    titre) ; sans personne, l'image seule sur un rond à sa couleur */}
-                                {fete || e.members?.length ? (
-                                  <span className={`relative mb-1 flex shrink-0 items-center ${(e.members?.length ?? 0) > 2 ? 'mr-2' : 'mr-1'}`}>
-                                    {/* la même taille partout (Elisa, 20 déc. : « ça fait bizarre ») : une tête, comme l'image d'une
-                                        catégorie, en 40 ; deux têtes un peu plus petites, sur la même hauteur */}
-                                    {fete ? <Avatar m={fete} size={40} /> : <span className="flex h-10 items-center"><MemberStack ids={e.members!} size={e.members!.length > 1 ? 34 : 40} max={2} /></span>}
-                                    <span className={`absolute flex h-[22px] w-[22px] items-center justify-center rounded-full bg-carte shadow-[0_1px_3px_rgba(29,26,43,0.2)] ${!fete && (e.members?.length ?? 0) > 2 ? '-bottom-2.5 -right-2.5' : '-bottom-1.5 -right-1.5'}`}>
-                                      <EventIcon event={e} size={15} />
-                                    </span>
+                                {/* un anniversaire : sa tête, et le gâteau dans le coin ; sinon les têtes, puis l'image avec sa maison ou son
+                                    cadenas dans le coin, comme sur l'accueil et dans le calendrier (Elisa, 25 déc.) */}
+                                {fete ? (
+                                  <span className="relative mb-1 mr-1 flex shrink-0">
+                                    <Avatar m={fete} size={40} />
+                                    <span className="absolute -bottom-1.5 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-carte shadow-[0_1px_3px_rgba(29,26,43,0.2)]"><EventIcon event={e} size={15} /></span>
                                   </span>
                                 ) : (
-                                  <span className="relative mb-1 mr-1 flex shrink-0">
-                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: melange(cat.couleur, '#ffffff', 0.13) }}>
-                                      <EventIcon event={e} size={27} />
-                                    </span>
-                                    {/* toute la maison : la maison dans son coin (Elisa, 20 déc.) */}
-                                    {familial(e) && (
-                                      <span className="absolute -bottom-1.5 -right-1.5 rounded-full bg-carte p-[1px] shadow-[0_1px_3px_rgba(29,26,43,0.2)]"><SigneMaison taille={20} /></span>
-                                    )}
-                                  </span>
+                                  <span className="flex shrink-0 items-center gap-2.5" aria-hidden="true"><Qui e={e} taille={26} /><ImageSignee e={e} taille={36} /></span>
                                 )}
                               </span>
                             </LigneEvt>
-                            {/* ce qu'on peut faire d'un toucher, sans ouvrir la fiche : ses idées cadeaux, le billet en grand. Toutes du
-                                même violet clair (avant : pêche, vert, violet côte à côte) */}
+                            {/* ce qu'on peut faire d'un toucher, sans ouvrir la fiche : ses idées cadeaux, le billet en grand, un lien.
+                                L'icône en violet, le mot en gris, comme dans le calendrier (Elisa, 26 déc. : « corrige ailleurs ») */}
                             {puces && (
-                              <div className="flex flex-wrap gap-1.5 pb-3 pl-[70px] pr-3.5">
+                              <div className="flex flex-wrap gap-x-5 gap-y-5 pb-3.5 pl-[70px] pr-3.5 pt-0.5">
                                 {wishlists.map((w) => (
-                                  <button key={w.membre + w.occasion} type="button" onClick={() => (tap(), demanderEnvies(w))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
-                                    <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {w.membre === state.me.id ? 'Ma wishlist' : fete ? 'Idées cadeaux' : `Wishlist ${elideDe(state.members.find((m) => m.id === w.membre)?.display_name ?? 'un proche')}`}
+                                  <button key={w.membre + w.occasion} type="button" onClick={() => (tap(), demanderEnvies(w))} className="presse doigt agir-sobre">
+                                    <Gift strokeWidth={2.2} aria-hidden="true" /><span>{w.membre === state.me.id ? 'Ma wishlist' : fete ? 'Idées cadeaux' : `Wishlist ${elideDe(state.members.find((m) => m.id === w.membre)?.display_name ?? 'un proche')}`}</span>
                                   </button>
                                 ))}
                                 {pieces && (
-                                  <button type="button" onClick={() => (tap(), pieces.format === 'image' ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
-                                    <IconePiece size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {pieces.libelle}
+                                  <button type="button" onClick={() => (tap(), pieces.format === 'image' ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse doigt agir-sobre">
+                                    <IconePiece strokeWidth={2.2} aria-hidden="true" /><span>{pieces.libelle}</span>
                                   </button>
                                 )}
                                 {album && (
-                                  <button type="button" onClick={() => (tap(), demanderAlbum(album.id))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
-                                    <Images size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Album
+                                  <button type="button" onClick={() => (tap(), demanderAlbum(album.id))} className="presse doigt agir-sobre">
+                                    <Images strokeWidth={2.2} aria-hidden="true" /><span>Album</span>
                                   </button>
                                 )}
-                                {liens.map((l) => <PuceLien key={l.url} lien={l} />)}
+                                {liens.map((l) => <PuceLien key={l.url} lien={l} sobre />)}
                               </div>
                             )}
                             </>)}

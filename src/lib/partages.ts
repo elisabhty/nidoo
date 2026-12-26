@@ -152,7 +152,7 @@ export async function lireFichePartagee(jeton: string, appareil: string, code: s
   if (!r.ok || !d?.etat) throw new Error('reseau')
   return d
 }
-/** « Signaler une information à corriger » ; faux : pas parti (déjà un mot il y a moins d'une minute, ou l'accès est fini). */
+/** « Suggérer une correction » ; faux : pas parti (déjà un mot il y a moins d'une minute, ou l'accès est fini). */
 export async function signalerFiche(jeton: string, appareil: string, texte: string): Promise<boolean> {
   if (!SUPABASE_URL) {
     const db = JSON.parse(localStorage.getItem('nidoo.demo.v2') ?? '{}') as { families?: Record<string, { partages?: PartageDemo[] }> }
