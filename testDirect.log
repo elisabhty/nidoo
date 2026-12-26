@@ -1,0 +1,126 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Film.xcodeproj -scheme Film -destination id=5BE88E82-DDE6-4997-8300-42700B0FD914 -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Gestes/Gestes/testDirect"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5BE88E82-DDE6-4997-8300-42700B0FD914, OS:26.5, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:5BE88E82-DDE6-4997-8300-42700B0FD914, OS:26.5, name:iPhone 17 Pro Max }
+2026-12-26 14:29:17.678275+0000 Gestes-Runner[11125:40184] [Default] Running tests...
+2026-12-26 14:29:17.776095+0000 Gestes-Runner[11125:40530] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-26 14:29:17.814962+0000 Gestes-Runner[11125:40531] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[11125]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106948310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x107198398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-26 14:29:29.803.
+Test Suite 'Gestes.xctest' started at 2026-12-26 14:29:29.804.
+Test Suite 'Gestes' started at 2026-12-26 14:29:29.804.
+Test Case '-[Gestes.Gestes testDirect]' started.
+    t =     0.00s Start Test at 2026-12-26 14:29:29.805
+    t =     0.92s Set Up
+    t =     0.95s Open com.getupworkspace.nidoo.film
+    t =     0.95s     Launch com.getupworkspace.nidoo.film
+    t =     0.95s         Terminate com.getupworkspace.nidoo.film:9982
+2026-12-26 14:29:37.420 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:29:37.421 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    51.32s         Setting up automation session
+    t =    54.01s         Wait for com.getupworkspace.nidoo.film to idle
+    t =    60.54s Pressing lock button
+    t =    65.40s Pressing Home button
+NOTE 1798295440.5036268 photo 01-direct-0-rdv
+
+    t =    70.74s Pressing Home button
+    t =    72.73s Pressing Home button
+    t =    74.83s Open com.getupworkspace.nidoo.film
+    t =    74.83s     Launch com.getupworkspace.nidoo.film
+    t =    74.83s         Terminate com.getupworkspace.nidoo.film:12823
+2026-12-26 14:30:55.666 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:30:55.669 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    98.66s         Setting up automation session
+    t =   121.78s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   127.66s Pressing lock button
+    t =   135.82s Pressing Home button
+NOTE 1798295512.8382468 photo 02-direct-1-rdv
+
+    t =   143.04s Pressing Home button
+    t =   145.04s Pressing Home button
+    t =   147.19s Open com.getupworkspace.nidoo.film
+    t =   147.29s     Launch com.getupworkspace.nidoo.film
+    t =   147.29s         Terminate com.getupworkspace.nidoo.film:13427
+2026-12-26 14:32:37.133 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:32:37.138 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   252.54s         Setting up automation session
+    t =   255.37s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   260.91s Pressing lock button
+    t =   264.81s Pressing Home button
+NOTE 1798295639.4971771 photo 03-direct-2-calin
+
+    t =   269.69s Pressing Home button
+    t =   272.00s Pressing Home button
+    t =   274.02s Open com.getupworkspace.nidoo.film
+    t =   274.02s     Launch com.getupworkspace.nidoo.film
+    t =   274.02s         Terminate com.getupworkspace.nidoo.film:15767
+2026-12-26 14:34:05.103 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:34:05.103 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   278.97s         Setting up automation session
+    t =   279.60s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   285.03s Pressing lock button
+    t =   288.05s Pressing Home button
+NOTE 1798295662.69333 photo 04-direct-3-garde
+
+    t =   292.89s Pressing Home button
+    t =   294.89s Pressing Home button
+    t =   296.87s Open com.getupworkspace.nidoo.film
+    t =   296.87s     Launch com.getupworkspace.nidoo.film
+    t =   296.87s         Terminate com.getupworkspace.nidoo.film:16665
+2026-12-26 14:34:27.826 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:34:27.826 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   299.42s         Setting up automation session
+    t =   309.55s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   315.23s Pressing lock button
+    t =   318.55s Pressing Home button
+NOTE 1798295693.736145 photo 05-direct-4-rdv-0E0146
+
+    t =   323.93s Pressing Home button
+    t =   326.07s Pressing Home button
+    t =   328.16s Open com.getupworkspace.nidoo.film
+    t =   328.16s     Launch com.getupworkspace.nidoo.film
+    t =   328.16s         Terminate com.getupworkspace.nidoo.film:17334
+2026-12-26 14:35:09.372 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:35:09.372 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   349.05s         Setting up automation session
+    t =   350.47s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   356.01s Pressing lock button
+    t =   359.77s Pressing Home button
+NOTE 1798295734.873142 photo 06-direct-5-rdv-080038
+
+    t =   365.07s Pressing Home button
+    t =   367.16s Pressing Home button
+    t =   369.16s Open com.getupworkspace.nidoo.film
+    t =   369.16s     Launch com.getupworkspace.nidoo.film
+    t =   369.16s         Terminate com.getupworkspace.nidoo.film:18173
+2026-12-26 14:35:55.199 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 14:35:55.199 xcodebuild[10363:38053] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   392.88s         Setting up automation session
+    t =   394.73s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   400.40s Pressing lock button
+    t =   408.13s Pressing Home button
+NOTE 1798295783.3579268 photo 07-direct-6-rdv-180450
+
+    t =   413.56s Pressing Home button
+    t =   415.70s Pressing Home button
+    t =   421.25s Tear Down
+Test Case '-[Gestes.Gestes testDirect]' passed (434.237 seconds).
+Test Suite 'Gestes' passed at 2026-12-26 14:36:44.056.
+	 Executed 1 test, with 0 failures (0 unexpected) in 434.237 (434.252) seconds
+Test Suite 'Gestes.xctest' passed at 2026-12-26 14:36:44.060.
+	 Executed 1 test, with 0 failures (0 unexpected) in 434.237 (434.256) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 14:36:44.060.
+	 Executed 1 test, with 0 failures (0 unexpected) in 434.237 (434.257) seconds
+2026-12-26 14:36:52.729 xcodebuild[10363:38053] [MT] IDETestOperationsObserverDebug: 470.312 elapsed -- Testing started completed.
+2026-12-26 14:36:52.730 xcodebuild[10363:38053] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 14:36:52.730 xcodebuild[10363:38053] [MT] IDETestOperationsObserverDebug: 470.312 sec, +470.312 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Film-2026.12.26_14-28-58-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
