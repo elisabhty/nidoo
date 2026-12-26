@@ -12,10 +12,10 @@ import { jouer, note } from '../lib/sons'
 type Point = { x: number; y: number }
 const CHOSES = [
   { nom: 'Mangue', art: null, ou: 'Liste de courses', dit: 'Dis Siri, ajoute *une *mangue|à ma liste de courses dans Nidoo' },
-  // en deux temps : c'est la phrase qui marche à chaque fois (Elisa, 23 déc. : « ajoute un rendez-vous… » peut partir dans le
-  // Calendrier d'Apple)
-  { nom: 'Rendez-vous', art: 'picto-rdv', ou: 'Agenda', dit: 'Dis Siri, note dans Nidoo|… *dentiste *demain *à *14\u00a0h' },
-  { nom: 'Cadeau', art: 'picto-cadeau', ou: 'Ta wishlist', dit: 'Dis Siri, ajoute|*un *cadeau dans Nidoo' },
+  // en une seule phrase (Elisa, 26 déc. : « fais en sorte qu'ils comprennent tous ») : « ajoute dentiste demain… » part dans le
+  // Calendrier d'Apple, « rappelle-moi… » arrive dans Nidoo, qui en fait un rendez-vous
+  { nom: 'Rendez-vous', art: 'picto-rdv', ou: 'Agenda', dit: 'Dis Siri, rappelle-moi *le *dentiste|*demain *à *14\u00a0h dans Nidoo' },
+  { nom: 'Cadeau', art: 'picto-cadeau', ou: 'Ta wishlist', dit: 'Dis Siri, ajoute *un *casque|à ma wishlist dans Nidoo' },
 ] as const
 /** L'image de ce qui flotte : l'icône d'un article, ou un pictogramme de l'appli. */
 const Image = ({ nom, art, taille }: { nom: string; art: string | null; taille: number }) =>
@@ -77,7 +77,6 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
     const moi = ++rang.current
     const encore = () => vivant.current && rang.current === moi
     const dit: string = CHOSES[i].dit, total = phraseDe(dit).length
-    const coupe = dit.includes('|…') ? dit.split('|')[0].split(' ').length : 0
     setN(i)
     setMot(calme() ? total : 0)
     if (!calme()) {
@@ -88,8 +87,7 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
         select()
         note(k - 1, 0, 0.045)
         dernieres.current.onMot()
-        // « … » : on laisse Siri répondre avant de continuer
-        await attendre(coupe && k === coupe ? 900 : PAR_MOT)
+        await attendre(PAR_MOT)
       }
       await attendre(190)
     }

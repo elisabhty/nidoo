@@ -1,6 +1,6 @@
 // Ce que Siri a gardé dans l'iPhone (src/lib/siri.ts) → ce qu'il reste à écrire ; et ce que Siri sait de la maison. À part :
 // rien ici ne touche à l'iPhone.
-import { cle, lireArticle, memeArticle } from './courses'
+import { cle, comprendre, decouperListe, ecrireArticle, lireArticle, memeArticle } from './courses'
 import { presqueMeme } from './orthographe'
 import { memeEvenement } from './phrase'
 import type { ContexteSiri, LigneSiri } from './siriCerveau'
@@ -47,6 +47,10 @@ export function aAjouter(dits: readonly DitASiri[], famille: string, vu: Vu): { 
   }
   return { ecrire, regles }
 }
+
+/** Un rappel de la liste « Courses » d'Apple → ses articles (« lait et œufs » en fait deux). */
+export const deRappel = (r: { id: string; titre: string }, famille: string): DitASiri[] =>
+  decouperListe(r.titre).map((x) => ({ id: r.id, ligne: JSON.stringify({ genre: 'course', titre: ecrireArticle(comprendre(x)) }), famille }))
 
 /** Ce que Siri sait de la maison pour comprendre une phrase : les prénoms, les lieux, et les événements d'un an autour
  *  d'aujourd'hui (« comme la dernière fois », « déjà dans l'agenda »). Le reste ne sort pas de l'appli. */

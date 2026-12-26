@@ -1,14 +1,16 @@
 // « Dis Siri, ajoute une mangue dans NIDOO » (Elisa, 23 déc.) : ce qu'on peut dire, montré en vrai (la phrase se dit, l'article
 // se pose dans la liste), l'autorisation d'Apple, et la phrase la plus courte. Ouvert depuis Réglages et depuis Courses.
 import { ChevronDown, Mic, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont, pontSait } from '../lib/pont'
+import { activerRappels, noterRappels, ramasserRappels, rappelsActifs, rappelsPossibles } from '../lib/rappels'
 import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
 import { Demo } from './demo'
 import { IconeArticle } from './iconeArticle'
-import { Btn, Sheet, Volet } from './ui'
+import { Btn, Sheet, Switch, Volet } from './ui'
 import './siri.css'
 
 /** Rien à l'écran : ce qui a été dit à Siri sans réseau entre dans la liste à l'ouverture et au retour dans l'appli. */
@@ -22,7 +24,7 @@ export function SuiviSiri() {
     const relire = async () => {
       if (document.visibilityState !== 'visible' || vu.current.family.id !== fid) return
       try {
-        const noms = await ramasserSiri(api, vu.current)
+        const noms = [...(await ramasserSiri(api, vu.current)), ...(await ramasserRappels(api, vu.current).catch(() => []))]
         if (!noms.length) return
         await reload()
         toast(noms.length > 1 ? `Siri a noté ${noms.length} choses pour toi` : `Siri a noté « ${noms[0]} »`, 'info')
@@ -53,19 +55,28 @@ type Exemple = { cle: string; titre: string; art: string; dit: string; siri?: st
 /** Tout ce que Siri sait ajouter (Elisa, 23 déc. : « regarde dans l'application, fais un emoji pour voir ce qui peut être
  *  ajouté par Siri »). Les mêmes phrases que dans l'iPhone (ios/App/App/SiriRaccourcis.swift). `proche` : quelqu'un qui a
  *  l'appli, pour le câlin. */
-const exemples = (proche: string | null): Exemple[] => [
-  // (la phrase qui marche tout de suite, avec n'importe quel article, et même si Siri entend « Niloo » ; « ajoute une mangue dans
-  // Nidoo » attend que l'iPhone l'ait apprise. Essayé sur iOS 26.2 le 25 déc.)
-  { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue à ma liste de courses dans Nidoo', ligne: { nom: 'Mangue', detail: 'Liste de courses', article: true } },
-  // (« ajoute un rendez-vous… » peut ouvrir le Calendrier d'Apple : « note dans Nidoo » marche à chaque fois)
-  { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: 'Coiffeur samedi à 10 heures', ligne: { nom: 'Coiffeur', detail: 'Agenda · samedi à 10 h' } },
-  { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'ajoute une tâche dans Nidoo', siri: 'Qu’est-ce qu’il y a à faire ?', suite: 'Sortir les poubelles demain', ligne: { nom: 'Sortir les poubelles', detail: 'À faire · demain' } },
-  { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un cadeau dans Nidoo', siri: 'Qu’est-ce qui te ferait plaisir ?', suite: 'Un casque', ligne: { nom: 'Casque', detail: 'Ta wishlist' } },
-  { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute un resto dans Nidoo', siri: 'Quel resto, ou quelle sortie ?', suite: 'Chez Marcel à Lyon', ligne: { nom: 'Chez Marcel', detail: 'Tes restos · Lyon' } },
-  { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute un repas dans Nidoo', siri: 'Quel plat, et pour quand ?', suite: 'Des lasagnes samedi soir', ligne: { nom: 'Lasagnes bolognaise', detail: 'Repas · samedi soir' } },
-  { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'écris à ma famille dans Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre un peu plus tard', ligne: { nom: 'Je rentre un peu plus tard', detail: 'Fil de la famille' } },
-  ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Ses attentions' } }] : []),
-  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Liste de courses', art: 'picto-courses' } },
+const exemples = (proche: string | null): Exemple[] => (pontSait('rappels') || import.meta.env.MODE === 'demo' ? NEUFS(proche) : AVANT)
+const NEUFS = (proche: string | null): Exemple[] => [
+  // Une seule phrase chaque fois, essayées avec Siri sur iOS 26.2 les 25 et 26 déc. « Ajoute dentiste demain… » et « … au menu »
+  // partent dans le Calendrier d'Apple ; « rappelle-moi… » et « à ma liste de… » arrivent dans Nidoo, même s'il entend « Niloo ».
+  { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue à ma liste de courses dans Nidoo', ligne: { nom: 'Mangue', detail: 'Liste de courses', article: true } },
+  { cle: 'rdv', titre: 'Rendez-vous', art: 'picto-rdv', dit: 'rappelle-moi le dentiste demain à 14 heures dans Nidoo', ligne: { nom: 'Dentiste', detail: 'Agenda · demain à 14 h' } },
+  { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'rappelle-moi de sortir les poubelles demain dans Nidoo', ligne: { nom: 'Sortir les poubelles', detail: 'À faire · demain' } },
+  { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un casque à ma wishlist dans Nidoo', ligne: { nom: 'Casque', detail: 'Ta wishlist' } },
+  { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute Chez Marcel à ma liste de restos dans Nidoo', ligne: { nom: 'Chez Marcel', detail: 'Tes restos' } },
+  { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo', ligne: { nom: 'Lasagnes bolognaise', detail: 'Repas · samedi soir' } },
+  { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'note pour la famille je rentre tard dans Nidoo', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
+  ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `ajoute un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Ses attentions' } }] : []),
+  { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Liste de courses', art: 'picto-courses' } },
+]
+/** Une appli installée avant le 26 déc. ne comprend pas encore ces rendez-vous, ces repas et ces câlins en une phrase. */
+const AVANT: Exemple[] = [
+  { cle: 'course', titre: 'Course', art: 'courses/mangue', dit: 'ajoute une mangue à ma liste de courses dans\u00a0Nidoo', ligne: { nom: 'Mangue', detail: 'Liste de courses', article: true } },
+  { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'ajoute sortir les poubelles à ma liste de tâches dans\u00a0Nidoo', ligne: { nom: 'Sortir les poubelles', detail: 'À faire' } },
+  { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un casque à ma wishlist dans\u00a0Nidoo', ligne: { nom: 'Casque', detail: 'Ta wishlist' } },
+  { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute Chez Marcel à ma liste de restos dans\u00a0Nidoo', ligne: { nom: 'Chez Marcel', detail: 'Tes restos' } },
+  { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'écris à ma famille dans\u00a0Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre tard', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
+  { cle: 'rdv', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans\u00a0Nidoo', siri: 'Je t’écoute.', suite: 'Dentiste demain à 14\u00a0heures', ligne: { nom: 'Dentiste', detail: 'Agenda · demain à 14\u00a0h', art: 'picto-rdv' } },
 ]
 const PAR_MOT = 130
 
@@ -122,7 +133,64 @@ function Scene({ e, onFini, main }: { e: Exemple; onFini: () => void; /** choisi
   )
 }
 
-export function SiriSheet({ onClose }: { onClose: () => void }) {
+/** Une ligne qui se déplie ; ce qu'elle contient n'est monté qu'à la première ouverture, et reste le temps de se replier. */
+function Repli({ titre, children }: { titre: string; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(false)
+  const vu = useRef(false)
+  if (ouvert) vu.current = true
+  return (
+    <div className="mt-3 overflow-hidden rounded-[20px] bg-carte shadow-carte first-of-type:mt-4">
+      <button type="button" aria-expanded={ouvert} onClick={() => (select(), setOuvert((x) => !x))} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left active:bg-doux">
+        <span className="min-w-0 flex-1 text-corps font-semibold text-encre">{titre}</span>
+        <ChevronDown size={18} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <Volet ouvert={ouvert} guider="contenu"><div className="px-4">{vu.current && children}</div></Volet>
+    </div>
+  )
+}
+
+/** « … à ma liste de courses », sans « dans Nidoo » : Siri écrit dans les Rappels d'Apple ; Nidoo y reprend la liste « Courses »
+ *  si on le veut (Elisa, 26 déc. ; lib/rappels.ts). */
+function RappelsCourses() {
+  const { state, api, reload, toast } = useHome()
+  const fid = state.family.id, moi = state.me.id
+  const [actif, setActif] = useState(() => rappelsActifs(fid, moi))
+  const [attend, setAttend] = useState(false)
+  const [souci, setSouci] = useState<'refuse' | 'liste' | null>(null)
+  const changer = async (oui: boolean) => {
+    setSouci(null)
+    if (!oui) return (noterRappels(fid, moi, false), setActif(false))
+    setAttend(true)
+    try {
+      const r = await activerRappels(fid, moi)
+      setActif(r.etat === 'oui')
+      if (r.etat !== 'oui') return setSouci('refuse')
+      if (!r.nom) return setSouci('liste')
+      success()
+      const noms = await ramasserRappels(api, state)
+      if (noms.length) (await reload(), toast(noms.length > 1 ? `${noms.length} articles repris des Rappels` : `« ${noms[0]} » repris des Rappels`, 'info'))
+    } catch {
+      toast('Je n’ai pas pu ouvrir les Rappels. Réessaie dans un instant.')
+    } finally {
+      setAttend(false)
+    }
+  }
+  return (
+    <div className="pb-3">
+      <div className="flex min-h-[64px] items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sous font-semibold leading-snug text-encre">« Dis Siri, ajoute un avocat à ma liste de courses »</span>
+          <span className="mt-0.5 block text-note leading-snug text-brume">Siri le met dans Rappels. Nidoo le reprend quand tu l’ouvres, et le coche là-bas.</span>
+        </span>
+        <Switch on={actif} disabled={attend} onChange={(v) => void changer(v)} label="Reprendre ma liste Courses des Rappels" />
+      </div>
+      {souci === 'refuse' && <p className="mt-2 text-note leading-snug text-brume">L’iPhone n’a pas donné l’accès aux Rappels. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>}
+      {souci === 'liste' && <p className="mt-2 text-note leading-snug text-brume">Crée une liste « Courses » dans l’app Rappels, et c’est prêt.</p>}
+    </div>
+  )
+}
+
+export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvrir « Synchroniser mon agenda » */ onAgenda?: () => void }) {
   const { state } = useHome()
   const EXEMPLES = useMemo(() => exemples(state.members.find((m) => m.user_id && m.id !== state.me.id)?.display_name.split(' ')[0] ?? null), [state.members, state.me.id])
   const [n, setN] = useState(0)
@@ -130,10 +198,6 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
   const [seul, setSeul] = useState(true)
   const [etat, setEtat] = useState<'oui' | 'non' | 'demander' | null>(null)
   const [attend, setAttend] = useState(false)
-  const [court, setCourt] = useState(false)
-  // (une fois ouverte, la démonstration reste le temps de se replier)
-  const courtVu = useRef(false)
-  if (court) courtVu.current = true
   const scene = useRef<HTMLDivElement>(null)
   const montrer = (i: number) => {
     select()
@@ -172,7 +236,7 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Dis Siri" onClose={onClose} footer={etat === 'demander' ? <Btn disabled={attend} onClick={() => void autoriser()}>Autoriser Siri</Btn> : <Btn onClick={onClose}>{etat === 'oui' ? 'C’est prêt' : 'Compris'}</Btn>}>
       <h3 className="font-rond text-titre3">Exemples à dire à Siri</h3>
-      <p className="mt-1 text-sous text-brume">Touche une image pour voir quoi dire. S’il y a deux phrases, attends que Siri réponde entre les deux.</p>
+      <p className="mt-1 text-sous text-brume">Touche une image pour voir quoi dire.</p>
       <div ref={scene} className="mt-4 flex min-h-[256px] scroll-mt-3 flex-col rounded-[24px] bg-teinte-doux p-4" role="img" aria-label={`Exemple : « Dis Siri, ${EXEMPLES[n].dit} »`}>
         <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} main={!seul} />
       </div>
@@ -189,19 +253,25 @@ export function SiriSheet({ onClose }: { onClose: () => void }) {
       {etat === 'non' && (
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les Réglages</a></p>
       )}
-      <div className="mt-4 overflow-hidden rounded-[20px] bg-carte shadow-carte">
-        <button type="button" aria-expanded={court} onClick={() => (select(), setCourt((x) => !x))} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left active:bg-doux">
-          <span className="min-w-0 flex-1 text-corps font-semibold text-encre">Sans dire « Nidoo »</span>
-          <ChevronDown size={18} className={`shrink-0 text-brume transition-transform duration-300 ${court ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </button>
-        <Volet ouvert={court} guider="contenu">
-          <div className="px-4 pb-4">
-            {courtVu.current && <div style={{ ['--demo-h' as string]: 'clamp(200px, 36vh, 340px)' }}><Demo nom="siri-raccourci" /></div>}
-            <p className="mt-3 text-sous text-encre">Ensuite, dis juste « Dis Siri, note maison ».</p>
-            <a href="shortcuts://" onClick={() => tap()} className="presse mt-3.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir Raccourcis</a>
-          </div>
-        </Volet>
-      </div>
+      {rappelsPossibles() && (
+        <Repli titre="Sans dire « Nidoo »">
+          <RappelsCourses />
+          {onAgenda && agendaPossible() && (
+            <button type="button" onClick={() => (select(), onAgenda())} className="flex min-h-[64px] w-full items-center gap-3 border-t border-trait py-3 text-left active:opacity-70">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sous font-semibold leading-snug text-encre">« Dis Siri, ajoute dentiste demain à 14 h »</span>
+                <span className="mt-0.5 block text-note leading-snug text-brume">Siri le met dans Calendrier, Nidoo le reprend.</span>
+              </span>
+              <span className="shrink-0 text-sous font-semibold text-teinte-fonce">{lireSync(state.family.id, state.me.id) ? 'Activé' : 'Activer'}</span>
+            </button>
+          )}
+        </Repli>
+      )}
+      <Repli titre="Ma phrase à moi">
+        <div style={{ ['--demo-h' as string]: 'clamp(200px, 36vh, 340px)' }}><Demo nom="siri-raccourci" /></div>
+        <p className="mt-3 text-sous text-encre">Ensuite, dis juste « Dis Siri, note maison ».</p>
+        <a href="shortcuts://" onClick={() => tap()} className="presse mb-4 mt-3.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir Raccourcis</a>
+      </Repli>
     </Sheet>
   )
 }

@@ -120,6 +120,20 @@ test('on parle à Siri comme à quelqu’un : la demande s’en va, la chose res
   assert.ok(n > 2500, String(n))
 })
 
+// Elisa, 26 déc. : « rappelle-moi le dentiste demain à 14 h dans Nidoo ». Siri donne « Dentiste » et le moment à part.
+test('le moment que Siri a compris décide où ça va', () => {
+  const avec = (texte, quand) => lireSiri({ genre: 'auto', texte, quand, heure: 'toute la journée', le: '2026-12-26T09:00:00' }, { moi: 'e', membres: [{ id: 'e', nom: 'Elisa' }] }).lignes[0]
+  for (const [x, quand, genre, titre] of [['Dentiste', 'le 27 décembre 2026 à 14 h', 'evenement', 'Dentiste'], ['J’ai dentiste', 'le 27 décembre 2026 à 14 h 30', 'evenement', 'Dentiste'], ['Dentiste', 'le 27 décembre 2026', 'evenement', 'Dentiste'], ['Lasagnes', 'le 26 décembre 2026', 'repas', 'Lasagnes bolognaise'], ['Sortir les poubelles', 'le 27 décembre 2026', 'tache', 'Sortir les poubelles']])
+    assert.deepEqual([avec(x, quand)?.genre, avec(x, quand)?.titre], [genre, titre], `${x} ${quand}`)
+  assert.equal(new Date(avec('Dentiste', 'le 27 décembre 2026 à 14 h 30').starts_at).getMinutes(), 30)
+  // sans moment : ce qui s'achète reste une course
+  for (const x of ['brosse à dents', 'dentifrice', 'lunettes de soleil', 'lasagnes', 'poubelles']) assert.notEqual(avec(x)?.genre, 'evenement', x)
+  assert.equal(lireSiri({ genre: 'auto', texte: 'le coiffeur' }, { moi: 'e', membres: [] }).manque, 'quand')
+  // « note pour la famille : je rentre tard » : Siri donne « famille je rentre tard »
+  for (const [x, titre] of [['famille je rentre tard', 'Je rentre tard'], ['pour la famille : joyeux Noël', 'Joyeux Noël'], ['Dire à la famille que je rentre tard', 'Je rentre tard']]) assert.deepEqual([avec(x).genre, avec(x).titre], ['mot', titre], x)
+  assert.notEqual(avec('famille Martin', 'le 27 décembre 2026 à 20 h').genre, 'mot')
+})
+
 test('ce qui ressemble à une demande et n’en est pas une', () => {
   for (const [x, genre, titre] of [['mettre la table', 'tache', 'Mettre la table'], ['noter les devoirs de Léa', 'tache', 'Noter les devoirs de Léa'], ['inscrire Tom au judo', 'tache', 'Inscrire Tom au judo'], ['réserver un restaurant samedi', 'tache', 'Réserver un restaurant'], ['garder les enfants samedi', 'tache', 'Garder les enfants'], ['rappeler Papi', 'tache', 'Rappeler Papi'], ['tu peux me rappeler de sortir le chien', 'tache', 'Sortir le chien'], ['dîner au restaurant samedi à 20 h', 'evenement', 'Dîner au restaurant'], ['je voudrais un calendrier de l’avent', 'envie', 'Calendrier de l’avent'], ['j’ai dentiste demain à 9 h', 'evenement', 'Dentiste'], ['Léa a danse mardi à 17 h', 'evenement', 'Danse de Léa'], ['on n’a plus de lait', 'course', 'Lait'], ['tu peux m’acheter du lait', 'course', 'Lait'], ['prendre rendez-vous chez le dentiste', 'tache', 'Prendre rendez-vous chez le dentiste'], ['est-ce que tu peux me prendre un rendez-vous chez le dentiste demain à 14 h', 'evenement', 'Rendez-vous chez le dentiste'], ['ajoute moi rendez vous médecin demain 14h', 'evenement', 'Médecin'], ['que j’ai rendez-vous à la CPAM demain à 14 h', 'evenement', 'Rendez-vous à la CPAM'], ['un rendez-vous à la CPAM lundi à 9 h 30', 'evenement', 'Rendez-vous à la CPAM']])
     assert.deepEqual([lire('auto', x).lignes[0]?.genre, lire('auto', x).lignes[0]?.titre], [genre, titre], x)

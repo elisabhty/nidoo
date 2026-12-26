@@ -13,6 +13,9 @@
 				<string>Ajoute du lait et des œufs à la liste Courses dans NIDOO</string>
 				<string>Ajoute appeler le plombier à ma liste de tâches dans NIDOO</string>
 				<string>Ajoute un casque à ma wishlist dans NIDOO</string>
+				<string>Rappelle-moi le dentiste demain à 14 h dans NIDOO</string>
+				<string>Ajoute des lasagnes samedi soir à ma liste de repas dans NIDOO</string>
+				<string>Ajoute un câlin à Papa dans NIDOO</string>
 			</array>
 		</dict>
 		<dict>
@@ -20,9 +23,18 @@
 			<string>INCreateNoteIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Crée une note dans NIDOO : rendez-vous à la CPAM demain à 14 h</string>
-				<string>Prends une note dans NIDOO : dentiste de Léa mardi à 15 h</string>
+				<string>Note du lait dans NIDOO</string>
+				<string>Note pour la famille : je rentre tard dans NIDOO</string>
 				<string>Nouvelle note dans NIDOO : on n’a plus de lait</string>
+			</array>
+		</dict>
+		<dict>
+			<key>IntentName</key>
+			<string>INSendMessageIntent</string>
+			<key>IntentExamples</key>
+			<array>
+				<string>Envoie un câlin à Papa dans NIDOO</string>
+				<string>Dis à ma famille que je rentre tard dans NIDOO</string>
 			</array>
 		</dict>
 	</array>

@@ -102,3 +102,72 @@ enum Dit {
         return (1 ..< m.numberOfRanges).map { Range(m.range(at: $0), in: t).map { String(t[$0]) } ?? "" }
     }
 }
+
+/// Un proche, tel que l'appli le donne à Siri (Cerveau.contexte).
+struct Proche: Equatable {
+    var id: String
+    var nom: String
+
+    /// Ceux qui ont l'appli, sauf moi.
+    static func tous(_ contexte: String) -> [Proche] {
+        struct Contexte: Decodable { struct M: Decodable { var id: String; var nom: String; var compte: Bool? }; var moi: String; var membres: [M] }
+        guard let c = try? JSONDecoder().decode(Contexte.self, from: Data(contexte.utf8)) else { return [] }
+        return c.membres.filter { $0.id != c.moi && $0.compte == true }.map { Proche(id: $0.id, nom: $0.nom) }
+    }
+
+    /// « ma famille », « toute la maison », « tout le monde ».
+    static func famille(_ dit: String) -> Bool {
+        dit.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
+            .range(of: #"^(?:à |a |pour )?(?:(?:toute )?(?:la |ma |notre )?(?:famille|maison|tribu)|tout le monde|tous|toutes|mes proches|les autres|chacun)$"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// « Papa », « ma maman et Léa », « toute la famille » → les proches nommés ; vide si l'un d'eux n'est pas d'ici.
+    static func nommes(_ dit: String, _ proches: [Proche]) -> [Proche] {
+        let plat = { (t: String) in t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR")).replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t")) }
+        if famille(dit) { return proches }
+        let t = plat(dit)
+        var trouves: [Proche] = []
+        for bout in t.replacingOccurrences(of: " et ", with: ",").components(separatedBy: ",") {
+            let nom = plat(bout.replacingOccurrences(of: #"^\s*(?:a |au |aux |pour )?(?:mon |ma |mes |notre |le |la )?"#, with: "", options: .regularExpression))
+            if nom.isEmpty { continue }
+            guard let p = proches.first(where: { plat($0.nom) == nom }) ?? proches.first(where: { plat($0.nom).components(separatedBy: " ").first == nom }) else { return [] }
+            if !trouves.contains(p) { trouves.append(p) }
+        }
+        return trouves
+    }
+}
+
+extension Proche {
+    /// « Papa », « Maman », « ma sœur » : Siri n'entend pas un prénom mais un lien (« father »). Celui de la maison qui s'appelle ainsi.
+    static func parents(_ lien: String, _ proches: [Proche]) -> [Proche] {
+        let noms: [String: [String]] = [
+            "father": ["papa", "père", "papounet", "daddy"], "mother": ["maman", "mère", "mamounette", "mummy"], "parent": ["papa", "maman"],
+            "brother": ["frère", "frérot"], "sister": ["sœur", "soeur", "frangine"], "grandmother": ["mamie", "mamy", "mémé", "grand-mère"], "grandfather": ["papi", "papy", "pépé", "grand-père"],
+            "aunt": ["tata", "tatie", "tante"], "uncle": ["tonton", "oncle"], "spouse": ["chéri", "chérie"], "partner": ["chéri", "chérie"],
+        ]
+        let l = lien.lowercased()
+        for (cle, mots) in noms where l.contains(cle) {
+            for m in mots { let p = nommes(m, proches); if !p.isEmpty { return p } }
+        }
+        return []
+    }
+}
+
+/// Un câlin, un bisou, un cœur, du courage : dit à Siri comme on le dit (« plein de bisous à Léa »).
+struct GesteDit: Equatable {
+    /// « calin », « bisou », « coeur », « courage » (le serveur ne connaît que ceux-là)
+    var cle: String
+    /// « Papa », « toute la famille » ; nil : la phrase ne le dit pas
+    var pour: String?
+
+    static let noms = ["calin": "Câlin", "bisou": "Bisou", "coeur": "Cœur", "courage": "Courage"]
+
+    static func lire(_ dit: String) -> GesteDit? {
+        let t = dit.replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
+        let quoi = #"^(?:(?:r?ajoute|envoi[es]?|fai[st]|donne|mets|note)(?:[- ]?moi)?\s+)?(?:(?:un|une|des|du|de|d'|plein|beaucoup|mille|tout|tous|mes|mon|gros|grosse|grand|petit|petits|doux)\s+)*(c[âa]lins?|bisous?|bizous?|bises?|c(?:œ|oe)urs?|courage|bon courage)(?:\s+(?:à|a|pour|au|aux)\s+(.+))?$"#
+        guard let r = try? NSRegularExpression(pattern: quoi, options: .caseInsensitive), let m = r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)), let g = Range(m.range(at: 1), in: t) else { return nil }
+        let mot = t[g].lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        let cle = mot.hasPrefix("cal") ? "calin" : mot.hasPrefix("bi") ? "bisou" : mot.hasSuffix("courage") ? "courage" : "coeur"
+        return GesteDit(cle: cle, pour: Range(m.range(at: 2), in: t).map { String(t[$0]) })
+    }
+}
