@@ -153,7 +153,7 @@ export function DepuisPhoto({ avatar, choisir, autre = false }: { avatar: string
         <span className="dp-rond" data-lit={etat === 'lit' || undefined}>{photo ? <img src={photo} alt="" draggable={false} /> : <Camera aria-hidden="true" />}</span>
         <span className="min-w-0 flex-1">
           <b>{etat === 'lit' ? (autre ? 'Je regarde la photo…' : 'Je regarde ta photo…') : etat === 'ok' ? (autre ? 'Ils lui ressemblent' : 'Ils te ressemblent') : 'Partir d’une photo'}</b>
-          <small>{msg || (etat === 'ok' ? 'Touche pour changer de photo.' : `Nidoo trouve ceux qui ${autre ? 'lui' : 'te'} ressemblent. La photo n’est pas gardée.`)}</small>
+          <small>{msg || (etat === 'ok' ? 'Touche pour changer de photo.' : `Nidoo trouve ceux qui ${autre ? 'lui' : 'te'} ressemblent. La photo reste sur ton téléphone.`)}</small>
         </span>
         {etat === 'repos' && <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />}
       </button>

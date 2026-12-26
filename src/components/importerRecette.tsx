@@ -75,7 +75,7 @@ const recetteDe = (b: Brouillon): RecetteEcrite => ({
 })
 
 /** Un champ de texte qui grandit avec ce qu'on écrit (une étape sur deux ou trois lignes). */
-function Zone({ value, onChange, onFocus, onBlur, label, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; onFocus?: () => void; onBlur?: () => void; label: string; placeholder?: string; autoFocus?: boolean }) {
+function Zone({ value, onChange, onFocus, onBlur, label, placeholder, autoFocus, max = 400, style = 'text-corps leading-snug' }: { max?: number; style?: string; value: string; onChange: (v: string) => void; onFocus?: () => void; onBlur?: () => void; label: string; placeholder?: string; autoFocus?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     const t = ref.current
@@ -83,7 +83,7 @@ function Zone({ value, onChange, onFocus, onBlur, label, placeholder, autoFocus 
     t.style.height = 'auto'
     t.style.height = `${t.scrollHeight}px`
   }, [value])
-  return <textarea enterKeyHint="done" ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-hidden placeholder:text-brume" />
+  return <textarea enterKeyHint="done" ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={max} className={`block w-full resize-none overflow-hidden bg-transparent outline-hidden placeholder:text-brume ${style}`} />
 }
 
 function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () => void; plus: () => void; label: string; unite: string }) {
@@ -520,7 +520,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
               <span className="flex aspect-16/7 w-full items-center justify-center bg-peche-doux text-[52px]" aria-hidden="true">{b.emoji}</span>
             )}
             <div className="px-4 pb-3.5 pt-3">
-              <input enterKeyHint="done" value={b.nom} onChange={(e) => maj((x) => ({ ...x, nom: e.target.value }))} maxLength={60} aria-label="Le nom de la recette" placeholder="Le nom de la recette" className="block w-full bg-transparent font-rond text-titre2 leading-tight outline-hidden placeholder:text-brume" />
+              {/* un long nom passe à la ligne : on le lit en entier */}
+              <Zone value={b.nom} onChange={(v) => maj((x) => ({ ...x, nom: v.replace(/\n/g, ' ') }))} max={60} label="Le nom de la recette" placeholder="Le nom de la recette" style="font-rond text-titre2 leading-tight" />
               {b.lien && (
                 <a href={b.lien} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-note font-semibold text-teinte-fonce">
                   {nomDuSite(b.site)} <ExternalLink size={13} aria-hidden="true" />

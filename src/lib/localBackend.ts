@@ -35,6 +35,9 @@ import type { AdventDoor, AppFlag, Backend, Billet, DemandePassee, PersonneBloqu
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
+/** Ce qui lit les photos et les documents dans le téléphone, chargé à la première lecture. */
+const lecteur = () => import('./lecture/lecteur')
+
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
@@ -1033,11 +1036,8 @@ export function createLocalBackend(): Backend {
       save()
     },
 
-    // Une photo de soi, en démo : une lecture d'exemple (le vrai travail est fait par lire-photo, avec Gemini)
     async lirePhoto(image) {
-      await new Promise((ok) => setTimeout(ok, 1400))
-      if (!/^data:image\//.test(image)) throw new Error('photo')
-      return { style: 'femme', age: 'jeune', cheveux: 'brun', teint: 2, lunettes: false, longueur: 'long', texture: 'boucle', coiffure: 'libre', barbe: 'non', yeux: 'noisette', rousseur: false }
+      return (await lecteur()).lirePhotoIci(image)
     },
 
     // Une recette lue, en démo : le gratin de pâtes au Boursin d'une vidéo TikTok (le vrai travail : lire-lien)
@@ -1073,30 +1073,8 @@ export function createLocalBackend(): Backend {
         lien: url,
       }
     },
-    // en démo : une photo ou un PDF donne toujours le même gâteau (le vrai travail est fait par lire-document)
-    async lireRecetteDocument() {
-      await new Promise((ok) => setTimeout(ok, 2200))
-      return {
-        recette: {
-          nom: 'Gâteau au yaourt de Mamie', emoji: '🍰', cat: 'dessert', plat: true, parts: 8, minutes: 50, difficulte: 'facile', site: '',
-          ingredients: [
-            { nom: 'Yaourt nature', qty: 1, unit: 'pot', placard: false },
-            { nom: 'Farine', qty: 3, unit: 'pot', placard: true },
-            { nom: 'Sucre', qty: 2, unit: 'pot', placard: true },
-            { nom: 'Œufs', qty: 3, unit: 'pce', placard: false },
-            { nom: 'Huile de tournesol', qty: 10, unit: 'cl', placard: true },
-            { nom: 'Levure chimique', qty: 2, unit: 'cac', placard: true },
-          ],
-          etapes: [
-            'Préchauffe le four à 180 °C.',
-            'Mélange le yaourt, le sucre et les œufs dans un saladier.',
-            'Ajoute la farine et la levure, puis l’huile, en remuant bien.',
-            'Verse la pâte dans un moule beurré et fais cuire 35 min au four.',
-            'Laisse reposer 10 min avant de démouler.',
-          ],
-        },
-        plat: { page: 1, boite: [40, 60, 440, 940] },
-      }
+    async lireRecetteDocument(fichiers) {
+      return (await lecteur()).lireRecetteIci(fichiers)
     },
     async recettesAjoutees(fid) {
       return [...(fam(fid).recettes ?? [])]
@@ -1120,7 +1098,7 @@ export function createLocalBackend(): Backend {
       save()
     },
 
-    // Les plannings scolaires, en démo (le vrai travail : les tables cours*, et les fonctions sync-ical et lire-emploi-du-temps)
+    // Les plannings scolaires, en démo (le vrai travail : les tables cours*, et la fonction sync-ical)
     async cours(fid) {
       const c = coursDemo(fid)
       const voit = (id: string) => peutCours(fid, id, 'voir')
@@ -1197,11 +1175,8 @@ export function createLocalBackend(): Backend {
       c.partages = [...(c.partages ?? []).filter((p) => p.member_id !== moi), { member_id: moi, mode, avec: mode === 'selection' ? avec.filter((id) => id !== moi) : [] }]
       save()
     },
-    // Une photo d'emploi du temps, en démo : une lecture d'exemple (un collège, avec une semaine A et une semaine B)
     async lireEmploiDuTemps(image) {
-      await new Promise((ok) => setTimeout(ok, 1800))
-      if (!/^data:image\//.test(image)) throw new Error('photo')
-      return COURS_LEA.filter(([, , , titre]) => titre !== 'Cantine').map(([jour, debut, fin, titre, salle, semaine]) => ({ jour, debut, fin, titre, salle: salle ?? '', semaine: semaine ?? 'toutes' }))
+      return (await lecteur()).lireEmploiIci(image)
     },
     // Le lien Pronote, en démo : un lien valable (ou un fichier .ics) « branche » les cours déjà saisis de l'enfant
     async synchroniserCours(fid, memberId, o = {}) {
@@ -1399,19 +1374,11 @@ export function createLocalBackend(): Backend {
 
     // Un événement lu dans un lien, en démo : un concert samedi prochain (le vrai travail est fait par la
     // fonction lire-evenement)
-    // la démo : un billet de concert, un produit en photo
     async lireEvenementDocument(doc) {
-      await new Promise((ok) => setTimeout(ok, 1100))
-      const d = new Date()
-      d.setDate(d.getDate() + 21)
-      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      if (doc.texte && /train|sncf|tgv|ouigo/i.test(doc.texte)) return { genre: 'vacances', titre: 'Train pour Lyon', date, heure: '08:12', date_fin: '', heure_fin: '10:08', lieu: 'Gare de Lyon, Paris', note: 'Voiture 14, places 61 et 62', image: null, lien: '', site: '' }
-      return { genre: 'sortie', titre: 'Le Roi Lion, la comédie musicale', date, heure: '15:00', date_fin: '', heure_fin: '', lieu: 'Théâtre Mogador, Paris', note: 'Orchestre, rang F, places 12 à 15', image: null, lien: '', site: '' }
+      return (await lecteur()).lireEvenementIci(doc)
     },
     async lireEnvieDocument(doc) {
-      await new Promise((ok) => setTimeout(ok, 1100))
-      if (doc.texte && /resto|restaurant|brunch|café/i.test(doc.texte)) return { genre: 'resto', titre: 'Holybelly', adresse: 'Rue Lucien Sampaix, Paris 10e', prix: '', image: null, lien: '', site: '' }
-      return { genre: 'cadeau', titre: 'Lego Fleurs sauvages', adresse: '', prix: '59,99 €', image: null, lien: '', site: '' }
+      return (await lecteur()).lireEnvieIci(doc)
     },
     async lireEvenement(url) {
       await new Promise((ok) => setTimeout(ok, 900))

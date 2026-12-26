@@ -133,7 +133,7 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
       return blocs.map((b) => {
         // les bords de la case, dans l'image ; à défaut, le texte commence juste sous le bord du haut
         const [y0, y1] = [b[0].y + (c.x - mx) * penche, (b[b.length - 1].bas ?? b[b.length - 1].y) + (c.x - mx) * penche], v = droite ? bords(droite, c.x, pas, y0, y1, haut) : null
-        return { c, b, haut: heure(v ? v.haut - (c.x - mx) * penche : b[0].y - b[0].h * 0.75), bas: v ? heure(v.bas - (c.x - mx) * penche) : null }
+        return { c, b, haut: heure(v ? v.haut - (c.x - mx) * penche : b[0].y - b[0].h * 0.75), bas: v ? heure(v.bas - (c.x - mx) * penche) : null, vu: !!v }
       })
     })
     // le nom de l'heure est écrit un peu au-dessus ou au-dessous de son trait : les cours, eux, commencent à l'heure, à la demie, au quart
@@ -146,12 +146,12 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
       return r
     }
     // (le bas d'une case s'arrête un peu avant l'heure : un filet blanc la sépare de la suivante)
-    const decalage = decalageDe(poses.map((x) => x.haut)), dessous = decalageDe(poses.flatMap((x) => (x.bas === null ? [] : [x.bas])))
+    const decalages = [false, true].map((vu) => decalageDe(poses.filter((x) => x.vu === vu).map((x) => x.haut))), dessous = decalageDe(poses.flatMap((x) => (x.bas === null ? [] : [x.bas])))
     // et tous aux mêmes heures : la colonne la plus proche de la marge, la moins déformée, le dit aux autres
     const connus: number[] = [], accorder = (t: number, pris: number[]) => { const c = connus.filter((x) => Math.abs(x - t) <= 14 && !pris.includes(x)).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0]; if (c === undefined) connus.push(t); return c ?? t }
     for (const c of colonnes) {
       const ici = poses.filter((x) => x.c === c), debuts: number[] = []
-      for (const x of ici) debuts.push(accorder(rond(x.haut - decalage).t, debuts))
+      for (const x of ici) debuts.push(accorder(rond(x.haut - decalages[x.vu ? 1 : 0]).t, debuts))
       ici.forEach((x, i) => {
         // la fin : le bas de la case ; sans lui, une heure (l'appli fait vérifier), et jamais plus loin que le cours d'après
         const suivant = debuts[i + 1] ?? Infinity, bas = x.bas === null ? 0 : rond(x.bas - dessous).t

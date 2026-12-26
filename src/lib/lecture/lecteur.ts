@@ -3,19 +3,17 @@
 import type { EnvieLue } from '../envies'
 import type { CoursLu } from '../cours'
 import type { DocumentALire, EvenementLu } from '../lienImport'
-import type { PhotoLue, RecetteDocumentLue } from '../types'
+import type { PhotoLue, RecetteDocumentLue, RecetteEcrite } from '../types'
 import { lireEmploi } from './emploi'
 import { lireEnvie } from './envie'
 import { lireEvenement } from './evenement'
 import type { Demande } from './ouvrier'
 import type { Vue } from './pixels'
+import { outil } from './outils'
 import { photoDansPage } from './plat'
 import { lireRecette } from './recette'
 import type { Morceau } from './texte'
 import type { Visage } from './visage'
-
-/** Où sont les outils du lecteur : avec l'appli, sinon sur le site de Nidoo (une appli mise à jour à distance ne les a pas en elle). */
-const adresses = () => [...new Set([new URL('./lecteur/', document.baseURI).href, 'https://elisabhty.github.io/nidoo/lecteur/'])]
 
 type Rendu = { n: number; mots?: Morceau[]; vue?: Vue; visage?: Visage | null; erreur?: string }
 let ouvrier: Worker | undefined, tour = 0
@@ -23,7 +21,13 @@ const attentes = new Map<number, { ok: (r: Rendu) => void; ko: (e: Error) => voi
 function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' }, vue: Vue): Promise<Rendu> {
   if (!ouvrier) {
     ouvrier = new Worker(new URL('./ouvrier.ts', import.meta.url), { type: 'module' })
-    ouvrier.onmessage = (e: MessageEvent<Rendu>) => {
+    const lui = ouvrier
+    ouvrier.onmessage = (e: MessageEvent<Rendu | { outil: string }>) => {
+      // il lui faut un de ses outils
+      if ('outil' in e.data) {
+        const nom = e.data.outil
+        return void outil(nom).then((b) => lui.postMessage({ outil: nom, donnees: b }, [b]), () => lui.postMessage({ outil: nom, donnees: null }))
+      }
       const a = attentes.get(e.data.n)
       attentes.delete(e.data.n)
       if (e.data.erreur !== undefined) a?.ko(new Error(e.data.erreur))
@@ -38,7 +42,7 @@ function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' }, vue: V
     }
   }
   return new Promise((ok, ko) => {
-    const n = ++tour, m: Demande = { ...d, n, vue, adresses: adresses() }
+    const n = ++tour, m: Demande = { ...d, n, vue }
     attentes.set(n, { ok, ko })
     ouvrier!.postMessage(m, [vue.d.buffer as ArrayBuffer])
   })
@@ -127,6 +131,11 @@ export async function lireRecetteIci(fichiers: readonly Fichier[]): Promise<Rece
   const { mots, vues } = await motsDe(fichiers), recette = lireRecette(mots)
   if (!recette) throw new Error('pas-assez')
   return { recette, plat: photoDansPage(vues, mots) }
+}
+export function lireRecetteTexte(texte: string): RecetteEcrite {
+  const r = lireRecette(texte)
+  if (!r) throw new Error('pas-assez')
+  return r
 }
 export async function lireEmploiIci(image: string): Promise<CoursLu[]> {
   const r = await demander({ quoi: 'mots', page: 0 }, await vueDe(image, 'image/jpeg', 1800)), l = lireEmploi(r.mots ?? [], r.vue)

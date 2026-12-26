@@ -1,6 +1,6 @@
 // Ce qu'on donne à lire quand ce n'est pas un lien (Elisa, 11 déc. : « le billet, ça peut être une photo, un document,
-// un QR code ») : la photo est réduite sur le téléphone (1600 px, JPEG) avant de partir, son QR code est lu ici (jsQR,
-// rien ne part pour ça), et un PDF part tel quel jusqu'à 7 Mo. L'aperçu (480 px) sert de photo à une envie.
+// un QR code ») : la photo est réduite sur le téléphone (1600 px, JPEG) avant d'être lue, son QR code aussi (jsQR). Tout
+// se lit dans le téléphone (src/lib/lecture) : rien ne part, ni la photo, ni le PDF (7 Mo au plus). L'aperçu (480 px) sert de photo à une envie.
 import { qrDansImage } from '../components/scanQr'
 import type { DocumentALire } from './lienImport'
 
@@ -55,6 +55,6 @@ export async function preparerDocument(f: File, cote = 1600): Promise<DocumentPr
 export const SOUCIS_DOCUMENT: Record<string, string> = {
   document: 'Impossible de lire ce fichier. Essaie une photo ou une capture d’écran.',
   gros: 'Ce PDF dépasse 7 Mo. Essaie une capture d’écran.',
-  limite: 'Limite d’import atteinte pour aujourd’hui. Tu peux saisir les informations manuellement.',
+  reseau: 'Il faut un peu de réseau la première fois. Réessaie dans un instant.',
   indisponible: 'Lecture indisponible pour le moment. Réessaie ou saisis les informations manuellement.',
 }

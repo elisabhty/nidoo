@@ -1,4 +1,4 @@
-import { CalendarHeart, HeartPulse, House, MapPin, ReceiptText, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
+import { CalendarHeart, HeartPulse, House, Images, MapPin, ReceiptText, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useHome } from '../lib/store'
 import { Nounours } from './habitudesIcones'
@@ -12,6 +12,7 @@ export function ConfidentialiteSheet({ onClose }: { onClose: () => void }) {
     { icone: <Users size={18} strokeWidth={2.4} />, teinte: 'bg-[#E3F1FD] text-[#2F7FD0]', titre: 'Ta maison, rien que vous', detail: 'Seuls ses membres voient ce que vous y mettez. Un responsable accepte chaque arrivée.' },
     { icone: <ShieldCheck size={18} strokeWidth={2.4} />, teinte: 'bg-teinte-doux text-teinte-fonce', titre: 'Les demandes d’entrée', detail: 'Seuls ceux qui y répondent voient l’historique, gardé un an. Un compte bloqué le reste, même sous un autre nom.' },
     { icone: <MapPin size={18} strokeWidth={2.4} />, teinte: 'bg-vert-doux text-vert-fonce', titre: 'Personne ne te suit', detail: 'Nidoo ne montre à personne où tu es. Ta position se lit seulement quand tu la demandes : dans « Urgences », ou pour enregistrer un lieu.' },
+    { icone: <Images size={18} strokeWidth={2.4} />, teinte: 'bg-[#FBEADB] text-[#A4602A]', titre: 'Tes photos et tes documents', detail: 'Un billet, une recette, l’emploi du temps, une photo de toi : Nidoo les lit dans ton téléphone, sans les envoyer à un autre service.' },
     { icone: <HeartPulse size={18} strokeWidth={2.4} />, teinte: 'bg-[#FDE8E8] text-[#C9252C]', titre: 'Contacts d’urgence', detail: 'Ils restent sur ce téléphone.' },
     { icone: <House size={18} strokeWidth={2.4} />, teinte: 'bg-teinte-doux text-teinte-fonce', titre: 'Nos lieux', detail: state.endroitsPartages ? 'Maison, École… : toute la famille les voit et peut les modifier.' : 'Maison, École… : pour l’instant, ils restent sur ce téléphone.' },
     { icone: <ShieldAlert size={18} strokeWidth={2.4} />, teinte: 'bg-[#FBE0DD] text-[#B03A2E]', titre: 'La fiche « En cas d’urgence »', detail: 'Allergies, personnes à prévenir, bon à savoir : gardés seulement avec l’accord de qui les note, qui choisit qui les voit. Les allergies servent aussi aux repas et aux courses, à rien d’autre. Tout se supprime à tout moment. Confiée à quelqu’un sans Nidoo, elle demande un code, a une fin, et l’accès se retire quand on veut ; ce qu’il propose de corriger reste une suggestion.' },

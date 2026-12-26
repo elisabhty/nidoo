@@ -54,6 +54,8 @@ async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' |
   colonnesVues.set(colonne, { ok: !error, at: Date.now() })
   return !error
 }
+/** Ce qui lit les photos et les documents dans le téléphone, chargé à la première lecture. */
+const lecteur = () => import('./lecture/lecteur')
 const commentairesEnBase = () => colonneEnBase('reply_to')
 const videosEnBase = () => colonneEnBase('video_path')
 // …et plusieurs photos par publication (colonne photos, supabase/migrations/20261129120000_plusieurs_photos.sql)
@@ -323,18 +325,6 @@ export function createSupabaseBackend(): Backend {
     return p
   }
 
-  /** lire-document : la fonction dit pourquoi (« document », « gros », « limite »…) dans sa réponse */
-  async function lireDocument<T>(pour: 'evenement' | 'envie' | 'recette', doc: DocumentALire | { fichiers: { type: string; donnees: string }[] }): Promise<T> {
-    const { data, error } = await sb.functions.invoke('lire-document', { body: { pour, ...doc } })
-    if (error) {
-      const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-      throw new Error(raison ?? 'reseau')
-    }
-    const l = data as (T & { erreur?: string }) | null
-    if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
-    return l
-  }
-
   return {
     mode: 'supabase',
     async enviesLieux(fid) {
@@ -394,7 +384,7 @@ export function createSupabaseBackend(): Backend {
       if (!r || r.erreur !== undefined) throw new Error(r?.erreur ?? 'reseau')
       return r.nom ? { nom: r.nom, prix: r.prix ?? '', marchand: r.marchand ?? '', image: r.image ?? null } : null
     },
-    // ───── Une photo, un PDF, un texte (supabase/functions/lire-document) ─────
+    // ───── Un lien, puis une photo, un PDF, un texte (lus dans le téléphone : src/lib/lecture) ─────
     async lireEvenement(url) {
       const { data, error } = await sb.functions.invoke('lire-evenement', { body: { url } })
       if (error) {
@@ -406,10 +396,10 @@ export function createSupabaseBackend(): Backend {
       return l
     },
     async lireEvenementDocument(doc) {
-      return lireDocument<EvenementLu>('evenement', doc)
+      return (await lecteur()).lireEvenementIci(doc)
     },
     async lireEnvieDocument(doc) {
-      return lireDocument<EnvieLue>('envie', doc)
+      return (await lecteur()).lireEnvieIci(doc)
     },
     async envies(fid) {
       const [w, r, l] = await Promise.all([
@@ -490,6 +480,8 @@ export function createSupabaseBackend(): Backend {
       return l as LectureLien
     },
     async lireRecette(url, texte) {
+      // un texte collé se lit ici, sans l'envoyer
+      if (!url && texte) return { recette: (await lecteur()).lireRecetteTexte(texte), image: null, lien: '' }
       const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, texte: texte ?? '', mode: 'recette' } })
       if (error) {
         const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
@@ -501,8 +493,7 @@ export function createSupabaseBackend(): Backend {
       return { recette: { ...reste, nom: titre ?? '' }, image: image ?? null, lien: lien ?? '' }
     },
     async lireRecetteDocument(fichiers) {
-      const { titre, photo, lien: _lien, ...reste } = await lireDocument<{ titre: string; photo: { page: number; boite: number[] } | null; lien: string } & Omit<RecetteEcrite, 'nom'>>('recette', { fichiers })
-      return { recette: { ...reste, nom: titre }, plat: photo }
+      return (await lecteur()).lireRecetteIci(fichiers)
     },
     async recettesAjoutees(fid) {
       const { data, error } = await sb.from('recettes_ajoutees').select('*').eq('family_id', fid).order('created_at', { ascending: false })
@@ -523,14 +514,7 @@ export function createSupabaseBackend(): Backend {
       if (error) throw new Error(error.message)
     },
     async lirePhoto(image) {
-      const { data, error } = await sb.functions.invoke('lire-photo', { body: { image } })
-      if (error) {
-        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-        throw new Error(raison ?? 'reseau')
-      }
-      const l = data as (PhotoLue & { erreur?: undefined }) | { erreur: string } | null
-      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
-      return l as PhotoLue
+      return (await lecteur()).lirePhotoIci(image)
     },
     async apercuLien(url) {
       const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, mode: 'apercu' } })
@@ -619,14 +603,7 @@ export function createSupabaseBackend(): Backend {
       if (error) throw new Error(error.message)
     },
     async lireEmploiDuTemps(image) {
-      const { data, error } = await sb.functions.invoke('lire-emploi-du-temps', { body: { image } })
-      if (error) {
-        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-        throw new Error(raison ?? 'reseau')
-      }
-      const l = data as { cours?: CoursLu[]; erreur?: string } | null
-      if (!l?.cours) throw new Error(l?.erreur ?? 'reseau')
-      return l.cours
+      return (await lecteur()).lireEmploiIci(image)
     },
     async synchroniserCours(fid, memberId, o = {}) {
       const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, ics: o.ics, oublier: o.oublier } })

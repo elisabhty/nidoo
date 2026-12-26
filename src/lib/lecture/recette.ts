@@ -54,15 +54,17 @@ export function tutoyer(mot: string): string | null {
   return c ? `${r}-${c[2]}` : r
 }
 const UNE_FOIS = /(^|[.;:!]\s+|,\s+(?:puis\s+|et\s+)?|\s(?:puis|et|ou)\s+)([\p{L}]+(?:-(?:le|la|les|en|y))?)(?=[\s,.;:!]|$)/giu
-export function auTutoiement(phrase: string): string {
-  const t = phrase.replace(UNE_FOIS, (tout, avant: string, mot: string, ou: number) => {
+/** « Les faire revenir » → « Faire-les revenir », « et les couper » → « et couper-les » : le pronom passe derrière, le verbe se tutoie ensuite. */
+const pronoms = (t: string) => t.replace(/(^|[.;:!]\s+|,\s+|\s(?:puis|et|ou)\s+)((?:les|le|la|y)\s+|l['’]\s?)(\p{Ll}{2,}(?:er|ir|re))(?=[\s,.;:!]|$)/giu, (tout, avant: string, q: string, v: string) => { const p = q.trim(); return tutoyer(v) ? `${avant}${/^\p{Lu}/u.test(p) ? majuscule(v) : v}-${/^l['’]$/i.test(p) ? 'le' : p.toLowerCase()}` : tout })
+export function auTutoiement(brute: string): string {
+  const phrase = pronoms(brute), t = phrase.replace(UNE_FOIS, (tout, avant: string, mot: string, ou: number) => {
     // « faites cuire », « laisser mijoter » : le deuxième verbe reste à l'infinitif ; un infinitif au milieu (« pour lier et cuire ») aussi
     const infinitif = /(er|ir|re)$/i.test(mot), debut = ou === 0 || /[.;:!]/.test(avant)
-    if (infinitif && !debut && !/^\s*[\p{L}-]*(?:er|ir|re)\b/iu.test(plat(phrase))) return tout
+    if (infinitif && !debut && !/^\s*(?:[\p{L}-]*(?:er|ir|re)|lorsque?|quand|une fois|des|pendant|apres|dans|sur|a|au|en|ensuite|enfin|puis|avec)\b/iu.test(plat(phrase))) return tout
     const v = tutoyer(mot)
     return v ? avant + (/^\p{Lu}/u.test(mot) ? majuscule(v) : v) : tout
   })
-  return majuscule(t.replace(/\b[Ee]nfourne (?:pour |pendant |environ )*(\d+\s*(?:h|heures?|min(?:utes?)?|mn)(?:\s*\d+)?(?:\s*min)?)/g, 'fais cuire $1 au four').replace(/^E(?=(?:minc|pluch|cras|goutt|tal|queut|paissi|vid|mietti|cum|bouillant)e)/, 'É').replace(/\bvotre\b/g, 'ton').replace(/\bvos\b/g, 'tes').replace(/\bvous\b/g, 'tu').replace(/(\d+)\s*(?:minutes?|mn|min\.)(?![\p{L}])/giu, '$1 min').replace(/\b(\d+)\s*heures?\b/gi, '$1 h').replace(/\b(\d+)\s?h\s(\d{2})\b/g, '$1h$2').replace(/(\d)\s?°\s?C?(?!\p{L})/gu, '$1 °C').replace(/°C(?=\d)/g, '°C, ').replace(/(^|[.!]\s)[Ff]our (?:à )?(\d+ °C),? /g, '$1Fais cuire au four à $2, ')).trim()
+  return majuscule(t.replace(/\b[Ee]nfourne (?:pour |pendant |environ )*(\d+\s*(?:h|heures?|min(?:utes?)?|mn)(?:\s*\d+)?(?:\s*min)?)/g, 'fais cuire $1 au four').replace(/^E(?=(?:minc|pluch|cras|goutt|tal|queut|paissi|vid|mietti|cum|bouillant)e)/, 'É').replace(/\bvotre\b/g, 'ton').replace(/\bvos\b/g, 'tes').replace(/\bvous\b/g, 'tu').replace(/(\d+)\s*(?:minutes?|mn|min\.)(?![\p{L}])/giu, '$1 min').replace(/\b(\d+)\s*heures?\b/gi, '$1 h').replace(/\b(\d+)\s?h\s(\d{2})\b/g, '$1h$2').replace(/(\d)\s?°\s?C?(?!\p{L})/gu, '$1 °C').replace(/(\d{2,3})\s?C(?![\p{L}\d])/gu, '$1 °C').replace(/°C(?=\d)/g, '°C, ').replace(/(^|[.!]\s)[Ff]our (?:à )?(\d+ °C),? /g, '$1Fais cuire au four à $2, ')).trim()
 }
 
 const ING = /^(?:les )?ingr[ée]dients?\b|^il (?:vous |te )?faut\b|^liste des ingr/i

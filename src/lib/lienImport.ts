@@ -20,7 +20,7 @@ export type EvenementLu = {
   lien: string
   site: string
 }
-/** Ce qui n'est pas un lien (fonction lire-document) : une photo, une capture ou un PDF (en base64, sans « data: »),
+/** Ce qui n'est pas un lien, lu dans le téléphone (src/lib/lecture) : une photo, une capture ou un PDF (en base64, sans « data: »),
  *  et/ou un texte (un e-mail de confirmation collé, le contenu d'un QR code). */
 export type DocumentALire = { texte?: string; fichier?: { type: string; donnees: string } }
 export type LectureLien = {

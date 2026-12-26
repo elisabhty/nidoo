@@ -50,13 +50,72 @@ export function repondre(t: Tete, x: Float32Array): { mot: string; sur: number; 
   return { mot: t.mots[i], sur: e[i] / z, parts: e.map((n) => n / z) }
 }
 
+// ───── Des couleurs mesurées dans l'image ─────
+/** La couleur du milieu d'un rond (médiane), en Lab. */
+function couleur(v: Vue, cx: number, cy: number, r: number, creux = 0): [number, number, number] | null {
+  const l: [number, number, number][] = []
+  for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(v.h - 1, cy + r); y++) for (let x = Math.max(0, Math.ceil(cx - r)); x <= Math.min(v.w - 1, cx + r); x++) {
+    const d = (x - cx) ** 2 + (y - cy) ** 2
+    if (d > r * r || d < (r * creux) ** 2) continue
+    const k = (y * v.w + x) * 4, c = lab(v.d[k], v.d[k + 1], v.d[k + 2])
+    // (ni un reflet blanc, ni le noir de la pupille)
+    if (!creux || (c[0] > 8 && c[0] < 80)) l.push(c)
+  }
+  const m = (i: number) => l.map((c) => c[i]).sort((a, b) => a - b)[l.length >> 1]
+  return l.length > 5 ? [m(0), m(1), m(2)] : null
+}
+const lineaire = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), racine = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+export function lab(r: number, g: number, b: number): [number, number, number] {
+  const R = lineaire(r), G = lineaire(g), B = lineaire(b), x = racine((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.9505), y = racine(0.2126 * R + 0.7152 * G + 0.0722 * B), z = racine((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.089)
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+}
+/** Des yeux nettement bleus ou verts ; sinon on ne dit rien (la figurine garde ses yeux foncés, qui vont avec tout). */
+function yeuxDe(v: Vue, b: Boite): string | undefined {
+  const [d, g, nez] = b.p, ecart = Math.hypot(d[0] - g[0], d[1] - g[1]), peau = couleur(v, nez[0], nez[1], ecart * 0.05)
+  if (ecart < 60 || !peau) return undefined
+  const l = [d, g].map((o) => couleur(v, o[0], o[1], ecart * 0.075, 0.35))
+  if (!l[0] || !l[1]) return undefined
+  const [L, a, j] = [0, 1, 2].map((i) => (l[0]![i] + l[1]![i]) / 2)
+  // les deux yeux d'accord, et une peau éclairée normalement
+  if (L < 27 || Math.abs(l[0][2] - l[1][2]) > 9 || peau[2] < 8) return undefined
+  return j < -3 && a < 4 && peau[2] - j > 6 ? 'bleu' : a < 0.5 && j < 9 && peau[2] - j > 3 ? 'vert' : undefined
+}
+// les voiles de personnalise.ts, dans l'ordre de VOILES_LUS
+const TISSUS: [string, [number, number, number]][] = [['rose', [72, 17, 13]], ['marine', [23, 4, -12]], ['beige', [74, 6, 20]], ['lilas', [66, 15, -4]], ['sauge', [66, -13, 15]], ['bordeaux', [32, 32, 10]], ['noir', [16, 1, 1]], ['blanc', [91, 1, 6]], ['moutarde', [70, 8, 55]], ['ciel', [72, -6, -22]]]
+function tissuDe(v: Vue, b: Boite): string {
+  const cx = b.x + b.w / 2, l = [[cx, b.y - b.h * 0.12], [b.x - b.w * 0.12, b.y + b.h * 0.35], [b.x + b.w * 1.12, b.y + b.h * 0.35]].map(([x, y]) => couleur(v, x, y, b.h * 0.05)).filter((c) => c !== null)
+  if (!l.length) return 'beige'
+  const m = [0, 1, 2].map((i) => l.map((c) => c[i]).sort((p, q) => p - q)[l.length >> 1])
+  return TISSUS.map(([n, c]) => ({ n, d: ((c[0] - m[0]) * 0.7) ** 2 + (c[1] - m[1]) ** 2 + (c[2] - m[2]) ** 2 })).sort((p, q) => p.d - q.d)[0].n
+}
+
 /** null : il n'y a pas un visage, et un seul, bien visible. */
 export async function lireVisage(o: Outils, v: Vue): Promise<Visage | null> {
   const l = await trouverVisages(o, v), b = l[0]
   // une personne derrière, au loin, ne compte pas ; deux visages côte à côte, si
   if (!b || b.h < 40 || (l[1] && l[1].h > b.h * 0.62)) return null
   const x = await regarder(o, v, b), sur: Record<string, number> = {}
-  const dit = (k: string) => { const r = o.tetes[k] && repondre(o.tetes[k], x); if (r) sur[k] = r.sur; return r?.mot }
-  void dit
-  return { style: 'neutre', age: 'adulte', cheveux: 'brun', teint: 1, lunettes: false, sur }
+  const r = Object.fromEntries(Object.entries(o.tetes).map(([k, t]) => { const q = repondre(t, x); sur[k] = Math.round(q.sur * 100) / 100; return [k, q] })), part = (k: string, m: string) => r[k].parts[o.tetes[k].mots.indexOf(m)] ?? 0
+  // l'âge : le réseau hésite entre neuf tranches (0-2, 3-9, 10-19, 20-29… 70 et plus) ; on additionne ses chances
+  const t = r.age.parts, ages = { enfant: t[0] + t[1] + t[2] * 0.2, ado: t[2] * 0.8, jeune: t[3] + t[4] * 0.5, adulte: t[4] * 0.5 + t[5] + t[6], senior: t[7] + t[8] }
+  const age = (Object.keys(ages) as (keyof typeof ages)[]).reduce((p, q) => (ages[q] > ages[p] ? q : p))
+  // dans le doute, ni homme ni femme : les propositions montrent des deux
+  const style = r.style.sur < 0.88 ? 'neutre' : (r.style.mot as 'femme' | 'homme'), grand = age !== 'enfant' && age !== 'ado'
+  const voile = part('couvert', 'voile') > 0.5 && style !== 'homme', chauve = part('couvert', 'chauve') > 0.5 && part('longueur', 'ras') > 0.5 && grand && style !== 'femme', chapeau = !voile && part('couvert', 'chapeau') > 0.5
+  const gris = part('cheveux', 'gris'), teinte = r.cheveux.mot === 'gris' && !grand ? o.tetes.cheveux.mots.filter((m) => m !== 'gris').reduce((p, q) => (part('cheveux', q) > part('cheveux', p) ? q : p)) : r.cheveux.mot
+  const cheveux = voile ? 'voile' : chauve ? 'chauve' : (teinte as PhotoLue['cheveux'])
+  // sous un chapeau, la coupe ne se voit pas : on ne l'invente pas
+  const vus = !voile && !chauve && !chapeau, si = <T extends string>(k: string, seuil: number) => (vus && sur[k] >= seuil ? (r[k].mot as T) : undefined)
+  const coiffure = si<NonNullable<PhotoLue['coiffure']>>('coiffure', 0.45), barbe = r.barbe.mot as NonNullable<PhotoLue['barbe']>
+  const lunettes = part('lunettes', 'oui') > 0.5
+  sur.voile = part('couvert', 'voile')
+  return {
+    style, age, cheveux, teint: Number(r.teint.mot), lunettes,
+    nuance: cheveux === 'brun' ? (part('cheveux', 'noir') > 0.22 ? 'fonce' : part('cheveux', 'blond') > 0.15 ? 'clair' : 'moyen') : cheveux === 'blond' ? (gris > 0.15 ? 'clair' : 'moyen') : undefined,
+    // des cheveux attachés sont longs
+    longueur: coiffure === 'attache' || coiffure === 'queue' ? 'long' : si('longueur', 0.4), texture: si('texture', 0.4), coiffure,
+    barbe: style === 'femme' || !grand ? 'non' : barbe,
+    // (des yeux clairs sur une peau foncée, ou derrière des verres teintés : c'est presque toujours la lumière)
+    yeux: part('lunettes', 'soleil') > 0.25 || Number(r.teint.mot) > 2 ? undefined : yeuxDe(v, b), voile: voile ? tissuDe(v, b) : undefined, sur,
+  }
 }

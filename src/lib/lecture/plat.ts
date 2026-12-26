@@ -24,9 +24,9 @@ export function photoDansPage(vues: readonly (Vue | null)[], mots: readonly Morc
     const T = new Int32Array((W + 1) * (H + 1))
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) T[(j + 1) * (W + 1) + i + 1] = ok[j * W + i] + T[j * (W + 1) + i + 1] + T[(j + 1) * (W + 1) + i] - T[j * (W + 1) + i]
     const som = (x0: number, y0: number, x1: number, y1: number) => T[y1 * (W + 1) + x1] - T[y0 * (W + 1) + x1] - T[y1 * (W + 1) + x0] + T[y0 * (W + 1) + x0]
-    for (let y0 = 0; y0 < H; y0++) for (let y1 = y0 + 5; y1 <= H; y1++) for (let x0 = 0; x0 < W; x0++) {
+    for (let y0 = 0; y0 < H; y0++) for (let y1 = y0 + Math.max(5, Math.ceil(H * 0.12)); y1 <= H; y1++) for (let x0 = 0; x0 < W; x0++) {
       if (som(x0, y0, x0 + 1, y1) < (y1 - y0) * 0.6) continue
-      for (let x1 = W; x1 >= x0 + 6; x1--) {
+      for (let x1 = W; x1 >= x0 + Math.max(6, Math.ceil(W * 0.24)); x1--) {
         const a = (x1 - x0) * (y1 - y0)
         if (a < W * H * 0.06 || (mieux && a / (W * H) <= mieux.note)) break
         if (som(x0, y0, x1, y1) < a * 0.88 || som(x1 - 1, y0, x1, y1) < (y1 - y0) * 0.6 || som(x0, y0, x1, y0 + 1) < (x1 - x0) * 0.6 || som(x0, y1 - 1, x1, y1) < (x1 - x0) * 0.6) continue
@@ -36,5 +36,6 @@ export function photoDansPage(vues: readonly (Vue | null)[], mots: readonly Morc
       }
     }
   })
-  return mieux && { page: (mieux as { page: number }).page, boite: (mieux as { boite: number[] }).boite }
+  // (la page se compte à partir de 1)
+  return mieux && { page: (mieux as { page: number }).page + 1, boite: (mieux as { boite: number[] }).boite }
 }

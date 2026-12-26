@@ -503,7 +503,7 @@ export interface Backend {
   chercherArticle(code: string): Promise<{ nom: string; prix: string; marchand: string; image: string | null } | null>
   /** Un billet, un concert, une réservation : l'événement à mettre dans l'agenda (fonction lire-evenement). */
   lireEvenement(url: string): Promise<EvenementLu>
-  /** Une photo, une capture, un PDF ou un texte (fonction lire-document) : l'événement qu'il annonce. Erreurs :
+  /** Une photo, une capture, un PDF ou un texte, lus dans le téléphone (src/lib/lecture) : l'événement qu'il annonce. Erreurs :
    *  « document », « gros », « limite », « indisponible », « connexion » ou le réseau. */
   lireEvenementDocument(doc: DocumentALire): Promise<EvenementLu>
   /** La même chose pour la Wishlist : un resto, une sortie, un cadeau (sans lien ni image : l'appli garde la photo). */
@@ -529,15 +529,15 @@ export interface Backend {
    *  « page », « pas-assez » (la vidéo ne donne pas la recette par écrit), « limite », « indisponible », « reseau ». */
   lireRecette(url: string, texte?: string): Promise<RecetteLue>
   /** La même, sur une photo (la page d'un livre, une fiche écrite à la main), jusqu'à 4 pages, ou un PDF (fonction
-   *  lire-document). Erreurs : « document », « gros », « pas-assez », « limite », « indisponible », « reseau ». */
+   *  src/lib/lecture). Erreurs : « document », « gros », « pas-assez », « indisponible », « reseau » (la première fois). */
   lireRecetteDocument(fichiers: { type: string; donnees: string }[]): Promise<RecetteDocumentLue>
   /** Les recettes ajoutées par la famille (« Ajoutées par nous »), la plus récente d'abord. */
   recettesAjoutees(familyId: string): Promise<RecetteAjoutee[]>
   garderRecette(familyId: string, r: { recette: RecetteEcrite; image: string | null; lien: string; added_by: string }): Promise<RecetteAjoutee>
   corrigerRecette(familyId: string, id: string, recette: RecetteEcrite): Promise<void>
   retirerRecette(familyId: string, id: string): Promise<void>
-  /** Une photo de soi (data:image/jpeg) : ce qu'il faut pour choisir la figurine qui ressemble (supabase/functions/lire-photo).
-   *  La photo n'est pas gardée. Erreurs : « visage » (pas un seul visage), « limite », « indisponible », « reseau ». */
+  /** Une photo de soi (data:image/jpeg) : ce qu'il faut pour choisir la figurine qui ressemble (src/lib/lecture/visage.ts).
+   *  La photo ne quitte pas le téléphone. Erreurs : « visage » (pas un seul visage), « indisponible », « reseau » (la première fois). */
   lirePhoto(image: string): Promise<PhotoLue>
   // ───── Les plannings scolaires (supabase/migrations/20261210050000_cours.sql) ─────
   /** Les cours de la semaine des enfants, les séances lues dans Pronote, ce qui est prêt, la zone des vacances. */
@@ -558,7 +558,7 @@ export interface Backend {
   /** Qui voit mon emploi du temps (le mien seulement : un élève qui a son compte le règle lui-même). avec : les
    *  membres de la maison, en mode « selection ». */
   reglerPartageCours(familyId: string, p: { mode: ModePartage; avec: string[] }): Promise<void>
-  /** Une photo d'emploi du temps (data:image/jpeg) lue par Gemini (lire-emploi-du-temps) : rien n'est gardé.
+  /** Une photo d'emploi du temps (data:image/jpeg) lue dans le téléphone (src/lib/lecture/emploi.ts).
    *  Erreurs : « pas-emploi », « limite », « photo », « indisponible », « reseau ». */
   lireEmploiDuTemps(image: string): Promise<CoursLu[]>
   /** Le lien iCal de Pronote ou d'ÉcoleDirecte (sync-ical) : url pour le brancher, rien pour relire, oublier pour

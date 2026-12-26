@@ -1267,7 +1267,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       {step === 'figurine' && <>
         {persoPret && !enLecture
           ? <Titre key="la" sous={lecture?.etat === 'erreur' ? lecture.msg : proches.length ? <>{decrire(pres) && <>{decrire(pres)}<br /></>}Lequel te ressemble le plus&nbsp;?</> : 'Ajuste-le comme tu veux.'}>{prenom ? `Te voilà, ${prenom} !` : 'Te voilà !'}</Titre>
-          : <Titre key="photo" sous="Choisis une photo où ton visage est bien visible. Nidoo ne la conserve pas.">Ton personnage</Titre>}
+          : <Titre key="photo" sous="Choisis une photo où ton visage est bien visible. Elle reste sur ton téléphone.">Ton personnage</Titre>}
         <div className="pc-scene" data-vue="" aria-live="polite">
           {enLecture ? (
             <div className="sv-lit grid justify-items-center gap-5">

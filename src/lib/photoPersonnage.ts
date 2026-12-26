@@ -1,11 +1,11 @@
-// Ton personnage à partir d'une photo (Elisa, 9 déc.) : la photo est réduite sur le téléphone (640 px, JPEG), envoyée
-// une seule fois à lire-photo, qui dit à quoi la personne ressemble ; on choisit alors, parmi nos figurines, celle qui
-// lui ressemble le plus (presentation.ts). Rien n'est gardé : ni la photo, ni ce qu'on en a lu.
+// Ton personnage à partir d'une photo (Elisa, 9 déc.) : le téléphone regarde lui-même à quoi la personne ressemble
+// (src/lib/lecture/visage.ts : la photo ne part nulle part) ; on choisit alors, parmi nos figurines, celle qui lui ressemble le plus
+// (presentation.ts). Rien n'est gardé : ni la photo, ni ce qu'on en a lu.
 import type { Presentation } from './presentation'
 import type { PhotoLue } from './types'
 
 /** La photo choisie, réduite à `max` px de côté au plus, en JPEG (data:image/jpeg;base64,…). */
-export async function photoEnJpeg(fichier: Blob, max = 640): Promise<string> {
+export async function photoEnJpeg(fichier: Blob, max = 1024): Promise<string> {
   const img = await createImageBitmap(fichier, { imageOrientation: 'from-image' } as ImageBitmapOptions)
   const k = Math.min(1, max / Math.max(img.width, img.height))
   const toile = document.createElement('canvas')
@@ -35,7 +35,7 @@ export function presentationDePhoto(l: PhotoLue, avant: Presentation): Presentat
   }
 }
 
-// Les mots de lire-photo, dans l'ordre de nos palettes (YEUX, FORMES_LUNETTES, MONTURES et VOILES de personnalise.ts)
+// Les mots de src/lib/lecture/visage.ts, dans l'ordre de nos palettes (YEUX, FORMES_LUNETTES, MONTURES et VOILES de personnalise.ts)
 export const YEUX_LUS = ['marron', 'noisette', 'vert', 'bleu', 'gris', 'noir'] as const
 export const FORMES_LUES = ['rondes', 'carrees', 'papillon'] as const
 export const MONTURES_LUES = ['noire', 'ecaille', 'doree', 'rouge', 'bleue', 'rose'] as const
@@ -45,7 +45,7 @@ export const VOILES_LUS = ['rose', 'marine', 'beige', 'lilas', 'sauge', 'bordeau
 export function raisonPhoto(e: unknown): string {
   const m = e instanceof Error ? e.message : ''
   if (m === 'visage') return 'Je ne vois pas bien ton visage. Essaie une photo de face, où l’on ne voit que toi.'
-  if (m === 'limite') return 'Beaucoup de photos d’un coup ! Réessaie dans un moment.'
   if (m === 'photo') return 'Cette photo ne s’ouvre pas. Essaie avec une autre.'
+  if (m === 'reseau') return 'Il me faut un peu de réseau la première fois. Réessaie dans un instant.'
   return 'Je n’arrive pas à regarder la photo pour l’instant. Choisis plutôt ci-dessous.'
 }

@@ -102,7 +102,9 @@ const natifSec = Number(
 const natif = natifSec ? chiffres(new Date(natifSec * 1000)) : 0
 const natifMin = Math.max(natif, Number(regles.natifMin) || 0, inconnu ? version : 0)
 
-const liste = fichiers(dist).filter((f) => !relative(dist, f).startsWith(`maj${sep}`))
+// (les outils du lecteur de documents, 16 Mo, ne partent pas avec la version : l'appli les prend sur le site le jour où elle s'en sert, une
+// seule fois, et les garde : src/lib/lecture/outils.ts)
+const liste = fichiers(dist).filter((f) => ![`maj${sep}`, `lecteur${sep}`].some((d) => relative(dist, f).startsWith(d)))
 const manifeste = liste.map((f) => {
   const nom = relative(dist, f).split(sep).join('/')
   const h = createHash('sha256').update(readFileSync(f)).digest('hex')

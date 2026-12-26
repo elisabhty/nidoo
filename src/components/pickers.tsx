@@ -274,7 +274,11 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
       </div>
       <div id={`perso-panel-${galerieId}`} role="tabpanel" aria-label={section === 'personnage' ? 'Personnage' : section === 'details' ? 'Détails' : 'Fond'}>
       {section === 'personnage' && <>
-      {!enfant && <DepuisPhoto autre={autre} avatar={encodeLook(look)} choisir={(a) => { ed.set(lookOf(a)); ed.setZoom(false) }} />}
+      {!enfant && <DepuisPhoto autre={autre} avatar={encodeLook(look)} choisir={(a) => {
+        // tout le personnage, pas seulement ce qui change : sinon les lunettes ou la teinture d'avant restent sur le nouveau
+        ed.set({ ...Object.fromEntries(Object.keys(look).map((k) => [k, 0])), ...lookOf(a) })
+        ed.setZoom(false)
+      }} />}
       <Segments passage value={group} onChange={(g) => ed.setGroup(g)} options={groupes} />
 
       <p className="mb-2 mt-4 flex items-baseline justify-between gap-3 px-1 text-sous font-semibold">Teint<span className="text-teinte-fonce" aria-live="polite">{((s) => (s ? `${nomPeau(s.lab[0])}${s.t === 0 ? ' · d’origine' : ''}` : ''))(peaux.find((x) => x.t === peau))}</span></p>

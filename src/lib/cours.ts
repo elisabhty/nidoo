@@ -82,7 +82,7 @@ export function partageDit(p: Pick<PartageCours, 'mode' | 'avec'> | null | undef
   return noms.length <= 2 ? `Avec ${listeDeNoms(noms)}` : `Avec ${noms.length} personnes`
 }
 
-/** Ce qu'on lit d'une photo d'emploi du temps (fonction lire-emploi-du-temps), à vérifier avant de garder. */
+/** Ce qu'on lit d'une photo d'emploi du temps (src/lib/lecture/emploi.ts), à vérifier avant de garder. */
 export type CoursLu = { jour: number; debut: string; fin: string; titre: string; salle: string; semaine: SemaineCours }
 
 /** Une ligne de la journée d'un enfant. */
@@ -352,7 +352,7 @@ export function journeeType(o: { jours: number[]; matin: boolean; cantine: boole
   return res.filter((c) => minutes(c.fin) > minutes(c.debut))
 }
 
-/** Ce que Gemini a lu, rangé pour un enfant (les préparatifs habituels proposés). */
+/** Ce qu'on a lu, rangé pour un enfant (les préparatifs habituels proposés). */
 export const depuisLecture = (lus: CoursLu[], memberId: string): CoursNouveau[] =>
   lus.map((c) => ({ member_id: memberId, jour: c.jour, debut: hm(c.debut), fin: hm(c.fin), titre: c.titre, salle: c.salle || null, semaine: c.semaine, preparatifs: preparatifsSuggeres(c.titre) }))
 

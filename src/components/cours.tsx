@@ -3,7 +3,7 @@
 //   et B, vacances de la zone, cours annulés lus dans Pronote ;
 // - dans « À venir », une carte par enfant : son prochain jour de classe, et ce qu'il faut glisser dans le sac (coché
 //   par n'importe qui de la maison, vu par tous) ;
-// - le + : une photo de l'emploi du temps (lue par Gemini, vérifiée avant de garder), le lien Pronote ou ÉcoleDirecte
+// - le + : une photo de l'emploi du temps (lue dans le téléphone, vérifiée avant de garder), le lien Pronote ou ÉcoleDirecte
 //   (ou, si le site de l'école refuse le serveur, le fichier .ics téléchargé), une journée type d'école primaire, ou un cours.
 // Sans notification (Elisa, 10 déc. : « enlève la partie notification pour cours annulé et tout ») : un cours annulé se
 // voit ici, rien n'est envoyé.
@@ -1436,7 +1436,6 @@ async function garder(api: ReturnType<typeof useHome>['api'], state: ReturnType<
 
 const ERREURS_PHOTO: Record<string, string> = {
   'pas-emploi': 'Aucun emploi du temps détecté. Reprends la photo de plus près, bien à plat et sans reflet.',
-  limite: 'Limite d’import atteinte. Réessaie dans une heure.',
   photo: 'Impossible de lire cette image. Essaie une autre photo.',
   indisponible: 'Import de photos indisponible. Réessaie plus tard ou ajoute les cours manuellement.',
 }
@@ -1533,7 +1532,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
         <div className="mt-5 w-full">
           <Btn onClick={() => (tap(), champ.current?.click())} disabled={lit}><Camera size={18} strokeWidth={2.4} /> {lit ? 'Lecture…' : erreur ? 'Une autre photo' : 'Choisir la photo'}</Btn>
         </div>
-        <p className="mt-3 text-note text-pale">La photo n’est pas gardée : elle sert seulement à lire les horaires.</p>
+        <p className="mt-3 text-note text-pale">La photo reste sur ton téléphone : elle sert seulement à lire les horaires.</p>
         <input ref={champ} type="file" accept="image/*" hidden onChange={(e) => (void lire(e.target.files?.[0]), (e.target.value = ''))} />
       </div>
     </Sheet>
