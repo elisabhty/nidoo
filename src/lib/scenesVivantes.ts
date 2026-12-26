@@ -8,7 +8,7 @@
 import { charger } from './habille'
 import { marionnetteDe, type Marionnette } from './marionnettes'
 import {
-  bouche, copie, crayon, enMiroirDuBras, fermerLesYeux, figurine, fonduALEpaule, hancheRonde, installer, morceaux, partiesDuBras, poignetDe, rosir, saMontre, tailleDe,
+  bouche, copie, crayon, enMiroirDuBras, fermerLesYeux, figurine, fonduALEpaule, hancheRonde, installer, menage, morceaux, partiesDuBras, poignetDe, rosir, saMontre, tailleDe,
   teteNette, tient, TIENT, toile, unBras, type Figurine, type Qui,
 } from './posesGestes'
 import { menton } from './persos'
@@ -182,6 +182,41 @@ function ombreDe(q: Morceau, flou: number, force: number): Morceau {
   return { im, x: q.x - b, y: q.y - b }
 }
 
+/** Les morceaux qu'on garde, prêts à être posés à chaque image (sur une toile que la carte graphique connaît) ; les toiles qui
+ *  ont servi à les découper s'en vont (menage). */
+function gardes<T extends object>(garder: (t: HTMLCanvasElement) => HTMLCanvasElement, o: T): T {
+  const net = (q: Morceau): Morceau => {
+    const im = garder(toile(q.im.width, q.im.height))
+    im.getContext('2d')!.drawImage(q.im, 0, 0)
+    return { ...q, im }
+  }
+  return Object.fromEntries(Object.entries(o).map(([cle, v]) => [cle, (v as Morceau | null)?.im instanceof HTMLCanvasElement ? net(v as Morceau) : v])) as T
+}
+/** Un bras, découpé au coude et au poignet. */
+function moitiesDuBras(f: Figurine, m: Marionnette, nom: 'brasG' | 'brasD', entier: HTMLCanvasElement, epaule: Point): Omit<Bras, 'montre'> {
+  const p = partiesDuBras(f, m, nom, entier), w = poignetDe(f, nom === 'brasG' ? -1 : 1).w
+  const long: Point = [-Math.sin(p.axe), Math.cos(p.axe)], demi = Math.hypot(p.x - epaule[0], p.y - epaule[1]) * 0.5
+  const milieu: Point = [p.x - long[0] * demi, p.y - long[1] * demi], miroir = enMiroirDuBras(p.manche, p.axe, p.x, p.y), fondue = fonduALEpaule(p.manche, epaule[1], f)
+  // le coude est au milieu de la manche : ses deux moitiés y tournent sans faire de coin
+  const [gauche, droite] = epaisseur(p.manche, milieu, p.axe), r = (gauche + droite) / 2, ecart = (droite - gauche) / 2
+  const coude: Point = [milieu[0] + ecart * Math.cos(p.axe), milieu[1] + ecart * Math.sin(p.axe)], avant = moitie(entier, coude, p.axe, r, true)
+  // (dans le miroir, il était de l'autre côté : l'avant-bras y revient, sans quitter la main)
+  const revenu = toile(miroir.width, miroir.height), cr = crayon(revenu)
+  cr.translate(p.x, p.y)
+  cr.rotate(p.axe)
+  cr.transform(1, 0, (-2 * ecart) / demi, 1, 0, 0)
+  cr.rotate(-p.axe)
+  cr.translate(-p.x, -p.y)
+  cr.drawImage(miroir, 0, 0)
+  return {
+    epaule, coude, axe: p.axe, poignet: [p.x, p.y], main: [p.x + long[0] * w * 0.55 - epaule[0], p.y + long[1] * w * 0.55 - epaule[1]],
+    manche: bordDoux(rogner(p.manche)), miroir: bordDoux(rogner(miroir)), fondue: bordDoux(rogner(fondue)),
+    haut: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, false))), hautFondu: bordDoux(rogner(moitie(fondue, coude, p.axe, r, false))),
+    avant: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, true))), avantMiroir: bordDoux(rogner(moitie(revenu, coude, p.axe, r, true))), ombreAvant: ombreDe(rogner(avant), 12, 0.32),
+    ombre: ombreDe(rogner(entier), 14, 0.3), creux: bordDoux(rogner(p.main), 1),
+  }
+}
+
 /** Un personnage prêt à jouer ; null : il n'a pas de poses (un personnage d'avant). */
 async function creer(qui: Qui): Promise<Acteur | null> {
   const f = await figurine(qui)
@@ -193,44 +228,30 @@ async function creer(qui: Qui): Promise<Acteur | null> {
   const bras = async (nom: 'brasG' | 'brasD'): Promise<Bras | null> => {
     const q = m.pieces[nom]
     if (!q) return null
-    const epaule = f.en(q.px, q.py), entier = await unBras(f, m, nom, false, false), p = partiesDuBras(f, m, nom, entier), w = poignetDe(f, nom === 'brasG' ? -1 : 1).w
-    const long: Point = [-Math.sin(p.axe), Math.cos(p.axe)], demi = Math.hypot(p.x - epaule[0], p.y - epaule[1]) * 0.5
-    const milieu: Point = [p.x - long[0] * demi, p.y - long[1] * demi], miroir = enMiroirDuBras(p.manche, p.axe, p.x, p.y), fondue = fonduALEpaule(p.manche, epaule[1], f)
-    // le coude est au milieu de la manche : ses deux moitiés y tournent sans faire de coin
-    const [gauche, droite] = epaisseur(p.manche, milieu, p.axe), r = (gauche + droite) / 2, ecart = (droite - gauche) / 2
-    const coude: Point = [milieu[0] + ecart * Math.cos(p.axe), milieu[1] + ecart * Math.sin(p.axe)], avant = moitie(entier, coude, p.axe, r, true)
-    // (dans le miroir, il était de l'autre côté : l'avant-bras y revient, sans quitter la main)
-    const revenu = toile(miroir.width, miroir.height), cr = crayon(revenu)
-    cr.translate(p.x, p.y)
-    cr.rotate(p.axe)
-    cr.transform(1, 0, (-2 * ecart) / demi, 1, 0, 0)
-    cr.rotate(-p.axe)
-    cr.translate(-p.x, -p.y)
-    cr.drawImage(miroir, 0, 0)
-    return {
-      epaule, coude, axe: p.axe, poignet: [p.x, p.y], main: [p.x + long[0] * w * 0.55 - epaule[0], p.y + long[1] * w * 0.55 - epaule[1]],
-      manche: bordDoux(rogner(p.manche)), miroir: bordDoux(rogner(miroir)), fondue: bordDoux(rogner(fondue)),
-      haut: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, false))), hautFondu: bordDoux(rogner(moitie(fondue, coude, p.axe, r, false))),
-      avant: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, true))), avantMiroir: bordDoux(rogner(moitie(revenu, coude, p.axe, r, true))), ombreAvant: ombreDe(rogner(avant), 12, 0.32),
-      ombre: ombreDe(rogner(entier), 14, 0.3), creux: bordDoux(rogner(p.main), 1), montre: await saMontre(f, nom),
-    }
+    const entier = await unBras(f, m, nom, false, false), montre = await saMontre(f, nom)
+    const b = menage((garder) => gardes(garder, moitiesDuBras(f, m, nom, entier, f.en(q.px, q.py))))
+    entier.width = entier.height = 0
+    return { ...b, montre }
   }
-  const corps = morceaux(f, m, ['jambeG', 'jambeD', 'bassin', 'buste'])
-  hancheRonde(f, corps, -1)
-  hancheRonde(f, corps, 1)
-  sansFente(corps, 14)
   const visages: Partial<Record<Visage, Morceau>> = {}
-  const tete = (v: Visage) => visages[v] ??= (() => {
+  const tete = (v: Visage) => visages[v] ??= menage((garder) => {
     const x = copie(f)
     if (v !== 'normal') fermerLesYeux(x, v === 'doux' ? 'doux' : 'joie')
     rosir(x, { normal: 0.2, joie: 0.5, doux: 0.42, bisou: 0.4, rire: 0.5 }[v])
     if (v === 'bisou' || v === 'rire') bouche(x, v)
-    return rogner(teteNette(x, m, true), bas)
-  })()
-  const rogne = bordDoux(rogner(corps, bas), 0, 6), fond = m.pieces.fond ? rogner(morceaux(f, m, ['fond']), bas) : null
+    return gardes(garder, { q: rogner(teteNette(x, m, true), bas) }).q
+  })
+  const pieces = menage((garder) => {
+    const tout = morceaux(f, m, ['jambeG', 'jambeD', 'bassin', 'buste'])
+    hancheRonde(f, tout, -1)
+    hancheRonde(f, tout, 1)
+    sansFente(tout, 14)
+    const corps = bordDoux(rogner(tout, bas), 0, 6), seule = (n: 'fond' | 'echarpeDevant') => (m.pieces[n] ? rogner(morceaux(f, m, [n]), bas) : null)
+    return gardes(garder, { corps, ombre: ombreDe(corps, 26, 0.34), fond: seule('fond'), echarpe: seule('echarpeDevant') })
+  })
   // les marques se posent sur la peau : ni frange, ni voile, ni barbe
   const v = VISAGES[f.p.id], [ax, ay] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3]), e = bx - ax
-  const surLaPeau = ([u, w]: [number, number, number]) => [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.08], [0, -0.08]].every(([i, j]) => {
+  const surLaPeau = ([u, w]: [number, number, number]) => [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.1], [0, -0.1]].every(([i, j]) => {
     const x = Math.round((ax + bx) / 2 + (u + i) * e), y = Math.round((ay + by) / 2 + (w + j) * e)
     return f.peau[y * f.t.width + x] > 120
   })
@@ -243,8 +264,7 @@ async function creer(qui: Qui): Promise<Acteur | null> {
     if (q) joues.push(q)
   }
   const acteur: Acteur = {
-    f, m, taille: tailleDe(f), cou, menton: mt, corps: rogne, fond, cheveux: [0, 0], yeux: e,
-    echarpe: m.pieces.echarpeDevant ? rogner(morceaux(f, m, ['echarpeDevant']), bas) : null, ombre: ombreDe(rogne, 26, 0.34), g: await bras('brasG'), d: await bras('brasD'), tete,
+    f, m, taille: tailleDe(f), cou, menton: mt, ...pieces, cheveux: [0, 0], yeux: e, g: await bras('brasG'), d: await bras('brasD'), tete,
     tient: async () => (acteur.tenue ??= await tient(copie(f), 480)), joues: joues.length ? joues : [[-0.64, 0.46, 0.25]],
   }
   for (const n of ['g', 'd'] as const) {
@@ -259,7 +279,7 @@ async function creer(qui: Qui): Promise<Acteur | null> {
     }
     b.cache = vus < 4
   }
-  for (const q of [tete('joie'), ...(fond ? [fond] : [])]) {
+  for (const q of [tete('joie'), ...(pieces.fond ? [pieces.fond] : [])]) {
     const y0 = Math.max(0, Math.round(ay - e * 0.9 - q.y)), h = Math.min(q.im.height, Math.round(ay + e * 0.8 - q.y)) - y0
     if (h < 1) continue
     const d = crayon(q.im).getImageData(0, y0, q.im.width, h).data
@@ -509,7 +529,7 @@ const objet = (c: C, n: string, x: number, y: number, t: number, r = 0, o = 1) =
 }
 const coeur = (c: C, x: number, y: number, t: number, r = 0, o = 1) => objet(c, 'picto-coeur', x, y, t, r, o)
 
-/** Les couleurs de chaque geste (les mêmes : TEINTE_GESTE, components/scenesGestes.tsx, et Geste.teinte, Gestes.swift). */
+/** Le haut et le bas du fond de chaque geste (les mêmes : TEINTE_GESTE, components/scenesGestes.tsx, et Geste.teinte, Gestes.swift). */
 const FONDS: Record<ThoughtKind, [string, string]> = { calin: ['#FFF0F4', '#FBC6D7'], bisou: ['#FFEDEA', '#F9B7BC'], coeur: ['#F6F1FF', '#D2C0FB'], courage: ['#FFF7DF', '#FFD484'], mot: ['#EEF8FF', '#BDDFF8'] }
 /** Le fond : sa couleur, et le grand cœur ou les rayons. Le widget et l'île ont le leur (VuesGestes.swift). */
 function fond(c: C, g: ThoughtKind, t: number, decor?: 'coeur' | 'violet' | 'rayons') {
@@ -627,7 +647,7 @@ function cuit(c: C, cle: string, x: number, y: number, l: number, h: number, fai
   let t = cuits.get(cle)
   if (!t) {
     t = toile((l + 2 * m) * e, (h + 2 * m) * e)
-    const o = crayon(t)
+    const o = t.getContext('2d')!
     o.scale(e, e)
     o.translate(m - x, m - y)
     faire(o)
@@ -1016,11 +1036,11 @@ const MOTS: Scene[] = [
     },
   },
   {
-    duree: 6000, fixe: 0.55, seul: true, texte: { x: 452, y: 110, l: 424, h: 296 },
+    duree: 6000, fixe: 0.55, seul: true, texte: { x: 450, y: 110, l: 412, h: 296 },
     dessiner(c, j, { t, fond: f, texte }) {
       if (f) fond(c, 'mot', t)
       const w = k(t, [0.02, 0], [0.12, 1], [0.82, 1], [0.96, 0])
-      perso(c, j.de, { x: 238, y: 398, e: 0.92 / j.de.taille ** 0.5, penche: 2 * w, tete: 5 * w + 2 * onde(t, 3) * w, v: t < 0.5 ? 'rire' : 'joie', g: [66 * w, 1, w * (66 + 18 * onde(t, 4))], d: [6 * w, 1] })
+      perso(c, j.de, { x: 238, y: 398, e: 0.92 / j.de.taille ** 0.5, penche: 2 * w, tete: 5 * w + 2 * onde(t, 3) * w, v: t < 0.5 ? 'rire' : 'joie', g: [60 * w, 1, w * (72 + 17 * onde(t, 4))], d: [6 * w, 1] })
       const s = pop(t, 0.14, 0.12) * k(t, [0.9, 1], [0.97, 0])
       if (s <= 0) return
       c.save()
@@ -1028,10 +1048,10 @@ const MOTS: Scene[] = [
       c.scale(s, s)
       c.rotate(rad(0.8 * onde(t, 1)))
       c.translate(-400, -330)
-      cuit(c, 'bulle', 424, 84, 480, 350, (c) => ombre(c, 'rgba(27,101,156,0.26)', 26, 10, () => {
+      cuit(c, 'bulle', 424, 84, 464, 350, (c) => ombre(c, 'rgba(27,101,156,0.26)', 26, 10, () => {
         c.fillStyle = '#fff'
         c.beginPath()
-        c.roundRect(424, 84, 480, 350, 64)
+        c.roundRect(424, 84, 464, 350, 64)
         c.fill()
       }))
       c.fillStyle = '#fff'
@@ -1042,7 +1062,7 @@ const MOTS: Scene[] = [
       c.lineTo(480, 250)
       c.fill()
       if (texte) ecrire(c, j.mot, this.texte!, 66, '#3B3350')
-      coeur(c, 880, 420, 92 * battement(t, 3), 10)
+      coeur(c, 858, 418, 88 * battement(t, 3), 10)
       c.restore()
     },
   },

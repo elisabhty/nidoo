@@ -18,6 +18,8 @@ struct Attention: Identifiable {
     var mot: String? = nil
     var quand: String = ""
     var etape: Etape = .recu
+    /// laquelle de ses scènes (Scenes, GesteDirect.swift)
+    var n = 0
 
     /// Le proche, de l'autre côté du geste (jamais moi).
     var proche: Etat.Membre { etape == .recu ? de : a }
@@ -130,6 +132,33 @@ extension Persos {
     }
 }
 
+extension Attention {
+    /// Une scène avec un seul personnage : la même image sert avec tout le monde.
+    private func seul(_ n: Int) -> Bool { k == "coeur" ? n == 1 : k == "courage" ? n == 2 : k == "mot" }
+
+    /// Son image, dessinée par l'appli (src/lib/scenesVivantes.ts) : « bisou1 » (il m'embrasse), « bisou1a » (c'est moi) ; un
+    /// câlin est le même dans les deux sens (nomDeScene, src/lib/posesVoulues.ts).
+    private func image(_ n: Int) -> Image? {
+        if seul(n) { return Persos.pose("\(k)\(n)", de) }
+        return Persos.pose("\(k)\(n)" + (etape == .recu || k == "calin" ? "" : "a"), proche)
+    }
+
+    /// La pancarte et la lettre se dessinent ici, autour de celui qui les tient : ce qui y est écrit reste net.
+    var tenue: Bool { (k == "courage" || k == "mot") && scene == 0 }
+    var scene: Int { max(0, n) % Scenes.nombre(k, mot) }
+
+    /// La scène à montrer, et son image ; pas encore dessinée : une autre du même geste, plutôt que personne.
+    var vue: (n: Int, image: Image)? {
+        let toutes = Scenes.nombre(k, mot), debut = (k == "courage" || k == "mot") ? 1 : 0
+        guard !tenue else { return nil }
+        for i in 0..<toutes {
+            let n = (scene + i) % toutes
+            if n >= debut, let image = image(n) { return (n, image) }
+        }
+        return nil
+    }
+}
+
 /// Ce que le widget montre, instant par instant.
 enum Gestes {
     /// Un geste reçu reste là deux jours, tant qu'on ne l'a pas rendu ; le mien, une fois parti, deux minutes.
@@ -152,7 +181,7 @@ enum Gestes {
             guard r.de != etat.moi, let de = etat.membre(r.de), let q = Temps.date(r.q),
                   date.timeIntervalSince(q) < garde, !repondu(r, q, etat, local)
             else { return nil }
-            return Attention(id: r.id, k: r.k, de: de, a: moi, mot: r.m, quand: r.q)
+            return Attention(id: r.id, k: r.k, de: de, a: moi, mot: r.m, quand: r.q, n: etat.scenes?[r.id] ?? 0)
         }
     }
 
@@ -168,7 +197,7 @@ enum Gestes {
         let depuis = date.timeIntervalSince1970 - envoi.le
         guard depuis >= -2, depuis < montre else { return nil }
         let rendu = local.rendus?.values.contains { abs($0 - envoi.le) < 2 } ?? false
-        return Attention(id: "parti-\(Int(envoi.le))", k: envoi.k, de: moi, a: a, etape: rendu ? .rendu : .parti)
+        return Attention(id: "parti-\(Int(envoi.le))", k: envoi.k, de: moi, a: a, etape: rendu ? .rendu : .parti, n: envoi.s ?? 0)
     }
 
     static func scene(_ etat: Etat, _ local: Local, _ date: Date) -> Scene {
@@ -250,7 +279,7 @@ struct RendreGeste: AppIntent {
         defer { EnRoute.finir(id) }
         await Action.faire("attention", ["a": a, "k": k]) { local in
             let le = Date().timeIntervalSince1970
-            local.envoi = Local.Envoi(a: a, k: k, le: le)
+            local.envoi = Local.Envoi(a: a, k: k, le: le, s: Scenes.derniere(a: a, k: k))
             // on oublie ceux d'avant-hier : ils ne sont plus sur le widget
             var rendus = (local.rendus ?? [:]).filter { le - $0.value < 3 * Gestes.garde }
             rendus[id] = le

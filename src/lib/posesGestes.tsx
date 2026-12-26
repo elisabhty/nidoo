@@ -22,11 +22,24 @@ const L = 600, H = 880
 type Point = [number, number]
 type Yeux = 'joie' | 'doux'
 
+let bac: Set<HTMLCanvasElement> | null = null
 export const toile = (l: number, h: number) => {
   const t = document.createElement('canvas')
   t.width = Math.round(l)
   t.height = Math.round(h)
+  bac?.add(t)
   return t
+}
+/** Rendre tout de suite la mémoire des toiles de travail (un iPhone n'en donne qu'une quantité limitée, et ne la reprend pas
+ *  toujours à temps). `faire` ne doit rien attendre ; ce qu'il garde, il le dit à `garder`. */
+export function menage<T>(faire: (garder: (t: HTMLCanvasElement) => HTMLCanvasElement) => T): T {
+  const avant = bac, ici = (bac = new Set<HTMLCanvasElement>())
+  try {
+    return faire((t) => (ici.delete(t), t))
+  } finally {
+    bac = avant
+    for (const t of ici) t.width = t.height = 0
+  }
 }
 export const crayon = (t: HTMLCanvasElement) => {
   const c = t.getContext('2d', { willReadFrequently: true })

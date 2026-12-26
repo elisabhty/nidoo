@@ -4,8 +4,11 @@ import WidgetKit
 
 // « Câlins et bisous », dessiné : la figurine de Mamie serre la tienne dans ses bras, Léa t'embrasse et sa marque reste sur
 // ta joue, Papa rêve à toi dans un nuage, Tom tient une pancarte « Allez Elisa ! », et un petit mot est une lettre tenue à
-// deux mains. Tout est placé sur une toile de 170 de haut (le petit widget d'un grand iPhone), puis mis à l'échelle ;
-// l'appli dessine les mêmes scènes (src/components/scenesGestes.tsx).
+// deux mains. Tout est placé sur une toile de 170 de haut (le petit widget d'un grand iPhone), puis mis à l'échelle.
+//
+// Chaque geste a plusieurs scènes, qui passent chacune à leur tour (Elisa, 26 déc.) : l'appli les joue (sceneVivante.tsx), et en
+// donne ici l'image, sans son fond ni son texte (src/lib/scenesVivantes.ts). Les personnages en morceaux, plus bas, servent tant
+// qu'elle n'est pas dessinée.
 
 /// Un nuage de pensée.
 struct Nuage: Shape {
@@ -56,19 +59,27 @@ struct SceneGeste: View {
     var sceau = true
     /// le petit widget : une longue lettre est signée, il n'y a plus de titre au-dessus
     var signe: String? = nil
+    /// la largeur de l'image d'une scène, en points
+    var large: CGFloat = 0
 
     private var fete: Bool { s.etape != .recu }
     private var serre: Bool { battement % 2 == 1 }
 
     var body: some View {
-        ZStack {
-            switch s.k {
-            case "calin", "bisou": duo
-            case "coeur": pense
-            case "courage": pancarte
-            default: lettre
+        let vue = large > 0 ? s.vue : nil
+        return ZStack {
+            if let vue {
+                entiere(vue.n, vue.image)
+            } else {
+                switch s.k {
+                case "calin", "bisou": duo
+                case "coeur": pense
+                case "courage": pancarte
+                default: lettre
+                }
             }
-            if fete { envol }
+            // (une scène a déjà ses cœurs : ceux-ci ne passent qu'au moment où le geste part)
+            if fete && (vue == nil || battement % 5 != 0) { envol }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.spring(duration: 0.7, bounce: 0.45), value: battement)
@@ -110,6 +121,69 @@ struct SceneGeste: View {
                 .scaleEffect(serre == (i % 2 == 0) ? 1.12 : 0.94)
         }
         .transition(.scale(scale: 0.2).combined(with: .opacity))
+    }
+
+    // ── une scène, telle que l'appli la joue ──
+
+    /// L'image de la scène, au milieu de sa place ; son fond et ce qui y est écrit, dessinés ici. Les mêmes mesures :
+    /// src/lib/scenesVivantes.ts (LARGE, HAUT, `texte`), une toile de 940 sur 614.
+    private func entiere(_ n: Int, _ image: Image) -> some View {
+        let p = large / 940, haut = 614 * p, x0 = cx - large / 2, y0 = bas - haut
+        return ZStack {
+            switch s.k {
+            case "calin", "bisou":
+                Art("picto-coeur").frame(width: 860 * p, height: 860 * p).opacity(0.38).scaleEffect(serre ? 1.05 : 1).position(x: cx, y: y0 + 300 * p)
+            case "courage":
+                Rayons().fill(Color.white.opacity(0.36)).frame(width: 2200 * p, height: 2200 * p).position(x: cx, y: y0 + 350 * p)
+            case "coeur" where n == 1:
+                Rayons().fill(Color.white.opacity(0.36)).frame(width: 2200 * p, height: 2200 * p).position(x: cx, y: y0 + 350 * p)
+            case "coeur" where n == 2:
+                Art("geste-coeur").frame(width: 640 * p, height: 640 * p).opacity(0.2).position(x: cx, y: y0 + 330 * p)
+            default: EmptyView()
+            }
+            image.resizable().couleurs().frame(width: large, height: haut)
+                .scaleEffect(serre ? 1.035 : 1, anchor: .bottom)
+                .position(x: cx, y: bas - haut / 2)
+            if let e = Self.ecrit(s.k, n) {
+                let r = CGRect(x: x0 + e.place.minX * p, y: y0 + e.place.minY * p, width: e.place.width * p, height: e.place.height * p)
+                let texte = s.k == "courage" ? allez.replacingOccurrences(of: "\n", with: " ") : (s.mot ?? "Un petit mot pour toi")
+                Text(verbatim: texte)
+                    .font(rond(Self.taille(texte, r.size, e.max * p, e.lignes), s.k == "courage" ? .heavy : .bold))
+                    .foregroundStyle(s.k == "courage" ? Color.white : Color(hex: 0x3B3350))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(e.lignes)
+                    .minimumScaleFactor(0.6)
+                    .frame(width: r.width, height: r.height)
+                    .position(x: r.midX, y: r.midY)
+            }
+        }
+    }
+
+    /// Où s'écrit le mot (en points de scène), la taille de ses lettres et son nombre de lignes, au plus : le ruban du
+    /// supporter, la bulle, la lettre qui sort de l'enveloppe.
+    private static func ecrit(_ k: String, _ n: Int) -> (place: CGRect, max: CGFloat, lignes: Int)? {
+        switch (k, n) {
+        case ("courage", 2): return (CGRect(x: 150, y: 462, width: 640, height: 108), 74, 1)
+        case ("mot", 1): return (CGRect(x: 450, y: 110, width: 412, height: 296), 66, 4)
+        case ("mot", 2): return (CGRect(x: 172, y: 280, width: 596, height: 160), 66, 3)
+        default: return nil
+        }
+    }
+
+    /// Les plus grandes lettres qui tiennent, sans couper un mot en deux (une lettre fait à peu près 0,56 fois sa taille).
+    private static func taille(_ texte: String, _ place: CGSize, _ max: CGFloat, _ lignes: Int) -> CGFloat {
+        let mots = texte.split(separator: " ").map { CGFloat($0.count) }
+        var t = max
+        while t > 6 {
+            let parLigne = place.width / (t * 0.56)
+            var n = 1, ici: CGFloat = 0
+            for m in mots {
+                if ici > 0, ici + 1 + m > parLigne { n += 1; ici = m } else { ici += (ici > 0 ? 1 : 0) + m }
+            }
+            if n <= lignes, CGFloat(n) * t * 1.22 <= place.height, (mots.max() ?? 0) <= parLigne { break }
+            t -= 0.5
+        }
+        return t
     }
 
     // ── à deux ──
@@ -341,7 +415,7 @@ struct VueGestes: View {
         }
     }
 
-    private func bas(_ k: String) -> CGFloat { k == "calin" || k == "bisou" ? 144 : k == "coeur" ? 142 : 126 }
+    private func bas(_ s: Attention) -> CGFloat { s.vue != nil || deux(s.k) ? 144 : s.k == "coeur" ? 142 : 126 }
     private func deux(_ k: String) -> Bool { k == "calin" || k == "bisou" }
 
     // ───────── Le petit ─────────
@@ -351,7 +425,7 @@ struct VueGestes: View {
         // un long petit mot : la lettre prend toute la place, et porte sa signature
         let lettre = s.k == "mot" && s.etape == .recu && Feuille.longueur(s.mot ?? "") > Feuille.longue
         return ZStack(alignment: .bottom) {
-            SceneGeste(s: s, cx: t.width / 2, bas: bas(s.k) * u, e: (deux(s.k) ? 0.98 : s.k == "coeur" ? 0.92 : 0.83) * u, battement: e.battement, lignes: 2, signe: lettre ? Mots.prenomCourt(s.de.n) : nil)
+            SceneGeste(s: s, cx: t.width / 2, bas: bas(s) * u, e: (deux(s.k) ? 0.98 : s.k == "coeur" ? 0.92 : 0.83) * u, battement: e.battement, lignes: 2, signe: lettre ? Mots.prenomCourt(s.de.n) : nil, large: (s.k == "mot" ? 152 : 172) * u)
             if !lettre {
                 titre(s, 12.5 * u)
                     .padding(.horizontal, 9 * u)
@@ -389,7 +463,7 @@ struct VueGestes: View {
         let u = t.height / 170
         let x = t.width - 156 * u
         return ZStack(alignment: .topLeading) {
-            SceneGeste(s: s, cx: x * 0.49, bas: 170 * u, e: (deux(s.k) ? 1.32 : 1.24) * u, battement: e.battement, lignes: 3)
+            SceneGeste(s: s, cx: x * 0.49, bas: 170 * u, e: (deux(s.k) ? 1.32 : 1.24) * u, battement: e.battement, lignes: 3, large: (deux(s.k) ? 236 : 212) * u)
             colonne(s, tout, u)
                 .frame(width: 142 * u, height: 139 * u, alignment: .topLeading)
                 .padding(.leading, x - 1)
@@ -589,7 +663,7 @@ struct VueGestes: View {
                 // (un long petit mot prend toute la largeur)
                 if m.k == "mot", Feuille.longueur(m.mot ?? "") > 28 {
                     EmptyView()
-                } else if deux(m.k), let image = Persos.pose(m.k, m.proche) {
+                } else if deux(m.k), let image = m.vue?.image ?? Persos.pose(m.k, m.proche) {
                     image.resizable().scaledToFit().frame(width: 70)
                 } else if let image = Persos.pose(m.k == "coeur" ? "pense" : "joie", m.proche) ?? Persos.image(m.proche) {
                     image.resizable().scaledToFit().frame(width: 50)

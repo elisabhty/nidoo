@@ -1,10 +1,11 @@
-// Un geste reçu, dans l'appli (Incoming, sheets.tsx) : la même scène que dans le widget « Câlins et bisous » de l'iPhone
-// (ios/App/NidooWidgets/VuesGestes.swift), aux mêmes places et aux mêmes couleurs. Un câlin les bras autour de l'autre, un
-// bisou qui laisse sa marque, un nuage où il pense à toi, une pancarte, sa lettre. Les images : lib/posesGestes.tsx.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+// Le widget « Câlins et bisous » de l'iPhone, dans l'appli (l'aperçu d'un petit mot) : aux mêmes places et aux mêmes couleurs que
+// ios/App/NidooWidgets/VuesGestes.swift. Les scènes qui bougent sont dans sceneVivante.tsx ; les mots et les couleurs de chaque
+// geste, ici.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ecritureDuMot, longueurDuMot, MOT_MAX } from '../lib/petitMot'
 import { imageGeste, TIENT, type PoseGeste, type Qui } from '../lib/posesGestes'
 import type { Member, ThoughtKind } from '../lib/types'
+import { HAUT_SCENE, SceneVivante, type SceneJouee } from './sceneVivante'
 
 const N = '\u00A0'
 const qui = (m: Member): Qui => ({ avatar: m.avatar, graine: m.user_id ?? m.id })
@@ -49,20 +50,6 @@ const Coeur = ({ x, y, t, r = 0, o = 1, art = 'picto-coeur' }: { x: number; y: n
 const Pose = ({ u, x, y, l, h, ombre }: { u: string | null; x: number; y: number; l: number; h: number; ombre?: string }) =>
   u ? <img src={u} alt="" draggable={false} className="anim-fondu" style={place(x, y, l, h, { maxWidth: 'none', ...(ombre ? { filter: `drop-shadow(0 1.5px 2px ${ombre})` } : {}) })} /> : null
 
-/** Un nuage de pensée, et ses bulles (x, y, taille). */
-function Nuage({ x, y, l, children, bulles }: { x: number; y: number; l: number; children: ReactNode; bulles: [number, number, number][] }) {
-  const h = l * 0.78
-  return (
-    <>
-      <svg viewBox="0 0 100 78" style={place(x, y, l, h, { filter: 'drop-shadow(0 3px 5px rgba(94,63,196,0.22))' })}>
-        <path fill="#fff" d="M28 71C13 72 3 62 5 49C-2 38 6 25 18 26C21 10 40 3 51 11C62 2 82 7 84 22C96 24 101 39 94 48C97 62 86 72 73 69C64 77 48 78 41 72C36 75 31 74 28 71Z" />
-      </svg>
-      {bulles.map(([bx, by, t], i) => <span key={i} style={place(bx - t / 2, by - t / 2, t, t, { borderRadius: '50%', background: '#fff', boxShadow: '0 1.5px 3px rgba(94,63,196,0.2)' })} />)}
-      <div style={place(x, y, l, h)}>{children}</div>
-    </>
-  )
-}
-
 /** Les rayons derrière celui qui encourage. */
 const Rayons = ({ x, y }: { x: number; y: number }) => (
   <svg viewBox="-100 -100 200 200" style={place(x - 230, y - 230, 460, 460)}>
@@ -70,7 +57,7 @@ const Rayons = ({ x, y }: { x: number; y: number }) => (
   </svg>
 )
 
-export type Scene = { k: ThoughtKind; de: Member; a: Member; mot?: string | null }
+export type Scene = Omit<SceneJouee, 'n'>
 
 /** Ce qui est écrit sur la feuille, en entier : des lettres très larges la feraient déborder, on rapetisse (comme le widget).
  *  Un ancien mot, plus long que la limite, finit par « … » (il se lit en entier dessous, sheets.tsx). */
@@ -87,48 +74,12 @@ function Ecrit({ haut, lignes, style, children }: { haut: number; lignes: number
   return <p ref={ref} style={{ margin: 0, display: '-webkit-box', WebkitLineClamp: lignes, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', ...style }}>{children}</p>
 }
 
-/** La scène ; `cx` : le milieu des personnages, `bas` : où ils sont coupés (le bord du widget, ou le bouton), `e` : leur
- *  taille ; `fete` : le geste vient d'être rendu, des cœurs s'envolent. */
-export function Personnages({ s, cx, bas, e, fete }: { s: Scene; cx: number; bas: number; e: number; fete?: boolean }) {
+/** Sa pancarte, ou sa lettre, telles que le widget les dessine lui-même : ce qui y est écrit y reste net, et se lit en entier.
+ *  `cx` : le milieu, `bas` : où elles sont coupées (le bord du widget), `e` : leur taille. */
+function Tenue({ s, cx, bas, e }: { s: Scene; cx: number; bas: number; e: number }) {
   const { k, de, a } = s
-  const deux = k === 'calin' || k === 'bisou'
-  const tient = k === 'courage' || k === 'mot'
-  const duo = useGeste(k === 'bisou' ? 'bisou' : 'calin', deux ? de : undefined, a)
-  const pense = useGeste('pense', k === 'coeur' ? de : undefined)
-  const tenant = useGeste('tient', tient ? de : undefined)
-  const moi = useGeste('joie', k === 'coeur' ? a : undefined)
-  const envol = fete ? [[-70, -46, 13, -20], [-58, -84, 18, 12], [-40, -106, 12, -8], [44, -108, 15, 10], [60, -82, 20, -12], [69, -44, 13, 18]].map(([x, y, t, r], i) => <Coeur key={i} x={cx + x * e} y={bas + y * e} t={t * e} r={r} art={k === 'coeur' ? 'geste-coeur' : 'picto-coeur'} />) : null
-  if (deux) {
-    const l = 152 * e, h = (l * 660) / 940
-    return (
-      <>
-        <Coeur x={cx} y={bas - h * 0.56} t={164 * e} o={0.42} />
-        <Pose u={duo} x={cx - l / 2} y={bas - h} l={l} h={h} />
-        {envol ?? <>
-          <Coeur x={cx - 62 * e} y={bas - 90 * e} t={16 * e} r={-16} />
-          <Coeur x={cx + 62 * e} y={bas - 74 * e} t={20 * e} r={14} />
-          <Coeur x={cx + 52 * e} y={bas - 102 * e} t={12 * e} r={-8} />
-        </>}
-      </>
-    )
-  }
-  if (k === 'coeur') {
-    const l = 112 * e
-    return (
-      <>
-        <Pose u={pense} x={cx - 84 * e} y={bas - l} l={l} h={l} />
-        <Nuage x={cx - 6 * e} y={bas - 122 * e} l={84 * e} bulles={[[cx + 6 * e, bas - 52 * e, 11 * e], [cx - 3 * e, bas - 41 * e, 6.5 * e]]}>
-          <div style={place(20 * e, 9 * e, 44 * e, 44 * e, { borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(160deg,#EFE6FF,#D5C6F7)' })}>
-            {moi && <img src={moi} alt="" draggable={false} style={place(-12 * e, -3 * e, 68 * e, 68 * e, { maxWidth: 'none' })} />}
-          </div>
-          <Coeur x={63 * e} y={48 * e} t={20 * e} r={12} art="geste-coeur" />
-        </Nuage>
-        {envol}
-      </>
-    )
-  }
-  // courage et petit mot : il tient sa pancarte (ou sa lettre) devant lui, les bras posés dessus ; ce qui y est écrit est au
-  // milieu de ce qu'on en voit (les mêmes mesures que `tient`, VuesGestes.swift)
+  const tenant = useGeste('tient', de)
+  // il tient sa pancarte (ou sa lettre) devant lui, les bras posés dessus ; ce qui y est écrit est au milieu de ce qu'on en voit (les mêmes mesures que `tient`, VuesGestes.swift)
   const mot = k === 'mot'
   const q = mot ? e : e * 1.08
   // (un prénom long passe à la ligne)
@@ -153,18 +104,20 @@ export function Personnages({ s, cx, bas, e, fete }: { s: Scene; cx: number; bas
         <Pose u={tenant} x={cx - (l * TIENT.large) / 2} y={bas - haut - l * TIENT.ligne} l={l * TIENT.large} h={l * TIENT.haut} ombre={ombre} />
       </div>
       {mot && <Coeur x={cx + large / 2 - 3 * q} y={bas - 8 * q} t={19 * q} r={10} />}
-      {envol}
     </>
   )
 }
 
 /** Le widget moyen « Câlins et bisous », tel que celui qui reçoit le geste le verra (`moyen`, VuesGestes.swift). */
-export function WidgetDuGeste({ s, large }: { s: Scene; large: number }) {
+export function WidgetDuGeste({ s, large }: { s: SceneJouee; large: number }) {
   const u = (large / 364), teinte = TEINTE_GESTE[s.k], dit = GESTE_DIT[s.k], x = 208 * u
   const police = (t: number, poids: number) => `${poids} ${t * u}px/1.195 var(--font-sans)`
   return (
     <div aria-hidden="true" className="relative mx-auto overflow-hidden text-left shadow-[0_14px_30px_-14px_rgba(40,40,90,0.45)]" style={{ width: large, height: 170 * u, borderRadius: 26 * u, background: `linear-gradient(180deg, ${teinte.haut}, ${teinte.bas})` }}>
-      <Personnages s={s} cx={x * 0.49} bas={170 * u} e={1.24 * u} />
+      {/* la pancarte et la lettre, dessinées pour lui ; les autres, l'image de leur scène (mêmes places : `moyen`, VuesGestes.swift) */}
+      {s.n === 0 && (s.k === 'mot' || s.k === 'courage') ? <Tenue s={s} cx={x * 0.49} bas={170 * u} e={1.24 * u} /> : (
+        <span style={place(x * 0.49 - 106 * u, 170 * u - 212 * u * HAUT_SCENE, 212 * u, 212 * u * HAUT_SCENE)}><SceneVivante s={s} large={212 * u} fixe fond={false} /></span>
+      )}
       <div style={place(x, 16 * u, 142 * u, 139 * u)}>
         <p className="truncate" style={{ margin: 0, font: police(19, 800) }}>{s.de.display_name.split(' ')[0]}</p>
         <p style={{ margin: 0, font: police(14.5, 700), color: teinte.encre }}>{dit.fait}</p>
