@@ -1,87 +1,21 @@
-// Un rappel pour un événement (Elisa, 3 déc. : « Rappel » dans la fiche « Nouvel événement »). Une notification
-// locale, posée sur ce téléphone pour la prochaine fois de l'événement, et reposée à chaque ouverture de l'appli
-// (un événement qui revient chaque semaine, un événement déplacé ou supprimé). Le choix reste sur ce téléphone :
-// c'est mon rappel, pas celui de toute la famille.
+// Un événement ne sonne plus (Elisa, 26 déc. : « pas de notifications pour les événements ») : un compte à rebours sur l'écran
+// verrouillé et dans l'île dynamique, deux heures avant (lib/direct.ts), et le widget « Dates ». Les notifications qu'une version
+// d'avant avait déjà posées sur cet iPhone (jusqu'à une semaine à l'avance) sont retirées à l'ouverture.
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { commeListe, idRappel, idRappelAncien, rappelsAPoser, trierRappels, type RappelEvt } from './rappelsRegles'
-import type { FamEvent } from './types'
 
-export { libelleRappel, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from './rappelsRegles'
+const FAIT = 'nidoo.rappels.evenements.retires'
+const estLeur = (id: number) => id >= 8_000_000 && id < 8_900_000
 
-const CLE = 'nidoo.rappels.evenements'
-
-/** Mes rappels : un seul (gardé avant les rappels multiples) ou plusieurs par événement. */
-export function lireRappels(): Record<string, RappelEvt | RappelEvt[]> {
+export async function retirerRappelsEvenements() {
   try {
-    return JSON.parse(localStorage.getItem(CLE) ?? '{}') as Record<string, RappelEvt | RappelEvt[]>
+    if (!Capacitor.isNativePlatform() || localStorage.getItem(FAIT)) return
+    const poses = (await LocalNotifications.getPending()).notifications.filter((n) => estLeur(n.id)).map((n) => ({ id: n.id }))
+    if (poses.length) await LocalNotifications.cancel({ notifications: poses })
+    localStorage.setItem(FAIT, '1')
+    localStorage.removeItem('nidoo.rappels.evenements')
+    localStorage.removeItem('nidoo.rappels.defaut')
   } catch {
-    return {}
+    /* à la prochaine ouverture */
   }
-}
-
-/** Les rappels d'un événement (une liste, vide s'il n'en a pas). */
-export const rappelsDe = (eventId: string | undefined): RappelEvt[] => (eventId ? commeListe(lireRappels()[eventId]) : [])
-
-/** Le rappel proposé pour un nouvel événement (Famille › Réglages › Rappels d'événements, Elisa, 3 déc.). */
-const CLE_DEFAUT = 'nidoo.rappels.defaut'
-export function rappelParDefaut(): RappelEvt | null {
-  try {
-    const v = localStorage.getItem(CLE_DEFAUT)
-    return v === 'avant' || v === 'veille' ? v : null
-  } catch {
-    return null
-  }
-}
-export function reglerRappelParDefaut(r: RappelEvt | null) {
-  try {
-    if (r) localStorage.setItem(CLE_DEFAUT, r)
-    else localStorage.removeItem(CLE_DEFAUT)
-  } catch {
-    /* tant pis : aucun par défaut */
-  }
-}
-
-export function ecrireRappels(eventId: string, rs: readonly RappelEvt[]) {
-  const tous = lireRappels()
-  if (rs.length) tous[eventId] = trierRappels(rs)
-  else delete tous[eventId]
-  try {
-    localStorage.setItem(CLE, JSON.stringify(tous))
-  } catch {
-    /* tant pis : pas de rappel */
-  }
-}
-
-let enCours: Promise<void> = Promise.resolve()
-/** Repose tous mes rappels d'événements (à l'ouverture, et après un ajout ou une modification). */
-export function planifierRappels(events: FamEvent[]): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve()
-  enCours = enCours.then(async () => {
-    const rappels = lireRappels()
-    // les événements disparus : leur rappel aussi
-    const connus = Object.keys(rappels).filter((id) => events.some((e) => e.id === id))
-    if (connus.length !== Object.keys(rappels).length) {
-      const garde = Object.fromEntries(connus.map((id) => [id, rappels[id]]))
-      try {
-        localStorage.setItem(CLE, JSON.stringify(garde))
-      } catch {
-        /* tant pis */
-      }
-    }
-    // tous les numéros possibles (huit par événement), et ceux d'avant les rappels multiples
-    const tous = Object.keys(rappels).flatMap((id) => [idRappelAncien(id), ...Array.from({ length: 8 }, (_, k) => idRappel(id, k))]).map((id) => ({ id }))
-    if (tous.length) await LocalNotifications.cancel({ notifications: tous }).catch(() => undefined)
-    const aPoser = rappelsAPoser(events, rappels)
-    if (!aPoser.length) return
-    try {
-      if ((await LocalNotifications.checkPermissions()).display !== 'granted') return
-    } catch {
-      return
-    }
-    await LocalNotifications.schedule({
-      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'agenda', evt: x.eventId } })),
-    }).catch(() => undefined)
-  }).catch(() => undefined)
-  return enCours
 }

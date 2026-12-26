@@ -30,8 +30,9 @@ function changer(suivant: Record<string, Minuteur>) {
   abonnes.forEach((f) => f())
 }
 
-// un numéro de notification par minuteur (7000 à 7899), stable
-const idDe = (cle: string) => 7000 + (Math.abs([...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 900)
+// un numéro de notification par minuteur (6000 à 6899), stable. Rien d'autre ne s'y pose : à partir de 7000, il pouvait tomber sur
+// celui de la question du jour (7100 à 7106) ou de la semaine en famille (7200, lib/rituels.ts), et l'effacer (26 déc.)
+const idDe = (cle: string) => 6000 + (Math.abs([...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 900)
 
 async function annoncer(cle: string, fin: number, titre: string, texte: string) {
   if (!Capacitor.isNativePlatform()) return

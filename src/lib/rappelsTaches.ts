@@ -28,7 +28,7 @@ export function reglerRappelsTaches(oui: boolean) {
 const estLeMien = (id: number) => id >= 9_000_000 && id < 9_900_000
 
 let enCours: Promise<void> = Promise.resolve()
-export function planifierRappelsTaches(items: readonly ListItem[], moi: string): Promise<void> {
+export function planifierRappelsTaches(maison: string, items: readonly ListItem[], moi: string): Promise<void> {
   if (!Capacitor.isNativePlatform()) return Promise.resolve()
   enCours = enCours.then(async () => {
     // ceux déjà posés, quels qu'ils soient : la tâche a pu être cochée ou supprimée depuis un autre téléphone
@@ -37,7 +37,7 @@ export function planifierRappelsTaches(items: readonly ListItem[], moi: string):
     const aPoser = rappelsTachesActifs() ? tachesARappeler(items, moi) : []
     if (!aPoser.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return
     await LocalNotifications.schedule({
-      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'afaire' } })),
+      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'afaire', maison } })),
     })
   }).catch(() => undefined)
   return enCours

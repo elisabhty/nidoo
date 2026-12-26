@@ -30,7 +30,6 @@ import { lirePhrase, phraseComprise } from '../lib/phrase'
 import { isoDe } from '../lib/moisGrille'
 import { useTachesRepetees } from '../lib/repeter'
 import { NATIF_IOS } from '../lib/pont'
-import { planifierRappels, rappelParDefaut, reglerRappelParDefaut } from '../lib/rappelsEvenements'
 import { planifierRappelsTaches } from '../lib/rappelsTaches'
 import { planifierRituels } from '../lib/rituels'
 import { autorisationSiri, ramasserSiri, siriPossible } from '../lib/siri'
@@ -400,13 +399,10 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     setSigne('demande')
     const r = NATIF_IOS ? await demanderNotifications() : 'indisponible'
     if (!vivant.current) return
-    // « rappel des événements » : vrai pour les prochains, une heure avant, sauf choix contraire
     if (r === 'oui') {
-      if (!rappelParDefaut()) reglerRappelParDefaut('avant')
       // sa tâche est arrivée avant l'accord : son rappel se pose maintenant (sinon, il attendrait la prochaine ouverture)
-      void planifierRappelsTaches(state.items, moi.id)
+      void planifierRappelsTaches(state.family.id, state.items, moi.id)
       void planifierRituels(state.answers.some((a) => a.member_id === moi.id))
-      void planifierRappels(state.events)
     }
     setSigne('tombe')
     const m = moteur.current, la = maison.current
@@ -423,7 +419,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     if (r === 'non') return
     success()
     jouer('maison-prete', 0.7)
-    if (r === 'oui') void premierSigne(dite ? 'C’est noté ✨' : `Coucou ${prenom} ✨`, dite ? `${dite.titre}${quandDite ? ` (${quandDite.toLowerCase()})` : ''}. Je te ferai signe, comme ça.` : 'C’est comme ça que je te ferai signe.')
+    if (r === 'oui') void premierSigne(dite ? 'C’est noté' : `Bienvenue chez toi, ${prenom}`, dite ? [dite.titre, quandDite].filter(Boolean).join(' · ') : 'Tu recevras ici les nouvelles de ta maison.')
   }
 
   // ═════ les textes ═════

@@ -111,8 +111,8 @@ test('le rappel des tâches : les miennes, à venir, une seule notification par 
     t('du lait', { kind: 'course', echeance: '2026-12-22' }),
   ], 'moi', maintenant)
   assert.deepEqual(l.map((x) => [x.at.getDate(), x.at.getHours(), x.titre, x.texte]), [
-    [18, 9, '2 choses à faire aujourd’hui', 'dentiste, colis'],
-    [20, 9, 'poubelles', 'À faire aujourd’hui'],
+    [18, 9, '2 tâches à faire aujourd’hui', 'dentiste, colis'],
+    [20, 9, 'À faire aujourd’hui', 'poubelles'],
   ])
   assert.ok(l.every((x) => x.id >= 9_000_000 && x.id < 9_900_000))
   assert.notEqual(l[0].id, l[1].id)

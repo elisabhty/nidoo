@@ -59,7 +59,7 @@ async function poser(reponduAujourdhui: boolean) {
     if (jour <= maintenant || (i === 0 && reponduAujourdhui)) continue
     notifications.push({
       id: IDS_QUESTION[i],
-      title: 'La question du jour 💬',
+      title: 'La question du jour',
       body: questionOfDay(jour).text,
       schedule: { at: jour, allowWhileIdle: true },
       extra: { ouvrir: 'question' as Rituel },
@@ -69,8 +69,8 @@ async function poser(reponduAujourdhui: boolean) {
   if (dimanche <= maintenant) dimanche.setDate(dimanche.getDate() + 7)
   notifications.push({
     id: ID_SEMAINE,
-    title: 'La semaine de la famille 🏡',
-    body: 'Vos 7 derniers jours en un coup d’œil, et ce qui vous attend.',
+    title: 'Votre semaine en famille',
+    body: 'On fait le point sur les 7 derniers jours et la semaine à venir\u00a0?',
     schedule: { at: dimanche, allowWhileIdle: true },
     extra: { ouvrir: 'semaine' as Rituel },
   })

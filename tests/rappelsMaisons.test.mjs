@@ -14,9 +14,9 @@ test('la veille au soir : elle part, puis elle arrive, avec les mots de l’appl
   const [un, deux] = rappelsDesMaisons([enfant()], T)
   assert.equal(quand(un.at), '2027-01-07 18:30')
   assert.equal(un.titre, 'Léa part demain chez Papa')
-  assert.equal(un.texte.replace(/\u00a0/g, ' '), 'À 18 h, à l’école. Ce soir, vous pouvez préparer son sac.')
+  assert.equal(un.texte.replace(/\u00a0/g, ' '), 'Rendez-vous à 18 h, à l’école. Pense à préparer son sac ce soir.')
   assert.equal(quand(deux.at), '2027-01-14 18:30')
-  assert.equal(deux.titre, 'Léa arrive demain 💜')
+  assert.equal(deux.titre, 'Léa arrive demain')
   assert.equal(un.enfant, 'm1')
 })
 
@@ -24,7 +24,7 @@ test('des frères et sœurs qui bougent ensemble : un seul rappel, au pluriel', 
   const { rappelsDesMaisons } = await charger()
   const l = rappelsDesMaisons([enfant(), enfant({ id: 'e2', enfant: 'm2', fiche: { prenom: 'Noé', avatar: '', color: '' } })], T)
   assert.equal(l[0].titre, 'Léa et Noé partent demain chez Papa')
-  assert.match(l[0].texte, /préparer leur sac/)
+  assert.match(l[0].texte, /préparer les sacs ce soir/)
   assert.equal(new Set(l.map((x) => quand(x.at))).size, l.length)
 })
 
@@ -33,7 +33,7 @@ test('une date changée d’un commun accord : l’ancien jour ne sonne plus, et
   // la nuit du 8 reste chez Maman : le départ passe au 9
   const l = rappelsDesMaisons([enfant({ echanges: [{ pour: 'a', prend: '2027-01-08', rend: null }] })], T)
   assert.equal(quand(l[0].at), '2027-01-08 18:30')
-  assert.match(l[0].texte, /^Comme convenu avec Papa, à/)
+  assert.match(l[0].texte, /^Comme convenu, rendez-vous à/)
   assert.ok(!l.some((x) => quand(x.at) === '2027-01-07 18:30'))
 })
 
@@ -41,9 +41,9 @@ test('les vacances partagées : une semaine avant, qui commence, et quand il cha
   const { rappelsDesMaisons } = await charger()
   const l = rappelsDesMaisons([enfant({ vacances: [{ nom: 'Vacances d’hiver', debut: '2027-02-06', fin: '2027-02-22' }] })], T)
   const v = l.find((x) => /vacances/i.test(x.titre))
-  assert.equal(v.titre, 'Les vacances d’hiver commencent dans une semaine')
+  assert.equal(v.titre, 'Vacances d’hiver dans une semaine')
   assert.equal(quand(v.at), '2027-01-29 18:30')
-  assert.match(v.texte, /^Léa les commence chez toi, puis rejoint Papa le 13 février\.$/)
+  assert.match(v.texte, /^Léa commence les vacances chez toi, puis rejoint Papa le 13 février\.$/)
 })
 
 test('seulement pour le parent qui décide, jamais pour hier, et douze au plus', async () => {

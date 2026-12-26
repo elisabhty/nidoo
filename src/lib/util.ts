@@ -40,8 +40,8 @@ export const REPETITIONS: { v: Repete | null; label: string }[] = [
   { v: 'annee', label: 'Chaque année' },
 ]
 
-const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
-const plusJours = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes())
+export const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+export const plusJours = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes())
 
 /** Combien de jours en plus du premier (0 pour un événement d'un seul jour). */
 export function joursEnPlus(e: Quand): number {

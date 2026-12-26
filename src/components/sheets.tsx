@@ -1,7 +1,7 @@
 import { enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { peutModifierEvenement } from '../lib/droits'
 import { elideDe } from '../lib/elision'
-import { Loader2, Lock, AlignLeft, Bell, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
+import { Loader2, Lock, AlignLeft, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
 import { creneauxDuJour, vacancesDu } from '../lib/cours'
 import { useCours, vacancesPour } from './cours'
@@ -65,9 +65,6 @@ import { PreparationEvenement } from './preparatifsEvenement'
 import { ideesPreparatifs } from '../lib/preparatifs'
 import { dernierPareil, lirePhrase, memeEvenement, phraseComprise, type Phrase } from '../lib/phrase'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
-import { autorisationNotifications, demanderNotifications } from '../lib/notifications'
-import { Capacitor } from '@capacitor/core'
-import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { longueurDuMot, MOT_MAX, motPropre } from '../lib/petitMot'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
@@ -1101,7 +1098,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const kindChoisi = useRef(!!base)
   const [busy,setBusy] = useState(false)
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
-  const [ouvert, setOuvert] = useState<null | 'qui' | 'acces' | 'rep' | 'lieu' | 'envie' | 'visio' | 'rappel' | 'prep' | 'notes'>(null)
+  const [ouvert, setOuvert] = useState<null | 'qui' | 'acces' | 'rep' | 'lieu' | 'envie' | 'visio' | 'prep' | 'notes'>(null)
   const [choixIcone, setChoixIcone] = useState(false)
   // une icône choisie : la fenêtre reste un instant (la case s'entoure, l'image rebondit, « Sélection » change), puis
   // redescend (Elisa, 20 déc. : « rester un peu plus sans enlever direct la page ») ; une autre choisie entre-temps
@@ -1121,24 +1118,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   }
   useEffect(() => annulerFermetureIcone, [])
   const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)))
-  // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
-  // les notifications coupées dans les Réglages de l'iPhone : un rappel ne pourrait pas arriver, on le dit sous « Rappel »
-  const [notifCoupees, setNotifCoupees] = useState(false)
-  // mes rappels : plusieurs au choix (la veille, et 1 h avant…), sur ce téléphone
-  const [rappels, setRappels] = useState<RappelEvt[]>(() => {
-    if (event) return rappelsDe(event.id)
-    const d = rappelParDefaut()
-    return d ? [d] : []
-  })
-  const aDesRappels = rappels.length > 0
-  useEffect(() => {
-    if (!aDesRappels) return
-    let vivant = true
-    void autorisationNotifications().then((e) => vivant && setNotifCoupees(e === 'non'))
-    return () => {
-      vivant = false
-    }
-  }, [aDesRappels])
+  // la liste de préparation (des choses à faire liées à l'événement)
   const peutPreparer = useLienTaches(api, state.items)
   const [prep, setPrep] = useState<string[]>(prep0)
   // ce qui s'écrit encore dans la liste au moment d'enregistrer : gardé aussi
@@ -1494,14 +1474,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         const b = billet
         await run((a) => a.ajouterBillet(state.family.id, state.me.id, id, b).then(() => undefined))
         window.dispatchEvent(new Event('nidoo-billets'))
-      }
-      if (id) {
-        ecrireRappels(id, rappels)
-        // l'autorisation se demande ici, au moment où elle sert (iOS pose sa question) ; un refus se dit dans la fiche,
-        // sous « Rappel », plus par un bandeau en haut (les testeurs, 4 déc.)
-        if (rappels.length && Capacitor.isNativePlatform()) await demanderNotifications()
-        const fait = { ...(event ?? {}), id, family_id: state.family.id, created_by: state.me.id, ...champs } as FamEvent
-        void planifierRappels([...state.events.filter((x) => x.id !== id), fait])
       }
     }
     setBusy(false)
@@ -1861,21 +1833,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               <ChampVisio valeur={visioTexte} onChange={setVisioTexte} onValider={() => setOuvert(null)} />
             </OptionEvt>
           )}
-          {/* plusieurs rappels au choix (Elisa, 3 déc.) : on en coche autant qu'on veut ; « Aucun » les retire */}
-          <OptionEvt icone={Bell} label={rappels.length > 1 ? 'Rappels' : 'Rappel'} valeur={resumeRappels(rappels, birthday || journee)} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')} alerte={rappels.length && notifCoupees ? 'Pour recevoir ce rappel, active les notifications de Nidoo dans les réglages de ton iPhone.' : undefined}>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappels">
-              <button type="button" aria-pressed={!rappels.length} onClick={() => (select(), setRappels([]))} className={puce(!rappels.length)}>Aucun</button>
-              {(birthday || journee ? RAPPELS_JOURNEE : RAPPELS_HEURE).map((r) => {
-                const on = rappels.includes(r) || (r === 'matin' && (birthday || journee) && rappels.includes('avant'))
-                return (
-                  <button key={r} type="button" aria-pressed={on} onClick={() => { select(); setRappels((rs) => (on ? rs.filter((x) => x !== r && !(r === 'matin' && x === 'avant')) : [...rs, r])); if (!on && Capacitor.isNativePlatform()) void demanderNotifications().then((rep) => setNotifCoupees(rep === 'non')) }} className={puce(on)}>
-                    {libelleRappel(r, birthday || journee)}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="mt-2 px-0.5 text-note text-brume">Autant que tu veux. Sur ce téléphone, rien que pour toi.</p>
-          </OptionEvt>
           {billet ? (
             // posé d'un petit rebond, avec la vignette de la photo ou l'icône du PDF
             <div className="anim-pop flex min-h-[56px] items-center gap-3 py-1.5">

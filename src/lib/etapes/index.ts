@@ -202,6 +202,13 @@ export function duree(min: number): string {
   const m = min % 60
   return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
 }
+/** Ce que dit la notification d'un minuteur fini : la durée, ou la borne basse d'une fourchette (« 1h30 à 2h »), et ce qui reste à regarder. */
+export function annonceDe(a: Pick<Attente, 'minutes' | 'libelle' | 'genre'>): string {
+  const max = a.libelle.replace(/\s/g, ' ').split(' à ')[1]
+  if (!max) return `Ton minuteur de ${duree(a.minutes)} est terminé.`
+  const quoi = a.genre === 'four' || a.genre === 'cuit' || a.genre === 'mijote' ? 'Vérifie la cuisson' : 'Regarde où ça en est'
+  return `Ça fait ${duree(a.minutes)}. ${quoi} (durée prévue de ${duree(a.minutes)} à ${max.replace(' min', '\u00a0min')}).`
+}
 
 /** « 4:05 », « 1:02:30 » */
 export function chrono(ms: number): string {
