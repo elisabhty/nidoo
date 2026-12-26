@@ -275,6 +275,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
     else warn()
     return ok
   }
+  const jeVeille = !!r && !parti && !solo && etatNuit(r, now).garde === me.id
   const pret = !!b && (b.repas === 'biberon' || (!!b.allaite && b.parents.includes(b.allaite)))
   const valider = async () => {
     if (!b || envoi || !pret) return
@@ -345,11 +346,14 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
             {parti
               ? <Seul nom={nom} proches={proches} onInviter={onInviter} onChoisir={(id) => (select(), setBrouillon(ajuster(remplacer(base!, parti, id))))} onSeul={() => (select(), void enregistrer(veillerSeul(base!, me.id)))} />
               : ailleurs ? <Ailleurs nom={nom} solo={solo} {...ailleurs} />
-              : solo ? <Releve r={r!} seul premier now={now} reveils={reveils} />
+              : jeVeille || solo ? null
               : <CetteNuit r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} />}
+            {/* (regard UI UX, 26 déc.) celui qui veille voit d'abord depuis combien de temps le bébé a mangé, puis de quoi noter, comme
+                dans le widget ; les tours de la nuit viennent après */}
+            {!ailleurs && <EnCeMoment r={r!} nom={nom} me={me} members={members} now={now} reveils={reveils} veille={jeVeille || (solo && etatNuit(r!, now).enCours)} solo={solo || !!parti} premier={jeVeille || solo} />}
             {!ailleurs && <Noter r={r!} nom={nom} now={now} reveils={reveils} ecrire={ecrire} />}
+            {jeVeille && !parti && !ailleurs && !solo && <div className="mt-5"><CetteNuit suite r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} /></div>}
             {ligneSons}
-            {!ailleurs && !solo && <Releve r={r!} seul={!!parti || !etatNuit(r!, now).enCours} now={now} reveils={reveils} />}
             <Journal r={r!} base={base!} changements={changements} now={now} reveils={reveils} bruts={nuits?.reveils ?? []} ecrire={ecrire} />
             {/* l'autre parent arrive quand il veut : les heures et tout ce qui est noté restent */}
             {solo && (
@@ -445,7 +449,7 @@ function Traces({ liste, tout = false, now }: { liste: Changement[]; tout?: bool
 }
 
 /** Qui est de garde, la nuit en frise, et « Échanger ce soir ». */
-function CetteNuit({ r, nom, now, onEchanger }: { r: ReglageNuits; nom: string; now: Date; onEchanger: (cle: string) => void }) {
+function CetteNuit({ r, nom, now, suite = false, onEchanger }: { r: ReglageNuits; nom: string; now: Date; /** celui qui veille l'a déjà lu en haut : la frise et les tours seulement */ suite?: boolean; onEchanger: (cle: string) => void }) {
   const { state } = useHome()
   const { me, members } = state
   const e = etatNuit(r, now)
@@ -485,8 +489,8 @@ function CetteNuit({ r, nom, now, onEchanger }: { r: ReglageNuits; nom: string; 
       <p className="text-note font-bold nuit-doux">
         {e.enCours ? 'Cette nuit' : 'La nuit'} · {heureDe(e.debut)} – {heureDe(e.fin)}
       </p>
-      <h3 key={titre} className="anim-fondu mt-1 font-rond text-titre2">{titre}</h3>
-      <p key={sous} className="anim-fondu mt-0.5 text-sous nuit-doux">{sous}</p>
+      {!suite && <h3 key={titre} className="anim-fondu mt-1 font-rond text-titre2">{titre}</h3>}
+      {!suite && <p key={sous} className="anim-fondu mt-0.5 text-sous nuit-doux">{sous}</p>}
       <Frise r={r} e={e} now={now} />
       {conseil && (
         <p className="mt-3 flex gap-2 text-note nuit-doux">
@@ -551,8 +555,19 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
   const [fait, setFait] = useState<string | null>(null)
   const [souci, setSouci] = useState(0)
   const minuterie = useRef(0)
-  useEffect(() => () => window.clearTimeout(minuterie.current), [])
+  /** ce qu'on vient de noter : « Annuler » reste sous la main dix secondes, comme dans le widget */
+  const [dernier, setDernier] = useState<Reveil | null>(null)
+  const oubli = useRef(0)
+  useEffect(() => () => (window.clearTimeout(minuterie.current), window.clearTimeout(oubli.current)), [])
   const rel = pourLaReleve(reveils, r.bebe_id, now)
+  const annuler = async () => {
+    if (!dernier) return
+    const x = dernier
+    tap()
+    setDernier(null)
+    setFait(null)
+    if (!(await ecrire((v) => ({ ...v, reveils: v.reveils.filter((y) => y.id !== x.id) }), () => api.retirerReveil(fid, x.id)))) warn()
+  }
   const noter = async (kind: GenreReveil, cote: Cote | null = null) => {
     success()
     const x: Reveil = { id: uid(), family_id: fid, bebe_id: r.bebe_id, member_id: state.me.id, kind, cote, at: new Date().toISOString() }
@@ -562,17 +577,24 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
     minuterie.current = window.setTimeout(() => setFait(null), 1400)
     neufs.add(x.id)
     window.setTimeout(() => neufs.delete(x.id), 2500)
+    setDernier(x)
+    window.clearTimeout(oubli.current)
+    oubli.current = window.setTimeout(() => setDernier(null), 10000)
     const ok = await ecrire((n) => ({ ...n, reveils: [x, ...n.reveils] }), () => api.noterReveil(fid, x))
     if (!ok) {
       warn()
       setFait(null)
+      setDernier(null)
       setSouci((s) => s + 1)
     }
   }
   const genres = genresPour(r.repas)
   return (
     <section className="mt-5" aria-labelledby="nuit-noter">
-      <h3 id="nuit-noter" className="mb-2 px-1 text-note font-bold nuit-doux">{etatNuit(r, now).enCours ? 'Noter un réveil' : 'Noter'}</h3>
+      <div className="flex min-h-11 items-center justify-between gap-3 px-1">
+        <h3 id="nuit-noter" className="text-note font-bold nuit-doux">{etatNuit(r, now).enCours ? 'Noter un réveil' : 'Noter'}</h3>
+        <span role="status" className="contents">{dernier && <button key={dernier.id} type="button" onClick={() => void annuler()} className="anim-fondu presse -mr-1 flex min-h-11 items-center gap-1.5 rounded-full px-2 text-note font-bold nuit-clair"><Check size={15} strokeWidth={3} className="nuit-ambre" aria-hidden="true" />{NOMS[dernier.kind]} · Annuler</button>}</span>
+      </div>
       <div className="grid grid-cols-2 gap-2.5">
         {genres.map((k) =>
           k === 'tetee' ? (
@@ -583,14 +605,14 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
                   type="button"
                   onClick={() => void noter('tetee', c)}
                   data-fait={fait === 'tetee' + c}
-                  className={`nuit-cote presse btn-fondu flex min-h-[76px] flex-1 flex-col items-center justify-center gap-1 rounded-[17px] ${rel.coteSuivant === c ? 'nuit-cote-conseille' : ''}`}
+                  className={`nuit-cote presse btn-fondu flex min-h-[88px] flex-1 flex-col items-center justify-center gap-1 rounded-[17px] py-2 ${rel.coteSuivant === c ? 'nuit-cote-conseille' : ''}`}
                   aria-label={`Tétée, côté ${nomCote(c)}${rel.coteSuivant === c ? ', c’est son tour' : ''}`}
                 >
                   <Icone fait={fait === 'tetee' + c}>
                     <Droplet size={22} strokeWidth={2.2} />
                   </Icone>
                   <span className="text-sous font-extrabold">Tétée · {c === 'g' ? 'gauche' : 'droit'}</span>
-                  <span className={`text-legende font-semibold ${rel.coteSuivant === c ? 'nuit-ambre' : 'nuit-doux'}`}>{rel.coteSuivant === c ? 'À son tour' : '\u00a0'}</span>
+                  {rel.coteSuivant && <span className={`text-legende font-semibold ${rel.coteSuivant === c ? 'nuit-ambre' : 'nuit-doux'}`}>{rel.coteSuivant === c ? 'À son tour' : '\u00a0'}</span>}
                 </button>
               ))}
             </div>
@@ -638,37 +660,36 @@ function Icone({ fait, children }: { fait: boolean; children: ReactNode }) {
 /** Les réveils notés à l'instant sur ce téléphone : leur ligne arrive dans le journal avec un reflet. */
 const neufs = new Set<string>()
 
-/** Pour la relève : la dernière tétée (et le côté suivant), la dernière couche. */
-function Releve({ r, seul, premier = false, now, reveils }: { r: ReglageNuits; /** personne à qui passer le relais */ seul: boolean; /** en haut de la feuille */ premier?: boolean; now: Date; reveils: Reveil[] }) {
-  const rel = pourLaReleve(reveils, r.bebe_id, now)
-  if (!rel.repas && !rel.couche) return null
+/** Où on en est, comme dans le widget : d'abord depuis combien de temps il a mangé, en grand ; puis le côté de la prochaine tétée
+ *  et la couche. Pour celui qui veille, c'est aussi ce qui dit jusqu'à quand. */
+function EnCeMoment({ r, nom, me, members, now, reveils, veille, solo, premier }: { r: ReglageNuits; nom: string; me: Member; members: Member[]; now: Date; reveils: Reveil[]; /** je veille en ce moment */ veille: boolean; /** personne à qui passer le relais */ solo: boolean; /** en haut de la feuille */ premier: boolean }) {
+  const { repas, coteSuivant, couche } = pourLaReleve(reveils, r.bebe_id, now)
+  const e = etatNuit(r, now)
+  if (!premier && !repas && !couche) return null
+  const suite = !solo && e.avantReleve && e.second !== me.id ? prenom(members.find((m) => m.id === e.second)) : null
   return (
-    <section className={`nuit-carte px-4 py-3.5 ${premier ? 'mt-1' : 'mt-5'}`} aria-labelledby="nuit-releve">
-      <h3 id="nuit-releve" className="text-note font-bold nuit-doux">{seul ? 'Où on en est' : 'Pour le relais'}</h3>
-      <ul className="mt-2.5 space-y-3">
-        {rel.repas && (
-          <li className="flex items-start gap-3">
-            <span className="nuit-pastille mt-0.5" aria-hidden="true">{rel.repas.kind === 'tetee' ? <Droplet size={17} /> : <Milk size={17} />}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sous font-bold">{rel.repas.kind === 'tetee' ? 'Dernière tétée' : 'Dernier biberon'} à {heureDe(new Date(rel.repas.at))}</span>
-              <span className="block text-note nuit-doux">
-                {rel.repas.cote ? `Côté ${nomCote(rel.repas.cote)} · ` : ''}
-                {ilYA(rel.repas.at, now)}
-              </span>
-              {rel.coteSuivant && <span className="mt-0.5 block text-note font-bold nuit-ambre">La prochaine : côté {nomCote(rel.coteSuivant)}</span>}
-            </span>
-          </li>
-        )}
-        {rel.couche && (
-          <li className="flex items-start gap-3">
-            <span className="nuit-pastille mt-0.5" aria-hidden="true"><Sparkles size={17} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sous font-bold">Couche changée à {heureDe(new Date(rel.couche.at))}</span>
-              <span className="block text-note nuit-doux">{ilYA(rel.couche.at, now)}</span>
-            </span>
-          </li>
-        )}
-      </ul>
+    <section className={`nuit-carte px-4 py-4 ${premier ? 'mt-1' : 'mt-5'}`} aria-labelledby="nuit-moment">
+      <h3 id="nuit-moment" className="text-note font-bold nuit-doux">
+        {veille ? <><span className="nuit-clair">Tu veilles sur {nom}</span> jusqu’à {heureDe(solo ? e.fin : e.jusqua!)}{suite ? `, puis ${suite}` : ''}</> : e.enCours || !premier ? 'Où on en est' : 'Aujourd’hui'}
+      </h3>
+      {repas ? (
+        <>
+          <p key={repas.id} className="anim-fondu mt-1.5 font-rond text-titre1 tabular-nums first-letter:uppercase">{ilYA(repas.at, now)}</p>
+          <p className="mt-0.5 text-sous nuit-doux">{repas.kind === 'tetee' ? 'Dernière tétée' : 'Dernier biberon'} à {heureDe(new Date(repas.at))}{repas.cote ? `, côté ${nomCote(repas.cote)}` : ''}</p>
+        </>
+      ) : (
+        <>
+          <p className="mt-1.5 font-rond text-titre2">Rien de noté</p>
+          <p className="mt-0.5 text-sous nuit-doux">Touche ce que tu viens de faire, et {nom} aura son journal.</p>
+        </>
+      )}
+      {(coteSuivant || couche) && (
+        // (de simples lignes : en pastilles, on les prenait pour des boutons)
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-note font-bold">
+          {coteSuivant && <li className="flex items-center gap-1.5 nuit-ambre"><Droplet size={15} strokeWidth={2.4} aria-hidden="true" />La prochaine : côté {nomCote(coteSuivant)}</li>}
+          {couche && <li className="flex items-center gap-1.5 nuit-clair"><Sparkles size={15} strokeWidth={2.4} aria-hidden="true" />Couche {ilYA(couche.at, now)}</li>}
+        </ul>
+      )}
     </section>
   )
 }

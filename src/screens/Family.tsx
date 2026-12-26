@@ -186,6 +186,9 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
   const copiesDeux = useCopiesDeux(), [historiques, setHistoriques] = useState(false)
   // (un autre parent de la maison garde le planning de cet enfant pour lui : rien ne s'affiche)
   const relierPossible = (m: Member) => deux.possible && !estGrand(m) && !deux.caches.includes(m.id)
+  // « Garde alternée », dans Mes maisons : la page n'était qu'au fond de la fiche de l'enfant (regard UI UX, 26 déc.)
+  const [quelEnfant, setQuelEnfant] = useState(false)
+  const petits = members.filter((m) => !m.user_id && relierPossible(m)), relies = petits.filter((m) => deux.liste.some((x) => x.enfant === m.id)), autres = petits.filter((m) => !relies.includes(m))
   const [recherche, setRecherche] = useState('')
   const proche = members.find((m) => m.id === procheId)
   const q = texteRecherche(recherche)
@@ -382,6 +385,13 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
           <Row icon={<Plus size={18} strokeWidth={2.6} />} tint="#7A5AE0" label="Ajouter une maison" hint="Un espace familial indépendant" onClick={() => setSheet('ajouter')} last />
         </div>
 
+        {petits.length > 0 && (
+          <GroupeReglages titre="Garde alternée">
+            {relies.map((m, i) => <Row key={m.id} icon={<HouseIcon size={17} strokeWidth={2.4} />} tint="#4F9A73" label={`Les deux maisons ${elideDe(m.display_name)}`} hint={direDeux(deux.liste.find((x) => x.enfant === m.id), m.display_name)} onClick={() => setDeux(m.id)} last={!autres.length && i === relies.length - 1} />)}
+            {autres.length > 0 && <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} tint="#4F9A73" label={relies.length ? 'Ajouter un enfant' : autres.length === 1 ? `${autres[0].display_name} a deux maisons ?` : 'Un enfant a deux maisons ?'} hint="Son planning, partagé avec l’autre parent" onClick={() => (autres.length === 1 ? setDeux(autres[0].id) : setQuelEnfant(true))} last />}
+          </GroupeReglages>
+        )}
+
         <GroupeReglages titre="Personnalisation">
           <Row icon={<Sparkles size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Décorer la maison et le jardin" onClick={() => setDecor(true)} />
           <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Le style de la maison" hint={STYLE_MAISON[family.house_type]} onClick={() => setSheet('maison')} />
@@ -498,6 +508,18 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
             </>
           )}
           {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer son profil</Btn>}
+        </Sheet>
+      )}
+      {quelEnfant && (
+        <Sheet title="Quel enfant ?" onClose={() => setQuelEnfant(false)}>
+          <div className="groupe shadow-carte">
+            {autres.map((m, i) => (
+              <button key={m.id} type="button" onClick={() => (tap(), setQuelEnfant(false), setDeux(m.id))} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left">
+                <Avatar m={m} size={40} />
+                <span className={`flex min-h-[60px] min-w-0 flex-1 items-center gap-2 pr-3.5 ${i < autres.length - 1 ? 'border-b border-trait' : ''}`}><span className="min-w-0 flex-1 text-corps font-semibold">{m.display_name}</span><ChevronRight size={17} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" /></span>
+              </button>
+            ))}
+          </div>
         </Sheet>
       )}
       {deuxId && <DeuxPage enfant={deuxId} onClose={() => setDeux(null)} />}

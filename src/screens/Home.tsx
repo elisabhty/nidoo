@@ -461,6 +461,8 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
               <CarteDuMoment place="haut" onAction={surMoment} />
               {/* un enfant et ses deux maisons (Elisa, 24 déc.) : où il dort, et dans combien de dodos ça change */}
               <CarteDeux onOpen={(enfant) => setSheet({ k: 'deux', enfant })} onAttente={(jeton) => setSheet({ k: 'enfantRecu', jeton })} />
+              {/* la nuit, la tétée de 3 h ne se cherche pas sous l'agenda : la ligne passe devant (regard UI UX, 26 déc.) */}
+              {!simple && bebes.length > 0 && <LignesNuits place="nuit" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
               {simple && actifs === 0 && <LigneMaison titre="Inviter un proche" icone={<UserRoundPlus size={20} />} teinte="lavande" onClick={allerInviter} accueil />}
             </div>
           </section>
@@ -474,7 +476,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
 
           <section className={`maison-pour-toi mx-4 mt-3.5 min-w-0 ${cascade(3).className}`} style={cascade(3).style} aria-label="Pour toi">
             <CarteDuMoment place="bas" onAction={surMoment} bilan={bilan.pages.length > 0} />
-            {!simple && bebes.length > 0 && <LignesNuits bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
+            {!simple && bebes.length > 0 && <LignesNuits place="jour" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
             {/* l'humeur : la maison la montre déjà (la mienne, ou « Comment vas-tu ? ») et la touche ouvre la même feuille
                 (Elisa, 12 déc. : « fusionne les redondances ») ; la ligne ne reste qu'en mode simple, plus facile à toucher */}
             {simple && (
@@ -638,8 +640,8 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   )
 }
 
-/** Les nuits de chaque bébé : qui est de garde, ou qui commence ce soir. */
-function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string) => void }) {
+/** Les nuits de chaque bébé : qui veille, ou qui commence ce soir. Pendant la nuit, tout en haut ; le jour, plus bas. */
+function LignesNuits({ place, bebes, onOpen }: { place: 'nuit' | 'jour'; bebes: Member[]; onOpen: (bebe: string) => void }) {
   const { state } = useHome()
   const { nuits } = useNuits()
   const now = useMaintenant()
@@ -657,6 +659,9 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
         // ce soir, il dort dans son autre maison (la carte au-dessus le dit) : personne ne veille ici
         const seul = n.r ? enSolo(n.r) : !autreParent(b, me, members)
         const ailleurs = n.r && !parentsPartis(n.r, members).length ? ailleursDe(b.id, etatNuit(n.r, n.now).cle) : null
+        // (réglées, et la nuit est commencée : à moi d'y aller vite ; le bébé dort dans son autre maison, ou rien n'est réglé : plus bas)
+        const devant = !!n.r && !ailleurs && etatNuit(n.r, n.now).enCours
+        if (devant !== (place === 'nuit')) return null
         const s = ailleurs ? { detail: ailleurs.retour ? `Elles reprennent ${direJour(ailleurs.retour)}` : `${prenomBebe(b)} dort chez ${ailleurs.autre} ce soir`, accent: false, nuit: false } : resumeNuits(n.r, n.reveils, me, members, n.now, seul)
         return (
           <LigneMaison

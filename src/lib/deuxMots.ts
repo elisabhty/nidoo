@@ -60,7 +60,7 @@ export function direHabitude(r: Rythme, v: Vu): string {
   return `${direPassages({ ...r, lieu: 'maison' })}${l ? `, ${l}` : ''}`
 }
 /** « une semaine sur deux, le dimanche à 18 h » */
-export const direPlanning = (r: Rythme) => { const t = direRythme(r), j = jourDuPassage(r); return `${t[0].toLowerCase()}${t.slice(1)}${j == null ? '' : `, ${direPassages({ ...r, lieu: 'maison' }).toLowerCase()}`}` }
+export const direPlanning = (r: Rythme) => { const t = direRythme(r), j = jourDuPassage(r); return `${t[0].toLowerCase()}${t.slice(1)}${j == null ? '' : `, ${direPassages({ ...r, lieu: 'maison' }).toLowerCase().replace(/à (\d+ h(?: \d\d)?)/, (_, h: string) => `à\u00a0${lie(h)}`)}`}` }
 
 // ───── Le rythme, en toutes lettres ─────
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
