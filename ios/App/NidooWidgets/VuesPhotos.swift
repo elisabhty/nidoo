@@ -237,20 +237,24 @@ struct VuePhoto: View {
         .socle(RoundedRectangle(cornerRadius: c * 0.13, style: .continuous), Color(hex: 0xFFFEFB), ombre: .black.opacity(0.3), flou: c * 0.1, y: c * 0.06)
     }
 
+    /// Pas sur une photo qu'on m'envoie : elle cacherait ses stickers.
+    private func flechee(_ etat: Etat) -> Bool {
+        guard e.fleche, case .photo(let id) = dessus(etat).page, dessus(etat).suivante != nil else { return false }
+        return Pile.photos(etat).first { $0.id == id }?.tirage != true
+    }
+
     /// Les premières fois : « Touche ici » et une flèche à la main vers les photos du coin. En haut, au-dessus des visages (à la
     /// place de « Défi du jour »). Dès le premier toucher, elle s'en va.
-    private func fleche(_ u: CGFloat, _ bord: CGFloat) -> some View {
+    private func fleche(_ u: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             LinearGradient(colors: [Color(hex: 0x180C28, opacite: 0.42), .clear], startPoint: .top, endPoint: .bottom).frame(height: 66 * u)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 2 * bord, topTrailingRadius: 2 * bord, style: .continuous))
-                .padding([.top, .horizontal], bord)
             Group {
                 ALaMain("Touche ici", largeur: 90 * u, hauteur: 24 * u, tailles: [21 * u]).foregroundStyle(.white)
                     .rotationEffect(.degrees(-4))
-                    .offset(x: 15 * u, y: 12 * u)
+                    .offset(x: 15 * u, y: 9 * u)
                 FlecheMain().stroke(.white, style: StrokeStyle(lineWidth: 2.6 * u, lineCap: .round, lineJoin: .round))
-                    .frame(width: 50 * u, height: 15 * u)
-                    .offset(x: 58 * u, y: 38 * u)
+                    .frame(width: 50 * u, height: 12 * u)
+                    .offset(x: 58 * u, y: 34 * u)
             }
             .compositingGroup()
             .shadow(color: Color(hex: 0x180C28, opacite: 0.55), radius: 2 * u, y: 1 * u)
@@ -287,7 +291,7 @@ struct VuePhoto: View {
             image(p.id, t.width, t.height).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
             LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: Color(hex: 0x180C28, opacite: 0.76), location: 1)], startPoint: .top, endPoint: .bottom)
             ZStack(alignment: .top) { passer(etat, 9 * u, t, u) }.frame(maxHeight: .infinity, alignment: .top)
-            if !(e.fleche && dessus(etat).suivante != nil) {
+            if !flechee(etat) {
                 etiquette(p, u)
                     .padding(9 * u)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -307,10 +311,10 @@ struct VuePhoto: View {
 
     /// Toucher la photo : la suivante, qui attend dans le coin, passe devant (toucher la légende l'ouvre dans l'appli).
     @ViewBuilder
-    private func passer(_ etat: Etat, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat, bord: CGFloat = 0) -> some View {
+    private func passer(_ etat: Etat, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat) -> some View {
         let d = dessus(etat)
         if let suivante = d.suivante {
-            if e.fleche { fleche(u, bord) }
+            if flechee(etat) { fleche(u) }
             Button(intent: FeuilleterPhotos(id: suivante.id)) {
                 coin(suivante, d.apres, neuve: d.neuve, 38 * u, u)
                     .padding(.top, marge)
@@ -336,7 +340,7 @@ struct VuePhoto: View {
             image(p.id, l, h).accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
                 .clipShape(RoundedRectangle(cornerRadius: 16 * u, style: .continuous))
                 .padding(.top, bord)
-            passer(etat, 9 * u, t, u, bord: bord)
+            passer(etat, 9 * u, t, u)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
                 // (« Dessin pour nous » ne tient pas à côté du cœur)
