@@ -26,19 +26,15 @@ struct VueDates: View {
                     rien
                 }
             }
-            .fond(f) { fondDate(etat) }
+            // (le même verre lilas pour tous : un fond par sorte d'événement, bleu, vert ou pêche, ne lui plaisait pas ; Elisa,
+            // 26 déc. : « j'aime pas le bleu »)
+            .fond(f) { Opaline() }
             // toucher : la fiche de cet événement dans l'agenda (Elisa, 21 novembre : « ça nous emmène que rien ») ; le
             // petit, le jour même, fait ce que dit son bouton (tout le petit widget est un seul bouton)
             .widgetURL(Partage.lien(cheminPrincipal(etat)))
         } else {
             VueVide(e: e, f: f, titre: "Prochaines dates")
         }
-    }
-
-    private func fondDate(_ etat: Etat) -> LinearGradient {
-        guard let d = etat.datesAVenir(e.date).first else { return Theme.azur }
-        let t = Mots.fond(date: d.k)
-        return Theme.degrade(t.haut, t.bas)
     }
 
     private func jours(_ d: Etat.Jour) -> Int { max(0, Temps.dans(d.j, depuis: e.date)) }
@@ -230,6 +226,7 @@ struct VueDates: View {
                     // (une ou deux : des cartes plus hautes)
                     .frame(minHeight: suite.count == 1 ? 74 : suite.count == 2 ? 56 : 38)
                     .socle(RoundedRectangle(cornerRadius: 12, style: .continuous), .white.opacity(0.85))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(hex: 0x967AEB, opacite: 0.14), lineWidth: 1))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

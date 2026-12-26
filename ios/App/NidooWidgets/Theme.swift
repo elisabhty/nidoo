@@ -44,7 +44,6 @@ enum Theme {
     static let lavande = degrade(0xFBF8FF, 0xE9DFFC)
     static let aurore = degrade(0xFFF3EA, 0xFBD9E6)
     static let menthe = degrade(0xF2FBF4, 0xD3EEDB)
-    static let azur = degrade(0xF1F8FF, 0xCFE4F8)
     static let miel = degrade(0xFFF9E6, 0xFBE7B0)
 }
 
@@ -257,6 +256,21 @@ struct Socle<S: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.background(forme.fill(rendu == .accented ? couleur.opacity(0.2) : couleur).shadow(color: rendu == .accented ? .clear : ombre, radius: flou, y: y))
+    }
+}
+
+/// Le verre laiteux de l'accueil (« opaline », Elisa, 25 déc. : un violet clair, « limite blanc ») : presque blanc, avec un halo
+/// lilas qu'on devine dans deux coins (les mêmes que src/index.css, .pile-du-moment).
+struct Opaline: View {
+    var body: some View {
+        GeometryReader { g in
+            let r = max(g.size.width, g.size.height)
+            ZStack {
+                LinearGradient(colors: [Color(hex: 0xFDFCFF), Color(hex: 0xF3EDFF)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                RadialGradient(colors: [Color(hex: 0xD6C6FF, opacite: 0.62), Color(hex: 0xD6C6FF, opacite: 0)], center: UnitPoint(x: 0.96, y: 0.08), startRadius: 0, endRadius: r * 0.62)
+                RadialGradient(colors: [Color(hex: 0xDCCEFF, opacite: 0.58), Color(hex: 0xDCCEFF, opacite: 0)], center: UnitPoint(x: 0.02, y: 1), startRadius: 0, endRadius: r * 0.6)
+            }
+        }
     }
 }
 

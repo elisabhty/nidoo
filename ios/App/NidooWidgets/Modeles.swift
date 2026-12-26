@@ -457,21 +457,6 @@ enum Mots {
         }
     }
 
-    /// Le fond d'une date, de la couleur de sa catégorie dans l'agenda (un anniversaire pêche, un rendez-vous bleu…).
-    static func fond(date k: String) -> (haut: UInt32, bas: UInt32) {
-        switch k {
-        case "anniversaire": return (0xFFF3EA, 0xFFD5BF)
-        case "rdv": return (0xF0F7FF, 0xC6E0F8)
-        case "activite": return (0xF2FAEC, 0xCDE9BF)
-        case "repas": return (0xFFF9E6, 0xFBE4A6)
-        case "sortie": return (0xEBFAF7, 0xBDE9E1)
-        case "vacances": return (0xFFF1F8, 0xF9CADF)
-        case "ecole": return (0xFFF2F1, 0xF9CECB)
-        case "autre": return (0xF6F5FA, 0xDCD9E8)
-        default: return (0xF5F0FF, 0xDACBFA)
-        }
-    }
-
     static func erreur(_ e: Error) -> String {
         guard let e = e as? API.Erreur else { return "Ça n’a pas marché" }
         switch e {
