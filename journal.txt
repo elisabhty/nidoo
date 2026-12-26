@@ -1,0 +1,20 @@
+15:13:07 ── p45, possible=true, son=true
+15:13:08 prévus : 1, à 2026-12-26 15:13:53 +0000
+15:13:09 un : dentiste=pending
+15:13:09 fini
+15:16:56 ── voir, possible=true, son=true
+15:16:56 au retour : 
+15:16:56 à l'écran : []
+15:16:56 fini
+15:17:17 ── p60, possible=true, son=true
+15:17:18 prévus : 1, à 2026-12-26 15:18:18 +0000
+15:17:19 un : dentiste=pending
+15:17:19 fini
+15:20:50 ── voir, possible=true, son=true
+15:20:50 au retour : dentiste=active
+15:20:50 à l'écran : ["dentiste"]
+15:20:50 fini
+15:21:10 ── p60, possible=true, son=true
+15:21:11 prévus : 1, à 2026-12-26 15:22:11 +0000
+15:21:12 un : 
+15:21:12 fini
