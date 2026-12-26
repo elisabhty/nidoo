@@ -8,10 +8,34 @@ const themes = [
   ['env', 7, 'meilleure-sushi-lyon'], ['env', 7, 'crash-test-restaurant'], ['env', 6, 'activite-enfant-ile-de-france'], ['env', 6, 'sortie-famille-lyon'],
   ['env', 7, 'idee-cadeau-de-noel-ado'], ['env', 7, 'idees-cadeaux'], ['evt', 6, 'exposition-paris-2027'], ['evt', 6, 'concert-paris-2027'],
 ]
-for (const [g, n, s] of themes) { const [st, h] = await aller(`https://www.tiktok.com/discover/${s}?lang=fr`, NAV); const l = [...new Set((h.match(/@[\w.]+\\?\/video\\?\/\d+|@[\w.]+\\u002Fvideo\\u002F\d+/g) ?? []).map((x) => x.replace(/\\u002F|\\\//g, '/')))].filter((x) => !vus.has(x.match(/\/video\/\d+/)[0])).slice(0, n); l.forEach((x) => { vus.add(x.match(/\/video\/\d+/)[0]); out.push(`${g} https://www.tiktok.com/${x}`) }); console.log('tiktok', s, st, h.length, l.length) }
-for (const s of ['recette-gateau-chocolat', 'recette-facile', 'restaurant-paris', 'recette-pates-cremeuses']) { const [st, h] = await aller(`https://www.instagram.com/popular/${s}/`, AP); const l = [...new Set((h.match(/\/(?:reel|p)\/[\w-]{8,14}/g) ?? []))].slice(0, 5); l.forEach((x) => out.push(`${/rest/.test(s) ? 'env' : 'rec'} https://www.instagram.com${x}/`)); console.log('insta', s, st, h.length, l.length) }
-for (const s of ['recette facile rapide dîner', 'recette gâteau moelleux', 'recette shorts cuisine']) { const [st, h] = await aller(`https://www.youtube.com/results?search_query=${encodeURIComponent(s)}`, BU); const l = [...new Set((h.match(/"videoId":"[\w-]{11}"/g) ?? []).map((x) => x.slice(11, 22)))].slice(0, 6); l.forEach((x) => out.push(`rec https://www.youtube.com/watch?v=${x}`)); console.log('youtube', s, st, h.length, l.length) }
-for (const x of ['rec https://www.750g.com/quiche-lorraine-r5081.htm', 'rec https://www.cuisineaz.com/recettes/lasagnes-a-la-bolognaise-55228.aspx', 'rec https://www.marmiton.org/recettes/recette_tiramisu-recette-originale_55343.aspx', 'rec https://cuisine.journaldesfemmes.fr/recette/333081-recette-gateau-au-yaourt', 'rec https://www.cuisineactuelle.fr/recettes/tarte-tatin-traditionnelle-196404', 'rec https://www.ricardocuisine.com/recettes/5075-lasagne-classique', 'rec https://www.hervecuisine.com/recette/recette-pancakes-facile-moelleux/', 'rec https://www.papillesetpupilles.fr/2008/01/gateau-au-yaourt.html/',
-  'env https://www.ikea.com/fr/fr/p/billy-bibliotheque-blanc-00263850/', 'env https://www.decathlon.fr/p/tente-de-camping-a-arceaux-arpenaz-4-1-4-personnes-1-chambre/_/R-p-157546', 'env https://www.fnac.com/a16374013', 'env https://www.lego.com/fr-fr/product/orchid-10311', 'env https://www.amazon.fr/dp/B09B8V1LZ3', 'env https://www.newbalance.fr/fr/pd/530/MR530V1-32265.html',
-  'evt https://www.sortiraparis.com/arts-culture/exposition', 'evt https://www.offi.fr/theatre/theatre-du-palais-royal-1417/edmond-57858.html', 'evt https://www.accorarena.com/fr/evenements', 'evt https://www.jardindacclimatation.fr/', 'evt https://www.citedesenfants.fr/', 'env https://www.thefork.fr/restaurant/le-train-bleu-r38041', 'env https://www.zoodevincennes.fr/']) out.push(x)
+
+const net = (h) => h.replace(/\\u002F|\\\//g, '/')
+for (const [g, n, s] of themes) {
+  let l = [], dit = ''
+  for (const ua of [BU, AP]) {
+    const [st, brut] = await aller(`https://www.tiktok.com/discover/${s}?lang=fr`, ua), h = net(brut)
+    l = [...new Set((h.match(/@[\w.]+\/video\/\d+/g) ?? []))].filter((x) => !vus.has(x.match(/\/video\/\d+/)[0]))
+    dit += ` ${st}:${h.length}:${l.length}`
+    if (l.length) break
+  }
+  l.slice(0, n).forEach((x) => { vus.add(x.match(/\/video\/\d+/)[0]); out.push(`${g} https://www.tiktok.com/${x}`) }); console.log('tiktok', s, dit)
+}
+for (const s of ['recette-gateau-chocolat', 'recette-facile', 'restaurant-paris', 'recette-pates-cremeuses']) {
+  let l = [], dit = ''
+  for (const ua of [BU, NAV]) { const [st, brut] = await aller(`https://www.instagram.com/popular/${s}/`, ua), h = net(brut); l = [...new Set([...(h.match(/\/(?:reel|p)\/[\w-]{9,14}/g) ?? []), ...(h.match(/"(?:code|shortcode)":"[\w-]{9,14}"/g) ?? []).map((x) => `/p/${x.split('"')[3]}`)])]; dit += ` ${st}:${h.length}:${l.length}`; if (l.length) break }
+  l.slice(0, 6).forEach((x) => out.push(`${/rest/.test(s) ? 'env' : 'rec'} https://www.instagram.com${x}/`)); console.log('insta', s, dit)
+}
+out.push(...`rec @fadilascooking/video/7389308981035961633
+rec @malcomsfood2/video/7350747042534214944
+rec @yaoraissa/video/7295683710022618401
+rec @macuisine976/video/7239394745217207579
+rec @perledeslys/video/7423387969005899041
+rec @zoeladiet/video/7293198102868102433
+rec @thebelgianblondie/video/7206042706164976901
+env @foodguidemarseille/video/7375210394526223648
+env @onmangeoualyon/video/7398207428636020000
+env @le.canard.bordelais/video/7459517546052554006
+env @__justemarie/video/7309566587122552097
+env @tinamarketservices/video/7175978803435457797`.split('\n').map((x) => x.replace(' @', ' https://www.tiktok.com/@')))
+for (const x of ['rec https://www.750g.com/recettes_quiche_lorraine.htm', 'rec https://www.cuisineaz.com/recettes/crepes-faciles-et-rapides-14542.aspx']) out.push(x)
 fs.writeFileSync('ci/liens/liens.txt', out.join('\n') + '\n'); console.log(out.length)
