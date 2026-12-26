@@ -93,7 +93,7 @@ const ETAPES = {
   'jeu-bataille': [
     { dit: 'Tes 4 bateaux sont placés au hasard. Tu peux modifier leur disposition avant de commencer.', plans: ['0', '1'] },
     { dit: 'Ensuite, à vous de tirer à tour de rôle !', plans: ['4', '4x', '5'] },
-    { dit: 'Une croix, c’est touché. Un point, c’est dans l’eau.', plans: ['8'] },
+    { dit: 'Ça éclate, c’est touché. Des ronds dans l’eau, c’est raté.', plans: ['8', '8x'] },
   ],
   'jeu-dessin': [
     { dit: 'Dessine le mot, sans écrire de lettres.', plans: ['1', '2', '3', '4', '5'] },

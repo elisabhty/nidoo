@@ -3,7 +3,7 @@ import { elideDe, elideQue, placePrenom } from '../lib/elision'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, soleilDe, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
-import { Crown, Flag, Heart, Star, X } from 'lucide-react'
+import { ChevronDown, Crown, Flag, Heart, Star, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, ROWS, type GameKind, type GridState } from '../lib/jeux'
@@ -25,6 +25,8 @@ import { CompteurEtoiles } from './stars'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { BatailleCompagnon, DuelCompagnon } from './jeuxCompagnon'
 import { TeteCompagnon } from './teteCompagnon'
+import { enVue } from './demo'
+import { Repli } from './gestes'
 import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
 import { gainDeDuel, victoiresDuJour } from '../lib/gainDePartie'
 
@@ -97,66 +99,70 @@ const DEUX = ['dessin', 'moitie']
 const SOIREE = jeuxDirect.map((j) => j.id)
 export type Rubrique = { titre: string; aide: string; jeux: string[] }
 export function rubriques(combien: Combien, compagnon: string): Rubrique[] {
-  const porte = compagnon === 'Mochi' ? '' : ' À On porte !, c’est Mochi qui porte avec toi.'
   const tout: Rubrique[] = combien === 'deux'
-    ? [{ titre: 'À deux', aide: 'Invite un proche : chacun joue sur son téléphone.', jeux: [...AVEC_LUI, ...DEUX, ...SOIREE] }]
+    ? [{ titre: 'À deux', aide: 'Chacun sur son téléphone.', jeux: [...AVEC_LUI, ...DEUX, ...SOIREE] }]
     : combien === 'solo'
       ? [
-          { titre: `Avec ${compagnon}`, aide: `${compagnon} joue avec toi, sur ce téléphone.${porte}`, jeux: AVEC_LUI },
-          { titre: 'À essayer seul', aide: 'Réponds pour toi, en attendant d’y jouer en famille.', jeux: SOIREE },
+          { titre: `Avec ${compagnon}`, aide: 'Tout de suite, sur ce téléphone.', jeux: AVEC_LUI },
+          { titre: 'À essayer seul', aide: 'En attendant d’y jouer en famille.', jeux: SOIREE },
         ]
       : [
-          { titre: `Avec ${compagnon} ou un proche`, aide: `Pas besoin d’attendre quelqu’un : ${compagnon} joue avec toi.${porte}`, jeux: AVEC_LUI },
-          { titre: 'Avec un proche', aide: 'Il faut être deux, chacun sur son téléphone.', jeux: DEUX },
-          { titre: 'Soirée en direct', aide: 'Chacun joue sur son téléphone. Découvrez vos réponses ensemble.', jeux: SOIREE },
+          { titre: `Avec ${compagnon} ou un proche`, aide: 'Pas besoin d’attendre quelqu’un.', jeux: AVEC_LUI },
+          { titre: 'Avec un proche', aide: 'Chacun sur son téléphone.', jeux: DEUX },
+          { titre: 'Soirée en direct', aide: 'Répondez tous, découvrez ensemble.', jeux: SOIREE },
         ]
   return tout.map((r) => ({ ...r, jeux: r.jeux.filter((k) => convient(k, combien)) })).filter((r) => r.jeux.length)
 }
-type FiltreParties = 'jouer' | 'attente' | 'terminees'
+type FiltreParties = 'attente' | 'terminees'
 const FILTRES_PARTIES: { id: FiltreParties; label: string; vide: string }[] = [
-  { id: 'jouer', label: 'À toi', vide: 'Tu as joué tous tes tours pour le moment.' },
-  { id: 'attente', label: 'À eux', vide: 'Aucune partie en attente.' },
-  { id: 'terminees', label: 'Terminées', vide: 'Aucune partie terminée dans ton historique récent.' },
+  { id: 'attente', label: 'En attente', vide: 'Aucune partie en attente.' },
+  { id: 'terminees', label: 'Terminées', vide: 'Aucune partie terminée récemment.' },
 ]
 
-function MesParties({ listes, ligne }: {
-  listes: Record<FiltreParties, Item[]>
-  ligne: (partie: Item, index: number, liste: Item[]) => ReactNode
-}) {
-  const [filtre, setFiltre] = useState<FiltreParties>(() => listes.jouer.length ? 'jouer' : listes.attente.length ? 'attente' : 'terminees')
+/** Les parties où ce n'est pas à moi : repliées sous « À toi de jouer » (la revue design du 26 déc. : les tours étaient
+ *  annoncés deux fois, dans la carte du haut puis dans un tableau à trois onglets). */
+function AutresParties({ listes, ligne }: { listes: Record<FiltreParties, Item[]>; ligne: (partie: Item, index: number, liste: Item[]) => ReactNode }) {
+  const [ouvert, setOuvert] = useState(false)
+  const boite = useRef<HTMLDivElement>(null)
+  const [filtre, setFiltre] = useState<FiltreParties>(() => listes.attente.length ? 'attente' : 'terminees')
   const choisi = useRef(false)
   useEffect(() => {
     if (choisi.current || listes[filtre].length) return
-    const plein = (['jouer', 'attente', 'terminees'] as FiltreParties[]).find((f) => listes[f].length)
+    const plein = (['attente', 'terminees'] as FiltreParties[]).find((f) => listes[f].length)
     if (plein) setFiltre(plein)
   }, [listes, filtre])
   const parties = listes[filtre]
-  // beaucoup de parties : les cinq premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il y en a
-  // trop ») — avant, des pages à tourner (« Page 1 sur 3 »)
   const suite = useListSuite(parties, 5, 10, filtre)
+  const a = listes.attente.length, t = listes.terminees.length
+  if (!a && !t) return null
+  const enTout = (n: number) => `${n} partie${n > 1 ? 's' : ''}`
+  const resume = a && t ? `${a} en attente · ${t} terminée${t > 1 ? 's' : ''}` : a ? `${enTout(a)} en attente` : `${enTout(t)} terminée${t > 1 ? 's' : ''}`
   return (
-    <section aria-labelledby="titre-mes-parties" className="mx-4 rounded-groupe border border-[#d8e5d9] bg-[#edf4eb] px-0.5 pb-0.5 pt-3">
-      <h2 id="titre-mes-parties" className="mb-2 px-3 font-rond text-titre3">Mes parties</h2>
-      <div className="groupe border border-[#e4ebe5]">
-        <div className="border-b border-trait p-2">
-          <Segments passage=".groupe"
-            value={filtre}
-            onChange={(f) => { choisi.current = true; setFiltre(f) }}
-            options={FILTRES_PARTIES.map((f) => ({ key: f.id, label: listes[f.id].length ? `${f.label} · ${listes[f.id].length}` : f.label }))}
-          />
-        </div>
-        <div>
-          {parties.length > 0
-            ? suite.visible.map(ligne)
-            : <p role="status" className="px-5 py-8 text-center text-note text-brume">{FILTRES_PARTIES.find((f) => f.id === filtre)?.vide}</p>}
-        </div>
-        {suite.reste > 0 && (
-          <div className="border-t border-trait px-3 py-2">
-            <ListSuite reste={suite.reste} plus={suite.plus} mot={(n) => `${n} autre${n > 1 ? 's' : ''} partie${n > 1 ? 's' : ''}`} className="mx-auto" />
+    <>
+      <button type="button" className="presse-ligne tour-plie" aria-expanded={ouvert} onClick={() => { select(); setOuvert((v) => !v); if (!ouvert) enVue(boite.current) }}>
+        <span className="min-w-0 flex-1">{resume}</span>
+        <ChevronDown size={18} strokeWidth={2.4} aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${ouvert ? 'rotate-180' : ''}`} />
+      </button>
+      <Repli ferme={!ouvert}>
+        <div ref={boite} className="scroll-mb-4">
+          {a > 0 && t > 0 && (
+            <div className="px-3 pb-2 pt-1">
+              <Segments passage=".groupe" value={filtre} onChange={(f) => { choisi.current = true; setFiltre(f) }} options={FILTRES_PARTIES.map((f) => ({ key: f.id, label: f.label }))} />
+            </div>
+          )}
+          <div className="border-t border-trait">
+            {parties.length > 0
+              ? suite.visible.map(ligne)
+              : <p role="status" className="px-5 py-8 text-center text-note text-brume">{FILTRES_PARTIES.find((f) => f.id === filtre)?.vide}</p>}
           </div>
-        )}
-      </div>
-    </section>
+          {suite.reste > 0 && (
+            <div className="border-t border-trait px-3 py-2">
+              <ListSuite reste={suite.reste} plus={suite.plus} mot={(n) => `${n} autre${n > 1 ? 's' : ''} partie${n > 1 ? 's' : ''}`} className="mx-auto" />
+            </div>
+          )}
+        </div>
+      </Repli>
+    </>
   )
 }
 
@@ -195,7 +201,9 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const attente = mine.filter((x) => enCours(x) && !aMoiItem(x))
   const famille = items.filter((x) => enCours(x) && !joue(x))
   const finies = mine.filter((x) => !enCours(x))
-  // les parties en cours de chaque jeu, en pastille sur sa tuile
+  // les parties en cours de chaque jeu, et celles où c'est mon tour, en pastille sur sa tuile
+  const aMoiPar = new Set(aJouer.map((x) => (x.t === 'g' ? x.g.kind : x.p.kind)))
+  const suiteTours = useListSuite(aJouer, 3, 5, 'tours')
   const enCoursPar: Record<string, number> = {}
   for (const x of mine) if (enCours(x)) enCoursPar[x.t === 'g' ? x.g.kind : x.p.kind] = (enCoursPar[x.t === 'g' ? x.g.kind : x.p.kind] ?? 0) + 1
   // une tour avec Panda, d'un toucher, depuis sa bulle en haut de la page
@@ -293,6 +301,26 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
       </div>
     )
   }
+  // c'est mon tour : le jeu, la tête de celui qui attend, et « Jouer »
+  const tour = (x: Item) => {
+    const id = x.t === 'g' ? x.g.id : x.p.id
+    const kind = x.t === 'g' ? x.g.kind : x.p.kind
+    const autres = (x.t === 'g' ? [x.g.p1, x.g.p2] : x.p.players).filter((y) => y !== me.id)
+    const m = members.find((z) => z.id === autres[0])
+    return (
+      <button key={id} type="button" onClick={() => { tap(); setOpen(id) }} className="presse-ligne tour-ligne">
+        <span className="tour-jeu" style={{ '--game-tint': (AMBIANCES[kind] ?? AMBIANCES.puissance4)[1] } as CSSProperties} aria-hidden="true">
+          <img src={`./art/${meta(kind).art}.webp`} alt="" />
+          <span className="tour-tete">{autres[0] === PANDA ? <TeteCompagnon taille={24} /> : m ? <Avatar m={m} size={24} /> : null}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-rond text-corps font-extrabold leading-tight text-encre">{meta(kind).name}</span>
+          <span className="mt-0.5 block text-note leading-snug text-brume">avec {autres.length > 2 ? `${autres.length} joueurs` : autres.map((y) => nameOf(members, y, me.id)).join(', ')} · <span className="whitespace-nowrap">{ago(x.t === 'g' ? x.g.updated_at : x.p.updated_at)}</span></span>
+        </span>
+        <span className="tour-jouer" aria-hidden="true">Jouer</span>
+      </button>
+    )
+  }
   const group = (title: string, list: Item[]) =>
     list.length > 0 && (
       <>
@@ -310,6 +338,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
       joueurs={JOUEURS[k]}
       badge={k === 'moitie' ? 'Nouveau' : undefined}
       enCours={enCoursPar[k] ?? 0}
+      aMoi={aMoiPar.has(k)}
       onClick={() => {
         tap()
         if (k in GAMES) setNouveau({ k: k as GameKind })
@@ -323,31 +352,33 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     <>
       {!partieOuverteDepuisMaison && (
         <Page title="Jouer ensemble" onClose={onClose} trailing={<CompteurEtoiles />}>
-          {/* Panda accueille : les tours qui t'attendent (on y va d'un toucher), ou une tour avec lui */}
-          <div className="mx-4 mb-4 flex items-center gap-3 rounded-[22px] bg-[linear-gradient(135deg,#FFF5EC,#F4EEFF)] py-2.5 pl-2.5 pr-3 shadow-carte">
-            {aJouer.length ? <img src="./art/stickers/panda-motive.webp" alt="" className="h-12 w-12 shrink-0 object-contain" /> : <TeteCompagnon taille={48} />}
-            <span className="min-w-0 flex-1">
-              <span className="block font-rond text-sous font-extrabold text-encre">{aJouer.length ? `${aJouer.length} tour${aJouer.length > 1 ? 's' : ''} t’attend${aJouer.length > 1 ? 'ent' : ''} !` : 'Une partie avec moi ?'}</span>
-              <span className="block text-note text-brume">{aJouer.length ? 'Tes proches attendent ton coup.' : 'Une tour, sans rien faire tomber.'}</span>
-            </span>
-            <button
-              type="button"
-              disabled={lancePanda}
-              onClick={() => (aJouer.length ? (tap(), setOpen(aJouer[0].t === 'g' ? aJouer[0].g.id : aJouer[0].p.id)) : void jouerAvecPanda())}
-              className="presse shrink-0 rounded-full bg-teinte px-3.5 py-2 text-note font-extrabold text-white shadow-[0_3px_0_#5938B8] disabled:opacity-60"
-            >
-              {aJouer.length ? 'Jouer' : lancePanda ? 'Un instant…' : 'La tour'}
-            </button>
-          </div>
-          {mine.length > 0 && <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />}
+          {/* les tours qui m'attendent, on y va d'un toucher ; sinon, une tour avec le compagnon. Le reste est replié dessous. */}
+          <section aria-label={aJouer.length ? 'À toi de jouer' : 'Une partie'} className="groupe mx-4 shadow-carte">
+            {aJouer.length > 0 ? (
+              <>
+                <h2 className="px-4 pb-0.5 pt-3.5 font-rond text-titre3">À toi de jouer</h2>
+                <div>{suiteTours.visible.map(tour)}</div>
+                {suiteTours.reste > 0 && <div className="border-t border-trait px-3 py-2"><ListSuite reste={suiteTours.reste} plus={suiteTours.plus} mot={(n) => `${n} autre${n > 1 ? 's' : ''} tour${n > 1 ? 's' : ''}`} className="mx-auto" /></div>}
+              </>
+            ) : (
+              <button type="button" disabled={lancePanda} onClick={() => void jouerAvecPanda()} className="presse-ligne tour-ligne">
+                <TeteCompagnon taille={52} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-rond text-corps font-extrabold leading-tight text-encre">Une partie avec moi ?</span>
+                  <span className="mt-0.5 block text-note leading-snug text-brume">La tour, sans rien faire tomber.</span>
+                </span>
+                <span className="tour-jouer" aria-hidden="true">{lancePanda ? 'Un instant…' : 'Jouer'}</span>
+              </button>
+            )}
+            <AutresParties listes={{ attente, terminees: finies }} ligne={row} />
+          </section>
           {/* le mot mystère et le biscuit : les rendez-vous de chaque jour, à plusieurs et pour soi */}
-          <h2 className={`mx-5 flex items-center gap-2 font-rond text-titre3 text-encre ${mine.length ? 'mt-6' : 'mt-1'}`}>
-            Chaque jour
-          </h2>
-          <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">Un mot à trouver tous ensemble, et un biscuit rien qu’à toi.</p>
-          <MotCarte onOpen={() => setMot(true)} />
-          <CarteBiscuits memberId={me.id} onOpen={() => setBiscuits(true)} />
-          <section className="mt-6" aria-labelledby="titre-choisir-jeu">
+          <h2 className="mx-5 mb-2.5 mt-7 font-rond text-titre2 text-encre">Chaque jour</h2>
+          <div className="jour-duo mx-4">
+            <MotCarte onOpen={() => setMot(true)} />
+            <CarteBiscuits memberId={me.id} onOpen={() => setBiscuits(true)} />
+          </div>
+          <section className="mt-7" aria-labelledby="titre-choisir-jeu">
             <h2 id="titre-choisir-jeu" className="px-5 font-rond text-titre2">Choisir un jeu</h2>
             <div className="jeux-combien mx-4 mt-3">
               <Segments passage value={combien} onChange={(c) => { select(); setCombien(c) }} options={COMBIEN.map((c) => ({ key: c.key, label: c.label }))} />
@@ -355,7 +386,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             {rubriques(combien, compagnonJeu().nom).map((r) => {
               const jeux = r.jeux
               return (
-                <div key={r.titre} className="mt-5">
+                <div key={r.titre} className="mt-6">
                   <h3 className="mx-5 font-rond text-titre3 text-encre">{r.titre}</h3>
                   <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide}</p>
                   <div className="jeux-grille mx-4">
@@ -471,11 +502,12 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
 
 /** La ligne au-dessus du plateau : le dernier coup, ou comment jouer avant le premier (lib/tourDeJeu.ts). La même hauteur à
  *  chaque tour (vide quand la partie est finie). VoiceOver l'entend avec le bandeau, une seule fois. */
-export function ConsigneDuel({ texte }: { texte: string }) {
+export function ConsigneDuel({ texte, qui }: { texte: string; /** la tête de celui qui est en face */ qui?: ReactNode }) {
   return (
-    <p className="fin-range mb-3 flex h-11 items-center justify-center text-center text-sous leading-snug text-brume">
-      <span key={texte} className="consigne-duel line-clamp-2">{texte}</span>
-    </p>
+    <div className="fin-range consigne-rangee" data-vide={!texte || undefined}>
+      {qui}
+      <p className="bulle-duel"><span key={texte} className="consigne-duel line-clamp-2">{texte}</span></p>
+    </div>
   )
 }
 /** Le signe de chaque camp, dans sa couleur : un cœur, une étoile. Le même au morpion, sur les jetons du Puissance 4 et sous
@@ -652,7 +684,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           )}
           {/* toujours là, sur deux lignes au plus : le plateau ne monte plus et ne descend plus d'un tour à l'autre
               (Elisa, 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre ») */}
-          <ConsigneDuel texte={ligne} />
+          <ConsigneDuel texte={ligne} qui={(() => { const m = members.find((x) => x.id === (playing ? autre : avant)); return m ? <Avatar m={m} size={44} /> : undefined })()} />
           {g.kind === 'puissance4' && <Puissance4 st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(c) => void move(c)} />}
           {g.kind === 'morpion' && <Morpion st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} />}
         </div>

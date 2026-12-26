@@ -211,8 +211,8 @@ export function Ardoise({ value, onChange, moitie, bloque = false, onPremierTrai
         )}
       </div>
       {/* les couleurs sur une ligne qui glisse (douze, dont les paillettes et l'arc-en-ciel), les épaisseurs à droite */}
-      <div className="mt-2 flex items-center gap-1">
-        <div className="no-bar -my-1 flex min-w-0 flex-1 gap-0.5 overflow-x-auto py-1 pl-1" role="group" aria-label="Les couleurs">
+      <div className="ardoise-outils mt-2 flex items-center gap-1" data-moitie={moitie !== undefined || undefined}>
+        <div className="ardoise-couleurs no-bar -my-1 flex min-w-0 flex-1 gap-0.5 overflow-x-auto py-1 pl-1" role="group" aria-label="Les couleurs">
           {ENCRES.map((c, i) => (
             <button
               key={c}
@@ -231,7 +231,7 @@ export function Ardoise({ value, onChange, moitie, bloque = false, onPremierTrai
             </button>
           ))}
         </div>
-        <div className="flex shrink-0 items-center border-l border-trait pl-1" role="group" aria-label="L’épaisseur">
+        <div className="ardoise-epaisseurs flex shrink-0 items-center border-l border-trait pl-1" role="group" aria-label="L’épaisseur">
           {EPAISSEURS.map((w, i) => (
             <button
               key={w}

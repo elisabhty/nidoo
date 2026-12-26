@@ -5,7 +5,7 @@
 // Le moteur est dans src/lib/porte.ts ; ici, l'écran, les commandes et les nouvelles entre les deux téléphones.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { placePrenom } from '../lib/elision'
-import { ArrowRight, Check, Hand, Lightbulb, Lock, OctagonAlert, Pointer, RotateCcw, Smartphone, Star, Timer, TriangleAlert, Trophy, UsersRound, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Hand, Lightbulb, Lock, OctagonAlert, Pointer, RotateCcw, Smartphone, Star, Timer, TriangleAlert, Trophy, UsersRound, X } from 'lucide-react'
 import { CORPS } from '../lib/corps'
 import { select, success, tap, warn } from '../lib/haptic'
 import { lookOf, type Look } from '../lib/look'
@@ -23,6 +23,8 @@ import { GameTile, type Joueurs } from './gamePresentation'
 import { Avatar, Btn, Confettis, Page, Segments } from './ui'
 import { Rangee } from './rangee'
 import { CompteurEtoiles } from './stars'
+import { enVue } from './demo'
+import { Repli } from './gestes'
 
 // ───────── Les records : sur le compte (la base), avec une copie sur l'appareil ─────────
 // La copie sert tout de suite (les niveaux ouverts, les étoiles affichées) et quand le réseau manque ;
@@ -892,6 +894,12 @@ export function PortePage({ onClose }: { onClose: () => void }) {
   const [commande, setCommande] = useState(lireCommande)
   // le niveau proposé par le bouton : le premier pas encore réussi, sinon le dernier
   const proposition = Math.max(0, NIVEAUX.findIndex((_, i) => !records[i]) === -1 ? NIVEAUX.length - 1 : NIVEAUX.findIndex((_, i) => !records[i]))
+  // celui que je choisis à la place ; un niveau réussi, et la page propose le suivant
+  const [choisi, setNiveau] = useState<number | null>(null)
+  useEffect(() => setNiveau(null), [proposition])
+  const niveau = choisi ?? proposition
+  const [reglages, setReglages] = useState(false)
+  const boiteReglages = useRef<HTMLDivElement>(null)
 
   const jouerNiveau = async (i: number) => {
     if (occupe) return
@@ -911,49 +919,43 @@ export function PortePage({ onClose }: { onClose: () => void }) {
   }
 
   const choix = (id: string, label: string, image: ReactNode) => (
-    <button
-      key={id}
-      type="button"
-      aria-pressed={avec === id}
-      onClick={() => {
-        tap()
-        setAvec(id)
-      }}
-      className={`presse flex ${placePrenom(label, 'w-[76px]', 'w-max min-w-[76px] max-w-[104px]')} shrink-0 flex-col items-center gap-1.5 rounded-groupe px-1 pb-2 pt-2.5 ${avec === id ? 'bg-white shadow-carte ring-2 ring-teinte' : ''}`}
-    >
-      {image}
-      <span className="prenom-2 text-legende font-semibold">{label}</span>
+    <button key={id} type="button" aria-pressed={avec === id} onClick={() => { select(); setAvec(id) }} className={`choix-perso presse flex ${placePrenom(label, 'w-[70px]', 'w-max min-w-[70px] max-w-[100px]')} shrink-0 flex-col items-center gap-1`}>
+      <span className="rond-perso">{image}</span>
+      <span className={`prenom-2 text-sous ${avec === id ? 'font-semibold text-teinte-fonce' : ''}`}>{label}</span>
     </button>
   )
 
   return (
     <>
-      <Page title="À deux, on porte !" onClose={onClose} trailing={<CompteurEtoiles />}>
-        <div className="mx-4 overflow-hidden rounded-[24px] px-4 pb-3.5 pt-3 shadow-carte" style={{ background: 'linear-gradient(160deg, #EFE9FF 0%, #FFF1E6 100%)' }}>
-          <div className="flex items-center gap-3">
-            <img src="./art/jeu-porte.webp" alt="" className="h-[76px] w-[76px] shrink-0 object-contain" />
-            <div className="min-w-0">
-              <p className="font-rond text-titre3 leading-tight">Gardez l’équilibre !</p>
-              <p className="mt-1 text-sous leading-snug">Votre mission ? Ramener un objet fragile jusqu’à la maison sans le faire tomber !</p>
+      {/* tout tient dans l'écran, dans l'ordre où on décide (la revue design du 26 déc. : le bouton « Jouer » arrivait avant le
+          choix du niveau, et la règle était écrite trois fois) : la règle, avec qui, quel niveau, et le bouton en bas */}
+      <Page title="On porte !" onClose={onClose} trailing={<CompteurEtoiles />}>
+        <div className="groupe mx-4 p-3.5 shadow-carte">
+          <div className="flex items-center gap-4">
+            <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-[18px] bg-[#FDEBEF] max-[359px]:hidden"><img src="./art/jeu-porte.webp" alt="" className="h-[62px] w-[62px] object-contain" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-corps font-semibold leading-snug">Ramenez l’objet fragile à la maison, sans le faire tomber.</p>
+              <button type="button" aria-expanded={reglages} onClick={() => { tap(); setReglages((v) => !v); if (!reglages) enVue(boiteReglages.current) }} className="presse -mb-2 -ml-2 mt-0.5 flex min-h-11 items-center gap-1 px-2 text-left text-note font-bold text-teinte-fonce">
+                {commande === 'maintenir' ? 'Reste appuyé pour avancer' : 'Touche pour avancer'}
+                <ChevronDown size={16} strokeWidth={2.6} aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${reglages ? 'rotate-180' : ''}`} />
+              </button>
             </div>
           </div>
-          <p className="mt-3 flex items-start gap-2.5 rounded-[16px] bg-white/75 px-3 py-2.5 text-note leading-snug">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teinte text-white"><Pointer size={15} strokeWidth={2.4} aria-hidden="true" /></span>
-            <span><b>{commande === 'maintenir' ? 'Maintiens ton doigt sur le bouton pour avancer et relâche pour t’arrêter.' : 'Touche le bouton pour avancer, touche encore pour t’arrêter.'}</b> Attention, si l’un de vous avance trop vite, tout risque de tomber !</span>
-          </p>
+          <Repli ferme={!reglages}>
+            <div ref={boiteReglages} className="scroll-mb-28 pt-3">
+              <Segments value={commande} onChange={(c) => { select(); setCommande(c); garderCommande(c) }} options={[{ key: 'maintenir', label: 'Garder appuyé' }, { key: 'toucher', label: 'Toucher' }]} />
+              <p className="mt-2 px-1 text-note text-brume">{commande === 'maintenir' ? 'Garde le doigt posé pour marcher, lève-le pour t’arrêter.' : 'Un toucher pour partir, un autre pour t’arrêter.'}</p>
+            </div>
+          </Repli>
         </div>
 
-        <p className="mt-6 text-center font-rond text-titre3">Avec qui ?</p>
-        <p className="mx-6 mb-2.5 mt-1 text-center text-note text-brume">Fais équipe avec qui tu veux ou relève le défi avec Mochi ! À vous de trouver le bon rythme pour avancer ensemble.</p>
-        {/* la rangée défile d'un bord à l'autre, avec sa marge dedans : le contour violet du choix n'est plus coupé à
-            gauche (Elisa, 21 déc. : « soucis de contour ») */}
-        <Rangee ecart={4} choisi={proche ? proche.id : 'panda'} className="-my-1 px-4 py-2">
-          {choix('panda', MOCHI, <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[52px] w-[52px] rounded-full bg-[#FFEDE2]" />)}
-          {autres.map((m) => choix(m.id, m.display_name, <Avatar m={m} size={52} />))}
+        <h2 className="mt-6 text-center font-rond text-titre3">Avec qui ?</h2>
+        <Rangee ecart={16} choisi={proche ? proche.id : 'panda'} className="rangee-persos mt-1 px-5">
+          {choix('panda', MOCHI, <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[58px] w-[58px] rounded-full bg-[#FFEDE2]" />)}
+          {autres.map((m) => choix(m.id, m.display_name, <Avatar m={m} size={58} />))}
         </Rangee>
-
-        {proche ? (
-          <div className="mx-4 mt-3 grid grid-cols-2 gap-2.5">
+        <Repli ferme={!proche}>
+          <div className="mx-4 grid grid-cols-2 gap-2.5 px-0.5 pb-1 pt-3">
             {(
               [
                 ['ici', 'Même téléphone', 'Un pouce chacun', UsersRound],
@@ -964,13 +966,11 @@ export function PortePage({ onClose }: { onClose: () => void }) {
                 key={k}
                 type="button"
                 aria-pressed={ou === k}
-                onClick={() => {
-                  tap()
-                  setOu(k)
-                }}
+                tabIndex={proche ? undefined : -1}
+                onClick={() => { select(); setOu(k) }}
                 className={`presse groupe flex items-center gap-2.5 px-3 py-3 text-left shadow-carte ${ou === k ? 'ring-2 ring-teinte' : ''}`}
               >
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full max-[359px]:hidden ${ou === k ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}><Icone size={18} strokeWidth={2.3} /></span>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full max-[359px]:hidden ${ou === k ? 'bg-teinte-doux text-teinte-fonce' : 'bg-remplissage text-brume'}`}><Icone size={18} strokeWidth={2.3} aria-hidden="true" /></span>
                 <span className="min-w-0">
                   <span className="block text-sous font-semibold leading-tight">{titre}</span>
                   <span className="mt-0.5 block text-mini leading-tight text-brume">{sous}</span>
@@ -978,30 +978,14 @@ export function PortePage({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
-        ) : (
-          <p className="mx-5 mt-3 text-note text-brume">Mochi porte devant, toi derrière. Suis-le bien : il lui arrive de s’arrêter pour regarder un papillon.</p>
-        )}
-        {proche && (
-          <p className="mx-5 mt-2.5 text-note text-brume">
-            {ou === 'ici' ? `Tenez le téléphone à deux : toi à gauche, ${proche.display_name} à droite.` : `${proche.display_name} reçoit une invitation et joue sur son téléphone, en même temps que toi.`}
-          </p>
-        )}
-        {erreur && <p role="alert" className="mx-5 mt-2 text-note font-semibold text-[#C2362F]">{erreur}</p>}
+        </Repli>
+        {erreur && <p role="alert" className="mx-5 mt-2 text-center text-note font-semibold text-[#C2362F]">{erreur}</p>}
 
-        <div className="mx-4 mt-4">
-          <Btn disabled={occupe} onClick={() => void jouerNiveau(proposition)}>{occupe ? 'Un instant…' : proche && ou === 'direct' ? `Inviter ${proche.display_name}` : `Jouer avec ${proche ? proche.display_name : MOCHI}`}</Btn>
-          <p className="mt-2 text-center text-note text-brume">Niveau {proposition + 1} · {NIVEAUX[proposition].nom}</p>
+        <div className="mx-5 mt-6 flex items-baseline justify-between gap-3">
+          <h2 className="font-rond text-titre3">Niveau {niveau + 1}</h2>
+          <p className="min-w-0 truncate text-sous text-brume" aria-live="polite">{NIVEAUX[niveau].nom}</p>
         </div>
-
-        <p className="entete mt-6">Ta façon d’avancer</p>
-        <div className="mx-4">
-          <Segments value={commande} onChange={(c) => { select(); setCommande(c); garderCommande(c) }} options={[{ key: 'maintenir', label: 'Garder appuyé' }, { key: 'toucher', label: 'Toucher' }]} />
-          <p className="mt-2 px-1 text-note text-brume">{commande === 'maintenir' ? 'Garde le doigt posé pour marcher, lève-le pour t’arrêter.' : 'Un toucher pour partir, un autre pour s’arrêter : pas besoin de garder le doigt posé.'}</p>
-        </div>
-
-        <p className="entete mt-6">Choisis ton niveau</p>
-        <p className="mx-5 -mt-1 mb-2.5 text-note text-brume">Chaque nouvelle étoile décrochée s’ajoute à la cagnotte de ta maison. ⭐</p>
-        <div className="mx-4 grid grid-cols-2 gap-2.5 pb-6">
+        <div className="mx-4 mt-2.5 grid grid-cols-4 gap-2" role="group" aria-label="Le niveau">
           {NIVEAUX.map((n, i) => {
             const ouvert = i === 0 || !!records[i - 1]
             const r = records[i]
@@ -1010,26 +994,28 @@ export function PortePage({ onClose }: { onClose: () => void }) {
                 key={n.nom}
                 type="button"
                 disabled={!ouvert || occupe}
-                onClick={() => void jouerNiveau(i)}
+                aria-pressed={niveau === i}
+                onClick={() => { select(); setNiveau(i) }}
                 aria-label={ouvert ? `Niveau ${i + 1} : ${n.nom}${r ? `, ${r.e} étoile${r.e > 1 ? 's' : ''} sur 3` : ''}` : `Niveau ${i + 1} : à débloquer en finissant le précédent`}
-                className={`presse groupe relative flex items-center gap-2 px-2 py-3 text-left shadow-carte ${ouvert ? '' : 'opacity-60'}`}
+                className="porte-niveau presse"
               >
-                {/* l'image un peu plus petite : « Le bonhomme de neige » se coupait au milieu du mot (« bonhomm / e ») */}
-                <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[14px]" style={{ background: `linear-gradient(to bottom, ${n.ciel[0]}, ${n.ciel[1]})` }}>
-                  {ouvert ? <img src={`./art/${n.objet}.webp`} alt="" className="h-[34px] w-[34px] object-contain" /> : <Lock size={18} className="text-brume" />}
+                {/* fermé, on devine déjà ce qu'il y aura à porter */}
+                <span className="porte-niveau-art" style={{ background: ouvert ? `linear-gradient(to bottom, ${n.ciel[0]}, ${n.ciel[1]})` : undefined }}>
+                  <img src={`./art/${n.objet}.webp`} alt="" />
+                  {!ouvert && <span className="porte-niveau-cadenas" aria-hidden="true"><Lock size={12} strokeWidth={2.6} /></span>}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-mini font-semibold uppercase tracking-wide text-brume">Niveau {i + 1}</span>
-                  <span className="line-clamp-2 block text-sous font-semibold leading-tight hyphens-auto">{n.nom}</span>
-                  <span className="mt-0.5 flex gap-0.5" aria-hidden>
-                    {[1, 2, 3].map((k) => (
-                      <Star key={k} size={14} strokeWidth={1.8} fill={r && k <= r.e ? '#F5B83D' : 'transparent'} color={r && k <= r.e ? '#E09A1A' : '#C9C4D6'} />
-                    ))}
-                  </span>
+                <span className="flex gap-px" aria-hidden="true">
+                  {ouvert ? [1, 2, 3].map((k) => (
+                    <Star key={k} size={13} strokeWidth={1.8} fill={r && k <= r.e ? '#F5B83D' : 'transparent'} color={r && k <= r.e ? '#E09A1A' : '#B9B3CA'} />
+                  )) : <span className="text-mini font-bold leading-[13px] text-brume">{i + 1}</span>}
                 </span>
               </button>
             )
           })}
+        </div>
+
+        <div className="porte-bas">
+          <Btn disabled={occupe} onClick={() => void jouerNiveau(niveau)}>{occupe ? 'Un instant…' : proche && ou === 'direct' ? `Inviter ${proche.display_name}` : `Jouer avec ${proche ? proche.display_name : MOCHI}`}</Btn>
         </div>
       </Page>
       {partie && <PorteJeu key={`${partie.mode.k}-${partie.niveau}-${'session' in partie.mode ? partie.mode.session : ''}`} mode={partie.mode} niveau={partie.niveau} onClose={() => setPartie(null)} onRecords={setRecords} />}

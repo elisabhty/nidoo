@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle, Sparkles } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, Clock, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle, Sparkles } from 'lucide-react'
 import {
   BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, DEBUT_FIL, dernierBiscuit, messageBiscuit,
   msAvantMinuit, ouvrirBiscuit, preparerBoite, texteFilBiscuit, type Billet, type BiscuitOuvert,
@@ -64,18 +64,10 @@ export function CarteBiscuits({ memberId, onOpen }: { memberId: string; onOpen: 
   const { ouvert } = useRituel(memberId)
   return (
     <button type="button" onClick={() => { tap(); onOpen() }}
-      className="presse mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[26px] bg-[linear-gradient(145deg,#fff5d9,#ffe8dc)] p-3.5 text-left shadow-carte">
-      <span className="relative grid h-14 w-14 shrink-0 place-items-center">
-        <img src={ouvert ? OUVERT : ENTIER} className="-rotate-12 drop-shadow-md" alt="" />
-        <Sparkle className="absolute -top-0.5 right-0 fill-amber-300 text-amber-500" size={14} aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-rond text-titre3 text-encre">Biscuits porte-bonheur</span>
-        <span className={`block text-note ${ouvert ? 'text-brume' : 'font-semibold text-teinte'}`}>
-          {ouvert ? 'Relire ton message du jour' : 'Choisis ton biscuit du jour'}
-        </span>
-      </span>
-      <ChevronRight className="shrink-0 text-brume" size={18} aria-hidden />
+      className="presse jour-carte maison-defi-biscuit">
+      <img src={ouvert ? OUVERT : ENTIER} alt="" />
+      <b>Biscuit porte‑bonheur</b>
+      <small className={ouvert ? '' : 'font-semibold'}>{ouvert ? 'Relire ton message' : 'Choisis le tien'}</small>
     </button>
   )
 }

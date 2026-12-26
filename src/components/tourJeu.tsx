@@ -190,6 +190,26 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
     ciel.addColorStop(1, '#FFF4EA')
     ctx.fillStyle = ciel
     ctx.fillRect(0, 0, largeur, hauteur)
+    // deux nuages et une colline : la tour n'est plus posée dans le vide
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)'
+    for (const [nx, ny, r] of [[0.2, 0.3, 15], [0.8, 0.19, 19]] as const) {
+      ctx.beginPath()
+      for (const [dx, dy, k] of [[-1.25, 0.25, 0.75], [0, 0, 1.1], [1.25, 0.3, 0.8]] as const) {
+        ctx.moveTo(largeur * nx + dx * r + r * k, hauteur * ny + dy * r)
+        ctx.arc(largeur * nx + dx * r, hauteur * ny + dy * r, r * k, 0, Math.PI * 2)
+      }
+      ctx.fill()
+    }
+    for (const [couleur, h, sens] of [['#DDF0D3', 46, 1], ['#C6E5B8', 27, -1]] as const) {
+      ctx.fillStyle = couleur
+      ctx.beginPath()
+      ctx.moveTo(0, hauteur)
+      ctx.lineTo(0, hauteur - h * (sens > 0 ? 0.55 : 1))
+      ctx.quadraticCurveTo(largeur * 0.5, hauteur - h * 1.5, largeur, hauteur - h * (sens > 0 ? 1 : 0.5))
+      ctx.lineTo(largeur, hauteur)
+      ctx.closePath()
+      ctx.fill()
+    }
     // des repères de hauteur, tous les 100
     ctx.save()
     ctx.strokeStyle = 'rgba(112, 80, 213, 0.13)'
@@ -365,16 +385,13 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
 
   return (
     <div>
-      {/* toujours sur une ligne, d'un tour à l'autre : la tour ne descend plus quand « dernière : … » s'allonge
-          (Elisa, 21 déc. : « le cadre est en haut, après il est en bas, ça saute ») */}
-      <p className="mb-1 h-5 truncate px-3 text-center text-note leading-5 text-brume">
-        {posees} {posees > 1 ? 'pièces' : 'pièce'} · {haut} cm
-        {dernier && !s0.tombe && ` · ${(FORMES[dernier.k]?.nom ?? 'une forme').replace(/^une? /, '')} ${deQui(members, dernier.par, me)}`}
-      </p>
-      <div className="mb-2 grid min-h-[3.2rem] place-items-center text-center">
+      {/* toujours la même hauteur, d'un tour à l'autre : la tour ne descend plus (Elisa, 21 déc. : « le cadre est en haut,
+          après il est en bas, ça saute ») */}
+      <div className="mb-2.5 grid min-h-[2.75rem] place-items-center text-center">
       {aMoi && !tombe && (
-        <p className="px-2 text-center text-sous font-semibold text-teinte-fonce">
-          Ta forme : {forme.nom}. Glisse-la du doigt, tourne-la, puis lâche-la.
+        <p className="px-2 text-center text-note leading-snug text-brume">
+          {/* les gestes, le temps de les apprendre ; ensuite, ce que l'autre vient de poser */}
+          {posees < 3 || !dernier ? 'Glisse ta forme, tourne-la, puis lâche-la.' : `Dernière forme : ${(FORMES[dernier.k]?.nom ?? 'une forme').replace(/^une? /, '')} ${deQui(members, dernier.par, me)}.`}
         </p>
       )}
         {tourPanda && !tombe && (
@@ -389,7 +406,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           </div>
         )}
       </div>
-      <div ref={boite} className="tour-boite relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: 'clamp(190px, min(135vw, calc(var(--libre, 100svh) - 400px)), 520px)', touchAction: aMoi ? 'none' : 'pan-y' }}>
+      <div ref={boite} className="tour-boite relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: 'clamp(190px, min(135vw, calc(var(--libre, 100svh) - 392px)), 540px)', touchAction: aMoi ? 'none' : 'pan-y' }}>
         <canvas
           ref={canvas}
           style={{ width: '100%', height: '100%', display: 'block' }}
@@ -410,7 +427,8 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           onPointerUp={() => (glisse.current = null)}
           onPointerCancel={() => (glisse.current = null)}
         />
-
+        {/* où en est la tour, posé sur la scène */}
+        <span className="tour-mesure" aria-hidden="true"><b>{haut} cm</b>{posees} {posees > 1 ? 'pièces' : 'pièce'}</span>
       </div>
       {aMoi && (
         <div className="mt-3 flex items-center gap-2.5">

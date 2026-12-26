@@ -1,3 +1,4 @@
+import { UsersRound } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { compagnonJeu } from '../lib/compagnonJeu'
 
@@ -32,32 +33,31 @@ export function pastillesJoueurs(j: Joueurs): string[] {
   return j.solo ? ['Solo', n] : [n]
 }
 
-/** Une tuile de jeu dans « Jouer ensemble » : son illustration sur un fond à sa couleur, son nom, ce qu'on y fait ;
- *  à combien on y joue, et les parties en cours (la revue du 9 déc.). */
-export function GameTile({ kind, art, name, hint, badge, joueurs, enCours = 0, onClick }: { kind: string; art: string; name: string; hint: string; badge?: string; joueurs?: Joueurs; enCours?: number; onClick: () => void }) {
+/** Une tuile de jeu dans « Jouer ensemble », comme les cartes de « Nos univers » (la revue design du 26 déc. : trois styles sur
+ *  la même page). Le style BD commence quand on entre dans le jeu. Son illustration sur sa couleur, à combien on joue, son nom
+ *  et ce qu'on y fait ; `aMoi` : c'est mon tour, `enCours` : des parties attendent un proche. */
+export function GameTile({ kind, art, name, hint, badge, joueurs, enCours = 0, aMoi = false, onClick }: { kind: string; art: string; name: string; hint: string; badge?: string; joueurs?: Joueurs; enCours?: number; aMoi?: boolean; onClick: () => void }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
   const pastilles = joueurs ? pastillesJoueurs(joueurs) : []
   const qui = joueurs ? [joueurs.solo ? (joueurs.essai ? 'essayable en solo, ou ' : `seul avec ${joueurs.avec ?? compagnonJeu().nom} ou `) : '', pastilles[pastilles.length - 1].replace('À', 'à').replace('et +', 'ou plus'), ' joueurs', joueurs.tel === 'un' ? ', sur un seul téléphone' : joueurs.tel === 'chacun' ? ', chacun sur son téléphone' : ''].join('') : ''
+  const etat = badge ?? (aMoi ? 'À toi !' : enCours ? 'En cours' : null)
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${name}, ${hint}${qui ? `, ${qui}` : ''}${badge ? `, ${badge}` : ''}${enCours ? `, ${enCours} partie${enCours > 1 ? 's' : ''} en cours` : ''}`}
+      aria-label={`${name}, ${hint}${qui ? `, ${qui}` : ''}${badge ? `, ${badge}` : ''}${aMoi ? ', à toi de jouer' : enCours ? `, ${enCours} partie${enCours > 1 ? 's' : ''} en cours` : ''}`}
       className="game-tile presse"
       style={{ '--game-accent': accent, '--game-tint': fond } as CSSProperties}
     >
-      <span className="game-tile-art">
+      <span className="game-tile-art" aria-hidden="true">
         <img src={`./art/${art}.webp`} alt="" />
-        {badge && <span className="game-tile-badge" aria-hidden="true">{badge}</span>}
-        {enCours > 0 && <span className="game-tile-encours" aria-hidden="true"><i />{enCours}</span>}
-        {pastilles.length > 0 && (
-          <span className="game-tile-joueurs" aria-hidden="true">
-            {pastilles.map((t) => <span key={t} className={t === 'Solo' ? 'solo' : undefined}>{t}</span>)}
-          </span>
-        )}
+        {etat && <span className="game-tile-badge" data-moi={(aMoi && !badge) || undefined}>{etat}</span>}
       </span>
-      <span className="game-tile-nom">{name}</span>
-      <span className="game-tile-aide">{hint}</span>
+      <span className="game-tile-texte" aria-hidden="true">
+        <span className="game-tile-nom">{name}</span>
+        <span className="game-tile-aide">{hint}</span>
+        {pastilles.length > 0 && <span className="game-tile-joueurs"><UsersRound size={13} strokeWidth={2.4} />{pastilles.join(' · ')}</span>}
+      </span>
     </button>
   )
 }

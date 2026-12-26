@@ -18,19 +18,28 @@ export function Rangee({ ecart, choisi, boite, className = '', style, onScroll, 
   const ref = boite ?? ici
   const [gap, setGap] = useState(ecart)
   const [bords, setBords] = useState({ g: false, d: false })
+  // ce qui est déjà réglé : on ne redemande un rendu que si quelque chose change (en développement, quatre têtes qui tiennent
+  // juste en se serrant, sur 360 points, tournaient sans fin)
+  const regle = useRef({ gap: ecart, g: false, d: false })
   const suivre = useCallback(() => {
     const el = ref.current
     if (!el) return
     const g = el.scrollLeft > 2
     const d = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
-    setBords((x) => (x.g === g && x.d === d ? x : { g, d }))
+    if (regle.current.g === g && regle.current.d === d) return
+    regle.current = { ...regle.current, g, d }
+    setBords({ g, d })
   }, [ref])
   const regler = useCallback(() => {
     const el = ref.current
     if (!el?.clientWidth) return
     const s = getComputedStyle(el)
     const debut = parseFloat(s.paddingLeft) || 0
-    setGap(ecartQuiDepasse([...el.children].map((x) => (x as HTMLElement).offsetWidth), el.clientWidth - debut, ecart, parseFloat(s.paddingRight) || 0))
+    const juste = ecartQuiDepasse([...el.children].map((x) => (x as HTMLElement).offsetWidth), el.clientWidth - debut, ecart, parseFloat(s.paddingRight) || 0)
+    if (juste !== regle.current.gap) {
+      regle.current = { ...regle.current, gap: juste }
+      setGap(juste)
+    }
     suivre()
   }, [ref, ecart, suivre])
   // à chaque rendu : quelqu'un arrive, un prénom change de largeur (rien ne bouge si rien n'a changé)

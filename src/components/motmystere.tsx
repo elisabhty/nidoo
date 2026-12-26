@@ -676,19 +676,12 @@ export function MotCarte({ onOpen }: { onOpen: () => void }) {
         tap()
         onOpen()
       }}
-      className="presse mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[26px] p-3.5 text-left shadow-carte"
-      style={{ background: 'linear-gradient(160deg, #F3EEFF, #FFF1EC)' }}
+      className="presse jour-carte maison-defi-mot"
     >
-      <img src="./art/jeu-mot-carre.webp" alt="" className="h-14 w-14 shrink-0 object-contain" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-rond text-titre3">Mot mystère</span>
-        <span className={`block text-note ${mot.tour === 'moi' ? 'font-semibold text-teinte' : 'text-brume'}`}>{etatDuMot(mot, 'Le mot du jour t’attend')}</span>
-      </span>
-      {gain > 0 && (
-        <span className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-note font-extrabold ${mot.fini ? 'bg-vert-doux text-vert-fonce' : 'bg-white/85 text-encre'}`}>
-          +{gain} <Art name="picto-etoile" size={16} />
-        </span>
-      )}
+      <img src="./art/jeu-mot-carre.webp" alt="" />
+      {gain > 0 && <span className="jour-gain">+{gain} <Art name="picto-etoile" size={16} /></span>}
+      <b>Mot mystère</b>
+      <small className={mot.tour === 'moi' ? 'font-semibold' : ''}>{etatDuMot(mot, 'Le mot du jour t’attend')}</small>
     </button>
   )
 }

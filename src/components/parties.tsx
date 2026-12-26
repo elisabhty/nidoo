@@ -500,7 +500,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     const i = p.players.indexOf(x)
     if (p.kind === 'bataille') {
       const b = p.state as BatailleState
-      return b.phase === 'tirs' ? aFlot((i === 0 ? b.s1 : b.s2).length) : b.pret[i] ? 'Prêt' : x === me.id ? '4 bateaux à flot' : 'Place ses bateaux'
+      return b.phase === 'tirs' ? aFlot((i === 0 ? b.s1 : b.s2).length) : b.pret[i] ? 'Prêt' : x === me.id ? '4 à flot' : 'Place ses bateaux'
     }
     if (p.kind === 'dessin') return p.players[(p.state as DessinState).i % 2] === x ? 'Dessine' : 'Devine'
     if (p.kind === 'moitie') {
@@ -578,7 +578,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           </div>
         )}
         <div className="game-table relative">
-          {msg && p.kind !== 'bataille' && <p role="status" className="anim-pop pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[92%] rounded-full bg-teinte px-4 py-1.5 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{msg}</p>}
+          {msg && p.kind !== 'bataille' && <p role="status" className="anim-pop annonce-jeu pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[92%]">{msg}</p>}
           {p.kind === 'bataille' && <Bataille p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} annonce={msg} />}
           {p.kind === 'quidenous' && <QuiDeNous p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
           {p.kind === 'dessin' && <DessineDevine p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
@@ -607,33 +607,77 @@ type Props = { p: Partie; sec: Secret; me: string; busy: boolean; act: (a: Recor
 // ───────── Bataille navale ─────────
 
 /** Sous un prénom : ce qu'il reste de sa flotte. */
-export const aFlot = (coules: number) => (coules >= 4 ? 'Flotte coulée' : `${4 - coules} bateau${coules < 3 ? 'x' : ''} à flot`)
+export const aFlot = (coules: number) => (coules >= 4 ? 'Flotte coulée' : `${4 - coules} à flot`)
 
-function Plateau({ tirs, flotte, coules, dernier, onTir, titre, sansTitre, petit }: { tirs: number[]; flotte?: number[][]; coules: number[][]; dernier?: number | null; onTir?: (c: number) => void; titre: string; /** l'onglet au-dessus la nomme déjà */ sansTitre?: boolean; petit?: boolean }) {
-  const bateau = new Set((flotte ?? []).flat())
-  const coule = new Set(coules.flat())
+/** Un bateau vu de dessus, à la taille de ses cases : une coque en bois, sa proue, sa cabine et ses hublots (26 déc., la revue
+ *  design : la flotte était faite de carrés beiges, on ne voyait pas des bateaux). Coulé, il devient gris-rouge. */
+function Bateau({ cases, coule }: { cases: number[]; coule: boolean }) {
+  const [a] = cases
+  const debout = cases.length > 1 && cases[1] - a === BN
+  const n = cases.length
+  const L = n * 40
+  const id = `coque-${coule ? 'c' : 'b'}`
+  return (
+    <span aria-hidden="true" className="bateau" data-coule={coule || undefined} style={{ gridRow: `${Math.floor(a / BN) + 1} / span ${debout ? n : 1}`, gridColumn: `${(a % BN) + 1} / span ${debout ? 1 : n}` }}>
+      <svg viewBox={debout ? `0 0 40 ${L}` : `0 0 ${L} 40`} className="h-full w-full">
+        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={coule ? '#B7635B' : '#F3C08C'} /><stop offset="1" stopColor={coule ? '#8A3F39' : '#D98F55'} /></linearGradient></defs>
+        <g transform={debout ? 'translate(40 0) rotate(90)' : undefined}>
+          {/* la coque : la poupe arrondie à gauche, la proue pointue à droite */}
+          <path d={`M12 5 H${L - 24} Q${L - 8} 7 ${L - 3} 20 Q${L - 8} 33 ${L - 24} 35 H12 Q3 35 3 26 V14 Q3 5 12 5 Z`} fill={`url(#${id})`} stroke="#111" strokeWidth="2.6" strokeLinejoin="round" />
+          <path d={`M14 11 H${L - 26} Q${L - 15} 12.5 ${L - 11.5} 20 Q${L - 15} 27.5 ${L - 26} 29 H14 Q9 29 9 24 V16 Q9 11 14 11 Z`} fill={coule ? '#C98E86' : '#FFE7CB'} />
+          {/* la cabine, et un hublot par case de plus */}
+          <rect x="14" y="13.5" width="15" height="13" rx="4" fill={coule ? '#9A5A53' : '#F0705E'} stroke="#111" strokeWidth="2" />
+          {Array.from({ length: n - 1 }, (_, k) => <circle key={k} cx={k === n - 2 ? L - 28 : 52 + k * 40} cy="20" r="4.6" fill={coule ? '#B7776F' : '#8ED0F8'} stroke="#111" strokeWidth="2" />)}
+        </g>
+      </svg>
+    </span>
+  )
+}
+
+/** Où un tir est tombé : une goutte dans l'eau, ou l'éclat d'un coup au but. */
+function Tir({ i, touche, neuf }: { i: number; touche: boolean; neuf: boolean }) {
+  return (
+    <span aria-hidden="true" className="tir" style={{ gridRow: Math.floor(i / BN) + 1, gridColumn: (i % BN) + 1 }}>
+      <svg viewBox="0 0 40 40" className="h-full w-full" style={{ animation: neuf ? 'plouf 0.4s ease-out' : undefined }}>
+        {touche ? (
+          <>
+            <path d="M20 4 L24.2 12.6 L33.4 9.6 L30.4 18 L37 22.6 L29 25.6 L30 35 L22 30.4 L15.4 37 L13.6 28 L4.4 27.6 L10.4 20.4 L5 12.6 L14.6 13.4 Z" fill="#F0503C" stroke="#111" strokeWidth="2.4" strokeLinejoin="round" />
+            <circle cx="20.4" cy="21" r="5.4" fill="#FDE047" />
+          </>
+        ) : (
+          <>
+            <circle cx="20" cy="20" r="11.5" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="2.6" />
+            <circle cx="20" cy="20" r="5.6" fill="#fff" />
+          </>
+        )}
+      </svg>
+    </span>
+  )
+}
+
+function Plateau({ tirs, flotte, coules, dernier, onTir, titre, sansTitre }: { tirs: number[]; flotte?: number[][]; coules: number[][]; dernier?: number | null; onTir?: (c: number) => void; titre: string; /** l'onglet au-dessus la nomme déjà */ sansTitre?: boolean }) {
+  // de la première case à la dernière : le bateau couvre ses cases d'un seul tenant
+  const rangee = (b: number[]) => [...b].sort((x, y) => x - y)
+  const auFond = coules.map(rangee)
+  const aFlotEncore = (flotte ?? []).map(rangee).filter((b) => !auFond.some((c) => c[0] === b[0] && c.length === b.length))
   return (
     <div>
-      <p className={sansTitre ? 'sr-only' : "plateau-titre mb-1.5 text-center text-note font-semibold uppercase tracking-[0.04em] text-brume"}>{titre}</p>
-      <div className={`mx-auto grid gap-[3px] rounded-[18px] p-2 ${petit ? 'max-w-[230px]' : 'bataille-plateau max-w-[360px]'}`} style={{ gridTemplateColumns: `repeat(${BN}, 1fr)`, background: 'linear-gradient(160deg, #8EC9F2, #5B9FE0)', boxShadow: '0 8px 20px rgba(40,100,180,0.25)' }}>
-        {tirs.map((v, i) => {
-          const b = bateau.has(i)
-          const k = coule.has(i)
-          const bg = k ? '#C9483B' : v === 2 ? CORAIL : b ? '#F4E7D3' : 'rgba(255,255,255,0.22)'
-          return (
-            <button
-              key={i}
-              disabled={!onTir || v !== 0}
-              onClick={() => onTir?.(i)}
-              aria-label={`Case ${String.fromCharCode(65 + Math.floor(i / BN))}${(i % BN) + 1}${v === 1 ? ', dans l’eau' : v === 2 ? ', touché' : ''}`}
-              className="relative flex aspect-square items-center justify-center rounded-[6px] disabled:cursor-default"
-              style={{ background: bg, boxShadow: dernier === i ? '0 0 0 2px #fff' : b && !v ? 'inset 0 -2px 0 rgba(120,80,40,0.25)' : undefined }}
-            >
-              {v === 1 && <span className="block h-[30%] w-[30%] rounded-full bg-white" style={{ animation: dernier === i ? 'plouf 0.4s ease-out' : undefined }} />}
-              {v === 2 && <span className="text-[13px] font-black leading-none text-white" style={{ animation: dernier === i ? 'plouf 0.4s ease-out' : undefined }}>✕</span>}
-            </button>
-          )
-        })}
+      <p className={sansTitre ? 'sr-only' : 'plateau-titre mb-2 text-center text-note text-brume'}>{titre}</p>
+      <div className="mer bataille-plateau mx-auto max-w-[360px]" style={{ gridTemplateColumns: `repeat(${BN}, 1fr)` }}>
+        {tirs.map((v, i) => (
+          <button
+            key={i}
+            disabled={!onTir || v !== 0}
+            onClick={() => onTir?.(i)}
+            aria-label={`Case ${String.fromCharCode(65 + Math.floor(i / BN))}${(i % BN) + 1}${v === 1 ? ', dans l’eau' : v === 2 ? ', touché' : ''}`}
+            className="mer-case"
+            data-dernier={dernier === i || undefined}
+            style={{ gridRow: Math.floor(i / BN) + 1, gridColumn: (i % BN) + 1 }}
+          />
+        ))}
+        {aFlotEncore.map((b) => <Bateau key={`b${b[0]}`} cases={b} coule={false} />)}
+        {auFond.map((b) => <Bateau key={`c${b[0]}`} cases={b} coule />)}
+        {tirs.map((v, i) => (v ? <Tir key={`t${i}`} i={i} touche={v === 2} neuf={dernier === i} /> : null))}
       </div>
     </div>
   )
@@ -659,18 +703,18 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
     const pret = s.pret[side - 1]
     return (
       <div>
-        <Plateau titre="Tes bateaux" tirs={sesTirs} flotte={sec.flotte} coules={[]} />
+        <Plateau titre={pret ? 'Ta flotte est prête.' : 'Mélange jusqu’à trouver ta cachette.'} tirs={sesTirs} flotte={sec.flotte} coules={[]} />
         {!pret ? (
           <div className="mt-4 flex gap-2.5">
             <Btn kind="teinte" className="flex-1" disabled={busy} onClick={() => void act({ t: 'melanger' }).then(() => tap())}>
               <RotateCcw size={17} /> Mélanger
             </Btn>
             <Btn className="flex-1" disabled={busy || !sec.flotte} onClick={() => void act({ t: 'pret' })}>
-              Je suis prêt
+              Prêt !
             </Btn>
           </div>
         ) : (
-          <p className="mt-4 text-center text-note text-brume">Tes bateaux sont prêts. La bataille commence dès que l’autre est prêt aussi.</p>
+          <p className="mt-4 text-center text-note text-brume">La bataille commence dès que l’autre est prêt aussi.</p>
         )}
       </div>
     )
@@ -710,19 +754,17 @@ export function Bataille({ p, sec, me, members, busy, act, dire, annonce }: Prop
       </div>
       {/* une ligne, toujours là : ce qui vient d'arriver (« Dans l'eau… », « Touché ! »), sinon la consigne et la légende
           (le bandeau du haut dit déjà qui vise). Rien ne passe par-dessus les onglets ni les grilles. */}
-      <p className="fin-range fin-range-gap flex h-7 items-center justify-center truncate text-center text-note text-brume" aria-live="polite">
+      <p className="fin-range fin-range-gap flex h-9 items-center justify-center text-center text-note text-brume" aria-live="polite">
         {annonce ? (
-          <span key={annonce} className="anim-pop rounded-full bg-teinte px-3.5 py-0.5 font-semibold text-white">{annonce}</span>
-        ) : (
-          <>{p.status === 'en_cours' && monTour && vue === 'lui' ? <span className="max-[359px]:hidden">Touche une case pour tirer ·&nbsp;</span> : null}● dans l’eau · ✕ touché</>
-        )}
+          <span key={annonce} className="anim-pop annonce-jeu" data-ton={/coulé/i.test(annonce) ? 'coule' : /touché/i.test(annonce) ? 'touche' : 'eau'}>{annonce}</span>
+        ) : p.status === 'en_cours' && monTour && vue === 'lui' ? 'Touche une case pour tirer.' : null}
       </p>
-      <div className="-mx-1 overflow-hidden px-1 pb-2">
+      <div className="bataille-fenetre overflow-hidden">
         <div className="bataille-piste flex w-[200%]" style={{ transform: vue === 'lui' ? 'none' : 'translateX(-50%)' }}>
-          <div className="w-1/2 shrink-0 pr-1" aria-hidden={vue !== 'lui'}>
+          <div className="w-1/2 shrink-0" aria-hidden={vue !== 'lui'}>
             <Plateau titre={`Les bateaux ${elideDe(nomLui)}`} sansTitre tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour && vue === 'lui' ? (c) => void tir(c) : undefined} />
           </div>
-          <div className="w-1/2 shrink-0 pl-1" aria-hidden={vue !== 'moi'}>
+          <div className="w-1/2 shrink-0" aria-hidden={vue !== 'moi'}>
             <Plateau titre="Tes bateaux" sansTitre tirs={sesTirs} flotte={sec.flotte} coules={side === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === other ? s.dernier.c : null} />
           </div>
         </div>
@@ -1091,29 +1133,29 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
       )}
       {p.status === 'en_cours' && s.phase === 'dessin' && moiDessine && monTour && (
         <div>
-          <div className="mb-2 flex items-center gap-3 rounded-[20px] bg-[#FFF6DA] py-2 pl-4 pr-2">
+          <div className="mb-3 flex min-h-[48px] items-center gap-3 px-1">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-mini text-[#A0670A]">Manche {s.i + 1}/{s.n} · sans lettres :</span>
-              <span className="block truncate font-rond text-titre3">{sec.mot ?? '…'}</span>
+              <span className="block truncate text-note text-brume">Manche {s.i + 1} sur {s.n} · sans lettres</span>
+              <span className="block truncate font-rond text-titre2 font-extrabold leading-tight">{sec.mot ?? '…'}</span>
             </span>
-            <button
-              disabled={busy || s.essais.length > 0 || d.length > 0}
-              title={s.essais.length ? 'Trop tard : ton partenaire a déjà proposé un mot' : d.length ? 'Trop tard : tu as déjà commencé à dessiner' : undefined}
-              onClick={() => {
-                tap()
-                touche.current = false
-                repriseFaite.current = true
-                setD([])
-                void act({ t: 'autre' })
-              }}
-              className="presse h-9 shrink-0 rounded-full bg-white px-3.5 text-sous font-semibold text-[#A0670A] shadow-carte disabled:opacity-45"
-            >
-              Autre mot
-            </button>
+            {/* dès le premier trait, on ne change plus de mot : le bouton s'en va, sans phrase pour l'expliquer (elle poussait la
+                feuille vers le bas sous le doigt) */}
+            {!s.essais.length && !d.length && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  tap()
+                  touche.current = false
+                  repriseFaite.current = true
+                  setD([])
+                  void act({ t: 'autre' })
+                }}
+                className="presse h-10 shrink-0 rounded-full bg-white px-3.5 text-note font-bold text-encre shadow-carte disabled:opacity-45"
+              >
+                Autre mot
+              </button>
+            )}
           </div>
-          {(s.essais.length > 0 || d.length > 0) && (
-            <p className="mb-2 text-center text-note text-brume">{s.essais.length ? '« Autre mot » n’est plus possible : ton partenaire a déjà proposé un mot.' : '« Autre mot » n’est plus possible : tu as déjà commencé à dessiner.'}</p>
-          )}
           <Ardoise value={d} onChange={dessiner} />
           {direct === false ? (
             <p className="mt-2 text-center text-note text-brume">Ensuite, {nom(members, autre, me)} voit ton dessin et a 3 essais pour trouver le mot.</p>
@@ -1561,14 +1603,14 @@ function Moitie({ p, sec, me, members = [], act, dire, surReunies }: Props) {
         <div ref={bloc} className="scroll-mb-4">
           <p className="text-center text-note font-semibold text-brume">Dessin {k + 1} sur {n}</p>
           <p className="mt-0.5 text-center font-rond text-titre2 leading-tight">Dessine {s.sujets[k]}</p>
-          <p className="mx-auto mt-1.5 flex max-w-[300px] items-center justify-center gap-2 text-center text-note text-brume">
+          <p className="mx-auto mt-1.5 flex max-w-[330px] items-center justify-center gap-2 text-center text-note text-brume">
             {/* la feuille en deux, sa moitié en couleur */}
             <span aria-hidden="true" className="flex h-5 w-7 shrink-0 overflow-hidden rounded-[5px] ring-1 ring-[#7A5AE0]/40">
               <i className={`block w-1/2 ${cote === 0 ? 'bg-teinte' : 'bg-[#EFEBF8]'}`} />
               <i className={`block w-1/2 ${cote === 1 ? 'bg-teinte' : 'bg-[#EFEBF8]'}`} />
             </span>
             <span>
-              <b className="text-encre">Ta moitié : la {cote === 0 ? 'gauche' : 'droite'}.</b> {autre} fait l’autre, sans voir la tienne.
+              <b className="text-encre">Toi, la {cote === 0 ? 'gauche' : 'droite'}.</b> {autre}, la {cote === 0 ? 'droite' : 'gauche'}.
             </span>
           </p>
           <div ref={feuille} className="mt-3">

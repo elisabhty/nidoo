@@ -126,7 +126,7 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
         {fin === 1 && <Confettis />}
         <div className="game-table relative">
           {/* la même place à chaque tour : le plateau ne bouge plus quand le compagnon joue */}
-          <ConsigneDuel texte={coupDAvant} />
+          <ConsigneDuel texte={coupDAvant} qui={<TeteCompagnon taille={44} />} />
           {kind === 'puissance4' && <Puissance4 st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
           {kind === 'morpion' && <Morpion st={st} side={1} canPlay={aMoi} onPlay={jouerMonCoup} />}
         </div>

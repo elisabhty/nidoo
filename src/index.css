@@ -960,48 +960,63 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
   background: linear-gradient(155deg, #fff, var(--game-tint));
   box-shadow: 0 10px 28px rgba(53,35,90,.07), inset 0 -3px 0 rgba(53,35,90,.025);
 }
-.game-room[data-kind="tour"] .game-table { padding: 12px 0 0; }
-/* Les tuiles de « Jouer ensemble » : chaque jeu sur un fond à sa couleur (25 novembre : « améliorer l'aspect des jeux ») */
-.game-tile {
-  display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center;
-  border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(29,26,43,.04), 0 6px 18px -10px rgba(53,35,90,.16);
-  padding: 5px 5px 0;
-}
-.game-tile-art {
-  display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1 / 0.86;
-  border-radius: 18px; background: linear-gradient(160deg, var(--game-tint), #fff 130%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
-}
-.game-tile-art img { width: 66%; height: 78%; object-fit: contain; filter: drop-shadow(0 5px 6px rgba(53,35,90,.14)); transition: transform .25s var(--ressort); }
-.game-tile:active .game-tile-art img { transform: scale(1.1) rotate(-3deg); }
-/* à combien on y joue (en haut à droite) et les parties en cours (en haut à gauche), sur l'illustration */
-.game-tile-art { position: relative; }
-.game-tile-badge { position: absolute; top: 5px; right: 5px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.88); color: var(--game-accent);
-  font-size: 10px; font-weight: 800; line-height: 15px; letter-spacing: -.01em; }
-.game-tile-encours { position: absolute; top: 5px; left: 5px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 5px; border-radius: 999px;
-  background: var(--game-accent); color: #fff; font-size: 10px; font-weight: 800; line-height: 15px; box-shadow: 0 2px 6px -2px var(--game-accent); }
-.game-tile-encours i { width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: tuileEnCours 1.6s ease-in-out infinite; }
-@keyframes tuileEnCours { 50% { opacity: .35; } }
-/* les tuiles dans le style BD des jeux (10 déc.) : crème, contour noir, ombre décalée, qui s'enfoncent au toucher */
-.game-tile { border: 2.5px solid #111; border-radius: 20px; background: #fef9ee; box-shadow: 3px 4px 0 #111; transition: transform .14s cubic-bezier(.34, 1.56, .64, 1), box-shadow .14s ease; }
-.game-tile:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 #111; }
-.game-tile-art { border: 2px solid #111; border-radius: 15px; background: var(--game-tint); box-shadow: none; }
-.game-tile .text-encre { color: #111; font-weight: 800; }
-.game-tile-badge { border: 1.5px solid #111; background: #fff; color: #111; }
-.game-tile-encours { border: 1.5px solid #111; box-shadow: none; }
-/* à combien on joue, en bas de l'illustration, toujours écrit pareil (12 déc.) : « Solo », « À 2 », « 2 à 8 » */
-.game-tile-joueurs { position: absolute; left: 5px; bottom: 5px; display: flex; gap: 3px; flex-wrap: wrap; max-width: calc(100% - 10px); }
-.game-tile-joueurs span { padding: 0 6px; border: 1.5px solid #111; border-radius: 999px; background: #fff; color: #111;
-  font-size: 10px; font-weight: 800; line-height: 15px; letter-spacing: -.01em; white-space: nowrap; }
-.game-tile-joueurs .solo { background: #ffd84d; }
-/* le nom sur deux lignes au besoin (plus de « Qui est le plus s… »), ce qu'on y fait sur une */
-.game-tile-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; min-height: 2.5em;
-  margin-top: 7px; padding: 0 2px; color: #111; font-size: 12.5px; font-weight: 800; line-height: 1.25; letter-spacing: -.015em;
-  text-wrap: balance; display: -webkit-box; align-content: center; }
-/* deux lignes au plus : « Désignez-vous en secret. » ne finit plus en « Désignez-vous en… » (les 20 familles, 22 déc.) */
-.game-tile-aide { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 100%; overflow: hidden; margin-bottom: 9px; padding: 1px 3px 0; color: var(--color-brume); font-size: 11px; line-height: 13px; text-wrap: balance; }
-html.grand-texte .game-tile-nom { font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .game-tile { transition: none; } }
+/* Les tuiles de « Jouer ensemble » : les cartes de « Nos univers » (26 déc., la revue design : la page mélangeait trois styles,
+   avec des textes de 10 et 11 points). Deux par rangée ; une tuile seule sur sa rangée se couche sur toute la largeur. */
+.game-tile { display: flex; min-width: 0; flex-direction: column; gap: 9px; padding: 7px 7px 12px; border-radius: 24px; background: var(--color-carte); box-shadow: 0 2px 5px #41236408, 0 7px 20px -9px #46247f26; text-align: left; }
+.game-tile-art { position: relative; display: grid; place-items: center; width: 100%; height: 104px; flex: none; border-radius: 18px; background: var(--game-tint); }
+.game-tile-art img { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 6px 7px rgba(53, 35, 90, 0.16)); transition: transform 0.25s var(--ressort); }
+.game-tile:active .game-tile-art img { transform: scale(1.08) rotate(-3deg); }
+/* ce qui se passe dans ce jeu : à moi (lilas), en cours, en direct, nouveau */
+.game-tile-badge { position: absolute; top: 7px; right: 7px; padding: 3px 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.92); color: var(--color-encre); font-size: 12px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+.game-tile-badge[data-moi] { background: #fff; color: var(--color-teinte-fonce); }
+.game-tile-texte { display: flex; min-width: 0; flex: 1; flex-direction: column; padding-inline: 7px; }
+.game-tile-nom { color: var(--color-encre); font-family: var(--font-rond); font-size: 17px; font-weight: 800; line-height: 1.18; letter-spacing: -0.02em; text-wrap: balance; }
+.game-tile-aide { margin-top: 3px; color: var(--color-brume); font-size: var(--t-note); line-height: 1.3; }
+/* à combien on joue (12 déc.) : toujours en bas de la tuile, à la même hauteur que sa voisine */
+.game-tile-joueurs { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 8px; color: var(--color-brume); font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.game-tile-joueurs svg { flex: none; }
+.jeux-grille > .game-tile:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; padding-bottom: 7px; }
+.jeux-grille > .game-tile:last-child:nth-child(odd) .game-tile-art { width: calc(50% - 13px); }
+.jeux-grille > .game-tile:last-child:nth-child(odd) .game-tile-joueurs { margin-top: 0; }
+html.grand-texte .jeux-grille { grid-template-columns: 1fr; }
+html.grand-texte .jeux-grille > .game-tile { flex-direction: row; align-items: center; gap: 12px; padding-bottom: 7px; }
+html.grand-texte .jeux-grille > .game-tile .game-tile-art, html.grand-texte .jeux-grille > .game-tile:last-child:nth-child(odd) .game-tile-art { width: 104px; }
+html.grand-texte .game-tile-nom { font-size: 1.2em; }
+@media (max-width: 350px) { .game-tile-art { height: 88px; } .game-tile-art img { width: 70px; height: 70px; } .game-tile-nom { font-size: 15.5px; } }
+@media (prefers-reduced-motion: reduce) { .game-tile-art img { transition: none; } .game-tile:active .game-tile-art img { transform: none; } }
+
+/* À toi de jouer : le jeu, avec qui, et « Jouer » (26 déc. : les tours étaient annoncés deux fois, en haut puis dans « Mes parties ») */
+.tour-ligne { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 9px 12px 9px 10px; text-align: left; }
+.tour-ligne + .tour-ligne { box-shadow: inset 0 1px 0 var(--color-trait); }
+.tour-jeu { position: relative; display: grid; place-items: center; width: 54px; height: 54px; flex: none; border-radius: 17px; background: var(--game-tint); }
+.tour-jeu > img { width: 42px; height: 42px; object-fit: contain; }
+.tour-tete { position: absolute; right: -6px; bottom: -4px; border-radius: 99px; box-shadow: 0 0 0 2.5px var(--color-carte); }
+.tour-jouer { flex: none; padding: 8px 15px; border-radius: 99px; background: var(--color-teinte-doux); color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 800; line-height: 1.3; }
+.tour-ligne:first-child .tour-jouer { background: var(--color-teinte); color: #fff; }
+.tour-plie { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 14px 0 16px; box-shadow: inset 0 1px 0 var(--color-trait); color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; text-align: left; }
+.tour-plie:first-child { box-shadow: none; }
+
+/* On porte ! : les huit niveaux d'un coup d'œil, l'objet et ses étoiles */
+.porte-niveau { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 5px; padding: 5px 5px 7px; border-radius: 20px; background: var(--color-carte); box-shadow: var(--shadow-carte); transition: box-shadow 0.2s ease; }
+.porte-niveau[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--color-teinte); }
+.porte-niveau:disabled { background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 1px rgba(60, 56, 82, 0.07); color: var(--color-brume); }
+.porte-niveau-art { display: grid; place-items: center; width: 100%; height: 58px; border-radius: 15px; background: rgba(60, 56, 82, 0.05); }
+.porte-niveau-art img { width: 44px; height: 44px; object-fit: contain; }
+.porte-niveau-art { position: relative; }
+.porte-niveau:disabled .porte-niveau-art img { filter: grayscale(1); opacity: 0.32; }
+.porte-niveau-cadenas { position: absolute; right: 5px; top: 5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgba(60, 40, 110, 0.18); }
+
+/* le bouton qui reste en bas : la page s'efface dessous */
+.porte-bas { position: sticky; z-index: 10; bottom: calc(-28px - var(--sab)); margin: 12px 0 calc(-28px - var(--sab)); padding: 18px 16px calc(var(--sab) + 16px); background: linear-gradient(to bottom, transparent, var(--color-fond) 26%); }
+
+/* Chaque jour : le mot et le biscuit côte à côte, aux couleurs qu'ils ont sur l'accueil */
+.jour-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.jour-carte { position: relative; display: flex; min-width: 0; min-height: 132px; flex-direction: column; padding: 12px; border: 1px solid var(--defi-trait); border-radius: 22px; background: linear-gradient(160deg, #ffffff7a, transparent 70%), var(--defi-fond); color: var(--defi-encre); text-align: left; box-shadow: 0 3px 10px -7px rgba(60, 40, 110, 0.2); }
+.jour-carte > img { width: 48px; height: 48px; object-fit: contain; }
+.jour-carte > b { margin-top: auto; padding-top: 8px; font-family: var(--font-rond); font-size: 16px; font-weight: 800; line-height: 1.2; letter-spacing: -0.015em; }
+.jour-carte > small { margin-top: 2px; font-size: var(--t-note); line-height: 1.3; }
+.jour-gain { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 3px; font: 800 14px/1.2 var(--font-rond); }
+html.grand-texte .jour-duo { grid-template-columns: 1fr; }
 /* Puissance 4 : le jeton qu'on tient flotte au-dessus de la colonne visée */
 .p4-tenu { animation: p4flotte 1s ease-in-out infinite; box-shadow: 0 6px 10px -4px rgba(40,20,110,.45); }
 @keyframes p4flotte { 50% { transform: translateY(-4px); } }
@@ -1013,7 +1028,7 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 .memo-dos, .memo-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .memo-face { transform: rotateY(180deg); background: #fff; }
 @media (prefers-reduced-motion: reduce) {
-  .game-tile-encours i, .p4-tenu { animation: none; }
+  .p4-tenu { animation: none; }
   .memo-in { transition: none; }
   .memo-carte[data-attente="true"] .memo-in { transform: none; }
 }
@@ -1156,7 +1171,7 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 .game-room .annee-photo { max-height: clamp(150px, calc(var(--libre) - 500px), 320px); }
 .game-room .ardoise-feuille { max-width: calc((var(--libre) - 435px) * 1.333); }
 /* moitié-moitié : la feuille est en hauteur (sa moitié et une bande cachée) : elle tient dans l'écran, sans devenir minuscule */
-.game-room .ardoise-feuille.ardoise-moitie { max-width: clamp(190px, calc((var(--libre) - 470px) * 0.747), 330px); }
+.game-room .ardoise-feuille.ardoise-moitie { max-width: clamp(190px, calc((var(--libre) - 483px) * 0.747), 330px); }
 /* la révélation : les deux moitiés glissent l'une vers l'autre et se recollent */
 .moitie-entre-g { animation: moitieG 0.75s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
 .moitie-entre-d { animation: moitieD 0.75s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
@@ -1169,6 +1184,53 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 .moitie-temps > i { display: block; height: 100%; border-radius: inherit; background: var(--game-accent, #7A5AE0); transform-origin: left; transition: background-color 0.3s; }
 .moitie-temps[data-fin='true'] > i { background: #E5484D; }
 @media (prefers-reduced-motion: reduce) { .moitie-entre-g, .moitie-entre-d, .moitie-entre-ligne { animation: none; } }
+/* la mer : une grille dans le style des autres plateaux, et des bateaux d'un seul tenant posés dessus */
+.mer { display: grid; gap: 3px; padding: 8px; border: 3px solid #111; border-radius: 24px; background: linear-gradient(160deg, #7CC6F6, #4A98DE); box-shadow: 4px 5px 0 #111, inset 0 2px 0 rgba(255, 255, 255, 0.4); }
+.mer-case { aspect-ratio: 1; border-radius: 7px; background: rgba(255, 255, 255, 0.2); transition: background-color 0.15s; }
+.mer-case:not(:disabled):active { background: rgba(255, 255, 255, 0.6); }
+.mer-case:disabled { cursor: default; }
+.mer-case[data-dernier] { background: rgba(255, 255, 255, 0.42); box-shadow: 0 0 0 2.5px #fff; }
+.bateau, .tir { pointer-events: none; min-width: 0; min-height: 0; }
+.bateau { z-index: 1; margin: -1px; filter: drop-shadow(0 2px 0 rgba(17, 40, 80, 0.28)); }
+.bateau svg, .tir svg { display: block; }
+.tir { z-index: 2; aspect-ratio: 1; }
+/* l'ombre du plateau tient dans la fenêtre qui glisse : plus de rectangle gris derrière lui */
+.bataille-fenetre { margin: -2px -10px 0; padding: 2px 0 8px; }
+.bataille-fenetre .bataille-piste > * { padding-inline: 10px; }
+/* ce qui vient d'arriver, dans le style du jeu (plus de pastille violette) */
+.annonce-jeu { padding: 4px 15px; border: 2.5px solid #111; border-radius: 99px; background: #fff; box-shadow: 2px 3px 0 #111; color: #111; font-family: var(--font-rond); font-size: var(--t-note); font-weight: 800; line-height: 1.3; text-align: center; }
+.annonce-jeu[data-ton='touche'] { background: #f0503c; color: #fff; }
+.annonce-jeu[data-ton='coule'] { background: #fde047; }
+/* la consigne et le dernier coup : une bulle, comme dans les jeux de soirée ; la même hauteur à chaque tour */
+.consigne-rangee { display: flex; align-items: center; gap: 13px; height: 54px; margin-bottom: 6px; padding-inline: 2px 4px; transition: opacity 0.2s; }
+.consigne-rangee[data-vide] { opacity: 0; }
+.consigne-rangee > :first-child:not(.bulle-duel) { flex: none; box-shadow: 0 0 0 2.5px #111; }
+.bulle-duel { position: relative; display: flex; min-width: 0; flex: 1; min-height: 46px; align-items: center; padding: 5px 13px; border: 2.5px solid #111; border-radius: 17px; background: #fff; color: #111; font-size: var(--t-note); font-weight: 600; line-height: 1.25; }
+@media (max-width: 350px) { .bulle-duel { padding-inline: 10px; font-size: 12px; line-height: 1.18; } .bulle-duel > span { -webkit-line-clamp: 3; } .game-room .bataille-plateau { max-width: min(360px, calc(var(--libre) - 382px)); } }
+.bulle-duel::before { content: ''; position: absolute; left: -7.5px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border-bottom: 2.5px solid #111; border-left: 2.5px solid #111; background: #fff; transform: rotate(45deg); }
+.consigne-rangee > .bulle-duel:first-child::before { display: none; }
+/* la hauteur libre se partage autour du plateau, au lieu de tout laisser au-dessus et au-dessous */
+.game-room[data-kind='puissance4'] > .game-table, .game-room[data-kind='morpion'] > .game-table { justify-content: space-evenly; }
+/* la tour : sa scène et ses boutons ont leur marge dans la carte (ils touchaient ses bords) */
+.game-room[data-kind='tour'] .game-table { padding: 10px 11px 13px; }
+.game-room .tour-boite { border-radius: 20px; }
+.tour-mesure { position: absolute; left: 10px; top: 10px; display: flex; align-items: baseline; gap: 7px; padding: 4px 11px; border: 2px solid #111; border-radius: 99px; background: #fff; color: #55505f; font-size: 12.5px; font-weight: 700; line-height: 1.35; }
+.tour-mesure b { color: #111; font-family: var(--font-rond); font-size: 15px; font-weight: 800; }
+/* les boutons d'un jeu, quand on ne peut pas encore les toucher : jaune pâle (ils devenaient lilas, blanc sur clair) */
+.game-room button.bg-teinte-doux:disabled { border-color: rgba(17, 17, 17, 0.32) !important; background: #fff !important; box-shadow: none !important; color: rgba(17, 17, 17, 0.4) !important; }
+.game-room button.ios-primary:disabled { border-color: rgba(17, 17, 17, 0.32) !important; background: #fbf0b4 !important; box-shadow: none !important; color: rgba(17, 17, 17, 0.62) !important; opacity: 1 !important; }
+/* la carte de fin, dans le style du jeu qu'on vient de finir */
+.game-room .fin-place button.ios-primary { border: 3px solid #111; background: #fde047; box-shadow: 0 4px 0 #111; color: #111; font-weight: 800; }
+.game-room .fin-place button.ios-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+.game-room .fin-place .text-teinte-fonce { color: #55505f; }
+/* l'ardoise : sur un écran haut, les douze couleurs se voient d'un coup, sur deux rangées */
+.game-room .ardoise-epaisseurs button[aria-pressed='true'] { border: 2px solid #111; background: #fde047; box-shadow: none; }
+@media (min-height: 760px) {
+  .game-room .ardoise-outils:not([data-moitie]) { margin-top: 14px; flex-direction: column; gap: 8px; align-items: stretch; }
+  .game-room .ardoise-outils:not([data-moitie]) .ardoise-couleurs { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; gap: 4px 0; padding: 2px 0; overflow: visible; }
+  .game-room .ardoise-outils:not([data-moitie]) .ardoise-epaisseurs { justify-content: center; gap: 14px; padding: 6px 0 0; border: 0; }
+  .game-room .ardoise-outils:not([data-moitie]) .ardoise-epaisseurs button { width: 56px; height: 38px; }
+}
 .bataille-onglet { border: 2px solid #111; background: #fff; color: #111; }
 .bataille-onglet-on { border: 2px solid #111; background: #fde047; color: #111; box-shadow: 1px 2px 0 #111; }
 /* les deux grilles glissent l'une vers l'autre (21 déc.) */
@@ -2026,7 +2088,7 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 /* Les écrans d'activité laissent d'abord place à ce qu'on peut y faire. */
 .jeux-grille {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .compagnon-figure { width: clamp(92px, 30vw, 128px); }
@@ -2089,7 +2151,6 @@ html.grand-texte .caisse-grille { grid-template-columns: repeat(3, minmax(0, 1fr
 }
 .boutiques-intro { background: #f9ece0; color: #593f31; }
 .boutiques-illustration { flex: none; max-width: 33%; height: auto; }
-html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 350px) {
   .compagnon-choix { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 }
@@ -3045,7 +3106,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   pointer-events: none;
 }
 .page-soleil .ios-toolbar-active { background: var(--s0); border-bottom: 3px solid #111; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.jeu-titre { color: #fff; text-shadow: -1.5px -1.5px 0 #111, 1.5px -1.5px 0 #111, -1.5px 1.5px 0 #111, 1.5px 1.5px 0 #111, 0 3px 0 #111; }
+.jeu-titre { color: #fff; text-shadow: -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111, 1px 1px 0 #111, 0 2.5px 0 #111; }
 .page-soleil .game-room { width: 100%; margin: 0; border-radius: 0; background: none; padding-inline: 4px; }
 /* ce qui grandit avec l'écran : la question, les réponses, Panda (--libre : la hauteur sans les barres du système) */
 .soiree-scene { --libre: calc(100dvh - var(--sat, 0px) - var(--sab, 0px)); }
@@ -3567,6 +3628,8 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
    plateau, qui remonte d'autant, sans saut ; page plus longue que l'écran, elle reste en vue au bas ── */
 .fin-place { position: sticky; bottom: 6px; z-index: 5; display: grid; grid-template-rows: 1fr; margin: 12px 12px 6px; animation: finPlace 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
 .fin-place .mot-carte { margin: 0; border: 3.5px solid #111; box-shadow: 4px 6px 0 #111; }
+.game-room .fin-place .mot-carte { background: #fef9ee; }
+.game-room .fin-place .mot-carte-gain { border: 2px solid #111; background: #fde047; color: #111; }
 /* la partie finie, ce qui ne sert plus se replie (la consigne, la place du jeton tenu) et le plateau rapetisse juste ce qu'il
    faut : on le voit en entier au-dessus de la carte */
 .fin-range { transition: height 0.46s cubic-bezier(0.32, 0.72, 0, 1), margin 0.46s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s; }

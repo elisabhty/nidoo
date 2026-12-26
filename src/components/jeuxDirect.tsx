@@ -205,6 +205,8 @@ function Salon({ jeu }: { jeu: Def }) {
   // Un thème choisi dans les réglages reste local jusqu’au lancement du salon.
   const couple = (enPartie ? amb : ambReglee) === 'couple'
   const duoDemo = couple && !EN_LIGNE && !enPartie
+  // seul dans la partie : tout tient sur la ligne du haut (ma pastille ne disait que « Toi »)
+  const seulAuJeu = seul && !couple && !duoDemo
   const invitationEnCours = absents.some(prevenu)
   const inviterUnePersonne = async () => {
     const i = await choisir({
@@ -439,15 +441,20 @@ function Salon({ jeu }: { jeu: Def }) {
               </span>
             )}
             {/* seul, on joue pour essayer : le résultat vient tout de suite, sans attendre personne */}
-            {seul && !couple && <span className="soiree-petit shrink-0 whitespace-nowrap rounded-2xl bg-white px-2 py-1 text-[11px] font-extrabold text-[#111]">🧪 En solo</span>}
+            {seul && !couple && <span className="ml-1 shrink-0 whitespace-nowrap font-rond text-[14px] font-extrabold text-white drop-shadow-[0_2px_0_#111]">En solo</span>}
             <span className="flex-1" />
             {jeu.id === 'connait' && phase === 'revele' && !suspense && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#111] disabled:opacity-60">⭐<span className={couple ? 'ml-1 max-[360px]:hidden' : 'ml-1'}>Changer de vedette</span></button>}
+            {seulAuJeu && absents.length > 0 && (
+              <button type="button" disabled={!aPrevenir.length} onClick={() => void prevenir(aPrevenir)} className="soiree-petit flex min-h-10 shrink-0 items-center rounded-full bg-white px-3.5 text-[13px] font-extrabold text-[#111] disabled:opacity-70">
+                {aPrevenir.length ? '+ Inviter la famille' : '✓ Invitations envoyées'}
+              </button>
+            )}
             <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} clair onRecu={reagi} />
           </div>
         )}
 
         {/* qui est dans le salon : un ✓ sur ceux qui ont répondu (aux réglages, c'est la salle d'attente qui les montre) */}
-        {phase !== 'reglages' && phase !== 'charge' && (
+        {phase !== 'reglages' && phase !== 'charge' && !seulAuJeu && (
         <div className={`mt-2.5 flex w-full items-center justify-center ${nombreux ? 'pb-1.5' : 'flex-wrap gap-1.5'}`} aria-label="Joueurs de la partie" aria-live="polite">
           {(duoDemo ? [moi.id] : nombreux ? devantMoi(joueurs, moi.id) : joueurs).map((j) => {
             const m = gens.get(j)
@@ -489,7 +496,7 @@ function Salon({ jeu }: { jeu: Def }) {
             sauter (Elisa, 21 déc. : « le passage de j'appuie et la réponse saute ») */}
         <div className={`relative mt-3 flex w-full flex-col pt-3 ${phase === 'reglages' || phase === 'charge' ? '' : nombreux ? 'grow' : 'max-h-[720px] min-h-fit grow'}`}>
           {phase !== 'reglages' && phase !== 'charge' && (
-            <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
+            <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[12px] font-extrabold uppercase tracking-wider text-white">
               {phase === 'attente' || suspense ? '📡 En direct' : phase === 'revele' ? (uneReponse === moi.id ? RUBAN_SEUL[jeu.id] : uneReponse ? '☝️ Une seule réponse' : RUBAN_VERDICT[jeu.id]) : phase === 'vote' ? RUBAN_VOTE[jeu.id] : RUBAN[jeu.id]}
             </span>
           )}
@@ -501,7 +508,7 @@ function Salon({ jeu }: { jeu: Def }) {
                   invite : une notification arrive sur leur téléphone, même l'appli fermée), et les réactions dès qu'on est deux */}
               <div className="mb-3 border-b-2 border-dashed border-black/15 pb-2.5" aria-label="La salle d’attente">
                 <div className="flex min-h-10 items-center gap-2">
-                  <p className="flex-1 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Qui participe ? · {dansSalle.length} joueur{dansSalle.length > 1 ? 's' : ''}</p>
+                  <p className="flex-1 font-rond text-[15px] font-extrabold text-[#111]">Qui participe ?{dansSalle.length > 1 && <span className="font-bold text-neutral-600"> · {dansSalle.length} joueurs</span>}</p>
                   {!seul && !couple && aPrevenir.length > 0 && (
                     <button type="button" disabled={!s} onClick={inviterSalle} aria-label="Inviter les autres" className="soiree-petit flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-extrabold text-[#111] disabled:opacity-60"><Plus size={13} strokeWidth={3} aria-hidden="true" />Inviter</button>
                   )}
@@ -526,16 +533,15 @@ function Salon({ jeu }: { jeu: Def }) {
               </div>
               {ambiances.length > 1 && (
                 <>
-                  <p className="mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Choisis ton thème</p>
+                  <p className="mb-2 font-rond text-[15px] font-extrabold text-[#111]">Choisis ton thème</p>
                   <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Thème">
                     {ambiances.map((a) => (
-                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex min-w-0 items-center gap-1.5 rounded-2xl px-1.5 py-1.5 text-left max-[360px]:gap-1 max-[360px]:px-1" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
+                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex min-h-[50px] min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 text-left max-[360px]:gap-1.5 max-[360px]:px-1.5" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
                         {ambReglee === a.cle && <span className="absolute -right-1.5 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={13} strokeWidth={3.5} /></span>}
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#111] text-base max-[360px]:h-7 max-[360px]:w-7" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#111] text-base max-[360px]:h-6 max-[360px]:w-6 max-[360px]:text-[13px]" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
                         <span className="flex min-w-0 flex-col leading-tight">
-                          {/* les noms longs (« Souvenirs d’enfance ») un peu plus petits : sur une ligne, la carte garde sa hauteur */}
-                          <span className={`font-rond font-extrabold text-[#111] [text-wrap:balance] ${a.label.length > 15 ? 'text-[10.5px] tracking-[-0.015em]' : 'text-[12px] max-[360px]:text-[11px]'}`}>{a.label}</span>
-                          <span className="text-[10.5px] font-bold text-neutral-600">{manches(jeu.id, a.cle).length} {unite[jeu.id]}</span>
+                          {/* (plus de « 35 questions » sous chaque thème : quatre fois la même chose, 26 déc.) */}
+                          <span className={`font-rond font-extrabold leading-[1.15] tracking-[-0.015em] text-[#111] [text-wrap:balance] ${a.label.length > 15 ? 'text-[13px] max-[360px]:text-[11.5px]' : 'text-[14px] max-[360px]:text-[12px]'}`}>{a.label}</span>
                         </span>
                       </button>
                     ))}
@@ -546,17 +552,20 @@ function Salon({ jeu }: { jeu: Def }) {
                   grisés) ; une seule longueur possible, on la dit simplement (revue des jeux, 19 déc.) */}
               {choixLongueur.length > 1 ? (
                 <>
-                  <p className={`mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600 ${ambiances.length > 1 ? 'mt-3' : ''}`}>Combien de {unite[jeu.id]} ?</p>
-                  <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${choixLongueur.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label={`Nombre de ${unite[jeu.id]}`}>
+                  {/* sur une ligne : le mot, puis les nombres (l'écran tenait cinq étages) */}
+                  <div className={`flex items-center gap-3 ${ambiances.length > 1 ? 'mt-4' : ''}`}>
+                  <p className="shrink-0 font-rond text-[15px] font-extrabold text-[#111] first-letter:uppercase">{unite[jeu.id]}</p>
+                  <div className="grid min-w-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${choixLongueur.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label={`Nombre de ${unite[jeu.id]}`}>
                     {choixLongueur.map((nn) => {
                       const pris = Math.min(longueur, dispo) === nn
                       return (
                         <button key={nn} type="button" role="radio" aria-checked={pris} onClick={() => { select(); setLongueur(nn) }}
-                          className="soiree-carte flex min-h-11 items-center justify-center rounded-2xl py-1.5 font-rond text-[20px] font-extrabold text-[#111]" style={{ background: pris ? '#FDE047' : '#fff' }}>
+                          className="soiree-carte flex min-h-11 items-center justify-center rounded-2xl py-1 font-rond text-[18px] font-extrabold text-[#111]" style={{ background: pris ? '#FDE047' : '#fff' }}>
                           {nn}
                         </button>
                       )
                     })}
+                  </div>
                   </div>
                   {(duoDemo || couple) && <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">{duoDemo ? 'Choisis ton partenaire de démo à la prochaine étape.' : 'Tous les membres de la maison peuvent rejoindre la partie et voir les résultats.'}</p>}
                 </>
