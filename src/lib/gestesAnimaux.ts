@@ -136,3 +136,9 @@ export const HABITUDES: Record<string, NomGesteAnimal[]> = {
   pingouin: ['ailes', 'penche', 'regarde'],
   hibou: ['penche', 'ailes', 'regarde'],
 }
+
+/** Ce qu'il fait en dormant : rien qui ouvre les yeux. */
+export const REVES: Record<string, NomGesteAnimal[]> = {
+  chat: ['oreilles', 'ondule'], chien: ['oreilles', 'remue', 'renifle'], lapin: ['oreilles', 'renifle'], renard: ['ondule', 'oreilles'],
+  panda: ['oreilles', 'penche'], koala: ['oreilles', 'penche'], pingouin: ['penche', 'ailes'], hibou: ['penche', 'ailes'],
+}

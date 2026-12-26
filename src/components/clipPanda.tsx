@@ -46,7 +46,28 @@ void main() {
   gl_FragColor = vec4(c * a, a);
 }`
 
-function preparer(toile: HTMLCanvasElement, clip: ClipPanda) {
+/** Un bord plus net (les compagnons, vus en grand dans leur prairie, Elisa, 26 déc. : des découpes sans aucun défaut) : le
+ *  contour se resserre d'un pixel, et les mèches du bord prennent la couleur du pelage juste derrière. Sans quoi le vert du
+ *  fond d'origine laissait des reflets jaunes au sommet de leur tête. */
+const PIXELS_NETS = `precision highp float; uniform sampler2D t; uniform float haut; uniform float bas; uniform vec2 pas; varying vec2 uv;
+vec2 ou(vec2 d) { return clamp(uv + d * pas, 0.0, 1.0); }
+float A(vec2 d) { vec2 q = ou(d); return texture2D(t, vec2(q.x, bas + q.y * haut)).r; }
+vec3 C(vec2 d) { vec2 q = ou(d); return texture2D(t, vec2(q.x, q.y * haut)).rgb; }
+void main() {
+  float a0 = A(vec2(0.0));
+  float pres = (a0 + A(vec2(2.0, 0.0)) + A(vec2(-2.0, 0.0)) + A(vec2(0.0, 2.0)) + A(vec2(0.0, -2.0))) / 5.0;
+  float a = smoothstep(0.42, 0.98, min(a0, pres));
+  vec2 g = vec2(-6.0, 0.0), d = vec2(6.0, 0.0), h = vec2(0.0, -6.0), b = vec2(0.0, 6.0);
+  vec4 v = vec4(A(g), A(d), A(h), A(b));
+  float bord = 1.0 - smoothstep(0.6, 0.99, (v.x + v.y + v.z + v.w) * 0.25);
+  vec4 p = v * v * v * v;
+  vec3 c = C(vec2(0.0));
+  vec3 dedans = (c * a0 * 0.2 + C(g) * p.x + C(d) * p.y + C(h) * p.z + C(b) * p.w) / (a0 * 0.2 + p.x + p.y + p.z + p.w + 0.001);
+  c = mix(c, dedans, bord);
+  gl_FragColor = vec4(c * a, a);
+}`
+
+function preparer(toile: HTMLCanvasElement, clip: ClipPanda, net = false) {
   const gl = toile.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true })
   if (!gl) return null
   const shader = (type: number, code: string) => {
@@ -57,7 +78,7 @@ function preparer(toile: HTMLCanvasElement, clip: ClipPanda) {
   }
   const prog = gl.createProgram()!
   gl.attachShader(prog, shader(gl.VERTEX_SHADER, SOMMETS))
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, PIXELS))
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, net ? PIXELS_NETS : PIXELS))
   gl.linkProgram(prog)
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null
   gl.useProgram(prog)
@@ -70,6 +91,7 @@ function preparer(toile: HTMLCanvasElement, clip: ClipPanda) {
   // un demi-pixel de retrait : jamais de ligne de l'autre moitié au bord
   gl.uniform1f(gl.getUniformLocation(prog, 'haut'), (clip.h - 0.5) / total)
   gl.uniform1f(gl.getUniformLocation(prog, 'bas'), (clip.h + clip.entre + 0.25) / total)
+  if (net) gl.uniform2f(gl.getUniformLocation(prog, 'pas'), 1 / clip.w, 1 / clip.h)
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
@@ -92,18 +114,18 @@ type AvecImage = HTMLVideoElement & { requestVideoFrameCallback?: (f: (t: number
 /** À poser dans la boîte de son dessin. Joue la vidéo une fois après `attente` ms : onDebut quand la 1re image est
  *  dessinée (on cache le dessin), onFondu quand elle commence à s'effacer (le dessin revient dessous), onFin à la fin,
  *  ou tout de suite si la vidéo ne peut pas jouer. */
-export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin, boucleContinue = false }: { boucleContinue?: boolean; clip: ClipPanda; attente?: number; onDebut: () => void; onFondu: () => void; onFin: () => void }) {
+export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin, onImage, net = false, boucleContinue = false }: { boucleContinue?: boolean; /** un bord plus net (les compagnons) */ net?: boolean; clip: ClipPanda; attente?: number; /** à chaque image, l'instant de la vidéo (s) : de quoi rester calé sur elle */ onImage?: (t: number) => void; onDebut: () => void; onFondu: () => void; onFin: () => void }) {
   const toile = useRef<HTMLCanvasElement>(null)
   const video = useRef<HTMLVideoElement>(null)
-  const rappels = useRef({ onDebut, onFondu, onFin })
-  rappels.current = { onDebut, onFondu, onFin }
+  const rappels = useRef({ onDebut, onFondu, onFin, onImage })
+  rappels.current = { onDebut, onFondu, onFin, onImage }
   useEffect(() => {
     const t = toile.current
     const v = video.current as AvecImage | null
     if (!t || !v) return
     let dessiner: ReturnType<typeof preparer> = null
     try {
-      dessiner = preparer(t, clip)
+      dessiner = preparer(t, clip, net)
     } catch {
       dessiner = null
     }
@@ -135,6 +157,7 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin, bouc
         t.style.visibility = 'visible'
         rappels.current.onDebut()
       }
+      rappels.current.onImage?.(temps)
       // les derniers instants : son dessin revient dessous, la vidéo s'efface dessus
       const reste = duree - temps
       if (!boucleContinue && reste < FONDU) {
@@ -176,7 +199,7 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin, bouc
       v.removeAttribute('src')
       v.load()
     }
-  }, [clip, attente, boucleContinue])
+  }, [clip, attente, boucleContinue, net])
   const pl = placementClip(clip)
   return (
     <>

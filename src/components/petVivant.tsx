@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { aLEcran, animable, arreterPistes, jouerPistes, montrer, suivant } from '../lib/animer'
-import { gesteAnimal, HABITUDES, type NomGesteAnimal, type PartieAnimal } from '../lib/gestesAnimaux'
+import { gesteAnimal, HABITUDES, REVES, type NomGesteAnimal, type PartieAnimal } from '../lib/gestesAnimaux'
 import { charger } from '../lib/habille'
 import { MEMBRES_ANIMAUX, type MembreAnimal } from '../lib/membresAnimaux'
 import type { Piece } from '../lib/marionnettes'
@@ -49,7 +49,7 @@ export function PetVivant({ species, planches, pull = false, dort = false, immob
   species: string
   planches: { tout: HTMLImageElement; corps: HTMLImageElement }
   pull?: boolean
-  /** il dort, les yeux fermés : il respire, c'est tout */
+  /** il dort, les yeux fermés : il respire, et il rêve */
   dort?: boolean
   /** il se remet droit et ne bouge plus (sa vidéo va partir de là) */
   immobile?: boolean
@@ -103,17 +103,17 @@ export function PetVivant({ species, planches, pull = false, dort = false, immob
     suite(1200 + Math.random() * 2200)
     return () => window.clearTimeout(t)
   }, [dort, immobile])
-  // de temps en temps, un geste à lui
+  // de temps en temps, un geste à lui ; endormi, il rêve : une oreille frémit, sa queue remue, il cale mieux sa tête (Elisa, 26 déc.)
   useEffect(() => {
-    if (dort || immobile) return
+    if (immobile) return
     let dernier: NomGesteAnimal | null = null
     let t = 0
     const suite = (attente: number) => {
       t = window.setTimeout(() => {
         if (!aLEcran(boite.current) || performance.now() < occupe.current) return suite(1200)
-        const g = suivant(HABITUDES[species] ?? HABITUDES.chat, dernier, Math.random())
+        const g = suivant(dort ? REVES[species] ?? REVES.chat : HABITUDES[species] ?? HABITUDES.chat, dernier, Math.random())
         dernier = g
-        suite(jouer.current(g, Math.random() < 0.5 ? 1 : -1) + 1400 + Math.random() * 3200)
+        suite(jouer.current(g, Math.random() < 0.5 ? 1 : -1) + (dort ? 1800 + Math.random() * 3600 : 1100 + Math.random() * 2600))
       }, attente)
     }
     suite(900 + Math.random() * 1500)

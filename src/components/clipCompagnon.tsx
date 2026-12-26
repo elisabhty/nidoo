@@ -45,6 +45,7 @@ export function CompagnonAnime({ espece, joue, attente = 0, yeux = 'cligne', cla
         <ClipPandaJoue
           key={`${espece}-${joue}`}
           clip={clip}
+          net
           attente={attente}
           onDebut={() => setPhase('joue')}
           onFondu={() => setPhase('fondu')}

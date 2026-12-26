@@ -1,14 +1,17 @@
 // La prairie du compagnon (maquette d'Elisa, 15 déc. : une scène en plein écran, jusque sous l'heure, sa bulle, et sa
 // fiche posée dessus). Le même décor sert d'aperçu dans la boutique, quand on lui essaie quelque chose.
-import { useId, type ReactNode, type Ref } from 'react'
+import { useId, useRef, type ReactNode, type Ref } from 'react'
 import { elideDe } from '../lib/elision'
 import { nextStage, petStage, shopItem } from '../lib/data'
+import { tap } from '../lib/haptic'
 import { arriveLe } from '../lib/compagnonDates'
 import type { NomGesteAnimal } from '../lib/gestesAnimaux'
 import type { Pet } from '../lib/types'
 import { CareIcon, HandIcon } from './care'
-import { PetFigure } from './pet'
+import { PetFigure, useGestes } from './pet'
+import { useVieLibre } from './vieLibre'
 import { useCompteur } from './envols'
+import { jeuAnime, useJeu } from './jeuCompagnon'
 import { Art, Nombre } from './ui'
 
 export type Effect = { id: number; kind: 'repas' | 'caresse' | 'friandise' | 'jeu' | 'brosse'; love: number; stars: number; toy?: string }
@@ -85,14 +88,31 @@ function Affaires({ bed, gold, nuit }: { bed: string | null; gold: boolean; nuit
 const REPONSES: Record<string, NomGesteAnimal> = { repas: 'mange', friandise: 'mange', caresse: 'content', brosse: 'content', jeu: 'remue' }
 
 /** En haut de sa page : il vit, il parle, et on voit l'effet de chaque geste ; la nuit, il dort sous les étoiles. */
-export function SceneCompagnon({ pet, gold, nuit, dort, gestes, mot, fx, onFini, onCaresse, place }: {
-  pet: Pet; gold: boolean; nuit: boolean; dort: boolean; gestes: { corps: Ref<HTMLSpanElement>; ombre: Ref<HTMLSpanElement> }
+export function SceneCompagnon({ pet, gold, nuit, dort, mot, fx, onFini, onCaresse, enPause = false, place }: {
+  pet: Pet; gold: boolean; nuit: boolean; dort: boolean; /** une page est posée dessus (la boutique) : il ne se promène pas pour rien */ enPause?: boolean
   /** ce qu'il dit */ mot: { emoji: string; texte: string }; fx: Effect[]; onFini: (id: number) => void; onCaresse: () => void; place: Ref<HTMLDivElement>
 }) {
   const stade = petStage(pet.love).key
   const soin = fx[fx.length - 1]
+  // un jouet : il joue pour de vrai (jeuCompagnon.tsx). Les animations réduites : le jouet est posé à côté de lui, comme avant
+  const partie = jeuAnime() ? fx.find((e) => e.kind === 'jeu' && e.toy) ?? null : null
+  const ou = useRef(0)
+  const jeu = useJeu(pet.species, pet.outfit, partie, onFini, ou)
+  // le reste du temps, il vit sa vie (vieLibre.tsx) : il se promène, trotte, court après un papillon ; on touche l'herbe, il y va.
+  // Une caresse ne l'arrête pas (la main le suit) ; son repas, un jouet, la brosse, si
+  const vie = useVieLibre({
+    species: pet.species, habille: !!pet.outfit, seul: !dort && !enPause, stop: dort || enPause || fx.some((e) => e.kind !== 'caresse'),
+    zone: [-0.5, 0.5], profond: true, nuit, lui: jeu.lui, ombre: jeu.ombre, figure: jeu.figure, ou,
+  })
+  const gestes = useGestes(!dort && !enPause && fx.length === 0 && !vie.occupe, 1600)
+  const sens = partie ? 1 : vie.sens
   return (
-    <section aria-label={`La prairie ${elideDe(pet.name)}`} data-bande={CIEL[nuit ? 1 : 0]} className="scene-compagnon relative overflow-hidden">
+    <section aria-label={`La prairie ${elideDe(pet.name)}`} data-bande={CIEL[nuit ? 1 : 0]} className="scene-compagnon relative overflow-hidden"
+      onClick={(e) => {
+        const p = jeu.lui.current?.parentElement?.getBoundingClientRect()
+        if (!p || dort || (e.target as Element).closest('button')) return
+        if (vie.trotter(Math.max(-0.6, Math.min(0.6, (e.clientX - p.left - p.width / 2) / p.width)))) tap()
+      }}>
       <Prairie nuit={nuit} />
       <Affaires bed={pet.bed} gold={gold} nuit={nuit} />
       <div className="scene-bulle absolute inset-x-0 z-10 flex justify-center px-6">
@@ -103,22 +123,41 @@ export function SceneCompagnon({ pet, gold, nuit, dort, gestes, mot, fx, onFini,
         </p>
       </div>
       <div ref={place} className={`scene-place scene-place-${stade} absolute left-1/2 z-10 -translate-x-1/2`}>
-        <button data-calme type="button" onClick={onCaresse} className="relative block w-full" aria-label={dort ? `Faire un câlin à ${pet.name}, qui dort` : `Caresser ${pet.name}`}>
-          <span aria-hidden className="absolute inset-x-[12%] bottom-[0.5%] block h-[8%]">
-            <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#1C3A18]/35 blur-[6px]" />
-          </span>
-          <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
-            <PetFigure pet={pet} yeux={dort ? 'fermes' : 'cligne'} ordre={soin ? { geste: REPONSES[soin.kind] ?? 'content', n: soin.id } : null} className="w-full" style={{ animation: dort ? 'respire 4.6s ease-in-out infinite' : 'respire 3s ease-in-out infinite', transformOrigin: '50% 100%' }} filter={nuit ? 'brightness(0.88) saturate(0.92)' : undefined} />
-          </span>
-          {dort && (
-            <span aria-hidden className="pointer-events-none absolute right-[6%] top-[2%] block font-rond font-extrabold text-white [text-shadow:0_1px_4px_rgba(20,16,60,0.5)]">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="zzz absolute block" style={{ fontSize: 15 + i * 4, animationDelay: `${i}s`, ['--zx' as string]: `${12 + i * 6}px` }}>z</span>
-              ))}
+        {jeu.habit}
+        {/* il traverse la prairie avec son ombre, et la main qui le caresse le suit */}
+        <span ref={jeu.lui} className="relative z-[1] block" style={{ transformOrigin: '50% 100%' }}>
+          <button data-calme type="button" onClick={onCaresse} className="relative block w-full" aria-label={dort ? `Faire un câlin à ${pet.name}, qui dort` : `Caresser ${pet.name}`}>
+            <span aria-hidden className="absolute inset-x-[12%] bottom-[0.5%] block h-[8%]">
+              <span ref={jeu.ombre} className="block h-full w-full">
+                <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#1C3A18]/35 blur-[6px]" />
+              </span>
             </span>
-          )}
-        </button>
-        {fx.map((e) => <EffectLayer key={e.id} e={e} onDone={() => onFini(e.id)} />)}
+            <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
+              <span ref={jeu.figure} className="block" style={{ transformOrigin: '50% 100%' }}>
+                <span className="relative block" style={{ animation: dort ? 'respire 4.6s ease-in-out infinite' : 'respire 3s ease-in-out infinite', transformOrigin: '50% 100%', filter: nuit ? 'brightness(0.88) saturate(0.92)' : undefined }}>
+                  {/* il se tourne du côté où il va */}
+                  <span className="relative block" style={{ transform: sens < 0 ? 'scaleX(-1)' : undefined, transition: vie.immobile ? undefined : 'transform 0.16s ease' }}>
+                  <PetFigure pet={jeu.sansHabit ? { species: pet.species, outfit: null } : pet} yeux={dort ? 'fermes' : 'cligne'} immobile={jeu.immobile || vie.immobile}
+                    ordre={jeu.parBonds && partie ? { geste: 'remue', n: `${partie.id}b` } : soin && soin.id !== partie?.id ? { geste: REPONSES[soin.kind] ?? 'content', n: soin.id } : vie.trotte ? { geste: 'remue', n: `t${vie.trotte}` } : null}
+                    className="w-full" style={jeu.cache || vie.cache ? { visibility: 'hidden' } : undefined} />
+                  {jeu.clip ?? vie.clip}
+                  </span>
+                </span>
+              </span>
+            </span>
+            {dort && (
+              <span aria-hidden className="pointer-events-none absolute right-[6%] top-[2%] block font-rond font-extrabold text-white [text-shadow:0_1px_4px_rgba(20,16,60,0.5)]">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="zzz absolute block" style={{ fontSize: 15 + i * 4, animationDelay: `${i}s`, ['--zx' as string]: `${12 + i * 6}px` }}>z</span>
+                ))}
+              </span>
+            )}
+          </button>
+          {fx.map((e) => e.id !== partie?.id && <EffectLayer key={e.id} e={e} onDone={() => onFini(e.id)} />)}
+        </span>
+        {jeu.jouet}
+        {vie.papillon}
+        {partie && jeu.fete && <span className="pointer-events-none absolute inset-0 z-[4] block"><Merci e={partie} /></span>}
       </div>
     </section>
   )
@@ -227,11 +266,20 @@ function EffectLayer({ e, onDone }: { e: Effect; onDone: () => void }) {
       )}
       {e.kind === 'friandise' && <img src="./art/shop-friandises.webp" alt="" className="absolute right-[-30%] top-[8%] w-[44%]" style={{ animation: 'pop 0.5s var(--ressort) both' }} />}
       {e.kind === 'jeu' && e.toy && <img src={`./art/${shopItem(e.toy)?.art ?? 'jeu-balle'}.webp`} alt="" className="absolute bottom-[-2%] left-[-34%] w-[42%]" style={{ animation: 'rebond 0.6s var(--ressort) 3' }} />}
+      <Merci e={e} attente={0.7} />
+    </span>
+  )
+}
+
+/** L'amour gagné : trois cœurs, et ce que ça rapporte. */
+function Merci({ e, attente = 0 }: { e: Effect; attente?: number }) {
+  return (
+    <>
       {[0, 1, 2].map((i) => (
-        <img key={i} src="./art/geste-coeur.webp" alt="" className="absolute left-[32%] top-[0%] w-[36%]" style={{ animation: `jaillit 1.3s ease-out ${0.7 + i * 0.22}s both`, ['--jx' as string]: `${(i - 1) * 90}%` }} />
+        <img key={i} src="./art/geste-coeur.webp" alt="" className="absolute left-[32%] top-[0%] w-[36%]" style={{ animation: `jaillit 1.3s ease-out ${attente + i * 0.22}s both`, ['--jx' as string]: `${(i - 1) * 90}%` }} />
       ))}
       {(e.love > 0 || e.stars > 0) && (
-        <span className="absolute bottom-[58%] left-[112%] flex w-max items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[14px] font-bold shadow-[0_4px_12px_rgba(29,26,43,0.22)]" style={{ animation: 'gain 1.8s ease-out 0.9s both' }}>
+        <span className="absolute bottom-[58%] left-[112%] flex w-max items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[14px] font-bold shadow-[0_4px_12px_rgba(29,26,43,0.22)]" style={{ animation: `gain 1.8s ease-out ${attente + 0.2}s both` }}>
           {e.love > 0 && (
             <span className="flex items-center gap-0.5 text-[#C2437A]">
               +{e.love} <Art name="picto-coeur" size={15} />
@@ -244,6 +292,6 @@ function EffectLayer({ e, onDone }: { e: Effect; onDone: () => void }) {
           )}
         </span>
       )}
-    </span>
+    </>
   )
 }

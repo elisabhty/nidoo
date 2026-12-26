@@ -16,6 +16,10 @@ import { Smiley } from './Smiley'
 import { dayPhase, season as seasonOf, todayKey, type Season } from '../lib/util'
 import { animalMood, careFor, CareIcon, HandIcon, hungerOf, NoteIcon, RainCloud } from './care'
 import { PetFigure } from './pet'
+import { pose } from './jeuCompagnon'
+import { useVieLibre } from './vieLibre'
+import { ouEst, sonMoment, useVieMaison, type VieMaison } from './vieMaison'
+import type { Acteur } from '../lib/vieMaison'
 
 // La maison de la famille : un décor vivant qui suit l'heure, la maison en 3D
 // et les décorations débloquées avec les étoiles. Tout réagit au toucher.
@@ -58,7 +62,7 @@ const SPOTS: Record<string, Spot> = {
   boite: { left: 67, bottom: 12, w: 8.5, z: 6 },
   // le compagnon passe devant la famille : on doit pouvoir le voir, le nourrir et le caresser
   fleurs: { left: 28, bottom: 7, w: 15, z: 7, anim: 'balance 4.5s ease-in-out 0.6s infinite' },
-  compagnon: { left: 57, bottom: 3, w: 12, z: 9, anim: 'respire 3.4s ease-in-out infinite', roam: 'balade 16s ease-in-out 4s infinite' },
+  compagnon: { left: 57, bottom: 3, w: 12, z: 9, anim: 'respire 3.4s ease-in-out infinite' },
   fontaine: { left: 2, bottom: 1, w: 18, z: 8, anim: 'respire 2.2s ease-in-out infinite' },
 }
 const ORDER = Object.keys(SPOTS)
@@ -271,6 +275,31 @@ export default function House({
     setPoke((p) => ({ key, n: (p?.n ?? 0) + 1 }))
   }
 
+  // ───── la maison vit (Elisa, 26 déc. 2026 : « tout le monde vit et ça fait vrai ») : l'animal se promène, trotte, court après
+  // un papillon ; les proches vont se voir, le caressent, courent avec lui (vieMaison.tsx)
+  const { placed, extra } = arrange(people, openings)
+  const vivante = !bare && !enPause
+  const luiAnimal = useRef<HTMLSpanElement>(null), figureAnimal = useRef<HTMLSpanElement>(null), ombreAnimal = useRef<HTMLSpanElement>(null)
+  const bulleAnimal = useRef<HTMLSpanElement | null>(null), ouAnimal = useRef(0)
+  const largeAnimal = spotW('compagnon') * s, baseAnimal = SPOTS.compagnon.left + largeAnimal / 2
+  const zoneAnimal: [number, number] = [(43 - baseAnimal) / largeAnimal, (69 - baseAnimal) / largeAnimal]
+  const [caresses, setCaresses] = useState(0)
+  const soigne = gains.some((g) => g.key === 'compagnon') || pets.some((x) => x.key === 'compagnon')
+  const vieAnimal = useVieLibre({
+    species: pet?.species ?? 'chat', habille: !!pet?.outfit, seul: false, stop: !pet || !vivante || ilDort() || soigne, zone: zoneAnimal, ampleur: 2.2, pasDeTrot: 0.42, nuit: night,
+    lui: luiAnimal, figure: figureAnimal, ombre: ombreAnimal, suiveurs: bulleAnimal, ou: ouAnimal,
+  })
+  const acteurs = placed.map(({ p, at }): Acteur => {
+    const a = lookOf(p.m.avatar, p.m.user_id ?? p.m.id).a
+    return { id: p.m.id, x: at.x, y: at.y, k: at.k, ou: at.where, moi: p.me, petit: a >= 2, bebe: a === 3, triste: LOURDES.includes(p.mood ?? ''), retenu: !!p.attention || !!p.loin }
+  })
+  const racine = useRef<HTMLDivElement>(null)
+  const vie = useVieMaison({
+    actif: vivante && !scene, acteurs, fleurs: has('fleurs') ? 35.5 : null, racine,
+    animal: pet && !ilDort() && !soigne ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, vie: vieAnimal } : null,
+    caresser: () => setCaresses((n) => n + 1),
+  })
+
   const deco = (key: string) => {
     const sp = SPOTS[key]
     const glow = key === 'lanterne' && night ? 'drop-shadow(0 0 10px rgba(255,214,120,0.95))' : undefined
@@ -284,19 +313,31 @@ export default function House({
         key={key}
         onClick={() => {
           touch(key)
+          if (key === 'compagnon') figureAnimal.current?.animate([{ transform: 'none' }, { transform: 'scale(1.12, 0.86)', offset: 0.22 }, { transform: 'translateY(-14%) scale(0.95, 1.07)', offset: 0.5 }, { transform: 'scale(1.05, 0.95)', offset: 0.78 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' })
           if (onCare && CARE[key] && !cared(key)) onCare(key)
           else if (onPet && ANIMALS.includes(key)) stroke(key)
         }}
         className="absolute"
         style={{ left: `${sp.left}%`, bottom: sp.bottom != null ? `${sp.bottom}%` : undefined, top: sp.top != null ? `${sp.top}%` : undefined, width: `${spotW(key) * s}%`, zIndex: sp.z, animation: moodOfKey(key) === 'deprime' ? undefined : sp.roam }}
       >
+        {key === 'compagnon' && vieAnimal.papillon}
         <span className="block" style={{ animation: `pousse 0.6s var(--ressort) ${fresh.includes(key) ? 0 : 0.15 + ORDER.indexOf(key) * 0.07}s both`, transformOrigin: '50% 100%' }}>
-          <span key={poked ? poke.n : 0} className="block" style={{ animation: poked ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
+          <span key={poked && key !== 'compagnon' ? poke.n : 0} className="block" style={{ animation: poked && key !== 'compagnon' ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
             {key === 'compagnon' && pet ? (
               // il cligne des yeux, et dort la nuit (Elisa, 3 déc.), aux mêmes heures que sur sa page ; nourri, il mange ;
               // caressé, il ferme les yeux et roule la tête (25 déc.)
-              <PetFigure pet={pet} yeux={ilDort() ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} immobile={enPause}
-                ordre={gains.some((g) => g.key === key) ? { geste: 'mange', n: gains.find((g) => g.key === key)!.id } : pets.some((x) => x.key === key) ? { geste: 'content', n: pets.find((x) => x.key === key)!.id } : null} />
+              <span ref={luiAnimal} className="relative block" style={{ transformOrigin: '50% 100%' }}>
+                <span aria-hidden className="absolute inset-x-[14%] bottom-[0.5%] block h-[7%]"><span ref={ombreAnimal} className="block h-full w-full rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" /></span>
+                <span ref={figureAnimal} className="block" style={{ transformOrigin: '50% 100%' }}>
+                  <span className="relative block" style={{ transform: vieAnimal.sens < 0 ? 'scaleX(-1)' : undefined, transition: vieAnimal.immobile ? undefined : 'transform 0.16s ease' }}>
+                    <PetFigure pet={pet} yeux={ilDort() ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" filter={look} immobile={enPause || vieAnimal.immobile}
+                      style={{ animation: sp.anim, transformOrigin: '50% 100%', visibility: vieAnimal.cache ? 'hidden' : undefined }}
+                      ordre={gains.some((g) => g.key === key) ? { geste: 'mange', n: gains.find((g) => g.key === key)!.id } : pets.some((x) => x.key === key) ? { geste: 'content', n: pets.find((x) => x.key === key)!.id }
+                        : caresses && vie.moments.some((m) => m.quoi === 'caresse') ? { geste: 'content', n: `c${caresses}` } : vieAnimal.trotte ? { geste: 'remue', n: `t${vieAnimal.trotte}` } : null} />
+                    {vieAnimal.clip}
+                  </span>
+                </span>
+              </span>
             ) : ANIM[key] ? (
               <span className="block aspect-square w-full overflow-hidden transition-[filter] duration-700" style={{ filter: look }}>
                 <img
@@ -347,6 +388,8 @@ export default function House({
     return (
       <span
         key={`soin-${key}`}
+        // sa bulle le suit
+        ref={key === 'compagnon' ? (el) => { bulleAnimal.current = el; if (el) el.style.transform = ouAnimal.current ? pose(ouAnimal.current, 1, false) : '' } : undefined}
         className="pointer-events-none absolute aspect-square"
         style={{ left: `${sp.left}%`, bottom: `${sp.bottom ?? 0}%`, width: `${spotW(key) * s}%`, zIndex: 10, animation: mood === 'deprime' ? undefined : sp.roam }}
       >
@@ -481,6 +524,7 @@ export default function House({
 
   return (
     <div
+      ref={racine}
       className={`relative overflow-hidden ${ratio ? '' : 'aspect-16/11'} ${className}`}
       style={{ background: SKY[phase], aspectRatio: ratio }}
       role={people.length ? 'group' : 'img'}
@@ -765,7 +809,7 @@ export default function House({
       )}
 
       {/* la famille dans le jardin : chacun son personnage, sa taille, son humeur sur le visage et dans une bulle */}
-      {!bare && people.length > 0 && <Jardin people={people} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} enPause={enPause} />}
+      {!bare && people.length > 0 && <Jardin people={people} placed={placed} extra={extra} vie={vie} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} enPause={enPause} />}
       {!bare && onInviter && people.length === 1 && (
         <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex w-max -translate-x-1/2 flex-col items-center" style={{ left: '87%', bottom: '3%', zIndex: 8 }}>
           <span className="mb-1 whitespace-nowrap rounded-full bg-white px-[9px] py-[2px] text-[11px] font-bold leading-[15px] text-teinte-fonce shadow-[0_3px_8px_rgba(29,26,43,0.18)]">+ Inviter</span>
@@ -896,6 +940,9 @@ function BulleSeul({ m, x }: { m: Member; x: number }) {
   )
 }
 
+/** Des humeurs lourdes : on ne le fait pas danser, on va plutôt le voir. */
+const LOURDES = ['triste', 'chagrin', 'malade', 'fatigue', 'stresse', 'agace', 'bof', 'nostalgique']
+
 /** À la fenêtre, on ne voit que son buste. */
 const A_LA_FENETRE: NomGeste[] = ['coucou', 'regarde', 'rire', 'reflechit']
 
@@ -914,9 +961,12 @@ function demande(quoi: string, de: boolean, loin: boolean, cote: 1 | -1): Omit<O
 }
 
 function Jardin({
-  people, onTouch, onPerson, poke, scene, act, s = 1, op, enPause = false,
+  people, placed, extra, vie, onTouch, onPerson, poke, scene, act, s = 1, op, enPause = false,
 }: {
   people: HousePerson[]
+  placed: Placed[]
+  extra: number
+  /** le moment en cours : qui va voir qui (vieMaison.tsx) */ vie: VieMaison
   onTouch: (key: string) => void
   onPerson?: (m: Member) => void
   poke: { key: string; n: number } | null
@@ -926,7 +976,13 @@ function Jardin({
   op: Openings
   enPause?: boolean
 }) {
-  const { placed, extra } = arrange(people, op)
+  // touché, il saute ; un instant après, il retourne à sa vie
+  const [pokeFini, setPokeFini] = useState(0)
+  useEffect(() => {
+    if (!poke) return
+    const t = window.setTimeout(() => setPokeFini(poke.n), 900)
+    return () => window.clearTimeout(t)
+  }, [poke?.n]) // eslint-disable-line react-hooks/exhaustive-deps
   // seul dans la maison : mon personnage le dit (et ce qu'on peut y faire)
   const seul = people.length === 1 && people[0].me
   const from = scene && placed.find((x) => x.p.m.id === scene.from)
@@ -1005,9 +1061,12 @@ function Jardin({
         const ordre: Ordre | null =
           doing && (isFrom || isTo)
             ? { ...demande(doing, isFrom, !!thrown, live!.side as 1 | -1), n: `${scene!.id}${isFrom ? 'de' : 'a'}` }
-            : hop
+            : hop && poke!.n !== pokeFini
               ? { geste: 'saute', cote: i % 2 ? 1 : -1, n: poke!.n }
-              : null
+              : vie.ordres[p.m.id] ?? null
+        const m = scene ? null : sonMoment(vie.moments, p.m.id)
+        const bouge = !!m
+        const recoit = !scene && vie.moments.some((q) => q.avec === p.m.id && q.etape === 'la')
 
         // ── à la fenêtre : le buste derrière le rebord, dans la lumière de la maison
         if (at.where === 'fenetre') {
@@ -1023,7 +1082,8 @@ function Jardin({
                     bust
                     blush={doing === 'bisou' && isTo}
                     className="block h-auto w-full"
-                    vit={!busy && !p.loin && !enPause}
+                    vit={!busy && !p.loin && !enPause && !recoit}
+                    vif
                     gestes={A_LA_FENETRE}
                     debut={2600 + i * 700}
                     nuit={nuit}
@@ -1046,7 +1106,7 @@ function Jardin({
 
         // ── au jardin ou sur le pas de la porte
         const away = isFrom && !!dest && (act === 'aller' || act === 'geste')
-        const pos = away ? dest! : at
+        const pos = away ? dest! : ouEst(m, at)
         const hug = !thrown && doing === 'calin' && (isFrom || isTo)
         const lean = !thrown && doing && (isFrom || (isTo && doing === 'calin')) ? (isFrom ? -live!.side : live!.side) * (doing === 'bisou' ? 11 : 7) : 0
         const walking = isFrom && !!dest && act !== 'geste'
@@ -1062,13 +1122,13 @@ function Jardin({
               left: `${pos.x}%`,
               bottom: `${pos.y}%`,
               width: `${TAILLE * pos.k * scale * s}%`,
-              zIndex: isFrom ? 9 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
-              transition: 'left 1.3s ease-in-out, bottom 1.3s ease-in-out, width 1.3s ease-in-out',
+              zIndex: isFrom ? 9 : bouge && m!.etape !== 'retour' ? 8 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
+              transition: bouge ? `left ${m!.s}s linear, bottom ${m!.s}s linear, width ${m!.s}s linear` : 'left 1.3s ease-in-out, bottom 1.3s ease-in-out, width 1.3s ease-in-out',
             }}
             aria-label={label}
           >
             {/* la bulle reste discrète pendant qu'on va voir quelqu'un */}
-            {away && !md ? null : bubble}
+            {(away || bouge) && !md && !p.attention ? null : bubble}
             {/* le personnage, en marionnette : il fait quelques pas, salue, danse selon son humeur, cligne des yeux, saute quand
                 on le touche. En attendant qu'elle soit prête : sa figurine fixe, comme avant. */}
             <PersoVivant
@@ -1077,11 +1137,12 @@ function Jardin({
               extras
               blush={doing === 'bisou' && isTo}
               className="block h-auto w-full"
-              vit={!away && !isTo && !isFrom && !enPause}
+              vit={!away && !isTo && !isFrom && !enPause && !bouge && !recoit}
+              vif
               debut={1700 + i * 520}
               nuit={nuit}
               ordre={ordre}
-              marche={walking}
+              marche={walking || (bouge && m!.etape !== 'la')}
               promenade={at.where === 'jardin'}
               ombre={<span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[2px]" />}
               repli={

@@ -16,8 +16,9 @@ import { dayPhase, isToday, todayKey } from '../lib/util'
 import { BagIcon, CareIcon, HandIcon, pettedToday, useCare, usePet } from './care'
 import { BoutiqueCompagnon, type Rayon } from './compagnonBoutique'
 import { BrosseIcon, CIEL, FicheCompagnon, SceneCompagnon, type Effect, type Humeur } from './compagnonScene'
+import { jeuAnime, useClipPret } from './jeuCompagnon'
 import { useMaintenant } from './nuits'
-import { PetFigure, useGestes } from './pet'
+import { PetFigure } from './pet'
 import { Art, Avatar, Nombre } from './ui'
 import { MemberStack } from './folder'
 import { Gain } from './gains'
@@ -45,7 +46,6 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
   const [brosse, setBrosse] = useBrosseDuJour(aujourdHui('brossage').some((s) => s.member_id === me.id))
   const nuit = useNuit()
   const dort = ilDort() && fx.length === 0
-  const gestes = useGestes(!dort && fx.length === 0, 2500)
   const anniv = anniversaireAdoption(pet.adopted_at)
   // les câlins du jour, un par personne (celles qui ont leur téléphone) : 1/4, 2/4…
   const caliners = members.filter((m) => m.user_id)
@@ -65,11 +65,16 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
     placardVide: family.food <= 0, adulte: stage.key === 'adulte', ...x,
   })
   const [merci, setMerci] = useState<Mot | null>(null)
+  const joue = jeuAnime() && fx.some((e) => e.kind === 'jeu')
+  const vientDeJouer = useRef(false)
   useEffect(() => {
-    if (!merci) return
-    const t = window.setTimeout(() => setMerci(null), 4600)
+    // pendant qu'il joue, il ne change pas de sujet
+    if (joue) vientDeJouer.current = true
+    if (!merci || joue) return
+    const t = window.setTimeout(() => setMerci(null), vientDeJouer.current ? 1600 : 4600)
+    vientDeJouer.current = false
     return () => window.clearTimeout(t)
-  }, [merci])
+  }, [merci, joue])
   /** après un soin : son petit mot ; s'il rapporte une étoile, une fois sur deux, le petit mot des étoiles */
   const dire = (k: Categorie, o: { etoile?: boolean; jouet?: string } = {}) => {
     const cat: Categorie = k === 'caresse' && ilDort() ? 'nuit' : o.etoile && Math.random() < 0.5 ? 'etoiles' : k
@@ -185,8 +190,16 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
     effet({ kind: 'friandise', love: LOVE.treat, stars: 0 })
     await run((a) => a.giveTreat(family.id))
   }
+  // il joue déjà : le jouet suivant attend la fin de sa partie (un double toucher sur le même ne le relance pas)
+  const aSuivre = useRef<string | null>(null)
+  useClipPret(pet.species, toys.length > 0 || !pet.outfit)
   const playWith = async (toy: string) => {
     tap()
+    const partie = jeuAnime() ? fx.find((e) => e.kind === 'jeu') : null
+    if (partie) {
+      if (Date.now() - partie.id > 900) aSuivre.current = toy
+      return
+    }
     jouer('jouet')
     window.setTimeout(() => jouer(sonCompagnon(pet.species), 0.8), 700)
     dire('jeu', { etoile: !played, jouet: toy })
@@ -200,6 +213,17 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
       /* l'animation suffit */
     }
   }
+  const finir = (id: number) => {
+    setFx((all) => all.filter((x) => x.id !== id))
+    if (fx.find((x) => x.id === id)?.kind === 'jeu') setPret((n) => n + 1)
+  }
+  const [pret, setPret] = useState(0)
+  useEffect(() => {
+    const toy = aSuivre.current
+    aSuivre.current = null
+    if (toy) void playWith(toy)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pret])
   const brosser = async () => {
     tap()
     window.setTimeout(() => jouer(sonCompagnon(pet.species), 0.8), 700)
@@ -221,7 +245,7 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
   const coin = pet.bed ? shopItem(pet.bed) : null
   return (
     <div className="compagnon-vie relative isolate" style={{ ['--ciel' as string]: CIEL[nuit ? 1 : 0] }}>
-      <SceneCompagnon pet={pet} gold={owned.includes('gamelle:or')} nuit={nuit} dort={dort} gestes={gestes} mot={mot} fx={fx} place={place} onFini={(id) => setFx((all) => all.filter((x) => x.id !== id))} onCaresse={() => void caress()} />
+      <SceneCompagnon pet={pet} gold={owned.includes('gamelle:or')} nuit={nuit} dort={dort} enPause={!!rayon} mot={mot} fx={fx} place={place} onFini={finir} onCaresse={() => void caress()} />
       <FicheCompagnon pet={pet} humeur={humeur} />
       <div className="px-4">
         {/* chaque année, le jour de son arrivée : sa fête */}

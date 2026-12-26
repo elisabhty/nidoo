@@ -47,7 +47,7 @@ function useMarionnette(look: Look, echelle: number, patience: number): { cle: s
 
 const sens = (p: Partie): 1 | -1 => (p === 'brasD' || p === 'jambeD' ? -1 : 1)
 
-/** Deux grands gestes à la fois au plus au jardin : une maison qui vit, pas une cour de récréation. */
+/** Deux grands gestes à la fois au plus au jardin, trois sur l'accueil : une maison qui vit, pas une cour de récréation. */
 let enScene = 0
 
 export type Ordre = { geste: NomGeste; cote?: 1 | -1; /** change à chaque nouvel ordre */ n: string | number; attente?: number }
@@ -63,6 +63,8 @@ type Props = {
   style?: CSSProperties
   /** il fait ses petits gestes tout seul */
   vit?: boolean
+  /** sur l'accueil : moins de repos entre deux gestes, et de vrais pas (Elisa, 26 déc. : « trop statiques ») */
+  vif?: boolean
   /** seulement ceux-là (à la fenêtre, on ne voit pas ses jambes) */
   gestes?: NomGeste[]
   /** quand il commence (ms) */
@@ -132,7 +134,7 @@ function DevantLaGlace(props: Props) {
   )
 }
 
-function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, blush = false, className = '', style, vit = false, gestes, debut = 1200, premier, nuit = false, ordre, marche = false, promenade = false, ombre, calme = false }: Props & { m: Marionnette; /** il se remet droit, et ne bouge plus */ calme?: boolean }) {
+function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, blush = false, className = '', style, vit = false, vif = false, gestes, debut = 1200, premier, nuit = false, ordre, marche = false, promenade = false, ombre, calme = false }: Props & { m: Marionnette; /** il se remet droit, et ne bouge plus */ calme?: boolean }) {
   const p = persoOf(look)
   const mood = humeur ? VISAGE_PROCHE[humeur] ?? humeur : humeur
   const boite = useRef<HTMLSpanElement>(null)
@@ -234,7 +236,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
       const el = promener.current
       if (!el) return 0
       // quatre à huit pas, jusqu'à l'autre côté de sa place
-      const vers = (x.current > 0 ? -1 : 1) * (4 + Math.random() * 5)
+      const vers = (x.current > 0 ? -1 : 1) * (vif ? 8 + Math.random() * 7 : 4 + Math.random() * 5)
       const n = Math.max(2, Math.round(Math.abs(vers - x.current) / 5.5))
       const duree = jouer('marche', 1, n)
       const a = el.animate([{ transform: `translateX(${x.current}px)` }, { transform: `translateX(${vers}px)` }], { duration: duree, easing: 'linear', fill: 'forwards', id: 'promenade' })
@@ -249,7 +251,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
     const suite = (attente: number) => {
       t = window.setTimeout(() => {
         relacher()
-        if (!visible() || performance.now() < occupe.current || (!premier && enScene >= 2)) return suite(900 + Math.random() * 1600)
+        if (!visible() || performance.now() < occupe.current || (!premier && enScene >= (vif ? 3 : 2))) return suite(vif ? 500 + Math.random() * 900 : 900 + Math.random() * 1600)
         enScene++
         tenu = true
         let duree: number
@@ -262,7 +264,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
         // un peu de calme entre deux gestes
         t = window.setTimeout(() => {
           relacher()
-          suite(2600 + Math.random() * 5200)
+          suite(vif ? 900 + Math.random() * 2500 : 2600 + Math.random() * 5200)
         }, duree)
       }, attente)
     }
@@ -271,7 +273,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
       window.clearTimeout(t)
       relacher()
     }
-  }, [libre, listeCle, promenade, debut, premier, jouer, arreter, visible])
+  }, [libre, vif, listeCle, promenade, debut, premier, jouer, arreter, visible])
 
   // ───── à l'écran
   const src = habillePret(look) ?? figurineHD(p)
