@@ -88,7 +88,7 @@ final class PartagerViewController: UIViewController {
 
     private func dessiner() {
         let encre = UIColor(red: 0x3C / 255, green: 0x38 / 255, blue: 0x52 / 255, alpha: 1)
-        let violet = UIColor(red: 0x7A / 255, green: 0x5A / 255, blue: 0xE0 / 255, alpha: 1)
+        let violet = UIColor(red: 0x68 / 255, green: 0x40 / 255, blue: 0xCC / 255, alpha: 1)
         // le même ciel que le haut des feuilles de l'appli
         fond.colors = [UIColor(red: 0xE9 / 255, green: 0xE0 / 255, blue: 0xFC / 255, alpha: 1).cgColor, UIColor(red: 0xF8 / 255, green: 0xF7 / 255, blue: 0xFC / 255, alpha: 1).cgColor]
         fond.locations = [0, 0.7]
@@ -110,7 +110,7 @@ final class PartagerViewController: UIViewController {
             l.adjustsFontForContentSizeCategory = true
         }
         var r = UIButton.Configuration.filled()
-        r.title = "D’accord"
+        r.attributedTitle = AttributedString("D’accord", attributes: AttributeContainer([.font: police(17, .semibold, .headline)]))
         r.baseBackgroundColor = violet
         r.baseForegroundColor = .white
         r.cornerStyle = .capsule
