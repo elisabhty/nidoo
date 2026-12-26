@@ -640,7 +640,8 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sous font-semibold">{m ? (m.id === me.id ? 'Toi' : m.display_name) : 'Un proche'}</span>
           <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-mini text-brume">
-            <SigneCamp cote={side} />
+            {/* (sur un petit iPhone, la cloche mangeait la fin de « Pas en ligne ») */}
+            <span className={`flex shrink-0 ${absent ? 'max-[380px]:hidden' : ''}`}><SigneCamp cote={side} /></span>
             {/* à qui le tour : la pastille s'allume et le bandeau le dit, on ne le répète pas ici */}
             {absent ? 'Pas en ligne' : fini ? `Score : ${score[m?.id ?? ''] ?? 0}` : nomDuCamp(side)}
           </span>

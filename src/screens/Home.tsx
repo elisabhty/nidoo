@@ -284,7 +284,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       : d.k === 'envoyer' ? (d.pour === 'tous' && others.length ? { k: 'dessin', tous: true, photo: true } : { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true })
       : { k: 'dessins', start: state.drawings.find((x) => x.id === d.id) })
   })
-  const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
+  const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à la maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === jour)
   // un anniversaire aujourd'hui (de l'agenda, ou le mien) : la maison fait la fête (Elisa, 4 déc.)

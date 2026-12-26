@@ -52,7 +52,7 @@ export function ChampVisio({ valeur, onChange, onValider }: { valeur: string; on
           enterKeyHint="done"
           maxLength={500}
           aria-label="Lien de la réunion"
-          placeholder="Lien Zoom, Meet, Teams…"
+          placeholder="Lien Zoom, Meet…"
           className="h-11 min-w-0 flex-1 rounded-[14px] bg-doux px-3.5 text-corps outline-hidden placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]"
         />
         {valeur ? (

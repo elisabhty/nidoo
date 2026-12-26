@@ -462,6 +462,7 @@ function ApercuLieu({ nom, point, rayon }: { nom: string; point: { lat: number; 
           zoom: zoomPourRayon(vu.current.rayon, p.lat, HAUT_APERCU),
           interactive: false,
           attributionControl: { compact: true },
+          locale: { 'AttributionControl.ToggleAttribution': 'Sources de la carte' },
         })
         c.on('error', () => undefined)
         // les crédits sous leur « i », toujours

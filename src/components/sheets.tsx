@@ -1164,6 +1164,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const first = loin && dejaNote0 && !dejaNote0.all_day && heureDou === 'maison' && !chiffresDits.current ? lireA(first0, loin.maison) : first0
   const pad = (n: number) => String(n).padStart(2, '0')
   const [date, setDate] = useState(aVerifier?.sansDate ? '' : `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
+  // un anniversaire ne s'invente pas : tant que personne n'a choisi son jour, rien ne s'enregistre (26 déc. : deux
+  // touchers mettaient l'anniversaire de Papa à demain)
+  const [jourChoisi, setJourChoisi] = useState(!!base || !!day || (!!aVerifier && !aVerifier.sansDate))
   // « Toute la journée » se voit (avant, une case d'heure vide ne disait rien) ; un rendez-vous a une heure
   const [journee, setJournee] = useState(base ? base.all_day : categorieDe(kind0).journee)
   // un week-end, des vacances : plusieurs jours d'affilée, dès que la fin n'est pas le jour du début (Elisa, 3 déc. :
@@ -1212,6 +1215,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   }
   const [who, setWho] = useState<string[]>(base?.members ?? qui0)
   const birthday = kind === 'anniversaire'
+  const sansJour = birthday && !jourChoisi
   const [choixAcces, setChoixAcces] = useState<Acces>(() => base ? accesAgenda(base, state.me.id) : { visibilite: 'famille', visible_par: [] })
   const acces = useMemo(() => accesCreation(choixAcces, state.me.id), [choixAcces, state.me.id])
   // Une liste vide signifie « toute la maison ». Ne pas bloquer six agendas pour une date privée.
@@ -1286,7 +1290,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const laisse = useRef<{ donne: Rempli; avant: Rempli } | null>(null)
   const [phrase, setPhrase] = useState<{ p: Phrase | null; donne: Rempli; pareil: Rempli; brut: string; avant: Rempli } | null>(null)
   const poser = (v: Rempli) => {
-    if (v.date !== undefined) setDate(v.date)
+    if (v.date !== undefined) (setDate(v.date), setJourChoisi(true))
     if (v.time !== undefined) setTime(v.time)
     if (v.journee !== undefined) setJournee(v.journee)
     if (v.fin !== undefined) setFin(v.fin)
@@ -1454,7 +1458,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const labelEnvie = genresEnvie.length > 1 ? 'Resto ou sortie' : genresEnvie[0] === 'resto' ? 'Resto' : 'Sortie'
 
   const save = async () => {
-    if (busy || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
+    if (busy || !title.trim() || !date || sansJour || (!birthday && journee && !!fin && fin < date)) return
     if (verification) {
       setAttenteVerif(true)
       return
@@ -1589,6 +1593,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const choisirJour = (j: Raccourci) => {
     select()
     setDate(j.v)
+    setJourChoisi(true)
   }
   // les anniversaires de la famille : ceux qu'on n'a pas encore, et ceux déjà dans l'agenda
   const autres = state.events.filter((e) => e.id !== event?.id)
@@ -1610,7 +1615,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   /** Ce qui manque : on y va, et le champ s'allume un instant. */
   const montrerManque = () => {
     if (ko) setOuvert(null)
-    const el = document.getElementById(!title.trim() ? 'event-name' : !date ? 'event-jours' : 'event-fin')
+    const el = document.getElementById(!title.trim() ? 'event-name' : !date || sansJour ? 'event-jours' : 'event-fin')
     const cadre = el?.closest('.champ-evt') ?? el
     montrerDans(el, 'center')
     if (cadre instanceof HTMLElement) {
@@ -1670,7 +1675,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       // une fenêtre ouverte par-dessus (l'icône, le calendrier) : pas de « Ajouter à l'agenda » qui reste à l'écran. Il
       // s'efface en gardant sa place : retiré, puis remis, il faisait sauter toute la fiche de 47 px (21 déc.)
       <div className={`transition-opacity duration-200 ${choixIcone || calendrier ? 'pointer-events-none opacity-0' : ''}`}>
-      <Btn onClick={save} disabled={busy || attenteVerif} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date ? 'la date' : ko ? 'la date de fin' : null} onManque={montrerManque}>
+      <Btn onClick={save} disabled={busy || attenteVerif} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date || sansJour ? (birthday ? 'le jour' : 'la date') : ko ? 'la date de fin' : null} onManque={montrerManque}>
         {busy || attenteVerif ? <Loader2 size={18} strokeWidth={2.6} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Check size={19} strokeWidth={3} />}
         {busy ? 'Enregistrement…' : attenteVerif ? 'Je vérifie les horaires…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
@@ -1810,9 +1815,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </p>
           )}</Etage>
           {birthday ? (
-            <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={`Le jour de l’anniversaire : ${dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`} className="champ-evt presse flex h-11 w-full items-center gap-2.5 rounded-[14px] bg-doux px-3.5 text-left text-corps font-semibold">
+            <button id="event-jours" type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={sansJour ? 'Choisir le jour de l’anniversaire' : `Le jour de l’anniversaire : ${dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`} className="champ-evt presse flex h-11 w-full items-center gap-2.5 rounded-[14px] bg-doux px-3.5 text-left text-corps font-semibold">
               <CalendarDays size={18} className="shrink-0 text-teinte" />
-              <span key={date} className="anim-entre flex-1">Le {dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span>
+              <span key={sansJour ? 'choisir' : date} className={`anim-entre flex-1 ${sansJour ? 'text-brume' : ''}`}>{sansJour ? 'Choisir le jour' : `Le ${dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}</span>
               <ChevronDown size={17} className="shrink-0 text-teinte" />
             </button>
           ) : (
@@ -1988,7 +1993,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           min={calendrier === 'fin' ? date : undefined}
           debut={calendrier === 'fin' ? date : undefined}
           sansAnnee={birthday && calendrier === 'date'}
-          onChoisir={(v) => (calendrier === 'fin' ? setFin(v) : setDate(v))}
+          onChoisir={(v) => (calendrier === 'fin' ? setFin(v) : (setDate(v), setJourChoisi(true)))}
           onClose={() => setCalendrier(null)}
         />
       )}

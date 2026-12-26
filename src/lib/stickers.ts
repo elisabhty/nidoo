@@ -38,7 +38,7 @@ export const PANDAS = ['panda-rire', 'panda-amour', 'panda-heureux', 'panda-brav
 // Les petits mots ne sont plus proposés, mais ceux déjà collés sur des dessins ou envoyés s'affichent toujours.
 export const CATS: Cat[] = [
   { key: 'emojis', label: 'Émojis', items: EMOJIS },
-  { key: 'panda', label: 'Panda', items: PANDAS },
+  { key: 'panda', label: 'Mochi', items: PANDAS },
   { key: 'amour', label: 'Amour', items: ['coeur', 'coeurs', 'bisou', 'lettre', 'maison', 'pouce'] },
   { key: 'noel', label: 'Noël', items: ['sapin', 'boule', 'etoile-noel', 'cadeau-noel', 'chaussette', 'sucre-orge', 'pain-epice', 'bonhomme-neige', 'pomme-pin'] },
   { key: 'fete', label: 'Fête', items: ['ballons', 'gateau', 'cadeau', 'chapeau', 'couronne', 'notes', 'cupcake'] },

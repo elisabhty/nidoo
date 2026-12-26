@@ -76,7 +76,11 @@ function fondDuBas(): string {
   const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 4)
   const marque = el?.closest<HTMLElement>('[data-fond-clavier]')
   if (marque) return marque.dataset.fondClavier!
+  // jamais la couleur d'un bouton : une fenêtre qui monte encore le faisait passer à cet endroit, et toute la bande sous
+  // « Mon numéro » devenait lilas (vu sur l'iPhone simulé, 26 déc.) ; seulement ce qui va d'un bord à l'autre
+  const large = Math.min(window.innerWidth, 480) - 2
   for (let n: Element | null = el; n; n = n.parentElement) {
+    if (n.matches('button, a, input, textarea') || n.getBoundingClientRect().width < large) continue
     const c = getComputedStyle(n).backgroundColor
     if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c
   }

@@ -23,7 +23,7 @@ import {
 } from '../lib/menus'
 import { Btn, choisir, focusSansDefiler, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
-import { agesDe, APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { agesDe, APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, prefsSelonFamille, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { avecPersonnes, sansPersonnes } from '../lib/allergies'
 import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
 import { DeplacerSheet, PlatSouleve, useGlisser } from './deplacerRepas'
@@ -108,7 +108,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const convives = useConvives()
   // les préférences cuisine de la maison (partagées) : pour combien on cuisine, ce qu'on écarte, le style des repas
   const cuisine = useCuisine(api, fid)
-  const prefs = cuisine.prefs
+  const prefs = useMemo(() => prefsSelonFamille(cuisine.prefs, convives.map((c) => c.age)), [cuisine.prefs, convives])
   const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
   const ages = useMemo(() => (prefs.fait ? agesDe(prefs) : convives.map((c) => c.age)), [prefs, convives])
   const profils = prefs.styles as Profil[]
@@ -527,7 +527,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={18} strokeWidth={2.4} />, couleur: 'text-[#2F6FB5]' },
           { k: 'batch', label: 'Batch', icone: <CookingPot size={18} strokeWidth={2.4} />, couleur: 'text-[#D9603A]' },
         ].map((t) => (
-          <button key={t.k} type="button" disabled={t.k === 'courses' && !menus.some((m) => m.recette)} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
+          <button key={t.k} type="button" disabled={t.k === 'courses' ? !menus.some((m) => m.recette) : /* une semaine passée ne se compose plus */ jours[6] < aujourdHui} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
             aria-label={t.k === 'batch' ? 'Batch cooking' : t.k === 'courses' ? 'Les courses de la semaine' : t.label}
             className="presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-[18px] bg-carte px-1.5 text-center text-[13.5px] font-bold leading-tight text-encre shadow-carte disabled:opacity-45 max-[359px]:min-h-[58px] max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:text-[12px]">
             <span className={`shrink-0 ${t.couleur}`}>{t.icone}</span>
@@ -862,7 +862,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
             </div>
             <div className="min-w-0 border-l border-trait px-3">
               {/* (« ≈ 15 € » reste sur une ligne : sur un petit écran le € passait seul dessous) */}
-              <span className="block whitespace-nowrap font-rond text-[22px] font-bold leading-tight max-[359px]:text-[19px]">≈&nbsp;{bilan.budget}&nbsp;€</span>
+              <span className="block whitespace-nowrap font-rond text-[22px] font-bold leading-tight max-[359px]:text-[19px]">{bilan.budget ? <>≈&nbsp;{bilan.budget}&nbsp;€</> : '—'}</span>
               <span className="mt-0.5 block text-mini font-semibold text-brume">estimés</span>
             </div>
             <div className="min-w-0 border-l border-trait pl-3">
@@ -898,7 +898,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       {feuille === 'composer' && surEcran(<ComposerSheet prefs={prefs} creneaux={creneaux} onClose={() => setFeuille(null)} onComposer={composerSemaine} onPreferences={() => (setFeuille(null), setQuestions('qui'))} />)}
       {questions && surEcran(
         <QuestionsCuisine key={questions}
-          depart={prefs.fait ? sansPersonnes(prefs) : { ...sansPersonnes(prefs), adultes: Math.max(1, convives.filter((c) => c.age <= 1).length), enfants: convives.filter((c) => c.age === 2).length, petits: convives.filter((c) => c.age >= 3).length }}
+          depart={sansPersonnes(prefs)}
           etape={questions === 'parcours' ? undefined : questions}
           premiere={questions === 'parcours' && !menus.length} onClose={() => setQuestions(null)}
           onFini={(p) => {
@@ -1198,7 +1198,7 @@ export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [],
         <span className="h-px flex-1 bg-encre/12" aria-hidden="true" /> ou <span className="h-px flex-1 bg-encre/12" aria-hidden="true" />
       </div>
       <form className="mt-3 flex items-center gap-2 rounded-[16px] bg-carte p-1.5 shadow-[inset_0_0_0_1px_#E4DFF2] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]" onSubmit={(e) => { e.preventDefault(); if (t.trim()) onEcrire(t.trim().slice(0, 80)) }}>
-        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} enterKeyHint="done" placeholder={avec ? 'Salade, fromage, yaourt…' : 'Restes, resto, pique-nique…'} aria-label="Écrire le repas" className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-hidden placeholder:text-brume" />
+        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} enterKeyHint="done" placeholder={avec ? 'Salade, fromage, yaourt…' : 'Restes, resto…'} aria-label="Écrire le repas" className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-hidden placeholder:text-brume" />
         <button type="submit" disabled={!t.trim()} className="presse min-h-10 shrink-0 rounded-[12px] bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-40">Ajouter</button>
       </form>
       <div className="mt-2.5 flex flex-wrap gap-2">

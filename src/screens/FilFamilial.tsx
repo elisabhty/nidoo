@@ -467,7 +467,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             autoFocus
             value={recherche}
             onChange={setRecherche}
-            placeholder="Un mot, un album, un proche…"
+            placeholder="Un mot, un album…"
             label="Rechercher dans le fil"
             onAnnuler={fermerRecherche}
           />
@@ -2441,8 +2441,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
   return (
     <>
       <Sheet
-        // (sur un petit écran, le titre long touchait « Publier »)
-        title={window.innerWidth < 360 ? 'Publication' : 'Nouvelle publication'}
+        // (sur un petit écran ou en texte agrandi, le titre long touchait « Publier »)
+        title={window.innerWidth < 380 || document.documentElement.classList.contains('grand-texte') ? 'Publication' : 'Nouvelle publication'}
         // une fenêtre à la taille de ce qu'on écrit (Elisa, 6 déc. : « je veux réduire la fenêtre ») ; elle ne prend
         // toute la hauteur que pour une photo (qui s'y adapte)
         tall={!!photo}
@@ -2556,7 +2556,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
               <label htmlFor="publication-lien" className="sr-only">Lien TikTok, Instagram, YouTube…</label>
               <div className="flex items-center gap-2">
                 <input enterKeyHint="go" id="publication-lien" ref={focusSansDefiler} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
-                  placeholder="Lien TikTok, Insta, YouTube…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-hidden focus:ring-2 focus:ring-teinte/40"
+                  placeholder="Lien TikTok, Insta…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-hidden focus:ring-2 focus:ring-teinte/40"
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (lienSaisi && !lienTropLong) ajouterLien(lienSaisi.url) } }} />
                 <button type="button" disabled={!lienSaisi || lienTropLong} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/6 disabled:text-encre/35">Ajouter</button>
               </div>

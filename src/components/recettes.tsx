@@ -2640,8 +2640,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
             <span className="wrap-break-word text-sous font-bold leading-snug [hyphens:auto]" lang="fr">{r.nom}</span>
             {allergie && <span className="mt-0.5 text-mini font-bold leading-snug text-[#C0392B]">{allergie.texte}</span>}
             <span className="mt-auto flex min-w-0 items-center gap-1 pt-1 text-note text-brume">
-              {prep && <Clock size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
-              <span className="truncate">{prep && `${duree(prep.minutes)} · `}{rep ? `${euros(rep.prix)}/pers.` : pour}</span>
+              {/* (le petit réveil prenait la place de « /pers. », coupé sur l'iPhone : « 1,06 €/pe… ») */}
+              <span className="min-w-0 tracking-[-0.01em]">{prep && <><span className="whitespace-nowrap">{duree(prep.minutes)}</span> · </>}<span className="whitespace-nowrap">{rep ? `${euros(rep.prix)}/pers.` : pour}</span></span>
             </span>
           </span>
         </button>
