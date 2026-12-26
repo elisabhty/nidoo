@@ -78,6 +78,22 @@ test('un repas va au bon jour, avec la recette de l’appli si elle existe', () 
   assert.equal(lire('repas', 'gratin de courge au dîner de demain').lignes[0].titre, 'Gratin de courge')
 })
 
+// Elisa, 26 déc. : « il pouvait relier les pâtes carbonara à une recette qui existait déjà », et « j'avais dit demain soir, il m'a mis le soir »
+test('un plat dit à voix haute trouve sa recette, et le jour qui manque se demande', () => {
+  for (const x of ['plat de pâtes carbonara', 'un plat de pâtes carbonara', 'des pâtes à la carbonara', 'un bon plat de pâtes à la carbonara', 'des tagliatelles carbonara', 'une assiette de carbonara']) {
+    const l = lire('repas', `${x} demain soir`)
+    assert.deepEqual([l.lignes[0]?.titre, l.lignes[0]?.recette, l.lignes[0]?.jour, l.lignes[0]?.repas], ['Carbonara', 'Q02', '2026-12-24', 'soir'], x)
+    assert.equal(lire('auto', `${x} demain soir`).lignes[0]?.genre, 'repas', x)
+    const q = lire('repas', x)
+    assert.deepEqual([q.manque, q.question, q.lignes.length], ['quand', 'C’est pour quand ?', 0], x)
+    assert.equal(lireSiri({ genre: 'repas', texte: x, quand: 'demain soir', le }, ctx).lignes[0]?.jour, '2026-12-24', x)
+  }
+  assert.equal(lire('repas', 'un plat de saumon demain').lignes[0].titre, 'Saumon')
+  assert.equal(lire('repas', 'un plat de résistance demain').lignes[0].titre, 'Plat de résistance')
+  assert.equal(lire('repas', 'des lasagnes ce soir').lignes[0].jour, '2026-12-23')
+  assert.equal(lire('repas', 'des lasagnes au dîner').lignes[0].jour, '2026-12-23')
+})
+
 test('« note dans Nidoo » : la phrase dit où elle va, et dans le doute on demande', () => {
   for (const [genre, l] of Object.entries({
     evenement: ['Dentiste de Léa mardi à 15 h', 'l’anniversaire de Mamie le 3 mars', 'piscine samedi', 'réunion demain à 14 h', 'vacances en Corse du 3 au 10 août'],

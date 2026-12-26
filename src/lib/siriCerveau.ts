@@ -125,6 +125,10 @@ const RESTO = /(?:^|\s)(?:resto|restau|restaurant|pizz[ée]ria|brasserie|bistrot
 const PRENDRE = /^(?:prendre|prends|fixer|fixe)(?:[- ]moi)?\s+(?=(?:un |le |mon )?(?:rendez-vous|rdv)(?:\s|$))/i
 const MOT = /^(?:dis|dire|[ée]cri(?:s|re)|annonce[rz]?|pr[ée]ven(?:ir|ez)|pr[ée]viens|envoie|envoyer|publie[rz]?)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|[àa] tous|aux autres)\s*(?:qu[e’]\s?|:\s*)?|^(?:(?:leur|nous) (?:dire|[ée]crire|annoncer)|(?:dis|[ée]cris|annonce)[- ]leur)\s+(?:qu[e’]\s?|:\s*)?|^(?:pour )?(?:toute )?(?:la |ma |notre )?famille\s*(?:[:,]\s*|que\s+|qu’)?(?=(?:je|j’|on|nous|il|elle|ils|elles|c’est|ce|ça|n’oubliez|n’oublie|pensez|bon|bonne|bonjour|bonsoir|merci|qui|est-ce|venez|à table|joyeux|joyeuse)(?![a-zà-ÿ]))/i
 const REPAS = /(?:^|\s)(?:on mange|on d[îi]ne|manger|au menu|un (?:repas|plat)|pour (?:le |ce |demain )?(?:d[îi]ner|d[ée]jeuner|soir|midi)|[àa] manger)(?=\s|$)/i
+/** « Un plat de pâtes » : des pâtes. (« Plat de résistance » garde son nom.) */
+const PLAT_DE = /^(?:une? |le |la |mon |notre )?(?:bon(?:ne)? |petite? |grande? |gros(?:se)? )?(?:plat|assiette) d(?:e (?:la |l’)?|’)(?!r[ée]sistance)/i
+/** Un moment dit sans le jour : c'est aujourd'hui (« au dîner », « ce soir »). */
+const MOMENT = /\b(?:soir|soiree|midi|diner|dejeuner|aujourd hui|tout a l heure|maintenant)\b/
 /** Un verbe d'abord (« appeler le plombier ») : c'est à faire. */
 const INFINITIF = /^(?:se |s’|re)?[a-zà-ÿœ-]{2,}(?:er|ir|dre|tre|oir|ire|cre|vre|ure)$/i
 const PAS_VERBES = new Set(['beurre', 'sucre', 'poivre', 'concombre', 'gingembre', 'confiture', 'diner', 'gouter', 'dejeuner', 'petit-dejeuner', 'poire', 'livre', 'theatre', 'soir', 'miroir', 'couverture', 'lettre', 'biere', 'yaourtiere', 'hiver', 'cuir', 'plaisir', 'voiture', 'chaussure', 'peinture', 'cancer', 'laser', 'poker', 'papier', 'panier', 'cahier', 'collier', 'premier', 'atelier', 'quartier', 'hier', 'fer', 'mer', 'ver', 'levure', 'friture', 'epicer', 'elixir', 'cidre', 'coudre', 'octobre', 'novembre', 'decembre', 'septembre', 'chambre', 'montre', 'ventre', 'centre', 'bain', 'dessert', 'histoire', 'memoire', 'baignoire', 'rasoir', 'arrosoir', 'mouchoir', 'tiroir', 'bouilloire'])
@@ -143,7 +147,7 @@ export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date())
   if (TACHE.test(t)) return 'tache'
   if (/(?:^|\s)(?:rendez-vous|rdv|anniversaire|r[ée]union|[ée]v[ée]nement)(?=\s|$)/i.test(t)) return 'evenement'
   const p = phraseDe(enleve(t, AVOIR), ctx, now)
-  if (REPAS.test(t) || (p.jour && recetteDe(enleve(p.titre, ARTICLE)))) return 'repas'
+  if (REPAS.test(t) || PLAT_DE.test(t) || (p.jour && recetteDe(enleve(p.titre, ARTICLE)))) return 'repas'
   if (RESTO.test(t) && !p.jour && !p.heure) return 'lieu'
   const premier = plat(t.split(' ')[0])
   if (INFINITIF.test(premier) && !PAS_VERBES.has(premier)) return 'tache'
@@ -289,11 +293,13 @@ function repas(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date): Com
   const tout = [texte, propre(d.quand ?? '')].filter(Boolean).join(' ')
   const p = phraseDe(tout, ctx, now)
   const midi = /\bmidi\b|\bdejeuner\b/.test(plat(tout)) || (!!p.heure && p.heure >= '10:00' && p.heure < '16:00')
-  const nom = enleve(p.titre, /^(?:on mange|on d[îi]ne|manger|au menu|[àa] manger|un (?:repas|plat))\s*:?\s*/i, /\s*(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?: de (?:demain|ce soir|ce midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i, /\s+(?:au menu|[àa] manger)$/i, /^(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)\s*:?\s*/i, ARTICLE)
+  const nom = enleve(p.titre, /^(?:on mange|on d[îi]ne|manger|au menu|[àa] manger|un (?:repas|plat)(?! d[e’]))\s*:?\s*/i, PLAT_DE, /\s*(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?: de (?:demain|ce soir|ce midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i, /\s+(?:au menu|[àa] manger)$/i, /^(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)\s*:?\s*/i, ARTICLE)
   if (!nom) return vide('quoi', 'Quel plat ?', '🍲')
   const r = recetteDe(nom)
   const titre = couper(r?.nom ?? majuscule(nom), 80)
-  // sans jour : aujourd'hui, ou demain midi si le midi est passé
+  // ni jour ni moment : on demande (Elisa, 26 déc. : « demain soir » s'était perdu en route, et le plat était allé à ce soir)
+  if (!p.jour && !MOMENT.test(plat(tout))) return { ...vide('quand', d.quand ? 'Je n’ai pas compris le jour. C’est pour quand ?' : 'C’est pour quand ?', r?.emoji ?? '🍲'), titre }
+  // un moment sans jour : aujourd'hui, ou demain midi si le midi est passé
   const jour = p.jour ?? jourISO(midi && now.getHours() >= 15 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now)
   const j = jourDit(jour, now)
   const quand = j === 'aujourd’hui' ? (midi ? 'ce midi' : 'ce soir') : j === 'demain' ? `demain ${midi ? 'midi' : 'soir'}` : `${j}${midi ? ' à midi' : ' au soir'}`
