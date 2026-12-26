@@ -2,7 +2,9 @@ import { familial } from '../lib/accesAgenda'
 import { elideDe } from '../lib/elision'
 import { SigneTache } from '../components/choixQui'
 import { Echeance, echeanceDite, jourEcheance } from '../components/choixEcheance'
-import { BarreLien, EvenementDepuisLienSheet } from '../components/lienAgenda'
+import { BarreLien } from '../components/lienAgenda'
+import { ImporterEvenementSheet } from '../components/importerEvenement'
+import type { AVerifier } from '../lib/evenementLu'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { allergieArticle, useCuisine, vaALaMaison } from '../lib/cuisine'
@@ -2766,7 +2768,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const { listes: listesLiees } = useLiensEvenements(seg === 'agenda')
   const [billetVu, setBilletVu] = useState<Ouvert | null>(null)
   const lienEcole = useLienScolaire(state.me.id)
-  const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null } | null>(null)
+  const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null; aVerifier: AVerifier } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   /** l'enfant dont on ouvre « Ses deux maisons » */
   const [deux, setDeux] = useState<string | null>(null)
@@ -2920,9 +2922,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             )}
           </div>
         )}
-        {lienAgenda && <EvenementDepuisLienSheet onClose={() => setLienAgenda(false)} onLu={(m, billet) => (setLienAgenda(false), setModeleLien({ m, billet }))} />}
+        {lienAgenda && <ImporterEvenementSheet onClose={() => setLienAgenda(false)} onLu={(m, billet, aVerifier) => (setLienAgenda(false), setModeleLien({ m, billet, aVerifier }))} />}
         {billetVu && <BilletDirect eventId={billetVu.e.id} onClose={() => setBilletVu(null)} onFiche={() => (setOpen(billetVu), setBilletVu(null))} />}
-        {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} onClose={() => setModeleLien(null)} />}
+        {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} aVerifier={modeleLien.aVerifier} onClose={() => setModeleLien(null)} />}
 
         {seg === 'agenda' && vue === 'cours' ? (
           <VueCours enfant0={enfantDemande} onEnfant={setEnfantCours} onRaccourci={setRaccourciCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />

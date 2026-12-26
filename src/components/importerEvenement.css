@@ -1,0 +1,82 @@
+/* « Importer un événement » (Elisa, 26 déc. : « améliore avec un expert UI/UX ») : une seule scène du début à la fin. À gauche ce
+   qu'on donne, à droite l'événement que Mochi écrit ; pendant la lecture, c'est la vraie photo et le vrai événement. */
+.imp-scene { position: relative; height: 158px; isolation: isolate; }
+.imp-papier { position: absolute; left: 6px; top: 24px; z-index: 2; width: clamp(92px, 29%, 112px); height: 126px; overflow: hidden; border-radius: 14px; background: #fff; padding: 10px 10px 8px; rotate: -4deg; box-shadow: inset 0 0 0 1px rgba(104,64,204,.1), 0 10px 22px -12px rgba(70,45,140,.38), 0 2px 5px rgba(70,45,140,.07); }
+.imp-papier[data-vrai] { padding: 0; }
+.imp-papier img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.imp-papier .pi { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; text-align: center; font-size: 11.5px; font-weight: 700; line-height: 1.25; color: var(--color-encre); }
+.imp-papier .pi > svg { width: 28px; height: 28px; color: var(--color-teinte-fonce); }
+.imp-papier .pi > span { max-width: 100%; overflow-wrap: anywhere; }
+.imp-papier .pt { height: 100%; padding: 10px; font-size: 9.5px; font-weight: 500; line-height: 1.45; color: var(--color-brume); overflow-wrap: anywhere; }
+.imp-genre { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--color-teinte-fonce); }
+.imp-genre svg { width: 11px; height: 11px; }
+.imp-nom { display: block; margin: 9px 0 6px; font: 800 13px/1.1 var(--font-rond); color: var(--color-encre); }
+/* le surligneur passe sur ce que Mochi retient */
+.imp-mot { display: table; margin-top: 4px; border-radius: 5px; padding: 1px 4px; margin-left: -4px; font-size: 10.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; color: var(--color-encre); background: linear-gradient(#e6dbfb, #e6dbfb) 0/0% 100% no-repeat; }
+.imp-lueur { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, transparent 0 30%, rgba(143,107,232,.2) 47%, rgba(143,107,232,.62) 50%, transparent 51%) 0 -130px/100% 260px no-repeat; mix-blend-mode: multiply; }
+
+.imp-mochi { position: absolute; right: 26px; top: 0; z-index: 1; width: 92px; height: 74px; overflow: hidden; }
+.imp-mochi img { position: absolute; left: 0; top: 0; width: 92px; height: auto; max-width: none; }
+.imp-evt { position: absolute; right: 0; top: 66px; z-index: 2; display: flex; width: calc(100% - clamp(92px, 29%, 112px) + 4px); min-height: 84px; align-items: center; gap: 10px; border-radius: 20px; padding: 12px 12px 12px 22px; text-align: left; background: linear-gradient(168deg, #fff, #fbf9ff); box-shadow: inset 0 0 0 1.2px rgba(104,64,204,.13), inset 0 1.5px 0 #fff, 0 12px 26px -16px rgba(70,45,140,.42); }
+.imp-date { display: flex; width: 44px; height: 50px; flex: none; flex-direction: column; align-items: center; justify-content: center; border-radius: 13px; background: #efe8fb; line-height: 1; color: var(--color-encre); }
+.imp-date b { font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.imp-date i { margin-top: 3px; font: 600 19px/1 var(--font-rond); }
+.imp-date[data-vide] { background: none; box-shadow: inset 0 0 0 1.5px #cbbcf0; color: var(--color-teinte-fonce); }
+.imp-date[data-vide] i { margin: 0; }
+.imp-quoi { min-width: 0; flex: 1; }
+.imp-quoi strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--color-encre); overflow-wrap: anywhere; }
+.imp-quoi span { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.2; color: var(--color-brume); }
+.imp-quoi span > em { overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.imp-quoi svg { width: 14px; height: 14px; flex: none; color: var(--color-teinte-fonce); }
+/* pas encore lu : la place des mots, qui respire */
+.imp-flou { display: block; height: 11px; border-radius: 6px; background: #e9e2f8; }
+.imp-flou + .imp-flou { margin-top: 9px; }
+.imp-scene[data-etat='rate'] .imp-papier { opacity: .55; }
+
+/* Coller : un seul bouton, le geste le plus courant */
+.imp-coller { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; border-radius: 20px; padding: 8px 16px 8px 9px; text-align: left; background: linear-gradient(170deg, #f1eafd, #e8dffa); box-shadow: inset 0 0 0 1.2px rgba(104,64,204,.16), inset 0 1.5px 0 rgba(255,255,255,.9); color: var(--color-teinte-fonce); }
+.imp-coller > span:last-child { min-width: 0; flex: 1; font-size: var(--t-corps); font-weight: 700; line-height: 1.2; }
+.imp-rond { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 14px; background: rgba(255,255,255,.92); box-shadow: 0 2px 6px -2px rgba(70,45,140,.24); }
+.imp-tuile { display: flex; min-height: 84px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 20px; padding: 10px 4px; background: linear-gradient(170deg, #fff, #f7f3fe); box-shadow: inset 0 0 0 1.2px rgba(104,64,204,.13), inset 0 1.5px 0 #fff; font-size: var(--t-note); font-weight: 600; line-height: 1.15; text-align: center; color: var(--color-encre); }
+.imp-tuile svg { color: var(--color-teinte-fonce); }
+/* les étapes se passent le relais : l'une se replie pendant que l'autre s'ouvre, la feuille suit sans sauter et sans vide */
+.imp-etape { display: grid; grid-template-rows: 1fr; }
+.imp-etape > div { min-height: 0; min-width: 0; margin: 0 -8px; overflow: hidden; padding: 0 8px; }
+.imp-etape[inert] { grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
+
+@media (max-width: 359px) {
+  .imp-papier { left: 2px; padding: 9px 8px; }
+  .imp-evt { gap: 8px; padding: 10px 9px 10px 18px; }
+  .imp-mochi { right: 14px; }
+}
+@media (prefers-contrast: more) {
+  .imp-tuile, .imp-coller, .imp-evt { box-shadow: inset 0 0 0 1.5px rgba(70,45,140,.6); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .imp-papier { animation: imp-pose .5s var(--ease-rebond, ease-out) both; }
+  .imp-scene[data-anime] .imp-mot { animation: imp-surligne .34s ease-out both; animation-delay: calc(var(--k) * 260ms + 620ms); }
+  .imp-scene[data-anime] .imp-evt [data-k] { animation: imp-ecrit .42s var(--ease-ressort, ease-out) both; animation-delay: calc(var(--k) * 260ms + 760ms); }
+  .imp-scene[data-etat='trouve'] .imp-evt [data-k] { animation: imp-ecrit .4s var(--ease-rebond, ease-out) both; animation-delay: calc(var(--k) * 110ms); }
+  .imp-scene[data-etat='exemple'] .imp-lueur { animation: imp-lit 1.25s .45s ease-in-out both; }
+  .imp-scene[data-etat='lit'] .imp-lueur { animation: imp-lit 1.7s ease-in-out infinite; }
+  .imp-mochi img { animation: imp-mochi .55s var(--ease-rebond, ease-out) both; }
+  .imp-scene[data-etat='lit'] .imp-mochi img { animation: imp-ecoute 1.7s ease-in-out infinite; }
+  .imp-flou { animation: imp-respire 1.5s ease-in-out infinite; animation-delay: calc(var(--k, 0) * 140ms); }
+  .imp-coller[data-rien] .imp-rond { animation: imp-non .4s ease-in-out; }
+  .imp-etape { transition: grid-template-rows .4s var(--ease-ressort, ease-out), opacity .22s ease-out, visibility 0s; }
+  .imp-etape[inert] { transition: grid-template-rows .4s var(--ease-ressort, ease-out), opacity .14s ease-out, visibility 0s .4s; }
+  .imp-entre { animation: imp-entre .32s var(--ease-ressort, ease-out) both; }
+  @keyframes imp-pose { from { opacity: 0; transform: translate(-14px, 10px) rotate(-7deg); } }
+  @keyframes imp-surligne { to { background-size: 100% 100%; } }
+  @keyframes imp-ecrit { from { opacity: 0; transform: translateY(7px); } }
+  @keyframes imp-lit { from { background-position: 0 -190px; } to { background-position: 0 40px; } }
+  @keyframes imp-mochi { from { transform: translateY(60px); } }
+  @keyframes imp-ecoute { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(4px) rotate(-3deg); } }
+  @keyframes imp-respire { 50% { opacity: .45; } }
+  @keyframes imp-non { 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+  @keyframes imp-entre { from { opacity: 0; transform: translateY(8px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .imp-mot { background-size: 100% 100%; }
+  .imp-lueur { display: none; }
+}

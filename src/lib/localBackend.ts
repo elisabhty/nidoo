@@ -1386,6 +1386,7 @@ export function createLocalBackend(): Backend {
       const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
       if (/resto|restaurant|table|brunch|thefork|lafourchette/i.test(url)) return { genre: 'repas', titre: 'Dîner chez Mamma Rosa', date, heure: '20:00', date_fin: '', heure_fin: '', lieu: 'Pizzeria Mamma Rosa, Paris 11e', note: 'Réservation pour 4', image: null, lien: url, site }
       if (/recette|marmiton|produit|product/i.test(url)) return { genre: 'rien', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: url, site }
+      if (/expo|musee/i.test(url)) return { genre: 'sortie', titre: 'Monet au musée d’Orsay', date: '', heure: '', date_fin: `${d.getFullYear() + (d.getMonth() > 2 ? 1 : 0)}-05-04`, heure_fin: '', lieu: 'Musée d’Orsay, Paris', note: '', image: null, lien: url, site }
       return { genre: 'sortie', titre: 'Concert de Louane', date, heure: '20:30', date_fin: '', heure_fin: '', lieu: 'Zénith, Paris', note: 'Ouverture des portes à 19 h', image: null, lien: url, site }
     },
 

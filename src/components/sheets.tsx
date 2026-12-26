@@ -38,6 +38,7 @@ import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
+import type { AVerifier } from '../lib/evenementLu'
 import type { BilletALier, EventKind, FamEvent, Member, Repete, Sticker, Thought, ThoughtKind } from '../lib/types'
 import { nomPiece } from '../lib/piecesAgenda'
 import { BilletsEvenement, billetDuFichier } from './billets'
@@ -1072,7 +1073,7 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
 /** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
  *  `prep0` : ses choses à préparer, reprises dans « À préparer ». */
-export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null, envie0 = null }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null; /** « Planifier » sur un resto ou une sortie de la wishlist : déjà choisi dans « Resto », relié à l'enregistrement */ envie0?: EnvieLieu | null }) {
+export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null, envie0 = null, aVerifier }: { /** importé : une date pas trouvée reste à choisir, et ce qu'il faut regarder avant d'ajouter */ aVerifier?: AVerifier; onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null; /** « Planifier » sur un resto ou une sortie de la wishlist : déjà choisi dans « Resto », relié à l'enregistrement */ envie0?: EnvieLieu | null }) {
   // le billet importé (une photo, un PDF), ou un fichier joint ici (« Fichier », Elisa, 19 déc.) : gardé avec l'événement
   // une fois enregistré
   const [billet, setBillet] = useState<BilletALier | null>(billet0)
@@ -1144,7 +1145,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const prepEnAttente = useRef('')
   const first = base ? new Date(base.starts_at) : (day ?? new Date(Date.now() + 86400000))
   const pad = (n: number) => String(n).padStart(2, '0')
-  const [date, setDate] = useState(`${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
+  const [date, setDate] = useState(aVerifier?.sansDate ? '' : `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
   // « Toute la journée » se voit (avant, une case d'heure vide ne disait rien) ; un rendez-vous a une heure
   const [journee, setJournee] = useState(base ? base.all_day : categorieDe(kind0).journee)
   // un week-end, des vacances : plusieurs jours d'affilée, dès que la fin n'est pas le jour du début (Elisa, 3 déc. :
@@ -1552,18 +1553,21 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const avecAnniv = birthday ? state.members.map((m) => ({ m, e: anniversaireDe(m, autres) })).filter((x) => x.e) : []
   const HEURES = categorieDe(kind).heures
   const heure = (h: string) => { const [a, b] = h.split(':'); return `${Number(a)}h${b}` }
-  const dateDe = (v: string) => new Date(`${v}T12:00`)
+  const dateDe = (v: string) => new Date(`${v || iso(auj)}T12:00`)
   const dateCourte = (v: string) => {
+    if (!v) return 'Choisir'
     const d = dateDe(v)
     if (Number.isNaN(d.getTime())) return 'Choisir'
     const loin = d.getFullYear() !== auj.getFullYear() && (d < auj || d.getTime() - auj.getTime() > 330 * 86400000)
     return court(d, { weekday: 'short', day: 'numeric', month: 'short', ...(loin ? { year: 'numeric' } : {}) })
   }
   const ko = !birthday && journee && !!fin && fin < date
+  const [importe] = useState([date, time, journee].join())
+  const motImport = !!aVerifier?.mot && (aVerifier.sansDate ? !date : [date, time, journee].join() === importe)
   /** Ce qui manque : on y va, et le champ s'allume un instant. */
   const montrerManque = () => {
     if (ko) setOuvert(null)
-    const el = document.getElementById(!title.trim() ? 'event-name' : 'event-fin')
+    const el = document.getElementById(!title.trim() ? 'event-name' : !date ? 'event-jours' : 'event-fin')
     const cadre = el?.closest('.champ-evt') ?? el
     montrerDans(el, 'center')
     if (cadre instanceof HTMLElement) {
@@ -1755,6 +1759,13 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 
         {/* la date : quatre raccourcis, « Autre » ouvre le calendrier (la date choisie s'écrit dessus) */}
         <div className="border-t border-trait py-2.5">
+          {/* importé : ce que Mochi n'a pas trouvé, dit là où on le corrige ; dès qu'on y touche, le mot s'en va */}
+          <Etage ouvert={motImport}>{motImport && (
+            <p className="mb-2.5 flex items-center gap-2.5 rounded-[14px] bg-teinte-doux/70 py-2 pl-2 pr-3 text-note font-semibold text-encre" role="status">
+              <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-carte" aria-hidden="true"><img src="./art/accueil/mochi-perplexe.webp" alt="" className="absolute -left-0.5 top-0 w-[50px] max-w-none" /></span>
+              <span className="min-w-0 flex-1 text-pretty">{aVerifier!.mot}</span>
+            </p>
+          )}</Etage>
           {birthday ? (
             <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={`Le jour de l’anniversaire : ${dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`} className="champ-evt presse flex h-11 w-full items-center gap-2.5 rounded-[14px] bg-doux px-3.5 text-left text-corps font-semibold">
               <CalendarDays size={18} className="shrink-0 text-teinte" />
@@ -1762,8 +1773,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               <ChevronDown size={17} className="shrink-0 text-teinte" />
             </button>
           ) : (
-            // quatre jours : deux rangées égales (« Autre » restait seul en dessous)
-            <div className={`grid gap-1.5 [&>button]:justify-center ${jours.length === 3 ? 'grid-cols-2' : 'grid-cols-3'}`} role="group" aria-label="La date">
+            // quatre jours : deux rangées égales (« Autre » restait seul en dessous) ; trois : sur une ligne, sans jamais couper un
+            // mot (« Aujourd'hu-i », 26 déc.), le dernier passe dessous sur un petit écran
+            <div id="event-jours" className={`champ-evt rounded-[18px] gap-1.5 whitespace-nowrap [&>button]:justify-center ${jours.length === 3 ? 'grid grid-cols-2' : 'flex flex-wrap [&>button]:flex-auto [&>button]:px-2.5!'}`} role="group" aria-label="La date">
               {jours.map((j) => (
                 <button key={j.v} type="button" aria-pressed={date === j.v} onClick={() => choisirJour(j)} className={puce(date === j.v)}>{j.label}</button>
               ))}
