@@ -336,8 +336,9 @@ struct Planche: View {
     private func ilYA(_ min: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-min * 60)) }
 
     /// Un geste reçu (et d'autres qui attendent).
-    private func geste(_ k: String, de: String, autres: Int = 0, mot: String? = nil, nom: String? = nil, a: String = "Elisa") -> Entree {
+    private func geste(_ k: String, de: String, autres: Int = 0, mot: String? = nil, nom: String? = nil, a: String = "Elisa", n: Int = 0) -> Entree {
         var x = Entree.exemple()
+        x.etat?.scenes = ["g0": n]
         x.etat?.recues = [Etat.Recue(id: "g0", de: de, k: k, m: mot, q: ilYA(4), vu: false)]
             + (0..<autres).map { Etat.Recue(id: "g\($0 + 1)", de: ["papa", "lea"][$0 % 2], k: "coeur", m: nil, q: ilYA(30), vu: false) }
         x.etat?.envoyees = []
@@ -347,10 +348,10 @@ struct Planche: View {
     }
 
     /// Il vient d'être rendu.
-    private func rendu(_ k: String, a: String, battement: Int) -> Entree {
+    private func rendu(_ k: String, a: String, battement: Int, n: Int = 0) -> Entree {
         var x = geste("mot", de: a)
         x.etat?.recues = []
-        x.local.envoi = Local.Envoi(a: a, k: k, le: x.date.timeIntervalSince1970 - Double(battement))
+        x.local.envoi = Local.Envoi(a: a, k: k, le: x.date.timeIntervalSince1970 - Double(battement), s: n)
         x.local.rendus = ["g0": x.date.timeIntervalSince1970 - Double(battement)]
         x.battement = battement
         return x
@@ -1201,6 +1202,60 @@ struct Planche: View {
             ilot { TeteDirect(m: EnDirect.membre("exemple:ex-2", "Mamie"), taille: 23, bord: Geste.teinte("calin").bas, epais: 1.8).frame(width: 25, height: 25) } droite: { Art("geste-calin").frame(width: 25, height: 25) }
             ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "calin")) }
             ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "bisou", rendu: "bisou")) }
+        case 108:
+            // Chaque geste a plusieurs scènes, qui passent chacune à leur tour (26 déc.) : les câlins, les bisous
+            Cadre(f: .systemMedium) { VueGestes(e: geste("calin", de: "mamie"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("calin", de: "papa", n: 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("calin", de: "lea", n: 2), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("bisou", de: "papa"), f: .systemMedium) }
+        case 109:
+            Cadre(f: .systemMedium) { VueGestes(e: geste("bisou", de: "mamie", n: 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("coeur", de: "tom"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("coeur", de: "lea", n: 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("coeur", de: "mamie", n: 2), f: .systemMedium) }
+        case 110:
+            Cadre(f: .systemMedium) { VueGestes(e: geste("courage", de: "tom"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("courage", de: "lea", n: 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("courage", de: "papa", n: 2), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "tom", mot: "Tu rentres à quelle heure ?", n: 1), f: .systemMedium) }
+        case 111:
+            // … et en petit
+            Cadre(f: .systemMedium) { VueGestes(e: geste("mot", de: "lea", mot: "Bonne journée, à ce soir !", n: 2), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("calin", de: "papa", n: 1), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("bisou", de: "papa"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("coeur", de: "lea", n: 1), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("courage", de: "papa", autres: 2, n: 2), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "tom", mot: "Je t’aime fort", n: 1), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: geste("mot", de: "lea", mot: "Bonne journée, à ce soir !", n: 2), f: .systemSmall) }
+            }
+        case 112:
+            // Les mêmes, dans l'île ouverte
+            ileOuverte { IleGeste(g: enDirect("ex-3", "Papa"), s: .init(k: "calin", s: 1)) }
+            ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "calin", s: 2)) }
+            ileOuverte { IleGeste(g: enDirect("ex-3", "Papa"), s: .init(k: "bisou", s: 0)) }
+            ileOuverte { IleGeste(g: enDirect("ex-2", "Mamie"), s: .init(k: "bisou", s: 1)) }
+            ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "coeur", s: 1)) }
+        case 113:
+            ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "courage", s: 1)) }
+            ileOuverte { IleGeste(g: enDirect("ex-3", "Papa"), s: .init(k: "courage", s: 2)) }
+            ileOuverte { IleGeste(g: enDirect("ex-5", "Tom"), s: .init(k: "mot", mot: "Tu rentres à quelle heure ?", s: 1)) }
+            ileOuverte { IleGeste(g: enDirect("ex-4", "Léa"), s: .init(k: "mot", mot: "Bonne journée, à ce soir !", s: 2)) }
+            ileOuverte { IleGeste(g: enDirect("ex-3", "Papa"), s: .init(k: "calin", rendu: "calin", rs: 1)) }
+        case 114:
+            // … et sur l'écran verrouillé
+            VueGesteVerrou(g: enDirect("ex-3", "Papa"), s: .init(k: "calin", s: 1)).modifier(Bandeau())
+            VueGesteVerrou(g: enDirect("ex-3", "Papa"), s: .init(k: "bisou", s: 0)).modifier(Bandeau())
+            VueGesteVerrou(g: enDirect("ex-3", "Papa"), s: .init(k: "courage", s: 2)).modifier(Bandeau())
+            VueGesteVerrou(g: enDirect("ex-4", "Léa"), s: .init(k: "mot", mot: "Bonne journée, à ce soir !", s: 2)).modifier(Bandeau())
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryRectangular) { VueGestes(e: geste("calin", de: "papa", n: 1), f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueGestes(e: geste("coeur", de: "lea", n: 1), f: .accessoryRectangular) }
+            }
         case 72:
             // les autres gestes, dans l'île ouverte
             ileOuverte { IleGeste(g: enDirect("ex-3", "Papa"), s: .init(k: "coeur")) }

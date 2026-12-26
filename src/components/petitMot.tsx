@@ -2,11 +2,12 @@
 // widget de celui qui la recevra. Pas plus long que ce qu'elle contient (lib/petitMot.ts).
 import { useLayoutEffect, useRef, useState } from 'react'
 import { longueurDuMot, MOT_MAX, motPropre, MOTS_PRETS } from '../lib/petitMot'
-import type { Member } from '../lib/types'
+import { prochaineScene } from '../lib/scenesRegles'
+import type { Member, Thought } from '../lib/types'
 import { select } from '../lib/haptic'
 import { WidgetDuGeste } from './scenesGestes'
 
-export function PetitMot({ de, a, valeur, onChange, onEnvoyer }: { de: Member; a: Member; valeur: string; onChange: (t: string) => void; onEnvoyer: () => void }) {
+export function PetitMot({ de, a, gestes, valeur, onChange, onEnvoyer }: { de: Member; a: Member; /** les derniers : la scène est la suivante */ gestes: readonly Thought[]; valeur: string; onChange: (t: string) => void; onEnvoyer: () => void }) {
   const cadre = useRef<HTMLDivElement>(null)
   const champ = useRef<HTMLTextAreaElement>(null)
   const [large, setLarge] = useState(0)
@@ -27,7 +28,7 @@ export function PetitMot({ de, a, valeur, onChange, onEnvoyer }: { de: Member; a
   const n = longueurDuMot(valeur), plein = n >= MOT_MAX
   return (
     <div ref={cadre}>
-      {large > 0 && <WidgetDuGeste large={large} s={{ k: 'mot', de, a, mot: valeur || 'Ton petit mot' }} />}
+      {large > 0 && <WidgetDuGeste large={large} s={{ k: 'mot', de, a, mot: valeur || 'Ton petit mot', n: prochaineScene(gestes, de.id, a.id, 'mot', valeur) }} />}
       <div className="relative mt-4">
         <textarea
           ref={champ}
