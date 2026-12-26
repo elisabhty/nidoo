@@ -101,6 +101,23 @@ final class Gestes: XCTestCase {
     }
     func arbre(_ a: XCUIApplication, _ nom: String) { try? a.debugDescription.write(to: Self.dossier.appendingPathComponent(nom + ".txt"), atomically: true, encoding: .utf8) }
 
+    /// Les activités en direct sur l'écran verrouillé, avec la question d'iOS dessous, puis sans elle.
+    func testDirect() { suite(["rdv", "rdv28", "rdv45"]) }
+    func testDirect2() { suite(["rdv28", "rdv"]) }
+    func suite(_ l: [String]) {
+        for (i, k) in l.enumerated() {
+            let a = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo.film")
+            a.launchArguments = ["direct:" + k]; a.launch(); attendre(4)
+            // l'île ouverte, sur l'écran d'accueil
+            XCUIDevice.shared.press(.home); attendre(6)
+            photo("\(i)-\(k)-ile-fermee", arbre: false)
+            point(0.5, 0.035).press(forDuration: 1.6); attendre(2.5)
+            photo("\(i)-\(k)-ile")
+            XCUIDevice.shared.press(.home); attendre(2)
+            XCUIDevice.shared.press(.home); attendre(1.5); XCUIDevice.shared.press(.home); attendre(1.5)
+        }
+    }
+
     func testVerrou() {
         XCUIDevice.shared.press(.home); attendre(1)
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); attendre(2)
