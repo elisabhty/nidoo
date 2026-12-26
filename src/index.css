@@ -2615,9 +2615,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* un proche qui vient d'arriver dans la maison : sa ligne s'allume d'un voile lilas, qui s'efface */
 @keyframes membreArrive { 0%, 35% { background-color: rgba(112, 80, 213, 0.12); } 100% { background-color: transparent; } }
 .membre-arrive, .cascade > .membre-arrive { animation: entre 0.42s var(--ressort) backwards, membreArrive 1.6s ease-out both; }
-/* le rappel choisi : sa ligne se teinte (un peu plus sous le doigt) */
-.rappel-choix.est-choisi { background-color: rgba(112, 80, 213, 0.06); }
-.rappel-choix.est-choisi:active { background-color: rgba(112, 80, 213, 0.1); }
 /* un proche ajouté à mes contacts d'urgence : sa ligne verdit un instant, puis s'en va */
 @keyframes procheAjoute { 0% { background-color: rgba(52, 199, 89, 0); } 25%, 70% { background-color: rgba(52, 199, 89, 0.1); } 100% { background-color: rgba(52, 199, 89, 0); opacity: 0.4; } }
 .proche-ajoute { animation: procheAjoute 1.3s ease-out both; }

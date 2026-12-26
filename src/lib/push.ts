@@ -46,6 +46,15 @@ export function brancherPush(options: { enregistrer: (jeton: string) => Promise<
   }
 }
 
+/** Un rappel posé par ce téléphone, touché : le même chemin, dans la maison d'où il vient. Faux si rien n'écoute (une appli iPhone
+ *  d'avant) : l'appelant ouvre alors l'écran lui-même. */
+export function ouvrirCommeUnPush(o: OuvrirPush): boolean {
+  if (!disponible()) return false
+  if (surOuvrir) surOuvrir(o)
+  else enAttente = o
+  return true
+}
+
 /** Les notifications sont autorisées : cet iPhone s'inscrit auprès d'Apple (le jeton arrive par « registration »). */
 export async function inscrirePush() {
   if (!disponible()) return

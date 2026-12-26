@@ -7,6 +7,7 @@
 import type { PluginListenerHandle } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { NATIF_IOS, pont, pontSait } from './pont'
+import { ouvrirCommeUnPush } from './push'
 import { createRoot } from 'react-dom/client'
 import { Character } from '../components/Character'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
@@ -381,7 +382,9 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   // là où on l'avait laissée)
   let rappels: PluginListenerHandle | null = null
   void LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
-    const x = a.notification.extra as { ouvrir?: string; evt?: string; enfant?: string } | undefined
+    const x = a.notification.extra as { ouvrir?: string; evt?: string; enfant?: string; maison?: string } | undefined
+    // il vient d'une autre de mes maisons : elle s'ouvre d'abord (App.tsx)
+    if (x?.maison && (x.ouvrir === 'afaire' || x.ouvrir === 'deux') && ouvrirCommeUnPush({ ecran: x.ouvrir, maison: x.maison, enfant: x.enfant })) return
     if (x?.ouvrir === 'agenda') aller(x.evt ? `agenda/${x.evt}` : 'agenda')
     else if (x?.ouvrir === 'afaire') aller('afaire')
     else if (x?.ouvrir === 'deux' && x.enfant) aller(`deux/${x.enfant}`)

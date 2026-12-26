@@ -35,14 +35,14 @@ export function rappelsDesMaisons(liste: readonly Deux[], maintenant = new Date(
     const quand = ouQuand(p, x.rythme!, { moi: x.cote, autre: x.autre }).replace(`, chez ${x.autre}`, '')
     res.push({
       at: leSoirDu(plus(p.jour, -1)), enfant: x.enfant!,
-      titre: arrive ? `${noms} ${nt ? 'arrivent' : 'arrive'} demain 💜` : `${noms} ${nt ? 'partent' : 'part'} demain chez ${x.autre}`,
-      texte: `${p.motif === 'echange' ? `Comme convenu avec ${x.autre}, à` : 'À'} ${quand}.${arrive ? '' : ` Ce soir, vous pouvez préparer ${nt ? 'leur' : 'son'} sac.`}`,
+      titre: arrive ? `${noms} ${nt ? 'arrivent' : 'arrive'} demain` : `${noms} ${nt ? 'partent' : 'part'} demain chez ${x.autre}`,
+      texte: p.motif === 'echange' ? `Comme convenu, rendez-vous à ${quand}.` : `Rendez-vous à ${quand}.${arrive ? '' : ` Pense à préparer ${nt ? 'les sacs' : 'son sac'} ce soir.`}`,
     })
   }
   for (const { x, tous, at, nom, chezMoi, suite } of conges.values()) {
-    const nt = tous.length > 1, noms = nomsDe(tous.map((y) => y.fiche)), v = /^vacances/i.test(nom) ? `Les v${nom.slice(1)}` : 'Les vacances'
+    const nt = tous.length > 1, noms = nomsDe(tous.map((y) => y.fiche)), v = nom.trim() ? `${nom.trim()[0].toUpperCase()}${nom.trim().slice(1)}` : 'Les vacances'
     const apres = !suite ? '' : chezMoi ? `, puis ${nt ? 'rejoignent' : 'rejoint'} ${x.autre} le ${direDate(suite.jour)}` : ` et te ${nt ? 'rejoignent' : 'rejoint'} le ${direDate(suite.jour)}`
-    res.push({ at, enfant: x.enfant!, titre: `${v} commencent dans une semaine`, texte: `${noms} les ${nt ? 'commencent' : 'commence'} ${chezMoi ? 'chez toi' : `chez ${x.autre}`}${apres}.` })
+    res.push({ at, enfant: x.enfant!, titre: `${v} dans une semaine`, texte: `${noms} ${nt ? 'commencent' : 'commence'} les vacances ${chezMoi ? 'chez toi' : `chez ${x.autre}`}${apres}.` })
   }
   return res.filter((r) => r.at > maintenant).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, AU_PLUS)
 }

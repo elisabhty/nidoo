@@ -4,7 +4,7 @@ import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/all
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
-import { ALargeSmall, Palette, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Palette, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -39,7 +39,6 @@ import { CompteSheet } from '../components/compteSheet'
 import { ConfidentialiteSheet } from '../components/confidentialite'
 import { NosLieux } from '../components/nosLieux'
 import { lireContacts } from '../lib/contactsUrgence'
-import { rappelParDefaut, reglerRappelParDefaut, type RappelEvt } from '../lib/rappelsEvenements'
 import { numeroAvecDrapeau } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, mettreAJour, VERSION_APPLI } from '../lib/majDistance'
@@ -53,7 +52,7 @@ import { useDeux } from '../lib/useDeux'
 import { useNuits } from '../components/nuits'
 import { demanderUrgences, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
-import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
+import { autoActif, etatDirect, prevoirRendezVous, reglerAuto, retirerRendezVous } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { AgendaTelephoneSheet } from '../components/agendaTelephone'
@@ -66,7 +65,7 @@ import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from
 import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
+type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
@@ -439,7 +438,6 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         <GroupeReglages titre="Notifications et rappels">
           <NotificationsRow onClick={() => setSheet('notifications')} />
           <RappelRow />
-          <RappelsEvenementsRow onClick={() => setSheet('rappels')} />
           {agendaPossible() && <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" value={lireSync(state.family.id, state.me.id) ? 'Activé' : undefined} onClick={() => setSheet('agenda')} />}
           <DirectRow />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets" hint="Ta famille sur l’écran d’accueil" onClick={() => setSheet('widgets')} />}
@@ -578,7 +576,6 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       {sheet === 'contacts' && <ContactsUrgenceSheet onChange={setNbContacts} onClose={() => setSheet(null)} />}
       {sheet === 'confidentialite' && <ConfidentialiteSheet onClose={() => setSheet(null)} />}
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
-      {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
       {sheet === 'agenda' && <AgendaTelephoneSheet onClose={() => setSheet(null)} />}
       {sheet === 'siri' && <SiriSheet onClose={() => setSheet(null)} onAgenda={() => setSheet('agenda')} />}
       {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
@@ -1073,6 +1070,7 @@ function SonsRow() {
  *  verrouillé et dans l'île dynamique, deux heures avant. On peut le couper ; depuis la fiche d'un événement,
  *  on peut toujours l'afficher à la main. */
 function DirectRow() {
+  const { state } = useHome()
   const [possible, setPossible] = useState(false)
   const [on, setOn] = useState(autoActif)
   const [saut, sauter] = useSaut()
@@ -1089,7 +1087,7 @@ function DirectRow() {
       icon={<Saute n={saut}><Smartphone size={17} strokeWidth={2.4} /></Saute>}
       tint="#5AA3E0"
       label="Écran verrouillé"
-      hint="Le prochain événement, 2 h avant"
+      hint="Tes événements, 2 h avant"
       value={
         <Switch
           on={on}
@@ -1099,6 +1097,7 @@ function DirectRow() {
             reglerAuto(v)
             setOn(v)
             if (!v) void retirerRendezVous()
+            void prevoirRendezVous(state.events, state.members, state.me.id, state.endroits)
           }}
         />
       }
@@ -1165,7 +1164,6 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
   ]
   const ce: { titre: string; detail: string }[] = [
     { titre: 'Question du jour', detail: `Tous les jours à ${HEURE_QUESTION} h, si tu l’as gardée` },
-    { titre: 'Rappels d’événements', detail: 'Ceux que tu choisis dans la fiche d’un événement' },
     { titre: 'Minuteurs de recette', detail: 'Quand c’est l’heure de sortir le plat' },
     { titre: 'Rappels de tâches', detail: 'À 9 h, le jour limite des tâches qui te reviennent' },
   ]
@@ -1210,7 +1208,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
               <p className="text-note text-brume">{c.detail}</p>
             </div>
             {c.titre === 'Rappels de tâches' && (
-              <Switch on={rappelsTaches} label="Rappels de tâches" onChange={(v) => { setRappelsTaches(v); reglerRappelsTaches(v); void planifierRappelsTaches(state.items, state.me.id) }} />
+              <Switch on={rappelsTaches} label="Rappels de tâches" onChange={(v) => { setRappelsTaches(v); reglerRappelsTaches(v); void planifierRappelsTaches(state.family.id, state.items, state.me.id) }} />
             )}
           </div>
         ))}
@@ -1235,13 +1233,32 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
                 <Switch on={proches.gestes} label="Quand un proche te fait un câlin" onChange={(v) => regler({ ...proches, gestes: v })} />
               </div>
             )}
-            <div className="flex items-center gap-3 px-4 py-3">
+            <div className={`flex items-center gap-3 px-4 py-3 ${proches.jeux !== undefined ? 'border-b border-trait' : ''}`}>
               <div className="min-w-0 flex-1">
                 <p className="text-corps font-semibold">Te répond</p>
                 <p className="text-note text-brume">Un commentaire sur ta publication, une réponse à ton commentaire</p>
               </div>
               <Switch on={proches.reponses} label="Quand un proche te répond" onChange={(v) => regler({ ...proches, reponses: v })} />
             </div>
+            {/* les jeux, chacun son réglage (26 déc.) : une partie en direct attend tout de suite ; le mot mystère revient plusieurs fois par jour */}
+            {proches.jeux !== undefined && (
+              <>
+                <div className="flex items-center gap-3 border-b border-trait px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-corps font-semibold">T’invite à jouer</p>
+                    <p className="text-note text-brume">Une partie en direct, à rejoindre tout de suite</p>
+                  </div>
+                  <Switch on={proches.jeux} label="Quand un proche t’invite à jouer" onChange={(v) => regler({ ...proches, jeux: v })} />
+                </div>
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-corps font-semibold">Joue au mot mystère</p>
+                    <p className="text-note text-brume">Le premier mot du jour, puis à chaque essai</p>
+                  </div>
+                  <Switch on={proches.mot !== false} label="Quand un proche joue au mot mystère" onChange={(v) => regler({ ...proches, mot: v })} />
+                </div>
+              </>
+            )}
           </div>
         </>
       )}
@@ -1261,62 +1278,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
           </div>
         </>
       )}
-      <p className="mt-2 px-1 text-note text-brume">{proches ? `Le reste des nouvelles (${proches.gestes === undefined ? 'câlins, humeurs, photos' : 'humeurs, publications du fil'}) se découvre en ouvrant l’appli.` : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
-    </Sheet>
-  )
-}
-
-/** Rappels d'événements : le rappel proposé quand on crée un événement (on le change toujours dans sa fiche). */
-const NOM_RAPPEL = (r: RappelEvt | null) => (r === 'avant' ? 'Avant' : r === 'veille' ? 'La veille' : 'Aucun')
-
-function RappelsEvenementsRow({ onClick }: { onClick: () => void }) {
-  const [r, setR] = useState(rappelParDefaut)
-  // (de retour de la feuille, la valeur se relit)
-  useEffect(() => {
-    const relire = () => setR(rappelParDefaut())
-    window.addEventListener('nidoo-rappel-defaut', relire)
-    return () => window.removeEventListener('nidoo-rappel-defaut', relire)
-  }, [])
-  return <Row icon={<Timer size={17} strokeWidth={2.4} />} tint="#5B4FA8" label="Rappels d’événements" value={NOM_RAPPEL(r)} onClick={onClick} />
-}
-
-function RappelsEvenementsSheet({ onClose }: { onClose: () => void }) {
-  const [r, setR] = useState(rappelParDefaut)
-  const choix: { v: RappelEvt | null; titre: string; detail: string }[] = [
-    { v: null, titre: 'Aucun', detail: 'Pas de rappel, sauf si tu en choisis un' },
-    { v: 'avant', titre: 'Avant l’événement', detail: '1 h avant ; le matin à 9 h s’il dure toute la journée' },
-    { v: 'veille', titre: 'La veille', detail: 'À 19 h, la veille de l’événement' },
-  ]
-  return (
-    <Sheet title="Rappels d’événements" onClose={onClose}>
-      <p className="mb-3 px-1 text-sous text-brume">Ce rappel est proposé pour chaque nouvel événement. Tu peux le modifier dans la fiche de l’événement. Il sonne uniquement sur ton téléphone.</p>
-      <div className="groupe shadow-carte" role="radiogroup" aria-label="Rappel proposé">
-        {choix.map((c, i) => (
-          <button
-            key={c.titre}
-            type="button"
-            role="radio"
-            aria-checked={r === c.v}
-            onClick={() => {
-              select()
-              setR(c.v)
-              reglerRappelParDefaut(c.v)
-              window.dispatchEvent(new Event('nidoo-rappel-defaut'))
-            }}
-            // le choix se voit tout de suite (la relecture du 6 déc.) : la ligne se teinte, son titre passe au violet,
-            // la coche se pose d'un rebond dans sa pastille
-            className={`presse-ligne rappel-choix flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left ${r === c.v ? 'est-choisi' : ''} ${i < choix.length - 1 ? 'border-b border-trait' : ''}`}
-          >
-            <span className="min-w-0 flex-1">
-              <span className={`block text-corps font-semibold transition-colors duration-200 ${r === c.v ? 'text-teinte-fonce' : ''}`}>{c.titre}</span>
-              <span className="block text-note text-brume">{c.detail}</span>
-            </span>
-            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-200 ${r === c.v ? 'bg-teinte text-white' : 'border-2 border-trait'}`} aria-hidden="true">
-              {r === c.v && <Check key="ok" size={14} strokeWidth={3.4} className="anim-pop" />}
-            </span>
-          </button>
-        ))}
-      </div>
+      <p className="mt-2 px-1 text-note text-brume">Un événement n’envoie pas de notification : son compte à rebours s’affiche sur l’écran verrouillé, 2 h avant. {proches ? `Le reste des nouvelles (${proches.gestes === undefined ? 'câlins, humeurs, photos' : 'humeurs, publications du fil'}) se découvre en ouvrant l’appli.` : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
     </Sheet>
   )
 }

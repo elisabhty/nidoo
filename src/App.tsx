@@ -25,7 +25,7 @@ import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './li
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
-import { planifierRappels } from './lib/rappelsEvenements'
+import { retirerRappelsEvenements } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
 import { suivreGestes } from './lib/gesteDirect'
@@ -41,7 +41,7 @@ import { SiriSeul } from './screens/Eveil'
 import { enfantsDe } from './components/cours'
 import { lireInstallation, preparerInstallation, reprendreInstallation, suspendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
-import { brancherBillets, suivreLesChangements, suivreProchain } from './lib/direct'
+import { brancherBillets, prevoirRendezVous, suivreLesChangements, suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
 import Family from './screens/Family'
@@ -147,7 +147,7 @@ export default function App() {
   const { keyboard, decale } = useKeyboardViewport()
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
-  const { status, error, state, retry, requests, api, reload } = useStore()
+  const { status, error, state, retry, requests, api, reload, circles, open } = useStore()
   // les étoiles et les cœurs gagnés s'envolent jusqu'à leur compteur (src/lib/envol.ts)
   useEnvols(state?.family.id, state?.family.stars, state?.pet?.species, state?.pet?.love)
   // les adresses qu'on tape se cherchent d'abord près de chez nous (Elisa, 17 déc. : « il retrouve pas les adresses »)
@@ -388,12 +388,13 @@ export default function App() {
     }
   }, [api, state?.family.id])
   // L'activité en direct (appli iPhone) : à l'ouverture et à chaque retour dans l'appli, le rendez-vous qui me
-  // concerne et commence dans moins de deux heures s'affiche sur l'écran verrouillé et dans l'île dynamique.
+  // concerne et commence dans moins de deux heures s'affiche sur l'écran verrouillé et dans l'île dynamique. Les suivants, l'iPhone
+  // (iOS 26) les lancera lui-même à l'heure, même Nidoo fermé.
   useEffect(() => {
     if (!state || !NATIF_IOS) return
     const voir = () => {
       // d'abord : un rendez-vous déjà à l'écran qui a changé d'heure, de nom, de lieu (ou supprimé) ; puis le prochain
-      if (document.visibilityState === 'visible') void suivreLesChangements(state.events, state.members, state.me.id, state.endroits).then(() => suivreProchain(state.events, state.members, state.me.id, state.endroits))
+      if (document.visibilityState === 'visible') void suivreLesChangements(state.events, state.members, state.me.id, state.endroits).then(() => suivreProchain(state.events, state.members, state.me.id, state.endroits)).then(() => prevoirRendezVous(state.events, state.members, state.me.id, state.endroits))
     }
     voir()
     document.addEventListener('visibilitychange', voir)
@@ -430,7 +431,7 @@ export default function App() {
   // les notifications des proches (une tâche confiée, une réponse) : cet iPhone s'inscrit une fois connecté, et un
   // toucher ouvre « À faire », ou la publication commentée (lib/push.ts)
   const ouvrirPush = useRef<(o: OuvrirPush) => void>(() => undefined)
-  ouvrirPush.current = (o) => {
+  const suiteDuPush = (o: OuvrirPush) => {
     autreChose.current()
     if (o.ecran === 'afaire') {
       demanderOrganiser({ seg: 'tache' })
@@ -477,6 +478,25 @@ export default function App() {
       void reload().catch(() => undefined).finally(() => window.dispatchEvent(new CustomEvent('nidoo-ouvrir-demandes')))
     }
   }
+  // dans la démo (tests), le même chemin sans notification
+  useEffect(() => { if (import.meta.env.MODE === 'demo') (window as Window & { __ouvrirPush?: (o: OuvrirPush) => void }).__ouvrirPush = (o) => ouvrirPush.current(o) }, [])
+  // La notification vient d'une autre de mes maisons (26 déc. : on restait dans celle qui était ouverte, et la tâche n'y était pas) :
+  // on y passe d'abord, puis on ouvre ce qu'elle montre. Au démarrage, on attend de savoir quelle maison s'ouvre.
+  const [aOuvrir, setAOuvrir] = useState<{ o: OuvrirPush; passe?: boolean } | null>(null)
+  ouvrirPush.current = (o) => (o.maison && o.ecran !== 'bienvenue' ? setAOuvrir({ o }) : suiteDuPush(o))
+  useEffect(() => {
+    if (!aOuvrir || !state) return
+    const { o, passe } = aOuvrir
+    // (une maison qu'on a quittée depuis : on reste ici, la notification n'ouvre rien d'autre)
+    if (o.maison !== state.family.id && !passe && circles.some((c) => c.family.id === o.maison)) {
+      setAOuvrir({ o, passe: true })
+      // (pas de réseau : on n'attend pas qu'elle s'ouvre un autre jour)
+      return void open(o.maison!).catch(() => undefined).finally(() => window.setTimeout(() => setAOuvrir((x) => (x?.passe ? null : x)), 1500))
+    }
+    if (o.maison !== state.family.id && passe) return
+    setAOuvrir(null)
+    if (o.maison === state.family.id) suiteDuPush(o)
+  }, [aOuvrir, state?.family.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // ce que ce téléphone se rappelle de moi si je me déconnecte (« La dernière fois… », lib/dernierCompte.ts)
   useEffect(() => {
     if (state) majDernier({ prenom: state.me.display_name, avatar: state.me.avatar, maison: state.family.name, type: state.family.house_type, responsable: state.me.role === 'responsable' })
@@ -484,15 +504,12 @@ export default function App() {
   // (devant la porte d'une maison aussi : c'est ainsi que cet iPhone apprend que ma demande est acceptée)
   const connecte = !!state || requests.length > 0
   useEffect(() => (connecte ? brancherPush({ enregistrer: (jeton) => api.enregistrerAppareil(jeton), ouvrir: (o) => ouvrirPush.current(o) }) : undefined), [connecte, api])
-  // mes rappels d'événements (lib/rappelsEvenements.ts) : reposés à l'ouverture, et quand l'agenda change
-  const agendaSignature = state ? state.events.map((e) => `${e.id}:${e.starts_at}:${e.all_day ? 1 : 0}:${e.repete ?? ''}`).join('|') : ''
-  useEffect(() => {
-    if (state) void planifierRappels(state.events)
-  }, [agendaSignature]) // eslint-disable-line react-hooks/exhaustive-deps
-  // et ceux de mes tâches, le matin de leur jour limite (lib/rappelsTaches.ts)
+  // un événement ne sonne plus : les notifications posées par une version d'avant s'en vont (lib/rappelsEvenements.ts)
+  useEffect(() => void retirerRappelsEvenements(), [])
+  // les rappels de mes tâches, le matin de leur jour limite (lib/rappelsTaches.ts)
   const tachesSignature = state ? state.items.filter((t) => t.kind === 'tache' && t.echeance && !t.done).map((t) => `${t.id}:${t.echeance}:${t.title}:${t.assigned_to ?? ''}:${t.aussi_a?.join(',') ?? ''}`).join('|') : ''
   useEffect(() => {
-    if (state) void planifierRappelsTaches(state.items, state.me.id)
+    if (state) void planifierRappelsTaches(state.family.id, state.items, state.me.id)
   }, [tachesSignature, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // le minuteur d'une recette a sonné, on touche la notification : la recette s'ouvre, sur sa préparation
   useEffect(() => {

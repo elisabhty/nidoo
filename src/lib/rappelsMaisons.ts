@@ -32,7 +32,7 @@ export function planifierRappelsMaisons(maison: string, liste: readonly Deux[]):
     if (!l.length) return
     // pas encore autorisées : on réessaiera à la prochaine lecture
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return void vus.delete(maison)
-    await LocalNotifications.schedule({ notifications: l.map((r, k) => ({ id: de + k, title: r.titre, body: r.texte, schedule: { at: r.at, allowWhileIdle: true }, extra: { ouvrir: 'deux', enfant: r.enfant } })) })
+    await LocalNotifications.schedule({ notifications: l.map((r, k) => ({ id: de + k, title: r.titre, body: r.texte, schedule: { at: r.at, allowWhileIdle: true }, extra: { ouvrir: 'deux', enfant: r.enfant, maison } })) })
   }).catch(() => void vus.delete(maison))
   return enCours
 }

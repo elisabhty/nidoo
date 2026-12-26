@@ -22,7 +22,7 @@ import { PandaAnime } from './clipPanda'
 import { MenusSemaine, PlanifierSheet } from './menus'
 import { exporterRecettePdf, prechargerPdf } from '../lib/recettePdf'
 import { EcranPanda } from './victoire'
-import { attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
+import { annonceDe, attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
 import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs, useTic } from '../lib/minuteurs'
@@ -84,7 +84,7 @@ function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false 
   const m = useMinuteur(cle)
   const reste = m ? resteDe(m) : 0
   const fini = !!m && m.reste === undefined && reste <= 0
-  const annonce = `C’est l’heure : ${attente.libelle.replace(/\s/g, ' ')} se sont écoulées.`
+  const annonce = annonceDe(attente)
   const vu = useRef(false)
   const [onde, setOnde] = useState(0)
   const [impulsion, setImpulsion] = useState(false)
@@ -610,7 +610,7 @@ function GrandMinuteur({ cle, attente, titre }: { cle: string; attente: Attente;
   const total = m ? m.total : attente.minutes * 60e3
   const fini = !!m && m.reste === undefined && reste <= 0
   const enPause = !!m && m.reste !== undefined
-  const annonce = `C’est l’heure : ${attente.libelle.replace(/\s/g, ' ')} se sont écoulées.`
+  const annonce = annonceDe(attente)
   const vu = useRef(false)
   useEffect(() => {
     if (fini && !vu.current) success()
@@ -791,7 +791,7 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
         // ce qui cuit, la recette et l'étape (la relecture du 5 déc. : « Cuisson au four · Tartiflette »), et une barre
         // qui avance
         const nom = ceQuiCuit(prep, i)!.titre
-        const annonce = `C’est l’heure : ${a.libelle.replace(/\s/g, ' ')} se sont écoulées.`
+        const annonce = annonceDe(a)
         const fait = fini ? 1 : Math.min(1, Math.max(0, 1 - r / m.total))
         return (
           <div key={k} className={`minuteur-entre relative flex items-center gap-2 overflow-hidden rounded-[18px] pb-3 pl-1.5 pr-1.5 pt-2 shadow-carte ${fini ? 'minuteur-fini bg-teinte-doux' : 'bg-carte'}`}>

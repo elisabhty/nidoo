@@ -57,6 +57,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "activite", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activiteFin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activites", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "activitesPrevoir", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "geste", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "gesteFin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "gestesRendus", returnType: CAPPluginReturnPromise),
@@ -551,6 +552,26 @@ extension NidooPlugin {
         call.resolve(["possible": Direct.possible, "ids": Direct.enCours])
     }
 
+    /// Les prochains comptes à rebours, que l'iPhone lancera lui-même à l'heure dite, l'appli fermée (iOS 26) : un événement n'a plus
+    /// de notification (Elisa, 26 déc.). { liste: [{ id, genre, titre, debut, montrer, annonce, lieu?, avec?, apres?, gens? }] }
+    /// → { prevues } : combien il en attend (0 avant iOS 26 : ils se lancent à l'ouverture de l'appli, comme avant).
+    @objc func activitesPrevoir(_ call: CAPPluginCall) {
+        guard #available(iOS 26.0, *) else { return call.resolve(["prevues": 0]) }
+        let liste = (call.getArray("liste") ?? []).compactMap { $0 as? JSObject }.compactMap { o -> Direct.Prevu? in
+            guard let id = o["id"] as? String, let titre = o["titre"] as? String, let debut = o["debut"] as? Double, let montrer = o["montrer"] as? Double else { return nil }
+            let quand = Date(timeIntervalSince1970: montrer / 1000)
+            let etat = RendezVous.ContentState(
+                titre: String(titre.prefix(80)), debut: Date(timeIntervalSince1970: debut / 1000),
+                lieu: (o["lieu"] as? String).map { String($0.prefix(80)) }, avec: (o["avec"] as? String).map { String($0.prefix(60)) },
+                apres: (o["apres"] as? String).flatMap { ["billet", "visio", "route"].contains($0) ? $0 : nil },
+                gens: (o["gens"] as? [JSValue])?.compactMap { $0 as? String }.prefix(3).map { $0 },
+                depuis: quand
+            )
+            return Direct.Prevu(id: id, genre: o["genre"] as? String ?? "evenement", etat: etat, montrer: quand, annonce: o["annonce"] as? String ?? "")
+        }
+        DispatchQueue.main.async { call.resolve(["prevues": Direct.prevoir(liste)]) }
+    }
+
     /// La position (« Urgences », un de nos lieux) : l'autorisation de l'iPhone (inconnue, refusee, active, toujours).
     @objc func positionAutorisation(_ call: CAPPluginCall) {
         DispatchQueue.main.async { call.resolve(["etat": Suivi.partage.etat]) }
@@ -713,25 +734,70 @@ enum Direct {
 
     private static func vivante(_ a: Activity<RendezVous>) -> Bool { a.activityState == .active || a.activityState == .stale }
 
+    /// Prévu, pas encore à l'écran (iOS 26).
+    private static func attend(_ a: Activity<RendezVous>) -> Bool {
+        if #available(iOS 26.0, *) { return a.activityState == .pending }
+        return false
+    }
+
+    struct Prevu {
+        let id: String
+        let genre: String
+        let etat: RendezVous.ContentState
+        let montrer: Date
+        let annonce: String
+    }
+
+    /// Ceux qui attendent et n'ont pas bougé restent ; les autres sont retirés, ou refaits. iOS exige de prévenir quand il apparaît :
+    /// l'écran s'allume (ou l'île s'ouvre un instant), avec notre petit son très doux.
+    @available(iOS 26.0, *)
+    static func prevoir(_ voulus: [Prevu]) -> Int {
+        guard possible else { return 0 }
+        var deja = Set<Int>()
+        for a in Activity<RendezVous>.activities where a.activityState == .pending {
+            if let i = voulus.indices.first(where: { !deja.contains($0) && voulus[$0].id == a.attributes.id && voulus[$0].etat == a.content.state }) {
+                deja.insert(i)
+            } else if let quand = a.content.state.depuis, quand <= Date().addingTimeInterval(5), a.content.state.debut > Date() {
+                // son heure vient de sonner : iOS met quelques secondes à l'afficher, il n'est déjà plus parmi les prochains
+                continue
+            } else {
+                Task { await a.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
+        for (i, v) in voulus.enumerated() where !deja.contains(i) {
+            do {
+                _ = try Activity.request(
+                    attributes: RendezVous(id: v.id, genre: v.genre),
+                    content: ActivityContent(state: v.etat, staleDate: v.etat.debut),
+                    pushType: nil, style: .standard,
+                    alertConfiguration: AlertConfiguration(title: LocalizedStringResource(stringLiteral: v.etat.titre), body: LocalizedStringResource(stringLiteral: v.annonce), sound: .named("compte-a-rebours.caf")),
+                    start: v.montrer
+                )
+            } catch {
+                // iOS n'en prend pas plus : les suivants attendront la prochaine ouverture
+                return i
+            }
+        }
+        return voulus.count
+    }
+
     static var enCours: [String] { Activity<RendezVous>.activities.filter(vivante).map { $0.attributes.id } }
 
     static func lancer(id: String, genre: String, etat: RendezVous.ContentState) -> String {
         guard possible else { return "refusee" }
         let contenu = ActivityContent(state: etat, staleDate: etat.debut)
-        var dejaLa = false
-        for a in Activity<RendezVous>.activities {
-            if a.attributes.id == id, vivante(a), !dejaLa {
-                dejaLa = true
-                // la barre repart de là où elle en était
-                var suite = etat
-                suite.depuis = a.content.state.depuis ?? etat.depuis
-                Task { await a.update(ActivityContent(state: suite, staleDate: suite.debut)) }
-            } else {
-                // un seul rendez-vous à la fois
-                Task { await a.end(nil, dismissalPolicy: .immediate) }
-            }
+        let toutes = Activity<RendezVous>.activities
+        if let a = toutes.first(where: { $0.attributes.id == id && vivante($0) }) {
+            // la barre repart de là où elle en était ; un autre, lancé par l'iPhone à presque la même heure, reste à côté
+            var suite = etat
+            suite.depuis = a.content.state.depuis ?? etat.depuis
+            Task { await a.update(ActivityContent(state: suite, staleDate: suite.debut)) }
+            return "lancee"
         }
-        if dejaLa { return "lancee" }
+        // un nouveau : un seul rendez-vous à la fois. Ceux qui attendent leur heure restent (sauf lui-même, lancé en avance)
+        for a in toutes where a.attributes.id == id || !attend(a) {
+            Task { await a.end(nil, dismissalPolicy: .immediate) }
+        }
         do {
             _ = try Activity.request(attributes: RendezVous(id: id, genre: genre), content: contenu, pushType: nil)
             return "lancee"

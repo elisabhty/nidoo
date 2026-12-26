@@ -54,16 +54,18 @@ export async function autorisationNotifications(): Promise<Reponse | 'a-demander
   }
 }
 
-/** Juste après le « oui » : un premier petit mot de Panda, pour voir à quoi ça ressemble. */
-export async function premiereNotification(prenom: string) {
+/** Juste après le « oui » : un premier petit mot de Mochi, pour voir à quoi ça ressemble. */
+export async function premiereNotification(nom: string) {
+  // son prénom seulement : à l'inscription, certains écrivent aussi leur nom
+  const prenom = nom.trim().split(/\s+/)[0]
   if (!Capacitor.isNativePlatform()) return
   try {
     await LocalNotifications.schedule({
       notifications: [
         {
           id: 1,
-          title: 'Mochi 💜',
-          body: prenom ? `Coucou ${prenom} ! C’est comme ça que je te dirai quand un proche pense à toi.` : 'Coucou ! C’est comme ça que je te dirai quand un proche pense à toi.',
+          title: 'Mochi',
+          body: prenom ? `Coucou ${prenom}\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.` : 'Coucou\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.',
           schedule: { at: new Date(Date.now() + 2500) },
         },
       ],

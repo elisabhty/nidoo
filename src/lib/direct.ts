@@ -1,13 +1,15 @@
 // L'activité en direct « prochain rendez-vous » : sur l'écran verrouillé et dans l'île dynamique de l'iPhone,
 // le rendez-vous, le lieu, et le temps qu'il reste (iOS fait défiler le compte à rebours tout seul, sans serveur).
 // On la lance depuis la fiche d'un événement, et toute seule à l'ouverture de l'appli quand un rendez-vous qui me
-// concerne commence dans moins de deux heures (Réglages : « Rendez-vous sur l'écran verrouillé »).
+// concerne commence dans moins de deux heures (Réglages : « Écran verrouillé »). Depuis iOS 26, l'iPhone la lance même Nidoo
+// fermé : l'appli lui confie d'avance les prochains rendez-vous (prevoirRendezVous). C'est elle qui prévient d'un événement : il
+// n'a plus de notification (Elisa, 26 déc.).
 // Sur le web et en démo, rien de tout ceci n'existe : les boutons ne s'affichent pas.
 import { titreCalendrier } from './calendrier'
-import { avecQui, cleFois, HEURES_MAX, prochainASuivre, suivable } from './directRegles'
+import { annonceDuCompte, aPrevoir, avecQui, cleFois, HEURES_MAX, prochainASuivre, suivable } from './directRegles'
 import { endroitNomme, nomDuLieu } from './endroits'
 import { lieuCourt } from './lieuEvenement'
-import { pont } from './pont'
+import { pont, pontSait } from './pont'
 import { routeEvenement } from './allerEvenement'
 import { visioDe } from './visio'
 import { useSyncExternalStore } from 'react'
@@ -16,6 +18,7 @@ import { nextOccurrence } from './util'
 
 const CLE_AUTO = 'nidoo.direct.auto'
 const CLE_VUS = 'nidoo.direct.vus'
+const CLE_PREVUS = 'nidoo.direct.prevus'
 
 export type EtatDirect = { possible: boolean; ids: string[] }
 
@@ -107,26 +110,32 @@ async function apresDe(e: FamEvent, endroits: readonly Endroit[]): Promise<Apres
   return undefined
 }
 
+/** Ce que montre le compte à rebours d'un rendez-vous : son nom, son lieu, qui vient, et ce qu'un toucher propose. */
+async function donnees(e: FamEvent, at: Date, members: Member[], moi: string, endroits: readonly Endroit[]) {
+  const apres = await apresDe(e, endroits)
+  return {
+    id: e.id,
+    genre: e.kind,
+    titre: titreCalendrier(e),
+    debut: at.getTime(),
+    // une de nos adresses : son nom (« École »), plutôt que le début de l'adresse
+    ...(e.lieu?.trim() ? { lieu: (endroitNomme(nomDuLieu(e.lieu), endroits)?.nom ?? lieuCourt(e.lieu)).slice(0, 60) } : {}),
+    ...(avecQui(e, members, moi) ? { avec: avecQui(e, members, moi)! } : {}),
+    // leurs têtes, au bout du chemin (Elisa, 25 déc.) : les proches choisis ; toute la maison : pas de têtes à choisir
+    ...((e.members ?? []).length ? { gens: e.members!.filter((id) => members.some((m) => m.id === id)).slice(0, 3) } : {}),
+    ...(apres ? { apres } : {}),
+  }
+}
+
 /** Afficher ce rendez-vous sur l'écran verrouillé et dans l'île dynamique. */
 export async function suivreRendezVous(e: FamEvent, members: Member[], moi: string, endroits: readonly Endroit[] = []): Promise<'lancee' | 'refusee' | 'indisponible'> {
   const at = suivable(e)
   if (!pont || !at) return 'indisponible'
   try {
-    const apres = await apresDe(e, endroits)
-    const r = await pont.activite({
-      id: e.id,
-      genre: e.kind,
-      titre: titreCalendrier(e),
-      debut: at.getTime(),
-      // une de nos adresses : son nom (« École »), plutôt que le début de l'adresse
-      ...(e.lieu?.trim() ? { lieu: (endroitNomme(nomDuLieu(e.lieu), endroits)?.nom ?? lieuCourt(e.lieu)).slice(0, 60) } : {}),
-      ...(avecQui(e, members, moi) ? { avec: avecQui(e, members, moi)! } : {}),
-      // leurs têtes, au bout du chemin (Elisa, 25 déc.) : les proches choisis ; toute la maison : pas de têtes à choisir
-      ...((e.members ?? []).length ? { gens: e.members!.filter((id) => members.some((m) => m.id === id)).slice(0, 3) } : {}),
-      ...(apres ? { apres } : {}),
-    })
+    const x = await donnees(e, at, members, moi, endroits)
+    const r = await pont.activite(x)
     if (r.etat === 'lancee') {
-      envoyes.set(e.id, signature(e, at, apres))
+      envoyes.set(e.id, signature(e, at, x.apres))
       noterVu(cleFois(e.id, at))
       poser([...suivis.filter((x) => x !== e.id), e.id])
     }
@@ -193,10 +202,22 @@ export async function suivreLesChangements(events: FamEvent[], members: Member[]
   }
 }
 
+/** Les comptes à rebours confiés à l'iPhone dont l'heure est passée se sont montrés : balayés depuis, on ne les relance pas à
+ *  l'ouverture. (Avant de lancer le prochain, et avant d'en confier d'autres.) */
+function noterLesMontres() {
+  try {
+    const prevus = JSON.parse(lire(CLE_PREVUS) ?? '[]') as [string, number][]
+    prevus.filter(([, quand]) => quand <= Date.now()).forEach(([cle]) => noterVu(cle))
+  } catch {
+    /* rien de prévu */
+  }
+}
+
 let enCours = false
 /** À l'ouverture de l'appli : le prochain rendez-vous qui me concerne, s'il commence dans moins de deux heures. */
 export async function suivreProchain(events: FamEvent[], members: Member[], moi: string, endroits: readonly Endroit[] = []) {
   if (!pont || enCours || !autoActif()) return
+  noterLesMontres()
   const prochain = prochainASuivre(events, moi, vus())
   if (!prochain) return
   enCours = true
@@ -207,4 +228,21 @@ export async function suivreProchain(events: FamEvent[], members: Member[], moi:
   } finally {
     enCours = false
   }
+}
+
+let prevision: Promise<void> = Promise.resolve()
+/** Confier à l'iPhone (iOS 26) les prochains comptes à rebours : il les lancera deux heures avant, même Nidoo fermé, avec un petit son.
+ *  À chaque ouverture et à chaque changement de l'agenda : l'iPhone garde ceux qui n'ont pas bougé, retire ou refait les autres. */
+export function prevoirRendezVous(events: FamEvent[], members: Member[], moi: string, endroits: readonly Endroit[] = []): Promise<void> {
+  if (!pont || !pontSait('activitesPrevoir')) return Promise.resolve()
+  prevision = prevision.then(async () => {
+    noterLesMontres()
+    const liste = autoActif() ? aPrevoir(events, moi, vus()) : []
+    const { prevues } = await pont!.activitesPrevoir({ liste: await Promise.all(liste.map(async (x) => {
+      const d = await donnees(x.e, x.at, members, moi, endroits)
+      return { ...d, montrer: x.montrer.getTime(), annonce: annonceDuCompte(x.at, x.montrer, d.lieu) }
+    })) })
+    ecrire(CLE_PREVUS, JSON.stringify(liste.slice(0, prevues).map((x) => [cleFois(x.e.id, x.at), x.montrer.getTime()])))
+  }).catch(() => undefined)
+  return prevision
 }
