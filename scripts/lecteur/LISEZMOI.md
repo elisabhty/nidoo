@@ -13,7 +13,7 @@ n'en prend que ce qu'il faut, une seule fois : `src/lib/lecture/outils.ts`). Apr
 | `tetes.json` | ce qu'on en déduit : coupe, couleur, lunettes, barbe, teint, tranche d'âge | appris ici | à nous |
 
 Les têtes de `tetes.json` : `crops.py` découpe les visages, `maitre.py` les montre à un grand réseau (SigLIP 2, Apache 2.0, qui ne va pas dans
-l'appli), `etiquettes.py` lui pose les questions, `eleves.py` cale ses réponses sur 198 visages étiquetés à la main (`vrai.json`) et les apprend
+l'appli), `etiquettes.py` lui pose les questions, `eleves.py` cale ses réponses sur 198 visages étiquetés à l’œil par Claude (`vrai.json`) et les apprend
 au petit réseau, `ages.py` fait de même pour la tranche d'âge et le style, `ecrire.py` écrit le fichier.
 Images d'apprentissage : SFHQ-T2I (visages dessinés, aucune personne réelle) et FairFace (Kärkkäinen et Joo, CC BY 4.0). Le lecteur ne reconnaît
 personne, et ne dit rien de l'origine de quelqu'un : ce n'est pas demandé, et FairFace n'a servi que pour l'âge et le style.

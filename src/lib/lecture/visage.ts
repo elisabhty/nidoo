@@ -106,7 +106,9 @@ export async function lireVisage(o: Outils, v: Vue): Promise<Visage | null> {
   const cheveux = voile ? 'voile' : chauve ? 'chauve' : (teinte as PhotoLue['cheveux'])
   // sous un chapeau, la coupe ne se voit pas : on ne l'invente pas
   const vus = !voile && !chauve && !chapeau, si = <T extends string>(k: string, seuil: number) => (vus && sur[k] >= seuil ? (r[k].mot as T) : undefined)
-  const coiffure = si<NonNullable<PhotoLue['coiffure']>>('coiffure', 0.45), barbe = r.barbe.mot as NonNullable<PhotoLue['barbe']>
+  // des locks, des tresses ou un chignon sur des cheveux courts : il s'est sans doute trompé
+  const courts = part('longueur', 'ras') + part('longueur', 'court') > 0.6 && sur.coiffure < 0.85 && !['libre', 'frange'].includes(r.coiffure.mot)
+  const coiffure = courts ? undefined : si<NonNullable<PhotoLue['coiffure']>>('coiffure', 0.45), barbe = r.barbe.mot as NonNullable<PhotoLue['barbe']>
   const lunettes = part('lunettes', 'oui') > 0.5
   sur.voile = part('couvert', 'voile')
   return {
