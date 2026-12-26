@@ -75,6 +75,8 @@ export function lireEmploi(morceaux: readonly Morceau[]): CoursLu[] {
     if (!(k > 0)) return []
     // le texte d'un cours commence juste sous le bord de sa case
     const cinq = (t: number) => Math.round(t / 5) * 5, debutDe = (m: Morceau) => { const t = heure(m.y - m.h * 0.75); const q = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((x) => Math.floor(t / 60) * 60 + x); return cinq(q.reduce((a, b) => (Math.abs(b - t) - (b % 30 === 0 ? 4 : b % 15 === 0 ? 2 : 0) < Math.abs(a - t) - (a % 30 === 0 ? 4 : a % 15 === 0 ? 2 : 0) ? b : a))) }
+    // les cours commencent tous aux mêmes heures : la colonne la plus proche de la marge, la moins déformée, le dit aux autres
+    const connus: number[] = [], accorder = (t: number, pris: number[]) => { const c = connus.filter((x) => Math.abs(x - t) <= 18 && !pris.includes(x)).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0]; if (c === undefined) connus.push(t); return c ?? t }
     for (const c of colonnes) {
       const dans = corps.filter((m) => m.x + m.w / 2 >= gauche && colonne(m) === c).sort((a, b) => a.y - b.y), blocs: Morceau[][] = []
       for (const m of dans) {
@@ -84,8 +86,10 @@ export function lireEmploi(morceaux: readonly Morceau[]): CoursLu[] {
         if (!b || fini || m.y - avant.y > haut * 2) blocs.push([m])
         else b.push(m)
       }
+      const debuts: number[] = []
+      for (const b of blocs) debuts.push(accorder(debutDe(b[0]), debuts))
       blocs.forEach((b, i) => {
-        const debut = debutDe(b[0]), suivant = blocs[i + 1] ? debutDe(blocs[i + 1][0]) : Infinity
+        const debut = debuts[i], suivant = debuts[i + 1] ?? Infinity
         // la fin n'est pas écrite : une heure, ou jusqu'au cours d'après s'il est plus tôt (l'appli la fait vérifier)
         poser(c.jour, debut, Math.min(debut + 60, suivant), caseDe(b))
       })
