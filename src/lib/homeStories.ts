@@ -1,3 +1,4 @@
+import { aussiMaison } from './fuseau'
 import { timeLabel } from './util'
 import { elideDe } from './elision'
 import { endroitNomme, nomDuLieu } from './endroits'
@@ -63,7 +64,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
     const delta = dayDifference(next.at, now)
     if (delta <= 14) {
       const quand = delta < 0 ? 'En ce moment' : delta === 0 ? 'Aujourd’hui' : delta === 1 ? 'Demain' : next.at.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase())
-      const heure = next.e.all_day ? '' : timeLabel(next.at)
+      const heure = next.e.all_day ? '' : timeLabel(next.at) + aussiMaison(next.at)
       // qui sera là, vu de moi : jamais mon propre prénom (« Avec Maëlle, Manman et 1 autre », lu par Maëlle), ni celui que
       // le titre dit déjà (« Anniversaire de Tata Bénédicte · Avec Tata Bénédicte ») ; les 20 familles, 22 déc.
       const invites = next.e.members ?? []

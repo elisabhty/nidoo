@@ -1,6 +1,7 @@
 // Les jours de l'accueil (Elisa, 25 déc.) : « aujourd'hui », « demain », « dans 3 jours », dit une seule fois, au-dessus de la
 // carte du jour. Pas d'heures ni de minutes qui défilent, pas de rond : « ça fait stresser ». L'heure du rendez-vous reste
 // écrite, en petit.
+import { aussiMaison } from './fuseau'
 import { joursEnPlus, timeLabel } from './util'
 import type { FamEvent } from './types'
 
@@ -47,9 +48,9 @@ export function heureDite(e: Rdv, at: Date, now: Date): string {
   const m = moment(e, at, now)
   if (surPlusieursJours(e)) {
     const fin = `usqu’au ${new Date(at.getFullYear(), at.getMonth(), at.getDate() + joursEnPlus({ yearly: false, ...e })).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}`
-    return e.all_day || m === 'encours' ? `J${fin}` : `${timeLabel(at)} · j${fin}`
+    return e.all_day || m === 'encours' ? `J${fin}` : `${timeLabel(at)}${aussiMaison(at)} · j${fin}`
   }
-  return e.all_day ? 'Toute la journée' : `${timeLabel(at)}${m === 'encours' ? ' · en cours' : m === 'passe' ? ' · passé' : ''}`
+  return e.all_day ? 'Toute la journée' : `${timeLabel(at)}${m === 'avenir' ? aussiMaison(at) : ''}${m === 'encours' ? ' · en cours' : m === 'passe' ? ' · passé' : ''}`
 }
 
 const DIT_LE_REPAS = /repas|d[iî]ner|d[ée]jeuner|brunch|p[' -]?tit.?d[ée]j|go[uû]ter|ap[ée]ro|resto|restaurant|pique.?nique|barbecue|raclette|cr[eê]pe|pizza|fondue|souper|buffet|r[ée]veillon|cuisine|manger/i

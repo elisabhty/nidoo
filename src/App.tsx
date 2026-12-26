@@ -40,6 +40,7 @@ import { FinDuPartage } from './components/finDuPartage'
 import { UrgencesSheet } from './components/urgences'
 import { SuiviAgenda } from './components/agendaTelephone'
 import { SuiviSiri } from './components/siri'
+import { MessageFuseau } from './components/fuseau'
 import { OUVRIR_SIRI } from './lib/siri'
 import { SiriSeul } from './screens/Eveil'
 import { enfantsDe } from './components/cours'
@@ -817,6 +818,7 @@ export default function App() {
 
             {(tab === 'maison' || attention?.partout) && attention && !guide && !installe && !nid && <Incoming dessinPrioritaire={attention.dessin} onClose={fermerAttention} />}
             {!!absence.lignes?.length && !seule && !attention && <AbsenceSheet lignes={absence.lignes} state={state} onOuvrir={ouvrirRecu} onClose={absence.fermer} />}
+            <MessageFuseau key={`fuseau-${state.family.id}`} state={state} libre={!chargeEncore && !demarrage && !guide && !installe && !nid && !attention && !urgences && !siriSeul && !partage && !absence.lignes} />
             {tab !== 'maison' && !guide && !installe && !nid && !attention && !absence.lignes && <DrawingBanner apres={absence.montrees} onOpen={(dessin) => {
               navigate('maison', false)
               setAttention({ dessin })

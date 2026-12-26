@@ -20,13 +20,30 @@ const jourLocal = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+const DECALAGE_MAX = 14 * 3600_000
+/** Le même rendez-vous, au même jour : en voyage, l'iPhone relit une journée entière à minuit d'ici ; ce n'est pas un changement.
+ *  (Il partait dans l'agenda de toute la famille, et la journée reculait d'un jour chez ceux restés à la maison.) */
+export function inchange(avant: string, r: RendezVousLu): boolean {
+  const t = trace(r)
+  if (avant === t) return true
+  if (!r.journee) return false
+  const lire = (x: string) => /^([\s\S]*)\|(\d+)\|(\d+)\|1\|([^|]*)\|([^|]*)$/.exec(x)
+  const a = lire(avant), b = lire(t)
+  if (!a || !b || a[1] !== b[1] || a[4] !== b[4] || a[5] !== b[5]) return false
+  const debut = Number(b[2]) - Number(a[2]), fin = Number(b[3]) - Number(a[3])
+  return Math.abs(debut) <= DECALAGE_MAX && Math.abs(fin) <= DECALAGE_MAX && Math.abs(debut - fin) <= 2 * 3600_000
+}
+
 /** Le rendez-vous, comme Nidoo range un événement. */
 export function versEvenement(r: RendezVousLu): NewEvent {
   const repete = r.repete && REPETES.includes(r.repete) ? (r.repete as Repete) : null
   const dernier = jourLocal(Math.max(r.debut, r.fin - 1))
   const titre = r.titre.trim().slice(0, 60) || 'Rendez-vous'
+  // une journée entière : à 9 h, comme celles notées dans Nidoo (à minuit, elle tombait la veille un peu plus à l'ouest)
+  const debut = new Date(r.debut)
+  if (r.journee) debut.setHours(9, 0, 0, 0)
   return {
-    title: titre, kind: /anniv/i.test(titre) ? 'anniversaire' : 'rdv', starts_at: new Date(r.debut).toISOString(), all_day: r.journee,
+    title: titre, kind: /anniv/i.test(titre) ? 'anniversaire' : 'rdv', starts_at: debut.toISOString(), all_day: r.journee,
     yearly: repete === 'annee', weekly: repete === 'semaine', repete,
     ends_on: dernier > jourLocal(r.debut) ? dernier : null, lieu: r.lieu?.trim().slice(0, 200) || null,
   }
@@ -48,7 +65,7 @@ export function nouvelImport(r: RendezVousLu, moi: string, acces: Acces): NewEve
 }
 
 /** Ce qu'il y a à faire pour que Nidoo suive le calendrier : à ajouter, à changer, à retirer. */
-export function comparer(lus: readonly RendezVousLu[], suivis: Record<string, Suivi>, events: readonly Pick<FamEvent, 'id' | 'title' | 'starts_at' | 'repete'>[], maintenant = Date.now()) {
+export function comparer(lus: readonly RendezVousLu[], suivis: Record<string, Suivi>, events: readonly (Pick<FamEvent, 'id' | 'title' | 'starts_at' | 'repete'> & { all_day?: boolean })[], maintenant = Date.now()) {
   const ici = new Map(events.map((e) => [e.id, e]))
   const pris = new Set(Object.values(suivis).map((s) => s.id))
   const ajouter: RendezVousLu[] = []
@@ -62,7 +79,9 @@ export function comparer(lus: readonly RendezVousLu[], suivis: Record<string, Su
     const t = trace(r)
     if (!avant) {
       // déjà dans Nidoo (ajouté des deux côtés, ou envoyé au calendrier depuis Nidoo) : on le relie, sans le doubler
-      const meme = events.find((e) => !pris.has(e.id) && e.title.trim().toLowerCase() === r.titre.trim().toLowerCase() && Math.abs(Date.parse(e.starts_at) - r.debut) < 60000)
+      const meme = events.find((e) => !pris.has(e.id) && e.title.trim().toLowerCase() === r.titre.trim().toLowerCase() &&
+        // (une journée entière : le même jour ; ici elle est rangée à 9 h, là-bas à minuit)
+        (Math.abs(Date.parse(e.starts_at) - r.debut) < 60000 || (r.journee && e.all_day !== false && jourLocal(Date.parse(e.starts_at)) === jourLocal(r.debut))))
       if (meme) {
         pris.add(meme.id)
         suite[r.cle] = { id: meme.id, trace: t }
@@ -71,7 +90,7 @@ export function comparer(lus: readonly RendezVousLu[], suivis: Record<string, Su
     }
     if (avant.id && !ici.has(avant.id)) suite[r.cle] = { id: null, trace: t } // supprimé dans Nidoo : il le reste
     else {
-      if (avant.id && avant.trace !== t) changer.push({ id: avant.id, r })
+      if (avant.id && !inchange(avant.trace, r)) changer.push({ id: avant.id, r })
       suite[r.cle] = { id: avant.id, trace: t }
     }
   }

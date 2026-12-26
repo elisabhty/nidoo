@@ -18,6 +18,7 @@
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { elideDe, placePrenom } from '../lib/elision'
+import { ailleurs, aLaMaison } from '../lib/fuseau'
 import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { Rangee } from './rangee'
@@ -1389,7 +1390,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
 
 async function verifierHoraires(state: ReturnType<typeof useHome>['state'], membre: Member, nouveaux: CoursNouveau[], donnees: DonneesCours, ignorer: string[], date?: Date, remplacer = false) {
   const vacances = donnees.zone && estEnfant(membre) ? await vacancesDeLaZone(donnees.zone) : []
-  const conflit = conflitsHoraires({ membre, moi: state.me.id, nouveaux, donnees, events: state.events, vacances, ignorer, date })
+  const conflit = conflitsHoraires({ membre, moi: state.me.id, nouveaux, donnees, events: state.events, vacances, ignorer, date, ...(ailleurs() ? { aLaMaison } : {}) })
   const retrait = remplacer && ignorer.length > 0
   if (!conflit && !retrait) return true
   const info = retrait ? (ignorer.length === 1 ? 'Un créneau existant sera remplacé.' : `${ignorer.length} créneaux existants seront remplacés.`) : ''

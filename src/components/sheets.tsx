@@ -28,7 +28,9 @@ import { lienDuLieu, lireNotes } from '../lib/liensNotes'
 import { iconeLien, libelleLien, TexteNotes, versLien } from './notesEvenement'
 import { useLienTaches } from '../lib/lienTaches'
 import { uneParSerie } from '../lib/tachesRepetees'
+import { aLaMaison, instantA, villeDe, vuDe } from '../lib/fuseau'
 import { quandCourt } from '../lib/quandEvenement'
+import { useAilleurs } from './fuseau'
 import { ChampsLieu } from './champLieu'
 import { ChampVisio } from './champVisio'
 import { lireVisio, nomVisio, visioDe, visioDuLieu } from '../lib/visio'
@@ -1374,6 +1376,14 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     setTime(h)
   }
 
+  // ───── en voyage : l'heure d'ici, ou celle de la maison (Elisa, 26 déc.) ─────
+  // « Dentiste le 5 janvier à 10 h », noté depuis Bangkok, c'était 4 h du matin au retour : on choisit de quelle heure on parle,
+  // et l'autre se lit dessous. Les chiffres ne bougent pas, seulement l'endroit.
+  const loin = useAilleurs()
+  const [heureDou, setHeureDou] = useState<'ici' | 'maison'>('ici')
+  const douTouche = useRef(false)
+  const instant = (h: string, dou = heureDou) => (loin && dou === 'maison' ? instantA(date, h, loin.maison) : new Date(`${date}T${h}`))
+
   const { donnees, vacances, erreur: erreurHoraires } = useCours(true)
   const avecHeure = !birthday && !journee && !!time && !!date
   // les horaires de la maison pas encore lus quand on touche « Ajouter » : le bouton le dit et l'ajout part tout seul
@@ -1382,14 +1392,16 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [attenteVerif, setAttenteVerif] = useState(false)
   const [sansVerif, setSansVerif] = useState(false)
   const verification = avecHeure && !donnees && !erreurHoraires && !sansVerif
-  const conflit = useMemo(() => {
+  const conflitPour = (dou: 'ici' | 'maison') => {
     if (!avecHeure) return null
-    const debut = new Date(`${date}T${time}`)
+    const debut = instant(time, dou)
     if (Number.isNaN(debut.getTime())) return null
     const concernes = state.members.filter(m => !participants.length || participants.includes(m.id))
     return conflitsAgenda({ debut, participants, kind, id: event?.id, repete: rep }, state.events, state.members, state.me.id,
-      jour => !donnees ? [] : concernes.flatMap(m => vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour)))
-  }, [avecHeure, time, date, participants, kind, event?.id, rep, state.events, state.members, state.me.id, donnees, vacances])
+      jour => !donnees ? [] : concernes.flatMap(m => vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour)),
+      loin ? aLaMaison : undefined)
+  }
+  const conflit = useMemo(() => conflitPour(heureDou), [avecHeure, time, date, participants, kind, event?.id, rep, state.events, state.members, state.me.id, donnees, vacances, heureDou, loin]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ce qu'on propose sous « Lieu » : celui qui est choisi, puis les restos (un repas) ou les sorties (une sortie) de la
   // wishlist pas encore prévus ailleurs ; rien pour un rendez-vous, l'école ou des vacances
@@ -1413,6 +1425,21 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       setOuvert('visio')
       return
     }
+    // en voyage, un rendez-vous dans plus de trois jours est peut-être pour le retour : on demande, une fois, de quelle heure on
+    // parle ; celui de ce soir au restaurant est à l'heure d'ici
+    let dou = heureDou
+    if (loin && avecHeure && !event && !douTouche.current && instant(time, 'ici').getTime() - Date.now() > 3 * 86400000) {
+      const i = await choisir({
+        title: `${heure(time)}, à l’heure de quel endroit ?`,
+        message: 'Il est dans plus de trois jours : c’est peut‑être pour ton retour.',
+        actions: [{ label: `${villeDe(loin.maison)}, à la maison` }, { label: `${villeDe(loin.ici)}, ici` }],
+      })
+      if (i < 0) return
+      dou = i === 0 ? 'maison' : 'ici'
+      douTouche.current = true
+      setHeureDou(dou)
+    }
+    const conflit = conflitPour(dou)
     if (conflit) {
       warn()
       const i = await choisir({
@@ -1431,7 +1458,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       }
     }
     const allDay = birthday || journee || !time
-    const starts = new Date(`${date}T${allDay ? '09:00' : time}`)
+    const starts = allDay ? new Date(`${date}T09:00`) : instant(time, dou)
     if (Number.isNaN(starts.getTime())) return
     const ends_on = !birthday && allDay && fin > date ? fin : null
     const r: Repete | null = birthday ? 'annee' : rep
@@ -1772,6 +1799,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                     <input aria-label="Choisir une autre heure" type="time" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={time} onChange={e => e.target.value && choisirHeure(e.target.value)} />
                   </label>
                 </div>
+                {loin && !birthday && time && date && (
+                  <div className="pt-2.5" role="group" aria-label="À l’heure de quel endroit ?">
+                    <Segments value={heureDou} onChange={(v) => { douTouche.current = true; setHeureDou(v) }} options={[{ key: 'ici', label: `Heure ${elideDe(villeDe(loin.ici))}` }, { key: 'maison', label: `Heure ${elideDe(villeDe(loin.maison))}` }]} />
+                    <p key={heureDou} className="anim-entre mt-1.5 px-0.5 text-note text-brume" role="status">Soit {vuDe(instant(time), heureDou === 'ici' ? loin.maison : loin.ici, new Date(`${date}T${time}`))}.</p>
+                  </div>
+                )}
               </Volet>
               <div className={`${ligne} mt-1`}>Toute la journée<Switch on={journee} onChange={(v) => { journeeTouchee.current = true; setJournee(v) }} label="Toute la journée" /></div>
               {/* la fin : le même jour, ou une autre date (sur plusieurs jours, sans interrupteur de plus) */}

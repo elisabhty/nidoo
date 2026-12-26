@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { jeuConnu } from './jeux'
+import { auVraiJour } from './fuseau'
 import { jourParis, type AnneeState, type MotMaison, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
@@ -1107,7 +1108,7 @@ export function createSupabaseBackend(): Backend {
         reactions: (check(reactions) ?? []) as Reaction[],
         thoughts: gestes,
         drawings: dessins.filter((d) => traits.has(d.id)).map((d) => ({ ...d, data: traits.get(d.id)! })),
-        events: ((check(events) ?? []) as FamEvent[]).filter(e => evenementVisible(e, me.id)),
+        events: ((check(events) ?? []) as FamEvent[]).filter(e => evenementVisible(e, me.id)).map(auVraiJour),
         items: (check(items) ?? []) as ListItem[],
         answers: reponses,
         ...(coeursEnBase ? { reponsesVivantes: true } : {}),

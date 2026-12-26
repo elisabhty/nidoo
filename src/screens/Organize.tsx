@@ -71,6 +71,7 @@ import { categorieDe } from '../lib/categories'
 import { isoDe, moisDe } from '../lib/moisGrille'
 import { casesAgenda, deplacerAgenda } from '../lib/periodeAgenda'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
+import { aussiMaison } from '../lib/fuseau'
 import { dayLabel, errorText, finDe, joursAvantDate, libelleCompteAReboursAnniversaire, nextOccurrence, occursOn, quandListe, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
 // « Repas » (Elisa, 14 déc. : « on n'a pas l'onglet à côté de Courses ») : les repas de la semaine, un jour à la fois
@@ -219,7 +220,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                       <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps font-semibold">{titreCalendrier(e)}{signe && <span className="sr-only">, {DIT[signe]}</span>}</span>
                       <span id={`jour-${k}-${e.id}-q`} aria-hidden="true" className="block wrap-break-word text-note text-brume">
                         {/* un anniversaire dure toujours toute la journée : dans combien de jours, à la place */}
-                        {(e.kind === 'anniversaire' && libelleCompteAReboursAnniversaire(at)) || (e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at))}
+                        {(e.kind === 'anniversaire' && libelleCompteAReboursAnniversaire(at)) || (e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at) + aussiMaison(at))}
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
                         {!e.lieu && notes.texte ? ` · ${notes.texte}` : ''}
                       </span>

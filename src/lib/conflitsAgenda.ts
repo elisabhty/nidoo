@@ -12,7 +12,8 @@ const PREND_DU_TEMPS: ReadonlySet<string> = new Set(['rdv', 'activite', 'ecole']
 
 /** Seulement les données déjà lisibles par la personne connectée. Le filtre d'affichage du calendrier
  *  n'a pas d'effet sur la vérification. Pour une série, signaler la première date occupée sur 4 semaines. */
-export function conflitsAgenda(d: Demande, events: FamEvent[], membres: Participant[], moi: string, horaires: (jour: Date) => Plage[]) {
+export function conflitsAgenda(d: Demande, events: FamEvent[], membres: Participant[], moi: string, horaires: (jour: Date) => Plage[],
+  /** en voyage : l'instant à l'heure de la maison, celle des emplois du temps (10 h à Bangkok, il est 4 h à l'école) */ aLaMaison: (quand: Date) => Date = (quand) => quand) {
   const pour = membres.filter(m => !d.participants.length || d.participants.includes(m.id))
   const visibles = events.filter(e => e.id !== d.id && !e.all_day && e.kind !== 'anniversaire' && evenementVisible(e, moi))
   const pas = d.repete === 'jour' ? 1 : d.repete === 'semaine' ? 7 : d.repete === '2semaines' ? 14 : 28
@@ -35,8 +36,9 @@ export function conflitsAgenda(d: Demande, events: FamEvent[], membres: Particip
         }
       }
     }
-    for (const c of horaires(jour)) {
-      if (c.annule || !pour.some(m => m.id === c.member_id) || minutes < h(c.debut) || minutes >= h(c.fin)) continue
+    const la = aLaMaison(jour), minutesLa = la.getHours() * 60 + la.getMinutes()
+    for (const c of horaires(la)) {
+      if (c.annule || !pour.some(m => m.id === c.member_id) || minutesLa < h(c.debut) || minutesLa >= h(c.fin)) continue
       occupations.push({ qui: [c.member_id], titre: c.titre, heure: `${heureDite(c.debut)} – ${heureDite(c.fin)}` })
     }
     if (occupations.length) {
@@ -55,9 +57,9 @@ export function conflitsAgenda(d: Demande, events: FamEvent[], membres: Particip
 
 /** Réciproque lors de la saisie d'un créneau. Respecte semaines A/B, vacances, exceptions
  *  datées, cours annulés et, en édition, l'identité du créneau qu'on est en train de déplacer. */
-export function conflitsHoraires({ membre, moi, nouveaux, donnees, events, vacances, ignorer = [], date, aujourdHui = new Date() }: {
+export function conflitsHoraires({ membre, moi, nouveaux, donnees, events, vacances, ignorer = [], date, aujourdHui = new Date(), aLaMaison }: {
   membre: Participant; moi: string; nouveaux: CoursNouveau[]; donnees: DonneesCours; events: FamEvent[]
-  vacances: Vacances[]; ignorer?: string[]; date?: Date; aujourdHui?: Date
+  vacances: Vacances[]; ignorer?: string[]; date?: Date; aujourdHui?: Date; /** voir conflitsAgenda */ aLaMaison?: (quand: Date) => Date
 }) {
   const origine = donnees.enfants.find(e => e.member_id === membre.id)?.semaine_a
   const visibles = events.filter(e => evenementVisible(e, moi) && !e.all_day && e.kind !== 'anniversaire' &&
@@ -77,7 +79,10 @@ export function conflitsHoraires({ membre, moi, nouveaux, donnees, events, vacan
         if (n.debut < c.fin && c.debut < n.fin) details.add(`${heureDite(c.debut)} – ${heureDite(c.fin)} · ${c.titre}`)
       }
       for (const e of visibles) {
-        const at = occursOn(e, jour)
+        // (en voyage, le jour de l'école peut commencer la veille ou finir le lendemain d'ici)
+        const at = aLaMaison
+          ? [0, -1, 1].map((k) => occursOn(e, plusJours(jour, k))).flatMap((x) => (x ? [aLaMaison(x)] : [])).find((x) => isoJour(x) === isoJour(jour))
+          : occursOn(e, jour)
         if (!at) continue
         const heure = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
         if (n.debut <= heure && heure < n.fin) details.add(`${timeLabel(at)} · ${e.title}`)

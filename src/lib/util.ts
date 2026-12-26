@@ -1,3 +1,4 @@
+import { aussiMaison } from './fuseau'
 import { cielDe, lieuDuCiel, type Ciel } from './soleil'
 import type { Repete } from './types'
 
@@ -167,7 +168,8 @@ export function quandListe(e: Quand & { kind: string; all_day: boolean }, at: Da
   const dans = joursAvantDate(at, o.auj)
   const loin = o.premier && dans >= 7 && dans <= 60 ? `Dans ${dans} jours` : null
   const enCours = at < o.auj ? 'En ce moment' : null
-  const heure = e.all_day ? '' : timeLabel(at)
+  // (en voyage, l'heure de la maison à côté : « 20h00 (14h00 à Paris) »)
+  const heure = e.all_day ? '' : timeLabel(at) + aussiMaison(at)
   const r = rythme(e, at)
   const rep = repeteDe(e)
   // plusieurs jours : les deux dates restent, la seconde n'est écrite nulle part ailleurs

@@ -1,5 +1,6 @@
 import { accesCreation, evenementVisible, preparatifAutorise } from './accesAgenda'
 import { peutModifierEvenement } from './droits'
+import { auVraiJour } from './fuseau'
 import { apresGeste, avecReaction, enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import type { CategoriePerso } from './categoriesTaches'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
@@ -1830,7 +1831,7 @@ export function createLocalBackend(): Backend {
         weekly: { counts: weeklyCounts(f), claimed: f.weeklyClaims?.[weekKey()] ?? null },
         weeklyClaims: undefined,
         answers: f.answers.filter((a) => a.day === day).map((a) => ({ ...a, photo_url: a.photo_path ?? null })),
-        events: f.events.filter(e => evenementVisible(e, me.id)),
+        events: f.events.filter(e => evenementVisible(e, me.id)).map(auVraiJour),
         coursDemo: undefined,
         // les tâches privées des autres, ou partagées sans moi, n'arrivent pas
         items: f.items.filter((i) => tacheVisible(i, me.id)),

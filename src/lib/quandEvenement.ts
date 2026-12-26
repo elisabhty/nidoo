@@ -2,6 +2,8 @@
 // l'année seulement si ce n'est pas celle-ci (ou si les deux dates n'ont pas la même). Un seul jour garde son nom
 // (« Samedi 5 déc. à 19h30 ») : c'est lui qu'on cherche d'un coup d'œil.
 
+import { aussiMaison } from './fuseau'
+
 const moisCourt = (d: Date, long = false) => d.toLocaleDateString('fr-FR', { month: long ? 'long' : 'short' })
 const jourMois = (d: Date, mois: boolean, annee: boolean, long = false) => `${d.getDate() === 1 ? '1er' : d.getDate()}${mois ? ` ${moisCourt(d, long)}` : ''}${annee ? ` ${d.getFullYear()}` : ''}`
 // « 15h00 », ou en long « 15 h 00 », espaces insécables (la fiche d'un événement, Elisa, 21 déc.)
@@ -19,5 +21,5 @@ export function quandCourt(debut: Date, fin: Date, opts: { plusieurs: boolean; j
   }
   const jour = debut.toLocaleDateString('fr-FR', { weekday: 'long' })
   const texte = `${jour.charAt(0).toUpperCase()}${jour.slice(1)} ${jourMois(debut, true, debut.getFullYear() !== cetteAnnee, long)}`
-  return opts.journee ? texte : `${texte} à ${heure(debut, long)}`
+  return opts.journee ? texte : `${texte} à ${heure(debut, long)}${aussiMaison(debut)}`
 }
