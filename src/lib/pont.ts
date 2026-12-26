@@ -3,8 +3,12 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 
 import type { Autorisation, PositionLue } from './localisation'
 import type { PieceCarte } from './piecesAgenda'
+import type { Morceau } from './ticket'
 
 export type EvenementCalendrier = { titre: string; debut: number; fin: number; journee: boolean; lieu?: string; notes?: string; repete?: string; rappel?: boolean }
+
+/** Les mots du ticket et leur place (lib/ticket.ts), et une petite vue pour relire le total à côté. */
+export type TicketPhoto = { mots?: Morceau[]; vue?: string | null; annule?: boolean; indisponible?: boolean }
 
 export type Pont = {
   configurer(o: { url: string; apikey: string; cle: string; famille: string; moi: string }): Promise<{ refusee?: boolean }>
@@ -59,6 +63,9 @@ export type Pont = {
   ecouteDirecte(): Promise<{ ok: boolean; partager?: boolean }>
   /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */
   urgences(o: { principal: string | null }): Promise<void>
+  /** « Ajouter un ticket » : le scanner d'Apple, ou des photos et un PDF déjà là ; lus sur l'iPhone, rien ne part ailleurs. */
+  ticketScanner(): Promise<TicketPhoto>
+  ticketLire(o: { fichiers: string[]; pdf: boolean }): Promise<TicketPhoto>
   /** « Synchroniser mon agenda » : les calendriers de l'iPhone (demande l'accès la première fois), puis les rendez-vous
    *  de ceux que j'ai choisis, d'aujourd'hui à dans `jours` jours. Lecture seule. */
   agendas(): Promise<{ etat: 'oui' | 'refuse'; liste?: { id: string; nom: string; compte: string; couleur: string }[] }>

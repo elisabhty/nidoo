@@ -5,7 +5,7 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>NIDOO utilise l'appareil photo pour les photos et vidéos que tu choisis de partager avec tes proches.</string>
+	<string>NIDOO utilise l'appareil photo pour les photos et vidéos que tu choisis de partager avec tes proches, et pour lire tes tickets de caisse, sur ton iPhone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Nidoo n'écoute que quand tu touches le micro : pour noter ce que tu lui dis, et pour garder tes souvenirs vocaux et le son de tes vidéos.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

@@ -2,6 +2,7 @@ import Foundation
 import Security
 import UIKit
 import Capacitor
+import VisionKit
 import WidgetKit
 import EventKit
 import EventKitUI
@@ -65,6 +66,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "jetonDirect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ticketScanner", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ticketLire", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lireSurTele", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sonNuit", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nuits", returnType: CAPPluginReturnPromise),
@@ -95,6 +98,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     private lazy var magasin = EKEventStore()
     /// « Choisir dans mes contacts » (les contacts d'urgence) : l'appel en cours.
     private var appelContact: CAPPluginCall?
+    /// « Ajouter un ticket » : l'appel en cours.
+    private var appelTicket: CAPPluginCall?
     /// « Choisir dans la photothèque » : l'appel en cours (le reste est dans NidooPhotos.swift, d'où le « var » nu).
     var appelPhotos: CAPPluginCall?
     /// L'endroit demandé par un widget avant que l'appli soit prête à l'entendre.
@@ -1040,5 +1045,93 @@ extension NidooPlugin: CNContactPickerDelegate {
     public func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
         appelContact?.resolve(["annule": true])
         appelContact = nil
+    }
+}
+
+/// « Ajouter un ticket » (Elisa, 26 déc. : le budget) : le scanner d'Apple (il trouve les bords, redresse, et prend un long ticket
+/// en plusieurs fois), ou une photo et un PDF déjà là. Tout est lu ici, sur l'iPhone (LireTicket.swift) : l'image n'est ni envoyée
+/// ni gardée ; une petite vue sert seulement à relire le total à côté.
+/// → { mots: [{ t, x, y, w, h, a, page }], vue: String | null }, { annule: true } ou { indisponible: true }
+extension NidooPlugin: VNDocumentCameraViewControllerDelegate {
+    @objc func ticketScanner(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let vue = self.bridge?.viewController, VNDocumentCameraViewController.isSupported else {
+                call.resolve(["indisponible": true])
+                return
+            }
+            let scanner = VNDocumentCameraViewController()
+            scanner.delegate = self
+            self.appelTicket?.resolve(["annule": true])
+            self.appelTicket = call
+            var dessus = vue
+            while let p = dessus.presentedViewController { dessus = p }
+            dessus.present(scanner, animated: true)
+        }
+    }
+
+    /// { fichiers: [String] (en base64), pdf: Bool }
+    @objc func ticketLire(_ call: CAPPluginCall) {
+        let fichiers = (call.getArray("fichiers") as? [String] ?? []).prefix(5).compactMap { Data(base64Encoded: $0) }
+        let pdf = call.getBool("pdf") ?? false
+        DispatchQueue.global(qos: .userInitiated).async {
+            let images = pdf ? fichiers.flatMap { LireTicket.pages(pdf: $0).map { UIImage(cgImage: $0) } } : fichiers.compactMap { UIImage(data: $0) }
+            call.resolve(NidooPlugin.lu(images))
+        }
+    }
+
+    private static func lu(_ images: [UIImage]) -> [String: Any] {
+        var mots: [[String: Any]] = []
+        for (n, image) in images.prefix(8).enumerated() {
+            guard let cg = image.cgImage else { continue }
+            mots += LireTicket.mots(cg, sens: CGImagePropertyOrientation(image.imageOrientation), page: n)
+        }
+        return ["mots": mots, "vue": images.first.flatMap(petite) ?? NSNull()]
+    }
+
+    private static func petite(_ image: UIImage) -> String? {
+        let e = min(1, 520 / max(image.size.width, 1))
+        let taille = CGSize(width: image.size.width * e, height: min(image.size.height * e, 1400))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let vue = UIGraphicsImageRenderer(size: taille, format: format).image { _ in image.draw(in: CGRect(x: 0, y: 0, width: taille.width, height: image.size.height * e)) }
+        return vue.jpegData(compressionQuality: 0.7).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
+    }
+
+    private func finirTicket(_ scanner: UIViewController, _ rendre: @escaping (CAPPluginCall) -> Void) {
+        let appel = appelTicket
+        appelTicket = nil
+        scanner.dismiss(animated: true)
+        if let appel { rendre(appel) }
+    }
+
+    public func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+        let images = (0..<min(8, scan.pageCount)).map { scan.imageOfPage(at: $0) }
+        finirTicket(controller) { appel in
+            DispatchQueue.global(qos: .userInitiated).async { appel.resolve(NidooPlugin.lu(images)) }
+        }
+    }
+
+    public func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+        finirTicket(controller) { $0.resolve(["annule": true]) }
+    }
+
+    public func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) {
+        finirTicket(controller) { $0.resolve(["indisponible": true]) }
+    }
+}
+
+private extension CGImagePropertyOrientation {
+    init(_ o: UIImage.Orientation) {
+        switch o {
+        case .up: self = .up
+        case .down: self = .down
+        case .left: self = .left
+        case .right: self = .right
+        case .upMirrored: self = .upMirrored
+        case .downMirrored: self = .downMirrored
+        case .leftMirrored: self = .leftMirrored
+        case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
+        }
     }
 }

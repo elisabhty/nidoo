@@ -1,0 +1,362 @@
+[
+ {
+  "nom": "hyper",
+  "lignes": [
+   "        CARREFOUR MARKET",
+   "     12 AVENUE DE LA GARE",
+   "      91100 CORBEIL-ESSONNES",
+   "      TEL 01 60 00 00 00",
+   "",
+   "LAIT 1/2 ECR UHT 6X1L             6,54 €",
+   "OEUFS PLEIN AIR X12               3,89 €",
+   "PATES PENNE 500G                  1,75 €",
+   "TOM GRAPPE FRANCE                 2,98 €",
+   "YAOURT NATURE X12                 3,20 €",
+   "POULET FERMIER LR                 9,40 €",
+   "REMISE IMMEDIATE                 -1,20 €",
+   "----------------------------------------",
+   "TOTAL A PAYER                    26,56 €",
+   "CB EMV                           26,56 €",
+   "NOMBRE D ARTICLES                      6",
+   "",
+   "TVA 5,5%   25,18                    1,38",
+   "TOTAL TVA                           1,38",
+   "CARTE FIDELITE 9135720000417",
+   "26/12/2026  15:04  CAISSE 007",
+   "      MERCI DE VOTRE VISITE"
+  ],
+  "ou": "Carrefour",
+  "jour": "2026-12-26",
+  "total": 2656,
+  "sur": true,
+  "poste": "courses",
+  "n": 6,
+  "contient": [
+   "LAIT",
+   "TOM"
+  ]
+ },
+ {
+  "nom": "leclerc",
+  "lignes": [
+   "          E.LECLERC",
+   "     CENTRE COMMERCIAL LES ULIS",
+   " ",
+   ">> FRUITS ET LEGUMES",
+   "BANANE CAVENDISH                       A",
+   "  0,842 kg x 1,99 €/kg              1,68",
+   "POMME DE TERRE 2,5KG                3,49",
+   ">> EPICERIE",
+   "CAFE MOULU 250G                     4,15",
+   "CHOCO NOIR 70%                      2,10",
+   "  2 x 1,85                          3,70",
+   "SOUS TOTAL                         15,12",
+   "TOTAL 5 ARTICLES                 15,12 €",
+   "CARTE BANCAIRE                     15,12",
+   "LE 23/12/2026 A 18:32",
+   "TICKET 4471 CAISSE 12"
+  ],
+  "ou": "Leclerc",
+  "jour": "2026-12-23",
+  "total": 1512,
+  "sur": true,
+  "poste": "courses",
+  "n": null,
+  "contient": [
+   "BANANE",
+   "CAFE"
+  ]
+ },
+ {
+  "nom": "lidl",
+  "lignes": [
+   "LIDL",
+   "ZAC DES BORDES",
+   "91070 BONDOUFLE",
+   "",
+   "Pain de mie                       0,99 B",
+   "Beurre doux                       2,35 B",
+   "Emmental râpé                     1,89 B",
+   "Jambon x4                         2,49 B",
+   "Papier toilette                   4,99 A",
+   "A payer                            12,71",
+   "Carte                              12,71",
+   "21.12.26 10:12"
+  ],
+  "ou": "Lidl",
+  "jour": "2026-12-21",
+  "total": 1271,
+  "sur": true,
+  "poste": "courses",
+  "n": 5,
+  "contient": [
+   "Beurre",
+   "Jambon"
+  ]
+ },
+ {
+  "nom": "boulangerie",
+  "lignes": [
+   "BOULANGERIE DES LILAS",
+   "4 rue du Four",
+   "75011 PARIS",
+   "2 BAGUETTE TRADITION                2,60",
+   "1 TARTE POMMES 6P                  14,50",
+   "TOTAL TTC                        17,10 €",
+   "ESPECES                            20,00",
+   "RENDU                               2,90",
+   "26-12-2026 09:41"
+  ],
+  "ou": "Boulangerie des Lilas",
+  "jour": "2026-12-26",
+  "total": 1710,
+  "sur": true,
+  "poste": "courses",
+  "n": 2,
+  "contient": [
+   "BAGUETTE"
+  ]
+ },
+ {
+  "nom": "pharmacie",
+  "lignes": [
+   "PHARMACIE DU PARC",
+   "M. DURAND Pharmacien",
+   "Tel : 01 45 00 00 00",
+   "Client : BLANCHART",
+   "DOLIPRANE 1000                      2,18",
+   "SERUM PHY X40                       5,90",
+   "TOTAL                               8,08",
+   "CB                                  8,08",
+   "Le 22/12/2026 17:20"
+  ],
+  "ou": "Pharmacie du Parc",
+  "jour": "2026-12-22",
+  "total": 808,
+  "sur": true,
+  "poste": "sante",
+  "n": 0,
+  "contient": []
+ },
+ {
+  "nom": "restaurant",
+  "lignes": [
+   "LE PETIT COMPTOIR",
+   "Restaurant",
+   "Table 12   Couverts 4",
+   "2 MENU ENFANT                      19,80",
+   "2 PLAT DU JOUR                     31,00",
+   "1 CARAFE EAU                        0,00",
+   "4 CAFE GOURMAND                    30,00",
+   "Total HT                           73,45",
+   "TVA 10%                             7,35",
+   "TOTAL TTC                      80,80 EUR",
+   "Dont service                        0,00",
+   "19 DEC 2026 21:47"
+  ],
+  "ou": "Le Petit Comptoir",
+  "jour": "2026-12-19",
+  "total": 8080,
+  "sur": true,
+  "poste": "sorties",
+  "n": null,
+  "contient": []
+ },
+ {
+  "nom": "station",
+  "lignes": [
+   "TOTAL ENERGIES",
+   "RELAIS A6 LISSES",
+   "POMPE 4  SP95-E10",
+   "VOLUME                           38,42 L",
+   "PRIX/L                             1,749",
+   "MONTANT REEL                   67,20 EUR",
+   "20/12/26 08:03"
+  ],
+  "ou": "TotalEnergies",
+  "jour": "2026-12-20",
+  "total": 6720,
+  "sur": false,
+  "poste": "transports",
+  "n": null,
+  "contient": []
+ },
+ {
+  "nom": "carte seule",
+  "lignes": [
+   "CARTE BANCAIRE",
+   "SANS CONTACT",
+   "CHAUSSURES MARTIN",
+   "91 EVRY",
+   "************4417",
+   "le 18/12/26 a 16:22:10",
+   "MONTANT                        49,90 EUR",
+   "DEBIT",
+   "TICKET CLIENT A CONSERVER"
+  ],
+  "ou": null,
+  "jour": "2026-12-18",
+  "total": 4990,
+  "sur": null,
+  "poste": null,
+  "n": null,
+  "contient": []
+ },
+ {
+  "nom": "monoprix",
+  "lignes": [
+   "MONOPRIX",
+   "Ouvert du lundi au samedi",
+   "HUILE OLIVE VIERGE EXTRA 75CL       8,95",
+   "RIZ BASMATI 1KG                     3,15",
+   "SAUMON FUME 4TR                     6,99",
+   "Prix/kg 58,25 €/kg                      ",
+   "YAOU VANILLE X4                     2,29",
+   "Vos avantages fidélité             -1,00",
+   "TOTAL ARTICLES                         4",
+   "NET A PAYER                      20,38 €",
+   "Dont TVA                            1,06",
+   "VISA                             20,38 €",
+   "24/12/2026 19:05:33"
+  ],
+  "ou": "Monoprix",
+  "jour": "2026-12-24",
+  "total": 2038,
+  "sur": true,
+  "poste": "courses",
+  "n": 4,
+  "contient": [
+   "SAUMON"
+  ]
+ },
+ {
+  "nom": "deux montants",
+  "lignes": [
+   "INTERMARCHE EXPRESS",
+   "COUCHES T4 X46                     15,90",
+   "LINGETTES BB                        3,45",
+   "GEL DOUCHE                          2,60",
+   "EAU SOURCE 6X1,5L                   1,85",
+   "TOTAL                              23,80",
+   "BON DE REDUCTION                   -2,00",
+   "RESTE A PAYER                      21,80",
+   "CB SANS CONTACT                    21,80",
+   "17/12/2026"
+  ],
+  "ou": "Intermarché",
+  "jour": "2026-12-17",
+  "total": 2180,
+  "sur": true,
+  "poste": "courses",
+  "n": 4,
+  "contient": []
+ },
+ {
+  "nom": "sans total",
+  "lignes": [
+   "EPICERIE CHEZ SAMI",
+   "MENTHE                              1,00",
+   "CORIANDRE                           1,00",
+   "PAIN GALETTE                        2,50",
+   "MERCI A BIENTOT"
+  ],
+  "ou": "Epicerie Chez Sami",
+  "jour": null,
+  "total": null,
+  "sur": false,
+  "poste": "courses",
+  "n": null,
+  "contient": []
+ },
+ {
+  "nom": "grand montant",
+  "lignes": [
+   "ELECTROMENAGER DUPONT",
+   "LAVE LINGE 8KG                    449,00",
+   "LIVRAISON                          39,90",
+   "EXTENSION GARANTIE              1 010,10",
+   "TOTAL TTC                     1 499,00 €",
+   "CB                            1 499,00 €",
+   "12/12/2026 11:00"
+  ],
+  "ou": "Electromenager Dupont",
+  "jour": "2026-12-12",
+  "total": 149900,
+  "sur": true,
+  "poste": null,
+  "n": null,
+  "contient": []
+ },
+ {
+  "nom": "cinema",
+  "lignes": [
+   "CINEMA LES ARCADES",
+   "SALLE 4",
+   "2 TARIF PLEIN                      19,00",
+   "2 TARIF ENFANT                     12,00",
+   "POPCORN                             5,50",
+   "Total                            36,50 €",
+   "25/12/2026 14:15"
+  ],
+  "ou": "Cinema les Arcades",
+  "jour": "2026-12-25",
+  "total": 3650,
+  "sur": true,
+  "poste": "sorties",
+  "n": null,
+  "contient": []
+ },
+ {
+  "nom": "date americaine absente",
+  "lignes": [
+   "PRIMEUR DU MARCHE",
+   "CLEMENTINES                         4,20",
+   "POIREAUX                            2,80",
+   "TOTAL                               7,00",
+   "99/99/2026"
+  ],
+  "ou": "Primeur du Marche",
+  "jour": null,
+  "total": 700,
+  "sur": true,
+  "poste": "courses",
+  "n": 2,
+  "contient": []
+ },
+ {
+  "nom": "mal lu",
+  "lignes": [
+   "CARREF0UR",
+   "CARREFOUR CITY",
+   "SALADE BATAVIA                      1,29",
+   "CREME FRAICHE EP                    1,95",
+   "T0TAL                               3,24",
+   "C.B.                                3,24",
+   "16/12/2026 20:10"
+  ],
+  "ou": "Carrefour",
+  "jour": "2026-12-16",
+  "total": 324,
+  "sur": true,
+  "poste": "courses",
+  "n": 2,
+  "contient": []
+ },
+ {
+  "nom": "total non confirme",
+  "lignes": [
+   "BRICO DU COIN",
+   "VIS A BOIS",
+   "PEINTURE BLANCHE",
+   "TOTAL                              34,70",
+   "15/12/2026"
+  ],
+  "ou": "Brico du Coin",
+  "jour": "2026-12-15",
+  "total": 3470,
+  "sur": false,
+  "poste": null,
+  "n": null,
+  "contient": []
+ }
+]
