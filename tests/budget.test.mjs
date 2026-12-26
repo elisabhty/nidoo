@@ -197,15 +197,45 @@ test('chercher : un magasin, un article et son prix, un montant, un prénom, un 
   assert.deepEqual([q('thomas'), q('novembre'), q('enfants'), q('remboursement'), q('sorties decembre')], [['Patinoire'], ['Électricité'], ['Le Grand Panier'], ['Mutuelle'], ['Patinoire']])
   assert.deepEqual([q(''), q('  '), q('xyz')], [[], [], []])
 })
+test('ce qu’il reste, par semaine puis par jour', () => {
+  const r = (reste, j) => { const x = B.rythme(reste, `2026-12-${j}`); return x && `${x.c} ${x.par}` }
+  assert.deepEqual([r(22800, '26'), r(22800, '10'), r(31000, '01'), r(22800, '31'), r(-500, '10'), r(200, '26')], ['3800 jour', '7254 semaine', '7000 semaine', null, null, null])
+})
+test('ce qu’on a trouvé s’exporte tel qu’on l’a vu : l’article, ou la part de la catégorie', () => {
+  const l = [dep('Le Grand Panier', 8420, '2026-12-20', 'courses', { articles: [{ n: 'COUCHES T5 X44', p: 1890, k: 'enfants' }, { n: 'TOM GRAPPE', p: 298 }] })]
+  const vu = (t, k) => B.enDepenses(t, k).map((d) => [d.ou, d.total, d.poste, B.parts(d).length])
+  assert.deepEqual(vu(B.chercher('couches', l, () => ''), null), [['Couches t5 x44, Le Grand Panier', 1890, 'enfants', 1]])
+  assert.deepEqual(vu([{ d: l[0] }], 'enfants'), [['Le Grand Panier', 1890, 'enfants', 1]])
+  assert.deepEqual(vu([{ d: l[0] }], 'courses'), [['Le Grand Panier', 6530, 'courses', 1]])
+  assert.deepEqual(vu([{ d: l[0] }], null), [['Le Grand Panier', 8420, 'courses', 2]])
+})
 test('exporter : une ligne par catégorie, les totaux justes, rien de privé', async () => {
   const E = await loadTs('src/lib/budgetExport.ts')
   const l = [dep('Panier', 8420, '2026-12-20', 'courses', { articles: [{ n: 'COUCHES', p: 1890, k: 'enfants' }] }), dep('Mutuelle', -2500, '2026-12-10', 'sante'), dep('Bague', 9900, '2026-12-11', 'cadeaux', { prive: true }), dep('Loyer', 78000, '2026-11-05', 'logement', { mensuel: true }), dep('Vieux', 100, '2025-12-05', 'autres')]
-  const [d, m, a] = E.pagesDuBudget(l, { cle: '2026', nom: '2026' }, () => 'Elisa')
+  const [d, m, a] = E.pagesDuBudget(l, { du: '2026-01-01', au: '2026-12-31' }, () => 'Elisa')
   assert.ok(!JSON.stringify([d, m, a]).includes('Bague'))
   assert.deepEqual(d.lignes.slice(1).map((x) => [x[1], x[2], x[3]?.euros]), [['Loyer', 'Logement', 78000], ['Mutuelle', 'Santé', -2500], ['Panier', 'Courses', 6530], ['Panier', 'Enfants', 1890], [null, null, 83920]])
   assert.deepEqual(m.lignes.map((x) => x.at(-1).euros ?? x.at(-1)), ['Total', 78000, 5920, 83920])
   assert.equal(a.lignes.length, 2)
-  const f = E.excelDuBudget(l, { cle: '2026-12', nom: 'Décembre 2026' }, () => 'Elisa')
-  assert.equal(f.name, 'Budget Décembre 2026.xlsx')
+  const f = E.excelDuBudget(l, { du: '2026-12-01', au: '2026-12-31' }, () => 'Elisa')
+  assert.equal(f.name, 'Budget décembre 2026.xlsx')
   assert.equal(Buffer.from(await f.arrayBuffer()).subarray(0, 2).toString(), 'PK')
+  // des dates libres : les deux jours compris
+  assert.deepEqual(E.deLaPeriode(l, { du: '2026-12-10', au: '2026-12-20' }).map((d) => d.ou), ['Mutuelle', 'Panier'])
+  assert.deepEqual(E.deLaPeriode(l, { du: '2026-12-11', au: '2026-12-19' }), [])
+})
+test('une période : les raccourcis, et son nom en français', async () => {
+  const P = await loadTs('src/lib/periode.ts'), auj = '2027-01-31'
+  const r = (a, m) => P.raccourcis(a, m).map((x) => `${x.nom} ${x.p?.du ?? ''} ${x.p?.au ?? ''}`.trim())
+  assert.deepEqual(r('2026-12-26'), ['Tout', 'Décembre 2026-12-01 2026-12-31', 'Novembre 2026-11-01 2026-11-30', '3 mois 2026-10-01 2026-12-31', '2026 2026-01-01 2026-12-31'])
+  // en janvier : l'année d'avant, et le mois regardé s'il est plus ancien
+  assert.deepEqual(r(auj), ['Tout', 'Janvier 2027-01-01 2027-01-31', 'Décembre 2026-12-01 2026-12-31', '3 mois 2026-11-01 2027-01-31', '2026 2026-01-01 2026-12-31'])
+  assert.deepEqual([r(auj, '2026-09')[2], r('2026-12-26', '2026-09')[2], r('2026-12-26', '2027-01')[2]], ['Sept. 2026 2026-09-01 2026-09-30', 'Septembre 2026-09-01 2026-09-30', 'Janvier 2027-01-01 2027-01-31'])
+  assert.deepEqual([['2026-12-01', '2026-12-31'], ['2026-10-01', '2026-12-31'], ['2026-01-01', '2026-12-31'], ['2026-12-03', '2026-12-18'], ['2026-12-03', '2026-12-03'], ['2026-11-01', '2026-12-31']].map(([du, au]) => P.enPeriode({ du, au })), ['en décembre 2026', 'd’octobre à décembre 2026', 'en 2026', 'du 3 au 18 décembre 2026', 'le 3 décembre 2026', 'de novembre à décembre 2026'])
+  assert.equal(P.finDuMois('2028-02'), '2028-02-29')
+  assert.deepEqual(['2027-02-10', '2027-02-11', '2027-02-13'].map((j) => P.dansLaPeriode(j, { du: '2027-02-11', au: '2027-02-12' })), [false, true, false])
+  const n = (du, au, court) => P.nomDePeriode({ du, au }, court)
+  assert.deepEqual([n('2026-12-01', '2026-12-31'), n('2026-01-01', '2026-12-31'), n('2026-10-01', '2026-12-31'), n('2026-11-01', '2027-01-31')], ['Décembre 2026', '2026', 'Octobre à décembre 2026', 'Novembre 2026 à janvier 2027'])
+  assert.deepEqual([n('2026-12-03', '2026-12-18'), n('2026-12-01', '2026-12-15'), n('2026-11-28', '2026-12-03'), n('2026-12-28', '2027-01-03'), n('2026-12-03', '2026-12-03')], ['Du 3 au 18 décembre 2026', 'Du 1er au 15 décembre 2026', 'Du 28 novembre au 3 décembre 2026', 'Du 28 décembre 2026 au 3 janvier 2027', 'Le 3 décembre 2026'])
+  assert.deepEqual([P.unSeulMois({ du: '2026-12-01', au: '2026-12-31' }), P.unSeulMois({ du: '2026-11-01', au: '2026-12-31' }), P.unSeulMois({ du: '2026-12-02', au: '2026-12-31' })], ['2026-12', null, null])
 })

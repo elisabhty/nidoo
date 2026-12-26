@@ -1,11 +1,12 @@
 // « Budget » (Elisa, 26 déc. : « mettre des tickets de caisse… que ça soit intelligent ») : le total du mois, ses postes, les
 // dernières dépenses. On ajoute un ticket en le photographiant (lu sur l'iPhone), ou on l'écrit. Qui voit quoi : lib/budget.ts.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, House, Images, Lock, PenLine, Plus, Search, Undo2, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Camera, Check, ChevronDown, ChevronRight, FileDown, House, Images, Lock, Minus, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
-import { chercher, dejaNote, duMois, ecrireMontant, estimerListe, euro, euroSigne, lireMontant, lusSurLeTicket, PART, partDe, parts, peutRetirer, posteDe, posteHabituel, POSTES, rangerArticles, surLeTicket, totalDuMois, tuiles, voitBudget, type ArticleTicket, type Depense, type Poste, type SaisieDepense } from '../lib/budget'
+import { dejaNote, duMois, ecrireMontant, estimerListe, euro, euroSigne, lireMontant, lusSurLeTicket, nomArticle, PART, parPoste, partDe, parts, peutRetirer, posteDe, posteHabituel, POSTES, rangerArticles, rythme, surLeTicket, totalDuMois, voitBudget, type ArticleTicket, type Depense, type Poste, type SaisieDepense } from '../lib/budget'
 import { enBase64, reduire } from '../lib/documentALire'
 import { animationsCalmes } from '../lib/fete'
+import { duMoisAuMois, finDuMois, type Bornes } from '../lib/periode'
 import { listeDeNoms } from '../lib/cours'
 import { choc, select, success, tap } from '../lib/haptic'
 import { pont, pontSait, type TicketPhoto } from '../lib/pont'
@@ -17,40 +18,19 @@ import type { ListItem, Member } from '../lib/types'
 import { MOIS_MAX, moisPlus } from '../lib/budgetVivant'
 import { useBudget, type BudgetVivant } from '../lib/useBudget'
 import { daysAgoKey, errorText, todayKey, uid } from '../lib/util'
+import { ImagePoste, Montant } from './budgetPieces'
 import { ChoixDate } from './choixDate'
 import { ExporterBudget } from './exporterBudget'
 import { LigneRetiree, Repli } from './gestes'
-import { Avatar, Btn, choisir, clavierRange, Etage, montrerDans, SearchField, Segments, Sheet, Switch, useFocusPose } from './ui'
+import { ToutesDepenses } from './toutesDepenses'
+import { Avatar, Btn, choisir, clavierRange, Etage, montrerDans, Segments, Sheet, Switch, useFocusPose } from './ui'
 import './budget.css'
 
 export const cleDepense = (id: string) => `depense:${id}`
-const Image = ({ poste, taille }: { poste: Poste; taille: number }) => (
-  <img src={`./art/${posteDe(poste).art}.webp`} alt="" width={taille} height={taille} draggable={false} className="shrink-0 select-none object-contain" style={{ width: taille, height: taille }} />
-)
 const maj = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const jourDit = (j: string) => j === todayKey() ? 'Aujourd’hui' : j === daysAgoKey(1) ? 'Hier'
   : maj(new Date(`${j}T12:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', ...(j.slice(0, 4) !== todayKey().slice(0, 4) ? { weekday: undefined, year: 'numeric' } : {}) }))
 const moisDit = (m: string) => maj(new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'long', ...(m.slice(0, 4) !== todayKey().slice(0, 4) ? { year: 'numeric' } : {}) }))
-
-/** Le total, qui monte jusqu'à sa nouvelle valeur : c'est lui qui dit que le ticket est noté. */
-function Montant({ c, className = '' }: { c: number; className?: string }) {
-  const [vu, setVu] = useState(c)
-  const de = useRef(c)
-  useEffect(() => {
-    const debut = de.current, t0 = performance.now()
-    if (debut === c || animationsCalmes()) return void (de.current = c, setVu(c))
-    let r = 0
-    const pas = (t: number) => {
-      const p = Math.min(1, (t - t0) / 700), v = debut + (c - debut) * (1 - (1 - p) ** 3)
-      de.current = p === 1 ? c : v
-      setVu(de.current)
-      if (p < 1) r = requestAnimationFrame(pas)
-    }
-    r = requestAnimationFrame(pas)
-    return () => cancelAnimationFrame(r)
-  }, [c])
-  return <span className={className}><span aria-hidden="true">{euro(vu, true)}</span><span className="sr-only">{euro(c)}</span></span>
-}
 
 /** Ceux qui voient le budget, moi d'abord. */
 const quiVoit = (b: BudgetVivant, membres: readonly Member[], moi: string) =>
@@ -132,12 +112,18 @@ export function Budget() {
   const ajout = useAjoutDepense(b, (d) => { const m = d.jour.slice(0, 7); if (budget && m !== mois) (setMois(m), b.voirMois(m)); if (filtre && !partDe(d, filtre)) setFiltre(null) })
   const retraits = useRetraits(), responsable = state.me.role === 'responsable'
   const [mois, setMois] = useState(() => todayKey().slice(0, 7)), [filtre, setFiltre] = useState<Poste | null>(null)
-  const [tous, setTous] = useState(false), [toutes, setToutes] = useState(false), [ouverte, setOuverte] = useState<string | null>(null), [repere, setRepere] = useState(false)
-  // chercher regarde dans tous les mois ; exporter, dans l'année
-  const [cherche, setCherche] = useState<string | null>(null), [exporte, setExporte] = useState(false)
+  const [ouverte, setOuverte] = useState<string | null>(null), [repere, setRepere] = useState(false), [exporte, setExporte] = useState(false), [bande, setBande] = useState(false)
+  /** « Toutes les dépenses » : tout, ou ce mois-ci et cette catégorie */
+  const [toutes, setToutes] = useState<{ p: Bornes | null; poste?: Poste | null; mois?: string; ecrire?: boolean } | null>(null)
+  // celle qu'on vient de noter s'éclaire dans la liste
+  const [neuve, setNeuve] = useState<string | null>(null), noteId = ajout.note?.id
+  useEffect(() => { if (!noteId) return; setNeuve(noteId); const t = window.setTimeout(() => setNeuve(null), 2200); return () => window.clearTimeout(t) }, [ajout.note, noteId])
   const fiche = b.etat?.depenses.find((d) => d.id === ouverte)
   const budget = b.etat?.budget ?? null
-  const aller = (n: number) => { select(); const m = moisPlus(mois, n); setMois(m); setToutes(false); b.voirMois(m) }
+  const courant = todayKey().slice(0, 7), loin = moisPlus(courant, -MOIS_MAX)
+  // rien de récent : on regarde plus loin (sinon, revenue après trois mois, elle verrait une page vide)
+  const recent = !b.etat || b.etat.depenses.some((d) => d.jour < `${courant}-01`)
+  useEffect(() => { if (!recent) b.voirMois(loin) }, [recent]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!b.etat) return (
     <div className="budget-carte mx-4 grid min-h-[196px] place-items-center px-6 text-center">
       {b.erreur ? <div><p className="text-corps font-semibold">Le budget ne s’affiche pas</p><p className="mt-1 text-sous text-brume">Vérifie ta connexion.</p><button type="button" onClick={() => (tap(), void b.relire())} className="presse mt-2 min-h-11 px-4 text-sous font-bold text-teinte-fonce">Réessayer</button></div>
@@ -158,59 +144,50 @@ export function Budget() {
     <div className="budget-carte mx-4 flex flex-col items-center px-5 pb-4 pt-4 text-center">
       <img src="./art/mochi-photo.webp" alt="" width={168} height={168} className="flotte-doux" draggable={false} />
       <h2 className="mt-2 font-rond text-titre2">{ajout.scanne ? 'Un ticket, une photo' : 'Ce que la maison dépense'}</h2>
-      <p className="mt-1.5 max-w-[30ch] text-balance text-sous text-brume">{ajout.scanne ? 'Mochi lit le magasin, la date et le total. Tu vérifies, c’est noté.' : responsable || budget ? 'Note une dépense, le total du mois se fait tout seul.' : 'Note une dépense, elle ira dans le budget de la maison.'}</p>
-      <Btn className="mt-5" onClick={ajout.ticket}>{Ajouter}</Btn>
-      {ajout.scanne ? <button type="button" onClick={ajout.main} className="presse mt-1 min-h-11 px-4 text-sous font-semibold text-teinte-fonce">Noter sans ticket</button> : <span className="h-2" />}
+      <p className="budget-dit mt-1.5 max-w-[30ch] text-balance">{ajout.scanne ? 'Mochi lit le magasin, la date et le total. Tu vérifies, c’est noté.' : responsable || budget ? 'Note une dépense, le total du mois se fait tout seul.' : 'Note une dépense, elle ira dans le budget de la maison.'}</p>
+      <Btn kind="teinte" className="mt-5" onClick={ajout.ticket}>{Ajouter}</Btn>
+      {ajout.scanne ? <button type="button" onClick={ajout.main} className="presse mt-1 min-h-11 px-4 text-sous font-semibold text-teinte-fonce">Noter à la main</button> : <span className="h-2" />}
       {feuilles}
     </div>
   )
   const boutons = (
-    <div className="mt-3.5 flex gap-2">
-      <button type="button" onClick={ajout.ticket} className="presse flex min-h-[50px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-teinte-doux px-2 text-appel font-bold text-teinte-fonce">{ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> <span className="max-[389px]:hidden">Ajouter un ticket</span><span className="hidden max-[389px]:inline">Un ticket</span></> : Ajouter}</button>
-      {ajout.scanne && <button type="button" onClick={ajout.main} className="presse flex min-h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-teinte-doux px-4 text-appel font-bold text-teinte-fonce max-[350px]:px-3">Sans ticket</button>}
+    <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: ajout.scanne ? '1fr 1fr' : '1fr' }}>
+      <button type="button" onClick={ajout.ticket} className="presse flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-teinte-doux px-2 text-appel font-bold text-teinte-fonce">{ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> Un ticket</> : Ajouter}</button>
+      {ajout.scanne && <button type="button" onClick={ajout.main} className="presse budget-contour flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-2 text-appel font-bold text-teinte-fonce"><Plus size={20} strokeWidth={2.6} aria-hidden="true" /> À la main</button>}
     </div>
   )
-  const courant = todayKey().slice(0, 7), total = totalDuMois(comptees, mois), { devant, reste } = tuiles(comptees, mois)
-  const montrees = tous && reste ? [...devant, ...reste.postes] : devant
-  const dansReste = !!filtre && !tous && !!reste?.postes.some((p) => p.k === filtre)
+  const total = totalDuMois(comptees, mois), postes = budget ? parPoste(comptees, mois) : []
+  // ce qu'on s'est donné : le mois en cours seulement
+  const donne = mois === courant ? budget?.repere ?? null : null, reste = donne ? donne - total : 0, allure = donne && reste > 0 ? rythme(reste, todayKey()) : null
   // (sans le budget, on ne voit que les siennes : pas de mois ni de total, qui feraient croire à celui de la maison)
   const vues = (budget ? duMois(depenses, mois) : depenses).filter((d) => !filtre || partDe(d, filtre) !== 0)
   // déjà comptées, mais pas encore passées (le loyer du 26, remis dès le 1er) : à part, sous les autres
   const prevues = mois === courant ? vues.filter((d) => d.jour > todayKey()).reverse() : [], passees = vues.filter((d) => !prevues.includes(d))
-  const lignes = toutes ? passees : passees.slice(0, 12)
+  const lignes = passees.length > 7 ? passees.slice(0, 6) : passees
   const duPoste = filtre ? duMois(comptees, moisPlus(mois, -1)).reduce((s, d) => s + (d.prive ? 0 : partDe(d, filtre)), 0) : 0, lesMiennes = duMois(comptees, courant).reduce((s, d) => s + d.total, 0)
-  /** `article` : c'est lui qui a répondu à la recherche ; on lit son prix, pas celui du ticket */
-  const ligne = (d: Depense, article?: ArticleTicket) => {
-    const montre = article ? article.p : filtre && cherche === null ? partDe(d, filtre) : d.total
+  /** `article` : c'est lui qui a répondu à la recherche ; on lit son prix, pas celui du ticket. `dehors` : dans « Toutes les dépenses » */
+  const ligne = (d: Depense, { article, poste = filtre, dehors = false }: { article?: ArticleTicket; poste?: Poste | null; dehors?: boolean } = {}) => {
+    const montre = article ? article.p : poste ? partDe(d, poste) : d.total
     const r = retraits.get(cleDepense(d.id))
-    if (r) return <Repli key={d.id} retire={r.cle} ferme={r.phase === 'part'} className="budget-ligne"><LigneRetiree nom={d.ou || posteDe(d.poste).nom} retrait={r} className="min-h-[66px] py-2 pl-4 pr-3" /></Repli>
+    if (r) return <Repli key={d.id} retire={r.cle} ferme={r.phase === 'part'} className="budget-ligne"><LigneRetiree nom={d.ou || posteDe(d.poste).nom} retrait={r} className="min-h-[68px] py-2 pl-4 pr-3" /></Repli>
     return (
-      <button key={d.id} type="button" data-retire={cleDepense(d.id)} onClick={() => (tap(), setOuverte(d.id))} className="budget-ligne presse-ligne flex min-h-[66px] w-full items-center gap-3 px-3.5 py-2 text-left">
-        <span className="relative shrink-0"><Image poste={d.poste} taille={40} />{d.prive && <span className="absolute -bottom-1 -right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Moi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}{auteurDe(d) && <span className="absolute -bottom-1 -right-1.5 rounded-full shadow-[0_0_0_2px_#fff]" role="img" aria-label={`Ajouté par ${auteurDe(d)!.display_name}`}><Avatar m={auteurDe(d)!} size={19} /></span>}</span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{d.ou || posteDe(d.poste).nom}</span><span className="block truncate text-note text-brume">{jourDit(d.jour)}{article ? ` · ${nomArticle(article.n)}` : d.total < 0 ? ' · remboursé' : d.mensuel ? ' · chaque mois' : repartie(d) ? ` · ${repartie(d)}` : ''}</span></span>
-        <span className={`shrink-0 text-right text-corps font-bold tabular-nums ${d.prive ? 'text-brume' : d.total < 0 ? 'text-vert-fonce' : ''}`}>{euroSigne(montre)}{montre !== d.total && <span className="block text-note font-normal text-brume">sur {euro(d.total)}</span>}</span>
+      <button key={d.id} type="button" data-retire={!!toutes === dehors ? cleDepense(d.id) : undefined} onClick={() => (tap(), setOuverte(d.id))} className={`budget-ligne presse-ligne flex min-h-[68px] w-full items-center gap-3 px-3.5 py-2 text-left ${neuve === d.id ? 'ligne-arrive' : ''}`}>
+        <span className="relative shrink-0"><ImagePoste poste={d.poste} taille={40} />{d.prive && <span className="absolute -bottom-1 -right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Moi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}{auteurDe(d) && <span className="absolute -bottom-1 -right-1.5 rounded-full shadow-[0_0_0_2px_#fff]" role="img" aria-label={`Ajouté par ${auteurDe(d)!.display_name}`}><Avatar m={auteurDe(d)!} size={19} /></span>}</span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{d.ou || posteDe(d.poste).nom}</span><span className="budget-dit block truncate">{jourDit(d.jour)}{article ? ` · ${nomArticle(article.n)}` : d.total < 0 ? ' · remboursé' : d.mensuel ? ' · chaque mois' : repartie(d) ? ` · ${repartie(d)}` : ''}</span></span>
+        <span className={`shrink-0 text-right text-corps font-bold tabular-nums ${d.prive ? 'text-brume' : d.total < 0 ? 'text-vert-fonce' : ''}`}>{euroSigne(montre)}{montre !== d.total && <span className="budget-dit block">sur {euro(d.total)}</span>}</span>
       </button>
     )
   }
   const voient = quiVoit(b, state.members, moi), autres = autresComptes(state.members, moi)
   const auteurDe = (d: Depense) => (d.par && d.par !== moi ? state.members.find((m) => m.id === d.par) : undefined)
-  const apres = mois < courant || depenses.some((d) => d.jour.slice(0, 7) > mois)
-  if (cherche !== null) return (
-    <>
-      <Recherche q={cherche} setQ={setCherche} depenses={comptees} membres={state.members} ligne={ligne} onFermer={() => setCherche(null)} />
-      {feuilles}
-    </>
-  )
+  const moisVus = depenses.map((d) => d.jour.slice(0, 7)), plusieursMois = moisVus.some((m) => m !== courant) || mois !== courant
   return (
-    <div className="flex flex-col gap-3.5 px-4 pb-6">
+    <div className="flex flex-col gap-4 px-4 pb-6">
       {budget ? (
-        <section className="budget-carte px-4 pb-4 pt-2.5">
-          <div className="flex min-h-11 items-center justify-between">
-            <div className="-ml-2 flex items-center">
-              <button type="button" aria-label="Le mois d’avant" disabled={mois <= moisPlus(courant, -MOIS_MAX)} onClick={() => aller(-1)} className="presse grid h-11 w-11 place-items-center text-brume disabled:opacity-30"><ChevronLeft size={19} strokeWidth={2.6} /></button>
-              <span className="font-rond text-corps font-bold" aria-live="polite">{moisDit(mois)}</span>
-              <button type="button" aria-label="Le mois d’après" disabled={!apres} onClick={() => aller(1)} className="presse grid h-11 w-11 place-items-center text-brume disabled:opacity-30"><ChevronRight size={19} strokeWidth={2.6} /></button>
-            </div>
+        <section className="budget-carte overflow-hidden px-4 pb-4 pt-2">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            {plusieursMois ? <button type="button" aria-expanded={bande} aria-label={`${moisDit(mois)}. Voir les autres mois`} onClick={() => { select(); setBande(!bande); b.voirMois(loin) }} className="presse flex min-h-11 items-center gap-1.5 pr-3 font-rond text-corps font-bold">{moisDit(mois)} <ChevronDown size={18} strokeWidth={2.6} className={`text-teinte-fonce transition-transform duration-300 ${bande ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
+              : <span className="font-rond text-corps font-bold">{moisDit(mois)}</span>}
             {autres.length > 0 && (budget.regle || voient.length > 1) && (
               <button type="button" aria-label={`Qui voit ce budget : ${voient.map((m) => (m.id === moi ? 'toi' : m.display_name)).join(', ')}`} onClick={ajout.voirQui} className="presse flex min-h-11 items-center">
                 <Tetes l={voient} taille={30} />
@@ -218,59 +195,91 @@ export function Budget() {
               </button>
             )}
           </div>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
-            <Montant key={mois} c={total} className="font-rond text-[46px] font-extrabold leading-none tracking-[-0.035em] tabular-nums" />
-            {mois === courant && <button type="button" onClick={() => (tap(), setRepere(true))} aria-label={budget.repere ? `Budget du mois : ${euro(budget.repere, true)}. Le changer` : undefined} className="presse min-h-11 text-corps font-semibold text-brume underline decoration-[#c9b8f2] decoration-dotted decoration-2 underline-offset-[5px]">{budget.repere ? `sur ${euro(budget.repere, budget.repere % 100 === 0)}` : 'Fixer un budget'}</button>}
+          <Etage ouvert={bande} deborde={16}><BandeMois depenses={comptees} mois={mois} onChoisir={(m) => { select(); setMois(m); setFiltre(null); window.setTimeout(() => setBande(false), 220) }} /></Etage>
+          <p className="budget-dit mt-1">{donne ? (reste < 0 ? 'De plus que prévu' : 'Il reste') : mois > courant ? 'Déjà noté' : 'Dépensé'}</p>
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <Montant key={`${mois}${donne ? Math.sign(reste) : ''}`} c={donne ? Math.abs(reste) : total} className="font-rond text-[46px] font-extrabold leading-[1.08] tracking-[-0.035em] tabular-nums" />
+            {allure && <span className="budget-dit">soit {euro(allure.c, true)} par {allure.par}</span>}
           </div>
-          {mois === courant && budget.repere && <>
-            <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-[#e7def8]" aria-hidden="true">
-              <span className="block h-full rounded-full bg-[#a07fe4] transition-[width] duration-700" style={{ width: `${total > budget.repere ? (budget.repere / total) * 100 : Math.max(0, (total / budget.repere) * 100)}%` }} />
-              {total > budget.repere && <span className="ml-[3px] h-full flex-1 rounded-full bg-[#eeb48f]" />}
+          {donne && (
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#e7def8]" aria-hidden="true">
+              <span className="block h-full rounded-full bg-[#a07fe4] transition-[width] duration-700" style={{ width: `${Math.min(100, Math.max(0, (total / donne) * 100))}%` }} />
             </div>
-            {/* (dit tel quel, sans rouge ni alerte : au magasin, on ne fait pas la soustraction) */}
-            <p className="mt-2 text-sous text-brume">{total > budget.repere ? <><b className="font-bold text-encre">{euro(total - budget.repere, true)}</b> de plus que prévu</> : <>Il reste <b className="font-bold text-encre">{euro(budget.repere - total, true)}</b></>}{prevues.length > 0 && ', dépenses à venir comprises'}</p>
-          </>}
-          {mois > courant && <p className="mt-1 text-sous text-brume">Tes dépenses « chaque mois » s’ajouteront au début du mois.</p>}
-          {boutons}
+          )}
+          {/* (dit tel quel, sans rouge ni alerte : au magasin, on ne fait pas la soustraction) */}
+          {mois === courant && (
+            <button type="button" onClick={() => (tap(), setRepere(true))} aria-label={donne ? `${euro(total)} dépensés sur ${euro(donne, true)}. Changer le budget du mois` : undefined} className="presse budget-dit flex min-h-11 w-full items-center gap-2 text-left">
+              <span className={donne ? '' : 'font-semibold text-teinte-fonce'}>{donne ? <><b className="font-bold text-encre">{euro(total, true)}</b> {prevues.length ? 'sur' : 'dépensés sur'} {euro(donne, donne % 100 === 0)}{prevues.length > 0 && ` d’ici le ${finDuMois(mois).slice(8)}`}</> : 'Fixer un budget'}</span><PenLine size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+            </button>
+          )}
+          {mois > courant && <p className="budget-dit mt-1">Tes dépenses « chaque mois » s’ajouteront au début du mois.</p>}
+          <div className={mois === courant ? '-mt-1.5' : ''}>{boutons}</div>
         </section>
       ) : (
         <section className="budget-carte px-4 pb-4 pt-3.5">
-          <p className="text-sous text-brume">{b.etat.ouvert ? `Tu vois ici ce que tu ajoutes. ${voient.length ? `Le budget de la maison est suivi par ${listeDeNoms(voient.map((m) => m.display_name))}.` : ''}` : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
+          {lesMiennes > 0 && <><p className="budget-dit">Ce mois-ci</p><Montant c={lesMiennes} exact={lesMiennes < 10000} className="block font-rond text-[40px] font-extrabold leading-[1.1] tracking-[-0.035em] tabular-nums" /></>}
           {boutons}
+          <p className="budget-dit mt-3 text-balance">{b.etat.ouvert ? (voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'suivent' : 'suit'} le budget de la maison.` : 'Tu vois ici ce que tu ajoutes.') : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
         </section>
       )}
 
-      {budget && montrees.length > 1 && (
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, montrees.length + (reste && !tous ? 1 : 0))}, minmax(0, 1fr))` }}>
-          {montrees.map((p) => <Tuile key={p.k} poste={p.k} nom={p.nom} total={p.total} on={filtre === p.k} onClick={() => (select(), setToutes(false), setFiltre(filtre === p.k ? null : p.k))} />)}
-          {reste && !tous && <Tuile poste={reste.postes[0].k} avec={reste.postes[1].k} nom="Le reste" total={reste.total} on={dansReste} onClick={() => (select(), setTous(true))} dit={`Le reste, ${euro(reste.total, true)} : ${listeDeNoms(reste.postes.map((p) => p.nom))}. Les voir`} />}
+      {postes.length > 1 && (
+        <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5" role="group" aria-label="Les catégories">
+          {postes.map((p) => <Tuile key={p.k} poste={p.k} nom={p.nom} total={p.total} serre={postes.length > 4} on={filtre === p.k} onClick={() => (select(), setFiltre(filtre === p.k ? null : p.k))} />)}
         </div>
       )}
 
       {/* une seule carte, le jour sous chaque nom : un titre par jour faisait un bloc par ticket */}
       <section>
-        <div className="mb-2 flex min-h-8 items-center justify-between gap-3 px-1">
-          <h3 className="min-w-0 font-rond text-titre3">{filtre ? posteDe(filtre).nom : budget ? 'Les dernières dépenses' : 'Tes dépenses'}</h3>
-          {/* un poste choisi : le mois d'avant à côté, sans avoir à le retenir ; sans le total de la maison : le sien */}
-          {filtre && budget && duPoste ? <p className="shrink-0 text-sous text-brume">{euro(duPoste, true)} en {moisDit(moisPlus(mois, -1)).toLowerCase()}</p>
-            : !budget && lesMiennes > 0 ? <p className="shrink-0 text-sous text-brume"><b className="font-bold text-encre">{euro(lesMiennes)}</b> ce mois-ci</p>
-            : depenses.length > 4 && <button type="button" aria-label="Chercher une dépense" onClick={() => { tap(); setCherche(''); b.voirMois(moisPlus(courant, -MOIS_MAX)) }} className="presse -my-2 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/80 text-teinte-fonce shadow-[0_0_0_1px_rgba(150,122,235,0.16)]"><Search size={19} strokeWidth={2.5} aria-hidden="true" /></button>}
+        <div className="mb-2.5 flex min-h-11 items-center justify-between gap-3 pl-1">
+          {filtre ? <h3><button type="button" onClick={() => (select(), setFiltre(null))} aria-label={`${posteDe(filtre).nom}. Tout reprendre`} className="presse budget-choix-on anim-fondu flex min-h-11 items-center gap-2 rounded-full pl-4 pr-3 text-corps font-bold text-teinte-fonce">{posteDe(filtre).nom} <X size={16} strokeWidth={2.8} aria-hidden="true" /></button></h3>
+            : <h3 className="min-w-0 font-rond text-titre3">{!budget ? 'Tes dépenses' : mois === courant ? 'Les dernières dépenses' : `En ${moisDit(mois).toLowerCase()}`}</h3>}
+          {/* une catégorie choisie : le mois d'avant à côté, sans avoir à le retenir */}
+          {filtre && budget && duPoste ? <p className="budget-dit shrink-0">{euro(duPoste, true)} en {moisDit(moisPlus(mois, -1)).toLowerCase()}</p>
+            : !filtre && depenses.length > 4 && <button type="button" aria-label="Chercher une dépense" onClick={() => { tap(); setToutes({ p: null, mois: budget ? mois : undefined, ecrire: true }) }} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/80 text-teinte-fonce shadow-[0_0_0_1px_rgba(150,122,235,0.16)]"><Search size={19} strokeWidth={2.5} aria-hidden="true" /></button>}
         </div>
         <div className="budget-carte overflow-hidden">
-          {!passees.length && <p className="px-4 py-5 text-center text-sous text-brume">Rien de noté{mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</p>}
+          {!passees.length && <p className="budget-dit px-4 py-5 text-center">Rien de noté{mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</p>}
           {lignes.map((d) => ligne(d))}
-          {passees.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes(true))} className="budget-ligne presse-ligne min-h-[52px] w-full text-sous font-bold text-teinte-fonce">Tout voir · {passees.length}</button>}
+          {passees.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes({ p: budget ? duMoisAuMois(mois) : null, poste: filtre, mois: budget ? mois : undefined }))} className="budget-ligne presse-ligne flex min-h-[52px] w-full items-center justify-center gap-1 text-sous font-bold text-teinte-fonce">Tout voir · {passees.length} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" /></button>}
         </div>
       </section>
       {prevues.length > 0 && (
         <section>
-          <h3 className="mb-2 px-1 font-rond text-titre3">À venir ce mois-ci</h3>
+          <h3 className="mb-2.5 px-1 font-rond text-titre3">À venir ce mois-ci</h3>
           <div className="budget-carte overflow-hidden">{prevues.map((d) => ligne(d))}</div>
         </section>
       )}
-      {comptees.length > 0 && <button type="button" onClick={() => (tap(), setExporte(true))} className="presse mx-auto flex min-h-11 items-center gap-2 px-4 text-sous font-semibold text-teinte-fonce"><FileDown size={18} strokeWidth={2.3} aria-hidden="true" /> Exporter</button>}
-      <p role="status" className="sr-only">{ajout.note ? `${euro(ajout.note.total)} noté.${budget ? ` Total de ${moisDit(mois).toLowerCase()} : ${euro(total, true)}.${mois === courant && budget.repere ? (total > budget.repere ? ` ${euro(total - budget.repere, true)} de plus que prévu.` : ` Il reste ${euro(budget.repere - total, true)}.`) : ''}` : ''}` : ''}</p>
+      {comptees.length > 0 && <button type="button" onClick={() => (tap(), setExporte(true))} className="presse mx-auto -mt-1 flex min-h-11 items-center gap-2 px-4 text-sous font-semibold text-teinte-fonce"><FileDown size={18} strokeWidth={2.3} aria-hidden="true" /> Exporter</button>}
+      <p role="status" className="sr-only">{ajout.note ? `${euro(ajout.note.total)} noté.${budget ? ` Total de ${moisDit(mois).toLowerCase()} : ${euro(total, true)}.${donne ? (reste < 0 ? ` ${euro(-reste, true)} de plus que prévu.` : ` Il reste ${euro(reste, true)}.`) : ''}` : ''}` : ''}</p>
+      {toutes && <ToutesDepenses b={b} depart={toutes} depenses={depenses} partie={(d) => retraits.has(cleDepense(d.id))} membres={state.members} ligne={(d, v) => ligne(d, { ...v, dehors: true })} onClose={() => setToutes(null)} />}
       {feuilles}
+    </div>
+  )
+}
+
+/** Les mois côte à côte (l'avis du designer, 26 déc.) : on compare d'un coup d'œil, on touche celui qu'on veut revoir. */
+function BandeMois({ depenses, mois, onChoisir }: { depenses: readonly Depense[]; mois: string; onChoisir: (m: string) => void }) {
+  const courant = todayKey().slice(0, 7), vus = depenses.map((d) => d.jour.slice(0, 7)), boite = useRef<HTMLDivElement>(null)
+  const tries = [...vus, mois, courant].sort(), premier = tries[0], dernier = tries[tries.length - 1]
+  const l: string[] = []
+  for (let m = premier; m <= dernier; m = moisPlus(m, 1)) l.push(m)
+  const t = l.map((m) => totalDuMois(depenses, m)), haut = Math.max(1, ...t), ans = premier.slice(0, 4) !== dernier.slice(0, 4)
+  // le mois regardé est en vue, même quand les plus anciens arrivent
+  useLayoutEffect(() => { const b = boite.current, x = b?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (b && x) b.scrollLeft = x.offsetLeft - (b.clientWidth - x.offsetWidth) / 2 }, [l.length])
+  return (
+    <div ref={boite} className="budget-mois no-bar relative -mx-4 flex overflow-x-auto px-3 pb-2 pt-1" role="group" aria-label="Les mois">
+      {l.map((m, i) => {
+        const on = m === mois
+        return (
+          <button key={m} type="button" aria-pressed={on} aria-label={`${moisDit(m)}, ${euro(t[i], true)}`} onClick={() => onChoisir(m)} className="presse flex w-[62px] shrink-0 flex-col items-center">
+            <span className={`text-[13px] tabular-nums leading-[18px] ${on ? 'font-bold' : 'font-medium text-brume'}`}>{euro(t[i], true)}</span>
+            <span className="mt-1 flex h-[44px] w-[34px] items-end"><span className="budget-barre w-full rounded-[7px] transition-colors duration-300" style={{ height: `${Math.max(4, (Math.max(0, t[i]) / haut) * 44)}px`, background: on ? '#a07fe4' : '#e7def8' }} /></span>
+            <span className={`mt-1.5 text-[13px] leading-[18px] ${on ? 'font-bold text-teinte-fonce' : 'font-semibold'}`}>{new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'short' })}</span>
+            {ans && <span className="text-[13px] leading-[16px] text-brume">{i === 0 || m.endsWith('-01') ? m.slice(0, 4) : '\u00a0'}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -278,42 +287,11 @@ export function Budget() {
 /** « Courses, Enfants » : un ticket réparti. */
 const repartie = (d: Pick<SaisieDepense, 'total' | 'poste' | 'articles'>) => { const p = parts(d); return p.length > 2 ? `${p.length} catégories` : p.length > 1 ? p.map((x) => posteDe(x.k).nom).join(', ') : '' }
 
-/** Dans tous les mois : un magasin, un article (« quand ai-je acheté des couches, et à combien ? »), un montant, un prénom. */
-function Recherche({ q, setQ, depenses, membres, ligne, onFermer }: { q: string; setQ: (q: string) => void; depenses: readonly Depense[]; membres: readonly Member[]; ligne: (d: Depense, article?: ArticleTicket) => ReactNode; onFermer: () => void }) {
-  const l = useMemo(() => chercher(q, depenses, (id) => membres.find((m) => m.id === id)?.display_name), [q, depenses, membres])
-  const mois = [...new Set(l.map((x) => x.d.jour.slice(0, 7)))], somme = l.reduce((s, x) => s + (x.article?.p ?? x.d.total), 0)
-  // les endroits où l'on va le plus : un toucher au lieu de les écrire
-  const souvent = useMemo(() => {
-    const n = new Map<string, number>()
-    for (const d of depenses) if (d.ou) n.set(d.ou, (n.get(d.ou) ?? 0) + 1)
-    return [...n].filter(([, x]) => x > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([ou]) => ou)
-  }, [depenses])
-  return (
-    <div className="anim-fondu pb-6">
-      <SearchField autoFocus value={q} onChange={setQ} placeholder="Magasin, article, montant…" label="Chercher une dépense" onAnnuler={onFermer} />
-      {!q.trim() ? souvent.length > 0 && (
-        <div className="flex flex-wrap gap-2 px-4">
-          {souvent.map((ou) => <button key={ou} type="button" onClick={() => (select(), setQ(ou))} className="presse budget-choix min-h-11 rounded-full px-4 text-sous font-semibold">{ou}</button>)}
-        </div>
-      ) : !l.length ? <p className="px-8 py-8 text-center text-sous text-brume" role="status">Rien trouvé pour « {q.trim()} ».</p> : (
-        <div className="flex flex-col gap-3.5 px-4">
-          <p className="px-1 text-sous text-brume" role="status"><b className="font-bold text-encre">{euroSigne(somme)}</b> en {l.length} fois</p>
-          {mois.map((m) => (
-            <section key={m}>
-              <h3 className="mb-2 px-1 font-rond text-titre3">{moisDit(m)}</h3>
-              <div className="budget-carte overflow-hidden">{l.filter((x) => x.d.jour.startsWith(m)).map(({ d, article }) => ligne(d, article))}</div>
-            </section>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-const Tuile = ({ poste, avec, nom, total, on, onClick, dit }: { poste: Poste; /** (« Le reste » : deux postes ensemble) */ avec?: Poste; nom: string; total: number; on: boolean; onClick: () => void; dit?: string }) => (
-  <button type="button" aria-pressed={dit ? undefined : on} aria-label={dit} onClick={onClick} className={`presse budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-0.5 pb-2.5 pt-2 ${on ? 'budget-poste-on' : ''}`}>
-    {avec ? <span className="flex h-11 items-center"><Image poste={poste} taille={31} /><span className="-ml-2.5 mt-3"><Image poste={avec} taille={27} /></span></span> : <Image poste={poste} taille={44} />}
-    <span className="mt-1 max-w-full truncate text-note font-semibold text-brume max-[350px]:text-[11.5px]">{nom}</span>
+/** `serre` : il y en a plus de quatre, la suivante dépasse un peu et dit que ça glisse. */
+const Tuile = ({ poste, nom, total, on, serre, onClick }: { poste: Poste; nom: string; total: number; on: boolean; serre: boolean; onClick: () => void }) => (
+  <button type="button" aria-pressed={on} onClick={onClick} style={{ flex: serre ? '0 0 max(78px, calc((100% - 32px) / 4.35))' : '1 0 78px' }} className={`presse budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-0.5 pb-2.5 pt-2 ${on ? 'budget-poste-on' : ''}`}>
+    <ImagePoste poste={poste} taille={44} />
+    <span className="budget-dit mt-1 max-w-full truncate text-[13.5px]! font-semibold!">{nom}</span>
     <span className="font-rond text-corps font-bold tabular-nums">{euro(total, true)}</span>
   </button>
 )
@@ -345,7 +323,6 @@ const Champ = ({ nom, ouvert, children, onClick }: { nom: string; ouvert?: boole
     <span className="flex-1 text-corps text-brume">{nom}</span><span className="flex min-w-0 items-center gap-2 text-corps font-semibold">{children}</span><ChevronDown size={16} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
   </button>
 )
-const nomArticle = (n: string) => (n === n.toUpperCase() ? maj(n.toLowerCase()) : n)
 
 /** Le total en grand, tout se corrige en touchant ; « Noter 84,20 € » fait relire le montant. */
 function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFichiers, onRembourser }: {
@@ -440,14 +417,14 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
   if (doublon) return (
     <Sheet title={titre} onClose={onClose} footer={<><Btn onClick={() => (tap(), onClose())}>Ne pas le remettre</Btn><Btn kind="teinte" className="mt-2" onClick={() => (tap(), (touche.current.autre = true), setDoublon(null))}>{photo ? 'C’est un autre ticket' : 'C’est une autre dépense'}</Btn></>}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
-        {depart?.vue ? <Papier vue={depart.vue} /> : <Image poste={doublon.poste} taille={84} />}
+        {depart?.vue ? <Papier vue={depart.vue} /> : <ImagePoste poste={doublon.poste} taille={84} />}
         <h2 className="mt-5 font-rond text-titre2">{doublon.par === moi ? 'Tu l’as déjà noté' : `Déjà noté par ${state.members.find((m) => m.id === doublon.par)?.display_name ?? 'quelqu’un'}`}</h2>
         <p className="mt-1.5 text-sous text-brume">{[doublon.ou, jourDit(doublon.jour).toLowerCase(), euro(doublon.total)].filter(Boolean).join(', ')}</p>
       </div>
     </Sheet>
   )
   if (lit) return (
-    <Sheet title={titre} onClose={onClose} tall footer={<Btn disabled neutreDesactive>Noter</Btn>}>
+    <Sheet title={titre} onClose={onClose} footer={<Btn disabled neutreDesactive>Noter</Btn>}>
       <div className="flex flex-col items-center pb-6 pt-8 text-center" role="status">
         <div className="budget-lecture" aria-hidden="true"><i /><i /><i /><i /><i /><b /></div>
         <h2 className="mt-6 font-rond text-titre2">Mochi lit ton ticket</h2>
@@ -455,7 +432,15 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
       </div>
     </Sheet>
   )
+  // le magasin tient lieu de titre : il se corrige sur place
+  const magasin = photo && <label className="mx-auto flex min-h-11 w-fit max-w-full items-center gap-1.5 pl-[54px] text-corps font-semibold max-[359px]:pl-0"><span className="budget-montant budget-magasin" data-v={f.ou || 'Le magasin'}>{champOu()}</span><PenLine size={15} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /></label>
+  const choixSens = !depense && !photo && <Segments value={f.rembourse ? 'plus' : 'moins'} onChange={(v) => (select(), changer({ rembourse: v === 'plus', ...(v === 'plus' ? { mensuel: false } : {}) }))} options={[{ key: 'moins', label: 'Dépense' }, { key: 'plus', label: <><span className="max-[359px]:hidden">Remboursement</span><span className="hidden max-[359px]:inline">Remboursé</span></> }]} />
   const aVerifier = illisible ? 'Mochi n’arrive pas à lire le total' : doute ? 'Difficile à lire, vérifie le total' : 'Total'
+  function champOu() { return (
+    <input value={f.ou} maxLength={60} placeholder={photo ? 'Le magasin' : f.rembourse ? 'Ex. : mutuelle, retour' : 'Ex. : cantine, essence'} aria-label={photo ? 'Le magasin' : undefined} enterKeyHint="done" autoCapitalize="sentences" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      onChange={(e) => { const ou = e.target.value; changer({ ou, ...(touche.current.poste ? {} : { poste: posteHabituel(ou, depenses) ?? posteDit(ou) ?? (photo ? f.poste : 'autres') }) }) }}
+      className={photo ? '' : 'min-w-0 flex-1 bg-transparent text-right text-corps font-semibold outline-none placeholder:font-normal placeholder:text-pale'} />
+  ) }
   const montant = (
     <label className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap font-rond text-[38px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums max-[350px]:text-[30px] ${illisible || doute ? 'budget-doute mt-1.5 rounded-[18px] px-3' : ''}`}>
       <span className="budget-montant" data-v={f.texte || '0,00'}><input ref={champ} value={f.texte} onChange={(e) => (setCorrige(true), changer({ texte: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) }))} onFocus={(e) => e.target.select()} onBlur={() => montantLu && changer({ texte: ecrireMontant(montantLu) })}
@@ -464,29 +449,31 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     </label>
   )
   return (
-    <Sheet title={titre} onClose={() => void quiter()} tall cacherBasAuClavier footer={
+    <Sheet title={titre} enTete={choixSens || magasin || undefined} onClose={() => void quiter()} cacherBasAuClavier footer={
       depense ? <>
         {change && <Btn onClick={() => void noter()} disabled={occupe}>Enregistrer</Btn>}
-        {peutRetirer(depense, !!budget?.regle, moi) && <button type="button" onClick={() => void retirer()} className="presse min-h-12 w-full text-corps font-semibold text-rouge">Retirer</button>}
-        {!peutRetirer(depense, !!budget?.regle, moi) && !change && <p className="py-3 text-center text-note text-brume">C’est {nomDe(depense.par, state.members)} qui peut la retirer.</p>}
+        <div className="flex justify-center gap-2 pt-1">
+          {depense.total > 0 && !change && onRembourser && <button type="button" onClick={onRembourser} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-teinte-fonce"><Undo2 size={17} strokeWidth={2.4} aria-hidden="true" /> On m’a remboursé</button>}
+          {peutRetirer(depense, !!budget?.regle, moi) && <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-[#4a4458]"><Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Retirer</button>}
+        </div>
+        {!peutRetirer(depense, !!budget?.regle, moi) && !change && <p className="budget-dit pt-1 text-center">C’est {nomDe(depense.par, state.members)} qui peut la retirer.</p>}
       </> : <Btn onClick={() => void noter()} disabled={occupe} manque={total ? null : 'le total'} onManque={() => champ.current?.focus()}>{total ? `Noter ${euro(Math.abs(total))}` : 'Noter'}{doute && <span className="sr-only">, total à vérifier</span>}</Btn>
     }>
       {photo ? (
         <div className="flex items-center gap-4">
           <button type="button" aria-label="Voir le ticket en grand" disabled={!depart?.vue} onClick={() => (tap(), setGrand(true))} className="presse shrink-0"><Papier vue={depart?.vue ?? null} /></button>
           <div className="min-w-0 flex-1">
-            <p id="budget-total-dit" className={`text-balance text-note font-semibold leading-snug ${illisible || doute ? 'text-peche-fonce' : 'text-brume'}`}>{aVerifier}</p>
+            <p id="budget-total-dit" className={illisible || doute ? 'text-balance text-sous font-semibold leading-snug text-peche-fonce' : 'sr-only'}>{aVerifier}</p>
             <p role="alert" className="sr-only">{lu?.total ? `Ticket lu : ${euro(lu.total)}. ${doute ? aVerifier : ''}` : aVerifier}</p>
             {montant}
-            {onReprendre && <button type="button" onClick={onReprendre} className="presse mt-1 flex min-h-11 items-center gap-1.5 text-note font-semibold text-teinte-fonce"><Camera size={15} strokeWidth={2.4} aria-hidden="true" /> Reprendre</button>}
+            {onReprendre && <button type="button" onClick={onReprendre} className="presse flex min-h-11 items-center gap-1.5 text-sous font-semibold text-teinte-fonce"><Camera size={16} strokeWidth={2.4} aria-hidden="true" /> Reprendre</button>}
           </div>
         </div>
       ) : (
         <div className="flex flex-col items-center pt-1">
-          {!depense && <div className="mb-3 w-full"><Segments value={f.rembourse ? 'plus' : 'moins'} onChange={(v) => (select(), changer({ rembourse: v === 'plus', ...(v === 'plus' ? { mensuel: false } : {}) }))} options={[{ key: 'moins', label: 'Dépense' }, { key: 'plus', label: 'Remboursement' }]} /></div>}
           {montant}
-          {depense && (depense.par !== moi || depense.modif) && <p className="mt-1 text-note text-brume">{[depense.par !== moi && `Ajouté par ${depense.par ? nomDe(depense.par, state.members) : 'quelqu’un qui a quitté la maison'}`, depense.modif && `${depense.par !== moi ? 'corrigé' : 'Corrigé'} par ${depense.modif === moi ? 'toi' : nomDe(depense.modif, state.members)}`].filter(Boolean).join(', ')}</p>}
-          {onFichiers && !depense && !f.rembourse && pontSait('ticketLire') && (
+          {depense && (depense.par !== moi || depense.modif) && <p className="budget-dit mt-1 text-center">{[depense.par !== moi && `Ajouté par ${depense.par ? nomDe(depense.par, state.members) : 'quelqu’un qui a quitté la maison'}`, depense.modif && `${depense.par !== moi ? 'corrigé' : 'Corrigé'} par ${depense.modif === moi ? 'toi' : nomDe(depense.modif, state.members)}`].filter(Boolean).join(', ')}</p>}
+          {onFichiers && !depense && !f.rembourse && !f.texte && pontSait('ticketLire') && (
             <label className="presse mt-1 flex min-h-11 cursor-pointer items-center gap-1.5 px-3 text-sous font-semibold text-teinte-fonce">
               <Images size={17} strokeWidth={2.3} aria-hidden="true" /> Lire une photo ou un PDF
               <input type="file" accept="image/*,application/pdf" multiple className="sr-only" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; onFichiers(l) }} />
@@ -495,19 +482,14 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
         </div>
       )}
       <div className="budget-carte mt-4 overflow-hidden">
-        <label className="budget-ligne flex min-h-[54px] w-full items-center gap-3 px-4">
-          <span className="text-corps text-brume">{photo || lus.length ? 'Où' : 'Quoi'}</span>
-          <input value={f.ou} maxLength={60} placeholder={photo ? 'Le magasin' : f.rembourse ? 'Ex. : mutuelle, retour' : 'Ex. : cantine, essence'} enterKeyHint="done" autoCapitalize="sentences" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            onChange={(e) => { const ou = e.target.value; changer({ ou, ...(touche.current.poste ? {} : { poste: posteHabituel(ou, depenses) ?? posteDit(ou) ?? (photo ? f.poste : 'autres') }) }) }}
-            className="min-w-0 flex-1 bg-transparent text-right text-corps font-semibold outline-none placeholder:font-normal placeholder:text-pale" />
-        </label>
+        {!photo && <label className="budget-ligne flex min-h-[54px] w-full items-center gap-3 px-4"><span className="text-corps text-brume">{lus.length ? 'Où' : 'Quoi'}</span>{champOu()}</label>}
         <Champ nom="Quand" onClick={async () => { tap(); await clavierRange(); setDate(true) }}>{jourDit(f.jour)}</Champ>
-        <Champ nom="Pour" ouvert={volet === 'poste'} onClick={() => { select(); setVolet(volet === 'poste' ? null : 'poste'); if (volet !== 'poste') window.setTimeout(() => montrerDans(postes.current), 360) }}>{morceaux.length > 1 ? <><span className="flex shrink-0">{morceaux.slice(0, 3).map((p, i) => <span key={p.k} className={i ? '-ml-1.5' : ''}><Image poste={p.k} taille={26} /></span>)}</span><span className="truncate">{repartie({ total: total ?? 0, poste: f.poste, articles })}</span></> : <><Image poste={morceaux[0]?.k ?? f.poste} taille={26} /> {posteDe(morceaux[0]?.k ?? f.poste).nom}</>}</Champ>
+        <Champ nom="Pour" ouvert={volet === 'poste'} onClick={() => { select(); setVolet(volet === 'poste' ? null : 'poste'); if (volet !== 'poste') window.setTimeout(() => montrerDans(postes.current), 360) }}>{morceaux.length > 1 ? <><span className="flex shrink-0 max-[359px]:hidden">{morceaux.slice(0, 3).map((p, i) => <span key={p.k} className={i ? '-ml-1.5' : ''}><ImagePoste poste={p.k} taille={26} /></span>)}</span><span className="truncate">{morceaux.length > 2 ? `${posteDe(morceaux[0].k).nom} +${morceaux.length - 1}` : morceaux.map((x) => posteDe(x.k).nom).join(', ')}</span></> : <><ImagePoste key={morceaux[0]?.k ?? f.poste} className="anim-pop" poste={morceaux[0]?.k ?? f.poste} taille={26} /> {posteDe(morceaux[0]?.k ?? f.poste).nom}</>}</Champ>
         <Etage ouvert={volet === 'poste'}>
           <div ref={postes} className="grid grid-cols-4 gap-1.5 px-3 pb-3 pt-1" role="radiogroup" aria-label="Pour quoi">
             {POSTES.map((p) => (
               <button key={p.k} type="button" role="radio" aria-checked={f.poste === p.k} onClick={() => { select(); touche.current.poste = true; changer({ poste: p.k }); window.setTimeout(() => setVolet(null), 160) }} className={`presse flex min-w-0 flex-col items-center rounded-[16px] px-0.5 pb-2 pt-1.5 ${f.poste === p.k ? 'budget-choix-on' : ''}`}>
-                <Image poste={p.k} taille={38} /><span className="mt-0.5 max-w-full truncate text-[12px] font-semibold text-brume">{p.nom}</span>
+                <ImagePoste poste={p.k} taille={38} /><span className="mt-0.5 max-w-full truncate text-[13px] font-semibold text-[#4a4458] max-[359px]:text-[11.5px]">{p.nom}</span>
               </button>
             ))}
             {!f.rembourse && !f.mensuel && !!total && !lus.length && <button type="button" onClick={async () => { tap(); await clavierRange(); setVolet(null); setRepartir(true) }} className="presse col-span-4 min-h-11 text-sous font-semibold text-teinte-fonce">Répartir entre plusieurs</button>}
@@ -515,41 +497,40 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
         </Etage>
         {/* les articles, et où va chacun : les couches comptent dans « Enfants », pas dans « Courses » */}
         {lus.length > 0 && (
-          <button type="button" onClick={async () => { tap(); await clavierRange(); setRepartir(true) }} className="budget-ligne presse-ligne flex min-h-[54px] w-full items-center gap-3 px-4 text-left">
-            <span className="flex-1 text-corps text-brume">{lus.length} article{lus.length > 1 ? 's' : ''}</span><span className="text-corps font-semibold text-teinte-fonce">Répartir</span><ChevronRight size={16} className="shrink-0 text-brume" aria-hidden="true" />
+          <button type="button" onClick={async () => { tap(); await clavierRange(); setRepartir(true) }} className="presse-ligne -mt-1.5 flex min-h-11 w-full items-center justify-end gap-1 px-4 pb-1 text-sous font-semibold text-teinte-fonce">
+            {lus.length > 1 ? `Répartir ${lus.length} articles` : 'Répartir 1 article'} <ChevronRight size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
           </button>
         )}
         {/* loyer, cantine, électricité : les ressaisir chaque mois, c'est ce qui fait abandonner un budget */}
         {!photo && !lus.length && !f.rembourse && (
           <div className="budget-ligne">
             <div className="flex min-h-[54px] items-center justify-between gap-3 px-4"><button type="button" tabIndex={-1} aria-hidden="true" onClick={() => mensualiser(!f.mensuel)} className="min-h-[54px] flex-1 text-left text-corps text-brume">Chaque mois</button><Switch on={f.mensuel} onChange={mensualiser} label="Chaque mois" /></div>
-            <Etage ouvert={f.mensuel}><p className="px-4 pb-3 text-note text-brume">Elle se remet toute seule et compte dès le début du mois. Le montant se corrige quand tu veux.</p></Etage>
+            <Etage ouvert={f.mensuel}><p className="budget-dit px-4 pb-3">Elle se remet toute seule, dès le 1er du mois.</p></Etage>
           </div>
         )}
       </div>
       {choixVisible && (
         <>
-          <div className="mt-3 grid grid-cols-2 gap-2 max-[350px]:grid-cols-[1fr_1.2fr]" role="radiogroup" aria-label="Qui voit cette dépense">
+          <div className="mt-3 flex gap-2" role="radiogroup" aria-label="Qui voit cette dépense">
             {([false, true] as const).map((v) => (
-              <button key={String(v)} type="button" role="radio" aria-checked={f.prive === v} onClick={() => (select(), changer({ prive: v }))} className={`presse flex min-h-[54px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-2 text-sous font-bold max-[350px]:gap-1.5 max-[350px]:text-note ${f.prive === v ? 'budget-choix-on text-teinte-fonce' : 'budget-choix text-brume'}`}>
-                {v ? <><Lock size={17} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Moi uniquement</> : <>{voient.length > 0 && <Tetes l={voient.length > 3 ? voient : voient.slice(0, 3)} taille={22} />} Commun</>}
+              <button key={String(v)} type="button" role="radio" aria-checked={f.prive === v} onClick={() => (select(), changer({ prive: v }))} className={`presse flex min-h-[52px] flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sous font-bold ${f.prive === v ? 'budget-choix-on text-teinte-fonce' : 'budget-choix text-brume'}`}>
+                {v ? <><Lock size={17} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Moi uniquement</> : <>{voient.length > 0 && <span className="max-[359px]:hidden"><Tetes l={voient.length > 3 ? voient : voient.slice(0, 3)} taille={22} /></span>} Commun</>}
               </button>
             ))}
           </div>
-          <Etage ouvert={f.prive}><p className="px-2 pt-2 text-note text-brume">{f.rembourse ? 'Personne d’autre ne le voit, et il ne compte pas dans le total.' : 'Personne d’autre ne la voit, et elle ne compte pas dans le total.'}</p></Etage>
-          <Etage ouvert={!f.prive && !budget && !(responsable && f.poste === 'cadeaux')}><p className="px-2 pt-2 text-note text-brume">{voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'la verront' : 'la verra'}.` : responsable ? 'Tu choisis juste après qui la voit avec toi.' : 'Ceux qui suivront le budget de la maison la verront.'}</p></Etage>
-          <Etage ouvert={!f.prive && (!!budget || responsable) && f.poste === 'cadeaux'}><p className="px-2 pt-2 text-note text-brume">Une surprise ? « Moi uniquement » la cache à tout le monde.</p></Etage>
+          <Etage ouvert={f.prive}><p className="budget-dit px-2 pt-2">{f.rembourse ? 'Personne d’autre ne le voit, et il ne compte pas dans le total.' : 'Personne d’autre ne la voit, et elle ne compte pas dans le total.'}</p></Etage>
+          <Etage ouvert={!f.prive && !budget && !(responsable && f.poste === 'cadeaux')}><p className="budget-dit px-2 pt-2">{voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'la verront' : 'la verra'}.` : responsable ? 'Tu choisis juste après qui la voit avec toi.' : 'Ceux qui suivront le budget de la maison la verront.'}</p></Etage>
+          <Etage ouvert={!f.prive && (!!budget || responsable) && f.poste === 'cadeaux'}><p className="budget-dit px-2 pt-2">Une surprise ? « Moi uniquement » la cache à tout le monde.</p></Etage>
         </>
       )}
       {/* (privé : cocher la liste commune trahirait l'achat, donc le cadeau) */}
       <Etage ouvert={surListe.length > 0} deborde={14}>
         <button type="button" role="checkbox" aria-checked={cocher} onClick={() => (select(), setCocher(!cocher))} className="presse budget-carte mt-3 flex w-full items-center gap-3 px-3.5 py-3 text-left">
-          <Image poste="courses" taille={40} />
-          <span className="min-w-0 flex-1"><span className="block text-corps font-bold">{surListe.length > 1 ? `Cocher ${surListe.length} articles de ta liste` : 'Cocher 1 article de ta liste'}</span><span className="block text-note text-brume">{surListe.slice(0, surListe.length > 5 ? 4 : 5).map((i) => i.title).join(', ')}{surListe.length > 5 && ` et ${surListe.length - 4} autres`}</span></span>
+          <ImagePoste poste="courses" taille={40} />
+          <span className="min-w-0 flex-1"><span className="block text-corps font-bold">{surListe.length > 1 ? `Cocher ${surListe.length} articles de ta liste` : 'Cocher 1 article de ta liste'}</span><span className="budget-dit block">{surListe.slice(0, surListe.length > 5 ? 4 : 5).map((i) => i.title).join(', ')}{surListe.length > 5 && ` et ${surListe.length - 4} autres`}</span></span>
           <Rond on={cocher} />
         </button>
       </Etage>
-      {depense && depense.total > 0 && !change && onRembourser && <button type="button" onClick={onRembourser} className="presse mx-auto mt-3 flex min-h-11 items-center gap-2 px-4 text-sous font-semibold text-teinte-fonce"><Undo2 size={17} strokeWidth={2.4} aria-hidden="true" /> On m’a remboursé</button>}
       {repartir && !!total && <Repartir total={total} poste={f.poste} articles={articles} onGarder={(l, poste) => { if (poste !== f.poste) touche.current.poste = true; changer({ articles: l, poste }); setRepartir(false) }} onClose={() => setRepartir(false)} />}
       {date && <ChoixDate titre="Quand" value={f.jour} min={`${moisPlus(todayKey().slice(0, 7), -MOIS_MAX)}-01`} max={daysAgoKey(-31)} onChoisir={(jour) => changer({ jour })} onClose={() => setDate(false)} />}
       {grand && depart?.vue && <Sheet title="Ton ticket" onClose={() => setGrand(false)} tall><img src={depart.vue} alt="Ton ticket" className="mx-auto w-full max-w-[460px] rounded-[14px]" /><p className="pt-3 text-center text-note text-brume">Nidoo ne garde pas cette photo. Pour un échange ou une garantie, garde ton ticket.</p></Sheet>}
@@ -568,8 +549,21 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
   const donnes = lus ? l : (Object.entries(textes) as [Poste, string][]).flatMap(([k, t]) => { const p = lireMontant(t); return p ? [{ n: PART, p, k }] : [] })
   const trop = !lus && donnes.reduce((s, a) => s + a.p, 0) > total
   const p = parts({ total, poste, articles: donnes })
+  // par catégorie, ce qu'on a mis à part d'abord ; celle du ticket, qui prend tout le reste, en dernier
+  const ordre = lus ? l.flatMap((a, i) => (a.p > 0 && a.n !== PART ? [i] : [])) : []
+  const groupes = POSTES.map((x) => ({ k: x.k, l: ordre.filter((i) => (l[i].k ?? poste) === x.k), total: p.find((y) => y.k === x.k)?.total ?? 0 })).filter((g) => g.l.length).sort((x, y) => Number(x.k === poste) - Number(y.k === poste))
+  // chaque article glisse jusqu'à sa nouvelle place
+  const boite = useRef<HTMLDivElement>(null), places = useRef<Map<string, number> | null>(null)
+  const chacun = () => [...(boite.current?.querySelectorAll<HTMLElement>('button[data-glisse]') ?? [])]
+  useLayoutEffect(() => {
+    const avant = places.current
+    places.current = null
+    if (!avant || animationsCalmes()) return
+    for (const el of chacun()) { const y = (avant.get(el.dataset.glisse!) ?? NaN) - el.getBoundingClientRect().top; if (Math.abs(y) > 1) el.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' }) }
+  }, [l])
   const mettre = (k: Poste) => {
     success()
+    places.current = new Map(chacun().map((el) => [el.dataset.glisse!, el.getBoundingClientRect().top]))
     setL((v) => v.map((a, i) => (pris.includes(i) ? { n: a.n, p: a.p, ...(k === poste ? {} : { k }) } : a)))
     setPris([])
   }
@@ -578,28 +572,36 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
   const Postes = ({ sauf, onChoisir, petit }: { sauf?: Poste[]; onChoisir: (k: Poste) => void; petit?: boolean }) => (
     <div className="grid grid-cols-4 gap-1.5">
       {POSTES.filter((x) => !sauf?.includes(x.k)).map((x) => (
-        <button key={x.k} type="button" onClick={() => onChoisir(x.k)} className="presse budget-poste flex min-w-0 flex-col items-center rounded-[16px] px-0.5 pb-1.5 pt-1.5"><Image poste={x.k} taille={petit ? 30 : 36} /><span className="mt-0.5 max-w-full truncate text-[12px] font-semibold text-brume">{x.nom}</span></button>
+        <button key={x.k} type="button" onClick={() => onChoisir(x.k)} className="presse budget-poste flex min-w-0 flex-col items-center rounded-[16px] px-0.5 pb-1.5 pt-1.5"><ImagePoste poste={x.k} taille={petit ? 30 : 36} /><span className="mt-0.5 max-w-full truncate text-[13px] font-semibold text-[#4a4458] max-[359px]:text-[11.5px]">{x.nom}</span></button>
       ))}
     </div>
   )
   return (
     <Sheet title={lus ? 'Répartir le ticket' : 'Répartir la dépense'} onClose={() => void fermer()} tall footer={pris.length ? (
-      <div className="anim-fondu"><p className="mb-2 text-center text-sous font-semibold" role="status">Mettre {pris.length > 1 ? `ces ${pris.length} articles` : 'cet article'} dans</p><Postes petit onChoisir={mettre} /></div>
+      <div className="anim-fondu"><p className="mb-2.5 text-center text-sous font-semibold" role="status">Mettre {pris.length > 1 ? `ces ${pris.length} articles` : 'cet article'} dans</p><Postes petit onChoisir={mettre} /></div>
     ) : <Btn disabled={trop} onClick={() => { tap(); if (p.length === 1 && p[0].k !== poste) onGarder(donnes.map(({ n, p: prix }) => ({ n, p: prix })), p[0].k); else onGarder(donnes, poste) }}>C’est bon</Btn>}>
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, p.length))}, minmax(0, 1fr))` }} aria-live="polite">
-        {p.map((x) => <div key={x.k} className="budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-1 pb-2.5 pt-2"><Image poste={x.k} taille={40} /><span className="mt-1 max-w-full truncate text-note font-semibold text-brume">{posteDe(x.k).nom}</span><span className="font-rond text-corps font-bold tabular-nums">{euro(x.total)}</span></div>)}
-        {p.length === 1 && <div className="grid min-w-0 place-items-center rounded-[20px] px-3 text-center text-note text-brume shadow-[inset_0_0_0_1.5px_#e3d9f8]">{lus ? 'Touche les articles à mettre ailleurs' : 'Choisis une catégorie, puis son montant'}</div>}
-      </div>
+      {!lus && <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, p.length))}, minmax(0, 1fr))` }} aria-live="polite">
+        {p.map((x) => <div key={x.k} className="budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-1 pb-2.5 pt-2"><ImagePoste poste={x.k} taille={40} /><span className="mt-1 max-w-full truncate text-note font-semibold text-brume">{posteDe(x.k).nom}</span><span className="font-rond text-corps font-bold tabular-nums">{euro(x.total)}</span></div>)}
+        {p.length === 1 && <div className="grid min-w-0 place-items-center rounded-[20px] px-3 text-center text-note text-brume shadow-[inset_0_0_0_1.5px_#e3d9f8]">Choisis une catégorie, puis son montant</div>}
+      </div>}
       {lus ? (
-        <div className="budget-carte mt-4 overflow-hidden">
-          {l.map((a, i) => {
-            const on = pris.includes(i)
-            return a.p > 0 && a.n !== PART && (
-              <button key={i} type="button" role="checkbox" aria-checked={on} onClick={() => (select(), setPris(on ? pris.filter((x) => x !== i) : [...pris, i]))} className={`budget-ligne presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left transition-colors ${on ? 'bg-[#f3edff]' : ''}`}>
-                <Rond on={on} /><span className="min-w-0 flex-1 truncate text-corps">{nomArticle(a.n)}</span><span className="shrink-0 text-sous tabular-nums text-brume">{euro(a.p)}</span><Image poste={a.k ?? poste} taille={26} /><span className="sr-only">, {posteDe(a.k ?? poste).nom}</span>
-              </button>
-            )
-          })}
+        <div ref={boite} className="flex flex-col gap-3">
+          <p className="budget-dit px-1">Touche ce que tu veux mettre ailleurs.</p>
+          {groupes.map((g) => (
+              <section key={g.k} data-glisse={g.k} className="budget-carte" aria-label={posteDe(g.k).nom}>
+                <div className="budget-ligne flex min-h-[54px] items-center gap-3 px-3.5">
+                  <ImagePoste poste={g.k} taille={32} /><span className="min-w-0 flex-1 truncate font-rond text-corps font-bold">{posteDe(g.k).nom}</span><Montant c={g.total} exact className="shrink-0 text-corps font-bold tabular-nums" />
+                </div>
+                {g.l.map((i) => {
+                  const on = pris.includes(i)
+                  return (
+                    <button key={i} type="button" role="checkbox" aria-checked={on} data-glisse={i} onClick={(e) => { select(); setPris(on ? pris.filter((x) => x !== i) : [...pris, i]); const el = e.currentTarget; if (!pris.length) window.setTimeout(() => montrerDans(el), 60) }} className={`budget-ligne presse-ligne flex min-h-[50px] w-full items-center gap-3 px-3.5 scroll-mb-3 text-left transition-colors last:rounded-b-[24px] ${on ? 'bg-[#f3edff]' : ''}`}>
+                      <Rond on={on} /><span className="min-w-0 flex-1 truncate text-corps">{nomArticle(l[i].n)}</span><span className="budget-dit shrink-0 tabular-nums">{euro(l[i].p)}</span>
+                    </button>
+                  )
+                })}
+              </section>
+          ))}
         </div>
       ) : (
         <>
@@ -607,7 +609,7 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
             <div className="budget-carte mt-4 overflow-hidden">
               {(Object.entries(textes) as [Poste, string][]).map(([k, t]) => (
                 <div key={k} className="budget-ligne flex min-h-[58px] items-center gap-3 pl-3.5 pr-1.5">
-                  <Image poste={k} taille={34} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{posteDe(k).nom}</span>
+                  <ImagePoste poste={k} taille={34} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{posteDe(k).nom}</span>
                   <label className="flex items-center gap-1 text-corps font-bold tabular-nums"><span className="budget-montant" data-v={t || '0,00'}><input value={t} ref={(e) => { if (e && nouveau.current === k) (nouveau.current = null, e.focus({ preventScroll: true })) }} onChange={(e) => setTextes({ ...textes, [k]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) })} inputMode="decimal" enterKeyHint="done" placeholder="0,00" aria-label={`Montant pour ${posteDe(k).nom}, en euros`} /></span> €</label>
                   <button type="button" aria-label={`Retirer ${posteDe(k).nom}`} onClick={() => { tap(); const { [k]: _, ...x } = textes; setTextes(x) }} className="presse grid h-11 w-11 place-items-center text-brume"><X size={17} strokeWidth={2.5} aria-hidden="true" /></button>
                 </div>
@@ -629,9 +631,10 @@ const Papier = ({ vue }: { vue: string | null }) => (vue ? <span className="budg
 // ───── Le repère ─────
 function Repere({ b, mois, onClose }: { b: BudgetVivant; mois: string; onClose: () => void }) {
   const { toast } = useHome()
-  const champ = useFocusPose<HTMLInputElement>()
-  const deja = b.etat?.budget?.repere ?? null, [texte, setTexte] = useState(deja ? ecrireMontant(deja) : ''), c = lireMontant(texte)
   const avant = moisPlus(mois, -1), depense = totalDuMois(b.etat?.depenses ?? [], avant)
+  // la première fois : ce que la maison a dépensé le mois d'avant, arrondi au-dessus ; on n'a plus qu'à ajuster
+  const deja = b.etat?.budget?.repere ?? null, [texte, setTexte] = useState(() => { const x = deja ?? (depense > 0 ? Math.ceil(depense / 5000) * 5000 : null); return x ? ecrireMontant(x) : '' }), c = lireMontant(texte)
+  const pas = (n: number) => { select(); setTexte(ecrireMontant(Math.max(5000, (n > 0 ? Math.floor((c ?? 55000) / 5000) + 1 : Math.ceil((c ?? 65000) / 5000) - 1) * 5000))) }
   const regler = async (x: number | null) => {
     success()
     onClose()
@@ -643,10 +646,14 @@ function Repere({ b, mois, onClose }: { b: BudgetVivant; mois: string; onClose: 
       {deja && <button type="button" onClick={() => void regler(null)} className="presse mt-1 min-h-11 w-full text-sous font-semibold text-brume">Ne plus en fixer</button>}
     </>}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
-        <label className="inline-flex items-center gap-1.5 font-rond text-[42px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">
-          <span className="budget-montant" data-v={texte || '600'}><input ref={champ} value={texte} onChange={(e) => setTexte(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder="600" aria-label="Budget du mois en euros" /></span><span aria-hidden="true">€</span>
+        <div className="flex w-full items-center justify-center gap-6 max-[350px]:gap-3">
+        <button type="button" onClick={() => pas(-1)} disabled={!!c && c <= 5000} aria-label="50 € de moins" className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-35"><Minus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
+        <label className="inline-flex min-w-0 items-center gap-1.5 font-rond text-[42px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums max-[350px]:text-[34px]">
+          <span className="budget-montant" data-v={texte || '600'}><input value={texte} onChange={(e) => setTexte(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder="600" aria-label="Budget du mois en euros" /></span><span aria-hidden="true">€</span>
         </label>
-        <p className="mt-1.5 text-sous text-brume">{depense ? `En ${moisDit(avant).toLowerCase()}, la maison a dépensé ${euro(depense, true)}.` : 'Ce que la maison pense dépenser dans le mois.'}</p>
+        <button type="button" onClick={() => pas(1)} aria-label="50 € de plus" className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
+        </div>
+        <p className="budget-dit mt-2.5">{depense > 0 ? `En ${moisDit(avant).toLowerCase()}, la maison a dépensé ${euro(depense, true)}.` : 'Ce que la maison pense dépenser dans le mois.'}</p>
       </div>
     </Sheet>
   )
@@ -675,27 +682,27 @@ function QuiVoit({ b, onClose }: { b: BudgetVivant; onClose: () => void }) {
       <div className="budget-carte overflow-hidden">
         {quiVoit(b, state.members, state.me.id).map((m) => <div key={m.id} className="budget-ligne flex min-h-[62px] items-center gap-3 px-3.5"><Avatar m={m} size={40} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.id === state.me.id ? 'Toi' : m.display_name}</span></div>)}
       </div>
-      <p className="mt-3 px-1 pb-2 text-note text-brume">C’est {nomDe(budget.par, state.members)} qui choisit.</p>
+      <p className="budget-dit mt-3 px-1 pb-2">C’est {nomDe(budget.par, state.members)} qui choisit.</p>
     </Sheet>
   )
   return (
     <Sheet title="Qui voit ce budget ?" onClose={() => void fermer()} footer={<Btn onClick={() => void valider()}>{avec.length ? 'C’est bon' : 'Garder pour moi'}</Btn>}>
       <div className="budget-carte overflow-hidden">
         {autres.length > 1 && (
-          <button type="button" role="checkbox" aria-checked={tous} onClick={() => (select(), setAvec(tous ? [] : autres.map((m) => m.id)))} className="budget-ligne presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left">
+          <button type="button" role="checkbox" aria-checked={tous} onClick={() => (select(), setAvec(tous ? [] : autres.map((m) => m.id)))} className={`budget-ligne budget-qui presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left ${tous ? 'budget-qui-on' : ''}`}>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f6f2ff] text-teinte-fonce"><House size={19} strokeWidth={2.3} aria-hidden="true" /></span><span className="flex-1 text-corps font-semibold">Toute la maison</span><Rond on={tous} />
           </button>
         )}
-        {autres.map((m) => {
+        {autres.map((m, i) => {
           const on = avec.includes(m.id)
           return (
-            <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => (select(), setAvec(on ? avec.filter((x) => x !== m.id) : [...avec, m.id]))} className="budget-ligne presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left">
+            <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => (select(), setAvec(on ? avec.filter((x) => x !== m.id) : [...avec, m.id]))} style={{ transitionDelay: `${(i + 1) * 45}ms` }} className={`budget-ligne budget-qui presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left ${on ? 'budget-qui-on' : ''}`}>
               <Avatar m={m} size={40} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.display_name}</span><Rond on={on} />
             </button>
           )
         })}
       </div>
-      <p className="mt-3 px-1 text-note text-brume">{avec.some((x) => !depart.includes(x)) && !!b.etat?.depenses.length ? 'Ceux que tu ajoutes voient aussi les dépenses déjà notées, sauf celles pour toi uniquement.' : 'Les autres peuvent ajouter un ticket, sans voir le total.'}</p>
+      <p className="budget-dit mt-3 px-1">{avec.some((x) => !depart.includes(x)) && !!b.etat?.depenses.length ? 'Ceux que tu ajoutes voient aussi les dépenses déjà notées, sauf celles pour toi uniquement.' : 'Les autres ajoutent, sans voir le total.'}</p>
     </Sheet>
   )
 }

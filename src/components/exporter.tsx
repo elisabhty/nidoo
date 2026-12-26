@@ -93,7 +93,7 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
   const autres = [
     courses.length > 0 && { cle: 'courses', nom: 'Les courses', dit: `${courses.length} article${s(courses.length)}, en PDF`, icone: <ShoppingCart size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#4F9A73', f: () => faire('courses', 'Un instant…', async () => (await import('../lib/coursesPdf')).pdfCourses(courses.map((i) => i.title), { famille: family.name })) },
     affichables.length > 0 && { cle: 'taches', nom: 'Les choses à faire', dit: `${affichables.length} tâche${s(affichables.length)} à cocher, en PDF`, icone: <ListChecks size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#7A5AE0', f: () => faire('taches', 'Un instant…', async () => (await import('../lib/tachesPdf')).pdfTaches(affichables, { membres: members, famille: family.name })) },
-    !!budget.etat?.depenses.length && { cle: 'budget', nom: 'Le budget', dit: 'Un mois ou une année, en PDF ou pour Excel', icone: <ReceiptText size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#F0764A', f: () => (tap(), setBudgetOuvert(true)) },
+    !!budget.etat?.depenses.length && { cle: 'budget', nom: 'Le budget', dit: 'Les dates que tu veux, en PDF ou pour Excel', icone: <ReceiptText size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#F0764A', f: () => (tap(), setBudgetOuvert(true)) },
   ].filter((x): x is Exclude<typeof x, false> => !!x)
 
   return (

@@ -1,16 +1,16 @@
-// Exporter le budget (Elisa, 26 déc.) : un mois ou une année, dans un classeur pour Excel (budgetPdf.ts fait la feuille à imprimer).
+// Exporter le budget (Elisa, 26 déc.) : la période qu'on veut, dans un classeur pour Excel (budgetPdf.ts fait la feuille à imprimer).
 // Ce fichier se transmet : une dépense « moi uniquement » n'y est pas, et l'écran le dit.
 import { lusSurLeTicket, parPoste, parts, posteDe, POSTES, totalDuMois, type Depense } from './budget'
 import { classeur, colonne, type Page } from './classeur'
+import { dansLaPeriode, nomDePeriode, type Bornes } from './periode'
 
-export type Periode = { /** « 2026-12 » ou « 2026 » */ cle: string; /** « Décembre 2026 », « 2026 » */ nom: string }
-export const deLaPeriode = (l: readonly Depense[], p: Periode) => l.filter((d) => d.jour.startsWith(p.cle) && !d.prive).sort((a, b) => a.jour.localeCompare(b.jour) || a.le.localeCompare(b.le))
+export const deLaPeriode = (l: readonly Depense[], p: Bornes) => l.filter((d) => dansLaPeriode(d.jour, p) && !d.prive).sort((a, b) => a.jour.localeCompare(b.jour) || a.le.localeCompare(b.le))
 export const moisDe = (l: readonly Depense[]) => [...new Set(l.map((d) => d.jour.slice(0, 7)))].sort()
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 export const nomDuMois = (m: string, annee = true) => majuscule(new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'long', ...(annee ? { year: 'numeric' } : {}) }))
 
 /** Une ligne par dépense, ou par catégorie quand le ticket est réparti : filtrer « Enfants » dans Excel donne alors le bon total. */
-export function pagesDuBudget(tout: readonly Depense[], p: Periode, prenom: (id: string | null) => string): Page[] {
+export function pagesDuBudget(tout: readonly Depense[], p: Bornes, prenom: (id: string | null) => string): Page[] {
   const l = deLaPeriode(tout, p), mois = moisDe(l), somme = l.reduce((s, d) => s + d.total, 0)
   const n = l.reduce((s, d) => s + parts(d).length, 0)
   const pages: Page[] = [{
@@ -32,5 +32,7 @@ export function pagesDuBudget(tout: readonly Depense[], p: Periode, prenom: (id:
   return pages
 }
 
-export const excelDuBudget = (tout: readonly Depense[], p: Periode, prenom: (id: string | null) => string) =>
-  new File([classeur(pagesDuBudget(tout, p, prenom))], `Budget ${p.nom}.xlsx`, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+/** (« Budget octobre à décembre 2026 » : la majuscule est celle de « Budget ») */
+export const nomDuFichier = (p: Bornes, filtre = '') => { const n = nomDePeriode(p); return [filtre.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().replace(/ +/g, ' '), n.charAt(0).toLowerCase() + n.slice(1)].filter(Boolean).join(' ') }
+export const excelDuBudget = (tout: readonly Depense[], p: Bornes, prenom: (id: string | null) => string, filtre?: string) =>
+  new File([classeur(pagesDuBudget(tout, p, prenom))], `Budget ${nomDuFichier(p, filtre)}.xlsx`, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })

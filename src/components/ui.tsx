@@ -589,13 +589,15 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, aCote, lieu, hors, onglet }: {
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, enTete, sansFilet = false, sombre = false, jusquAuBord = false, aCote, lieu, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
   onglet: Element | null; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
+  /** À la place du titre écrit : un choix qui le dit déjà (« Dépense | Remboursement »). `title` reste lu à voix haute. */
+  enTete?: ReactNode
   /** Une étape dans la même feuille (Elisa, 3 déc. : « éviter les deux fenêtres superposées ») : la flèche, à gauche du
    *  titre, ramène à ce qu'on regardait ; la croix ferme toujours tout. (Pas avec `action`, qui prend la gauche.) */
   retour?: () => void
@@ -608,6 +610,8 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   sansFilet?: boolean
   /** Une feuille de nuit, sombre et tamisée (« Les nuits de Lou » : rien qui éblouisse à 3 h du matin). */
   sombre?: boolean
+  /** Une longue liste sans bouton en bas : elle file jusqu'au bord de l'écran, au lieu d'être tranchée juste avant. */
+  jusquAuBord?: boolean
   /** En petit, juste à côté du titre (« Pour Lou · Changer ») */
   aCote?: ReactNode
   /** Où on en était dans la feuille : quand elle revient (on a fermé « Modifier »), on la retrouve au même endroit. */
@@ -813,7 +817,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
         ref={panel}
         tabIndex={-1}
         className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
-        style={{ paddingBottom: 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
+        style={{ paddingBottom: jusquAuBord ? 0 : 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
           className={`sheet-header touch-none shrink-0 rounded-t-feuille ${contentScrolled ? 'sheet-header-scrolled' : ''}`}
@@ -840,7 +844,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
                 <ChevronLeft size={28} strokeWidth={2.4} />
               </button>
             )}
-            {aCote && !action ? (
+            {enTete ? <div className="min-w-0 flex-1 pr-[54px]" onPointerDown={(e) => e.stopPropagation()}>{enTete}</div> : aCote && !action ? (
               <div className="flex min-w-0 items-center justify-center gap-2 px-8">
                 <h2 key={title} className={`min-w-0 truncate text-center text-corps font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''}`}>{title}</h2>
                 <span className="contents" onPointerDown={(e) => e.stopPropagation()}>{aCote}</span>
@@ -858,7 +862,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
           </div>
         </div>
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}
-        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
+        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : jusquAuBord ? 'pb-[calc(var(--sab)+34px)]' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
         {footer && <div ref={basSuivi} className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>
@@ -947,7 +951,7 @@ export function Lien({ children, onClick }: { children: ReactNode; onClick: () =
 
 /** Search stays in context and can be cancelled without leaving its screen. */
 /** `onAnnuler` : la recherche se ferme avec « Annuler » (toujours visible), au lieu de seulement se vider. */
-export function SearchField({value,onChange,placeholder='Rechercher',label=placeholder,onAnnuler,autoFocus=false}: {value:string;onChange:(value:string)=>void;placeholder?:string;label?:string;onAnnuler?:()=>void;autoFocus?:boolean}) {
+export function SearchField({value,onChange,placeholder='Rechercher',label=placeholder,onAnnuler,autoFocus=false,sansAnnuler=false}: {/** dans une feuille, qui a déjà sa croix */ sansAnnuler?:boolean;value:string;onChange:(value:string)=>void;placeholder?:string;label?:string;onAnnuler?:()=>void;autoFocus?:boolean}) {
   const input = useRef<HTMLInputElement>(null)
   const [editing,setEditing] = useState(false)
   useLayoutEffect(() => { if (autoFocus) input.current?.focus({ preventScroll: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -957,7 +961,7 @@ export function SearchField({value,onChange,placeholder='Rechercher',label=place
       <input ref={input} type="search" enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-hidden placeholder:text-brume" />
       {value ? <button aria-label="Effacer la recherche" onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');input.current?.focus()}} className="flex h-11 w-11 shrink-0 items-center justify-center text-brume"><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brume text-white"><X size={12} strokeWidth={3} /></span></button> : <span className="w-3" />}
     </div>
-    {(editing || onAnnuler) && <button onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}} className="presse min-h-11 shrink-0 text-corps text-teinte-fonce">Annuler</button>}
+    {!sansAnnuler && (editing || onAnnuler) && <button onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}} className="presse min-h-11 shrink-0 text-corps text-teinte-fonce">Annuler</button>}
   </div>
 }
 

@@ -63,12 +63,11 @@ export const partDe = (d: Pick<SaisieDepense, 'total' | 'poste' | 'articles'>, k
 
 export const duMois = (l: readonly Depense[], mois: string) => l.filter((d) => d.jour.startsWith(mois))
 const somme = (l: readonly Depense[]) => l.reduce((s, d) => s + (d.prive ? 0 : d.total), 0)
-/** Les quatre tuiles : au-delà, « Autres » rassemble le reste. */
-export function tuiles(l: readonly Depense[], mois: string) {
-  const p = parPoste(l, mois)
-  if (p.length <= 4) return { devant: p, reste: null }
-  const reste = p.slice(3)
-  return { devant: p.slice(0, 3), reste: { postes: reste, total: reste.reduce((s, x) => s + x.total, 0) } }
+/** Ce qu'il reste, jusqu'à la fin du mois et aujourd'hui compris : « 38 € par jour », ou par semaine tant qu'il y en a plus d'une. */
+export function rythme(reste: number, auj: string): { c: number; par: 'jour' | 'semaine' } | null {
+  const [a, m, j] = auj.split('-').map(Number), jours = new Date(a, m, 0).getDate() - j + 1
+  const c = jours > 7 ? (reste / jours) * 7 : reste / jours
+  return jours > 1 && c >= 100 ? { c: Math.floor(c), par: jours > 7 ? 'semaine' : 'jour' } : null
 }
 export const totalDuMois = (l: readonly Depense[], mois: string) => somme(duMois(l, mois))
 /** Du plus gros au plus petit ; « Autres » toujours à la fin. */
@@ -118,6 +117,15 @@ export function chercher(q: string, l: readonly Depense[], prenom: (id: string) 
     return article ? [{ d, article }] : []
   })
 }
+
+/** Ce que vaut ce qu'on a trouvé : le prix de l'article, la part de la catégorie choisie, sinon toute la dépense. */
+export const vautIci = ({ d, article }: Trouvee, poste: Poste | null) => (article ? article.p : poste ? partDe(d, poste) : d.total)
+/** Ce qu'on a trouvé, comme des dépenses entières (pour l'exporter) : « Couches T5, Le Grand Panier, 18,90 € ». */
+export const enDepenses = (l: readonly Trouvee[], poste: Poste | null): Depense[] => l.map(({ d, article }) =>
+  article ? { ...d, ou: [nomArticle(article.n), d.ou].filter(Boolean).join(', '), total: article.p, poste: article.k ?? d.poste, articles: [] }
+    : poste && parts(d).length > 1 ? { ...d, poste, total: partDe(d, poste), articles: lusSurLeTicket(d.articles).filter((a) => (a.k ?? d.poste) === poste).map(({ n, p }) => ({ n, p })) } : d)
+/** « TOM GRAPPE » se lit « Tom grappe ». */
+export const nomArticle = (n: string) => (n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n)
 
 // ───── Les droits, comme dans la base ─────
 type Reglage = Pick<ReglageBudget, 'par' | 'acces'>
