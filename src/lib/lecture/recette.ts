@@ -69,10 +69,13 @@ const ING = /^(?:les )?ingr[ée]dients?\b|^il (?:vous |te )?faut\b|^liste des in
 const PREP = /^(?:la )?(?:pr[ée]paration|recette|[ée]tapes?|r[ée]alisation|instructions?|m[ée]thode|progression|d[ée]roul[ée])\b(?!\s*:?\s*\d+\s*(?:min|h))/i
 const FIN = /^(?:conseils?|astuces?|le conseil|bon app[ée]tit|note[sz]?\b|le petit plus|variantes?|valeurs? nutri|imprimer|partager|commentaires?|vous aimerez)/i
 const INFOS = /\b(?:pour \d+|\d+\s*pers|personnes?|parts?\b|pr[ée]paration\s*:|cuisson\s*:|repos\s*:|temps|difficult|facile|moyen|co[ûu]t)\b/i
-const compte = (t: string) => { const m = PUCE.exec(t); const x = m ? t.slice(m[0].length) : t; return /^(?:\d|[½¼¾⅓⅔]|une? )/i.test(x) && x.length < 70 && !/^\d+\s*[.)]\s/.test(x) && !/^\d+\s*(?:min|h\b|pers)/i.test(x) && !/[.!]$/.test(x) }
+const compte = (t: string) => { const m = PUCE.exec(t); const x = m ? t.slice(m[0].length) : t; return /^(?:\d|[½¼¾⅓⅔]|une? )/i.test(x) && x.length < 70 && !/^\d+\s*[.)]\s/.test(x) && !/^\d+\s*(?:min|h\b|pers)/i.test(x) && !/[.!]$/.test(x) && !debutEtape(x) }
 const etapeNo = (t: string) => /^(?:[ée]tape\s*)?\d{1,2}\s*[.)°:/-]?\s*$/i.test(t) || /^[ée]tape\s*\d+/i.test(t)
-const debutEtape = (t: string) => /^\d{1,2}\s*[.)/-]\s*\S/.test(t)
-const verbe = (t: string) => { const m = t.replace(PUCE, '').match(/^[\p{L}-]+/u); return !!m && tutoyer(m[0]) !== null }
+// « 1. Éplucher », « 2) Verser », et « 1 Éplucher et émincer » (le chiffre est en gras, sans point)
+const debutEtape = (t: string) => /^\d{1,2}\s*[.)/-]\s*\S/.test(t) || (/^\d{1,2}\s+\p{Lu}/u.test(t) && verbe(t.replace(/^\d{1,2}\s+/, '')))
+// ce qui est déjà au tutoiement (« Mélange le beurre ») : aucun de ces mots ne commence un ingrédient
+const DEJA = /^(?:ajoute|assaisonne|bats|beurre|coupe|couvre|cuis|decoupe|deglace|depose|dispose|dresse|ecrase|egoutte|eminc?e|enfourne|enrobe|epluche|etale|etends|fais|farine|faconne|fixe|forme|fouette|garnis|huile|incorpore|laisse|lave|mange|mele|melange|mets|mixe|mouille|nappe|passe|pele|petris|place|poele|porte|pose|poursuis|prechauffe|prends|prepare|presse|rape|realise|reduis|reserve|retourne|rince|roule|sale|saupoudre|sers|sors|taille|tranche|transvase|trempe|verse|hache|chauffe|remue|recouvre|repartis|separe|creuse|rajoute|arrose|parseme|decore|deguste|monte|plonge|ouvre|retire|tapisse|travaille)$/
+const verbe = (t: string) => { const m = t.replace(PUCE, '').match(/^[\p{L}-]+/u); return !!m && (tutoyer(m[0]) !== null || (DEJA.test(plat(m[0]).replace(/-(?:le|la|les|en|y)$/, '')) && t.trim().split(' ').length > 2)) }
 
 function duree(t: string): number {
   const h = t.match(/(\d+)\s*(?:h|heures?)\s*(\d{1,2})?/i), m = t.match(/(\d+)\s*(?:min|mn|')/i)
@@ -108,7 +111,7 @@ export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite 
       return
     }
     if (ou === 'etapes') {
-      const no = debutEtape(nu), texte = no ? nu.replace(/^\d{1,2}\s*[.)/-]\s*/, '') : nu, avant = pas[pas.length - 1]
+      const no = debutEtape(nu), texte = no ? nu.replace(/^\d{1,2}\s*[.)/-]?\s*/, '') : nu, avant = pas[pas.length - 1]
       const nouvelle = neuve || no || PUCE.test(s) || !avant || (/[.!]$/.test(avant) && verbe(nu) && /^\p{Lu}/u.test(nu)) || (!/[.,;:]$/.test(avant) && verbe(nu) && /^\p{Lu}/u.test(nu))
       if (nouvelle) pas.push(texte)
       else pas[pas.length - 1] += ` ${texte}`
@@ -119,14 +122,16 @@ export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite 
   // une étape longue de plusieurs phrases reste entière : c'est ainsi que la recette l'a écrite
   const etapes = pas.map((x) => auTutoiement(x.replace(/\s+/g, ' ').trim())).filter((x) => x.length > 7).map((x) => (/[.!…]$/.test(x) ? x : `${x}.`)).slice(0, 14)
   if (ingredients.length < 2 || !etapes.length) return null
-  const candidats = tete.filter((x) => !INFOS.test(x.t) && /\p{L}{3}/u.test(x.t) && x.t.length < 80), h = Math.max(0, ...candidats.map((x) => x.h))
+  const candidats = tete.filter((x) => !(INFOS.test(x.t) && /\d|:|^\S+$/.test(x.t)) && !/^@?[a-z0-9]+(?:[._][a-z0-9]+)*$|^[a-z0-9._]{7,}$/.test(x.t) && /\p{L}{3}/u.test(x.t) && x.t.length < 80), h = Math.max(0, ...candidats.map((x) => x.h))
   const k = candidats.findIndex((x) => x.h > h * 0.85), titre: string[] = k < 0 ? [] : [candidats[k].t]
   if (k >= 0 && candidats[k + 1] && Math.abs(candidats[k + 1].h / candidats[k].h - 1) < 0.15 && h > 1.3) titre.push(candidats[k + 1].t)
   const nom = majuscule(sansCrier(titre.join(' ').replace(PUCE, '').replace(/^recette\s*(?:du |de la |des |de |d['’]|:)?\s*/i, '').trim())).slice(0, 50) || 'Ma recette', q = plat(`${nom}`)
-  const pers = Number(t.match(/(\d{1,2})\s*(?:à \d+\s*)?(?:pers|personnes|parts|portions|convives|gourmands)/i)?.[1] ?? t.match(/pour\s+(\d{1,2})\b/i)?.[1] ?? 4)
+  const pers = Number(t.match(/(\d{1,2})\s*(?:à \d+\s*)?(?:pers|personnes|parts|portions|convives|gourmands)/i)?.[1] ?? t.match(/pour\s+(\d{1,2})\b(?!\s+\p{L}{4})/iu)?.[1] ?? 4)
   const dit = (r: RegExp) => { const m = t.match(r); return m ? duree(m[0].replace(/^[^\d]*/, '')) : 0 }
   // (« poursuis la cuisson 5 min », dans une étape, n'est pas le temps de la recette)
-  const annonce = dit(/temps total\s*:?\s*[\dh min]+/i) || dit(/pr[ée]p(?:aration)?\.?\s*:\s*\d[\dh min]*/i) + dit(/cuisson\s*:\s*\d[\dh min]*/i) + dit(/repos\s*:\s*\d[\dh min]*/i) || duree(tete.map((x) => x.t).join(' ').match(/\d+\s*(?:h|min|mn)[\dh min]*/i)?.[0] ?? '')
+  const annonce = dit(/temps total\s*:?\s*[\dh min]+/i) || dit(/pr[ée]p(?:aration)?\.?\s*:\s*\d[\dh min]*/i) + dit(/cuisson\s*:\s*\d[\dh min]*/i) + dit(/repos\s*:\s*\d[\dh min]*/i) ||
+    // « 20 min de préparation • 1 h de cuisson »
+    [...tete.map((x) => x.t).join(' · ').matchAll(/\d+\s*(?:h|min|mn)(?:\s*\d+)?(?:\s*min)?/gi)].reduce((s, m) => s + duree(m[0]), 0)
   const minutes = annonce || 15 + etapes.reduce((s, x) => s + duree(x), 0)
   const dessert = /gateau|cake|tarte (?:aux? (?:pomme|fraise|citron|chocolat|poire|abricot|prune)|tatin)|cookie|biscuit|crepe|gaufre|mousse|glace|compote|clafoutis|flan|creme (?:brulee|caramel|dessert)|yaourt|brownie|muffin|madeleine|sable|brioche|moelleux|fondant|tiramisu|crumble|pancake/.test(q)
   return {

@@ -13,8 +13,11 @@ const hm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${Stri
 const PAUSE = /^(recreation|recre|cantine|repas|dejeuner|pause|demi-pension|dp|interclasse|midi)\b/
 const PROF = /^(?:M\.\s?|M\s|(?:Mme|Mlle|Mr|MM|Mmes|Prof)\.?\s?)\p{Lu}|^\p{Lu}{2,}\s\p{Lu}\.$/u
 const SALLE = /^(?:salle\s*)?(?:[A-Z]{0,3}[ -]?\d{1,4}[A-Z]?|labo.*|gymnase.*|gym\.?|cdi|amphi.*|stade.*|piscine.*|mus|t\d|perm\w*)$/i
+// « LABO 1 - Mme SOW » : la salle et le professeur sur la même ligne
+const DETAIL = /\s[-–|]\s*(?:M\.?|Mme|Mlle)\s?\p{Lu}|^(?:M\.?|Mme|Mlle)\s?\p{Lu}.*\s[-–|]\s/u
 const NOMS: [RegExp, string][] = [[/^(?:math|mathematique)/, 'Maths'], [/^francais|^franc\.?$/, 'Français'], [/^(?:hist|h\.?-?g)/, 'Histoire-géo'], [/^(?:ed\.? ?phys|eps|e\.p\.s|sport|education physique)/, 'EPS'], [/^(?:sc.*vie|svt|s\.v\.t)/, 'SVT'], [/^(?:physique|phys)/, 'Physique-chimie'], [/^techno/, 'Technologie'], [/^(?:arts? pla|a\.? ?plas)/, 'Arts plastiques'], [/^(?:ed.*music|musique|education music)/, 'Musique'], [/^anglais|^ang\b/, 'Anglais'], [/^espagnol|^esp\b/, 'Espagnol'], [/^allemand|^all\b/, 'Allemand'], [/^emc|^enseignement moral/, 'EMC'], [/^latin/, 'Latin'], [/^(?:vie de classe|hvc|heure de vie)/, 'Vie de classe'], [/^sciences?\b(?!.*(?:eco|numer))/, 'Sciences']]
-const matiere = (t: string) => { const p = plat(t); return NOMS.find(([r]) => r.test(p))?.[1] ?? majuscule(/[a-zà-ÿ]/.test(t) ? t : t.toLowerCase()).slice(0, 60) }
+const SIGLES = /^(?:SES|NSI|SNT|AP|EMC|LCA|LLCE|HLP|HGGSP|HGG|DNL|EPI|AED|TPE|STMG|SI|LV[123]|DEVOIRS FAITS)$/
+const matiere = (t: string) => { const p = plat(t); return SIGLES.test(t.trim()) ? t.trim() : NOMS.find(([r]) => r.test(p))?.[1] ?? majuscule(/[a-zà-ÿ]/.test(t) ? t : t.toLowerCase()).slice(0, 60) }
 const semaineDe = (t: string): SemaineCours | null => { const m = plat(t).match(/\b(?:sem(?:aine)?\.?\s?|s)([ab])\b|\(([ab])\)|^\[?([ab])\]?$/); return m ? ((m[1] ?? m[2] ?? m[3]).toUpperCase() as 'A' | 'B') : null }
 
 /** Ce qu'il y a dans une case : la matière (sur une ou deux lignes), la salle, la semaine ; le nom du professeur ne se garde pas. */
@@ -22,7 +25,7 @@ function caseDe(l: readonly Morceau[]): { titre: string; salle: string; semaine:
   let salle = '', semaine: SemaineCours = 'toutes'
   const nom: string[] = []
   for (const m of l) {
-    for (const t of m.t.split(/\s{2,}| \| /)) {
+    for (const t of m.t.split(DETAIL.test(m.t) ? /\s{2,}|\s[|–-]\s*/ : /\s{2,}| \| /)) {
       const s = semaineDe(t), net = t.replace(/\(?\b(?:sem(?:aine)?\.?\s?[AB])\b\)?|\([AB]\)|^\[?[AB]\]?$/gi, '').trim()
       if (s) semaine = s
       if (!net) continue
@@ -35,8 +38,48 @@ function caseDe(l: readonly Morceau[]): { titre: string; salle: string; semaine:
   return t.length > 1 && !PAUSE.test(plat(t)) ? { titre: matiere(t), salle: salle.slice(0, 40), semaine } : null
 }
 
-/** [] : ce n'est pas un emploi du temps. */
-export function lireEmploi(morceaux: readonly Morceau[]): CoursLu[] {
+/** Les heures écrites dans la marge ; « 10h15 - » au-dessus de « 10h45 » ne font qu'une ligne du tableau. */
+function heuresDeMarge(l: readonly Morceau[], haut: number): { y: number; h: number[] }[] {
+  const m = l.map((x) => ({ y: x.y, t: x.t, h: heuresDe(x.t) })).filter((x) => x.h.length).sort((a, b) => a.y - b.y), r: { y: number; h: number[] }[] = []
+  const ecarts = m.slice(1).map((x, i) => x.y - m[i].y), serre = ecarts.length > 2 && ecarts.length % 2 === 1 && ecarts.every((e, i) => i % 2 === 1 || (e < haut * 2.6 && e < 0.7 * Math.min(ecarts[i - 1] ?? Infinity, ecarts[i + 1] ?? Infinity)))
+  for (let i = 0; i < m.length; i++) {
+    const a = m[i], b = m[i + 1]
+    if (a.h.length === 1 && b?.h.length === 1 && b.h[0] > a.h[0] && b.y - a.y < haut * 3 && (/[-–—àa/]\s*$/.test(a.t) || /^\s*[-–—à/]/.test(b.t) || serre)) (r.push({ y: (a.y + b.y) / 2, h: [a.h[0], b.h[0]] }), i++)
+    else r.push(a)
+  }
+  return r
+}
+
+/** L'heure ronde la plus proche : à la demie ou au quart plutôt qu'aux cinq minutes, et ce qu'il en coûte. */
+function rond(t: number): { t: number; cout: number } {
+  const c = [[30, 0], [15, 0.4], [5, 2.2]].map(([g, p]) => { const r = Math.round(t / g) * g; return { t: r, cout: Math.abs(r - t) + p } })
+  return c.sort((a, b) => a.cout - b.cout)[0]
+}
+
+/** Une image, en pixels (RGBA) : de quoi trouver où s'arrête une case. */
+export type Vue = { w: number; h: number; d: ArrayLike<number> }
+/** Le haut et le bas de la case autour d'un texte : là où sa couleur s'arrête, près de ses deux côtés (le texte est au milieu). */
+function bords(v: Vue, cx: number, pas: number, y0: number, y1: number, haut: number): { haut: number; bas: number } | null {
+  const lire = (x: number, y: number) => { const i = (Math.round(y) * v.w + Math.round(x)) * 4; return [v.d[i], v.d[i + 1], v.d[i + 2]] }
+  const hauts: number[] = [], bas: number[] = []
+  for (const f of [-0.4, -0.36, -0.32, 0.32, 0.36, 0.4]) {
+    const x = cx + pas * f
+    if (x < 1 || x > v.w - 2) continue
+    const y = Math.max(0, Math.min(v.h - 1, (y0 + y1) / 2)), fond = lire(x, y), autre = (yy: number) => { const c = lire(x, yy); return Math.abs(c[0] - fond[0]) + Math.abs(c[1] - fond[1]) + Math.abs(c[2] - fond[2]) > 30 }
+    let a = y, b = y
+    while (a > 0 && !autre(a)) a--
+    while (b < v.h - 1 && !autre(b)) b++
+    if (a > 0 && a < y0) hauts.push(a)
+    if (b < v.h - 1 && b > y1) bas.push(b)
+  }
+  if (hauts.length < 3 || bas.length < 3) return null
+  const h = milieu(hauts), b = milieu(bas)
+  // les bords se ressemblent d'un point à l'autre, sinon c'était une lettre, une ombre
+  return hauts.filter((x) => Math.abs(x - h) < haut * 0.4).length >= 3 && bas.filter((x) => Math.abs(x - b) < haut * 0.4).length >= 3 ? { haut: h, bas: b } : null
+}
+
+/** [] : ce n'est pas un emploi du temps. `vue` : la même image que celle qu'on a lue, pour savoir où s'arrête chaque cours. */
+export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
   const l = redresser(morceaux.filter((m) => (m.page ?? 0) === (morceaux[0]?.page ?? 0))), haut = milieu(l.map((m) => m.h)) || 1
   // l'en-tête : la rangée où l'on lit le plus de jours (parfois plusieurs dans un même morceau)
   const jours = l.flatMap((m) => {
@@ -53,7 +96,7 @@ export function lireEmploi(morceaux: readonly Morceau[]): CoursLu[] {
   const droit = (x: number, y: number) => y - (x - mx) * penche
   const yTete = cy, pas = milieu(colonnes.slice(1).map((c, i) => c.x - colonnes[i].x)), gauche = colonnes[0].x - pas * 0.55
   const corps = l.map((m) => ({ ...m, y: droit(m.x, m.y) })).filter((m) => m.y > yTete + haut * 0.6)
-  const marge = corps.filter((m) => m.x + m.w / 2 < gauche).map((m) => ({ y: m.y, h: heuresDe(m.t) })).filter((m) => m.h.length)
+  const marge = heuresDeMarge(corps.filter((m) => m.x + m.w / 2 < gauche), haut)
   const colonne = (m: Morceau) => { const c = colonnes.map((k) => ({ k, d: Math.abs(m.x + Math.min(m.w, pas) / 2 - k.x) })).sort((a, b) => a.d - b.d)[0]; return c.d < pas * 0.62 ? c.k : null }
   const cours: CoursLu[] = []
   const poser = (jour: number, debut: number, fin: number, c: ReturnType<typeof caseDe>) => { if (c && fin > debut) cours.push({ jour: jour + 1, debut: hm(debut), fin: hm(fin), ...c }) }
@@ -73,25 +116,41 @@ export function lireEmploi(morceaux: readonly Morceau[]): CoursLu[] {
     const n = marge.length, my = marge.reduce((s, m) => s + m.y, 0) / n, mt = marge.reduce((s, m) => s + m.h[0], 0) / n
     const k = marge.reduce((s, m) => s + (m.y - my) * (m.h[0] - mt), 0) / marge.reduce((s, m) => s + (m.y - my) ** 2, 0), heure = (y: number) => mt + (y - my) * k
     if (!(k > 0)) return []
-    // le texte d'un cours commence juste sous le bord de sa case
-    const cinq = (t: number) => Math.round(t / 5) * 5, debutDe = (m: Morceau) => { const t = heure(m.y - m.h * 0.75); const q = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((x) => Math.floor(t / 60) * 60 + x); return cinq(q.reduce((a, b) => (Math.abs(b - t) - (b % 30 === 0 ? 4 : b % 15 === 0 ? 2 : 0) < Math.abs(a - t) - (a % 30 === 0 ? 4 : a % 15 === 0 ? 2 : 0) ? b : a))) }
-    // les cours commencent tous aux mêmes heures : la colonne la plus proche de la marge, la moins déformée, le dit aux autres
-    const connus: number[] = [], accorder = (t: number, pris: number[]) => { const c = connus.filter((x) => Math.abs(x - t) <= 18 && !pris.includes(x)).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0]; if (c === undefined) connus.push(t); return c ?? t }
-    for (const c of colonnes) {
+    const poses = colonnes.flatMap((c) => {
       const dans = corps.filter((m) => m.x + m.w / 2 >= gauche && colonne(m) === c).sort((a, b) => a.y - b.y), blocs: Morceau[][] = []
       for (const m of dans) {
         const b = blocs[blocs.length - 1], avant = b?.[b.length - 1]
         // une nouvelle case : après une salle ou un professeur, ou après un blanc
-        const fini = b && b.some((x) => PROF.test(x.t) || SALLE.test(x.t)) && !PROF.test(m.t) && !SALLE.test(m.t)
+        const fini = b && b.some((x) => PROF.test(x.t) || SALLE.test(x.t)) && !PROF.test(m.t) && !SALLE.test(m.t) && !DETAIL.test(m.t)
         if (!b || fini || m.y - avant.y > haut * 2) blocs.push([m])
         else b.push(m)
       }
-      const debuts: number[] = []
-      for (const b of blocs) debuts.push(accorder(debutDe(b[0]), debuts))
-      blocs.forEach((b, i) => {
-        const debut = debuts[i], suivant = debuts[i + 1] ?? Infinity
-        // la fin n'est pas écrite : une heure, ou jusqu'au cours d'après s'il est plus tôt (l'appli la fait vérifier)
-        poser(c.jour, debut, Math.min(debut + 60, suivant), caseDe(b))
+      return blocs.map((b) => {
+        // les bords de la case, dans l'image ; à défaut, le texte commence juste sous le bord du haut
+        const [y0, y1] = [b[0].y + (c.x - mx) * penche, b[b.length - 1].y + (c.x - mx) * penche], v = vue ? bords(vue, c.x, pas, y0, y1, haut) : null
+        return { c, b, haut: heure(v ? v.haut - (c.x - mx) * penche : b[0].y - b[0].h * 0.75), bas: v ? heure(v.bas - (c.x - mx) * penche) : null }
+      })
+    })
+    // le nom de l'heure est écrit un peu au-dessus ou au-dessous de son trait : les cours, eux, commencent à l'heure, à la demie, au quart
+    const decalageDe = (l: number[]) => {
+      let mieux = Infinity, r = 0
+      for (let d = -12; d <= 12; d++) {
+        const e = l.reduce((s, t) => s + rond(t - d).cout, 0) + Math.abs(d) * 0.12 * l.length
+        if (e < mieux) (mieux = e), (r = d)
+      }
+      return r
+    }
+    // (le bas d'une case s'arrête un peu avant l'heure : un filet blanc la sépare de la suivante)
+    const decalage = decalageDe(poses.map((x) => x.haut)), dessous = decalageDe(poses.flatMap((x) => (x.bas === null ? [] : [x.bas])))
+    // et tous aux mêmes heures : la colonne la plus proche de la marge, la moins déformée, le dit aux autres
+    const connus: number[] = [], accorder = (t: number, pris: number[]) => { const c = connus.filter((x) => Math.abs(x - t) <= 14 && !pris.includes(x)).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0]; if (c === undefined) connus.push(t); return c ?? t }
+    for (const c of colonnes) {
+      const ici = poses.filter((x) => x.c === c), debuts: number[] = []
+      for (const x of ici) debuts.push(accorder(rond(x.haut - decalage).t, debuts))
+      ici.forEach((x, i) => {
+        // la fin : le bas de la case ; sans lui, une heure (l'appli fait vérifier), et jamais plus loin que le cours d'après
+        const suivant = debuts[i + 1] ?? Infinity, bas = x.bas === null ? 0 : rond(x.bas - dessous).t
+        poser(c.jour, debuts[i], Math.min(bas - debuts[i] >= 20 && bas - debuts[i] <= 300 ? bas : debuts[i] + 60, suivant), caseDe(x.b))
       })
     }
   }

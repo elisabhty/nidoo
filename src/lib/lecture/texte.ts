@@ -43,18 +43,26 @@ function couloir(l: readonly Morceau[]): { x: number; haut: number } | null {
   return mieux
 }
 
+/** La taille d'une écriture : sa hauteur, tempérée par la largeur de ses lettres (la hauteur lue dépend des « p » et des accents). */
+const large = (t: string) => { let n = 0; for (const c of t) n += /[ilI.,:;'’!|1 ]/.test(c) ? 0.55 : /[A-ZÀ-ÝmwMW]/.test(c) ? 1.32 : 1; return n || 1 }
+const taille = (m: Morceau) => (m.t.length < 4 ? m.h : Math.sqrt(m.h * (m.w / large(m.t)) * 1.9))
+
 /** Les lignes d'un document, dans l'ordre de lecture ; `colonnes` : lire une page à deux colonnes l'une après l'autre. */
 export function lignesDe(morceaux: readonly Morceau[], colonnes = false): Ligne[] {
   const sortie: Ligne[] = []
   for (const [p, l] of pages(morceaux).entries()) {
-    const corps = milieu(l.map((m) => m.h)) || 1, c = colonnes ? couloir(l) : null
+    const corps = milieu(l.map(taille)) || 1, c = colonnes ? couloir(l) : null
     const blocs = c ? [l.filter((m) => m.y <= c.haut), l.filter((m) => m.y > c.haut && m.x < c.x), l.filter((m) => m.y > c.haut && m.x >= c.x)] : [l]
-    for (const b of blocs) for (const r of rangees(b)) sortie.push({ t: r.map((m) => m.t).join('  '), x: r[0].x, y: r[0].y, w: r[r.length - 1].x + r[r.length - 1].w - r[0].x, h: Math.max(...r.map((m) => m.h)) / corps, page: p })
+    for (const b of blocs) for (const r of rangees(b)) sortie.push({ t: r.map((m) => m.t).join('  '), x: r[0].x, y: r[0].y, w: r[r.length - 1].x + r[r.length - 1].w - r[0].x, h: Math.max(...r.map(taille)) / corps, page: p })
   }
   return sortie
 }
 /** Un texte collé (un e-mail, un SMS) : ses lignes, toutes de la même taille. */
 export const lignesDuTexte = (t: string): Ligne[] => t.split(/\r?\n/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).map((x, i) => ({ t: x, x: 0, y: i * 20, w: x.length * 8, h: 1, page: 0 }))
+
+const PETITS = /^(?:de|du|des|la|le|les|et|à|a|au|aux|en|sur|sous|lès|d|l)$/i
+/** Un nom écrit en capitales : « PARIS LA DÉFENSE ARENA » → « Paris la Défense Arena », « 99 JARDINS DE L'ARCHE » → « 99 Jardins de l'Arche ». */
+export const enNom = (t: string) => t.replace(/\p{L}+/gu, (v, i: number) => (v.length < 2 && i ? (/^[ld]$/i.test(v) && /^['’]/.test(t.slice(i + 1)) ? v.toLowerCase() : v) : v !== v.toUpperCase() ? v : i && PETITS.test(v) ? v.toLowerCase() : v.length < 2 ? v : v[0] + v.slice(1).toLowerCase()))
 
 /** « GRANDE KERMESSE » → « Grande kermesse » ; « MONET EN PLEIN AIR » → « Monet en plein air » ; ce qui a déjà des minuscules reste. */
 export function sansCrier(t: string): string {
