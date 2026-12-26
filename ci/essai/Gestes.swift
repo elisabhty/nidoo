@@ -107,6 +107,51 @@ final class Gestes: XCTestCase {
         parle("q11", ["Demande à Nidoo", "Déplace le dentiste à jeudi"], 5)
         XCUIApplication().activate(); attendre(6)
     }
+    func testG5() {
+        try? "1".write(toFile: "/tmp/essai-intents", atomically: true, encoding: .utf8)
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { b.tap(); attendre(2) } }
+        attendre(25); app.activate(); attendre(5)
+    }
+    /// « Demander à Nidoo » lancé dans l'app Raccourcis : la vraie question d'Apple avant de supprimer.
+    let r = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+    lazy var ecrans = [r, sb, XCUIApplication(bundleIdentifier: "com.apple.siri"), XCUIApplication(bundleIdentifier: "com.apple.SiriViewService"), XCUIApplication(bundleIdentifier: "com.apple.shortcuts.runtime")]
+    func arbre(_ nom: String) {
+        photo(nom)
+        for (i, a) in [r, sb].enumerated() { try? a.debugDescription.write(to: Self.dossier.appendingPathComponent("\(nom)-\(i).txt"), atomically: true, encoding: .utf8) }
+    }
+    func touche(_ noms: [String]) -> Bool {
+        for a in [r, sb] { for n in noms {
+            let b = a.buttons.matching(NSPredicate(format: "label ==[c] %@", n)).firstMatch
+            if b.exists, b.isHittable { ecrire("TOUCHE \(n)"); b.tap(); return true }
+        } }
+        return false
+    }
+    func ecritDedans(_ t: String) -> Bool {
+        for a in [r, sb] { for q in [a.textViews, a.textFields] where q.firstMatch.exists {
+            let c = q.firstMatch; c.tap(); attendre(1); c.typeText(t); attendre(1); ecrire("ECRIT \(t)"); return true
+        } }
+        return false
+    }
+    func testG6() {
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { b.tap(); attendre(2) } }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(60)
+        r.launch(); attendre(8); arbre("rac0")
+        for _ in 0..<3 { if touche(["Continuer", "Continue", "Plus tard", "OK"]) { attendre(3) } }
+        arbre("rac1")
+        for (k, texte, oui) in [("a", "Supprime le dentiste", false), ("b", "Supprime le dentiste", true), ("c", "Déplace le dentiste à jeudi", true)] {
+            r.activate(); attendre(2)
+            var t = r.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Demander à N")).firstMatch
+            for _ in 0..<5 where !t.exists || !t.isHittable { r.swipeUp(); attendre(1); t = r.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Demander à N")).firstMatch }
+            guard t.exists else { ecrire("PAS DE TUILE"); arbre("rac-\(k)-rien"); return }
+            ecrire("LANCE \(texte) [\(oui ? "oui" : "non")]"); t.tap(); attendre(5); arbre("rac-\(k)-1")
+            _ = ecritDedans(texte); arbre("rac-\(k)-2")
+            _ = touche(["Terminé", "OK", "Continuer", "Valider", "Envoyer", "Done"]); attendre(6); arbre("rac-\(k)-3")
+            _ = touche(oui ? ["Confirmer", "Continuer", "Supprimer", "OK", "Oui", "Terminé"] : ["Annuler", "Non", "Cancel"]); attendre(6); arbre("rac-\(k)-4")
+            _ = touche(["Terminé", "OK"]); attendre(3)
+        }
+    }
     func testG4() {
         pretSansTemoin(); activer3()
         parle("r1", ["On mange quoi ce soir dans Nidoo"])
