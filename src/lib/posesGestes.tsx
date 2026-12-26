@@ -15,8 +15,9 @@ import { MAINS } from './mains'
 import { marionnetteDe, type Marionnette } from './marionnettes'
 import { skinLab } from './personnalise'
 import { accPlace, accTop, CH, CW, menton, persoOf, type Perso } from './persos'
-import { lab2rgb, rgb2lab } from './teinture'
+import { rgb2lab } from './teinture'
 import { VISAGES } from './visages'
+import { FERMES } from './visagesFermes'
 
 const L = 600, H = 880
 type Point = [number, number]
@@ -58,10 +59,14 @@ export type Figurine = {
   look: Look
   /** un repère du corps (en fractions de la toile 300 × 440) en pixels sur cette photo */
   en: (x: number, y: number) => Point
+  /** la même photo, sans ses yeux ni sa bouche */
+  ferme: HTMLCanvasElement
   /** sa tête et ses cheveux seuls : ils repassent devant le bras de l'autre */
   tete: HTMLCanvasElement
   /** où est sa peau (0 à 255), pixel par pixel ; ses mains comprises, tant qu'un haut de la boutique ne les a pas remplacées */
   peau: Uint8ClampedArray
+  /** … et ses cheveux */
+  cheveux: Uint8ClampedArray
 }
 
 /** La figurine d'un proche, dessinée hors de l'écran comme dans l'appli, puis photographiée une seule fois pour toutes ses poses. */
@@ -74,22 +79,25 @@ async function photographierFigurine(avatar: string, graine: string): Promise<Fi
   boite.style.cssText = `position:fixed;left:-10000px;top:0;width:${L / 2}px;pointer-events:none`
   document.body.appendChild(boite)
   const racine = createRoot(boite)
+  const sansBouche = { ...look, u: 0 }
   try {
     const pret = await new Promise<boolean>((ok) => {
       const t = window.setTimeout(() => ok(false), 6000)
-      racine.render(<Character look={look} still className="block h-auto w-full" onPret={() => (window.clearTimeout(t), ok(true))} />)
+      let reste = 2
+      const fini = () => { if (!--reste) { window.clearTimeout(t); ok(true) } }
+      racine.render(<><div><Character look={look} still className="block h-auto w-full" onPret={fini} /></div><div><Character look={sansBouche} sansVisage still className="block h-auto w-full" onPret={fini} /></div></>)
     })
-    const el = boite.firstElementChild
-    if (!pret || !(el instanceof HTMLElement)) return null
+    const [el, elF] = [...boite.children].map((d) => d.firstElementChild)
+    if (!pret || !(el instanceof HTMLElement) || !(elF instanceof HTMLElement)) return null
     await attendre(320)
-    const t = await toileDe(el, L)
+    const t = await toileDe(el, L), ferme = await toileDe(elF, L)
     const haut = Math.max(0, t.height - H)
     const large = echelleCarrure(look), xc = p.m[2]
     const en = (x: number, y: number): Point => [(xc + (x - xc) * large) * L, haut + y * H]
     const m = crayon(toile(t.width, t.height))
     m.drawImage(await charger(`./art/persos/hd/${p.id}-m.webp`), 0, haut, L, H)
     const masque = m.getImageData(0, 0, t.width, t.height).data
-    return { t, haut, p, look, en, tete: teteDe(t, masque, en(0, menton(p))[1] - 6), peau: masque.filter((_, i) => i % 4 === 0) }
+    return { t, ferme, haut, p, look, en, tete: teteDe(t, masque, en(0, menton(p))[1] - 6), peau: masque.filter((_, i) => i % 4 === 0), cheveux: masque.filter((_, i) => i % 4 === 1) }
   } catch {
     return null
   } finally {
@@ -136,103 +144,113 @@ export function copie(f: Figurine): Figurine {
 
 // ───────── le visage ─────────
 
-/** La peau d'alentour recouvre une petite ellipse du visage : elle se prolonge du bord vers le milieu, sans bord visible, avec
- *  le grain de la feutrine. Le bord ne compte que ce qui est vraiment de la peau (ni cil, ni sourcil, ni monture). */
-function recouvrir(f: Figurine, cx: number, cy: number, rx: number, ry: number, fondu: number) {
-  const c = crayon(f.t)
-  const peau = skinLab(f.p, f.look)
-  const l = Math.ceil(rx * 2.6), h = Math.ceil(ry * 2.6), x0 = Math.round(cx - l / 2), y0 = Math.round(cy - h / 2)
-  const z = c.getImageData(x0, y0, l, h), d = z.data
-  const bord: { x: number; y: number; c: [number, number, number] }[] = []
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2
-    const x = Math.round(cx - x0 + Math.cos(a) * rx * 1.05), y = Math.round(cy - y0 + Math.sin(a) * ry * 1.05)
-    let r = 0, g = 0, b = 0, q = 0
-    for (let j = -1; j <= 1; j++)
-      for (let n = -1; n <= 1; n++) {
-        const k = ((y + j) * l + x + n) * 4
-        if (!(d[k + 3] > 200)) continue
-        r += d[k]; g += d[k + 1]; b += d[k + 2]; q++
-      }
-    if (!q) continue
-    const [La, A, B] = rgb2lab(r / q, g / q, b / q)
-    if (Math.hypot((La - peau[0]) * 0.8, A - peau[1], B - peau[2]) < 25) bord.push({ x, y, c: [r / q, g / q, b / q] })
-  }
-  // rien de sûr autour (une frange, de grosses lunettes) : la couleur de sa peau
-  if (bord.length < 6) bord.splice(0, bord.length, { x: l / 2, y: h / 2, c: lab2rgb(peau[0], peau[1], peau[2]) })
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < l; x++) {
-      const e = Math.hypot((x + x0 - cx) / rx, (y + y0 - cy) / ry)
-      const q = Math.min(1, Math.max(0, (1 - e) / fondu))
-      const k = (y * l + x) * 4
-      if (!q || !d[k + 3]) continue
-      let r = 0, g = 0, b = 0, w = 0
-      for (const o of bord) {
-        const p = 1 / ((o.x - x) ** 2 + (o.y - y) ** 2 + 6)
-        r += o.c[0] * p; g += o.c[1] * p; b += o.c[2] * p; w += p
-      }
-      const grain = (Math.sin(x * 1.9 + y * 0.7) + Math.sin(x * 0.6 - y * 2.3) + Math.sin(x * 2.7 + y * 2.1)) * 1.5
-      d[k] += (r / w + grain - d[k]) * q
-      d[k + 1] += (g / w + grain - d[k + 1]) * q
-      d[k + 2] += (b / w + grain - d[k + 2]) * q
-    }
-  c.putImageData(z, x0, y0)
+/** Entre les yeux et la bouche : au-dessus, ce qui se ferme ; au-dessous, ce qui sourit. */
+const entreDeux = (f: Figurine) => {
+  const v = VISAGES[f.p.id], [ax, ay] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3])
+  return Math.round(Math.max(ay, by) + (bx - ax) * 0.36)
 }
 
-/** Les yeux fermés : la peau revient dessus, puis un trait : ⌒ quand on sourit, ‿ quand on rêve. Sous des lunettes de
- *  soleil, on ne les voit pas. */
+/** Les yeux fermés : la peau, sans l'œil ni ses cils (la photo `ferme`), puis un trait de feutre, plus fin aux bouts : ⌒ quand
+ *  on sourit, ‿ quand on rêve. Sous des lunettes de soleil, on ne les voit pas. */
 export function fermerLesYeux(f: Figurine, yeux: Yeux) {
   if (porteA(f.look, 'Y') === 'lunettes') return
-  const v = VISAGES[f.p.id]
-  const c = crayon(f.t)
-  const r = v.e[4] * L
-  // sous une monture, juste l'œil : la peau ne passe pas par-dessus les branches
-  const R = r * (f.p.l || (f.look.j ?? 0) > 0 ? 1.34 : 1.54)
-  for (const [ex, ey] of [f.en(v.e[0], v.e[1]), f.en(v.e[2], v.e[3])]) {
-    recouvrir(f, ex, ey, R, R * 1.07, 0.13)
-    c.beginPath()
-    for (let i = 0; i <= 24; i++) {
-      const u = -1 + i / 12, creux = 1 - Math.abs(u) ** 2.1
-      const x = ex + u * 0.98 * r, y = yeux === 'joie' ? ey + (0.32 - 0.88 * creux) * r : ey + (-0.05 + 0.64 * creux) * r
-      if (i) c.lineTo(x, y)
-      else c.moveTo(x, y)
+  const v = VISAGES[f.p.id], c = crayon(f.t), r = v.e[4] * L
+  const E = [f.en(v.e[0], v.e[1]), f.en(v.e[2], v.e[3])], x0 = Math.floor(E[0][0] - r * 3), y0 = Math.floor(Math.min(E[0][1], E[1][1]) - r * 3), l = Math.ceil(E[1][0] + r * 3) - x0, h = entreDeux(f) - y0
+  c.clearRect(x0, y0, l, h)
+  c.drawImage(f.ferme, x0, y0, l, h, x0, y0, l, h)
+  for (const [ex, ey] of E) {
+    // le milieu du trait, et son épaisseur
+    const y = (u: number) => { const creux = 1 - Math.abs(u) ** 2.1; return yeux === 'joie' ? ey + (0.34 - 0.86 * creux) * r : ey + (-0.05 + 0.62 * creux) * r }
+    const trait = (large: number, bas: number) => {
+      const haut: Point[] = [], dessous: Point[] = []
+      for (let i = 0; i <= 28; i++) {
+        const u = -1 + i / 14, p = 0.04, tx = 0.96 * r * 2 * p, ty = y(Math.min(1, u + p)) - y(Math.max(-1, u - p)), n = Math.hypot(tx, ty) || 1
+        const w = r * large * (1 - 0.52 * Math.abs(u) ** 3), x = ex + u * 0.96 * r, Y = y(u) + bas
+        haut.push([x + (ty / n) * w, Y - (tx / n) * w])
+        dessous.push([x - (ty / n) * w, Y + (tx / n) * w])
+      }
+      c.beginPath()
+      for (const [x, Y] of haut) c.lineTo(x, Y)
+      const [fx, fy] = [ex + 0.96 * r, y(1) + bas], [dx, dy] = [ex - 0.96 * r, y(-1) + bas], w = r * large * 0.48
+      c.lineTo(fx, fy)
+      for (const [x, Y] of dessous.reverse()) c.lineTo(x, Y)
+      c.closePath()
+      c.fill()
+      for (const [x, Y] of [[fx, fy], [dx, dy]]) { c.beginPath(); c.arc(x, Y, w, 0, 7); c.fill() }
     }
-    c.lineWidth = r * 0.28
-    c.lineCap = c.lineJoin = 'round'
-    c.strokeStyle = '#2B1A18'
-    c.stroke()
+    // le creux qu'il fait dans la feutrine
+    c.save()
+    c.globalCompositeOperation = 'source-atop'
+    c.filter = 'none'
+    c.fillStyle = 'rgba(92,44,20,0.10)'
+    trait(0.24, r * 0.05)
+    trait(0.19, r * 0.04)
+    c.restore()
+    c.fillStyle = '#2B1A18'
+    trait(0.135, 0)
+    c.fillStyle = 'rgba(150,104,84,0.34)'
+    trait(0.035, -r * 0.045)
   }
 }
 
 /** Une autre bouche, le temps du geste : les lèvres en cœur d'un bisou, le grand sourire de l'encouragement ; assez grandes
- *  pour se voir dans un petit widget. Sous une barbe ou une moustache, il garde la sienne. */
+ *  pour se voir dans un petit widget, sous le nez, jamais dessus. Sous une barbe ou une moustache, il garde la sienne. */
 export function bouche(f: Figurine, laquelle: 'bisou' | 'rire') {
-  const v = VISAGES[f.p.id]
-  if (!v.bouche) return
-  const [ax] = f.en(v.e[0], 0), [bx] = f.en(v.e[2], 0), [x, y] = f.en(v.mo[0], v.mo[1])
-  const e = bx - ax
-  recouvrir(f, x, y, e * 0.36, e * 0.15, 0.16)
-  const c = crayon(f.t)
+  const m = FERMES[f.p.id]
+  if (m?.length !== 4) return
+  const v = VISAGES[f.p.id], [ax] = f.en(v.e[0], 0), [bx] = f.en(v.e[2], 0), [x, y] = f.en(m[2], m[3]), e = bx - ax, c = crayon(f.t)
+  const x0 = Math.round(x - e * 0.3), y0 = entreDeux(f), l = Math.round(e * 0.6), h = Math.round(y + e * 0.24) - y0
+  c.clearRect(x0, y0, l, h)
+  c.drawImage(f.ferme, x0, y0, l, h, x0, y0, l, h)
   c.save()
-  c.translate(x, y - e * 0.01)
   if (laquelle === 'bisou') {
-    for (const s of [1, -1]) {
+    c.translate(x, y + e * 0.02)
+    c.scale(e * 1.14, e * 1.14)
+    const haut = () => {
       c.beginPath()
-      c.ellipse(0, s * e * 0.046, e * 0.088, e * 0.066, 0, 0, Math.PI * 2)
-      const g = c.createRadialGradient(-e * 0.02, s * e * 0.03 - e * 0.02, 0, 0, s * e * 0.046, e * 0.1)
-      g.addColorStop(0, '#F2839B')
-      g.addColorStop(1, '#CF4A6A')
-      c.fillStyle = g
-      c.fill()
+      c.moveTo(-0.086, 0.002)
+      c.bezierCurveTo(-0.094, -0.034, -0.052, -0.072, -0.022, -0.062)
+      c.quadraticCurveTo(-0.006, -0.057, 0, -0.046)
+      c.quadraticCurveTo(0.006, -0.057, 0.022, -0.062)
+      c.bezierCurveTo(0.052, -0.072, 0.094, -0.034, 0.086, 0.002)
+      c.quadraticCurveTo(0, 0.026, -0.086, 0.002)
     }
+    const bas = () => {
+      c.beginPath()
+      c.moveTo(-0.076, 0.004)
+      c.quadraticCurveTo(0, 0.022, 0.076, 0.004)
+      c.bezierCurveTo(0.074, 0.05, 0.036, 0.078, 0, 0.078)
+      c.bezierCurveTo(-0.036, 0.078, -0.074, 0.05, -0.076, 0.004)
+    }
+    // l'ombre qu'elles font sur la peau
+    c.fillStyle = 'rgba(96,30,30,0.10)'
+    for (const q of [1.14, 1.07]) {
+      c.save()
+      c.translate(0, 0.012)
+      c.scale(q, q)
+      haut(); c.fill()
+      bas(); c.fill()
+      c.restore()
+    }
+    const g = c.createLinearGradient(0, -0.066, 0, 0.012), b = c.createLinearGradient(0, 0.004, 0, 0.078)
+    g.addColorStop(0, '#DE6A85')
+    g.addColorStop(1, '#B93F5E')
+    b.addColorStop(0, '#CC4F6E')
+    b.addColorStop(0.5, '#E57D94')
+    b.addColorStop(1, '#C74E6C')
+    c.globalAlpha = 0.94
+    c.fillStyle = b; bas(); c.fill()
+    c.fillStyle = g; haut(); c.fill()
+    c.globalAlpha = 1
     c.beginPath()
-    c.moveTo(-e * 0.06, 0)
-    c.quadraticCurveTo(0, e * 0.012, e * 0.06, 0)
-    c.strokeStyle = 'rgba(122,30,54,0.75)'
-    c.lineWidth = e * 0.018
+    c.moveTo(-0.056, 0.006)
+    c.quadraticCurveTo(0, 0.02, 0.056, 0.006)
+    c.strokeStyle = 'rgba(112,24,48,0.72)'
+    c.lineWidth = 0.013
     c.lineCap = 'round'
     c.stroke()
   } else {
+    c.translate(x, y - e * 0.022)
     const w = e * 0.38
     const levres = () => {
       c.beginPath()
@@ -262,27 +280,24 @@ export function bouche(f: Figurine, laquelle: 'bisou' | 'rire') {
   c.restore()
 }
 
-/** Les joues qui rosissent, seulement sur la figurine (jamais sur le vide autour). */
+/** Les joues qui rosissent : la peau seulement, ni sa monture, ni sa barbe, ni le vide autour. */
 export function rosir(f: Figurine, force: number) {
-  const v = VISAGES[f.p.id]
-  const c = crayon(f.t)
-  const [ax, ay] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3])
-  const e = bx - ax
-  c.save()
-  c.globalCompositeOperation = 'source-atop'
+  const v = VISAGES[f.p.id], c = crayon(f.t), [pL, pA, pB] = skinLab(f.p, f.look)
+  const [ax, ay] = f.en(v.e[0], v.e[1]), [bx, by] = f.en(v.e[2], v.e[3]), e = bx - ax, R = e * 0.25
   for (const [x, y] of [[ax - e * 0.15, ay + e * 0.42], [bx + e * 0.15, by + e * 0.42]]) {
-    c.save()
-    c.translate(x, y)
-    c.scale(1, 0.66)
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, e * 0.25)
-    g.addColorStop(0, `rgba(255,98,118,${force})`)
-    g.addColorStop(0.45, `rgba(255,98,118,${force * 0.72})`)
-    g.addColorStop(1, 'rgba(255,98,118,0)')
-    c.fillStyle = g
-    c.fillRect(-e * 0.25, -e * 0.25, e * 0.5, e * 0.5)
-    c.restore()
+    const x0 = Math.round(x - R), y0 = Math.round(y - R * 0.66), l = Math.ceil(R * 2), h = Math.ceil(R * 1.32), im = c.getImageData(x0, y0, l, h), d = im.data
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < l; i++) {
+        const k = (j * l + i) * 4, u = Math.hypot((x0 + i - x) / R, (y0 + j - y) / (R * 0.66))
+        if (u >= 1 || !d[k + 3]) continue
+        const [La, A, B] = rgb2lab(d[k], d[k + 1], d[k + 2]), peau = Math.min(1, Math.max(0, (44 - Math.hypot((La - pL) * 0.9, (A - pA) * 0.8, B - pB)) / 14))
+        const q = force * peau * (u < 0.45 ? 1 - (0.28 * u) / 0.45 : (0.72 * (1 - u)) / 0.55)
+        d[k] += (255 - d[k]) * q
+        d[k + 1] += (98 - d[k + 1]) * q
+        d[k + 2] += (118 - d[k + 2]) * q
+      }
+    c.putImageData(im, x0, y0)
   }
-  c.restore()
 }
 
 // ───────── les bras ─────────
@@ -492,11 +507,18 @@ export function partiesDuBras(f: Figurine, m: Marionnette, nom: NomBras, t: HTML
   // (le bord de la manche, au ras de la main : dans le miroir, il faisait une miette de l'autre côté)
   if (!h) {
     const c = crayon(main), y0 = Math.max(0, Math.round(y - 0.3 * w)), n = Math.round(0.75 * w), im = c.getImageData(0, y0, t.width, n), d = im.data
-    for (let k = 0; k < t.width * n; k++) if (d[k * 4 + 3]) d[k * 4 + 3] *= Math.min(1, Math.max(0, (f.peau[y0 * t.width + k] - 90) / 110))
+    for (let k = 0; k < t.width * n; k++) if (d[k * 4 + 3]) d[k * 4 + 3] *= Math.min(1, Math.max(0, (f.peau[y0 * t.width + k] - 170) / 70))
+    c.putImageData(im, 0, y0)
+  }
+  const manche = part(false)
+  // (et sur le bord de la manche, plus un point de peau)
+  if (!h && !nu) {
+    const c = crayon(manche), y0 = Math.max(0, Math.round(y - 0.5 * w)), n = Math.round(0.75 * w), im = c.getImageData(0, y0, t.width, n), d = im.data
+    for (let k = 0; k < t.width * n; k++) if (d[k * 4 + 3]) d[k * 4 + 3] *= 1 - Math.min(1, Math.max(0, (f.peau[y0 * t.width + k] - 50) / 90))
     c.putImageData(im, 0, y0)
   }
   // (`nu` : un bras nu, sans bord de manche)
-  return { manche: part(false), main, axe, x, y, nu }
+  return { manche, main, axe, x, y, nu }
 }
 
 /** Une image dans un miroir le long de son bras. */
@@ -530,6 +552,71 @@ export function sansBras(f: Figurine, m: Marionnette, partis: readonly NomBras[]
   c.drawImage(morceaux(f, m, MORCEAUX.filter((n) => !partis.includes(n as NomBras))), 0, 0)
   for (const n of partis) hancheRonde(f, t, n === 'brasG' ? -1 : 1)
   return t
+}
+
+/** Jusqu'où va son bras vers le dedans, ligne par ligne, au repos ; et l'arrondi de son épaule. */
+export type Emmanchure = { dedans: Int16Array; cap: number }
+export function emmanchureDe(bras: HTMLCanvasElement, epaule: Point, cote: 1 | -1): Emmanchure {
+  const l = bras.width, h = bras.height, d = crayon(bras).getImageData(0, 0, l, h).data, dedans = new Int16Array(h).fill(-1)
+  let haut = 0
+  for (let y = 0; y < h; y++)
+    for (let i = 0; i < l; i++) {
+      const x = cote < 0 ? l - 1 - i : i
+      if (d[(y * l + x) * 4 + 3] > 128) { dedans[y] = x; haut ||= y; break }
+    }
+  return { dedans, cap: Math.max(10, epaule[1] - haut) }
+}
+/** Le haut de la manche restait sur son corps, coupé en pointe : dès que le bras se levait, un angle dépassait sous l'aisselle
+ *  (Elisa, 26 déc.). Le corps s'arrête à la couture : l'arrondi de l'épaule, puis une ligne douce jusqu'à son flanc. */
+export function sansMoignon(t: HTMLCanvasElement, [px, py]: Point, { dedans, cap }: Emmanchure, cote: 1 | -1) {
+  const c = crayon(t), l = t.width, im = c.getImageData(0, 0, l, t.height), d = im.data, y0 = Math.round(py)
+  // (tout se compte depuis le bord de l'image, du côté du bras)
+  const X = (x: number) => (cote < 0 ? x : l - 1 - x), long = dedans.reduce((n, x, y) => (x >= 0 ? y : n), y0) - y0
+  const bord = (y: number) => { for (let i = 0; i < l; i++) if (d[(y * l + X(i)) * 4 + 3] > 128) return i; return l }
+  // le creux de l'aisselle : là où le corps est le plus étroit, sous l'épaule
+  let bas = y0, creux = -1
+  for (let y = y0 + 8; y < y0 + long * 0.62; y++) { const b = bord(y); if (b < l && b > creux) { creux = b; bas = y } }
+  let saillie = 0
+  for (let y = y0; y < bas; y++) saillie = Math.max(saillie, creux - bord(y))
+  if (creux < 0 || saillie < 5) return
+  const ex = X(px), dehors = bord(y0)
+  for (let y = Math.max(0, Math.round(py - cap * 5)); y < bas; y++) {
+    // au-dessus : la pente de l'épaule (une miette de manche, cachée d'habitude par ses cheveux, n'en sort plus)
+    let bout = dehors + (py - y) * 0.42
+    if (y > py) {
+      const u = (y - py) / (bas - py), t = Math.min(1, (y - py) / cap), ligne = ex + (creux - ex) * u - Math.sin(Math.PI * u) * cap * 0.12
+      bout = Math.min(dehors + (ligne - dehors) * (1 - Math.sqrt(1 - t * t)), dedans[y] >= 0 ? X(dedans[y]) - 6 : l)
+    }
+    for (let i = 0; i < bout + 1 && i < l; i++) d[(y * l + X(i)) * 4 + 3] *= Math.min(1, Math.max(0, i - bout + 1))
+  }
+  c.putImageData(im, 0, 0)
+}
+
+/** Derrière son cou, l'intérieur du col ou de la capuche : quand la tête penche, on y voyait le décor. */
+export function fondDuCol(t: HTMLCanvasElement, haut: number, bas: number) {
+  const c = crayon(t), l = t.width, y0 = Math.max(0, Math.round(haut)), h = Math.round(bas) - y0
+  if (h < 2) return
+  const im = c.getImageData(0, y0, l, h), d = im.data
+  for (let y = 0; y < h; y++) {
+    const a = (x: number) => d[(y * l + x) * 4 + 3]
+    let g = 0, r = l - 1
+    while (g < l && a(g) < 200) g++
+    while (r > g && a(r) < 200) r--
+    for (let x = g + 1; x < r; x++) {
+      if (a(x) >= 200) continue
+      let fin = x
+      while (fin < r && a(fin) < 200) fin++
+      // (d'un bord à l'autre du creux, la couleur du tissu, dans l'ombre ; jamais celle du cou)
+      const bord = x - g < r - fin ? x - 1 : fin, k = (y * l + Math.max(0, Math.min(l - 1, bord + (bord < x ? -3 : 3)))) * 4
+      for (let i = x - 2; i < fin + 2; i++) {
+        const q = (y * l + i) * 4, f = d[q + 3] / 255
+        for (let j = 0; j < 3; j++) d[q + j] = d[q + j] * f + d[k + j] * 0.5 * (1 - f)
+        d[q + 3] = 255
+      }
+      x = fin
+    }
+  }
+  c.putImageData(im, 0, y0)
 }
 
 /** Sa main cachait le coin du pantalon, plus large que le bas du pull : à découvert, il faisait une marche. On l'arrondit. */

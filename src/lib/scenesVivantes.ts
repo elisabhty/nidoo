@@ -9,8 +9,8 @@ import { charger } from './habille'
 import { porteA } from './look'
 import { marionnetteDe, type Marionnette } from './marionnettes'
 import {
-  bouche, copie, crayon, enMiroirDuBras, fermerLesYeux, figurine, fonduALEpaule, hancheRonde, installer, menage, morceaux, partiesDuBras, poignetDe, rosir, saMontre, tailleDe,
-  teteNette, tient, TIENT, toile, unBras, type Figurine, type Qui,
+  bouche, copie, crayon, emmanchureDe, enMiroirDuBras, fermerLesYeux, figurine, fonduALEpaule, hancheRonde, installer, menage, morceaux, partiesDuBras, poignetDe, rosir, saMontre, fondDuCol, sansMoignon, tailleDe,
+  teteNette, tient, TIENT, toile, unBras, type Emmanchure, type Figurine, type Qui,
 } from './posesGestes'
 import { skinLab } from './personnalise'
 import { menton } from './persos'
@@ -51,6 +51,10 @@ type Bras = {
   glisse: number
   ombre: Morceau
   creux: Morceau
+  /** sous un manteau de la boutique, sa main dépasse moins */
+  court: boolean
+  /** où s'arrête son corps, sous ce bras */
+  emmanchure: Emmanchure
   montre: { im: CanvasImageSource; x: number; y: number; w: number; h: number }[]
   /** levé (tendu, puis coude plié), ses cheveux le cacheraient : il passe devant eux */
   cache?: [boolean, boolean]
@@ -139,7 +143,7 @@ function voisins(a: Uint8ClampedArray, l: number, h: number, r: number, quoi: 'm
 }
 /** Le bord d'un morceau découpé : doux, sans marche ni miette (`rentre` : un rien plus mince ; `pointes` : ce qui dépasse, plus
  *  fin que ça, s'en va). */
-function bordDoux(q: Morceau, rentre = 0, pointes = 0): Morceau {
+function bordDoux(q: Morceau, rentre = 0, pointes = 0, lisse = false): Morceau {
   const l = q.im.width, h = q.im.height, c = crayon(q.im), im = c.getImageData(0, 0, l, h), d = im.data
   let a: Uint8ClampedArray = new Uint8ClampedArray(l * h)
   for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]
@@ -147,10 +151,32 @@ function bordDoux(q: Morceau, rentre = 0, pointes = 0): Morceau {
     const o = voisins(voisins(a, l, h, pointes, 'min'), l, h, pointes + 1, 'max')
     a = a.map((x, i) => Math.min(x, o[i]))
   }
+  // un bras : ses petites vagues s'en vont aussi (le découpage suivait chaque fibre du voisin)
+  if (lisse) {
+    const m = voisins(voisins(a, l, h, 4, 'moyenne'), l, h, 3, 'moyenne')
+    a = a.map((x, i) => Math.min(x, Math.max(0, (m[i] - 148) * 3.2 + 128)))
+  }
   const m = voisins(a, l, h, 2, 'moyenne')
   for (let i = 0; i < a.length; i++) if (m[i] < 250 || pointes) d[i * 4 + 3] = Math.min(a[i], Math.max(0, (m[i] - 90 - 50 * rentre) * 2))
   c.putImageData(im, 0, 0)
   return q
+}
+
+/** Sous le menton et la nuque : ni miette de cheveux, ni bord haché (les boucles d'oreilles, fines, restent). */
+function nuqueNette(f: Figurine, t: HTMLCanvasElement, haut: number): HTMLCanvasElement {
+  const c = crayon(t), l = t.width, y0 = Math.max(0, Math.round(haut)), h = t.height - y0
+  if (h < 12) return t
+  const im = c.getImageData(0, y0, l, h), d = im.data, a = new Uint8ClampedArray(l * h)
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]
+  const gros = voisins(voisins(a, l, h, 5, 'min'), l, h, 6, 'max'), m = voisins(voisins(a, l, h, 3, 'moyenne'), l, h, 3, 'moyenne')
+  for (let y = 8; y < h - 8; y++)
+    for (let x = 0; x < l; x++) {
+      const i = y * l + x, n = (y + y0) * l + x, cheveu = f.cheveux[n] > 90, peau = f.peau[n] > 110
+      if (!a[i] || !(cheveu || peau)) continue
+      d[i * 4 + 3] = Math.min(a[i], cheveu ? gros[i] : 255, Math.max(0, (m[i] - 138) * 3.2 + 128))
+    }
+  c.putImageData(im, 0, y0)
+  return t
 }
 
 /** Une moitié de manche, arrondie au coude : les deux moitiés s'y rejoignent sans marche, quel que soit le pli. */
@@ -186,7 +212,8 @@ function epaisseur(t: HTMLCanvasElement, [x, y]: Point, axe: number): [number, n
 /** L'ombre douce d'un morceau, faite une fois : la calculer à chaque image ferait chauffer l'iPhone. */
 function ombreDe(q: Morceau, flou: number, force: number): Morceau {
   const b = flou * 2, im = toile(q.im.width + 2 * b, q.im.height + 2 * b), c = crayon(im)
-  c.shadowColor = `rgba(58,20,48,${force})`
+  // (presque noire : violette, elle éclaircissait un pull foncé et faisait un halo)
+  c.shadowColor = `rgba(26,10,22,${force * 0.86})`
   c.shadowBlur = flou
   c.shadowOffsetX = 5000
   c.drawImage(q.im, b - 5000, b)
@@ -237,9 +264,16 @@ function moitiesDuBras(f: Figurine, m: Marionnette, nom: 'brasG' | 'brasD', enti
     ch.fillRect(0, 0, haut.width, haut.height)
     crayon(retourne).drawImage(haut, 0, 0)
   }
+  // au repos aussi, sa main sort net de sa manche
+  const court = poignetDe(f, nom === 'brasG' ? -1 : 1).h, repos = p.nu || court ? entier : toile(entier.width, entier.height)
+  if (repos !== entier) {
+    const cr = crayon(repos)
+    for (const q of [8, 4, 0]) cr.drawImage(p.main, -long[0] * q, -long[1] * q)
+    cr.drawImage(p.manche, 0, 0)
+  }
   const [hg, hd] = epaisseur(p.main, [p.x + long[0] * w * 0.12, p.y + long[1] * w * 0.12], p.axe)
   const main = toile(p.main.width, p.main.height), cm = crayon(main)
-  for (const q of [7, 3.5, 0]) cm.drawImage(p.main, -long[0] * q, -long[1] * q)
+  for (const q of [15, 11, 7.5, 4]) cm.drawImage(p.main, -long[0] * q, -long[1] * q)
   // … et n'en sort pas plus large qu'elle : elle s'arrondit à partir du poignet
   cm.globalCompositeOperation = 'destination-in'
   cm.translate(p.x, p.y)
@@ -256,10 +290,10 @@ function moitiesDuBras(f: Figurine, m: Marionnette, nom: 'brasG' | 'brasD', enti
   cm.fill()
   return {
     epaule, coude, axe: p.axe, poignet: [p.x, p.y], main: [p.x + long[0] * w * 0.55 - epaule[0], p.y + long[1] * w * 0.55 - epaule[1]],
-    entier: bordDoux(rogner(entier)), manche: bordDoux(rogner(p.manche)), fondue: bordDoux(rogner(fondue)),
-    haut: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, false))), hautFondu: bordDoux(rogner(moitie(fondue, coude, p.axe, r, false))),
-    avant: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, true))), avantMiroir: bordDoux(rogner(moitie(revenu, coude, p.axe, r, true))), ombreAvant: ombreDe(rogner(avant), 12, 0.32), avantNu: p.nu ? bordDoux(rogner(avant)) : null, avantNuMiroir: retourne && bordDoux(rogner(retourne)), glisse: auPoignet / 2 + (hd - hg) / 2,
-    ombre: ombreDe(rogner(entier), 14, 0.3), creux: bordDoux(rogner(main), 1),
+    court, entier: bordDoux(rogner(repos), 0, 0, true), manche: bordDoux(rogner(p.manche), 0, 0, true), fondue: bordDoux(rogner(fondue)),
+    haut: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, false)), 0, 0, true), hautFondu: bordDoux(rogner(moitie(fondue, coude, p.axe, r, false))),
+    avant: bordDoux(rogner(moitie(p.manche, coude, p.axe, r, true)), 0, 0, true), avantMiroir: bordDoux(rogner(moitie(revenu, coude, p.axe, r, true)), 0, 0, true), ombreAvant: ombreDe(rogner(avant), 11, 0.31), avantNu: p.nu ? bordDoux(rogner(avant), 0, 0, true) : null, avantNuMiroir: retourne && bordDoux(rogner(retourne), 0, 0, true), glisse: auPoignet / 2 + (hd - hg) / 2,
+    ombre: ombreDe(rogner(entier), 14, 0.3), creux: bordDoux(rogner(main), 1), emmanchure: emmanchureDe(entier, epaule, nom === 'brasG' ? -1 : 1),
   }
 }
 
@@ -279,19 +313,25 @@ async function creer(qui: Qui): Promise<Acteur | null> {
     entier.width = entier.height = 0
     return { ...b, montre }
   }
+  const g = await bras('brasG'), d = await bras('brasD')
   const visages: Partial<Record<Visage, Morceau>> = {}
   const tete = (v: Visage) => visages[v] ??= menage((garder) => {
     const x = copie(f)
     if (v !== 'normal') fermerLesYeux(x, v === 'doux' ? 'doux' : 'joie')
     rosir(x, { normal: 0.2, joie: 0.5, doux: 0.42, bisou: 0.4, rire: 0.5 }[v])
     if (v === 'bisou' || v === 'rire') bouche(x, v)
-    return gardes(garder, { q: rogner(teteNette(x, m, true), bas) }).q
+    return gardes(garder, { q: rogner(nuqueNette(f, teteNette(x, m, true), mt[1] - 80), bas) }).q
   })
   const pieces = menage((garder) => {
     const tout = morceaux(f, m, ['jambeG', 'jambeD', 'bassin', 'buste'])
     hancheRonde(f, tout, -1)
     hancheRonde(f, tout, 1)
     sansFente(tout, 14)
+    if (g) sansMoignon(tout, g.epaule, g.emmanchure, -1)
+    if (d) sansMoignon(tout, d.epaule, d.emmanchure, 1)
+    const col = Math.min(g?.epaule[1] ?? Infinity, d?.epaule[1] ?? Infinity)
+    // (ses cheveux longs y sont déjà)
+    if (col < Infinity && !m.pieces.fond) fondDuCol(tout, mt[1] - 40, col)
     const corps = bordDoux(rogner(tout, bas), 0, 6), seule = (n: 'fond' | 'echarpeDevant') => (m.pieces[n] ? rogner(morceaux(f, m, [n]), bas) : null)
     return gardes(garder, { corps, ombre: ombreDe(corps, 26, 0.34), fond: seule('fond'), echarpe: seule('echarpeDevant') })
   })
@@ -313,7 +353,7 @@ async function creer(qui: Qui): Promise<Acteur | null> {
     if (q) joues.push(q)
   }
   const acteur: Acteur = {
-    f, m, taille: tailleDe(f), cou, menton: mt, ...pieces, cheveux: [0, 0], yeux: e, g: await bras('brasG'), d: await bras('brasD'), tete,
+    f, m, taille: tailleDe(f), cou, menton: mt, ...pieces, cheveux: [0, 0], yeux: e, g, d, tete,
     tient: async () => (acteur.tenue ??= await tient(copie(f), 480)), joues: joues.length ? joues : [[-0.64, 0.46, 0.25]],
   }
   for (const n of ['g', 'd'] as const) {
@@ -535,7 +575,9 @@ function bras(c: C, q: Acteur, n: Cote, [a, e, pli = 0, f = e]: Angle, quoi: 'to
   const tour = a + pli
   if ((ombre || pli < 0) && Math.abs(tour) > 14) {
     c.save()
-    c.translate(0, 4)
+    // l'ombre tombe vers le bas, quel que soit l'angle du bras : au-dessus, le bord reste net
+    const M = c.getTransform()
+    c.setTransform(M.a, M.b, M.c, M.d, M.e, M.f + 5 * Math.hypot(M.a, M.b))
     c.globalAlpha = Math.min(1, (Math.abs(tour) - 14) / 16)
     poser(c, plie ? b.ombreAvant : b.ombre)
     c.restore()
@@ -841,7 +883,7 @@ function enlaces(c: C, j: Jeu, devant: 'gauche' | 'droite', serre: number, balan
   dansSonCorps(c, D, pD, () => bras(c, D, dedansD, [80, 1]))
   // sa main, sur le ventre de l'autre ; le haut de la manche se perd dans son épaule
   const a = viser(F, pF, dedansF, busteEn(D, pD, s * 6, 148))
-  const [px, py] = ou(F, pF, bout(F, dedansF, a)), sur = main === undefined ? undefined : vers(plier(D, pD, dehorsD, [px - s * 4, py - 4]), main)
+  const [px, py] = ou(F, pF, bout(F, dedansF, a)), sur = main === undefined ? undefined : vers(plier(D, pD, dehorsD, [px - s * (11 - (D[dehorsD]?.court ? 9 : 0) - (F[dedansF]?.court ? 7 : 0)), py - 2]), main)
   perso(c, D, sur ? { ...pD, sans: [dedansD, dehorsD] } : pD)
   if (sur) dansSonCorps(c, D, pD, () => bras(c, D, dehorsD, sur))
   ombreSur(c, F, pF, -8 * s)

@@ -3,7 +3,7 @@ import { useEffect, useId, useState, type CSSProperties, type ReactNode } from '
 import { ACCESSORIES, echelleCarrure, encodeLook, EYES, HAIR_COLORS, HAIRSTYLES, porteA, portes, SKINS, TOPS, type Look } from '../lib/look'
 import { COULEURS_MONTURE, FORMES_LUNETTES, LUNETTES_IMG } from '../lib/lunettes'
 import { labHex, skinLab } from '../lib/personnalise'
-import { charger, cleHabille, figurineHD, habiller, habillePret, imagesDe, poignetHabille } from '../lib/habille'
+import { charger, cleHabille, figurineHD, habiller, habillePret, habillerSansVisage, imagesDe, poignetHabille, sansVisagePret } from '../lib/habille'
 import { accPieces, accPlace, accTop, CH, CW, persoOf, type Perso } from '../lib/persos'
 import { VISAGES } from '../lib/visages'
 
@@ -27,6 +27,8 @@ type Props = {
   blush?: boolean
   /** buste vu d'un peu plus loin (1.2 = 20 % de recul) : toute la tête et un peu plus des épaules */
   recul?: number
+  /** sans ses yeux ni sa bouche (les attentions les redessinent : lib/posesGestes.tsx) */
+  sansVisage?: boolean
   /** la figurine est complète à l'écran (tous ses calques calculés, tous ses habits chargés) */
   onPret?: () => void
 }
@@ -446,13 +448,13 @@ export function Cadre({ p, look, bust = false, recul = 1, className = '', style,
   )
 }
 
-function Figurine({ look, mood: humeur = null, bust = false, extras = false, className = '', pose, blush = false, recul = 1, onPret }: Props & { onPret?: () => void }) {
+function Figurine({ look, mood: humeur = null, bust = false, extras = false, className = '', pose, blush = false, recul = 1, sansVisage = false, onPret }: Props & { onPret?: () => void }) {
   const mood = humeur ? VISAGE_PROCHE[humeur] ?? humeur : humeur
   attente = 0
   const p = persoOf(look)
   // sa peau, ses cheveux, ses yeux et tout ce qui se porte sur le corps : une seule image, vraiment habillée (voir habille.ts)
   const cle = cleHabille(look)
-  const src = useCalcul(p.id, cle || null, () => habillePret(look), () => habiller(look), figurineHD(p))
+  const src = useCalcul(p.id, sansVisage ? `sans|${cle}` : cle || null, () => (sansVisage ? sansVisagePret(look) : habillePret(look)), () => (sansVisage ? habillerSansVisage(look) : habiller(look)), figurineHD(p))
   useChargees([src, ...parDessus(p, look).images])
   const complet = attente === 0
   // la toute première fois, on ne montre pas la figurine dans une autre tenue que la sienne : elle arrive en fondu

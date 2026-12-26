@@ -22,6 +22,7 @@ import { TENUES } from './tenues'
 import { bordsDePeau, lab2rgb, lueurDeLaPeau, nouvellePeau, reliefDe, remelanger, rgb2lab, teindreCheveux, type Lab, type Relief } from './teinture'
 import { garderTenue, lireTenue } from './tenuesGardees'
 import { VISAGES } from './visages'
+import { FERMES } from './visagesFermes'
 import { CHEVEUX, peauOf, VOILES, YEUX, type Teinte } from './personnalise'
 
 export const LW = 600, LH = 880
@@ -754,6 +755,33 @@ export function cleHabille(look: Look): string {
   return `${p.id}.${t}.${x}.${y}.${nez}${bouche}|${porte.join(',')}`
 }
 export const habillePret = (look: Look) => fait.get(cleHabille(look))
+
+const sansVisage = new Map<string, string>()
+export const sansVisagePret = (look: Look) => sansVisage.get(`${persoOf(look).id}|${cleHabille(look)}`)
+/** La même figurine, sans ses yeux ni sa bouche : sa peau en vraie feutrine à leur place (scripts/visages_fermes.py), de la couleur
+ *  qu'on lui a choisie. Les attentions y dessinent des yeux fermés, un bisou (lib/posesGestes.tsx). */
+export async function habillerSansVisage(look: Look): Promise<string> {
+  const p = persoOf(look), src = await habiller(look), ou = FERMES[p.id]
+  if (!ou) return src
+  const [im, pe] = await Promise.all([charger(src), charger(`./art/persos/hd/${p.id}-f.webp`)])
+  const { cv, ctx } = toile(LW, LH), m = toile(pe.width, pe.height)
+  ctx.drawImage(im, 0, 0, LW, LH)
+  m.ctx.drawImage(pe, 0, 0)
+  const { de, vers } = peauDe(p, look)
+  if (de !== vers) {
+    const z = m.ctx.getImageData(0, 0, pe.width, pe.height)
+    // (la monture de Mamie passe devant : elle garde sa couleur)
+    const o = z.data.slice()
+    teindrePeau(z.data, (k) => { const [La, A, B] = rgb2lab(o[k * 4], o[k * 4 + 1], o[k * 4 + 2]); return 255 * borne(p.id === 'gf2' ? (La - de[0] + 15) / 4 : (36 - Math.hypot(La - de[0], A - de[1], B - de[2])) / 10, 0, 1) }, pe.width * pe.height, de, vers, o)
+    m.ctx.putImageData(z, 0, 0)
+  }
+  ctx.drawImage(m.cv, ou[0], ou[1])
+  const u = cv.toDataURL('image/png')
+  // (on n'en garde que quelques-unes : une photo suffit, les poses sont ensuite rangées)
+  if (sansVisage.size > 3) sansVisage.delete([...sansVisage.keys()][0])
+  sansVisage.set(`${p.id}|${cleHabille(look)}`, u)
+  return u
+}
 
 /** Sous son menton : là où le corps commence à faire de l'ombre sur les cheveux (le visage, lui, n'en fait pas). */
 function sousLeMenton(masque: Uint8ClampedArray) {
