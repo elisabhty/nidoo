@@ -42,7 +42,7 @@ export const porteDe = (look: Look): Porte => ({ haut: porteA(look, 'H'), robe: 
 const PANTALONS = ['jean', 'tonneau', 'cotele', 'tailleur', 'salopette']
 /** Leurs jambes nues, leurs chaussettes ou leur collant entrent dans leurs chaussures : la chaussure passe devant. Les autres ont un
  *  pantalon qui tombe dessus. (Leurs calques sont faits ainsi : scripts/banc/decoupes/ourlets.py, TIGES.) */
-export const JAMBES_NUES = ['gi1', 'gi4', 'fi1', 'fi2', 'fi4', 'fi5', 'fi6', 'fi7', 'fa1', 'gf1', 'gf4']
+export const JAMBES_NUES = ['gi1', 'gi4', 'fi1', 'fi2', 'fi4', 'fi5', 'fi6', 'fi7', 'fi8', 'fa1', 'gf1', 'gf4']
 /** Parmi eux, ceux dont tout le bas est un collant (pas de jupe ni de short au-dessus). */
 const COLLANTS = ['fi4', 'fa1', 'gf4']
 /** Les chaussures montantes : un pantalon étroit rentre dedans. */

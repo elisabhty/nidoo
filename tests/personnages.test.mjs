@@ -242,3 +242,17 @@ test('contre une manche, que le masque ne connaît pas, la peau se remêle à la
   bordsDePeau(d, d0, m, W, H)
   for (let c = 0; c < 3; c++) assert.ok(Math.abs(d[milieu + c] - (fonce[c] + rouge[c]) / 2) < 26, `canal ${c} : ${d[milieu + c]}`)
 })
+
+test('les nouvelles figurines arrivent à la fin : le numéro enregistré dans chaque profil garde son personnage', () => {
+  // (`k` d'un avatar : la place dans PERSOS, plus un)
+  for (const [k, id] of [[1, 'f01'], [26, 'h02'], [81, 'fi7'], [82, 'gi7'], [83, 'fi8'], [84, 'fa7'], [85, 'f20']]) assert.equal(PERSOS[k - 1]?.id, id, `k${k}`)
+})
+
+test('chaque figurine a toutes ses images : petite, grande, zones, calques, visage sans yeux', () => {
+  const la = new Set(readdirSync('public/art/persos')), hd = new Set(readdirSync('public/art/persos/hd'))
+  for (const { id } of PERSOS) {
+    assert.ok(la.has(`${id}.webp`) && la.has(`${id}-m.webp`), id)
+    for (const s of ['', '-m', '-c', '-f']) assert.ok(hd.has(`${id}${s}.webp`), id + s)
+    assert.ok(TENUES[id], `${id} : sa tenue`)
+  }
+})

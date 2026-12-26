@@ -19,7 +19,7 @@ export type Piece = { sx: number; sy: number; sw: number; sh: number; l: number;
 export type Marionnette = { planche: CanvasImageSource; pieces: Partial<Record<NomMembre, Piece>> }
 
 /** À changer quand la découpe change : les membres gardés sur l'appareil sont refaits. */
-const VERSION = 'm2'
+const VERSION = 'm3'
 /** Les zones du masque des figurines (voir hd_personnages.py) : les jambes nues, les chaussures. */
 const Z_JAMBES = 30
 /** Les bas (et robes) à jambes : chaque jambe part avec le tissu qui la couvre. */
@@ -73,6 +73,20 @@ function deuxJambes(bas: Pixels, mil: number): boolean {
     if (creux) n++
   }
   return n > t * 0.55
+}
+
+/** Sa tête sans sa tresse posée devant l'épaule (`B` du masque, de 1 à 9), pour l'ombre qu'elle fait sur l'habit : la tresse suit la
+ *  tête, et son ombre restait dessinée sur la manche, bras levé. */
+function sansTresse(tete: Pixels, m: Pixels, p: Perso): Pixels {
+  if (p.b) return tete
+  const sous = Math.round(menton(p) * LH + 4) * LW
+  let o: Pixels | null = null
+  for (let k = 0; k < LW * LH; k++) {
+    if (m[k * 4 + 1] <= 90 || !m[k * 4 + 2] || m[k * 4 + 2] > 9) continue
+    o ??= tete.slice() as Pixels
+    o[k * 4 + 3] = 0
+  }
+  return o ? (o.fill(0, sous * 4), o) : tete
 }
 
 /** Ce dont la découpe a besoin, tiré des calques de sa tenue. */
@@ -149,7 +163,8 @@ export function entreeDe(p: Perso, look: Look, c: Calques): Entree {
   composer(dessus, c.haut)
   if (c.veste) composer(dessus, c.veste, { dy: 5, r: 10, force: 0.36 })
   if (c.cou) composer(dessus, c.cou, { dy: 6, r: 10, force: 0.36 }, true)
-  if (c.ombreTete) for (const d of [dessus, c.cou]) if (d) composer(d, c.tete, { dy: 7, r: 12, force: c.ombreTete }, true)
+  const tete = c.ombreTete ? sansTresse(c.tete, masque, p) : c.tete
+  if (c.ombreTete) for (const d of [dessus, c.cou]) if (d) composer(d, tete, { dy: 7, r: 12, force: c.ombreTete }, true)
 
   // ───── les repères
   const ph = poignetHabille(p, look)

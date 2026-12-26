@@ -68,7 +68,7 @@ const TRAITS: Record<string, [Longueur, Texture, Coiffure, Barbe?]> = {
   f01: ['long', 'raide', 'libre'], f02: ['long', 'ondule', 'libre'], f03: ['long', 'ondule', 'libre'], f05: ['milong', 'crepu', 'libre'], f06: ['long', 'crepu', 'tresses'],
   f07: ['court', 'raide', 'libre'], f08: ['long', 'ondule', 'attache'], f09: ['milong', 'raide', 'frange'], f10: ['milong', 'raide', 'frange'], f11: ['long', 'raide', 'tresses'],
   f12: ['court', 'crepu', 'libre'], f13: ['long', 'ondule', 'queue'], f14: ['long', 'boucle', 'libre'], f15: ['long', 'raide', 'libre'], f17: ['long', 'raide', 'attache'],
-  f18: ['milong', 'crepu', 'locks'], f19: ['long', 'boucle', 'libre'],
+  f18: ['milong', 'crepu', 'locks'], f19: ['long', 'boucle', 'libre'], f20: ['long', 'raide', 'tresses'],
   gf1: ['court', 'boucle', 'libre'], gf2: ['long', 'raide', 'attache'], gf3: ['milong', 'raide', 'libre'], gf5: ['court', 'crepu', 'libre'],
   h01: ['court', 'ondule', 'libre'], h02: ['court', 'raide', 'libre', 'courte'], h03: ['court', 'ondule', 'libre', 'courte'], h04: ['court', 'crepu', 'libre'], h05: ['ras', 'crepu', 'libre', 'courte'],
   h06: ['court', 'raide', 'frange'], h07: ['court', 'ondule', 'libre', 'longue'], h08: ['ras', 'raide', 'libre'], h09: ['long', 'raide', 'attache', 'longue'], h10: ['court', 'crepu', 'libre'],
@@ -77,7 +77,7 @@ const TRAITS: Record<string, [Longueur, Texture, Coiffure, Barbe?]> = {
   gm1: ['ras', 'raide', 'libre', 'moustache'], gm2: ['court', 'ondule', 'libre', 'courte'], gm3: ['court', 'raide', 'libre', 'moustache'], gm4: ['court', 'crepu', 'libre', 'courte'],
   gm5: ['ras', 'raide', 'libre', 'courte'], gm6: ['court', 'raide', 'libre'],
   fi1: ['long', 'raide', 'queue'], fi2: ['milong', 'boucle', 'libre'], fi3: ['long', 'raide', 'libre'], fi4: ['milong', 'crepu', 'attache'], fi5: ['long', 'crepu', 'tresses'], fi6: ['milong', 'raide', 'frange'],
-  fi7: ['milong', 'raide', 'queue'], fa1: ['long', 'ondule', 'queue'], fa3: ['long', 'raide', 'libre'], fa4: ['long', 'boucle', 'libre'], fa5: ['long', 'raide', 'tresses'], fa6: ['court', 'crepu', 'libre'],
+  fi7: ['milong', 'raide', 'queue'], fi8: ['long', 'raide', 'tresses'], fa1: ['long', 'ondule', 'queue'], fa3: ['long', 'raide', 'libre'], fa4: ['long', 'boucle', 'libre'], fa5: ['long', 'raide', 'tresses'], fa6: ['court', 'crepu', 'libre'], fa7: ['long', 'raide', 'tresses'],
   gi1: ['court', 'ondule', 'libre'], gi2: ['court', 'raide', 'libre'], gi3: ['court', 'ondule', 'libre'], gi4: ['court', 'crepu', 'libre'], gi5: ['ras', 'crepu', 'libre'], gi6: ['court', 'raide', 'frange'], gi7: ['court', 'crepu', 'libre'],
   ga1: ['court', 'ondule', 'libre'], ga2: ['court', 'boucle', 'libre'], ga3: ['court', 'crepu', 'libre'], ga4: ['court', 'crepu', 'locks'], ga5: ['milong', 'ondule', 'libre'], ga6: ['court', 'raide', 'libre'],
 }

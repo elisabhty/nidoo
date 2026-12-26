@@ -9,12 +9,14 @@ if not os.path.isdir(M0):
     os.makedirs(M0)
     for i in IDS: shutil.copy(A+f'{i}-m.webp',M0)
 # des « non » qui sont de la peau (les autres sont un habit)
-PEAU={'b2':[0,1],'h05':[0],'f05':[0],'f14':[0],'f19':[0,1],'f07':[0],'f18':[0,1],'fi7':[0],'fa1':[0,1],'fa6':[0,1],'h10':[0],'ga1':[0,1],'gm4':[0]}
+PEAU={'b2':[0,1],'h05':[0],'f05':[0],'f14':[0],'f19':[0,1],'f07':[0],'f18':[0,1],'fi7':[0],'fa1':[0,1],'fa6':[0,1],'h10':[0],'ga1':[0,1],'gm4':[0],'fi8':[0,1]}
 # un peu de peau entre la moustache et la bouche, posé en « net »
 PEAU_NET={'h09':[1],'h11':[1]}
 BOUCHE={'h02','h03','h09','h11','h12','h15'}
 # une tresse posée sur l'épaule, dès la tempe (un col haut, une capuche passent derrière elle) : (polygone, y où elle commence à passer devant, y où elle y est)
 DEVANT={'f11':([(338,190),(470,190),(450,520),(352,520)],190,191),'fa5':([(130,180),(252,180),(262,270),(262,520),(150,520)],180,181),
+ # (les deux tresses de fi8, fa7 et f20 : tout ce qui descend sous l'oreille)
+ 'fi8':([(100,284),(500,284),(500,530),(100,530)],284,285),'fa7':([(100,242),(500,242),(500,490),(100,490)],242,243),'f20':([(100,254),(500,254),(500,500),(100,500)],254,255),
  # (et la barbe de h12, au milieu de ses cheveux longs : elle est devant, eux passent derrière un col)
  'h12':([(188,240),(188,262),(194,275),(199,287),(206,298),(215,308),(226,317),(240,325),(258,331),(278,334.5),(300,335.5),(320,334.5),(340,329.5),(358,322),(372,314),(385,304),(394,293),(400,282),(404,272),(408,262),(408,240)],200,201)}
 def fait(i):

@@ -110,6 +110,9 @@ export const PERSOS: Perso[] = [
   { id: 'h19', g: 'homme', a: 0, t: 4, c: 'noir', v: true, label: 'Vitiligo, cheveux courts', m: [0.0091, 0.4114, 0.4997, 0.4733, 0.5467, 0.1074, -0.0123, 0.7844] },
   { id: 'fi7', g: 'fille', a: 2, t: 2, c: 'brun', v: true, label: 'Vitiligo, couettes', m: [0.0091, 0.4506, 0.5014, 0.57, 0.78, 0.0719, -0.0143, 0.8591] },
   { id: 'gi7', g: 'garcon', a: 2, t: 3, c: 'noir', v: true, label: 'Vitiligo, boucles', m: [0.0091, 0.4506, 0.5045, 0.58, 0.5967, 0.0749, -0.0143, 0.8591] },
+  { id: 'fi8', g: 'fille', a: 2, t: 1, c: 'brun', label: 'Deux tresses', m: [0.0091, 0.4506, 0.4994, 0.5433, 0.58, 0.0698, -0.0143, 0.8591] },
+  { id: 'fa7', g: 'fille', a: 1, t: 1, c: 'brun', label: 'Longues tresses châtain', m: [0.0091, 0.431, 0.4977, 0.47, 0.49, 0.0868, -0.0133, 0.8218] },
+  { id: 'f20', g: 'femme', a: 0, t: 1, c: 'brun', label: 'Deux tresses châtain', m: [0.0091, 0.4124, 0.5002, 0.4867, 0.5133, 0.1071, -0.0124, 0.7862] },
 ]
 
 export const GROUPS: { key: Group; label: string }[] = [
