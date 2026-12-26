@@ -116,7 +116,8 @@ export function texteVisible(html: string, max = 7000): string {
 
 /** La description d'une vidéo YouTube (souvent la liste des ingrédients), dans la page. */
 export const descriptionYoutube = (html: string) => {
-  const m = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/)
+  // « attributedDescription » : la même, sur la page qui montre la vidéo sans la lancer
+  const m = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/) ?? html.match(/"attributedDescription(?:BodyText)?":\{"content":"((?:[^"\\]|\\.)*)"/)
   if (!m) return ''
   try {
     return (JSON.parse(`"${m[1]}"`) as string).slice(0, 4000)
@@ -126,7 +127,7 @@ export const descriptionYoutube = (html: string) => {
 }
 /** Une vidéo (ou des photos) TikTok, dans la page : sa légende, son auteur, sa couverture. L'oEmbed de TikTok ne donne
  *  plus rien de tout ça (déc. 2026) ; la page d'un téléphone, si, dans ses données (« webapp.reflow.video.detail »). */
-export type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean; lieu: string }
+export type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean; lieu: string; poi?: { nom: string; adresse: string } }
 export function videoTiktok(html: string, id = ''): Tiktok {
   const bloc = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/)?.[1]
   try {
@@ -144,7 +145,7 @@ export function videoTiktok(html: string, id = ''): Tiktok {
       // le lieu tagué sur la vidéo (un restaurant, un musée…), quand il y en a un
       const poi = item.poi ?? item.poiInfo ?? {}
       const lieu = [s(poi.name), s(poi.address), s(poi.city) || s(poi.cityName)].filter(Boolean).join(', ')
-      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost, lieu }
+      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost, lieu, poi: { nom: s(poi.name), adresse: s(poi.address) } }
     }
   } catch {
     /* pas de bloc, ou mal formé : les valeurs qui suivent l'identifiant de la vidéo dans la page */

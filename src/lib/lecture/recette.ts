@@ -2,7 +2,7 @@
 // tutoiement (« Épluchez », « Éplucher » → « Épluche »), son temps. Rien ne s'invente : ce qui n'est pas écrit n'y est pas.
 import { corrigerArticle } from '../courses'
 import type { IngredientEcrit, RecetteEcrite } from '../types'
-import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
+import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, sansPossessif, suivies, type Ligne, type Morceau } from './texte'
 
 const UNITE: [RegExp, string][] = [
   [/^(?:kilos?|kilogrammes?|kgs?)\b/i, 'kg'], [/^(?:grammes?|gr?)\b\.?/i, 'g'], [/^(?:millilitres?|ml)\b/i, 'ml'], [/^(?:centilitres?|cl)\b/i, 'cl'], [/^(?:litres?|l)\b/i, 'l'],
@@ -38,7 +38,7 @@ export function ingredientDe(ligne: string): IngredientEcrit {
 const sansArticle = (t: string) => t.trim().replace(/^(?:de la |de l['’]|du |des |de |d['’]|la |le |les |l['’])\s*/i, '').replace(/[\s,;:.]+$/, '').trim()
 
 // ───── « Épluchez », « Éplucher » → « Épluche » ─────
-const IRREGULIERS: Record<string, string> = { faire: 'fais', faites: 'fais', mettre: 'mets', mettez: 'mets', battre: 'bats', battez: 'bats', cuire: 'fais cuire', cuisez: 'fais cuire', fondre: 'fais fondre', bouillir: 'fais bouillir', prendre: 'prends', prenez: 'prends', servir: 'sers', servez: 'sers', reduire: 'réduis', reduisez: 'réduis', ouvrir: 'ouvre', ouvrez: 'ouvre', couvrir: 'couvre', couvrez: 'couvre', recouvrir: 'recouvre', recouvrez: 'recouvre', remettre: 'remets', remettez: 'remets', etendre: 'étends', etendez: 'étends', repartir: 'répartis', garnir: 'garnis', refroidir: 'laisse refroidir', tiedir: 'laisse tiédir', epaissir: 'laisse épaissir', farcir: 'farcis', rotir: 'fais rôtir', blanchir: 'blanchis', attendre: 'attends', attendez: 'attends', poursuivre: 'poursuis', poursuivez: 'poursuis', suivre: 'suis', dissoudre: 'fais dissoudre', disposer: 'dispose', obtenir: 'obtiens', peler: 'pèle', pelez: 'pèle', emietter: 'émiette', peser: 'pèse', pesez: 'pèse', jeter: 'jette', jetez: 'jette', lever: 'lève', enlever: 'enlève', enlevez: 'enlève', relever: 'relève', relevez: 'relève', prelever: 'prélève', prelevez: 'prélève', parsemer: 'parsème', parsemez: 'parsème', prechauffer: 'préchauffe', amener: 'amène', amenez: 'amène', achever: 'achève', achevez: 'achève', secher: 'sèche', sechez: 'sèche', regler: 'règle', reglez: 'règle', incorporer: 'incorpore', enduire: 'enduis', saisir: 'saisis', saisissez: 'saisis', garnissez: 'garnis', repartissez: 'répartis', farcissez: 'farcis', blanchissez: 'blanchis', elargir: 'élargis', cueillir: 'cueille', mixer: 'mixe' }
+const IRREGULIERS: Record<string, string> = { faire: 'fais', faites: 'fais', faite: 'fais', mettre: 'mets', mettez: 'mets', battre: 'bats', battez: 'bats', cuire: 'fais cuire', cuisez: 'fais cuire', fondre: 'fais fondre', bouillir: 'fais bouillir', prendre: 'prends', prenez: 'prends', servir: 'sers', servez: 'sers', reduire: 'réduis', reduisez: 'réduis', petrir: 'pétris', petrissez: 'pétris', finir: 'finis', finissez: 'finis', remplir: 'remplis', remplissez: 'remplis', aplatir: 'aplatis', aplatissez: 'aplatis', degarnir: 'dégarnis', sortir: 'sors', sortez: 'sors', prevoir: 'prévois', prevoyez: 'prévois', ouvrir: 'ouvre', ouvrez: 'ouvre', couvrir: 'couvre', couvrez: 'couvre', recouvrir: 'recouvre', recouvrez: 'recouvre', remettre: 'remets', remettez: 'remets', etendre: 'étends', etendez: 'étends', repartir: 'répartis', garnir: 'garnis', refroidir: 'laisse refroidir', tiedir: 'laisse tiédir', epaissir: 'laisse épaissir', farcir: 'farcis', rotir: 'fais rôtir', blanchir: 'blanchis', attendre: 'attends', attendez: 'attends', poursuivre: 'poursuis', poursuivez: 'poursuis', suivre: 'suis', dissoudre: 'fais dissoudre', disposer: 'dispose', obtenir: 'obtiens', peler: 'pèle', pelez: 'pèle', emietter: 'émiette', peser: 'pèse', pesez: 'pèse', jeter: 'jette', jetez: 'jette', lever: 'lève', enlever: 'enlève', enlevez: 'enlève', relever: 'relève', relevez: 'relève', prelever: 'prélève', prelevez: 'prélève', parsemer: 'parsème', parsemez: 'parsème', prechauffer: 'préchauffe', amener: 'amène', amenez: 'amène', achever: 'achève', achevez: 'achève', secher: 'sèche', sechez: 'sèche', regler: 'règle', reglez: 'règle', incorporer: 'incorpore', enduire: 'enduis', saisir: 'saisis', saisissez: 'saisis', garnissez: 'garnis', repartissez: 'répartis', farcissez: 'farcis', blanchissez: 'blanchis', elargir: 'élargis', cueillir: 'cueille', mixer: 'mixe' }
 const CLITIQUE = /^(.+?)-(le|la|les|en|y)$/i
 /** Le verbe au tutoiement, ou null si ce n'en est pas un. */
 export function tutoyer(mot: string): string | null {
@@ -56,15 +56,19 @@ export function tutoyer(mot: string): string | null {
 const UNE_FOIS = /(^|[.;:!]\s+|,\s+(?:puis\s+|et\s+)?|\s(?:puis|et|ou)\s+)([\p{L}]+(?:-(?:le|la|les|en|y))?)(?=[\s,.;:!]|$)/giu
 /** « Les faire revenir » → « Faire-les revenir », « et les couper » → « et couper-les » : le pronom passe derrière, le verbe se tutoie ensuite. */
 const pronoms = (t: string) => t.replace(/(^|[.;:!]\s+|,\s+|\s(?:puis|et|ou)\s+)((?:les|le|la|y)\s+|l['’]\s?)(\p{Ll}{2,}(?:er|ir|re))(?=[\s,.;:!]|$)/giu, (tout, avant: string, q: string, v: string) => { const p = q.trim(); return tutoyer(v) ? `${avant}${/^\p{Lu}/u.test(p) ? majuscule(v) : v}-${/^l['’]$/i.test(p) ? 'le' : p.toLowerCase()}` : tout })
+const VOUS: Record<string, string> = { pouvez: 'peux', voulez: 'veux', avez: 'as', devez: 'dois', etes: 'es', allez: 'vas', faites: 'fais', dites: 'dis', aurez: 'auras', verrez: 'verras', pourrez: 'pourras', obtenez: 'obtiens', servez: 'sers', mettez: 'mets', savez: 'sais', voyez: 'vois', prenez: 'prends', tenez: 'tiens' }
+/** « si vous souhaitez » → « si tu souhaites », « vous n'avez » → « tu n'as », « je vous conseille » → « je te conseille », « munissez-vous » → « munis-toi ». */
+const enTu = (t: string) => t.replace(/\b([Vv])ous (ne |n['’]|en |y |les |le |la |l['’])?(\p{L}+(?:ez|tes))(?!\p{L})/gu, (_, v: string, x: string | undefined, m: string) => `${v === 'V' ? 'Tu' : 'tu'} ${x ?? ''}${VOUS[plat(m)] ?? m.replace(/ez$/, 'es')}`)
+  .replace(/\b([Mm])unissez-vous\b/g, '$1unis-toi').replace(/(\p{L}+ez)-vous\b/gu, (m, v: string) => (tutoyer(v) ? `${tutoyer(v)}-toi` : m)).replace(/\b(je|on|nous|pour|de|il|elle|cela|ça) vous (?=\p{L})/giu, '$1 te ')
 export function auTutoiement(brute: string): string {
-  const phrase = pronoms(brute), t = phrase.replace(UNE_FOIS, (tout, avant: string, mot: string, ou: number) => {
+  const phrase = pronoms(enTu(brute)), t = phrase.replace(UNE_FOIS, (tout, avant: string, mot: string, ou: number) => {
     // « faites cuire », « laisser mijoter » : le deuxième verbe reste à l'infinitif ; un infinitif au milieu (« pour lier et cuire ») aussi
     const infinitif = /(er|ir|re)$/i.test(mot), debut = ou === 0 || /[.;:!]/.test(avant)
-    if (infinitif && !debut && !/^\s*(?:[\p{L}-]*(?:er|ir|re)|lorsque?|quand|une fois|des|pendant|apres|dans|sur|a|au|en|ensuite|enfin|puis|avec)\b/iu.test(plat(phrase))) return tout
+    if (infinitif && !debut && !/^\s*(?:[\p{L}-]*(?:er|ir|re)|lorsque?|quand|une fois|des|pendant|pour (?:une?|la|le|les)|apres|dans|sur|a|au|en|ensuite|enfin|puis|avec)\b/iu.test(plat(phrase))) return tout
     const v = tutoyer(mot)
     return v ? avant + (/^\p{Lu}/u.test(mot) ? majuscule(v) : v) : tout
   })
-  return majuscule(t.replace(/\b[Ee]nfourne (?:pour |pendant |environ )*(\d+\s*(?:h|heures?|min(?:utes?)?|mn)(?:\s*\d+)?(?:\s*min)?)/g, 'fais cuire $1 au four').replace(/^E(?=(?:minc|pluch|cras|goutt|tal|queut|paissi|vid|mietti|cum|bouillant)e)/, 'É').replace(/\bvotre\b/g, 'ton').replace(/\bvos\b/g, 'tes').replace(/\bvous\b/g, 'tu').replace(/(\d+)\s*(?:minutes?|mn|min\.)(?![\p{L}])/giu, '$1 min').replace(/\b(\d+)\s*heures?\b/gi, '$1 h').replace(/\b(\d+)\s?h\s(\d{2})\b/g, '$1h$2').replace(/(\d)\s?°\s?C?(?!\p{L})/gu, '$1 °C').replace(/(\d{2,3})\s?C(?![\p{L}\d])/gu, '$1 °C').replace(/°C(?=\d)/g, '°C, ').replace(/(^|[.!]\s)[Ff]our (?:à )?(\d+ °C),? /g, '$1Fais cuire au four à $2, ')).trim()
+  return majuscule(sansPossessif(t, true).replace(/\b[Ee]nfourne (?:pour |pendant |environ )*(\d+\s*(?:h|heures?|min(?:utes?)?|mn)(?:\s*\d+)?(?:\s*min)?)/g, 'fais cuire $1 au four').replace(/^E(?=(?:minc|pluch|cras|goutt|tal|queut|paissi|vid|mietti|cum|bouillant)e)/, 'É').replace(/\bune? (?=1 \p{L})/gu, '').replace(/\bne (\p{L}+er) pas\b/gu, (m, v: string) => (tutoyer(v) ? `ne ${tutoyer(v)} pas` : m)).replace(/\bvotre\b/g, 'ton').replace(/\bvos\b/g, 'tes').replace(/\bvous (aid|assur|serv|munis)(?=ant\b|sant\b)/g, (_, v: string) => `${/^a/.test(v) ? "t'" : 'te '}${v}`).replace(/\ben vous (?=\p{L}+ant\b)/gu, 'en te ').replace(/\bvous\b/g, 'tu').replace(/(\d+)\s*(?:minutes?|mn|min\.)(?![\p{L}])/giu, '$1 min').replace(/\b(\d+)\s*heures?\b/gi, '$1 h').replace(/\b(\d+)\s?h\s(\d{2})\b/g, '$1h$2').replace(/(\d)\s?°\s?C?(?!\p{L})/gu, '$1 °C').replace(/(\d{2,3})\s?C(?![\p{L}\d])/gu, '$1 °C').replace(/°C(?=\d)/g, '°C, ').replace(/(^|[.!]\s)[Ff]our (?:à )?(\d+ °C),? /g, '$1Fais cuire au four à $2, ')).trim()
 }
 
 const ING = /^(?:les )?ingr[ée]dients?\b|^il (?:vous |te )?faut\b|^liste des ingr/i
@@ -79,15 +83,16 @@ const debutEtape = (t: string) => /^\d{1,2}\s*[.)-]\s*[^\d\s]/.test(t) || (/^\d{
 const DEJA = /^(?:ajoute|assaisonne|bats|beurre|coupe|couvre|cuis|decoupe|deglace|depose|dispose|dresse|ecrase|egoutte|eminc?e|enfourne|enrobe|epluche|etale|etends|fais|farine|faconne|fixe|forme|fouette|garnis|huile|incorpore|laisse|lave|mange|mele|melange|mets|mixe|mouille|nappe|passe|pele|petris|place|poele|porte|pose|poursuis|prechauffe|prends|prepare|presse|rape|realise|reduis|reserve|retourne|rince|roule|sale|saupoudre|sers|sors|taille|tranche|transvase|trempe|verse|hache|chauffe|remue|recouvre|repartis|separe|creuse|rajoute|arrose|parseme|decore|deguste|monte|plonge|ouvre|retire|tapisse|travaille)$/
 const verbe = (t: string) => { const m = t.replace(PUCE, '').match(/^[\p{L}-]+/u); return !!m && (tutoyer(m[0]) !== null || (DEJA.test(plat(m[0]).replace(/-(?:le|la|les|en|y)$/, '')) && t.trim().split(' ').length > 2)) }
 
-function duree(t: string): number {
+/** « 1 h 20 » → 80 (minutes). */
+export function duree(t: string): number {
   const h = t.match(/(\d+)\s*(?:h|heures?)\s*(\d{1,2})?/i), m = t.match(/(\d+)\s*(?:min|mn|')/i)
   return h ? Number(h[1]) * 60 + Number(h[2] ?? (m && t.indexOf(m[0]) > t.indexOf(h[0]) ? m[1] : 0)) : m ? Number(m[1]) : 0
 }
 
 /** « lait de COCO » : un mot crié au milieu d'une phrase. */
-const sansCris = (t: string) => (/\p{Ll}{3}/u.test(t) ? t.replace(/(?<=\p{Ll}[\s'’,]+)\p{Lu}{4,}\b/gu, (v) => v.toLowerCase()) : t)
+export const sansCris = (t: string) => (/\p{Ll}{3}/u.test(t) ? t.replace(/(?<=\p{Ll}[\s'’,]+)\p{Lu}{4,}\b/gu, (v) => v.toLowerCase()) : t)
 /** Un pavé de plus de 260 lettres : une étape par phrase ou deux. */
-const pave = (t: string) => {
+export const pave = (t: string) => {
   if (t.length <= 260) return [t]
   const r: string[] = []
   for (const p of t.split(/(?<=[.!])\s+(?=\p{Lu})/u)) { const d = r[r.length - 1]; if (d && d.length + p.length < 120) r[r.length - 1] = `${d} ${p}`; else r.push(p) }
@@ -106,6 +111,38 @@ function listes(l: Ligne[]): Ligne[] {
 /** Une ligne qui continue l'ingrédient d'avant : « d'olive », « (200 g) », « râpé finement », ou la fin d'un « de ». */
 const SUITE = /^(?:\(|de |d['’]|du |des |à |au |aux |en |et |ou |pour |avec |sans |très |bien |coup[ée]|hach[ée]|râp[ée]|fondu|mou|frais|fra[îi]che|tiède|froid|chaud|moulu|cuit|s[èe]che?)/i
 const ATTEND = /(?:^|\s)(?:de|du|des|d['’]|à|au|aux|en|et|ou|la|le|les|pour|avec)$|,$/i
+
+/** Le bas d'une page web n'est pas une étape : cookies, abonnement, droits. */
+const PIED = /\b(?:cookies? (?:mais|et|pour|sont|grace|contribu)|nos cookies|vos donnees|publicites|centres d'interet|tous droits reserves|newsletter|abonne|cppap|mentions legales|politique de confidentialite|partage\S* (?:cette|la) recette|commentaires?)\b/
+function sansPied(etapes: string[]): string[] {
+  const k = etapes.findIndex((x, i) => i > 0 && PIED.test(plat(x)))
+  if (k < 0) return etapes
+  // la dernière vraie phrase peut être collée au pied de page
+  const reste = etapes[k].split(/(?<=[.!?])\s+/), j = reste.findIndex((x) => PIED.test(plat(x)))
+  return [...etapes.slice(0, k), ...(j > 0 ? [reste.slice(0, j).join(' ')] : [])]
+}
+/** Au plus seize étapes, sans en perdre une : les plus courtes se rejoignent (avant, la quinzième, « Enfourne 15 min », tombait). */
+function regrouper(etapes: string[]): string[] {
+  const l = [...etapes]
+  while (l.length > 16) {
+    let k = 0
+    for (let i = 1; i < l.length - 1; i++) if (l[i].length + l[i + 1].length < l[k].length + l[k + 1].length) k = i
+    l.splice(k, 2, `${l[k]} ${l[k + 1]}`)
+  }
+  return l
+}
+/** Le nom dit le reste : l'émoji, le genre, un plat entier ou des assiettes. */
+export function finirRecette(nom: string, ingredients: IngredientEcrit[], etapes: string[], pers: number, minutes: number): RecetteEcrite {
+  const q = plat(nom)
+  const dessert = /gateau|cake|tarte (?:aux? (?:pomme|fraise|citron|chocolat|poire|abricot|prune)|tatin)|cookie|biscuit|crepe|gaufre|mousse|glace|compote|clafoutis|flan|creme (?:brulee|caramel|dessert)|yaourt|brownie|muffin|madeleine|sable|brioche|moelleux|fondant|tiramisu|crumble|pancake/.test(q)
+  return {
+    nom, emoji: EMOJIS.find(([r]) => r.test(q))?.[1] ?? '🍽️',
+    cat: dessert ? 'dessert' : /soupe|veloute|salade|potage|entree|tapenade|houmous|aperitif|verrine/.test(q) ? 'entree' : minutes >= 90 ? 'weekend' : 'quotidien',
+    plat: /gateau|cake|tarte|quiche|pizza|lasagne|clafoutis|gratin|brownie|tourte|crumble|parmentier|flan|tiramisu|brioche/.test(q),
+    parts: Math.max(1, Math.min(24, pers)), minutes: Math.max(5, Math.min(1440, minutes)), difficulte: etapes.length > 8 || minutes > 120 ? 'moyen' : 'facile',
+    ingredients, etapes: regrouper(sansPied(etapes)), site: '',
+  }
+}
 
 /** null : il n'y a pas de quoi cuisiner (pas d'ingrédients, ou pas de façon de faire). */
 export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite | null {
@@ -146,12 +183,12 @@ export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite 
   })
   const ingredients = ing.map(ingredientDe).filter((x) => x.nom.length > 1 && !/^(?:et|ou|pour)\b/i.test(x.nom)).slice(0, 40)
   // une étape longue de plusieurs phrases reste entière (« c'est ainsi que la recette l'a écrite »), sauf si c'est tout un pavé
-  const etapes = pas.flatMap(pave).map((x) => auTutoiement(sansCris(x.replace(/\s+/g, ' ').trim()))).filter((x) => x.length > 7).map((x) => (/[.!…]$/.test(x) ? x : `${x}.`)).slice(0, 14)
+  const etapes = pas.flatMap(pave).map((x) => auTutoiement(sansCris(x.replace(/\s+/g, ' ').trim()))).filter((x) => x.length > 7).map((x) => (/[.!…]$/.test(x) ? x : `${x}.`))
   if (ingredients.length < 2 || !etapes.length) return null
   const candidats = tete.filter((x) => !(INFOS.test(x.t) && /\d|:|^\S+$/.test(x.t)) && !/^@?[a-z0-9]+(?:[._][a-z0-9]+)*$|^[a-z0-9._]{7,}$/.test(x.t) && /\p{L}{3}/u.test(x.t) && x.t.length < 80), h = Math.max(0, ...candidats.map((x) => x.h))
   const k = candidats.findIndex((x) => x.h > h * 0.85), titre: string[] = k < 0 ? [] : [candidats[k].t]
   if (k >= 0 && candidats[k + 1] && candidats[k + 1].y - candidats[k].y < candidats[k].c * candidats[k].h * 2.4 && Math.abs(candidats[k + 1].h / candidats[k].h - 1) < (/^\p{Ll}/u.test(candidats[k + 1].t) || ATTEND.test(candidats[k].t) ? 0.4 : 0.15) && h > 1.15) titre.push(candidats[k + 1].t)
-  const nom = majuscule(sansCrier(sansCris(titre.join(' ')).replace(PUCE, '').replace(/^recette\s*(?:du |de la |des |de |d['’]|:)?\s*/i, '').trim())).slice(0, 50) || 'Ma recette', q = plat(`${nom}`)
+  const nom = majuscule(sansCrier(sansCris(titre.join(' ')).replace(PUCE, '').replace(/^recette\s*(?:du |de la |des |de |d['’]|:)?\s*/i, '').trim())).slice(0, 50) || 'Ma recette'
   const pers = Number(t.match(/(\d{1,2})\s*(?:à \d+\s*)?(?:pers|personnes|parts|portions|convives|gourmands)/i)?.[1] ?? t.match(/pour\s+(\d{1,2})\b(?!\s+\p{L}{4})/iu)?.[1] ?? 4)
   const dit = (r: RegExp) => { const m = t.match(r); return m ? duree(m[0].replace(/^[^\d]*/, '')) : 0 }
   // (« poursuis la cuisson 5 min », dans une étape, n'est pas le temps de la recette)
@@ -159,12 +196,5 @@ export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite 
     // « 20 min de préparation • 1 h de cuisson »
     [...tete.map((x) => x.t).join(' · ').matchAll(/\d+\s*(?:h|min|mn)(?:\s*\d+)?(?:\s*min)?/gi)].reduce((s, m) => s + duree(m[0]), 0)
   const minutes = annonce || 15 + etapes.reduce((s, x) => s + duree(x), 0)
-  const dessert = /gateau|cake|tarte (?:aux? (?:pomme|fraise|citron|chocolat|poire|abricot|prune)|tatin)|cookie|biscuit|crepe|gaufre|mousse|glace|compote|clafoutis|flan|creme (?:brulee|caramel|dessert)|yaourt|brownie|muffin|madeleine|sable|brioche|moelleux|fondant|tiramisu|crumble|pancake/.test(q)
-  return {
-    nom, emoji: EMOJIS.find(([r]) => r.test(q))?.[1] ?? '🍽️',
-    cat: dessert ? 'dessert' : /soupe|veloute|salade|potage|entree|tapenade|houmous|aperitif|verrine/.test(q) ? 'entree' : minutes >= 90 ? 'weekend' : 'quotidien',
-    plat: /gateau|cake|tarte|quiche|pizza|lasagne|clafoutis|gratin|brownie|tourte|crumble|parmentier|flan|tiramisu|brioche/.test(q),
-    parts: Math.max(1, Math.min(24, pers)), minutes: Math.max(5, Math.min(1440, minutes)), difficulte: etapes.length > 8 || minutes > 120 ? 'moyen' : 'facile',
-    ingredients, etapes, site: '',
-  }
+  return finirRecette(nom, ingredients, etapes, pers, minutes)
 }

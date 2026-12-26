@@ -22,6 +22,10 @@
 // Un lien Google Maps ou Plans (Elisa, 16 déc.) : le nom et le point sont dans l'adresse où il mène (lieuCarte.ts) ; la rue
 // et le genre (où manger, à faire) viennent d'OpenStreetMap, avec Photon, comme les lieux de l'agenda.
 //
+// Le mode « texte » (Elisa, 26 déc. : « on peut aussi éviter Gemini pour les TikTok, Insta, YouTube ») : sans aucune IA. La page, et
+// c'est tout : sa légende, ce qui est dit dans la vidéo (les sous-titres de TikTok), ce que le site range. Le téléphone en fait une
+// recette, une envie ou un événement (src/lib/lecture/lien.ts). Les autres modes ne servent plus qu'aux applis pas encore à jour.
+//
 // Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens lus par heure et par personne, 1500 par jour en tout
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
@@ -30,6 +34,7 @@ import { adresseDuPoint, carteIntegree, estCarte, genreDuLieu, lieuDansLaPage, l
 import { donnees, estDeType, ingredientSimple, recetteDeLaPage, texteUtile } from './pageRecette.ts'
 import { imagesDeLaPage, logosDuSite, siteInconnu } from './imagesPage.ts'
 import { choisirProduit, imagesProduit, indicesVariante, preuveProduit, titreProduit } from './imagesProduit.ts'
+import { parolesDe, texteDeLaPage, type TexteLien } from './texteLien.ts'
 import { type Pour, type Resultat, FRANCAIS_PROPRE, demanderGemini, UNITES, CONSIGNE_RECETTE, SCHEMA_RECETTE, type IngredientLu, type RecetteLue, geminiJson } from './gemini.ts'
 import { NAVIGATEUR, APERCU, BUREAU, chercher, enTexte, propre, metas, type Objet, imageDe, texteVisible, descriptionYoutube, videoTiktok, oembed, imageEnDonnees } from './reseau.ts'
 
@@ -228,7 +233,7 @@ async function lireCarte(lien: URL): Promise<LieuLu | null> {
 const nomEtRue = (rue: string[]) => rue.join(', ').replace(/,\s*France$/i, '').slice(0, 160)
 
 /** Le lieu partagé devient un resto ou une sortie : sa rue et son genre, retrouvés sur la carte. */
-async function envieDeLaCarte(lien: URL): Promise<EnvieLue | { erreur: string }> {
+async function envieDeLaCarte(lien: URL, ia = true): Promise<EnvieLue | { erreur: string }> {
   const l = await lireCarte(lien)
   if (!l) return { erreur: 'carte' }
   const ou = l.lat !== null && l.lon !== null ? { lat: l.lat, lon: l.lon } : null
@@ -243,7 +248,7 @@ async function envieDeLaCarte(lien: URL): Promise<EnvieLue | { erreur: string }>
   const autourDuPoint = ou ? adresseDuPoint(autour) : villeDuPoint(autour)
   if (!l.titre && !l.adresse && !autourDuPoint) return { erreur: 'carte' }
   let genre: EnvieLue['genre'] = genreDuLieu([l.categorie, l.titre], trouve?.cle, trouve?.valeur) ?? 'rien'
-  if (genre === 'rien' && l.titre) {
+  if (ia && genre === 'rien' && l.titre) {
     // ni la carte ni le nom ne le disent : Gemini connaît peut-être l'endroit (il ne choisit que le genre, rien d'autre)
     const v = await geminiJson(`${CONSIGNE_ENVIE}\n\n--- LE LIEN ---\nUn lieu partagé depuis Google Maps : ${l.titre}${l.adresse ? `, ${l.adresse}` : ''}`, SCHEMA_ENVIE, 400)
     if (v?.genre === 'resto' || v?.genre === 'lieu') genre = v.genre
@@ -343,6 +348,34 @@ const prixLisible = (p: unknown, devise: unknown): string => {
   } catch {
     return `${n} €`
   }
+}
+
+// ───── Ce qu'un lien dit de lui-même, sans IA (le mode « texte ») ─────
+async function lireTexte(lien: URL): Promise<TexteLien | { carte: EnvieLue } | { erreur: string }> {
+  if (estCarte(lien)) {
+    const c = await envieDeLaCarte(lien, false)
+    return 'erreur' in c ? c : { carte: c }
+  }
+  const hote = lien.hostname.replace(/^www\./, '').toLowerCase()
+  const youtube = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote), instagram = /(^|\.)instagram\.com$/.test(hote)
+  const [page, titres] = await Promise.all([chercher(lien, { ua: instagram ? APERCU : youtube ? BUREAU : NAVIGATEUR }), youtube ? oembed('https://www.youtube.com/oembed', lien) : null])
+  const ici = page?.url ?? lien, html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
+  let vid = titres, t = texteDeLaPage(html, lien, ici, vid, prixLisible)
+  // TikTok rend parfois une page vide, une fois sur cinquante : on redemande (10204 : la vidéo est retirée ou privée)
+  if (/(^|\.)tiktok\.com$/.test(hote) && !t.legende && !t.srcParoles && !html.includes('"statusCode":10204')) {
+    const encore = await chercher(ici, { ua: NAVIGATEUR })
+    if (encore) t = texteDeLaPage(enTexte(encore.corps, encore.type), lien, encore.url, null, prixLisible)
+  }
+  if (!t.titre && !t.legende) {
+    vid = await oembed('https://noembed.com/embed', lien)
+    if (vid) t = texteDeLaPage(html, lien, ici, vid, prixLisible)
+  }
+  const { srcImage, srcProduit, srcParoles, ...reste } = t
+  if (!reste.titre && !reste.legende && !reste.page && !reste.recette && !srcParoles) return { erreur: 'page' }
+  const sousTitres = srcParoles ? lienSur(srcParoles) : null
+  const [image, photos, vtt] = await Promise.all([srcImage ? imageEnDonnees(srcImage, ici) : null, Promise.all(srcProduit.map((u) => imageEnDonnees(u, ici, 1_200_000, true))), sousTitres ? chercher(sousTitres, { accept: '*/*', max: 200_000 }) : null])
+  // une redirection marchande peut retirer le paramètre de coloris : on garde le lien partagé, qui le contient
+  return { ...reste, lien: indicesVariante(lien).length ? lien.href : reste.lien, image: photos.find((x) => !!x) ?? image, paroles: vtt ? parolesDe(new TextDecoder().decode(vtt.corps)) : '' }
 }
 
 // ───── Lire un lien ─────
@@ -587,6 +620,20 @@ Deno.serve(async (req) => {
   const lien = lienSur(String(corps.url ?? '').slice(0, 2000))
   if (!lien) return rendre({ erreur: 'lien' }, 400)
   lien.hash = ''
+
+  if (corps.mode === 'texte') {
+    // le même texte sert à tout (une recette, une envie, un événement) : lu une fois, gardé 7 jours
+    const cleT = `texte1|${lien.href}`
+    const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleT).maybeSingle()
+    if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
+    const [moi, tous] = await compter('lire')
+    if (moi >= 30 || tous >= 1500) return rendre({ erreur: 'limite' }, 429)
+    await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'lire' })
+    const r = await lireTexte(lien)
+    if ('erreur' in r) return rendre(r, 422)
+    await admin.from('liens_cache').upsert({ cle: cleT, resultat: r, at: new Date().toISOString() })
+    return rendre(r)
+  }
 
   if (corps.mode === 'envie') {
     // envie4 : les accents rétablis (21 déc.) ; les lectures d'avant ne servent plus

@@ -14,7 +14,7 @@ const vraie = (a: number, m: number, j: number) => { const d = new Date(a, m, j)
 
 type DateLue = { jour: string; fin: string; de: number; a: number; note: number; passee: boolean }
 /** Une date dite pour autre chose que l'événement : l'achat, l'envoi, la réponse à donner, l'annulation, une naissance. */
-const AUTRE_DATE = /(achet|command|reserve le|emis|edite|imprim|envoye|recu le|publi|valable|expir|annul|avant le|au plus tard|rsvp|reponse|repondre|nee? le|naissance|facture|paye|a compter du|jusqu'au|mise? a jour)[^.;]{0,28}$/
+const AUTRE_DATE = /(achet|command|reserve le|emis|edite|imprim|envoye|recu le|publi|valable|expir|annul|avant le|au plus tard|rsvp|reponse|repondre|nee? le|naissance|facture|paye|a compter du|depuis|jusqu'au|billetterie|prevente|mise en vente|ouverture des ventes|vente generale|mise? a jour)[^.;]{0,28}$/
 function dates(t: string, maintenant: Date): DateLue[] {
   const auj = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()), l: DateLue[] = []
   const bientot = (m: number, j: number, a?: string) => {
@@ -70,6 +70,7 @@ function heures(t: string): HeureLue[] {
     if (/(ouverture|portes?|accueil|envoye|nocturne|jusqu'a|duree|preparation|cuisson|tombola|attendus?|installation|fermeture)[^\n]{0,26}$/.test(ligne)) note -= 4
     // l'heure d'envoi d'un message, seule au bout de sa ligne ou sur la sienne
     if (/^\d\d:\d\d$/.test(m[0]) && /^\s*(\n|$)/.test(t.slice(m.index! + 5)) && (/ {2}$|^$/.test(ligne) || /[h)!.]\s$/.test(ligne))) note -= 1.5
+    if (/(billetterie|prevente|vente generale|mise en vente)[^\n]{0,40}$/.test(t.slice(Math.max(0, m.index! - 64), m.index))) note -= 5
     if (/(coup d'envoi)[^\n]{0,10}$/.test(ligne)) note -= 1
     if (/(rdv|rendez-vous|a|des|debut|heure)\s*:?\s*$/.test(ligne)) note += 1
     l.push({ h: `${deux(Number(m[2]))}:${m[3] ?? '00'}`, fin: m[5] && (m[4] !== 'et' || m[1] === 'entre ') ? `${deux(Number(m[5]))}:${m[6] ?? '00'}` : '', de: m.index!, note })

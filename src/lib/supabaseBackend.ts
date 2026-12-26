@@ -24,9 +24,10 @@ import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import { fuseauDici, type Changement, type ReglageNuits, type Reveil } from './nuits'
 import type { ApercuDeux, Deux, CopieDeux, Historique, Piece } from './deuxMaisons'
-import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
+import type { DocumentALire } from './lienImport'
+import type { LienLu } from './lecture/lien'
 import type { ApercuDistant } from './apercuLien'
-import type { EnvieLieu, EnvieLue } from './envies'
+import type { EnvieLieu } from './envies'
 import type { CategoriePerso } from './categoriesTaches'
 import { hm, type Cours, type CoursEnfant, type CoursLu, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 
@@ -56,6 +57,8 @@ async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' |
 }
 /** Ce qui lit les photos et les documents dans le téléphone, chargé à la première lecture. */
 const lecteur = () => import('./lecture/lecteur')
+/** Ce qui fait d'un lien une recette, une envie ou un événement, dans le téléphone. */
+const duLien = () => import('./lecture/lien')
 const commentairesEnBase = () => colonneEnBase('reply_to')
 const videosEnBase = () => colonneEnBase('video_path')
 // …et plusieurs photos par publication (colonne photos, supabase/migrations/20261129120000_plusieurs_photos.sql)
@@ -155,6 +158,17 @@ export function createSupabaseBackend(): Backend {
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nidoo.auth' },
   })
+  /** Ce qu'un lien dit de lui-même (fonction lire-lien, mode « texte », sans IA). Erreurs : « lien », « page », « limite », « connexion », « reseau ». */
+  const lireTexte = async (url: string): Promise<LienLu> => {
+    const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, mode: 'texte' } })
+    if (error) {
+      const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+      throw new Error(raison ?? 'reseau')
+    }
+    const l = data as LienLu | { erreur: string } | null
+    if (!l || 'erreur' in l) throw new Error(l?.erreur ?? 'reseau')
+    return l
+  }
   sbCommentaires = sb
   // le compte de cet iPhone, gardé pour une réinstallation (lib/trousseau.ts)
   sb.auth.onAuthStateChange((quoi, session) => {
@@ -355,14 +369,10 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.from('envies_lieux').delete().eq('family_id', fid).eq('id', id)
       if (error) throw new Error(error.message)
     },
+    // (un lien : le serveur ouvre la page, le téléphone la lit ; src/lib/lecture/lien.ts)
     async lireEnvie(url) {
-      const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, mode: 'envie' } })
-      if (error) {
-        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-        throw new Error(raison ?? 'reseau')
-      }
-      const l = data as (EnvieLue & { erreur?: string }) | null
-      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
+      const [t, { envieDe }] = await Promise.all([lireTexte(url), duLien()])
+      const l = envieDe(t)
       // les accents qui manqueraient encore (« Marche de Noel » → « Marché de Noël », Elisa, 21 déc.)
       return { ...l, titre: accentuer(l.titre), adresse: accentuer(l.adresse), liste: l.liste?.map((e) => ({ ...e, titre: accentuer(e.titre), adresse: accentuer(e.adresse) })) }
     },
@@ -388,14 +398,8 @@ export function createSupabaseBackend(): Backend {
     },
     // ───── Un lien, puis une photo, un PDF, un texte (lus dans le téléphone : src/lib/lecture) ─────
     async lireEvenement(url) {
-      const { data, error } = await sb.functions.invoke('lire-evenement', { body: { url } })
-      if (error) {
-        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-        throw new Error(raison ?? 'reseau')
-      }
-      const l = data as (EvenementLu & { erreur?: string }) | null
-      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
-      return l
+      const [t, { evenementDe }] = await Promise.all([lireTexte(url), duLien()])
+      return evenementDe(t)
     },
     async lireEvenementDocument(doc) {
       return (await lecteur()).lireEvenementIci(doc)
@@ -471,28 +475,14 @@ export function createSupabaseBackend(): Backend {
 
     // ───── Depuis un lien (supabase/functions/lire-lien) ─────
     async lireLien(url, pour) {
-      const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, pour } })
-      if (error) {
-        // la fonction dit pourquoi (« page », « limite »…) dans sa réponse
-        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-        throw new Error(raison ?? 'reseau')
-      }
-      const l = data as (LectureLien & { erreur?: undefined }) | { erreur: string } | null
-      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
-      return l as LectureLien
+      const [t, { lectureDe }] = await Promise.all([lireTexte(url), duLien()])
+      return lectureDe(t, pour)
     },
     async lireRecette(url, texte) {
       // un texte collé se lit ici, sans l'envoyer
       if (!url && texte) return { recette: (await lecteur()).lireRecetteTexte(texte), image: null, lien: '' }
-      const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, texte: texte ?? '', mode: 'recette' } })
-      if (error) {
-        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-        throw new Error(raison ?? 'reseau')
-      }
-      const l = data as { erreur?: string; titre?: string; image?: string | null; lien?: string } & Omit<RecetteEcrite, 'nom'> | null
-      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
-      const { titre, image, lien, ...reste } = l
-      return { recette: { ...reste, nom: titre ?? '' }, image: image ?? null, lien: lien ?? '' }
+      const [t, { recetteDe }] = await Promise.all([lireTexte(url), duLien()])
+      return { recette: recetteDe(t, texte), image: 'carte' in t ? null : t.image, lien: 'carte' in t ? url : t.lien }
     },
     async lireRecetteDocument(fichiers) {
       return (await lecteur()).lireRecetteIci(fichiers)

@@ -1312,12 +1312,12 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
               <ul className="mt-2 space-y-1.5">
                 {reperes.map((r, i) => (
                   <li key={i}>
-                    <button type="button" disabled={busy} role="checkbox" aria-checked={r.coche} onClick={() => { select(); setReperes((l) => l.map((y, j) => (j === i ? { ...y, coche: !y.coche } : y))) }} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left ${r.coche ? 'bg-carte shadow-xs' : 'bg-carte/50 opacity-60'}`}>
+                    <button type="button" disabled={busy} role="checkbox" aria-checked={r.coche} onClick={() => { select(); setReperes((l) => l.map((y, j) => (j === i ? { ...y, coche: !y.coche } : y))) }} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left ${r.coche ? 'bg-carte shadow-xs' : 'bg-carte/50 opacity-60'}`}>
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${r.coche ? 'bg-teinte text-white' : 'border border-trait bg-carte'}`} aria-hidden="true">{r.coche && <Check size={14} strokeWidth={3} />}</span>
                       <IconeUnivers genre={r.genre} taille={28} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sous font-semibold">{r.titre}</span>
-                        {r.adresse && <span className="block truncate text-note text-brume">{r.adresse}</span>}
+                        <span className="block text-sous font-semibold leading-snug">{r.titre}</span>
+                        {r.adresse && <span className="block text-note text-brume">{r.adresse}</span>}
                       </span>
                     </button>
                   </li>

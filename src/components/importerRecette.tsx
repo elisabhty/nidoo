@@ -34,8 +34,8 @@ type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'souci'; s: Souci } | { k
 
 const MOTS: Record<Souci, string> = {
   lien: 'Ce lien ne semble pas valide.',
-  page: 'Impossible de lire ce lien. Colle le texte de la recette ici.',
-  'pas-assez': 'La recette est incomplète. Colle la description de la vidéo ou tes notes ici.',
+  page: 'Impossible d’ouvrir ce lien. Fais une capture de la recette : Nidoo la lira.',
+  'pas-assez': 'La recette n’est ni écrite ni dite ici. Si elle s’affiche dans la vidéo, fais une capture : Nidoo la lira.',
   photo: 'La photo doit montrer les ingrédients et les étapes. Ajoute la page manquante ou reprends la photo de plus près.',
   document: 'Impossible de lire ce fichier. Essaie avec une photo de la recette.',
   gros: 'Ce fichier dépasse 7 Mo. Essaie avec des photos des pages.',
@@ -123,6 +123,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
   const [enCours, setEnCours] = useState<number | null>(null)
   const vivant = useRef(true)
   const demande = useRef(0)
+  const videoMuette = useRef('')
   const champ = useRef<HTMLInputElement>(null)
   const zoneColle = useRef<HTMLTextAreaElement>(null)
   // les photos ou le PDF donnés ; « ajout » : la prochaine photo complète les pages au lieu de les remplacer
@@ -179,10 +180,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
       const s = souciDe(e)
       setEtape({ k: 'souci', s })
       setSecousse((x) => x + 1)
-      if (s === 'pas-assez' || s === 'page') {
-        setAvecTexte(true)
-        window.setTimeout(() => zoneColle.current?.focus(), 350)
-      }
+      // une vidéo muette : la capture de ses ingrédients garde le lien de la vidéo
+      videoMuette.current = u && (s === 'pas-assez' || s === 'page') ? u : ''
     }
   }
   /** Une photo (ou plusieurs : les pages d'une même recette) ou un PDF : lus dès qu'ils sont choisis. `gardees` : les
@@ -215,7 +214,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
       const image = l.plat && page?.apercu ? await decouperPlat(`data:${page.fichier.type};base64,${page.fichier.donnees}`, l.plat.boite) : null
       if (fini()) return
       success()
-      intact.current = brouillonDe(l.recette, image, '')
+      intact.current = brouillonDe(l.recette, image, videoMuette.current)
       setB(intact.current)
       setEtape({ k: 'revue' })
     } catch (e) {
@@ -422,7 +421,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
           )}
 
           {/* sans lien : une photo (la page d'un livre, une fiche écrite à la main, une capture) ou un PDF */}
-          {etape.k !== 'lecture' && !avecTexte && !lien && !pages.length && (
+          {etape.k !== 'lecture' && !avecTexte && (!lien || (etape.k === 'souci' && (etape.s === 'pas-assez' || etape.s === 'page'))) && !pages.length && (
             <div className="anim-fondu mt-2.5 grid grid-cols-2 gap-2">
               {sources.map(({ champ: c, Icone, label }) => (
                 <button key={label} type="button" onClick={() => donner(c, false)} className="presse flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-carte px-2 text-note font-bold text-encre shadow-carte">
@@ -570,8 +569,11 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
           <div className="grid grid-cols-1 gap-1.5">
             {b.ingredients.map((i) => (
               <div key={i.cle} className="flex min-h-[50px] items-center gap-2 rounded-[16px] bg-carte pl-3.5 pr-1 shadow-carte">
-                <input enterKeyHint="next" value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-hidden placeholder:text-brume" />
-                <input enterKeyHint="done" value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité ${elideDe(i.nom || 'l’ingrédient')}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
+                <span className="min-w-0 flex-1 py-2">
+                  <Zone value={i.nom} onChange={(v) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: v.replace(/\n/g, ' ') } : y)) }))} max={60} label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} />
+                </span>
+                {/* « 1 c. à soupe » tient en entier */}
+                <input enterKeyHint="done" value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité ${elideDe(i.nom || 'l’ingrédient')}`} placeholder="Qté" style={{ width: `clamp(92px, ${i.qte.length * 0.58 + 1.4}em, 156px)` }} className="shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
                 <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, ingredients: x.ingredients.filter((y) => y.cle !== i.cle) })))} aria-label={`Retirer ${i.nom || 'cet ingrédient'}`} className="presse grid h-10 w-10 shrink-0 place-items-center text-brume">
                   <X size={17} strokeWidth={2.4} />
                 </button>

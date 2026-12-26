@@ -7,6 +7,8 @@ export type Morceau = { t: string; x: number; y: number; w: number; h: number; a
 export type Ligne = { t: string; x: number; y: number; w: number; /** hauteur des lettres, 1 : celle du texte courant */ h: number; page: number; /** la taille du texte courant, en points de l'image (0 : un texte collé) */ c: number }
 
 export const plat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’‘`´]/g, "'")
+/** Pareil, lettre pour lettre : ce qu'on trouve à une place dans l'un est à la même place dans l'autre. */
+export const platNet = (t: string) => t.split('').map((c) => (c === '’' || c === '‘' || c === '`' || c === '´' ? "'" : c.normalize('NFD')[0]?.toLowerCase() ?? c)).join('')
 export const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0
 export const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
@@ -90,3 +92,11 @@ export function sansCrier(t: string): string {
   if (t.length < 4 || /[a-zà-ÿ]/.test(t)) return t
   return majuscule(t.toLowerCase())
 }
+
+const FEMININ = /^(?:poele|casserole|cocotte|assiette|plaque|marmite|pate|sauce|creme|farine|levure|preparation|garniture|viande|farce|main|crepe|passoire|feuille|grille|boule|mozzarella|vanille|cuisson|recette|tarte|pizza|plancha|bouteille|table|spatule|maryse|cuillere|brioche|puree|vinaigrette|marinade|bechamel|semoule|ricotta|tomate|courgette|carotte|aubergine|patate|pomme|banane|fille|famille|maison|ville|place|liste|mousse|ganache|tourte|quiche|galette|soupe|salade|dinde|volaille|escalope|gousse|gamelle|louche|friteuse|cuve)$|(?:tion|ette|ure|ee|ille|elle|ance)$/
+/** « mon sucre » → « le sucre », « notre casserole » → « la casserole », ou, `ton`, « votre pâte » → « ta pâte ». */
+export const sansPossessif = (t: string, ton = false) => t.replace(/(?<![\p{L}'])(mon|ton|son|ma|ta|mes|tes|vos|nos|votre|notre)(\s\d+)?\s(?!(?:choix|go[ûu]t|c[ôo]t[ée]|avis|envie)(?!\p{L}))([\p{L}]+)/giu, (tout, p: string, n: string | undefined, m: string) => {
+  if (ton && !/^v/i.test(p)) return tout
+  const f = /^[mt]a$/i.test(p) || FEMININ.test(plat(m)), d = /s$/i.test(p) ? (ton ? 'tes' : 'les') : f && !(ton && /^[aeiouhéèêâîôûœ]/i.test(m)) ? (ton ? 'ta' : 'la') : ton ? 'ton' : 'le'
+  return `${/^\p{Lu}/u.test(p) ? majuscule(d) : d}${n ?? ''} ${m}`
+})

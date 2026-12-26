@@ -78,8 +78,8 @@ export function recetteDeLaPage(html: string, objets: Objet[] = donnees(html)): 
   // (un seul texte, séparé par des virgules ou des points-virgules)
   if (ingredients.length === 1 && /[,;].*[,;]/.test(ingredients[0])) ingredients = ingredients[0].split(/;|,(?!\d)/).map((x) => x.trim()).filter(Boolean)
   if (!ingredients.length) ingredients = microdonnees(html, '(?:recipeIngredient|ingredients)').flatMap((x) => lignesDe(x, 160))
-  let etapes = lignesDe(o?.recipeInstructions, 600)
-  if (!etapes.length) etapes = microdonnees(html, 'recipeInstructions').flatMap((x) => lignesDe(x, 600))
+  let etapes = lignesDe(o?.recipeInstructions, 4000)
+  if (!etapes.length) etapes = microdonnees(html, 'recipeInstructions').flatMap((x) => lignesDe(x, 4000))
   const parts = [o?.recipeYield ?? o?.yield].flat().map((x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : '')).find((x) => /\d/.test(x)) ?? ''
   return { nom: typeof o?.name === 'string' ? o.name : '', ingredients: ingredients.slice(0, 60), etapes: etapes.slice(0, 40), parts: parts.slice(0, 60), objet: o }
 }
