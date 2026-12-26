@@ -27,8 +27,8 @@ export function pagesDuBudget(tout: readonly Depense[], p: Bornes, prenom: (id: 
       ...mois.map((m, i) => [nomDuMois(m), ...colonnes.map((c) => ({ euros: parPoste(l, m).find((y) => y.k === c.k)?.total ?? 0 })), { euros: totalDuMois(l, m), f: `SUM(B${i + 2}:${colonne(colonnes.length)}${i + 2})` }]),
       ...(mois.length > 1 ? [['Total', ...colonnes.map((c, i) => ({ euros: mois.reduce((s, m) => s + (parPoste(l, m).find((y) => y.k === c.k)?.total ?? 0), 0), f: `SUM(${colonne(i + 1)}2:${colonne(i + 1)}${mois.length + 1})` })), { euros: somme, f: `SUM(${colonne(colonnes.length + 1)}2:${colonne(colonnes.length + 1)}${mois.length + 1})` }]] : [])],
   })
-  const articles = l.flatMap((d) => lusSurLeTicket(d.articles).map((a) => [{ jour: d.jour }, d.ou, a.n, { euros: a.p }, posteDe(a.k ?? d.poste).nom]))
-  if (articles.length) pages.push({ nom: 'Articles', largeurs: [12, 26, 34, 11, 14], lignes: [['Date', 'Magasin', 'Article', 'Prix', 'Catégorie'], ...articles] })
+  const articles = l.flatMap((d) => lusSurLeTicket(d.articles).map((a) => [{ jour: d.jour }, d.ou, a.n, a.q ?? 1, { euros: a.p }, posteDe(a.k ?? d.poste).nom]))
+  if (articles.length) pages.push({ nom: 'Articles', largeurs: [12, 26, 34, 10, 11, 14], lignes: [['Date', 'Magasin', 'Article', 'Quantité', 'Payé', 'Catégorie'], ...articles] })
   return pages
 }
 

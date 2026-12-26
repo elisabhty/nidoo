@@ -42,8 +42,8 @@ export function enLignes(morceaux: readonly Morceau[]): string[] {
 const PRIX = /(-\s?)?(\d{1,3}(?:[ .]\d{3})+|\d{1,5})\s?[.,]\s?(\d{2})(?!\d)\s?(-)?/g
 /** Tous les montants d'une ligne, en centimes. */
 function montants(t: string): number[] {
-  // (une date, une heure, un poids ou un taux ne sont pas des prix)
-  const l = t.replace(/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g, ' ').replace(/\d+[.,]\d+\s?%/g, ' ').replace(/\d+[.,]\d{3}\s?KG/gi, ' ')
+  // (une date, une heure, un poids, « 1,50L » ou un taux ne sont pas des prix)
+  const l = t.replace(/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g, ' ').replace(/\d+[.,]\d+\s?%/g, ' ').replace(/\d+[.,]\d{3}\s?KG/gi, ' ').replace(/\d+[.,]\d{1,3}(?:L|CL|ML|KG|G)\b/gi, ' ')
   return [...l.matchAll(PRIX)].map((m) => (m[1] || m[4] ? -1 : 1) * (Number(m[2].replace(/[ .]/g, '')) * 100 + Number(m[3])))
 }
 const dernier = (t: string) => montants(t).slice(-1)[0] ?? null
@@ -118,6 +118,54 @@ export function posteDit(ou: string): Poste | null {
   return DITS.find(([r]) => r.test(l))?.[1] ?? ENSEIGNES.find(([r]) => r.test(l))?.[2] ?? GENRES.find(([r]) => r.test(l))?.[1] ?? null
 }
 
+// ───── Combien on en a pris (Elisa, 26 déc. : « il y a le x2, il a acheté 2 sachets de fromage râpé ») ─────
+/** `pu` : le prix d'un seul ; `total` : ce que la ligne dit des deux, s'il y est ; `reste` : ce qu'elle dit d'autre */
+type Fois = { q: number; pu: number; total: number | null; reste: string; /** écrit avec de l'air, « 2 x 2,00 » : ce n'est pas un format (« 6X1,50 ») */ large: boolean }
+const UN_PRIX = String.raw`(\d{1,4})\s?[.,]\s?(\d{2})(?!\d)(?!\s?(?:L|CL|ML|KG|G)\b)\s*(?:€|EUR\b)?`, PIECES = String.raw`(?:PIECES?|PCES?|PCS?|UN|ST|U)?`
+const Q_FOIS_PRIX = new RegExp(String.raw`(?<![\d.,/])(\d{1,2})\s*${PIECES}\s*(?:[X*×@]|(?<=\s)A(?=\s))\s*${UN_PRIX}`, 'i')
+const PRIX_FOIS_Q = new RegExp(String.raw`(?<![\d.,])${UN_PRIX}\s*[X*×]\s*(\d{1,2})(?![\d.,])(?!\s?(?:L|CL|ML|KG|G)\b)`, 'i')
+/** « 2 x 1,99 », « 1,99 x 2 », « 2 PCE x 1,99 », « 2 à 1,99 » ; un poids (« 0,842 kg x ») n'en est pas. */
+function fois(ligne: string): Fois | null {
+  // (sans accent, mais à la même longueur : on reprend le nom tel qu'il est écrit)
+  const l = ligne.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ecrit = l.length === ligne.length ? ligne : l, a = Q_FOIS_PRIX.exec(l), b = a ? null : PRIX_FOIS_Q.exec(l), m = a ?? b
+  if (!m) return null
+  const [q, e, c] = a ? [m[1], m[2], m[3]] : [m[3], m[1], m[2]], apres = ecrit.slice(m.index + m[0].length), total = dernier(plat(apres))
+  return Number(q) ? { q: Number(q), pu: Number(e) * 100 + Number(c), total, reste: `${ecrit.slice(0, m.index)}  ${sansPrixAuBout(apres)}`, large: /\s[X*×]\s/i.test(m[0]) } : null
+}
+/** Sans le prix du bout (« 4,00 € A ») */
+const sansPrixAuBout = (l: string) => l.replace(/\s{0,3}-?\s?\d{1,4}\s?[.,]\s?\d{2}\s?-?\s*(?:€|EUR)?\s*(?:[A-E]|T?\d{1,2})?\s*\*?$/i, '')
+const enPropre = (l: string) => l.replace(/^[\s*>#+=-]+|[\s*.:=]+$/g, '').replace(/\s+/g, ' ').trim()
+const aDesLettres = (l: string) => (l.match(/\p{L}/gu) ?? []).length >= 3
+/** Des colonnes : « 2 FROMAGE RAPE  2,00 », « FROMAGE RAPE  2  2,00 », « FROMAGE RAPE  2,00  2 » (le prix payé est déjà ôté), quand le compte
+ *  tombe juste ; « 2 x FROMAGE RAPE » et « FROMAGE RAPE   x2 » (bien à part : « OEUFS X12 » est une boîte de douze). */
+function enColonnes(brut: string, p: number): { nom: string; q: number } | null {
+  const c = /^\s*(?:(\d{1,2})\s+)?(\S.*?\p{L}.*?)(?:\s+(\d{1,2}))?\s+(\d{1,4})\s?[.,]\s?(\d{2})\s*(?:€|EUR)?(?:\s+(\d{1,2}))?\s*$/u.exec(brut)
+  if (c) {
+    const pu = Number(c[4]) * 100 + Number(c[5]), q = [c[1], c[3], c[6]].map(Number).find((x) => x && x * pu === p)
+    if (q) return { q, nom: enPropre(`${c[1] && Number(c[1]) !== q ? `${c[1]} ` : ''}${c[2]}${c[3] && Number(c[3]) !== q ? ` ${c[3]}` : ''}`) }
+    if (pu === p) return { q: 1, nom: enPropre([c[1], c[2], c[3]].filter(Boolean).join(' ')) }
+  }
+  const a = /^\s*(\d{1,2})\s?[xX*×]\s+(\p{L}.*)$/u.exec(brut) ?? /^\s*(\d{1,2})[xX×]\s?(\p{L}{3}.*)$/u.exec(brut)
+  if (a) return { q: Number(a[1]), nom: enPropre(a[2]) }
+  const z = /^(.*\p{L}.*?)(?:\s{2,}(?:[xX*×]\s?(\d{1,2})|(\d{1,2})\s?[xX×])|\s+QT[EÉ]\.?\s*:?\s*(\d{1,2}))\s*$/u.exec(brut)
+  return z ? { q: Number(z[2] ?? z[3] ?? z[4]), nom: enPropre(z[1]) } : null
+}
+/** Au café, au restaurant : « 2 CAFE 4,00 », « 1 TARTE 6,50 ». Si presque tout commence par un nombre, c'est la quantité. */
+function compterEnTete(l: ArticleTicket[]) {
+  const vus = l.map((a) => /^(\d{1,2})\s+(?!(?:KG|G|L|CL|ML|EUROS?)\b)(\p{L}{2}.*)$/iu.exec(a.n))
+  if (vus.filter(Boolean).length < 2 || vus.filter(Boolean).length < l.length * 0.7) return
+  vus.forEach((m, i) => { if (m && !l[i].q) { l[i].n = m[2]; if (Number(m[1]) > 1) l[i].q = Number(m[1]) } })
+}
+/** Passé deux fois en caisse, au même prix : une seule ligne, « ×2 ». */
+function ensemble(l: readonly ArticleTicket[]): ArticleTicket[] {
+  const r: ArticleTicket[] = []
+  for (const a of l) {
+    const deja = r.find((x) => plat(x.n) === plat(a.n) && x.p * (a.q ?? 1) === a.p * (x.q ?? 1))
+    if (deja) { deja.p += a.p; deja.q = (deja.q ?? 1) + (a.q ?? 1) } else r.push({ ...a })
+  }
+  return r.map((a) => (a.q && a.q > 99 ? { n: a.n, p: a.p } : a))
+}
+
 export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string): TicketLu {
   const lignes = typeof morceaux[0] === 'string' ? (morceaux as readonly string[]).slice() : enLignes(morceaux as readonly Morceau[])
   const L = lignes.map(plat)
@@ -132,24 +180,49 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
   // les articles : ce qui a un prix, avant le total
   const fin = dits.length ? Math.min(...dits.map((d) => d.i)) : payes[0]?.i ?? L.length
   const articles: ArticleTicket[] = []
-  let remises = 0, sansPrix = ''
+  let remises = 0, sansPrix = '', /** la ligne du dernier article */ vue = -9
+  /** « 2 x 1,25 » écrit avant l'article qu'il compte */
+  let annonce: Fois | null = null
+  const flous: ArticleTicket[] = []
+  const noter = (i: number, n: string, p: number, q = 1) => { articles.push({ n: n.slice(0, 60), p, ...(q > 1 ? { q } : {}) }); vue = i; sansPrix = ''; annonce = null }
   for (let i = 0; i < fin; i++) {
-    const l = L[i], p = dernier(l), nom = lignes[i].replace(/\s{0,3}-?\s?\d{1,4}\s?[.,]\s?\d{2}\s?-?\s*(?:€|EUR)?\s*(?:[A-E]|T?\d{1,2})?\s*\*?$/i, '').replace(/^[\s*>#+-]+|[\s*.:]+$/g, '').replace(/\s+/g, ' ').trim()
+    const l = L[i], p = dernier(l)
     if (REMISE.test(l)) { if (p) remises -= Math.abs(p); continue }
-    // « 2 x 1,25   2,50 » : la quantité de l'article écrit au-dessus
-    if (/^\s*\d+(?:[.,]\d+)?\s*(?:KG|G)?\s*[X*]\s*\d+\s?[.,]\s?\d{2}/.test(l)) {
+    const f = fois(lignes[i]), reste = f ? enPropre(f.reste) : ''
+    // une ligne qui ne dit que la quantité, « 2 x 1,25   2,50 »
+    if (f && !aDesLettres(reste)) {
+      const tout = f.total ?? f.q * f.pu, haut = articles[articles.length - 1], bas = lignes[i + 1] ?? ''
+      if (vue === i - 1 && !haut.q && haut.p === f.q * f.pu) { if (f.q > 1) haut.q = f.q }                       // le total est déjà sur l'article du dessus
+      else if (f.total === null && i + 1 < fin && dernier(plat(bas)) === tout && aDesLettres(enPropre(sansPrixAuBout(bas)))) annonce = f // il compte celui du dessous
+      else if (sansPrix) noter(i, sansPrix, tout, f.q)
+      else if (vue === i - 1 && !haut.q && haut.p === f.pu && f.total === f.q * f.pu) { haut.p = tout; if (f.q > 1) haut.q = f.q } // le dessus disait le prix d'un seul
+      else annonce = f
+      continue
+    }
+    // un poids, « 0,842 kg x 1,99 €/kg   1,68 » : le prix de l'article écrit au-dessus
+    if (/^\s*\d+(?:[.,]\d+)?\s*(?:KG|G)?\s*[X*×]\s*\d+\s?[.,]\s?\d{2}/.test(l)) {
       const ligne = montants(l)
-      if (sansPrix && ligne.length > 1) articles.push({ n: sansPrix, p: ligne[ligne.length - 1] })
+      if (sansPrix && ligne.length > 1) noter(i, sansPrix, ligne[ligne.length - 1])
       sansPrix = ''
       continue
     }
     if (PAS_ARTICLE.test(l)) { sansPrix = ''; continue }
-    const lettres = (nom.match(/\p{L}/gu) ?? []).length >= 3
-    if (p === null) { sansPrix = lettres && i > 1 ? nom : ''; continue }
-    if (!lettres) { if (sansPrix && p > 0) articles.push({ n: sansPrix, p }); sansPrix = ''; continue }
-    sansPrix = ''
-    if (p > 0) articles.push({ n: nom.slice(0, 60), p })
-    else remises += p
+    // sur la même ligne, « FROMAGE RAPE  2 x 2,00  4,00 » : le compte doit tomber juste (« EAU 6X1,50L » n'en est pas six)
+    if (f && f.total !== null && (f.total === f.q * f.pu || (f.large && f.total < f.q * f.pu && f.total > f.q * f.pu * 0.4))) { noter(i, reste, f.total, f.q); continue }
+    // « FROMAGE RAPE  2x  4,00 » : 4 € l'un, ou les deux ? Le total du ticket le dira
+    if (f && f.total === null) { noter(i, reste, f.pu, f.q); if (f.q > 1) flous.push(articles[articles.length - 1]); continue }
+    const brut = sansPrixAuBout(lignes[i]).replace(/\s{2,}[A-E]\s*$/, ''), nom = enPropre(brut), lettres = aDesLettres(nom)
+    if (p === null) { if (annonce?.total && lettres) noter(i, nom, annonce.total, annonce.q); else sansPrix = lettres && i > 1 ? nom : ''; continue }
+    if (!lettres) { if (sansPrix && p > 0) noter(i, sansPrix, p); sansPrix = ''; continue }
+    if (p > 0) {
+      const c = enColonnes(brut, p) ?? { nom, q: annonce && annonce.q * annonce.pu === p ? annonce.q : 1 }
+      noter(i, c.nom, p, c.q)
+    } else { remises += p; sansPrix = '' }
+  }
+  compterEnTete(articles)
+  if (flous.length) {
+    const s = articles.reduce((x, a) => x + a.p, 0) + remises, plus = flous.reduce((x, a) => x + a.p * ((a.q ?? 1) - 1), 0), connus = [...dits, ...payes].map((d) => d.c)
+    if (!connus.includes(s) && (connus.includes(s + plus) || (!connus.length && plus > 0))) for (const a of flous) a.p *= a.q ?? 1
   }
   const somme = articles.reduce((s, a) => s + a.p, 0) + remises
   // plusieurs lignes le disent (« TOTAL », « NET À PAYER ») : celui que la carte ou la somme confirme, sinon le premier
@@ -163,5 +236,5 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
   const { ou, poste } = magasin(lignes)
   const p: Poste = poste ?? (articles.length >= 4 ? 'courses' : 'autres')
   // en pharmacie, le montant suffit : ce qu'on y a pris ne regarde personne
-  return { ou, jour: jourLu(L, aujourdhui), total, sur: total !== null && (choisi ? confirme(total) : somme === total), poste: p, articles: p === 'sante' ? [] : articles.slice(0, 200) }
+  return { ou, jour: jourLu(L, aujourdhui), total, sur: total !== null && (choisi ? confirme(total) : somme === total), poste: p, articles: p === 'sante' ? [] : ensemble(articles).slice(0, 200) }
 }

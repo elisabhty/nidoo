@@ -16,10 +16,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', e)::text, true); perform set_config('request.jwt.claim.sub', e::text, true);
   perform public.noter_depense(fa, d3, 'Jouets', 3490, current_date, 'cadeaux', null, true, false);
   assert (public.lire_budget(fa, current_date - 60)->>'ouvert')::boolean = false, 'un cadeau n''ouvre pas le budget';
-  perform public.noter_depense(fa, d2, 'Le Grand Panier', 8420, current_date, 'courses', '[{"n":"Lait","p":654,"carte":"4417","k":"courses"},{"n":"Couches","p":1890,"k":"enfants"},{"n":"Pile","p":200,"k":"inconnu"},{"n":"","p":3},{"n":"Pain","p":"abc"}]', false, false);
+  perform public.noter_depense(fa, d2, 'Le Grand Panier', 8420, current_date, 'courses', '[{"n":"Lait","p":654,"carte":"4417","k":"courses"},{"n":"Couches","p":1890,"k":"enfants"},{"n":"Pile","p":200,"k":"inconnu","q":"2"},{"n":"Riz","p":300,"q":1},{"n":"Sel","p":90,"q":"cent"},{"n":"","p":3},{"n":"Pain","p":"abc"}]', false, false);
   r := public.lire_budget(fa, current_date - 60);
   assert r->'budget'->'acces'->>'visibilite' = 'prive' and (r->'budget'->>'regle')::boolean and jsonb_array_length(r->'depenses') = 3, 'Elisa voit tout, seule';
-  assert (select z->'articles' from jsonb_array_elements(r->'depenses') z where z->>'id' = d2::text) = '[{"n":"Lait","p":654},{"n":"Couches","p":1890,"k":"enfants"},{"n":"Pile","p":200}]'::jsonb, 'le nom, le prix, et la catégorie quand ce n''est pas celle du ticket';
+  assert (select z->'articles' from jsonb_array_elements(r->'depenses') z where z->>'id' = d2::text) = '[{"n":"Lait","p":654},{"n":"Couches","p":1890,"k":"enfants"},{"n":"Pile","p":200,"q":2},{"n":"Riz","p":300},{"n":"Sel","p":90}]'::jsonb, 'le nom, le prix, la quantité, et la catégorie quand ce n''est pas celle du ticket';
   -- Thomas n'est pas choisi
   perform set_config('request.jwt.claims', json_build_object('sub', t)::text, true); perform set_config('request.jwt.claim.sub', t::text, true);
   r := public.lire_budget(fa, current_date - 60);

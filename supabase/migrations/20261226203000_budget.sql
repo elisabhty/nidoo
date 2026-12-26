@@ -137,6 +137,8 @@ begin
   if p_jour is null or p_jour not between current_date - 800 and current_date + 40 then raise exception 'JOUR_INVALIDE'; end if;
   if jsonb_typeof(coalesce(p_articles, '[]'::jsonb)) is distinct from 'array' or jsonb_array_length(coalesce(p_articles, '[]'::jsonb)) > 200 then raise exception 'ARTICLES_INVALIDES'; end if;
   select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', left(btrim(x->>'n'), 60), 'p', (x->>'p')::integer,
+      -- (« 2 x 2,00 » : deux, et `p` reste ce qu'on a payé pour les deux)
+      'q', case when x->>'q' ~ '^[1-9][0-9]?$' and x->>'q' <> '1' then (x->>'q')::integer end,
       'k', case when x->>'k' in ('courses', 'logement', 'enfants', 'transports', 'sante', 'sorties', 'cadeaux', 'autres') and x->>'k' <> p_poste then x->>'k' end))), '[]'::jsonb) into propre
     from jsonb_array_elements(coalesce(p_articles, '[]'::jsonb)) x
     where jsonb_typeof(x) = 'object' and btrim(coalesce(x->>'n', '')) <> '' and coalesce(x->>'p', '') ~ '^-?[0-9]{1,8}$';

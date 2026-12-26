@@ -2,7 +2,7 @@
 // une dépense « moi uniquement » n'est vue que de moi et n'entre dans aucun total. On note des dépenses, jamais des revenus,
 // et jamais « qui doit combien ». Les règles sont dans la base (20261226203000_budget.sql) : ici, les mêmes, pour la démo.
 import type { Acces } from './accesTaches'
-import { lireArticle } from './courses'
+import { lireArticle, lireQte } from './courses'
 
 export type Poste = 'courses' | 'logement' | 'enfants' | 'transports' | 'sante' | 'sorties' | 'cadeaux' | 'autres'
 export const POSTES: { k: Poste; nom: string; art: string }[] = [
@@ -17,8 +17,11 @@ export const POSTES: { k: Poste; nom: string; art: string }[] = [
 ]
 export const posteDe = (k: Poste) => POSTES.find((p) => p.k === k) ?? POSTES[7]
 
-/** Une ligne du ticket : ce qui est écrit, et son prix en centimes ; `k` : elle compte dans une autre catégorie que le ticket. */
-export type ArticleTicket = { n: string; p: number; k?: Poste }
+/** Une ligne du ticket : ce qui est écrit, et ce qu'on a payé pour elle en centimes ; `q` : on en a pris plusieurs (« 2 x 2,00 » : 2, et
+ *  4 € en tout) ; `k` : elle compte dans une autre catégorie que le ticket. */
+export type ArticleTicket = { n: string; p: number; q?: number; k?: Poste }
+/** Combien d'articles, comme le compte le ticket : deux sachets de fromage font deux. */
+export const combien = (l: readonly ArticleTicket[]) => l.reduce((s, a) => s + (a.q ?? 1), 0)
 /** Une partie du montant mise ailleurs, sans article lu (« 20 € d'Enfants »). */
 export const PART = 'Une partie'
 export const lusSurLeTicket = (l: readonly ArticleTicket[]) => l.filter((a) => a.n !== PART)
@@ -94,9 +97,9 @@ const ENFANT = /COUCHE|PAMPERS|LINGETTES? (?:BB|BEBE)|LAIT (?:[123](?:ER|E|EME)?
 export function rangerArticles(articles: readonly ArticleTicket[], poste: Poste, l: readonly Depense[]): ArticleTicket[] {
   const connus = new Map<string, Poste>()
   for (const d of [...l].sort((a, b) => a.jour.localeCompare(b.jour))) if (d.poste === poste) for (const a of lusSurLeTicket(d.articles)) connus.set(plat(a.n), a.k ?? d.poste)
-  return articles.map(({ n, p }) => {
-    const k = connus.get(plat(n)) ?? (poste === 'courses' && ENFANT.test(plat(n).toUpperCase()) ? 'enfants' : poste)
-    return k === poste || p <= 0 ? { n, p } : { n, p, k }
+  return articles.map(({ k: _, ...a }) => {
+    const { n, p } = a, k = connus.get(plat(n)) ?? (poste === 'courses' && ENFANT.test(plat(n).toUpperCase()) ? 'enfants' : poste)
+    return k === poste || p <= 0 ? a : { ...a, k }
   })
 }
 
@@ -122,8 +125,8 @@ export function chercher(q: string, l: readonly Depense[], prenom: (id: string) 
 export const vautIci = ({ d, article }: Trouvee, poste: Poste | null) => (article ? article.p : poste ? partDe(d, poste) : d.total)
 /** Ce qu'on a trouvé, comme des dépenses entières (pour l'exporter) : « Couches T5, Le Grand Panier, 18,90 € ». */
 export const enDepenses = (l: readonly Trouvee[], poste: Poste | null): Depense[] => l.map(({ d, article }) =>
-  article ? { ...d, ou: [nomArticle(article.n), d.ou].filter(Boolean).join(', '), total: article.p, poste: article.k ?? d.poste, articles: [] }
-    : poste && parts(d).length > 1 ? { ...d, poste, total: partDe(d, poste), articles: lusSurLeTicket(d.articles).filter((a) => (a.k ?? d.poste) === poste).map(({ n, p }) => ({ n, p })) } : d)
+  article ? { ...d, ou: [`${nomArticle(article.n)}${article.q ? ` ×${article.q}` : ''}`, d.ou].filter(Boolean).join(', '), total: article.p, poste: article.k ?? d.poste, articles: [] }
+    : poste && parts(d).length > 1 ? { ...d, poste, total: partDe(d, poste), articles: lusSurLeTicket(d.articles).filter((a) => (a.k ?? d.poste) === poste).map(({ k: _, ...a }) => a) } : d)
 /** « TOM GRAPPE » se lit « Tom grappe ». */
 export const nomArticle = (n: string) => (n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n)
 
@@ -175,6 +178,9 @@ export function surLeTicket(titre: string, articles: readonly ArticleTicket[]): 
   })
 }
 
+const EMBALLE = new Set(['paquet', 'sachet', 'pot', 'brique', 'bouteille', 'canette', 'pack', 'lot', 'barquette', 'filet', 'tube', 'flacon', 'tablette', 'plaquette', 'bidon', 'sac', 'boîte', 'bocal', 'carton', 'recharge'])
+/** Combien on en veut : « 2 sachets », oui ; un nombre seul, seulement si le ticket le vend à la pièce (« 3 x 0,99 » ; « Œufs · 6 » reste une boîte). */
+const voulu = (t: string, a: ArticleTicket) => { const q = lireQte(lireArticle(t).qte); return q && Number.isInteger(q.n) && (EMBALLE.has(q.u) || (!q.u && !!a.q)) ? Math.max(1, q.n) : 1 }
 /** Le prix de la liste, d'après les derniers tickets : seulement si on connaît au moins la moitié des articles (et deux). */
 export function estimerListe(titres: readonly string[], depenses: readonly Depense[]): number | null {
   const tickets = depenses.filter((d) => d.poste === 'courses' && d.articles.length).sort((a, b) => b.jour.localeCompare(a.jour))
@@ -182,7 +188,8 @@ export function estimerListe(titres: readonly string[], depenses: readonly Depen
   const prix = titres.flatMap((t) => {
     for (const d of tickets) {
       const i = surLeTicket(t, d.articles)
-      if (i >= 0 && d.articles[i].p > 0) return [d.articles[i].p]
+      // (deux sachets sur le ticket, un seul sur la liste : le prix d'un sachet)
+      if (i >= 0 && d.articles[i].p > 0) return [Math.round(d.articles[i].p / (d.articles[i].q ?? 1)) * voulu(t, d.articles[i])]
     }
     return []
   }).sort((a, b) => a - b)

@@ -23,6 +23,36 @@ for (const t of tickets) test(`un ticket : ${t.nom}`, () => {
   assert.ok(!/BLANCHART|4417|9135/.test(JSON.stringify(r)))
 })
 
+// « Il a acheté 2 sachets de fromage râpé » (Elisa, 26 déc.) : toutes les façons de l'écrire donnent 2, et 4 € en tout
+test('deux fois le même article : la quantité, et ce qu’on a payé pour les deux', () => {
+  const lu = (...l) => { const r = lireTicket(['SUPERMARCHE DU COIN', '12 RUE HAUTE', ...l], JOUR); return r.articles.map((a) => `${a.q ?? 1} ${a.n.toLowerCase()} ${a.p}`).join(', ') }
+  const P = 'PAIN   1,00', T = 'TOTAL  5,00', voulu = '2 fromage rape 400, 1 pain 100'
+  for (const l of [
+    ['FROMAGE RAPE', '  2 x 2,00        4,00'], ['FROMAGE RAPE', '2 X 2,00 €'], ['FROMAGE RAPE   4,00', '  2 x 2,00'], ['FROMAGE RAPE   2,00', '  2 x 2,00   4,00'], ['2 x 2,00', 'FROMAGE RAPE   4,00'], ['2 X 2,00  4,00', 'FROMAGE RAPE'],
+    ['FROMAGE RAPE  2 x 2,00   4,00 €'], ['FROMAGE RAPE   2,00 x 2   4,00 A'], ['FROMAGE RAPE  2 x 2,00'], ['2 FROMAGE RAPE  2,00  4,00'], ['FROMAGE RAPE  2  2,00  4,00'], ['FROMAGE RAPE  2,00  2  4,00'],
+    ['2 x FROMAGE RAPE  4,00'], ['2x FROMAGE RAPE  4,00'], ['FROMAGE RAPE   x2   4,00'], ['FROMAGE RAPE   2x   4,00'], ['FROMAGE RAPE QTE 2  4,00'], ['FROMAGE RAPE', '2 PCE x 2,00 EUR   4,00 EUR'], ['FROMAGE RAPE', '2 à 2,00   4,00'], ['FROMAGE RAPE', '2 x 2,00 € = 4,00 €'],
+  ]) assert.equal(lu(...l, P, T), voulu, l.join(' / '))
+  // passé deux fois en caisse
+  assert.equal(lu('FROMAGE RAPE  2,00', P, 'FROMAGE RAPE  2,00', T), voulu)
+  // une boîte de douze, un pack de six, un poids, un nom qui commence par un chiffre : un seul article
+  assert.equal(lu('OEUFS PLEIN AIR X12  3,89', 'LAIT 6X1L  6,54', 'EAU 6X1,50L  1,85', 'PILES LR6 4X1,50V  3,99', 'COCA 1,25L X 6   5,40', 'TOMATES', '  0,842 kg x 2,00 €/kg    1,68', '3 FROMAGES RAPES  2,50', '7 UP 33CL  0,90', 'TOTAL  26,75'),
+    '1 oeufs plein air x12 389, 1 lait 6x1l 654, 1 eau 6x1,50l 185, 1 piles lr6 4x1,50v 399, 1 coca 1,25l x 6 540, 1 tomates 168, 1 3 fromages rapes 250, 1 7 up 33cl 90')
+  // des packs, en double
+  assert.equal(lu('EAU 6X1,50L', '  2 x 1,85   3,70', 'TOTAL  3,70'), '2 eau 6x1,50l 370')
+  // au restaurant
+  assert.equal(lu('2 CAFE  4,00', '1 TARTE CITRON  6,50', 'TOTAL  10,50'), '2 cafe 400, 1 tarte citron 650')
+})
+test('deux sachets : le bon prix pour un seul, et la quantité dans Excel', async () => {
+  const l = [d({ articles: [{ n: 'FROMAGE RAPE', p: 400, q: 2 }, { n: 'LAIT', p: 110 }, { n: 'OEUFS X6', p: 200 }] })]
+  assert.equal(B.estimerListe(['Fromage râpé', 'Lait'], l), 310)
+  assert.equal(B.estimerListe(['Fromage râpé · 3', 'Lait · 2 bouteilles'], l), 820)
+  assert.equal(B.estimerListe(['Œufs · 6', 'Lait'], l), 310)
+  assert.equal(B.combien(l[0].articles), 4)
+  assert.deepEqual(B.rangerArticles([{ n: 'COUCHES T5', p: 3780, q: 2 }], 'courses', []), [{ n: 'COUCHES T5', p: 3780, q: 2, k: 'enfants' }])
+  const E = await loadTs('src/lib/budgetExport.ts'), a = E.pagesDuBudget(l, { du: '2026-01-01', au: '2026-12-31' }, () => '')[2]
+  assert.deepEqual(a.lignes.slice(0, 2).map((x) => x.slice(2, 4)), [['Article', 'Quantité'], ['FROMAGE RAPE', 2]])
+})
+
 test('sans ligne « total » lisible : la carte le dit, jamais les espèces', () => {
   const lu = (...l) => lireTicket(['EPICERIE', 'PAIN  1,20', 'LAIT  1,10', ...l], JOUR)
   assert.deepEqual([lu('CB  2,30').total, lu('CB  2,30').sur], [230, true])

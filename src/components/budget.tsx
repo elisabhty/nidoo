@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Camera, Check, ChevronDown, ChevronRight, FileDown, House, Images, Lock, Minus, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
-import { dejaNote, duMois, ecrireMontant, estimerListe, euro, euroSigne, lireMontant, lusSurLeTicket, nomArticle, PART, parPoste, partDe, parts, peutRetirer, posteDe, posteHabituel, POSTES, rangerArticles, rythme, surLeTicket, totalDuMois, voitBudget, type ArticleTicket, type Depense, type Poste, type SaisieDepense } from '../lib/budget'
+import { combien, dejaNote, duMois, ecrireMontant, estimerListe, euro, euroSigne, lireMontant, lusSurLeTicket, nomArticle, PART, parPoste, partDe, parts, peutRetirer, posteDe, posteHabituel, POSTES, rangerArticles, rythme, surLeTicket, totalDuMois, voitBudget, type ArticleTicket, type Depense, type Poste, type SaisieDepense } from '../lib/budget'
 import { enBase64, reduire } from '../lib/documentALire'
 import { animationsCalmes } from '../lib/fete'
 import { duMoisAuMois, finDuMois, type Bornes } from '../lib/periode'
@@ -173,7 +173,7 @@ export function Budget() {
     return (
       <button key={d.id} type="button" data-retire={!!toutes === dehors ? cleDepense(d.id) : undefined} onClick={() => (tap(), setOuverte(d.id))} className={`budget-ligne presse-ligne flex min-h-[68px] w-full items-center gap-3 px-3.5 py-2 text-left ${neuve === d.id ? 'ligne-arrive' : ''}`}>
         <span className="relative shrink-0"><ImagePoste poste={d.poste} taille={40} />{d.prive && <span className="absolute -bottom-1 -right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Moi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}{auteurDe(d) && <span className="absolute -bottom-1 -right-1.5 rounded-full shadow-[0_0_0_2px_#fff]" role="img" aria-label={`Ajouté par ${auteurDe(d)!.display_name}`}><Avatar m={auteurDe(d)!} size={19} /></span>}</span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{d.ou || posteDe(d.poste).nom}</span><span className="budget-dit block truncate">{jourDit(d.jour)}{article ? ` · ${nomArticle(article.n)}` : d.total < 0 ? ' · remboursé' : d.mensuel ? ' · chaque mois' : repartie(d) ? ` · ${repartie(d)}` : ''}</span></span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{d.ou || posteDe(d.poste).nom}</span><span className="budget-dit block truncate">{jourDit(d.jour)}{article ? ` · ${article.q ? `${article.q} × ` : ''}${nomArticle(article.n)}` : d.total < 0 ? ' · remboursé' : d.mensuel ? ' · chaque mois' : repartie(d) ? ` · ${repartie(d)}` : ''}</span></span>
         <span className={`shrink-0 text-right text-corps font-bold tabular-nums ${d.prive ? 'text-brume' : d.total < 0 ? 'text-vert-fonce' : ''}`}>{euroSigne(montre)}{montre !== d.total && <span className="budget-dit block">sur {euro(d.total)}</span>}</span>
       </button>
     )
@@ -498,7 +498,7 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
         {/* les articles, et où va chacun : les couches comptent dans « Enfants », pas dans « Courses » */}
         {lus.length > 0 && (
           <button type="button" onClick={async () => { tap(); await clavierRange(); setRepartir(true) }} className="presse-ligne -mt-1.5 flex min-h-11 w-full items-center justify-end gap-1 px-4 pb-1 text-sous font-semibold text-teinte-fonce">
-            {lus.length > 1 ? `Répartir ${lus.length} articles` : 'Répartir 1 article'} <ChevronRight size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
+            {combien(lus) > 1 ? `Répartir ${combien(lus)} articles` : 'Répartir 1 article'} <ChevronRight size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
           </button>
         )}
         {/* loyer, cantine, électricité : les ressaisir chaque mois, c'est ce qui fait abandonner un budget */}
@@ -537,6 +537,8 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     </Sheet>
   )
 }
+/** On en a pris plusieurs : « ×2 », à côté du nom ; le prix de la ligne est celui des deux. */
+const Fois = ({ a }: { a: ArticleTicket }) => <span className="shrink-0 rounded-full bg-[#ece4fb] px-2 py-0.5 text-sous font-bold leading-snug tabular-nums text-teinte-fonce" role="img" aria-label={`${a.q} fois`}>×{a.q}</span>
 const Rond = ({ on }: { on: boolean }) => <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${on ? 'bg-vert text-white' : 'budget-rond text-transparent'}`}><Check size={16} strokeWidth={3.2} aria-hidden="true" /></span>
 
 /** Répartir un ticket : on touche les articles, puis la catégorie. Sans article lu, on donne un montant à chaque catégorie. Ce qui
@@ -564,7 +566,7 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
   const mettre = (k: Poste) => {
     success()
     places.current = new Map(chacun().map((el) => [el.dataset.glisse!, el.getBoundingClientRect().top]))
-    setL((v) => v.map((a, i) => (pris.includes(i) ? { n: a.n, p: a.p, ...(k === poste ? {} : { k }) } : a)))
+    setL((v) => v.map((a, i) => (pris.includes(i) ? { n: a.n, p: a.p, ...(a.q ? { q: a.q } : {}), ...(k === poste ? {} : { k }) } : a)))
     setPris([])
   }
   const change = JSON.stringify(donnes) !== JSON.stringify(articles)
@@ -578,8 +580,8 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
   )
   return (
     <Sheet title={lus ? 'Répartir le ticket' : 'Répartir la dépense'} onClose={() => void fermer()} tall footer={pris.length ? (
-      <div className="anim-fondu"><p className="mb-2.5 text-center text-sous font-semibold" role="status">Mettre {pris.length > 1 ? `ces ${pris.length} articles` : 'cet article'} dans</p><Postes petit onChoisir={mettre} /></div>
-    ) : <Btn disabled={trop} onClick={() => { tap(); if (p.length === 1 && p[0].k !== poste) onGarder(donnes.map(({ n, p: prix }) => ({ n, p: prix })), p[0].k); else onGarder(donnes, poste) }}>C’est bon</Btn>}>
+      <div className="anim-fondu"><p className="mb-2.5 text-center text-sous font-semibold" role="status">Mettre {combien(pris.map((i) => l[i])) > 1 ? `ces ${combien(pris.map((i) => l[i]))} articles` : 'cet article'} dans</p><Postes petit onChoisir={mettre} /></div>
+    ) : <Btn disabled={trop} onClick={() => { tap(); if (p.length === 1 && p[0].k !== poste) onGarder(donnes.map(({ k: _, ...a }) => a), p[0].k); else onGarder(donnes, poste) }}>C’est bon</Btn>}>
       {!lus && <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, p.length))}, minmax(0, 1fr))` }} aria-live="polite">
         {p.map((x) => <div key={x.k} className="budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-1 pb-2.5 pt-2"><ImagePoste poste={x.k} taille={40} /><span className="mt-1 max-w-full truncate text-note font-semibold text-brume">{posteDe(x.k).nom}</span><span className="font-rond text-corps font-bold tabular-nums">{euro(x.total)}</span></div>)}
         {p.length === 1 && <div className="grid min-w-0 place-items-center rounded-[20px] px-3 text-center text-note text-brume shadow-[inset_0_0_0_1.5px_#e3d9f8]">Choisis une catégorie, puis son montant</div>}
@@ -596,7 +598,7 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
                   const on = pris.includes(i)
                   return (
                     <button key={i} type="button" role="checkbox" aria-checked={on} data-glisse={i} onClick={(e) => { select(); setPris(on ? pris.filter((x) => x !== i) : [...pris, i]); const el = e.currentTarget; if (!pris.length) window.setTimeout(() => montrerDans(el), 60) }} className={`budget-ligne presse-ligne flex min-h-[50px] w-full items-center gap-3 px-3.5 scroll-mb-3 text-left transition-colors last:rounded-b-[24px] ${on ? 'bg-[#f3edff]' : ''}`}>
-                      <Rond on={on} /><span className="min-w-0 flex-1 truncate text-corps">{nomArticle(l[i].n)}</span><span className="budget-dit shrink-0 tabular-nums">{euro(l[i].p)}</span>
+                      <Rond on={on} /><span className="line-clamp-2 min-w-0 flex-1 py-1 text-corps leading-snug">{nomArticle(l[i].n)}</span>{l[i].q && <Fois a={l[i]} />}<span className="budget-dit shrink-0 tabular-nums">{euro(l[i].p)}</span>
                     </button>
                   )
                 })}
