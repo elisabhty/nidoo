@@ -82,6 +82,36 @@ enum SiriListe {
         return Reponse(ajoutes: lignes.compactMap { $0["titre"] as? String }, attend: true)
     }
 
+    /// La même chose, et ce qui a une heure sonne (« rappelle-moi à 18 h »). L'iPhone choisit l'identifiant de la tâche : la notification
+    /// et la tâche se reconnaissent, même écrite plus tard par l'appli.
+    static func noter(_ c: Compris) async -> Reponse? {
+        var lignes = c.lignes
+        for i in lignes.indices where lignes[i]["genre"] as? String == "tache" { lignes[i]["id"] = UUID().uuidString.lowercased() }
+        guard let r = await noter(lignes) else { return nil }
+        let maison = Partage.texte("famille") ?? ""
+        for x in c.rappels where lignes.indices.contains(x.ligne) {
+            // (déjà notée : la sienne est déjà posée)
+            guard let id = lignes[x.ligne]["id"] as? String, let titre = lignes[x.ligne]["titre"] as? String, !r.deja.contains(titre) else { continue }
+            await RappelTache.poser(id, maison: maison, titre: titre, le: x.le)
+        }
+        return r
+    }
+
+    /// Ce que le serveur sait de la maison, pour répondre ou changer ; nil : pas de réseau.
+    static func etat() async -> [String: Any]? { await appeler("widget_siri_etat", [:]) }
+
+    /// Coche, déplace, supprime. Combien sont faits, combien sont refusés (pas à moi, ou déjà partis) ; nil : pas de réseau.
+    static func changer(_ l: [[String: Any]]) async -> (faits: Int, refus: Int)? {
+        guard let r = await appeler("widget_changer", ["p_changements": l]) else { return nil }
+        let faits = Set((r["faits"] as? [String] ?? []).map { $0.lowercased() }), maison = Partage.texte("famille") ?? ""
+        for c in l where c["sorte"] as? String == "tache" {
+            guard let id = c["id"] as? String, faits.contains(id.lowercased()) else { continue }
+            RappelTache.retirer([id], maison: maison)
+            if let le = (c["rappel"] as? String).flatMap(Cerveau.moment), let titre = c["titre"] as? String { await RappelTache.poser(id, maison: maison, titre: titre, le: le) }
+        }
+        return (faits.count, (r["refus"] as? [String] ?? []).count)
+    }
+
     /// Un geste à un ou plusieurs proches ; faux si aucun n'est parti.
     static func geste(_ cle: String, _ proches: [Proche]) async -> Bool {
         var partis = 0

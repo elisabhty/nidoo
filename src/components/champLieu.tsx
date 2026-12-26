@@ -452,7 +452,7 @@ export function ChampsLieu({ valeur, onChange, endroits, deja, onValider, placeh
       </div>
       <label className="mt-2.5 block">
         <span className={etiquette}>Complément d’adresse</span>
-        <input value={valeur.complement} onChange={(e) => onChange({ ...valeur, complement: e.target.value })} maxLength={80} enterKeyHint="done" placeholder="Résidence, étage, appartement…" className={champ} />
+        <input value={valeur.complement} onChange={(e) => onChange({ ...valeur, complement: e.target.value })} maxLength={80} enterKeyHint="done" placeholder="Résidence, étage, porte…" className={champ} />
       </label>
       {(endroits.length > 0 || anciens.length > 0) && (
         <div className="mt-3">

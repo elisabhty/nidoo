@@ -31,7 +31,7 @@ function PetiteSemaine({ jours, menus, maintenant, de, ouvert, lue, vise, onChoi
   const auj = isoJour(maintenant)
   const demain = isoJour(plusJours(maintenant, 1))
   return (
-    <div data-petite-semaine className="grid grid-cols-[64px_1fr_1fr] gap-1.5">
+    <div data-petite-semaine className="grid grid-cols-[minmax(64px,max-content)_1fr_1fr] gap-1.5">
       <span />
       {REPAS.map((r) => (
         <span key={r} className="flex items-center justify-center gap-1 pb-0.5 text-mini font-bold text-brume">

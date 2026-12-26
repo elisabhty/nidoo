@@ -293,6 +293,13 @@ function poser(fid: string, x: Omit<Etat, 'prefs'>) {
   }
   ecoutes.get(fid)?.forEach((f) => f())
 }
+/** Tant que le questionnaire n'est pas rempli, on compte ceux qui vivent là (0 adulte, 1 ado, 2 enfant, 3 tout-petit) :
+ *  avec un tout-petit à la maison, Nidoo proposait encore un poke bowl au saumon cru (26 déc.). */
+export function prefsSelonFamille(p: PrefsCuisine, ages: number[]): PrefsCuisine {
+  if (p.fait || !ages.length) return p
+  return { ...p, adultes: Math.max(1, ages.filter((a) => a <= 1).length), enfants: ages.filter((a) => a === 2).length, petits: ages.filter((a) => a >= 3).length }
+}
+
 /** Les préférences de la maison, en direct. `garder` les change tout de suite ici et les envoie à la famille. */
 export function useCuisine(api: Backend, fid: string) {
   const sAbonner = useCallback(

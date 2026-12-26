@@ -2334,12 +2334,13 @@ export function createLocalBackend(): Backend {
       }
       save()
     },
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie, repete) {
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance, categorie, repete, heure, id) {
       const f = fam(fid)
       const a = kind === 'tache' && acces ? rangerAcces(f, acces, memberId) : { visibilite: 'famille' as const, visible_par: [] }
       const item: ListItem = {
         echeance: kind === 'tache' ? echeance ?? null : null,
-        id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null, categorie: kind === 'tache' ? categorie ?? null : null,
+        heure: kind === 'tache' && echeance ? heure ?? null : null,
+        id: id ?? uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null, categorie: kind === 'tache' ? categorie ?? null : null,
         ...(() => { const ids = assignedTo == null ? [] : typeof assignedTo === 'string' ? [assignedTo] : [...new Set(assignedTo)]; return { assigned_to: ids[0] ?? null, aussi_a: ids.slice(1) } })(), created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
       }
       if (repete && kind === 'tache') rangerRythme(item, repete)
@@ -2408,12 +2409,14 @@ export function createLocalBackend(): Backend {
         if (patch.event_id && !f.events.some(e => e.id === patch.event_id)) throw new Error('Cet événement n’est plus disponible.')
         // l'échéance d'une tâche privée ou partagée : son auteur seulement (comme la base, private.tache_echeance)
         if (patch.echeance !== undefined && patch.echeance !== (it.echeance ?? null) && accesDe(it) !== 'famille' && it.created_by !== moi) throw new Error('Seule la personne qui a écrit cette tâche en change l’échéance.')
+        if (patch.heure !== undefined && patch.heure !== (it.heure ?? null) && accesDe(it) !== 'famille' && it.created_by !== moi) throw new Error('Seule la personne qui a écrit cette tâche en change l’heure.')
         if (patch.repete !== undefined && patch.repete !== (it.repete ?? null) && accesDe(it) !== 'famille' && it.created_by !== moi) throw new Error('Seule la personne qui a écrit cette tâche en change la répétition.')
         const { visibilite, visible_par, repete, ...reste } = patch
         const avant = { repete: it.repete ?? null, echeance: it.echeance ?? null }
         verifierPreparation(f, { ...it, ...patch })
         Object.assign(it, reste, { title: patch.title.trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})
         rangerRythme(it, repete === undefined ? it.repete ?? null : repete, avant)
+        if (!it.echeance) it.heure = null
         save()
         return
       }

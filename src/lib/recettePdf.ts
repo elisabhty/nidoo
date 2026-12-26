@@ -10,7 +10,7 @@ import { CATEGORIES, FONDS_PLATS, PAYS, photoDe, qteAcote, type Ligne, type Rece
 import { desAge } from './regimes'
 import { DIFFICULTES, difficulteDe, euros, reperesSurs } from './reperesRecettes'
 import { choisir } from '../components/ui'
-import { chargerImage, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import { partagerFichier } from './pdfPartage'
 export { prechargerPdf }
 
@@ -162,7 +162,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   let titre: string[] = []
   for (; ; tailleTitre -= 2.5) {
     police('Titre', tailleTitre)
-    titre = doc.splitTextToSize(nom, lt) as string[]
+    titre = couper(doc, nom, lt)
     if (titre.length <= 2 || tailleTitre <= 23) break
   }
   const hl = tailleTitre * PT * 1.08
@@ -265,7 +265,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
       police('Gras', taille)
       const lq = q ? doc.getTextWidth(q) + 3 : 0
       police('Texte', taille)
-      return { q, noms: doc.splitTextToSize(propre(l.nom), interieur - retrait - lq) as string[] }
+      return { q, noms: couper(doc, propre(l.nom), interieur - retrait - lq) }
     })
   const serre = o.lignes.length > 13
   const pasIng = serre ? 6.1 : 7.2
@@ -312,7 +312,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   // avant de commencer : ce qui demande d'attendre, puis ce qu'il faut sortir
   const avant = prep ? propre([prep.repos, ...ustensilesDe(prep)].filter(Boolean).join('  ·  ')) : ''
   police('Texte', 8.8)
-  const avantLignes = avant ? (doc.splitTextToSize(avant, dl) as string[]) : []
+  const avantLignes = avant ? couper(doc, avant, dl) : []
   const debutEtapes = y0 + 9 + (avantLignes.length ? 0.6 + avantLignes.length * 4.2 : 0) + 8.4
   const mesurer = (taille: number) => {
     const pas = taille * PT * 1.42

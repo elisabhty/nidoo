@@ -233,18 +233,20 @@ export function cuilleres(n: number, unit: 'cas' | 'cac'): string {
   const a = Math.max(0.5, Math.round(n * 2) / 2)
   return `${nb(a)} ${a >= 2 ? 'cuillères' : 'cuillère'} à ${unit === 'cas' ? 'soupe' : 'café'}`
 }
+/** Au-dessus, sans compter les miettes : 4 courgettes pour 6, remises pour 6, restent 4 (0,667 × 6 = 4,002 en demandait 4 et demie). */
+const entier = (n: number) => Math.ceil(n - 1e-4)
 function texteBesoin(n: number, dim: string, unit: Unite, exact = false): string {
   if (dim === 'g') return n >= 1000 ? `${nb(n / 1000)} kg` : `${Math.round(n)} g`
   if (dim === 'cl') return n >= 100 ? `${nb(n / 100)} L` : `${nb(Math.round(n * 10) / 10)} cl`
-  if (dim === 'tranche') return pluriel(Math.ceil(n), 'tranche')
-  if (dim === 'gousse') return pluriel(Math.ceil(n), 'gousse')
+  if (dim === 'tranche') return pluriel(entier(n), 'tranche')
+  if (dim === 'gousse') return pluriel(entier(n), 'gousse')
   const mot = unit === 'rouleau' ? ['rouleau', 'rouleaux'] : unit === 'boule' ? ['boule', 'boules'] : unit === 'pot' ? ['pot', 'pots'] : unit === 'botte' ? ['botte', 'bottes'] : ['pièce', 'pièces']
   // Une préparation pour bébé peut demander un quart d'œuf ou un huitième de légume.
   if (exact) return `${String(Math.round(n * 1000) / 1000).replace('.', ',')} ${n >= 2 ? mot[1] : mot[0]}`
-  const arrondi = Math.ceil(n * 2) / 2
+  const arrondi = entier(n * 2) / 2
   return `${fraction(arrondi)} ${arrondi >= 2 ? mot[1] : mot[0]}`
 }
-const plafond = (x: number, pas: number) => Math.max(pas, Math.ceil(x / pas - 1e-9) * pas)
+const plafond = (x: number, pas: number) => Math.max(pas, entier(x / pas) * pas)
 
 /** La meilleure combinaison de barquettes (350 g et 500 g de viande hachée) : au moins 90 % du besoin, le moins de surplus. */
 function barquettes(g: number, tailles: number[]): number {

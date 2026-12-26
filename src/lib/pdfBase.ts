@@ -20,6 +20,24 @@ export const propre = (t: string) =>
     .join('')
     .replace(/ {2,}/g, ' ')
     .trim()
+/** Un texte en lignes, dans la police du moment : aux espaces, ou après un tiret (« parents-professeurs ») ; un mot n'est coupé que s'il
+ *  est plus large que la ligne à lui seul. */
+export function couper(doc: Pick<JsPDF, 'getTextWidth' | 'splitTextToSize'>, t: string, largeur: number): string[] {
+  const lignes: string[] = []
+  let ligne = ''
+  for (const bout of t.match(/[^ -]*-+(?=[^ -])|[^ ]+ *| +/g) ?? ['']) {
+    if (ligne && doc.getTextWidth((ligne + bout).trimEnd()) > largeur) {
+      lignes.push(ligne.trimEnd())
+      ligne = ''
+    }
+    if (!ligne && doc.getTextWidth(bout.trimEnd()) > largeur) {
+      const l = doc.splitTextToSize(bout.trimEnd(), largeur) as string[]
+      lignes.push(...l.slice(0, -1))
+      ligne = l[l.length - 1] + (bout.endsWith(' ') ? ' ' : '')
+    } else ligne += bout
+  }
+  return [...lignes, ligne.trimEnd()]
+}
 /** Une image de l'appli, prête à dessiner (rien au bout de 4 secondes : le PDF se fait sans elle). */
 export const chargerImage = (src: string) =>
   new Promise<HTMLImageElement | null>((fin) => {

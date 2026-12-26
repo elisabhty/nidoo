@@ -53,7 +53,7 @@ test('comme la dernière fois, déjà noté, en même temps', () => {
 })
 
 test('une tâche trouve son jour, sa personne et son rythme', () => {
-  assert.deepEqual(lire('tache', 'Léa doit vider le lave-vaisselle demain').lignes[0], { genre: 'tache', titre: 'Vider le lave-vaisselle', echeance: '2026-12-24', repete: null, categorie: 'menage', qui: ['l'] })
+  assert.deepEqual(lire('tache', 'Léa doit vider le lave-vaisselle demain').lignes[0], { genre: 'tache', titre: 'Vider le lave-vaisselle', echeance: '2026-12-24', heure: null, repete: null, categorie: 'menage', qui: ['l'] })
   assert.equal(lire('tache', 'sortir les poubelles tous les lundis').lignes[0].repete, 'semaine')
   assert.equal(lire('tache', 'rappelle-moi d’acheter un cadeau pour Mamie').lignes[0].titre, 'Acheter un cadeau pour Mamie')
 })

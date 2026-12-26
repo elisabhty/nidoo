@@ -133,7 +133,7 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
                   aria-pressed={on}
                   aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${fe ? `, férié : ${fe}` : ''}${depart ? ', début de l’événement' : ''}`}
                   onClick={() => choisir(iso)}
-                  className="group flex h-11 items-center justify-center disabled:opacity-30"
+                  className={`group flex h-11 items-center justify-center disabled:opacity-30 ${on ? 'outline-none!' : ''}`}
                 >
                   <span key={on && confirme ? `c${choisi}` : 'j'} className={`relative flex h-10 w-10 items-center justify-center rounded-full text-corps tabular-nums transition-transform duration-150 group-active:scale-90 ${on ? 'bg-teinte font-bold text-white shadow-[0_4px_10px_-3px_rgba(112,80,213,0.6)]' : jour ? 'bg-teinte-doux font-bold text-teinte-fonce' : fe ? 'bg-peche-doux font-bold text-peche-fonce' : 'font-medium'} ${on && confirme ? 'jour-choisi' : ''}`}>
                     {Number(iso.slice(8))}

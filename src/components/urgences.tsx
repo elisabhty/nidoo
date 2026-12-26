@@ -358,7 +358,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
                 ) : (
                   <Users size={21} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
                 )}
-                <span className="min-w-0 flex-1 truncate text-corps font-semibold">{choisi ? choisi.display_name : 'Choisir un membre de ma famille'}</span>
+                <span className="min-w-0 flex-1 truncate text-corps font-semibold">{choisi ? choisi.display_name : 'Choisir dans ma famille'}</span>
                 <ChevronRight size={19} strokeWidth={2.5} className={`shrink-0 transition-transform duration-300 ${famille ? 'rotate-90' : ''}`} aria-hidden="true" />
               </button>
               <Volet ouvert={famille} deborde={8} guider="contenu">

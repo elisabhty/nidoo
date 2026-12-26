@@ -4,6 +4,7 @@
 import { lireArticle, retenir } from './courses'
 import { aAjouter, contexteSiri, nomDeLigne } from './ditASiri'
 import { fuseauMaison } from './fuseau'
+import { rappelsTachesActifs } from './rappelsTaches'
 import { pont, pontSait } from './pont'
 import type { LigneSiri } from './siriCerveau'
 import type { Backend, FamilyState } from './types'
@@ -20,7 +21,7 @@ async function ecrire(api: Backend, fid: string, moi: string, l: LigneSiri): Pro
     case 'course':
       await api.addItem(fid, moi, 'course', l.titre, null)
       return retenir(fid, lireArticle(l.titre).nom)
-    case 'tache': return void (await api.addItem(fid, moi, 'tache', l.titre, l.qui.length ? l.qui : null, null, undefined, l.echeance, l.categorie, l.repete))
+    case 'tache': return void (await api.addItem(fid, moi, 'tache', l.titre, l.qui.length ? l.qui : null, null, undefined, l.echeance, l.categorie, l.repete, l.heure, (l as { id?: string }).id))
     case 'evenement':
       return void (await api.addEvent(fid, moi, { title: l.titre, kind: l.kind, starts_at: l.starts_at, all_day: l.all_day, ends_on: l.ends_on, repete: l.repete, weekly: l.repete === 'semaine', yearly: l.repete === 'annee', lieu: l.lieu, description: l.description, members: l.members, fuseau: l.fuseau }))
     case 'envie': return void (await api.ajouterEnvie(fid, { owner_id: l.pour || moi, occasion: l.occasion, title: l.titre, price: l.prix, link: '', photo: null, favorite: false }))
@@ -59,7 +60,7 @@ let donne = ''
 /** Siri apprend les prénoms, les lieux et l'agenda de la maison : à chaque changement, et seulement s'il y en a un. */
 export function instruireSiri(state: FamilyState, personnes?: number) {
   if (!pontSait('siriContexte')) return
-  const json = JSON.stringify({ ...contexteSiri(state), personnes, maison: fuseauMaison() })
+  const json = JSON.stringify({ ...contexteSiri(pontSait('siriRepond') ? state : { ...state, items: undefined }), personnes, maison: fuseauMaison(), rappels: rappelsTachesActifs() })
   if (json === donne) return
   donne = json
   void pont!.siriContexte({ json }).catch(() => { donne = '' })

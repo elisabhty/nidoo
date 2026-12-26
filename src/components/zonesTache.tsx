@@ -27,11 +27,12 @@ export function ZonesTache({
         type="button"
         ref={cible}
         data-coche-tache
+        data-visee={visee ? '' : undefined}
         onClick={onCocher}
         disabled={occupee}
         aria-pressed={fait}
         aria-label={`${fait ? 'Décocher' : 'Cocher'} ${titre}`}
-        className={`presse coche-tactile flex w-[50px] shrink-0 self-stretch items-center justify-center pl-4 pr-1.5 ${hauteur} ${visee ? 'focus:bg-teinte-doux' : ''}`}
+        className={`presse coche-tactile flex w-[50px] shrink-0 self-stretch items-center justify-center pl-4 pr-1.5 ${hauteur} ${visee ? 'outline-none!' : ''}`}
       >
         {coche}
       </button>

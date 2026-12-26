@@ -1486,7 +1486,7 @@ export function LigneSous({ children }: { children?: ReactNode }) {
 
 /** Avant de dépenser les étoiles de toute la famille : une question, pour éviter les achats par erreur. */
 export const confirmerAchat = (nom: string, cout: number) =>
-  confirmer({ title: `Acheter ${nom} ?`, message: `${cout} étoile${cout > 1 ? 's' : ''} de la maison. Elles sont à toute la famille.`, confirm: `Acheter · ${cout} étoile${cout > 1 ? 's' : ''}` })
+  confirmer({ title: `${nom.charAt(0).toUpperCase()}${nom.slice(1)} pour ${cout} étoile${cout > 1 ? 's' : ''} ?`, message: 'Les étoiles sont à toute la famille.', confirm: 'Acheter' })
 
 /** Un champ obligatoire, présenté partout pareil (dossier, événement, prénom, maison) : son nom à gauche,
  *  « Obligatoire » à droite, un cadre teinté, et une ligne qui dit ce qu'il débloque. */

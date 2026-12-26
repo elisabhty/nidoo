@@ -56,6 +56,7 @@ import { autoActif, connaitLeDirect, etatDirectConnu, prevoirRendezVous, reglerA
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { AgendaTelephoneSheet } from '../components/agendaTelephone'
+import { ExporterSheet } from '../components/exporter'
 import { agendaPossible, useEtatAgenda } from '../lib/agendaTelephone'
 import { SiriSheet } from '../components/siri'
 import { siriPossible } from '../lib/siri'
@@ -68,7 +69,7 @@ import { rangerRappels } from '../lib/rangerRappels'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
+type Open = 'exporter' | null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
@@ -432,6 +433,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         <GroupeReglages titre="Urgences et données">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
           {copiesDeux.copies.length > 0 && <Row icon={<History size={17} strokeWidth={2.4} />} tint="#4F9A73" label={copiesDeux.copies.length > 1 ? 'Historiques de garde' : 'Historique de garde'} hint="D’un planning partagé supprimé" onClick={() => setHistoriques(true)} />}
+          <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#F0764A" label="Exporter mes données" hint="L’agenda, les courses, les tâches" onClick={() => setSheet('exporter')} />
           <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité" onClick={() => setSheet('confidentialite')} last />
         </GroupeReglages>
         <GroupeReglages titre="Apparence et accessibilité">
@@ -577,6 +579,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       {decor && <DecorPage onClose={() => setDecor(false)} />}
       {lieux.node}
       {sheet === 'contacts' && <ContactsUrgenceSheet onChange={setNbContacts} onClose={() => setSheet(null)} />}
+      {sheet === 'exporter' && <ExporterSheet onClose={() => setSheet(null)} />}
       {sheet === 'confidentialite' && <ConfidentialiteSheet onClose={() => setSheet(null)} />}
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
       {sheet === 'agenda' && <AgendaTelephoneSheet onClose={() => setSheet(null)} />}

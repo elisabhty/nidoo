@@ -23,7 +23,7 @@ import type { FamEvent, ListItem, Member } from '../lib/types'
 import { useDeux } from '../lib/useDeux'
 import { finDe, joursEnPlus, nextOccurrence } from '../lib/util'
 import { marquerMoment, momentVu } from './carteDuMoment'
-import { echeanceDite } from './choixEcheance'
+import { echeanceDite, heureCourte } from './choixEcheance'
 import { SigneTache } from './choixQui'
 import { autreMaison } from './deuxMaisons'
 import { de, estBebe, lireNuit, prenomBebe, useAilleurs, useMaintenant, useNuits } from './nuits'
@@ -273,7 +273,7 @@ function Taches({ faites, onTaches }: { faites: number; onTaches: (id?: string) 
               <button type="button" onClick={() => onTaches(t.id)} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
                 <span className="min-w-0 flex-1">
                   <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${t.done ? 'text-brume' : ''}`}><span className={`trait-barre ${t.done ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
-                  {pour && !t.done && <span className={`block text-note leading-snug ${pour.presse ? 'echeance-presse' : 'text-brume'}`} data-retard={pour.retard}>{pour.texte}</span>}
+                  {pour && !t.done && <span className={`block text-note leading-snug ${pour.presse ? 'echeance-presse' : 'text-brume'}`} data-retard={pour.retard}>{pour.texte}{t.heure && ` · ${heureCourte(t.heure)}`}</span>}
                 </span>
                 {!t.done && <SigneTache pour={gens} voient={quiVoitTache(t, members)} acces={accesDe(t)} taille={26} />}
               </button>

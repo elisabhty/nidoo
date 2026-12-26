@@ -17,7 +17,7 @@ import type { FamEvent, ListItem, Member, Repete } from '../lib/types'
 import { ChoixCategorie, EtiquetteCategorie, useCategoriesTaches } from './categoriesTaches'
 import { ChoixAcces } from './choixAcces'
 import { isoDe } from '../lib/moisGrille'
-import { ChoixEcheance, echeanceDite } from './choixEcheance'
+import { ChoixEcheance, echeanceDite, heureCourte } from './choixEcheance'
 import { ChoixQui, Tetes } from './choixQui'
 import { ChoixRythme, PuceRepeter } from './choixRythme'
 import { enfantsDe } from './cours'
@@ -54,7 +54,7 @@ function LigneFiche({ id, icone, label, reponse, cle, vide = false, ouvert, onTo
  *  la fois). Les mêmes dans « Modifier la tâche » et dans « Ajouter une tâche » (Elisa, 25 déc. : « trop de choses d'un
  *  coup », « que des trucs à déplier »). `ajout` : plus serré, la répétition est avec le jour, et la ligne se referme dès
  *  qu'on a choisi. */
-export function QuestionsTache({ moi, members, pourQui = members, categories, evenements, regleAcces, auteurSeul = false, restreinte, peutLier, peutRepeter, disabled = false, ajout = false, qui, onQui, acces, onAcces, categorie, devinee, onCategorie, echeance, onEcheance, origine = null, repete, onRepete, evenement, onEvenement, textePlein, fini = false }: {
+export function QuestionsTache({ moi, members, pourQui = members, categories, evenements, regleAcces, auteurSeul = false, restreinte, peutLier, peutRepeter, disabled = false, ajout = false, qui, onQui, acces, onAcces, categorie, devinee, onCategorie, echeance, onEcheance, heure, onHeure, origine = null, repete, onRepete, evenement, onEvenement, textePlein, fini = false }: {
   moi: string
   members: Member[]
   /** ceux à qui on peut la confier */
@@ -71,6 +71,7 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
   acces: Acces; onAcces: (a: Acces) => void
   categorie: string | null; devinee: boolean; onCategorie: (cle: string | null) => void
   echeance: string | null; onEcheance: (iso: string | null) => void
+  heure: string | null; onHeure: (h: string | null) => void
   origine?: string | null
   repete: Repete | null; onRepete: (r: Repete | null) => void
   evenement: string | null; onEvenement: (id: string | null) => void
@@ -133,12 +134,12 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
       )}
 
       {!auteurSeul && (
-        <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={`${jour?.texte ?? ''}${ajout ? rythmeDit : ''}`} vide={!jour}
-          reponse={ajout && rythmeDit ? <><Repeat size={14} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />{rythmeDit}</> : jour ? <span data-retard={jour.retard} className={jour.presse ? 'echeance-presse' : undefined}>{jour.texte}</span> : 'Pas de date'}>
+        <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={`${jour?.texte ?? ''}${heure ?? ''}${ajout ? rythmeDit : ''}`} vide={!jour}
+          reponse={ajout && rythmeDit ? <><Repeat size={14} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />{rythmeDit}{heure && ` · ${heureCourte(heure)}`}</> : jour ? <span data-retard={jour.retard} className={jour.presse ? 'echeance-presse' : undefined}>{jour.texte}{heure && ` · ${heureCourte(heure)}`}</span> : 'Pas de date'}>
           <div className={bord}>
-            <ChoixEcheance grand sansDate value={echeance} disabled={disabled} onChange={(iso) => {
+            <ChoixEcheance grand sansDate value={echeance} heure={heure} onHeure={onHeure} disabled={disabled} onChange={(iso) => {
               onEcheance(iso)
-              if (!iso) onRepete(null)
+              if (!iso) (onRepete(null), onHeure(null))
               // (« Autre jour » : le calendrier de l'iPhone est encore ouvert, la ligne l'attend)
               if (!iso || (echeanceDite(iso).presse || echeanceDite(iso).texte === 'Demain')) repondu()
             }} />
@@ -187,7 +188,7 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
   )
 }
 
-export function FicheTache({ tache, moi, members, categories, evenements, accesOk, peutLier, peutRepeter, disabled, titre, onTitre, qui, onQui, acces, onAcces, categorie, onCategorie, echeance, onEcheance, repete, onRepete, evenement, onEvenement }: {
+export function FicheTache({ tache, moi, members, categories, evenements, accesOk, peutLier, peutRepeter, disabled, titre, onTitre, qui, onQui, acces, onAcces, categorie, onCategorie, echeance, onEcheance, heure, onHeure, repete, onRepete, evenement, onEvenement }: {
   tache: ListItem
   moi: string
   members: Member[]
@@ -204,6 +205,7 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
   acces: Acces; onAcces: (a: Acces) => void
   categorie: string | null; onCategorie: (cle: string | null) => void
   echeance: string | null; onEcheance: (iso: string | null) => void
+  heure: string | null; onHeure: (h: string | null) => void
   repete: Repete | null; onRepete: (r: Repete | null) => void
   evenement: string | null; onEvenement: (id: string | null) => void
 }) {
@@ -268,7 +270,7 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
 
         <QuestionsTache moi={moi} members={members} pourQui={pourQui} categories={categories} evenements={evenements} regleAcces={regleAcces} auteurSeul={auteurSeul}
           restreinte={accesOk && (regleAcces ? acces.visibilite : accesDe(tache)) !== 'famille'} peutLier={peutLier} peutRepeter={peutRepeter} disabled={disabled}
-          qui={qui} onQui={onQui} acces={acces} onAcces={onAcces} categorie={categorie} devinee={devinee} onCategorie={choisirCategorie} echeance={echeance} onEcheance={onEcheance}
+          qui={qui} onQui={onQui} acces={acces} onAcces={onAcces} categorie={categorie} devinee={devinee} onCategorie={choisirCategorie} echeance={echeance} onEcheance={onEcheance} heure={heure} onHeure={onHeure}
           // « tous les mois, le 31 » reste le 31 quand sa date du moment est le 28 février
           origine={(repete === tache.repete && echeance === tache.echeance && tache.repete_origine) || null} repete={repete} onRepete={onRepete} evenement={evenement} onEvenement={onEvenement} />
       </section>

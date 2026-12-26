@@ -151,15 +151,16 @@
         }
 
         // ce qu'on montre : le jour en pastille, le titre, l'heure, le lieu, le rythme, le rappel, les détails
+        var lu = ics.slice(ics.indexOf('BEGIN:VEVENT'))
         var champ = function (nom) {
-          var m = ics.match(new RegExp('^' + nom + '(;[^:]*)?:(.*)$', 'm'))
+          var m = lu.match(new RegExp('^' + nom + '(;[^:]*)?:(.*)$', 'm'))
           return m ? { params: m[1] || '', valeur: m[2].replace(/\\n/g, '\n').replace(/\\([,;\\])/g, '$1') } : null
         }
         var titre = champ('SUMMARY'), debut = champ('DTSTART'), fin = champ('DTEND'), lieu = champ('LOCATION'), details = champ('DESCRIPTION'), regle = champ('RRULE'), genre = champ('X-NIDOO-GENRE')
         var enDate = function (v) {
-          var m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z)?$/)
+          var m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/)
           if (!m) return null
-          return m[4] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], +m[2] - 1, +m[3], 12)
+          return m[4] ? (m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], +m[2] - 1, +m[3], 12)
         }
         var d = debut && enDate(debut.valeur)
         var journee = debut && /VALUE=DATE/.test(debut.params)
@@ -217,6 +218,8 @@
           lienG += '&dates=' + debut.valeur + '/' + fin.valeur
           if (details) lienG += '&details=' + encodeURIComponent(details.valeur)
           if (lieu) lienG += '&location=' + encodeURIComponent(lieu.valeur)
+          var fuseau = debut.params.match(/TZID=([^;:]+)/)
+          if (fuseau) lienG += '&ctz=' + encodeURIComponent(fuseau[1])
           if (regle) lienG += '&recur=' + encodeURIComponent('RRULE:' + regle.valeur)
           $('google').href = lienG
           $('google').hidden = false

@@ -35,6 +35,13 @@ test('en voyage, Siri dit les deux heures ; à la maison, une seule', () => {
   assert.equal(depuis('Asia/Bangkok', [['evenement', 'Restaurant demain à 20 h']], { maison: 'Asia/Bangkok' })[0][0], 'C’est noté : restaurant, demain à 20 h.')
 })
 
+// Essayé avec le vrai Siri (iOS 26.2, à l'heure de Bangkok, le 26 déc.) : dite à la fin, « heure de Paris » prend la place du titre.
+// L'extension redemande alors la chose, et l'endroit suit le moment (IntentHandler.swift).
+test('ce que le vrai Siri donne à Nidoo', () => {
+  const lus = depuis('Asia/Bangkok', [['evenement', 'Heure de Paris'], ['evenement', 'Heure de la maison'], ['evenement', 'Dentiste', 'le 5 janvier 2027 à 10 h Heure de Paris'], ['evenement', 'Dentiste', 'le 5 janvier 2027 à 10 h À l’heure de la maison'], ['evenement', 'Dentiste heure de Paris', 'le 5 janvier 2027 à 10 h'], ['evenement', 'J’ai dentiste heure de Paris', 'le 5 janvier 2027 à 10 h'], ['evenement', 'Orthodontiste en France', 'le 5 janvier 2027 à 10 h']])
+  assert.deepEqual(lus.map((x) => x[0]), ['? quoi', '? quoi', ...['dentiste', 'dentiste', 'dentiste', 'dentiste', 'orthodontiste en France'].map((x) => `C’est noté : ${x}, mardi 5 janvier à 10 h à Paris, 16 h ici.`)])
+})
+
 test('ce qui revient de voyage reprend l’heure d’ici', () => {
   const evenements = [{ id: '3', title: 'Restaurant Marcel', kind: 'repas', starts_at: '2026-12-20T13:00:00Z', all_day: false, members: [], repete: null, fuseau: 'Asia/Bangkok' }]
   assert.deepEqual(depuis('Europe/Paris', [['evenement', 'Restaurant Marcel samedi']], { evenements })[0], ['C’est noté : restaurant Marcel, samedi 2 janvier à 20 h.', 'Restaurant Marcel', '2027-01-02T19:00:00.000Z', 'Europe/Paris'])

@@ -30,53 +30,95 @@ struct CarteSiri: View {
 }
 
 @available(iOS 16.0, *)
+extension CarteSiri {
+    init(_ c: Compris) { self.init(emoji: c.emoji, titre: c.titre, detail: c.detail) }
+}
+
+/// « Supprimer « Dentiste », mardi à 14 h ? » : la question avant de supprimer ; elle échoue si on répond non.
+@available(iOS 16.0, *)
+typealias Confirmer = (IntentDialog) async throws -> Void
+
+@available(iOS 16.0, *)
 enum SiriReponse {
+    /// Comprendre ce qui est dit : une chose à noter, mais aussi une question (« qu'est-ce qu'on a demain ? ») ou une correction
+    /// (« supprime le dentiste »). Pour ces deux-là, l'iPhone relit d'abord la maison sur le serveur, puis redemande au cerveau.
+    static func comprendre(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false) async throws -> Compris {
+        let sonne = await RappelTache.autorise()
+        guard let c = Cerveau.lire(genre, texte, quand: quand, heure: heure, combien: combien, demander: demander, peut: true, sonne: sonne) else { throw Panne.cerveau }
+        guard c.besoin else { return c }
+        guard Partage.branche else { return Compris(emoji: "🏡", titre: "Nidoo", dit: maisonDabord, reponse: true) }
+        if c.prive, await verrouille { return Compris(emoji: "🔒", titre: "iPhone verrouillé", dit: "Déverrouille ton iPhone, puis redemande-le-moi.", reponse: true) }
+        let etat = await SiriListe.etat()
+        guard let r = Cerveau.lire(genre, texte, quand: quand, heure: heure, combien: combien, demander: demander, contexte: Cerveau.contexte(avec: etat), peut: true, sonne: sonne, frais: etat == nil ? "non" : "oui") else { throw Panne.cerveau }
+        return r
+    }
+
+    @MainActor private static var verrouille: Bool { !UIApplication.shared.isProtectedDataAvailable }
+
+    /// Va jusqu'au bout (tout y est) : répond, change après un oui si ça supprime, ou écrit. Ce que Siri dit, et la version courte sous la carte.
+    static func finir(_ c: Compris, _ confirmer: Confirmer) async -> (tout: String, court: String) {
+        if !c.changements.isEmpty {
+            if let question = c.confirmer {
+                do { try await confirmer(IntentDialog(stringLiteral: question)) } catch { return ("D’accord, je n’ai rien changé.", "") }
+            }
+            guard let r = await SiriListe.changer(c.changements) else { return ("Je n’ai pas réussi, rien n’a changé. Réessaie dans un instant.", "") }
+            rafraichir()
+            if r.faits == 0 { return ("Je n’ai pas pu le faire. Regarde dans Nidoo.", "") }
+            return (r.refus == 0 ? c.dit : "C’est fait, sauf \(r.refus). Regarde dans Nidoo.", "")
+        }
+        // une réponse, ou déjà dans l'agenda : rien à écrire, la phrase le dit
+        guard !c.lignes.isEmpty else { return (c.dit, c.court) }
+        guard let r = await SiriListe.noter(c) else { return (maisonDabord, "") }
+        rafraichir()
+        if r.ajoutes.isEmpty, let d = r.deja.first { return ("\(d) : c’est déjà noté.", "C’est déjà noté.") }
+        return r.attend ? ("\(c.dit) \(SiriListe.plusTard)", "\(c.court) \(SiriListe.plusTard)") : (c.dit, c.court)
+    }
+
+    static func terminer(_ c: Compris, _ confirmer: Confirmer) async -> IntentDialog {
+        let r = await finir(c, confirmer)
+        return dire(r.tout, r.court)
+    }
+
     /// Des courses, puis « Et avec ça ? » jusqu'à « non » ou au silence. (Elisa, 26 déc. : « du fromage râpé », dit juste après
     /// l'avocat, était parti sur Google. Tant que la question est posée, la réponse vient à Nidoo.) Chaque article est écrit tout
     /// de suite : s'arrêter en route ne perd rien.
-    static func panier(_ premiers: [String], demander: (IntentDialog) async throws -> String) async -> IntentDialog {
+    static func panier(_ premiers: [String], demander: (IntentDialog) async throws -> String, confirmer: Confirmer) async -> IntentDialog {
         guard !premiers.isEmpty else { return "Je n’ai pas compris quoi ajouter." }
-        guard let r = await SiriListe.courses(premiers) else { return sansMaison }
+        guard let r = await SiriListe.courses(premiers) else { return IntentDialog(stringLiteral: maisonDabord) }
         rafraichir()
         var fait = SiriListe.phrase(r)
         for _ in 0 ..< 15 {
             // pas de réponse (silence, ou Siri ne peut pas demander) : la dernière chose notée, sans rien perdre
             guard let dit = try? await demander(IntentDialog(stringLiteral: "\(fait) Et avec ça ?")) else { return IntentDialog(stringLiteral: fait) }
             if Dit.fini(dit) { return "C’est tout bon." }
-            // autre chose que des courses (« dentiste demain à 14 h ») va à sa place ; ce qui manque d'une information ne s'écrit pas
-            if let c = Cerveau.lire("course", dit), c.manque == nil, c.lignes.contains(where: { $0["genre"] as? String != "course" }) {
-                fait = await SiriListe.noter(c.lignes) == nil ? "Je n’ai pas réussi." : c.dit
+            // autre chose que des courses (« dentiste demain à 14 h », « enlève le lait », « il reste quoi ? ») va à sa place ; ce qui
+            // manque d'une information ne s'écrit pas
+            if let c = try? await comprendre("course", dit), c.manque == nil, c.reponse || !c.changements.isEmpty || c.lignes.contains(where: { $0["genre"] as? String != "course" }) {
+                fait = await finir(c, confirmer).tout
             } else {
                 let l = articles(dit)
                 guard !l.isEmpty, let s = await SiriListe.courses(l) else { fait = "Je n’ai pas compris."; continue }
                 fait = SiriListe.phrase(s)
+                rafraichir()
             }
-            rafraichir()
         }
         return IntentDialog(stringLiteral: fait)
     }
 
-    /// Les articles dits, lus par le cerveau de l'appli ; sans lui, la lecture simple.
+    /// Les articles dits, lus par le cerveau de l'appli ; sans lui, la lecture simple. (Une question n'en est pas un.)
     static func articles(_ dit: String) -> [String] {
-        let l = Cerveau.lire("course", dit)?.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String } ?? []
+        guard let c = Cerveau.lire("course", dit, peut: true) else { return Dit.articles(dit) }
+        if c.besoin { return [] }
+        let l = c.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String }
         return l.isEmpty ? Dit.articles(dit) : l
     }
 
-    static let sansMaison: IntentDialog = "Ouvre d’abord Nidoo une fois, et entre dans ta maison."
+    static let maisonDabord = "Ouvre d’abord Nidoo une fois, et entre dans ta maison."
+    static let sansMaison = IntentDialog(stringLiteral: maisonDabord)
 
     static func rafraichir() {
         Partage.reglages.removeObject(forKey: "etat_le")
         WidgetCenter.shared.reloadAllTimelines()
-    }
-
-    /// Écrit ce que le cerveau a compris (tout y est), et ce que Siri dit.
-    static func noter(_ c: Compris) async -> IntentDialog {
-        // déjà dans l'agenda : rien à écrire, la phrase le dit
-        guard !c.lignes.isEmpty else { return dire(c.dit, c.court) }
-        guard let r = await SiriListe.noter(c.lignes) else { return sansMaison }
-        rafraichir()
-        if r.ajoutes.isEmpty, let d = r.deja.first { return dire("\(d) : c’est déjà noté.", "C’est déjà noté.") }
-        return r.attend ? dire("\(c.dit) \(SiriListe.plusTard)", "\(c.court) \(SiriListe.plusTard)") : dire(c.dit, c.court)
     }
 
     /// Sans écran, Siri dit tout ; avec la carte sous les yeux, il ne la relit pas.
@@ -89,11 +131,6 @@ enum SiriReponse {
         IntentDialog(stringLiteral: c.manque == "quand" || c.manque == "heure" ? "Redis-le en entier, avec le jour et l’heure." : c.question)
     }
 
-    static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false) throws -> Compris {
-        guard let c = Cerveau.lire(genre, texte, quand: quand, heure: heure, combien: combien, demander: demander) else { throw Panne.cerveau }
-        return c
-    }
-
     enum Panne: Error, CustomLocalizedStringResourceConvertible {
         case cerveau
         var localizedStringResource: LocalizedStringResource { "Je n’y arrive pas sur cet iPhone. Ajoute-le dans Nidoo." }
@@ -102,7 +139,8 @@ enum SiriReponse {
 
 // ───────── Les courses ─────────
 
-/// « Dis Siri, courses Nidoo » → « Qu'est-ce qu'il faut acheter ? » → « Une mangue et du lait ».
+/// « Dis Siri, courses Nidoo » → « Qu'est-ce qu'il faut acheter ? » → « Une mangue et du lait » ; ou « ajoute une mangue dans
+/// Nidoo », l'article dans la phrase. (Un seul raccourci pour les deux : la place libérée sert à « Demande à Nidoo ».)
 @available(iOS 16.0, *)
 struct AjouterAuxCourses: AppIntent {
     static var title: LocalizedStringResource = "Ajouter aux courses"
@@ -110,27 +148,37 @@ struct AjouterAuxCourses: AppIntent {
     static var openAppWhenRun = false
 
     @Parameter(title: "Articles", description: "Un ou plusieurs articles : « une mangue et du lait »", requestValueDialog: "Qu’est-ce qu’il faut acheter ?")
-    var articles: String
+    var articles: String?
+    @Parameter(title: "Article courant")
+    var article: ArticleCourant?
     @Parameter(title: "Et avec ça")
     var suite: String?
 
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$articles) aux courses") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let confirmer: Confirmer = { try await requestConfirmation(result: .result(dialog: $0)) }
+        let demander: (IntentDialog) async throws -> String = { try await $suite.requestValue($0) }
+        if articles == nil, let article {
+            let l = Dit.articles(article.id)
+            return .result(dialog: await SiriReponse.panier(l, demander: demander, confirmer: confirmer), view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
+        }
+        guard let dit = articles else { throw $articles.needsValueError("Qu’est-ce qu’il faut acheter ?") }
         // sans le cerveau, la lecture simple des courses suffit
-        guard let c = Cerveau.lire("course", articles) else {
-            let l = Dit.articles(articles)
-            return .result(dialog: await SiriReponse.panier(l) { try await $suite.requestValue($0) }, view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
+        guard let c = try? await SiriReponse.comprendre("course", dit) else {
+            let l = Dit.articles(dit)
+            return .result(dialog: await SiriReponse.panier(l, demander: demander, confirmer: confirmer), view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
         }
         if c.manque != nil { throw $articles.needsValueError(SiriReponse.encore(c)) }
         let courses = c.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String }
-        // des courses : Siri dit lesquelles y étaient déjà ; autre chose (« un rendez-vous… ») va à sa place
-        let dialogue = courses.isEmpty ? await SiriReponse.noter(c) : await SiriReponse.panier(courses) { try await $suite.requestValue($0) }
-        return .result(dialog: dialogue, view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        // des courses seulement : Siri dit lesquelles y étaient déjà, et demande la suite ; le reste (« un rendez-vous… », « enlève le
+        // lait ») va à sa place
+        let dialogue = courses.isEmpty || courses.count < c.lignes.count ? await SiriReponse.terminer(c, confirmer) : await SiriReponse.panier(courses, demander: demander, confirmer: confirmer)
+        return .result(dialog: dialogue, view: CarteSiri(c))
     }
 }
 
-/// « Dis Siri, ajoute une mangue dans Nidoo » : l'article est dans la phrase.
+/// « Ajoute une mangue dans Nidoo » : gardé pour ceux qui l'ont mis dans l'app Raccourcis ; la phrase passe par AjouterAuxCourses.
 @available(iOS 16.0, *)
 struct AjouterUnArticle: AppIntent {
     static var title: LocalizedStringResource = "Ajouter un article"
@@ -145,7 +193,78 @@ struct AjouterUnArticle: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$article) aux courses") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: await SiriReponse.panier(Dit.articles(article.id)) { try await $suite.requestValue($0) })
+        .result(dialog: await SiriReponse.panier(Dit.articles(article.id), demander: { try await $suite.requestValue($0) }, confirmer: { try await requestConfirmation(result: .result(dialog: $0)) }))
+    }
+}
+
+// ───────── Demander ─────────
+
+/// Ce qu'on demande tous les jours, tel qu'on le dit : la phrase entière tient dans « … dans Nidoo ».
+@available(iOS 16.0, *)
+struct QuestionCourante: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Question"
+    static var defaultQuery = QuestionsCourantes()
+
+    /// « qu’est-ce qu’on a demain »
+    var id: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
+
+    static let tous: [String] = """
+    qu’est-ce qu’on a aujourd’hui, qu’est-ce qu’on a demain, qu’est-ce qu’on a ce week-end, qu’est-ce qu’on a cette semaine, qu’est-ce qu’il y a demain, \
+    qu’est-ce que j’ai aujourd’hui, qu’est-ce que j’ai demain, qu’est-ce qu’on fait ce week-end, c’est quoi le programme de demain, c’est quand mon prochain rendez-vous, \
+    qu’est-ce qu’on mange, qu’est-ce qu’on mange ce soir, on mange quoi ce soir, qu’est-ce qu’on mange demain, c’est quoi le menu de la semaine, \
+    qu’est-ce qu’il reste à acheter, qu’est-ce qu’il faut acheter, qu’est-ce qu’il y a sur la liste de courses, \
+    qu’est-ce que je dois faire aujourd’hui, qu’est-ce qu’il reste à faire, quelles sont mes tâches
+    """.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// « Supprime un rendez-vous dans Nidoo » → « Lequel ? » → « Le dentiste » : le verbe est rendu à la réponse.
+    static let gestes: [(dit: String, verbe: String, demande: String)] = [
+        ("supprime quelque chose", "supprime", "Qu’est-ce que je supprime ?"), ("supprime un rendez-vous", "supprime", "Quel rendez-vous ?"), ("annule un rendez-vous", "annule", "Quel rendez-vous ?"),
+        ("déplace un rendez-vous", "déplace", "Quel rendez-vous, et pour quand ?"), ("coche quelque chose", "coche", "Qu’est-ce qui est fait ?"), ("coche une tâche", "coche", "Quelle tâche ?"),
+    ]
+}
+
+@available(iOS 16.0, *)
+struct QuestionsCourantes: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [QuestionCourante] { identifiers.map { QuestionCourante(id: $0) } }
+
+    func entities(matching string: String) async throws -> [QuestionCourante] {
+        let t = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        let vus = QuestionCourante.tous.filter { $0.localizedStandardContains(t) }
+        return (vus.isEmpty && !t.isEmpty ? [t] : vus).map { QuestionCourante(id: $0) }
+    }
+
+    func suggestedEntities() async throws -> [QuestionCourante] { (QuestionCourante.tous + QuestionCourante.gestes.map(\.dit)).map { QuestionCourante(id: $0) } }
+}
+
+/// « Dis Siri, qu'est-ce qu'on a demain dans Nidoo », ou « demande à Nidoo » → « Je t'écoute » → « C'est quand le dentiste ? »,
+/// « supprime le dentiste », « j'ai acheté le lait ».
+@available(iOS 16.0, *)
+struct DemanderANidoo: AppIntent {
+    static var title: LocalizedStringResource = "Demander à Nidoo"
+    static var description = IntentDescription("Pose une question sur l’agenda, le menu, les courses ou les tâches. Nidoo peut aussi cocher, déplacer ou supprimer.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Question", description: "« C’est quand le dentiste ? », « déplace le dentiste à jeudi »", requestValueDialog: "Je t’écoute.")
+    var question: String?
+    @Parameter(title: "Question courante")
+    var courante: QuestionCourante?
+    @Parameter(title: "Lequel")
+    var quand: String?
+
+    static var parameterSummary: some ParameterSummary { Summary("Demander \(\.$question) à Nidoo") }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let geste = QuestionCourante.gestes.first { $0.dit == courante?.id }
+        guard let demande = question ?? (geste == nil ? courante?.id : nil) else { throw $question.needsValueError(IntentDialog(stringLiteral: geste?.demande ?? "Je t’écoute.")) }
+        // « Le dentiste », répondu à « Quel rendez-vous ? » : « supprime le dentiste »
+        let dit = geste.map { demande.lowercased().hasPrefix($0.verbe) ? demande : "\($0.verbe) \(demande)" } ?? demande
+        let c = try await SiriReponse.comprendre("auto", dit, quand: quand)
+        // « C'est lequel ? » ; et ce qui se note ici (« dentiste mardi ») se dit en entier
+        if c.manque == "quand", c.lignes.isEmpty { throw $quand.needsValueError(IntentDialog(stringLiteral: c.question)) }
+        if c.manque != nil { throw $question.needsValueError(SiriReponse.encore(c)) }
+        return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
     }
 }
 
@@ -183,7 +302,7 @@ struct NoterDansNidoo: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Noter \(\.$quoi) dans Nidoo") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire(ou?.rawValue ?? "auto", quoi, quand: quand, heure: heure, combien: combien, demander: true)
+        let c = try await SiriReponse.comprendre(ou?.rawValue ?? "auto", quoi, quand: quand, heure: heure, combien: combien, demander: true)
         let question = IntentDialog(stringLiteral: c.question)
         switch c.manque {
         case "genre": throw $ou.needsValueError(question)
@@ -191,7 +310,7 @@ struct NoterDansNidoo: AppIntent {
         case "combien": throw $combien.needsValueError(question)
         case "heure": throw $heure.needsValueError(question)
         case .some: throw $quoi.needsValueError(question)
-        case nil: return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        case nil: return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
         }
     }
 }
@@ -216,13 +335,13 @@ struct AjouterUnRendezVous: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         guard let dit = quoi ?? chez.map({ "rendez-vous \($0.id)" }) else { throw $quoi.needsValueError("Quoi, et quand ?") }
-        let c = try SiriReponse.lire("evenement", dit, quand: quand, heure: heure)
+        let c = try await SiriReponse.comprendre("evenement", dit, quand: quand, heure: heure)
         let question = IntentDialog(stringLiteral: c.question)
         switch c.manque {
         case "quand": throw $quand.needsValueError(question)
         case "heure": throw $heure.needsValueError(question)
         case .some: throw $quoi.needsValueError(question)
-        case nil: return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        case nil: return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
         }
     }
 }
@@ -240,9 +359,9 @@ struct AjouterUneTache: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) aux tâches") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("tache", quoi)
+        let c = try await SiriReponse.comprendre("tache", quoi)
         if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
-        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
     }
 }
 
@@ -259,9 +378,9 @@ struct AjouterUneEnvie: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) à ma wishlist") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("envie", quoi)
+        let c = try await SiriReponse.comprendre("envie", quoi)
         if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
-        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
     }
 }
 
@@ -278,9 +397,9 @@ struct AjouterUneSortie: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Garder \(\.$quoi) dans nos envies") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("lieu", quoi)
+        let c = try await SiriReponse.comprendre("lieu", quoi)
         if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
-        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
     }
 }
 
@@ -303,11 +422,11 @@ struct AjouterUnRepas: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Mettre \(\.$quoi) au menu") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("repas", quoi, quand: quand, combien: combien, demander: true)
+        let c = try await SiriReponse.comprendre("repas", quoi, quand: quand, combien: combien, demander: true)
         if c.manque == "quand" { throw $quand.needsValueError(IntentDialog(stringLiteral: c.question)) }
         if c.manque == "combien" { throw $combien.needsValueError(IntentDialog(stringLiteral: c.question)) }
         if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
-        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
     }
 }
 
@@ -324,9 +443,9 @@ struct EcrireALaFamille: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Écrire \(\.$quoi) à la famille") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        let c = try SiriReponse.lire("mot", quoi)
+        let c = try await SiriReponse.comprendre("mot", quoi)
         if c.manque != nil { throw $quoi.needsValueError(SiriReponse.encore(c)) }
-        return .result(dialog: await SiriReponse.noter(c), view: CarteSiri(emoji: c.emoji, titre: c.titre, detail: c.detail))
+        return .result(dialog: await SiriReponse.terminer(c) { try await requestConfirmation(result: .result(dialog: $0)) }, view: CarteSiri(c))
     }
 }
 
@@ -467,8 +586,8 @@ struct ArticlesCourants: EntityStringQuery {
 }
 
 /// Les phrases que Siri, Spotlight et le bouton Action connaissent sans réglage, le plus utile d'abord. Dix raccourcis au plus,
-/// et 1 000 phrases une fois les mots variables dépliés (quatre tournures × 136 articles, deux × 46 rendez-vous, deux × les
-/// attentions, quatre par proche). L'iPhone met quelques minutes à apprendre celles à variable après une installation ; « … à ma
+/// et 1 000 phrases une fois les mots variables dépliés (quatre tournures × 136 articles, deux × 46 rendez-vous, deux × 27
+/// questions, deux × les attentions, quatre par proche). L'iPhone met quelques minutes à apprendre celles à variable après une installation ; « … à ma
 /// liste de courses dans Nidoo » (SiriKit, NidooSiri/IntentHandler.swift) marche tout de suite, pour n'importe quel article : c'est
 /// celle que l'appli conseille. Sans « dans » (« ma liste de courses Nidoo »), Siri va toujours dans les Rappels d'Apple, quoi
 /// qu'on écrive ici (essayé sur iOS 26.2 le 25 déc.). Le nom de l'appli est souvent mal entendu : « Niloo » est dans Info.plist,
@@ -492,19 +611,24 @@ struct NidooRaccourcis: AppShortcutsProvider {
             systemImageName: "sparkles"
         )
         AppShortcut(
-            intent: AjouterUnArticle(),
+            intent: DemanderANidoo(),
+            phrases: [
+                "\(\.$courante) dans \(.applicationName)",
+                "Demande à \(.applicationName) \(\.$courante)",
+                "Demande à \(.applicationName)",
+                "J’ai une question pour \(.applicationName)",
+                "Pose une question à \(.applicationName)",
+            ],
+            shortTitle: "Demander à Nidoo",
+            systemImageName: "questionmark.bubble"
+        )
+        AppShortcut(
+            intent: AjouterAuxCourses(),
             phrases: [
                 "Ajoute \(\.$article) dans \(.applicationName)",
                 "Rajoute \(\.$article) dans \(.applicationName)",
                 "Ajoute \(\.$article) aux courses dans \(.applicationName)",
                 "Rajoute \(\.$article) dans les courses de \(.applicationName)",
-            ],
-            shortTitle: "Ajouter un article",
-            systemImageName: "cart.badge.plus"
-        )
-        AppShortcut(
-            intent: AjouterAuxCourses(),
-            phrases: [
                 "Courses \(.applicationName)",
                 "Mes courses dans \(.applicationName)",
                 "Ajoute aux courses dans \(.applicationName)",

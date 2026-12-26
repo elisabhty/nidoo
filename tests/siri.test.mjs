@@ -61,9 +61,11 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   for (const l of phrases.flat()) assert.ok(l.includes('\\(.applicationName)'), l)
   assert.equal(new Set(phrases.flat()).size, phrases.flat().length)
   const liste = (nom) => swift.slice(swift.indexOf(`struct ${nom}`)).match(/static let tous: \[String\] = """\n([\s\S]*?)"""/)[1].replaceAll('\\\n', '').split(',').map((x) => x.trim())
-  const tous = liste('ArticleCourant'), rdv = liste('RendezVousCourant')
-  for (const l of [tous, rdv]) assert.equal(new Set(l).size, l.length)
-  const n = phrases.flat().reduce((s, l) => s + (l.includes('$article') ? tous.length : l.includes('$attention') ? 100 : l.includes('$chez') ? rdv.length : 1), 0)
+  const tous = liste('ArticleCourant'), rdv = liste('RendezVousCourant'), questions = liste('QuestionCourante')
+  const gestes = [...swift.matchAll(/^ +\("[^\n]*?\),$/gm)].flatMap((m) => [...m[0].matchAll(/\("([^"]+)", "([^"]+)", "([^"]+)"\)/g)]).filter((m) => m[3].endsWith('?'))
+  assert.equal(gestes.length, 6)
+  for (const l of [tous, rdv, questions]) assert.equal(new Set(l).size, l.length)
+  const n = phrases.flat().reduce((s, l) => s + (l.includes('$article') ? tous.length : l.includes('$attention') ? 100 : l.includes('$chez') ? rdv.length : l.includes('$courante') ? questions.length + gestes.length : 1), 0)
   assert.ok(n < 1000, `${n} phrases`)
   // le nom de l'appli mal entendu (Elisa, 25 déc.), et la phrase conseillée : celle qui marche tout de suite, partout la même
   for (const f of ['src/components/siri.tsx', 'src/screens/EveilSiri.tsx']) assert.match(readFileSync(f, 'utf8').replace(/[*|]/g, ' ').replace(/\s+/g, ' '), /ajoute une mangue à ma liste de courses dans Nidoo/, f)
@@ -75,6 +77,14 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
     assert.notEqual(rayonDe(nom).key, 'autres', nom)
     assert.ok(iconeDe(nom), nom)
   }
+  // chaque question toute faite a sa réponse
+  const chez = { moi: 'e', membres: [{ id: 'e', nom: 'Elisa', compte: true }], evenements: [], taches: [], courses: [], menus: [], derniers: [] }
+  for (const x of questions) {
+    const r = lireSiri({ genre: 'auto', texte: x, le: '2026-12-23T15:30:00', peut: true, sonne: true, frais: 'oui' }, chez)
+    assert.ok(r.reponse && r.dit && !/Je ne sais pas/.test(r.dit), `${x} : ${r.dit}`)
+  }
+  // « supprime un rendez-vous » → « le dentiste » : une correction, jamais une chose à noter
+  for (const [, , verbe] of gestes) assert.ok(lireSiri({ genre: 'auto', texte: `${verbe} le dentiste à jeudi`, le: '2026-12-23T15:30:00', peut: true, frais: 'oui' }, chez).reponse, verbe)
   // et chaque rendez-vous se lit comme un rendez-vous : il ne manque que le jour
   for (const x of rdv) {
     const r = lireSiri({ genre: 'evenement', texte: `rendez-vous ${x}`, le: '2026-12-23T15:30:00' }, { moi: 'e', membres: [] })

@@ -17,7 +17,7 @@ import { useSynchro } from '../lib/synchro'
 import type { FamEvent, ListItem, Member } from '../lib/types'
 import { tachesAFaire } from '../lib/tachesRepetees'
 import { CeSoir } from './ceSoir'
-import { echeanceDite, jourEcheance } from './choixEcheance'
+import { echeanceDite, heureCourte, jourEcheance } from './choixEcheance'
 import { SigneTache } from './choixQui'
 import { BoutonAnnuler } from './gestes'
 import { useChangements } from '../lib/useDeux'
@@ -171,7 +171,7 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
     }
   }, [])
   const plusTard = (f: () => void, ms: number) => void minuteurs.current.push(window.setTimeout(f, ms))
-  const poids = (t: ListItem) => `${t.echeance ?? '9999'}|${tachePourMoi(t, me.id) ? 0 : 1}|${t.created_at}`
+  const poids = (t: ListItem) => `${t.echeance ?? '9999'}|${t.heure ?? '99'}|${tachePourMoi(t, me.id) ? 0 : 1}|${t.created_at}`
   const rangees = [...taches].filter((t) => !faites.some((f) => f.t.id === t.id)).sort((a, b) => poids(a).localeCompare(poids(b)))
   const lignes: { t: ListItem; fait: boolean }[] = rangees.slice(0, Math.max(0, 3 - faites.length)).map((t) => ({ t, fait: false }))
   for (const f of [...faites].sort((a, b) => a.rang - b.rang)) lignes.splice(Math.min(f.rang, lignes.length), 0, { t: f.t, fait: true })
@@ -241,7 +241,7 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
                 <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left">
                   <span className="min-w-0 flex-1">
                     <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume' : ''}`}><span className={`trait-barre ${fait ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
-                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'echeance-presse' : 'text-brume'}`} data-retard={pour.retard}>{quand}</span>}
+                    {pour && !fait && <span className={`mt-0.5 block text-note leading-snug ${pour.presse ? 'echeance-presse' : 'text-brume'}`} data-retard={pour.retard}>{quand}{t.heure && ` · ${heureCourte(t.heure)}`}</span>}
                   </span>
                   {/* la maison (toute la maison), les têtes, le cadenas d'une tâche privée : comme dans Organiser (Elisa, 20 déc.) */}
                   {!fait && <SigneTache pour={gens} voient={quiVoitTache(t, members)} acces={accesDe(t)} taille={26} />}

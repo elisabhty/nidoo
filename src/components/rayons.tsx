@@ -26,7 +26,7 @@ const Tuile = memo(function Tuile({ nom, icone, pris, onToucher }: { nom: string
     <button type="button" aria-pressed={pris} aria-label={pris ? `${nom}, dans la liste. Retirer` : `Ajouter ${nom}`} onClick={() => onToucher(nom, pris)}
       className={`presse relative flex min-h-[92px] min-w-0 flex-col items-center justify-start rounded-[16px] px-1 pb-2 pt-2 text-center transition-[background-color,box-shadow] duration-200 ${pris ? 'bg-teinte-doux shadow-[inset_0_0_0_1.5px_#6840cc]' : 'bg-carte shadow-carte'}`}>
       <Image icone={icone} taille={46} />
-      <span className="mt-1 line-clamp-3 w-full hyphens-auto wrap-break-word text-[11.5px] font-semibold leading-[1.18] tracking-[-0.01em] text-encre">{nom}</span>
+      <span className="mt-1 line-clamp-3 w-full pb-0.5 hyphens-auto wrap-break-word text-[11.5px] font-semibold leading-[1.18] tracking-[-0.01em] text-encre">{nom}</span>
       <span className={`absolute right-1 top-1 flex h-[19px] w-[19px] items-center justify-center rounded-full ${pris ? 'bg-teinte text-white' : 'bg-doux text-teinte'}`} aria-hidden="true">
         {pris ? <Check key="oui" size={11} strokeWidth={3.6} className="anim-pop" /> : <Plus size={11} strokeWidth={3.2} />}
       </span>

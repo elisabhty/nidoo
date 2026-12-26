@@ -164,7 +164,9 @@ struct CocherTache: AppIntent {
     init(id: String) { self.id = id }
 
     func perform() async throws -> some IntentResult {
-        await Action.faire("tache", ["id": id, "fait": true])
+        let id = self.id
+        // faite : elle ne sonne plus à son heure
+        await Action.faire("tache", ["id": id, "fait": true]) { _ in RappelTache.retirer([id], maison: Partage.texte("famille") ?? "") }
         return .result()
     }
 }
