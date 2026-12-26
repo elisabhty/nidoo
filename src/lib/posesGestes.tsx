@@ -592,30 +592,51 @@ export function sansMoignon(t: HTMLCanvasElement, [px, py]: Point, { dedans, cap
   c.putImageData(im, 0, 0)
 }
 
-/** Derrière son cou, l'intérieur du col ou de la capuche : quand la tête penche, on y voyait le décor. */
-export function fondDuCol(t: HTMLCanvasElement, haut: number, bas: number) {
+/** Derrière son cou, l'intérieur du col ou de la capuche : quand la tête penche, on y voyait le décor.
+    `petit` : un petit col rond de bébé, blanc parfois sur un pyjama bleu ; le fond prend alors sa couleur à lui. */
+export function fondDuCol(t: HTMLCanvasElement, haut: number, bas: number, petit = false) {
   const c = crayon(t), l = t.width, y0 = Math.max(0, Math.round(haut)), h = Math.round(bas) - y0
   if (h < 2) return
   const im = c.getImageData(0, y0, l, h), d = im.data
+  // chaque ligne, d'un bord à l'autre du col
+  const lignes: [number, number][] = []
   for (let y = 0; y < h; y++) {
     const a = (x: number) => d[(y * l + x) * 4 + 3]
-    let g = 0, r = l - 1
+    let g = 0, r = l - 1, trou = false
     while (g < l && a(g) < 200) g++
     while (r > g && a(r) < 200) r--
-    for (let x = g + 1; x < r; x++) {
-      if (a(x) >= 200) continue
-      let fin = x
-      while (fin < r && a(fin) < 200) fin++
-      // (d'un bord à l'autre du creux, la couleur du tissu, dans l'ombre ; jamais celle du cou)
-      const bord = x - g < r - fin ? x - 1 : fin, k = (y * l + Math.max(0, Math.min(l - 1, bord + (bord < x ? -3 : 3)))) * 4
-      for (let i = x - 2; i < fin + 2; i++) {
-        const q = (y * l + i) * 4, f = d[q + 3] / 255
-        for (let j = 0; j < 3; j++) d[q + j] = d[q + j] * f + d[k + j] * 0.5 * (1 - f)
-        d[q + 3] = 255
-      }
-      x = fin
+    for (let x = g; x < r && !trou; x++) trou = a(x) < 60
+    lignes.push([g, trou ? r : -1 - r])
+  }
+  const debut = lignes.findIndex(([, r]) => r > 0), fin = lignes.reduce((q, [, r], y) => (r > 0 ? y : q), 0) + 5
+  if (debut < 0) return
+  // la couleur de son vêtement, prise un peu plus bas sur les épaules, dans l'ombre de sa nuque
+  let R = 0, G = 0, B = 0, n = 0
+  for (let y = Math.min(h - 1, fin + 8); y < Math.min(h, fin + 26); y++) {
+    const [g, bout] = lignes[y], r = bout < 0 ? -1 - bout : bout
+    for (let q = 10; q < 26; q += 2) for (const x of [g + q, r - q]) { const k = (y * l + x) * 4; if (d[k + 3] > 250) { R += d[k]; G += d[k + 1]; B += d[k + 2]; n++ } }
+  }
+  if (petit) {
+    R = G = B = n = 0
+    for (let x = 0; x < l; x++) {
+      let y = fin
+      while (y >= debut && d[(y * l + x) * 4 + 3] > 60) y--
+      if (y < debut || lignes[y][1] < 0 || x < lignes[y][0] || x > lignes[y][1]) continue
+      for (let q = 5; q < 11 && y + q < h; q++) { const k = ((y + q) * l + x) * 4; if (d[k + 3] > 250) { R += d[k] * 1.5; G += d[k + 1] * 1.5; B += d[k + 2] * 1.5; n++ } }
     }
   }
+  if (!n) return
+  const ton = [R * 0.46, G * 0.43, B * 0.37].map((v) => v / n)
+  lignes.forEach(([g, bout], y) => {
+    if (y < debut || y > fin) return
+    const r = bout < 0 ? -1 - bout : bout
+    for (let x = g; x <= r; x++) {
+      const k = (y * l + x) * 4, f = d[k + 3] / 255
+      if (f === 1) continue
+      for (let q = 0; q < 3; q++) d[k + q] = d[k + q] * f + ton[q] * (1 - f)
+      d[k + 3] = 255
+    }
+  })
   c.putImageData(im, 0, y0)
 }
 

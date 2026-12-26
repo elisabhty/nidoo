@@ -264,16 +264,22 @@ function moitiesDuBras(f: Figurine, m: Marionnette, nom: 'brasG' | 'brasD', enti
     ch.fillRect(0, 0, haut.width, haut.height)
     crayon(retourne).drawImage(haut, 0, 0)
   }
+  // sous la manche, sa main continue ; mais pas son tout premier bord, où traînent des fils de la manche (répétés, ils rayaient la main)
+  const nette = toile(p.main.width, p.main.height), cn = crayon(nette)
+  cn.drawImage(p.main, 0, 0)
+  // (elle ne garde que ce qui a encore de la main au-dessus : son bord s'en va, où qu'il soit)
+  cn.globalCompositeOperation = 'destination-in'
+  for (const q of [2, 4, 5.5]) cn.drawImage(p.main, long[0] * q, long[1] * q)
   // au repos aussi, sa main sort net de sa manche
   const court = poignetDe(f, nom === 'brasG' ? -1 : 1).h, repos = p.nu || court ? entier : toile(entier.width, entier.height)
   if (repos !== entier) {
     const cr = crayon(repos)
-    for (const q of [8, 4, 0]) cr.drawImage(p.main, -long[0] * q, -long[1] * q)
+    for (let q = 12; q >= 0; q -= 1) cr.drawImage(nette, -long[0] * q, -long[1] * q)
     cr.drawImage(p.manche, 0, 0)
   }
   const [hg, hd] = epaisseur(p.main, [p.x + long[0] * w * 0.12, p.y + long[1] * w * 0.12], p.axe)
   const main = toile(p.main.width, p.main.height), cm = crayon(main)
-  for (const q of [15, 11, 7.5, 4]) cm.drawImage(p.main, -long[0] * q, -long[1] * q)
+  for (let q = 19; q >= 4; q -= 1) cm.drawImage(nette, -long[0] * q, -long[1] * q)
   // … et n'en sort pas plus large qu'elle : elle s'arrondit à partir du poignet
   cm.globalCompositeOperation = 'destination-in'
   cm.translate(p.x, p.y)
@@ -331,7 +337,7 @@ async function creer(qui: Qui): Promise<Acteur | null> {
     if (d) sansMoignon(tout, d.epaule, d.emmanchure, 1)
     const col = Math.min(g?.epaule[1] ?? Infinity, d?.epaule[1] ?? Infinity)
     // (ses cheveux longs y sont déjà)
-    if (col < Infinity && !m.pieces.fond) fondDuCol(tout, mt[1] - 40, col)
+    if (col < Infinity && !m.pieces.fond) fondDuCol(tout, mt[1] - 40, col, /^b\d/.test(f.p.id))
     const corps = bordDoux(rogner(tout, bas), 0, 6), seule = (n: 'fond' | 'echarpeDevant') => (m.pieces[n] ? rogner(morceaux(f, m, [n]), bas) : null)
     return gardes(garder, { corps, ombre: ombreDe(corps, 26, 0.34), fond: seule('fond'), echarpe: seule('echarpeDevant') })
   })
