@@ -12,6 +12,8 @@ html.pe-page.pe-fixe body { overflow:hidden }
 .pe-centre p, .pe-arrivee > p { max-width:320px; margin:11px auto 0; font-size:17px; line-height:1.42; color:var(--color-brume); text-wrap:pretty }
 .pe-bas { width:100%; max-width:400px; margin:28px auto 0; display:flex; flex-direction:column; gap:10px }
 .pe-bas .pe-note { max-width:320px; margin:4px auto 0; font-size:15px; line-height:1.4; color:var(--color-brume); text-align:center } .pe-bas .pe-alerte { margin:0 auto; font-size:15px; font-weight:600; color:#b3261e }
+/* le premier écran se prépare caché, puis se montre fini (src/components/pret.tsx) */
+.pe-pret { position:relative } .pe-pret:not([data-pret]) > div:first-child { visibility:hidden; height:100dvh; overflow:hidden } .pe-pret > .pe-patiente { position:absolute; inset:0 0 auto }
 /* un écran, une question (« C'est bien toi ? ») : Mochi et le titre au milieu, les gestes en bas, sous le pouce */
 .pe-ciel { background:radial-gradient(130% 340px at 50% 0, #e6dcfb, rgba(243,238,253,.7) 62%, transparent) }
 .pe-porte { display:flex; flex-direction:column; min-height:calc(100dvh - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:0 24px; text-align:center }
@@ -50,8 +52,10 @@ html.pe-page.pe-fixe body { overflow:hidden }
 @media (prefers-reduced-motion:no-preference) {
   .pe-panneau { animation:pe-entre .32s var(--ease-ressort) both } .pe-dit { animation:pe-dit .4s var(--ease-rebond) both }
   .pe-charge i { animation:pe-point 1.15s ease-in-out infinite } .pe-charge i:nth-child(2) { animation-delay:.17s } .pe-charge i:nth-child(3) { animation-delay:.34s }
+  .pe-pret[data-pret="entre"] main { animation:pe-montre .24s ease-out both }
   .pe-attend { animation:pe-flotte 2.6s ease-in-out infinite }
 }
+@keyframes pe-montre { from { opacity:0 } }
 @keyframes pe-entre { from { transform:translateX(100%) } }
 @keyframes pe-dit { from { opacity:0; transform:translate(-50%, 24px) } }
 @keyframes pe-point { 0%,55%,100% { opacity:.25; transform:none } 28% { opacity:1; transform:translateY(-5px) } }

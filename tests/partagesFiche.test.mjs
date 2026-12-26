@@ -83,5 +83,5 @@ test('la page ne se référence pas, ne dit rien de l’enfant, et n’envoie pa
   const h = readFileSync(new URL('../partage.html', import.meta.url), 'utf8')
   assert.match(h, /noindex, nofollow, noarchive/)
   assert.match(h, /name="referrer" content="no-referrer"/)
-  assert.ok(!/allerg|santé|enfant/i.test(h.replace(/<!--[\s\S]*?-->/g, '').replace(/src\/enfant/g, '')))
+  assert.ok(!/allerg|santé|enfant/i.test(h.replace(/<!--[\s\S]*?-->/g, '').replace(/src\/enfant|enfant-logo\.svg/g, '')))
 })

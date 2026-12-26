@@ -12,6 +12,7 @@ import { AideDeux } from '../components/deuxAide'
 import { Histoire } from '../components/deuxHistoire'
 import { BoutonGarder, IconeReconnaitre, MochiCle, Porte, Retrouver, SouciGarder, direGarder, useGarder, type Garder } from '../components/garderAcces'
 import { appareilDit, moyenDeReconnaitre } from '../lib/accesGarde'
+import { Pret } from '../components/pret'
 import { codeAcces } from '../lib/codeAcces'
 import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, gardeDe, jetonDuLien, nomsDe, persoDe, type CopieDeux, type Deux, type Piece, type VuePage } from '../lib/deuxMaisons'
 import { messageCode, sujet, Sujet } from '../lib/deuxMots'
@@ -238,4 +239,4 @@ function Panneau({ titre, plein, onClose, children }: { titre: string; plein?: b
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={boite} tabIndex={-1} className="pe-panneau" role="dialog" aria-modal="true" aria-label={titre}><div className="pe-barre"><button type="button" onClick={onClose} className="presse" aria-label="Retour"><ChevronLeft size={24} strokeWidth={2.4} /></button><h1>{titre}</h1></div><div className={plein ? 'pe-plein' : 'pe-dedans'}>{children}</div></div>
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><Page /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Pret ensuite={['./art/accueil/mochi-assis.webp']}><Page /></Pret></StrictMode>)

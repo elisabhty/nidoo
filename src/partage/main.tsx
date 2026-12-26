@@ -8,6 +8,7 @@ import '../index.css'
 import '../enfant/enfant.css'
 import { FicheLecture } from '../components/ficheLecture'
 import { hautMochi, IconeReconnaitre, Porte, Retrouver, direGarder, useGarder, type Garder } from '../components/garderAcces'
+import { Pret } from '../components/pret'
 import { Btn } from '../components/ui'
 import { moyenDeReconnaitre } from '../lib/accesGarde'
 import { elideDe } from '../lib/elision'
@@ -45,7 +46,7 @@ function MochiOuvre({ taille, joue, onFini }: { taille: number; joue: boolean; o
   useEffect(() => {
     const charger = (n: string) => new Promise<HTMLImageElement>((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = non; i.src = `./art/accueil/mochi-${n}.webp` })
     images.current = Promise.all([charger('enveloppe'), charger('ouvre')])
-    images.current.then(([base]) => toile.current?.getContext('2d')?.drawImage(base, 0, 0), () => undefined)
+    images.current.catch(() => undefined)
   }, [])
   useEffect(() => {
     if (!joue) return
@@ -70,7 +71,9 @@ function MochiOuvre({ taille, joue, onFini }: { taille: number; joue: boolean; o
     }, () => vivant && finir())
     return () => { vivant = false; cancelAnimationFrame(f); window.clearTimeout(secours) }
   }, [joue])
-  return <canvas ref={toile} width={OUVRE.L} height={OUVRE.H} style={{ height: taille, width: (taille * OUVRE.L) / OUVRE.H, ...centrerMochi('mochi-enveloppe') }} className={OMBRE} aria-hidden="true" />
+  const place = { height: taille, width: (taille * OUVRE.L) / OUVRE.H }
+  // l'enveloppe est une image ordinaire, là tout de suite ; la toile, par-dessus, ne sert qu'à l'ouvrir
+  return <span className={`relative block ${OMBRE}`} style={{ ...place, ...centrerMochi('mochi-enveloppe') }} aria-hidden="true"><img src="./art/accueil/mochi-enveloppe.webp" alt="" style={place} draggable={false} /><canvas ref={toile} width={OUVRE.L} height={OUVRE.H} style={place} className="absolute inset-0" /></span>
 }
 const Message = ({ titre, pose, children }: { titre: string; pose: Pose; children: ReactNode }) => (
   <main className="pe-centre"><Mochi pose={pose} /><h1>{titre}</h1><p>{children}</p></main>
@@ -276,9 +279,11 @@ function Page() {
 try { history.scrollRestoration = 'manual' } catch { /* rien */ }
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <div className="pe pe-ciel">
-      <img className="pe-logo" src="./enfant-logo.svg" alt="Nidoo" />
-      <Page />
-    </div>
+    <Pret ensuite={['./art/accueil/mochi-perplexe.webp']}>
+      <div className="pe pe-ciel">
+        <img className="pe-logo" src="./enfant-logo.svg" alt="Nidoo" />
+        <Page />
+      </div>
+    </Pret>
   </StrictMode>,
 )
