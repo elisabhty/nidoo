@@ -320,6 +320,41 @@ struct Planche: View {
         return x
     }
 
+    /// Un rendez-vous au nom choisi, dans `min` minutes (jusqu'à 80 lettres, comme dans l'appli).
+    private func rdvLong(_ t: String, _ lieu: String?, min: Double = 107, apres: String? = "route", gens: [String]? = nil) -> RendezVous.ContentState {
+        RendezVous.ContentState(titre: t, debut: Date().addingTimeInterval(min * 60 + 12), lieu: lieu, avec: nil, apres: apres, gens: gens, depuis: Date().addingTimeInterval(-500))
+    }
+
+    private func ileRdv(_ genre: String, _ r: RendezVous.ContentState) -> some View {
+        VStack(spacing: 4) {
+            HStack {
+                RdvTuile(genre: genre, taille: 44)
+                Spacer()
+                RdvCompte(debut: r.debut, taille: 24).foregroundStyle(Rdv.lilas)
+            }
+            IleRdvBas(id: "e1", s: r)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 10)
+        .frame(width: 370)
+        .background(RoundedRectangle(cornerRadius: 42, style: .continuous).fill(Color.black))
+    }
+
+    /// Des titres longs dans les prochaines dates ; `jour` : la première est aujourd'hui, avec son bouton.
+    private func datesLongues(jour: Bool, _ combien: Int = 4) -> Entree {
+        var x = vers(9)
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        func j(_ n: Int) -> String { f.string(from: x.date.addingTimeInterval(Double(n) * 86400)) }
+        let l: [Etat.Jour] = [
+            .init(id: "l1", t: "Marché de Noël de la Villette", k: "sortie", s: nil, j: j(jour ? 0 : 1), f: j(jour ? 0 : 1), h: "14:30", l: "La Villette", v: nil, ya: true, an: false),
+            .init(id: "l2", t: "Réunion parents-professeurs de Tom", k: "ecole", s: nil, j: j(3), f: j(3), h: "18:30", l: nil, v: nil, ya: false, an: false),
+            .init(id: "l3", t: "Anniversaire de Mamie Joséphine", k: "anniversaire", s: nil, j: j(5), f: j(5), h: nil, l: nil, v: nil, ya: false, an: true),
+            .init(id: "l4", t: "Dentiste de Léa", k: "rdv", s: nil, j: j(9), f: j(9), h: "17:15", l: nil, v: nil, ya: false, an: false),
+        ]
+        x.etat?.dates = Array(l.prefix(combien))
+        return x
+    }
+
     /// Une maison toute neuve : pas d'attention, pas de date, rien à faire.
     private var toutCalme: Entree {
         var x = Entree.exemple()
@@ -1173,6 +1208,28 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueNuits(e: EntreeNuits(date: Date(), etat: NuitsEtat(moi: "m", bebes: [])), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueNuits(e: EntreeNuits(date: Date(), branche: false), f: .systemSmall) }
             }
+        case 108:
+            // Un titre long se lit en entier (26 déc.) : l'écran verrouillé, 28, 45 puis 80 lettres
+            VueRdvVerrou(id: "e1", genre: "sortie", s: rdvLong("Marché de Noël de la Villette", "Marché de Noël de la Villette")).modifier(Bandeau())
+            VueRdvVerrou(id: "e2", genre: "ecole", s: rdvLong("Réunion parents-professeurs de Tom au collège", "12 avenue du Général de Gaulle, 91100 Corbeil-Essonnes", min: 41, gens: ["exemple:ex-4", "exemple:ex-3"])).modifier(Bandeau())
+            VueRdvVerrou(id: "e3", genre: "fete", s: rdvLong("Spectacle de fin d’année de la chorale et de l’orchestre du conservatoire de Paris", "Salle des fêtes", min: 200, apres: "billet", gens: ["exemple:ex-2", "exemple:ex-3", "exemple:ex-4"])).modifier(Bandeau())
+            VueRdvVerrou(id: "e4", genre: "rdv", s: rdvLong("Kinésithérapeute de Mamie", "Cabinet du Dr Martin", min: -1)).modifier(Bandeau())
+            VueRdvVerrou(id: "e5", genre: "rdv", s: rdv).modifier(Bandeau())
+        case 109:
+            // … dans l'île ouverte
+            ileRdv("sortie", rdvLong("Marché de Noël de la Villette", "Marché de Noël de la Villette"))
+            ileRdv("ecole", rdvLong("Réunion parents-professeurs de Tom au collège", "12 avenue du Général de Gaulle, 91100 Corbeil-Essonnes", min: 41, gens: ["exemple:ex-4", "exemple:ex-3"]))
+            ileRdv("fete", rdvLong("Spectacle de fin d’année de la chorale et de l’orchestre du conservatoire de Paris", "Salle des fêtes", min: 200, apres: "billet", gens: ["exemple:ex-2", "exemple:ex-3", "exemple:ex-4"]))
+            ileRdv("rdv", rdv)
+        case 110:
+            // … et dans les prochaines dates
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDates(e: datesLongues(jour: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: datesLongues(jour: false), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueDates(e: datesLongues(jour: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDates(e: datesLongues(jour: false, 3), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDates(e: datesLongues(jour: false, 2), f: .systemMedium) }
         case 11, 55:
             // L'île dynamique et l'écran verrouillé (25 déc.) : le rendez-vous et ses heures, à plat (la vraie île : ci/galerie/Ile)
             VueRdvVerrou(id: "e1", genre: "rdv", s: rdv).modifier(Bandeau())
