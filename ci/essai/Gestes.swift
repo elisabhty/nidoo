@@ -44,7 +44,7 @@ final class Gestes: XCTestCase {
         ecrire("DIT \(nom) : \(p)"); note("DIT \(nom) : \(p)")
         XCUIDevice.shared.siriService.activate(voiceRecognitionText: p)
         for k in 0..<4 { attendre(3); photo("\(nom)-\(k)"); if lignes > avant, k > 0 { attendre(1.5); photo("\(nom)-z"); break } }
-        if toucher { attendre(2); envoyer(nom) }
+        if toucher, lignes > avant { attendre(2); envoyer(nom) }
         XCUIDevice.shared.press(.home); attendre(3); XCUIDevice.shared.press(.home); attendre(3)
         return lignes > avant
     }
@@ -91,8 +91,15 @@ final class Gestes: XCTestCase {
             app.activate(); attendre(4); XCUIDevice.shared.press(.home); attendre(2)
         }
     }
-    func testA1() { sur(["Envoie un câlin à Papa dans Nidoo", "Envoie un bisou à Léa dans Nidoo", "Envoie un câlin à toute la famille dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard", "Envoie un câlin à ma famille dans Nidoo", "Ajoute un câlin à ma famille dans Nidoo", "Dis à Léa que je rentre tard dans Nidoo"]) }
-    func testA2() { sur(["Rappelle-moi le dentiste lundi à 14 heures dans Nidoo", "Rappelle-moi de sortir les poubelles lundi dans Nidoo", "Ajoute un casque à ma wishlist dans Nidoo", "Ajoute Chez Marcel à ma liste de restos dans Nidoo", "Ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo", "Note pour la famille je rentre tard dans Nidoo", "Ajoute un câlin à Papa dans Nidoo", "Rappelle-moi le dentiste demain à 14 heures dans Nidoo"]) }
-    func testA3() { sur(["Ajoute un avocat à ma liste de courses dans Niloo", "Ajoute un avocat à ma liste de courses dans Nidou", "Ajoute un avocat à ma liste de courses dans Nido", "Est-ce que tu peux noter un avocat dans ma liste de courses dans Niloo", "Dans Nidoo ajoute un avocat à ma liste de courses", "Rappelle-moi le dentiste lundi à 14 heures dans Niloo", "Note du lait dans Nidoo"]) }
-    func testA4() { rappels("Courses Nidoo") }
+    func testB1() {
+        try? "Courses Nidoo".write(toFile: "/tmp/essai-listes.txt", atomically: true, encoding: .utf8)
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { note("bouton \(n)"); b.tap(); attendre(3) } }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(60)
+        for (i, p) in ["Quelle heure est-il", "Ajoute un avocat à ma liste de courses", "Ajoute du pain à la liste de courses", "Ajoute du miel à ma liste de courses", "Ajoute du thé à ma liste de courses Nidoo", "Mets du sel sur ma liste de courses"].enumerated() {
+            dire1(String(format: "%02d", i + 1), p)
+            app.activate(); attendre(4); XCUIDevice.shared.press(.home); attendre(2)
+        }
+    }
+    func testB2() { sur(["Envoie un câlin à toute la famille dans Nidoo", "Envoie un message à ma famille dans Nidoo je rentre tard", "Envoie un câlin à Papa dans Nidoo", "Ajoute un câlin à ma famille dans Nidoo", "Ajoute un câlin à toute la famille dans Nidoo", "Écris à ma famille dans Nidoo"]) }
 }
