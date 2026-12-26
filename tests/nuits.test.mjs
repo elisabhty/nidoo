@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 const N = await loadTs('src/lib/nuits.ts')
 
@@ -177,4 +178,48 @@ test('ce qui a changé se dit en mots', () => {
   assert.deepEqual(dit({ parents: ['elisa', 'mamie'], premier: 'mamie' }), ['Mamie à la place de Paul'])
   assert.deepEqual(dit({ repas: 'biberon', allaite: null }), ['au biberon'])
   assert.deepEqual(dit({}), [])
+})
+
+test('un parent seul : on note tout de suite, et l’autre arrive quand il veut (Elisa, 26 déc.)', () => {
+  const now = le(10, 3, 10)
+  const seule = N.reglageDeDepart({ family_id: 'f', bebe_id: 'lou', parents: ['elisa'], repas: 'sein', allaite: 'elisa', now })
+  assert.ok(N.enSolo(seule) && !N.enSolo(base))
+  assert.deepEqual([seule.premier, seule.allaite], ['elisa', 'elisa'])
+  // chaque soir, c'est elle ; jamais quelqu'un d'autre
+  for (const j of [9, 10, 11, 12]) assert.equal(N.etatNuit(seule, le(j, 23)).garde, 'elisa')
+  // l'autre arrive : ses heures restent, il veille en premier (au sein, elle dort d'abord)
+  const deux = N.partager({ ...seule, debut: 20 * 60 }, 'elisa', 'paul', now)
+  assert.deepEqual([deux.parents, deux.premier, deux.allaite, deux.debut, deux.fin], [['elisa', 'paul'], 'paul', 'elisa', 20 * 60, seule.fin])
+  assert.ok(N.relevesPossibles(deux).includes(deux.releve))
+  // « Juste moi »
+  const re = N.veillerSeul(deux, 'elisa')
+  assert.deepEqual([re.parents, re.premier, re.allaite, re.debut], [['elisa'], 'elisa', 'elisa', 20 * 60])
+  assert.equal(N.veillerSeul({ ...deux, repas: 'biberon', allaite: null }, 'paul').allaite, null)
+  const nom = (id) => ({ elisa: 'toi', paul: 'Paul' })[id] ?? 'l’autre'
+  const dit = (a, b) => N.direChangement({ avant: net(a), apres: net(b) }, nom)
+  assert.deepEqual(dit(seule, { ...seule, parents: ['elisa', 'paul'], premier: 'paul' }), ['avec Paul'])
+  assert.deepEqual(dit(base, N.veillerSeul(base, 'elisa')), ['sans Paul'])
+  assert.deepEqual(dit({ ...base, parents: ['elisa', 'parti'], premier: 'elisa' }, N.veillerSeul(base, 'elisa')), ['sans l’autre parent'])
+})
+
+test('ce qui est noté dans la journée se retrouve, sans se mélanger à la nuit', () => {
+  const v = (id, d, kind = 'tetee') => ({ id, family_id: 'f', bebe_id: 'lou', member_id: 'elisa', kind, cote: null, at: d.toISOString() })
+  const l = [v('nuit', le(10, 4)), v('matin', le(10, 7, 30)), v('midi', le(10, 12)), v('bib', le(10, 13), 'biberon'), v('couche', le(10, 13, 5), 'couche')]
+  const now = le(10, 14)
+  const jour = N.journeeDe(l, base, now), nuit = N.journalDe(l, base, N.nuitDerniere(base, now), now)
+  assert.deepEqual(jour.map((x) => x.id), ['couche', 'bib', 'midi'])
+  assert.deepEqual(nuit.map((x) => x.id), ['matin', 'nuit'])
+  assert.equal(N.compterRepas(jour), '2 repas')
+  assert.equal(N.compterRepas([v('a', now)]), '1 tétée')
+  assert.equal(N.compterRepas([v('a', now, 'biberon'), v('b', now, 'biberon')]), '2 biberons')
+  assert.equal(N.compterRepas([v('a', now, 'couche')]), null)
+})
+
+test('un parent seul : l’appli, la base et le widget disent la même chose', () => {
+  const sql = readFileSync('supabase/migrations/20261226120000_nuits_seul.sql', 'utf8'), page = readFileSync('src/components/nuits.tsx', 'utf8')
+  assert.ok(/cardinality\(parents\) between 1 and 2/.test(sql))
+  assert.equal(sql.match(/= cardinality\(parents\)/g).length, 2, 'poser et changer')
+  assert.ok(/when cardinality\(n\.parents\) = 1 then jsonb_build_array\(jsonb_build_object\([^)]*'la', false/.test(sql), 'une place vide pour les widgets déjà installés')
+  assert.ok(/!\$0\.la/.test(readFileSync('ios/App/Partage/NuitsRegles.swift', 'utf8')))
+  assert.ok(!page.includes('titre="Il faut être deux"'))
 })

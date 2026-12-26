@@ -11,7 +11,7 @@ export type Cote = 'g' | 'd'
 export type ReglageNuits = {
   bebe_id: string
   family_id: string
-  /** les deux qui se partagent les nuits */
+  /** les deux qui se partagent les nuits ; un seul quand l'autre parent n'est pas dans Nidoo (Elisa, 26 déc.) */
   parents: string[]
   /** le début de la nuit (le soir), la relève (après minuit) et la fin (le matin) */
   debut: number
@@ -112,6 +112,10 @@ export const nuitDerniere = (r: Pick<ReglageNuits, 'debut' | 'fin'>, now: Date) 
 }
 
 const autre = (r: Pick<ReglageNuits, 'parents'>, id: string) => r.parents.find((p) => p !== id) ?? id
+
+/** Un parent seul sur ces nuits : ni tour, ni relais, seulement ce qu'on note. « Il faut être deux » l'empêchait de noter une
+ *  tétée à 3 h du matin (Elisa, 26 déc. : « comment peut-on faire »). */
+export const enSolo = (r: Pick<ReglageNuits, 'parents'>) => r.parents.length < 2
 
 /** Qui prend la première garde la nuit `cle` (on alterne chaque soir à partir de la nuit de référence). */
 export function quiCommence(r: Pick<ReglageNuits, 'parents' | 'premier' | 'ref'>, cle: string): string {
@@ -235,6 +239,14 @@ export function reglageDeDepart(i: { family_id: string; bebe_id: string; parents
   return { family_id: i.family_id, bebe_id: i.bebe_id, parents: i.parents, ...base, releve: releveAuMilieu(base), premier, ref: nuitConcernee(base, i.now).cle, repas: i.repas, allaite: i.repas === 'biberon' ? null : i.allaite }
 }
 
+/** On était seul, l'autre arrive : les heures et le journal restent, et la nuit se coupe en deux. */
+export function partager(r: ReglageNuits, moi: string, avec: string, now: Date): ReglageNuits {
+  const d = reglageDeDepart({ family_id: r.family_id, bebe_id: r.bebe_id, parents: [moi, avec], repas: r.repas, allaite: r.allaite, now })
+  return ajuster({ ...r, parents: d.parents, premier: d.premier, ref: d.ref, allaite: d.allaite })
+}
+/** Juste moi : plus de tour ni de relais. */
+export const veillerSeul = (r: ReglageNuits, moi: string): ReglageNuits => ({ ...r, parents: [moi], premier: moi, allaite: r.repas === 'biberon' ? null : moi })
+
 /** Échanger cette nuit : l'autre commence, et on alterne de nouveau à partir d'elle. */
 export const echanger = (r: ReglageNuits, cle: string): ReglageNuits => ({ ...r, premier: autre(r, quiCommence(r, cle)), ref: cle })
 
@@ -244,12 +256,14 @@ export function direChangement(c: Pick<Changement, 'avant' | 'apres'>, nom: (id:
   const out: string[] = []
   const de = (id: string) => (/^[aeiouyhàâéèêëîïôöûü]/i.test(id) ? `d’${id}` : `de ${id}`)
   const partis = a.parents.filter((p) => !b.parents.includes(p)), venus = b.parents.filter((p) => !a.parents.includes(p))
+  // (parti de la maison : on ne sait plus son prénom)
+  if (partis.length && !venus.length) out.push(nom(partis[0]) === 'l’autre' ? 'sans l’autre parent' : `sans ${nom(partis[0])}`)
   if (venus.length) out.push(partis.length ? `${nom(venus[0])} à la place ${de(nom(partis[0]))}` : `avec ${nom(venus[0])}`)
   if (a.debut !== b.debut) out.push(`début à ${heure(b.debut)} (avant : ${heure(a.debut)})`)
   if (a.releve !== b.releve) out.push(`relais à ${heure(b.releve)} (avant : ${heure(a.releve)})`)
   if (a.fin !== b.fin) out.push(`fin à ${heure(b.fin)} (avant : ${heure(a.fin)})`)
   if (a.repas !== b.repas) out.push(b.repas === 'sein' ? 'au sein' : b.repas === 'biberon' ? 'au biberon' : 'sein et biberon')
-  if (!out.length && !venus.length && (a.premier !== b.premier || a.ref !== b.ref)) out.push('le tour échangé')
+  if (!out.length && (a.premier !== b.premier || a.ref !== b.ref)) out.push('le tour échangé')
   if (!out.length && a.allaite !== b.allaite) out.push('qui allaite')
   return out
 }
@@ -273,6 +287,20 @@ export function journalDe(liste: Reveil[], r: ReglageNuits, cle: string, now: Da
   const g = gardesDe(r, cle)
   const fin = new Date(Math.min(g.fin.getTime() + 3600000, now.getTime() + 60000))
   return reveilsEntre(liste, r.bebe_id, new Date(g.debut.getTime() - 3600000), fin)
+}
+
+/** La journée : ce qui est noté depuis la fin de la nuit dernière (elle garde une heure de plus), jusqu'à maintenant. Une tétée
+ *  notée à 14 h n'était nulle part : on ne pouvait ni la relire, ni la corriger. */
+export function journeeDe(liste: Reveil[], r: ReglageNuits, now: Date): Reveil[] {
+  const fin = gardesDe(r, nuitDerniere(r, now)).fin.getTime() + 3600000
+  return reveilsEntre(liste, r.bebe_id, new Date(fin + 1), new Date(now.getTime() + 60000))
+}
+/** « 3 tétées », « 2 biberons », « 4 repas » (les deux). */
+export function compterRepas(liste: readonly Reveil[]): string | null {
+  const t = liste.filter((x) => x.kind === 'tetee').length, b = liste.filter((x) => x.kind === 'biberon').length
+  const n = t + b
+  if (!n) return null
+  return t && b ? `${n} repas` : t ? `${n} tétée${n > 1 ? 's' : ''}` : `${n} biberon${n > 1 ? 's' : ''}`
 }
 
 /** Combien de fois le bébé s'est réveillé : ce qui se suit à moins de 30 min près est un seul réveil. */

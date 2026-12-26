@@ -5,6 +5,8 @@ import Foundation
 
 struct Cas: Decodable {
     struct Attendu: Decodable {
+        /// un parent seul : ni tour, ni relais à comparer
+        var seul: Bool?
         var enCours: Bool
         var premier: String
         var second: String
@@ -48,9 +50,12 @@ struct Essais {
             func ou(_ n: Int?) -> String { n.map { String($0) } ?? "rien" }
             func s(_ d: Date) -> String { String(Int(d.timeIntervalSince1970)) }
             voir("en cours", String(g.enCours), String(a.enCours))
-            voir("premier", g.premier, a.premier)
-            voir("second", g.second, a.second)
-            voir("de garde", g.qui ?? "personne", a.qui ?? "personne")
+            voir("seul", String(Nuits.seul(b)), String(a.seul ?? false))
+            if a.seul != true {
+                voir("premier", g.premier, a.premier)
+                voir("second", g.second, a.second)
+                voir("de garde", g.qui ?? "personne", a.qui ?? "personne")
+            }
             voir("avant la relève", String(g.avantReleve), String(a.avantReleve))
             voir("début", s(g.debut), String(Int(a.debut)))
             voir("relève", s(g.releve), String(Int(a.releve)))

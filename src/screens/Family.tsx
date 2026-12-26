@@ -1124,12 +1124,12 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
   }
   const prenom = state.me.display_name
   const [rappelsTaches, setRappelsTaches] = useState(rappelsTachesActifs)
-  // un enfant qui a deux maisons, un bébé dont on partage les nuits : ces lignes n'existent que pour ses parents
+  // un enfant qui a deux maisons, un bébé dont on partage les nuits (à deux : seul, il n'y a ni tour ni relais) : ces lignes n'existent que pour ses parents
   const { liste: deux } = useDeux()
   const miens = deux.filter((x) => x.decide)
   const [maisons, setMaisons] = useState(rappelsMaisonsActifs)
   const { nuits } = useNuits()
-  const bebes = (nuits?.reglages ?? []).flatMap((r) => state.members.find((m) => m.id === r.bebe_id)?.display_name ?? [])
+  const bebes = (nuits?.reglages ?? []).filter((r) => r.parents.length > 1).flatMap((r) => state.members.find((m) => m.id === r.bebe_id)?.display_name ?? [])
   const enfants: { cle: string; titre: string; detail: string; on: boolean; changer: (v: boolean) => void }[] = [
     ...(miens.length ? [{
       cle: 'maisons', titre: 'Ses deux maisons', on: maisons && proches?.maisons !== false,

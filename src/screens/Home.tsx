@@ -43,9 +43,9 @@ import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { FeuilleDate, PileMaison } from '../components/pileMaison'
-import { estAdulte, estBebe, lireNuit, NuitsSheet, prenomBebe, resumeNuits, titreNuits, useAilleurs, useMaintenant, useNuits } from '../components/nuits'
+import { autreParent, estAdulte, estBebe, lireNuit, NuitsSheet, prenomBebe, resumeNuits, titreNuits, useAilleurs, useMaintenant, useNuits } from '../components/nuits'
 import { direJour } from '../lib/garde'
-import { etatNuit, parentsPartis } from '../lib/nuits'
+import { enSolo, etatNuit, parentsPartis } from '../lib/nuits'
 import { useSonEnCours } from '../components/sonsNuit'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
@@ -640,12 +640,13 @@ function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string
         // réglées, on le propose aux adultes (et à celui qui a ajouté le bébé), pas aux enfants
         if (!n.r && (!nuits || nuits.prises?.includes(b.id) || !(estAdulte(me) || b.managed_by === me.id))) return null
         // ce soir, il dort dans son autre maison (la carte au-dessus le dit) : personne ne veille ici
+        const seul = n.r ? enSolo(n.r) : !autreParent(b, me, members)
         const ailleurs = n.r && !parentsPartis(n.r, members).length ? ailleursDe(b.id, etatNuit(n.r, n.now).cle) : null
-        const s = ailleurs ? { detail: ailleurs.retour ? `Elles reprennent ${direJour(ailleurs.retour)}` : `${prenomBebe(b)} dort chez ${ailleurs.autre} ce soir`, accent: false, nuit: false } : resumeNuits(n.r, n.reveils, me, members, n.now)
+        const s = ailleurs ? { detail: ailleurs.retour ? `Elles reprennent ${direJour(ailleurs.retour)}` : `${prenomBebe(b)} dort chez ${ailleurs.autre} ce soir`, accent: false, nuit: false } : resumeNuits(n.r, n.reveils, me, members, n.now, seul)
         return (
           <LigneMaison
             key={b.id}
-            titre={titreNuits(b, members)}
+            titre={titreNuits(b, members, seul)}
             detail={son ?? s.detail}
             accent={!son && s.accent}
             icone={<Moon size={20} strokeWidth={2.2} />}

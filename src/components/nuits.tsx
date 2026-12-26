@@ -9,8 +9,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import {
-  BLOC_CONSEILLE, DEBUTS, FINS, aLHeureDe, ajuster, blocs, cleDuJour, compterReveils, decaler, direChangement, duree, echanger, etatNuit, fuseauDici, genresPour, heure, heureDe, ilYA, journalDe,
-  longueur, nomCote, nuitDerniere, nuitPossible, parentsPartis, pourLaReleve, pourMoi, premiereGarde, quiCommence, reglageDeDepart, reglageDeLaNuit, reglageDuMoment, relevesPossibles, remplacer,
+  BLOC_CONSEILLE, DEBUTS, FINS, aLHeureDe, ajuster, blocs, cleDuJour, compterRepas, compterReveils, decaler, direChangement, duree, echanger, enSolo, etatNuit, fuseauDici, genresPour, heure, heureDe, ilYA, journalDe, journeeDe,
+  longueur, nomCote, nuitDerniere, nuitPossible, parentsPartis, partager, pourLaReleve, pourMoi, premiereGarde, quiCommence, reglageDeDepart, reglageDeLaNuit, reglageDuMoment, relevesPossibles, remplacer, veillerSeul,
   type Changement, type Cote, type EtatNuit, type GenreReveil, type Nuits, type ReglageNuits, type Repas, type Reveil,
 } from '../lib/nuits'
 import { cleNuits } from '../lib/copieNuits'
@@ -32,13 +32,20 @@ import { Avatar, confirmer, Sheet } from './ui'
 export const estBebe = (m: Member) => m.user_id === null && !!m.avatar?.startsWith('perso:') && lookOf(m.avatar).a === 3
 /** Un adulte avec son téléphone : il peut prendre une garde. */
 export const estAdulte = (m: Member) => m.user_id !== null && lookOf(m.avatar, m.user_id).a === 0
+/** Une grand-mère, un grand-père, d'après son personnage : on ne lui donne pas une moitié de nuit d'office. */
+const estAncien = (m: Member) => !!persoOf(lookOf(m.avatar, m.user_id ?? m.id)).s
+/** L'autre parent, s'il est déjà dans la maison : un adulte avec son téléphone, et celui qui a ajouté le bébé d'abord. */
+export const autreParent = (bebe: Member, me: Member, members: Member[]) => {
+  const l = members.filter((m) => m.id !== me.id && estAdulte(m) && !estAncien(m))
+  return l.find((m) => m.id === bebe.managed_by) ?? l[0]
+}
 /** « Lou » plutôt que « Bébé Lou ». */
 export const prenomBebe = (m: Pick<Member, 'display_name'>) => m.display_name.replace(/^b[ée]b[ée]\s+/i, '').trim() || m.display_name
 /** « de Lou », « d’Emma ». */
 export const de = elideDe
 /** « Nos nuits » (Elisa, 25 déc. : « c'est pas une garde, c'est des parents qui échangent les nuits »), et avec qui quand il y a
- *  plusieurs bébés. On dit : tu veilles sur Lou, Papa prend le relais. */
-export const titreNuits = (bebe: Pick<Member, 'display_name'>, members: Member[]) => (members.filter(estBebe).length > 1 ? `Nos nuits avec ${prenomBebe(bebe)}` : 'Nos nuits')
+ *  plusieurs bébés. On dit : tu veilles sur Lou, Papa prend le relais. Un parent seul : « Les nuits de Lou ». */
+export const titreNuits = (bebe: Pick<Member, 'display_name'>, members: Member[], seul = false) => (seul ? `Les nuits ${de(prenomBebe(bebe))}` : members.filter(estBebe).length > 1 ? `Nos nuits avec ${prenomBebe(bebe)}` : 'Nos nuits')
 /** Le dernier quart d'heure avant de se lever : « dans 12 min » (null : c'est plus tard, ou ce n'est pas mon relais). */
 const relaisBientot = (e: EtatNuit, moi: string, now: Date) => {
   const min = Math.ceil((e.releve.getTime() - now.getTime()) / 60000)
@@ -173,8 +180,14 @@ export function useAilleurs(): (bebe: string, cle: string) => { autre: string; r
 }
 
 /** Ce que dit la ligne de l'accueil. */
-export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: Member, members: Member[], now: Date): { detail: string; accent: boolean; nuit: boolean } {
-  if (!r) return { detail: 'Organisez-vous pour que chacun puisse se reposer', accent: true, nuit: false }
+export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: Member, members: Member[], now: Date, /** pas d'autre parent dans la maison */ seul = false): { detail: string; accent: boolean; nuit: boolean } {
+  if (!r) return { detail: seul ? 'Note une tétée ou un biberon d’un toucher' : 'Organisez-vous pour que chacun puisse se reposer', accent: true, nuit: false }
+  // un parent seul : pas de tour à dire, mais où on en est
+  if (enSolo(r)) {
+    const { repas, coteSuivant } = pourLaReleve(reveils, r.bebe_id, now), nuit = etatNuit(r, now).enCours
+    if (!repas) return { detail: 'Note une tétée ou un biberon d’un toucher', accent: true, nuit }
+    return { detail: `${repas.kind === 'tetee' ? 'Tétée' : 'Biberon'} à ${heureDe(new Date(repas.at))}${coteSuivant ? ` · la prochaine : côté ${nomCote(coteSuivant)}` : ''}`, accent: false, nuit }
+  }
   if (parentsPartis(r, members).length) return { detail: 'Choisir avec qui partager les nuits', accent: true, nuit: false }
   const qui = (id: string) => (id === me.id ? 'toi' : prenom(members.find((m) => m.id === id)))
   const e = etatNuit(r, now)
@@ -228,19 +241,21 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   // ce soir, il dort dans son autre maison : personne ne veille ici
   const ailleurs = r && !parti ? ailleursDe(bebeId, etatNuit(r, now).cle) : null
   // la première fois : moi et l'autre parent (celui qui a ajouté le bébé, sinon le premier adulte) ; qui allaite : la
-  // maman, si on la reconnaît à son personnage (on peut toujours changer)
+  // maman, si on la reconnaît à son personnage (on peut toujours changer). L'autre parent n'est pas dans Nidoo : juste moi,
+  // et on note tout de suite (à 3 h du matin, on lisait « Il faut être deux » ; Elisa, 26 déc.)
   const depart = useMemo(() => {
     if (base || !bebe) return null
-    const partenaire = proches.find((m) => m.id === bebe.managed_by)?.id ?? proches[0]?.id
-    if (!partenaire) return null
-    const parents = [me.id, partenaire]
+    const partenaire = autreParent(bebe, me, members)?.id
+    const parents = partenaire ? [me.id, partenaire] : [me.id]
     const femmes = parents.filter((id) => {
       const m = members.find((x) => x.id === id)
       return !!m?.avatar?.startsWith('perso:') && persoOf(lookOf(m.avatar)).g === 'femme'
     })
-    return { ...reglageDeDepart({ family_id: fid, bebe_id: bebeId, parents, repas: 'sein', allaite: femmes.length === 1 ? femmes[0] : null, now }), fuseau: fuseauDici() }
+    // (un papa seul : au biberon d'abord)
+    const repas: Repas = !partenaire && me.avatar?.startsWith('perso:') && persoOf(lookOf(me.avatar)).g === 'homme' ? 'biberon' : 'sein'
+    return { ...reglageDeDepart({ family_id: fid, bebe_id: bebeId, parents, repas, allaite: !partenaire ? me.id : femmes.length === 1 ? femmes[0] : null, now }), fuseau: fuseauDici() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, bebe, proches, me.id, fid, bebeId])
+  }, [base, bebe, members, me, fid, bebeId])
   const regle = !base || brouillon !== null
   const b = brouillon ?? (base ? null : depart)
   // changer de vue : on repart du haut de la feuille
@@ -251,7 +266,9 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   }, [regle, sons])
 
   if (!bebe) return null
-  const titre = titreNuits(bebe, members)
+  const solo = !!base && enSolo(base)
+  const aDeux = autreParent(bebe, me, members)
+  const titre = titreNuits(bebe, members, base ? solo : !aDeux)
   const enregistrer = async (n: ReglageNuits) => {
     const ok = await ecrire((x) => ({ ...x, reglages: [...x.reglages.filter((y) => y.bebe_id !== n.bebe_id), n] }), () => api.reglerNuits(fid, n))
     if (ok) success()
@@ -264,8 +281,8 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
     // on ne remplace pas l'autre parent dans son dos : on le confirme, et il reçoit un mot
     const ecarte = base && members.find((m) => base.parents.includes(m.id) && !b.parents.includes(m.id))
     const nouveau = members.find((m) => m.id !== me.id && b.parents.includes(m.id))
-    const mot = ecarte && nouveau ? `Pour que tu le saches : les nuits ${de(nom)}, je les partage avec ${prenom(nouveau)} maintenant.` : null
-    if (ecarte && nouveau && !(await confirmer({ title: `Continuer avec ${prenom(nouveau)} ?`, message: `${prenom(ecarte)} ne verra plus les nuits ${de(nom)}, et recevra ce mot de ta part : « ${mot} »`, confirm: 'Continuer', icone: <Moon size={24} strokeWidth={2.2} /> }))) return
+    const mot = !ecarte ? null : nouveau ? `Pour que tu le saches : les nuits ${de(nom)}, je les partage avec ${prenom(nouveau)} maintenant.` : `Pour que tu le saches : je m’occupe des nuits ${de(nom)} de mon côté maintenant.`
+    if (ecarte && !(await confirmer({ title: nouveau ? `Continuer avec ${prenom(nouveau)} ?` : 'Continuer sans vous relayer ?', message: `${prenom(ecarte)} ne verra plus les nuits ${de(nom)}, et recevra ce mot de ta part : « ${mot} »`, confirm: 'Continuer', icone: <Moon size={24} strokeWidth={2.2} /> }))) return
     setEnvoi(true)
     const ok = await enregistrer(b)
     setEnvoi(false)
@@ -277,7 +294,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   const ligneSons = <LigneSons nom={nom} onOuvrir={() => setSons(true)} />
   return (
     <Sheet
-      title={sons ? 'Les sons doux' : regle && base ? 'Le planning de la nuit' : titre}
+      title={sons ? 'Les sons doux' : regle && base ? (enSolo(b ?? base) ? 'Tes réglages' : 'Le planning de la nuit') : titre}
       onClose={onClose}
       sombre
       tall
@@ -311,43 +328,46 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
         ) : !base && nuits?.prises?.includes(bebeId) ? (
           <div className="flex flex-col items-center py-14 text-center">
             <span className="nuit-lune" aria-hidden="true"><Moon size={30} strokeWidth={2} /></span>
-            <p className="mt-4 max-w-[280px] text-sous nuit-doux">Les nuits {de(nom)} sont déjà partagées. Seuls ses deux parents les voient.</p>
+            <p className="mt-4 max-w-[280px] text-sous nuit-doux">Les nuits {de(nom)} sont déjà organisées. Seuls ceux qui veillent sur {nom} les voient.</p>
             {ligneSons}
           </div>
         ) : regle ? (
-          b ? (
+          b && (
             <>
-              <Reglages depart={!base} b={b} avant={base} nom={nom} me={me} members={members} proches={proches} now={now} trace={!!nuits?.trace} onChange={(x) => (select(), setBrouillon(ajuster(x)))} />
+              <Reglages depart={!base} b={b} avant={base} nom={nom} me={me} members={members} proches={proches} now={now} trace={!!nuits?.trace} onInviter={onInviter} onChange={(x) => (select(), setBrouillon(ajuster(x)))} />
               {!base && ligneSons}
               <Traces liste={changements} tout now={now} />
-            </>
-          ) : (
-            <>
-              <Accroche nom={nom} />
-              <Inviter titre="Il faut être deux" texte={`Invite l’autre parent dans la maison : vous pourrez vous partager les nuits ${de(nom)}.`} onInviter={onInviter} />
-              {ligneSons}
             </>
           )
         ) : (
           <>
             {ville && <p className="mb-2 text-center text-note nuit-doux">Tu es loin : les heures sont celles de {ville}, là où dort {nom}.</p>}
             {parti
-              ? <Seul nom={nom} proches={proches} onInviter={onInviter} onChoisir={(id) => (select(), setBrouillon(ajuster(remplacer(base!, parti, id))))} />
-              : ailleurs ? <Ailleurs nom={nom} {...ailleurs} />
+              ? <Seul nom={nom} proches={proches} onInviter={onInviter} onChoisir={(id) => (select(), setBrouillon(ajuster(remplacer(base!, parti, id))))} onSeul={() => (select(), void enregistrer(veillerSeul(base!, me.id)))} />
+              : ailleurs ? <Ailleurs nom={nom} solo={solo} {...ailleurs} />
+              : solo ? <Releve r={r!} seul premier now={now} reveils={reveils} />
               : <CetteNuit r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} />}
             {!ailleurs && <Noter r={r!} nom={nom} now={now} reveils={reveils} ecrire={ecrire} />}
             {ligneSons}
-            {!ailleurs && <Releve r={r!} seul={!!parti} now={now} reveils={reveils} />}
+            {!ailleurs && !solo && <Releve r={r!} seul={!!parti || !etatNuit(r!, now).enCours} now={now} reveils={reveils} />}
             <Journal r={r!} base={base!} changements={changements} now={now} reveils={reveils} bruts={nuits?.reveils ?? []} ecrire={ecrire} />
+            {/* l'autre parent arrive quand il veut : les heures et tout ce qui est noté restent */}
+            {solo && (
+              <button type="button" onClick={() => (tap(), aDeux ? setBrouillon(partager(base!, me.id, aDeux.id, now)) : onInviter())} className="nuit-ligne presse mt-5 flex min-h-[64px] w-full items-center gap-3 rounded-groupe px-4 py-2.5 text-left">
+                {aDeux ? <Avatar m={aDeux} size={30} /> : <UserRoundPlus size={19} className="nuit-doux shrink-0" aria-hidden="true" />}
+                <span className="min-w-0 flex-1"><span className="block text-sous font-bold">Vous relayer la nuit ?</span><span className="block text-note nuit-doux">{aDeux ? `Avec ${prenom(aDeux)}, chacun son tour` : 'Invite l’autre parent, quand tu veux'}</span></span>
+                <ChevronRight size={17} className="nuit-doux shrink-0" aria-hidden="true" />
+              </button>
+            )}
             {!parti && (
-              <button type="button" onClick={() => (tap(), setBrouillon({ ...base!, parents: [...base!.parents] }))} className="nuit-ligne presse mt-5 flex min-h-[56px] w-full items-center gap-3 rounded-groupe px-4 text-left">
+              <button type="button" onClick={() => (tap(), setBrouillon({ ...base!, parents: [...base!.parents] }))} className={`nuit-ligne presse flex min-h-[56px] w-full items-center gap-3 rounded-groupe px-4 text-left ${solo ? 'mt-2.5' : 'mt-5'}`}>
                 <SlidersHorizontal size={19} className="nuit-doux shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-sous font-bold">Le planning de la nuit</span>
+                <span className="min-w-0 flex-1 text-sous font-bold">{solo ? 'Tes réglages' : 'Le planning de la nuit'}</span>
                 <ChevronRight size={17} className="nuit-doux shrink-0" aria-hidden="true" />
               </button>
             )}
             <Traces liste={changements} now={now} />
-            {nuits?.trace && !parti && <p className="mt-4 text-center text-legende nuit-doux">Vous seuls voyez ces nuits, pas le reste de la maison.</p>}
+            {nuits?.trace && !parti && <p className="mt-4 text-center text-legende nuit-doux">{solo ? 'Personne d’autre dans la maison ne voit ces nuits.' : 'Vous seuls voyez ces nuits, pas le reste de la maison.'}</p>}
           </>
         )}
       </div>
@@ -369,16 +389,16 @@ function Inviter({ titre, texte, onInviter }: { titre: string; texte: string; on
 }
 
 /** Ce soir, le bébé dort dans son autre maison : pas de tour, pas de frise, et le jour où vos nuits reprennent. */
-const Ailleurs = ({ nom, autre, retour }: { nom: string; autre: string; retour: string | null }) => (
+const Ailleurs = ({ nom, autre, retour, solo }: { nom: string; autre: string; retour: string | null; solo: boolean }) => (
   <section className="nuit-carte mt-1 px-4 pb-4 pt-4" aria-label="Cette nuit">
     <h3 className="font-rond text-titre2">{nom} dort chez {autre}</h3>
-    <p className="mt-0.5 text-sous nuit-doux">Personne ne veille ici cette nuit.{retour ? ` Vos nuits reprennent ${direJour(retour)}.` : ''}</p>
+    <p className="mt-0.5 text-sous nuit-doux">Personne ne veille ici cette nuit.{retour ? ` ${solo ? 'Tes' : 'Vos'} nuits reprennent ${direJour(retour)}.` : ''}</p>
   </section>
 )
 
 /** L'autre parent a quitté la maison : plus de garde donnée à quelqu'un qui n'est plus là. Les heures et le journal restent ;
  *  on choisit avec qui continuer, ou on continue seul à noter. Pas un mot de plus : on ne sait pas pourquoi il est parti. */
-function Seul({ nom, proches, onChoisir, onInviter }: { nom: string; proches: Member[]; onChoisir: (id: string) => void; onInviter: () => void }) {
+function Seul({ nom, proches, onChoisir, onSeul, onInviter }: { nom: string; proches: Member[]; onChoisir: (id: string) => void; /** juste moi */ onSeul: () => void; onInviter: () => void }) {
   // les adultes d'abord ; un personnage d'enfant ou d'ado, seulement si on le demande
   const [tous, montrerTous] = useState(false)
   const vus = proches.filter((m) => tous || estAdulte(m))
@@ -395,6 +415,7 @@ function Seul({ nom, proches, onChoisir, onInviter }: { nom: string; proches: Me
           </Choix>
         ))}
         {vus.length < proches.length && <Choix actif={false} onClick={() => (select(), montrerTous(true))}>Quelqu’un d’autre</Choix>}
+        <Choix actif={false} onClick={onSeul}>Juste moi</Choix>
       </div>
     </section>
   )
@@ -551,7 +572,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
   const genres = genresPour(r.repas)
   return (
     <section className="mt-5" aria-labelledby="nuit-noter">
-      <h3 id="nuit-noter" className="mb-2 px-1 text-note font-bold nuit-doux">Noter un réveil</h3>
+      <h3 id="nuit-noter" className="mb-2 px-1 text-note font-bold nuit-doux">{etatNuit(r, now).enCours ? 'Noter un réveil' : 'Noter'}</h3>
       <div className="grid grid-cols-2 gap-2.5">
         {genres.map((k) =>
           k === 'tetee' ? (
@@ -618,11 +639,11 @@ function Icone({ fait, children }: { fait: boolean; children: ReactNode }) {
 const neufs = new Set<string>()
 
 /** Pour la relève : la dernière tétée (et le côté suivant), la dernière couche. */
-function Releve({ r, seul, now, reveils }: { r: ReglageNuits; /** plus personne à qui passer le relais */ seul: boolean; now: Date; reveils: Reveil[] }) {
+function Releve({ r, seul, premier = false, now, reveils }: { r: ReglageNuits; /** personne à qui passer le relais */ seul: boolean; /** en haut de la feuille */ premier?: boolean; now: Date; reveils: Reveil[] }) {
   const rel = pourLaReleve(reveils, r.bebe_id, now)
   if (!rel.repas && !rel.couche) return null
   return (
-    <section className="nuit-carte mt-5 px-4 py-3.5" aria-labelledby="nuit-releve">
+    <section className={`nuit-carte px-4 py-3.5 ${premier ? 'mt-1' : 'mt-5'}`} aria-labelledby="nuit-releve">
       <h3 id="nuit-releve" className="text-note font-bold nuit-doux">{seul ? 'Où on en est' : 'Pour le relais'}</h3>
       <ul className="mt-2.5 space-y-3">
         {rel.repas && (
@@ -667,6 +688,12 @@ function Journal({ r, base, changements, now, reveils, bruts, ecrire }: { r: Reg
   const [corrige, setCorrige] = useState<{ id: string; minutes: number } | null>(null)
   const [souci, setSouci] = useState(0)
   const n = compterReveils(liste)
+  // la journée aussi : ce qui est noté depuis ce matin se relit et se corrige
+  const journee = e.enCours ? [] : journeeDe(reveils, reglageDeLaNuit(base, changements, cle), now)
+  const parties = [
+    ...(journee.length ? [{ k: 'jour', titre: 'Aujourd’hui', compte: compterRepas(journee), liste: journee, vide: '' }] : []),
+    { k: 'nuit', titre: e.enCours ? 'Cette nuit' : 'La nuit dernière', compte: n > 0 ? `${n} réveil${n > 1 ? 's' : ''}` : null, liste, vide: e.enCours ? 'Rien de noté pour l’instant. Belle nuit !' : 'Rien de noté la nuit dernière.' },
+  ]
   const retirer = async (x: Reveil) => {
     tap()
     setCorrige(null)
@@ -689,16 +716,16 @@ function Journal({ r, base, changements, now, reveils, bruts, ecrire }: { r: Reg
     else (warn(), setSouci((s) => s + 1))
   }
   return (
-    <section className="mt-5" aria-labelledby="nuit-journal">
-      <div className="mb-2 flex items-baseline justify-between px-1">
-        <h3 id="nuit-journal" className="text-note font-bold nuit-doux">{e.enCours ? 'Cette nuit' : 'La nuit dernière'}</h3>
-        {n > 0 && <span className="text-note tabular-nums nuit-doux">{n} réveil{n > 1 ? 's' : ''}</span>}
-      </div>
-      {liste.length === 0 ? (
-        <p className="nuit-carte px-4 py-4 text-center text-note nuit-doux">{e.enCours ? 'Rien de noté pour l’instant. Belle nuit !' : 'Rien de noté la nuit dernière.'}</p>
-      ) : (
+    <>
+      {parties.map((g) => (
+        <section key={g.k} className="mt-5" aria-labelledby={`nuit-journal-${g.k}`}>
+          <div className="mb-2 flex items-baseline justify-between px-1">
+            <h3 id={`nuit-journal-${g.k}`} className="text-note font-bold nuit-doux">{g.titre}</h3>
+            {g.compte && <span className="text-note tabular-nums nuit-doux">{g.compte}</span>}
+          </div>
+          {g.liste.length === 0 ? <p className="nuit-carte px-4 py-4 text-center text-note nuit-doux">{g.vide}</p> : (
         <ul className="nuit-carte overflow-hidden py-1.5">
-          {liste.map((x) => {
+          {g.liste.map((x) => {
             const m = members.find((y) => y.id === x.member_id)
             const I = ICONES[x.kind]
             const neuf = neufs.has(x.id)
@@ -745,10 +772,12 @@ function Journal({ r, base, changements, now, reveils, bruts, ecrire }: { r: Reg
             )
           })}
         </ul>
-      )}
+          )}
+        </section>
+      ))}
       {souci > 0 && <p key={souci} className="secoue mt-2 text-center text-note font-semibold nuit-ambre" role="status">Pas de réseau : l’heure n’a pas changé. Réessaie.</p>}
-      {!corrige && liste.some((x) => x.member_id === me.id) && <p className="mt-2 px-1 text-legende nuit-doux">Noté en retard ? Touche l’heure pour la corriger.</p>}
-    </section>
+      {!corrige && [...journee, ...liste].some((x) => x.member_id === me.id) && <p className="mt-2 px-1 text-legende nuit-doux">Noté en retard ? Touche l’heure pour la corriger.</p>}
+    </>
   )
 }
 
@@ -760,9 +789,10 @@ const REPAS: { k: Repas; label: string }[] = [
   { k: 'mixte', label: 'Les deux' },
 ]
 
-function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onChange }: { depart: boolean; b: ReglageNuits; /** ce qui est enregistré */ avant?: ReglageNuits; nom: string; me: Member; members: Member[]; /** ceux qui ont leur téléphone, les adultes d'abord */ proches: Member[]; now: Date; /** la base garde les anciennes heures : la nuit en cours ne bouge pas */ trace: boolean; onChange: (r: ReglageNuits) => void }) {
+function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onInviter, onChange }: { depart: boolean; b: ReglageNuits; /** ce qui est enregistré */ avant?: ReglageNuits; nom: string; me: Member; members: Member[]; /** ceux qui ont leur téléphone, les adultes d'abord */ proches: Member[]; now: Date; /** la base garde les anciennes heures : la nuit en cours ne bouge pas */ trace: boolean; onInviter: () => void; onChange: (r: ReglageNuits) => void }) {
   const changer = (patch: Partial<ReglageNuits>) => onChange({ ...b, ...patch })
-  const partenaire = b.parents.find((p) => p !== me.id) ?? b.parents[1]
+  const seul = enSolo(b)
+  const partenaire = seul ? null : b.parents.find((p) => p !== me.id) ?? b.parents[1]
   // un personnage d'enfant ou d'ado : on ne le propose pas d'emblée, mais on peut (un dessin ne dit pas l'âge)
   const [tous, montrerTous] = useState(false)
   const adultes = proches.filter((m) => tous || estAdulte(m) || m.id === partenaire)
@@ -779,18 +809,22 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onC
   const i = releves.indexOf(b.releve)
   return (
     <>
-      {depart && <Accroche nom={nom} />}
+      {depart && <Accroche nom={nom} seul={seul} />}
 
-      {proches.length > 1 && (
-        <Bloc titre="Avec qui ?">
+      {(proches.length > 0 || depart) && (
+        <Bloc titre={proches.length ? 'Avec qui ?' : 'Qui veille la nuit ?'}>
           <div className="flex flex-wrap gap-2">
+            {/* seul la première fois : « Juste moi » d'abord, déjà choisi */}
+            {!proches.length && <Choix actif={seul} onClick={() => undefined}>Juste moi</Choix>}
+            {!proches.length && <Choix actif={false} onClick={() => (tap(), onInviter())}><UserRoundPlus size={18} aria-hidden="true" />Inviter l’autre parent</Choix>}
             {adultes.map((m) => (
-              <Choix key={m.id} actif={partenaire === m.id} onClick={() => onChange(remplacer(b, partenaire, m.id))}>
+              <Choix key={m.id} actif={partenaire === m.id} onClick={() => onChange(partenaire ? remplacer(b, partenaire, m.id) : partager(b, me.id, m.id, now))}>
                 <Avatar m={m} size={26} />
                 {m.display_name}
               </Choix>
             ))}
             {caches > 0 && <Choix actif={false} onClick={() => (select(), montrerTous(true))}>Quelqu’un d’autre</Choix>}
+            {proches.length > 0 && <Choix actif={seul} onClick={() => onChange(veillerSeul(b, me.id))}>Juste moi</Choix>}
           </div>
         </Bloc>
       )}
@@ -798,12 +832,12 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onC
       <Bloc titre={`${nom} boit…`}>
         <div className="grid grid-cols-3 gap-2">
           {REPAS.map((x) => (
-            <Choix key={x.k} actif={b.repas === x.k} onClick={() => changer({ repas: x.k, allaite: x.k === 'biberon' ? null : b.allaite })} centre>
+            <Choix key={x.k} actif={b.repas === x.k} onClick={() => changer({ repas: x.k, allaite: x.k === 'biberon' ? null : seul ? me.id : b.allaite })} centre>
               {x.label}
             </Choix>
           ))}
         </div>
-        {b.repas !== 'biberon' && (
+        {b.repas !== 'biberon' && !seul && (
           <div className="anim-fondu mt-3">
             <p className="mb-2 px-1 text-note nuit-doux">Qui allaite ?</p>
             <div className="grid grid-cols-2 gap-2">
@@ -818,29 +852,30 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onC
         )}
       </Bloc>
 
-      <Bloc titre="Les heures">
+      {/* un parent seul, la première fois : une seule question, et on note */}
+      {!(seul && depart) && <Bloc titre={seul ? 'La nuit' : 'Les heures'}>
         <div className="nuit-carte px-4">
           <Pas label="Début" valeur={heure(b.debut)} moins={b.debut > DEBUTS[0] ? () => changer({ debut: b.debut - 30 }) : undefined} plus={b.debut < DEBUTS[DEBUTS.length - 1] && nuitPossible({ debut: b.debut + 30, fin: b.fin }) ? () => changer({ debut: b.debut + 30 }) : undefined} />
-          <Pas label="Relais" valeur={heure(b.releve)} moins={i > 0 ? () => changer({ releve: releves[i - 1] }) : undefined} plus={i < releves.length - 1 ? () => changer({ releve: releves[i + 1] }) : undefined} fort />
+          {!seul && <Pas label="Relais" valeur={heure(b.releve)} moins={i > 0 ? () => changer({ releve: releves[i - 1] }) : undefined} plus={i < releves.length - 1 ? () => changer({ releve: releves[i + 1] }) : undefined} fort />}
           <Pas label="Fin" valeur={heure(b.fin)} moins={b.fin > FINS[0] && nuitPossible({ debut: b.debut, fin: b.fin - 30 }) ? () => changer({ fin: b.fin - 30 }) : undefined} plus={b.fin < FINS[FINS.length - 1] ? () => changer({ fin: b.fin + 30 }) : undefined} />
         </div>
-        <p key={`${bl.premier}-${bl.second}-${premiers.a}`} className={`anim-fondu mt-2.5 px-1 text-note ${court ? 'font-semibold nuit-ambre' : 'nuit-doux'}`}>
+        {!seul && <p key={`${bl.premier}-${bl.second}-${premiers.a}`} className={`anim-fondu mt-2.5 px-1 text-note ${court ? 'font-semibold nuit-ambre' : 'nuit-doux'}`}>
           {court
             ? `${court === me.id ? 'Tu ne dors' : `${nomDe(court)} ne dort`} que ${duree(court === premiers.a ? bl.premier : bl.second)} d’affilée : en dessous de 4 h, le sommeil répare mal. Déplace un peu le relais.`
             : bl.premier === bl.second
               ? `Chacun dort ${duree(bl.premier)} d’affilée.`
               : `${premiers.a === me.id ? 'Tu dors' : `${nomDe(premiers.a)} dort`} ${duree(bl.premier)} d’affilée, ${premiers.b === me.id ? 'toi' : nomDe(premiers.b)} ${duree(bl.second)}.`}
-        </p>
-      </Bloc>
+        </p>}
+      </Bloc>}
 
-      {heuresChangent && enCours && (
+      {heuresChangent && enCours && !seul && (
         <p className="anim-fondu mt-2 flex gap-2 px-1 text-note nuit-doux">
           <Moon size={15} className="nuit-ambre mt-[3px] shrink-0" aria-hidden="true" />
           <span>{trace ? `La nuit en cours ne bouge pas : ces heures valent à partir de ${now.getHours() < 12 ? 'ce' : 'demain'} soir.` : 'Une nuit est en cours : ces heures la changent aussi.'}</span>
         </p>
       )}
 
-      <Bloc titre={ce.enCours ? 'Qui commence cette nuit ?' : 'Qui commence ce soir ?'}>
+      {!seul && <Bloc titre={ce.enCours ? 'Qui commence cette nuit ?' : 'Qui commence ce soir ?'}>
         <div className="grid grid-cols-2 gap-2">
           {b.parents.map((id) => (
             <Choix key={id} actif={ce.premier === id} onClick={() => changer({ premier: id, ref: ce.cle })} centre>
@@ -850,22 +885,24 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onC
           ))}
         </div>
         <p className="mt-2.5 px-1 text-note nuit-doux">Ensuite, on alterne chaque soir : personne ne fait toujours la même moitié de nuit.</p>
-      </Bloc>
+      </Bloc>}
     </>
   )
 }
 
 
 /** Le début de la feuille, la première fois : la lune, et l'idée en une phrase. */
-function Accroche({ nom }: { nom: string }) {
+function Accroche({ nom, seul }: { nom: string; seul: boolean }) {
   return (
     <div className="flex flex-col items-center pb-1 pt-2 text-center">
       <span className="nuit-lune" aria-hidden="true">
         <Moon size={30} strokeWidth={2} />
       </span>
-      <p className="mt-3 font-rond text-titre3">Organisez-vous pour que chacun puisse se reposer</p>
+      <p className="mt-3 font-rond text-titre3">{seul ? 'La nuit, un toucher suffit' : 'Organisez-vous pour que chacun puisse se reposer'}</p>
       <p className="mt-1.5 max-w-[320px] text-note nuit-doux">
-        La nuit est coupée en deux : pendant que l’un veille sur {nom}, l’autre dort d’une traite. Puis vous échangez.
+        {seul
+          ? `Note une tétée, un biberon ou une couche. À 3 h, tu sais tout de suite où en est ${nom}.`
+          : `La nuit est coupée en deux : pendant que l’un veille sur ${nom}, l’autre dort d’une traite. Puis vous échangez.`}
       </p>
     </div>
   )

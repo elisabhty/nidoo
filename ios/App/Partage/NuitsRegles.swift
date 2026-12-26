@@ -191,8 +191,9 @@ enum Nuits {
         )
     }
 
-    /// L'autre parent a quitté la maison : plus de garde, on note seulement.
-    static func seul(_ b: NuitsEtat.Bebe) -> Bool { b.parents.contains { !$0.la } }
+    /// Un parent seul (l'autre n'est pas dans Nidoo : une place vide à côté de lui, 26 déc.), ou l'autre a quitté la maison : ni
+    /// tour, ni relais, on note seulement.
+    static func seul(_ b: NuitsEtat.Bebe) -> Bool { b.parents.count < 2 || b.parents.contains { !$0.la } }
 
     // ───── Les réveils ─────
 

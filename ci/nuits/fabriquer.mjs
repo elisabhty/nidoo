@@ -27,12 +27,13 @@ export async function fabriquer() {
       maintenant: quand.toISOString(),
       bebe: {
         id: 'lou', n: 'Bébé Lou', c: 'lavande', debut: base.debut, releve: base.releve, fin: base.fin, premier: base.premier, ref: base.ref, repas: base.repas, fuseau,
-        parents: [{ id: p, n: 'Papa', c: 'ciel', la: true }, { id: m, n: 'Maman', c: 'rose', la: true }],
+        // un parent seul : une place vide à côté de lui (supabase/migrations/20261226120000_nuits_seul.sql)
+        parents: [...(N.enSolo(base) ? [] : [{ id: p, n: 'Papa', c: 'ciel', la: true }]), { id: m, n: 'Maman', c: 'rose', la: true }, ...(N.enSolo(base) ? [{ id: '', n: '', c: 'lavande', la: false }] : [])],
         changements: ch.map((c) => ({ at: c.at, debut: c.avant.debut, releve: c.avant.releve, fin: c.avant.fin })),
         reveils: rv.map((x) => ({ id: x.id, k: x.kind, c: x.cote, at: x.at, de: x.member_id })),
       },
       attendu: {
-        enCours: e.enCours, premier: e.premier, second: e.second, qui: e.garde, avantReleve: e.avantReleve,
+        ...(N.enSolo(base) ? { seul: true } : {}), enCours: e.enCours, premier: e.premier, second: e.second, qui: e.garde, avantReleve: e.avantReleve,
         debut: e.debut.getTime() / 1000, releve: e.releve.getTime() / 1000, fin: e.fin.getTime() / 1000,
         repas: depuis(rel.repas), coteSuivant: rel.coteSuivant, couche: depuis(rel.couche),
         hier: N.compterReveils(N.journalDe(rv, v, N.nuitDerniere(v, quand), quand)),
@@ -60,6 +61,8 @@ export async function fabriquer() {
   // le passage à l'heure d'été et à l'heure d'hiver
   for (const h of ['2026-03-29T00:30:00Z', '2026-03-29T01:30:00Z', '2026-03-29T04:59:00Z', '2026-03-29T05:00:00Z']) ajouter(`été ${h}`, { ref: '2026-03-20', releve: 90 }, h)
   for (const h of ['2026-10-24T23:30:00Z', '2026-10-25T02:30:00Z', '2026-10-25T05:59:00Z', '2026-10-25T06:00:00Z']) ajouter(`hiver ${h}`, { ref: '2026-10-20', releve: 240 }, h)
+  // un parent seul : ni tour, ni relais
+  for (const h of ['03:10', '14:30', '20:59', '21:00']) ajouter(`seule, ${h}`, { parents: [m], premier: m }, J('25', h), [[95, 'tetee', 'g'], [90, 'couche'], [300, 'tetee', 'd']])
   // un bébé ailleurs
   for (const h of ['2026-12-25T02:00:00Z', '2026-12-25T07:30:00Z', '2026-12-25T12:00:00Z', '2026-12-25T18:00:00Z']) ajouter(`Montréal ${h}`, {}, h, [[25, 'biberon']], [], 'America/Toronto')
   if (ici === undefined) delete process.env.TZ

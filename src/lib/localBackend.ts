@@ -1478,7 +1478,7 @@ export function createLocalBackend(): Backend {
       const bebe = f.members.find((m) => m.id === r.bebe_id && m.user_id === null)
       const parents = r.parents.filter((p) => f.members.some((m) => m.id === p && m.user_id))
       const ancien = f.nuits?.reglages.find((x) => x.bebe_id === r.bebe_id)
-      if (!bebe || parents.length !== 2 || parents[0] === parents[1] || !parents.includes(r.premier) || !parents.includes(myId(f)) || (ancien && !ancien.parents.includes(myId(f)))) throw new Error('Non autorisé')
+      if (!bebe || !parents.length || parents.length > 2 || parents.length !== r.parents.length || parents[0] === parents[1] || !parents.includes(r.premier) || !parents.includes(myId(f)) || (ancien && !ancien.parents.includes(myId(f)))) throw new Error('Non autorisé')
       f.nuits ??= { reglages: [], reveils: [] }
       const premiere = !ancien
       if (ancien) {
@@ -1487,7 +1487,7 @@ export function createLocalBackend(): Backend {
         if (JSON.stringify(avant) !== JSON.stringify(apres)) f.nuits.changements = [{ id: uid(), bebe_id: r.bebe_id, par: myId(f), at: new Date().toISOString(), avant, apres }, ...(f.nuits.changements ?? [])].slice(0, 30)
       }
       f.nuits.reglages = [...f.nuits.reglages.filter((x) => x.bebe_id !== r.bebe_id), { ...r, family_id: fid }]
-      if (premiere) {
+      if (premiere && parents.length === 2) {
         const now = new Date()
         const repas = r.repas === 'biberon' ? 'biberon' : 'tetee'
         const note = (at: Date, member_id: string, kind: Reveil['kind'], cote: Reveil['cote'] = null) => {
